@@ -9,6 +9,7 @@
  * 而一份诊断报告不能因为"时区写错了"就整份出不来 ⇒ 每处都有回落档,且回落是**可见的**(带标注),
  * 不是静默换个 locale 猜一遍。
  */
+import { createNumberFormatter } from '../utils/number-format'
 import { roundPercent } from './trace-metrics'
 import type { createCopyCollector } from './report-copy'
 import { AGENT_REPORT_COPY_KEYS as K } from './report-copy'
@@ -20,7 +21,7 @@ export type NumberFormatter = (value: number) => string
 export function makeNumberFormatter(locale?: string): NumberFormatter {
   let formatter: Intl.NumberFormat | null = null
   try {
-    formatter = new Intl.NumberFormat(locale ?? 'en', { maximumFractionDigits: 2 })
+    formatter = createNumberFormatter(locale ?? 'en', { maximumFractionDigits: 2 })
   } catch {
     formatter = null
   }

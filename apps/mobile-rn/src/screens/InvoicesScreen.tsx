@@ -36,6 +36,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { createCurrencyFormatter } from '@ihui/shared/utils/number-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -89,7 +90,7 @@ export default function InvoicesScreen() {
   const [remark, setRemark] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter(locale)
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
 
   const typeLabel = (type: string) =>
