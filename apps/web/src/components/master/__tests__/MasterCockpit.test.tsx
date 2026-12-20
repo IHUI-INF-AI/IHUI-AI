@@ -226,7 +226,7 @@ describe('MasterCockpit', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
-  it('页头「运营」一键打开统一的工作区抽屉，先落体检页签', () => {
+  it('页头「运营」一键打开统一的工作区面板，先落体检页签', () => {
     render(<MasterCockpit />)
     expect(screen.queryByTestId('master-workspace')).toBeNull()
 
@@ -239,8 +239,13 @@ describe('MasterCockpit', () => {
     fireEvent.click(screen.getByRole('button', { name: '运营' }))
 
     const workspace = screen.getByRole('region', { name: '总管工作区' })
+    const host = workspace.parentElement as HTMLElement
+    expect(workspace.getAttribute('data-workspace-embedded')).toBe('true')
+    expect(host.getAttribute('data-master-workspace-host')).toBe('true')
+    expect(host.className).toContain('flex-1')
     expect(workspace.className).toContain('flex')
-    expect(workspace.className).not.toMatch(/(^|\s)fixed(\s|$)/)
+    expect(workspace.className).toContain('flex-1')
+    expect(workspace.className).not.toMatch(/(^|\s)(fixed|absolute)(\s|$)/)
     expect(workspace.className).not.toContain('inset-0')
     expect(workspace.className).not.toContain('z-modal')
     expect(workspace.getAttribute('aria-modal')).toBeNull()
@@ -249,12 +254,15 @@ describe('MasterCockpit', () => {
     expect(screen.queryByLabelText('智能体库')).toBeNull()
     let current: HTMLElement | null = workspace
     while (current && current !== document.body) {
-      expect(current.className).not.toMatch(/(^|\s)isolate(\s|$)/)
+      expect(current.className).not.toMatch(/(^|\s)(fixed|absolute|isolate)(\s|$)/)
+      expect(current.className).not.toContain('inset-0')
+      expect(current.className).not.toContain('z-modal')
+      expect(current.className).not.toContain('backdrop')
       current = current.parentElement
     }
   })
 
-  it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区抽屉的对应页签', () => {
+  it('动态栏的体检 / 账本 / 扩编 / 变现四枚入口落在同一个工作区面板的对应页签', () => {
     render(<MasterCockpit />)
     const cases: Array<[string, string]> = [
       ['动态栏体检', 'health'],
@@ -293,7 +301,7 @@ describe('MasterCockpit', () => {
     expect(screen.getByTestId('master-workspace').getAttribute('data-view')).toBe('ledger')
   })
 
-  it('页头「更多」里的工作台跳 /workspace（工作区抽屉已收敛为独立页）', () => {
+  it('页头「更多」里的工作台跳 /workspace（工作区已收敛为独立工作空间页）', () => {
     routerPushMock.mockClear()
     render(<MasterCockpit />)
 
@@ -407,7 +415,7 @@ describe('MasterCockpit', () => {
   })
 
   /**
-   * 工作区抽屉与更上层抽屉的 Esc 互斥（2026-12-14）。
+   * 工作区面板与更上层弹层的 Esc 互斥（2026-12-14）。
    * 少了这一条，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉 ——
    * 用户明明只想退最上面那层，回头发现底下的活也跟着没了。
    */
@@ -428,7 +436,7 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-workspace')).toBeNull()
   })
 
-  it('Esc 收起工作区抽屉', () => {
+  it('Esc 收起工作区面板', () => {
     render(<MasterCockpit initialView="health" />)
     expect(screen.getByTestId('master-workspace')).toBeTruthy()
 

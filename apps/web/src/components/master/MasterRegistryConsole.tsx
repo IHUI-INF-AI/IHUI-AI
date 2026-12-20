@@ -57,17 +57,17 @@ export function MasterRegistryConsole({
    */
   embedded?: boolean
   /**
-   * 工作在右侧抽屉里时置 true：不画自己的"关闭"入口，关闭只由抽屉的 X 负责，
-   * 避免两个关闭按钮同时出现（2026-12-08 恢复被并发合并覆盖的抽屉契约）。
+   * 固定在总管工作区面板里嵌显时置 true：不画自己的"关闭"入口，关闭只由工作区标题栏的 X 负责，
+   * 避免两个关闭按钮同时出现（2026-12-08 恢复被并发合并覆盖的关闭契约）。
    */
   keepPanelOpen?: boolean
-  /** 非抽屉形态下"关闭工作区"的出口；keepPanelOpen 时不会被调用。 */
+  /** 非内嵌形态下"关闭工作区"的出口；keepPanelOpen 时不会被调用。 */
   onCloseWorkspace?: () => void
   /** 当前页签变化（含运营四屏与工作区视图互切）：宿主拿它记住上次停留的运营页签。 */
   onViewChange?: (view: ConsoleView) => void
 } = {}) {
   const ctx = useRegistryConsole({ initialView, embedded })
-  // 2026-12-18：运营四屏并入同一抽屉后，宿主换 initialView（深链/页头入口）时
+  // 2026-12-18：运营四屏并入同一工作区面板后，宿主换 initialView（深链/页头入口）时
   // 组件不会卸载重挂，得把 prop 同步进内部 view，否则点了入口还是停在旧页签。
   React.useEffect(() => {
     ctx.setView(initialView)
@@ -79,7 +79,7 @@ export function MasterRegistryConsole({
     if (onCloseWorkspace) onCloseWorkspace()
     else ctx.setView('artifacts')
   }, [onCloseWorkspace, ctx.setView])
-  // 从数字卡进来时带一个状态组；用户点「看全部」就清掉。抽屉重开时按新入参重置。
+  // 从数字卡进来时带一个状态组；用户点「看全部」就清掉。工作区重新进入时按新入参重置。
   const [taskStatusGroup, setTaskStatusGroup] = React.useState<MasterTaskStatusGroup | null>(
     initialTaskStatusGroup ?? null,
   )
@@ -139,7 +139,7 @@ export function MasterRegistryConsole({
               <MasterConversationArtifactsPanel masterName={ctx.masterName} />
             )}
 
-            {/* 运营四屏（2026-12-18 并入同一抽屉）：取数各走各的 hook，关闭出口与工作区共用。 */}
+            {/* 运营四屏（2026-12-18 并入同一工作区面板）：取数各走各的 hook，关闭出口与工作区共用。 */}
             {ctx.view === 'health' && <MasterHealthBoard onClose={dismissWorkspace} />}
 
             {ctx.view === 'ledger' && (
