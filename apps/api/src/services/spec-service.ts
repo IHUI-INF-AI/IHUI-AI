@@ -113,259 +113,65 @@ interface AiServiceResponse<T> {
 // 新增端点类型(2026-07-22 深化:持久化 + diff + 模板变量)
 // ---------------------------------------------------------------------------
 
-/** 历史版本条目 */
-export interface SpecHistoryEntry {
-  /** 时间戳(YYYYMMDD-HHMMSS) */
-  timestamp: string
-  /** 相对工作区的文件路径 */
-  filePath: string
-  /** 内容摘要(首个标题行) */
-  summary: string
-}
-
-/** GET /spec/history 响应 data 字段 */
-export interface SpecHistoryResult {
-  history: SpecHistoryEntry[]
-}
-
-/** GET /spec/load 响应 data 字段 */
-export interface SpecLoadResult {
-  spec: string
-  filePath: string
-}
-
-/** POST /spec/diff 响应 data 字段 */
-export interface SpecDiffResult {
-  oldSpec: string
-  newSpec: string
-  /** unified diff 格式文本 */
-  diff: string
-  addedLines: number
-  removedLines: number
-  changedFiles: string[]
-}
-
-/** GET /spec/variables 响应 data 字段 */
-export interface SpecVariablesResult {
-  variables: {
-    author: string
-    date: string
-    version: string
-    project: string
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 2026-07-22 深化新增端点类型(Spec 驱动代码生成 / Watch / 评审 / 拆分 / 增强)
-// ---------------------------------------------------------------------------
-
-/** POST /spec/apply 响应 data 字段 */
-export interface SpecApplyResult {
-  patch: string
-  affectedFiles: string[]
-  summary: string
-  /** LLM 不可用时含 error 字段 */
-  error?: string
-}
-
-/** POST /spec/apply/preview 响应 data 字段 */
-export interface SpecApplyPreviewResult {
-  files: Array<{
-    path: string
-    originalLines: number
-    patchedLines: number
-    status: 'modified' | 'unchanged'
-  }>
-}
-
-/** POST /spec/apply/confirm 响应 data 字段 */
-export interface SpecApplyConfirmResult {
-  applied: string[]
-  failed: Array<{ path: string; error: string }>
-  backupDir: string
-}
-
-/** POST /spec/watch/start 响应 data 字段 */
-export interface SpecWatchStartResult {
-  watchId: string
-  status: string
-  watchPath: string
-  webhookUrl: string | null
-  /** watchdog 未安装时含 error 字段 */
-  error?: string
-}
-
-/** POST /spec/watch/stop 响应 data 字段 */
-export interface SpecWatchStopResult {
-  watchId: string
-  status: string
-}
-
-/** GET /spec/watch/status 响应 data 字段 */
-export interface SpecWatchStatusResult {
-  watchers: Array<{
-    watchId: string
-    scope: { type: string; path?: string } | null
-    workspacePath: string
-    webhookUrl: string | null
-    startedAt: string
-    watchPath: string
-  }>
-}
-
-/** POST /spec/review/* 响应 data 字段 */
-export interface SpecReviewResult {
-  spec: string
-  filePath: string
-  status: string
-  /** 错误时含 error 字段 */
-  error?: string
-  currentStatus?: string
-}
-
-/** GET /spec/pending-reviews 响应 data 字段 */
-export interface SpecPendingReviewsResult {
-  specs: Array<{
-    specId: string
-    scope: string
-    summary: string
-    filePath: string
-    reviewer: string
-    submittedAt: string
-  }>
-}
-
-/** POST /spec/split-tasks 响应 data 字段 */
-export interface SpecSplitTasksResult {
-  tasks: Array<{
-    title: string
-    description: string
-    priority: string
-    estimated_complexity: string
-  }>
-  /** 降级模式时为 true */
-  fallback?: boolean
-  error?: string
-}
-
-/** POST /spec/enhance 响应 data 字段 */
-export interface SpecEnhanceResult {
-  spec: string
-  enhancement: string
-  filePath: string
-  /** LLM 不可用时含 error 字段 */
-  error?: string
-  message?: string
-}
-
-// ---------------------------------------------------------------------------
-// 2026-08-06 实装:全流程 / 回滚 / 影响分析 / 分支 / 智能生成(本地 FS,不依赖 ai-service)
-// ---------------------------------------------------------------------------
-
-/** 流水线阶段名(与前端 spec-panel.tsx stageLabel 对齐) */
-export type SpecPipelineStageName = 'apply_spec' | 'apply_patch' | 'typecheck' | 'test' | 'commit'
-
-/** 流水线阶段状态 */
-export type SpecPipelineStageStatus = 'pending' | 'running' | 'success' | 'failed' | 'skipped'
-
-/** 单个流水线阶段 */
-export interface SpecPipelineStage {
-  name: SpecPipelineStageName
-  status: SpecPipelineStageStatus
-  log: string
-  startedAt?: string
-  finishedAt?: string
-}
-
-/** POST /spec/full-pipeline 响应 data 字段 */
-export interface SpecFullPipelineResult {
-  pipelineId: string
-  stages: SpecPipelineStage[]
-  overallStatus: 'running' | 'success' | 'failed' | 'partial'
-  backupDir: string
-  commitSha: string
-  error?: string
-}
-
-/** POST /spec/pipeline-rollback 响应 data 字段 */
-export interface SpecPipelineRollbackResult {
-  rolled: number
-  errors: string[]
-  backupDir: string
-  error?: string
-}
-
-/** POST /spec/impact-analysis 响应 data 字段 */
-export interface SpecImpactAnalysisResult {
-  affectedFiles: string[]
-  affectedTests: string[]
-  downstreamSpecs: string[]
-  riskLevel: 'low' | 'medium' | 'high'
-  llmAnalysis: {
-    summary?: string
-    riskReason?: string
-    recommendations?: string[]
-    error?: string
-    message?: string
-  }
-  recommendations: string[]
-}
-
-/** Spec 分支 */
-export interface SpecBranch {
-  specId: string
-  name: string
-  baseVersion: string
-  currentVersion: string
-  createdAt: string
-  status: 'active' | 'merged' | 'abandoned'
-  filePath?: string
-}
-
-/** GET /spec/branches 响应 data 字段 */
-export interface SpecBranchesResult {
-  branches: SpecBranch[]
-}
-
-/** POST /spec/branch/merge 响应 data 字段 */
-export interface SpecBranchMergeResult {
-  merged: boolean
-  conflicts: string[]
-  mergedContent: string
-  branchName: string
-  error?: string
-}
-
-/** POST /spec/branch/abandon 响应 data 字段 */
-export interface SpecBranchAbandonResult {
-  abandoned: boolean
-  branchName: string
-}
-
-/** POST /spec/generate-from-requirement 响应 data 字段 */
-export interface SpecGenerateFromRequirementResult {
-  spec: string
-  sections: Array<{ title: string; level: number }>
-  format: string
-  error?: string
-  message?: string
-}
-
-/** GET /spec/branch/diff 响应 data 字段(与前端 spec-panel.tsx SpecBranchDiffResult 对齐) */
-export interface SpecBranchDiffResult {
-  diff: string
-  addedLines: number
-  removedLines: number
-  branchName: string
-  specId: string
-  error?: string
-}
-
-/** GET /spec/pipeline-status 响应 data 字段(extends 全流程结果,含状态查询附加字段) */
-export interface SpecPipelineStatusResult extends SpecFullPipelineResult {
-  logs?: string[]
-  ran?: boolean
-}
+// Spec 工作台端点契约类型单源在 @ihui/shared/spec-workspace(2026-12-20 收口,禁止本地复制)
+import type {
+  SpecHistoryEntry,
+  SpecHistoryResult,
+  SpecLoadResult,
+  SpecDiffResult,
+  SpecVariablesResult,
+  SpecApplyResult,
+  SpecApplyPreviewResult,
+  SpecApplyConfirmResult,
+  SpecWatchStartResult,
+  SpecWatchStopResult,
+  SpecWatchStatusResult,
+  SpecReviewResult,
+  SpecPendingReviewsResult,
+  SpecSplitTasksResult,
+  SpecEnhanceResult,
+  SpecPipelineStage,
+  SpecFullPipelineResult,
+  SpecPipelineRollbackResult,
+  SpecImpactAnalysisResult,
+  SpecBranch,
+  SpecBranchesResult,
+  SpecBranchMergeResult,
+  SpecBranchAbandonResult,
+  SpecGenerateFromRequirementResult,
+  SpecBranchDiffResult,
+  SpecPipelineStatusResult,
+} from '@ihui/shared/spec-workspace'
+export type {
+  SpecHistoryEntry,
+  SpecHistoryResult,
+  SpecLoadResult,
+  SpecDiffResult,
+  SpecVariablesResult,
+  SpecApplyResult,
+  SpecApplyPreviewResult,
+  SpecApplyConfirmResult,
+  SpecWatchStartResult,
+  SpecWatchStopResult,
+  SpecWatchStatusResult,
+  SpecReviewResult,
+  SpecPendingReviewsResult,
+  SpecSplitTasksResult,
+  SpecEnhanceResult,
+  SpecPipelineStageName,
+  SpecPipelineStageStatus,
+  SpecPipelineStage,
+  SpecFullPipelineResult,
+  SpecPipelineRollbackResult,
+  SpecImpactAnalysisResult,
+  SpecBranch,
+  SpecBranchesResult,
+  SpecBranchMergeResult,
+  SpecBranchAbandonResult,
+  SpecGenerateFromRequirementResult,
+  SpecBranchDiffResult,
+  SpecPipelineStatusResult,
+} from '@ihui/shared/spec-workspace'
 
 // ---------------------------------------------------------------------------
 // 工具函数
@@ -1490,10 +1296,7 @@ ${requirementPreview}
         // SDB-41:提交必须带 pathspec。不带 `--` 时 git 会把 index 里所有已暂存文件
         // (其它会话/他人预先 `git add` 的业务改动)一并裹进 chore(spec) 提交。
         // 清单只取本流水线产出且确实在索引里发生变化的路径,避免空提交。
-        const changedFiles = runGit(
-          ['diff', '--cached', '--name-only', '--', specRelPath],
-          5000,
-        )
+        const changedFiles = runGit(['diff', '--cached', '--name-only', '--', specRelPath], 5000)
           .split('\n')
           .map((line) => line.trim())
           .filter(Boolean)

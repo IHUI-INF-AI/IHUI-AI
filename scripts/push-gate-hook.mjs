@@ -8,7 +8,7 @@
  * 1) 对 main 做不可跳过的语法/导入导出解析门；2) 通过后把本次更新转发到真实远端。
  * 客户端 --no-verify 只能跳客户端钩子，跳不过这里的服务端钩子。
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,55 @@ const MAIN_REPO = path.resolve(HERE, '..');
 const LOG_FILE = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate.log');
 const EMPTY_GITCONFIG = path.join(MAIN_REPO, 'deploy', 'run', 'push-gate', 'empty.gitconfig');
 const PEER_COOLDOWN_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gate-peer-cooldown.json');
+const PEER_PENDING_FILE = path.join(MAIN_REPO, '.ihui-agent', 'state', 'push-gate-peer-pending.json');
+const PEER_SYNC_WORKER = path.join(MAIN_REPO, 'scripts', 'push-peer-sync.mjs');
 const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 60000);
+
+function readPeerPending() {
+  try { return JSON.parse(fs.readFileSync(PEER_PENDING_FILE, 'utf8')) || {}; } catch { return {}; }
+}
+function writePeerPending(map) {
+  try {
+    fs.mkdirSync(path.dirname(PEER_PENDING_FILE), { recursive: true });
+    const tmp = `${PEER_PENDING_FILE}.tmp-${process.pid}`;
+    fs.writeFileSync(tmp, JSON.stringify(map, null, 2), 'utf8');
+    fs.renameSync(tmp, PEER_PENDING_FILE);
+  } catch {}
+}
+function queuePeerPending(url, update) {
+  try {
+    const map = readPeerPending();
+    const key = `${url}|${update.ref}`;
+    map[key] = {
+      url,
+      ref: update.ref,
+      newrev: update.newrev,
+      queuedAt: new Date().toISOString(),
+      attempts: Number(map[key]?.attempts || 0),
+    };
+    writePeerPending(map);
+    if (fs.existsSync(PEER_SYNC_WORKER)) {
+      const child = spawn(process.execPath, [PEER_SYNC_WORKER], {
+        cwd: MAIN_REPO,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        env: process.env,
+      });
+      child.unref();
+    }
+    log(`PEER-QUEUED ${update.ref} ${update.newrev.slice(0, 10)} -> ${url}`);
+  } catch {}
+}
+function clearPeerPending(url, update) {
+  try {
+    const map = readPeerPending();
+    const key = `${url}|${update.ref}`;
+    if (!(key in map)) return;
+    delete map[key];
+    writePeerPending(map);
+  } catch {}
+}
 
 function readPeerCooldowns() {
   try { return JSON.parse(fs.readFileSync(PEER_COOLDOWN_FILE, 'utf8')) || {}; } catch { return {}; }
@@ -141,15 +189,18 @@ function forward(update) {
     const peer = pushTo(peerUrl, refspec, [], peerTimeoutMs);
     if (peer.ok) {
       clearPeerCooldown(peerUrl);
+      clearPeerPending(peerUrl, update);
       log(`PEER-OK ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms -> ${peerUrl}`);
     } else {
       if (isPeerNetworkFailure(peer.detail)) setPeerCooldown(peerUrl, peer.detail);
       log(`PEER-DEFER ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms :: ${peer.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
-      process.stderr.write(`\n[主干推送门] 提示：主远端已更新为 ${update.newrev.slice(0, 10)}，但对端远端暂时未同步（${peerUrl}）。下次成功推送会自动补齐同源，无需重复提交。\n`);
+      queuePeerPending(peerUrl, update);
+      process.stderr.write(`\n[主干推送门] 提示：主远端已更新为 ${update.newrev.slice(0, 10)}，但对端远端暂时未同步（${peerUrl}），已转入后台自动补推；无需重复提交。\n`);
     }
   } else if (isMain && peerUrl && skipPeer) {
-    // 冷却期内跳过对端会让主远端单边前进；必须留痕，下一轮推送前由真远端预检发现并补齐。
+    // 冷却期内跳过对端会让主远端单边前进：记待办并拉后台工人，网络恢复后自动快进补推。
     log(`PEER-SKIPPED-PENDING ${update.ref} ${update.newrev.slice(0, 10)} -> ${peerUrl}`);
+    queuePeerPending(peerUrl, update);
   }
   return { ok: true };
 }

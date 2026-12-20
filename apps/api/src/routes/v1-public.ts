@@ -439,7 +439,11 @@ function toLiteLLMModelId(modelId: string, providerCode: string, baseUrl: string
   // ai-service _resolve_provider 识别 openrouter/ 前缀后走 LiteLLM 原生 OpenRouter 路由。
   // OpenRouter 上游模型 ID 已含厂商前缀(如 deepseek/deepseek-v4-pro),
   // 加 openrouter/ 后变成 openrouter/deepseek/deepseek-v4-pro(LiteLLM 原生格式)。
-  if (providerCode === 'openrouter') return `openrouter/${modelId}`
+  // 2026-12-20:OpenRouter 路由入口模型 `openrouter/free` 已自带前缀,
+  // 不再叠成 `openrouter/openrouter/free`;其余 OpenRouter 模型仍补 `openrouter/`。
+  if (providerCode === 'openrouter') {
+    return modelId.startsWith('openrouter/') ? modelId : `openrouter/${modelId}`
+  }
   // 其他 provider(openai/groq/gemini 等)若已带前缀则原样返回,否则不加前缀
   return modelId
 }

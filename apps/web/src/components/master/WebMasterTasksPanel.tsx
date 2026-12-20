@@ -473,7 +473,7 @@ export function WebMasterTasksPanel({
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder={t('masterTasks.searchPlaceholder')}
                       aria-label={t('masterTasks.searchPlaceholder')}
-                      className="pl-9"
+                      className="pl-10"
                     />
                   </div>
                 ) : null}

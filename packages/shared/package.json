@@ -219,6 +219,11 @@
       "import": "./src/spec/index.ts",
       "default": "./src/spec/index.ts"
     },
+    "./spec-workspace": {
+      "types": "./src/spec/workspace.ts",
+      "import": "./src/spec/workspace.ts",
+      "default": "./src/spec/workspace.ts"
+    },
     "./spec/index": {
       "types": "./src/spec/index.ts",
       "import": "./src/spec/index.ts",

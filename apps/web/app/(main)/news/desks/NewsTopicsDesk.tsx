@@ -172,7 +172,7 @@ export function NewsTopicsDesk() {
           </button>
         </div>
       ) : groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-14 text-center shadow-elevation-sm">
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <Compass className="h-6 w-6 text-muted-foreground" aria-hidden />
           <p className="text-body-sm text-muted-foreground">没有匹配“{query.trim()}”的主题</p>
           <button
