@@ -427,6 +427,7 @@ export function SiteFooter({ className }: { className?: string }) {
                         name={t(p.nameKey)}
                         src={p.src}
                         mono={p.mono}
+                        darkInvert={p.darkInvert}
                         {...(p.href ? { href: p.href } : {})}
                       />
                     ))}
