@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Activity, HeartPulse, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
+import { Activity, HeartPulse, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { deleteHealthRecord, type HealthOverviewResult } from '@ihui/api-client'
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { MetricTrend } from './metric-trend'
 import { QuickRecordForm } from './quick-record-form'
 import { ProfileForm } from './profile-form'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface HealthTrackerProps {
   data: HealthOverviewResult | null
@@ -64,8 +65,7 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
 
   React.useEffect(() => {
     if (numericMetrics.length && !numericMetrics.includes(trendMetric)) {
-      const nextMetric = numericMetrics[0]
-      if (nextMetric) setTrendMetric(nextMetric)
+      setTrendMetric(numericMetrics[0])
     }
   }, [numericMetrics, trendMetric])
 
@@ -214,24 +214,30 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
                     const def = HEALTH_METRIC_BY_KEY[r.metric]
                     return (
                       <li key={r.id} className="flex items-center gap-2 py-2 text-xs">
-                        <span className="w-16 shrink-0 text-muted-foreground">{def?.zhName ?? r.metric}</span>
+                        <span className="w-16 shrink-0 text-muted-foreground">
+                          {def?.zhName ?? r.metric}
+                        </span>
                         <span className="min-w-0 flex-1 truncate font-medium">
                           {def?.text ? (r.valueText ?? '') : `${r.value}${r.unit}`}
-                          {r.note ? <span className="font-normal text-muted-foreground"> · {r.note}</span> : null}
+                          {r.note ? (
+                            <span className="font-normal text-muted-foreground"> · {r.note}</span>
+                          ) : null}
                         </span>
-                        <span className="shrink-0 text-muted-foreground">{formatTime(r.measuredAt)}</span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {formatTime(r.measuredAt)}
+                        </span>
                         <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
-                        <Button
+                        <RowDeleteButton
                           size="icon-3xs"
                           variant="icon-muted"
+                          tone="default"
+                          iconClassName={null}
                           title={t('deleteRecord')}
                           disabled={deletingId === r.id}
                           onClick={() => void removeRecord(r.id)}
-                        >
-                          <Trash2 />
-                        </Button>
+                        />
                       </li>
                     )
                   })}
@@ -269,7 +275,9 @@ export function HealthTracker({ data, loading, error, onReload }: HealthTrackerP
             </CardContent>
           </Card>
 
-          {data ? <ProfileForm profile={data.profile} records={records} onSaved={onReload} /> : null}
+          {data ? (
+            <ProfileForm profile={data.profile} records={records} onSaved={onReload} />
+          ) : null}
         </div>
       </div>
     </div>

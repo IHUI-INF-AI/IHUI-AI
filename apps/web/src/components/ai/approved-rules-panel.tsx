@@ -24,11 +24,12 @@
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { listApprovalGrants, revokeApprovalGrant } from '@ihui/api-client'
 import type { ApprovalGrant } from '@ihui/api-client'
 import { confirmDialog } from '@/components/feedback'
 import { formatDateTime } from '@/lib/format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 function formatRuleTime(value: string | null): string {
   if (!value) return ''
@@ -186,22 +187,20 @@ export function ApprovedRulesPanel() {
                           </span>
                         </div>
                       </div>
-                      <Button
+                      <RowDeleteButton
                         variant="bare"
                         size="xs"
                         type="button"
+                        tone="default"
                         onClick={() => void handleRevoke(grant)}
                         disabled={revokingKey !== null}
+                        loading={revokingKey === grant.cacheKey}
                         data-testid={`approved-rules-revoke-${grant.cacheKey}`}
                         className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                        iconClassName="h-3.5 w-3.5"
                       >
-                        {revokingKey === grant.cacheKey ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
-                        )}
                         {t('revoke')}
-                      </Button>
+                      </RowDeleteButton>
                     </li>
                   ))}
                 </ul>

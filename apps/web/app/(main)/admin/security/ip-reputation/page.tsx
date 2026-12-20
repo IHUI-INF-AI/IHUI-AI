@@ -8,7 +8,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Ban, Loader2, Search, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { Ban, Loader2, Search, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -38,6 +38,7 @@ import {
   scoreLabel,
   DURATION_OPTIONS,
 } from './helpers'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const IP_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/
 
@@ -205,18 +206,16 @@ export default function IpReputationPage() {
           </CardContent>
           <CardFooter className="flex flex-wrap items-center gap-2">
             {blocked ? (
-              <Button
+              <RowDeleteButton
                 variant="destructive"
+                size="default"
+                tone="default"
                 onClick={handleUnblock}
                 disabled={mutPending || isFetching}
+                loading={unblockMut.isPending}
               >
-                {unblockMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
                 {t('unblock')}
-              </Button>
+              </RowDeleteButton>
             ) : (
               <>
                 <Select value={String(duration)} onValueChange={(v) => setDuration(Number(v))}>
