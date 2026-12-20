@@ -31,6 +31,7 @@ vi.mock('next-intl', async () => {
 
 vi.mock('@ihui/api-client', () => ({
   getMemoryLayers: vi.fn(),
+  updateMemoryLayerItem: vi.fn(),
   deleteMemoryLayerItem: vi.fn(),
   listMemoryEntries: vi.fn(),
   deleteMemoryEntry: vi.fn(),
@@ -51,11 +52,15 @@ import {
   getMemoryLayers,
   listMemoryEntries,
   purgeInternalMemories,
+  updateMemoryLayerItem,
 } from '@ihui/api-client'
 import { MasterMemoryPanel } from '../MasterMemoryPanel'
 
 const mockLoad = getMemoryLayers as unknown as { mockResolvedValue: (value: unknown) => void }
 const mockDelete = deleteMemoryLayerItem as unknown as {
+  mockResolvedValue: (value: unknown) => void
+}
+const mockUpdate = updateMemoryLayerItem as unknown as {
   mockResolvedValue: (value: unknown) => void
 }
 const mockLegacy = listMemoryEntries as unknown as { mockResolvedValue: (value: unknown) => void }
@@ -251,6 +256,59 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
     // 列表里 1 处 + 确认框正文里 1 处：条目没被摘掉，框也还开着
     expect(screen.getAllByText('用户称呼为李总')).toHaveLength(2)
+  })
+
+  // ── 改写记忆：用户亲手修正 AI 记错的内容，保存后原地生效 ──
+
+  it('点改写展开输入框，保存后按 layer + id 调 PATCH 并就地换文本', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockUpdate.mockResolvedValue({
+      success: true,
+      data: { id: 's1', layer: 'semantic', text: '用户是李春川，常住长春', noise: false },
+    })
+    render(<MasterMemoryPanel />)
+    fireEvent.click(await screen.findByLabelText('改写这条记忆：用户是李春川'))
+    const field = screen.getByLabelText('记忆内容')
+    fireEvent.change(field, { target: { value: '用户是李春川，常住长春' } })
+    fireEvent.click(screen.getByText('保存'))
+
+    await waitFor(() => {
+      expect(updateMemoryLayerItem).toHaveBeenCalledWith(
+        'semantic',
+        's1',
+        '用户是李春川，常住长春',
+      )
+    })
+    expect(await screen.findByText('用户是李春川，常住长春')).toBeTruthy()
+    expect(screen.queryByText('用户是李春川')).toBeNull()
+    expect(screen.queryByLabelText('记忆内容')).toBeNull()
+  })
+
+  it('改写失败时保留输入框并在原位报错，不吞掉用户刚写的内容', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockUpdate.mockResolvedValue({ success: false, error: '记忆条目不存在' })
+    render(<MasterMemoryPanel />)
+    fireEvent.click(await screen.findByLabelText('改写这条记忆：用户是李春川'))
+    const field = screen.getByLabelText('记忆内容') as HTMLTextAreaElement
+    fireEvent.change(field, { target: { value: '用户是李春川，常住长春' } })
+    fireEvent.click(screen.getByText('保存'))
+
+    expect(await screen.findByText('记忆条目不存在')).toBeTruthy()
+    expect((screen.getByLabelText('记忆内容') as HTMLTextAreaElement).value).toBe(
+      '用户是李春川，常住长春',
+    )
+  })
+
+  it('旧库 Redis 条目没有改写入口，只保留忘记', async () => {
+    mockLoad.mockResolvedValue(payload())
+    mockLegacy.mockResolvedValue({
+      success: true,
+      data: { entries: [{ id: 'r1', scope: 'user', text: '用户称呼为李总（旧库）' }] },
+    })
+    render(<MasterMemoryPanel />)
+    expect(await screen.findByText('用户称呼为李总（旧库）')).toBeTruthy()
+    expect(screen.queryByLabelText('改写这条记忆：用户称呼为李总（旧库）')).toBeNull()
+    expect(screen.getByLabelText('忘记这条记忆：用户称呼为李总（旧库）')).toBeTruthy()
   })
 
   // ── 空话治理（2026-12-13）：不是记忆的内容不许冒充记忆 ──

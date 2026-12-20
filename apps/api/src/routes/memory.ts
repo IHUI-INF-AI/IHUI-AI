@@ -89,6 +89,11 @@ const layersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(60),
 })
 
+/** 记忆层单条改写参数：文本长度与写入侧上限保持一致，四层共用。 */
+const layerUpdateBodySchema = z.object({
+  text: z.string().trim().min(1, '记忆内容不能为空').max(2000, '记忆内容最多 2000 字'),
+})
+
 /** 记忆层单条删除参数。layer 白名单即"可删的四张表"。 */
 const layerDeleteParamsSchema = z.object({
   layer: z.enum(['semantic', 'episodic', 'procedural', 'user']),
@@ -748,6 +753,73 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       }),
     )
   })
+
+  /**
+   * PATCH /memory/layers/:layer/:id — 用户亲手改写一条引擎记忆（2026-12-20）。
+   *
+   * 只改展示文本，归属仍由 user_id = 当前主体 兜底；找不到就 404。
+   * 语义层刻意保留原 embedding：编辑请求不触发外部向量调用（零付费），
+   * 原有向量仍能按原语义邻近召回这条记忆，文本则以用户改写后的为准。
+   */
+  server.patch<{ Params: { layer: string; id: string } }>(
+    '/memory/layers/:layer/:id',
+    async (request, reply) => {
+      if (!(await checkAuthOrInternalService(request, reply))) return
+      const parsedParams = layerDeleteParamsSchema.safeParse(request.params)
+      if (!parsedParams.success) {
+        return reply.status(400).send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
+      }
+      const parsedBody = layerUpdateBodySchema.safeParse(request.body ?? {})
+      if (!parsedBody.success) {
+        return reply.status(400).send(error(400, parsedBody.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { layer, id } = parsedParams.data
+      const userId = request.userId!
+      const text = parsedBody.data.text
+      const summary = text.slice(0, 500)
+
+      try {
+        let updated: Array<{ id: string }> = []
+        if (layer === 'semantic') {
+          updated = await db
+            .update(agentMemorySemantic)
+            .set({ content: text })
+            .where(and(eq(agentMemorySemantic.id, id), eq(agentMemorySemantic.userId, userId)))
+            .returning({ id: agentMemorySemantic.id })
+        } else if (layer === 'episodic') {
+          updated = await db
+            .update(agentMemoryEpisodic)
+            .set({ content: text, summary })
+            .where(and(eq(agentMemoryEpisodic.id, id), eq(agentMemoryEpisodic.userId, userId)))
+            .returning({ id: agentMemoryEpisodic.id })
+        } else if (layer === 'procedural') {
+          updated = await db
+            .update(agentMemoryProcedural)
+            .set({ pattern: text, updatedAt: new Date() })
+            .where(and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)))
+            .returning({ id: agentMemoryProcedural.id })
+        } else {
+          updated = await db
+            .update(userMemories)
+            .set({ content: text, summary, updatedAt: new Date() })
+            .where(and(eq(userMemories.id, id), eq(userMemories.userId, userId)))
+            .returning({ id: userMemories.id })
+        }
+
+        if (updated.length === 0) {
+          return reply.status(404).send(error(404, '记忆条目不存在'))
+        }
+        return reply.send(
+          success({ id, layer, text, noise: isLikelyEmptyMemory(text) }),
+        )
+      } catch (reason) {
+        if ((reason as { code?: string }).code === '23505') {
+          return reply.status(409).send(error(409, '已经有完全相同的程序记忆'))
+        }
+        throw reason
+      }
+    },
+  )
 
   /**
    * DELETE /memory/layers/:layer/:id — 真的把某条引擎记忆删掉（2026-12-13）。

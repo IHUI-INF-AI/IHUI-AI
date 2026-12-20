@@ -9,7 +9,9 @@
  * 含「来自哪次对话」来源入口与忘记按钮；删除确认仍由外层统一处理。
  */
 
-import { FlaskConical, MessageSquare, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { FlaskConical, MessageSquare, Pencil, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
@@ -53,10 +55,75 @@ function MemorySourceLink({ conversationId, title }: { conversationId?: string; 
 export function MasterMemoryItemRow({
   item,
   onForget,
+  onEdit,
+  editing = false,
+  editBusy = false,
+  editError = null,
+  onCancelEdit,
+  onSaveEdit,
 }: {
   item: MemoryLayerItem
   onForget: () => void
+  onEdit?: () => void
+  editing?: boolean
+  editBusy?: boolean
+  editError?: string | null
+  onCancelEdit?: () => void
+  onSaveEdit?: (text: string) => void
 }) {
+  const t = useTranslations('masterMemory')
+  const [draft, setDraft] = useState(item.text)
+  useEffect(() => {
+    if (editing) setDraft(item.text)
+  }, [editing, item.text])
+
+  if (editing) {
+    return (
+      <li>
+        <form
+          className="space-y-1.5 rounded-lg bg-master-soft/80 p-1.5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSaveEdit?.(draft)
+          }}
+        >
+          <textarea
+            autoFocus
+            rows={3}
+            maxLength={2000}
+            value={draft}
+            disabled={editBusy}
+            aria-label={t('editFieldAria')}
+            onChange={(event) => setDraft(event.target.value)}
+            className="w-full resize-y rounded-md border border-line-container bg-master-card px-2 py-1.5 text-size-caption leading-relaxed text-master-ink outline-none focus:border-line-focus"
+          />
+          {editError ? (
+            <p role="alert" className="text-size-badge leading-4 text-master-red">
+              {editError}
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-1.5">
+            <TapTarget
+              type="button"
+              disabled={editBusy}
+              onClick={onCancelEdit}
+              className="rounded-md border border-line-container px-2 py-0.5 text-size-badge text-master-ink-muted"
+            >
+              {t('editCancel')}
+            </TapTarget>
+            <TapTarget
+              type="submit"
+              disabled={editBusy || !draft.trim()}
+              className="rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-card disabled:opacity-50"
+            >
+              {editBusy ? t('editSaving') : t('editSave')}
+            </TapTarget>
+          </div>
+        </form>
+      </li>
+    )
+  }
+
   return (
     <li className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted">
       <span className="min-w-0 flex-1 break-words">
@@ -93,6 +160,16 @@ export function MasterMemoryItemRow({
           <MemorySourceLink conversationId={item.source.conversationId} title={item.source.title} />
         ) : null}
       </span>
+      {onEdit ? (
+        <TapTarget
+          type="button"
+          className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+          aria-label={t('editAria', { text: item.text.slice(0, 24) })}
+          onClick={onEdit}
+        >
+          <Pencil className="h-3 w-3" aria-hidden />
+        </TapTarget>
+      ) : null}
       <TapTarget
         type="button"
         className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"

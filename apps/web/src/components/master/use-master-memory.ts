@@ -19,6 +19,7 @@ import {
   getMemoryLayers,
   listMemoryEntries,
   purgeInternalMemories,
+  updateMemoryLayerItem,
   type MemoryEntry,
   type MemoryLayerItem,
   type MemoryLayerKey,
@@ -43,6 +44,10 @@ export function useMasterMemory(autoLoad: boolean) {
   const [forgetTarget, setForgetTarget] = useState<ForgetTarget | null>(null)
   const [forgetBusy, setForgetBusy] = useState(false)
   const [forgetError, setForgetError] = useState<string | null>(null)
+  // 改写单条：只对引擎四层开放（旧版 Redis 条目没有改写接口），保存期间防连点。
+  const [editTarget, setEditTarget] = useState<ForgetTarget | null>(null)
+  const [editBusy, setEditBusy] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
   // 空话批量清理
   const [sweepOpen, setSweepOpen] = useState(false)
   const [sweepBusy, setSweepBusy] = useState(false)
@@ -180,6 +185,60 @@ export function useMasterMemory(autoLoad: boolean) {
     }
   }, [forgetTarget, dropLocal])
 
+  /** 保存改写：成功只就地换这一条的文本与空话标记，不洗掉展开状态和滚动位置。 */
+  const saveEdit = useCallback(
+    async (rawText: string) => {
+      const target = editTarget
+      if (!target) return
+      const text = rawText.trim()
+      if (!text) {
+        setEditError(tRef.current('editEmpty'))
+        return
+      }
+      if (text === target.item.text) {
+        setEditTarget(null)
+        setEditError(null)
+        return
+      }
+      setEditBusy(true)
+      setEditError(null)
+      try {
+        const res = await updateMemoryLayerItem(
+          target.group.layer as MemoryLayerKey,
+          target.item.id,
+          text,
+        )
+        if (!res.success) {
+          setEditError(res.error || tRef.current('editFailedFallback'))
+          return
+        }
+        const noise = Boolean(res.data?.noise ?? target.item.noise)
+        setGroups((prev) =>
+          prev.map((group) =>
+            group.key !== target.group.key
+              ? group
+              : {
+                  ...group,
+                  items: group.items.map((row) =>
+                    row.id === target.item.id ? { ...row, text, noise } : row,
+                  ),
+                },
+          ),
+        )
+        if (Boolean(target.item.noise) !== noise) {
+          setNoiseCount((prev) => Math.max(0, prev + (noise ? 1 : -1)))
+        }
+        setEditTarget(null)
+        logMasterOperation({ action: '改写记忆', detail: text, tone: 'default' })
+      } catch (reason) {
+        setEditError(reason instanceof Error ? reason.message : tRef.current('editFailedFallback'))
+      } finally {
+        setEditBusy(false)
+      }
+    },
+    [editTarget],
+  )
+
   const sweepTargets = useMemo(
     () =>
       groups.flatMap((group) =>
@@ -268,6 +327,12 @@ export function useMasterMemory(autoLoad: boolean) {
     forgetBusy,
     forgetError,
     setForgetError,
+    editTarget,
+    setEditTarget,
+    editBusy,
+    editError,
+    setEditError,
+    saveEdit,
     sweepOpen,
     setSweepOpen,
     sweepBusy,

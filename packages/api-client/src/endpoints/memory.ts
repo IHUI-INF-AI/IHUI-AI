@@ -212,6 +212,16 @@ export async function getMemoryLayers<T = MemoryLayersPayload>(
   return fetchApi<T>('/api/memory/layers', { params })
 }
 
+/** 改写某层某条引擎记忆 — PATCH /api/memory/layers/:layer/:id */
+export async function updateMemoryLayerItem<
+  T = { id: string; layer: string; text: string; noise: boolean },
+>(layer: MemoryLayerKey, id: string, text: string): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/memory/layers/${encodeURIComponent(layer)}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ text }),
+  })
+}
+
 /** 删除某层某条引擎记忆 — DELETE /api/memory/layers/:layer/:id */
 export async function deleteMemoryLayerItem<T = { id: string; layer: string }>(
   layer: MemoryLayerKey,

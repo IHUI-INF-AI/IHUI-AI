@@ -183,16 +183,37 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                   <ul className="space-y-1">
                     {group.items
                       .slice(0, m.expanded[group.key] ? group.items.length : perGroupLimit)
-                      .map((item) => (
-                        <MasterMemoryItemRow
-                          key={item.id}
-                          item={item}
-                          onForget={() => {
-                            m.setForgetTarget({ group, item })
-                            m.setForgetError(null)
-                          }}
-                        />
-                      ))}
+                      .map((item) => {
+                          const editing =
+                            m.editTarget?.group.key === group.key &&
+                            m.editTarget.item.id === item.id
+                          return (
+                            <MasterMemoryItemRow
+                              key={item.id}
+                              item={item}
+                              editing={editing}
+                              editBusy={m.editBusy}
+                              editError={editing ? m.editError : null}
+                              onForget={() => {
+                                m.setForgetTarget({ group, item })
+                                m.setForgetError(null)
+                              }}
+                              onEdit={
+                                group.source === 'pg'
+                                  ? () => {
+                                      m.setEditTarget({ group, item })
+                                      m.setEditError(null)
+                                    }
+                                  : undefined
+                              }
+                              onCancelEdit={() => {
+                                m.setEditTarget(null)
+                                m.setEditError(null)
+                              }}
+                              onSaveEdit={(text) => void m.saveEdit(text)}
+                            />
+                          )
+                        })}
                   </ul>
                 )}
                 {group.items.length > perGroupLimit && !m.expanded[group.key] ? (
