@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * check-site-footer.mjs — SiteFooter 关键 class + namespace 守门
  *
@@ -88,10 +87,13 @@ function ensureFaceIndex(rels) {
   }
   let got
   try {
-    got = catBatch(ROOT, rels.map((r) => `:${r}`), { timeout: 120000 })
+    got = catBatch(
+      ROOT,
+      rels.map((r) => `:${r}`),
+      { timeout: 120000 },
+    )
   } catch (e) {
-    if (e instanceof Undetermined)
-      failUndetermined(`索引面取材失败(**不回退磁盘**):${e.message}`)
+    if (e instanceof Undetermined) failUndetermined(`索引面取材失败(**不回退磁盘**):${e.message}`)
     throw e
   }
   faceIndex = new Map()
@@ -162,17 +164,37 @@ if (!faceListed(SF_REL)) {
 } else {
   console.log('\n[1/6] SiteFooter.tsx 关键 class 守门')
   const sf = faceRead(SF_REL) ?? ''
-  check('py-2 md:py-3 padding(v10 拉高)', /py-2[^\n]*md:py-3/.test(sf), 'v10 footer 高度 ~140px 关键')
+  check(
+    'py-2 md:py-3 padding(v10 拉高)',
+    /py-2[^\n]*md:py-3/.test(sf),
+    'v10 footer 高度 ~140px 关键',
+  )
   check('h-7 w-7 icon box', /h-7 w-7/.test(sf), 'icon 容器尺寸')
   check('h-16 w-16 QR box', /h-16 w-16/.test(sf), 'QR 码容器尺寸')
-  check('h-5 w-5 ICP icon', /h-5 w-5 object-contain/.test(sf), '备案图标尺寸')
-  check('xl:grid-cols-5 生态合作 5 列', /xl:grid-cols-5/.test(sf), '5 类分组 1 行布局(2026-08-26 lg→xl 防窄内容区坍缩)')
-  check('useTranslations(\'footer\') 单一命名空间', /useTranslations\(['"]footer['"]\)/.test(sf))
-  check('无 tRoutes() 残留(跨 namespace 拼接)', !/tRoutes\(/.test(sf), 'SiteFooter 不应跨 namespace')
+  check('h-5 w-5 ICP 图标', /h-5 w-5 object-contain/.test(sf), '备案图标尺寸')
+  check(
+    '容器查询页脚布局(site-footer-main + site-footer-groups)',
+    /site-footer-main/.test(sf) && /site-footer-groups/.test(sf),
+    '按页脚自身容器宽度排版(2026-12-20 起取代 xl:grid-cols-5 视口断点)',
+  )
+  check("useTranslations('footer') 单一命名空间", /useTranslations\(['"]footer['"]\)/.test(sf))
+  check(
+    '无 tRoutes() 残留(跨 namespace 拼接)',
+    !/tRoutes\(/.test(sf),
+    'SiteFooter 不应跨 namespace',
+  )
+  check(
+    '备案公示使用共享单一真相源 WEBSITE_FILING',
+    /WEBSITE_FILING/.test(sf) &&
+      /WEBSITE_FILING\.icpSuffix/.test(sf) &&
+      /WEBSITE_FILING\.publicSecurityNumber/.test(sf) &&
+      /WEBSITE_FILING\.publicSecurityVerifyUrl/.test(sf),
+    '工信部网站备案号 + 公安联网备案号必须同源展示并外链官方平台',
+  )
   check('ECOSYSTEM_GROUPS 含 5 项', (sf.match(/titleKey:/g) ?? []).length >= 5, '5 个分组')
   check(
     'ECOSYSTEM_GROUPS 含 internationalModels',
-    /titleKey:\s*['"]internationalModels['"]/.test(sf)
+    /titleKey:\s*['"]internationalModels['"]/.test(sf),
   )
   check('ECOSYSTEM_GROUPS 含 chineseModels', /titleKey:\s*['"]chineseModels['"]/.test(sf))
   check('import INTERNATIONAL_MODELS', /INTERNATIONAL_MODELS/.test(sf))
@@ -194,13 +216,13 @@ if (!faceListed(FD_REL)) {
   const cnIdx = fd.indexOf('CHINESE_MODELS')
   const intlEnd = intlIdx >= 0 ? fd.indexOf('\n]', intlIdx) : -1
   const intlBlock = intlIdx >= 0 && intlEnd >= 0 ? fd.slice(intlIdx, intlEnd) : ''
-  const intlCount = (intlBlock.match(/nameKey:/g) ?? []).length
-  check(`INTERNATIONAL_MODELS 含 4 个模型(实际 ${intlCount})`, intlCount === 4)
+  const intlCount = (intlBlock.match(/\bMODEL_[A-Z0-9_]+\b/g) ?? []).length
+  check(`INTERNATIONAL_MODELS 含 ≥4 个模型(实际 ${intlCount})`, intlCount >= 4)
 
   const cnEnd = cnIdx >= 0 ? fd.indexOf('\n]', cnIdx) : -1
   const cnBlock = cnIdx >= 0 && cnEnd >= 0 ? fd.slice(cnIdx, cnEnd) : ''
-  const cnCount = (cnBlock.match(/nameKey:/g) ?? []).length
-  check(`CHINESE_MODELS 含 4 个模型(实际 ${cnCount})`, cnCount === 4)
+  const cnCount = (cnBlock.match(/\bMODEL_[A-Z0-9_]+\b/g) ?? []).length
+  check(`CHINESE_MODELS 含 ≥4 个模型(实际 ${cnCount})`, cnCount >= 4)
 }
 
 // 3-6. 5 个语言 i18n 守门
@@ -285,7 +307,9 @@ if (errors.length === 0) {
   console.log('\n修复提示:')
   console.log('  1. 检查 SiteFooter.tsx 是否被回退到 v8 4 分组状态')
   console.log('  2. 确认 footer-data.ts 导出 INTERNATIONAL_MODELS / CHINESE_MODELS')
-  console.log('  3. 5 语言文件 footer 命名空间必须包含 internationalModels / chineseModels / agreementSubtitle / contactSubtitle')
+  console.log(
+    '  3. 5 语言文件 footer 命名空间必须包含 internationalModels / chineseModels / agreementSubtitle / contactSubtitle',
+  )
   process.exit(1)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button } from '@ihui/ui-react'
 import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
+import { WEBSITE_FILING } from '@ihui/shared/constants/website-filing'
 import {
   Check,
   X,
@@ -236,9 +237,7 @@ export default function PricingLandingPage() {
             {plans.map((plan) => (
               <Card
                 key={plan.name}
-                className={
-                  plan.highlight ? 'border-line-selected ring-1 ring-line-selected' : ''
-                }
+                className={plan.highlight ? 'border-line-selected ring-1 ring-line-selected' : ''}
               >
                 <CardHeader>
                   <div className="flex items-center gap-2">
@@ -390,12 +389,21 @@ export default function PricingLandingPage() {
           </p>
           <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <a
-              href="https://beian.miit.gov.cn/"
+              href={WEBSITE_FILING.icpVerifyUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="whitespace-nowrap transition-colors hover:text-primary"
             >
-              吉ICP备2025027274号-2
+              {WEBSITE_FILING.icpNumber}
+            </a>
+            <span className="text-line-container">·</span>
+            <a
+              href={WEBSITE_FILING.publicSecurityVerifyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap transition-colors hover:text-primary"
+            >
+              {WEBSITE_FILING.publicSecurityNumber}
             </a>
             <span className="text-line-container">·</span>
             <Link
