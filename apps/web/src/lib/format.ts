@@ -15,6 +15,10 @@
  * - 所有函数对 NaN / Infinity / 非法日期一视同仁，返回 empty。
  */
 
+import { createNumberFormatter } from '@ihui/shared/utils/number-format'
+
+export { createCurrencyFormatter, createNumberFormatter } from '@ihui/shared/utils/number-format'
+
 const DEFAULT_LOCALE = 'zh-CN'
 const DEFAULT_EMPTY = '—'
 
@@ -57,14 +61,6 @@ function padTwo(part: number): string {
   return String(part).padStart(2, '0')
 }
 
-/** 构造数字格式化器；不传 locale/options 时与原生 Intl.NumberFormat 默认行为一致（最多三位小数）。 */
-export function createNumberFormatter(
-  locale?: string | null,
-  options?: Intl.NumberFormatOptions,
-): Intl.NumberFormat {
-  return new Intl.NumberFormat(locale ?? undefined, options)
-}
-
 /** 普通数字：默认最多两位小数、带千分位。 */
 export function formatNumber(
   value: unknown,
@@ -93,17 +89,6 @@ export function formatMoney(
     minimumFractionDigits: options.digits ?? 2,
     maximumFractionDigits: options.digits ?? 2,
   }).format(number)
-}
-
-/**
- * 创建可复用的金额格式化器，供同一渲染周期内多处金额展示共用，避免每页重复声明 Intl 配置。
- * 默认人民币、两位小数、带千分位。
- */
-export function createCurrencyFormatter(
-  locale: string = DEFAULT_LOCALE,
-  currency: string = 'CNY',
-): Intl.NumberFormat {
-  return createNumberFormatter(locale, { style: 'currency', currency })
 }
 
 /** 比例转百分比：0.1234 → 12.3%。 */

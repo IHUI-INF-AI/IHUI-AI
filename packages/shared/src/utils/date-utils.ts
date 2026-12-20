@@ -7,6 +7,8 @@
  * AGENTS.md §4: 时间用 Intl.DateTimeFormat + 强制 Asia/Shanghai 时区
  */
 
+import { createCurrencyFormatter, createNumberFormatter } from './number-format'
+
 const DEFAULT_TZ = 'Asia/Shanghai'
 
 export function getFormatters(locale: string) {
@@ -35,11 +37,8 @@ export function getFormatters(locale: string) {
     hour12: false,
   })
 
-  const numberFormatter = new Intl.NumberFormat(locale)
-  const currencyFormatter = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'CNY',
-  })
+  const numberFormatter = createNumberFormatter(locale)
+  const currencyFormatter = createCurrencyFormatter(locale)
 
   return { dateFormatter, dateOnlyFormatter, timeOnlyFormatter, numberFormatter, currencyFormatter }
 }
