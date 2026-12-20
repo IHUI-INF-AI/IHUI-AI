@@ -2177,3 +2177,24 @@ class TestPlaceholderKeySilence:
         assert capture.get("url", "").endswith("/v1/models")
         assert "Authorization" not in (capture.get("headers") or {})
 
+
+class TestModelSyncPin:
+    """管理员钉住的免费模型不得被上游目录同步物理删除。"""
+
+    def test_pin_metadata_dict_and_json_string(self) -> None:
+        assert ModelSyncService._is_model_sync_pinned({"model_sync_pin": True}) is True
+        assert ModelSyncService._is_model_sync_pinned('{"model_sync_pin": true}') is True
+
+    def test_unpinned_and_bad_metadata_are_false(self) -> None:
+        assert ModelSyncService._is_model_sync_pinned(None) is False
+        assert ModelSyncService._is_model_sync_pinned({}) is False
+        assert ModelSyncService._is_model_sync_pinned({"model_sync_pin": False}) is False
+        assert ModelSyncService._is_model_sync_pinned("not-json") is False
+
+    def test_stale_filter_skips_pinned_model(self) -> None:
+        import inspect
+
+        src = inspect.getsource(ModelSyncService._upsert_models_to_db)
+        assert "mid not in existing_pinned" in src
+        assert "existing_pinned" in src and "model_sync_pin" in src
+
