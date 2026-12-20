@@ -1187,6 +1187,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     _total_rounds = max(1, args.max_rounds)
     _final_forced = False
     _nudged_empty_envelope = False
+    _nudged_no_tool = False
 
     for _round in range(_total_rounds):
         _force_final = (
@@ -1262,6 +1263,27 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                     "content": (
                         "上一轮回复为空（或只有空的工具调用 JSON），既没有实际调用工具也没有给出答复。"
                         "若任务已完成请基于已有工具结果直接给出中文最终答复；若未完成请调用必要工具。"
+                    ),
+                }
+            )
+            continue
+        if (
+            not calls
+            and not called_all
+            and (case.get("must_include_any") or case.get("must_call_args_any"))
+            and not _nudged_no_tool
+            and _round < _total_rounds - 1
+        ):
+            _nudged_no_tool = True
+            final_text = ""
+            content_head = ""
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "本轮没有检测到任何工具调用。该任务必须实际调用工具才能完成，"
+                        "不能只口头声称已读取、已创建或已写入。请立即调用合适的工具；"
+                        "若确实无法完成，请在调用后再说明原因。"
                     ),
                 }
             )
