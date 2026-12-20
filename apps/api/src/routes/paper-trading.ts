@@ -9,6 +9,8 @@ import { success, error } from '../utils/response.js'
 import {
   PaperTradingError,
   getPaperAccountState,
+  markPaperSchedulerStarted,
+  markPaperSchedulerTick,
   openPaperAccount,
   resetPaperAccount,
   runDuePaperAccounts,
@@ -100,11 +102,13 @@ export const paperTradingRoutes: FastifyPluginAsync = async (server) => {
   let ticking = false
   server.addHook('onReady', async () => {
     if (process.env.NODE_ENV === 'test' || process.env.PAPER_TRADING_SCHEDULER === 'off') return
+    markPaperSchedulerStarted()
     const tick = async () => {
       if (ticking) return
       ticking = true
+      const startedAt = Date.now()
+      let total = 0
       try {
-        let total = 0
         for (let batch = 0; batch < 10; batch += 1) {
           const ran = await runDuePaperAccounts(50)
           total += ran
@@ -114,6 +118,7 @@ export const paperTradingRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         server.log.warn({ err: e }, '[paper-trading] auto cycle failed')
       } finally {
+        markPaperSchedulerTick(total, Date.now() - startedAt)
         ticking = false
       }
     }

@@ -18,7 +18,7 @@ import {
   replayPaperStrategy,
   type PaperCandle,
 } from '../src/services/paper-trading-strategy.js'
-import { buildPaperAnalytics } from '../src/services/paper-trading-analytics.js'
+import { buildPaperAnalytics, buildPaperDecisionAccuracy } from '../src/services/paper-trading-analytics.js'
 import { parseBinanceKlines, parseGateCandles } from '../src/services/paper-trading-market.js'
 
 const read = (rel: string) =>
@@ -164,13 +164,36 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(liveFloor).toContain('实时决策流水')
     expect(liveFloor).toContain('/api/paper-trading/market')
     expect(liveFloor).toContain('window.setInterval(() => void load(), 4000)')
+    expect(liveFloor).toContain('托管进程在线')
+    expect(liveFloor).toContain('心跳 ')
+    expect(liveFloor).toContain('1 USDT ≈ ¥')
+    expect(liveFloor).toContain('判断正确')
+    expect(liveFloor).toContain('判断错误')
     const css = read('apps/web/app/globals.css')
     const logKeyframes = css.match(/@keyframes quant-live-log-in \{[\s\S]*?\n\}/)?.[0] ?? ''
     expect(logKeyframes).not.toBe('')
     expect(logKeyframes).not.toContain('opacity: 0')
+    expect(css).toContain('.quant-live-aura')
+    expect(css).toContain('.quant-live-stream')
+    expect(css).toContain('.quant-live-orbit')
+    expect(css).toContain('.quant-live-ring')
+    expect(css).toContain('.quant-live-agent-scan')
     const screen = read('apps/web/src/features/assets/views/paper-trading/big-screen.tsx')
     expect(screen).toContain('展开详细数据与记录')
     expect(screen).not.toContain('可点击上方「全屏展示」投屏')
+    expect(screen).toContain('折合人民币约')
+    expect(screen).toContain('决策正确率 / 错误率')
+    expect(screen).toContain('决策对错复核')
+    const types = read('apps/web/src/features/assets/views/paper-trading/types.ts')
+    expect(types).toContain('fmtCny')
+    const serviceText = read('apps/api/src/services/paper-trading-service.ts')
+    expect(serviceText).toContain('getPaperSchedulerSnapshot')
+    expect(serviceText).toContain('markPaperSchedulerTick')
+    const routesText = read('apps/api/src/routes/paper-trading.ts')
+    expect(routesText).toContain('markPaperSchedulerTick(total, Date.now() - startedAt)')
+    const fxText = read('apps/api/src/services/paper-trading-fx.ts')
+    expect(fxText).toContain('open.er-api.com')
+    expect(fxText).toContain('frankfurter.app')
     expect(view).toContain('停止托管')
     expect(view).not.toContain('使用真实公共 1 小时 K 线回放')
     expect(view).toContain('返回资产总览')
@@ -375,5 +398,28 @@ describe('量化模拟盘真实行情解析、回放与量化指标', () => {
     const primary = analytics.benchmarks.find((item) => item.key === 'ema-trend')
     expect(primary?.totalReturnPct).toBe(analytics.metrics.totalReturnPct)
     expect(analytics.period.candleCount).toBe(candles.length)
+    expect(analytics.decisionAccuracy.evaluated).toBeGreaterThanOrEqual(0)
+    expect(analytics.decisionAccuracy.accuracyPct + analytics.decisionAccuracy.errorRatePct).toBeCloseTo(
+      analytics.decisionAccuracy.evaluated > 0 ? 100 : 0,
+      5,
+    )
+  })
+
+  it('决策对错统计按下一轮价格方向逐笔复核，观望不计对错', () => {
+    const accuracy = buildPaperDecisionAccuracy([
+      { createdAt: '2026-12-20T00:00:00.000Z', signal: 'hold', priceCents: 100, equityCents: 1, positionQtySats: 0 },
+      { createdAt: '2026-12-20T00:01:00.000Z', signal: 'buy', priceCents: 100, equityCents: 1, positionQtySats: 1 },
+      { createdAt: '2026-12-20T00:02:00.000Z', signal: 'sell', priceCents: 110, equityCents: 1, positionQtySats: 0 },
+      { createdAt: '2026-12-20T00:03:00.000Z', signal: 'buy', priceCents: 100, equityCents: 1, positionQtySats: 1 },
+      { createdAt: '2026-12-20T00:04:00.000Z', signal: 'sell', priceCents: 90, equityCents: 1, positionQtySats: 0 },
+    ])
+    expect(accuracy.evaluated).toBe(3)
+    expect(accuracy.correct).toBe(2)
+    expect(accuracy.wrong).toBe(1)
+    expect(accuracy.accuracyPct).toBeCloseTo(66.67, 2)
+    expect(accuracy.errorRatePct).toBeCloseTo(33.33, 2)
+    expect(accuracy.pending).toBe(1)
+    expect(accuracy.holdCount).toBe(1)
+    expect(accuracy.recent[0]).toMatchObject({ signal: 'buy', correct: false, changePct: -10 })
   })
 })

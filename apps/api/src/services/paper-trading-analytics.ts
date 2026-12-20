@@ -60,6 +60,26 @@ export interface PaperAnalyticsStrategy {
   dataSource: string
 }
 
+export interface PaperDecisionRecord {
+  time: string
+  signal: 'buy' | 'sell'
+  priceCents: number
+  nextPriceCents: number
+  changePct: number
+  correct: boolean
+}
+
+export interface PaperDecisionAccuracy {
+  evaluated: number
+  correct: number
+  wrong: number
+  accuracyPct: number
+  errorRatePct: number
+  pending: number
+  holdCount: number
+  recent: PaperDecisionRecord[]
+}
+
 export interface PaperAnalytics {
   strategy: PaperAnalyticsStrategy
   period: {
@@ -71,6 +91,7 @@ export interface PaperAnalytics {
   metrics: PaperPerformanceMetrics
   benchmarks: PaperBenchmarkResult[]
   equityCurve: PaperEquityPoint[]
+  decisionAccuracy: PaperDecisionAccuracy
 }
 
 export interface AnalyticsOrderInput {
@@ -82,6 +103,7 @@ export interface AnalyticsRunInput {
   priceCents: number
   equityCents: number
   positionQtySats: number
+  signal?: string
   createdAt: Date | string
 }
 
@@ -300,7 +322,6 @@ function buildBenchmarks(
 
   const closes = candles.map((candle) => Math.round(candle.closeCents))
   const firstClose = closes[0]!
-  const lastClose = closes[closes.length - 1]!
   const entryFee = Math.floor((initialCapitalCents * PAPER_FEE_BPS) / 10_000)
   const investable = initialCapitalCents - entryFee
   const holdQty = firstClose > 0 ? investable / firstClose : 0
@@ -418,6 +439,51 @@ const STRATEGY_RULES = [
 const STRATEGY_RISK_NOTE =
   '回测与模拟结果不代表未来收益；当前只使用公共只读行情和虚拟资金，不接入实盘、不触碰真钱或智汇值。'
 
+export function buildPaperDecisionAccuracy(
+  runs: readonly AnalyticsRunInput[],
+): PaperDecisionAccuracy {
+  const sorted = [...runs].sort((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt))
+  const evaluated: PaperDecisionRecord[] = []
+  let pending = 0
+  let holdCount = 0
+  for (let index = 0; index < sorted.length; index += 1) {
+    const run = sorted[index]!
+    const signal = run.signal === 'buy' || run.signal === 'sell' ? run.signal : null
+    if (!signal) {
+      if (run.signal === 'hold') holdCount += 1
+      continue
+    }
+    const next = sorted[index + 1]
+    if (!next || run.priceCents <= 0 || next.priceCents <= 0) {
+      pending += 1
+      continue
+    }
+    const changePct = round2(((next.priceCents - run.priceCents) / run.priceCents) * 100)
+    const correct = signal === 'buy' ? next.priceCents > run.priceCents : next.priceCents < run.priceCents
+    evaluated.push({
+      time: new Date(timeOf(run.createdAt)).toISOString(),
+      signal,
+      priceCents: run.priceCents,
+      nextPriceCents: next.priceCents,
+      changePct,
+      correct,
+    })
+  }
+  const total = evaluated.length
+  const correct = evaluated.filter((item) => item.correct).length
+  const wrong = total - correct
+  return {
+    evaluated: total,
+    correct,
+    wrong,
+    accuracyPct: total > 0 ? round2((correct / total) * 100) : 0,
+    errorRatePct: total > 0 ? round2((wrong / total) * 100) : 0,
+    pending,
+    holdCount,
+    recent: evaluated.slice(-6).reverse(),
+  }
+}
+
 export function buildPaperAnalytics(input: {
   initialCapitalCents: number
   feeCents: number
@@ -427,6 +493,7 @@ export function buildPaperAnalytics(input: {
   priceSource: PaperPriceSource
 }): PaperAnalytics {
   const sortedRuns = [...input.runs].sort((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt))
+  const decisionAccuracy = buildPaperDecisionAccuracy(sortedRuns)
   const initial = input.initialCapitalCents
   const trades = input.orders
     .filter((order) => order.side === 'sell')
@@ -497,6 +564,7 @@ export function buildPaperAnalytics(input: {
     metrics,
     benchmarks,
     equityCurve: downsample(rawCurve, 240),
+    decisionAccuracy,
   }
 }
 

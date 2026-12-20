@@ -28,6 +28,8 @@ import {
   type PaperLiveMarket,
   type PaperOrder,
   type PaperRun,
+  type PaperSchedulerRuntime,
+  type PaperUsdCnyRate,
 } from './types'
 
 type LogTone = 'cyan' | 'emerald' | 'rose' | 'amber' | 'slate'
@@ -48,6 +50,8 @@ interface LiveTradingFloorProps {
   sourceLabel: string
   sourceLive: boolean
   syncedAt: string
+  scheduler?: PaperSchedulerRuntime | null
+  fx?: PaperUsdCnyRate | null
 }
 
 const CLOCK_FORMAT = new Intl.DateTimeFormat('zh-CN', {
@@ -283,6 +287,8 @@ export function LiveTradingFloor({
   analytics,
   sourceLabel,
   syncedAt,
+  scheduler,
+  fx,
 }: LiveTradingFloorProps) {
   const [nowMs, setNowMs] = React.useState(() => Date.now())
   const [market, setMarket] = React.useState<PaperLiveMarket | null>(null)
@@ -409,22 +415,34 @@ export function LiveTradingFloor({
       : `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`
   const cycleProgress =
     autoOn && lastRunMs > 0 ? Math.min(100, Math.max(0, ((nowMs - lastRunMs) / 60_000) * 100)) : 0
+  const decisionAccuracy = analytics?.decisionAccuracy
+  const latestDecision = decisionAccuracy?.recent?.[0] ?? null
+  const schedulerOnline = scheduler ? scheduler.online : autoOn
+  const lastTickMs = scheduler?.lastTickAt ? new Date(scheduler.lastTickAt).getTime() : 0
+  const heartbeatSec =
+    lastTickMs > 0 ? Math.max(0, Math.floor((nowMs - lastTickMs) / 1000)) : null
+  const heartbeatText = heartbeatSec === null ? '等待首次心跳' : `心跳 ${heartbeatSec} 秒前`
+  const fxRate = fx && fx.rate > 0 ? fx.rate : 0
+  const orderCount = orders.length
+  const winRatePct = metrics?.winRatePct ?? 0
 
   const agents = [
     {
+      code: 'AG-01',
       role: '行情雷达员',
       icon: Radio,
       status: tickers.length > 0 ? `实时扫描 ${tickers.length} 个币种` : '连接公共行情中',
-      detail: `比特币 ${fmtPrice(livePriceCents)} · 24 小时 ${fmtPct(change24hPct)} · ${market?.source === 'gate_public' ? 'Gate 公共行情' : sourceLabel}`,
+      detail: `比特币 ${fmtPrice(livePriceCents)} · 24 小时 ${fmtPct(change24hPct)} · 每 4 秒刷新`,
       tone: 'text-cyan-300',
       iconBg: 'bg-cyan-400/10 text-cyan-300',
       bar: 'bg-cyan-300/80',
     },
     {
+      code: 'AG-02',
       role: '趋势策略师',
       icon: TrendingUp,
       status: `最新判断：${signalLabel}`,
-      detail: signalReason,
+      detail: `双均线 + 强弱指标 · ${signalReason}`,
       tone:
         signalLabel === '模拟买入'
           ? 'text-emerald-300'
@@ -435,41 +453,45 @@ export function LiveTradingFloor({
       bar: 'bg-emerald-300/80',
     },
     {
+      code: 'AG-03',
       role: '风控守门员',
       icon: ShieldCheck,
       status: '风险约束正常',
-      detail: `当前仓位 ${positionRatio.toFixed(1)}% · 最大回撤 -${(metrics?.maxDrawdownPct ?? 0).toFixed(2)}% · 动态止损止盈在线`,
+      detail: `当前仓位 ${positionRatio.toFixed(1)}% · 最大回撤 -${(metrics?.maxDrawdownPct ?? 0).toFixed(2)}%`,
       tone: 'text-emerald-300',
       iconBg: 'bg-teal-400/10 text-teal-300',
       bar: 'bg-teal-300/80',
     },
     {
+      code: 'AG-04',
       role: '模拟执行员',
       icon: Zap,
       status: account.positionQtySats > 0 ? '持仓监控中' : '空仓待机',
       detail:
         account.positionQtySats > 0
-          ? `${fmtQty(account.positionQtySats)} · 成本 ${fmtPrice(account.avgCostCents)} · 浮盈 ${fmtUsdt(account.unrealizedPnlCents)}`
-          : '等待金叉确认与强弱指标过滤，不追高、不扛单',
+          ? `BTC/USDT · ${fmtQty(account.positionQtySats)} · 成本 ${fmtPrice(account.avgCostCents)}`
+          : 'BTC/USDT 模拟撮合 · 等待金叉确认与过滤信号',
       tone: account.positionQtySats > 0 ? 'text-emerald-300' : 'text-slate-300',
       iconBg: 'bg-amber-400/10 text-amber-300',
       bar: 'bg-amber-300/80',
     },
     {
+      code: 'AG-05',
       role: '复盘记录员',
       icon: ClipboardList,
       status: `已归档 ${account.runCount} 轮`,
-      detail: `模拟成交 ${orders.length} 笔 · 胜率 ${(metrics?.winRatePct ?? 0).toFixed(1)}% · 手续费 ${fmtUsdt(account.feeCents)} 模拟 USDT`,
+      detail: `模拟成交 ${orderCount} 笔 · 胜率 ${winRatePct.toFixed(1)}% · 决策错误率 ${decisionAccuracy && decisionAccuracy.evaluated > 0 ? `${decisionAccuracy.errorRatePct.toFixed(1)}%` : '统计中'}`,
       tone: 'text-sky-300',
       iconBg: 'bg-sky-400/10 text-sky-300',
       bar: 'bg-sky-300/80',
     },
     {
+      code: 'AG-06',
       role: '托管调度员',
       icon: Activity,
-      status: autoOn ? '自动托管运行中' : '托管已停止',
+      status: autoOn ? (schedulerOnline ? '托管进程在线' : '调度进程重连中') : '托管已停止',
       detail: autoOn
-        ? `下一轮自动研判约 ${countdownText} · 关闭页面或重启服务都不会停`
+        ? `下一轮 ${countdownText} · 每 60 秒定时循环 · ${heartbeatText}`
         : '点击上方「开启自动托管」恢复持续运行',
       tone: autoOn ? 'text-emerald-300' : 'text-amber-300',
       iconBg: autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300',
@@ -482,17 +504,43 @@ export function LiveTradingFloor({
 
   return (
     <section className="quant-live-shell relative overflow-hidden rounded-2xl bg-[#030a15] p-3 text-slate-100 sm:p-4">
-      <div className="quant-live-grid-bg pointer-events-none absolute inset-0" />
+      <div className="quant-live-aura pointer-events-none absolute -inset-16" aria-hidden="true" />
+      <div className="quant-live-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="quant-live-streams pointer-events-none absolute inset-0" aria-hidden="true">
+        <span className="quant-live-stream quant-live-stream-a" />
+        <span className="quant-live-stream quant-live-stream-b" />
+        <span className="quant-live-stream quant-live-stream-c" />
+      </div>
+      <span className="quant-live-corner quant-live-corner-tl" aria-hidden="true" />
+      <span className="quant-live-corner quant-live-corner-tr" aria-hidden="true" />
+      <span className="quant-live-corner quant-live-corner-bl" aria-hidden="true" />
+      <span className="quant-live-corner quant-live-corner-br" aria-hidden="true" />
       <div className="relative space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-label">
           <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 font-medium text-emerald-300">
-              <span className="quant-live-live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />
-              实时运行
+            <span
+              className={`flex items-center gap-1.5 font-medium ${
+                schedulerOnline ? 'text-emerald-300' : 'text-amber-300'
+              }`}
+            >
+              <span
+                className={`quant-live-live-dot h-1.5 w-1.5 rounded-full ${
+                  schedulerOnline ? 'bg-emerald-300' : 'bg-amber-300'
+                }`}
+              />
+              {schedulerOnline ? '托管进程在线' : autoOn ? '调度进程重连中' : '托管已停止'}
             </span>
             <span className="tabular-nums text-slate-100">{clockOf(nowMs)}</span>
+            <span className="hidden items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-400 md:inline-flex">
+              <span className="quant-live-live-dot h-1 w-1 rounded-full bg-cyan-300" />
+              {heartbeatText}
+              {scheduler ? ` · 已调度 ${scheduler.tickCount} 次 · ${scheduler.lastTickDurationMs} 毫秒` : ''}
+            </span>
           </div>
-          <div className="flex items-center gap-2 text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 text-slate-500">
+            <span className="rounded bg-cyan-400/[0.08] px-1.5 py-0.5 text-[10px] text-cyan-300">
+              模拟 USDT · 1 USDT ≈ ¥{fxRate > 0 ? fxRate.toFixed(4) : '—'}
+            </span>
             <span>{sourceLabel}</span>
             {syncedAt ? <span className="hidden sm:inline">同步 {syncedAt}</span> : null}
           </div>
@@ -574,6 +622,24 @@ export function LiveTradingFloor({
                 <circle cx="158" cy="72" r="2.6" fill="#fbbf24" className="quant-live-blip" />
                 <circle cx="172" cy="146" r="3" fill="#fb7185" className="quant-live-blip" />
                 <circle cx="84" cy="162" r="2.4" fill="#38bdf8" className="quant-live-blip" />
+                <g className="quant-live-orbit">
+                  <circle cx="120" cy="46" r="3.2" fill="#67e8f9" />
+                  <circle cx="184" cy="150" r="2.6" fill="#34d399" />
+                  <circle cx="58" cy="164" r="2.2" fill="#fbbf24" />
+                </g>
+                <g className="quant-live-orbit-rev">
+                  <circle cx="120" cy="196" r="2.4" fill="#38bdf8" />
+                  <circle cx="68" cy="72" r="2" fill="#fb7185" />
+                </g>
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="36"
+                  fill="none"
+                  stroke="#22d3ee"
+                  strokeOpacity="0.35"
+                  className="quant-live-ring"
+                />
                 <circle
                   cx="120"
                   cy="120"
@@ -592,7 +658,7 @@ export function LiveTradingFloor({
                   {autoOn ? `下一轮自动研判 ${countdownText}` : '等待重新开启'}
                 </div>
                 <div className="mt-1 text-label text-slate-400">
-                  已连续值守 {account.runCount} 轮
+                  已连续值守 {account.runCount} 轮 · 模拟 USDT 计价
                 </div>
               </div>
             </div>
@@ -621,6 +687,23 @@ export function LiveTradingFloor({
                 最新判断：{signalLabel}
               </span>
               <span className="min-w-0 flex-1 truncate text-slate-300">{signalReason}</span>
+              {latestDecision ? (
+                <span
+                  className={`ml-auto shrink-0 rounded-md px-1.5 py-0.5 ${
+                    latestDecision.correct
+                      ? 'bg-emerald-400/15 text-emerald-300'
+                      : 'bg-rose-400/15 text-rose-300'
+                  }`}
+                >
+                  上次{latestDecision.signal === 'buy' ? '买入' : '卖出'}{' '}
+                  {latestDecision.correct ? '判断正确' : '判断错误'} · 下一轮{' '}
+                  {fmtPct(latestDecision.changePct)}
+                </span>
+              ) : (
+                <span className="ml-auto shrink-0 text-slate-500">
+                  买卖决策正确率统计中
+                </span>
+              )}
             </div>
           </div>
 
@@ -690,7 +773,7 @@ export function LiveTradingFloor({
               <span className="text-label font-semibold text-slate-100">实时决策流水</span>
               <span className="flex items-center gap-1.5 text-label text-slate-400">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
-                持续刷新
+                6 个智能体在线 · 持续刷新
               </span>
             </div>
             <div className="quant-live-scroll mt-2 h-[264px] space-y-1.5 overflow-y-auto pr-1">
@@ -713,7 +796,7 @@ export function LiveTradingFloor({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {agents.map((agent) => {
+          {agents.map((agent, index) => {
             const Icon = agent.icon
             return (
               <div
@@ -730,13 +813,28 @@ export function LiveTradingFloor({
                       <span className="quant-live-live-dot absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-300" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-label font-medium text-slate-200">
-                        {agent.role}
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-label font-medium text-slate-200">
+                          {agent.role}
+                        </span>
+                        <span className="shrink-0 rounded bg-cyan-400/10 px-1 text-[9px] tabular-nums text-cyan-300">
+                          {agent.code}
+                        </span>
                       </div>
                       <div className={`truncate text-label ${agent.tone}`}>{agent.status}</div>
                     </div>
                   </div>
                   <QuantBars tone={agent.bar} />
+                </div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-slate-400">
+                  <span className="quant-live-live-dot h-1 w-1 shrink-0 rounded-full bg-emerald-300" />
+                  <span className="truncate">{agent.detail}</span>
+                </div>
+                <div className="mt-1.5 h-0.5 overflow-hidden rounded-sm bg-white/[0.06]">
+                  <div
+                    className="quant-live-agent-scan h-full rounded-sm bg-gradient-to-r from-cyan-400/20 via-cyan-300 to-emerald-300"
+                    style={{ animationDelay: `${index * 0.35}s` }}
+                  />
                 </div>
               </div>
             )

@@ -3,6 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export interface PaperAccount {
+  id?: string
+  baseAsset?: string
+  quoteCurrency?: string
+  tradingPair?: string
   initialCapitalCents: number
   cashCents: number
   positionQtySats: number
@@ -77,6 +81,46 @@ export interface PaperEquityPoint {
   drawdownPct: number
 }
 
+export interface PaperDecisionRecord {
+  time: string
+  signal: 'buy' | 'sell'
+  priceCents: number
+  nextPriceCents: number
+  changePct: number
+  correct: boolean
+}
+
+export interface PaperDecisionAccuracy {
+  evaluated: number
+  correct: number
+  wrong: number
+  accuracyPct: number
+  errorRatePct: number
+  pending: number
+  holdCount: number
+  recent: PaperDecisionRecord[]
+}
+
+export interface PaperSchedulerRuntime {
+  startedAt: string | null
+  lastTickAt: string | null
+  lastTickDurationMs: number
+  tickCount: number
+  lastRan: number
+  intervalMs: number
+  online: boolean
+}
+
+export interface PaperUsdCnyRate {
+  rate: number
+  base: string
+  quote: string
+  source: string
+  sourceUrl: string
+  fetchedAt: string
+  stale: boolean
+}
+
 export interface PaperAnalytics {
   strategy: {
     key: string
@@ -98,6 +142,7 @@ export interface PaperAnalytics {
   metrics: PaperPerformanceMetrics
   benchmarks: PaperBenchmarkResult[]
   equityCurve: PaperEquityPoint[]
+  decisionAccuracy?: PaperDecisionAccuracy
 }
 
 export interface PaperLiveTicker {
@@ -132,6 +177,8 @@ export interface PaperState {
   orders: PaperOrder[]
   runs: PaperRun[]
   analytics: PaperAnalytics | null
+  scheduler?: PaperSchedulerRuntime | null
+  fx?: PaperUsdCnyRate | null
 }
 
 export const SOURCE_LABELS: Record<string, string> = {
@@ -150,6 +197,15 @@ export const fmtUsdt = (cents: number) =>
   (cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const fmtMoney = (cents: number) => `${fmtUsdt(cents)} 模拟 USDT`
+
+export const fmtCny = (usdtCents: number, usdCnyRate: number | null | undefined) => {
+  if (!usdCnyRate || usdCnyRate <= 0) return '—'
+  const value = Math.abs((usdtCents / 100) * usdCnyRate).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return `${usdtCents < 0 ? '-' : ''}¥${value}`
+}
 
 export const fmtPrice = (cents: number) =>
   `$${(cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

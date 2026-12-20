@@ -22,6 +22,7 @@ import { LiveTradingFloor } from './live-floor'
 import {
   SIGNAL_LABELS,
   cleanReason,
+  fmtCny,
   fmtMoney,
   fmtPct,
   fmtPrice,
@@ -37,6 +38,8 @@ import {
   type PaperOrder,
   type PaperPerformanceMetrics,
   type PaperRun,
+  type PaperSchedulerRuntime,
+  type PaperUsdCnyRate,
 } from './types'
 
 interface QuantBigScreenProps {
@@ -48,6 +51,8 @@ interface QuantBigScreenProps {
   sourceLive: boolean
   expanded: boolean
   syncedAt?: string
+  scheduler?: PaperSchedulerRuntime | null
+  fx?: PaperUsdCnyRate | null
   onToggleExpanded: () => void
 }
 
@@ -163,6 +168,8 @@ export function QuantBigScreen({
   sourceLive,
   expanded,
   syncedAt,
+  scheduler,
+  fx,
   onToggleExpanded,
 }: QuantBigScreenProps) {
   const metrics = analytics?.metrics ?? fallbackMetrics(account, orders)
@@ -171,6 +178,19 @@ export function QuantBigScreen({
     : buildFallbackCurve(account, runs)
   const benchmarks = analytics?.benchmarks ?? []
   const strategy = analytics?.strategy
+  const decisionAccuracy = analytics?.decisionAccuracy
+  const fxRate = fx && fx.rate > 0 ? fx.rate : null
+  const profitCents = account.equityCents - account.initialCapitalCents
+  const accuracyValue =
+    decisionAccuracy && decisionAccuracy.evaluated > 0
+      ? `${decisionAccuracy.accuracyPct.toFixed(1)}%`
+      : '统计中'
+  const accuracyValueClass =
+    decisionAccuracy && decisionAccuracy.evaluated > 0
+      ? decisionAccuracy.accuracyPct >= 50
+        ? 'text-emerald-300'
+        : 'text-rose-300'
+      : 'text-slate-300'
   const buyHoldPct = analytics?.period.buyHoldReturnPct ?? 0
   const excessReturnPct = metrics.totalReturnPct - buyHoldPct
   const positionValue = Math.max(0, account.equityCents - account.cashCents)
@@ -253,17 +273,26 @@ export function QuantBigScreen({
           sourceLabel={sourceLabel}
           sourceLive={sourceLive}
           syncedAt={syncedAt ?? ''}
+          scheduler={scheduler}
+          fx={fx}
         />
 
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           <KpiCard
             icon={Wallet}
-            label="模拟总权益"
+            label="模拟总权益 · 模拟 USDT"
             value={fmtUsdt(account.equityCents)}
             detail={
               <>
-                <span className="text-slate-300">模拟 USDT</span> · 累计{' '}
-                <span className={toneOf(account.returnPct)}>{fmtPct(account.returnPct)}</span>
+                <span className="text-slate-300">折合人民币约 {fmtCny(account.equityCents, fxRate)}</span>
+                <span className="block text-slate-500">
+                  仅模拟、非真钱 · 累计{' '}
+                  <span className={toneOf(account.returnPct)}>{fmtPct(account.returnPct)}</span>
+                  <span className={toneOf(profitCents)}>
+                    {' '}
+                    （{fmtSignedUsdt(profitCents)} ≈ {fmtCny(profitCents, fxRate)}）
+                  </span>
+                </span>
               </>
             }
           />
@@ -303,6 +332,25 @@ export function QuantBigScreen({
                 </span>{' '}
                 · 完成 <span className="text-slate-200">{metrics.tradeCount}</span> 笔交易
               </>
+            }
+          />
+          <KpiCard
+            icon={ShieldCheck}
+            label="决策正确率 / 错误率"
+            value={accuracyValue}
+            valueClass={accuracyValueClass}
+            detail={
+              decisionAccuracy && decisionAccuracy.evaluated > 0 ? (
+                <>
+                  错误率{' '}
+                  <span className="text-rose-300">{decisionAccuracy.errorRatePct.toFixed(1)}%</span>{' '}
+                  · 对 <span className="text-emerald-300">{decisionAccuracy.correct}</span> 次 / 错{' '}
+                  <span className="text-rose-300">{decisionAccuracy.wrong}</span> 次 · 观望{' '}
+                  {decisionAccuracy.holdCount} 次
+                </>
+              ) : (
+                '按买入或卖出后的下一轮价格方向逐笔验证，观望不计对错'
+              )
             }
           />
         </div>
@@ -552,6 +600,56 @@ export function QuantBigScreen({
                 <DrawdownChart points={curve} />
               </Panel>
             </div>
+
+            <Panel
+              title="决策对错复核"
+              subtitle={
+                decisionAccuracy && decisionAccuracy.evaluated > 0
+                  ? `正确率 ${decisionAccuracy.accuracyPct.toFixed(1)}% · 错误率 ${decisionAccuracy.errorRatePct.toFixed(1)}% · 已评估 ${decisionAccuracy.evaluated} 次（观望 ${decisionAccuracy.holdCount} 次不计）`
+                  : '按买入或卖出后的下一轮价格方向逐笔验证'
+              }
+            >
+              {decisionAccuracy && decisionAccuracy.recent.length > 0 ? (
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {decisionAccuracy.recent.map((item) => (
+                    <div
+                      key={`${item.time}-${item.signal}`}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-label"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 ${
+                              item.signal === 'buy'
+                                ? 'bg-emerald-400/15 text-emerald-300'
+                                : 'bg-rose-400/15 text-rose-300'
+                            }`}
+                          >
+                            {item.signal === 'buy' ? '模拟买入' : '模拟卖出'}
+                          </span>
+                          <span className="text-slate-500">{fmtTime(item.time)}</span>
+                        </div>
+                        <div className="mt-1 tabular-nums text-slate-400">
+                          {fmtPrice(item.priceCents)} → {fmtPrice(item.nextPriceCents)}（
+                          {fmtPct(item.changePct)}）
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 font-medium ${
+                          item.correct
+                            ? 'bg-emerald-400/15 text-emerald-300'
+                            : 'bg-rose-400/15 text-rose-300'
+                        }`}
+                      >
+                        {item.correct ? '判断正确' : '判断错误'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-label text-slate-400">还没有可评估的买卖决策，出现模拟买入或卖出后会自动统计。</p>
+              )}
+            </Panel>
 
             <Panel title="AI 多智能体交易团队" subtitle={`已完成 ${account.runCount} 轮判断`}>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

@@ -14,6 +14,7 @@ import {
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { fetchPaperMarketSnapshot, type PaperMarketSnapshot } from './paper-trading-market.js'
+import { getUsdCnyRate, type PaperUsdCnyRate } from './paper-trading-fx.js'
 import {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
@@ -59,6 +60,8 @@ export {
 export type {
   PaperAnalytics,
   PaperBenchmarkResult,
+  PaperDecisionAccuracy,
+  PaperDecisionRecord,
   PaperEquityPoint,
   PaperPerformanceMetrics,
 } from './paper-trading-analytics.js'
@@ -69,6 +72,57 @@ export type {
   PaperSignal,
 } from './paper-trading-strategy.js'
 export type { PaperMarketSnapshot } from './paper-trading-market.js'
+export type { PaperUsdCnyRate } from './paper-trading-fx.js'
+
+export interface PaperSchedulerSnapshot {
+  startedAt: string | null
+  lastTickAt: string | null
+  lastTickDurationMs: number
+  tickCount: number
+  lastRan: number
+  intervalMs: number
+  online: boolean
+}
+
+const schedulerState: {
+  startedAt: number | null
+  lastTickAt: number | null
+  lastTickDurationMs: number
+  tickCount: number
+  lastRan: number
+} = {
+  startedAt: null,
+  lastTickAt: null,
+  lastTickDurationMs: 0,
+  tickCount: 0,
+  lastRan: 0,
+}
+
+export function markPaperSchedulerStarted(): void {
+  schedulerState.startedAt = Date.now()
+  schedulerState.lastTickAt = Date.now()
+}
+
+export function markPaperSchedulerTick(ran: number, durationMs: number): void {
+  schedulerState.lastTickAt = Date.now()
+  schedulerState.lastTickDurationMs = Math.max(0, Math.round(durationMs))
+  schedulerState.tickCount += 1
+  schedulerState.lastRan = Math.max(0, Math.floor(ran))
+}
+
+export function getPaperSchedulerSnapshot(): PaperSchedulerSnapshot {
+  const now = Date.now()
+  const lastTick = schedulerState.lastTickAt
+  return {
+    startedAt: schedulerState.startedAt ? new Date(schedulerState.startedAt).toISOString() : null,
+    lastTickAt: lastTick ? new Date(lastTick).toISOString() : null,
+    lastTickDurationMs: schedulerState.lastTickDurationMs,
+    tickCount: schedulerState.tickCount,
+    lastRan: schedulerState.lastRan,
+    intervalMs: 60_000,
+    online: schedulerState.startedAt !== null && lastTick !== null && now - lastTick < 150_000,
+  }
+}
 
 export class PaperTradingError extends Error {
   readonly statusCode: number
@@ -105,6 +159,9 @@ export function publicPaperAccount(
       : 0
   return {
     id: account.id,
+    baseAsset: 'BTC' as const,
+    quoteCurrency: 'USDT' as const,
+    tradingPair: 'BTC/USDT' as const,
     initialCapitalCents: account.initialCapitalCents,
     cashCents: account.cashCents,
     positionQtySats: account.positionQtySats,
@@ -257,6 +314,8 @@ export async function getPaperAccountState(userId: string) {
     .from(paperTradingAccounts)
     .where(eq(paperTradingAccounts.userId, userId))
     .limit(1)
+  const fx: PaperUsdCnyRate = await getUsdCnyRate()
+  const scheduler = getPaperSchedulerSnapshot()
   if (!account) {
     return {
       opened: false,
@@ -264,6 +323,8 @@ export async function getPaperAccountState(userId: string) {
       orders: [] as PaperTradingOrder[],
       runs: [] as PaperTradingRun[],
       analytics: null as PaperAnalytics | null,
+      scheduler,
+      fx,
     }
   }
   const [ordersDesc, runsDesc, snapshot] = await Promise.all([
@@ -301,6 +362,8 @@ export async function getPaperAccountState(userId: string) {
     orders: ordersDesc.slice(0, 120),
     runs: runsDesc.slice(0, 80),
     analytics,
+    scheduler,
+    fx,
   }
 }
 
@@ -339,11 +402,14 @@ export async function resetPaperAccount(userId: string) {
 export async function setPaperAutoEnabled(userId: string, enabled: boolean) {
   return db.transaction(async (tx) => {
     const account = await lockOrCreatePaperAccount(tx, userId)
-    const [updated] = await tx
-      .update(paperTradingAccounts)
-      .set({ autoEnabled: enabled, updatedAt: new Date() })
-      .where(eq(paperTradingAccounts.id, account.id))
-      .returning()
+    const changed = account.autoEnabled === enabled ? null : { autoEnabled: enabled }
+    const [updated] = changed
+      ? await tx
+          .update(paperTradingAccounts)
+          .set({ ...changed, updatedAt: new Date() })
+          .where(eq(paperTradingAccounts.id, account.id))
+          .returning()
+      : [account]
     if (!updated) throw new PaperTradingError('模拟盘设置保存失败', 500)
     return publicPaperAccount(updated, undefined, await latestPriceSource(tx, account.id))
   })

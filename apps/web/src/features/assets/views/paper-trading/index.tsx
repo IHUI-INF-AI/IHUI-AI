@@ -295,7 +295,7 @@ export default function PaperTradingView() {
             >
               <MoreHorizontal className="h-4 w-4" />
             </summary>
-            <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-xl">
+            <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-elevation-xl">
               <button
                 type="button"
                 disabled={busy === 'reset'}
@@ -323,6 +323,8 @@ export default function PaperTradingView() {
         sourceLive={sourceLive}
         expanded={expanded}
         syncedAt={syncedAt}
+        scheduler={state.scheduler}
+        fx={state.fx}
         onToggleExpanded={() => setExpanded((value) => !value)}
       />
     </div>

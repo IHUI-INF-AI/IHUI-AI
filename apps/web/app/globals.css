@@ -4067,13 +4067,16 @@ html.high-contrast .ink-scenery {
 }
 @keyframes quant-live-dot {
   70% {
+    /* 豁免类别:quant-live 实时脉冲点扩散环(零模糊环形效果光),不是层级投影 */
     box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
   }
   100% {
+    /* 豁免类别:quant-live 实时脉冲点扩散动画收束帧(零模糊环形效果光),不是层级投影 */
     box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
   }
 }
 .quant-live-live-dot {
+  /* 豁免类别:quant-live 实时脉冲点静息光环(零模糊环形效果光),不是层级投影 */
   box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.72);
   animation: quant-live-dot 1.6s ease-out infinite;
 }
@@ -4109,6 +4112,136 @@ html.high-contrast .ink-scenery {
   scrollbar-width: thin;
   scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
+.quant-live-shell {
+  /* 豁免类别:quant-live 大屏外壳顶部内高光与青色氛围光,效果光不是层级投影 */
+  box-shadow:
+    inset 0 1px 0 rgba(125, 211, 252, 0.12),
+    0 0 42px rgba(8, 145, 178, 0.14);
+}
+@keyframes quant-live-aura {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(1.5%, 1%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+.quant-live-aura {
+  background:
+    radial-gradient(circle at 18% 16%, rgba(34, 211, 238, 0.18), transparent 40%),
+    radial-gradient(circle at 82% 26%, rgba(129, 140, 248, 0.14), transparent 44%),
+    radial-gradient(circle at 54% 92%, rgba(16, 185, 129, 0.13), transparent 46%);
+  animation: quant-live-aura 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+.quant-live-streams {
+  overflow: hidden;
+}
+@keyframes quant-live-stream {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(460%);
+  }
+}
+.quant-live-stream {
+  position: absolute;
+  left: -34%;
+  width: 32%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.62), transparent);
+  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.55));
+  animation: quant-live-stream 6.8s linear infinite;
+  pointer-events: none;
+}
+.quant-live-stream-a {
+  top: 19%;
+}
+.quant-live-stream-b {
+  top: 53%;
+  animation-delay: 2.3s;
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.52), transparent);
+}
+.quant-live-stream-c {
+  top: 84%;
+  animation-delay: 4.5s;
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.48), transparent);
+}
+.quant-live-corner {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left top / 14px 1px no-repeat,
+    linear-gradient(#22d3ee, #22d3ee) left top / 1px 14px no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.quant-live-corner-tr {
+  left: auto;
+  right: 6px;
+  transform: rotate(90deg);
+}
+.quant-live-corner-br {
+  left: auto;
+  right: 6px;
+  top: auto;
+  bottom: 6px;
+  transform: rotate(180deg);
+}
+.quant-live-corner-bl {
+  top: auto;
+  bottom: 6px;
+  transform: rotate(270deg);
+}
+@keyframes quant-live-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.quant-live-orbit {
+  transform-origin: 120px 120px;
+  animation: quant-live-orbit 9s linear infinite;
+}
+.quant-live-orbit-rev {
+  transform-origin: 120px 120px;
+  animation: quant-live-orbit 12s linear infinite reverse;
+}
+@keyframes quant-live-ring {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+.quant-live-ring {
+  transform-origin: 120px 120px;
+  animation: quant-live-ring 2.8s ease-out infinite;
+}
+@keyframes quant-live-agent-scan {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(330%);
+  }
+}
+.quant-live-agent {
+  /* 豁免类别:quant-live 终端扫描条顶部内高光,效果光不是层级投影 */
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.07);
+}
+.quant-live-agent-scan {
+  width: 38%;
+  animation: quant-live-agent-scan 2.8s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .quant-live-marquee,
   .quant-live-scan,
@@ -4120,7 +4253,13 @@ html.high-contrast .ink-scenery {
   .quant-live-log-in,
   .quant-live-live-dot,
   .quant-live-floating-line,
-  .quant-live-cursor {
+  .quant-live-cursor,
+  .quant-live-aura,
+  .quant-live-stream,
+  .quant-live-orbit,
+  .quant-live-orbit-rev,
+  .quant-live-ring,
+  .quant-live-agent-scan {
     animation: none !important;
   }
 }
