@@ -17214,6 +17214,16 @@
       "agentPlatform": "Agents",
       "agent": "Agent"
     },
+    "platformItems": {
+      "web": "Web",
+      "desktop": "Desktop",
+      "ios": "iOS",
+      "android": "Android",
+      "mobile": "Mobile",
+      "miniapp": "Mini Program",
+      "extension": "Browser Extension",
+      "cli": "CLI"
+    },
     "privacyPolicy": "Privacy Policy",
     "promos": {
       "baidu": "Baidu",

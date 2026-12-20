@@ -17248,6 +17248,16 @@
       "agentPlatform": "エージェント",
       "agent": "Agent"
     },
+    "platformItems": {
+      "web": "Web",
+      "desktop": "デスクトップ",
+      "ios": "iOS",
+      "android": "Android",
+      "mobile": "モバイル",
+      "miniapp": "ミニプログラム",
+      "extension": "ブラウザ拡張",
+      "cli": "CLI"
+    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
