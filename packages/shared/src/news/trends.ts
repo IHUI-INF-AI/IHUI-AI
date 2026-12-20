@@ -10,7 +10,7 @@
  * 2. 统计主题热度并与前一个同长周期对比，标出升温主题；
  * 3. 统计活跃信源分布，全部确定性计算，不调用模型、不产生费用。
  */
-import { matchNewsTopics, NEWS_TOPICS, newsTopicLabel } from './topics'
+import { matchNewsTopics, NEWS_TOPICS, NEWS_TOPIC_GROUPS, newsTopicLabel } from './topics'
 
 const DAY_MS = 86_400_000
 const BEIJING_OFFSET_MS = 8 * 3_600_000
@@ -20,6 +20,11 @@ export type NewsTrendRange = (typeof NEWS_TREND_RANGES)[number]
 export const NEWS_TREND_DEFAULT_DAYS: NewsTrendRange = 7
 
 const TOPIC_ORDER = new Map(NEWS_TOPICS.map((topic, index) => [topic.slug, index]))
+const TOPIC_GROUP = new Map(
+  NEWS_TOPIC_GROUPS.flatMap((group) =>
+    group.topics.map((topic) => [topic.slug, { id: group.id, label: group.label }] as const),
+  ),
+)
 
 export interface NewsTrendCandidate {
   title?: string | null
@@ -52,6 +57,19 @@ export interface NewsTrendTopic {
   delta: number
 }
 
+export interface NewsTrendTopicLatest {
+  title: string
+  sourceName: string | null
+  publishedAt: string
+}
+
+/** 主题总览卡片：全量主题（含 0 条）及本期最新一条资讯，Web/RN 主题页共用。 */
+export interface NewsTrendCatalogTopic extends NewsTrendTopic {
+  groupId: string
+  groupLabel: string
+  latest: NewsTrendTopicLatest | null
+}
+
 export interface NewsTrendSource {
   name: string
   count: number
@@ -69,6 +87,8 @@ export interface NewsTrendsPayload {
   avgScore: number | null
   daily: NewsTrendDay[]
   topTopics: NewsTrendTopic[]
+  /** 全量 26 个主题的近 N 日统计与最新资讯（主题总览页数据源） */
+  topicCatalog: NewsTrendCatalogTopic[]
   topSources: NewsTrendSource[]
   hottestDay: { date: string; total: number } | null
 }
@@ -147,6 +167,7 @@ export function buildNewsTrends(
 
   const topicCurrent = new Map<string, number>()
   const topicPrevious = new Map<string, number>()
+  const latestByTopic = new Map<string, NewsTrendTopicLatest & { ts: number }>()
   const sourceCounts = new Map<string, number>()
 
   let total = 0
@@ -182,12 +203,24 @@ export function buildNewsTrends(
       } else if (item.isSelected) {
         selectedCount += 1
       }
-      for (const slug of topics) topicCurrent.set(slug, (topicCurrent.get(slug) ?? 0) + 1)
-      const source =
+      const sourceName =
         (typeof item.authorName === 'string' && item.authorName.trim()) ||
         (typeof item.sourceName === 'string' && item.sourceName.trim()) ||
         ''
-      if (source) sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1)
+      for (const slug of topics) {
+        topicCurrent.set(slug, (topicCurrent.get(slug) ?? 0) + 1)
+        const title = typeof item.title === 'string' ? item.title.trim() : ''
+        const previous = latestByTopic.get(slug)
+        if (title && (!previous || ts > previous.ts)) {
+          latestByTopic.set(slug, {
+            ts,
+            title: title.slice(0, 200),
+            sourceName: sourceName ? sourceName.slice(0, 120) : null,
+            publishedAt: new Date(ts).toISOString(),
+          })
+        }
+      }
+      if (sourceName) sourceCounts.set(sourceName, (sourceCounts.get(sourceName) ?? 0) + 1)
     } else {
       previousTotal += 1
       for (const slug of topics) topicPrevious.set(slug, (topicPrevious.get(slug) ?? 0) + 1)
@@ -217,6 +250,29 @@ export function buildNewsTrends(
     })
     .slice(0, 6)
 
+  const topicCatalog: NewsTrendCatalogTopic[] = NEWS_TOPICS.map((topic) => {
+    const count = topicCurrent.get(topic.slug) ?? 0
+    const previousCount = topicPrevious.get(topic.slug) ?? 0
+    const latest = latestByTopic.get(topic.slug)
+    const group = TOPIC_GROUP.get(topic.slug)
+    return {
+      slug: topic.slug,
+      label: topic.label,
+      count,
+      previousCount,
+      delta: count - previousCount,
+      groupId: group?.id ?? 'topics',
+      groupLabel: group?.label ?? '主题',
+      latest: latest
+        ? {
+            title: latest.title,
+            sourceName: latest.sourceName,
+            publishedAt: latest.publishedAt,
+          }
+        : null,
+    }
+  })
+
   const topSources: NewsTrendSource[] = Array.from(sourceCounts.entries())
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => {
@@ -245,6 +301,7 @@ export function buildNewsTrends(
     avgScore: scoreCount > 0 ? roundOne(scoreSum / scoreCount) : null,
     daily,
     topTopics,
+    topicCatalog,
     topSources,
     hottestDay,
   }
@@ -266,6 +323,19 @@ export function emptyNewsTrends(
     avgScore: null,
     daily: emptyDaily(days, beijingDayStart(nowMs)),
     topTopics: [],
+    topicCatalog: NEWS_TOPICS.map((topic) => {
+      const group = TOPIC_GROUP.get(topic.slug)
+      return {
+        slug: topic.slug,
+        label: topic.label,
+        count: 0,
+        previousCount: 0,
+        delta: 0,
+        groupId: group?.id ?? 'topics',
+        groupLabel: group?.label ?? '主题',
+        latest: null,
+      }
+    }),
     topSources: [],
     hottestDay: null,
   }
@@ -351,6 +421,68 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
     ? { date: hottestDate, total: num(hottestRaw?.total) }
     : base.hottestDay
 
+  const catalogRaw = new Map<
+    string,
+    { count: number; previousCount: number; delta: number; latest: NewsTrendTopicLatest | null }
+  >()
+  if (Array.isArray(row.topicCatalog)) {
+    for (const entry of row.topicCatalog) {
+      if (!entry || typeof entry !== 'object') continue
+      const item = entry as Record<string, unknown>
+      const slug = typeof item.slug === 'string' ? item.slug.trim() : ''
+      if (!slug || !TOPIC_ORDER.has(slug)) continue
+      const count = num(item.count)
+      const previousCount = num(item.previousCount)
+      const rawLatest =
+        item.latest && typeof item.latest === 'object'
+          ? (item.latest as Record<string, unknown>)
+          : null
+      const latestTitle =
+        rawLatest && typeof rawLatest.title === 'string' ? rawLatest.title.trim().slice(0, 200) : ''
+      const latestAt =
+        rawLatest && typeof rawLatest.publishedAt === 'string' ? rawLatest.publishedAt.trim() : ''
+      const latestTs = Date.parse(latestAt)
+      const latest =
+        latestTitle && Number.isFinite(latestTs)
+          ? {
+              title: latestTitle,
+              sourceName:
+                typeof rawLatest?.sourceName === 'string' && rawLatest.sourceName.trim()
+                  ? rawLatest.sourceName.trim().slice(0, 120)
+                  : null,
+              publishedAt: new Date(latestTs).toISOString(),
+            }
+          : null
+      catalogRaw.set(slug, {
+        count,
+        previousCount,
+        delta:
+          typeof item.delta === 'number' && Number.isFinite(item.delta)
+            ? Math.trunc(item.delta)
+            : count - previousCount,
+        latest,
+      })
+    }
+  }
+  const topTopicBySlug = new Map(topTopics.map((topic) => [topic.slug, topic]))
+  const topicCatalog: NewsTrendCatalogTopic[] = NEWS_TOPICS.map((topic) => {
+    const group = TOPIC_GROUP.get(topic.slug)
+    const raw = catalogRaw.get(topic.slug)
+    const fallback = topTopicBySlug.get(topic.slug)
+    const count = raw ? raw.count : (fallback?.count ?? 0)
+    const previousCount = raw ? raw.previousCount : (fallback?.previousCount ?? 0)
+    return {
+      slug: topic.slug,
+      label: topic.label,
+      count,
+      previousCount,
+      delta: raw ? raw.delta : count - previousCount,
+      groupId: group?.id ?? 'topics',
+      groupLabel: group?.label ?? '主题',
+      latest: raw?.latest ?? null,
+    }
+  })
+
   return {
     days,
     generatedAt: typeof row.generatedAt === 'string' ? row.generatedAt : '',
@@ -365,6 +497,7 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
     avgScore: optionalNum(row.avgScore),
     daily: daily.length > 0 ? daily : base.daily,
     topTopics,
+    topicCatalog,
     topSources,
     hottestDay,
   }

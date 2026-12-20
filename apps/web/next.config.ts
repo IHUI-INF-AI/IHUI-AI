@@ -1141,6 +1141,7 @@ const nextConfig: NextConfig = {
       // 但不再新增 page.tsx 路由(不新增 Web 页 ⇒ 不增加 RN 同屏契约缺口,巡检/台账单一口径)。
       afterFiles: [
         { source: '/news/hot', destination: '/news/ai-news?desk=hot' },
+        { source: '/news/topics', destination: '/news/ai-news?desk=topics' },
         { source: '/news/daily', destination: '/news/ai-news?desk=daily' },
         { source: '/news/leaderboard', destination: '/news/ai-news' },
         { source: '/news/story/:id', destination: '/news/ai-news?desk=story&storyId=:id' },

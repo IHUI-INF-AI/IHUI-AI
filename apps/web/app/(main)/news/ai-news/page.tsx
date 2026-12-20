@@ -17,6 +17,7 @@ import { readPreferredLocale } from '@/lib/localized-meta'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
+import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
@@ -34,6 +35,13 @@ export async function generateMetadata({
     return {
       title: 'AI 热点事件榜 — 智汇 AI',
       description: '过去 48 小时 AI 圈讨论最多的事件排行、多源报道与完整事件脉络。',
+    }
+  }
+  if (desk === 'topics') {
+    return {
+      title: 'AI 主题总览 — 智汇 AI',
+      description:
+        '按 AI 公司、技术方向与内容类型浏览 26 个主题，查看近 30 天资讯量、升温趋势与最新文章。',
     }
   }
   if (desk === 'daily') {
@@ -93,6 +101,7 @@ export default async function AiNewsPage({
   // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
   // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
   if (desk === 'hot') return <NewsHotDesk />
+  if (desk === 'topics') return <NewsTopicsDesk />
   if (desk === 'daily') return <NewsDailyDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
@@ -14,6 +14,7 @@ import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-n
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
+  findNewsTopic,
   NEWS_PAGE_SIZE,
   normalizeNewsArticleList,
   normalizeNewsCategories,
@@ -35,6 +36,7 @@ import { NEWS_WEB_STORAGE } from './news-storage'
 
 export default function NewsPageClient() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const t = useTranslations('news')
   const queryClient = useQueryClient()
   // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
@@ -42,6 +44,12 @@ export default function NewsPageClient() {
   const td = useTranslations('newsDesk')
   const feed = useNewsFeed()
   const desk = useNewsIntelligence()
+  const urlTopic = searchParams?.get?.('topic') ?? ''
+  const selectTopic = feed.selectTopic
+  // 主题总览卡片以 /news?topic=slug 深链进入，命中合法主题时直接应用筛选（与工具栏主题下拉同一状态）
+  React.useEffect(() => {
+    if (urlTopic && findNewsTopic(urlTopic)) selectTopic(urlTopic)
+  }, [urlTopic, selectTopic])
   const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
   // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器);
   // 收藏接入账号云端同步,未登录显式传 null 保持纯本地收藏。

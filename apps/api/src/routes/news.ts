@@ -441,7 +441,7 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
 
   // 趋势取数与归一：/news/trends 与 /news/agent?type=trends|overview 共用同一缓存与口径
   async function loadNewsTrendsData(days: NewsTrendRange) {
-    return server.cacheResilience.getOrLoad(`news:trends:v1:${days}`, 120, async () => {
+    return server.cacheResilience.getOrLoad(`news:trends:v2:${days}`, 120, async () => {
       const nowMs = Date.now()
       // 多取一个周期 + 1 天缓冲，保证本期/前期两段都完整（精确分桶仍由共享模型按北京时间裁切）
       const since = new Date(nowMs - (2 * days + 1) * 86_400_000)

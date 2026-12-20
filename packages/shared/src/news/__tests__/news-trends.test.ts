@@ -129,6 +129,60 @@ describe('资讯 N 日情报趋势共享模型', () => {
     expect(month.changePercent).toBeNull()
   })
 
+  it('主题总览覆盖全部 26 个主题，并带本期计数与最新一条资讯', () => {
+    const result = buildNewsTrends(CANDIDATES, { days: 30, nowMs: NOW })
+    expect(result.topicCatalog).toHaveLength(26)
+    expect(result.topicCatalog.map((t) => t.slug)).toContain('embodied')
+    const zero = result.topicCatalog.find((t) => t.slug === 'embodied')
+    expect(zero).toMatchObject({ count: 0, delta: 0, latest: null, groupId: 'directions' })
+    const openai = result.topicCatalog.find((t) => t.slug === 'openai')
+    expect(openai).toMatchObject({
+      count: 2,
+      previousCount: 0,
+      delta: 2,
+      groupId: 'companies',
+      latest: {
+        title: 'OpenAI 推出企业智能体',
+        sourceName: 'OpenAI',
+        publishedAt: '2026-12-19T18:00:00.000Z',
+      },
+    })
+  })
+
+  it('归一化把缺失的 topicCatalog 回落为全量空目录，并保留合法最新资讯', () => {
+    const legacy = normalizeNewsTrends({
+      days: 30,
+      topTopics: [{ slug: 'google', count: 3, previousCount: 1 }],
+      topicCatalog: [
+        {
+          slug: 'openai',
+          count: 4,
+          previousCount: 2,
+          delta: 2,
+          latest: {
+            title: 'OpenAI 新模型',
+            sourceName: 'OpenAI',
+            publishedAt: '2026-12-19T18:00:00.000Z',
+          },
+        },
+        { slug: 'not-a-topic', count: 99 },
+      ],
+    })
+    expect(legacy.topicCatalog).toHaveLength(26)
+    expect(legacy.topicCatalog.find((t) => t.slug === 'openai')).toMatchObject({
+      count: 4,
+      previousCount: 2,
+      delta: 2,
+      latest: { title: 'OpenAI 新模型', sourceName: 'OpenAI' },
+    })
+    expect(legacy.topicCatalog.find((t) => t.slug === 'google')).toMatchObject({
+      count: 3,
+      previousCount: 1,
+      delta: 2,
+      latest: null,
+    })
+  })
+
   it('响应归一能吃脏数据并回落安全默认值', () => {
     const normalized = normalizeNewsTrends({
       days: 14,
