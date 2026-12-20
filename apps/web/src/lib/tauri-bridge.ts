@@ -1452,6 +1452,38 @@ export async function captureDockedBrowserScreenshot(): Promise<{
   }
 }
 
+/** 截取当前停靠页整页长截图并保存到下载目录，返回真实文件路径与尺寸。 */
+export async function captureDockedBrowserFullScreenshot(): Promise<{
+  ok: boolean
+  path?: string
+  width?: number
+  height?: number
+  truncated?: boolean
+  error?: string
+}> {
+  if (!isTauri()) return { ok: false, error: '仅桌面端支持整页长截图' }
+  try {
+    const res = await invokeDockIpc<{
+      path?: string
+      width?: number
+      height?: number
+      truncated?: boolean
+    }>('embedded_browser_dock_full_screenshot')
+    const path = typeof res?.path === 'string' ? res.path : ''
+    if (!path) return { ok: false, error: '整页截图保存路径为空' }
+    return {
+      ok: true,
+      path,
+      width: typeof res.width === 'number' ? res.width : undefined,
+      height: typeof res.height === 'number' ? res.height : undefined,
+      truncated: Boolean(res.truncated),
+    }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { ok: false, error: err.message }
+  }
+}
+
 /** 把当前页 HTML 保存到指定路径。 */
 export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })

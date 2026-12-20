@@ -8438,6 +8438,7 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_translate_page,
             embedded_browser_dock::embedded_browser_dock_page_context,
             embedded_browser_dock::embedded_browser_dock_screenshot,
+            embedded_browser_dock::embedded_browser_dock_full_screenshot,
             embedded_browser_dock::embedded_browser_dock_tab_action,
             embedded_browser_dock::embedded_browser_dock_permissions,
             embedded_browser_dock::embedded_browser_dock_permission_set,
