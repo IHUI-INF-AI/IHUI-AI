@@ -31,7 +31,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { Check, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -39,16 +39,19 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
   Label,
   Switch,
-  TapTarget,
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { SamplingNumberField } from '@/components/settings/sampling-number-field'
+import {
+  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+  SAMPLING_NUMBER_INPUT_WIDTH_PX,
+} from '@ihui/shared/ui/sampling-params-spec'
 import {
   PERSONALITY_PRESETS,
   type PersonalityPresetId,
@@ -60,103 +63,6 @@ import {
   useSamplingParamsStore,
   type SamplingParamKey,
 } from '@/stores/sampling-params'
-import {
-  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-  SAMPLING_NUMBER_INPUT_WIDTH_PX,
-} from '@ihui/shared/ui/sampling-params-spec'
-
-/** 数字输入行(受控草稿:输入过程不夹紧,失焦/回车时夹紧到 [min,max] 并回写) */
-function NumberField({
-  testId,
-  label,
-  hint,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-}: {
-  testId: string
-  label: string
-  hint: string
-  value: number | undefined
-  min: number
-  max: number
-  step: number
-  onChange: (value: number | undefined) => void
-}) {
-  const t = useTranslations('chat.sampling')
-  const [draft, setDraft] = React.useState(value === undefined ? '' : String(value))
-
-  // 外部值变化(重置 / 提升为默认)时同步草稿
-  React.useEffect(() => {
-    setDraft(value === undefined ? '' : String(value))
-  }, [value])
-
-  const commit = React.useCallback(() => {
-    const raw = draft.trim()
-    if (raw === '') {
-      onChange(undefined)
-      return
-    }
-    const parsed = Number(raw)
-    if (!Number.isFinite(parsed)) {
-      setDraft(value === undefined ? '' : String(value))
-      return
-    }
-    const clamped = Math.min(max, Math.max(min, parsed))
-    setDraft(String(clamped))
-    if (clamped !== value) onChange(clamped)
-  }, [draft, max, min, onChange, value])
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={testId} className="text-label font-medium">
-          {label}
-        </Label>
-        <div className="flex items-center gap-1">
-          {value !== undefined && (
-            <TapTarget
-              type="button"
-              aria-label={t('clearParam', { name: label })}
-              data-testid={`${testId}-clear`}
-              onClick={() => onChange(undefined)}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </TapTarget>
-          )}
-          <Input
-            id={testId}
-            data-testid={testId}
-            type="number"
-            inputMode="decimal"
-            min={min}
-            max={max}
-            step={step}
-            placeholder={t('useModelDefault')}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                commit()
-              }
-            }}
-            style={{
-              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
-              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-            }}
-            className="text-label"
-          />
-        </div>
-      </div>
-      <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p>
-    </div>
-  )
-}
 
 /** 高级参数面板(受控) */
 export function SamplingParamsPanel({
@@ -231,7 +137,13 @@ export function SamplingParamsPanel({
         </div>
 
         <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-          <NumberField
+          <SamplingNumberField
+            namespace="chat.sampling"
+            inputClassName="text-label"
+            inputStyle={{
+              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
             testId="sampling-temperature"
             label={t('temperature')}
             hint={t('temperatureHint')}
@@ -241,7 +153,13 @@ export function SamplingParamsPanel({
             step={SAMPLING_LIMITS.temperature.step}
             onChange={set('temperature')}
           />
-          <NumberField
+          <SamplingNumberField
+            namespace="chat.sampling"
+            inputClassName="text-label"
+            inputStyle={{
+              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
             testId="sampling-top-p"
             label={t('topP')}
             hint={t('topPHint')}
@@ -251,7 +169,13 @@ export function SamplingParamsPanel({
             step={SAMPLING_LIMITS.topP.step}
             onChange={set('topP')}
           />
-          <NumberField
+          <SamplingNumberField
+            namespace="chat.sampling"
+            inputClassName="text-label"
+            inputStyle={{
+              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
             testId="sampling-top-k"
             label={t('topK')}
             hint={t('topKHint')}
@@ -261,7 +185,13 @@ export function SamplingParamsPanel({
             step={SAMPLING_LIMITS.topK.step}
             onChange={set('topK')}
           />
-          <NumberField
+          <SamplingNumberField
+            namespace="chat.sampling"
+            inputClassName="text-label"
+            inputStyle={{
+              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
             testId="sampling-max-tokens"
             label={t('maxTokens')}
             hint={t('maxTokensHint')}
