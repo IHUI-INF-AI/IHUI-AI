@@ -61,12 +61,8 @@ import {
  * - v3:Dialog 弹窗替换页面跳转(用户要求"弹窗窗口 而不是完整页面")。
  */
 
-// 生态合作 5 类分组(2026-07-30 v11 拆分:原 4 类 → 5 类,模型拆为国际/国产 2 组)
-// - 手机:grid-cols-2;768-1023 单栏堆叠时 min-[768px]:grid-cols-3(避免整行只剩 2 组的大空当)
-// - 1024-1919:min-[1024px]:grid-cols-2(外层切三栏,中栏 ~373px,每列 ~185px)
-// - 1920+:xl:grid-cols-5(自定义断点 xl=1920px,5 类 1 行)
+// 生态合作的分组(「支持平台」单独横排展示 28 个 AI 程序平台,其余 4 类分组在下方排布)
 const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] = [
-  { titleKey: 'supportedPlatforms', items: SUPPORTED },
   { titleKey: 'internationalModels', items: INTERNATIONAL_MODELS },
   { titleKey: 'chineseModels', items: CHINESE_MODELS },
   { titleKey: 'paymentPlatforms', items: PAYMENTS },
@@ -286,22 +282,22 @@ export function SiteFooter({ className }: { className?: string }) {
     // 去掉 footer 底部 padding(py-2 → pt-2 pb-0 / min-[768px]:py-3 → min-[768px]:pt-3 min-[768px]:pb-0),
     // 让 Row 2 容器底边 = footer 容器底边,Row 2 整体下沉贴合 footer 底(之前 footer pb-3=12px
     // 让 Row 2 距 footer 底 12px 间隙,现在消除);顶部 pt-2/pt-3 保留,Row 1 仍有呼吸空。
-    <footer className={`bg-card px-4 py-2 md:py-3 md:px-8${className ? ` ${className}` : ''}`}>
+    <footer
+      className={`site-footer bg-card px-4 py-2 md:py-3 md:px-8${className ? ` ${className}` : ''}`}
+    >
       <div className="flex w-full flex-col gap-0">
-        {/* Row 1: 3 栏布局(v10 — 2026-07-30 配合 footer 拉高放宽)
-            - 栏 1: 公司信息(顶) + 4 个 Dialog 按钮(底) — flex justify-between 消除空白
-            - 栏 2: 生态合作 4 类分组 — grid-cols-2 min-[768px]:grid-cols-4 响应式自适应屏幕宽度
-            - 栏 3: 官方推广 + QR(不变)
-            v10: gap-3(从 v9 gap-1 放大),与 footer 整体拉高对齐
-            2026-11-11 改:min-[1100px] → min-[1024px] —— 实测视口 1094 时 footer 内容区
-            已有 894px(3 栏 248/373/249px 完全放得下),原 1100 断点却判成单栏,
-            生态合作/官方推广整块掉到公司信息下方(机主截图反馈)。768-1023 仍单栏堆叠。
-            注:项目断点自定义(lg=576px),这里必须用任意断点表达 1024 边界。 */}
-        <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-[1fr_1.5fr_1fr] min-[1024px]:items-start">
+        {/* Row 1: 公司信息 + 生态合作 + 官方推广
+            2026-12-20 改:页脚三块按「页脚自身容器宽度」排版(原生 CSS @container,见 globals.css
+            的 .site-footer / .site-footer-main)。工作区打开侧栏时主区只有 ~620px,按视口断点切三栏
+            会把生态合作挤成竖排图标墙;现改为:
+            - 窄容器(<940px):公司信息 → 生态合作(支持平台 14 列 × 2 行)→ 官方推广,整宽依次排开
+            - 宽容器(≥940px):上排公司信息 + 官方推广左右并列,下排生态合作占满整宽(支持平台 28 个一行)
+            支持平台与其余 4 类分组解耦,不再被挤在窄列里每行只放 1 个图标。 */}
+        <div className="site-footer-main">
           {/* 栏 1: 公司信息(顶) + 4 个 Dialog 按钮(底)
               - flex flex-col justify-between 让按钮沉底,消除公司信息下方空白
               - 公司信息用 space-y-1,按钮用 flex flex-wrap gap-x-2 gap-y-1 */}
-          <div className="flex flex-col justify-between gap-1">
+          <div className="site-footer-legal flex flex-col justify-between gap-1">
             <div className="space-y-1">
               <h3 className="text-label font-semibold">{t('companyName')}</h3>
               <p className="text-size-caption leading-snug text-muted-foreground">
@@ -407,14 +403,27 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
           </div>
 
-          {/* 栏 2: 生态合作 5 类分组(响应式自适应,2026-07-30 v11 拆分大模型为国际/国产 2 组)
-              - grid-cols-2(手机)→ min-[768px]:grid-cols-3(平板单栏堆叠时 3 列,消除整行只剩 2 组的大空当)
-              - min-[1024px]:grid-cols-2(≥1024 外层切三栏,生态列仅 ~370px,2 列每列 ~185px)
-              - xl:grid-cols-5(自定义断点 xl=1920px,超大屏 5 列 1 行)
-              2026-11-11:补 tablet 3 列档;1024-1919 保持 2 列(5 列每列 ~40px,h5 放不下会坍缩) */}
-          <div className="space-y-1">
+          {/* 栏 2: 生态合作 — 支持平台整行网格 + 4 类分组(按容器宽度 2 列 / 4 列) */}
+          <div className="site-footer-ecosystem space-y-2">
             <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
-            <div className="grid grid-cols-2 gap-1 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-2 xl:grid-cols-5">
+            <div className="space-y-1">
+              <h5 className="text-size-caption font-medium text-foreground/50">
+                {t('supportedPlatforms')}
+              </h5>
+              <div className="site-footer-platforms">
+                {SUPPORTED.map((p) => (
+                  <PlatformIcon
+                    key={p.nameKey}
+                    name={t(p.nameKey)}
+                    src={p.src}
+                    mono={p.mono}
+                    darkInvert={p.darkInvert}
+                    {...(p.href ? { href: p.href } : {})}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="site-footer-groups">
               {ECOSYSTEM_GROUPS.map((g) => (
                 <div key={g.titleKey} className="space-y-1">
                   <h5 className="text-size-caption font-medium text-foreground/50">
@@ -440,7 +449,7 @@ export function SiteFooter({ className }: { className?: string }) {
           {/* 栏 3: 官方推广 + QR(v10 配合 footer 拉高)
               - QR h-16 w-16(从 v9 h-12 w-12 放大 16px,3 个 QR 完全可见)
               - gap-2 + pt-1 */}
-          <div className="space-y-1">
+          <div className="site-footer-promo space-y-1">
             <h4 className={SECTION_TITLE}>{t('officialPromotion')}</h4>
             <div className="flex flex-wrap gap-1">
               {PROMOTIONS.map((p) => (

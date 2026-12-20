@@ -55,7 +55,31 @@ export type Qr = {
 export const IMG_LAZY = { loading: 'lazy', decoding: 'async' } as const
 
 // 生态:支持的 AI 程序平台(官方品牌 Logo,与右侧/下方模型、支付、推广图标同风格)
+// 2026-12-20 扩充:覆盖主流 AI 编程/Agent 平台与 AI 助手应用,共 28 个(页脚按 7/14/28 列排布)。
 export const SUPPORTED: readonly Icon[] = [
+  // AI 编程 / Agent 平台
+  { nameKey: 'platformItems.claudeCode', src: '/brands/ai-world/apps/claude-code.svg' },
+  { nameKey: 'platformItems.codex', src: '/brands/ai-world/apps/codex.svg' },
+  {
+    nameKey: 'platformItems.cursor',
+    src: '/brands/ai-world/apps/cursor.svg',
+    darkInvert: true,
+  },
+  {
+    nameKey: 'platformItems.githubCopilot',
+    src: '/brands/ai-world/apps/github-copilot.svg',
+    darkInvert: true,
+  },
+  { nameKey: 'platformItems.qoder', src: '/brands/ai-world/apps/qoder.svg' },
+  { nameKey: 'platformItems.trae', src: '/brands/ai-world/apps/trae.svg' },
+  { nameKey: 'platformItems.workbuddy', src: '/brands/ai-world/apps/workbuddy.svg' },
+  { nameKey: 'platformItems.codebuddy', src: '/brands/ai-world/apps/codebuddy.png' },
+  { nameKey: 'platformItems.lingma', src: '/brands/ai-world/apps/lingma.png' },
+  { nameKey: 'platformItems.comate', src: '/brands/ai-world/apps/comate.png' },
+  { nameKey: 'platformItems.marscode', src: '/brands/ai-world/apps/marscode.png' },
+  { nameKey: 'platformItems.codegeex', src: '/brands/ai-world/apps/codegeex.png' },
+  { nameKey: 'platformItems.devin', src: '/brands/ai-world/apps/devin.svg' },
+  // AI 助手 / 应用平台
   { nameKey: 'platformItems.claude', src: '/brands/ai-world/apps/claude.svg' },
   {
     nameKey: 'platformItems.openai',
@@ -63,8 +87,18 @@ export const SUPPORTED: readonly Icon[] = [
     darkInvert: true,
   },
   { nameKey: 'platformItems.gemini', src: '/brands/ai-world/apps/gemini.svg' },
-  { nameKey: 'platformItems.workbuddy', src: '/brands/ai-world/apps/workbuddy.svg' },
-  { nameKey: 'platformItems.trae', src: '/brands/ai-world/apps/trae.svg' },
+  { nameKey: 'platformItems.deepseek', src: '/brands/ai-world/apps/deepseek.svg' },
+  { nameKey: 'platformItems.qwen', src: '/brands/ai-world/apps/qwen.svg' },
+  { nameKey: 'platformItems.kimi', src: '/brands/ai-world/apps/kimi.svg' },
+  { nameKey: 'platformItems.doubao', src: '/brands/ai-world/apps/doubao.svg' },
+  { nameKey: 'platformItems.yuanbao', src: '/brands/ai-world/apps/yuanbao.png' },
+  { nameKey: 'platformItems.wenxin', src: '/brands/ai-world/apps/wenxin.png' },
+  { nameKey: 'platformItems.xinghuo', src: '/brands/ai-world/apps/xinghuo.png' },
+  { nameKey: 'platformItems.zhipu', src: '/brands/ai-world/apps/zhipu.svg' },
+  { nameKey: 'platformItems.minimax', src: '/brands/ai-world/apps/minimax.svg' },
+  { nameKey: 'platformItems.grok', src: '/brands/ai-world/apps/grok.svg', darkInvert: true },
+  { nameKey: 'platformItems.manus', src: '/brands/ai-world/apps/manus.svg', darkInvert: true },
+  { nameKey: 'platformItems.perplexity', src: '/brands/ai-world/apps/perplexity.svg' },
 ]
 
 // 模型(8 大主流) — Claude 3x.png 纯白 + 透明 → mono
