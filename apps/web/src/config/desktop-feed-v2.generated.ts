@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.34.3",
+  "version": "1.34.8",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "桌面端 1.34.3：支持国内网络自动直连与海外代理自动切换，自动探测可用线路，保持登录态并兼容旧版桌面壳；包含近期界面与稳定性改进。",
+  "notes": "桌面端 1.34.8：彻底封死独立浏览器窗口；v2 更新包补全运行时文件（WebView2Loader.dll、ihui-tool-host.exe、cli、node、wallboard），修复 1.34.3 启动缺文件回滚问题。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.3-windows-x86_64.zip",
-    "size": 21569411,
-    "sha256": "94fef86ba0949774ca9b65b47a97d0a5b2ee1fd2f2520eec0ef2f7f388e9df6a",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEl6a0hwNklnNUtxYzlxbXNjWlRlaFJ1ZTREVGs0Z2RRNklTcE9lOXgzdEpRejE2NDRqckFQdXhPNTU4d2wzRnFETWlhVkhhR3JwQnNWQTdIUDZLcHc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTc4MTkzCWZpbGU6aWh1aS0xLjM0LjMtd2luZG93cy14ODZfNjQuemlwCjJNcDhJY0t2Y05McFFLMExZWmlibThyaXNBc0JqM2lHOThYUFA4MnBRbkdlUk5ZaS8zYzVKQkREKzZ6SkxZMzB0VVVwOGVlZVEzOGRLdDhRUGZtdENnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.8-windows-x86_64.zip",
+    "size": 61135443,
+    "sha256": "ec3f02df290337ef4c6785dce7a957926672ad71198b9642a549e44051c2f488",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFB5RDNwdDRNakNoRXk3akUrR3FSR052SnhPZmpneGIvMXRrVjA1aGlNb1grWHVReW9CaFljak5MQ0kzSTBwOWliZmsvWUZhZHJSU2JlTEo5b3dVQ0FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NzUwMDEyCWZpbGU6aWh1aS0xLjM0Ljgtd2luZG93cy14ODZfNjQuemlwCkVyN2VCbGdlMGc0ZFFSV0lFMkJSaGNzNWxnVnBxMTNrRk1VT3VuVGhNVkVuQXNJaEx0ZnkxczhLV0EzSGMvSDVOY3NNSktkUDMyVzhHVnFzNmhqZUFBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
