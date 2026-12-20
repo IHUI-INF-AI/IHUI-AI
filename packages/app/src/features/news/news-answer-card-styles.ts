@@ -37,18 +37,6 @@ export function createNewsAnswerCardStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    errorRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-    },
-    errorText: {
-      flexShrink: 1,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
     headline: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
