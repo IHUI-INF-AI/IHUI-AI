@@ -35,7 +35,8 @@ import { cn } from '@/lib/utils'
 // 首屏也必须下载、解析、执行整套 Markdown 栈。改为 next/dynamic 拆出独立分包:
 //   - 空会话欢迎面仍由本文件的同步 EmptyState 直出(SSR 首帧可见,零空白/零骨架);
 //   - 真正有消息或流式输出时才挂载重展示层;
-//   - 不在页面空闲时预拉整套依赖图,只在用户点入输入框(明确准备发言)时按当前模式预拉对应分包。
+//   - 首屏加载完成并空闲后低优先级预拉当前模式对应分包(省流量模式/慢 2G 除外),
+//     用户点入输入框前分包已就绪,点击与输入不再等待上百 KB 懒加载分包。
 const loadMessageList = () => import('@/components/chat/message-list/MessageList')
 const loadChatFlowCanvas = () => import('@/components/chat/chat-flow-canvas')
 const MessageList = dynamic(() => loadMessageList().then((m) => m.MessageList), {
@@ -157,29 +158,59 @@ export function ChatStreamPanel({
   const resolvedStopLabel = stopLabel ?? t('stop')
   const resolvedModelLabel = modelLabel ?? t('model')
 
-  // 用户点入输入框或开始键入(明确准备发言)时再按当前展示模式预拉对应分包:
-  // 输入框挂载自动聚焦不算用户意图,空会话只读浏览不下载 Markdown 重栈。
+  // 用户点入输入框/开始键入时立即预拉当前展示模式分包；页面加载完成后的空闲期也会静默预拉一次,
+  // 输入框挂载自动聚焦不算用户意图。省流量模式或 2G 慢网跳过空闲预拉,避免抢占首屏带宽。
   React.useEffect(() => {
     if (typeof window === 'undefined' || canvasSlot) return
     const preload = () => {
       if (flowCanvas) void loadChatFlowCanvas().catch(() => {})
       else void loadMessageList().catch(() => {})
     }
+    let fired = false
+    let idleId = 0
+    let timerId: ReturnType<typeof setTimeout> | undefined
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    const cleanup = () => {
+      document.removeEventListener('pointerdown', onIntent, true)
+      document.removeEventListener('keydown', onIntent, true)
+      window.removeEventListener('load', scheduleIdle)
+      if (idleId && typeof idleWindow.cancelIdleCallback === 'function') idleWindow.cancelIdleCallback(idleId)
+      if (timerId !== undefined) clearTimeout(timerId)
+    }
+    const runPreload = () => {
+      if (fired) return
+      fired = true
+      cleanup()
+      preload()
+    }
     const onIntent = (event: Event) => {
       const target = event.target as Element | null
       const focusEl = event.type === 'keydown' ? (document.activeElement as Element | null) : target
       if (!focusEl || typeof focusEl.closest !== 'function') return
       if (!focusEl.closest('textarea, [contenteditable="true"]')) return
-      document.removeEventListener('pointerdown', onIntent, true)
-      document.removeEventListener('keydown', onIntent, true)
-      preload()
+      runPreload()
+    }
+    const scheduleIdle = () => {
+      if (fired) return
+      const connection = (navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string }
+      }).connection
+      if (connection?.saveData) return
+      if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType)) return
+      if (typeof idleWindow.requestIdleCallback === 'function') {
+        idleId = idleWindow.requestIdleCallback(runPreload, { timeout: 4000 })
+      } else {
+        timerId = setTimeout(runPreload, 1500)
+      }
     }
     document.addEventListener('pointerdown', onIntent, true)
     document.addEventListener('keydown', onIntent, true)
-    return () => {
-      document.removeEventListener('pointerdown', onIntent, true)
-      document.removeEventListener('keydown', onIntent, true)
-    }
+    if (document.readyState === 'complete') scheduleIdle()
+    else window.addEventListener('load', scheduleIdle, { once: true })
+    return cleanup
   }, [flowCanvas, canvasSlot])
 
   return (
