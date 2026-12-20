@@ -9,20 +9,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiGenerateButton, AiPromptField, AiTextResult } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, AiTextResult } from './generation-ui'
 import {
   ChatAdvancedParams,
   CHAT_ADVANCED_DEFAULTS,
@@ -415,21 +404,12 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
         <p className="text-body text-muted-foreground">{t('openaiCompatSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label>{t('vendor')}</Label>
-          <Select value={vendor.vendor} onValueChange={onVendorChange}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {VENDORS.map((v) => (
-                <SelectItem key={v.vendor} value={v.vendor}>
-                  {v.brand}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <AiSelectField
+          label={t('vendor')}
+          value={vendor.vendor}
+          onValueChange={onVendorChange}
+          options={VENDORS.map((v) => ({ value: v.vendor, label: v.brand }))}
+        />
         <AiPromptField id="compat-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
         <ModelSelect
           models={models}

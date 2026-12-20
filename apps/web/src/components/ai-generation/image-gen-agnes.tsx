@@ -11,23 +11,12 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { bareMediaModelId } from '@ihui/shared'
 import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-models'
-import { AiGenerateButton, AiPromptField, ImageGenTaskResult } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenTaskResult } from './generation-ui'
 
 // 生图模型 fallback(动态目录失败时使用):GPT Image 六档(2026-12-14 实测)
 // + Agnes 两档(历史通道保留可用)。标签原样使用模型 ID,不改名。
@@ -117,36 +106,13 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
           isLoading={isLoading}
         />
         <div className="grid grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label>{t('size')}</Label>
-            <Select value={size} onValueChange={setSize}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SIZES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('aspectRatio')}</Label>
-            <Select value={ratio} onValueChange={setRatio}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RATIOS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
+          <AiSelectField
+            label={t('aspectRatio')}
+            value={ratio}
+            onValueChange={setRatio}
+            options={RATIOS}
+          />
           <NumImagesSelect value={numImages} onChange={setNumImages} />
         </div>
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />

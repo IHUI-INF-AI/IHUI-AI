@@ -5,49 +5,45 @@
 /**
  * Plan 历史版本(按"轮")快照 / 对比纯逻辑(D93)。
  *
- * 版本单位 = 轮(turn/round):plan 结构(步骤清单 / 目标 / 范围 / 约束)每次变化记一版。
- * 存储 = 内存 Map + localStorage(`ihui-plan-versions:<planId>`),不新建表,
- * 不改动任何现有 store 的 state shape(含 stores/chat.ts)。
+ * 核心算法真相源：@ihui/shared/plan/plan-version-core；本文件仅做 web 端适配：
+ * 中文字段描述映射 + localStorage 持久化(带 SSR 内存兜底)。
  */
 
-import type { PlanDocument, PlanStep } from '@ihui/shared/plan/index'
+import {
+  appendVersion as appendVersionCore,
+  diffPlanVersions as diffPlanVersionsCore,
+  isValidVersionSnapshot,
+  PLAN_VERSION_STORAGE_PREFIX,
+  snapshotPlan as snapshotPlanCore,
+  shouldRecordVersion as shouldRecordVersionCore,
+  type PlanStepChange as SharedPlanStepChange,
+  type PlanStepFieldKey,
+  type PlanStructureLike,
+  type PlanVersionDiffSummary,
+  type PlanVersionSnapshot as SharedPlanVersionSnapshot,
+} from '@ihui/shared/plan/plan-version-core'
 
-/** 单步快照(只存对照所需的最小字段) */
-export interface PlanVersionStepSnapshot {
-  id: string
-  title: string
-  description: string
-  status: PlanStep['status']
-  priority: PlanStep['priority']
-  order: number
-}
+export type {
+  PlanStepChangeKind,
+  PlanVersionDiffSummary,
+  PlanVersionStepSnapshot,
+} from '@ihui/shared/plan/plan-version-core'
+export {
+  PLAN_VERSION_MAX_KEPT,
+  PLAN_VERSION_STORAGE_PREFIX,
+} from '@ihui/shared/plan/plan-version-core'
+export { signatureOf } from '@ihui/shared/plan/plan-version-core'
 
-/** 一轮版本快照 */
-export interface PlanVersionSnapshot {
-  /** 轮次号,从 1 起按记录顺序递增 */
-  version: number
-  createdAt: string
+/** 一轮版本快照(web 端 label 必填) */
+export interface PlanVersionSnapshot extends SharedPlanVersionSnapshot {
   label: string
-  goal: string
-  scope: string
-  constraints: string
-  steps: PlanVersionStepSnapshot[]
 }
-
-export type PlanStepChangeKind = 'added' | 'removed' | 'modified' | 'unchanged'
 
 export interface PlanStepChange {
-  kind: PlanStepChangeKind
+  kind: SharedPlanStepChange['kind']
   stepId: string
   title: string
   detail: string
-}
-
-export interface PlanVersionDiffSummary {
-  added: number
-  removed: number
-  modified: number
-  unchanged: number
 }
 
 export interface PlanVersionDiffResult {
@@ -59,23 +55,6 @@ export interface PlanVersionDiffResult {
   summary: PlanVersionDiffSummary
 }
 
-export const PLAN_VERSION_STORAGE_PREFIX = 'ihui-plan-versions:'
-/** 单计划最多保留轮数,防止 localStorage 膨胀 */
-export const PLAN_VERSION_MAX_KEPT = 30
-
-type PlanStructureLike = Pick<PlanDocument, 'goal' | 'scope' | 'constraints' | 'steps'>
-
-function toStepSnapshot(step: PlanStep): PlanVersionStepSnapshot {
-  return {
-    id: step.id,
-    title: step.title,
-    description: step.description,
-    status: step.status,
-    priority: step.priority,
-    order: step.order,
-  }
-}
-
 /** 为当前 plan 构造一轮快照(不落盘,调用方决定是否 append) */
 export function snapshotPlan(
   plan: PlanStructureLike,
@@ -83,25 +62,9 @@ export function snapshotPlan(
   label?: string,
 ): PlanVersionSnapshot {
   return {
-    version,
-    createdAt: new Date().toISOString(),
+    ...snapshotPlanCore(plan, version, label),
     label: label ?? `第 ${version} 轮`,
-    goal: plan.goal,
-    scope: plan.scope,
-    constraints: plan.constraints,
-    steps: plan.steps.map(toStepSnapshot),
   }
-}
-
-/** 结构签名:步骤增删改 + 目标/范围/约束变化都会改变签名 */
-export function signatureOf(plan: PlanStructureLike): string {
-  const normalized = {
-    goal: plan.goal,
-    scope: plan.scope,
-    constraints: plan.constraints,
-    steps: plan.steps.map((s) => [s.id, s.title, s.description, s.status, s.priority, s.order]),
-  }
-  return JSON.stringify(normalized)
 }
 
 /** 上一版与当前 plan 结构不一致即应记一版 */
@@ -109,21 +72,7 @@ export function shouldRecordVersion(
   prev: PlanVersionSnapshot | null,
   plan: PlanStructureLike,
 ): boolean {
-  if (prev === null) return true
-  const prevLike: PlanStructureLike = {
-    goal: prev.goal,
-    scope: prev.scope,
-    constraints: prev.constraints,
-    steps: prev.steps.map((s) => ({
-      id: s.id,
-      title: s.title,
-      description: s.description,
-      status: s.status,
-      priority: s.priority,
-      order: s.order,
-    })),
-  }
-  return signatureOf(prevLike) !== signatureOf(plan)
+  return shouldRecordVersionCore(prev, plan)
 }
 
 /** 追加一版(去重相邻同签名 + 截断上限),返回新历史(不变更入参) */
@@ -131,50 +80,22 @@ export function appendVersion(
   history: PlanVersionSnapshot[],
   snapshot: PlanVersionSnapshot,
 ): PlanVersionSnapshot[] {
-  const last = history.length > 0 ? history[history.length - 1] : undefined
-  if (last !== undefined) {
-    const lastLike: PlanStructureLike = {
-      goal: last.goal,
-      scope: last.scope,
-      constraints: last.constraints,
-      steps: last.steps.map((s) => ({
-        id: s.id,
-        title: s.title,
-        description: s.description,
-        status: s.status,
-        priority: s.priority,
-        order: s.order,
-      })),
-    }
-    const snapLike: PlanStructureLike = {
-      goal: snapshot.goal,
-      scope: snapshot.scope,
-      constraints: snapshot.constraints,
-      steps: snapshot.steps.map((s) => ({
-        id: s.id,
-        title: s.title,
-        description: s.description,
-        status: s.status,
-        priority: s.priority,
-        order: s.order,
-      })),
-    }
-    if (signatureOf(lastLike) === signatureOf(snapLike)) return history
-  }
-  const next = [...history, snapshot]
-  return next.length > PLAN_VERSION_MAX_KEPT
-    ? next.slice(next.length - PLAN_VERSION_MAX_KEPT)
-    : next
+  return appendVersionCore(history, snapshot)
 }
 
-function modifiedFields(a: PlanVersionStepSnapshot, b: PlanVersionStepSnapshot): string[] {
-  const fields: string[] = []
-  if (a.title !== b.title) fields.push('标题')
-  if (a.description !== b.description) fields.push('描述')
-  if (a.status !== b.status) fields.push('状态')
-  if (a.priority !== b.priority) fields.push('优先级')
-  if (a.order !== b.order) fields.push('排序')
-  return fields
+const FIELD_LABELS: Record<PlanStepFieldKey, string> = {
+  title: '标题',
+  description: '描述',
+  status: '状态',
+  priority: '优先级',
+  order: '排序',
+}
+
+function detailOf(change: SharedPlanStepChange): string {
+  if (change.kind === 'removed') return '本轮已删除'
+  if (change.kind === 'added') return '本轮新增'
+  if (change.kind === 'unchanged') return '无变化'
+  return `变化字段:${change.fields.map((field) => FIELD_LABELS[field]).join('、')}`
 }
 
 /** 跨版本 diff:按步骤 id 对齐,目标/范围变化单独标记 */
@@ -182,47 +103,15 @@ export function diffPlanVersions(
   from: PlanVersionSnapshot,
   to: PlanVersionSnapshot,
 ): PlanVersionDiffResult {
-  const fromMap = new Map(from.steps.map((s) => [s.id, s]))
-  const toMap = new Map(to.steps.map((s) => [s.id, s]))
-  const changes: PlanStepChange[] = []
-
-  for (const step of from.steps) {
-    const peer = toMap.get(step.id)
-    if (peer === undefined) {
-      changes.push({ kind: 'removed', stepId: step.id, title: step.title, detail: '本轮已删除' })
-    } else {
-      const fields = modifiedFields(step, peer)
-      if (fields.length === 0) {
-        changes.push({ kind: 'unchanged', stepId: step.id, title: step.title, detail: '无变化' })
-      } else {
-        changes.push({
-          kind: 'modified',
-          stepId: step.id,
-          title: peer.title,
-          detail: `变化字段:${fields.join('、')}`,
-        })
-      }
-    }
-  }
-  for (const step of to.steps) {
-    if (!fromMap.has(step.id)) {
-      changes.push({ kind: 'added', stepId: step.id, title: step.title, detail: '本轮新增' })
-    }
-  }
-
-  const summary: PlanVersionDiffSummary = {
-    added: changes.filter((c) => c.kind === 'added').length,
-    removed: changes.filter((c) => c.kind === 'removed').length,
-    modified: changes.filter((c) => c.kind === 'modified').length,
-    unchanged: changes.filter((c) => c.kind === 'unchanged').length,
-  }
+  const base = diffPlanVersionsCore(from, to)
   return {
-    fromVersion: from.version,
-    toVersion: to.version,
-    goalChanged: from.goal !== to.goal,
-    scopeChanged: from.scope !== to.scope || from.constraints !== to.constraints,
-    changes,
-    summary,
+    ...base,
+    changes: base.changes.map((change) => ({
+      kind: change.kind,
+      stepId: change.stepId,
+      title: change.title,
+      detail: detailOf(change),
+    })),
   }
 }
 
@@ -235,9 +124,7 @@ function storageKeyFor(planId: string): string {
 const memoryFallback = new Map<string, PlanVersionSnapshot[]>()
 
 function isValidSnapshot(value: unknown): value is PlanVersionSnapshot {
-  if (typeof value !== 'object' || value === null) return false
-  const v = value as Record<string, unknown>
-  return typeof v['version'] === 'number' && Array.isArray(v['steps'])
+  return isValidVersionSnapshot(value)
 }
 
 /** 读取某计划的版本历史(SSR 下返回内存兜底,无记录返回空数组 = 空态) */
@@ -264,4 +151,3 @@ export function savePlanVersions(planId: string, history: PlanVersionSnapshot[])
     // 配额不足或隐私模式:内存兜底已写,本轮可用,下轮重建
   }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

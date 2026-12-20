@@ -11,21 +11,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
 
 const MODELS = ['mystic', 'classic', 'realism'] as const
 
@@ -108,21 +97,7 @@ export function ImageGenFreepik() {
       </CardHeader>
       <CardContent className="space-y-4">
         <AiPromptField id="freepik-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="space-y-2">
-          <Label>{t('model')}</Label>
-          <Select value={model} onValueChange={setModel}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MODELS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {m}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {poll && (

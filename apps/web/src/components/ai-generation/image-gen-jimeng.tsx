@@ -10,21 +10,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
 
 const STYLES = [
   { value: 'photo', labelKey: 'stylePhoto' as const },
@@ -79,36 +68,18 @@ export const ImageGenJimeng = React.memo(function ImageGenJimeng() {
       <CardContent className="space-y-4">
         <AiPromptField id="jimeng-img-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('style')}</Label>
-            <Select value={style} onValueChange={setStyle}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STYLES.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>
-                    {t(s.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('aspectRatio')}</Label>
-            <Select value={ratio} onValueChange={setRatio}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RATIOS.map((r) => (
-                  <SelectItem key={r.value} value={r.value}>
-                    {r.value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('style')}
+            value={style}
+            onValueChange={setStyle}
+            options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+          />
+          <AiSelectField
+            label={t('aspectRatio')}
+            value={ratio}
+            onValueChange={setRatio}
+            options={RATIOS.map((v) => ({ value: v.value, label: v.value }))}
+          />
         </div>
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 

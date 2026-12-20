@@ -11,22 +11,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { AiGenerateButton, AiImageUrlField, AiPromptField } from './generation-ui'
+import { AiGenerateButton, AiImageUrlField, AiPromptField, AiSelectField } from './generation-ui'
 
 const SIZES = ['1920x1080', '1080x1920', '1024x1024'] as const
 const MODELS = ['cogvideox-3', 'cogvideox-2', 'cogvideox'] as const
@@ -109,36 +98,13 @@ export function VideoGenZhipu() {
       <CardContent className="space-y-4">
         <AiPromptField id="zhipu-video-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('model')}</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('size')}</Label>
-            <Select value={size} onValueChange={setSize}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SIZES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('model')}
+            value={model}
+            onValueChange={setModel}
+            options={MODELS}
+          />
+          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
         </div>
         <AiImageUrlField id="zhipu-video-image" value={image} onChange={setImage} />
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />

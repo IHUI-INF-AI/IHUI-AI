@@ -11,24 +11,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AiGenerateButton,
   AiImageUrlField,
   AiPromptField,
+  AiSelectField,
   VideoGenTaskResult,
 } from './generation-ui'
 
@@ -92,51 +82,24 @@ export function VideoGenLuma() {
       <CardContent className="space-y-4">
         <AiPromptField id="luma-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('model')}</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('duration')}</Label>
-            <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DURATIONS.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {d}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('resolution')}</Label>
-            <Select value={resolution} onValueChange={setResolution}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RESOLUTIONS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('model')}
+            value={model}
+            onValueChange={setModel}
+            options={MODELS}
+          />
+          <AiSelectField
+            label={t('duration')}
+            value={duration}
+            onValueChange={setDuration}
+            options={DURATIONS}
+          />
+          <AiSelectField
+            label={t('resolution')}
+            value={resolution}
+            onValueChange={setResolution}
+            options={RESOLUTIONS}
+          />
         </div>
         <AiImageUrlField id="luma-image" value={image} onChange={setImage} />
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />

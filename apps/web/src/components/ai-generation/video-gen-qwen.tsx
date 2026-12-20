@@ -11,18 +11,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
@@ -31,7 +20,7 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, VideoGenTaskResult } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
 
 // Dashscope wanx 视频官方参数(model/imageUrl/negativePrompt/resolution/fps/seed/watermark/prompt_extend)
 const DASHSCOPE_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -117,36 +106,18 @@ export function VideoGenQwen() {
       <CardContent className="space-y-4">
         <AiPromptField id="qwen-video-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('size')}</Label>
-            <Select value={size} onValueChange={setSize}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SIZES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s.replace('*', 'x')}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('duration')}</Label>
-            <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DURATIONS.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {d}s
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('size')}
+            value={size}
+            onValueChange={setSize}
+            options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
+          />
+          <AiSelectField
+            label={t('duration')}
+            value={duration}
+            onValueChange={setDuration}
+            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+          />
         </div>
         <AdvancedParamsPanel
           fields={DASHSCOPE_VIDEO_FIELDS}

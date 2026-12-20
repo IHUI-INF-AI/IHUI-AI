@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { AiSelectField } from './generation-ui'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 
 /**
@@ -347,21 +348,12 @@ export function NumImagesSelect({
 }) {
   const t = useTranslations('aiGeneration')
   return (
-    <div className="space-y-2">
-      <Label>{t('numImages')}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {['1', '2', '3', '4'].map((n) => (
-            <SelectItem key={n} value={n}>
-              {n}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <AiSelectField
+      label={t('numImages')}
+      value={value}
+      onValueChange={onChange}
+      options={['1', '2', '3', '4']}
+    />
   )
 }
 
