@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‍‌‍‍​‌​​‌​​‌‍‍​‌​​‌​‌​‌‍‍​​‌​​‌‌​​‍‍​​‌‌‌‌‌‍‍​‌‌‌​‍‍‌‌⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Wallet,
   Zap,
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
@@ -22,7 +21,6 @@ import {
   fmtPrice,
   fmtPct,
   fmtQty,
-  fmtTime,
   fmtUsdt,
   type PaperAccount,
   type PaperAnalytics,
@@ -77,7 +75,11 @@ const fmtBigUsd = (cents: number) => {
   return `$${usd.toFixed(0)}`
 }
 
-function buildInitialLogs(account: PaperAccount, orders: PaperOrder[], runs: PaperRun[]): LiveLog[] {
+function buildInitialLogs(
+  account: PaperAccount,
+  orders: PaperOrder[],
+  runs: PaperRun[],
+): LiveLog[] {
   const orderLogs: LiveLog[] = orders.slice(0, 10).map((order) => ({
     id: `order-${order.id}`,
     at: new Date(order.createdAt).getTime() || Date.now(),
@@ -287,9 +289,7 @@ export function LiveTradingFloor({
   const [tickDir, setTickDir] = React.useState<'up' | 'down' | 'flat'>('flat')
   const prevPriceRef = React.useRef<number | null>(null)
   const seqRef = React.useRef(0)
-  const [logs, setLogs] = React.useState<LiveLog[]>(() =>
-    buildInitialLogs(account, orders, runs),
-  )
+  const [logs, setLogs] = React.useState<LiveLog[]>(() => buildInitialLogs(account, orders, runs))
   const lastRunKeyRef = React.useRef(`${account.runCount}-${account.lastRunAt ?? ''}`)
   const radarId = React.useId().replace(/[^a-zA-Z0-9]/g, '')
 
@@ -392,10 +392,8 @@ export function LiveTradingFloor({
   const tickers = market?.tickers ?? []
   const candles = market?.btcCandles ?? []
   const metrics = analytics?.metrics
-  const strategy = analytics?.strategy
   const positionValue = Math.max(0, account.equityCents - account.cashCents)
-  const positionRatio =
-    account.equityCents > 0 ? (positionValue / account.equityCents) * 100 : 0
+  const positionRatio = account.equityCents > 0 ? (positionValue / account.equityCents) * 100 : 0
   const signalLabel = SIGNAL_LABELS[account.lastSignal || 'hold'] || '观望'
   const signalReason = cleanReason(account.lastSignalReason) || '等待下一轮行情结构确认'
   const lastRunMs = account.lastRunAt ? new Date(account.lastRunAt).getTime() : 0
@@ -410,9 +408,7 @@ export function LiveTradingFloor({
       ? '正在自动研判…'
       : `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`
   const cycleProgress =
-    autoOn && lastRunMs > 0
-      ? Math.min(100, Math.max(0, ((nowMs - lastRunMs) / 60_000) * 100))
-      : 0
+    autoOn && lastRunMs > 0 ? Math.min(100, Math.max(0, ((nowMs - lastRunMs) / 60_000) * 100)) : 0
 
   const agents = [
     {
@@ -429,7 +425,12 @@ export function LiveTradingFloor({
       icon: TrendingUp,
       status: `最新判断：${signalLabel}`,
       detail: signalReason,
-      tone: signalLabel === '模拟买入' ? 'text-emerald-300' : signalLabel === '模拟卖出' ? 'text-rose-300' : 'text-amber-300',
+      tone:
+        signalLabel === '模拟买入'
+          ? 'text-emerald-300'
+          : signalLabel === '模拟卖出'
+            ? 'text-rose-300'
+            : 'text-amber-300',
       iconBg: 'bg-emerald-400/10 text-emerald-300',
       bar: 'bg-emerald-300/80',
     },
@@ -483,23 +484,17 @@ export function LiveTradingFloor({
     <section className="quant-live-shell relative overflow-hidden rounded-2xl bg-[#030a15] p-3 text-slate-100 sm:p-4">
       <div className="quant-live-grid-bg pointer-events-none absolute inset-0" />
       <div className="relative space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-md bg-emerald-400/10 px-2 py-0.5 text-label font-medium text-emerald-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-label">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 font-medium text-emerald-300">
               <span className="quant-live-live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />
               实时运行
             </span>
-            <span className="rounded-md bg-cyan-400/10 px-2 py-0.5 text-label text-cyan-300">
-              多智能体盯盘作战室
-            </span>
-            <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-label text-slate-300">
-              模拟盘 · 与真钱隔离
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-slate-400">
-            <span>行情源 {sourceLabel}</span>
             <span className="tabular-nums text-slate-100">{clockOf(nowMs)}</span>
-            {syncedAt ? <span>账户同步 {syncedAt}</span> : null}
+          </div>
+          <div className="flex items-center gap-2 text-slate-500">
+            <span>{sourceLabel}</span>
+            {syncedAt ? <span className="hidden sm:inline">同步 {syncedAt}</span> : null}
           </div>
         </div>
 
@@ -537,20 +532,14 @@ export function LiveTradingFloor({
               </div>
               <span
                 className={`rounded-md px-2 py-0.5 text-label ${
-                  autoOn
-                    ? 'bg-emerald-400/10 text-emerald-300'
-                    : 'bg-amber-400/10 text-amber-300'
+                  autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'
                 }`}
               >
                 {autoOn ? '自动托管中' : '已停止'}
               </span>
             </div>
             <div className="relative mt-2 flex h-[196px] items-center justify-center">
-              <svg
-                viewBox="0 0 240 240"
-                className="h-[196px] w-[196px]"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 240 240" className="h-[196px] w-[196px]" aria-hidden="true">
                 <defs>
                   <radialGradient id={`radar-${radarId}`} cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.22" />
@@ -585,7 +574,14 @@ export function LiveTradingFloor({
                 <circle cx="158" cy="72" r="2.6" fill="#fbbf24" className="quant-live-blip" />
                 <circle cx="172" cy="146" r="3" fill="#fb7185" className="quant-live-blip" />
                 <circle cx="84" cy="162" r="2.4" fill="#38bdf8" className="quant-live-blip" />
-                <circle cx="120" cy="120" r="24" fill="#04101f" stroke="#22d3ee" strokeOpacity="0.5" />
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="24"
+                  fill="#04101f"
+                  stroke="#22d3ee"
+                  strokeOpacity="0.5"
+                />
                 <circle cx="120" cy="120" r="7" fill="#22d3ee" className="quant-live-live-dot" />
               </svg>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -633,8 +629,8 @@ export function LiveTradingFloor({
             <div className="flex items-center justify-between gap-2">
               <span className="text-label font-semibold text-slate-100">实时行情雷达 · 比特币</span>
               <span className="flex items-center gap-1.5 text-label text-slate-400">
-                <span className="quant-live-live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                每 4 秒刷新
+                <span className="quant-live-live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />每 4
+                秒刷新
               </span>
             </div>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
@@ -684,15 +680,8 @@ export function LiveTradingFloor({
             <div className="mt-2">
               <LiveCandleChart candles={candles} livePriceCents={livePriceCents} />
             </div>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-label text-slate-500">
-              <span>
-                1 分钟实时买卖盘 · {candles.length > 0 ? `${candles.length} 根 K 线` : '接入中'}
-              </span>
-              <span>
-                当前仓位 <span className="tabular-nums text-slate-300">{positionRatio.toFixed(1)}%</span>
-                {' · '}
-                模拟权益 <span className="tabular-nums text-slate-300">{fmtUsdt(account.equityCents)}</span>
-              </span>
+            <div className="mt-1 text-label text-slate-500">
+              1 分钟 K 线 · {candles.length > 0 ? `${candles.length} 根` : '接入中'}
             </div>
           </div>
 
@@ -704,7 +693,7 @@ export function LiveTradingFloor({
                 持续刷新
               </span>
             </div>
-            <div className="quant-live-scroll mt-2 h-[252px] space-y-1.5 overflow-y-auto pr-1">
+            <div className="quant-live-scroll mt-2 h-[264px] space-y-1.5 overflow-y-auto pr-1">
               {logs.map((log) => (
                 <div
                   key={log.id}
@@ -720,10 +709,6 @@ export function LiveTradingFloor({
                 </div>
               ))}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-label text-slate-500">
-              <span className="quant-live-cursor inline-block h-3 w-1.5 bg-cyan-300/80" />
-              后台每分钟自动研判，关闭页面或重启服务都不会停
-            </div>
           </div>
         </div>
 
@@ -733,42 +718,32 @@ export function LiveTradingFloor({
             return (
               <div
                 key={agent.role}
+                title={agent.detail}
                 className="quant-live-agent relative overflow-hidden rounded-lg bg-white/[0.035] p-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
-                      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${agent.iconBg}`}
+                      className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${agent.iconBg}`}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-3.5 w-3.5" />
                       <span className="quant-live-live-dot absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-300" />
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-label font-medium text-slate-200">{agent.role}</div>
+                      <div className="truncate text-label font-medium text-slate-200">
+                        {agent.role}
+                      </div>
                       <div className={`truncate text-label ${agent.tone}`}>{agent.status}</div>
                     </div>
                   </div>
                   <QuantBars tone={agent.bar} />
                 </div>
-                <p className="mt-2 break-words text-label leading-relaxed text-slate-400">
-                  {agent.detail}
-                </p>
               </div>
             )
           })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-label text-slate-500">
-          <span>
-            最近归档 {fmtTime(account.lastRunAt)} · 当前策略 {strategy?.name ?? '双均线趋势动量'} ·
-            数据源 {sourceLabel}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Wallet className="h-3.5 w-3.5" />
-            模拟资金 {fmtUsdt(account.equityCents)} 模拟 USDT · 不触碰真钱与智汇值
-          </span>
         </div>
       </div>
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

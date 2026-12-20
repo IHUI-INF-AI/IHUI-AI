@@ -19,6 +19,7 @@ import { MasterApprovalsScreen, type MasterApprovalSummary } from '@ihui/rn-app'
 
 import { masterApi } from './master-api'
 import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
+import { toMasterApprovalSummary as toSummary } from '@ihui/shared/utils/master-approval'
 
 interface RawApproval {
   id: string
@@ -38,19 +39,6 @@ interface ApprovalListPayload {
 
 /** 共享屏的文案键与共享语言包同源（`masterApprovals.*` 已在五语言里）；Web 用 next-intl 取。 */
 const FAILED_KEY = 'masterApprovals.failed'
-
-function toSummary(row: RawApproval): MasterApprovalSummary {
-  return {
-    id: row.id,
-    action: row.action,
-    status: row.status,
-    definitionName: row.definitionName ?? '',
-    reason: row.reason ?? null,
-    expiresAt: row.expiresAt ?? null,
-    requestedAt: row.requestedAt ?? null,
-    impactFindings: row.impactSnapshot?.findings ?? [],
-  }
-}
 
 export function SharedMasterApprovalsView() {
   const translate = useTranslations()

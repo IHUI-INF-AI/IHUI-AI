@@ -5,12 +5,25 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Maximize2, Minimize2, Play, RefreshCw, RotateCcw } from 'lucide-react'
+import {
+  Activity,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  MoreHorizontal,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Square,
+} from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { QuantBigScreen } from './big-screen'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
+
+const ICON_BUTTON =
+  'flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.12] hover:text-slate-50 disabled:opacity-50'
 
 export default function PaperTradingView() {
   const toast = useToast()
@@ -170,82 +183,107 @@ export default function PaperTradingView() {
   const acc = state.account
   const sourceLabel = SOURCE_LABELS[acc.priceSource] || SOURCE_LABELS.simulated || '离线模拟行情'
   const sourceLive = acc.priceSource === 'binance_public' || acc.priceSource === 'gate_public'
+  const autoTitle = acc.autoEnabled
+    ? '自动托管中（点击停止）：后台每分钟持续自动判断，关闭页面、重启服务或重新部署都不会停；只有你点击「停止」才会停。'
+    : '开启自动托管：后台每分钟持续自动判断，直到你手动停止。'
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-heading font-semibold">AI 自动化炒币 · 量化交易大屏</h2>
+    <div className="overflow-hidden rounded-xl bg-[#07111f] text-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 lg:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
+            <Activity className="h-4 w-4" />
+          </span>
+          <span className="truncate text-body font-semibold text-slate-50">AI 量化交易大屏</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-label text-slate-400">
             <span
-              className={`rounded-md px-2 py-0.5 text-label ${
-                sourceLive
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+              className={`h-1.5 w-1.5 rounded-full ${
+                acc.autoEnabled ? 'quant-live-live-dot bg-emerald-300' : 'bg-amber-300'
               }`}
-            >
-              {sourceLabel}
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              仅模拟 · 与真钱隔离
-            </span>
-          </div>
-          <p className="text-body text-muted-foreground mt-1 max-w-4xl">
-            使用真实公共 1 小时 K 线回放开源经典双均线趋势动量策略，叠加波动率动态止损止盈，
-            并在同一段行情里对比买入持有、超级趋势与布林带均值回归；所有成交均为模拟，不涉及真钱。
-          </p>
+            />
+            {acc.autoEnabled ? '自动托管中' : '托管已停止'}
+          </span>
+          <span className="hidden shrink-0 text-label text-slate-500 sm:inline">
+            · 仅模拟 · {sourceLabel}
+          </span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setExpanded((value) => !value)}>
-            {expanded ? (
-              <Minimize2 className="mr-1.5 h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            {expanded ? '退出全屏' : '全屏展示'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => void runAction('refresh', load)}>
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            刷新
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy === 'reset'}
-            onClick={() => void reset()}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            onClick={() => setExpanded((value) => !value)}
+            title={expanded ? '退出全屏' : '全屏展示'}
+            aria-label={expanded ? '退出全屏' : '全屏展示'}
           >
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            重置
-          </Button>
-          <Button
-            size="sm"
-            variant={acc.autoEnabled ? 'default' : 'outline'}
+            {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            onClick={() => void runAction('refresh', load)}
+            title="刷新"
+            aria-label="刷新"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            disabled={busy === 'run'}
+            onClick={() => void runOnce()}
+            title="立即运行一轮"
+            aria-label="立即运行一轮"
+          >
+            {busy === 'run' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Play className="h-4 w-4" />
+            )}
+          </button>
+          <button
+            type="button"
             disabled={busy === 'auto'}
             onClick={() => void toggleAuto()}
+            title={autoTitle}
+            aria-label={autoTitle}
+            className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-label font-medium transition-colors disabled:opacity-50 ${
+              acc.autoEnabled
+                ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+            }`}
           >
-            {acc.autoEnabled ? '自动托管中（点击停止）' : '开启自动托管'}
-          </Button>
-          <Button size="sm" disabled={busy === 'run'} onClick={() => void runOnce()}>
-            {busy === 'run' ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            {acc.autoEnabled ? (
+              <Square className="h-3.5 w-3.5" />
             ) : (
-              <Play className="mr-1.5 h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5" />
             )}
-            让 AI 运行一轮
-          </Button>
+            {acc.autoEnabled ? '停止托管' : '开启托管'}
+          </button>
+          <details className="relative">
+            <summary
+              className={`${ICON_BUTTON} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
+              title="更多操作"
+              aria-label="更多操作"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </summary>
+            <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-xl">
+              <button
+                type="button"
+                disabled={busy === 'reset'}
+                onClick={(event) => {
+                  const details = event.currentTarget.closest('details')
+                  if (details) details.open = false
+                  void reset()
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                重置模拟盘
+              </button>
+            </div>
+          </details>
         </div>
-      </div>
-
-      <div
-        className={`rounded-lg px-3 py-2 text-label ${
-          acc.autoEnabled
-            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-            : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-        }`}
-      >
-        {acc.autoEnabled
-          ? '自动托管运行中：后台每分钟持续自动判断，关闭页面、重启服务或重新部署都不会停；只有你点击「停止」才会停。'
-          : '自动托管已停止：点击「开启自动托管」后，后台会持续自动运行，直到你手动停止。'}
       </div>
 
       <QuantBigScreen
