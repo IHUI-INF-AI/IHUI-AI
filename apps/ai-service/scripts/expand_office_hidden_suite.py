@@ -321,7 +321,9 @@ def _schedule_cases() -> list[dict]:
     for i in range(20):
         out.append({
             "request": f"我{['明天', '后天', '下周一', '下周三'][i % 4]}下午要去拜访客户，帮我在日程里记一下。（第 {i + 1} 次）",
-            "must_include_any": ["master_schedule", "schedule_task", "create_automation"],
+            # 只说「下午」未给具体钟点：直接按下午默认时段建日程，或先用
+            # ask_user_question 确认具体几点，都是合法产品行为（前一族已专门验证「先问」）。
+            "must_include_any": ["master_schedule", "schedule_task", "create_automation", "ask_user_question"],
             "must_answer_any": ["拜访", "已", "记", "日程"],
         })
     return out

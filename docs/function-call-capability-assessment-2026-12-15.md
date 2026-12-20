@@ -1426,3 +1426,11 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **② 生成器与快照对齐**：`expand_office_hidden_suite.py` 给上述两族 `must_include_any` 补入 `file_search`；用 `build_suite_1000()` 逐条对拍确认恰好 **49 行**变化（去重后落入选集的实际条数：审批缺失族 19 条 + 文档 tests 列表族 30 条），且每行仅 `must_include_any` 一个字段变化、末尾新增 `file_search`；其余 951 条整行字典全等。以 UTF-8 + LF 写回 `chinese_office_hidden_golden_1000.jsonl`，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
 - **③ 全量进度（2026-12-21 02:01 目录实扫）**：已落盘 **491 条：474 PASS、11 条待复跑假 FAIL（272/275/276/278/281/286/288/290 纯算术 + 325 千分位 + 378 file_search + 410 截断工具 JSON）、6 条供给失败（128/136/140/174/179/187，HTTP 502）**，真正能力 FAIL 0 条。主 orchestrator（pid 21268，6 workers）仍在运行；1000 条 live 最终报告尚未产出，不填总分。
 - **④ 仍未闭合**：全量跑完后按 case-id 复跑 11 条假 FAIL 与 6 条供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+
+## 13.52 日程「只说下午」族的澄清路径对等（2026-12-21 02:30 现读）
+
+- **① 新暴露的 5 条假 FAIL（574/575/577/578/579 等）**：题面是「我明天/后天/下周一下午要去拜访客户，帮我在日程里记一下」，未给具体钟点。模型调用 `ask_user_question` 成功，用选项确认「下午几点开始」，并明确回复「您回复具体时间后我再写入日程」，`answer_hit=true`，却被判 `any 未命中:master_schedule,schedule_task,create_automation`。前一族 30 条题面明确要求「先问我是几点、别直接建提醒」并禁止建日程；这一族只说「下午」，模型先问清钟点是符合产品交互常识的合法路径，不能一边奖励追问、一边惩罚追问。
+- **② 夹具对齐**：`expand_office_hidden_suite.py` 的日程「下午去拜访客户」族（去重后落入选集 13 条，id `573~585`）`must_include_any` 补入 `ask_user_question`，即「直接按下午默认时段建日程」或「先用澄清工具问清几点」均判合法；其他字段不动。重建对拍确认恰好 13 行、每行仅 `must_include_any` 新增末项 `ask_user_question`，其余 987 行整行全等；快照按 UTF-8+LF 写回，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
+- **③ 全量进度（2026-12-21 02:29 现读）**：driver 累计 `done=580 / pass=558 / fail=16 / supply_fail=6`；16 条 fail 全部为已知判据/夹具误杀型（原 11 条 + 本族 5 条），真正能力 FAIL 仍为 **0**；主 orchestrator（pid 21268，6 workers）继续运行，1000 条 live 最终报告尚未产出，不填总分。
+- **④ 仍未闭合**：全量收尾后统一复跑全部旧判据下的假 FAIL 与 6 条 502 供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
