@@ -17,6 +17,7 @@ import { persist } from 'zustand/middleware'
 
 import { sanitizeAppearanceConfig, type AppearanceConfig } from './appearance-settings'
 import { createPersistConfig } from './persist-helpers'
+import { createClientId } from '@/lib/client-id'
 
 export const APPEARANCE_PRESETS_STORAGE_KEY = 'ihui-appearance-presets'
 export const CUSTOM_PRESET_LIMIT = 24
@@ -87,9 +88,7 @@ export function sanitizePresetList(raw: unknown): CustomAppearancePreset[] {
 }
 
 function newPresetId(): string {
-  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto
-  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID()
-  return `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  return createClientId('preset')
 }
 
 export const useAppearancePresetsStore = create<AppearancePresetsState>()(

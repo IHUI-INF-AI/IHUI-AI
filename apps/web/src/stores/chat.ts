@@ -68,6 +68,7 @@ import {
   type MessagePatchedEvent,
   type MessageTerminalEvent,
 } from '@ihui/types'
+import { createSecureClientId as genId, createPrefixedClientId } from '@/lib/client-id'
 
 export type { ChatRole } from '@ihui/shared'
 
@@ -1019,21 +1020,6 @@ const RUN_SCOPED_RESET: Pick<
   isStreaming: false,
   streamingAssistantId: null,
   aiStreamSessionId: null,
-}
-
-function genId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  // 2026-07-21 安全审计加固:Web Crypto 不可用时改用 crypto.getRandomValues,
-  // 严禁降级到 Math.random (CWE-330 可预测随机)
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const buf = new Uint8Array(16)
-    crypto.getRandomValues(buf)
-    const hex = Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('')
-    return `${Date.now().toString(36)}-${hex}`
-  }
-  throw new Error('Web Crypto API 不可用,无法生成密码学安全 ID')
 }
 
 // 票60(2026-10-18 立,第一切片):store 工厂化 —— 会话承载从 `conversationId` 单例
@@ -2135,7 +2121,7 @@ const buildChatState: ChatStateCreator = (set, get) => ({
       const entry: DiffComment = {
         ...input,
         comment: text,
-        id: `dc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: createPrefixedClientId('dc'),
         createdAt: Date.now(),
       }
       return { pendingDiffComments: [...s.pendingDiffComments, entry] }
@@ -2662,10 +2648,7 @@ export const CHAT_PERSIST_COALESCE_MS = 800
  * 旧写法 findIndex 从数组头部起扫，长会话每个 token 都要空跑几十上百条历史消息。
  * 消息 id 在 store 内唯一，末尾命中即 O(1)，找不到时退化为一次整表扫描，语义不变。
  */
-function findMessageIndexFromTail(
-  messages: readonly ChatMessage[],
-  messageId: string,
-): number {
+function findMessageIndexFromTail(messages: readonly ChatMessage[], messageId: string): number {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     if (messages[i]!.id === messageId) return i
   }
@@ -2710,9 +2693,7 @@ export function createChatStore(persistName: string = 'ihui-chat') {
             ? {
                 conversationId: s.conversationId,
                 // W24(2026-09-14):/btw 侧聊消息(meta.sidechat)不写入主线历史——持久化预填充同样排除
-                messages: s.messages
-                  .filter((m) => m.meta?.sidechat !== true)
-                  .slice(-50),
+                messages: s.messages.filter((m) => m.meta?.sidechat !== true).slice(-50),
               }
             : null
         }
@@ -2740,23 +2721,23 @@ export function createChatStore(persistName: string = 'ihui-chat') {
           inputHistory: s.inputHistory,
           pendingDiffComments: cachedPendingOutput,
           sideQueueByConversation: cachedSideQueueOutput,
-        // D60(2026-09-23):失败保留草稿持久化 —— 发送失败后刷新页面,输入框仍可回填重发。
-        failedDraft: s.failedDraft,
-        failedDraftStatus: s.failedDraftStatus,
-        // D22(2026-09-19):网页搜索开关用户偏好持久化(初始 state 已有 localStorage 双保险)
-        webSearchEnabled: s.webSearchEnabled,
-        // D09(2026-10-24):专家包自动路由档位(同上,初始 state 已有 localStorage 双保险)
-        expertAutoRoute: s.expertAutoRoute,
-        // D01(2026-10-25):对话内选中的专家(同上,初始 state 已有 localStorage 双保险)
-        selectedAgentId: s.selectedAgentId,
-        // D38(2026-09-24):队列模式偏好(steer/queue)用户设置持久化
-        followUpQueueMode: s.followUpQueueMode,
-        capacityQueuePausedByConversation: s.capacityQueuePausedByConversation,
-        // 2026-07-28 移除独立 PlanActToggle 后,plan_mode 字段已从持久化中删除
-        // ChatMode 由 useModeStore 独立管理,持久化不重复存储
-        // #12 store messages 持久化(2026-07-25 立):
-        // 仅持久化当前 conversationId 对应的 messages 最近 50 条,
-        // 用于刷新页面后预填充(避免空状态闪烁),真实数据以服务端 getMessages 为准。
+          // D60(2026-09-23):失败保留草稿持久化 —— 发送失败后刷新页面,输入框仍可回填重发。
+          failedDraft: s.failedDraft,
+          failedDraftStatus: s.failedDraftStatus,
+          // D22(2026-09-19):网页搜索开关用户偏好持久化(初始 state 已有 localStorage 双保险)
+          webSearchEnabled: s.webSearchEnabled,
+          // D09(2026-10-24):专家包自动路由档位(同上,初始 state 已有 localStorage 双保险)
+          expertAutoRoute: s.expertAutoRoute,
+          // D01(2026-10-25):对话内选中的专家(同上,初始 state 已有 localStorage 双保险)
+          selectedAgentId: s.selectedAgentId,
+          // D38(2026-09-24):队列模式偏好(steer/queue)用户设置持久化
+          followUpQueueMode: s.followUpQueueMode,
+          capacityQueuePausedByConversation: s.capacityQueuePausedByConversation,
+          // 2026-07-28 移除独立 PlanActToggle 后,plan_mode 字段已从持久化中删除
+          // ChatMode 由 useModeStore 独立管理,持久化不重复存储
+          // #12 store messages 持久化(2026-07-25 立):
+          // 仅持久化当前 conversationId 对应的 messages 最近 50 条,
+          // 用于刷新页面后预填充(避免空状态闪烁),真实数据以服务端 getMessages 为准。
           recentMessages: cachedRecentMessages,
         }
       },

@@ -49,6 +49,7 @@ import type {
   SmsStatus,
   SmsTemplateRow,
 } from './types'
+import { createClientId } from '@/lib/client-id'
 
 interface SendForm {
   phone: string
@@ -75,10 +76,7 @@ function firstKey(category: SmsCategory): string {
 
 /** 幂等键:crypto.randomUUID 只在安全上下文可用,内网 http 访问后台时退化为时间戳+随机串。 */
 function newRequestId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  return createClientId('req')
 }
 
 /** 模板下拉项的审核后缀:只回 i18n 键,无后缀时回空串(分隔符由渲染处给)。 */

@@ -18,6 +18,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 import { ssrStorage } from './persist-helpers'
 import { createGoalPersistStorage } from '@/lib/chat-persist-crypto'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * /goal 会话目标状态机(W24,2026-09-14 立;D152 2026-09-29 降为**本地缓存**)。
@@ -97,7 +98,7 @@ interface GoalState {
 }
 
 function genGoalId(): string {
-  return `goal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('goal')
 }
 
 export const useGoalStore = create<GoalState>()(

@@ -10,6 +10,7 @@ import type {
   TerminalRecordingListItem,
   TerminalHistoryEntry,
 } from '@ihui/types'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * 终端会话 store — 管理 session 列表 + activeSessionId + 分屏 pane 状态。
@@ -125,7 +126,7 @@ interface TerminalState {
 
 /** 生成 pane 唯一 ID(避免引入额外依赖,用时间戳 + 随机数) */
 function generatePaneId(): string {
-  return `pane-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('pane')
 }
 
 /** 默认 pane ID(session 创建时初始化的第一个 pane) */

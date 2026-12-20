@@ -30,6 +30,7 @@ import {
   useHubSyncInbox,
   useHubTurn,
 } from './use-hub-inbox'
+import { createClientId } from '@/lib/client-id'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -45,9 +46,7 @@ const CHANNEL_KEY: Record<HubWorkItem['channel'], string> = {
 
 /** 浏览器里优先用 crypto.randomUUID;老环境退回时间戳+随机串,长度都远小于后端 120 上限。 */
 function newClientTurnId(): string {
-  const cryptoObj = globalThis.crypto as Crypto | undefined
-  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID()
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  return createClientId()
 }
 
 function formatWhen(iso: string): string {
@@ -109,7 +108,11 @@ export function HubInboxPanel(): React.ReactElement {
     },
     { key: 'working' as const, label: t('groupWorking'), tone: 'bg-sky-50' },
     { key: 'idle' as const, label: t('groupIdle'), tone: 'bg-amber-50' },
-    { key: 'ended' as const, label: t('groupEnded'), tone: 'border-line-container-strong bg-slate-50' },
+    {
+      key: 'ended' as const,
+      label: t('groupEnded'),
+      tone: 'border-line-container-strong bg-slate-50',
+    },
   ]
 
   const view = inbox.data

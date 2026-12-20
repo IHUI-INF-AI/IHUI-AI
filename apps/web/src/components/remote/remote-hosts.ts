@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
+import { createClientId } from '@/lib/client-id'
 
 /**
  * 远程主机配置(2026-12-08 立,2026-12-09 升级为服务端持久层)。
@@ -62,8 +63,7 @@ const LEGACY_KEY_PREFIX = 'ihui-remote-hosts:'
 const SECRETS_KEY_PREFIX = 'ihui-remote-secrets:'
 
 function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
-  return `h-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createClientId('h')
 }
 
 function sanitize(input: unknown): RemoteHost[] {

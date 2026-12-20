@@ -25,12 +25,10 @@ import {
   type PlaygroundParams,
   type PlaygroundResponse,
 } from './PlaygroundTypes'
+import { createClientId } from '@/lib/client-id'
 
 function genId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `pg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return createClientId('pg')
 }
 
 function createInitialMessages(): PlaygroundMessage[] {

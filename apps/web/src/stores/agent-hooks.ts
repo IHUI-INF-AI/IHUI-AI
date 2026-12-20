@@ -9,6 +9,7 @@ import { toast } from '@/components/common'
 import { forwardToChannels } from '@/stores/integrations'
 import { createPersistConfig } from '@/stores/persist-helpers'
 import { boundedAppend } from '@/lib/bounded-append'
+import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
  * Agent Hooks 事件系统(W28,2026-09-14 立,对齐 CodeBuddy Hooks):
@@ -82,11 +83,11 @@ interface AgentHooksState {
 }
 
 function genHookId(): string {
-  return `hook-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('hook')
 }
 
 function genEventId(): string {
-  return `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  return createPrefixedClientId('evt')
 }
 
 /**
