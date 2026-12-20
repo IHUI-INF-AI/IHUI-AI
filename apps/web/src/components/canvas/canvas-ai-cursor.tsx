@@ -15,9 +15,9 @@ const CURSOR_PATH =
   'M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z'
 const CURSOR_VIEW_BOX = '0 0 64 64'
 const CURSOR_TEXT = {
-  x: 39,
-  y: 50.9,
-  fontSize: 13.4,
+  x: 39.5,
+  y: 52.2,
+  fontSize: 17.2,
   fontWeight: 900,
   fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
   letterSpacing: -0.1,
