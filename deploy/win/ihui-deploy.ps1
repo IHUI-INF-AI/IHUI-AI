@@ -5525,6 +5525,9 @@ if ($pgRc -ne 0) {
 }
 Ok "主干推送门预检通过(闸面=HEAD=$($buildSha.Substring(0,10)))"
 
+$script:AiRestartDone = $false
+$script:AiEarlyResult = $null
+
 $SkipWebBuild = $false
 if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[0-9a-f]{7,40}$') {
     if (Test-BackendOnlyChange -From $prevBuilt -To $buildSha) {
@@ -5671,7 +5674,8 @@ try {
         $script:G98ErrFile = Join-Path $DevEnvRoot 'logs\gate98-async.err'
         Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
         $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
-        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
+        # 不再降优先级:BelowNormal 在切流/排空期间被饿到 83s 仍未完(正常应约 45s),导致每轮被收尾强杀。
+        try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Normal } catch { }
         $script:G98Started = $true
         Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与切流/排空/健康门禁并行" -f $script:G98Proc.Id)
     }
