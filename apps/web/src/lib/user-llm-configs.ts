@@ -22,64 +22,19 @@
 import { apiOrThrow } from './api'
 
 // =============================================================================
-// 类型定义(与 apps/web/app/(main)/settings/llm/types.ts 保持一致)
+// 类型定义(单一真相源:@ihui/api-client)
 // =============================================================================
 
-export type ApiFormat = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
+import type {
+  PlatformTemplate,
+  UserLlmConfig,
+  UpstreamModel,
+  TestResult,
+  FetchModelsResult,
+} from '@ihui/api-client/endpoints/llm-settings-types'
 
-export interface PlatformTemplate {
-  code: string
-  name: string
-  vendor: string
-  description: string
-  baseUrl: string
-  apiFormat: ApiFormat
-  defaultModelId: string
-  defaultContextLength: number
-  modelsListPath?: string
-  isOfficial: boolean
-  docsUrl?: string
-  signupUrl?: string
-}
-
-export interface UserLlmConfig {
-  id: number
-  name: string
-  providerCode: string
-  isBuiltin: boolean
-  baseUrl: string
-  apiFormat: string
-  modelIdForTest: string | null
-  enabled: boolean
-  description: string | null
-  contextLength: number
-  hasApiKey: boolean
-  lastTestStatus: 'success' | 'failed' | null
-  lastTestResponseMs: number | null
-  lastTestedAt: string | null
-  lastTestError: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface UpstreamModel {
-  id: string
-  owned_by?: string
-  context_length?: number
-}
-
-export interface TestResult {
-  status: 'success' | 'failed'
-  responseMs?: number
-  modelEcho?: string
-  message?: string
-}
-
-export interface FetchModelsResult {
-  total: number
-  models: UpstreamModel[]
-  message?: string
-}
+export type { PlatformTemplate, UserLlmConfig, UpstreamModel, TestResult, FetchModelsResult }
+export type ApiFormat = PlatformTemplate['apiFormat']
 
 export interface FetchConfigsResult {
   list: UserLlmConfig[]
