@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom'
 import { PORTAL_PANEL_POSITION_STYLE, type PortalPanelAnchor } from '@/lib/portal-panel-position'
 import { DEFAULT_FLOATING_LAYER_ALIGN } from '@ihui/shared/ui/floating-layer-spec'
 import { usePortalPanelPosition } from '@/hooks/use-portal-panel-position'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { cn } from '@/lib/utils'
 import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
 
@@ -97,25 +97,12 @@ export function PortalPanel({
     anchor: { side, align, gap },
   })
 
-  // 层栈注册:open → 入栈(成为栈顶);close/unmount → 出栈。
-  // pushOverlay 幂等,StrictMode 双跑 effect 不会产生重复项。
-  React.useEffect(() => {
-    if (!open) return
-    pushOverlay(stackId)
-    return () => popOverlay(stackId)
-  }, [open, stackId])
+  // 打开时入栈；带 onClose 时 Esc 由栈顶层统一消费。
+  useLayerEscape(open, stackId, onClose)
 
-  // 统一关闭逻辑:Escape + 外点(mousedown/touchstart,排除面板与锚点内部)
+  // 外点关闭（mousedown/touchstart，排除面板与锚点内部）
   React.useEffect(() => {
     if (!open || !onClose) return
-    const onKey = (e: KeyboardEvent) => {
-      // 只让栈顶那一层消费 Esc:多层同时打开时,一次 Esc 关最上层,其余保持打开
-      // (此前各层都在 document 上各挂一个监听器,一次 Esc 把所有层一起关掉)
-      if (e.key === 'Escape') {
-        if (!isTopOverlay(stackId)) return
-        onClose()
-      }
-    }
     const onPointer = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node | null
       if (!target) return
@@ -123,15 +110,13 @@ export function PortalPanel({
       if (anchorRef.current?.contains(target)) return
       onClose()
     }
-    document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onPointer)
     document.addEventListener('touchstart', onPointer)
     return () => {
-      document.removeEventListener('keydown', onKey)
       document.removeEventListener('mousedown', onPointer)
       document.removeEventListener('touchstart', onPointer)
     }
-  }, [open, onClose, anchorRef, panelRef, stackId])
+  }, [open, onClose, anchorRef, panelRef])
 
   if (!open || typeof document === 'undefined') return null
 
