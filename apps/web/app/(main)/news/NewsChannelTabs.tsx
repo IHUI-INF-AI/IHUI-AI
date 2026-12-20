@@ -7,7 +7,7 @@ import { ChannelTabs, type ChannelTab } from '@/components/layout/ChannelTabs'
 
 /**
  * 资讯频道页签配置(2026-12-18):六条平行信息流统一收进 /news;
- * 页签条本体唯一实现见 @/components/layout/ChannelTabs(透明底,禁止在此重写一套)。
+ * 页签条本体唯一实现见 @/components/layout/ChannelTabs(整行浅底背景条,禁止在此重写一套)。
  */
 const TABS: readonly ChannelTab[] = [
   { href: '/news', labelKey: 'industryNews', seg: '' },
