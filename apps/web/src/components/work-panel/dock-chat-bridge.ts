@@ -45,6 +45,22 @@ export function buildDockedPageReference(
   return lines.join('\n')
 }
 
+/** 把页面右键菜单里的选中文本整理成文本引用（只带选区，不抓整页正文）。 */
+export function buildDockedSelectionReference(
+  selection: string,
+  fallback?: { title?: string; url?: string },
+): string {
+  const selected = clip(clean(selection), MAX_SELECTION_CHARS)
+  if (!selected) return ''
+  const title = clip(clean(fallback?.title), 200)
+  const url = clip(clean(fallback?.url), 1000)
+  const lines = ['[浏览器页面]']
+  if (title) lines.push(`标题：${title}`)
+  if (url) lines.push(`网址：${url}`)
+  lines.push('', '[页面选中文本]', selected)
+  return lines.join('\n')
+}
+
 /** 打开 AI 面板并等待输入区就绪；失败（输入区未挂载）返回 false。 */
 function ensureComposerReady(): Promise<boolean> {
   const ai = useAiPanelStore.getState()

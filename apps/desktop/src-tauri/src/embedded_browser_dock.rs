@@ -4144,6 +4144,12 @@ pub async fn embedded_browser_dock_page_context(app: AppHandle) -> Result<Value,
     Ok(value)
 }
 
+/// 选中当前停靠页全部内容：输入框聚焦时选中输入框，否则选中整页正文；供网页右键菜单「全选」使用。
+#[tauri::command]
+pub fn embedded_browser_dock_select_all(app: AppHandle) -> Result<(), String> {
+    eval_active(&app, SELECT_ALL_PAGE_JS)
+}
+
 /// 抓取当前活动停靠页截图（页面工具“截图/截图发送到对话”用，用户主动触发）。
 #[tauri::command]
 pub async fn embedded_browser_dock_screenshot(app: AppHandle) -> Result<Value, String> {
@@ -4923,6 +4929,100 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
   };
 })();"#;
 
+/// 停靠页右键菜单脚本：拦截 WebView2 默认菜单，把坐标、选中文本、链接、图片和输入框
+/// 上下文经 WebMessage 上报宿主，由主界面按统一设计弹出菜单（复制/搜索/发送到对话/打开链接图片等）。
+/// 坐标用 CSS 像素 + 视口宽高上报，前端按宿位矩形等比换算，缩放与 DPI 变化都不会错位。
+const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
+  try {
+    if (window.__ihuiContextMenu) { return; }
+    window.__ihuiContextMenu = 1;
+  } catch (e) { return; }
+  function clip(v, max) {
+    try { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); } catch (e) { return ''; }
+  }
+  function clipText(v, max) {
+    try { return String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().slice(0, max); } catch (e) { return ''; }
+  }
+  function absUrl(u) {
+    try { return new URL(String(u || ''), location.href).href; } catch (e) { return String(u || ''); }
+  }
+  function selectionOf(el, tag) {
+    try {
+      if (el && (tag === 'INPUT' || tag === 'TEXTAREA') && typeof el.selectionStart === 'number') {
+        var start = el.selectionStart;
+        var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : start;
+        if (end > start) { return String(el.value || '').slice(start, end); }
+      }
+      return window.getSelection ? String(window.getSelection().toString() || '') : '';
+    } catch (e) { return ''; }
+  }
+  // 右键按下瞬间先记住选区：部分 WebView2/CDP 合成右键会在 contextmenu 前清掉页面选区。
+  var rightDownSel = '';
+  window.addEventListener('mousedown', function(e){
+    if (e.button !== 2) { return; }
+    try {
+      var el = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      var tag = el && el.tagName ? String(el.tagName).toUpperCase() : '';
+      rightDownSel = selectionOf(el, tag);
+    } catch (err) { rightDownSel = ''; }
+  }, true);
+  window.addEventListener('contextmenu', function(e){
+    try {
+      var el = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      var tag = el && el.tagName ? String(el.tagName).toUpperCase() : '';
+      var sel = selectionOf(el, tag) || rightDownSel || '';
+      rightDownSel = '';
+      var linkEl = el && el.closest ? el.closest('a[href]') : null;
+      var link = linkEl ? absUrl(linkEl.getAttribute('href') || linkEl.href || '') : '';
+      var imgEl = el && el.closest ? el.closest('img') : null;
+      var image = imgEl ? absUrl(imgEl.currentSrc || imgEl.src || '') : '';
+      var editable = tag === 'INPUT' || tag === 'TEXTAREA' || !!(el && el.isContentEditable);
+      try { if (editable && el && typeof el.focus === 'function') el.focus(); } catch (err) {}
+      e.preventDefault();
+      e.stopPropagation();
+      window.chrome.webview.postMessage(JSON.stringify({
+        __ihuiContextMenu: 1,
+        x: Number(e.clientX) || 0,
+        y: Number(e.clientY) || 0,
+        vw: Number(window.innerWidth) || 0,
+        vh: Number(window.innerHeight) || 0,
+        selection: clipText(sel, 4000),
+        link: clip(link, 2048),
+        image: clip(image, 2048),
+        editable: editable ? 1 : 0
+      }));
+    } catch (err) {}
+  }, true);
+})();"#;
+
+/// 右键菜单「全选」：输入框聚焦时选中输入框内容，否则选中整页正文。
+const SELECT_ALL_PAGE_JS: &str = r#"(function(){
+  try {
+    var el = document.activeElement;
+    var tag = el && el.tagName ? String(el.tagName).toUpperCase() : '';
+    if (el && (tag === 'INPUT' || tag === 'TEXTAREA') && typeof el.select === 'function') {
+      el.select();
+      return true;
+    }
+    if (el && el.isContentEditable) {
+      var er = document.createRange();
+      er.selectNodeContents(el);
+      var es = window.getSelection();
+      es.removeAllRanges();
+      es.addRange(er);
+      return true;
+    }
+    var root = document.body || document.documentElement;
+    if (!root) { return false; }
+    var range = document.createRange();
+    range.selectNodeContents(root);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    return true;
+  } catch (e) { return false; }
+})();"#;
+
 /// 接住注入脚本从子标签发回的 opener 消息，转给发起标签执行（真实弹窗语义）。
 #[cfg(target_os = "windows")]
 fn install_dock_opener_channel(
@@ -4946,6 +5046,31 @@ fn install_dock_opener_channel(
         let Ok(v) = serde_json::from_str::<Value>(&text) else {
             return Ok(());
         };
+
+        // ⓪ 页面右键：转成主界面事件，统一弹自定义右键菜单（默认 WebView2 菜单已关闭）。
+        if v.get("__ihuiContextMenu").and_then(|x| x.as_u64()) == Some(1) {
+            let text_field = |key: &str, max_chars: usize| -> String {
+                v.get(key)
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .chars()
+                    .take(max_chars)
+                    .collect()
+            };
+            let payload = json!({
+                "tabId": tab_id,
+                "x": v.get("x").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                "y": v.get("y").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                "vw": v.get("vw").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                "vh": v.get("vh").and_then(|x| x.as_f64()).unwrap_or(0.0),
+                "selection": text_field("selection", 4000),
+                "link": text_field("link", 2048),
+                "image": text_field("image", 2048),
+                "editable": v.get("editable").and_then(|x| x.as_u64()) == Some(1),
+            });
+            let _ = app_msg.emit_to("main", "embedded-browser://dock-context-menu", payload);
+            return Ok(());
+        }
 
         // ① 父页调 window.open：宿主真的开一个标签，并绑定 opener/key 关系。
         if v.get("__ihuiOpen").and_then(|x| x.as_u64()) == Some(1) {
@@ -5296,6 +5421,12 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
             return;
         };
         apply_dock_profile_settings(&core);
+        // 网页右键统一由页面注入脚本上报宿主、主界面弹自定义菜单，关闭 WebView2 自带原生菜单。
+        if let Ok(settings) = unsafe { core.Settings() } {
+            if let Err(e) = unsafe { settings.SetAreDefaultContextMenusEnabled(false) } {
+                log::warn!("[embedded-browser-dock] 关闭 WebView2 默认右键菜单失败: {e}");
+            }
+        }
         install_dock_adblock(&core, &environment, tab_id);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
@@ -5409,6 +5540,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
         // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
         .initialization_script(PAGE_WINDOW_SHIM_JS)
+        .initialization_script(PAGE_CONTEXT_MENU_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 state(&app_nav).picked = false;
@@ -7340,6 +7472,24 @@ mod tests {
         assert_eq!(fallback["labels"]["title"], "阅读模式");
         assert_eq!(fallback["labels"]["fontLarger"], "放大字号");
         assert_eq!(fallback["dark"], false);
+    }
+
+    #[test]
+    fn page_context_menu_script_reports_context_and_suppresses_default_menu() {
+        assert!(PAGE_CONTEXT_MENU_JS.contains("__ihuiContextMenu"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("contextmenu"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("mousedown"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("selectionOf"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("rightDownSel"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("preventDefault"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("a[href]"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("closest('img')"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("selection"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("selectionStart"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("clipText"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("window.chrome.webview.postMessage"));
+        assert!(SELECT_ALL_PAGE_JS.contains("selectNodeContents"));
+        assert!(SELECT_ALL_PAGE_JS.contains("el.select()"));
     }
 
     #[test]
