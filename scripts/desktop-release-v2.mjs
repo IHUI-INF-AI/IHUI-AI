@@ -93,6 +93,14 @@ function main() {
   }
   if (!existsSync(exe)) throw new Error(`exe 不存在：${exe}`)
   const platform = take(args, '--platform', 'windows-x86_64')
+  const resources = resolve(take(args, '--resources', ''))
+  const resourcesGiven = take(args, '--resources', '')
+  if (!resourcesGiven) {
+    throw new Error(
+      '缺少 --resources <运行时资源目录>：v2 更新包必须携带完整运行时文件（WebView2Loader.dll、ihui-tool-host.exe、cli、node、wallboard），' +
+        '只带 exe 会像 1.34.3 一样缺 DLL 崩溃并被回滚',
+    )
+  }
   const outDir = resolve(take(args, '--out-dir', join(ROOT, 'dist')))
   mkdirSync(outDir, { recursive: true })
   const zipPath = join(outDir, `ihui-${version}-${platform}.zip`)
@@ -105,6 +113,8 @@ function main() {
     version,
     '--platform',
     platform,
+    '--resources',
+    resources,
     '--out',
     zipPath,
     '--print-json',

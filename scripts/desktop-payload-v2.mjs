@@ -29,6 +29,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -82,7 +83,23 @@ function runCompressArchive(sourceDir, outFile) {
   throw new Error(`Compress-Archive 失败：${detail}`)
 }
 
-export function buildPayload({ exe, version, platform = 'windows-x86_64', out }) {
+function collectResourceFiles(root, rel = '') {
+  const dir = rel ? join(root, rel) : root
+  const out = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      out.push(...collectResourceFiles(root, relPath))
+    } else if (entry.isFile()) {
+      out.push(relPath)
+    } else {
+      throw new Error(`运行时资源目录含不支持的文件类型(符号链接等)：${relPath}`)
+    }
+  }
+  return out
+}
+
+export function buildPayload({ exe, version, platform = 'windows-x86_64', out, resources = '' }) {
   if (process.platform !== 'win32') {
     throw new Error('desktop-payload-v2 只支持 Windows（Compress-Archive 布局必须与客户端一致）')
   }
@@ -101,17 +118,46 @@ export function buildPayload({ exe, version, platform = 'windows-x86_64', out })
   const staged = join(tmp, 'ihui-app.exe')
   copyFileSync(exe, staged)
 
+  const files = [
+    {
+      path: 'ihui-app.exe',
+      sha256: sha256File(staged),
+      size: statSync(staged).size,
+    },
+  ]
+  if (resources) {
+    const absResources = resolve(resources)
+    if (!existsSync(absResources) || !statSync(absResources).isDirectory()) {
+      throw new Error(`--resources 必须是已存在的运行时资源目录：${absResources}`)
+    }
+    // 2026-12-20 根治 1.34.3 启动 -1073741515：v2 载荷以前只带 ihui-app.exe，
+    // 新版本目录没有 WebView2Loader.dll / ihui-tool-host.exe / cli / node / wallboard，
+    // 必然在健康检查前崩溃并被启动器回滚。现在把整个运行时目录连同文件清单打进去，
+    // 客户端 verify_manifest_files 会逐文件校验 sha256/size，缺一不可。
+    const runtimeFiles = collectResourceFiles(absResources)
+      .filter((p) => p !== 'ihui-app.exe' && p !== 'manifest.json')
+      .sort()
+    if (runtimeFiles.length === 0) {
+      throw new Error(`--resources 目录为空，拒绝打出缺少运行时文件的更新包：${absResources}`)
+    }
+    for (const rel of runtimeFiles) {
+      const src = join(absResources, ...rel.split('/'))
+      const dst = join(tmp, ...rel.split('/'))
+      mkdirSync(dirname(dst), { recursive: true })
+      copyFileSync(src, dst)
+      files.push({
+        path: rel,
+        sha256: sha256File(dst),
+        size: statSync(dst).size,
+      })
+    }
+  }
+
   const manifest = {
     schema: 2,
     version,
     platform,
-    files: [
-      {
-        path: 'ihui-app.exe',
-        sha256: sha256File(staged),
-        size: statSync(staged).size,
-      },
-    ],
+    files,
   }
   writeFileSync(join(tmp, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 
@@ -133,8 +179,9 @@ function main() {
   const exe = resolve(take(args, '--exe'))
   const version = take(args, '--version')
   const platform = take(args, '--platform', 'windows-x86_64')
+  const resources = take(args, '--resources', '')
   const out = resolve(take(args, '--out', join(ROOT, 'dist', `ihui-${version}-${platform}.zip`)))
-  const result = buildPayload({ exe, version, platform, out })
+  const result = buildPayload({ exe, version, platform, out, resources })
   if (args.includes('--print-json')) {
     process.stdout.write(`${JSON.stringify(result)}\n`)
     return

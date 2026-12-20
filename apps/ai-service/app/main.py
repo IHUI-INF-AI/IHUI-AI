@@ -1059,17 +1059,9 @@ async def lifespan(app: FastAPI) -> Any:
     except Exception as exc:  # noqa: BLE001
         logger.warning("[media_tasks] 收尾轮询启动失败(忽略): %s", exc)
 
-    # 2026-11-26:浏览器会话跨重启恢复。后台启动 Chromium + 按持久化记录
-    # 重建同一 session_id,不阻塞 API 首包;恢复进度见 .ihui/browser-sessions.json。
-    async def _restore_browser_sessions() -> None:
-        try:
-            from app.services.browser_hub import hub
-            await hub.start()
-            logger.info("[browser_hub] 开机恢复完成: %s 个会话", len(hub.list_sessions()))
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[browser_hub] 开机恢复失败(忽略,首次使用会再启动): %s", exc)
-
-    spawn(_restore_browser_sessions(), name="restore-browser-sessions")
+    # 2026-12-20 铁律：服务启动时不再自起 Chromium（历史会在后台常驻系统 Chrome 进程）。
+    # 浏览器一律使用智汇AI 桌面端右侧工作区内置浏览器；旧的跨重启恢复逻辑已停用。
+    logger.info("[browser_hub] 已禁用服务端自起 Chromium，跳过开机恢复")
 
     # 运营池健康探测(2026-12-16 立):供 account_pool_route 的通道自愈判据。
     # 池里有可用号就走 pool(内部票,省服务端 key 额度);池空了自动走 relay,

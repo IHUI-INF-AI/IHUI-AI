@@ -1885,11 +1885,18 @@ fn spawn_degraded_window(
 /// 2026-12-17 产品规则：这是**唯一**允许建独立窗的入口，且只能由用户主动触发
 /// （工作区浏览器工具条的「弹出窗口」按钮）。所有程序自动打开路径一律走 dock。
 /// 完整多标签实现（裸窗 + `add_child`），失败时降级单 webview。
+#[allow(unreachable_code)]
 pub async fn open_popout_window(
     app: AppHandle,
     url: String,
     title: Option<String>,
 ) -> Result<(), IpcError> {
+    // 2026-12-20 铁律：禁止任何独立浏览器窗口（含用户主动触发的弹出窗口）。
+    // 所有网页一律留在智汇AI 右侧工作区标签内；此入口永久封死，前端旧按钮调用只返回明确拒绝。
+    let _ = (&app, &url, &title);
+    return Err(IpcError::permission(
+        "独立浏览器窗口已永久禁用，请在右侧工作区继续使用".to_string(),
+    ));
     if !is_browsable_url(&url) {
         return Err(IpcError::permission(
             "内嵌浏览器只支持 http/https 地址".to_string(),
