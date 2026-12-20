@@ -934,9 +934,78 @@ function serveCoreChunkStub(req, res, started) {
   }
 }
 
+// R53：重建会清理旧内容哈希文件，而 Cloudflare/浏览器可能还持有一份引用旧哈希的 HTML；
+// 直接 404 会让旧 HTML 取不到脚本/样式/flight，页面停在骨架屏。未知哈希按同类型当前产物兜底，
+// 只回当前构建内容（短缓存），旧 HTML 仍能完成首屏水合。
+function refererPathname(req) {
+  const raw = String((req && req.headers && req.headers.referer) || '')
+  if (!raw) return ''
+  try { return new URL(raw).pathname || '/' } catch { return '' }
+}
+
+function legacyJsBundleCandidate(req, name) {
+  if (!jsBundleManifest || !JS_BUNDLE_RE.test(name)) return ''
+  const kind = name.slice(0, name.indexOf('-'))
+  const routes = jsBundleManifest.routes || {}
+  const home = routes['/'] || {}
+  let candidate = ''
+  if (kind === 'head') candidate = home.head || ''
+  else if (kind === 'tail') candidate = home.tail || ''
+  else if (kind === 'core' || kind === 'app') candidate = jsBundleManifest.core || ''
+  else if (kind === 'idle') candidate = jsBundleManifest.idle || ''
+  else if (kind === 'route') {
+    const refPath = refererPathname(req)
+    const key = refPath ? resolveBundleRouteKey(refPath) : null
+    const route = key && routes[key] ? routes[key] : null
+    candidate = (route && (route.extra || route.app)) || home.extra || home.app || ''
+  }
+  if (!candidate || candidate === name) return ''
+  return jsBundleCache.has(candidate) ? candidate : ''
+}
+
+function legacyCssBundleCandidate(req, name) {
+  if (!cssBundleManifest || !CSS_BUNDLE_RE.test(name)) return ''
+  const refPath = refererPathname(req) || '/'
+  const routes = cssBundleManifest.routes || {}
+  const key = resolveBundleRouteKey(refPath) || refPath
+  const route = routes[key] || routes[refPath] || routes['/']
+  const candidate = route && route.bundle ? route.bundle : ''
+  if (!candidate || candidate === name) return ''
+  return cssBundleCache.has(candidate) ? candidate : ''
+}
+
+function legacyFlightAssetEntry(req) {
+  const prefer = refererPathname(req) || '/'
+  let fallback = null
+  for (const [key, entry] of loginCache) {
+    const ref = entry && entry.flightRef
+    if (!ref || ref.live || !ref.asset) continue
+    let path = ''
+    if (isHomeCacheKey(key)) path = '/'
+    else if (isLoginCacheKey(key)) path = '/login'
+    else {
+      const route = publicPageRouteOfKey(key)
+      if (route) path = route.path
+    }
+    if (path && path === prefer) return ref
+    if (!fallback || path === '/') fallback = ref
+  }
+  if (fallback) return fallback
+  let newest = null
+  for (const asset of flightCache.values()) {
+    if (asset && asset.raw && (!newest || (asset.createdAt || 0) > (newest.createdAt || 0))) newest = asset
+  }
+  return newest ? { asset: newest } : null
+}
+
 function serveJsBundle(req, res, started) {
   const name = String(req.url || '').split('?')[0].slice(JS_BUNDLE_PREFIX.length)
-  const entry = JS_BUNDLE_RE.test(name) ? jsBundleCache.get(name) : null
+  let entry = JS_BUNDLE_RE.test(name) ? jsBundleCache.get(name) : null
+  let legacy = false
+  if (!entry) {
+    const candidate = legacyJsBundleCandidate(req, name)
+    if (candidate) { entry = jsBundleCache.get(candidate) || null; legacy = Boolean(entry) }
+  }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('not found')
@@ -952,11 +1021,12 @@ function serveJsBundle(req, res, started) {
   const headers = {
     'content-type': 'application/javascript; charset=utf-8',
     'content-length': String(body.length),
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': legacy ? 'public, max-age=300' : 'public, max-age=31536000, immutable',
     'x-content-type-options': 'nosniff',
     'vary': 'Accept-Encoding',
     'x-ihui-edge-cache': 'BUNDLE',
   }
+  if (legacy) headers['x-ihui-edge-legacy'] = '1'
   if (enc) {
     headers['content-encoding'] = enc
     headers['x-ihui-edge-encoding'] = enc
@@ -965,7 +1035,7 @@ function serveJsBundle(req, res, started) {
   res.writeHead(200, headers)
   res.end(req.method === 'HEAD' ? undefined : body)
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms bundle ${enc || 'identity'} ${body.length}`)
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms bundle ${enc || 'identity'} ${body.length}${legacy ? ' legacy' : ''}`)
   }
 }
 
@@ -1117,7 +1187,12 @@ function serveFlightAsset(req, res, started) {
   const re = live ? FLIGHT_LIVE_RE : FLIGHT_RE
   const cache = live ? flightLiveCache : flightCache
   const name = rawUrl.startsWith(prefix) ? rawUrl.slice(prefix.length) : ''
-  const entry = re.test(name) ? cache.get(name) : null
+  let entry = re.test(name) ? cache.get(name) : null
+  let legacy = false
+  if (!entry && !live) {
+    const ref = legacyFlightAssetEntry(req)
+    if (ref && ref.asset) { entry = ref.asset; legacy = true }
+  }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('not found')
@@ -1134,11 +1209,12 @@ function serveFlightAsset(req, res, started) {
   const headers = {
     'content-type': 'application/javascript; charset=utf-8',
     'content-length': String(body.length),
-    'cache-control': live ? 'private, max-age=31536000, immutable' : 'public, max-age=31536000, immutable',
+    'cache-control': legacy ? 'public, max-age=300' : live ? 'private, max-age=31536000, immutable' : 'public, max-age=31536000, immutable',
     'x-content-type-options': 'nosniff',
     'vary': 'Accept-Encoding',
     'x-ihui-edge-cache': live ? 'FLIGHT-LIVE' : 'FLIGHT',
   }
+  if (legacy) headers['x-ihui-edge-legacy'] = '1'
   if (enc) {
     headers['content-encoding'] = enc
     headers['x-ihui-edge-encoding'] = enc
@@ -1349,7 +1425,12 @@ function rewriteXiaofangPreloadLinkHeader(headers) {
 
 function serveCssBundle(req, res, started) {
   const name = String(req.url || '').split('?')[0].slice(CSS_BUNDLE_PREFIX.length)
-  const entry = CSS_BUNDLE_RE.test(name) ? cssBundleCache.get(name) : null
+  let entry = CSS_BUNDLE_RE.test(name) ? cssBundleCache.get(name) : null
+  let legacy = false
+  if (!entry) {
+    const candidate = legacyCssBundleCandidate(req, name)
+    if (candidate) { entry = cssBundleCache.get(candidate) || null; legacy = Boolean(entry) }
+  }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('not found')
@@ -1365,11 +1446,12 @@ function serveCssBundle(req, res, started) {
   const headers = {
     'content-type': 'text/css; charset=utf-8',
     'content-length': String(body.length),
-    'cache-control': 'public, max-age=31536000, immutable',
+    'cache-control': legacy ? 'public, max-age=300' : 'public, max-age=31536000, immutable',
     'x-content-type-options': 'nosniff',
     'vary': 'Accept-Encoding',
     'x-ihui-edge-cache': 'CSSBUNDLE',
   }
+  if (legacy) headers['x-ihui-edge-legacy'] = '1'
   if (enc) {
     headers['content-encoding'] = enc
     headers['x-ihui-edge-encoding'] = enc

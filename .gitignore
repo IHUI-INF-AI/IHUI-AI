@@ -1309,3 +1309,6 @@ fc-bench/.deps/
 # 只入库 .br/.gz;运行时缺原始件由 .br 解压还原(见 deploy/win/ihui-local-edge.mjs loadJsBundleManifest)。
 deploy/win/public-edge/js-bundles/core-*.js
 
+# 本机加速器自签证书与私钥（仅本机安装器生成，ACL 只给 SYSTEM/Administrators，不随仓库分发）
+deploy/win/local-edge/
+

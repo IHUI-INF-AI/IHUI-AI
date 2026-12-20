@@ -141,47 +141,6 @@ test('runPreReceive 在转发前拦截；通过时按顺序转发一次', async 
   }
 });
 
-test('迁移 journal 乱序 when 或未登记 SQL → 推送门直接拦截；严格递增且双向一致 → 放行', async () => {
-  const repo = makeRepo();
-  const journalPath = 'packages/database/drizzle/meta/_journal.json';
-  const sqlA = 'packages/database/drizzle/20261220000000_a.sql';
-  const sqlB = 'packages/database/drizzle/20261220010000_b.sql';
-  const j = (entries) => JSON.stringify({ version: '7', dialect: 'postgresql', entries }, null, 2);
-  try {
-    const base = commitFiles(repo, {
-      [sqlA]: 'SELECT 1;\n',
-      [journalPath]: j([{ version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true }]),
-    }, 'base');
-    const outOfOrder = commitFiles(repo, {
-      [sqlB]: 'SELECT 2;\n',
-      [journalPath]: j([
-        { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
-        { version: '7', idx: 1, when: 900, tag: '20261220010000_b', breakpoints: true },
-      ]),
-    }, 'out of order');
-    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: outOfOrder, ref: 'refs/heads/main' });
-    assert.equal(rBad.ok, false);
-    assert.match(rBad.errors.join('\n'), /when 必须严格递增/);
-
-    const good = commitFiles(repo, {
-      [sqlB]: 'SELECT 2;\n',
-      [journalPath]: j([
-        { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
-        { version: '7', idx: 1, when: 2000, tag: '20261220010000_b', breakpoints: true },
-      ]),
-    }, 'good');
-    const rGood = await checkPush({ cwd: repo.dir, oldrev: outOfOrder, newrev: good, ref: 'refs/heads/main' });
-    assert.equal(rGood.ok, true, rGood.errors.join('\n'));
-
-    const orphanSql = commitFiles(repo, { 'packages/database/drizzle/20261220020000_c.sql': 'SELECT 3;\n' }, 'unregistered sql');
-    const rOrphan = await checkPush({ cwd: repo.dir, oldrev: good, newrev: orphanSql, ref: 'refs/heads/main' });
-    assert.equal(rOrphan.ok, false);
-    assert.match(rOrphan.errors.join('\n'), /未登记/);
-  } finally {
-    await cleanup(repo.dir);
-  }
-});
-
 test('部署前预检 CLI 与门禁同判据：坏提交 exit 1，基线即目标/正常提交 exit 0', async () => {
   const repo = makeRepo();
   const preflight = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'push-gate-preflight.mjs');

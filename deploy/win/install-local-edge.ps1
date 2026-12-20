@@ -15,7 +15,7 @@
 #   .\install-local-edge.ps1 -Uninstall
 param(
   [switch]$Uninstall,
-  [string]$NodeExe = 'D:\DevEnv\runtimes\node\node.exe',
+  [string]$NodeExe = '',
   [string]$ServiceName = 'IHUI-LOCAL-EDGE',
   [string]$UpstreamService = 'IHUI-WEB-ROUTER'
 )
@@ -26,6 +26,16 @@ $edgeDir = Join-Path $here 'local-edge'
 $script = Join-Path $here 'ihui-local-edge.mjs'
 $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
+
+if (-not $NodeExe) {
+  foreach ($c in @((Join-Path $here '..\..\runtimes\node\node.exe'), 'C:\DevEnv\runtimes\node\node.exe', 'D:\DevEnv\runtimes\node\node.exe')) {
+    if (Test-Path -LiteralPath $c) { $NodeExe = (Resolve-Path -LiteralPath $c).Path; break }
+  }
+  if (-not $NodeExe) {
+    $cmd = Get-Command node -ErrorAction SilentlyContinue
+    if ($cmd) { $NodeExe = $cmd.Source }
+  }
+}
 
 function Assert-Admin {
   $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -62,8 +72,15 @@ $pfx = Join-Path $edgeDir 'local-edge.pfx'
 $passFile = Join-Path $edgeDir 'local-edge.pfx.pass'
 
 if (-not (Test-Path $pfx)) {
+  if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
+    foreach ($p in @('C:\Program Files\Git\usr\bin\openssl.exe', 'C:\Program Files\Git\mingw64\bin\openssl.exe', 'C:\Program Files\OpenSSL-Win64\bin\openssl.exe')) {
+      if (Test-Path -LiteralPath $p) { $env:PATH = (Split-Path -Parent $p) + ';' + $env:PATH; break }
+    }
+  }
   if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) { throw '需要 openssl 生成本机证书。' }
   Push-Location $edgeDir
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   try {
     @'
 [req]
@@ -91,17 +108,22 @@ subjectAltName=DNS:www.aizhs.top
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer
 '@ | Set-Content -LiteralPath 'leaf.cnf' -Encoding ascii
-    $pw = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $pwBytes = New-Object byte[] 24
+    $rng.GetBytes($pwBytes)
+    $pw = [Convert]::ToBase64String($pwBytes)
     Set-Content -LiteralPath $passFile -Value $pw -Encoding ascii -NoNewline
     openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes -keyout root.key.pem -out root.cert.pem -config root.cnf 2>$null
     openssl req -newkey rsa:2048 -sha256 -nodes -keyout leaf.key.pem -out leaf.csr.pem -config leaf.cnf 2>$null
     openssl x509 -req -in leaf.csr.pem -CA root.cert.pem -CAkey root.key.pem -CAcreateserial -out leaf.cert.pem -days 1825 -sha256 -extfile leaf.cnf -extensions v3_leaf 2>$null
     openssl pkcs12 -export -out local-edge.pfx -inkey leaf.key.pem -in leaf.cert.pem -certfile root.cert.pem -passout "file:local-edge.pfx.pass" 2>$null
-  } finally { Pop-Location }
+  } finally { Pop-Location; $ErrorActionPreference = $prevEap }
+  if (-not (Test-Path -LiteralPath $pfx)) { throw 'openssl 生成本机证书失败（未产出 local-edge.pfx）。' }
   certutil -addstore -f Root $rootCrt | Out-Null
   icacls $edgeDir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
 }
 
+$ErrorActionPreference = 'Continue'
 & $nssm stop $ServiceName 2>$null | Out-Null
 & $nssm remove $ServiceName confirm 2>$null | Out-Null
 & $nssm install $ServiceName $NodeExe $script
@@ -112,6 +134,7 @@ authorityKeyIdentifier=keyid,issuer
 & $nssm set $ServiceName AppRestartDelay 2000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
 sc.exe config $ServiceName depend= $UpstreamService | Out-Null
+$ErrorActionPreference = 'Stop'
 
 Remove-HostsBlock
 Add-Content -LiteralPath $hosts -Value "`r`n127.0.0.1 www.aizhs.top # IHUI-LOCAL-EDGE`r`n::1 www.aizhs.top # IHUI-LOCAL-EDGE" -Encoding ascii
