@@ -22,7 +22,7 @@
 import * as React from 'react'
 
 import { TurnStatusBadge } from '@/components/ai/turn-status-badge'
-import { useToolApprovalPending } from '@/components/ai/tool-approval-dialog'
+import { useToolApprovalPending } from '@/components/ai/tool-approval-helpers'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 // 「待答侧问」计数判据单源 = web 侧投影 lib 的 isPendingSideQueueItem(端内不另判 state)
 import { isPendingSideQueueItem } from '@/lib/side-task-projection'
