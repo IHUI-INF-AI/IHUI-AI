@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import {
   addAgentTeamMember,
   createAgentTeam,
