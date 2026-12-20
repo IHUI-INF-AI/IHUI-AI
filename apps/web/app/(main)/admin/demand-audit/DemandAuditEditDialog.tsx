@@ -5,19 +5,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
-  Button,
   Input,
   Label,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   Textarea,
 } from '@ihui/ui-react'
 import { EDIT_FIELDS, textareaClass } from './helpers'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface DemandAuditEditDialogProps {
   open: boolean
@@ -75,15 +73,12 @@ export function DemandAuditEditDialog({
               </div>
             ))}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={isPending}>
-              {tc('cancel')}
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tc('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={isPending}
+            onCancel={onClose}
+            cancelLabel={tc('cancel')}
+            submitLabel={tc('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

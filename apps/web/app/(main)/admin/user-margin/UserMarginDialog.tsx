@@ -20,6 +20,7 @@ import {
 } from '@ihui/ui-react'
 import { FIELDS, DATE_FIELDS } from './helpers'
 import type { Item, FormState } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -75,14 +76,13 @@ export function UserMarginDialog({
               />
             ))}
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+            pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
+          />
         </form>
       </DialogContent>
     </Dialog>

@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Dialog,
@@ -13,8 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  Button,
   Input,
   Textarea,
   Label,
@@ -28,6 +25,7 @@ import { selectClass } from './helpers'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { askSchema, type AskFormValues } from '@/lib/form-schemas/ask'
 import type { AskItem } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
@@ -111,15 +109,12 @@ export function AskDialog({ open, editing, defaultValues, savePending, onValid, 
               </label>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>

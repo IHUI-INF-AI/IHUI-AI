@@ -4,15 +4,11 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
-
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  Button,
   Input,
   Label,
   Select,
@@ -23,6 +19,7 @@ import {
 } from '@ihui/ui-react'
 
 import type { TitleForm } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 const selectClass =
   'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
@@ -127,15 +124,12 @@ export function TitleDialog(props: TitleDialogProps) {
             />
             设为默认抬头
           </label>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={saving}>
-              取消
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              保存
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={saving}
+            onCancel={onClose}
+            cancelLabel="取消"
+            submitLabel="保存"
+          />
         </form>
       </DialogContent>
     </Dialog>

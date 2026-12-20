@@ -6,16 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
-  Button,
   Input,
   Label,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   Select,
   SelectTrigger,
   SelectContent,
@@ -28,6 +25,7 @@ import { splitIds } from '@/lib/split-ids'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import dynamic from 'next/dynamic'
 import type { Category, LForm, Lesson } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 // 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
 const TiptapRichText = dynamic(
@@ -184,15 +182,12 @@ export function LearnDialog({
               <Label htmlFor="l-pub">{t('labelPublish')}</Label>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="tertiary" onClick={onClose} disabled={savePending}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t('save')}
-            </Button>
-          </DialogFooter>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
         </form>
       </DialogContent>
     </Dialog>
