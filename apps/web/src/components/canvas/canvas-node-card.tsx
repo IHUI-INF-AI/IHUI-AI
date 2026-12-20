@@ -103,6 +103,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const node = data.node
   if (!node) return null
   const aiActive = Boolean(data.aiActive)
+  const aiGenerating = String(node.data?.status ?? '') === 'generating'
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isMedia = MEDIA_TYPES.has(node.type)
@@ -183,9 +184,16 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           )}
           {aiActive && (
             <span
-              aria-label="AI 刚刚操作了此节点"
-              className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary"
-            />
+              data-testid="canvas-node-ai-badge"
+              aria-label={aiGenerating ? 'AI 正在生成此节点' : 'AI 正在操作此节点'}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium text-primary"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary"
+              />
+              {aiGenerating ? 'AI 生成中' : 'AI 操作中'}
+            </span>
           )}
           <GripVertical
             aria-hidden="true"

@@ -28,6 +28,7 @@ import {
   CanvasSyncController,
   autoLayoutGridTargets,
   canvasEdgeToneHexes,
+  canvasAiActivityTargetNodeIds,
   canvasToneHexOfNode,
   chooseAutoLayoutColumns,
   computeCanvasAiFollowViewport,
@@ -76,19 +77,13 @@ interface RfNodeCacheEntry {
 interface CanvasAiActivityState {
   label: string
   startedAt: number
+  targetNodeIds: string[]
 }
 
 interface CanvasAiLogEntry {
   id: string
   text: string
   time: number
-}
-
-interface CanvasAiActivityDetail {
-  active?: boolean
-  phase?: string
-  toolName?: string
-  args?: Record<string, unknown> | null
 }
 
 const AI_LOG_TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
@@ -162,6 +157,14 @@ export function InfiniteCanvasWorkbench() {
     () => summarizeCanvasGeneratingNodes(doc.nodes),
     [doc.nodes],
   )
+  // 正在生成的占位节点、以及工具调用刚开始就点名的目标节点,都持续显示 AI 高亮与徽标。
+  const aiActiveNodeIdSet = React.useMemo(() => {
+    const ids = new Set<string>(aiActivity?.targetNodeIds ?? [])
+    for (const node of doc.nodes) {
+      if (String(node.data?.status ?? '') === 'generating') ids.add(node.id)
+    }
+    return ids
+  }, [aiActivity, doc.nodes])
   const streamingStartedAt = chatStreaming && chatStartedAt !== null ? chatStartedAt : null
   const activeActivity = aiActivity
     ? {
@@ -238,7 +241,7 @@ export function InfiniteCanvasWorkbench() {
     const result = doc.nodes.map((node) => {
       alive.add(node.id)
       const selected = selectedNodeIds.includes(node.id)
-      const aiActive = aiFlashNodeIds.has(node.id)
+      const aiActive = aiFlashNodeIds.has(node.id) || aiActiveNodeIdSet.has(node.id)
       const cached = cache.get(node.id)
       if (
         cached &&
@@ -256,7 +259,7 @@ export function InfiniteCanvasWorkbench() {
       if (!alive.has(key)) cache.delete(key)
     }
     return result
-  }, [doc.nodes, selectedNodeIds, aiFlashNodeIds])
+  }, [doc.nodes, selectedNodeIds, aiFlashNodeIds, aiActiveNodeIdSet])
 
   const rfEdges = React.useMemo<Edge[]>(() => {
     const nodeById = new Map(doc.nodes.map((node) => [node.id, node]))
@@ -608,9 +611,26 @@ export function InfiniteCanvasWorkbench() {
           aiActivityStartedAtRef.current = Date.now()
         }
         aiActivityRef.current = true
+        const targetNodeIds = canvasAiActivityTargetNodeIds(detail)
+        // 工具刚开始就点名了已有节点:先把镜头带过去并预高亮,不用等远端改动回来才看见 AI 动了谁。
+        if (targetNodeIds.length > 0) {
+          const el = containerRef.current
+          if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+            const targetSet = new Set(targetNodeIds)
+            const targetNodes = store.getState().doc.nodes.filter((node) => targetSet.has(node.id))
+            const nextViewport = computeCanvasAiFollowViewport(
+              store.getState().doc.viewport,
+              targetNodes,
+              el.clientWidth,
+              el.clientHeight,
+            )
+            if (nextViewport) store.setViewport(nextViewport, { dirty: false })
+          }
+        }
         setAiActivity({
           label: describeCanvasAiActivity(detail),
           startedAt: aiActivityStartedAtRef.current ?? Date.now(),
+          targetNodeIds,
         })
         return
       }
@@ -627,7 +647,7 @@ export function InfiniteCanvasWorkbench() {
       window.removeEventListener(CANVAS_AI_ACTIVITY_EVENT, onActivity)
       if (aiIdleTimerRef.current !== null) window.clearTimeout(aiIdleTimerRef.current)
     }
-  }, [])
+  }, [store])
 
   // 常规 4 秒对齐活跃画布 + 事件即时刷新
   React.useEffect(() => {

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CANVAS_SCHEMA_VERSION,
+  canvasAiActivityTargetNodeIds,
   computeCanvasAiFollowViewport,
   describeCanvasAiActivity,
   summarizeCanvasAiChanges,
@@ -266,6 +267,31 @@ describe('describeCanvasAiActivity(AI 正在做什么)', () => {
         },
       }),
     ).toBe('AI 正在新增 2 个节点、连接 1 条连线（共 3 项）…')
+  })
+})
+
+describe('canvasAiActivityTargetNodeIds(工具开始时预高亮目标)', () => {
+  it('解析修改/删除/连线等操作涉及的节点并去重', () => {
+    expect(
+      canvasAiActivityTargetNodeIds({
+        args: {
+          action: 'apply',
+          operations: [
+            { op: 'update_node', nodeId: 'n1' },
+            { op: 'delete_node', nodeIds: ['n2', 'n1', 'n3'] },
+            { op: 'connect', sourceId: 'n3', targetId: 'n4' },
+          ],
+        },
+      }),
+    ).toEqual(['n1', 'n2', 'n3', 'n4'])
+  })
+
+  it('非 apply 动作、空入参与非法条目返回空数组', () => {
+    expect(canvasAiActivityTargetNodeIds({ phase: 'thinking' })).toEqual([])
+    expect(canvasAiActivityTargetNodeIds({ args: { action: 'get' } })).toEqual([])
+    expect(
+      canvasAiActivityTargetNodeIds({ args: { action: 'apply', operations: [null, 1] } }),
+    ).toEqual([])
   })
 })
 

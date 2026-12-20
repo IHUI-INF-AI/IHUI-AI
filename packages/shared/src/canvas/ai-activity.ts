@@ -139,6 +139,34 @@ export function describeCanvasAiActivity(detail: CanvasAiActivityDetail): string
   return `AI 正在${CANVAS_AI_ACTION_LABELS[action] ?? '操作画布'}…`
 }
 
+/** 从画布工具入参里解析本次操作直接涉及的已有节点 id,用于工具刚开始时就预高亮与预对焦。 */
+export function canvasAiActivityTargetNodeIds(detail: CanvasAiActivityDetail): string[] {
+  const action = typeof detail.args?.action === 'string' ? detail.args.action : ''
+  if (action !== 'apply') return []
+  const raw = Array.isArray(detail.args?.operations) ? detail.args.operations : []
+  const ids: string[] = []
+  const seen = new Set<string>()
+  const push = (value: unknown) => {
+    if (typeof value !== 'string') return
+    const id = value.trim()
+    if (!id || seen.has(id)) return
+    seen.add(id)
+    ids.push(id)
+  }
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const op = item as Record<string, unknown>
+    push(op.nodeId)
+    if (Array.isArray(op.nodeIds)) {
+      for (const id of op.nodeIds) push(id)
+    }
+    push(op.sourceId)
+    push(op.targetId)
+    if (ids.length >= 16) break
+  }
+  return ids
+}
+
 /** 画布里还有媒体节点处于生成中时,返回可展示的持续状态与开始时间。 */
 export function summarizeCanvasGeneratingNodes(
   nodes: readonly CanvasNode[],
