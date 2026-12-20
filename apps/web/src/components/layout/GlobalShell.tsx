@@ -65,6 +65,7 @@ import { Button } from '@ihui/ui-react'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
+import { useWorkPanelStore } from '@/stores/work-panel'
 // 共享屏「问 AI」全局打开器桥(2026-12-08):web 端注册一次,packages/app 的空态/错误态
 // 自动获得出口(点了打开右侧 AI 面板并把上下文预填进输入框,不自动发送)。
 import { registerAiAskOpener } from '@ihui/shared/utils/ai-ask-bridge'
@@ -258,6 +259,9 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   const aiFloatMinimized = useAiPanelStore((s) => s.floatMinimized)
   // 2026-08-17 工作展示区折叠:true 时隐藏 work-area,AI 面板占满右侧(用户需求)
   const workAreaCollapsed = useAiPanelStore((s) => s.workAreaCollapsed)
+  // 2026-12-20 首屏瘦身:内置浏览器面板默认收起时内部渲染 null;此前动态组件仍常驻挂载，
+  // 导致其 30 万字节客户端分包在每页首屏静置时就被下载。只在真正打开时挂载。
+  const workPanelOpen = useWorkPanelStore((s) => s.open)
   const currentUserId = useAuthStore((s) => s.user?.id)
   // 2026-11-28:总管工作区路由(工作台/智能体/待你确认)进入时,AI 面板自动切到总管形态。
   // 放在 GlobalShell 而不是工作区组件里:GlobalShell 的 effect 一定晚于 store 水合,
@@ -309,11 +313,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 派发语义一字未改,只把失败喊出来(与本仓"失败必须响 / 不得把没判写成判过了"同一条禁令)。
   useNativeShortcuts((id) => {
     void dispatchMenuAction(id).catch((e: unknown) => {
-      console.warn(
-        '[desktop-shortcut] dispatchMenuAction failed:',
-        id,
-        errorMessage(e),
-      )
+      console.warn('[desktop-shortcut] dispatchMenuAction failed:', id, errorMessage(e))
     })
   })
 
@@ -596,7 +596,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                 */}
                 <NavLoadingOverlay />
                 {children}
-                <WebWorkPanel />
+                {workPanelOpen ? <WebWorkPanel /> : null}
               </div>
             </div>
           </div>
