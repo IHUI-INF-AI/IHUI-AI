@@ -13,22 +13,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
+import { AiGenerateButton, AiPromptField } from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
-
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function Model3dGenHunyuan() {
   const t = useTranslations('aiGeneration')
@@ -76,17 +65,7 @@ export function Model3dGenHunyuan() {
         <p className="text-body text-muted-foreground">{t('hunyuan3dSubtitle')}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="hunyuan-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="hunyuan-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={3}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="hunyuan-prompt" value={prompt} onChange={setPrompt} />
         <div className="space-y-2">
           <Label htmlFor="hunyuan-image">{t('optionalImage')}</Label>
           <Input
@@ -96,10 +75,7 @@ export function Model3dGenHunyuan() {
             placeholder={t('imageUrlPlaceholder')}
           />
         </div>
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generate')}
-        </Button>
+        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         {taskId && (
           <div className="space-y-3">

@@ -5,13 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -22,9 +20,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { AiGenerateButton, AiPromptField, AiTextResult } from './generation-ui'
 import {
   ChatAdvancedParams,
   CHAT_ADVANCED_DEFAULTS,
@@ -350,9 +348,6 @@ const VENDORS: readonly CompatVendor[] = [
   { vendor: 'xinference', brand: 'Xinference 自托管', fallback: ['qwen2.5-instruct'] },
 ]
 
-const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
-
 // OpenAI 原生响应 { choices: [{ message: { content } }] };content 为空时回退 reasoning_content(推理模型)
 function extractChatText(data: unknown): string {
   if (typeof data === 'object' && data !== null) {
@@ -435,17 +430,7 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="compat-chat-prompt">{t('prompt')}</Label>
-          <Textarea
-            id="compat-chat-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder={t('promptPlaceholder')}
-            rows={4}
-            className={TEXTAREA_CLS}
-          />
-        </div>
+        <AiPromptField id="compat-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
         <ModelSelect
           models={models}
           value={model}
@@ -454,17 +439,13 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
           isLoading={isLoading}
         />
         <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
-        <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {mutation.isPending ? t('generating') : t('generateText')}
-        </Button>
+        <AiGenerateButton
+          pending={mutation.isPending}
+          onClick={onSubmit}
+          label={t('generateText')}
+        />
 
-        {answer ? (
-          <div className="space-y-1">
-            <div className="text-body font-medium">{t('result')}</div>
-            <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body">{answer}</div>
-          </div>
-        ) : null}
+        <AiTextResult answer={answer} />
       </CardContent>
     </Card>
   )
