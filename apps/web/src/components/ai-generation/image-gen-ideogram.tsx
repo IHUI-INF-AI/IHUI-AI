@@ -9,21 +9,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
 
 const ASPECT_RATIOS = ['ASPECT_1_1', 'ASPECT_16_9', 'ASPECT_9_16'] as const
 const MODELS = ['V_3', 'V_3_TURBO', 'V_2_TURBO'] as const
@@ -71,36 +60,21 @@ export function ImageGenIdeogram() {
       <CardContent className="space-y-4">
         <AiPromptField id="ideogram-img-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('model')}</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('aspectRatio')}</Label>
-            <Select value={aspectRatio} onValueChange={setAspectRatio}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ASPECT_RATIOS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r.replace('ASPECT_', '').replace('_', ':')}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('model')}
+            value={model}
+            onValueChange={setModel}
+            options={MODELS}
+          />
+          <AiSelectField
+            label={t('aspectRatio')}
+            value={aspectRatio}
+            onValueChange={setAspectRatio}
+            options={ASPECT_RATIOS.map((v) => ({
+              value: v,
+              label: v.replace('ASPECT_', '').replace('_', ':'),
+            }))}
+          />
         </div>
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 

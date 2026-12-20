@@ -13,22 +13,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Checkbox,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Checkbox, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiAudioList, AiGenerateButton, AiPromptField } from './generation-ui'
+import { AiAudioList, AiGenerateButton, AiPromptField, AiSelectField } from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   AdvancedParamsPanel,
@@ -137,36 +125,18 @@ export function MusicGenSuno() {
       <CardContent className="space-y-4">
         <AiPromptField id="suno-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('style')}</Label>
-            <Select value={style} onValueChange={setStyle}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STYLES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {styleLabel(s)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('duration')}</Label>
-            <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DURATIONS.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {d}s
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('style')}
+            value={style}
+            onValueChange={setStyle}
+            options={STYLES.map((v) => ({ value: v, label: styleLabel(v) }))}
+          />
+          <AiSelectField
+            label={t('duration')}
+            value={duration}
+            onValueChange={setDuration}
+            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+          />
         </div>
         <div className="flex items-center gap-2">
           <Checkbox

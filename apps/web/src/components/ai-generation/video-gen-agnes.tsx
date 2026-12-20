@@ -11,24 +11,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AiGenerateButton,
   AiImageUrlField,
   AiPromptField,
+  AiSelectField,
   VideoGenTaskResult,
 } from './generation-ui'
 
@@ -128,98 +118,45 @@ export function VideoGenAgnes() {
       <CardContent className="space-y-4">
         <AiPromptField id="agnes-video-prompt" value={prompt} onChange={setPrompt} />
         <AiImageUrlField id="agnes-video-image" value={imageUrl} onChange={setImageUrl} />
-        <div className="space-y-2">
-          <Label>{t('model')}</Label>
-          <Select value={model} onValueChange={setModel}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MODELS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {m}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
         {isV25 ? (
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('generationMode')}</Label>
-              <Select value={v25Mode} onValueChange={(v) => setV25Mode(v as 'text' | 'image')}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="text">{t('textToVideo')}</SelectItem>
-                  <SelectItem value="image">{t('imageToVideo')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('size')}</Label>
-              <Select value={v25Size} onValueChange={setV25Size}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {V25_SIZES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <AiSelectField
+              label={t('generationMode')}
+              value={v25Mode}
+              onValueChange={(v) => setV25Mode(v as 'text' | 'image')}
+              options={[
+                { value: 'text', label: t('textToVideo') },
+                { value: 'image', label: t('imageToVideo') },
+              ]}
+            />
+            <AiSelectField
+              label={t('size')}
+              value={v25Size}
+              onValueChange={setV25Size}
+              options={V25_SIZES}
+            />
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>{t('size')}</Label>
-              <Select value={size} onValueChange={setSize}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {V2_SIZES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('numFrames')}</Label>
-              <Select value={numFrames} onValueChange={setNumFrames}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FRAME_OPTIONS.map((f) => (
-                    <SelectItem key={f} value={f}>
-                      {f}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('frameRate')}</Label>
-              <Select value={frameRate} onValueChange={setFrameRate}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {RATE_OPTIONS.map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {r}fps
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <AiSelectField
+              label={t('size')}
+              value={size}
+              onValueChange={setSize}
+              options={V2_SIZES}
+            />
+            <AiSelectField
+              label={t('numFrames')}
+              value={numFrames}
+              onValueChange={setNumFrames}
+              options={FRAME_OPTIONS}
+            />
+            <AiSelectField
+              label={t('frameRate')}
+              value={frameRate}
+              onValueChange={setFrameRate}
+              options={RATE_OPTIONS.map((v) => ({ value: v, label: `${v}fps` }))}
+            />
           </div>
         )}
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />

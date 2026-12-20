@@ -10,18 +10,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
@@ -30,7 +19,7 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
 
 // Doubao images/generations 官方参数(n/quality/style/response_format/user)
 const DOUBAO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -106,36 +95,13 @@ export const ImageGenDoubao = React.memo(function ImageGenDoubao() {
       <CardContent className="space-y-4">
         <AiPromptField id="doubao-img-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('model')}</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {t(m.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('size')}</Label>
-            <Select value={size} onValueChange={setSize}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SIZES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('model')}
+            value={model}
+            onValueChange={setModel}
+            options={MODELS.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+          />
+          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
         </div>
         <AdvancedParamsPanel fields={DOUBAO_FIELDS} values={advanced} onChange={setAdvanced} />
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />

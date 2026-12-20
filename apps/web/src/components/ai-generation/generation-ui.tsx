@@ -4,10 +4,21 @@
 
 'use client'
 
+import type { ReactNode } from 'react'
 import Image from 'next/image'
 import { Download, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@ihui/ui-react'
 import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
@@ -63,6 +74,42 @@ export function AiImageUrlField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('imageUrlPlaceholder')}
       />
+    </div>
+  )
+}
+
+export type AiSelectOption = string | { value: string; label: ReactNode }
+
+/** AI 生成表单共用的下拉选择字段。 */
+export function AiSelectField({
+  label,
+  value,
+  onValueChange,
+  options,
+}: {
+  label: ReactNode
+  value: string
+  onValueChange: (value: string) => void
+  options: readonly AiSelectOption[]
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <Select value={value} onValueChange={onValueChange}>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => {
+            const optionValue = typeof option === 'string' ? option : option.value
+            return (
+              <SelectItem key={optionValue} value={optionValue}>
+                {typeof option === 'string' ? option : option.label}
+              </SelectItem>
+            )
+          })}
+        </SelectContent>
+      </Select>
     </div>
   )
 }

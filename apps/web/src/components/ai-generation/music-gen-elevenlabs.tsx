@@ -9,21 +9,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { AiGenerateButton, AiPromptField } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField } from './generation-ui'
 
 const LENGTHS = ['30000', '60000', '120000'] as const
 const MODELS = ['music_v1', 'music_v1_5'] as const
@@ -71,36 +60,18 @@ export function MusicGenElevenlabs() {
       <CardContent className="space-y-4">
         <AiPromptField id="elevenlabs-prompt" value={prompt} onChange={setPrompt} />
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>{t('model')}</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>{t('duration')}</Label>
-            <Select value={lengthMs} onValueChange={setLengthMs}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LENGTHS.map((l) => (
-                  <SelectItem key={l} value={l}>
-                    {Number(l) / 1000}s
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AiSelectField
+            label={t('model')}
+            value={model}
+            onValueChange={setModel}
+            options={MODELS}
+          />
+          <AiSelectField
+            label={t('duration')}
+            value={lengthMs}
+            onValueChange={setLengthMs}
+            options={LENGTHS.map((v) => ({ value: v, label: `${Number(v) / 1000}s` }))}
+          />
         </div>
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 

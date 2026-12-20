@@ -11,21 +11,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, VideoGenTaskResult } from './generation-ui'
+import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
 
 const STYLES = [
   { value: 'photo', labelKey: 'stylePhoto' as const },
@@ -78,21 +67,12 @@ export function VideoGenOneClick() {
       </CardHeader>
       <CardContent className="space-y-4">
         <AiPromptField id="one-click-prompt" value={prompt} onChange={setPrompt} />
-        <div className="space-y-2">
-          <Label>{t('style')}</Label>
-          <Select value={style} onValueChange={setStyle}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STYLES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {t(s.labelKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <AiSelectField
+          label={t('style')}
+          value={style}
+          onValueChange={setStyle}
+          options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+        />
         <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
         <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
