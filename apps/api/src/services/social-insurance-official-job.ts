@@ -53,7 +53,7 @@ import {
   readOfficialQueryPages,
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
-import { prepareHrssPageInfo } from './official-channel/official-page-guard.js'
+import { prepareHrssPageInfo, readOfficialPageInfoSafe } from './official-channel/official-page-guard.js'
 import {
   generateStopApplicationMaterial,
   shouldAutoGenerateStopMaterial,
@@ -567,14 +567,19 @@ export async function inspectOfficialChannelTarget(
       session!.evaluate<{ url?: string; title?: string; text?: string }>(
         "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 8000) }))()",
       )
-    let info =
-      channel === 'hrss'
-        ? await prepareHrssPageInfo(session, 'ihui_probe')
-        : await readPageInfo()
-    if (!info) throw new Error('页面执行超时，请稍后重试')
-    let url = info?.url || target.url
-    let title = info?.title || target.title
-    let text = info?.text || ''
+    const readCurrentPage = async (tag: string) => {
+      if (channel === 'hrss') {
+        const safe = await readOfficialPageInfoSafe(session!, 6000)
+        if (safe) return safe
+        return prepareHrssPageInfo(session!, tag)
+      }
+      return readPageInfo()
+    }
+    let info = await readCurrentPage('ihui_probe')
+    if (!info) info = { url: target.url, title: target.title, text: '' }
+    let url = info.url || target.url
+    let title = info.title || target.title
+    let text = info.text || ''
     const detectLogin = (page: { url?: string; title?: string; text?: string }) =>
       channel === 'hrss' || channel === 'medical'
         ? isLoggedInOfficialPage(page)
@@ -595,10 +600,14 @@ export async function inspectOfficialChannelTarget(
         OFFICIAL_SESSION_ENTRY_URLS[channel],
       ).catch(() => null)
       if (restored) {
-        info = await readPageInfo()
-        url = info?.url || target.url
-        title = info?.title || target.title
-        text = info?.text || ''
+        info = (await readCurrentPage('ihui_probe_restore')) || {
+          url: target.url,
+          title: target.title,
+          text: '',
+        }
+        url = info.url || target.url
+        title = info.title || target.title
+        text = info.text || ''
         loggedIn = detectLogin({ url, title, text })
         restoredFromSavedSession = loggedIn === true
       }
