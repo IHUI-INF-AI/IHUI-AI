@@ -202,6 +202,33 @@ describe('F-617 只有 5xx/429/网络错误计渠道熔断', () => {
   })
 })
 
+describe('Pollinations 请求体兼容', () => {
+  it('非流式请求省略 stream:false（Pollinations 显式 false 会回 400）', async () => {
+    mockSelectChannelCandidates.mockResolvedValue([
+      {
+        keyPoolId: 'pool-p',
+        providerCode: 'pollinations',
+        baseUrl: 'https://text.pollinations.ai/openai',
+        apiKey: '',
+        upstreamModel: 'openai-fast',
+      },
+    ] as never[])
+    let sent: Record<string, unknown> | null = null
+    mockUndiciFetch.mockImplementation(async (_url: string, init: { body?: unknown }) => {
+      sent = JSON.parse(String(init.body)) as Record<string, unknown>
+      return makeResp(200)
+    })
+
+    const res = await forwardToChannel(baseRequest())
+    expect(res && res.ok).toBe(true)
+    expect(sent).toMatchObject({
+      model: 'openai-fast',
+      messages: [{ role: 'user', content: 'hi' }],
+    })
+    expect(sent && Object.prototype.hasOwnProperty.call(sent, 'stream')).toBe(false)
+  })
+})
+
 describe('F-670 客户端断开不计渠道失败账', () => {
   it('fetch 抛 AbortError ⇒ 直接 break:不记失败、不再打下一候选', async () => {
     mockSelectChannelCandidates.mockResolvedValue(CHANNELS)

@@ -549,21 +549,26 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
   // upstream_header_inject 在每个候选的请求头合并;读取失败降级为空集(不阻断转发)。
   const plugins = await getEnabledPlugins().catch(() => [])
 
-  // F-627:请求体在候选循环外序列化一次复用。此前 `JSON.stringify(body)` 位于循环体内,
-  // 首个候选失败即按候选数(最多 3)重复序列化整包,图片/长上下文请求额外 CPU/内存峰值。
-  // body 在循环内不再被改写,可安全复用。
-  const serializedBody = JSON.stringify(body)
+  // F-627:请求体按渠道缓存复用,同一候选序列化只做一次。
   // 2026-12-07:号池里登记的上游名可能与客户端传的不同(glm-5.3 vs GLM-5.3 /
   // ZHIPU/glm-5.3)。selectChannelCandidates 已把该渠道要求的名字放在
   // channel.upstreamModel,这里按需重序列化;同名仍是复用同一份(保持 F-627 的意图)。
+  // 2026-12-20:Pollinations 的 OpenAI 兼容端点收到显式 `stream:false` 会回 400
+  // (实测直接 POST 时不带 stream 字段返回 200),非流式请求对该渠道省略 stream 字段。
   const bodyCache = new Map<string, string>()
   const serializedForChannel = (channel: SelectedChannelKey): string => {
     const name = channel.upstreamModel
-    if (!name || name === body['model']) return serializedBody
-    const hit = bodyCache.get(name)
+    const omitStreamFalse = channel.providerCode === 'pollinations' && body['stream'] === false
+    const cacheKey = `${omitStreamFalse ? 'no-stream' : 'raw'}|${name ?? ''}`
+    const hit = bodyCache.get(cacheKey)
     if (hit !== undefined) return hit
-    const next = JSON.stringify({ ...body, model: name })
-    bodyCache.set(name, next)
+    const nextBody: Record<string, unknown> = {
+      ...body,
+      ...(name && name !== body['model'] ? { model: name } : {}),
+    }
+    if (omitStreamFalse) delete nextBody['stream']
+    const next = JSON.stringify(nextBody)
+    bodyCache.set(cacheKey, next)
     return next
   }
   // 动态成本采集(2026-11-14):OpenRouter 需显式 usage.include=true 才会在响应/末帧
