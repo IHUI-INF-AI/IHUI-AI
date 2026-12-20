@@ -301,4 +301,80 @@ async def test_chat_auto_route_retries_once_and_recovers_from_transient_error(
     )
     assert calls["n"] == 2
     assert result.final_response == "重试后正常回复"
+
+
+@pytest.mark.asyncio
+async def test_chat_auto_fallback_timeout_is_bounded(monkeypatch: Any) -> None:
+    """主模型失败后 auto 兜底卡死时，单次尝试必须有硬超时，不能拖过客户端上限。"""
+    import asyncio
+    import time
+
+    calls: list[str | None] = []
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs.get("model"))
+        if kwargs.get("model") == "primary":
+            return {"error": True, "error_message": "primary down"}
+        await asyncio.sleep(5)
+        return {"content": "too late", "tool_calls": []}
+
+    monkeypatch.setenv("CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS", "0.05")
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+    started = time.monotonic()
+    result = await ConversationService().chat(
+        user_input="说句话",
+        session_id="conv-auto-fallback-timeout",
+        model="primary",
+        allowed_tools=[],
+        skip_intent=True,
+        user_id="u-test",
+    )
+    elapsed = time.monotonic() - started
+    assert calls == ["primary", "auto", "auto"]
+    assert elapsed < 1.5
+    assert result.final_response.startswith("[LLM 调用失败]")
+    assert "超时" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_stream_auto_fallback_timeout_is_bounded(monkeypatch: Any) -> None:
+    """流式主模型失败后切 auto 兜底，同样必须有硬超时并显式报错。"""
+    import asyncio
+    import time
+
+    async def _astream(messages: Any, **kwargs: Any) -> Any:
+        yield {"type": "error", "message": "stream boom"}
+
+    async def _complete(messages: Any, **kwargs: Any) -> dict[str, Any]:
+        await asyncio.sleep(5)
+        return {"content": "too late", "tool_calls": []}
+
+    monkeypatch.setenv("CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS", "0.05")
+    monkeypatch.setattr(llm_gateway, "astream", _astream)
+    monkeypatch.setattr(llm_gateway, "complete", _complete)
+
+    async def _on_token(text: str) -> None:
+        return None
+
+    started = time.monotonic()
+    out = await _stream_round(
+        [{"role": "user", "content": "hi"}], "primary", {}, _on_token
+    )
+    elapsed = time.monotonic() - started
+    assert elapsed < 1.5
+    assert out.get("error") is True
+    assert "超时" in str(out.get("error_message") or "")
+
+
+@pytest.mark.asyncio
+async def test_auto_fallback_timeout_ignores_invalid_env(monkeypatch: Any) -> None:
+    """环境变量写错或非正数时回落默认 30 秒，不能变成无超时或立即失败。"""
+    from app.services import conversation as conversation_module
+
+    monkeypatch.setenv("CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS", "abc")
+    assert conversation_module._auto_fallback_timeout_seconds() == 30.0
+    monkeypatch.setenv("CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS", "0")
+    assert conversation_module._auto_fallback_timeout_seconds() == 30.0
+    monkeypatch.setenv("CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS", "12.5")
+    assert conversation_module._auto_fallback_timeout_seconds() == 12.5
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -255,7 +255,7 @@ apps/ai-service/.venv/Scripts/python.exe benchmarks/tool-use/run_task_suite.py -
 node benchmarks/tool-use/mint_e2e_token.mjs
 python benchmarks/tool-use/run_master_delivery_suite.py --dry-run
 python benchmarks/tool-use/run_master_delivery_suite.py \
-  --model nvidia/nvidia/nemotron-3.5-lightning-30b-a3b \
+  --model kimi-k3.1-pro \
   --timeout 180 --max-iterations 8
 ```
 

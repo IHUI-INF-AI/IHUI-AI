@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -41,6 +42,42 @@ logger = logging.getLogger(__name__)
 
 # P1-2 并行工具执行:单轮最大并行数(防工具过多打爆),超出分批 gather
 MAX_PARALLEL_TOOL_CALLS = 5
+
+# auto 自动兜底单次调用硬上限：2026-12-20 实测免费通道 5xx 时一次 auto 兜底
+# 可被 litellm 重试链拖到 184 秒，超过客户端约 120 秒超时，用户只看到无响应。
+# 非流式最多两次尝试（最长约 60 秒）；可用环境变量按需调整，非法值回落默认。
+_AUTO_FALLBACK_TIMEOUT_ENV = "CONVERSATION_AUTO_FALLBACK_TIMEOUT_SECONDS"
+_AUTO_FALLBACK_TIMEOUT_DEFAULT = 30.0
+
+
+def _auto_fallback_timeout_seconds() -> float:
+    raw = os.getenv(_AUTO_FALLBACK_TIMEOUT_ENV, "").strip()
+    if not raw:
+        return _AUTO_FALLBACK_TIMEOUT_DEFAULT
+    try:
+        seconds = float(raw)
+    except ValueError:
+        return _AUTO_FALLBACK_TIMEOUT_DEFAULT
+    return seconds if seconds > 0 else _AUTO_FALLBACK_TIMEOUT_DEFAULT
+
+
+async def _complete_with_auto_timeout(
+    messages: list[dict[str, Any]],
+    call_kwargs: dict[str, Any],
+) -> dict[str, Any]:
+    """调用 auto 路由兜底并给单次尝试设硬上限，避免一条坏通道拖垮整轮对话。"""
+    timeout = _auto_fallback_timeout_seconds()
+    try:
+        return await asyncio.wait_for(
+            llm_gateway.complete(messages, model="auto", **call_kwargs),
+            timeout=timeout,
+        )
+    except TimeoutError as exc:
+        detail = str(exc).strip()
+        message = f"auto 自动兜底超时（{timeout:g}s）"
+        if detail:
+            message = f"{message}: {detail}"
+        return {"error": True, "error_message": message}
 
 # 幂等只读工具:失败可安全重试 1 次(无副作用);写操作工具不重试
 _RETRYABLE_TOOLS: frozenset[str] = frozenset({
@@ -818,7 +855,7 @@ async def _stream_round(
     )
     emitted = str(result.get("content") or "")
     try:
-        alt = await llm_gateway.complete(messages, model="auto", **call_kwargs)
+        alt = await _complete_with_auto_timeout(messages, call_kwargs)
     except Exception as exc:  # noqa: BLE001 -- 兜底异常也返回结果形状,交给上游统一收口
         alt = {"error": True, "error_message": f"{type(exc).__name__}: {exc}"}
     if alt.get("error") or _reply_is_empty(alt):
@@ -1042,8 +1079,8 @@ class ConversationService:
                 # 能救回大量瞬时失败；两次都失败才交给上层按工具回执或明确报错收口。
                 for _attempt in range(2):
                     try:
-                        last = await llm_gateway.complete(
-                            call_messages, model="auto", **call_kwargs
+                        last = await _complete_with_auto_timeout(
+                            call_messages, call_kwargs
                         )
                     except Exception as exc:  # noqa: BLE001 -- 兜底失败也返回 error 形状
                         last = {
