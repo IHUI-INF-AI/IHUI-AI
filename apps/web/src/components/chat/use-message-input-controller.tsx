@@ -103,7 +103,7 @@ import {
 // Runtime 插话能力声明的**唯一回落判点**(未声明 ⇒ false,与写死 false 同形)
 import { resolveInterjectionSupport } from '@/hooks/use-chat/runtime-capabilities'
 // G-171a:审批待决事实源(turn-status-line 的 waitingConfirm 同一位,不另取数)
-import { useToolApprovalPending } from '@/components/ai/tool-approval-dialog'
+import { useToolApprovalPending } from '@/components/ai/tool-approval-helpers'
 import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
 import { followUpAutoFlushAllowed, QUEUE_OPS_NAMESPACE } from '@ihui/shared/chat/queue-interactions'
 import { useAiPanelStore } from '@/stores/ai-panel'
