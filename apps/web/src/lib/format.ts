@@ -288,6 +288,32 @@ export function formatIntlDate(
   return new Intl.DateTimeFormat(locale, options).format(date)
 }
 
+/** 常见日期预设：年-月-日（跟随 locale，无效值回 '-'）。 */
+export function formatDateYmd(value: unknown, locale?: string): string {
+  return formatIntlDate(value, locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
+}
+
+/** 常见日期预设：年-月-日 时:分（跟随 locale，无效值回 '-'）。 */
+export function formatDateTimeYmdHm(value: unknown, locale?: string): string {
+  return formatIntlDate(value, locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** 常见日期预设：月-日 时:分（跟随 locale，无效值回 '-'）。 */
+export function formatMonthDayHm(value: unknown, locale?: string): string {
+  return formatIntlDate(value, locale, {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 export function formatLocaleDate(value: unknown, options: { locale?: string } = {}): string {
   const date = toValidDate(value)
   if (!date) return '-'

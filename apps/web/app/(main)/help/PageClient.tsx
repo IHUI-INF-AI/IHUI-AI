@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatIntlDate } from '@/lib/format'
+import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -46,11 +46,7 @@ export default function HelpPage() {
       }),
   })
 
-  const fmt = (v?: string) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const fmt = (v?: string) => formatDateYmd(v, locale)
 
   const kw = q.trim().toLowerCase()
   const filtered = articles.filter((a) => {

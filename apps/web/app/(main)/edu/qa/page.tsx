@@ -4,14 +4,24 @@
 
 'use client'
 
-import { formatIntlDate } from '@/lib/format'
+import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { HelpCircle, Loader2, Send, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
@@ -78,12 +88,7 @@ export default function EduQAPage() {
     },
   })
 
-  const fmt = (v: string) => formatIntlDate(v, locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   const items = data ?? []
 
