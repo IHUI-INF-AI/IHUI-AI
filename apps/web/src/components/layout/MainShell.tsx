@@ -9,7 +9,7 @@ import { usePathname } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
-import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
+import { GenAppWorkspaceHost } from '@/gen-app/workspace-host-gate'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
 
 /**
