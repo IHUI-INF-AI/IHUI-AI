@@ -129,6 +129,7 @@ ACTION_VALUES = [
     "chat_list",
     "chat_history",
     "chat_send",
+    "chat_delete",
     "run_artifacts",
     "run_stats",
     "run_summary",
@@ -151,6 +152,7 @@ _IMPLEMENTED = frozenset(
         "chat_list",
         "chat_history",
         "chat_send",
+        "chat_delete",
         "run_artifacts",
         "run_stats",
         "run_summary",
@@ -169,7 +171,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/chat_send/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/chat_send/chat_delete/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
         "definitionId": {
             "type": "string",
             "format": "uuid",
@@ -296,7 +298,7 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "maxLength": 200,
             "description": (
-                "单聊会话 id（chat_history 必填；chat_send 可选，传了就在原对话里接着说、"
+                "单聊会话 id（chat_history/chat_delete 必填；chat_send 可选，传了就在原对话里接着说、"
                 "不传则新开一段。形如 agent-<definitionId>-<时间戳>，先用 chat_list 原样查回再传）；"
                 "其它 action 不需要这个字段。"
             ),
@@ -367,6 +369,7 @@ DESCRIPTION = (
     "chat_history 按 sessionId 调阅那次单聊的 user/assistant 原话——接续「上次跟某某聊的那件事」先用这两个；"
     "chat_send 向某只智能体的单聊会话真发一条消息并等它回复（definitionId 或 name 指定对象；"
     "带 chat_list 查回的 sessionId 就接续原对话，不带则新开一段），返回的 reply 是它的原话；"
+    "chat_delete 按 sessionId 删除当前用户某只智能体的一条单聊会话（不可恢复，删前先向用户确认）；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；run_pause/run_resume 只在有安全边界的模式上可用"
     "（single/parallel/pipeline/debate/vote/critique/decomposed/hierarchical）；team/recursive 没有可暂停的中间边界，"
     "要改方向用 run_talk 注入要求、要收工用 run_stop 优雅停止；"
@@ -423,6 +426,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "chat_list": frozenset({"definitionId", "name", "query", "limit"}),
     "chat_history": frozenset({"sessionId", "limit"}),
     "chat_send": frozenset({"definitionId", "name", "sessionId", "message"}),
+    "chat_delete": frozenset({"definitionId", "name", "sessionId"}),
     "run_artifacts": frozenset({"runId"}),
     "run_stats": frozenset({"runId"}),
     "run_summary": frozenset({"days", "definitionId"}),
@@ -441,6 +445,7 @@ _LOCAL_ACTIONS = frozenset(
         "chat_list",
         "chat_history",
         "chat_send",
+        "chat_delete",
         "run_pause",
         "run_resume",
         "run_talk",
@@ -1248,6 +1253,36 @@ class AgentOpsTool:
         match = re.match(r"^(.+)-\d{10,}$", body)
         return match.group(1) if match else ""
 
+    async def _resolve_chat_definition(self, ref: str, *, user_id: str) -> Any:
+        """按 definitionId/name 解析当前用户可见且启用的智能体定义（单聊发送与删除共用）。"""
+        from ..agent_definition_provider import AgentDefinitionProvider
+        from ..agent_registry_client import AgentRegistryClient
+
+        client = AgentRegistryClient(
+            user_id=user_id, base_url=self._base_url, transport=self._transport
+        )
+        provider = AgentDefinitionProvider(client, user_id=user_id)
+        try:
+            await provider.prepare()
+        except Exception as error:  # noqa: BLE001 - 网络/票据失败给可重试错误
+            raise OpsToolError(
+                "AGENT_REGISTRY_UNAVAILABLE",
+                f"注册表暂时读不到: {type(error).__name__}",
+                retryable=True,
+            ) from error
+        try:
+            return provider.resolve(ref)
+        except Exception as error:  # noqa: BLE001 - 解析失败保留原错误码
+            code = str(getattr(error, "code", "") or "AGENT_NOT_FOUND")
+            detail = str(getattr(error, "message", "") or str(error) or f"没找到智能体: {ref}")
+            details = getattr(error, "details", None)
+            raise OpsToolError(
+                code,
+                detail,
+                details=details if isinstance(details, dict) else {"ref": ref},
+                suggestion="先用 agent_registry.list 确认智能体名字或 definitionId",
+            ) from error
+
     async def _chat_send(
         self, payload: dict[str, Any], *, user_id: str, user_role: int = 0
     ) -> dict[str, Any]:
@@ -1284,34 +1319,7 @@ class AgentOpsTool:
         if not user_id:
             raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
 
-        from ..agent_definition_provider import AgentDefinitionProvider
-        from ..agent_registry_client import AgentRegistryClient
-
-        client = AgentRegistryClient(
-            user_id=user_id, base_url=self._base_url, transport=self._transport
-        )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
-        try:
-            await provider.prepare()
-        except Exception as error:  # noqa: BLE001 - 网络/票据失败给可重试错误
-            raise OpsToolError(
-                "AGENT_REGISTRY_UNAVAILABLE",
-                f"注册表暂时读不到: {type(error).__name__}",
-                retryable=True,
-            ) from error
-        try:
-            definition = provider.resolve(ref)
-        except Exception as error:  # noqa: BLE001 - 解析失败保留原错误码
-            code = str(getattr(error, "code", "") or "AGENT_NOT_FOUND")
-            detail = str(getattr(error, "message", "") or str(error) or f"没找到智能体: {ref}")
-            details = getattr(error, "details", None)
-            raise OpsToolError(
-                code,
-                detail,
-                details=details if isinstance(details, dict) else {"ref": ref},
-                suggestion="先用 agent_registry.list 确认智能体名字或 definitionId",
-            ) from error
-
+        definition = await self._resolve_chat_definition(ref, user_id=user_id)
         definition_id = str(definition.id)
         if session_id and not session_id.startswith(f"agent-{definition_id}-"):
             raise OpsToolError(
@@ -1382,6 +1390,63 @@ class AgentOpsTool:
             "reply": str(data.get("final_response") or "").strip(),
         }
 
+    async def _chat_delete(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        """2026-12-20 立：删除当前用户某只智能体的一条单聊会话，与页面删除同一内存归属。
+
+        只认 `agent-<definitionId>-` 前缀且校验定义可见/启用；删除按 user_id 隔离，
+        不会碰到别人的同名会话。找不到会话时如实返回 deleted=false，不冒充删过。
+        """
+        session_id = str(payload.get("sessionId") or "").strip()
+        if not session_id:
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_REQUIRED",
+                "chat_delete 需要 sessionId",
+                suggestion="先用 chat_list 查到要删的那次单聊的 sessionId",
+            )
+        if not session_id.startswith("agent-"):
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_INVALID",
+                "只能删除某只智能体的单聊会话（sessionId 以 agent- 开头）",
+                details={"sessionId": session_id},
+            )
+        ref = _definition_ref(payload) or self._definition_id_from_chat_session(session_id)
+        if not ref:
+            raise OpsToolError(
+                "AGENT_CHAT_TARGET_REQUIRED",
+                "chat_delete 需要 definitionId 或 name（或带智能体 id 的完整 sessionId）",
+                suggestion="先用 chat_list 查清要删的会话再传 sessionId",
+            )
+        if not user_id:
+            raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
+        definition = await self._resolve_chat_definition(ref, user_id=user_id)
+        definition_id = str(definition.id)
+        if not session_id.startswith(f"agent-{definition_id}-"):
+            raise OpsToolError(
+                "AGENT_CHAT_SESSION_MISMATCH",
+                "这个 sessionId 不属于目标智能体",
+                details={"definitionId": definition_id, "sessionId": session_id},
+                suggestion="先用 chat_list 查清目标智能体的会话再删",
+            )
+        from ..memory import memory_store
+
+        try:
+            rows = await memory_store.get(session_id, limit=1, user_id=user_id)
+            found = bool(rows)
+            await memory_store.clear(session_id, user_id=user_id)
+        except Exception as error:  # noqa: BLE001 - 存储失败给可重试错误，不吐内部栈
+            raise OpsToolError(
+                "STORAGE_UNAVAILABLE",
+                f"单聊会话删除失败: {error}",
+                retryable=True,
+            ) from error
+        return {
+            "definitionId": definition_id,
+            "name": definition.display_name or definition.name,
+            "sessionId": session_id,
+            "found": found,
+            "deleted": found,
+        }
+
     async def _local_action(
         self,
         payload: dict[str, Any],
@@ -1404,6 +1469,8 @@ class AgentOpsTool:
             return await self._chat_history(payload, user_id=user_id)
         if payload["action"] == "chat_send":
             return await self._chat_send(payload, user_id=user_id, user_role=user_role)
+        if payload["action"] == "chat_delete":
+            return await self._chat_delete(payload, user_id=user_id)
 
         run_id = str(payload.get("runId") or "").strip()
         if not run_id:
