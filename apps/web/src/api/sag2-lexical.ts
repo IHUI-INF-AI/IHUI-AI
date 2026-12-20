@@ -5,247 +5,45 @@
 /**
  * SAG2 词法多跳检索通道 · web API 封装（本仓自有实现）。
  *
- * 能力面对齐对照程序 SAG Wiki：索引状态、文档登记/移除、离线 BM25 快速搜索、
- * 查询时多跳检索、以及与本仓既有 rag.py 向量/关键词通道的 RRF 融合。
- *
+ * 类型真相源：@ihui/api-client/endpoints/sag2-lexical（与后端访问层同构复用）。
  * 后端统一信封 {code,message,data} 由 apiOrThrow 解包；任何失败都抛错，
  * 不把「空结果」伪装成「已判定」，与后端的诚实降级约定保持一致。
  */
 
+import type {
+  Sag2AddFolderOutcome,
+  Sag2DocumentOutcome,
+  Sag2FolderList,
+  Sag2FuseResult,
+  Sag2RemoveOutcome,
+  Sag2ResultRow,
+  Sag2RetrieveOptions,
+  Sag2RetrieveResult,
+  Sag2ScanResult,
+  Sag2SearchOptions,
+  Sag2SearchResult,
+  Sag2Status,
+  Sag2WatchOutcome,
+} from '@ihui/api-client/endpoints/sag2-lexical'
 import { apiOrThrow } from '@/lib/api'
 
-/** 单个抽取能力的探测结果（后端如实上报，不做美化）。 */
-interface Sag2ExtractorProbe {
-  engine: string
-  installed: boolean
-  /** 不可用时的具名原因：missing-dep:* / missing-binary:* / no-ocr-engine ... */
-  reason?: string
-}
-
-export interface Sag2Status {
-  version: number
-  documents: number
-  chunks: number
-  terms: number
-  avg_chunk_length: number
-  ready: boolean
-  backend: string
-  judge_provider: string
-  /**
-   * 各类文件的抽取能力。`pdf_rasterizer` 与 `ocr` 是**两件事**：
-   * 扫描件要先把页渲成位图（栅格化），再交给 OCR 引擎识别；缺哪个报哪个。
-   */
-  extractors?: {
-    asr?: Sag2ExtractorProbe & { model_dir?: string; suffixes?: string[] }
-    ocr?: Sag2ExtractorProbe & {
-      engines?: string[]
-      pdf_rasterizer?: string
-      min_score?: number
-      max_pages?: number
-    }
-    pdf_rasterizer?: Sag2ExtractorProbe & {
-      version?: string
-      max_pages?: number
-      max_dpi?: number
-    }
-  }
-}
-
-interface Sag2Citation {
-  path: string
-  title: string
-  heading: string
-  doc_hash: string
-  byte_range: [number, number]
-  start_line: number
-  end_line: number
-  passage: string
-  score: number
-  bm25: number
-  hop: number
-}
-
-export interface Sag2DocumentOutcome {
-  changed: boolean
-  reason: string
-  doc_hash: string
-  chunk_count: number
-  version: number
-  model_calls: number
-}
-
-export interface Sag2RemoveOutcome {
-  removed: number
-  version: number
-}
-
-export interface Sag2SearchItem {
-  path: string
-  title: string
-  snippet: string
-  bm25: number
-  citation: Sag2Citation
-  /** 片段内的命中区间（字符下标，左闭右开）；highlight=false 时后端不下发。 */
-  highlights?: Array<[number, number]>
-}
-
-/** 路径级筛选（与查询词 AND 生效）。 */
-interface Sag2SearchFilters {
-  ext?: string[]
-  prefix?: string[]
-  contains?: string
-}
-
-export interface Sag2SearchResult {
-  query: string
-  mode: string
-  model_calls: number
-  total_files: number
-  page: number
-  per_page: number
-  filters?: Sag2SearchFilters
-  items: Sag2SearchItem[]
-  duration_ms: number
-}
-
-interface Sag2ExpansionTerm {
-  term: string
-  score: number
-  kind: string
-}
-
-interface Sag2TraceHop {
-  hop: number
-  candidates: string[]
-  terms: Sag2ExpansionTerm[]
-  evidence: string[]
-  pool_size: number
-  judge_mode: string
-  judge_executed: boolean
-  judge_reason: string
-}
-
-export interface Sag2ResultRow {
-  key: string
-  path: string
-  content: string
-  score: number
-  bm25: number
-  hop: number
-}
-
-interface Sag2Judge {
-  mode: string
-  executed: boolean
-  reason: string
-}
-
-export interface Sag2RetrieveResult {
-  query: string
-  status: string
-  degraded: boolean
-  version: number
-  duration_ms: number
-  results: Sag2ResultRow[]
-  source_count: number
-  citations: Sag2Citation[]
-  trace: Sag2TraceHop[]
-  judge: Sag2Judge
-  paths: Record<string, unknown>
-}
-
-interface Sag2FusedRow {
-  path?: string
-  key?: string
-  rrf_score?: number
-  fused_from?: string
-  [field: string]: unknown
-}
-
-export interface Sag2FuseResult {
-  results: Sag2FusedRow[]
-  channels: string[]
-  rrf_k: number
-}
-
-export interface Sag2RetrieveOptions {
-  candidate_k?: number
-  seed_k?: number
-  expansion_term_limit?: number
-  max_hops?: number
-  top_k?: number
-  file_limit?: number | null
-  /** 跨语言术语桥（词典 + 语料括号对照）。默认开后端为 true。 */
-  cross_lingual?: boolean
-  /** 桥接候选配额，0 等于关闭桥接。 */
-  bridge_limit?: number
-}
-
-/** 单个文件落桶的具名原因（unsupported / missing-dep / binary / parse-error / too-large）。 */
-interface Sag2ScanError {
-  path: string
-  reason: string
-}
-
-/** 一轮扫描的算术自证：changed + unchanged + unsupported + failed + too_large = scanned。 */
-export interface Sag2ScanStats {
-  scanned: number
-  changed: number
-  unchanged: number
-  unsupported: number
-  failed: number
-  too_large: number
-  chunks: number
-  duration_ms: number
-  errors: Sag2ScanError[]
-  buckets_sum: number
-}
-
-export interface Sag2ScanResult extends Sag2ScanStats {
-  scanned_roots: number
-  roots: Array<Sag2ScanStats & { root: string }>
-  index: Sag2Status
-  reason?: string
-}
-
-interface Sag2Folder {
-  root: string
-  include: string[]
-  exclude: string[]
-  recursive: boolean
-  added_at: number
-  last_scan_at: number
-  last_scan: Partial<Sag2ScanStats>
-}
-
-export interface Sag2FolderList {
-  folders: Sag2Folder[]
-  persisted: boolean
-  state_path: string
-  watching: string[]
-  /** 每个根实际生效的监听模式：win32-rdc / linux-inotify / polling（后端如实上报）。 */
-  watch_modes?: Record<string, string>
-}
-
-export interface Sag2WatchOutcome {
-  watching: boolean
-  root?: string
-  interval_s?: number
-  stopped?: boolean
-  reason?: string
-  /** 实际生效的模式；polling 表示操作系统事件不可用，已如实退化。 */
-  mode?: string
-  debounce_ms?: number
-}
-
-export interface Sag2AddFolderOutcome {
-  registered: boolean
-  reason?: string
-  folder?: Sag2Folder
-  persisted?: boolean
-  scan: Sag2ScanResult | null
-  watch: Sag2WatchOutcome | null
-}
+export type {
+  Sag2AddFolderOutcome,
+  Sag2DocumentOutcome,
+  Sag2FolderList,
+  Sag2FuseResult,
+  Sag2RemoveOutcome,
+  Sag2ResultRow,
+  Sag2RetrieveOptions,
+  Sag2RetrieveResult,
+  Sag2ScanResult,
+  Sag2SearchItem,
+  Sag2SearchOptions,
+  Sag2SearchResult,
+  Sag2ScanStats,
+  Sag2Status,
+  Sag2WatchOutcome,
+} from '@ihui/api-client/endpoints/sag2-lexical'
 
 const JSON_HEADERS: HeadersInit = { 'Content-Type': 'application/json' }
 
