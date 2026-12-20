@@ -39,9 +39,16 @@ interface TagsViewState {
    * - 操作入口:右键单个标签 → 固定/取消固定
    */
   pinnedPaths: ReadonlySet<string>
+  /**
+   * 最近关闭的标签（Chrome 风格，用于「重新打开最近关闭的页面」）。
+   * 最多保留 10 条，按关闭先后排序；同一路径重复关闭只保留最新一条。
+   */
+  recentClosed: TagItem[]
   addTag: (tag: TagItem) => void
   removeTag: (path: string) => void
   closeAll: () => void
+  /** 重新打开最近关闭的页面并设为当前标签；没有可恢复项时返回 null */
+  reopenLastClosed: () => TagItem | null
   reorderTags: (fromIndex: number, toIndex: number) => void
   setDirty: (path: string, dirty: boolean) => void
   isDirty: (path: string) => boolean
@@ -55,6 +62,7 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
   activePath: null,
   dirtyPaths: new Set<string>(),
   pinnedPaths: new Set<string>(),
+  recentClosed: [],
   addTag: (tag) =>
     set((s) => {
       if (s.tags.some((t) => t.path === tag.path)) return { activePath: tag.path }
@@ -62,6 +70,8 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
     }),
   removeTag: (path) =>
     set((s) => {
+      const closing = s.tags.find((t) => t.path === path)
+      if (!closing) return s
       const tags = s.tags.filter((t) => t.path !== path)
       const activePath =
         s.activePath === path ? (tags[tags.length - 1]?.path ?? null) : s.activePath
@@ -78,7 +88,8 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
         next.delete(path)
         pinnedPaths = next
       }
-      return { tags, activePath, dirtyPaths, pinnedPaths }
+      const recentClosed = [...s.recentClosed.filter((t) => t.path !== path), closing].slice(-10)
+      return { tags, activePath, dirtyPaths, pinnedPaths, recentClosed }
     }),
   closeAll: () =>
     set((s) => {
@@ -95,8 +106,28 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
       s.dirtyPaths.forEach((p) => {
         if (survivorPaths.has(p)) dirtyPaths.add(p)
       })
-      return { tags, activePath, dirtyPaths }
+      const closedTags = s.tags.filter((t) => !survivorPaths.has(t.path))
+      const recentClosed =
+        closedTags.length > 0
+          ? [
+              ...s.recentClosed.filter((old) => !closedTags.some((c) => c.path === old.path)),
+              ...closedTags,
+            ].slice(-10)
+          : s.recentClosed
+      return { tags, activePath, dirtyPaths, recentClosed }
     }),
+  reopenLastClosed: () => {
+    const s = get()
+    const last = s.recentClosed[s.recentClosed.length - 1]
+    if (!last) return null
+    const tags = s.tags.some((t) => t.path === last.path) ? s.tags : [...s.tags, last]
+    set({
+      tags,
+      activePath: last.path,
+      recentClosed: s.recentClosed.slice(0, -1),
+    })
+    return last
+  },
   reorderTags: (fromIndex, toIndex) =>
     set((s) => {
       // 边界守卫:无操作 / 越界直接 return 保持原状

@@ -13,16 +13,18 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { clearWorkspaceScrollMemory } from '@/lib/workspace-scroll-memory'
-import { WorkspaceScrollArea } from '../workspace-frame'
+import { WorkspaceFrame, WorkspaceScrollArea } from '../workspace-frame'
 
 beforeEach(() => {
   clearWorkspaceScrollMemory()
   nav.path = '/assets'
+  window.history.replaceState({}, '', '/')
 })
 
 afterEach(() => {
   cleanup()
   clearWorkspaceScrollMemory()
+  window.history.replaceState({}, '', '/')
 })
 
 describe('WorkspaceScrollArea 内部滚动位置记忆', () => {
@@ -103,6 +105,54 @@ describe('WorkspaceScrollArea 内部滚动位置记忆', () => {
     fireEvent.click(button)
     expect(el.scrollTop).toBe(0)
     expect(screen.queryByRole('button', { name: '回到顶部' })).toBeNull()
+  })
+
+  it('同一路径不同查询条件各自记忆滚动位置，互不串位', () => {
+    window.history.replaceState({}, '', '/assets?tab=paper-trading')
+    const first = render(
+      <WorkspaceScrollArea>
+        <div style={{ height: 2000 }} />
+      </WorkspaceScrollArea>,
+    )
+    const firstEl = first.container.querySelector('[data-workspace-scroll-area]') as HTMLDivElement
+    firstEl.scrollTop = 360
+    fireEvent.scroll(firstEl)
+    first.unmount()
+
+    window.history.replaceState({}, '', '/assets?tab=overview')
+    const other = render(
+      <WorkspaceScrollArea>
+        <div style={{ height: 2000 }} />
+      </WorkspaceScrollArea>,
+    )
+    const otherEl = other.container.querySelector('[data-workspace-scroll-area]') as HTMLDivElement
+    expect(otherEl.scrollTop).toBe(0)
+    other.unmount()
+
+    window.history.replaceState({}, '', '/assets?tab=paper-trading')
+    const back = render(
+      <WorkspaceScrollArea>
+        <div style={{ height: 2000 }} />
+      </WorkspaceScrollArea>,
+    )
+    const backEl = back.container.querySelector('[data-workspace-scroll-area]') as HTMLDivElement
+    expect(backEl.scrollTop).toBe(360)
+  })
+
+  it('Frame 页挂载时锁住外层 main 滚动，卸载后恢复', () => {
+    const view = render(
+      <main data-testid="main">
+        <WorkspaceFrame>
+          <WorkspaceScrollArea>
+            <div style={{ height: 1200 }} />
+          </WorkspaceScrollArea>
+        </WorkspaceFrame>
+      </main>,
+    )
+    const main = view.getByTestId('main')
+    expect(main.hasAttribute('data-workspace-has-frame')).toBe(true)
+    view.unmount()
+    expect(main.hasAttribute('data-workspace-has-frame')).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

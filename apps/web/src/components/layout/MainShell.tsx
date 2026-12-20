@@ -12,7 +12,13 @@ import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host-gate'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
 import { WorkspaceErrorBoundary } from '@/components/layout/workspace-error-boundary'
-import { recallWorkspaceScroll, rememberWorkspaceScroll } from '@/lib/workspace-scroll-memory'
+import {
+  buildWorkspaceScrollKey,
+  currentWorkspaceSearch,
+  recallWorkspaceScroll,
+  rememberWorkspaceScroll,
+} from '@/lib/workspace-scroll-memory'
+import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scroll-memory'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -49,15 +55,24 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const mainRef = React.useRef<HTMLElement | null>(null)
   const pathnameRef = React.useRef(pathname)
-  const mainScrollKey = `main:${pathname}`
+  const getMainScrollKey = React.useCallback(
+    (path: string) =>
+      buildWorkspaceScrollKey({ scope: 'main', pathname: path, search: currentWorkspaceSearch() }),
+    [],
+  )
   React.useLayoutEffect(() => {
     const el = mainRef.current
     pathnameRef.current = pathname
-    if (el) el.scrollTop = recallWorkspaceScroll(mainScrollKey)
-  }, [pathname, mainScrollKey])
-  const handleMainScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {
-    rememberWorkspaceScroll(`main:${pathnameRef.current}`, event.currentTarget.scrollTop)
-  }, [])
+    if (el) el.scrollTop = recallWorkspaceScroll(getMainScrollKey(pathname))
+  }, [pathname, getMainScrollKey])
+  const handleMainScroll = React.useCallback(
+    (event: React.UIEvent<HTMLElement>) => {
+      rememberWorkspaceScroll(getMainScrollKey(pathnameRef.current), event.currentTarget.scrollTop)
+    },
+    [getMainScrollKey],
+  )
+
+  useFlushWorkspaceScrollMemory()
 
   return (
     // 外层 wrapper:底部 + 右侧各 8px 间距(与 GlobalTopBar 顶部 8px + 左右 8px 互补,
@@ -116,7 +131,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           // 实际被内容撑高、改由 main 整页滚动(监控大屏左侧导航与工具栏就是这样被滚走的)。
           // 改成 flex 列后,页面根用 `flex-1 min-h-0` 即可拿到确定高度;其余页面作为
           // flex item 仍按内容高度伸展,不受影响。
-          className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto"
+          className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto data-[workspace-has-frame]:overflow-y-hidden"
         >
           {/* 2026-08-01 全局错误通知条:从顶部滑下,常驻直到用户关闭
               (用户需求:internet server error 这种错误提示应该从页面上面滑下来,常驻直到错误解决) */}

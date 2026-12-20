@@ -17,6 +17,7 @@ import { Activity, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
+import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -43,15 +44,7 @@ const STATUS_STYLE: Record<MonitorChannel['status'], string> = {
 }
 
 /** 相对时间(n 分钟前);竞品 relativeMinutesAgo 同款。 */
-function relativeTime(iso: string | null): string {
-  if (!iso) return '-'
-  const diff = Date.now() - new Date(iso).getTime()
-  if (!Number.isFinite(diff)) return '-'
-  const m = Math.max(0, Math.floor(diff / 60000))
-  if (m < 1) return '刚刚'
-  if (m < 60) return `${m} 分钟前`
-  return `${Math.floor(m / 60)} 小时前`
-}
+const relativeTime = formatRelativeElapsed
 
 export default function ChannelStatusClient() {
   const t = useTranslations('channelStatus')

@@ -13,7 +13,13 @@ import { PageSkeleton } from '@/components/common/PageSkeleton'
 
 export default function MainLoading() {
   return (
-    <div className="h-full w-full" role="status" aria-label="页面加载中">
+    <div
+      className="h-full w-full"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="页面加载中"
+    >
       <PageSkeleton />
     </div>
   )

@@ -47,4 +47,27 @@ export function armWindowDragOnFirstMove(originX: number, originY: number): void
   window.addEventListener('mousemove', onMove)
   window.addEventListener('mouseup', detach)
 }
+
+export interface WindowDragPointerEvent {
+  button: number
+  target: EventTarget | null
+  screenX: number
+  screenY: number
+}
+
+/**
+ * 桌面端空白区按下：主键 + 可拖拽空白区 → 武装首次位移拖拽。
+ * 供顶栏与侧栏 header 复用，避免各自抄一份 mousedown 判定。
+ */
+export function startWindowDragFromMouseDown(
+  event: WindowDragPointerEvent,
+  enabled: boolean,
+  extraExcludeSelector?: string,
+): boolean {
+  if (!enabled || event.button !== 0) return false
+  if (!(event.target instanceof HTMLElement)) return false
+  if (!isDraggableBlankArea(event.target, extraExcludeSelector)) return false
+  armWindowDragOnFirstMove(event.screenX, event.screenY)
+  return true
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

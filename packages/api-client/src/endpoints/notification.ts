@@ -217,8 +217,17 @@ export async function getCustomerServiceFaq(
 
 // ===================== 未读统计 =====================
 
+// 同一时刻全站只允许一条未读数请求:顶栏铃铛(react-query)与全局通知初始化
+// 会同时挂载,共享同一个在途 Promise,不把同一接口打成两条并发请求。
+let unreadCountInflight: Promise<ApiResult<UnreadCount>> | null = null
+
 /** 获取未读消息/通知数量 */
-export async function getUnreadCount(): Promise<ApiResult<UnreadCount>> {
-  return fetchApi<UnreadCount>('/api/notifications/unread-count')
+export function getUnreadCount(): Promise<ApiResult<UnreadCount>> {
+  if (!unreadCountInflight) {
+    unreadCountInflight = fetchApi<UnreadCount>('/api/notifications/unread-count').finally(() => {
+      unreadCountInflight = null
+    })
+  }
+  return unreadCountInflight
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -241,6 +241,27 @@ function relativeTimeFallback(diffSec: number, locale: string): string {
   )
 }
 
+/**
+ * 紧凑相对时间（刚刚 / N 分钟前 / N 小时前）；空值或非法时间返回 '-'。
+ * 渠道状态等轻量展示共用，Web 与移动端同口径。
+ */
+export function formatRelativeElapsed(input: string | null | undefined): string {
+  if (!input) return '-'
+  const diff = Date.now() - new Date(input).getTime()
+  if (!Number.isFinite(diff)) return '-'
+  const m = Math.max(0, Math.floor(diff / 60000))
+  if (m < 1) return '刚刚'
+  if (m < 60) return `${m} 分钟前`
+  return `${Math.floor(m / 60)} 小时前`
+}
+
+/**
+ * ISO 时间串按字面截成 `YYYY-MM-DD HH:mm:ss`（不做时区换算）；空值返回 fallback。
+ */
+export function formatIsoDateTimeText(input: string | null | undefined, fallback = '-'): string {
+  return input ? input.replace('T', ' ').slice(0, 19) : fallback
+}
+
 export function formatRelativeTime(
   input: string | number | Date | null | undefined,
   locale = 'zh-CN',

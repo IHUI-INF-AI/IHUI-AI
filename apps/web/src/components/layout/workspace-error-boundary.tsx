@@ -1,10 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍‌​​​​​‌‍‍‌​​‌​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Bot } from 'lucide-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -38,6 +40,23 @@ export function buildWorkspaceErrorPrompt(input: {
     `错误信息：${message}`,
     stack ? `组件调用路径：\n${stack}` : '组件调用路径：暂未采集到',
   ].join('\n')
+}
+
+export function handoffWorkspaceErrorToAi(input: {
+  errorMessage: string
+  componentStack?: string
+  path?: string
+}): void {
+  const path =
+    input.path ??
+    (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/')
+  const prompt = buildWorkspaceErrorPrompt({
+    errorMessage: input.errorMessage,
+    componentStack: input.componentStack,
+    path,
+  })
+  useChatStore.setState({ draftInput: prompt, draftAutoSend: true })
+  useAiPanelStore.getState().openPanel()
 }
 
 /**
@@ -94,15 +113,10 @@ export class WorkspaceErrorBoundary extends React.Component<
 
   private askAi = () => {
     if (this.state.aiHandedOff) return
-    const path =
-      typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/'
-    const prompt = buildWorkspaceErrorPrompt({
+    handoffWorkspaceErrorToAi({
       errorMessage: this.state.errorMessage,
       componentStack: this.state.componentStack,
-      path,
     })
-    useChatStore.setState({ draftInput: prompt, draftAutoSend: true })
-    useAiPanelStore.getState().openPanel()
     this.setState({ aiHandedOff: true })
   }
 
@@ -111,26 +125,30 @@ export class WorkspaceErrorBoundary extends React.Component<
     return (
       <div
         data-workspace-error-fallback=""
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+        className="flex min-h-0 flex-1 flex-col items-center justify-center p-6"
       >
-        <div className="text-heading font-semibold text-foreground">这个页面暂时没有正常显示</div>
-        <p className="max-w-md text-body text-muted-foreground">
-          页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI
-          助手排查。
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <Button variant="outline" onClick={() => window.location.reload()}>
-            刷新页面
-          </Button>
-          <Button variant="outline" onClick={this.retry}>
-            重试
-          </Button>
-          <Button data-workspace-error-ai="" onClick={this.askAi} disabled={this.state.aiHandedOff}>
-            <Bot className="h-4 w-4" />
-            {this.state.aiHandedOff ? '已转交 AI 排查' : '让 AI 排查'}
-          </Button>
-        </div>
+        <ErrorState
+          message="这个页面暂时没有正常显示"
+          hint="页面内容遇到了异常，侧栏、顶栏和 AI 助手不受影响。可以重试或刷新页面，也可以把问题交给 AI 助手排查。"
+          onRetry={this.retry}
+          actions={
+            <>
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                刷新页面
+              </Button>
+              <Button
+                data-workspace-error-ai=""
+                onClick={this.askAi}
+                disabled={this.state.aiHandedOff}
+              >
+                <Bot className="h-4 w-4" />
+                {this.state.aiHandedOff ? '已转交 AI 排查' : '让 AI 排查'}
+              </Button>
+            </>
+          }
+        />
       </div>
     )
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

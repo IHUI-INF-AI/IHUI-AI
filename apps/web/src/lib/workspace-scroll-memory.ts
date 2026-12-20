@@ -5,13 +5,17 @@
 /**
  * 工作区滚动位置记忆（当前浏览器标签页会话内）。
  * - 主滚动容器（MainShell 的 main）与页面内部滚动区（WorkspaceScrollArea）共用一套存储；
- * - 键按“容器类型 + 路由 + 可选分区”隔离，避免不同页面、不同分区互相串位；
+ * - 键按“容器类型 + 路由 + 查询条件 + 可选分区”隔离，避免不同页面、不同页签互相串位；
+ * - 滚动过程中只更新内存并防抖落盘，离开页面或页面隐藏时统一写入 sessionStorage；
  * - 写入当前标签页的 sessionStorage：刷新页面可恢复，关闭标签页自动清空，不写 localStorage。
  */
 const STORAGE_KEY = 'ihui:workspace-scroll:v1'
 const MAX_REMEMBERED_ENTRIES = 200
+const PERSIST_DELAY_MS = 120
 const scrollPositions = new Map<string, number>()
 let hydrated = false
+let dirty = false
+let flushTimer: ReturnType<typeof setTimeout> | null = null
 
 function getSessionStorage(): Storage | null {
   try {
@@ -60,6 +64,55 @@ function persist(): void {
   }
 }
 
+function cancelScheduledFlush(): void {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer)
+    flushTimer = null
+  }
+}
+
+function scheduleFlush(): void {
+  dirty = true
+  if (flushTimer !== null) return
+  flushTimer = setTimeout(() => {
+    flushTimer = null
+    if (!dirty) return
+    dirty = false
+    persist()
+  }, PERSIST_DELAY_MS)
+}
+
+/** 把挂起的滚动位置立即写入当前标签页会话存储（离开页面、隐藏标签页时调用）。 */
+export function flushWorkspaceScrollMemory(): void {
+  cancelScheduledFlush()
+  if (!dirty) return
+  dirty = false
+  persist()
+}
+
+/** 统一生成滚动记忆键：同一路径不同查询参数（如 ?tab=paper-trading）互不串位。 */
+export function buildWorkspaceScrollKey(input: {
+  scope: 'main' | 'scroll'
+  pathname: string
+  search?: string
+  scrollKey?: string
+}): string {
+  const search =
+    input.search && input.search.startsWith('?')
+      ? input.search
+      : input.search
+        ? `?${input.search}`
+        : ''
+  if (input.scope === 'main') return `main:${input.pathname}${search}`
+  return `scroll:${input.pathname}${search}:${input.scrollKey || 'default'}`
+}
+
+/** 读取当前地址里的查询条件（SSR 安全）。 */
+export function currentWorkspaceSearch(): string {
+  if (typeof window === 'undefined') return ''
+  return window.location.search || ''
+}
+
 export function recallWorkspaceScroll(key: string): number {
   hydrate()
   const value = scrollPositions.get(key)
@@ -70,15 +123,17 @@ export function rememberWorkspaceScroll(key: string, top: number): void {
   if (!key) return
   hydrate()
   if (!Number.isFinite(top) || top <= 0) {
-    scrollPositions.delete(key)
-    persist()
+    if (scrollPositions.delete(key)) scheduleFlush()
     return
   }
+  if (scrollPositions.get(key) === top) return
   scrollPositions.set(key, top)
-  persist()
+  scheduleFlush()
 }
 
 export function clearWorkspaceScrollMemory(): void {
+  cancelScheduledFlush()
+  dirty = false
   scrollPositions.clear()
   hydrated = true
   const storage = getSessionStorage()

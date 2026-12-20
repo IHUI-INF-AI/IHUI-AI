@@ -8,7 +8,14 @@ import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { recallWorkspaceScroll, rememberWorkspaceScroll } from '@/lib/workspace-scroll-memory'
+import {
+  buildWorkspaceScrollKey,
+  currentWorkspaceSearch,
+  flushWorkspaceScrollMemory,
+  recallWorkspaceScroll,
+  rememberWorkspaceScroll,
+} from '@/lib/workspace-scroll-memory'
+import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scroll-memory'
 
 const BACK_TO_TOP_THRESHOLD = 480
 
@@ -76,8 +83,27 @@ export function WorkspaceFrame({
   children,
   ...props
 }: React.ComponentPropsWithoutRef<'div'>) {
+  const ref = React.useRef<HTMLDivElement | null>(null)
+
+  // 单一滚动归属：Frame 页挂载期间锁住外层 main 的滚动，只允许内部 WorkspaceScrollArea 滚动，
+  // 避免双层滚动条、滚轮卡住和“顶部内容被滚走”。卸载后自动恢复主区域滚动（普通文档页使用）。
+  React.useEffect(() => {
+    const frame = ref.current
+    const main = frame?.closest('main')
+    if (!main) return
+    main.setAttribute('data-workspace-has-frame', '')
+    return () => {
+      main.removeAttribute('data-workspace-has-frame')
+    }
+  }, [])
+
   return (
-    <div data-workspace-frame="" className={cn(WORKSPACE_FRAME_CLASS, className)} {...props}>
+    <div
+      ref={ref}
+      data-workspace-frame=""
+      className={cn(WORKSPACE_FRAME_CLASS, className)}
+      {...props}
+    >
       {children}
     </div>
   )
@@ -97,7 +123,16 @@ export function WorkspaceScrollArea({
   showBackToTop?: boolean
 }) {
   const pathname = usePathname()
-  const key = `scroll:${pathname ?? ''}:${scrollKey}`
+  const getKey = React.useCallback(
+    () =>
+      buildWorkspaceScrollKey({
+        scope: 'scroll',
+        pathname: pathname ?? '',
+        search: currentWorkspaceSearch(),
+        scrollKey,
+      }),
+    [pathname, scrollKey],
+  )
   const ref = React.useRef<HTMLDivElement | null>(null)
   const desiredRef = React.useRef(0)
   const [backToTopVisible, setBackToTopVisible] = React.useState(false)
@@ -115,6 +150,7 @@ export function WorkspaceScrollArea({
   React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    const key = getKey()
     const desired = recallWorkspaceScroll(key)
     desiredRef.current = desired
     syncBackToTop(desired)
@@ -151,26 +187,30 @@ export function WorkspaceScrollArea({
       el.removeEventListener('pointerdown', stop)
       el.removeEventListener('keydown', stop)
     }
-  }, [key, syncBackToTop])
+  }, [getKey, syncBackToTop])
+
+  // 页面隐藏或卸载时立即落盘，避免防抖窗口内刷新/切页丢失阅读位置。
+  useFlushWorkspaceScrollMemory()
 
   const handleScroll = React.useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       const top = event.currentTarget.scrollTop
-      rememberWorkspaceScroll(key, top)
+      rememberWorkspaceScroll(getKey(), top)
       syncBackToTop(top)
       onScroll?.(event)
     },
-    [key, onScroll, syncBackToTop],
+    [getKey, onScroll, syncBackToTop],
   )
 
   const handleBackToTop = React.useCallback(() => {
     const el = ref.current
     if (!el) return
-    rememberWorkspaceScroll(key, 0)
+    rememberWorkspaceScroll(getKey(), 0)
+    flushWorkspaceScrollMemory()
     syncBackToTop(0)
     // 直接归零：后台标签页里浏览器会暂停平滑滚动动画，导致点击后停在原地。
     el.scrollTop = 0
-  }, [key, syncBackToTop])
+  }, [getKey, syncBackToTop])
 
   return (
     <div data-workspace-scroll-shell="" className="relative flex min-h-0 min-w-0 flex-1 flex-col">

@@ -73,10 +73,19 @@ export interface FxCurrencyMeta {
   stablecoin: boolean
 }
 
+// 首屏 CurrencyRuntime 与货币选择器可能同时挂载;共享在途请求,只发一条汇率查询。
+let liveExchangeRatesInflight: Promise<LiveFxRates | null> | null = null
+
 /** 拉取实时汇率快照;接口不可用时返回 null(调用方降级为 CNY 展示) */
-export async function getLiveExchangeRates(): Promise<LiveFxRates | null> {
-  const res = await fetchApi<LiveFxRates>('/api/exchange-rates/live')
-  return normalizeLiveFxRates(res.success ? res.data : null)
+export function getLiveExchangeRates(): Promise<LiveFxRates | null> {
+  if (!liveExchangeRatesInflight) {
+    liveExchangeRatesInflight = fetchApi<LiveFxRates>('/api/exchange-rates/live')
+      .then((res) => normalizeLiveFxRates(res.success ? res.data : null))
+      .finally(() => {
+        liveExchangeRatesInflight = null
+      })
+  }
+  return liveExchangeRatesInflight
 }
 
 /**

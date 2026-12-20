@@ -158,7 +158,9 @@ function forward(update) {
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
   const peerPrecheckTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 8000);
-  const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_PUSH_TIMEOUT_MS) || 30000);
+  // 对端同步腿不该把主干推送拖到 30s：成功实测 5~11s，超过 12s 说明网络已抖动/卡住，
+  // 立即收手并交给后台补推 worker 继续重试，主干推送先返回。
+  const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_PUSH_TIMEOUT_MS) || 12000);
   let skipPeer = false;
   // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
   // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；

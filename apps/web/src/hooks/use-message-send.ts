@@ -34,6 +34,7 @@ import { useChatStore } from '@/stores/chat'
 import { answerSideQuestion, tryHandleSideSlash } from '@/hooks/use-chat/slash-commands'
 // 2026-10-06(O59⑤):草稿清桶走加密通道(单一出口,防漏点 —— 过去是 6 处裸 localStorage)
 import { clearDraft } from '@/lib/chat-draft-storage'
+import { formatWorkspaceContextBlock } from '@/lib/workspace-context'
 
 /** WebInputCore 句柄 — 与 message-input.tsx 的 WebInputCoreHandle 契约一致。
  * 独立声明(不依赖 message-input.tsx)以避免 hook 反向依赖组件,符合 hooks/ 目录
@@ -478,7 +479,14 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
       // 消息快照以 markdown 引用块附加到正文(用户/AI 分别标注),发送成功后清除;
       // 发送失败保留引用,便于用户重试时仍带上下文。
       const quoted = useChatStore.getState().quotedMessage
+      const workspaceContext = useChatStore.getState().workspaceContext
       let contentWithQuote = finalContent
+      if (workspaceContext) {
+        const contextBlock = formatWorkspaceContextBlock(workspaceContext)
+        contentWithQuote = contentWithQuote
+          ? `${contentWithQuote}\n\n${contextBlock}`
+          : contextBlock
+      }
       if (quoted) {
         const roleLabel = quoted.role === 'user' ? t('quotedReplyUser') : t('quotedReplyAssistant')
         const quotedBlock = [
@@ -495,6 +503,7 @@ export function useMessageSend(params: UseMessageSendParams): UseMessageSendResu
       // D36:发送成功 → 推送原始用户文本到会话输入历史栈(与附件无关,仅文本)
       if (onSent) onSent(text)
       if (quoted) useChatStore.getState().setQuotedMessage(null)
+      if (workspaceContext) useChatStore.getState().setWorkspaceContext(null)
       // 埋点:聊天消息发送成功(web 端)
       track({ name: 'chat_send', category: 'chat', label: 'web' })
       // 释放所有 objectURL

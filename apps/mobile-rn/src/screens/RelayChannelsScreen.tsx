@@ -26,6 +26,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
+import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
 import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -73,15 +74,7 @@ function money(centsPer1k: number): string {
   return formatPriceCny((centsPer1k ?? 0) * 10)
 }
 
-function relativeTime(iso: string | null): string {
-  if (!iso) return '-'
-  const diff = Date.now() - new Date(iso).getTime()
-  if (!Number.isFinite(diff)) return '-'
-  const m = Math.max(0, Math.floor(diff / 60000))
-  if (m < 1) return '刚刚'
-  if (m < 60) return `${m} 分钟前`
-  return `${Math.floor(m / 60)} 小时前`
-}
+const relativeTime = formatRelativeElapsed
 
 export function RelayChannelsScreen({ mode }: { mode: Mode }) {
   const navigation = useNavigation<NavigationProp>()

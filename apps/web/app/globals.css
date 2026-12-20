@@ -4116,6 +4116,10 @@ html.high-contrast .ink-scenery {
   container-type: inline-size;
   container-name: workspace;
 }
+/* 工作区 Frame 页只允许内部滚动：挂载期间锁住外层 main，卸载后恢复普通文档页滚动。 */
+main[data-workspace-has-frame] {
+  overflow-y: hidden;
+}
 .quant-workspace-header {
   padding-left: 12px;
   padding-right: 12px;
