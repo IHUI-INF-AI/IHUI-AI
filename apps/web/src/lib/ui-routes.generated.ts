@@ -490,6 +490,7 @@
 // input: apps/web/app/(main)/help/[slug]/page.tsx fa5f982a8331bf4ff999765de149ae077e3465a28474d546c208e0c6a6f2f6db
 // input: apps/web/app/(main)/help/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/hooks/page.tsx 7dec5e5a942f0f578e872e65a0221ad9c22343abc54e64744c2fcba47168961e
+// input: apps/web/app/(main)/hospital/page.tsx 3ef85439259155a0d6dbbea292e72b8dcc732b7468fbbd7834dac445192a0ad7
 // input: apps/web/app/(main)/hr/my-attendance/page.tsx 3c0ca2578e1f01bf7347eca9da1867bfc24032d1e41ebec42e81d3a2a3c9223f
 // input: apps/web/app/(main)/hr/my-expense/page.tsx c6f0b2acedc04a788d57fe4cc6332d22062c644a9637f83e36bc89f34723a508
 // input: apps/web/app/(main)/hr/my-leave/page.tsx 1f9516f89bbb416710724749b4e98d3aa1b5c7b0a1569438f20fefb320bf167e
@@ -1252,6 +1253,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/help', param: false, group: 'help' },
   { path: '/help/:slug', param: true, group: 'help' },
   { path: '/hooks', param: false, group: 'hooks' },
+  { path: '/hospital', param: false, group: 'hospital' },
   { path: '/hr/my-attendance', param: false, group: 'hr' },
   { path: '/hr/my-expense', param: false, group: 'hr' },
   { path: '/hr/my-leave', param: false, group: 'hr' },

@@ -31,6 +31,7 @@ import {
   Handshake,
   HelpCircle,
   History as HistoryIcon,
+  HeartPulse,
   Home,
   IdCard,
   Image,
@@ -174,6 +175,7 @@ type DrawerNavRouteName =
   | 'DevEnter'
   | 'ModelIncome'
   | 'AiCareer'
+  | 'Hospital'
   | 'Favorites'
   | 'Follow'
   | 'Subscriptions'
@@ -1162,6 +1164,12 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Lightbulb,
         route: 'AiCareer',
         target: { type: 'route', name: 'AiCareer' },
+      },
+      {
+        labelKey: 'health.title',
+        Icon: HeartPulse,
+        route: 'Hospital',
+        target: { type: 'route', name: 'Hospital' },
       },
       {
         labelKey: 'businesscard.title',

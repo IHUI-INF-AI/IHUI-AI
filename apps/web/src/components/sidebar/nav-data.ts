@@ -5,6 +5,7 @@
 import {
   Activity,
   Award,
+  HeartPulse,
   BarChart3,
   Bell,
   BookOpen,
@@ -835,6 +836,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
       { href: '/community', labelKey: 'aiHome', icon: Users },
       { href: '/news', labelKey: 'news', icon: Newspaper },
     ],
+  },
+  // AI 健康独立一级板块(2026-12-20 立):侧栏一枚「AI 健康」(/hospital)入口,
+  // 3D 全身解剖点选 → 健康智能体对话,并跟踪手动/设备同步的健康指标。
+  {
+    label: 'healthGroup',
+    items: [{ href: '/hospital', labelKey: 'healthGroup', icon: HeartPulse }],
   },
   // 热门分组不再由 NAV_GROUPS 承载(2026-12-18 李总定稿):侧栏按「热门 → 自定义 → 菜单栏」渲染,
 // 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;

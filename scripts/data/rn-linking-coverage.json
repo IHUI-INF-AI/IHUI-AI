@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-19T23:11:28.992Z",
+  "generatedAt": "2026-12-20T10:11:07.744Z",
   "inputSha256": {
-    "contract": "d3b3778bdd44379db92d88f1a07606938756ccc4d72369fcd98a0c2dcaa2ab10",
-    "navigator": "2bba4c048e541109f82e8dfa88616e77508f7f57891c213953679a74ec82c0d3",
+    "contract": "ab21e43b73091f594b38fef1268e6dfc1bf1e2e7c7b669c95e0a0085ae15f95a",
+    "navigator": "0e31ba6a47c3819520ddb99289b66d309ada5ca1b04749ccf0577cc927a32b57",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 702,
-  "coveredRows": 702,
-  "resolvedRows": 701,
+  "contractRowsWithRn": 703,
+  "coveredRows": 703,
+  "resolvedRows": 702,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 315,
+  "screenCount": 316,
   "aliasRows": 386,
   "nestedTabs": 3,
   "unresolved": [],
@@ -602,6 +602,7 @@
     "Groups": "groups",
     "ShareLanding": "h5/share/:code",
     "DeveloperWebhooks": "hooks",
+    "Hospital": "hospital",
     "HrAttendance": "hr/my-attendance",
     "HrSelfService": {
       "path": "hr/my-perf",
