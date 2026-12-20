@@ -8,7 +8,6 @@ import { View, Text, ScrollView, StyleSheet, Platform } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
 
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -54,14 +53,11 @@ export function AnnouncementDetailScreen({
 
   return (
     <PageShell
-      header={
-        !hideHeader ? (
-          <PageShell.Header inset={0}>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{item.title}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={item.title}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <BrandHero
         colorScheme={colorScheme}

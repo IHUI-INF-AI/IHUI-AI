@@ -17,7 +17,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -54,16 +53,11 @@ export function ShareScreen({
   return (
     <PageShell
       style={mergedContainerStyle}
-      header={
-        renderHeader ? (
-          renderHeader()
-        ) : (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('share.title')}</Text>
-          </PageShell.Header>
-        )
-      }
+      header={renderHeader ? renderHeader() : undefined}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('share.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -113,11 +107,7 @@ export function ShareScreen({
         renderFooter()
       ) : result ? (
         <View style={styles.shareBtnWrap}>
-          <ShareButton
-            label={t('share.shareNow')}
-            textStyle={styles.shareText}
-            onPress={onShare}
-          />
+          <ShareButton label={t('share.shareNow')} textStyle={styles.shareText} onPress={onShare} />
         </View>
       ) : null}
     </PageShell>

@@ -4,20 +4,12 @@
 
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import {
-  FileText,
-  FolderOpen,
-  MessageSquare,
-  Tag,
-  User,
-  FileCode,
-} from 'lucide-react-native'
+import { FileText, FolderOpen, MessageSquare, Tag, User, FileCode } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
 import { PageShell } from '../../components/PageShell'
@@ -93,16 +85,15 @@ export function TagDetailScreen({
     return Array.from(map.entries())
   }, [list])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('tagsPage.backToList')} colorScheme={colorScheme} />
-      <Text>{tag ? tag.name : t('tagsPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('tagsPage.backToList')}
+        title={tag ? tag.name : t('tagsPage.title')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -115,7 +106,13 @@ export function TagDetailScreen({
 
   if (loading && !tag) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('tagsPage.backToList')}
+        title={t('tagsPage.title')}
+        colorScheme={colorScheme}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         </ScrollView>
@@ -125,7 +122,13 @@ export function TagDetailScreen({
 
   if (!tag) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('tagsPage.backToList')}
+        title={t('tagsPage.title')}
+        colorScheme={colorScheme}
+      >
         <View style={styles.card}>
           <EmptyState
             colorScheme={colorScheme}
@@ -139,7 +142,13 @@ export function TagDetailScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('tagsPage.backToList')}
+      title={tag ? tag.name : t('tagsPage.title')}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={

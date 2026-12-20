@@ -20,7 +20,6 @@ import {
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
-import { BackChevron } from '../../components/BackChevron'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -200,15 +199,12 @@ export function VideoPlayerScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        showHeader ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text numberOfLines={1}>{title ?? ''}</Text>
-            <View style={styles.headerSpacer} />
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title ?? ''}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
+      hideHeader={!showHeader}
     >
       <BrandHero
         colorScheme={colorScheme}

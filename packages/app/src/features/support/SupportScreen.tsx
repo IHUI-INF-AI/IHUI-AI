@@ -7,7 +7,6 @@ import { Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
   createSupportStyles,
@@ -274,17 +273,6 @@ export function SupportScreen({
     }
   }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron
-        onPress={selectedId ? closeDetail : onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-      />
-      <Text>{t('supportPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   const statusBadge = (status: SupportTicketStatus) => {
     const palette = TICKET_STATUS_PALETTE[status]
     return (
@@ -314,7 +302,11 @@ export function SupportScreen({
     return (
       <PageShell
         style={[styles.container, hideBackground && styles.bgTransparent]}
-        header={hideHeader ? null : header}
+        onBack={selectedId ? closeDetail : onBack}
+        backLabel={t('common.back')}
+        title={t('supportPage.title')}
+        colorScheme={colorScheme}
+        hideHeader={hideHeader}
       >
         <ScrollView
           contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
@@ -461,7 +453,11 @@ export function SupportScreen({
   return (
     <PageShell
       style={[styles.container, hideBackground && styles.bgTransparent]}
-      header={hideHeader ? null : header}
+      onBack={selectedId ? closeDetail : onBack}
+      backLabel={t('common.back')}
+      title={t('supportPage.title')}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"

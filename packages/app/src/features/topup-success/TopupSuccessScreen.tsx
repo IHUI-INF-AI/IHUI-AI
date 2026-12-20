@@ -17,7 +17,6 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -64,14 +63,11 @@ export function TopupSuccessScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        showBack ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{title ?? '充值结果'}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title ?? '充值结果'}
+      colorScheme={colorScheme}
+      hideHeader={!showBack}
     >
       <BrandHero
         colorScheme={colorScheme}

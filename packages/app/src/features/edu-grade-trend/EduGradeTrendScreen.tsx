@@ -26,7 +26,6 @@ import type {
   EduGradeWeaknessItem,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -164,27 +163,27 @@ export function EduGradeTrendScreen({
     return palette[(index < 0 ? 0 : index) % palette.length] ?? tk.brand.DEFAULT
   }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('eduGradeTrend.title')}</Text>
-      {/* 页面级单轴科目筛选统一放页头右侧动作槽(空串 = 全部) */}
-      <CategoryMenu
-        items={[
-          { id: '', label: t('eduGradeTrend.allSubjects') },
-          ...subjects.map((subject) => ({ id: subject, label: subject })),
-        ]}
-        selectedId={selectedSubject}
-        onSelect={onSelectSubject}
-        colorScheme={colorScheme}
-        testID="edu-grade-trend-subject-bar"
-      />
-    </PageShell.Header>
-  )
-
   if (loading && entries.length === 0 && weaknesses.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('eduGradeTrend.title')}
+        actions={
+          <CategoryMenu
+            items={[
+              { id: '', label: t('eduGradeTrend.allSubjects') },
+              ...subjects.map((subject) => ({ id: subject, label: subject })),
+            ]}
+            selectedId={selectedSubject}
+            onSelect={onSelectSubject}
+            colorScheme={colorScheme}
+            testID="edu-grade-trend-subject-bar"
+          />
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -199,7 +198,25 @@ export function EduGradeTrendScreen({
 
   if (error && entries.length === 0 && weaknesses.length === 0) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('eduGradeTrend.title')}
+        actions={
+          <CategoryMenu
+            items={[
+              { id: '', label: t('eduGradeTrend.allSubjects') },
+              ...subjects.map((subject) => ({ id: subject, label: subject })),
+            ]}
+            selectedId={selectedSubject}
+            onSelect={onSelectSubject}
+            colorScheme={colorScheme}
+            testID="edu-grade-trend-subject-bar"
+          />
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -218,7 +235,25 @@ export function EduGradeTrendScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('eduGradeTrend.title')}
+      actions={
+        <CategoryMenu
+          items={[
+            { id: '', label: t('eduGradeTrend.allSubjects') },
+            ...subjects.map((subject) => ({ id: subject, label: subject })),
+          ]}
+          selectedId={selectedSubject}
+          onSelect={onSelectSubject}
+          colorScheme={colorScheme}
+          testID="edu-grade-trend-subject-bar"
+        />
+      }
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

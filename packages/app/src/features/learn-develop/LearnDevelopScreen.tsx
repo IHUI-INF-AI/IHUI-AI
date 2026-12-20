@@ -26,7 +26,6 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
@@ -64,14 +63,11 @@ export function LearnDevelopScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        !hideHeader ? (
-          <PageShell.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
-          </PageShell.Header>
-        ) : null
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('learnDevelop.title', { fallback: '学习开发' })}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <BrandHero
         colorScheme={colorScheme}

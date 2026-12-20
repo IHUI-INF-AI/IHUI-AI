@@ -19,7 +19,6 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
@@ -184,16 +183,15 @@ export function TeamWorkspaceScreen({
       expired: { bg: tk.surface.muted, fg: tk.text.secondary },
     }
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (loading && !team) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('teamsPage.backToList')}
+        title={t('teamsPage.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -211,7 +209,13 @@ export function TeamWorkspaceScreen({
 
   if (error && !team) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('teamsPage.backToList')}
+        title={t('teamsPage.title')}
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -235,7 +239,13 @@ export function TeamWorkspaceScreen({
   if (!team) return null
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('teamsPage.backToList')}
+      title={team ? team.name : t('teamsPage.title')}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

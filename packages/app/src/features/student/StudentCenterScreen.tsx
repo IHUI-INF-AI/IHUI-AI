@@ -27,7 +27,6 @@ import type { LucideIcon } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -118,16 +117,15 @@ export function StudentCenterScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('studentPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('studentPage.title')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -140,7 +138,13 @@ export function StudentCenterScreen({
 
   if (loading && !data) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('studentPage.title')}
+        colorScheme={colorScheme}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
@@ -153,7 +157,13 @@ export function StudentCenterScreen({
   const certs = data!.certificates
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('studentPage.title')}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scroll}>
         <BrandHero
           colorScheme={colorScheme}

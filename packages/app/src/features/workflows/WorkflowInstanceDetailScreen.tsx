@@ -24,7 +24,6 @@ import {
   instBadgeFg,
   type WfInstanceStatus,
 } from './instance-status'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -127,28 +126,29 @@ export function WorkflowInstanceDetailScreen({
   const [logLevel, setLogLevel] = useState<'all' | WfLogLevel>('all')
   const [openTasks, setOpenTasks] = useState<Record<string, boolean>>({})
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('workflowsPage.instanceTitle')}</Text>
-      {instance ? (
-        <CategoryMenu
-          items={LOG_LEVELS.map((lv) => ({
-            id: lv,
-            label: lv === 'all' ? t('workflowsPage.allLevels') : lv,
-          }))}
-          selectedId={logLevel}
-          onSelect={(id) => setLogLevel(id as 'all' | WfLogLevel)}
-          colorScheme={colorScheme}
-          testID="workflow-instance-log-filter"
-        />
-      ) : null}
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('workflowsPage.instanceTitle')}
+        actions={
+          instance ? (
+            <CategoryMenu
+              items={LOG_LEVELS.map((lv) => ({
+                id: lv,
+                label: lv === 'all' ? t('workflowsPage.allLevels') : lv,
+              }))}
+              selectedId={logLevel}
+              onSelect={(id) => setLogLevel(id as 'all' | WfLogLevel)}
+              colorScheme={colorScheme}
+              testID="workflow-instance-log-filter"
+            />
+          ) : null
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -168,7 +168,27 @@ export function WorkflowInstanceDetailScreen({
 
   if (loading && !instance) {
     return (
-      <PageShell style={styles.container} header={header}>
+      <PageShell
+        style={styles.container}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('workflowsPage.instanceTitle')}
+        actions={
+          instance ? (
+            <CategoryMenu
+              items={LOG_LEVELS.map((lv) => ({
+                id: lv,
+                label: lv === 'all' ? t('workflowsPage.allLevels') : lv,
+              }))}
+              selectedId={logLevel}
+              onSelect={(id) => setLogLevel(id as 'all' | WfLogLevel)}
+              colorScheme={colorScheme}
+              testID="workflow-instance-log-filter"
+            />
+          ) : null
+        }
+        colorScheme={colorScheme}
+      >
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -187,7 +207,27 @@ export function WorkflowInstanceDetailScreen({
   const filteredLogs = logs.filter((l) => logLevel === 'all' || l.level === logLevel)
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('workflowsPage.instanceTitle')}
+      actions={
+        instance ? (
+          <CategoryMenu
+            items={LOG_LEVELS.map((lv) => ({
+              id: lv,
+              label: lv === 'all' ? t('workflowsPage.allLevels') : lv,
+            }))}
+            selectedId={logLevel}
+            onSelect={(id) => setLogLevel(id as 'all' | WfLogLevel)}
+            colorScheme={colorScheme}
+            testID="workflow-instance-log-filter"
+          />
+        ) : null
+      }
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

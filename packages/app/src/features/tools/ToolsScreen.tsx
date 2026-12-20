@@ -7,7 +7,6 @@ import { ArrowRight, Code, Wrench, Zap } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
 import { createToolsStyles } from './tools-styles'
@@ -91,18 +90,15 @@ export function ToolsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createToolsStyles(tk), [tk])
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text>{t('toolsPage.title')}</Text>
-    </PageShell.Header>
-  )
-
   if (error && !loading) {
     return (
       <PageShell
         style={[styles.container, hideBackground && styles.bgTransparent]}
-        header={hideHeader ? null : header}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('toolsPage.title')}
+        colorScheme={colorScheme}
+        hideHeader={hideHeader}
       >
         <ErrorState
           message={error}
@@ -118,7 +114,11 @@ export function ToolsScreen({
     return (
       <PageShell
         style={[styles.container, hideBackground && styles.bgTransparent]}
-        header={hideHeader ? null : header}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        title={t('toolsPage.title')}
+        colorScheme={colorScheme}
+        hideHeader={hideHeader}
       >
         <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}>
           <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
@@ -132,7 +132,11 @@ export function ToolsScreen({
   return (
     <PageShell
       style={[styles.container, hideBackground && styles.bgTransparent]}
-      header={hideHeader ? null : header}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('toolsPage.title')}
+      colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <ScrollView
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
