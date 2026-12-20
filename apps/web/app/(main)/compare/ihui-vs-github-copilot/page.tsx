@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-github-copilot',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs GitHub Copilot',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-github-copilot',
   title: 'IHUI AI vs GitHub Copilot:全栈 AI 操作系统 vs AI 编程助手 | 2026 对比',
   description:
     'GitHub Copilot 是老牌 AI 编程助手(IDE 插件 only,无 Agent 市场/工作流/私有化);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文 12 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-github-copilot' },
-  openGraph: {
-    title: 'IHUI AI vs GitHub Copilot — 全栈 AI OS vs 编程助手插件',
-    description: '六端同源 AI 操作系统 vs IDE 插件 only;开源可商用 vs 闭源 SaaS。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-github-copilot',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs GitHub Copilot — 全栈 AI OS vs 编程助手插件',
+  ogDescription: '六端同源 AI 操作系统 vs IDE 插件 only;开源可商用 vs 闭源 SaaS。',
+})
 
 export default function CompareGithubCopilotPage() {
   return <ComparePage competitor="github-copilot" jsonLd={compareJsonLd} />

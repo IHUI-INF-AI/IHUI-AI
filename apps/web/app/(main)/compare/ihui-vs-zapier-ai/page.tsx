@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-zapier-ai',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Zapier AI',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-zapier-ai',
   title: 'IHUI AI vs Zapier AI:AI 优先全栈 OS vs 自动化集成平台 | 2026 对比',
   description:
     'Zapier 是自动化集成平台(7000+ SaaS);IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 是一等公民+知识库+六端分发+团队协作。本文 8 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-zapier-ai' },
-  openGraph: {
-    title: 'IHUI AI vs Zapier AI — AI-native vs 集成平台',
-    description: 'LLM/Agent 一等公民 vs SaaS 集成。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-zapier-ai',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Zapier AI — AI-native vs 集成平台',
+  ogDescription: 'LLM/Agent 一等公民 vs SaaS 集成。',
+})
 
 export default function CompareZapierAiPage() {
   return <ComparePage competitor="zapier-ai" jsonLd={compareJsonLd} />

@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-crewai',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs CrewAI',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-crewai',
   title: 'IHUI AI vs CrewAI:全栈 AI 操作系统 vs 角色扮演多 Agent 框架 | 2026 对比',
   description:
     'CrewAI 是角色扮演(Role-Playing)多 Agent 协作 SDK;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含可视化编排 + Agent 市场 + 知识库 RAG + 六端分发 + 团队协作。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-crewai' },
-  openGraph: {
-    title: 'IHUI AI vs CrewAI — 生产就绪 OS vs 角色 SDK',
-    description: '可视化 + Agent 市场 + 跨端 vs Python 角色扮演框架。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-crewai',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs CrewAI — 生产就绪 OS vs 角色 SDK',
+  ogDescription: '可视化 + Agent 市场 + 跨端 vs Python 角色扮演框架。',
+})
 
 export default function CompareCrewAIPage() {
   return <ComparePage competitor="crewai" jsonLd={compareJsonLd} />

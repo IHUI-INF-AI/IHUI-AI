@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-cursor',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Cursor',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-cursor',
   title: 'IHUI AI vs Cursor:全栈 AI 操作系统 vs AI 优先 IDE | 2026 对比',
   description:
     'Cursor 是 AI 优先 IDE(VS Code fork,桌面 only,无 Agent 市场);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发 + 私有化。本文 12 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-cursor' },
-  openGraph: {
-    title: 'IHUI AI vs Cursor — 全栈 AI OS vs AI 优先 IDE',
-    description: '六端同源 AI 操作系统 vs AI 代码编辑器;开源可商用 vs 闭源 SaaS。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-cursor',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Cursor — 全栈 AI OS vs AI 优先 IDE',
+  ogDescription: '六端同源 AI 操作系统 vs AI 代码编辑器;开源可商用 vs 闭源 SaaS。',
+})
 
 export default function CompareCursorPage() {
   return <ComparePage competitor="cursor" jsonLd={compareJsonLd} />

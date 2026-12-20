@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-typebot',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Typebot',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-typebot',
   title: 'IHUI AI vs Typebot:全栈 AI 操作系统 vs 开源聊天机器人构建器 | 2026 对比',
   description:
     'Typebot 是开源聊天机器人构建器(可视化对话流程);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 AI Agent + 知识库 RAG + 工作流 + 六端分发 + 团队协作。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-typebot' },
-  openGraph: {
-    title: 'IHUI AI vs Typebot — 全栈 AI OS vs 聊天机器人构建器',
-    description: 'Agent + RAG + 工作流 + 跨端 vs 聊天流程构建。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-typebot',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Typebot — 全栈 AI OS vs 聊天机器人构建器',
+  ogDescription: 'Agent + RAG + 工作流 + 跨端 vs 聊天流程构建。',
+})
 
 export default function CompareTypebotPage() {
   return <ComparePage competitor="typebot" jsonLd={compareJsonLd} />

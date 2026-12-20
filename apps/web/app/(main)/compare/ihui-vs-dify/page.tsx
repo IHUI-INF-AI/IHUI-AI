@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 // IHUI AI vs Dify — 对比页 JSON-LD(2026-07-26 立,GEO 优化):
 // - WebPage schema 标记页面语义
@@ -30,21 +30,15 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   ],
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-dify',
   title: 'IHUI AI vs Dify:2026 年全栈 AI 平台对比 | 哪个更适合你?',
   description:
     'IHUI AI 和 Dify 都是 AI 应用平台,但定位完全不同:IHUI AI 是六端同源的全栈 AI 操作系统(Web/桌面/小程序/扩展/移动/CLI),集成 Agent 市场 + 知识库 + 多模型 + 团队协作;Dify 是 Web 端 LLM 应用开发框架。本文从客户端覆盖、Agent 市场、MCP、私有化、协作 5 个维度深度对比。',
-  alternates: {
-    canonical: '/compare/ihui-vs-dify',
-  },
-  openGraph: {
-    title: 'IHUI AI vs Dify — 2026 全栈 AI 平台对比',
-    description:
-      'Dify 偏 Web 端 LLM 应用开发;IHUI AI 是六端同源全栈 AI 操作系统,Agent 市场 + 知识库 + 多模型 + 团队协作。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-dify',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Dify — 2026 全栈 AI 平台对比',
+  ogDescription:
+    'Dify 偏 Web 端 LLM 应用开发;IHUI AI 是六端同源全栈 AI 操作系统,Agent 市场 + 知识库 + 多模型 + 团队协作。',
+})
 
 export default function CompareDifyPage() {
   return <ComparePage competitor="dify" jsonLd={compareJsonLd} />

@@ -53,7 +53,7 @@ const integrationBody = z.object({
 })
 
 import { parsePaging } from '../utils/paging.js'
-import { parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
+import { listSystemConfigs, parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
 
 /**
  * 归属判据(2026-11-01 安全强化):这两族条目是**用户各自的项目/集成**(调用方 =
@@ -64,28 +64,6 @@ import { parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
  * 定义上就是属主本人,所以不漂;FK 是 `onDelete: set null`,用户注销后条目会变孤儿)。
  */
 const MCP_USER_SCOPED_CATEGORIES = ['mcp_project', 'mcp_integration'] as const
-
-async function configList(
-  category: string,
-  page: number,
-  pageSize: number,
-  userId: string,
-): Promise<{ list: Record<string, unknown>[]; total: number; page: number; pageSize: number }> {
-  const offset = (page - 1) * pageSize
-  const rows = await db.execute(
-    sql`SELECT id, value, created_at, updated_at FROM "system_configs" WHERE "category" = ${category} AND "updated_by" = ${userId} ORDER BY "created_at" DESC LIMIT ${pageSize} OFFSET ${offset}`,
-  )
-  const countRows = await db.execute(
-    sql`SELECT count(*)::int AS count FROM "system_configs" WHERE "category" = ${category} AND "updated_by" = ${userId}`,
-  )
-  const total = (countRows[0] as { count?: number } | undefined)?.count ?? 0
-  return {
-    list: (rows as Record<string, unknown>[]).map(rowToConfig),
-    total,
-    page,
-    pageSize,
-  }
-}
 
 async function configById(id: string, userId: string): Promise<Record<string, unknown> | null> {
   const rows = await db.execute(
@@ -153,7 +131,7 @@ export const mcpExtendedRoutes: FastifyPluginAsync = async (server) => {
     const q = request.query as { page?: string; pageSize?: string }
     const { page, pageSize } = parsePaging(q)
     try {
-      const result = await configList('mcp_project', page, pageSize, userId)
+      const result = await listSystemConfigs(db, 'mcp_project', page, pageSize, userId)
       return reply.send(success(result))
     } catch (e) {
       request.log.error(e)
@@ -316,7 +294,7 @@ export const mcpExtendedRoutes: FastifyPluginAsync = async (server) => {
     const q = request.query as { page?: string; pageSize?: string }
     const { page, pageSize } = parsePaging(q)
     try {
-      const result = await configList('mcp_integration', page, pageSize, userId)
+      const result = await listSystemConfigs(db, 'mcp_integration', page, pageSize, userId)
       return reply.send(success(result))
     } catch (e) {
       request.log.error(e)

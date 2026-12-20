@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-llamaindex',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs LlamaIndex',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-llamaindex',
   title: 'IHUI AI vs LlamaIndex:全栈 AI 操作系统 vs RAG 数据框架 | 2026 对比',
   description:
     'LlamaIndex 专注数据连接 + RAG 检索(专业 SDK);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 RAG + Agent 市场 + 工作流 + 六端分发 + 团队协作。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-llamaindex' },
-  openGraph: {
-    title: 'IHUI AI vs LlamaIndex — RAG + Agent + 跨端 vs 纯 RAG 框架',
-    description: '全栈 AI 操作系统 vs 数据连接 + RAG SDK。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-llamaindex',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs LlamaIndex — RAG + Agent + 跨端 vs 纯 RAG 框架',
+  ogDescription: '全栈 AI 操作系统 vs 数据连接 + RAG SDK。',
+})
 
 export default function CompareLlamaIndexPage() {
   return <ComparePage competitor="llamaindex" jsonLd={compareJsonLd} />

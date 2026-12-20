@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-deepseek-platform',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs DeepSeek Platform',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-deepseek-platform',
   title: 'IHUI AI vs DeepSeek Platform:全栈 Agent OS vs 推理模型 API | 2026 对比',
   description:
     'DeepSeek 是推理模型 API(V3/R1 极低价);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 DeepSeek+30+ 模型+Agent 编排+知识库+六端分发。本文 9 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-deepseek-platform' },
-  openGraph: {
-    title: 'IHUI AI vs DeepSeek — 全栈 OS vs 模型 API',
-    description: 'Agent 编排 + 六端 vs 纯模型 API。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-deepseek-platform',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs DeepSeek — 全栈 OS vs 模型 API',
+  ogDescription: 'Agent 编排 + 六端 vs 纯模型 API。',
+})
 
 export default function CompareDeepseekPlatformPage() {
   return <ComparePage competitor="deepseek-platform" jsonLd={compareJsonLd} />

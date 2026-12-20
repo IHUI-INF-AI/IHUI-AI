@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-manus',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Manus',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-manus',
   title: 'IHUI AI vs Manus AI:可复用 Agent 操作系统 vs 单任务自主 Agent | 2026 对比',
   description:
     'Manus 是单任务自主 Agent(任务结束即销毁,无复用);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,支持可复用 Agent + Agent 市场 + 200+ 模板 + 跨端分发。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-manus' },
-  openGraph: {
-    title: 'IHUI AI vs Manus — 可复用 vs 单任务',
-    description: 'Agent 操作系统 vs 一次性自主 Agent;开源可商用 vs 邀请制闭源。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-manus',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Manus — 可复用 vs 单任务',
+  ogDescription: 'Agent 操作系统 vs 一次性自主 Agent;开源可商用 vs 邀请制闭源。',
+})
 
 export default function CompareManusPage() {
   return <ComparePage competitor="manus" jsonLd={compareJsonLd} />

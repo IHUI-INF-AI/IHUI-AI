@@ -62,7 +62,7 @@ const videoTaskCreateBodySchema = z.object({
 // =============================================================================
 
 import { parsePaging } from '../utils/paging.js'
-import { parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
+import { listSystemConfigs, parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
 
 // 允许的 ORDER BY 白名单（key → 安全 SQL 片段，防止 sql.raw(order) 注入）
 const ALLOWED_ORDERS: Record<string, string> = {
@@ -101,27 +101,6 @@ async function rawList(
 // =============================================================================
 // system_configs JSON 存储辅助（用于无独立表的资源 CRUD，按 category 区分）
 // =============================================================================
-
-async function configList(
-  category: string,
-  page: number,
-  pageSize: number,
-): Promise<{ list: Record<string, unknown>[]; total: number; page: number; pageSize: number }> {
-  const offset = (page - 1) * pageSize
-  const rows = await db.execute(
-    sql`SELECT id, value, created_at, updated_at FROM "system_configs" WHERE "category" = ${category} ORDER BY "created_at" DESC LIMIT ${pageSize} OFFSET ${offset}`,
-  )
-  const countRows = await db.execute(
-    sql`SELECT count(*)::int AS count FROM "system_configs" WHERE "category" = ${category}`,
-  )
-  const total = (countRows[0] as { count?: number } | undefined)?.count ?? 0
-  return {
-    list: (rows as Record<string, unknown>[]).map(rowToConfig),
-    total,
-    page,
-    pageSize,
-  }
-}
 
 async function configById(id: string): Promise<Record<string, unknown> | null> {
   const rows = await db.execute(
@@ -376,7 +355,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const q = req.query as { page?: string; pageSize?: string }
     const { page, pageSize } = parsePaging(q)
     try {
-      const result = await configList('outbound_route', page, pageSize)
+      const result = await listSystemConfigs(db, 'outbound_route', page, pageSize)
       return reply.send(success(result))
     } catch (e) {
       req.log.error(e)
@@ -550,7 +529,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const q = req.query as { page?: string; pageSize?: string }
     const { page, pageSize } = parsePaging(q)
     try {
-      const result = await configList('video_route', page, pageSize)
+      const result = await listSystemConfigs(db, 'video_route', page, pageSize)
       return reply.send(success(result))
     } catch (e) {
       req.log.error(e)
@@ -668,7 +647,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const q = req.query as { page?: string; pageSize?: string }
     const { page, pageSize } = parsePaging(q)
     try {
-      const result = await configList('model_test_task', page, pageSize)
+      const result = await listSystemConfigs(db, 'model_test_task', page, pageSize)
       return reply.send(success(result))
     } catch (e) {
       req.log.error(e)

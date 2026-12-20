@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-make',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Make.com',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-make',
   title: 'IHUI AI vs Make.com:AI 优先全栈 OS vs 可视化自动化 | 2026 对比',
   description:
     'Make.com 是可视化自动化平台(1800+ app);IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 为核心+知识库+六端分发+私有化。本文 8 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-make' },
-  openGraph: {
-    title: 'IHUI AI vs Make.com — AI-native vs 可视化自动化',
-    description: 'AI 优先 + 六端 vs 可视化场景。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-make',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Make.com — AI-native vs 可视化自动化',
+  ogDescription: 'AI 优先 + 六端 vs 可视化场景。',
+})
 
 export default function CompareMakePage() {
   return <ComparePage competitor="make" jsonLd={compareJsonLd} />

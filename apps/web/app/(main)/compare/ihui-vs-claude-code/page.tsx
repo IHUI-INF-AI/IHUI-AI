@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-claude-code',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Claude Code',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-claude-code',
   title: 'IHUI AI vs Claude Code:全栈 AI 操作系统 vs 终端内 AI 编程助手 | 2026 对比',
   description:
     'Claude Code 是 Anthropic 出品的终端内 AI 编程助手(仅 CLI,锁定 Claude 模型);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文 12 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-claude-code' },
-  openGraph: {
-    title: 'IHUI AI vs Claude Code — 全栈 AI OS vs 终端编程助手',
-    description: '六端同源 AI 操作系统 vs CLI only 编程助手;开源可商用 vs 闭源 SaaS。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-claude-code',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Claude Code — 全栈 AI OS vs 终端编程助手',
+  ogDescription: '六端同源 AI 操作系统 vs CLI only 编程助手;开源可商用 vs 闭源 SaaS。',
+})
 
 export default function CompareClaudeCodePage() {
   return <ComparePage competitor="claude-code" jsonLd={compareJsonLd} />

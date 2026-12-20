@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-windsurf',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Windsurf',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-windsurf',
   title: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE | 2026 对比',
   description:
     'Windsurf 是 Codeium 出品 AI IDE(桌面 only,无 Agent 市场/工作流/私有化);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文 12 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-windsurf' },
-  openGraph: {
-    title: 'IHUI AI vs Windsurf — 全栈 AI OS vs Codeium AI IDE',
-    description: '六端同源 AI 操作系统 vs AI IDE 工作流;开源可商用 vs 闭源 SaaS。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Windsurf — 全栈 AI OS vs Codeium AI IDE',
+  ogDescription: '六端同源 AI 操作系统 vs AI IDE 工作流;开源可商用 vs 闭源 SaaS。',
+})
 
 export default function CompareWindsurfPage() {
   return <ComparePage competitor="windsurf" jsonLd={compareJsonLd} />

@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-qwen-platform',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs 通义千问',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-qwen-platform',
   title: 'IHUI AI vs 通义千问:跨 30+ 模型 Agent OS vs 阿里大模型平台 | 2026 对比',
   description:
     '通义千问是阿里大模型平台(模型 API+阿里云);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨 30+ 模型中立+Agent 市场+六端分发+团队协作。本文 9 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-qwen-platform' },
-  openGraph: {
-    title: 'IHUI AI vs 通义千问 — 跨模型 vs 锁定阿里',
-    description: '30+ 模型中立 + Agent 市场 vs 阿里云锁定。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-qwen-platform',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs 通义千问 — 跨模型 vs 锁定阿里',
+  ogDescription: '30+ 模型中立 + Agent 市场 vs 阿里云锁定。',
+})
 
 export default function CompareQwenPlatformPage() {
   return <ComparePage competitor="qwen-platform" jsonLd={compareJsonLd} />

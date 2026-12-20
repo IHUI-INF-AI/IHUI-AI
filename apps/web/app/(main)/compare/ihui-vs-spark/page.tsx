@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-spark',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs 讯飞星火',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-spark',
   title: 'IHUI AI vs 讯飞星火:全栈 Agent OS vs 教育/语音 AI | 2026 对比',
   description:
     '讯飞星火偏教育/语音 AI(星火大模型+讯飞语音);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨行业+30+ 模型+Agent 市场+六端分发。本文 9 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-spark' },
-  openGraph: {
-    title: 'IHUI AI vs 讯飞星火 — 全栈跨行业 vs 教育/语音',
-    description: '跨行业 + 30+ 模型 vs 教育语音锁定。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-spark',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs 讯飞星火 — 全栈跨行业 vs 教育/语音',
+  ogDescription: '跨行业 + 30+ 模型 vs 教育语音锁定。',
+})
 
 export default function CompareSparkPage() {
   return <ComparePage competitor="spark" jsonLd={compareJsonLd} />
