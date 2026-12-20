@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Users, Plus, History, Calendar, BarChart3, Activity, Library } from 'lucide-react'

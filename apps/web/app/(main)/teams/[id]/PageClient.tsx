@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { Loader2, ArrowLeft } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 import { TeamInfoCard } from './TeamInfoCard'
