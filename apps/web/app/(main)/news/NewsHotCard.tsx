@@ -96,7 +96,7 @@ function RankBadge({ rank }: { rank: number }) {
   return (
     <span
       className={cn(
-        'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-body-sm font-semibold tabular-nums',
+        'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-body-sm font-semibold tabular-nums',
         RANK_TONE[rank] ?? 'bg-muted text-muted-foreground',
       )}
     >
