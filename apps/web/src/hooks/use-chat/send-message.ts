@@ -107,6 +107,7 @@ import {
 import { loadBrowserWorkspaceContext } from './workspace'
 import { resolveRoundModel } from './model-switch'
 import {
+  canvasToolsFor,
   docReviseToolsFor,
   eduToolsFor,
   fileToolsFor,
@@ -248,6 +249,9 @@ export interface SendMessageOptions {
    *  只有 `ReferenceItem.type === 'file'` 且已完成上传(fileId 已回写)才进此数组;
    *  图片/视频/文本引用仍在正文内联,不重复解析。 */
   attachments?: ChatAttachmentInput[]
+  /** 2026-12-20 立:本轮强制携带的工具名(如画布对话节点固定带 canvas_ops)。
+   *  与意图条件工具合并后随 agentTools 上行,不改变普通聊天的工具面。 */
+  extraTools?: string[]
 }
 
 /**
@@ -1940,6 +1944,9 @@ export function createSendMessage(
               // G-17(2026-11-28):消息含运营内容意图(公告/轮播 + 动作词)时条件携带,
               // 与 edu/ui-control/file 族同一范式;判据单源 @ihui/shared/chat/ops-content-intent
               ...opsContentToolsFor(content),
+              // 2026-12-20:无限画布意图(或画布对话节点强制 extraTools)携带全权限画布工具
+              ...canvasToolsFor(content),
+              ...(opts?.extraTools ?? []),
             ]),
           ]
           return agentTools.length > 0 ? { agentTools } : {}

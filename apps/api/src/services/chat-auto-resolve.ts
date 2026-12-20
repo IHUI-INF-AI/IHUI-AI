@@ -244,8 +244,10 @@ export function buildAutoPoolCandidates(
     const handle = rawHandle.startsWith(`${provider}/`)
       ? rawHandle
       : `${provider}/${bucket.bareModel}`
-    // 多端口 → 裸名,执行层按目录快照跨端口;单端口 → 真实句柄,直接锁定。
-    const requestModel = bucket.providers.length > 1 ? bucket.bareModel : handle
+    // 单端口发真实目录 id(可能是裸名,如 cursor 的 composer-2.5),只给代次分类
+    // 补 provider/ 前缀;不能把补出来的展示句柄当请求模型,否则 isPoolChatModel
+    // 按目录逐字命中必然失败,auto 号池候选会被误判 409。
+    const requestModel = bucket.providers.length > 1 ? bucket.bareModel : rawHandle
     candidates.push({
       requestModel,
       handle,

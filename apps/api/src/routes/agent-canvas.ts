@@ -21,12 +21,26 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { aiCanvases } from '@ihui/database'
-import { normalizeCanvasDocument } from '@ihui/shared/canvas/document'
+import {
+  CANVAS_NODE_SPECS,
+  canvasInputPortsOf,
+  canvasOutputPortsOf,
+  createAiPanelBoardDocument,
+  createEmptyCanvasDocument,
+  createStarterCanvasDocument,
+  createWorkflowCanvasDocument,
+  normalizeCanvasDocument,
+  type CanvasDocument,
+} from '@ihui/shared/canvas'
 import { db } from '../db/index.js'
-import { requireAuth } from '../plugins/require-permission.js'
+import { requireAuth, requireSelf } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
+import {
+  CanvasAiOperationError,
+  applyCanvasAiOperations,
+} from '../services/canvas-ai-ops.js'
 
 /** POST /run 请求体:对齐 web CanvasDag(宽松透传 position 等额外字段) */
 const runSchema = z.object({
@@ -73,6 +87,31 @@ const updateProjectSchema = z.object({
   title: z.string().max(200).optional(),
   document: z.record(z.string(), z.unknown()),
   baseVersion: z.number().int().min(1).optional(),
+})
+
+const aiActionSchema = z.looseObject({
+  action: z.enum([
+    'catalog',
+    'list',
+    'get',
+    'create',
+    'rename',
+    'delete',
+    'set_active',
+    'apply',
+    'undo',
+    'duplicate',
+  ]),
+  projectId: z.string().optional(),
+  projectTitle: z.string().max(200).optional(),
+  title: z.string().max(200).optional(),
+  template: z.enum(['empty', 'starter', 'workflow', 'ai_panel_board']).optional(),
+  operations: z.array(z.unknown()).max(200).optional(),
+  limit: z.number().int().min(1).max(600).optional(),
+  offset: z.number().int().min(0).max(10000).optional(),
+  compact: z.boolean().optional(),
+  nodeType: z.string().max(120).optional(),
+  setActive: z.boolean().optional(),
 })
 
 const MAX_CANVAS_DOCUMENT_BYTES = 2_000_000
@@ -123,7 +162,7 @@ async function requireCanvasUser(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<string | null> {
-  await requireAuth(request, reply)
+  await requireSelf(request, reply)
   if (reply.sent) return null
   const userId = request.userId
   if (!userId) {
@@ -165,7 +204,203 @@ export async function ensureAgentCanvasSchema(): Promise<void> {
   return canvasSchemaPromise
 }
 
+const ACTIVE_CANVAS_TTL_SEC = 30 * 24 * 60 * 60
+const CANVAS_HISTORY_LIMIT = 20
+const CANVAS_HISTORY_TTL_SEC = 7 * 24 * 60 * 60
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function activeCanvasKey(userId: string): string {
+  return `ai_canvas:active:${userId}`
+}
+
+function canvasHistoryKey(projectId: string): string {
+  return `ai_canvas:history:${projectId}`
+}
+
+function trimmedField(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function canvasTemplateDocument(
+  template: 'empty' | 'starter' | 'workflow' | 'ai_panel_board',
+  titleArg?: string,
+): CanvasDocument {
+  const customTitle = trimmedField(titleArg)
+  if (template === 'starter') return createStarterCanvasDocument(customTitle || '新的画布')
+  if (template === 'workflow') return createWorkflowCanvasDocument(customTitle || '工作流画布')
+  if (template === 'ai_panel_board') return createAiPanelBoardDocument(customTitle || 'AI 面板画布')
+  return createEmptyCanvasDocument(customTitle || '未命名画布')
+}
+
+function truncateDataValue(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  if (value.startsWith('data:') && value.length > 240) {
+    return `${value.slice(0, 120)}…[已省略 data URL 内容，原长 ${value.length} 字符]`
+  }
+  if (value.length > 4000) return `${value.slice(0, 4000)}…[已截断，原长 ${value.length} 字符]`
+  return value
+}
+
+function compactNodeForAi(node: CanvasDocument['nodes'][number], includeData: boolean) {
+  const data: Record<string, unknown> = {}
+  if (includeData) {
+    for (const [key, value] of Object.entries(node.data ?? {})) {
+      data[key] = truncateDataValue(value)
+    }
+  }
+  return {
+    id: node.id,
+    type: node.type,
+    title: node.title,
+    x: node.x,
+    y: node.y,
+    width: node.width,
+    height: node.height,
+    z: node.z,
+    locked: Boolean(node.locked),
+    ...(node.accent ? { accent: node.accent } : {}),
+    ...(includeData ? { data } : {}),
+  }
+}
+
+function catalogPayload() {
+  return {
+    types: CANVAS_NODE_SPECS.map((spec) => ({
+      type: spec.type,
+      label: spec.label,
+      category: spec.category,
+      group: spec.group,
+      description: spec.description,
+      defaultWidth: spec.defaultWidth,
+      defaultHeight: spec.defaultHeight,
+      inputs: (spec.inputs ?? canvasInputPortsOf(spec.type)).map((port) => ({
+        id: port.id,
+        label: port.label,
+        dataType: port.dataType,
+      })),
+      outputs: (spec.outputs ?? canvasOutputPortsOf(spec.type)).map((port) => ({
+        id: port.id,
+        label: port.label,
+        dataType: port.dataType,
+      })),
+      configFields: (spec.configFields ?? []).map((field) => ({
+        key: field.key,
+        label: field.label,
+        kind: field.kind,
+        options: field.options?.map((option) => ({
+          value: option.value,
+          label: option.label,
+        })),
+        defaultValue: field.defaultValue,
+      })),
+    })),
+  }
+}
+
 export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
+  const getActiveCanvasId = async (userId: string): Promise<string | null> => {
+    try {
+      const value = await server.redis.get(activeCanvasKey(userId))
+      return typeof value === 'string' && UUID_RE.test(value) ? value : null
+    } catch {
+      return null
+    }
+  }
+
+  const setActiveCanvasId = async (userId: string, projectId: string): Promise<void> => {
+    try {
+      await server.redis.set(activeCanvasKey(userId), projectId, 'EX', ACTIVE_CANVAS_TTL_SEC)
+    } catch {
+      /* 活跃画布只是上下文加速,Redis 抖动时回落到最近更新的画布 */
+    }
+  }
+
+  const clearActiveCanvasId = async (userId: string, projectId?: string): Promise<void> => {
+    try {
+      const current = await getActiveCanvasId(userId)
+      if (!projectId || current === projectId) await server.redis.del(activeCanvasKey(userId))
+    } catch {
+      /* 忽略 Redis 抖动 */
+    }
+  }
+
+  const rememberCanvasSnapshot = async (row: CanvasProjectRow): Promise<void> => {
+    try {
+      const key = canvasHistoryKey(row.id)
+      await server.redis.lpush(
+        key,
+        JSON.stringify({
+          title: row.title,
+          document: normalizeCanvasDocument(row.document),
+          version: row.version,
+          at: new Date().toISOString(),
+        }),
+      )
+      await server.redis.ltrim(key, 0, CANVAS_HISTORY_LIMIT - 1)
+      await server.redis.expire(key, CANVAS_HISTORY_TTL_SEC)
+    } catch {
+      /* 撤销快照非关键路径,失败不阻断 AI 操作 */
+    }
+  }
+
+  const resolveCanvasRow = async (
+    userId: string,
+    projectIdArg?: unknown,
+    projectTitleArg?: unknown,
+    options: { required?: boolean; forbidImplicit?: boolean } = {},
+  ): Promise<{ row: CanvasProjectRow | null; status?: number; message?: string }> => {
+    const projectId = trimmedField(projectIdArg)
+    const projectTitle = trimmedField(projectTitleArg)
+    if (projectId) {
+      if (!UUID_RE.test(projectId)) return { row: null, status: 400, message: 'projectId 格式非法' }
+      const [row] = await db
+        .select()
+        .from(aiCanvases)
+        .where(and(eq(aiCanvases.id, projectId), eq(aiCanvases.userId, userId)))
+        .limit(1)
+      return row ? { row } : { row: null, status: 404, message: '画布不存在' }
+    }
+    if (projectTitle) {
+      const [row] = await db
+        .select()
+        .from(aiCanvases)
+        .where(and(eq(aiCanvases.userId, userId), eq(aiCanvases.title, projectTitle)))
+        .orderBy(desc(aiCanvases.updatedAt))
+        .limit(1)
+      return row ? { row } : { row: null, status: 404, message: `未找到标题为「${projectTitle}」的画布` }
+    }
+    if (options.forbidImplicit) {
+      return { row: null, status: 400, message: '该操作需要明确指定 projectId 或 projectTitle' }
+    }
+    const activeId = await getActiveCanvasId(userId)
+    if (activeId) {
+      const [row] = await db
+        .select()
+        .from(aiCanvases)
+        .where(and(eq(aiCanvases.id, activeId), eq(aiCanvases.userId, userId)))
+        .limit(1)
+      if (row) return { row }
+    }
+    const [latest] = await db
+      .select()
+      .from(aiCanvases)
+      .where(eq(aiCanvases.userId, userId))
+      .orderBy(desc(aiCanvases.updatedAt), desc(aiCanvases.createdAt))
+      .limit(1)
+    if (latest) return { row: latest }
+    return options.required === false
+      ? { row: null }
+      : { row: null, status: 404, message: '当前还没有画布，请先使用 action=create 创建画布' }
+  }
+
+  const canCreateMoreCanvases = async (userId: string): Promise<boolean> => {
+    const [{ total } = { total: 0 }] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(aiCanvases)
+      .where(eq(aiCanvases.userId, userId))
+    return Number(total) < MAX_CANVASES_PER_USER
+  }
+
   // ── 无限画布持久化:多端共享同一账号的同一份画布文档 ──
 
   // GET /projects — 我的画布列表(只回摘要,不回整份文档)
@@ -173,6 +408,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
     await ensureAgentCanvasSchema()
+    const activeId = await getActiveCanvasId(userId)
     const rows = await db
       .select({
         id: aiCanvases.id,
@@ -190,8 +426,10 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
       .from(aiCanvases)
       .where(eq(aiCanvases.userId, userId))
       .orderBy(desc(aiCanvases.updatedAt), desc(aiCanvases.createdAt))
+    const activeProjectId = rows.some((row) => row.id === activeId) ? activeId : null
     return reply.send(
       success({
+        activeProjectId,
         projects: rows.map((row) => ({
           id: row.id,
           title: row.title,
@@ -203,6 +441,46 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         })),
       }),
     )
+  })
+
+  // GET /projects/active — 当前对外声明的活跃画布(供 AI 创建/切换后前端自动跟随)
+  server.get('/projects/active', async (request, reply) => {
+    const userId = await requireCanvasUser(request, reply)
+    if (!userId) return
+    await ensureAgentCanvasSchema()
+    const resolved = await resolveCanvasRow(userId, undefined, undefined, { required: false })
+    const row = resolved.row
+    if (!row) return reply.send(success({ activeProjectId: null, project: null }))
+    await setActiveCanvasId(userId, row.id)
+    const record = toCanvasProjectRecord(row)
+    return reply.send(
+      success({
+        activeProjectId: row.id,
+        project: {
+          id: record.id,
+          title: record.title,
+          version: record.version,
+          nodeCount: record.nodes.length,
+          edgeCount: record.edges.length,
+          updatedAt: record.updatedAt,
+        },
+      }),
+    )
+  })
+
+  // POST /projects/:id/active — 浏览器显式打开/创建画布时同步 AI 默认操作目标
+  server.post('/projects/:id/active', async (request, reply) => {
+    const userId = await requireCanvasUser(request, reply)
+    if (!userId) return
+    await ensureAgentCanvasSchema()
+    const params = projectIdParamSchema.safeParse(request.params)
+    if (!params.success) return reply.status(400).send(error(400, 'id 非法'))
+    const resolved = await resolveCanvasRow(userId, params.data.id)
+    if (!resolved.row) {
+      return reply.status(resolved.status ?? 404).send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+    }
+    await setActiveCanvasId(userId, resolved.row.id)
+    return reply.send(success({ activeProjectId: resolved.row.id }))
   })
 
   // POST /projects — 新建画布
@@ -232,7 +510,8 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
       .values({ userId, title, document, version: 1 })
       .returning()
     if (!row) return reply.status(500).send(error(500, '创建画布失败'))
-    return reply.send(success({ project: toCanvasProjectRecord(row) }))
+    await setActiveCanvasId(userId, row.id)
+    return reply.send(success({ project: toCanvasProjectRecord(row), activeProjectId: row.id }))
   })
 
   // GET /projects/:id — 读取单个画布(非属主一律 404)
@@ -313,7 +592,376 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
       .where(and(eq(aiCanvases.id, params.data.id), eq(aiCanvases.userId, userId)))
       .returning({ id: aiCanvases.id })
     if (!deleted) return reply.status(404).send(error(404, '画布不存在'))
+    await clearActiveCanvasId(userId, deleted.id)
     return reply.send(success({ deleted: true, id: deleted.id }))
+  })
+
+  // POST /ai/action — AI 全权限画布操作统一入口(由 canvas_ops 工具经内部票调用)
+  server.post('/ai/action', async (request, reply) => {
+    const userId = await requireCanvasUser(request, reply)
+    if (!userId) return
+    await ensureAgentCanvasSchema()
+    const parsed = aiActionSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send(error(400, parsed.error.issues[0]?.message ?? '画布动作参数错误'))
+    }
+    const body = parsed.data
+
+    if (body.action === 'catalog') {
+      return reply.send(success(catalogPayload()))
+    }
+
+    if (body.action === 'list') {
+      const rows = await db
+        .select({
+          id: aiCanvases.id,
+          title: aiCanvases.title,
+          version: aiCanvases.version,
+          createdAt: aiCanvases.createdAt,
+          updatedAt: aiCanvases.updatedAt,
+          nodeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'nodes') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'nodes') ELSE 0 END`.mapWith(
+            Number,
+          ),
+          edgeCount: sql<number>`CASE WHEN jsonb_typeof(${aiCanvases.document}->'edges') = 'array' THEN jsonb_array_length(${aiCanvases.document}->'edges') ELSE 0 END`.mapWith(
+            Number,
+          ),
+        })
+        .from(aiCanvases)
+        .where(eq(aiCanvases.userId, userId))
+        .orderBy(desc(aiCanvases.updatedAt), desc(aiCanvases.createdAt))
+      const activeId = await getActiveCanvasId(userId)
+      return reply.send(
+        success({
+          activeProjectId: rows.some((row) => row.id === activeId) ? activeId : null,
+          total: rows.length,
+          projects: rows.map((row) => ({
+            id: row.id,
+            title: row.title,
+            nodeCount: Number(row.nodeCount ?? 0),
+            edgeCount: Number(row.edgeCount ?? 0),
+            version: row.version,
+            createdAt: isoDate(row.createdAt),
+            updatedAt: isoDate(row.updatedAt),
+          })),
+        }),
+      )
+    }
+
+    if (body.action === 'get') {
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      const row = resolved.row
+      await setActiveCanvasId(userId, row.id)
+      const document = normalizeCanvasDocument(row.document)
+      const filterType = trimmedField(body.nodeType)
+      const matchedNodes = filterType
+        ? document.nodes.filter((node) => node.type === filterType)
+        : document.nodes
+      const offset = body.offset ?? 0
+      const limit = body.limit ?? 200
+      const sliced = matchedNodes.slice(offset, offset + limit)
+      const includeData = body.compact !== true
+      return reply.send(
+        success({
+          activeProjectId: row.id,
+          project: {
+            id: row.id,
+            title: row.title,
+            version: row.version,
+            createdAt: isoDate(row.createdAt),
+            updatedAt: isoDate(row.updatedAt),
+            nodeCount: document.nodes.length,
+            matchedNodeCount: matchedNodes.length,
+            edgeCount: document.edges.length,
+            viewport: document.viewport,
+            nodes: sliced.map((node) => compactNodeForAi(node, includeData)),
+            edges: document.edges,
+            nodeOffset: offset,
+            returnedNodeCount: sliced.length,
+            nextNodeOffset: offset + sliced.length < matchedNodes.length ? offset + sliced.length : null,
+            filteredByType: filterType || null,
+          },
+        }),
+      )
+    }
+
+    if (body.action === 'create') {
+      if (!(await canCreateMoreCanvases(userId))) {
+        return reply.status(400).send(error(400, `画布数量已达上限(${MAX_CANVASES_PER_USER})`))
+      }
+      const template = body.template ?? 'empty'
+      const templateDoc = canvasTemplateDocument(template, body.title)
+      const title = safeCanvasTitle(body.title, templateDoc.title)
+      const document = { ...templateDoc, title }
+      if (documentTooLarge(document)) {
+        return reply.status(400).send(error(400, '画布内容过大,请精简节点或素材后再保存'))
+      }
+      const [row] = await db
+        .insert(aiCanvases)
+        .values({ userId, title, document, version: 1 })
+        .returning()
+      if (!row) return reply.status(500).send(error(500, '创建画布失败'))
+      if (body.setActive !== false) await setActiveCanvasId(userId, row.id)
+      return reply.send(
+        success({
+          projectId: row.id,
+          activeProjectId: body.setActive !== false ? row.id : await getActiveCanvasId(userId),
+          project: {
+            id: row.id,
+            title,
+            template,
+            version: row.version,
+            nodeCount: document.nodes.length,
+            edgeCount: document.edges.length,
+            createdAt: isoDate(row.createdAt),
+            updatedAt: isoDate(row.updatedAt),
+          },
+        }),
+      )
+    }
+
+    if (body.action === 'rename') {
+      const newTitle = trimmedField(body.title)
+      if (!newTitle) return reply.status(400).send(error(400, '重命名需要提供新标题 title'))
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      const row = resolved.row
+      const document = { ...normalizeCanvasDocument(row.document), title: safeCanvasTitle(newTitle, row.title) }
+      const [updated] = await db
+        .update(aiCanvases)
+        .set({
+          title: document.title,
+          document,
+          version: sql`${aiCanvases.version} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+        .returning()
+      if (!updated) {
+        return reply.status(409).send(error(409, '画布同时被其他操作修改，请重新读取后再试'))
+      }
+      await setActiveCanvasId(userId, row.id)
+      return reply.send(
+        success({
+          projectId: row.id,
+          title: updated.title,
+          version: updated.version,
+          activeProjectId: row.id,
+        }),
+      )
+    }
+
+    if (body.action === 'delete') {
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle, {
+        forbidImplicit: true,
+      })
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      const row = resolved.row
+      const [deleted] = await db
+        .delete(aiCanvases)
+        .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId)))
+        .returning({ id: aiCanvases.id })
+      if (!deleted) return reply.status(404).send(error(404, '画布不存在'))
+      await clearActiveCanvasId(userId, row.id)
+      try {
+        await server.redis.del(canvasHistoryKey(row.id))
+      } catch {
+        /* 忽略 Redis 抖动 */
+      }
+      return reply.send(success({ deleted: true, projectId: row.id, title: row.title }))
+    }
+
+    if (body.action === 'set_active') {
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      const row = resolved.row
+      await setActiveCanvasId(userId, row.id)
+      const document = normalizeCanvasDocument(row.document)
+      return reply.send(
+        success({
+          activeProjectId: row.id,
+          project: {
+            id: row.id,
+            title: row.title,
+            version: row.version,
+            nodeCount: document.nodes.length,
+            edgeCount: document.edges.length,
+            updatedAt: isoDate(row.updatedAt),
+          },
+        }),
+      )
+    }
+
+    if (body.action === 'duplicate') {
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      if (!(await canCreateMoreCanvases(userId))) {
+        return reply.status(400).send(error(400, `画布数量已达上限(${MAX_CANVASES_PER_USER})`))
+      }
+      const source = resolved.row
+      const copyTitle = safeCanvasTitle(body.title, `${source.title} 副本`)
+      const document = { ...normalizeCanvasDocument(source.document), title: copyTitle }
+      if (documentTooLarge(document)) {
+        return reply.status(400).send(error(400, '画布内容过大,无法复制'))
+      }
+      const [row] = await db
+        .insert(aiCanvases)
+        .values({ userId, title: copyTitle, document, version: 1 })
+        .returning()
+      if (!row) return reply.status(500).send(error(500, '复制画布失败'))
+      if (body.setActive !== false) await setActiveCanvasId(userId, row.id)
+      return reply.send(
+        success({
+          projectId: row.id,
+          activeProjectId: body.setActive !== false ? row.id : await getActiveCanvasId(userId),
+          sourceProjectId: source.id,
+          project: {
+            id: row.id,
+            title: copyTitle,
+            version: row.version,
+            nodeCount: document.nodes.length,
+            edgeCount: document.edges.length,
+            createdAt: isoDate(row.createdAt),
+            updatedAt: isoDate(row.updatedAt),
+          },
+        }),
+      )
+    }
+
+    if (body.action === 'undo') {
+      const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+      if (!resolved.row) {
+        return reply
+          .status(resolved.status ?? 404)
+          .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+      }
+      const row = resolved.row
+      let snapshotRaw: string | null = null
+      try {
+        snapshotRaw = await server.redis.lpop(canvasHistoryKey(row.id))
+      } catch {
+        snapshotRaw = null
+      }
+      if (!snapshotRaw) {
+        return reply.status(400).send(error(400, '没有可撤销的 AI 画布操作'))
+      }
+      let snapshot: { title?: unknown; document?: unknown }
+      try {
+        snapshot = JSON.parse(String(snapshotRaw)) as { title?: unknown; document?: unknown }
+      } catch {
+        return reply.status(400).send(error(400, '撤销快照损坏，无法恢复'))
+      }
+      const restoredTitle = safeCanvasTitle(snapshot.title, row.title)
+      const document = { ...normalizeCanvasDocument(snapshot.document), title: restoredTitle }
+      if (documentTooLarge(document)) {
+        return reply.status(400).send(error(400, '撤销快照内容过大，无法恢复'))
+      }
+      const [updated] = await db
+        .update(aiCanvases)
+        .set({
+          title: restoredTitle,
+          document,
+          version: sql`${aiCanvases.version} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+        .returning()
+      if (!updated) {
+        try {
+          await server.redis.lpush(canvasHistoryKey(row.id), String(snapshotRaw))
+        } catch {
+          /* 忽略 Redis 抖动 */
+        }
+        return reply.status(409).send(error(409, '画布同时被其他操作修改，请重新读取后再试'))
+      }
+      await setActiveCanvasId(userId, row.id)
+      return reply.send(
+        success({
+          projectId: row.id,
+          title: updated.title,
+          version: updated.version,
+          activeProjectId: row.id,
+          summary: { nodeCount: document.nodes.length, edgeCount: document.edges.length },
+        }),
+      )
+    }
+
+    const operations = body.operations
+    if (!Array.isArray(operations) || operations.length === 0) {
+      return reply.status(400).send(error(400, 'apply 需要非空的 operations 数组'))
+    }
+    const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+    if (!resolved.row) {
+      return reply
+        .status(resolved.status ?? 404)
+        .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+    }
+    const row = resolved.row
+    let applied: ReturnType<typeof applyCanvasAiOperations>
+    try {
+      applied = applyCanvasAiOperations(normalizeCanvasDocument(row.document), operations)
+    } catch (err) {
+      if (err instanceof CanvasAiOperationError) {
+        return reply.status(400).send(error(400, err.message))
+      }
+      throw err
+    }
+    const title = safeCanvasTitle(applied.document.title, row.title)
+    const document = { ...applied.document, title }
+    if (documentTooLarge(document)) {
+      return reply.status(400).send(error(400, '操作后的画布内容超过上限，未保存，请减少节点或精简素材'))
+    }
+    await rememberCanvasSnapshot(row)
+    const [updated] = await db
+      .update(aiCanvases)
+      .set({
+        title,
+        document,
+        version: sql`${aiCanvases.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(aiCanvases.id, row.id), eq(aiCanvases.userId, userId), eq(aiCanvases.version, row.version)))
+      .returning()
+    if (!updated) {
+      return reply.status(409).send(error(409, '画布同时被其他操作修改，请重新读取后再试'))
+    }
+    await setActiveCanvasId(userId, row.id)
+    return reply.send(
+      success({
+        projectId: row.id,
+        activeProjectId: row.id,
+        title,
+        version: updated.version,
+        applied: applied.results.length,
+        results: applied.results,
+        summary: {
+          nodeCount: document.nodes.length,
+          edgeCount: document.edges.length,
+        },
+      }),
+    )
   })
 
   // POST /run — 提交整图 DAG,注册执行并返回 runId(后续走 SSE stream)

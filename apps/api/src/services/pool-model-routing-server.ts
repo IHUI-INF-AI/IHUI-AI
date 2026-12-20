@@ -226,8 +226,14 @@ export async function isPoolChatModel(
       })),
     )
     return isPoolChatModel(userId, model, scope)
-  } catch {
+  } catch (err) {
     // 目录异常一律不认号池:宁可 409 让用户刷新,也不把请求送进可能不属于他的通道。
+    // 但必须留下异常原因,否则目录缓存过期后的 409 无从定位(静默吞错曾导致线上排查盲区)。
+    console.warn(
+      `[pool-model-routing] 号池目录冷路径复核失败,已按不认号池处理: user=${userId} model=${model} scope=${scope ?? '(any)'} err=${
+        err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+      }`,
+    )
     return false
   }
 }

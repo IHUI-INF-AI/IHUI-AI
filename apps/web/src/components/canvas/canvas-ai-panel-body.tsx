@@ -8,7 +8,12 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { Maximize2 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
-import { canvasToneOfNode, getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
+import {
+  CANVAS_AI_REFRESH_EVENT,
+  canvasToneOfNode,
+  getCanvasNodeSpec,
+  type CanvasNode,
+} from '@ihui/shared/canvas'
 import {
   AI_PANEL_TOOL_TABS,
   aiPanelTabOfNodeType,
@@ -58,11 +63,22 @@ function CanvasChatNodeBody() {
       return
     }
     setDraft('')
-    void sendMessage(content)
+    const notifyCanvasRefresh = () => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(CANVAS_AI_REFRESH_EVENT))
+      }
+    }
+    // 画布对话节点:固定携带 canvas_ops 全权限画布工具;stayOnPage 防止首条消息建会话后
+    // 被聊天深链拽离当前页面,保证画布宿主不卸载、AI 的操作结果立刻回显在当前画布上。
+    void sendMessage(content, { extraTools: ['canvas_ops'], stayOnPage: true })
       .then((ok) => {
+        notifyCanvasRefresh()
         if (!ok) setDraft((current) => current || content)
       })
-      .catch(() => setDraft((current) => current || content))
+      .catch(() => {
+        notifyCanvasRefresh()
+        setDraft((current) => current || content)
+      })
   }
 
   return (
@@ -77,7 +93,7 @@ function CanvasChatNodeBody() {
             流式输出中
           </span>
         ) : (
-          <span>无限画布 · 实时同步</span>
+          <span>AI 可直接操作画布</span>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-md">

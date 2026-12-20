@@ -43,6 +43,12 @@ describe('buildAutoPoolCandidates(自动候选链)', () => {
     expect(out[0]?.requestModel).toBe('cursor/composer-2.5')
   })
 
+  it('单端口真实目录 id 为裸名时原样保留,不补出目录里不存在的 provider 前缀', () => {
+    const rows = [{ id: 'composer-2.5', provider: 'cursor', bareModel: 'composer-2.5', poolScope: 'personal' as const }]
+    const out = buildAutoPoolCandidates(rows)
+    expect(out[0]?.requestModel).toBe('composer-2.5')
+  })
+
   it('本人池与运营池同模型各留一条,本人池排前', () => {
     const rows = [
       { id: 'trae/glm-5.3-flash', provider: 'trae', bareModel: 'glm-5.3-flash', poolScope: 'ops' as const },

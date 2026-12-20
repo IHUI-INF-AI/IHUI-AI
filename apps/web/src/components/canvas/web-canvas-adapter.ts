@@ -11,10 +11,30 @@ import type {
 } from '@ihui/shared/canvas'
 import { apiOrThrow } from '@/lib/api'
 
+export interface WebCanvasSyncAdapter extends CanvasSyncAdapter {
+  activateProject(id: string): Promise<string | null>
+  getActiveProjectId(): Promise<string | null>
+}
+
 /**
  * Web 侧的无限画布同步适配器:只负责 HTTP,重试/防抖/冲突/轮询全在 shared 的 CanvasSyncController。
  */
-export const webCanvasSyncAdapter: CanvasSyncAdapter = {
+export const webCanvasSyncAdapter: WebCanvasSyncAdapter = {
+  async activateProject(id: string): Promise<string | null> {
+    const data = await apiOrThrow<{ activeProjectId?: string | null }>(
+      `/api/agent-canvas/projects/${encodeURIComponent(id)}/active`,
+      { method: 'POST', fallbackError: '同步当前画布失败' },
+    )
+    return data.activeProjectId ?? null
+  },
+
+  async getActiveProjectId(): Promise<string | null> {
+    const data = await apiOrThrow<{ activeProjectId?: string | null }>(
+      '/api/agent-canvas/projects/active',
+      { fallbackError: '读取当前画布失败' },
+    )
+    return data.activeProjectId ?? null
+  },
   async listProjects(): Promise<CanvasProjectSummary[]> {
     const data = await apiOrThrow<{ projects: CanvasProjectSummary[] }>('/api/agent-canvas/projects', {
       fallbackError: '加载画布列表失败',

@@ -12806,8 +12806,22 @@ async def _image_generate_once(
 
     endpoint = f"{api_base}/images/generations"
     try:
-        # timeout 90s:官方同步出图 40-50s 且 40s 后发保活字节,60s 会误断
-        async with httpx.AsyncClient(timeout=90.0) as client:
+        # timeout 90s:官方同步出图 40-50s 且 40s 后发保活字节,60s 会误断。
+        # apihub.agnes-ai.com 在部分网络直连不通(实测 ConnectError),与 model_sync
+        # 共用同一套出网代理判据:专用代理表 → 全局 → 直连。
+        _agnes_proxy = (
+            settings.sync_proxy_url_by_provider.get("agnes")
+            or settings.llm_proxy_url
+            or settings.sync_proxy_url
+            or ""
+        ).strip() or None
+        _client_kwargs: dict[str, Any] = {
+            "timeout": httpx.Timeout(90.0),
+            "trust_env": False,
+        }
+        if _agnes_proxy:
+            _client_kwargs["proxy"] = _agnes_proxy
+        async with httpx.AsyncClient(**_client_kwargs) as client:
             resp = await client.post(
                 endpoint,
                 json=payload,
@@ -23645,4 +23659,27 @@ def _install_terminal_split_tools() -> None:
 
 
 _install_terminal_split_tools()
+
+
+def _install_canvas_ops_tool() -> None:
+    """注册 canvas_ops(无限画布全权限 AI 操作),与网页画布共用服务端执行器。"""
+    if "canvas_ops" in _TOOL_HANDLERS:
+        return
+    from .canvas_ops import (
+        CANVAS_OPS_DESCRIPTION,
+        CANVAS_OPS_INPUT_SCHEMA,
+        handle_canvas_ops,
+    )
+
+    tool = MCPTool(
+        name="canvas_ops",
+        description=CANVAS_OPS_DESCRIPTION,
+        input_schema=CANVAS_OPS_INPUT_SCHEMA,
+    )
+    _TOOLS.append(tool)
+    _TOOL_HANDLERS["canvas_ops"] = handle_canvas_ops
+    _register_deferred_schema(tool)
+
+
+_install_canvas_ops_tool()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

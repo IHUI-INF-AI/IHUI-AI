@@ -2234,13 +2234,34 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
           hasTools: Array.isArray(tools) && tools.length > 0,
         })
         if (autoRoute.channel === 'pool' && autoRoute.model) {
-          resolvedModel = autoRoute.model
-          parsed.data.channel = 'pool'
-          parsed.data.poolScope = autoRoute.source === 'own' ? 'personal' : 'ops'
-          request.log.info(
-            { model: autoRoute.model, source: autoRoute.source, complexity: autoRoute.complexity },
-            '[chat-auto] 自动模式已串联到号池候选',
-          )
+          // 失效方向必须是回平台腿:auto 候选必须再经与显式 pool 通道同一道目录复核,
+          // 复核不过直接回退平台 auto,绝不让一条本可回退的预检结果把整轮挡成 409。
+          const autoPoolScope = autoRoute.source === 'own' ? 'personal' : 'ops'
+          const autoPoolReady =
+            Boolean(request.userId) &&
+            (await isPoolChatModel(request.userId, autoRoute.model, autoPoolScope))
+          if (autoPoolReady) {
+            resolvedModel = autoRoute.model
+            parsed.data.channel = 'pool'
+            parsed.data.poolScope = autoPoolScope
+            request.log.info(
+              {
+                model: autoRoute.model,
+                source: autoRoute.source,
+                complexity: autoRoute.complexity,
+              },
+              '[chat-auto] 自动模式已串联到号池候选',
+            )
+          } else {
+            request.log.warn(
+              {
+                model: autoRoute.model,
+                source: autoRoute.source,
+                complexity: autoRoute.complexity,
+              },
+              '[chat-auto] 号池候选复核未通过,回退平台自动路由',
+            )
+          }
         }
       }
 

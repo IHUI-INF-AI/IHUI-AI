@@ -20,6 +20,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import {
+  CANVAS_AI_REFRESH_EVENT,
   CANVAS_GRID_GAP,
   CANVAS_MAX_ZOOM,
   CANVAS_MIN_ZOOM,
@@ -86,7 +87,7 @@ function buildFlowNode(node: CanvasNode, selected: boolean): CanvasFlowNode {
 export function InfiniteCanvasWorkbench() {
   const store = React.useMemo(() => createCanvasStore(createAiPanelBoardDocument()), [])
   const controller = React.useMemo(
-    () => new CanvasSyncController(store, webCanvasSyncAdapter),
+    () => new CanvasSyncController(store, webCanvasSyncAdapter, { pollIntervalMs: 2500 }),
     [store],
   )
   const { doc, selectedNodeIds, selectedEdgeId, dirty, canUndo, canRedo } =
@@ -226,6 +227,7 @@ export function InfiniteCanvasWorkbench() {
       if (board) {
         await controller.openProject(board.id)
         if (cancelled) return
+        void webCanvasSyncAdapter.activateProject(board.id).catch(() => null)
         const added = store.importAiPanelComponents()
         if (added > 0) await controller.saveNow()
         return
@@ -237,7 +239,10 @@ export function InfiniteCanvasWorkbench() {
       })
       if (controller.getState().error) return
       try {
-        await controller.createProject(AI_BOARD_TITLE, store.getState().doc)
+        const created = await controller.createProject(AI_BOARD_TITLE, store.getState().doc)
+        if (created && !cancelled) {
+          void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
+        }
       } catch {
         /* 保持本地草稿,登录/网络恢复后可点保存 */
       }
@@ -390,7 +395,8 @@ export function InfiniteCanvasWorkbench() {
   const handleCreateStarter = React.useCallback(async () => {
     const starter = createStarterCanvasDocument('新的画布')
     try {
-      await controller.createProject('新的画布', starter)
+      const created = await controller.createProject('新的画布', starter)
+      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
       toast.success('已创建新画布')
     } catch {
       store.replaceDocument(starter, { markClean: false, resetHistory: true })
@@ -400,7 +406,8 @@ export function InfiniteCanvasWorkbench() {
   const handleCreateWorkflow = React.useCallback(async () => {
     const workflow = createWorkflowCanvasDocument('工作流画布')
     try {
-      await controller.createProject('工作流画布', workflow)
+      const created = await controller.createProject('工作流画布', workflow)
+      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
       toast.success('已创建工作流画布:来源、上下文、触发、智能体、文档与审批已连好')
     } catch {
       store.replaceDocument(workflow, { markClean: false, resetHistory: true })
@@ -410,7 +417,8 @@ export function InfiniteCanvasWorkbench() {
   const handleCreateAiBoard = React.useCallback(async () => {
     const board = createAiPanelBoardDocument()
     try {
-      await controller.createProject('AI 面板画布', board)
+      const created = await controller.createProject('AI 面板画布', board)
+      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
       toast.success('已创建 AI 面板画布:全部组件已放到画布上')
     } catch {
       store.replaceDocument(board, { markClean: false, resetHistory: true })
@@ -430,10 +438,43 @@ export function InfiniteCanvasWorkbench() {
           }
         }
       }
-      await controller.openProject(id)
+      const opened = await controller.openProject(id)
+      if (opened) void webCanvasSyncAdapter.activateProject(id).catch(() => null)
     },
     [controller, store],
   )
+
+  // AI 自动操作同步:监听画布对话节点完成事件立即刷新;并定期对齐服务端活跃画布,
+  // 这样用户在对话里让 AI “新建一个画布”后,画布宿主会自动切到 AI 正在操作的那一张。
+  React.useEffect(() => {
+    let syncing = false
+    const syncFromServer = async () => {
+      if (syncing) return
+      syncing = true
+      try {
+        const activeId = await webCanvasSyncAdapter.getActiveProjectId().catch(() => null)
+        const currentId = controller.getState().currentProjectId
+        if (activeId && activeId !== currentId) {
+          await handleOpenProject(activeId)
+          return
+        }
+        await controller.handleFocus()
+      } finally {
+        syncing = false
+      }
+    }
+    const onAiRefresh = () => {
+      void syncFromServer()
+    }
+    window.addEventListener(CANVAS_AI_REFRESH_EVENT, onAiRefresh)
+    const timer = window.setInterval(() => {
+      void syncFromServer()
+    }, 4000)
+    return () => {
+      window.removeEventListener(CANVAS_AI_REFRESH_EVENT, onAiRefresh)
+      window.clearInterval(timer)
+    }
+  }, [controller, handleOpenProject])
 
   const handleDeleteProject = React.useCallback(
     async (id: string) => {

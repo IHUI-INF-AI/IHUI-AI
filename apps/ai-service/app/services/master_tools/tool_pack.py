@@ -20,6 +20,7 @@ DESCRIPTION = (
     "action=call 时 tool 必须是所填 pack 内的工具，arguments 是参数对象。"
     "pack 包含 code(读写/命令/git/测试)、search(AIHOT/搜索/抓取/截图)、content(内容/报告/图表)、"
     "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉)、office(工作簿/公式)、"
+    "canvas(无限画布全权限:项目/节点/连线/排版/生图生视频)、"
     "browser(浏览器自动化)、computer(桌面控制)、productivity(待办/日程/协作)、"
     "publish(发布草稿与账号)、business(财务/HR/教务)、data(数据库/表格/图表)、"
     "ops(编排/工作流/产物)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
@@ -229,6 +230,7 @@ PACKS: dict[str, tuple[str, ...]] = {
         "subagent_job",
         "team_task",
     ),
+    "canvas": ("canvas_ops",),
 }
 
 # 需要管理员角色的包：代码会改盘/执行命令，浏览器和桌面会操作本机，
