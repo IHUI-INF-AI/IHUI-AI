@@ -21,30 +21,57 @@ import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[] }>
+}): Promise<Metadata> {
+  const sp = await searchParams
+  const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
+  // /news/hot、/news/daily、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
+  // 不能所有子频道都继承情报台标题。
+  if (desk === 'hot') {
+    return {
+      title: 'AI 热点事件榜 — 智汇 AI',
+      description: '过去 48 小时 AI 圈讨论最多的事件排行、多源报道与完整事件脉络。',
+    }
+  }
+  if (desk === 'daily') {
+    return {
+      title: 'AI 日报 · 周报 · 月报 — 智汇 AI',
+      description: 'AI 自动汇总每日、每周、每月重要情报，支持往期归档查阅与全文复制。',
+    }
+  }
+  if (desk === 'story') {
+    return {
+      title: 'AI 热点事件脉络 — 智汇 AI',
+      description: '同一事件的 AI 综述、多源报道时间线与站内相关文章。',
+    }
+  }
   const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
   const locale = await readPreferredLocale()
   if (locale !== 'zh') {
     const AIR_NEWS_META = {
       'zh-TW': {
-        title: 'AI 新聞 — AIHOT 每日 · 24 小時直播 · 聚合',
-        description: '即時 AI 產業新聞、模型排行榜、融資輪次與直播頻道——由 IHUI AI 聚合。',
+        title: 'AI 情報台 — 每日 AI 日報 · 24 小時即時 · 全網聚合 | 智匯 AI',
+        description:
+          '即時 AI 產業新聞、每日日報、模型排行榜、熱點事件與原文直達——由 IHUI AI 聚合。',
       },
       en: {
-        title: 'AI News — AIHOT Daily · 24h Live · Aggregated',
+        title: 'AI Intelligence Hub — Daily AI Briefing · 24h Live · Aggregated | IHUI AI',
         description:
-          'Real-time AI industry news, model leaderboards, funding rounds and live channels — aggregated by IHUI AI.',
+          'Real-time AI industry news, daily briefings, model leaderboards, hot stories and original sources — aggregated by IHUI AI.',
       },
       ja: {
-        title: 'AI ニュース — AIHOT デイリー · 24時間ライブ · 集約',
+        title: 'AI 情報台 — 毎日 AI デイリー · 24時間ライブ · 全網集約 | IHUI AI',
         description:
-          'リアルタイムの AI 業界ニュース、モデルランキング、資金調達、ライブチャンネルを IHUI AI が集約。',
+          'リアルタイムの AI 業界ニュース、デイリーブリーフ、モデルランキング、ホットな話題、原文リンクを IHUI AI が集約。',
       },
       ko: {
-        title: 'AI 뉴스 — AIHOT 데일리 · 24시간 라이브 · 집계',
+        title: 'AI 인텔리전스 허브 — 매일 AI 데일리 · 24시간 라이브 · 전체 웹 집계 | IHUI AI',
         description:
-          '실시간 AI 업계 뉴스, 모델 리더보드, 투자 라운드, 라이브 채널을 IHUI AI가 집계.',
+          '실시간 AI 업계 뉴스, 데일리 브리핑, 모델 리더보드, 핫 이슈, 원문 링크를 IHUI AI가 집계합니다.',
       },
     } as const
     return AIR_NEWS_META[locale]
