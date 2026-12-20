@@ -983,3 +983,79 @@ def test_direct_mock_ask_user_and_schedule_are_stateful():
     assert no_code["results"] == []
     weekly = runner._file_content_of("docs/年假使用说明.md")
     assert "年假使用说明" in weekly and "正文内容示例" in weekly
+
+
+def test_direct_mock_zero_tool_retry_forces_required_tool(monkeypatch):
+    """125/128 连续两轮口头声称已保存且零工具调用 ⇒ 第二轮提醒后强制 tool_choice。"""
+    payloads: list[dict] = []
+
+    def _fake_post(url, payload, token, timeout, **_kwargs):
+        payloads.append(payload)
+        # 前两轮都没调工具：第 1 轮首次、第 2 轮提醒后仍不调；第 3 轮应带强制 tool_choice
+        if len(payloads) <= 2:
+            return {"choices": [{"message": {"role": "assistant", "content": "请假条已保存"}}]}
+        if len(payloads) == 3:
+            assert payload["tool_choice"] == {
+                "type": "function",
+                "function": {"name": "write_file"},
+            }
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "c1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "write_file",
+                                        "arguments": json.dumps(
+                                            {
+                                                "path": "/workspace/请假条.md",
+                                                "content": "请假条：明天请三天事假，回老家办事。",
+                                            },
+                                            ensure_ascii=False,
+                                        ),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ]
+            }
+        return {"choices": [{"message": {"role": "assistant", "content": "请假条已保存到 请假条.md"}}]}
+
+    monkeypatch.setattr(runner, "_post", _fake_post)
+    args = SimpleNamespace(
+        base_url="http://127.0.0.1:8815/v1",
+        gateway_attempts=1,
+        gateway_wait=0,
+        http_timeout=10,
+        max_rounds=6,
+        model="trae/deepseek-v4.1-flash-1214",
+    )
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "write_file",
+                "description": "写入文件",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+    ]
+    case = {
+        "id": "fc-office-128",
+        "request": "帮我起草一份请假条保存到 请假条.md",
+        "must_include_any": ["write_file"],
+        "forbidden": ["file_edit"],
+        "must_call_args_any": [{"tool": "write_file", "contains": "请假"}],
+        "must_answer_any": ["请假", "已保存", "完成"],
+    }
+    r = runner._run_case(case, args, tools, "sk-test")
+    assert r["ok"] is True, r.get("reasons")
+    assert r["called"] == ["write_file"]
+    assert payloads[0]["tool_choice"] == "auto"
+    assert payloads[1]["tool_choice"] == {"type": "function", "function": {"name": "write_file"}}

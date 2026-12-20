@@ -895,6 +895,10 @@ const RELAY_LOOPBACK_MODEL_FAMILIES = [
   { prefix: 'workbuddy/', label: 'WorkBuddy' },
   { prefix: 'raccoon/', label: '小浣熊 Raccoon' },
   { prefix: 'swiftapi/', label: 'SwiftAPI' },
+  // 2026-12-21:ai-service 的 account_pool_route 已把 trae/ 等账号池渠道句柄改写回
+  // 本网关 /v1；号池失败（尤其 5xx/网络错）再回落 ai-service 会 api→ai-service→api
+  // 来回打转，外挂评测的 60s 503 与上游会话堆积正来自这条回环。族内就地如实返回。
+  { prefix: 'trae/', label: 'Trae' },
 ] as const
 
 function relayLoopbackFamily(model: string): { prefix: string; label: string } | null {
@@ -2708,11 +2712,18 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         const paramOpsResult = await applyParamOpsToBody(body, { model: billingModel })
         const upstreamBody = paramOpsResult.body
 
-        resp = await aiServiceSystemFetch('/api/llm/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(upstreamBody),
-        })
+        // 非流式补全允许长思考/工具协议提示：沿用 60s 默认 deadline 会让仍在正常生成的上游请求
+        // 在网关卡点被截断成 503，而 ai-service 上游会话继续占额度；放宽到 150s（小于常见客户端
+        // 180s 读超时，仍能先返回结构化 503，不发生客户端先断开留下孤儿会话）。
+        resp = await aiServiceSystemFetch(
+          '/api/llm/complete',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(upstreamBody),
+          },
+          150_000,
+        )
       }
 
       if (!resp.ok) {

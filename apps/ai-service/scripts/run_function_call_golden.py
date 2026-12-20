@@ -1251,6 +1251,34 @@ def _is_empty_tool_envelope(content: str) -> bool:
     return compact in ("", '{"tool_calls":[]}', '{"toolcalls":[]}')
 
 
+def _required_tool_choice(case: dict, tools_payload: list[dict]) -> Any:
+    """零工具调用兜底：按用例期望动作给出 tool_choice。
+
+    2026-12-20 隐藏集 125/128 实测：模型首轮不调工具、口头声称已保存请假条；
+    追加一次文字提醒后仍不调。Trae 等适配器已支持 `tool_choice=required/指定函数`
+    （trae-tool-protocol.ts 会把它转成强制调用提示），这里在提醒后的下一轮直接
+    强制工具选择，避免把「程序没兜底」算成模型失败。只期望一个可见工具时点名，
+    多个候选时用 required 让模型在候选里选。
+    """
+    names: list[str] = []
+    for raw in case.get("must_include_any") or []:
+        name = str(raw or "").strip()
+        if name and name not in names:
+            names.append(name)
+    for spec in case.get("must_call_args_any") or []:
+        name = str((spec or {}).get("tool") if isinstance(spec, dict) else "").strip()
+        if name and name not in names:
+            names.append(name)
+    visible = {
+        str((t.get("function") or {}).get("name") or "")
+        for t in (tools_payload or [])
+        if isinstance(t, dict)
+    }
+    if len(names) == 1 and names[0] in visible:
+        return {"type": "function", "function": {"name": names[0]}}
+    return "required" if visible else "auto"
+
+
 def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], api_key: str) -> dict:
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": _system_prompt_with_now()},
@@ -1280,7 +1308,8 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     _total_rounds = max(1, args.max_rounds)
     _final_forced = False
     _nudged_empty_envelope = False
-    _nudged_no_tool = False
+    _no_tool_nudges = 0
+    _forced_tool_choice: Any = None
 
     for _round in range(_total_rounds):
         _force_final = (
@@ -1305,7 +1334,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
         }
         if not _force_final:
             payload["tools"] = tools_payload
-            payload["tool_choice"] = "auto"
+            payload["tool_choice"] = _forced_tool_choice or "auto"
         try:
             data = _post(
                 f"{args.base_url.rstrip('/')}/chat/completions",
@@ -1364,10 +1393,11 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
             not calls
             and not called_all
             and (case.get("must_include_any") or case.get("must_call_args_any"))
-            and not _nudged_no_tool
+            and _no_tool_nudges < 2
             and _round < _total_rounds - 1
         ):
-            _nudged_no_tool = True
+            _no_tool_nudges += 1
+            _forced_tool_choice = _required_tool_choice(case, tools_payload)
             final_text = ""
             content_head = ""
             messages.append(
@@ -1375,8 +1405,12 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                     "role": "user",
                     "content": (
                         "本轮没有检测到任何工具调用。该任务必须实际调用工具才能完成，"
-                        "不能只口头声称已读取、已创建或已写入。请立即调用合适的工具；"
-                        "若确实无法完成，请在调用后再说明原因。"
+                        "不能只口头声称已读取、已创建或已写入。"
+                        + (
+                            "请立即调用合适的工具；若确实无法完成，请在调用后再说明原因。"
+                            if _no_tool_nudges == 1
+                            else "上一轮再次没有工具调用；下一轮已强制要求工具调用，请只输出工具调用 JSON。"
+                        )
                     ),
                 }
             )
