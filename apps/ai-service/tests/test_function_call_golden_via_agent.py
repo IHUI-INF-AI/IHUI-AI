@@ -884,6 +884,8 @@ def test_direct_mock_fixtures_match_hidden_suite_1000():
 
     assert runner._is_empty_tool_envelope('{"tool_calls": []}') is True
     assert runner._is_empty_tool_envelope(' {"tool_calls":[]} ') is True
+    assert runner._is_empty_tool_envelope('') is True
+    assert runner._is_empty_tool_envelope('   \n') is True
     assert runner._is_empty_tool_envelope('{"tool_calls":[{"id":"1"}]}') is False
 
 

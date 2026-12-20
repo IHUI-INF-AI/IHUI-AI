@@ -1155,7 +1155,7 @@ def _is_empty_tool_envelope(content: str) -> bool:
     给一次明确提示重试，不把它当最终答复。
     """
     compact = re.sub(r"\s+", "", (content or "").strip().lower())
-    return compact in ('{"tool_calls":[]}', '{"toolcalls":[]}')
+    return compact in ("", '{"tool_calls":[]}', '{"toolcalls":[]}')
 
 
 def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], api_key: str) -> dict:
@@ -1246,9 +1246,10 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                     _content = _clean
             except Exception:  # noqa: BLE001 - 解析失败就退回原行为,不让它拖垮整批
                 pass
+        _empty_reply = not str(_content or "").strip()
         if (
             not calls
-            and _is_empty_tool_envelope(_content)
+            and (_is_empty_tool_envelope(_content) or _empty_reply)
             and not _nudged_empty_envelope
             and _round < _total_rounds - 1
         ):
@@ -1259,8 +1260,8 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                 {
                     "role": "user",
                     "content": (
-                        "上一轮只输出了空的工具调用 JSON，没有实际调用也没有答复。"
-                        "若任务已完成请直接给出最终答复；若未完成请调用必要工具。"
+                        "上一轮回复为空（或只有空的工具调用 JSON），既没有实际调用工具也没有给出答复。"
+                        "若任务已完成请基于已有工具结果直接给出中文最终答复；若未完成请调用必要工具。"
                     ),
                 }
             )
