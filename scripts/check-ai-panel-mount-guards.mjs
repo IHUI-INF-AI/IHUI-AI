@@ -4,14 +4,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 //
-// AI 面板挂载防回潮守门(2026-09-30 立;同日架构反转随 496d7b2c31 修订)。
+// AI 面板挂载防回潮守门(2026-09-30 立;同日架构反转随 496d7b2c31 修订;
+// 2026-12-20 首屏直出修订:外层 React.Suspense 也必须移除)。
 // 依据(2026-09-30 修订):AISidePanel 已回归静态 import(用户强制「面板 0ms 在场」,
-// 推翻 09-12 的 dynamic ssr:false —— 那会让首帧永远无面板)。守门相应反转:
-// 静态 import 必须在、dynamic 引入必须无;AiPanelPlaceholder(Suspense fallback)的
-// 几何/aria-token 断言保留;R2 继续禁止 ai-side-panel 内部静态导入重模块(面板本体例外),
+// 推翻 09-12 的 dynamic ssr:false —— 那会让首帧永远无面板)。
+// 2026-12-20 补:外层 React.Suspense 会把展开态整块面板推入 Next hidden 流式分块
+// (B:1/S:1),首帧只剩骨架且连续分块受 $RC 300ms 批处理延迟;AISidePanel 必须直接挂载。
+// 守门相应反转:静态 import 必须在、dynamic 引入必须无、禁止 Suspense 包裹;
+// AiPanelPlaceholder 的几何/aria-token 断言保留(占位组件契约与测试取样对象);
+// R2 继续禁止 ai-side-panel 内部静态导入重模块(面板本体例外),
 // brand-icon 仅放行 import type；inferVendor 只能来自 vendor-infer。
-// 规则:R1 = 静态 import 在场 ∧ 无 dynamic(ai-side-panel) ∧ 占位几何/aria token 完整
-//       (fallback 复用组件本体时由组件保证;内联形态则两处几何逐 token 比对);
+// 规则:R1 = 静态 import 在场 ∧ 无 dynamic(ai-side-panel) ∧ 无 Suspense 包裹
+//            ∧ 占位几何/aria token 完整;
 //      R2 = ai-side-panel 内重模块禁静态导入。
 // 用法:node scripts/check-ai-panel-mount-guards.mjs             # 全量扫描(默认 HEAD blob)
 //      node scripts/check-ai-panel-mount-guards.mjs --staged    # 审目标文件的 git 索引 blob;
@@ -322,35 +326,8 @@ function collectPlaceholderViolations(source, rel = GLOBAL_SHELL) {
   const componentAt = masked.indexOf('const AiPanelPlaceholder')
   const component = componentAt >= 0 ? findOpeningElement(masked, componentAt) : null
 
-  // fallback 两种形态(都合规):
-  // - 旧:fallback={<div ...几何 token... />} 内联占位,fallback 与组件本体几何必须逐 token 一致
-  // - 新(2026-09-30):fallback={<AiPanelPlaceholder />} 复用组件本体,几何由组件保证,
-  //   只断言确实引用了组件(避免两份几何各自漂移)。GlobalShell 现采用此形态。
-  // 定位包裹 <AISidePanel 的那处 React.Suspense(2026-09-30 修正):GlobalShell 里有**两处**
-  // Suspense —— 第一处是 Sidebar 的(--sidebar-width / aside 占位,与 AI 面板无关),
-  // 早期版本 indexOf 取第一处曾对 Sidebar 占位误报 7 条 R1。此处从 <AISidePanel 向前找
-  // 最近的 <React.Suspense;找不到 AISidePanel 时(异常/夹具)回落首处,保持旧语义。
-  const suspenseAt0 = masked.indexOf('<React.Suspense')
-  const panelAt = masked.indexOf('<AISidePanel')
-  const suspenseAt = panelAt >= 0 ? Math.max(masked.slice(0, panelAt).lastIndexOf('<React.Suspense'), 0) || suspenseAt0 : suspenseAt0
-  let fallbackReuseComponent = false
-  let fallback = null
-  if (suspenseAt >= 0) {
-    const afterSuspense = masked.slice(suspenseAt)
-    const fb = /fallback=\{\s*</.exec(afterSuspense)
-    if (fb) {
-      const tagMatch = /<([A-Za-z][A-Za-z0-9_.]*)/.exec(afterSuspense.slice(fb.index))
-      if (tagMatch && tagMatch[1] === 'AiPanelPlaceholder') {
-        fallbackReuseComponent = true
-      } else if (tagMatch) {
-        const from = suspenseAt + fb.index + 'fallback={'.length
-        fallback = findOpeningElement(masked, from, from + 400)
-      }
-    }
-  }
-
   const violations = []
-  const slot0 = analyzePlaceholder(source, component, 'AiPanelPlaceholder(Suspense fallback)')
+  const slot0 = analyzePlaceholder(source, component, 'AiPanelPlaceholder')
   for (const message of slot0.violations) {
     violations.push({ rule: 'R1', file: rel, line: slot0.line, message: `${slot0.label}: ${message}` })
   }
@@ -358,6 +335,7 @@ function collectPlaceholderViolations(source, rel = GLOBAL_SHELL) {
   // 2026-09-30 架构修订(用户强制「面板 0ms 在场」):AISidePanel 回归静态 import,
   // dynamic({ssr:false}) 让首帧永远无面板,已被推翻。守门相应反转:
   // ① 静态 import 必须在(0ms 不变量);② dynamic 引入必须无(防回潮)。
+  const panelAt = masked.indexOf('<AISidePanel')
   if (
     !/\bimport\s*\{[^}]*\bAISidePanel\s+as\s+AISidePanelImpl\b[^}]*\}\s*from\s*['"]@\/components\/ai\/ai-side-panel['"]/.test(masked)
   ) {
@@ -379,28 +357,20 @@ function collectPlaceholderViolations(source, rel = GLOBAL_SHELL) {
     })
   }
 
-  if (fallbackReuseComponent) {
-    if (!/\bfallback=\{\s*<AiPanelPlaceholder\b/.test(masked)) {
+  // 2026-12-20 首屏直出(用户实报"刚打开页面 AI 面板要等好久"):
+  // 外层 React.Suspense 会把展开态整块面板推进 Next hidden 流式分块(B:1/S:1),
+  // 首帧只剩骨架,必须等客户端 $RC/$RV(且连续分块至少延迟 300ms);因此禁止再包裹。
+  if (panelAt >= 0) {
+    const before = masked.slice(0, panelAt)
+    const openCount = [...before.matchAll(/<\s*(?:React\.)?Suspense\b/g)].length
+    const closeCount = [...before.matchAll(/<\s*\/(?:React\.)?Suspense\s*>/g)].length
+    if (openCount > closeCount) {
       violations.push({
         rule: 'R1',
         file: rel,
-        line: lineOf(source, suspenseAt),
-        message: 'React.Suspense fallback 应复用 AiPanelPlaceholder 组件(避免两份几何各自漂移)',
-      })
-    }
-  } else {
-    const slotFb = analyzePlaceholder(source, fallback, 'React.Suspense fallback')
-    for (const message of slotFb.violations) {
-      violations.push({ rule: 'R1', file: rel, line: slotFb.line, message: `${slotFb.label}: ${message}` })
-    }
-    if (component && fallback && slot0.geometry.join('\u0000') !== slotFb.geometry.join('\u0000')) {
-      violations.push({
-        rule: 'R1',
-        file: rel,
-        line: slotFb.line,
+        line: lineOf(source, panelAt),
         message:
-          '两处占位几何 class token 不一致(已按 position/display/size/flex/spacing 分组抽取并排序)' +
-          `；dynamic=[${slot0.geometry.join(', ')}] fallback=[${slotFb.geometry.join(', ')}]`,
+          '禁止用 React.Suspense 包裹 AISidePanel:外层边界会把展开态面板推入 hidden 流式分块,首帧只剩骨架并受 $RC 300ms 批处理延迟',
       })
     }
   }
@@ -518,6 +488,7 @@ function report(violations, candidates, face, fallbackToFullIndex = false) {
   log.error("     import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'")
   log.error('     禁止 next/dynamic 懒加载 —— ssr:false 会让首帧永远无面板。')
   log.error('  2. AiPanelPlaceholder 保持 aria-hidden、--ai-panel-width 与完整几何 class token。')
+  log.error('  2b. 禁止用 React.Suspense 包裹 AISidePanel(首屏面板必须直接内联,不得进 hidden 流式分块)。')
   log.error('  3. ai-side-panel.tsx 内部的重模块仍须 dynamic/React.lazy 懒加载(仅面板本体例外)。')
   log.error(`  4. inferVendor 只从 ${VENDOR_INFER_MODULE} 导入；brand-icon 仅允许 import type。`)
   log.error(`  5. 仅紧急情况可设 ${SKIP_ENV_NAME}=1，并在提交说明中记录原因。`)
@@ -532,7 +503,7 @@ function runCheck({ root, face }) {
 const PLACEHOLDER_CLASSES =
   'relative hidden h-full shrink-0 mr-1.5 py-2 min-[640px]:block'
 // 2026-09-30 架构修订:GOOD 夹具镜像真实 GlobalShell —— AISidePanel 静态 import
-// (0ms 在场不变量)+ Suspense fallback 复用 AiPanelPlaceholder 组件本体。
+// (0ms 在场不变量);2026-12-20 起直接挂载、不再由 React.Suspense 包裹(首屏直出不进 hidden 分块)。
 const GOOD_GLOBAL_SHELL = `
 const AiPanelPlaceholder = () => (
   <div
@@ -545,9 +516,9 @@ import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'
 const AISidePanel = React.memo(AISidePanelImpl)
 export function GlobalShell() {
   return (
-    <React.Suspense fallback={<AiPanelPlaceholder />}>
+    <div>
       <AISidePanel />
-    </React.Suspense>
+    </div>
   )
 }
 `
@@ -661,13 +632,13 @@ function runSelfTest() {
         ),
     ],
     [
-      // fallback 拆成内联占位且几何漂移(多 token)⇒ 内联路径几何比对必红
-      'fallback 内联化且几何漂移',
+      // 2026-12-20:把 AISidePanel 重新包回 Suspense ⇒ 首屏直出破坏,必红
+      '外层 Suspense 包裹回潮(首屏面板被推入 hidden 分块)',
       (src) =>
         replaceOnce(
           src,
-          'fallback={<AiPanelPlaceholder />}',
-          `fallback={<div aria-hidden className="${PLACEHOLDER_CLASSES} left-0" style={{ width: 'var(--ai-panel-width, 480px)' }} />}`,
+          '      <AISidePanel />',
+          '      <React.Suspense fallback={<AiPanelPlaceholder />}>\n        <AISidePanel />\n      </React.Suspense>',
         ),
     ],
     ['aria-hidden', (src) => replaceOnce(src, '    aria-hidden\n', '    data-placeholder\n')],

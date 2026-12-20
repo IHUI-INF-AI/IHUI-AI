@@ -20,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { DrawdownChart, PerformanceChart, PriceTradeChart } from './charts'
+import { LiveTradingFloor } from './live-floor'
 import {
   SIGNAL_LABELS,
   cleanReason,
@@ -300,6 +301,16 @@ export function QuantBigScreen({
             </div>
           )}
         </div>
+
+        <LiveTradingFloor
+          account={account}
+          orders={orders}
+          runs={runs}
+          analytics={analytics}
+          sourceLabel={sourceLabel}
+          sourceLive={sourceLive}
+          syncedAt={syncedAt ?? ''}
+        />
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard

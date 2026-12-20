@@ -100,6 +100,32 @@ export interface PaperAnalytics {
   equityCurve: PaperEquityPoint[]
 }
 
+export interface PaperLiveTicker {
+  symbol: string
+  name: string
+  priceCents: number
+  change24hPct: number
+  high24hCents: number
+  low24hCents: number
+  volume24hCents: number
+}
+
+export interface PaperLiveCandle {
+  time: number
+  openCents: number
+  highCents: number
+  lowCents: number
+  closeCents: number
+  volume: number
+}
+
+export interface PaperLiveMarket {
+  source: string
+  updatedAt: string
+  tickers: PaperLiveTicker[]
+  btcCandles: PaperLiveCandle[]
+}
+
 export interface PaperState {
   opened: boolean
   account: PaperAccount | null

@@ -47,7 +47,7 @@ export default function PaperTradingView() {
     const refresh = () => {
       load().catch(() => {})
     }
-    const timer = window.setInterval(refresh, 15_000)
+    const timer = window.setInterval(refresh, 6_000)
     const onVisibilityChange = () => {
       if (!document.hidden) refresh()
     }

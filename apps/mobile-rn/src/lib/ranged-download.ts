@@ -37,6 +37,7 @@
 
 import { sleep } from '@ihui/shared/utils/async'
 import { File, FileMode } from '@/platform/fs'
+import { createOnceCleanupSettler } from './once-cleanup-settler'
 
 /**
  * 2026-12-07 收敛到单腿后重新定档：同一条地址（apk.aizhs.top，R2 边缘）上多连接线性叠加，
@@ -252,7 +253,6 @@ export function createXhrTransport(): RangeTransport {
     get(url, headers, timeoutMs, cancellation, onBytes) {
       return new Promise<RangeResponse>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
-        let settled = false
         // 已上报给上层的到货字节:onprogress 按增量回调,onload 兜底补齐;
         // 1MB 分片在 30MB/s 链路上 ~33ms 就收完,实时进度不能再等整块到齐才跳一次。
         let reported = 0
@@ -260,12 +260,8 @@ export function createXhrTransport(): RangeTransport {
         // 此时 settle 里读 off 会撞 TDZ(ReferenceError 而非取消)。与 multipart-download
         // 的 createXhrPartTransport 同型收口(孪生实现已修,本文件此前漏改)。
         let off: () => void = () => {}
-        const settle = (fn: () => void): void => {
-          if (settled) return
-          settled = true
-          off()
-          fn()
-        }
+        const settler = createOnceCleanupSettler()
+        const settle = settler.settle
         off = cancellation.onCancel(() => {
           try {
             xhr.abort()
@@ -274,6 +270,7 @@ export function createXhrTransport(): RangeTransport {
           }
           settle(() => reject(new DownloadCancelledError()))
         })
+        settler.setCleanup(off)
         xhr.open('GET', url, true)
         xhr.responseType = 'arraybuffer'
         xhr.timeout = Math.max(1000, Math.floor(timeoutMs))

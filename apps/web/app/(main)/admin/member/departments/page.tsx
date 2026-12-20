@@ -29,6 +29,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import type { Department, FormState, ListData } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { finishMutationSave } from '@/lib/mutation-feedback'
 
 export default function UserDeptPage() {
   const qc = useQueryClient()
@@ -63,11 +64,15 @@ export default function UserDeptPage() {
       editing
         ? apiOrThrow(`${RESOURCE}/${editing.id}`, { method: 'PUT', body: JSON.stringify(form) })
         : apiOrThrow(RESOURCE, { method: 'POST', body: JSON.stringify(form) }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', PERM] })
-      toast.success(editing ? '更新成功' : '创建成功')
-      close()
-    },
+    onSuccess: () =>
+      finishMutationSave({
+        invalidate: () => qc.invalidateQueries({ queryKey: ['admin', PERM] }),
+        close,
+        edited: Boolean(editing),
+        toast,
+        updatedText: '更新成功',
+        createdText: '创建成功',
+      }),
     onError: (e: Error) => toast.error(e.message),
   })
   const delMut = useMutation({
