@@ -123,6 +123,7 @@ export function extractOfficialAccountLabel(text: string | null | undefined): st
     /参保人姓名[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
     /姓名[:：]\s*([\u4e00-\u9fa5·]{2,20})/,
     /户名[:：]\s*([\u4e00-\u9fa5·A-Za-z0-9（）()]{2,30})/,
+    /您好[!！]?\s*([\u4e00-\u9fa5·]{2,20})\s*登录类型/,
   ]
   for (const pattern of patterns) {
     const matched = raw.match(pattern)?.[1]?.trim()

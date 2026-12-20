@@ -13,6 +13,8 @@
  * 只做四件事:列目标、开连接、在页面里求值/上传材料/截取结果、关闭。文件下载仍由
  * 官方页面自己提供,本客户端不另造一套下载管理。
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import WebSocket from 'ws'
 
 export interface CdpTarget {
@@ -21,6 +23,8 @@ export interface CdpTarget {
   url: string
   title: string
   webSocketDebuggerUrl: string
+  /** 发现该目标的 WebView2 CDP 端口(桌面端主窗、税局保活窗、停靠浏览器可能各占一个端口) */
+  port?: number
 }
 
 export interface CdpCookie {
@@ -41,12 +45,47 @@ interface Pending {
 }
 
 export const DEFAULT_CDP_PORT = Number(process.env.IHUI_CDP_PORT ?? 9333)
+const CDP_PORT_SCAN_START = 9333
+const CDP_PORT_SCAN_END = 9340
 
-export async function listCdpTargets(port = DEFAULT_CDP_PORT): Promise<CdpTarget[]> {
+function desktopDebugPortFile(): string | null {
+  const explicit = process.env.IHUI_WEBVIEW_DEBUG_PORT_FILE
+  if (explicit) return explicit
+  const localAppData = process.env.LOCALAPPDATA || process.env.APPDATA
+  if (!localAppData) return null
+  return join(localAppData, 'com.ihui.desktop', 'webview-debug-port.txt')
+}
+
+/**
+ * 桌面端会同时跑主窗、税局隐藏保活窗和右侧停靠浏览器三个 WebView2 进程，
+ * 每个进程各占一个 CDP 端口；不能只连启动时写死的 9333。优先读桌面端调试端口文件
+ * 与环境变量，再扫 9333-9340 兜底，按实际 /json/list 结果合并去重。
+ */
+export function discoverCdpPorts(): number[] {
+  const ports: number[] = []
+  const add = (value: unknown) => {
+    const port = Number(value)
+    if (Number.isInteger(port) && port > 0 && port < 65536 && !ports.includes(port)) ports.push(port)
+  }
+  for (const part of String(process.env.IHUI_CDP_PORT ?? '').split(/[,\s]+/)) add(part)
+  try {
+    const file = desktopDebugPortFile()
+    if (file) {
+      const raw = readFileSync(file, 'utf8').trim()
+      for (const part of raw.split(/[,\s]+/)) add(part)
+    }
+  } catch {
+    // 端口文件不存在时继续走扫描范围
+  }
+  for (let port = CDP_PORT_SCAN_START; port <= CDP_PORT_SCAN_END; port += 1) add(port)
+  return ports.length > 0 ? ports : [DEFAULT_CDP_PORT]
+}
+
+async function fetchJsonTargets(port: number): Promise<CdpTarget[]> {
   const bases = [`http://127.0.0.1:${port}/json`, `http://127.0.0.1:${port}/json/list`]
   for (const base of bases) {
     try {
-      const response = await fetch(base, { signal: AbortSignal.timeout(3000) })
+      const response = await fetch(base, { signal: AbortSignal.timeout(2500) })
       if (!response.ok) continue
       const data = (await response.json()) as unknown
       if (!Array.isArray(data)) continue
@@ -61,12 +100,28 @@ export async function listCdpTargets(port = DEFAULT_CDP_PORT): Promise<CdpTarget
           url: row.url ?? '',
           title: row.title ?? '',
           webSocketDebuggerUrl: row.webSocketDebuggerUrl,
+          port,
         }))
     } catch {
       // 下一个入口继续试
     }
   }
   return []
+}
+
+export async function listCdpTargets(port?: number): Promise<CdpTarget[]> {
+  const ports = typeof port === 'number' && Number.isInteger(port) ? [port] : discoverCdpPorts()
+  const batches = await Promise.all(ports.map(async (candidate) => fetchJsonTargets(candidate)))
+  const seen = new Set<string>()
+  const targets: CdpTarget[] = []
+  for (const batch of batches) {
+    for (const target of batch) {
+      if (seen.has(target.webSocketDebuggerUrl)) continue
+      seen.add(target.webSocketDebuggerUrl)
+      targets.push(target)
+    }
+  }
+  return targets
 }
 
 async function fetchBrowserWebSocketUrl(port: number): Promise<string | null> {
@@ -82,14 +137,33 @@ async function fetchBrowserWebSocketUrl(port: number): Promise<string | null> {
   }
 }
 
-/**
- * 在用户当前内置浏览器里新开一个页面(不加新浏览器进程、不换配置目录,共享已有登录池)。
- * 用于没有现成官方页面时,把已保存的网厅会话恢复到一个可自动操作的页面里。
- */
-export async function openCdpTarget(
-  url: string,
-  port = DEFAULT_CDP_PORT,
-): Promise<CdpTarget | null> {
+/** 选取右侧停靠浏览器的端口：优先有主站/官网页面 target 的进程，避开只有税局登录页的隐藏保活窗 */
+async function resolveDockCdpPort(): Promise<number> {
+  const ports = discoverCdpPorts()
+  const scored = await Promise.all(
+    ports.map(async (port) => {
+      const targets = await fetchJsonTargets(port)
+      if (targets.length === 0) return { port, score: -1 }
+      let score = 0
+      for (const target of targets) {
+        try {
+          const host = new URL(target.url).hostname.toLowerCase()
+          if (host === 'aizhs.top' || host.endsWith('.aizhs.top')) score = Math.max(score, 100)
+          else if (/chinatax\.gov\.cn|jlsi\.jl\.gov\.cn|ybj\.jl\.gov\.cn/.test(host)) {
+            score = Math.max(score, 10)
+          }
+        } catch {
+          // 非 http(s) 的 target 不参与评分
+        }
+      }
+      return { port, score: score > 0 ? score : 1 }
+    }),
+  )
+  scored.sort((a, b) => b.score - a.score || a.port - b.port)
+  return scored[0]?.port ?? DEFAULT_CDP_PORT
+}
+
+async function openCdpTargetOnPort(url: string, port: number): Promise<CdpTarget | null> {
   let targetId: string | null = null
   const browserWsUrl = await fetchBrowserWebSocketUrl(port)
   if (browserWsUrl) {
@@ -101,6 +175,7 @@ export async function openCdpTarget(
         url: '',
         title: '',
         webSocketDebuggerUrl: browserWsUrl,
+        port,
       })
       const created = await browser.send<{ targetId?: string }>('Target.createTarget', { url })
       targetId = typeof created?.targetId === 'string' ? created.targetId : null
@@ -125,6 +200,7 @@ export async function openCdpTarget(
             url: created.url ?? url,
             title: created.title ?? '',
             webSocketDebuggerUrl: created.webSocketDebuggerUrl,
+            port,
           }
         }
       }
@@ -141,6 +217,12 @@ export async function openCdpTarget(
   }
   const targets = await listCdpTargets(port)
   return targets.find((target) => target.id === targetId) ?? null
+}
+
+export async function openCdpTarget(url: string, port?: number): Promise<CdpTarget | null> {
+  if (typeof port === 'number' && Number.isInteger(port)) return openCdpTargetOnPort(url, port)
+  const resolved = await resolveDockCdpPort()
+  return openCdpTargetOnPort(url, resolved)
 }
 
 export class CdpSession {
@@ -186,6 +268,11 @@ export class CdpSession {
       this.pending.clear()
       this.listeners.clear()
     })
+  }
+
+  /** 连接是否仍然打开(后台常驻监听用它判断要不要重连) */
+  isOpen(): boolean {
+    return this.socket.readyState === WebSocket.OPEN
   }
 
   /** 订阅 CDP 事件(如 Network.requestWillBeSent / Network.responseReceived),返回取消订阅函数 */
@@ -340,7 +427,7 @@ export class CdpSession {
 /** 找到官方税务页面;没有就返回 null(由调用方给出“请先在浏览器登录”的阻断原因) */
 export async function findOfficialTarget(
   isOfficial: (url: string) => boolean,
-  port = DEFAULT_CDP_PORT,
+  port?: number,
 ): Promise<CdpTarget | null> {
   const targets = await listCdpTargets(port)
   return targets.find((target) => target.type === 'page' && isOfficial(target.url)) ?? null
