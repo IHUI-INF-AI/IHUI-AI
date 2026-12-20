@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Globe, ShieldCheck, Users, Zap } from 'lucide-react'
+import { Globe, ShieldCheck, Zap } from 'lucide-react'
 import { AnimatedNumber } from '@/components/common/AnimatedNumber'
 import { RevealOnView } from '@/components/common/RevealOnView'
 import { Marquee } from '@/components/marketing/Marquee'
@@ -100,10 +100,6 @@ function HeroSection({ pageIndex }: SectionProps) {
           <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
             <ShieldCheck className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
             {t('welcome.benefits.benefit6')}
-          </span>
-          <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
-            <Users className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
-            {t('welcome.seats')}
           </span>
           {earlyBirdText ? (
             <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
