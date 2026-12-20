@@ -8,8 +8,8 @@
  * 总管驾驶舱（2026-12-09 立；2026-12-11 收敛为「无对话工作面」）。
  *
  * 对话只有一个入口：全局 AI 面板（侧边栏「AI 总管」/ 本页页头「总管对话」都是同一个出口，
- * 组件是 MasterAssistantPanel）。这一页只放工作面的两块：智能体库 + 动态；
- * 任务/审批/产物仍用一个抽屉承载（最多一层）。
+ * 组件是 MasterAssistantPanel）。这一页工作面的两块：智能体库 + 动态；
+ * 任务/审批/产物/运营统一放在固定于主工作区内容槽的工作区面板里（禁止做成全屏模态抽屉）。
  *
  * 2026-12-15 停靠协同：1280–1535 的屏上，停靠对话约 480px，库 + 动态两栏同时铺会被压成夹心。
  * 这一档不再把已开的对话强制打成浮窗（那会盖住主区），而是收成「对话 + 库/动态二选一」：
@@ -27,7 +27,7 @@ import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMas
 import type { ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
-import { MasterCockpitOpsDrawer } from './master-cockpit-ops-drawer'
+import { MasterCockpitWorkspace } from './master-cockpit-workspace'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
@@ -58,7 +58,7 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
  */
 type CockpitOverlay = ConsoleView | 'schedule'
 
-/** 深链可带的 view：除抽屉/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
+/** 深链可带的 view：除工作区面板各页签/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
 export type MasterCockpitInitialView = CockpitOverlay | 'project'
 
 export function MasterCockpit({
@@ -71,7 +71,7 @@ export function MasterCockpit({
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
-  // 项目档案深链不占抽屉：直接弹独立弹层（Esc / 焦点圈定由弹层自己的 useMasterOverlayTrap 管）。
+  // 项目档案深链不占工作区内容槽：直接弹独立弹层（Esc / 焦点圈定由弹层自己的 useMasterOverlayTrap 管）。
   const [projectOpen, setProjectOpen] = React.useState(initialView === 'project')
   const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(
     initialView && initialView !== 'project' ? initialView : null,
@@ -101,7 +101,7 @@ export function MasterCockpit({
   // 一开就把整页盖死(实测 390px 进 /master 只看到对话,智能体库完全进不去);
   // 窄屏用户点页头「总管对话」自己叫出来,要收起也点得到。
   // 2026-12-13 补:带 view 深链进来时不开面板 —— 用户点的是「看任务 / 看审批」,
-  // 一进来同时铺开工作区抽屉和对话面板,等于把两套东西一起塞给他。
+  // 一进来同时铺开工作区面板和对话面板,等于把两套东西一起塞给他。
   // 2026-12-15:停靠档起点就是 1280；这一档开面板后由下面的 compactDock 收成
   // 「对话 + 库/动态二选一」，不再把主区压成夹心，所以自动开不再等到 1536。
   React.useEffect(() => {
@@ -114,7 +114,7 @@ export function MasterCockpit({
   }, [initialView])
 
   // 同一组件被不同 view 深链复用（/master?view=tasks → /master/approvals）时，
-  // state 不会自己跟着 props 变；这里只在新 view 非空时同步，关掉抽屉后不再拉回来。
+  // state 不会自己跟着 props 变；这里只在新 view 非空时同步，关掉工作区后不再拉回来。
   React.useEffect(() => {
     if (initialView === 'project') {
       setProjectOpen(true)
@@ -154,9 +154,9 @@ export function MasterCockpit({
     clearViewQuery()
   }, [clearViewQuery])
 
-  // 驾驶舱的浮层（工作区抽屉、待办弹层、项目档案、记忆、沟通偏好）各自用
-  // useMasterOverlayTrap / useMasterLayerEscape 进栈：一次 Esc 只退最上面这层，
-  // 不再穿到底层 AI 面板把整个侧栏一起关掉。
+  // 驾驶舱的浮层（待办弹层、项目档案、记忆、沟通偏好）各自用 useMasterOverlayTrap /
+  // useMasterLayerEscape 进栈：一次 Esc 只退最上面这层，不再穿到底层 AI 面板把整个侧栏一起关掉。
+  // 固定工作区面板不是浮层，只用 useMasterLayerEscape 保证 Esc 只收它自己。
 
   const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
@@ -172,10 +172,14 @@ export function MasterCockpit({
 
   // 总管工作区是固定主工作区里的页面内容，不是盖住侧栏与顶部页签的全屏模态抽屉。
   // 打开任务/协作/运营四屏时整页显示工作区，关闭（X 或 Esc）回驾驶舱本体。
+  // 宿主 wrapper 只负责吃满内容槽剩余高度，禁止加 fixed/inset/遮罩或独立堆叠上下文。
   if (opsView && opsView !== 'schedule') {
     return (
-      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-master-surface text-master-ink">
-        <MasterCockpitOpsDrawer
+      <div
+        data-master-workspace-host="true"
+        className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-master-surface text-master-ink"
+      >
+        <MasterCockpitWorkspace
           initialView={opsView}
           taskStatusGroup={taskStatusGroup}
           taskRunId={taskRunId}

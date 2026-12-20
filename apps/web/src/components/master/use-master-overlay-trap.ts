@@ -12,7 +12,7 @@ const FOCUSABLE_SELECTOR =
 /**
  * 总管模态抽屉共用：Esc 只退栈顶、Tab 不逃出面板、关闭后焦点归还触发元素。
  *
- * 可选 initialFocusRef：打开时优先把焦点交给它（例如工作区抽屉的「收起工作区」），
+ * 可选 initialFocusRef：打开时优先把焦点交给它（例如弹层里的「收起」按钮），
  * 不给时退回面板内第一个可聚焦元素。
  *
  * Esc 走 document 捕获阶段并 stopImmediatePropagation（2026-12-18）：

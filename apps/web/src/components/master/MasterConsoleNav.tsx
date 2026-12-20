@@ -48,7 +48,7 @@ export function MasterConsoleNav<K extends string>({
 }: MasterConsoleNavProps<K>) {
   const navRef = useRef<HTMLElement | null>(null)
 
-  // 2026-12-19：抽屉页签多于一个屏宽时会横向滚动（工作区三项 + 运营四屏），
+  // 2026-12-19：工作区页签多于一个屏宽时会横向滚动（工作区三项 + 运营四屏），
   // 深链/外部入口切到靠后的页签时把它滚进可见区，不让人对着半个裁掉的选中项找。
   useEffect(() => {
     if (variant !== 'tabs') return
