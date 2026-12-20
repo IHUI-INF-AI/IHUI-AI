@@ -28,7 +28,7 @@ export function CreatedAgentsRowMenu({ items }: { items: RowMenuItem[] }) {
       triggerVariant="master"
       menuTestId="unified-row-more-menu"
       menuAriaLabel={t('manageAria')}
-      menuClassName="absolute right-0 top-full z-50 mt-1 w-[168px] rounded-xl border border-line-container bg-master-surface p-1 shadow-elevation-xl"
+      menuClassName="absolute right-0 top-full z-50 mt-1 w-[168px] rounded-md border border-line-container bg-master-surface p-1 shadow-elevation-xl"
     />
   )
 }
