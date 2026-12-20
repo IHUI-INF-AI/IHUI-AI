@@ -11,6 +11,7 @@ import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host-gate'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
+import { WorkspaceErrorBoundary } from '@/components/layout/workspace-error-boundary'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -113,7 +114,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           <GlobalErrorBanner />
           <GenAppWorkspaceHost />
           <FamilyNavBar />
-          {children}
+          <WorkspaceErrorBoundary resetKey={pathname}>{children}</WorkspaceErrorBoundary>
         </main>
       </div>
       {/* 连通性浮层:覆盖层形态(顶部滑下胶囊),必须挂在滚动容器与工作区卡片之外,

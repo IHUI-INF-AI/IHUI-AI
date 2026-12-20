@@ -19,7 +19,7 @@ describe('量化交易大屏工作区容器约束', () => {
   it('统一工作区骨架提供固定边界与内部滚动原语', () => {
     const frame = read('src/components/layout/workspace-frame.tsx')
     expect(frame).toContain(
-      'relative isolate z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+      'workspace-container relative isolate z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
     )
     expect(frame).toContain('min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden')
     expect(frame).toContain('data-workspace-frame')
@@ -28,6 +28,12 @@ describe('量化交易大屏工作区容器约束', () => {
     const mainShell = read('src/components/layout/MainShell.tsx')
     expect(mainShell).toContain('flex min-h-0 flex-1 flex-col overflow-hidden')
     expect(mainShell).toContain('no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto')
+    expect(mainShell).toContain(
+      '<WorkspaceErrorBoundary resetKey={pathname}>{children}</WorkspaceErrorBoundary>',
+    )
+    const errorBoundary = read('src/components/layout/workspace-error-boundary.tsx')
+    expect(errorBoundary).toContain('data-workspace-error-fallback')
+    expect(errorBoundary).toContain('这个页面暂时没有正常显示')
   })
 
   it('资产页模拟盘外层与量化大屏根节点均复用统一工作区骨架', () => {
@@ -48,19 +54,36 @@ describe('量化交易大屏工作区容器约束', () => {
     const globals = read('app/globals.css')
 
     expect(bigScreen).toContain(
-      '<WorkspaceScrollArea className="bg-[#07111f] p-3 text-slate-100 lg:p-4">',
+      '<WorkspaceScrollArea className="quant-workspace-scroll bg-[#07111f] text-slate-100">',
     )
     expect(bigScreen).not.toContain(
       'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#07111f] p-3 text-slate-100 lg:p-4',
     )
     expect(bigScreen).toContain('quant-bigscreen-content mx-auto w-full min-w-0')
+    expect(bigScreen).toContain('createPortal(overlay, document.body)')
     expect(liveFloor).toContain('quant-live-main-grid grid min-w-0 gap-3')
     expect(liveFloor).toContain('quant-live-agents-grid grid gap-2')
     expect(radar).toContain('quant-stock-movers-grid grid gap-2.5')
+    expect(globals).toContain('.workspace-container {')
+    expect(globals).toContain('container-name: workspace')
+    expect(globals).toContain('@container workspace')
     expect(globals).toContain('.quant-bigscreen-content {')
     expect(globals).toMatch(/container-type:\s*inline-size/)
     expect(globals).toContain('@container quant-bigscreen')
     expect(globals).toContain('minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, 0.95fr)')
+    expect(globals).toContain('.quant-decision-grid')
+    expect(globals).toContain('.quant-bottom-grid')
+    expect(globals).toContain('.quant-stock-results-grid')
+  })
+
+  it('工作区内页面不跟随浏览器视口断点，全部按容器宽度自适应', () => {
+    const dir = path.join(webRoot, 'src/features/assets/views/paper-trading')
+    const files = fs.readdirSync(dir).filter((name) => name.endsWith('.tsx'))
+    const viewportBreakpoint = /\b(?:sm|md|lg|xl|2xl):/
+    for (const name of files) {
+      const source = fs.readFileSync(path.join(dir, name), 'utf8')
+      expect(source, `${name} 不应再使用视口断点类`).not.toMatch(viewportBreakpoint)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

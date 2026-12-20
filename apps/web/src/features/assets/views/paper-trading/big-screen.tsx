@@ -5,6 +5,7 @@
 'use client'
 
 import type { ComponentType, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Minimize2 } from 'lucide-react'
 import { WorkspaceScrollArea } from '@/components/layout/workspace-frame'
 import {
@@ -608,7 +609,7 @@ export function QuantBigScreen({
               }
             >
               {decisionAccuracy && decisionAccuracy.recent.length > 0 ? (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="quant-decision-grid grid gap-2">
                   {decisionAccuracy.recent.map((item) => (
                     <div
                       key={`${item.time}-${item.signal}`}
@@ -652,7 +653,7 @@ export function QuantBigScreen({
             </Panel>
 
             <Panel title="AI 多智能体交易团队" subtitle={`已完成 ${account.runCount} 轮判断`}>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="quant-detail-agents-grid grid gap-3">
                 {agents.map((agent) => {
                   const Icon = agent.icon
                   return (
@@ -681,7 +682,7 @@ export function QuantBigScreen({
               </div>
             </Panel>
 
-            <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+            <div className="quant-bottom-grid grid gap-4">
               <Panel
                 title="模拟成交记录"
                 subtitle={`展示最近 ${Math.min(orders.length, 12)} / ${orders.length} 笔`}
@@ -766,15 +767,16 @@ export function QuantBigScreen({
   )
 
   if (expanded) {
-    return (
-      <div className="fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] p-3 pt-12 text-slate-100 lg:p-6 lg:pt-14">
+    const overlay = (
+      <div className="quant-expanded-shell fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] text-slate-100">
         {body}
       </div>
     )
+    return typeof document !== 'undefined' ? createPortal(overlay, document.body) : null
   }
 
   return (
-    <WorkspaceScrollArea className="bg-[#07111f] p-3 text-slate-100 lg:p-4">
+    <WorkspaceScrollArea className="quant-workspace-scroll bg-[#07111f] text-slate-100">
       {body}
     </WorkspaceScrollArea>
   )
