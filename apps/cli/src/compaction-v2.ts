@@ -19,6 +19,7 @@
  * 复用 context.ts 的 estimateTokens / estimateMessagesTokens / compressContextIfNeeded(只读 import,不修改)。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import {
   estimateTokens,
   estimateMessagesTokens,
@@ -179,10 +180,6 @@ function snapToSafeBoundary(messages: ChatMessage[], splitIndex: number): number
     idx++;
   }
   return idx;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

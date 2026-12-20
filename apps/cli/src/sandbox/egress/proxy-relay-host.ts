@@ -18,6 +18,7 @@
  * 用 `resolveEgressPolicy(process.env)` 与父进程同一份 env 取值装配、同一把尺。
  */
 
+import { sleep } from '@ihui/shared/utils/async'
 import { errorCodeOrUnknown } from '@ihui/shared/utils/error-code'
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
@@ -62,10 +63,6 @@ function parseRunnerPayload(raw: string): RunnerPayload | null {
   if (p.v !== 1 || !numOk(p.parentPid) || !numOk(p.idleMs) || !numOk(p.maxLifetimeMs)) return null;
   if (!strOk(p.readyFile) || !strOk(p.startDir)) return null;
   return p as unknown as RunnerPayload;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** runner 主循环(独立进程):起 relay → 写 ready → 三条死亡判据轮询 → 关监听退场。 */

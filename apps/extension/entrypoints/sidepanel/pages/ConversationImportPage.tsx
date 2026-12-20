@@ -20,6 +20,7 @@
  * 单条失败不中断其余,失败原因去重后全部展示(不静默吞掉),空消息会话单列原因。
  * 不透传 conv.model:该列直接进 LLM 网关,外部工具模型 id 未必在用户目录内。
  */
+import { formatFileSize } from '@ihui/shared/utils/format'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -92,13 +93,6 @@ interface CommitOutcome {
   failed: number
   firstConversationId: string | null
   failureReasons: string[]
-}
-
-/** 文件体积展示(扩展端无 web 端 formatSize,此处本地实现避免跨端耦合) */
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
 export default function ConversationImportPage() {
@@ -328,7 +322,7 @@ export default function ConversationImportPage() {
               <p className="m-0 text-xs text-muted-foreground break-all">
                 {t('conversationImport.fileSelected', {
                   name: file.name,
-                  size: formatSize(file.size),
+                  size: formatFileSize(file.size),
                 })}
               </p>
             )}

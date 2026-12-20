@@ -4,6 +4,7 @@
 
 // 生成式应用文件资产：上传校验、私有落盘、短期签名 URL、按令牌下载。
 
+import { formatFileSize } from '@ihui/shared/utils/format'
 import type { FastifyInstance } from 'fastify'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
@@ -42,12 +43,6 @@ function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a)
   const right = Buffer.from(b)
   return left.length === right.length && timingSafeEqual(left, right)
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
-  return `${Math.max(0, Math.round(bytes))}B`
 }
 
 export function signedUrl(assetId: string, expiresAt: number, sig: string): string {
@@ -119,7 +114,7 @@ export async function genAppAssetRoutes(server: FastifyInstance) {
             .send(
               error(
                 413,
-                `该应用附件空间已用 ${formatBytes(quota.current)} / ${formatBytes(quota.limit)}，本次文件放不下`,
+                `该应用附件空间已用 ${formatFileSize(quota.current)} / ${formatFileSize(quota.limit)}，本次文件放不下`,
                 'APP_ASSET_QUOTA_EXCEEDED',
               ),
             )

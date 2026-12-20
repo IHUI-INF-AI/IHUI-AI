@@ -30,6 +30,7 @@
  *
  * 依赖全部可注入(对齐 kill-verified 的 deps.inspect/runKill/isAlive),测试不派生真实进程。
  */
+import { sleep } from '@ihui/shared/utils/async'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
@@ -307,10 +308,6 @@ async function waitForTreeDeath(
     await sleep(pollMs)
   }
   return { dead: await rootGone() }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 /** 默认根杀:win taskkill /f /t;posix 按 force 选 SIGTERM/SIGKILL(不经外部 exe,消除 PATH 顶替面)。 */
