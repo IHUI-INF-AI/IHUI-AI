@@ -54,6 +54,7 @@ import {
   log,
   Tappable,
 } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -82,11 +83,7 @@ function fmt(iso: string | null | undefined, locale: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
+  return createDateFormatter(locale, 'yearMonthDay').format(d)
 }
 
 export default function PublishAccountsScreen() {

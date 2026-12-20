@@ -28,6 +28,7 @@ import { EduParentBillsCard } from './EduParentBillsCard'
 import { EduParentStateView, createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { Loading, Refreshable } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 interface Props {
   colorScheme: AppThemeMode
@@ -54,11 +55,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
       if (!iso) return '—'
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return '—'
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDay').format(d)
     },
     [locale],
   )

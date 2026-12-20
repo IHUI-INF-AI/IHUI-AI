@@ -129,7 +129,7 @@ describe('DBG-34 会员日期跟随当前 locale', () => {
     const start = src.indexOf('const fmtDate')
     const end = src.indexOf('export function MemberDashboardScreen')
     const fn = src.slice(start, end)
-    expect(fn).toContain('new Intl.DateTimeFormat(getCurrentLocale()')
+    expect(fn).toContain('createDateFormatter(getCurrentLocale()')
     expect(fn).not.toMatch(/['"]zh-CN['"]/)
   })
 

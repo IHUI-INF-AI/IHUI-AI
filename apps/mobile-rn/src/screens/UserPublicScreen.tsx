@@ -25,6 +25,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type UserPublicRoute = RouteProp<RootStackParamList, 'UserPublic'>
@@ -62,11 +63,7 @@ function UserPublicScreen() {
       if (!iso) return ''
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return ''
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDay').format(d)
     },
     [locale],
   )

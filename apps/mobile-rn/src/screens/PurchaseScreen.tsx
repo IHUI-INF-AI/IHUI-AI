@@ -45,6 +45,7 @@ import { useI18n } from '../i18n'
 import { useRefreshOnFocus, useWechatPayment } from '../hooks'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Route = RouteProp<RootStackParamList, 'Purchase'>
@@ -129,11 +130,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
   const lastTopupAmountRef = useRef(0)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
 
   const loadSubscriptions = useCallback(async () => {
     setSubLoading(true)

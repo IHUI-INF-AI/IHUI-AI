@@ -6,12 +6,9 @@
  * 私信时间格式化 —— 独立实现 web `apps/web/app/(main)/letters/helpers.ts`
  * (zh-CN 固定、MM/DD HH:mm;web 两端共用件,列表屏与会话屏共用本件,零复算)。
  */
-const letterTimeFormatter = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
+
+const letterTimeFormatter = createDateFormatter('zh-CN', 'monthDayTime')
 
 /** 非法值返回空字符串(与 web formatLetterTime 同口径) */
 export function formatLetterTime(value: string | null | undefined): string {

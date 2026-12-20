@@ -12,6 +12,7 @@ import {
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type DetailRoute = RouteProp<RootStackParamList, 'AgentReviewDetail'>
 
@@ -29,11 +30,7 @@ export function AgentReviewDetailScreen() {
   const [error, setError] = useState(routeItem ? '' : t('agentReviewDetail.empty'))
 
   const formatTime = useMemo(() => {
-    const formatter = new Intl.DateTimeFormat(locale, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    })
+    const formatter = createDateFormatter(locale, 'yearMonthDay')
     return (iso: string): string => {
       const date = new Date(iso)
       return Number.isNaN(date.getTime()) ? iso : formatter.format(date)

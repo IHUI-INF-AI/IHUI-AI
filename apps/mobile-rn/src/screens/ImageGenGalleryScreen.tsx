@@ -16,6 +16,7 @@ import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -66,15 +67,7 @@ export default function ImageGenGalleryScreen() {
 
   const [preview, setPreview] = useState<{ urls: string[]; index: number } | null>(null)
 
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
 
   /** 原实现上拉失败静默、下拉刷新靠 `setRefreshing(true)` 手工开合;统一交给 hook */
   const fetchGallery = useCallback(

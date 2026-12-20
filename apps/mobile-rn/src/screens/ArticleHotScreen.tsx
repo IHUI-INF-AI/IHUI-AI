@@ -25,6 +25,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /**
  * 文章热榜 —— 对齐 web `/news/articles/hot`。
@@ -81,7 +82,7 @@ export default function ArticleHotScreen() {
   const fmtDate = (value?: string | null): string => {
     if (!value) return '-'
     const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? '-' : new Intl.DateTimeFormat(locale).format(date)
+    return Number.isNaN(date.getTime()) ? '-' : createDateFormatter(locale, 'default').format(date)
   }
 
   return (

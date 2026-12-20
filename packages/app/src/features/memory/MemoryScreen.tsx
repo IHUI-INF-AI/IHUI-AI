@@ -31,6 +31,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -129,13 +130,7 @@ const TYPES: readonly MemoryEntryType[] = [
   'skill_ref',
 ]
 
-const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const timeFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
 function formatTime(iso: string): string {
   try {

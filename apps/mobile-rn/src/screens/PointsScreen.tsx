@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -96,12 +97,7 @@ export default function PointsScreen() {
     (iso: string) => {
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return iso
-      return new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'monthDayTime').format(d)
     },
     [locale],
   )

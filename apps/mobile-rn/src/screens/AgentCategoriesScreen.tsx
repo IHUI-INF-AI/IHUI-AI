@@ -40,6 +40,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Avatar, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -128,11 +129,7 @@ export default function AgentCategoriesScreen() {
   const fmtDate = (iso: string): string => {
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return '—'
-    return new Intl.DateTimeFormat(locale, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(d)
+    return createDateFormatter(locale, 'yearMonthDay').format(d)
   }
 
   const styles = makeStyles()

@@ -46,6 +46,7 @@ import {
   Refreshable,
   ShareButton,
 } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -82,23 +83,15 @@ function formatArticleDate(value?: string | null): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
   try {
-    const parts = new Intl.DateTimeFormat('zh-CN', {
+    const parts = createDateFormatter('zh-CN', 'yearMonthDay', {
       timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
     }).formatToParts(d)
     const assembled = assembleArticleDate(parts)
     if (assembled) return assembled
   } catch {
     // formatToParts 不可用:落到下面共享 formatter 原样输出
   }
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
+  return createDateFormatter('zh-CN', 'yearMonthDay', { timeZone: 'Asia/Shanghai' }).format(d)
 }
 
 /**

@@ -25,6 +25,7 @@ import {
   type AdminActionKind,
   type LegacyAdminActionKind,
 } from './admin-approval-config'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 export {
   actionDetailFromPath,
@@ -74,13 +75,7 @@ function fmtDate(v: unknown): string {
   if (!v) return '—'
   const d = new Date(String(v))
   if (Number.isNaN(d.getTime())) return String(v)
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter('zh-CN', 'yearMonthDayTime').format(d)
 }
 
 function moneyYuan(v: unknown): string {

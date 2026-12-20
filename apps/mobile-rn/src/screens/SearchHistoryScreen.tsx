@@ -18,6 +18,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -39,16 +40,7 @@ export function SearchHistoryScreen() {
   const [clearPending, setClearPending] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'monthDayTime'), [locale])
 
   const load = useCallback(async () => {
     if (!user) return

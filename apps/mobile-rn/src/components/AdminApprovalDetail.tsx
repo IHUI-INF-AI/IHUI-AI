@@ -25,6 +25,7 @@ import {
   type AdminActionKind,
   type LegacyAdminActionKind,
 } from './admin-approval-config'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type ApprovalKind = Exclude<AdminActionKind, LegacyAdminActionKind>
 
@@ -71,13 +72,7 @@ function fmtDate(v: unknown): string {
   const n = typeof v === 'number' ? v : Number.NaN
   const d = Number.isFinite(n) ? new Date(n) : new Date(String(v))
   if (Number.isNaN(d.getTime())) return String(v)
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter('zh-CN', 'yearMonthDayTime').format(d)
 }
 
 function maskIdCard(v: unknown): string {

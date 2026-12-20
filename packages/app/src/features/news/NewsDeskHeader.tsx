@@ -9,6 +9,7 @@ import { cardSurface, OptionChip, Tappable, type OptionChipPalette } from '@ihui
 import type { TFunction } from '@ihui/types'
 import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites'
 
@@ -31,13 +32,7 @@ function formatUpdatedAt(value: string): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(d)
+    return createDateFormatter('zh-CN', 'monthDayTime24').format(d)
   } catch {
     return ''
   }

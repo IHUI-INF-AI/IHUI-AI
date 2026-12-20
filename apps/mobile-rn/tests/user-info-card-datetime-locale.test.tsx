@@ -82,8 +82,10 @@ describe('DBG-37 会员到期时间跟随当前 locale', () => {
     expect(cardSrc).toContain("from '../lib/format-date'")
 
     const outletSrc = executable(readFileSync(join(dir, '../src/lib/format-date.ts'), 'utf8'))
-    const fn = outletSrc.slice(outletSrc.indexOf('export function formatDateTime'))
-    expect(fn).toContain('new Intl.DateTimeFormat(getCurrentLocale()')
+    const start = outletSrc.indexOf('export function formatDateTime')
+    const end = outletSrc.indexOf('export function formatLocaleDateTime', start)
+    const fn = outletSrc.slice(start, end > start ? end : undefined)
+    expect(fn).toContain('createDateFormatter(getCurrentLocale()')
     expect(fn).not.toMatch(/['"]zh-CN['"]/)
   })
 

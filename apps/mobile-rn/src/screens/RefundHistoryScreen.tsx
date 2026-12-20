@@ -13,6 +13,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -67,17 +68,7 @@ export function RefundHistoryScreen() {
   const [error, setError] = useState('')
 
   // 与 web 同档(年/月/日 + 时:分),共享屏直接渲染字符串 ⇒ 包装层负责取数后的呈现
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
+  const dateFmt = useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   const load = useCallback(async () => {
     setError('')

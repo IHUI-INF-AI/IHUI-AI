@@ -18,6 +18,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /** 大屏自动刷新周期(聚焦期间;离开屏幕即停表) */
 const AUTO_REFRESH_MS = 30_000
@@ -251,11 +252,7 @@ export function DashboardScreen() {
   /** 状态行把"数据有多新"写给用户看;时间用 Intl(AGENTS §3),不手拼 */
   const statusText = useMemo(() => {
     const time = lastUpdated
-      ? new Intl.DateTimeFormat(locale, {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }).format(lastUpdated)
+      ? createDateFormatter(locale, 'hourMinuteSecond').format(lastUpdated)
       : '—'
     return `${t('dashboard.liveStatus', { time })} · ${t('dashboard.autoRefreshHint')}`
   }, [lastUpdated, locale, t])

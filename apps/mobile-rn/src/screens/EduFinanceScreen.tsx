@@ -18,6 +18,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 interface PaymentRecord {
   id: string
@@ -43,11 +44,7 @@ function EduFinanceScreen() {
       if (!iso) return ''
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return ''
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDay').format(d)
     },
     [locale],
   )

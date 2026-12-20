@@ -23,6 +23,7 @@ import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 
 import { Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export interface WorkbenchSessionRailProps {
   /** 已按 sortPinnedFirst 排好序并过滤过的会话集(排序算式单源,本件不再排第二次) */
   items: readonly ChatWorkbenchConversationItem[]
@@ -40,7 +41,7 @@ export interface WorkbenchSessionRailProps {
 function formatConversationDay(iso: string, locale?: string): string {
   const ts = new Date(iso).getTime()
   if (!Number.isFinite(ts)) return ''
-  return new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric' }).format(new Date(ts))
+  return createDateFormatter(locale, 'monthNumericDay').format(new Date(ts))
 }
 
 export function WorkbenchSessionRail({

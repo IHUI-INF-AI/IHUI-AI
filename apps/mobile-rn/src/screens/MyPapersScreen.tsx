@@ -29,6 +29,7 @@ import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import Loading from '../components/common/Loading'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /**
  * 我的试卷 —— 对齐 web /student/papers。
@@ -93,9 +94,7 @@ export default function MyPapersScreen() {
 
   const fmt = (iso: string): string => {
     const d = new Date(iso)
-    return Number.isNaN(d.getTime())
-      ? iso
-      : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(d)
+    return Number.isNaN(d.getTime()) ? iso : createDateFormatter(locale, 'mediumDateTime').format(d)
   }
 
   const onCreate = async () => {

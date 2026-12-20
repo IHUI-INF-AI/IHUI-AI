@@ -23,6 +23,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -82,13 +83,7 @@ export default function WrongQuestionsScreen() {
     (iso: string) => {
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return iso
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDayTime').format(d)
     },
     [locale],
   )

@@ -11,6 +11,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { CategoryMenu, LabeledField, getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Input } from '@ihui/ui-native'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export { ActionButton } from './ActionButton'
 
 export type AdminColorScheme = 'light' | 'dark'
@@ -257,13 +258,7 @@ export function fmtDate(value: unknown): string {
   const n = typeof value === 'number' ? value : Number.NaN
   const d = Number.isFinite(n) ? new Date(n) : new Date(String(value))
   if (Number.isNaN(d.getTime())) return String(value)
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  return createDateFormatter('zh-CN', 'yearMonthDayTime').format(d)
 }
 
 export function parseJsonObject(text: string): Record<string, string> {
