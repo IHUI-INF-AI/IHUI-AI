@@ -6,6 +6,7 @@
 
 import type { ComponentType, ReactNode } from 'react'
 import { ChevronDown, Minimize2 } from 'lucide-react'
+import { WorkspaceScrollArea } from '@/components/layout/workspace-frame'
 import {
   CyberBoltIcon,
   CyberCoreIcon,
@@ -245,14 +246,8 @@ export function QuantBigScreen({
     },
   ]
 
-  return (
-    <div
-      className={
-        expanded
-          ? 'fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] p-3 pt-12 text-slate-100 lg:p-6 lg:pt-14'
-          : 'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#07111f] p-3 text-slate-100 lg:p-4'
-      }
-    >
+  const body = (
+    <>
       {expanded ? (
         <button
           type="button"
@@ -767,7 +762,21 @@ export function QuantBigScreen({
           </div>
         </details>
       </div>
-    </div>
+    </>
+  )
+
+  if (expanded) {
+    return (
+      <div className="fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] p-3 pt-12 text-slate-100 lg:p-6 lg:pt-14">
+        {body}
+      </div>
+    )
+  }
+
+  return (
+    <WorkspaceScrollArea className="bg-[#07111f] p-3 text-slate-100 lg:p-4">
+      {body}
+    </WorkspaceScrollArea>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

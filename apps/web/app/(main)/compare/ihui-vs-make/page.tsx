@@ -4,37 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-make#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-make',
-      name: 'IHUI AI vs Make.com:AI 优先全栈 OS vs 可视化自动化',
-      description:
-        'Make.com 是可视化自动化平台;IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 为核心+知识库+六端分发+私有化。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [{ '@id': 'https://www.aizhs.top/#organization' }, { '@type': 'Thing', name: 'Make.com' }],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-make#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs Make.com',
-          item: 'https://www.aizhs.top/compare/ihui-vs-make',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-make',
+  name: 'IHUI AI vs Make.com:AI 优先全栈 OS vs 可视化自动化',
+  description:
+    'Make.com 是可视化自动化平台;IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 为核心+知识库+六端分发+私有化。',
+  aboutNames: ['Make.com'],
+  breadcrumbName: 'IHUI AI vs Make.com',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs Make.com:AI 优先全栈 OS vs 可视化自动化 | 2026 对比',

@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs DeepSeek Platform:全栈 Agent OS vs 推理模型 API',
   description:
     'DeepSeek 是推理模型 API;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 DeepSeek+30+ 模型+Agent 编排+知识库+六端分发。',
-  aboutName: 'DeepSeek Platform',
+  aboutNames: ['DeepSeek Platform'],
   breadcrumbName: 'IHUI AI vs DeepSeek Platform',
 })
 

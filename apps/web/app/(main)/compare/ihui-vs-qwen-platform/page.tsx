@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs 通义千问:跨 30+ 模型 Agent OS vs 阿里大模型平台',
   description:
     '通义千问是阿里大模型平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨 30+ 模型中立+Agent 市场+六端分发+团队协作。',
-  aboutName: 'Tongyi Qianwen / 通义千问',
+  aboutNames: ['Tongyi Qianwen / 通义千问'],
   breadcrumbName: 'IHUI AI vs 通义千问',
 })
 

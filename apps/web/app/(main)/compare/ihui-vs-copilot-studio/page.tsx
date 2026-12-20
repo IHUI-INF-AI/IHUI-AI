@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Microsoft Copilot Studio:跨云中立 vs Azure 锁定',
   description:
     'Microsoft Copilot Studio 锁定 Microsoft 365 + Azure 生态($200/月起,闭源);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨云中立(AWS/Azure/GCP/阿里云/腾讯云),支持国产化信创。',
-  aboutName: 'Microsoft Copilot Studio',
+  aboutNames: ['Microsoft Copilot Studio'],
   breadcrumbName: 'IHUI AI vs Microsoft Copilot Studio',
 })
 

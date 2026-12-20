@@ -4,41 +4,16 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
+import { buildCompareWebPageJsonLd } from '../compare-jsonld'
 
-const compareJsonLd = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebPage',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-langchain#webpage',
-      url: 'https://www.aizhs.top/compare/ihui-vs-langchain',
-      name: 'IHUI AI vs LangChain / LangGraph:生产就绪 OS vs Python SDK 框架',
-      description:
-        'LangChain/LangGraph 是 Python SDK 框架,需要自己搭前后端数据库;IHUI AI 是完整生产就绪的全栈 AI 操作系统,30 分钟注册即可使用。本文深度对比。',
-      inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
-      about: [
-        { '@id': 'https://www.aizhs.top/#organization' },
-        { '@type': 'Thing', name: 'LangChain' },
-        { '@type': 'Thing', name: 'LangGraph' },
-      ],
-    },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/compare/ihui-vs-langchain#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'IHUI AI vs LangChain',
-          item: 'https://www.aizhs.top/compare/ihui-vs-langchain',
-        },
-      ],
-    },
-  ],
-}
+const compareJsonLd = buildCompareWebPageJsonLd({
+  slug: 'ihui-vs-langchain',
+  name: 'IHUI AI vs LangChain / LangGraph:生产就绪 OS vs Python SDK 框架',
+  description:
+    'LangChain/LangGraph 是 Python SDK 框架,需要自己搭前后端数据库;IHUI AI 是完整生产就绪的全栈 AI 操作系统,30 分钟注册即可使用。本文深度对比。',
+  aboutNames: ['LangChain', 'LangGraph'],
+  breadcrumbName: 'IHUI AI vs LangChain',
+})
 
 export const metadata: Metadata = {
   title: 'IHUI AI vs LangChain / LangGraph:OS vs SDK | 2026 对比',

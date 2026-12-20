@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Kimi:全栈 Agent OS vs 长文本 AI 助手',
   description:
     'Kimi 是月之暗面长文本对话王者(200 万字);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,可接入 Kimi 模型+Agent 市场+知识库+六端分发。',
-  aboutName: 'Kimi / 月之暗面',
+  aboutNames: ['Kimi / 月之暗面'],
   breadcrumbName: 'IHUI AI vs Kimi',
 })
 

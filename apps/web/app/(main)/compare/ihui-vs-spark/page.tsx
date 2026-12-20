@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs 讯飞星火:全栈 Agent OS vs 教育/语音 AI',
   description:
     '讯飞星火偏教育/语音 AI;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨行业+30+ 模型+Agent 市场+六端分发。',
-  aboutName: 'iFlytek Spark / 讯飞星火',
+  aboutNames: ['iFlytek Spark / 讯飞星火'],
   breadcrumbName: 'IHUI AI vs 讯飞星火',
 })
 

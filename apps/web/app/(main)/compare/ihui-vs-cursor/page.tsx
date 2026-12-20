@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Cursor:全栈 AI 操作系统 vs AI 优先 IDE',
   description:
     'Cursor 是 AI 优先 IDE(VS Code fork,2025 现象级产品,专注代码补全 + Chat);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'Cursor IDE',
+  aboutNames: ['Cursor IDE'],
   breadcrumbName: 'IHUI AI vs Cursor',
 })
 

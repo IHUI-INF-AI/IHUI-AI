@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE',
   description:
     'Windsurf 是 Codeium 出品的 AI 优先 IDE(2025 现象级产品,专注代码补全 + Cascade Agent);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'Windsurf IDE',
+  aboutNames: ['Windsurf IDE'],
   breadcrumbName: 'IHUI AI vs Windsurf',
 })
 

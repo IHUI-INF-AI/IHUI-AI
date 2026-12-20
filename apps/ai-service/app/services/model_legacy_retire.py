@@ -111,15 +111,28 @@ def _successor_for(
     return str(eligible[0][0].get("model_id") or "") or None
 
 
-def _is_retired(row: dict[str, Any]) -> bool:
-    """该行是否已进入退役冷档(避免每轮重复写 510 行)。"""
+def _metadata_dict(row: dict[str, Any]) -> dict[str, Any]:
     meta = row.get("metadata")
     if isinstance(meta, str):
         try:
             meta = json.loads(meta)
         except Exception:
-            return False
-    return bool(isinstance(meta, dict) and meta.get("legacy_retired"))
+            return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def _is_retired(row: dict[str, Any]) -> bool:
+    """该行是否已进入退役冷档(避免每轮重复写 510 行)。"""
+    return bool(_metadata_dict(row).get("legacy_retired"))
+
+
+def _is_pinned(row: dict[str, Any]) -> bool:
+    """管理员显式钉住的模型(metadata.model_sync_pin=true)不被自动退役隐藏。
+
+    与 ModelSyncService 的钉住语义一致:上游目录未列出的免费可用档既要躲过
+    目录同步物理清理,也不能被“两代制”自动退役把公开状态关掉。
+    """
+    return _metadata_dict(row).get("model_sync_pin") is True
 
 
 def plan_legacy_retirements(rows: list[Any]) -> list[LegacyRetirePlan]:
@@ -131,7 +144,7 @@ def plan_legacy_retirements(rows: list[Any]) -> list[LegacyRetirePlan]:
     """
     groups: dict[tuple[int, str], list[tuple[dict[str, Any], Any]]] = {}
     for row in _row_dicts(rows):
-        if _is_retired(row):
+        if _is_retired(row) or _is_pinned(row):
             continue
         model_id = str(row.get("model_id") or "")
         provider = str(row.get("provider_code") or "")

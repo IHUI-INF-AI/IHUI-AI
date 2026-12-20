@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Lovable:全栈 AI 操作系统 vs 全栈应用生成',
   description:
     'Lovable 是全栈应用生成工具(prompt → 应用,2025 现象级产品,类似 Bolt.new);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
-  aboutName: 'Lovable AI',
+  aboutNames: ['Lovable AI'],
   breadcrumbName: 'IHUI AI vs Lovable',
 })
 

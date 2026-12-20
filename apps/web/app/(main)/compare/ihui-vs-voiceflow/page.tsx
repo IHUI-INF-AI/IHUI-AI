@@ -11,7 +11,7 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   name: 'IHUI AI vs Voiceflow:全栈 Agent OS vs 对话式 AI 平台',
   description:
     'Voiceflow 是对话式 AI 平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,语音+文本+工作流+知识库+六端分发。',
-  aboutName: 'Voiceflow',
+  aboutNames: ['Voiceflow'],
   breadcrumbName: 'IHUI AI vs Voiceflow',
 })
 
