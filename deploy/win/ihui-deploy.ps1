@@ -970,8 +970,22 @@ function Invoke-AutoConverge {
     $marker = Join-Path $PSScriptRoot '.converge-inflight.marker'
     if (Test-Path $marker) {
         $ageMin = ((Get-Date) - (Get-Item $marker).LastWriteTime).TotalMinutes
-        if ($ageMin -ge 0 -and $ageMin -lt 10) {
-            Log "AUTO-CONVERGE 上一轮收敛发起于 $([Math]::Round($ageMin, 1)) 分钟前,仍在 10 分钟窗口内 ⇒ 不重复发起"
+        # 2026-12-21:旧实现固定 10 分钟不看进程死活;并发会话几分钟就再次分叉时,收敛完成后的
+        # 新分叉被"窗口内"挡住,白等 10 分钟(实测 02:26 分叉被 02:16 的残影挡回)。现在
+        # marker 存收敛进程 PID:进程还活着才跳过;已退出或旧格式(ISO 时间字符串)立即允许重发。
+        $mkRaw = ''
+        try { $mkRaw = (Get-Content -LiteralPath $marker -Raw -ErrorAction SilentlyContinue).Trim() } catch {}
+        $mkPid = 0
+        if ($mkRaw -match '^\d+$') { $mkPid = [int]$mkRaw }
+        $stillAlive = $false
+        if ($mkPid -gt 0) {
+            try {
+                $p = Get-Process -Id $mkPid -ErrorAction SilentlyContinue
+                if ($p -and $p.ProcessName -match '^node$') { $stillAlive = $true }
+            } catch {}
+        }
+        if ($mkPid -gt 0 -and $stillAlive -and $ageMin -ge 0 -and $ageMin -lt 10) {
+            Log "AUTO-CONVERGE 上一轮收敛进程仍存活(pid=$mkPid,$([Math]::Round($ageMin, 1)) 分钟前发起)⇒ 不重复发起"
             return
         }
     }
@@ -983,12 +997,12 @@ function Invoke-AutoConverge {
         return
     }
     try {
-        Set-Content -Path $marker -Value (Get-Date).ToString('o') -NoNewline -Encoding utf8
-        Start-Process -FilePath $node -ArgumentList (Join-Path $Root 'scripts\git-sync-converge.mjs') `
+        $convProc = Start-Process -FilePath $node -ArgumentList (Join-Path $Root 'scripts\git-sync-converge.mjs') `
             -WorkingDirectory $Root -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $PSScriptRoot '.converge.out.log') `
-            -RedirectStandardError (Join-Path $PSScriptRoot '.converge.err.log') | Out-Null
-        Log "AUTO-CONVERGE 已后台发起 git-sync-converge(输出落 deploy\win\.converge.{out,err}.log)"
+            -RedirectStandardError (Join-Path $PSScriptRoot '.converge.err.log') -PassThru
+        Set-Content -Path $marker -Value ([string]$convProc.Id) -NoNewline -Encoding utf8
+        Log "AUTO-CONVERGE 已后台发起 git-sync-converge(pid=$($convProc.Id),输出落 deploy\win\.converge.{out,err}.log)"
     } catch { Log "WARN  自动收敛发起失败:$($_.Exception.Message)" }
 }
 
