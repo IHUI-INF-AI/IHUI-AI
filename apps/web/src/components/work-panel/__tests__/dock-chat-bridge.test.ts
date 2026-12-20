@@ -6,6 +6,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useFileHandoffStore } from '@/stores/file-handoff'
 import {
   buildDockedPageReference,
+  buildDockedSelectionReference,
   deliverDockedReferenceToChat,
   deliverDockedScreenshotToChat,
   dockedScreenshotFile,
@@ -61,6 +62,18 @@ describe('dock-chat-bridge', () => {
     expect(text).toContain('标题：标签标题')
     expect(text).toContain('网址：https://example.com/fallback')
     expect(buildDockedPageReference({}, { title: '', url: '' })).toBe('')
+  })
+
+  it('右键选区引用只带标题、网址和选中文本，空选区返回空串', () => {
+    const text = buildDockedSelectionReference('  第一行\n第二行  ', {
+      title: '当前标题',
+      url: 'https://example.com/current',
+    })
+    expect(text).toBe(
+      '[浏览器页面]\n标题：当前标题\n网址：https://example.com/current\n\n[页面选中文本]\n第一行 第二行',
+    )
+    expect(buildDockedSelectionReference('   ')).toBe('')
+    expect(buildDockedSelectionReference('长'.repeat(4500))).toContain('…')
   })
 
   it('base64 截图转成 png 附件并兼容 data URL 前缀', () => {

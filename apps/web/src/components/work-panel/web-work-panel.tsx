@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   FolderOpen,
   FileText,
+  ExternalLink,
   Pause,
   Play,
   Settings,
@@ -46,10 +47,18 @@ import {
   Search,
   QrCode,
   RefreshCw,
+  Link2,
+  ImageIcon,
+  TextSelect,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
-import { useWorkPanelStore, normalizeUrl, SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
+import {
+  useWorkPanelStore,
+  normalizeUrl,
+  SEARCH_ENGINE_OPTIONS,
+  searchEngineUrl,
+} from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
@@ -93,6 +102,7 @@ import {
   controlDockedBrowserDownload,
   saveDockedBrowserDownloadAs,
   onDockedBrowserDownloads,
+  onDockedBrowserContextMenu,
   onDockedBrowserPermission,
   onDockedBrowserPermissionRequest,
   decideDockedBrowserPermission,
@@ -113,6 +123,7 @@ import {
   getDockedBrowserPageContext,
   captureDockedBrowserScreenshot,
   captureDockedBrowserFullScreenshot,
+  dockedBrowserSelectAll,
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
   getDockedBrowserSiteMode,
@@ -127,6 +138,7 @@ import {
 import type {
   DockedBrowserTab,
   DockDownload,
+  DockContextMenuRequest,
   DockedBrowserPermissions,
   DockPermissionRequest,
   DockBrowserData,
@@ -146,10 +158,12 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { formatBytes, formatDurationShort as formatDuration } from '@/lib/format'
 import {
   buildDockedPageReference,
+  buildDockedSelectionReference,
   deliverDockedReferenceToChat,
   deliverDockedScreenshotToChat,
 } from './dock-chat-bridge'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
+import { computeDockContextMenuPosition } from './dock-page-menu'
 import { Tooltip } from '@/components/feedback'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
 
@@ -950,6 +964,14 @@ export function WebWorkPanel() {
   const [sourceText, setSourceText] = React.useState('')
   const [qrOpen, setQrOpen] = React.useState(false)
   const [pageToolsMenu, setPageToolsMenu] = React.useState<{ x: number; y: number } | null>(null)
+  const [pageContextMenu, setPageContextMenu] = React.useState<{
+    x: number
+    y: number
+    selection: string
+    link: string
+    image: string
+    editable: boolean
+  } | null>(null)
   const [translatingPage, setTranslatingPage] = React.useState(false)
   const [siteModeMobile, setSiteModeMobile] = React.useState(false)
   const [switchingSiteMode, setSwitchingSiteMode] = React.useState(false)
@@ -969,11 +991,15 @@ export function WebWorkPanel() {
   const downloadsPanelRef = React.useRef<HTMLDivElement>(null)
   const permissionsPanelRef = React.useRef<HTMLDivElement>(null)
   const pageToolsMenuRef = React.useRef<HTMLDivElement>(null)
+  const pageContextMenuRef = React.useRef<HTMLDivElement>(null)
   const tabMenuRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(downloadsPanelRef, downloadsOpen)
   useDockDialogFocus(permissionsPanelRef, permissionsOpen)
   useDockMenuFocus(pageToolsMenuRef, isDockedMode && pageToolsMenu !== null, () =>
     setPageToolsMenu(null),
+  )
+  useDockMenuFocus(pageContextMenuRef, isDockedMode && pageContextMenu !== null, () =>
+    setPageContextMenu(null),
   )
   useDockMenuFocus(tabMenuRef, tabMenu !== null, () => setTabMenu(null))
   const permissionPromptOpen = permissionRequests.length > 0
@@ -985,6 +1011,7 @@ export function WebWorkPanel() {
     sourceOpen ||
     qrOpen ||
     pageToolsMenu !== null ||
+    pageContextMenu !== null ||
     tabMenu !== null ||
     favoritesDropdownOpen ||
     addressSuggestOpen ||
@@ -1065,6 +1092,48 @@ export function WebWorkPanel() {
       off?.()
     }
   }, [isDockedMode])
+
+  // 停靠网页右键：页面注入脚本拦截默认菜单并上报上下文，这里换算到面板坐标后弹统一菜单。
+  React.useEffect(() => {
+    if (!isDockedMode || !desktop) return
+    let alive = true
+    let off: (() => void) | undefined
+    void onDockedBrowserContextMenu((req: DockContextMenuRequest) => {
+      if (!alive) return
+      const panel = panelRef.current
+      const host = panel?.querySelector<HTMLElement>('[data-ihui-dock-host]')
+      if (!panel || !host) return
+      const pr = panel.getBoundingClientRect()
+      const hr = host.getBoundingClientRect()
+      const pos = computeDockContextMenuPosition({
+        pageX: req.x,
+        pageY: req.y,
+        pageWidth: req.vw,
+        pageHeight: req.vh,
+        hostLeft: hr.left - pr.left,
+        hostTop: hr.top - pr.top,
+        hostWidth: hr.width,
+        hostHeight: hr.height,
+        panelWidth: pr.width,
+        panelHeight: pr.height,
+      })
+      setPageContextMenu({
+        x: pos.x,
+        y: pos.y,
+        selection: (req.selection || '').trim(),
+        link: req.link || '',
+        image: req.image || '',
+        editable: Boolean(req.editable),
+      })
+    }).then((un) => {
+      if (alive) off = un
+      else un()
+    })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [desktop, isDockedMode])
 
   // WebView2 的下载进度事件只在状态切换时触发，传输过程中不会持续推送；
   // 面板打开或有任务进行中时轮询现读字节数，暂停/继续后的进度条才会实时走动。
@@ -1249,6 +1318,10 @@ export function WebWorkPanel() {
         event.preventDefault()
         event.stopImmediatePropagation()
         setDownloadsOpen(false)
+      } else if (pageContextMenu) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setPageContextMenu(null)
       } else if (pageToolsMenu) {
         event.preventDefault()
         event.stopImmediatePropagation()
@@ -1271,6 +1344,7 @@ export function WebWorkPanel() {
     isDockedMode,
     libraryOpen,
     modalOpen,
+    pageContextMenu,
     pageToolsMenu,
     permissionsOpen,
     qrOpen,
@@ -1832,6 +1906,63 @@ export function WebWorkPanel() {
     },
     [],
   )
+
+  const handleContextCopy = React.useCallback(
+    (text: string, successText: string) => {
+      setPageContextMenu(null)
+      if (!text) return
+      void handleCopyText(text, successText)
+    },
+    [handleCopyText],
+  )
+
+  const handleContextSearchSelection = React.useCallback(async () => {
+    const selection = pageContextMenu?.selection ?? ''
+    setPageContextMenu(null)
+    if (!selection) return
+    const err = await dockedBrowserNewTab(
+      searchEngineUrl(selection, browserSettings.searchEngine),
+    )
+    if (err) toast.error(err)
+  }, [browserSettings.searchEngine, pageContextMenu])
+
+  const handleContextSendSelection = React.useCallback(async () => {
+    const selection = pageContextMenu?.selection ?? ''
+    setPageContextMenu(null)
+    if (!selection) {
+      toast.info(twRef.current('sendPageEmpty'))
+      return
+    }
+    const text = buildDockedSelectionReference(selection, { title, url })
+    if (!text) {
+      toast.info(twRef.current('sendPageEmpty'))
+      return
+    }
+    const delivered = await deliverDockedReferenceToChat(text)
+    if (!delivered) {
+      toast.error(twRef.current('chatUnavailable'))
+      return
+    }
+    toast.success(twRef.current('contextSelectionSent'))
+  }, [pageContextMenu, title, url])
+
+  const handleContextOpenInNewTab = React.useCallback(async (target: string) => {
+    setPageContextMenu(null)
+    if (!target) return
+    const err = await dockedBrowserNewTab(target)
+    if (err) toast.error(err)
+  }, [])
+
+  const handleContextSelectAll = React.useCallback(async () => {
+    setPageContextMenu(null)
+    const err = await dockedBrowserSelectAll()
+    if (err) toast.error(err)
+  }, [])
+
+  const handleContextRefresh = React.useCallback(() => {
+    setPageContextMenu(null)
+    handleReload()
+  }, [handleReload])
 
   const handleSaveQrImage = React.useCallback(
     async (dataUrl: string) => {
@@ -3534,6 +3665,100 @@ export function WebWorkPanel() {
           busy={permissionPromptBusy}
           onDecide={(decision) => void handlePermissionDecide(decision)}
         />
+      ) : null}
+      {pageContextMenu && isDockedMode ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭网页右键菜单 */}
+          <div
+            className="absolute inset-0 z-[1390]"
+            onMouseDown={() => setPageContextMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              setPageContextMenu(null)
+            }}
+          />
+          <div
+            ref={pageContextMenuRef}
+            role="menu"
+            aria-label={tr('contextMenuAria')}
+            data-testid="dock-page-context-menu"
+            className="absolute z-[1400] w-56 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            style={{ left: pageContextMenu.x, top: pageContextMenu.y }}
+          >
+            {pageContextMenu.selection ? (
+              <>
+                <DockMenuItem
+                  icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextCopySelection')}
+                  onClick={() =>
+                    handleContextCopy(pageContextMenu.selection, tr('contextSelectionCopied'))
+                  }
+                />
+                <DockMenuItem
+                  icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextSearchSelection', {
+                    engine:
+                      SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === browserSettings.searchEngine)
+                        ?.label ?? 'Bing',
+                  })}
+                  onClick={() => void handleContextSearchSelection()}
+                />
+                <DockMenuItem
+                  icon={<MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextSendSelection')}
+                  onClick={() => void handleContextSendSelection()}
+                />
+                <div className="my-1 h-px bg-line-divider" />
+              </>
+            ) : null}
+            {pageContextMenu.link ? (
+              <>
+                <DockMenuItem
+                  icon={<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextOpenLinkNewTab')}
+                  onClick={() => void handleContextOpenInNewTab(pageContextMenu.link)}
+                />
+                <DockMenuItem
+                  icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('copyLink')}
+                  onClick={() => handleContextCopy(pageContextMenu.link, tr('contextLinkCopied'))}
+                />
+                <div className="my-1 h-px bg-line-divider" />
+              </>
+            ) : null}
+            {pageContextMenu.image ? (
+              <>
+                <DockMenuItem
+                  icon={<ImageIcon aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextOpenImageNewTab')}
+                  onClick={() => void handleContextOpenInNewTab(pageContextMenu.image)}
+                />
+                <DockMenuItem
+                  icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                  label={tr('contextCopyImage')}
+                  onClick={() => handleContextCopy(pageContextMenu.image, tr('contextImageCopied'))}
+                />
+                <div className="my-1 h-px bg-line-divider" />
+              </>
+            ) : null}
+            <DockMenuItem
+              icon={<TextSelect aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('contextSelectAll')}
+              onClick={() => void handleContextSelectAll()}
+            />
+            <DockMenuItem
+              icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('ctxCopyUrl')}
+              disabled={!url}
+              onClick={() => handleContextCopy(url, tr('ctxCopied'))}
+            />
+            <DockMenuItem
+              icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('ctxReload')}
+              onClick={handleContextRefresh}
+            />
+          </div>
+        </>
       ) : null}
       {pageToolsMenu && isDockedMode ? (
         <>

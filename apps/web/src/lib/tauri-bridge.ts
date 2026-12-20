@@ -1484,6 +1484,11 @@ export async function captureDockedBrowserFullScreenshot(): Promise<{
   }
 }
 
+/** 选中当前停靠页全部内容：输入框聚焦时选中输入框，否则选中整页正文。 */
+export function dockedBrowserSelectAll(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_select_all')
+}
+
 /** 把当前页 HTML 保存到指定路径。 */
 export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })
@@ -1930,6 +1935,37 @@ export async function onDockedBrowserDownloads(
     const { listen } = await import('@tauri-apps/api/event')
     return await listen<{ downloads: DockDownload[] }>('embedded-browser://dock-downloads', (e) =>
       handler(e.payload?.downloads ?? []),
+    )
+  } catch {
+    return () => {}
+  }
+}
+
+/** 停靠网页右键菜单请求：坐标是页面 CSS 像素，视口宽高用于换算到宿位矩形。 */
+export interface DockContextMenuRequest {
+  tabId: number
+  x: number
+  y: number
+  vw: number
+  vh: number
+  selection: string
+  link: string
+  image: string
+  editable: boolean
+}
+
+/** 监听停靠网页右键请求（页面脚本已拦截默认菜单，由主界面统一弹菜单）。 */
+export async function onDockedBrowserContextMenu(
+  handler: (request: DockContextMenuRequest) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<DockContextMenuRequest>(
+      'embedded-browser://dock-context-menu',
+      (e) => {
+        if (e.payload) handler(e.payload)
+      },
     )
   } catch {
     return () => {}
