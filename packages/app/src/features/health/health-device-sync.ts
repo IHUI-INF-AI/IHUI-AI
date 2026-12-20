@@ -6,10 +6,15 @@
 // 状态探测 → 权限申请 → 原生读取 → 清洗去重 → /api/health/records/batch 分批幂等上传。
 
 import {
-  syncHealthRecordsBatch,
+  batchHealthRecords,
   type HealthRecordInput,
   type HealthRecordSource,
 } from '@ihui/api-client'
+
+// 复用共享 API 客户端既有端点；保留本模块内部函数名，上传注入与单测契约不变。
+function syncHealthRecordsBatch(source: HealthRecordSource, records: HealthRecordInput[]) {
+  return batchHealthRecords({ source, records })
+}
 import { isHealthMetricKey } from '@ihui/shared/health'
 
 export type DeviceHealthStatusValue =

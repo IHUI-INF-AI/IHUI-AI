@@ -446,6 +446,7 @@ def test_gateway_http_5xx_and_429_count_as_supply_failures():
         "HTTPError 503: Service Unavailable",
         "HTTP Error 504: Gateway Timeout",
         "HTTP Error 429: Too Many Requests",
+        "HTTPError: HTTP Error 401: Unauthorized",
     ):
         assert runner._is_supply_failure({"ok": False, "reasons": [reason], "error": reason}) is True
 

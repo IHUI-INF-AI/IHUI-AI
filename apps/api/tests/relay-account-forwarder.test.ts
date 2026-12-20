@@ -154,6 +154,7 @@ import {
 } from '../src/services/relay-pool-model-health.js'
 import {
   classifyUpstreamFailure as classifyTraeFailure,
+  traeAdapter,
   type FailureKind,
 } from '../src/services/upstream-adapters/trae-adapter.js'
 import {
@@ -1606,6 +1607,25 @@ describe('relay-pool-model-health 被动信号接线', () => {
     if (!res || !res.ok) return
     await res.response.text()
     await vi.waitFor(() => expect(isModelDown('trae', 'recover-model')).toBe(false))
+  })
+
+  it('每号并发上限按适配器声明执行(2026-12-20:Trae 硬限 2 路)', async () => {
+    expect(traeAdapter.maxInflightPerAccount).toBe(2)
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [accountRow('acct-conc1', { id: 'acct-conc1' })]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae', maxInflightPerAccount: 2 }))
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', fetchMock)
+    const model = 'trae/conc-model'
+    // 前两路占满同号并发额度(挂在未决 fetch 上)
+    void forwardToAccountPool(baseReq(model), model)
+    void forwardToAccountPool(baseReq(model), model)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    // 第三路不得再打上游,直接跳过该候选并如实报并发已达上限
+    const third = await forwardToAccountPool(baseReq(model), model)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(third?.ok).toBe(false)
+    if (third && !third.ok) expect(third.reason).toContain('并发已达上限(2)')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

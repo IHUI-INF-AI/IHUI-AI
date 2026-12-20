@@ -313,7 +313,8 @@ async def run_case(
         tool_retry_max=0,
         # 2026-12-20:评测进程此前不带主体，工具账派发被 [b04] 以主体不是 UUID 拒绝；
         # 用固定评测 UUID 让护栏链路按真实产品路径走完，不弱化账本校验。
-        user_id="00000000-0000-4000-8000-000000000001",
+        # 工具账还会向网关查询活跃用户，离线/合成 UUID 必然 401；真实跑可用 FC_EVAL_USER_ID 注入本机活跃主体。
+        user_id=os.environ.get("FC_EVAL_USER_ID") or "00000000-0000-4000-8000-000000000001",
         session_id=f"bfcl-full-{row.get('id', 'unknown')}",
     )
     messages: list[dict[str, Any]] = [

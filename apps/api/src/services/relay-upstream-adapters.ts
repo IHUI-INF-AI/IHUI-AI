@@ -432,6 +432,12 @@ export interface RelayUpstreamAdapter {
   /** executeChat 路径抛出的异常是否为鉴权失效(等价于 isAuthFailure 的异常形态) */
   isAuthError?(err: unknown): boolean
   /**
+   * 单账号在途请求上限覆盖(可选;未声明则用转发层默认 IHUI_RELAY_ACCOUNT_MAX_INFLIGHT=3)。
+   * 2026-12-20 立:各平台上游并行额度不同,Trae 每号硬限 2 路并发,超了直接
+   * 429 solo_agent_parallel_limit;把上限交给适配器声明,转发层选号/换号按平台自适应。
+   */
+  maxInflightPerAccount?: number
+  /**
    * 富错误分类(可选,对齐码道分级冷却):转发层据此决定「罚不罚号、罚多久」。
    * - credit(积分耗尽)→ 12h 冷却 + 摘除;rate → 60s;session_dead → 永久摘除
    * - not_found → 短冷却不计数;request(参数级)→ 不罚号直接透传

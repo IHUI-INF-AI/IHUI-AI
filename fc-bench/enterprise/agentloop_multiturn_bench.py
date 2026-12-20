@@ -959,7 +959,7 @@ async def _run_once(
         enable_post_run_learning=False,
         # 2026-12-20:评测进程此前不带主体/会话，工具账派发被 [b04] 以主体不是 UUID 拒绝；
         # 用固定评测 UUID 会话号让护栏链路按真实产品路径走完，不弱化账本校验。
-        user_id="00000000-0000-4000-8000-000000000001",
+        user_id=os.environ.get("FC_EVAL_USER_ID") or "00000000-0000-4000-8000-000000000001",
         session_id=f"fc-bench-{case.get('id') or 'case'}",
     )
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]

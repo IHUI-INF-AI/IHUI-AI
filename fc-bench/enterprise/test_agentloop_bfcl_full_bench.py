@@ -30,9 +30,11 @@ def test_bench_adapters_inject_fixed_eval_user_id() -> None:
         "agentloop_bfcl_full_bench.py",
         "agentloop_bfcl_agentic_bench.py",
         "agentloop_bfcl_fs_bench.py",
+        "agentloop_multiturn_bench.py",
     ):
         source = (HERE / name).read_text(encoding="utf-8")
-        assert 'user_id="00000000-0000-4000-8000-000000000001"' in source, name
+        assert 'os.environ.get("FC_EVAL_USER_ID")' in source, name
+        assert '00000000-0000-4000-8000-000000000001' in source, name
 
 
 def test_fix_schema_turns_python_types_into_json_types() -> None:

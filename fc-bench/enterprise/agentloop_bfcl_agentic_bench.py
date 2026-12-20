@@ -990,7 +990,7 @@ async def run_agent_messages(
         llm_retry_max=1,
         tool_retry_max=0,
         # 2026-12-20:评测进程此前不带主体，工具账派发被 [b04] 以主体不是 UUID 拒绝。
-        user_id="00000000-0000-4000-8000-000000000001",
+        user_id=os.environ.get("FC_EVAL_USER_ID") or "00000000-0000-4000-8000-000000000001",
         session_id=session_id,
     )
     messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]

@@ -1914,6 +1914,9 @@ _SUPPLY_FAILURE_MARKERS = (
     "HTTP Error 502",
     "HTTP Error 503",
     "HTTP Error 504",
+    # 2026-12-20:并发跑隐藏集时健康号全在冷却,转发层兜底跌进 degraded 鉴权失效号,
+    # 网关回 401 Unauthorized;这是号池供给侧没有可用凭据,不是产品能力失败。
+    "HTTP Error 401",
     "Bad Gateway",
     "Gateway Timeout",
     "Service Unavailable",

@@ -88,6 +88,8 @@ const KEY_PREFIX_AFFINITY = 'relay:pool:affinity:'
 const KEY_PREFIX_LOCK = 'relay:pool:lock:'
 /** 全局在途并发计数键(O93,遵循统一工程规范) */
 const KEY_GLOBAL_INFLIGHT = 'relay:pool:inflight:global'
+/** 单账号在途并发计数键前缀(2026-12-20 立:跨进程/多实例共享,防单号被并行打爆) */
+const KEY_PREFIX_ACCOUNT_INFLIGHT = 'relay:pool:inflight:account:'
 
 /** 仅当 token 匹配才删除(原子释放),防误删他人持有的锁。 */
 const LOCK_RELEASE_SCRIPT = `
@@ -381,6 +383,14 @@ function stopInflightHeartbeat(handle: unknown, opts?: GlobalInflightOptions): v
 
 /** 进程内兜底计数(Redis 不可用/命令失败时才生效;与 cooldownFallback 同语义) */
 let globalInflightFallback = 0
+/** 单账号进程内兜底计数(同上;Redis 正常时以共享键为准) */
+const accountInflightFallback = new Map<string, number>()
+
+/** 内存兜底面:全局用一个数、单账号用一个 Map,由调用方注入同一套占用逻辑。 */
+interface InflightMemoryCounter {
+  get(): number
+  set(v: number): void
+}
 
 /**
  * 释放脚本:先 DECR;若减出负数(acquire 与 release 之间键已被 TTL 清掉 ⇒ 对新键
@@ -431,9 +441,12 @@ export interface GlobalInflightHandle {
  * Redis 侧占用走单条 Lua(F-240):INCR+PEXPIRE 要么同时生效、要么都不生效。
  * Redis 命令失败 ⇒ 降级进程内计数(跨实例不等价,但与无闸现状同向,绝不抛错)。
  */
-export async function tryAcquireGlobalInflight(
+async function acquireInflightAtKey(
+  key: string,
   cap: number,
-  opts?: GlobalInflightOptions,
+  opts: GlobalInflightOptions | undefined,
+  memory: InflightMemoryCounter,
+  op: { acquire: string; renew: string; release: string },
 ): Promise<GlobalInflightHandle | null> {
   if (!Number.isFinite(cap) || cap < 1) return null
   const token = randomBytes(8).toString('hex')
@@ -448,7 +461,7 @@ export async function tryAcquireGlobalInflight(
         const v = (await redis.eval(
           GLOBAL_INFLIGHT_ACQUIRE_SCRIPT,
           1,
-          KEY_GLOBAL_INFLIGHT,
+          key,
           ttlMs,
           cap,
         )) as number
@@ -456,26 +469,26 @@ export async function tryAcquireGlobalInflight(
       } else {
         // 极少数不支持 EVAL 的 Redis 代理:退回两段式,但 PEXPIRE 失败必须先
         // 撤销已成功的 INCR 再把错误交给外层(否则 Redis 与内存各计一次 = 双占坑)。
-        const v = await redis.incr(KEY_GLOBAL_INFLIGHT)
+        const v = await redis.incr(key)
         if (v > cap) {
           // 超上限:撤销本次增量再回绝。回滚失败不改变"本轮无坑"的结论
           // (TTL 安全网兜底),但必须喊出来。
           try {
-            await redis.decr(KEY_GLOBAL_INFLIGHT)
+            await redis.decr(key)
           } catch (e) {
-            logRedisError('tryAcquireGlobalInflight.rollback', e)
+            logRedisError(`${op.acquire}.rollback`, e)
           }
           return null
         }
         try {
-          await redis.pexpire(KEY_GLOBAL_INFLIGHT, ttlMs)
+          await redis.pexpire(key, ttlMs)
         } catch (e) {
           try {
-            const left = await redis.decr(KEY_GLOBAL_INFLIGHT)
+            const left = await redis.decr(key)
             // 回滚后归零的键是本次 INCR 新建的,删掉才不留下无 TTL 的残键
-            if (left <= 0) await redis.del(KEY_GLOBAL_INFLIGHT)
+            if (left <= 0) await redis.del(key)
           } catch (re) {
-            logRedisError('tryAcquireGlobalInflight.rollback', re)
+            logRedisError(`${op.acquire}.rollback`, re)
           }
           throw e
         }
@@ -486,11 +499,11 @@ export async function tryAcquireGlobalInflight(
       const renew = (): void => {
         if (done) return
         try {
-          void Promise.resolve(redis.pexpire(KEY_GLOBAL_INFLIGHT, ttlMs)).catch((e: unknown) => {
-            logRedisError('globalInflight.renew', e)
+          void Promise.resolve(redis.pexpire(key, ttlMs)).catch((e: unknown) => {
+            logRedisError(op.renew, e)
           })
         } catch (e) {
-          logRedisError('globalInflight.renew', e)
+          logRedisError(op.renew, e)
         }
       }
       const heartbeat = startInflightHeartbeat(renew, heartbeatMs, opts)
@@ -503,19 +516,19 @@ export async function tryAcquireGlobalInflight(
           // 先停心跳再减计数:避免 release 之后又被续期出一个长 TTL 的空键
           stopInflightHeartbeat(heartbeat, opts)
           try {
-            await redis.eval(GLOBAL_INFLIGHT_RELEASE_SCRIPT, 1, KEY_GLOBAL_INFLIGHT)
+            await redis.eval(GLOBAL_INFLIGHT_RELEASE_SCRIPT, 1, key)
           } catch (e) {
-            logRedisError('globalInflight.release', e)
+            logRedisError(op.release, e)
           }
         },
       }
     } catch (e) {
-      logRedisError('tryAcquireGlobalInflight', e)
+      logRedisError(op.acquire, e)
       // 落入内存兜底(与 cooldown 系列同一条降级路径)
     }
   }
-  if (globalInflightFallback >= cap) return null
-  globalInflightFallback += 1
+  if (memory.get() >= cap) return null
+  memory.set(memory.get() + 1)
   let done = false
   return {
     token,
@@ -523,9 +536,57 @@ export async function tryAcquireGlobalInflight(
     release: async () => {
       if (done) return
       done = true
-      globalInflightFallback = Math.max(0, globalInflightFallback - 1)
+      memory.set(Math.max(0, memory.get() - 1))
     },
   }
+}
+
+export async function tryAcquireGlobalInflight(
+  cap: number,
+  opts?: GlobalInflightOptions,
+): Promise<GlobalInflightHandle | null> {
+  return acquireInflightAtKey(
+    KEY_GLOBAL_INFLIGHT,
+    cap,
+    opts,
+    {
+      get: () => globalInflightFallback,
+      set: (v) => {
+        globalInflightFallback = v
+      },
+    },
+    { acquire: 'tryAcquireGlobalInflight', renew: 'globalInflight.renew', release: 'globalInflight.release' },
+  )
+}
+
+/**
+ * 尝试占用某账号一枚在途额度(2026-12-20 立)。
+ * 与全局闸同骨架:Redis INCR/DECR 共享计数 + TTL 心跳兜底;多 API 实例共用同一
+ * 账号并发预算,避免"每个进程各算 2 路、叠加后把上游每号并行上限打爆"。
+ * Redis 不可用时退化为进程内按账号计数;达上限返回 null,调用方跳过该候选。
+ */
+export async function tryAcquireAccountInflight(
+  accountId: string,
+  cap: number,
+  opts?: GlobalInflightOptions,
+): Promise<GlobalInflightHandle | null> {
+  return acquireInflightAtKey(
+    `${KEY_PREFIX_ACCOUNT_INFLIGHT}${accountId}`,
+    cap,
+    opts,
+    {
+      get: () => accountInflightFallback.get(accountId) ?? 0,
+      set: (v) => {
+        if (v <= 0) accountInflightFallback.delete(accountId)
+        else accountInflightFallback.set(accountId, v)
+      },
+    },
+    {
+      acquire: 'tryAcquireAccountInflight',
+      renew: 'accountInflight.renew',
+      release: 'accountInflight.release',
+    },
+  )
 }
 
 // =============================================================================
@@ -539,6 +600,7 @@ export const __test__ = {
     affinityFallback.clear()
     lockFallback.clear()
     globalInflightFallback = 0
+    accountInflightFallback.clear()
     const redis = getRedis()
     if (!redis) return
     const keys: string[] = []
@@ -560,6 +622,10 @@ export const __test__ = {
   /** 内存兜底档的当前在途计数(测试直接钉住"占用/归还恰好一次")。 */
   globalInflightMemory(): number {
     return globalInflightFallback
+  },
+  /** 单账号内存兜底档的在途计数(2026-12-20)。 */
+  accountInflightMemory(accountId: string): number {
+    return accountInflightFallback.get(accountId) ?? 0
   },
   /** 全局闸的安全网 TTL(测试断言档位形态用,单源于此导出)。 */
   globalInflightTtlMs(): number {
