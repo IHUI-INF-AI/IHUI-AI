@@ -23,6 +23,24 @@ const hoisted = vi.hoisted(() => ({
   rejectApproval: vi.fn(),
   broadcast: vi.fn(),
   enqueue: vi.fn(),
+  readPrefs: vi.fn(),
+  writePrefs: vi.fn(),
+}))
+
+vi.mock('../wechat-hub/master-reporting.js', () => ({
+  isHhMm: (value: unknown) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+  MASTER_REPORT_CATEGORIES: [
+    'dailyNews',
+    'approval',
+    'publish',
+    'keepalive',
+    'scheduled',
+    'automation',
+    'execution',
+    'siteNotice',
+  ],
+  readMasterReportingPrefs: hoisted.readPrefs,
+  writeMasterReportingPrefs: hoisted.writePrefs,
 }))
 
 vi.mock('../../db/index.js', () => ({
@@ -119,6 +137,22 @@ function accountRow(master: Record<string, unknown> | undefined) {
   }
 }
 
+const defaultPrefs = () => ({
+  categories: {
+    dailyNews: true,
+    approval: true,
+    publish: true,
+    keepalive: true,
+    scheduled: true,
+    automation: true,
+    execution: true,
+    siteNotice: true,
+  },
+  quietHoursEnabled: false,
+  quietStart: '22:00',
+  quietEnd: '08:00',
+})
+
 beforeEach(() => {
   hoisted.select.mockReset()
   hoisted.updateSet.mockReset()
@@ -129,6 +163,16 @@ beforeEach(() => {
   hoisted.enqueue.mockResolvedValue({ queued: true })
   hoisted.select.mockReturnValue(chain([accountRow({ enabled: true })]))
   send.mockClear()
+  hoisted.readPrefs.mockReset()
+  hoisted.writePrefs.mockReset()
+  hoisted.readPrefs.mockResolvedValue(defaultPrefs())
+  hoisted.writePrefs.mockImplementation(
+    async (_userId: string, patch: Record<string, unknown>) => ({
+      ...defaultPrefs(),
+      ...patch,
+      categories: { ...defaultPrefs().categories, ...((patch.categories as object) ?? {}) },
+    }),
+  )
 })
 
 describe('总管微信通道纯函数', () => {
@@ -416,5 +460,77 @@ describe('handleWechatHubMasterInbound', () => {
     expect(send.mock.calls[1][1].text).toContain('已过期')
     expect(hoisted.approveApproval).not.toHaveBeenCalled()
     expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('接管中发「/汇报」：回执 8 类开关与免打扰摘要，不塞给总管', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event({ content: '/汇报' }), {
+      redis,
+      send,
+    })
+    expect(handled).toBe(true)
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(hoisted.readPrefs).toHaveBeenCalledWith(USER_ID, { fresh: true })
+    const reply = send.mock.calls[0]?.[1]?.text ?? ''
+    expect(reply).toContain('【总管汇报设置】')
+    expect(reply).toContain('每日 AI 资讯：开启')
+    expect(reply).toContain('免打扰：关闭')
+  })
+
+  it('「/汇报 关 资讯」：按中文别名关闭每日资讯并回执，不写自然语言对话', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/汇报 关 资讯' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, {
+      categories: { dailyNews: false },
+    })
+    expect(send.mock.calls[0]?.[1]?.text).toContain('已关闭「每日 AI 资讯」')
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('「/汇报 开 每日 AI 资讯」：面板完整分类名（含空格）也能识别', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/汇报 开 每日 AI 资讯' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, {
+      categories: { dailyNews: true },
+    })
+    expect(send.mock.calls[0]?.[1]?.text).toContain('已开启「每日 AI 资讯」')
+  })
+
+  it('「/汇报 免打扰 22:30-7:00」：补零并开启免打扰', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/汇报 免打扰 22:30-7:00' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, {
+      quietHoursEnabled: true,
+      quietStart: '22:30',
+      quietEnd: '07:00',
+    })
+    expect(send.mock.calls[0]?.[1]?.text).toContain('22:30–07:00')
+  })
+
+  it('「/汇报 免打扰 关」：关闭免打扰', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/汇报 免打扰 关' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, { quietHoursEnabled: false })
+    expect(send.mock.calls[0]?.[1]?.text).toContain('免打扰已关闭')
   })
 })

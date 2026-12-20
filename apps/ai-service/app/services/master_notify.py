@@ -18,6 +18,7 @@ from typing import Any
 from ..core.config import settings
 from ..core.internal_ticket import internal_service_headers, jwt_secret_for_ticket
 from .memory import memory_store
+from . import master_reporting
 
 logger = logging.getLogger(__name__)
 
@@ -362,6 +363,12 @@ async def notify_master(
         )
 
     pushes: list[dict[str, Any]] = []
+    suppressed_reason: str | None = None
+    if push_im:
+        allowed, suppressed_reason = await master_reporting.check_push_allowed(user_id, source)
+        if not allowed:
+            # 用户主动关掉该类汇报或正值免打扰：只静音 IM 推送，会话留痕已写。
+            push_im = False
     if push_im and throttle_seconds > 0 and throttle_key:
         redis = _redis_client()
         if redis is not None:
@@ -381,7 +388,7 @@ async def notify_master(
         for target_platform, target_chat in targets:
             pushes.append(await _push_im(user_id, target_platform, target_chat, payload_text))
 
-    return {
+    result: dict[str, Any] = {
         "ok": written,
         "sessionId": target_session,
         "written": written,
@@ -389,4 +396,7 @@ async def notify_master(
         "imPushCount": len(pushes),
         "imPushOk": sum(1 for item in pushes if item.get("ok")),
     }
+    if suppressed_reason:
+        result["imSuppressed"] = suppressed_reason
+    return result
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -43,6 +43,7 @@ import {
   fetchWechatKnowledge,
   fetchWechatJobs,
   fetchWechatMcpTools,
+  fetchWechatMasterReporting,
   fetchWechatMessages,
   fetchWechatMoments,
   fetchWechatMomentArchive,
@@ -72,6 +73,7 @@ import {
   updateWechatContact,
   updateWechatGroupWritePolicy,
   updateWechatSettings,
+  updateWechatMasterReporting,
   toggleWechatJob,
 } from '@ihui/api-client'
 import type {
@@ -120,6 +122,8 @@ import type {
   WechatKnowledgeDocView,
   WechatKnowledgeHit,
   WechatMcpTool,
+  WechatMasterReportingPatch,
+  WechatMasterReportingPrefs,
   WechatMessageView,
   WechatMomentArchiveInput,
   WechatMomentArchiveView,
@@ -416,5 +420,9 @@ export const wechatHubApi = {
     input: { messageId?: string; limit?: number } = {},
   ): Promise<WechatVoiceTranscribeResult | WechatVoiceTranscribeBatchResult> =>
     call(() => transcribeWechatVoice(id, input), '语音转写失败'),
+  masterReporting: (): Promise<WechatMasterReportingPrefs> =>
+    call(fetchWechatMasterReporting, '获取总管汇报设置失败'),
+  updateMasterReporting: (patch: WechatMasterReportingPatch): Promise<WechatMasterReportingPrefs> =>
+    call(() => updateWechatMasterReporting(patch), '保存总管汇报设置失败'),
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

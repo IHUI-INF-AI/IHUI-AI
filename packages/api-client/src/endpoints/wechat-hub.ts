@@ -57,6 +57,8 @@ import type {
   WechatImportMessagesResult,
   WechatKnowledgeDocView,
   WechatKnowledgeHit,
+  WechatMasterReportingPatch,
+  WechatMasterReportingPrefs,
   WechatMcpTool,
   WechatMessageView,
   WechatMomentArchiveInput,
@@ -862,6 +864,27 @@ export async function transcribeWechatVoice(
     { method: 'POST', body: JSON.stringify(input), timeoutMs: 180_000 },
   )
   if (!res.success) throw new Error(res.error || '语音转写失败')
+  return res.data
+}
+
+/** GET /api/wechat-hub/master-reporting — 总管秘书汇报分类开关与免打扰时段 */
+export async function fetchWechatMasterReporting(): Promise<WechatMasterReportingPrefs> {
+  const res = await fetchApi<WechatMasterReportingPrefs>('/wechat-hub/master-reporting', {
+    method: 'GET',
+  })
+  if (!res.success) throw new Error(res.error || '获取总管汇报设置失败')
+  return res.data
+}
+
+/** PUT /api/wechat-hub/master-reporting — 更新汇报分类开关/免打扰（未给字段保持原值） */
+export async function updateWechatMasterReporting(
+  patch: WechatMasterReportingPatch,
+): Promise<WechatMasterReportingPrefs> {
+  const res = await fetchApi<WechatMasterReportingPrefs>('/wechat-hub/master-reporting', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  })
+  if (!res.success) throw new Error(res.error || '保存总管汇报设置失败')
   return res.data
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1166,4 +1166,32 @@ export interface WechatCommandRunResult {
   /** 标记是否由指令而非自动回复规则产生 */
   handledByCommand: true
 }
+
+/** 总管秘书汇报分类（微信推送可按类开关；关闭后只留站内/值班汇报记录） */
+export type WechatMasterReportCategory =
+  | 'dailyNews'
+  | 'approval'
+  | 'publish'
+  | 'keepalive'
+  | 'scheduled'
+  | 'automation'
+  | 'execution'
+  | 'siteNotice'
+
+/** 总管秘书汇报设置（按用户持久化，默认 8 类全开、免打扰关闭） */
+export interface WechatMasterReportingPrefs {
+  categories: Record<WechatMasterReportCategory, boolean>
+  quietHoursEnabled: boolean
+  /** HH:mm，东八区；免打扰时段内普通汇报静音，审批与保活告警仍送达 */
+  quietStart: string
+  quietEnd: string
+}
+
+/** PUT /api/wechat-hub/master-reporting 入参（未给的字段保持原值） */
+export interface WechatMasterReportingPatch {
+  categories?: Partial<Record<WechatMasterReportCategory, boolean>>
+  quietHoursEnabled?: boolean
+  quietStart?: string
+  quietEnd?: string
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

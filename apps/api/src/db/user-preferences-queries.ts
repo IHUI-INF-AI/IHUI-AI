@@ -59,6 +59,9 @@ export const USER_PREFERENCE_GROUPS = {
   // 总管显示名(2026-11-28):key='display_name',value=用户给总智能体起的名字。
   // 只影响界面与自称,不改 master.md 的固定人格与工具边界。
   masterProfile: 'master_profile',
+  // 总管秘书汇报设置(2026-12-20):key='state',value=分类开关与免打扰时段 JSON。
+  // API 写入、api 与 ai-service 共同读取;默认全开,缺失行按默认值生效。
+  masterReporting: 'master_reporting',
   // 总管·变现路径的上架后真实数据(2026-12-17):key='store',value=ListingMetricsStore JSON。
   // 老板手工记的曝光/咨询/成交/收入,跟着账号跨端走;不伪装成平台后台自动同步。
   masterMonetizeMetrics: 'master_monetize_metrics',

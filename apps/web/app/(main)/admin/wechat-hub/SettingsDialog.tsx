@@ -158,6 +158,8 @@ export default function SettingsDialog({
               项目业务通知、总管审批提醒和每日 AI 资讯也会推到你最近一次跟总管对话的微信会话。
               在微信里发「/master off」让当前会话退出总管，发「/master on」重新接入；
               关闭本开关会取消收件会话的总管绑定，新的私聊不再交给总管。
+              哪些项目功能要汇报、以及免打扰时段，请在页面顶部「总管秘书 · 汇报设置」里调整；
+              微信里发「/汇报」也能查看或临时开关某一类。
             </p>
             {masterEnabled && !masterBound ? (
               <p className="rounded-md bg-amber-500/10 p-3 text-label text-amber-800 dark:text-amber-200">

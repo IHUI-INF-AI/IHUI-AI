@@ -31,6 +31,13 @@ import {
 } from '../agent-registry-invalidation.js'
 import type { WechatInboundEvent } from './types.js'
 import { asRecord } from './views.js'
+import {
+  isHhMm,
+  MASTER_REPORT_CATEGORIES,
+  readMasterReportingPrefs,
+  writeMasterReportingPrefs,
+} from './master-reporting.js'
+import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
 
 /** wechat-hub 在 IM 出站口(/api/im-gateway/send)使用的内部平台名。 */
 export const WECHAT_HUB_IM_PLATFORM = 'wechat_hub'
@@ -233,6 +240,164 @@ async function resolveApprovalByWechat(
  * 返回 true = 这条消息已被总管通道消费（调用方不得再走账号原有的自动回复，避免一条消息回两遍）；
  * 返回 false = 不归总管管，交回原来的斜杠指令/关键词/AI 自动回复。
  */
+const REPORT_CATEGORY_LABELS: Record<WechatMasterReportCategory, string> = {
+  dailyNews: '每日 AI 资讯',
+  approval: '审批提醒',
+  publish: '发布完成',
+  keepalive: '保活与系统告警',
+  scheduled: '定时任务与 7×24 值班',
+  automation: '自动化规则',
+  execution: '总管执行与后台任务',
+  siteNotice: '站内业务通知',
+}
+
+/** 中文别名 → 分类 key（微信里少打字也能开关；分类 key 本身也认）。 */
+const REPORT_CATEGORY_ALIASES: Record<string, WechatMasterReportCategory> = {
+  资讯: 'dailyNews',
+  每日资讯: 'dailyNews',
+  每日ai资讯: 'dailyNews',
+  新闻: 'dailyNews',
+  审批: 'approval',
+  审批提醒: 'approval',
+  发布: 'publish',
+  发布完成: 'publish',
+  保活: 'keepalive',
+  告警: 'keepalive',
+  系统告警: 'keepalive',
+  定时: 'scheduled',
+  定时任务: 'scheduled',
+  值班: 'scheduled',
+  自动化: 'automation',
+  自动化规则: 'automation',
+  执行: 'execution',
+  后台: 'execution',
+  后台任务: 'execution',
+  总管执行: 'execution',
+  站内: 'siteNotice',
+  站内通知: 'siteNotice',
+  业务通知: 'siteNotice',
+}
+
+function resolveReportCategory(token: string): WechatMasterReportCategory | null {
+  const key = token.trim().toLowerCase().replace(/\s+/g, '')
+  if (!key) return null
+  if ((MASTER_REPORT_CATEGORIES as readonly string[]).includes(key)) {
+    return key as WechatMasterReportCategory
+  }
+  const byAlias = REPORT_CATEGORY_ALIASES[key]
+  if (byAlias) return byAlias
+  for (const [category, label] of Object.entries(REPORT_CATEGORY_LABELS)) {
+    if (label.toLowerCase().replace(/\s+/g, '') === key) {
+      return category as WechatMasterReportCategory
+    }
+  }
+  return null
+}
+
+function formatReportingSummary(prefs: WechatMasterReportingPrefs): string {
+  const lines = MASTER_REPORT_CATEGORIES.map((key) => {
+    const mark = prefs.categories[key] === false ? '关闭' : '开启'
+    return `${prefs.categories[key] === false ? '⚪' : '🟢'} ${REPORT_CATEGORY_LABELS[key]}：${mark}`
+  })
+  const quiet = prefs.quietHoursEnabled
+    ? `开启（${prefs.quietStart}–${prefs.quietEnd}，审批与保活告警仍送达）`
+    : '关闭'
+  return [
+    '【总管汇报设置】',
+    ...lines,
+    `免打扰：${quiet}`,
+    '',
+    '调整：/汇报 关 资讯 ｜ /汇报 开 审批 ｜ /汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关',
+  ].join('\n')
+}
+
+function normalizeHhMm(raw: string): string | null {
+  const match = /^(\d{1,2})[:：](\d{2})$/.exec(raw.trim())
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
+  const value = `${String(hour).padStart(2, '0')}:${match[2]}`
+  return isHhMm(value) ? value : null
+}
+
+/**
+ * 微信内「/汇报」指令：查看/临时切换汇报分类与免打扰，不走总管大模型。
+ * 返回 null 表示不是 /汇报 指令。
+ */
+export async function handleWechatReportCommand(
+  userId: string,
+  rawText: string,
+): Promise<string | null> {
+  const match = /^\/汇报(?:设置)?(?:\s+([\s\S]*))?$/.exec(rawText.trim())
+  if (!match) return null
+  const rest = (match[1] ?? '').trim()
+  const prefs = await readMasterReportingPrefs(userId, { fresh: true })
+  if (!rest || rest === '查看') return formatReportingSummary(prefs)
+
+  if (rest === '全部开' || rest === '全部开启') {
+    const next = await writeMasterReportingPrefs(userId, {
+      categories: Object.fromEntries(MASTER_REPORT_CATEGORIES.map((key) => [key, true])),
+    })
+    return `已把 8 类汇报全部打开。\n\n${formatReportingSummary(next)}`
+  }
+  if (rest === '全部关' || rest === '全部关闭') {
+    const next = await writeMasterReportingPrefs(userId, {
+      categories: Object.fromEntries(MASTER_REPORT_CATEGORIES.map((key) => [key, false])),
+    })
+    return `已把 8 类汇报全部关闭（站内记录仍保留）。\n\n${formatReportingSummary(next)}`
+  }
+
+  const quietMatch = /^免打扰(?:\s+([\s\S]*))?$/.exec(rest)
+  if (quietMatch) {
+    const arg = (quietMatch[1] ?? '').trim()
+    if (!arg) {
+      return `免打扰当前：${
+        prefs.quietHoursEnabled ? `${prefs.quietStart}–${prefs.quietEnd}（开启）` : '关闭'
+      }\n设置：/汇报 免打扰 22:00-08:00 或 /汇报 免打扰 关`
+    }
+    if (['关', '关闭', 'off'].includes(arg.toLowerCase())) {
+      await writeMasterReportingPrefs(userId, { quietHoursEnabled: false })
+      return '免打扰已关闭，所有开启的汇报恢复正常推送。'
+    }
+    if (['开', '开启', 'on'].includes(arg.toLowerCase())) {
+      const next = await writeMasterReportingPrefs(userId, { quietHoursEnabled: true })
+      return `免打扰已开启：${next.quietStart}–${next.quietEnd}（东八区），审批与保活告警仍送达。`
+    }
+    const range = /^(\S+)\s*(?:-|~|–|—|到|至)\s*(\S+)$/.exec(arg)
+    const start = range?.[1] ? normalizeHhMm(range[1]) : null
+    const end = range?.[2] ? normalizeHhMm(range[2]) : null
+    if (!start || !end) {
+      return '时间格式不对，示例：/汇报 免打扰 22:00-08:00'
+    }
+    if (start === end) return '开始和结束时间不能相同，示例：/汇报 免打扰 22:00-08:00'
+    await writeMasterReportingPrefs(userId, {
+      quietHoursEnabled: true,
+      quietStart: start,
+      quietEnd: end,
+    })
+    return `免打扰已设为 ${start}–${end}（东八区）；这段时间普通汇报静音，审批与保活告警仍送达。`
+  }
+
+  const toggle = /^(开|开启|关|关闭)\s+([\s\S]+)$/.exec(rest)
+  if (toggle) {
+    const enabled = (toggle[1] ?? '').startsWith('开')
+    const category = resolveReportCategory(toggle[2] ?? '')
+    if (!category) {
+      return `没认出这一类：${toggle[2] ?? ''}\n可用的有：${MASTER_REPORT_CATEGORIES.map(
+        (key) => REPORT_CATEGORY_LABELS[key],
+      ).join('、')}`
+    }
+    await writeMasterReportingPrefs(userId, { categories: { [category]: enabled } })
+    const label = REPORT_CATEGORY_LABELS[category]
+    return enabled
+      ? `已开启「${label}」的微信汇报。`
+      : `已关闭「${label}」的微信汇报：站内/值班记录仍保留，只是不再推微信。`
+  }
+
+  return '没看懂这条汇报指令。用法：\n/汇报（查看当前）\n/汇报 关 资讯 ｜ /汇报 开 审批\n/汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关'
+}
+
 export async function handleWechatHubMasterInbound(
   accountId: string,
   event: WechatInboundEvent,
@@ -345,6 +510,11 @@ export async function handleWechatHubMasterInbound(
   const approvalCommand = parseWechatApprovalCommand(text)
   if (approvalCommand) {
     await reply(await resolveApprovalByWechat(userId, approvalCommand))
+    return true
+  }
+  const reportReply = await handleWechatReportCommand(userId, text)
+  if (reportReply) {
+    await reply(reportReply)
     return true
   }
   if (!deps.redis) return false

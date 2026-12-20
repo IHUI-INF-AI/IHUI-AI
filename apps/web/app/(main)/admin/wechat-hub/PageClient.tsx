@@ -36,6 +36,7 @@ import DigestPanel from './DigestPanel'
 import FriendsAutomationCard from './FriendsAutomationCard'
 import GroupOpsPanel from './GroupOpsPanel'
 import KnowledgePanel from './KnowledgePanel'
+import MasterReportingCard from './MasterReportingCard'
 import SendPanel from './SendPanel'
 import ReportPanel from './ReportPanel'
 import AskPanel from './AskPanel'
@@ -131,6 +132,8 @@ export default function PageClient() {
       ) : null}
 
       <CapabilitiesStrip capabilities={capabilitiesQuery.data ?? []} />
+
+      <MasterReportingCard />
 
       {readOnlyOcr ? (
         <Alert

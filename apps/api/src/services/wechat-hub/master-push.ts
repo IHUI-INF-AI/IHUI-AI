@@ -14,11 +14,13 @@
  */
 
 import { eq } from 'drizzle-orm'
+import type { WechatMasterReportCategory } from '@ihui/types'
 import { wechatHubAccounts } from '@ihui/database'
 import { dbRead } from '../../db/index.js'
 import { logger } from '../../utils/logger.js'
 import { wechatHubManager } from './manager.js'
 import { readWechatMasterSettings } from './master-channel.js'
+import { isMasterReportEnabled } from './master-reporting.js'
 
 export interface WechatMasterTarget {
   accountId: string
@@ -47,6 +49,8 @@ export async function listWechatMasterTargets(userId: string): Promise<WechatMas
 export interface WechatMasterPushResult {
   attempted: number
   sent: number
+  /** 命中用户的汇报设置关闭或免打扰，本次主动推送被有意跳过 */
+  suppressed?: boolean
 }
 
 /** 任意站内通知的最小形态（notifications 表行满足）。 */
@@ -70,9 +74,14 @@ export function wechatMasterNotificationText(
 export async function pushWechatMasterText(
   userId: string,
   text: string,
+  category: WechatMasterReportCategory = 'siteNotice',
 ): Promise<WechatMasterPushResult> {
   const body = (text || '').trim()
   if (!body) return { attempted: 0, sent: 0 }
+  // 分类开关/免打扰只静音主动推送；站内通知与业务记录不受影响。
+  if (!(await isMasterReportEnabled(userId, category))) {
+    return { attempted: 0, sent: 0, suppressed: true }
+  }
   let targets: WechatMasterTarget[]
   try {
     targets = await listWechatMasterTargets(userId)
@@ -119,7 +128,7 @@ export async function pushWechatMasterNotification(
 ): Promise<WechatMasterPushResult> {
   const text = wechatMasterNotificationText(input)
   if (!text) return { attempted: 0, sent: 0 }
-  return pushWechatMasterText(input.userId, text)
+  return pushWechatMasterText(input.userId, text, 'siteNotice')
 }
 
 /**
@@ -139,6 +148,14 @@ export async function pushWechatMasterNotifications(
     else textsByUser.set(input.userId, [text])
   }
   if (textsByUser.size === 0) return { attempted: 0, sent: 0 }
+
+  const allowedUsers = new Set<string>()
+  for (const userId of textsByUser.keys()) {
+    if (await isMasterReportEnabled(userId, 'siteNotice')) allowedUsers.add(userId)
+  }
+  if (allowedUsers.size === 0) {
+    return { attempted: 0, sent: 0, suppressed: true }
+  }
 
   let rows: Array<{ id: string; userId: string; metadata: unknown }>
   try {
@@ -161,6 +178,7 @@ export async function pushWechatMasterNotifications(
   for (const row of rows) {
     const texts = textsByUser.get(row.userId)
     if (!texts || texts.length === 0) continue
+    if (!allowedUsers.has(row.userId)) continue
     const settings = readWechatMasterSettings(row.metadata)
     if (!settings.enabled) continue
     const chatId = settings.notifyChatId
@@ -208,5 +226,5 @@ export async function notifyWechatApprovalPending(
     `【总管审批】要${label}智能体「${input.definitionName}」\n` +
     `编号：${shortCode}（10 分钟内有效）\n` +
     `回复「确认 ${shortCode}」批准，或「拒绝 ${shortCode}」驳回；也可以到 Web「待你确认」处理。`
-  return pushWechatMasterText(userId, text)
+  return pushWechatMasterText(userId, text, 'approval')
 }

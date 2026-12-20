@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const hoisted = vi.hoisted(() => ({
   select: vi.fn(),
   send: vi.fn(),
+  reportEnabled: vi.fn(),
 }))
 
 vi.mock('../../db/index.js', () => ({
@@ -22,7 +23,12 @@ vi.mock('../wechat-hub/manager.js', () => ({
   wechatHubManager: { send: hoisted.send },
 }))
 
+vi.mock('../wechat-hub/master-reporting.js', () => ({
+  isMasterReportEnabled: hoisted.reportEnabled,
+}))
+
 import {
+  notifyWechatApprovalPending,
   pushWechatMasterNotification,
   pushWechatMasterNotifications,
   wechatMasterNotificationText,
@@ -53,6 +59,8 @@ function accountRow(
 beforeEach(() => {
   hoisted.select.mockReset()
   hoisted.send.mockReset()
+  hoisted.reportEnabled.mockReset()
+  hoisted.reportEnabled.mockResolvedValue(true)
   hoisted.send.mockResolvedValue({
     ok: true,
     status: 'delivered',
@@ -109,6 +117,33 @@ describe('pushWechatMasterNotification（单条）', () => {
       kind: 'text',
       text: '审批提醒\n请确认',
     })
+  })
+
+  it('该类汇报关闭时直接静音，不查账号也不发送', async () => {
+    hoisted.reportEnabled.mockResolvedValueOnce(false)
+
+    const result = await pushWechatMasterNotification({
+      userId: USER_1,
+      title: '每日 AI 资讯',
+      content: '摘要',
+    })
+
+    expect(result).toEqual({ attempted: 0, sent: 0, suppressed: true })
+    expect(hoisted.reportEnabled).toHaveBeenCalledWith(USER_1, 'siteNotice')
+    expect(hoisted.select).not.toHaveBeenCalled()
+    expect(hoisted.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('notifyWechatApprovalPending', () => {
+  it('走审批提醒分类（免打扰时段仍可送达）', async () => {
+    hoisted.select.mockReturnValue(chain([]))
+    await notifyWechatApprovalPending(USER_1, {
+      approvalId: 'abcdef12-3456-7890-abcd-ef1234567890',
+      action: 'purge',
+      definitionName: '测试智能体',
+    })
+    expect(hoisted.reportEnabled).toHaveBeenCalledWith(USER_1, 'approval')
   })
 })
 

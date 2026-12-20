@@ -32,6 +32,11 @@ import { exportAccountMessages } from '../services/wechat-hub/export.js'
 import { importWechatMessages } from '../services/wechat-hub/import.js'
 import { syncHistoryFromBridge } from '../services/wechat-hub/history-sync.js'
 import { getSchedule } from '../services/wechat-hub/digest.js'
+import {
+  isHhMm,
+  readMasterReportingPrefs,
+  writeMasterReportingPrefs,
+} from '../services/wechat-hub/master-reporting.js'
 import { askWithSql } from '../services/wechat-hub/ask-sql.js'
 import {
   fetchMoments,
@@ -85,6 +90,24 @@ const settingsSchema = z.object({
   agentModel: z.string().max(80).optional(),
   /** 接入 AI 总管（微信私人秘书）：该账号私聊消息交给总管，通知/每日资讯/审批也推到这里 */
   masterEnabled: z.boolean().optional(),
+})
+
+const masterReportingPatchSchema = z.object({
+  categories: z
+    .object({
+      dailyNews: z.boolean().optional(),
+      approval: z.boolean().optional(),
+      publish: z.boolean().optional(),
+      keepalive: z.boolean().optional(),
+      scheduled: z.boolean().optional(),
+      automation: z.boolean().optional(),
+      execution: z.boolean().optional(),
+      siteNotice: z.boolean().optional(),
+    })
+    .optional(),
+  quietHoursEnabled: z.boolean().optional(),
+  quietStart: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 22:00）').optional(),
+  quietEnd: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 08:00）').optional(),
 })
 
 const webhookTestSchema = z.object({
@@ -609,6 +632,28 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
   server.get('/wechat-hub/capabilities', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     return reply.send(success(wechatHubManager.getCapabilities()))
+  })
+
+  // 总管秘书 · 汇报设置：按分类开关 + 免打扰时段，存 user_preferences 单行 JSON
+  server.get('/wechat-hub/master-reporting', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    try {
+      const userId = requireUserId(request)
+      return reply.send(success(await readMasterReportingPrefs(userId)))
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  server.put('/wechat-hub/master-reporting', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    try {
+      const userId = requireUserId(request)
+      const patch = parseOrThrow(masterReportingPatchSchema, request.body ?? {})
+      return reply.send(success(await writeMasterReportingPrefs(userId, patch)))
+    } catch (e) {
+      return answerError(reply, e)
+    }
   })
 
   server.get('/wechat-hub/accounts', async (request, reply) => {
