@@ -272,8 +272,12 @@ describe('鉴权默认拒绝兜底闸', () => {
         '/api/memory',
         '/api/chat/ws/zhipu',
         '/api/edu-ai-management/my-bills',
+        '/api/im-gateway/send',
       ]) {
-        const method = url === '/api/ai/callback' || url.includes('credential') ? 'POST' : 'GET'
+        const method =
+          url === '/api/ai/callback' || url.includes('credential') || url === '/api/im-gateway/send'
+            ? 'POST'
+            : 'GET'
         const res = await app.inject({ method, url })
         expect(res.statusCode, url).not.toBe(401)
         expect(__test__.isSelfAuthenticatedRoute(url), url).toBe(true)

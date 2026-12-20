@@ -241,6 +241,54 @@ async def test_flush_pending_pushes_groups_repeated_same_title(monkeypatch) -> N
 
 
 @pytest.mark.asyncio
+async def test_flush_all_pending_pushes_scans_queues_and_keeps_chat_colons(monkeypatch) -> None:
+    """后台自动补发要识别待发队列，且 chat_id 里的冒号不能被切坏。"""
+
+    class ScanRedis:
+        async def scan(self, cursor: int, match: str, count: int) -> tuple[int, list[str]]:
+            return 0, [
+                "im:master:pending:user-1:wechat_hub:acct:chat@im.wechat",
+                "im:master:pending:broken",
+                "im:master:bind:user-1:wechat_hub:acct:chat@im.wechat",
+            ]
+
+    calls: list[tuple[str, str, str]] = []
+
+    async def fake_flush(user_id: str, platform: str, chat_id: str) -> dict[str, Any]:
+        calls.append((user_id, platform, chat_id))
+        return {"flushed": 2, "ok": True}
+
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: ScanRedis())
+    monkeypatch.setattr(master_notify, "flush_pending_pushes", fake_flush)
+
+    result = await master_notify.flush_all_pending_pushes()
+
+    assert calls == [("user-1", "wechat_hub", "acct:chat@im.wechat")]
+    assert result == {"flushed": 2, "queues": 1, "failed": 0, "ok": True}
+
+
+@pytest.mark.asyncio
+async def test_im_bridge_periodically_flushes_pending_notifications(monkeypatch) -> None:
+    """消费循环要定期自动补发，且遵守节流间隔，不每秒打一轮。"""
+    from app.services.im_bridge import ImBridgeService
+
+    calls = 0
+
+    async def fake_flush_all() -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        return {"flushed": 0, "queues": 0, "failed": 0, "ok": True}
+
+    monkeypatch.setattr(master_notify, "flush_all_pending_pushes", fake_flush_all)
+    bridge = ImBridgeService()
+
+    await bridge._maybe_flush_pending_pushes()
+    await bridge._maybe_flush_pending_pushes()
+
+    assert calls == 1
+
+
+@pytest.mark.asyncio
 async def test_notify_throttle_skips_repeated_im_push(monkeypatch) -> None:
     """持续故障一小时内只推一次 IM；会话照常留痕。"""
     written: list[dict[str, Any]] = []

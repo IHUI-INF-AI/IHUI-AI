@@ -245,6 +245,50 @@ async def _push_im(
     return {"platform": platform, "chatId": chat_id, "ok": True}
 
 
+async def flush_all_pending_pushes() -> dict[str, Any]:
+    """后台定时补发：扫描所有待补发队列，逐会话复用 flush_pending_pushes。
+
+    不依赖用户先给总管发消息。推送仍失败时队列原样保留（flush_pending_pushes
+    内部 queue_on_failure=False，不会重复入队），等下一轮重试。
+    """
+    redis = _redis_client()
+    if redis is None:
+        return {"flushed": 0, "queues": 0, "failed": 0, "ok": False}
+    keys: list[str] = []
+    cursor = 0
+    try:
+        while True:
+            cursor_raw, batch = await redis.scan(
+                cursor=cursor, match=f"{PENDING_PUSH_PREFIX}*", count=100
+            )
+            for key in batch:
+                raw = str(key)
+                if raw.startswith(PENDING_PUSH_PREFIX):
+                    keys.append(raw)
+            cursor = int(cursor_raw)
+            if cursor == 0:
+                break
+    except Exception as error:  # noqa: BLE001 -- 扫描失败不能把待发通知当空队列
+        logger.warning("[master_notify] 扫描待补发队列失败: %s", error)
+        return {"flushed": 0, "queues": 0, "failed": 0, "ok": False}
+    flushed = 0
+    failed = 0
+    queues = 0
+    for key in sorted(set(keys)):
+        rest = key[len(PENDING_PUSH_PREFIX) :]
+        user_id, sep1, remainder = rest.partition(":")
+        platform, sep2, chat_id = remainder.partition(":")
+        if not (sep1 and sep2 and user_id and platform and chat_id):
+            continue
+        queues += 1
+        result = await flush_pending_pushes(user_id, platform, chat_id)
+        if result.get("ok"):
+            flushed += int(result.get("flushed") or 0)
+        else:
+            failed += 1
+    return {"flushed": flushed, "queues": queues, "failed": failed, "ok": failed == 0}
+
+
 async def flush_pending_pushes(user_id: str, platform: str, chat_id: str) -> dict[str, Any]:
     """用户再次互动后，把之前没送达的通知合并成一条补发。"""
     redis = _redis_client()

@@ -127,6 +127,11 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   // payload 做 HMAC-SHA256 验签(X-Webhook-Signature,经 internal-service-token 的
   // secretsEqual 常量时间出口);匿名请求穿过闸后仍被该验签拒掉,变的只是"谁在拒"。
   '/api/super-agent/webhook-callback/',
+  // 2026-12-20:ai-service 的 master_notify / im_bridge 用 master-notify / im-bridge 内部票
+  // 调本路由给总管秘书推送微信通知与回复。校验在 routes/im-gateway.ts:1521 的
+  // checkAuthOrInternalService(票档 + 用户存在/活跃校验);不豁免会被本闸在 handler 前
+  // 401 Authentication required,通知只能堆进 pending 队列,微信里看起来一切正常却收不到消息。
+  '/api/im-gateway/send',
 ]
 
 /**

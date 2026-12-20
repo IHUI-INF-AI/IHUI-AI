@@ -40,6 +40,7 @@ import contextlib
 import json
 import logging
 import os
+import time
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -66,6 +67,9 @@ _SCAN_COUNT = 100
 
 # 消费循环间隔(秒)— 空队列时 sleep 时长
 _CONSUME_INTERVAL_S = 1.0
+
+# 待补发通知自动重试间隔(秒)：不要求用户先发消息，通道恢复后后台自己补发
+_PENDING_FLUSH_INTERVAL_S = 120.0
 
 # LLM 调用超时(秒)
 _LLM_TIMEOUT_S = 30.0
@@ -156,6 +160,7 @@ class ImBridgeService:
         self._metrics: dict[str, int] = {}
         # (queue key, 消息身份) → 已投递次数(进程内;重启后重新计,方向是多投不是丢)
         self._attempts: dict[str, int] = {}
+        self._last_pending_flush_at = 0.0
 
     # ------------------------------------------------------------------
     # 可观测出口
@@ -261,7 +266,27 @@ class ImBridgeService:
                 raise
             except Exception as e:
                 logger.warning("[ImBridge] 消费循环异常(忽略,下一轮重试): %s", e)
+            await self._maybe_flush_pending_pushes()
             await asyncio.sleep(_CONSUME_INTERVAL_S)
+
+    async def _maybe_flush_pending_pushes(self) -> None:
+        """定期把因通道故障没送达的通知补发出去，不要求用户先互动。"""
+        now = time.monotonic()
+        if now - self._last_pending_flush_at < _PENDING_FLUSH_INTERVAL_S:
+            return
+        self._last_pending_flush_at = now
+        try:
+            from .master_notify import flush_all_pending_pushes
+
+            result = await flush_all_pending_pushes()
+            if int(result.get("flushed") or 0) > 0:
+                logger.info(
+                    "[ImBridge] 自动补发待发通知 %s 条（队列 %s 个）",
+                    result.get("flushed"),
+                    result.get("queues"),
+                )
+        except Exception as error:  # noqa: BLE001 -- 自动补发失败不影响入站消费
+            logger.warning("[ImBridge] 自动补发待发通知失败: %s", error)
 
     async def _scan_and_consume(self) -> None:
         """单轮:SCAN 所有 im:inbound:* key,对每个队列走 peek → 处理 → 成功才提交。
