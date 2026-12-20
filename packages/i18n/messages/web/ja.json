@@ -11011,7 +11011,13 @@
       "stable": "安定",
       "voteCount": "投票数",
       "winRate": "勝率",
-      "close": "閉じる"
+      "close": "閉じる",
+      "tagLongContext": "長文コンテキスト",
+      "tagLargeOutput": "大出力",
+      "tagLowCost": "低コスト",
+      "tagHighWinRate": "高勝率",
+      "tagTopTier": "トップクラス",
+      "tagMultimodal": "マルチモーダル"
     },
     "feed": {
       "categoryAll": "すべて",
