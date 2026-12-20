@@ -5,6 +5,7 @@
 'use client'
 
 import { Loader2, Tag, Hash, Edit, Trash2 } from 'lucide-react'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
@@ -28,11 +29,6 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.tags')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
   const fontSize = getFontSize(tags)
   const total = tags.length
 
@@ -94,7 +90,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
       title: t('createdAt'),
       render: (tag) => (
         <span className="text-muted-foreground">
-          {tag.createdAt ? dateFmt.format(new Date(tag.createdAt)) : '-'}
+          {tag.createdAt ? formatShortDateWithYear(tag.createdAt, locale) : '-'}
         </span>
       ),
     },

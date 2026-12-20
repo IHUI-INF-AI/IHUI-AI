@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { Pin, Edit, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -34,12 +35,6 @@ export function AnnouncementTable({
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const t = useTranslations('admin.announcements')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
   const columns: Column<Announcement>[] = [
     {
       key: 'title',
@@ -99,7 +94,7 @@ export function AnnouncementTable({
       title: t('colPublishedAt'),
       render: (a) => (
         <span className="text-muted-foreground">
-          {a.publishedAt ? dateFmt.format(new Date(a.publishedAt)) : '-'}
+          {a.publishedAt ? formatShortDateWithYear(a.publishedAt, locale) : '-'}
         </span>
       ),
     },

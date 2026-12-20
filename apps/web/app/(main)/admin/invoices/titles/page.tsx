@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -116,12 +117,6 @@ export default function AdminInvoiceTitlesPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
   const columns: Column<InvoiceTitle>[] = [
     {
       key: 'titleName',
@@ -168,7 +163,7 @@ export default function AdminInvoiceTitlesPage() {
       title: '创建时间',
       render: (t) => (
         <span className="text-label text-muted-foreground">
-          {dateFmt.format(new Date(t.createdAt))}
+          {formatShortDateWithYear(t.createdAt, locale)}
         </span>
       ),
     },

@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useLocale, useTranslations } from 'next-intl'
 import { GitBranch, Loader2, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'
 
@@ -50,12 +51,6 @@ const STATUS_CLS = {
 export default function VersionsPage() {
   const locale = useLocale()
   const t = useTranslations('developerVersionsPage')
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
@@ -122,7 +117,7 @@ export default function VersionsPage() {
                       </span>
                     </div>
                     <span className="ml-auto text-label text-muted-foreground">
-                      {t('releasedAt', { date: dateFmt.format(new Date(v.releaseDate)) })}
+                      {t('releasedAt', { date: formatShortDateWithYear(v.releaseDate, locale) })}
                     </span>
                   </div>
 
@@ -136,7 +131,7 @@ export default function VersionsPage() {
                         <div>
                           <span className="text-muted-foreground">{t('deprecateTime')}</span>{' '}
                           <span className="font-medium text-amber-600 dark:text-amber-400">
-                            {dateFmt.format(new Date(v.deprecateDate))}
+                            {formatShortDateWithYear(v.deprecateDate, locale)}
                           </span>
                         </div>
                       )}
@@ -144,7 +139,7 @@ export default function VersionsPage() {
                         <div>
                           <span className="text-muted-foreground">{t('sunsetTime')}</span>{' '}
                           <span className="font-medium text-rose-600 dark:text-rose-400">
-                            {dateFmt.format(new Date(v.sunsetDate))}
+                            {formatShortDateWithYear(v.sunsetDate, locale)}
                           </span>
                         </div>
                       )}
