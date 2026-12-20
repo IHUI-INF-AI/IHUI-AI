@@ -17224,6 +17224,16 @@
       "agentPlatform": "智能体",
       "agent": "Agent"
     },
+    "platformItems": {
+      "web": "Web 版",
+      "desktop": "桌面端",
+      "ios": "iOS",
+      "android": "Android",
+      "mobile": "移动端",
+      "miniapp": "小程序",
+      "extension": "浏览器插件",
+      "cli": "命令行"
+    },
     "privacyPolicy": "隐私政策",
     "promos": {
       "baidu": "百度",

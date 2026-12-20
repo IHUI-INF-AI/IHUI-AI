@@ -52,8 +52,17 @@ export type Qr = {
 // 必须显式 loading='lazy' 才能退出 SSR 自动 preload。
 export const IMG_LAZY = { loading: 'lazy', decoding: 'async' } as const
 
-// 生态:支持的接入平台(当前无可展示平台;保留类型占位避免页脚分组漂移)
-export const SUPPORTED: readonly Icon[] = []
+// 生态:支持的接入平台(8 端全覆盖;图标为纯白线条 + 透明底,统一标 mono 适配主题)
+export const SUPPORTED: readonly Icon[] = [
+  { nameKey: 'platformItems.web', src: '/footer/platforms/web.svg', mono: true },
+  { nameKey: 'platformItems.desktop', src: '/footer/platforms/desktop.svg', mono: true },
+  { nameKey: 'platformItems.ios', src: '/footer/platforms/ios.svg', mono: true },
+  { nameKey: 'platformItems.android', src: '/footer/platforms/android.svg', mono: true },
+  { nameKey: 'platformItems.mobile', src: '/footer/platforms/mobile.svg', mono: true },
+  { nameKey: 'platformItems.miniapp', src: '/footer/platforms/miniapp.svg', mono: true },
+  { nameKey: 'platformItems.extension', src: '/footer/platforms/extension.svg', mono: true },
+  { nameKey: 'platformItems.cli', src: '/footer/platforms/cli.svg', mono: true },
+]
 
 // 模型(8 大主流) — Claude 3x.png 纯白 + 透明 → mono
 // 注:MODELS 数组原样保留,BrandMarquee.tsx 用 MARQUEE_BRANDS = [...MODELS, ...PROMOTIONS] 依赖此导出。
