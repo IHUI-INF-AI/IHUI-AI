@@ -1849,6 +1849,57 @@ async def test_chat_list_lists_own_agent_sessions(monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.mark.asyncio
+async def test_chat_list_resolves_name_passed_as_definition_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型把中文名填进 definitionId 时，按名字解析回真实 id，不能静默返回空列表。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_definition_provider as provider_module
+    from app.services import memory as memory_module
+
+    definition_id = "22222222-2222-4222-8222-222222222222"
+    sessions = {
+        f"agent-{definition_id}-1700000000000": [
+            {"role": "user", "content": "整理本周周报", "timestamp": "2026-12-18T08:00:00"},
+            {"role": "assistant", "content": "好的", "timestamp": "2026-12-18T08:00:05"},
+        ]
+    }
+    resolved: list[str] = []
+
+    class FakeProvider:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            pass
+
+        async def prepare(self) -> None:
+            return None
+
+        def resolve(self, ref: str) -> Any:
+            resolved.append(ref)
+            return SimpleNamespace(id=definition_id)
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        return list(sessions)
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        return sessions[session_id]
+
+    monkeypatch.setattr(provider_module, "AgentDefinitionProvider", FakeProvider)
+    monkeypatch.setattr(memory_module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(memory_module.memory_store, "get", fake_get)
+
+    handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
+    envelope = await _tool(handler).handle(
+        {"action": "chat_list", "definitionId": "周报整理员"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert resolved == ["周报整理员"]
+    assert envelope["data"]["total"] == 1
+    assert envelope["data"]["sessions"][0]["definitionId"] == definition_id
+
+
+@pytest.mark.asyncio
 async def test_chat_history_reads_agent_single_chat(monkeypatch: pytest.MonkeyPatch) -> None:
     """2026-12-19：总管按 sessionId 调阅单聊原话；非 agent- 前缀或缺 id 都明确拒绝。"""
     from app.services import memory as memory_module

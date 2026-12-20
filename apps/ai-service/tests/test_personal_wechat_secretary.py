@@ -5,7 +5,9 @@
 """个人微信秘书（转账日报 + 群聊精选）单测（2026-12-21 立）。"""
 from __future__ import annotations
 
+import importlib.util
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -88,6 +90,52 @@ def test_format_transfer_report_incoming_pending_and_outgoing() -> None:
     assert "今日发出转账 1 笔，共 ¥614.30" in text
     assert "梁乐 ¥614.30" in text
     assert "不含红包" in text
+
+
+def _load_fetch_personal():
+    path = Path(__file__).resolve().parents[3] / 'deploy' / 'wechat-db-sidecar' / 'fetch_personal.py'
+    spec = importlib.util.spec_from_file_location('fetch_personal', path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_summarize_transfers_only_counts_initiations_on_target_day() -> None:
+    fetch = _load_fetch_personal()
+    start, end = 1797264000, 1797350400  # 2026-12-15 东八区
+    base = {
+        'amount': '100.00',
+        'counterparty': '甲',
+        'memo': '',
+        'sender': 'ok502319984',
+    }
+    events = [
+        # 12-15 发起，12-16 才确认收款：仍算 12-15 的转账且状态为已收款
+        {**base, 'transferId': 't1', 'subtype': 1, 'time': start + 3600, 'invalidAt': start + 90000},
+        {**base, 'transferId': 't1', 'subtype': 3, 'time': end + 3600},
+        # 12-16 新发起：不能混进 12-15 的日报
+        {**base, 'transferId': 't2', 'subtype': 1, 'time': end + 7200, 'invalidAt': end + 90000},
+        # 12-15 收到一笔待确认
+        {
+            'amount': '20.00',
+            'counterparty': '乙',
+            'memo': '',
+            'sender': 'wxid_other',
+            'transferId': 't3',
+            'subtype': 1,
+            'time': start + 7200,
+            'invalidAt': 0,
+        },
+    ]
+    result = fetch._summarize_transfers(
+        events, self_wxid='ok502319984', now=end + 5 * 86400, day_start=start, day_end=end
+    )
+    assert [x['transferId'] for x in result['outbound']] == ['t1']
+    assert result['outbound'][0]['status'] == 'accepted'
+    assert result['outboundTotals']['total'] == '100.00'
+    assert [x['transferId'] for x in result['inbound']] == ['t3']
+    assert result['inbound'][0]['status'] == 'pending'
 
 
 def test_format_transfer_report_empty_and_demo_label() -> None:

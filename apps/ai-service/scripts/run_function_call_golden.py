@@ -1481,6 +1481,20 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     )
 
 
+_NUMERIC_THOUSANDS_SEP_RE = re.compile(r"(?<=\d)[,，](?=\d{3}(?!\d))")
+
+
+def _normalize_numeric_commas(text: str) -> str:
+    """把 8,000 / 1，200 这类千分位写法归一成 8000 / 1200。
+
+    must_call_args_any / must_answer_any 的 contains 是子串判据：模型把预算
+    8000 写成「人民币 8,000 元」语义完全正确，旧判据按裸子串匹配会误判
+    「没做到位:缺 write_file(8000)」（2026-12-21 fc-office-325 实测）。
+    只去掉数字之间的千分位逗号，不动普通逗号与 JSON 结构。
+    """
+    return _NUMERIC_THOUSANDS_SEP_RE.sub("", text)
+
+
 def _judge(
     case: dict,
     *,
@@ -1559,8 +1573,13 @@ def _judge(
     # 被判成假 PASS。网关错误一律按供给失败记,不参加能力判据。
     if not error and _answer.lstrip().startswith("[error]"):
         error = _answer.strip()[:200]
-    hit_answer_any = (not ans_any) or any(s in _answer for s in ans_any)
-    missing_answer = [s for s in ans_all if s not in _answer]
+    _answer_norm = _normalize_numeric_commas(_answer)
+    hit_answer_any = (not ans_any) or any(
+        _normalize_numeric_commas(s) in _answer_norm for s in ans_any
+    )
+    missing_answer = [
+        s for s in ans_all if _normalize_numeric_commas(s) not in _answer_norm
+    ]
     # 「工具 OR 文字」二选一(2026-12-15 立,036 暴露):有些用例的合法出路有两条 ——
     # 调 ask_user_question 问清,或者直接文字反问;把 must_include_any 当硬门槛会
     # 把「文字反问完全正确」判成 FAIL(036 实测:模型答"那个文件指的是哪个文件?
@@ -1580,7 +1599,8 @@ def _judge(
     hit_mca = (not mca) or any(
         any(
             c["name"] == spec.get("tool")
-            and str(spec.get("contains") or "") in c["args"]
+            and _normalize_numeric_commas(str(spec.get("contains") or ""))
+            in _normalize_numeric_commas(c["args"])
             for c in call_detail
         )
         for spec in mca
@@ -1595,7 +1615,9 @@ def _judge(
             if c["name"] != tool or not c["ok"]:
                 continue
             for kw in kw_list:
-                if kw and kw in c["args"]:
+                if kw and _normalize_numeric_commas(kw) in _normalize_numeric_commas(
+                    c["args"]
+                ):
                     violated_args.append(f"{tool}含「{kw}」")
 
     ok = (
@@ -1688,6 +1710,9 @@ _VIA_AGENT_TOOLS: tuple[str, ...] = (
     "run_tool_plan",
     "read_file",
     "list_files",
+    # 2026-12-21：file_search 是按文件名/路径查文件的只读工具，产品直打与
+    # 隐藏集 378 实测模型都在用；via-agent 白名单漏装会被投影成「any 未命中」。
+    "file_search",
     "search_codebase",
     # 2026-12-16:只读文档/表格解析四枚此前漏进白名单,黄金用例 017/020/050
     # 点名的 parse_document/document_tables/workbook_open/workbook_read_range

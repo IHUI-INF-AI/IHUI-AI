@@ -1371,11 +1371,21 @@ export function LoginScreen() {
             <View style={styles.agreementModalBody}>
               <Text style={styles.agreementModalText}>{tStatic('uiText.loginTermsNotice')}</Text>
               <View style={styles.agreementModalLinks}>
-                <Text style={styles.agreementModalLink} onPress={openAgreementFromModal}>
+                <Text
+                  style={styles.agreementModalLink}
+                  onPress={openAgreementFromModal}
+                  accessibilityRole="link"
+                  accessibilityLabel={tStatic('agreement.titleTermsOfService')}
+                >
                   {tStatic('agreement.titleTermsOfService')}
                 </Text>
                 <Text style={styles.agreementModalLinkSeparator}>{t('auth.and')}</Text>
-                <Text style={styles.agreementModalLink} onPress={openPrivacyFromModal}>
+                <Text
+                  style={styles.agreementModalLink}
+                  onPress={openPrivacyFromModal}
+                  accessibilityRole="link"
+                  accessibilityLabel={tStatic('agreement.privacyPolicy')}
+                >
                   {tStatic('agreement.privacyPolicy')}
                 </Text>
               </View>

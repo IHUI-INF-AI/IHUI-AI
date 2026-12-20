@@ -200,7 +200,8 @@ def collect_daily(
     chats = db.list_message_chats() or []
     chat_by_user = {str(c.get("username") or ""): c for c in chats}
     nick_map = db.nickname_map()
-    end_transfer_scan = min(now, end + 86400) if include_transfers else end
+    # 非群聊多往后看 2 天，只用于读取「当天发起转账」的收款确认；真正统计哪一天按发起时间过滤。
+    end_transfer_scan = min(now, end + 2 * 86400) if include_transfers else end
     transfer_events: list[dict[str, Any]] = []
     groups_out: list[dict[str, Any]] = []
     scanned_chats = 0
@@ -264,7 +265,9 @@ def collect_daily(
                     }
                 )
 
-    transfers = _summarize_transfers(transfer_events, self_wxid=self_wxid, now=now)
+    transfers = _summarize_transfers(
+        transfer_events, self_wxid=self_wxid, now=now, day_start=start, day_end=end
+    )
     groups_out.sort(key=lambda g: (-int(g["total"]), g["name"]))
     chat_groups = sum(1 for c in chats if str(c.get("username") or "").endswith("@chatroom"))
     try:
@@ -289,9 +292,18 @@ def collect_daily(
 
 
 def _summarize_transfers(
-    events: list[dict[str, Any]], *, self_wxid: str, now: int
+    events: list[dict[str, Any]],
+    *,
+    self_wxid: str,
+    now: int,
+    day_start: int | None = None,
+    day_end: int | None = None,
 ) -> dict[str, Any]:
-    """按 transferid 聚合：subtype 1 是发起转账，subtype 3 是收款确认。"""
+    """按 transferid 聚合：subtype 1 是发起转账，subtype 3 是收款确认。
+
+    `day_start/day_end` 按「发起转账的时间」限定统计日；收款确认可以在之后发生
+    （最多 24 小时有效期内），不能把之后几天新发起的转账也算进这一天。
+    """
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for event in events:
         grouped[event["transferId"]].append(event)
@@ -305,6 +317,11 @@ def _summarize_transfers(
         if not initiators:
             continue
         base = initiators[0]
+        base_time = int(base.get("time") or 0)
+        if day_start is not None and base_time < day_start:
+            continue
+        if day_end is not None and base_time >= day_end:
+            continue
         direction = "outbound" if base.get("sender") == self_wxid else "inbound"
         confirm_time = max((int(e.get("time") or 0) for e in confirms), default=0)
         invalid_at = int(base.get("invalidAt") or 0)

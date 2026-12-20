@@ -749,6 +749,38 @@ def test_judge_still_requires_tool_when_positive_tool_rule_exists():
     assert "未调用任何工具" in res["reasons"]
 
 
+def test_judge_matches_thousands_separator_in_tool_args_and_answer():
+    """2026-12-21 fc-office-325: 预算 8000 写成「8,000 元」是语义正确的参数，
+    must_call_args_any 的 contains 必须按千分位归一后比较。"""
+    case = {
+        "id": "fc-office-325",
+        "mode": "multi_round",
+        "must_include_any": ["write_file"],
+        "must_call_args_any": [{"tool": "write_file", "contains": "8000"}],
+        "must_answer_any": ["已保存", "1200"],
+    }
+    res = runner._judge(
+        case,
+        called_all=["write_file"],
+        called_by_round=[["write_file"]],
+        succeeded_all=["write_file"],
+        call_detail=[
+            {
+                "name": "write_file",
+                "args": '{"path":"采购单.md","content":"预算总额：人民币 8,000 元，单价 4,000 元"}',
+                "ok": True,
+            }
+        ],
+        final_text="采购申请单已保存，合计 1,200 元。",
+        content_head="采购申请单已保存",
+        error="",
+        started=0.0,
+    )
+    assert res["ok"] is True, res["reasons"]
+    assert res["action_hit"] is True
+    assert res["missing_answer"] == []
+
+
 def test_agent_max_iterations_caps_first_round_only():
     assert runner._agent_max_iterations({"mode": "first_round"}, 10) == 3
     assert runner._agent_max_iterations({"mode": "first_round"}, 2) == 2

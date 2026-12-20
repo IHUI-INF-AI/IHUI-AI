@@ -1197,6 +1197,14 @@ class AgentOpsTool:
 
         definition_id = str(payload.get("definitionId") or "").strip()
         name = str(payload.get("name") or "").strip()
+        if definition_id:
+            try:
+                uuid.UUID(definition_id)
+            except ValueError:
+                # 模型偶尔把中文名/机器名塞进 definitionId；不静默返回空列表，
+                # 按同一套名字解析规则还原真实 id，避免「明明有单聊却查不到」。
+                name = name or definition_id
+                definition_id = ""
         if not definition_id and name:
             from ..agent_definition_provider import AgentDefinitionProvider
             from ..agent_registry_client import AgentRegistryClient

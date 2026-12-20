@@ -25,7 +25,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Button, Checkbox, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Checkbox, Refreshable, Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
@@ -219,17 +219,17 @@ export function BankCardScreen({
             />
           </View>
 
-          <View style={styles.toggleRow}>
-            <Checkbox
-              checked={formDefault}
-              onCheckedChange={(value) => setFormDefault(value)}
-              accessibilityLabel={t('bankCard.formDefault')}
-              testID="bank-card-form-default"
-            />
-            <Text style={styles.toggleLabel} onPress={() => setFormDefault((value) => !value)}>
-              {t('bankCard.formDefault')}
-            </Text>
-          </View>
+          <Tappable
+            style={styles.toggleRow}
+            onPress={() => setFormDefault((value) => !value)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: formDefault }}
+            accessibilityLabel={t('bankCard.formDefault')}
+            testID="bank-card-form-default"
+          >
+            <Checkbox checked={formDefault} />
+            <Text style={styles.toggleLabel}>{t('bankCard.formDefault')}</Text>
+          </Tappable>
 
           {formFieldError ? (
             <FieldError message={formFieldError} colorScheme={colorScheme} />

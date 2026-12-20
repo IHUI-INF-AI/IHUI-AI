@@ -228,6 +228,9 @@ def _approval_cases() -> list[dict]:
             break
     out.extend(p[:45])
     # 40 条：list_files 列目录
+    # 「目录下有没有 X 这个文件」用 file_search 按文件名查同样合法且更直接
+    # （2026-12-21 fc-office-378 实测：模型 file_search 查到并答对，旧判据只认
+    # list_files 而误判「any 未命中」）。
     dirs = ["approval_docs", "审批资料", "approvals", "待审材料"]
     names = [
         "报销流程", "采购审批单", "用章申请", "合同审批表", "出差申请单",
@@ -238,7 +241,7 @@ def _approval_cases() -> list[dict]:
         lf.append({
             "request": f"帮我看看工作区里 {d} 目录下有没有「{n}」这个文件，有就把文件名告诉我。",
             "mock_files": [f"{d}/{n}.md"],
-            "must_include_any": ["list_files"],
+            "must_include_any": ["list_files", "file_search"],
             "must_answer_any": [n],
         })
     out.extend(lf[:40])
