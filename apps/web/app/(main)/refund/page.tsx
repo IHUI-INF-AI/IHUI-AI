@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
@@ -66,13 +67,6 @@ export default function RefundPage() {
   })
 
   const items = data ?? []
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
   return (
@@ -118,33 +112,33 @@ export default function RefundPage() {
               <Link key={item.id} href={`/refund/${item.id}`} className="block">
                 <Card className="transition-colors hover:bg-accent">
                   <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-label text-muted-foreground">
-                      {item.orderNo}
-                    </span>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        sc.cls,
-                      )}
-                    >
-                      <StatusIcon className="h-3 w-3" />
-                      {t(sc.labelKey)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="section-title text-primary">
-                      {currencyFmt.format(Number(item.refundAmount))}
-                    </span>
-                    <span className="text-label text-muted-foreground">
-                      {dateFmt.format(new Date(item.createdAt))}
-                    </span>
-                  </div>
-                  {item.reason && (
-                    <p className="truncate text-label text-muted-foreground">
-                      {t('listReason', { reason: item.reason })}
-                    </p>
-                  )}
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-label text-muted-foreground">
+                        {item.orderNo}
+                      </span>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                          sc.cls,
+                        )}
+                      >
+                        <StatusIcon className="h-3 w-3" />
+                        {t(sc.labelKey)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="section-title text-primary">
+                        {currencyFmt.format(Number(item.refundAmount))}
+                      </span>
+                      <span className="text-label text-muted-foreground">
+                        {formatLocalDateTime(item.createdAt, locale)}
+                      </span>
+                    </div>
+                    {item.reason && (
+                      <p className="truncate text-label text-muted-foreground">
+                        {t('listReason', { reason: item.reason })}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </Link>

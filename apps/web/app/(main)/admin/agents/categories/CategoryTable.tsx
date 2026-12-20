@@ -4,6 +4,7 @@
 
 'use client'
 import { Tag, Pencil, Trash2 } from 'lucide-react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations, useLocale } from 'next-intl'
 
@@ -37,14 +38,6 @@ export function CategoryTable({
   const t = useTranslations('admin.agents.categories')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
@@ -114,7 +107,7 @@ export function CategoryTable({
     {
       key: 'c7',
       title: t('colCreatedAt'),
-      render: (c) => <>{dateFmt.format(new Date(c.createdAt))}</>,
+      render: (c) => <>{formatLocalDateTime(c.createdAt, locale)}</>,
     },
     {
       key: 'c8',

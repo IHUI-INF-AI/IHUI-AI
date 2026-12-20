@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { Loader2, Workflow, Zap, Clock, Play } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -20,14 +21,6 @@ interface Props {
 export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
   const t = useTranslations('workflows')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   if (isLoading) {
     return (
       <div className="empty-state-center">
@@ -87,7 +80,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {dateFmt.format(new Date(w.createdAt))}
+                {formatLocalDateTime(w.createdAt, locale)}
               </span>
             </CardContent>
           </Card>

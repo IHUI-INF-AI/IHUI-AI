@@ -5,6 +5,7 @@
 'use client'
 
 import { useLocale } from 'next-intl'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { Button, Edit, FileText, Plus, Trash2, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -53,14 +54,6 @@ export function ArticleTable(props: ArticleTableProps) {
     onCreate,
   } = props
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   const columns: Column<Article>[] = [
     { key: 'title', title: '标题', render: (a) => <span className="font-medium">{a.title}</span> },
     {
@@ -108,7 +101,7 @@ export function ArticleTable(props: ArticleTableProps) {
       title: '创建时间',
       render: (a) => (
         <span className="whitespace-nowrap text-label text-muted-foreground">
-          {dateFmt.format(new Date(a.createdAt))}
+          {formatLocalDateTime(a.createdAt, locale)}
         </span>
       ),
     },

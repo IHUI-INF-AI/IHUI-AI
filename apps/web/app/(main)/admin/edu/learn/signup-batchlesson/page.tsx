@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -86,14 +87,6 @@ export default function AdminLearnSignupBatchLessonPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   const columns: Column<BatchLesson>[] = [
     {
       key: 'lessonTitle',
@@ -133,7 +126,7 @@ export default function AdminLearnSignupBatchLessonPage() {
       title: '创建时间',
       render: (r) => (
         <span className="text-label text-muted-foreground">
-          {dateFmt.format(new Date(r.createdAt))}
+          {formatLocalDateTime(r.createdAt, locale)}
         </span>
       ),
     },

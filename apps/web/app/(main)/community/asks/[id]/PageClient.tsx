@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -99,14 +100,6 @@ export default function AskDetailPage() {
       setFormError(null)
     },
     onError: (e: Error) => setFormError(e.message),
-  })
-
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
   })
 
   const ask = askData?.ask
@@ -216,7 +209,7 @@ export default function AskDetailPage() {
           )}
           <div className="mt-3 flex items-center gap-4 text-label text-muted-foreground">
             {ask.authorName && <span>{ask.authorName}</span>}
-            <span>{dateFmt.format(new Date(ask.createdAt))}</span>
+            <span>{formatLocalDateTime(ask.createdAt, locale)}</span>
             <span className="flex items-center gap-1">
               <MessageSquare className="h-3.5 w-3.5" />
               {t('answerCount', { count: ask.answerCount })}
@@ -265,7 +258,7 @@ export default function AskDetailPage() {
                   <p className="whitespace-pre-wrap text-body">{a.content}</p>
                   <div className="mt-2 flex items-center gap-3 text-label text-muted-foreground">
                     {a.authorName && <span>{a.authorName}</span>}
-                    <span>{dateFmt.format(new Date(a.createdAt))}</span>
+                    <span>{formatLocalDateTime(a.createdAt, locale)}</span>
                   </div>
                 </CardContent>
               </Card>

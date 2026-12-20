@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, MessageSquare } from 'lucide-react'
 
@@ -25,14 +26,6 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
   const t = useTranslations('feedback')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   if (isLoading) {
     return (
       <div className="empty-state-center">
@@ -72,7 +65,7 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
             <div className="min-w-0 flex-1">
               <p className="break-words text-body font-medium">{fb.title}</p>
               <p className="mt-0.5 text-label text-muted-foreground">
-                {dateFmt.format(new Date(fb.createdAt))}
+                {formatLocalDateTime(fb.createdAt, locale)}
               </p>
             </div>
             <span

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, UserPlus, Copy, Gift, Clock, Check, Users } from 'lucide-react'
@@ -96,17 +97,10 @@ export default function InvitationsPage() {
     }
   }
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+    return Number.isNaN(d.getTime()) ? '-' : formatLocalDateTime(d, locale)
   }
 
   const codes = codesQ.data ?? []

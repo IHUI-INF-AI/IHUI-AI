@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -125,14 +126,6 @@ export default function OrderDetailPage() {
   })
 
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
   }
@@ -249,14 +242,14 @@ export default function OrderDetailPage() {
         <div className="flex justify-between gap-3 px-4 py-3 text-body">
           <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{t('createdAt')}</dt>
           <dd className="whitespace-nowrap tabular-nums">
-            {dateFmt.format(new Date(order.createdAt))}
+            {formatLocalDateTime(order.createdAt, locale)}
           </dd>
         </div>
         {order.payTime && (
           <div className="flex justify-between gap-3 px-4 py-3 text-body">
             <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{tc('payTime')}</dt>
             <dd className="whitespace-nowrap tabular-nums">
-              {dateFmt.format(new Date(order.payTime))}
+              {formatLocalDateTime(order.payTime, locale)}
             </dd>
           </div>
         )}
@@ -264,7 +257,7 @@ export default function OrderDetailPage() {
           <div className="flex justify-between gap-3 px-4 py-3 text-body">
             <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{tc('cancelTime')}</dt>
             <dd className="whitespace-nowrap tabular-nums">
-              {dateFmt.format(new Date(order.cancelTime))}
+              {formatLocalDateTime(order.cancelTime, locale)}
             </dd>
           </div>
         )}
@@ -272,7 +265,7 @@ export default function OrderDetailPage() {
           <div className="flex justify-between gap-3 px-4 py-3 text-body">
             <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{tc('refundTime')}</dt>
             <dd className="whitespace-nowrap tabular-nums">
-              {dateFmt.format(new Date(order.refundTime))}
+              {formatLocalDateTime(order.refundTime, locale)}
             </dd>
           </div>
         )}
