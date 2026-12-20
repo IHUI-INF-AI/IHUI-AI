@@ -15,6 +15,7 @@ import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 // ---- 类型 ----
 interface TopUser {
@@ -97,7 +98,7 @@ function Bar({
 export function TopUsersSection({ startDate, endDate }: { startDate: string; endDate: string }) {
   const t = useTranslations('aiCost')
   const locale = useLocale()
-  const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const curFmt = createCurrencyFormatter(locale)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-cost', 'top-users', startDate, endDate],
@@ -179,7 +180,7 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
 export function BudgetAlertsSection() {
   const t = useTranslations('aiCost')
   const locale = useLocale()
-  const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const curFmt = createCurrencyFormatter(locale)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-cost', 'budget-alerts'],
@@ -271,7 +272,7 @@ export function BudgetAlertsSection() {
 export function VipQuotasSection() {
   const t = useTranslations('aiCost')
   const locale = useLocale()
-  const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const curFmt = createCurrencyFormatter(locale)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-cost', 'vip-quotas'],

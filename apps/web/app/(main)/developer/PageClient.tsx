@@ -36,6 +36,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchUserSubscriptionStatus } from '@/lib/api-client-subscriptions'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 interface DevSummary {
   callCount?: number
@@ -79,7 +80,7 @@ export default function DeveloperHomePageClient() {
   })
 
   const summary = summaryQ.data ?? {}
-  const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter(locale)
   const numFmt = new Intl.NumberFormat(locale)
 
   const tDash = useTranslations('developer')
@@ -265,8 +266,8 @@ export default function DeveloperHomePageClient() {
           </div>
           <p className="mt-1 text-display font-semibold tabular-nums">
             {todayUsageQ.isLoading || todayUsageQ.isError
-                ? '—'
-                : `¥${(todayCostCents / 100).toFixed(2)}`}
+              ? '—'
+              : `¥${(todayCostCents / 100).toFixed(2)}`}
           </p>
           <p className="mt-1 text-label text-muted-foreground">
             {tDash('dashboard.todayCostHint')}

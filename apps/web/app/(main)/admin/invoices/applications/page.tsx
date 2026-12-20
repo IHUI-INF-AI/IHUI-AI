@@ -32,6 +32,8 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 
+import { createCurrencyFormatter } from '@/lib/format'
+
 type InvoiceAppStatus = 'pending' | 'approved' | 'rejected' | 'invoicing' | 'invoiced' | 'canceled'
 
 interface InvoiceApplication {
@@ -132,7 +134,7 @@ export default function AdminInvoiceApplicationsPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
 
   const columns: Column<InvoiceApplication>[] = [
     {

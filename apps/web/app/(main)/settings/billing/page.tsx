@@ -59,6 +59,7 @@ import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 /** 计费模式 → i18n 字面量键(禁模板拼接 `t(\`billing.mode_${mode}\`)`;四档与 ai_pricing.billing_mode 对齐) */
 const BILLING_MODE_KEY: Record<PricingRuleMode, string> = {
@@ -105,10 +106,7 @@ export default function BillingPage() {
   const locale = useLocale()
   const [invoicePage, setInvoicePage] = React.useState(1)
 
-  const currencyFmt = React.useMemo(
-    () => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' }),
-    [locale],
-  )
+  const currencyFmt = React.useMemo(() => createCurrencyFormatter(locale), [locale])
   const dateFmt = React.useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {

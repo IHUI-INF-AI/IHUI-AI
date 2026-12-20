@@ -87,6 +87,17 @@ export function formatMoney(
   }).format(number)
 }
 
+/**
+ * 创建可复用的金额格式化器，供同一渲染周期内多处金额展示共用，避免每页重复声明 Intl 配置。
+ * 默认人民币、两位小数、带千分位。
+ */
+export function createCurrencyFormatter(
+  locale: string = DEFAULT_LOCALE,
+  currency: string = 'CNY',
+): Intl.NumberFormat {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency })
+}
+
 /** 比例转百分比：0.1234 → 12.3%。 */
 export function formatPercent(
   value: unknown,
@@ -463,7 +474,6 @@ export function formatShortLocaleDateTimeOrRaw(value: unknown): string {
     { locale: null, empty: fallback },
   )
 }
-
 
 /** 中文完整日期时间(含秒，24 小时制)；空值回 empty(默认空串)，非空非法值原样返回。 */
 export function formatZhDateTimeSecondsOrRaw(

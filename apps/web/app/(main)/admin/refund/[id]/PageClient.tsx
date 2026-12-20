@@ -15,6 +15,7 @@ import { RefundDetailInfo } from './RefundDetailInfo'
 import { RefundDetailDialog } from './RefundDetailDialog'
 import { apiOrThrow } from '@/lib/api'
 import type { RefundDetail } from '../types'
+import { createCurrencyFormatter } from '@/lib/format'
 
 export default function RefundDetailPage() {
   const t = useTranslations('admin.refund')
@@ -28,7 +29,7 @@ export default function RefundDetailPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'refund', 'detail', params.id],

@@ -29,6 +29,7 @@ import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCost
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable } from '@/components/data/DataTable'
+import { createCurrencyFormatter } from '@/lib/format'
 
 interface AiCostSummary {
   totalCost: string | number
@@ -245,7 +246,7 @@ export default function AiCostPage() {
   })
 
   const d = data ?? EMPTY
-  const curFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const curFmt = createCurrencyFormatter(locale)
   const totalCost = toFiniteNumber(d.summary.totalCost) / 100
   const pc = d.promptCacheMetrics
 

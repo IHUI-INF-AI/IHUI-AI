@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { createCurrencyFormatter } from '@/lib/format'
 
 const BILL_STATUS_KEYS: Record<'paid' | 'pending' | 'failed', string> = {
   paid: 'status.paid',
@@ -62,7 +63,7 @@ const PAY_TYPE_KEY: Record<string, string> = {
 export default function BillingPage() {
   const t = useTranslations('developerBillingPage')
   const locale = useLocale()
-  const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter(locale)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()

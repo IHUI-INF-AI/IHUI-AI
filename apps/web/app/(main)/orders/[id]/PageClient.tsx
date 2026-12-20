@@ -20,6 +20,7 @@ import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 type OrderStatus =
   'pending' | 'paid' | 'cancelled' | 'refunding' | 'refunded' | 'completed' | 'failed'
@@ -125,7 +126,7 @@ export default function OrderDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['order', params.id] }),
   })
 
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
   }

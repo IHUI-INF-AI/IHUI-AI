@@ -35,6 +35,7 @@ import type { AgentPublicCapabilities } from '@ihui/types'
 import { usePageVisibility } from '@/hooks/use-page-visibility'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useChatStore } from '@/stores/chat'
+import { createCurrencyFormatter } from '@/lib/format'
 
 const RUNTIME_POLL_MS = 5_000
 const RUNTIME_POLL_HIDDEN_MS = 30_000
@@ -177,7 +178,7 @@ export default function AgentDetailPage() {
     if (visible) void refetchRuntime()
   }, [visible, refetchRuntime])
 
-  const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const priceFmt = createCurrencyFormatter(locale)
   const statusKey = agent ? (STATUS_KEY[agent.status] ?? 'statusPending') : ''
   const statusClass = agent ? (STATUS_CLASS[agent.status] ?? STATUS_CLASS.pending) : ''
   const permInfo = permission?.success ? permission.data : undefined

@@ -18,6 +18,7 @@ import { useRefundMachine } from '@/lib/workflows'
 import type { ActionState, EduRefund, PageData } from './types'
 import { ListPager, PageShell, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createCurrencyFormatter } from '@/lib/format'
 
 export default function AdminRefundPage() {
   const t = useTranslations('admin.refund')
@@ -30,7 +31,7 @@ export default function AdminRefundPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
 
   return (
     <AdminPageContainer>

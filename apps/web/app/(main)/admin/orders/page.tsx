@@ -12,6 +12,7 @@ import { OrdersTab } from './OrdersTab'
 import { FiatWithdrawalsTab } from './FiatWithdrawalsTab'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createCurrencyFormatter } from '@/lib/format'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
@@ -24,7 +25,7 @@ export default function AdminOrdersPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
 
   return (
     <AdminPageContainer>

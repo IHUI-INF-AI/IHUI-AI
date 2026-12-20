@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import type { Agent } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createCurrencyFormatter } from '@/lib/format'
 
 interface Props {
   agents: Agent[]
@@ -54,7 +55,7 @@ export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
   const t = useTranslations('agent')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const priceFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const priceFmt = createCurrencyFormatter(locale)
 
   if (isLoading) {
     return (

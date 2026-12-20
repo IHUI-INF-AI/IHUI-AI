@@ -16,6 +16,7 @@ import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { createCurrencyFormatter } from '@/lib/format'
 
 type RefundStatus = 'pending' | 'approved' | 'rejected' | 'completed'
 
@@ -67,7 +68,7 @@ export default function RefundPage() {
   })
 
   const items = data ?? []
-  const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+  const currencyFmt = createCurrencyFormatter()
 
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
