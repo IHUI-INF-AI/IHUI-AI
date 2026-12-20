@@ -18836,7 +18836,7 @@
       "row4Claude": "No",
       "row4Cursor": "No",
       "row4Feature": "API Endpoints",
-      "row4Us": "{apis}+ API endpoints",
+      "row4Us": "{apis} API endpoints",
       "row5Chatgpt": "No",
       "row5Claude": "No",
       "row5Cursor": "No",
@@ -19048,7 +19048,7 @@
         "value": "{models} LLMs"
       },
       "quality": {
-        "calculation": "{models} models · {apis}+ API endpoints · {agents} agents running reliably",
+        "calculation": "{models} models · {apis} public API endpoints · {agents} published agents",
         "description": "Automated inspection + multi-layer verification + full audit trail",
         "title": "Engineering Quality",
         "value": "99.9% error-free"
@@ -19115,13 +19115,13 @@
       "models": "LLMs Integrated",
       "platforms": "Platform Coverage · Industry's Only",
       "seats": "Seats Limited · Decision-Makers Only",
-      "apis": "API Endpoints · All Open",
+      "apis": "Public API Endpoints · API-key ready",
       "agents": "Agents · Ready to Use"
     },
     "title": "Title",
     "typewriter": {
       "brand": "Self-Developed CLI Comparable to Claude Code · ACP Embedded in Zed/VSCode/Cursor",
-      "connect": "LangGraph + MCP + A2A Triple Stack · {apis}+ API Endpoints · Industrial-Grade",
+      "connect": "LangGraph + MCP + A2A Triple Stack · {apis} API Endpoints · Industrial-Grade",
       "content": "{platforms}-Platform Coverage · Broad Full-Stack AI Platform",
       "ctaPrimary": "Try Now",
       "ctaSecondary": "Learn More",
@@ -19145,7 +19145,7 @@
         "benefit5": "Priority access to AI assistant",
         "benefit6": "Full refund if not satisfied"
       },
-      "brandSubtitle": "{platforms} Platforms · {models} LLMs · {apis}+ API · Save ¥180K/year",
+      "brandSubtitle": "{platforms} Platforms · {models} LLMs · {apis} APIs · Save ¥180K/year",
       "description": "Zhihui AI integrates Agent marketplace, knowledge base RAG, multi-model unified dispatch, MCP tool protocol. Supports Web / Desktop / Mini Program / Browser Extension / React Native / CLI — 6 platforms, Apache 2.0 open source, supports private deployment.",
       "earlyBird": "Trial Month {price} · Once per person",
       "multiEnd": "{platforms}-Platform Coverage · Broad Coverage",

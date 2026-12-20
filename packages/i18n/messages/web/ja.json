@@ -18870,7 +18870,7 @@
       "row4Claude": "なし",
       "row4Cursor": "なし",
       "row4Feature": "APIエンドポイント",
-      "row4Us": "{apis}+ API エンドポイント",
+      "row4Us": "{apis} API エンドポイント",
       "row5Chatgpt": "なし",
       "row5Claude": "なし",
       "row5Cursor": "なし",
@@ -19082,7 +19082,7 @@
         "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "{models} モデル · {apis}+ API · {agents} エージェントが安定稼働",
+        "calculation": "{models} モデル · {apis} 公開 API エンドポイント · {agents} 公開エージェント",
         "description": "自動点検 + 多重検証 + 全履歴記録",
         "title": "エンジニアリング品質",
         "value": "99.9%エラーフリー"
@@ -19149,13 +19149,13 @@
       "models": "LLM 大モデル統合",
       "platforms": "プラットフォームカバー · 業界でも比較的珍しい",
       "seats": "席限定 · 意思決定者専用",
-      "apis": "API エンドポイント · 全て公開",
+      "apis": "公開 API エンドポイント · APIキーで利用可能",
       "agents": "エージェント · すぐに利用可能"
     },
     "title": "タイトル",
     "typewriter": {
       "brand": "独自 CLI、Claude Code 全次元対抗 · ACP が Zed/VSCode/Cursor に埋め込み",
-      "connect": "LangGraph + MCP + A2A トリプルスタック · {apis}+ API エンドポイント · 工業級厳格",
+      "connect": "LangGraph + MCP + A2A トリプルスタック · {apis} API エンドポイント · 工業級厳格",
       "content": "{platforms}プラットフォーム全面カバー · フルスタック AI プラットフォーム",
       "ctaPrimary": "今すぐ体験",
       "ctaSecondary": "もっと知る",
@@ -19179,7 +19179,7 @@
         "benefit5": "AIアシスタントの優先体験",
         "benefit6": "不満の場合は全額返金"
       },
-      "brandSubtitle": "{platforms}プラットフォーム · {models} 大モデル · {apis}+ API · 年間 ¥18万節約",
+      "brandSubtitle": "{platforms}プラットフォーム · {models} 大モデル · {apis} API · 年間 ¥18万節約",
       "description": "Zhihui AI は Agent マーケットプレイス、ナレッジベース RAG、マルチモデル統合ディスパッチ、MCP ツールプロトコルを統合。Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI の 6 プラットフォームに対応、Apache 2.0 オープンソース、プライベート展開をサポート。",
       "earlyBird": "体験月 {price} · お一人様1回限り",
       "multiEnd": "{platforms}プラットフォーム全面カバー · 幅広いカバレッジ",

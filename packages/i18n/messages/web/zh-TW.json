@@ -18836,7 +18836,7 @@
       "row4Claude": "無",
       "row4Cursor": "無",
       "row4Feature": "API 端點",
-      "row4Us": "{apis}+ API 端點",
+      "row4Us": "{apis} 個 API 端點",
       "row5Chatgpt": "無",
       "row5Claude": "無",
       "row5Cursor": "無",
@@ -19054,7 +19054,7 @@
         "value": "{models} 大模型"
       },
       "quality": {
-        "calculation": "{models} 個模型 · {apis}+ API 介面 · {agents} 個智慧體穩定運行",
+        "calculation": "{models} 個模型 · {apis} 個開放 API 端點 · {agents} 個已發布智慧體",
         "description": "自動巡檢 + 多重校驗 + 全鏈路留痕",
         "title": "工程質量",
         "value": "99.9% 不出錯"
@@ -19121,13 +19121,13 @@
       "models": "LLM 大模型接入",
       "platforms": "端全覆蓋 · 覆蓋範圍較廣",
       "seats": "席限量 · 決策者專屬",
-      "apis": "API 端點 · 全部開放",
+      "apis": "開放 API 端點 · 支援 API Key 呼叫",
       "agents": "智慧體 · 開箱即用"
     },
     "title": "標題",
     "typewriter": {
       "brand": "自研 CLI 多維對標 Claude Code · ACP 嵌入 Zed/VSCode/Cursor",
-      "connect": "LangGraph + MCP + A2A 三棧 · {apis}+ API 端點 · 工業級嚴謹",
+      "connect": "LangGraph + MCP + A2A 三棧 · {apis} 個 API 端點 · 工業級嚴謹",
       "content": "{platforms} 端全覆蓋 · 覆蓋較廣的全棧 AI 平臺",
       "ctaPrimary": "立即體驗",
       "ctaSecondary": "瞭解更多",
@@ -19151,7 +19151,7 @@
         "benefit5": "AI 助手優先體驗",
         "benefit6": "不滿意全額退款"
       },
-      "brandSubtitle": "{platforms} 端全覆蓋 · {models} 大模型 · {apis}+ API · 省 ¥18 萬/年",
+      "brandSubtitle": "{platforms} 端全覆蓋 · {models} 大模型 · {apis} 個 API · 省 ¥18 萬/年",
       "description": "智匯 AI 集成 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支持 Web / 桌面 / 小程式 / 瀏覽器插件 / React Native / CLI 六端同源,Apache 2.0 開源,支持私有化部署。",
       "earlyBird": "體驗月 {price} · 每人限一次",
       "multiEnd": "{platforms} 端全覆蓋 · 覆蓋範圍較廣",

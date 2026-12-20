@@ -18870,7 +18870,7 @@
       "row4Claude": "없음",
       "row4Cursor": "없음",
       "row4Feature": "API 엔드포인트",
-      "row4Us": "{apis}+ API 엔드포인트",
+      "row4Us": "{apis} API 엔드포인트",
       "row5Chatgpt": "없음",
       "row5Claude": "없음",
       "row5Cursor": "없음",
@@ -19082,7 +19082,7 @@
         "value": "{models} LLM"
       },
       "quality": {
-        "calculation": "{models}개 모델 · {apis}+ API · {agents}개 에이전트 안정 운영",
+        "calculation": "{models}개 모델 · {apis}개 공개 API 엔드포인트 · {agents}개 공개 에이전트",
         "description": "자동 점검 + 다중 검증 + 전체 이력 기록",
         "title": "엔지니어링 품질",
         "value": "99.9% 무오류"
@@ -19149,13 +19149,13 @@
       "models": "LLM 통합",
       "platforms": "플랫폼 커버리지",
       "seats": "석 · 의사결정자",
-      "apis": "API 엔드포인트 · 모두 공개",
+      "apis": "공개 API 엔드포인트 · API 키로 호출",
       "agents": "에이전트 · 바로 사용"
     },
     "title": "제목",
     "typewriter": {
       "brand": "자체 개발 CLI, Claude Code 대안",
-      "connect": "LangGraph + MCP + A2A 트리플 스택 · {apis}+ API 엔드포인트 · 산업급 엄격함",
+      "connect": "LangGraph + MCP + A2A 트리플 스택 · {apis} API 엔드포인트 · 산업급 엄격함",
       "content": "{platforms}개 플랫폼 전체 커버리지 · 풀스택 AI 플랫폼",
       "ctaPrimary": "지금 체험",
       "ctaSecondary": "더 알아보기",
@@ -19179,7 +19179,7 @@
         "benefit5": "AI 어시스턴트 우선 체험",
         "benefit6": "불만족 시 전액 환불"
       },
-      "brandSubtitle": "{platforms}개 플랫폼 · {models} LLM · {apis}+ API · 연간 ¥18만 절약",
+      "brandSubtitle": "{platforms}개 플랫폼 · {models} LLM · {apis} API · 연간 ¥18만 절약",
       "description": "Zhihui AI는 Agent 마켓플레이스, 지식 베이스 RAG, 다중 모델 통합 디스패치, MCP 도구 프로토콜을 통합합니다. Web / Desktop / 미니 프로그램 / 브라우저 확장 / React Native / CLI 6개 플랫폼을 지원하며 Apache 2.0 오픈소스, 프라이빗 배포를 지원합니다.",
       "earlyBird": "체험 월 {price} · 1인 1회 한정",
       "multiEnd": "{platforms}개 플랫폼 전체 커버리지 · 폭넓은 지원",
