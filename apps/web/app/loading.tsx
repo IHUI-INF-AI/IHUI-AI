@@ -10,7 +10,8 @@ export default function Loading() {
     // 路由级加载页(2026-11-15):小方作为等待期的品牌在场者,替代裸 spinner。
     // spinner 保留为"仍在进行"的通用可读信号;插画纯装饰,不承载状态语义。
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-      <Xiaofang variant="full" size={120} alt="" priority />
+      {/* 2026-12-20 性能：加载占位不抢首屏预加载带宽，正常进入视口时再加载 54KB WebP。 */}
+      <Xiaofang variant="full" size={120} alt="" />
       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
     </div>
   )

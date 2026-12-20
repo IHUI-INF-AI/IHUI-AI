@@ -6,13 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '../lib/utils'
-import {
-  INPUT_BORDER_WIDTH_PX,
-  INPUT_PADDING_X_PX,
-  INPUT_RADIUS_TIER,
-  INPUT_TEXT_TIER,
-} from '@ihui/shared/ui/input-spec'
-import { fieldFocusRingClass, useInInputShell } from './input'
+import { fieldFrameClass, fieldPaddingXClass, fieldTextClass, useInInputShell } from './input'
 
 /**
  * 多行输入框(2026-12-15 补):与 input.tsx 同源的几何薄壳。
@@ -26,13 +20,8 @@ import { fieldFocusRingClass, useInInputShell } from './input'
  *    固定 36 高会直接裁切内容;纵向内边距用 py-2(单行是 py-1 + 固定高居中补偿)。
  *  - 其余四档(圆角 md / 横距 12 / 字号 sm / 边框宽 1)与描边色 border-line-container、
  *    bg-transparent、shadow-elevation-sm、focus 环、disabled/placeholder 通道完全一致。
- *  - 类名字面量必须留在本文件(Tailwind 不扫 spec),调用方 className 经 cn 覆盖。
+ *  - 圆角/横距/字号/边框/投影/聚焦环统一取自 input.tsx 的同源承载函数,调用方 className 经 cn 覆盖。
  */
-const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
-const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
-const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-line-container' }
-
 const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
   ({ className, ...props }, ref) => {
     const inShell = useInInputShell()
@@ -41,16 +30,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
         ref={ref}
         className={cn(
           'flex w-full bg-transparent py-2 transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
-          PADDING_X_CLASS[INPUT_PADDING_X_PX],
-          TEXT_CLASS[INPUT_TEXT_TIER],
-          inShell
-            ? 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
-            : cn(
-                RADIUS_CLASS[INPUT_RADIUS_TIER],
-                BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-line-container shadow-elevation-sm',
-                fieldFocusRingClass(className),
-              ),
+          fieldPaddingXClass(),
+          fieldTextClass(),
+          fieldFrameClass(className, inShell),
           className,
         )}
         {...props}

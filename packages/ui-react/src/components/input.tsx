@@ -21,7 +21,7 @@ import {
  *  - `w-full`:web 的块级宽度承载;RN 的 TextInput 宽度由父容器决定,无此通道;
  *  - `transition-colors` / `focus-visible:*` / `file:*` / `disabled:*`:CSS 伪类 / 伪元素通道,仅 web;
  *  - `border-line-container`:边框**色**(web 走 CSS 变量,RN 走 nativewind 主题)⇒ 色值不下沉,只沉宽度;
- *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
+ *  - 类名字面量:必须留在 ui-react 源内(本文件即三张输入基座共用承载函数所在处) —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 input-spec,本文件只做"档 → 本端承载类"的映射。
  */
@@ -77,6 +77,34 @@ function useInInputShell(): boolean {
   return React.useContext(InputShellContext)
 }
 
+/** 输入类控件共用的几何承载类:三张基座只取本处映射,避免各自再维护一份档位表。 */
+function fieldHeightClass(): string | undefined {
+  return HEIGHT_CLASS[INPUT_HEIGHT_PX]
+}
+
+function fieldPaddingXClass(): string | undefined {
+  return PADDING_X_CLASS[INPUT_PADDING_X_PX]
+}
+
+function fieldTextClass(): string | undefined {
+  return TEXT_CLASS[INPUT_TEXT_TIER]
+}
+
+/**
+ * 输入类控件共用的边框/圆角/投影/聚焦环承载形态:
+ *  - 输入壳内自动去描边与聚焦环,由外层壳独占;
+ *  - 独立使用时使用统一的 1px 描边、圆角、控件投影与默认聚焦环。
+ */
+function fieldFrameClass(className: string | undefined, inShell: boolean): string {
+  if (inShell) return 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
+  return cn(
+    RADIUS_CLASS[INPUT_RADIUS_TIER],
+    BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
+    'border-line-container shadow-elevation-sm',
+    fieldFocusRingClass(className),
+  )
+}
+
 /**
  * 带唯一描边/聚焦态的输入壳。所有需要「整卡可输入」的 AI 输入条/聊天输入卡都复用它,
  * 把需要输入壳的控件包进来,内部 Input/Textarea 自动去描边,结构上杜绝双圈。
@@ -113,17 +141,10 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
         type={type}
         className={cn(
           'flex w-full bg-transparent py-1 transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
-          HEIGHT_CLASS[INPUT_HEIGHT_PX],
-          PADDING_X_CLASS[INPUT_PADDING_X_PX],
-          TEXT_CLASS[INPUT_TEXT_TIER],
-          inShell
-            ? 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
-            : cn(
-                RADIUS_CLASS[INPUT_RADIUS_TIER],
-                BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-                'border-line-container shadow-elevation-sm',
-                fieldFocusRingClass(className),
-              ),
+          fieldHeightClass(),
+          fieldPaddingXClass(),
+          fieldTextClass(),
+          fieldFrameClass(className, inShell),
           className,
         )}
         ref={ref}
@@ -134,5 +155,15 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
 )
 Input.displayName = 'Input'
 
-export { Input, InputShell, InputShellProvider, useInInputShell, fieldFocusRingClass }
+export {
+  Input,
+  InputShell,
+  InputShellProvider,
+  useInInputShell,
+  fieldFocusRingClass,
+  fieldHeightClass,
+  fieldPaddingXClass,
+  fieldTextClass,
+  fieldFrameClass,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -6,10 +6,10 @@
  * Xiaofang — 品牌吉祥物「小方」统一出口(2026-11-15 立)
  *
  * 四态资产(唯一源 = 运营侧外挂 public/images/xiaofang-assets/,不入 git):
- *  - full:/images/xiaofang-assets/xiaofang.png        全身,用于空态 / 加载 / banner
- *  - face:/images/xiaofang-assets/xiaofang-face.png   笑脸头像,用于 24–96px 小尺寸位
- *  - lost:/images/xiaofang-assets/xiaofang-lost.png   疑问表情,用于 404
- *  - wave:/images/xiaofang-assets/xiaofang-wave.webp  招手动图(动态 WebP),用于需要"打招呼"的空态
+ *  - full:/images/xiaofang-assets/xiaofang.webp       全身,用于空态 / 加载 / banner
+ *  - face:/images/xiaofang-assets/xiaofang-face.webp  笑脸头像,用于 24–96px 小尺寸位
+ *  - lost:/images/xiaofang-assets/xiaofang-lost.webp  疑问表情,用于 404
+ *  - wave:/images/xiaofang-assets/xiaofang-wave-still.webp 招手静态首帧,用于需要"打招呼"的空态
  *
  * 2026-11-26 wave 由 GIF 改动态 WebP:原 xiaofang-wave.gif 在"62 帧/918KB 过入库门"那步
  * 压扁了透明通道(黑底不透明,全片仅 0.04% 像素透明),空态上直接显出一块纯黑底。
@@ -39,12 +39,14 @@ import { cn } from '@/lib/utils'
 type XiaofangVariant = 'full' | 'face' | 'lost' | 'wave'
 
 const XIAOFANG_SRC: Record<XiaofangVariant, string> = {
-  full: '/images/xiaofang-assets/xiaofang.png?v=20261213b',
-  face: '/images/xiaofang-assets/xiaofang-face.png?v=20261213b',
-  lost: '/images/xiaofang-assets/xiaofang-lost.png?v=20261213b',
-  // 2026-12-13 性能根治：资产改为同路径静态首帧（120 帧动图即使被工作区挡住
-  // 也会让 WebView2 持续 60fps 解码合成，实测静置多出 5%+ CPU）。保留透明底与造型。
-  wave: '/images/xiaofang-assets/xiaofang-wave.webp?v=20261213a',
+  // 2026-12-20 性能根治：全身图由 310KB PNG 换 54KB 透明 WebP（同造型），首屏预加载立减 82%。
+  full: '/images/xiaofang-assets/xiaofang.webp?v=20261220a',
+  // 2026-12-20 性能：笑脸 89KB→11KB、疑问表情 344KB→52KB，均换同造型透明 WebP。
+  face: '/images/xiaofang-assets/xiaofang-face.webp?v=20261220a',
+  lost: '/images/xiaofang-assets/xiaofang-lost.webp?v=20261220a',
+  // 2026-12-20 性能根治：空态招手图落成 288×192 透明底静态首帧（9KB），替代 120 帧 1.0MB 动图，
+  // 避免空态页持续下载 1MB 并让 WebView2 以 60fps 解码合成。保留透明底与造型。
+  wave: '/images/xiaofang-assets/xiaofang-wave-still.webp?v=20261220a',
 }
 
 /** 动图是 400×267 横版(成品 288×192,比例一致),其余为方形;size 统一表示宽度。 */
