@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { createSecureClientId } from '@ihui/shared/utils/client-id'
 import type { RemoteP2PState } from './use-remote-control-handler'
 
 export interface RemoteQualityPreset {
@@ -48,7 +49,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     if (linkRef.current !== 'relay') return
     if (typeof RTCPeerConnection === 'undefined') return
     setLinkState('trying')
-    const nonce = crypto.randomUUID()
+    const nonce = createSecureClientId()
     let pc: RTCPeerConnection
     try {
       pc = new RTCPeerConnection({

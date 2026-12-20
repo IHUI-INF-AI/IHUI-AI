@@ -9,6 +9,7 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { PromotionRule, PromotionStatus } from './types'
 
@@ -24,7 +25,6 @@ const STATUS_LABEL: Record<PromotionStatus, string> = {
   paused: '已暂停',
   expired: '已过期',
 }
-const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
   { key: 'name', label: '规则名称', type: 'text', placeholder: '如:满 200 减 30' },
@@ -116,7 +116,7 @@ export default function AdminPromotionRulePage() {
       title: '时间',
       render: (row) => (
         <span className="text-label text-muted-foreground">
-          {fmt(row.startTime)} ~ {fmt(row.endTime)}
+          {formatIsoMinuteText(row.startTime, '—')} ~ {formatIsoMinuteText(row.endTime, '—')}
         </span>
       ),
     },

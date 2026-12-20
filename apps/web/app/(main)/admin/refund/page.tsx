@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { RefundStatsCards } from './RefundStatsCards'
@@ -20,6 +20,7 @@ import { ListPager, PageShell, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { createCurrencyFormatter } from '@/lib/format'
 import { createDateFormatter } from '@/lib/date-format'
+import { useRefundActionSuccess } from './use-refund-action'
 
 export default function AdminRefundPage() {
   const t = useTranslations('admin.refund')
@@ -46,7 +47,6 @@ function RefundList({
   currencyFmt: Intl.NumberFormat
 }) {
   const t = useTranslations('admin.refund')
-  const qc = useQueryClient()
   const [status, setStatus] = React.useState('all')
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
@@ -66,10 +66,7 @@ function RefundList({
     },
   })
 
-  const onActionSuccess = () => {
-    qc.invalidateQueries({ queryKey: ['admin', 'refund'] })
-    setAction(null)
-  }
+  const onActionSuccess = useRefundActionSuccess(setAction)
 
   const mut = useMutation({
     mutationFn: () => {

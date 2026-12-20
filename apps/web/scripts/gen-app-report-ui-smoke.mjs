@@ -6,6 +6,7 @@
 // 用法：node scripts/gen-app-report-ui-smoke.mjs <webBase> <apiBase>
 import { chromium } from '@playwright/test'
 import fs from 'node:fs'
+import { createSmokeSteps } from './lib/smoke-steps.mjs'
 
 const WEB = process.argv[2] ?? 'http://127.0.0.1:3005'
 const API = process.argv[3] ?? 'http://127.0.0.1:8900'
@@ -45,18 +46,11 @@ page.setDefaultNavigationTimeout(180000)
 page.setDefaultTimeout(60000)
 const errors = []
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
-page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`)
+})
 
-const steps = []
-async function step(name, fn) {
-  try {
-    await fn()
-    steps.push({ name, ok: true })
-  } catch (e) {
-    steps.push({ name, ok: false, error: String(e?.message ?? e).slice(0, 300) })
-    throw e
-  }
-}
+const { steps, step } = createSmokeSteps()
 
 await step('举报审核台加载', async () => {
   await page.goto(`${WEB}/admin/gen-apps/reports`, { waitUntil: 'domcontentloaded' })
@@ -82,7 +76,12 @@ await step('已处置列表核对', async () => {
 })
 
 await browser.close()
-const report = { web: WEB, api: API, steps, errors: errors.map((e) => e.replace(/token=[^&' ]+/g, 'token=<redacted>')).slice(0, 30) }
+const report = {
+  web: WEB,
+  api: API,
+  steps,
+  errors: errors.map((e) => e.replace(/token=[^&' ]+/g, 'token=<redacted>')).slice(0, 30),
+}
 fs.writeFileSync(`${OUT}/gen-app-report-ui-smoke.json`, JSON.stringify(report, null, 2))
 console.log(JSON.stringify(report, null, 2))
 if (steps.some((s) => !s.ok)) process.exit(2)

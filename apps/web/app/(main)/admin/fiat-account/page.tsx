@@ -11,6 +11,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import {
   fiatPaymentMethodLabel,
   fiatRechargeStatusLabel,
@@ -31,7 +32,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 ]
 
 const fmt = (cents: number | undefined) => `¥${((cents ?? 0) / 100).toFixed(2)}`
-const timeText = (v?: string | null) => (v ? v.slice(0, 16).replace('T', ' ') : '-')
+const timeText = (v?: string | null) => formatIsoMinuteText(v)
 const bucketLabel = (b: string) => (b === 'principal' ? '本金' : b === 'profit' ? '收益' : '赠金')
 
 interface Overview {
@@ -48,7 +49,12 @@ interface Overview {
   }
   pendingWithdrawals: { count: number; amountCents: number }
   rechargeTotal: { paidCount: number; paidTotalCents: number }
-  today: { rechargeCount: number; rechargeCents: number; withdrawCount: number; withdrawCents: number }
+  today: {
+    rechargeCount: number
+    rechargeCents: number
+    withdrawCount: number
+    withdrawCents: number
+  }
   usdtPending: { count: number; amountCents: number }
 }
 
@@ -125,7 +131,9 @@ export default function AdminFiatAccountPage() {
         if (!r.success) throw new Error(r.error || '加载用户账户失败')
         setAccounts(r.data.items)
       } else if (tab === 'recharges') {
-        const r = await fetchApi<{ items: RechargeRow[] }>(`/api/admin/fiat-account/recharge-orders?${qs}`)
+        const r = await fetchApi<{ items: RechargeRow[] }>(
+          `/api/admin/fiat-account/recharge-orders?${qs}`,
+        )
         if (!r.success) throw new Error(r.error || '加载充值订单失败')
         setRecharges(r.data.items)
       } else if (tab === 'transactions') {
@@ -143,10 +151,16 @@ export default function AdminFiatAccountPage() {
     const yuan = Number(adjustYuan)
     const amountCents = Number.isFinite(yuan) ? Math.round(yuan * 100) : 0
     if (!adjustUserId.trim()) return toast.error('请填写用户编号')
-    if (!Number.isInteger(amountCents) || amountCents === 0) return toast.error('请输入非零调整金额')
+    if (!Number.isInteger(amountCents) || amountCents === 0)
+      return toast.error('请输入非零调整金额')
     if (adjustReason.trim().length < 2) return toast.error('请填写至少 2 个字的调整原因')
     const verb = amountCents > 0 ? '增加' : '扣减'
-    if (!window.confirm(`确认给用户 ${adjustUserId.trim()} 的${bucketLabel(adjustBucket)}${verb} ${fmt(Math.abs(amountCents))}？`)) return
+    if (
+      !window.confirm(
+        `确认给用户 ${adjustUserId.trim()} 的${bucketLabel(adjustBucket)}${verb} ${fmt(Math.abs(amountCents))}？`,
+      )
+    )
+      return
     setAdjustBusy(true)
     try {
       const r = await fetchApi('/api/admin/fiat-account/adjust', {
@@ -184,9 +198,15 @@ export default function AdminFiatAccountPage() {
         ['累计充值本金', fmt(overview.accounts.totalRechargedCents)],
         ['累计已提现', fmt(overview.accounts.totalWithdrawnCents)],
         ['累计已兑换智汇值', fmt(overview.accounts.totalExchangedCents)],
-        ['待审核提现', `${overview.pendingWithdrawals.count} 笔 / ${fmt(overview.pendingWithdrawals.amountCents)}`],
+        [
+          '待审核提现',
+          `${overview.pendingWithdrawals.count} 笔 / ${fmt(overview.pendingWithdrawals.amountCents)}`,
+        ],
         ['今日充值', `${overview.today.rechargeCount} 笔 / ${fmt(overview.today.rechargeCents)}`],
-        ['待处理 USDT 订单', `${overview.usdtPending.count} 笔 / ${fmt(overview.usdtPending.amountCents)}`],
+        [
+          '待处理 USDT 订单',
+          `${overview.usdtPending.count} 笔 / ${fmt(overview.usdtPending.amountCents)}`,
+        ],
       ]
     : []
 
@@ -257,18 +277,33 @@ export default function AdminFiatAccountPage() {
               ) : (
                 <div className="space-y-2">
                   {accounts.map((a) => (
-                    <div key={a.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label">
+                    <div
+                      key={a.userId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
                       <div>
-                        <div className="font-medium">{a.userLabel} · {a.userEmail || a.userId}</div>
+                        <div className="font-medium">
+                          {a.userLabel} · {a.userEmail || a.userId}
+                        </div>
                         <div className="text-muted-foreground font-mono">{a.userId}</div>
                       </div>
                       <div className="text-right tabular-nums">
-                        <div>可用 {fmt(a.availableCents)} · 冻结 {fmt(a.frozenCents)}</div>
+                        <div>
+                          可用 {fmt(a.availableCents)} · 冻结 {fmt(a.frozenCents)}
+                        </div>
                         <div className="text-muted-foreground">
-                          本金 {fmt(a.principalCents)} · 收益 {fmt(a.profitCents)} · 赠金 {fmt(a.giftCents)}
+                          本金 {fmt(a.principalCents)} · 收益 {fmt(a.profitCents)} · 赠金{' '}
+                          {fmt(a.giftCents)}
                         </div>
                       </div>
-                      <Button size="xs" variant="outline" onClick={() => { setAdjustUserId(a.userId); setTab('adjust') }}>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setAdjustUserId(a.userId)
+                          setTab('adjust')
+                        }}
+                      >
                         调账
                       </Button>
                     </div>
@@ -283,12 +318,21 @@ export default function AdminFiatAccountPage() {
               ) : (
                 <div className="space-y-2">
                   {recharges.map((o) => (
-                    <div key={o.orderNo} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label">
+                    <div
+                      key={o.orderNo}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
                       <div>
-                        <div className="font-medium">{o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}</div>
-                        <div className="text-muted-foreground">{o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}</div>
+                        <div className="font-medium">
+                          {o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}
+                        </div>
                       </div>
-                      <div className="text-muted-foreground">{fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}</div>
+                      <div className="text-muted-foreground">
+                        {fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -301,14 +345,29 @@ export default function AdminFiatAccountPage() {
               ) : (
                 <div className="space-y-2">
                   {transactions.map((t) => (
-                    <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label">
+                    <div
+                      key={t.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
                       <div>
-                        <div className="font-medium">{t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}</div>
-                        <div className="text-muted-foreground">{fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} · {timeText(t.createdAt)}</div>
+                        <div className="font-medium">
+                          {t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} ·{' '}
+                          {timeText(t.createdAt)}
+                        </div>
                       </div>
-                      <div className={t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'}>
-                        {t.amountCents >= 0 ? '+' : ''}{fmt(t.amountCents)}
-                        <span className="ml-2 text-muted-foreground">余额 {fmt(t.balanceAfterCents)}</span>
+                      <div
+                        className={
+                          t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'
+                        }
+                      >
+                        {t.amountCents >= 0 ? '+' : ''}
+                        {fmt(t.amountCents)}
+                        <span className="ml-2 text-muted-foreground">
+                          余额 {fmt(t.balanceAfterCents)}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -320,22 +379,43 @@ export default function AdminFiatAccountPage() {
               <div className="grid max-w-2xl gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="fiat-adjust-user">用户编号</Label>
-                  <Input id="fiat-adjust-user" value={adjustUserId} onChange={(e) => setAdjustUserId(e.target.value)} placeholder="从用户账户点「调账」自动带入" />
+                  <Input
+                    id="fiat-adjust-user"
+                    value={adjustUserId}
+                    onChange={(e) => setAdjustUserId(e.target.value)}
+                    placeholder="从用户账户点「调账」自动带入"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(['principal', 'profit', 'gift'] as const).map((b) => (
-                    <Button key={b} size="sm" variant={adjustBucket === b ? 'default' : 'outline'} onClick={() => setAdjustBucket(b)}>
+                    <Button
+                      key={b}
+                      size="sm"
+                      variant={adjustBucket === b ? 'default' : 'outline'}
+                      onClick={() => setAdjustBucket(b)}
+                    >
                       {bucketLabel(b)}
                     </Button>
                   ))}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="fiat-adjust-amount">调整金额（元，正数增加、负数扣减）</Label>
-                  <Input id="fiat-adjust-amount" inputMode="decimal" value={adjustYuan} onChange={(e) => setAdjustYuan(e.target.value)} placeholder="例如 100 或 -20" />
+                  <Input
+                    id="fiat-adjust-amount"
+                    inputMode="decimal"
+                    value={adjustYuan}
+                    onChange={(e) => setAdjustYuan(e.target.value)}
+                    placeholder="例如 100 或 -20"
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="fiat-adjust-reason">调整原因</Label>
-                  <Input id="fiat-adjust-reason" value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="活动赠金 / 佣金补发 / 差错更正" />
+                  <Input
+                    id="fiat-adjust-reason"
+                    value={adjustReason}
+                    onChange={(e) => setAdjustReason(e.target.value)}
+                    placeholder="活动赠金 / 佣金补发 / 差错更正"
+                  />
                 </div>
                 <Button disabled={adjustBusy} onClick={() => void onAdjust()} className="w-fit">
                   {adjustBusy ? '正在调账…' : '确认调账'}

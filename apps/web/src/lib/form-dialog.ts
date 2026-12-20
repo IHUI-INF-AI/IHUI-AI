@@ -38,6 +38,8 @@ export interface FormSubmitOptions {
   setErr?: (value: string | null) => void
   requiredValue?: string
   requiredMessage?: string
+  /** 自定义校验：返回错误文本即拦截提交；返回 null 表示通过。 */
+  validate?: () => string | null
   onSubmit: () => void
 }
 
@@ -54,6 +56,11 @@ export function submitRequiredForm(options: FormSubmitOptions): void {
   options.setErr?.(null)
   if (options.requiredValue !== undefined && !options.requiredValue.trim()) {
     options.setErr?.(options.requiredMessage ?? '')
+    return
+  }
+  const validationError = options.validate?.()
+  if (validationError) {
+    options.setErr?.(validationError)
     return
   }
   options.onSubmit()

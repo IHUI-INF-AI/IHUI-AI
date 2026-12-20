@@ -3,8 +3,9 @@
 'use client'
 
 import * as React from 'react'
-import { Settings, X, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
+import { Settings, X, FolderOpen, RotateCcw } from 'lucide-react'
 import { Button, Input, InputShell, NativeSelect, Switch } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { SEARCH_ENGINE_OPTIONS } from '@/stores/work-panel'
 import type { BrowserSettings, DockColorScheme } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
@@ -221,10 +222,7 @@ export function DockSettingsModal({
           </div>
 
           <div>
-            <label
-              htmlFor="dock-set-color-scheme"
-              className="text-xs font-medium text-foreground"
-            >
+            <label htmlFor="dock-set-color-scheme" className="text-xs font-medium text-foreground">
               {t('settingsColorScheme')}
             </label>
             <NativeSelect
@@ -342,16 +340,18 @@ export function DockSettingsModal({
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsRepairPage')}
               </Button>
-              <Button
+              <RowDeleteButton
                 type="button"
                 size="2xs"
                 variant="tertiary"
+                tone="default"
+                iconClassName="h-3.5 w-3.5"
+                iconProps={{ 'aria-hidden': true }}
                 onClick={onClearSiteData}
                 className="gap-1"
               >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsClearSiteData')}
-              </Button>
+              </RowDeleteButton>
               <Button type="button" size="2xs" variant="tertiary" onClick={onClearHistory}>
                 {t('clearHistory')}
               </Button>

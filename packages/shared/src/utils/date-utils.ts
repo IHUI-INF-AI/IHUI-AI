@@ -262,6 +262,13 @@ export function formatIsoDateTimeText(input: string | null | undefined, fallback
   return input ? input.replace('T', ' ').slice(0, 19) : fallback
 }
 
+/**
+ * ISO 时间串按字面截成 `YYYY-MM-DD HH:mm`（不做时区换算）；空值返回 fallback。
+ */
+export function formatIsoMinuteText(input: string | null | undefined, fallback = '-'): string {
+  return input ? input.replace('T', ' ').slice(0, 16) : fallback
+}
+
 export function formatRelativeTime(
   input: string | number | Date | null | undefined,
   locale = 'zh-CN',

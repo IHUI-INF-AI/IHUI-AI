@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -22,7 +23,6 @@ import {
   FileText,
   Pause,
   Play,
-  Trash2,
   Settings,
   BookOpen,
   Camera,
@@ -900,13 +900,7 @@ export function WebWorkPanel() {
     }
     if (sessionRestoringRef.current) return
     persistDockSessionEntries(dockTabs)
-  }, [
-    isDockedMode,
-    dockTabs,
-    runDockAction,
-    dockSettingsLoaded,
-    browserSettings.maxDockTabs,
-  ])
+  }, [isDockedMode, dockTabs, runDockAction, dockSettingsLoaded, browserSettings.maxDockTabs])
 
   // 下载管理 / 站点权限面板（2026-12-11）。原生页是 OS 子 WebView，永远盖在
   // HTML 上面，所以打开面板时先把原生页临时隐藏，关闭后恢复，不销毁会话。
@@ -1633,9 +1627,7 @@ export function WebWorkPanel() {
         fontSmaller: twRef.current('readerFontSmaller'),
         fontLarger: twRef.current('readerFontLarger'),
       },
-      dark:
-        typeof document !== 'undefined' &&
-        document.documentElement.classList.contains('dark'),
+      dark: typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
     })
     if (!res.ok) {
       toast.error(twRef.current('readerFailed', { error: res.error ?? '' }))
@@ -1684,11 +1676,7 @@ export function WebWorkPanel() {
     try {
       const res = await setDockedBrowserSiteMode(!siteModeMobile)
       if (res.error) {
-        toast.error(
-          res.error.includes('不支持')
-            ? twRef.current('siteModeUnavailable')
-            : res.error,
-        )
+        toast.error(res.error.includes('不支持') ? twRef.current('siteModeUnavailable') : res.error)
         return
       }
       setSiteModeMobile(res.mobile)
@@ -3073,17 +3061,19 @@ export function WebWorkPanel() {
               <div className="flex shrink-0 items-center gap-1">
                 {hasFinishedDownloads ? (
                   <Tooltip content={tw('clearDownloads')}>
-                    <Button
+                    <RowDeleteButton
                       type="button"
                       size="2xs"
                       variant="ghost"
+                      tone="default"
+                      iconClassName="h-3.5 w-3.5"
+                      iconProps={{ 'aria-hidden': true }}
                       aria-label={tw('clearDownloads')}
                       onClick={() => void handleClearDownloads()}
                       className="gap-1"
                     >
-                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       {tw('clearDownloads')}
-                    </Button>
+                    </RowDeleteButton>
                   </Tooltip>
                 ) : null}
                 <Tooltip content={tw('downloadsClose')}>
@@ -3726,9 +3716,7 @@ export function WebWorkPanel() {
           <WorkPanelAddressField
             isReadOnlyPip={isReadOnlyPip}
             isDockedMode={isDockedMode}
-            isSecure={
-              /^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null
-            }
+            isSecure={/^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null}
             currentUrl={url}
             isLoading={isLoading}
             placeholder={workPanelLabels.addressPlaceholder}
