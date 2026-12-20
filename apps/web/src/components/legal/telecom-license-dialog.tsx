@@ -90,7 +90,13 @@ export function TelecomLicenseDialog({
           </div>
 
           <div className="space-y-2">
-            <DocumentImage src={TELECOM_LICENSE.scanPath} alt={t('imageAlt')} className="w-full" />
+            <DocumentImage
+              src={TELECOM_LICENSE.scanPath}
+              alt={t('imageAlt')}
+              loading="eager"
+              className="w-full"
+              imageClassName="aspect-[1200/1652]"
+            />
             <p className="text-size-caption leading-relaxed text-muted-foreground">
               {t('imageNotice')}
             </p>
