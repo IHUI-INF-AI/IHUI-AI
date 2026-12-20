@@ -8,6 +8,7 @@
 import * as React from 'react'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useTranslations } from 'next-intl'
+import dynamic from 'next/dynamic'
 import {
   Plus,
   Globe,
@@ -52,7 +53,10 @@ import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { TapTarget } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
+const TopBarPlusSearch = dynamic(() => import('./TopBarPlusSearch'), {
+  ssr: false,
+  loading: () => <div className="h-10 w-full" aria-hidden="true" />,
+})
 
 /** 层栈 id(见 @/lib/overlay-stack):Plus 弹窗的 Esc 只在栈顶时被消费 */
 const PLUS_POPOVER_OVERLAY_ID = 'global-topbar-plus'
@@ -186,7 +190,6 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   // 键盘导航:↑↓ 切换选中项 / Enter 确认 / Ctrl+Shift+P 全局打开
   const [activeIndex, setActiveIndex] = React.useState(0)
   const plusRef = React.useRef<HTMLDivElement>(null)
-  const plusInputRef = React.useRef<HTMLInputElement>(null)
   // 2026-08-01 立:顶栏内层 flex 容器 ref,用于 ResizeObserver 动态测量搜索按钮 left,
   // 设置 --topbar-content-left CSS 变量,根治工作区卡片与搜索按钮对齐问题。
   // 详见下方 useEffect 注释。
@@ -412,8 +415,6 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     if (!plusOpen) return
     setPlusQuery('')
     setActiveIndex(0)
-    const id = requestAnimationFrame(() => plusInputRef.current?.focus())
-    return () => cancelAnimationFrame(id)
   }, [plusOpen])
 
   // 过滤结果变化时重置 activeIndex(避免超出范围)
@@ -757,8 +758,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             >
               {/* 搜索框(统一共享 SearchInput,圆角输入井唯一样式来源) */}
               <div className="px-1 pb-1 pt-0.5">
-                <SearchInput
-                  ref={plusInputRef}
+                <TopBarPlusSearch
                   value={plusQuery}
                   onChange={(e) => setPlusQuery(e.target.value)}
                   placeholder={t('viewSwitcher.searchPlaceholder')}
