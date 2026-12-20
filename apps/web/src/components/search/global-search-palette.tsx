@@ -50,10 +50,10 @@ const EXT_PRESETS: Record<ExtFilter, string[] | undefined> = {
   office: ['.pdf', '.docx', '.xlsx', '.epub', '.html'],
 }
 
-export function GlobalSearchPalette() {
+export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boolean } = {}) {
   const t = useTranslations('sag2Lexical')
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initialOpen)
   const [query, setQuery] = useState('')
   const [ext, setExt] = useState<ExtFilter>('all')
   const [items, setItems] = useState<Sag2SearchItem[]>([])

@@ -7,6 +7,7 @@
 import { rnRadius } from '@ihui/design-tokens'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
@@ -27,7 +28,10 @@ import { useAgentControl } from '@/hooks/use-agent-control'
 import { useImeCompositionGuard } from '@/hooks/use-ime-composition-guard'
 import { useUiControlBridge } from '@/hooks/use-ui-control-bridge'
 import { useNativePushRegister } from '@/hooks/use-native-push'
-import { CommandPalette } from '@/components/layout/CommandPalette'
+const CommandPalette = dynamic(
+  () => import('@/components/layout/CommandPalette').then((m) => m.CommandPalette),
+  { ssr: false },
+)
 import { CloseChoiceDialog } from '@/components/common/CloseChoiceDialog'
 // O37/O38 全站 AI 接力(2026-12-03 立):登录态翻转后把失败页/空态留下的待续上下文交给 AI。
 import { AiAssistResumer } from '@/components/ai/ai-assist'
@@ -288,7 +292,9 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
       <AiAssistResumer />
       {/* 总管全局轻通知:离开总管区时,任务终态/待确认新增弹一条,点击直达(2026-12-09) */}
       <MasterGlobalNotifier />
-      <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
+      {showCommandPalette && (
+        <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
+      )}
       {/*
         关闭询问弹窗挂在全局宿主,而不是设置页里那张卡片:用户选了「每次询问」之后,
         在任意页面点 × 都必须真的被问到 —— 挂在卡片里时只有人在 /settings 才看得到弹框,

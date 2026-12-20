@@ -6,7 +6,7 @@ import * as React from 'react'
 import type { Metadata } from 'next'
 import { SkipToMainLink } from './skip-to-main-link'
 import { MainShell } from '@/components/layout/MainShell'
-import { GlobalSearchPalette } from '@/components/search/global-search-palette'
+import { GlobalSearchPaletteHost } from '@/components/search/global-search-palette-host'
 import { MasterPageBroadcaster } from '@/components/master/master-page-broadcaster'
 import { AutoHostStandby } from '@/components/remote/auto-host-standby'
 import { readPreferredLocale, type LocaleKey } from '@/lib/localized-meta'
@@ -97,7 +97,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <SkipToMainLink />
       <MainShell>{children}</MainShell>
       {/* 全局快捷检索：任何 (main) 页面 Ctrl/Cmd+K 唤起，只读离线 BM25。 */}
-      <GlobalSearchPalette />
+      <GlobalSearchPaletteHost />
       {/* 页面广播：工作区走到哪一页，桌面端 AI 总管悬浮窗就跟到哪一页。
           只在 (main) 挂 —— 悬浮窗要知道的是"用户在办事的那一页"，不是登录页。 */}
       <MasterPageBroadcaster />
