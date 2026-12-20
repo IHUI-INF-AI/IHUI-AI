@@ -5340,6 +5340,19 @@ if ($behind -gt 0) {
             Log "BLOCKED-DIVERGED 背景(非成因):工作树另有 $($stillDirty.Count) 个未提交被跟踪文件。"
             if ($streak -lt $DivergedAlertStreak) {
                 Log "SKIP  本轮不切流(自动收敛在途),优雅退出不报警,下一轮外壳复检;未切流、未动线上"
+                # 2026-12-21:此前的 marker 已被本轮消费,而分叉收敛是后台异步完成的;不重排请求
+                # 就得等外层 30 分钟节流,推送即部署在并发提交常见场景下白等半小时。重排一个
+                # 立即部署请求,等下一轮 60s 轮询时若收敛已完成就直接续跑。
+                try {
+                    $reqPath = Join-Path $Root 'deploy\win\.deploy-now.request'
+                    if (-not (Test-Path -LiteralPath $reqPath)) {
+                        $reqObj = @{ requestedAt = (Get-Date).ToUniversalTime().ToString('o'); reason = 'auto-requeue after diverged-converge skip'; by = 'deploy-script'; sha = [string]$buildSha } | ConvertTo-Json -Compress
+                        $reqTmp = "$reqPath.tmp"
+                        Set-Content -LiteralPath $reqTmp -Value $reqObj -Encoding utf8 -NoNewline
+                        Move-Item -LiteralPath $reqTmp -Destination $reqPath -Force
+                        Log "REQUEUE 分叉收敛在途 ⇒ 已重排立即部署请求,收敛完成后下一轮(60s 内)自动续跑,不等 30 分钟节流"
+                    }
+                } catch { Log "WARN  分叉跳过重排立即部署请求失败(不影响自动收敛):$_" }
                 # 窗口已开但本轮没动线上 ⇒ 按 noop 收口,避免监控把"跳过的窗口"当部署中抑制。
                 if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
                     try { Close-IhuiDeployWindow -Path $script:DeployWindowFile -RunId $script:DeployWindowRunId -Result 'noop' -Reason 'ff 分叉,自动收敛在途,本轮不切流' | Out-Null } catch {}

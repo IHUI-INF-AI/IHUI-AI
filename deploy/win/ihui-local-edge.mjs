@@ -562,14 +562,17 @@ function dynamicHtmlLanguageBucket(acceptLanguage) {
 }
 
 function dynamicHtmlCacheKey(req) {
-  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0) || !jsBundleManifest) return ''
+  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0)) return ''
   if (req.method !== 'GET') return ''
   // 带 Bearer 令牌的多为接口/程序调用，不参与页面壳缓存；浏览器页面请求不带该头。
   if (req.headers.authorization) return ''
   const url = String(req.url || '')
   if (!url.startsWith('/') || url.length > 2048) return ''
-  // 合并包清单每次构建都会换 builtAt/head，换构建后旧 HTML 自动失效，避免引用已下线的旧脚本。
-  const buildKey = String(jsBundleManifest.builtAt || jsBundleManifest.head || '')
+  // R59：合并包清单在蓝绿切流后要等 watcher 重建，旧判据要求 jsBundleManifest 非空，
+  // 导致这 1~5 分钟空窗期动态页壳缓存整段失效、每次刷新都回源 550KB HTML 现裁。
+  // 改用活跃构建签名（配色+构建 SHA）做构建键：切流即换桶，清单过期也照常缓存命中。
+  const buildKey = String(activeWebBuildSignature || jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  if (!buildKey) return ''
   // R50：服务端组件不按 User-Agent 分支（已实测桌面/手机 UA 返回的归一化 HTML 完全一致），
   // 去掉 UA 维度后手机、平板与不同浏览器版本共享同一份页面壳，跨设备命中率显著提高。
   return `${buildKey}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
