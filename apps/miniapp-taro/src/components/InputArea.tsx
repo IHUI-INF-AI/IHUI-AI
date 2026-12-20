@@ -138,6 +138,26 @@ export interface InputAreaProps {
   voiceNoteNode?: ReactNode
   /** 透明底模式(停靠区容器让位,去 surface.card 底色与顶描边)(RN transparentBackground) */
   transparentBackground?: boolean
+  /** 打断并发送(流式态且草稿非空时显示发送钮)(RN onInterruptAndSend) */
+  onInterruptAndSend?: () => void
+  /** 录音态提示后缀(缺省「松开结束」)(RN voiceRecordingLabel) */
+  voiceRecordingLabel?: string
+  /** 实时语音对话模式激活态(短按切换模式的视觉回执)(RN micActive) */
+  micActive?: boolean
+  /** 麦克风可访问文案(缺省「按住说出你的问题」)(RN micAccessibilityLabel) */
+  micAccessibilityLabel?: string
+  /** 语音按钮可见文案(传入后按钮显示「麦克风图标 + 文字」)(RN micLabel) */
+  micLabel?: string
+  /** 语音按钮激活态可见文案(缺省回落到 micLabel)(RN micActiveLabel) */
+  micActiveLabel?: string
+  /** 按住说话手势:按下即开始录音,松手结束并发送(RN micHoldToTalk) */
+  micHoldToTalk?: boolean
+  /** 录音实时音量 0..1(仅对齐跨端类型契约,小程序端暂未接线)(RN voiceLevel) */
+  voiceLevel?: number
+  /** 模型位自定义节点(对齐 web MessageInput / RN modelSlot)(RN modelSlot) */
+  modelSlot?: ReactNode
+  /** 语音按钮纯图标展示(保留 micLabel 作为无障碍文案)(RN micIconOnly) */
+  micIconOnly?: boolean
 }
 
 const EMOJI_LIST = [

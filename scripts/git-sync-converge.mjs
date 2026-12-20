@@ -54,6 +54,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw, resolveRemoteHead } from './lib/face-reader.mjs'
 import { judgeRunningState } from './lib/push-state-liveness.mjs'
 import { postMergeLedgerSync } from './lib/post-merge-ledger-sync.mjs'
+// 2026-12-20 立(门 327 根治):合并提交推进本地 main 后立刻把共享主索引对齐到新 HEAD 的
+// 变更路径。旧版等到推送成功后才在 alignWorktreeAfterHeadMove 里统一 heal,留下"已推进
+// HEAD、尚未对齐索引"的并发窗口:此时别席跑推送门 327 会把整棵合并变更判成反向 staged
+// (实测一次合并 107 个路径全部报红),且若 push 被 superseded/失败,索引会一直悬着。
+import { alignSharedIndex } from './lib/bypass-git.mjs'
 // 合并后强制校验(2026-12-17 立):合并结果树必须仍含 critical-invariants 全部关键修复锚点。
 import {
   verifyMergeInvariants,
@@ -2913,6 +2918,30 @@ function main() {
         continue
       }
       log(C.dim, `  合并提交 ${mergeSha.slice(0, 11)} 已推进本地 ${branch}`)
+      // 2026-12-20 立(门 327 根治):update-ref 一成功就对齐共享索引,不等推送/收尾 heal。
+      // 判据复用 lib/bypass-git 单一实现:仅对齐「索引==父提交态/缺失」的路径,别席真暂存
+      // 过的一律不动并点名;覆盖本侧提交与远端带入的全部合并变更路径。
+      try {
+        const movedOut = git(['diff', '--name-only', freshLocal, mergeSha])
+        const movedPaths = String(movedOut || '')
+          .split(/\r?\n/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+        if (movedPaths.length > 0) {
+          const aligned = alignSharedIndex({ root: repoRoot, paths: movedPaths, parentRef: freshLocal })
+          const movedCount = aligned.moved.length
+          if (aligned.skipped.length || aligned.undetermined.length || aligned.lockAbandoned || aligned.failed) {
+            log(
+              C.yellow,
+              `  ⚠️ 共享索引未完全对齐: moved=${movedCount} already=${aligned.already.length} skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length} lockAbandoned=${aligned.lockAbandoned} failed=${aligned.failed}`,
+            )
+          } else if (movedCount > 0) {
+            log(C.dim, `  🧹 合并后共享索引已即时对齐 ${movedCount} 个路径(防门 327 反向 staged)`)
+          }
+        }
+      } catch (err) {
+        log(C.yellow, `  合并后共享索引即时对齐失败(不阻断收敛): ${String(err?.message ?? err).slice(0, 160)}`)
+      }
       // commit-tree 旁路**不跑钩子**,守门 71 的 post-commit 自愈因此永不触发。实测一枚收敛合并
       // 把并发会话已入库的登记行合掉且无人知晓(2026-09-22/23 两次),故在落合并提交后就地补跑一次
       // 自愈(只加不减;失败不阻断收敛,下一枚走钩子的提交仍会再兜一次)。

@@ -8,6 +8,7 @@
  */
 export {
   MODEL_TIER_OPTIONS,
+  MODEL_TIER_PANEL_HINT,
   normalizeModelTier,
   modelTierLabel,
   modelTierHint,

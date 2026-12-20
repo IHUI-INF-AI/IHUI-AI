@@ -35,7 +35,7 @@ function gitCwd(args) {
   return r.status === 0 ? (r.stdout || '').trim() : '';
 }
 
-function pushTo(url, refspec, extraArgs = []) {
+function pushTo(url, refspec, extraArgs = [], timeoutMs = 120000) {
   try {
     fs.mkdirSync(path.dirname(EMPTY_GITCONFIG), { recursive: true });
     if (!fs.existsSync(EMPTY_GITCONFIG)) fs.writeFileSync(EMPTY_GITCONFIG, '', 'utf8');
@@ -52,9 +52,12 @@ function pushTo(url, refspec, extraArgs = []) {
     },
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
+    timeout: timeoutMs,
+    killSignal: 'SIGKILL',
   });
   const ms = Date.now() - started;
-  const detail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).filter(Boolean).slice(-12).join('\n');
+  const errLine = r.error ? `spawn_error=${r.error.code || r.error.message}` : '';
+  const detail = [errLine, `${r.stderr || ''}\n${r.stdout || ''}`.trim()].filter(Boolean).join('\n').split(/\r?\n/).filter(Boolean).slice(-12).join('\n');
   return { ok: r.status === 0, status: r.status, detail, ms };
 }
 
@@ -67,11 +70,13 @@ function forward(update) {
   const peerUrl = process.env.IHUI_PUSH_GATE_PEER_URL || gitCwd(['config', '--get', 'ihui.peerForwardUrl']);
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
+  const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 4000);
   // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
   // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；
   // 只有对端明确快进拒绝（已有未合并提交）才拦截，防止把历史推成分叉。
+  // 对端预检必须限时：GitHub 不可达时无界等待会白白拖慢每一次推送，并放大主干前移竞态。
   if (isMain && peerUrl && !/^0+$/.test(update.newrev)) {
-    const pre = pushTo(peerUrl, refspec, ['--dry-run']);
+    const pre = pushTo(peerUrl, refspec, ['--dry-run'], peerTimeoutMs);
     if (!pre.ok) {
       const detail = pre.detail || '';
       const nonFastForward = /non-fast-forward|\[rejected\].*(fetch first|non-fast-forward)|Updates were rejected because the tip|cannot fast-forward|is behind/i.test(detail);
@@ -96,7 +101,7 @@ function forward(update) {
     };
   }
   if (isMain && peerUrl) {
-    const peer = pushTo(peerUrl, refspec);
+    const peer = pushTo(peerUrl, refspec, [], peerTimeoutMs);
     if (peer.ok) {
       log(`PEER-OK ${update.ref} ${update.newrev.slice(0, 10)} ${peer.ms}ms -> ${peerUrl}`);
     } else {
