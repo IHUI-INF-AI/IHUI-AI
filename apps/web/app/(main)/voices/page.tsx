@@ -10,22 +10,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import {
-  Loader2,
-  RefreshCw,
-  Mic,
-  Upload,
-  Trash2,
-  PlayCircle,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react'
+import { Loader2, RefreshCw, Mic, Upload, PlayCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import { useAuthStore } from '@/stores/auth'
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 声纹库管理页(2026-09-09 F4):克隆音色列表/详情/删除/上传。
  *  调用 /api/voice/voices(ai-service),声纹上传走 multipart 异步克隆。 */
@@ -333,21 +325,19 @@ export default function VoicesPage() {
                         {id}
                       </Button>
                       {id && isAdmin && (
-                        <Button
+                        <RowDeleteButton
                           variant="ghost"
                           size="sm"
+                          tone="default"
                           className="h-6 px-1.5 text-size-badge text-muted-foreground hover:text-destructive"
                           disabled={deleting === id}
                           onClick={() => deleteVoice(id)}
+                          loading={deleting === id}
                           aria-label={t('delete')}
+                          iconClassName="h-3 w-3"
                         >
-                          {deleting === id ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-3 w-3" />
-                          )}
                           {deleting === id ? t('deleting') : t('delete')}
-                        </Button>
+                        </RowDeleteButton>
                       )}
                     </div>
                   </div>

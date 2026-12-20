@@ -32,7 +32,6 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Trash2,
   XCircle,
   Zap,
 } from 'lucide-react'
@@ -531,19 +530,16 @@ export function ProviderCardV2({
           </div>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <Button
+              <RowDeleteButton
                 variant="ghost"
                 size="icon-xs"
+                tone="default"
                 className="text-muted-foreground hover:text-destructive"
                 onClick={handleDeleteProvider}
                 disabled={delProvMut.isPending}
-              >
-                {delProvMut.isPending ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Trash2 className="h-3 w-3" />
-                )}
-              </Button>
+                loading={delProvMut.isPending}
+                iconClassName="h-3 w-3"
+              />
             </span>
           </Tooltip>
         </div>
