@@ -8,7 +8,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plug, PlugZap, Plus, Server, Trash2 } from 'lucide-react'
+import { Loader2, Plug, PlugZap, Plus, Server } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import {
@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
 import { McpViewFailure } from './mcp-view-failure'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface McpServer {
   id: string
@@ -279,16 +280,13 @@ export function McpManager() {
                       )}
                       {connected ? t('disconnect') : t('connect')}
                     </Button>
-                    <Button
+                    <RowDeleteButton
                       aria-label={t('delete')}
                       size="icon-sm"
-                      variant="ghost"
-                      className="text-destructive hover:text-destructive"
                       disabled={deleteMutation.isPending}
                       onClick={() => handleDelete(server)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                      iconClassName="h-3.5 w-3.5"
+                    />
                   </div>
                 </CardContent>
               </Card>

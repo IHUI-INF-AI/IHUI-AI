@@ -4,12 +4,12 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { Trash2, Shield } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Shield } from 'lucide-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { badgeCls, dotCls } from './helpers'
 import type { RuleParam } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: RuleParam[]
@@ -76,15 +76,7 @@ export function ParamsTable({ rows, isLoading, error, onDelete, deletePending }:
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(param)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(param)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

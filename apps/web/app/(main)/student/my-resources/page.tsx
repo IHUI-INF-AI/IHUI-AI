@@ -9,13 +9,14 @@ import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { FileText, Loader2, Trash2, ChevronLeft, ChevronRight, Eye, Download } from 'lucide-react'
+import { FileText, Loader2, ChevronLeft, ChevronRight, Eye, Download } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, BackButton, Empty } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface MyResource {
   id: string
@@ -137,15 +138,11 @@ export default function MyResourcesPage() {
                       <Link href={`/resources/${resource.id}`} className="min-w-0 flex-1">
                         <h3 className="font-medium hover:text-primary">{resource.title}</h3>
                       </Link>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="shrink-0 text-destructive hover:text-destructive"
+                      <RowDeleteButton
                         disabled={delMut.isPending}
                         onClick={() => handleDelete(resource)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                        className="shrink-0"
+                      />
                     </div>
                     {resource.description && (
                       <p className="text-label text-muted-foreground">{resource.description}</p>

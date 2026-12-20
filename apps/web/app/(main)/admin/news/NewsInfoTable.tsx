@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Download, Plus, Edit, Trash2, Info } from 'lucide-react'
+import { Download, Plus, Edit, Info } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 
 import { inputSm } from './types'
 import type { useNewsInformation } from './useNewsInformation'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 type Props = ReturnType<typeof useNewsInformation>
 
@@ -138,15 +139,10 @@ export function NewsInfoTable(props: Props) {
             <HasPermi code="ai:information:remove">
               <Tooltip content="删除">
                 <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <RowDeleteButton
                     onClick={() => handleDeleteInfo(info)}
-                    className="text-destructive hover:text-destructive"
                     disabled={deleteInfoMut.isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  />
                 </span>
               </Tooltip>
             </HasPermi>

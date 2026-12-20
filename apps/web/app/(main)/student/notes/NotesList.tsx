@@ -4,7 +4,7 @@
 
 'use client'
 
-import { StickyNote, Loader2, Globe, Lock, Edit, Trash2 } from 'lucide-react'
+import { StickyNote, Loader2, Globe, Lock, Edit } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,7 @@ import type { Note } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Note[]
@@ -23,7 +24,15 @@ interface Props {
   onRetry?: () => void
 }
 
-export function NotesList({ list, isLoading, error, onEdit, onDelete, deletePending, onRetry }: Props) {
+export function NotesList({
+  list,
+  isLoading,
+  error,
+  onEdit,
+  onDelete,
+  deletePending,
+  onRetry,
+}: Props) {
   const t = useTranslations('notes')
   const tc = useTranslations('student')
   const tcom = useTranslations('common')
@@ -75,16 +84,9 @@ export function NotesList({ list, isLoading, error, onEdit, onDelete, deletePend
                   <Edit className="h-4 w-4" />
                   {t('edit')}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                  onClick={() => onDelete(note)}
-                >
-                  <Trash2 className="h-4 w-4" />
+                <RowDeleteButton disabled={deletePending} onClick={() => onDelete(note)}>
                   {t('delete')}
-                </Button>
+                </RowDeleteButton>
               </div>
             </div>
           </CardContent>

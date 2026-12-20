@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Loader2, CalendarClock, Edit, Trash2, Clock } from 'lucide-react'
+import { Loader2, CalendarClock, Edit, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -13,6 +13,7 @@ import type { OfflineRecord } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: OfflineRecord[]
@@ -24,7 +25,15 @@ interface Props {
   onRetry?: () => void
 }
 
-export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, onDelete, onRetry }: Props) {
+export function OfflineRecordList({
+  list,
+  isLoading,
+  error,
+  delPending,
+  onEdit,
+  onDelete,
+  onRetry,
+}: Props) {
   const t = useTranslations('offlineRecords')
   const tc = useTranslations('student')
   const tcom = useTranslations('common')
@@ -76,16 +85,9 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
                   <Edit className="h-4 w-4" />
                   {t('edit')}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  disabled={delPending}
-                  onClick={() => onDelete(record)}
-                >
-                  <Trash2 className="h-4 w-4" />
+                <RowDeleteButton disabled={delPending} onClick={() => onDelete(record)}>
                   {t('delete')}
-                </Button>
+                </RowDeleteButton>
               </div>
             </div>
             <h3 className="font-medium">{record.title}</h3>

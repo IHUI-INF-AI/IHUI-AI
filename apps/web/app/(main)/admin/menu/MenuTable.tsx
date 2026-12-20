@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, Plus, Eye, EyeOff } from 'lucide-react'
+import { Edit, Plus, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { TruncatedText } from '@/components/common'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { useConfirm } from '@/hooks/use-confirm'
 import { PAGE_SIZE } from './helpers'
 import type { MenuItem } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: MenuItem[]
@@ -117,20 +118,15 @@ export function MenuTable({
           >
             <Plus className="h-4 w-4" />
           </Button>
-          <Button
+          <RowDeleteButton
             aria-label="删除菜单"
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
             disabled={delPending}
             onClick={() => {
               void confirm({ title: t('confirmDelete'), variant: 'destructive' }).then((ok) => {
                 if (ok) onDelete(m)
               })
             }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          />
         </div>
       ),
     },

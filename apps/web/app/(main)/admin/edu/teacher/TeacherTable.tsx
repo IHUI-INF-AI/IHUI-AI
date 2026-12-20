@@ -4,13 +4,14 @@
 
 'use client'
 import Link from 'next/link'
-import { Edit, Trash2, UserCog, Star, Eye } from 'lucide-react'
+import { Edit, UserCog, Star, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Teacher } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Teacher[]
@@ -105,15 +106,7 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(tc)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(tc)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

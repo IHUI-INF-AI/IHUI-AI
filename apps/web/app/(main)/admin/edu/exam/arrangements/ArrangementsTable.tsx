@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Edit, Trash2, CalendarClock } from 'lucide-react'
+import { Edit, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Arrangement, Paper } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Arrangement[]
@@ -84,15 +85,7 @@ export function ArrangementsTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(a.id)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(a.id)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

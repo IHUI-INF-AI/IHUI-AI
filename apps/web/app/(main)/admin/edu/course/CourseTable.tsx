@@ -5,7 +5,7 @@
 'use client'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Edit, Trash2, BookOpen, Video, CreditCard } from 'lucide-react'
+import { Edit, BookOpen, Video, CreditCard } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -14,6 +14,7 @@ import { TruncatedText } from '@/components/common'
 import { useTranslations } from 'next-intl'
 import { PERM, badgeCls, STAGE_KEY, AUDIT_KEY } from './helpers'
 import type { Course } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Course[]
@@ -163,15 +164,7 @@ export function CourseTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('deleteTitle')}>
                 <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onDelete(r)}
-                    className="text-destructive hover:text-destructive"
-                    disabled={deletePending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <RowDeleteButton onClick={() => onDelete(r)} disabled={deletePending} />
                 </span>
               </Tooltip>
             </HasPermi>

@@ -8,7 +8,7 @@ import { openFormDialog, closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Plus, Users, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Users, Pencil } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -25,6 +25,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberGroupsPage() {
   const qc = useQueryClient()
@@ -155,14 +156,7 @@ export default function AdminMemberGroupsPage() {
             </Button>
           </Tooltip>
           <Tooltip content="删除">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setDelId(item.id)}
-              className="text-destructive hover:text-destructive"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <RowDeleteButton onClick={() => setDelId(item.id)} />
           </Tooltip>
         </div>
       ),

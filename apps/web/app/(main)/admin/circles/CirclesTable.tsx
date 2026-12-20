@@ -6,12 +6,13 @@
 
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { Edit, Trash2, Users, EyeOff } from 'lucide-react'
+import { Edit, Users, EyeOff } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Circle } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Circle[]
@@ -137,15 +138,7 @@ export function CirclesTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(item)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(item)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

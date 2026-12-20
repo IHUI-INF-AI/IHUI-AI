@@ -8,12 +8,13 @@ import { confirmDeleteAction } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Users, CheckCircle2, XCircle, Ban, Unlock, KeyRound, Trash2 } from 'lucide-react'
+import { Users, CheckCircle2, XCircle, Ban, Unlock, KeyRound } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 import { type Member, type MemberAction, api, statusBadgeClass, statusDotClass } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function MembersTable({
   members,
@@ -209,15 +210,12 @@ export function MembersTable({
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
+              <RowDeleteButton
                 onClick={() => handleDelete(member)}
-                className="shrink-0 text-destructive hover:text-destructive"
                 disabled={deleteMut.isPending}
-              >
-                <Trash2 className="h-4 w-4 shrink-0" />
-              </Button>
+                className="shrink-0"
+                iconClassName="h-4 w-4 shrink-0"
+              />
             </span>
           </Tooltip>
         </div>

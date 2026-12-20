@@ -5,12 +5,13 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2 } from 'lucide-react'
+import { Edit } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { cn } from '@/lib/utils'
 import type { EduSetting } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: EduSetting[]
@@ -92,16 +93,9 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
             <Edit className="h-4 w-4" />
             {t('edit')}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            disabled={deletePending}
-            onClick={() => onDelete(c)}
-          >
-            <Trash2 className="h-4 w-4" />
+          <RowDeleteButton disabled={deletePending} onClick={() => onDelete(c)}>
             {t('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

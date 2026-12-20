@@ -56,6 +56,7 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 import { toggleSetValue } from '@/lib/toggle-set'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 type Strategy = 'weight' | 'round-robin' | 'least-latency'
 type CircuitState = 'closed' | 'open' | 'half-open'
@@ -586,10 +587,8 @@ export default function AdminRelayChannelsPage() {
                       >
                         <RotateCcw className="h-3 w-3" />
                       </Button>
-                      <Button
-                        variant="ghost"
+                      <RowDeleteButton
                         size="icon-xs"
-                        className="text-destructive hover:text-destructive"
                         onClick={() => {
                           void confirmDialog({ title: t('confirmRemoveMember') }).then((ok) => {
                             if (ok)
@@ -600,9 +599,8 @@ export default function AdminRelayChannelsPage() {
                           })
                         }}
                         aria-label={t('remove')}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                        iconClassName="h-3 w-3"
+                      />
                     </div>
                   ),
                 },
@@ -658,10 +656,8 @@ export default function AdminRelayChannelsPage() {
                           }
                           aria-label={t('toggleEnabled')}
                         />
-                        <Button
-                          variant="ghost"
+                        <RowDeleteButton
                           size="icon-sm"
-                          className="text-destructive hover:text-destructive"
                           onClick={() => {
                             void confirmDialog({
                               title: t('confirmDeleteGroup', { name: g.name }),
@@ -674,9 +670,7 @@ export default function AdminRelayChannelsPage() {
                             })
                           }}
                           aria-label={t('delete')}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        />
                       </div>
                     </div>
                   </CardHeader>

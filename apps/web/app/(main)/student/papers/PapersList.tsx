@@ -4,9 +4,9 @@
 
 'use client'
 
-import { FileText, Trash2, Loader2, Upload } from 'lucide-react'
+import { FileText, Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { STATUS_STYLE, statusKey } from './helpers'
@@ -14,6 +14,7 @@ import type { Paper } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Paper[]
@@ -83,16 +84,9 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
               {paper.createdAt && <p>{formatDateOnly(paper.createdAt)}</p>}
             </div>
             <div className="flex justify-end pt-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
-                disabled={delPending}
-                onClick={() => onDelete(paper)}
-              >
-                <Trash2 className="h-4 w-4" />
+              <RowDeleteButton disabled={delPending} onClick={() => onDelete(paper)}>
                 {t('delete')}
-              </Button>
+              </RowDeleteButton>
             </div>
           </CardContent>
         </Card>

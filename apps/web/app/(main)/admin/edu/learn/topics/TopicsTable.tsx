@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Edit, Trash2, ImageOff } from 'lucide-react'
+import { Edit, ImageOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Button } from '@ihui/ui-react'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_MAP } from './helpers'
 import type { Topic } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Topic[]
@@ -127,15 +128,7 @@ export function TopicsTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(tp.id)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(tp.id)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Edit, Trash2, Bell } from 'lucide-react'
+import { Edit, Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -12,6 +12,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Remind } from './types'
 import { TYPE_MAP } from './helpers'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Remind[]
@@ -93,15 +94,7 @@ export function LearnRemindTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(r.id)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(r.id)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

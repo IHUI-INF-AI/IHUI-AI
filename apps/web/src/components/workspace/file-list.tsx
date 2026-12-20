@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Download, Trash2, FileText, FileCode, Loader2, Eye } from 'lucide-react'
+import { Download, FileText, FileCode, Loader2, Eye } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { formatDate } from '@/lib/date-utils'
@@ -12,6 +12,7 @@ import { MARKDOWN_CONVERT_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface FileItem {
   id: string
@@ -136,14 +137,7 @@ export function FileList({
                       </span>
                     </Tooltip>
                     <Tooltip content={t('deleteFile')}>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => onDelete(file)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <RowDeleteButton size="icon-sm" onClick={() => onDelete(file)} />
                     </Tooltip>
                   </div>
                 </td>

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { FlaskConical, Database, Play, BarChart3, Plus, Trash2, Eye, Loader2 } from 'lucide-react'
+import { FlaskConical, Database, Play, BarChart3, Plus, Eye, Loader2 } from 'lucide-react'
 
 import {
   Button,
@@ -41,6 +41,7 @@ import {
 import { CreateDatasetDialog } from './CreateDatasetDialog'
 import { CreateRunDialog } from './CreateRunDialog'
 import { RunDetailDialog } from './RunDetailDialog'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /* ---------- api helpers ---------- */
 
@@ -223,15 +224,12 @@ export default function EvalPage() {
                                 >
                                   <Eye className="h-3.5 w-3.5" />
                                 </Button>
-                                <Button
-                                  variant="ghost"
+                                <RowDeleteButton
                                   size="icon-xs"
-                                  className="text-destructive hover:text-destructive"
                                   onClick={() => setDeleteName(ds.name)}
                                   aria-label={t('eval.datasets.delete')}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
+                                  iconClassName="h-3.5 w-3.5"
+                                />
                               </div>
                             </td>
                           </tr>

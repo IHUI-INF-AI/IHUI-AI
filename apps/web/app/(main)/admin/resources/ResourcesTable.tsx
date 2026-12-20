@@ -8,12 +8,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, FileText, Upload, EyeOff } from 'lucide-react'
+import { Edit, FileText, Upload, EyeOff } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 import { type Resource, api } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function ResourcesTable({
   resources,
@@ -148,15 +149,7 @@ export function ResourcesTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(res)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deleteMut.isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => handleDelete(res)} disabled={deleteMut.isPending} />
               </span>
             </Tooltip>
           </div>

@@ -10,14 +10,15 @@ import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HelpCircle, Loader2, Trash2, Eye, MessageSquare } from 'lucide-react'
+import { HelpCircle, Loader2, Eye, MessageSquare } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface MyAsk {
   id: string
@@ -126,16 +127,13 @@ export default function MyAsksPage() {
                       <Link href={`/community/asks/${ask.id}`} className="min-w-0 flex-1">
                         <h3 className="font-medium hover:text-primary">{ask.title}</h3>
                       </Link>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="shrink-0 text-destructive hover:text-destructive"
+                      <RowDeleteButton
                         disabled={delMut.isPending}
                         onClick={() => handleDelete(ask)}
+                        className="shrink-0"
                       >
-                        <Trash2 className="h-4 w-4" />
                         {ta('delete')}
-                      </Button>
+                      </RowDeleteButton>
                     </div>
                     {ask.content && (
                       <p className="text-body text-muted-foreground">{ask.content}</p>

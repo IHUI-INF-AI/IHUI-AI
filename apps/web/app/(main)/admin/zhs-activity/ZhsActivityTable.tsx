@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Edit, Trash2, CalendarClock } from 'lucide-react'
+import { Edit, CalendarClock } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { ZhsActivity } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: ZhsActivity[]
@@ -83,14 +84,7 @@ export function ZhsActivityTable({ list, isLoading, onEdit, onDelete }: Props) {
             </HasPermi>
             <HasPermi code="ai:zhs_activity:remove">
               <Tooltip content="删除">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(item)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(item)} />
               </Tooltip>
             </HasPermi>
           </div>

@@ -11,7 +11,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { Plus, Edit, Trash2, FileText } from 'lucide-react'
+import { Plus, Edit, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -30,6 +30,7 @@ import {
   type TitleForm,
   type TitlesData,
 } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminInvoiceTitlesPage() {
   const locale = useLocale()
@@ -180,15 +181,7 @@ export default function AdminInvoiceTitlesPage() {
           </Tooltip>
           <Tooltip content="删除">
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleDelete(t)}
-                className="text-destructive hover:text-destructive"
-                disabled={deleteMut.isPending}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <RowDeleteButton onClick={() => handleDelete(t)} disabled={deleteMut.isPending} />
             </span>
           </Tooltip>
         </div>

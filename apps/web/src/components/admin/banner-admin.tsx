@@ -7,7 +7,7 @@
 import { closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
-import { Download, Edit, Loader2, Plus, Trash2, type LucideIcon } from 'lucide-react'
+import { Download, Edit, Loader2, Plus, type LucideIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -31,6 +31,7 @@ import { ImageUpload } from '@/components/form/ImageUpload'
 import { apiOrThrow } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'
 import { exportToExcel } from '@/lib/export-utils'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const PAGE_SIZE = 10
 
@@ -344,14 +345,7 @@ export function BannerAdminPage({
             </HasPermi>
             <HasPermi code={`ai:${permissionPrefix}:remove`}>
               <Tooltip content={copy.delete}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(item)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => handleDelete(item)} />
               </Tooltip>
             </HasPermi>
           </div>

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Edit, Trash2, Building2 } from 'lucide-react'
+import { Edit, Building2 } from 'lucide-react'
 
 import { CompanyTypeFilter } from './CompanyTypeFilter'
 import { CompanyTypeDialog } from './CompanyTypeDialog'
@@ -22,6 +22,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
 import { Button } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberCompanyTypesPage() {
   const qc = useQueryClient()
@@ -154,15 +155,7 @@ export default function AdminMemberCompanyTypesPage() {
           </Tooltip>
           <Tooltip content="删除">
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleDelete(t)}
-                className="text-destructive hover:text-destructive"
-                disabled={deleteMut.isPending}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <RowDeleteButton onClick={() => handleDelete(t)} disabled={deleteMut.isPending} />
             </span>
           </Tooltip>
         </div>

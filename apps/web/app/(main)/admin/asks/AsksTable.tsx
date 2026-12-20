@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Edit, Trash2, CheckCircle2 } from 'lucide-react'
+import { Edit, CheckCircle2 } from 'lucide-react'
 import { Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -14,6 +14,7 @@ import { TruncatedText } from '@/components/common'
 import { STATUS_META } from './helpers'
 import type { AskItem } from './types'
 import { useDataTableLabels } from '@/hooks/use-data-table-labels'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: AskItem[]
@@ -180,15 +181,12 @@ export function AsksTable({
             )}
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <RowDeleteButton
                   onClick={() => onDelete(row.original)}
-                  className="shrink-0 text-destructive hover:text-destructive"
                   disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4 shrink-0" />
-                </Button>
+                  className="shrink-0"
+                  iconClassName="h-4 w-4 shrink-0"
+                />
               </span>
             </Tooltip>
           </div>

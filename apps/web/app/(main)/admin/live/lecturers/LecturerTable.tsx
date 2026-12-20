@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Edit, Trash2, Users } from 'lucide-react'
+import { Edit, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -12,6 +12,7 @@ import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Lecturer } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: Lecturer[]
@@ -88,15 +89,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(l)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(l)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

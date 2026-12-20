@@ -5,20 +5,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  Bell,
-  X,
-  CheckCheck,
-  ListTodo,
-  Info,
-  ArrowUpRight,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react'
+import { Bell, X, CheckCheck, ListTodo, Info, ArrowUpRight, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface NoticeItem {
   id: string
@@ -119,16 +111,14 @@ export function NotificationCenter({
             </Button>
           )}
           {onDeleteAll && items.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-label text-destructive hover:text-destructive"
+            <RowDeleteButton
               onClick={onDeleteAll}
               data-testid="notification-center-delete-all"
+              className="text-label"
+              iconClassName="mr-1 h-3.5 w-3.5"
             >
-              <Trash2 className="mr-1 h-3.5 w-3.5" />
               {tm('deleteAll')}
-            </Button>
+            </RowDeleteButton>
           )}
           {onClose && (
             <Button aria-label="关闭通知中心" variant="ghost" size="sm" onClick={onClose}>

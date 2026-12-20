@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Loader2, Tag, Hash, Edit, Trash2 } from 'lucide-react'
+import { Loader2, Tag, Hash, Edit } from 'lucide-react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
@@ -16,6 +16,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { TAG_COLORS, getFontSize } from './helpers'
 import type { TagItem } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   tags: TagItem[]
@@ -104,15 +105,9 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
             <Edit className="mr-1 h-3.5 w-3.5" />
             {tc('edit')}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={() => onDelete(tag.id)}
-          >
-            <Trash2 className="mr-1 h-3.5 w-3.5" />
+          <RowDeleteButton onClick={() => onDelete(tag.id)} iconClassName="mr-1 h-3.5 w-3.5">
             {tc('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },

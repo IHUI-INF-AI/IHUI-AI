@@ -5,13 +5,14 @@
 'use client'
 
 import * as React from 'react'
-import { Edit, Trash2, Tag } from 'lucide-react'
+import { Edit, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { TagItem } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   list: TagItem[]
@@ -98,15 +99,7 @@ export function ResourceTagTable({
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onDelete(tag)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deletePending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => onDelete(tag)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

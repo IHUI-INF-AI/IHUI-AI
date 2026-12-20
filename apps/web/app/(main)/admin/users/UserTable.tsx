@@ -6,16 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  Eye,
-  Trash2,
-  KeyRound,
-  Shield,
-  Ban,
-  RotateCcw,
-  ShieldCheck,
-  GripVertical,
-} from 'lucide-react'
+import { Eye, KeyRound, Shield, Ban, RotateCcw, ShieldCheck, GripVertical } from 'lucide-react'
 import {
   DndContext,
   closestCenter,
@@ -39,6 +30,7 @@ import { cn } from '@/lib/utils'
 
 import type { AdminUser } from './types'
 import { useDataTableLabels } from '@/hooks/use-data-table-labels'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface UserTableProps {
   users: AdminUser[]
@@ -215,15 +207,12 @@ function SortableUserRow({
               <ShieldCheck className="h-4 w-4 shrink-0" />
             )}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
+          <RowDeleteButton
             onClick={() => onDelete(user)}
             aria-label={t('delete')}
-            className="shrink-0 text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 shrink-0" />
-          </Button>
+            className="shrink-0"
+            iconClassName="h-4 w-4 shrink-0"
+          />
         </div>
       </td>
     </tr>

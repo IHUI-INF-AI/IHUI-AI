@@ -9,7 +9,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, ShoppingCart, Download, Plus, Edit, Trash2, Truck } from 'lucide-react'
+import { Loader2, ShoppingCart, Download, Plus, Edit, Truck } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { exportToExcel } from '@/lib/export-utils'
@@ -42,6 +42,7 @@ import {
   DialogFooter,
   TapTarget,
 } from '@ihui/ui-react'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const inputSm = 'h-8 text-xs'
 
@@ -333,15 +334,7 @@ export function OrdersTab({
           <HasPermi code="ai:order:remove">
             <Tooltip content="删除">
               <span className="inline-flex">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(o)}
-                  className="text-destructive hover:text-destructive"
-                  disabled={deleteMut.isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <RowDeleteButton onClick={() => handleDelete(o)} disabled={deleteMut.isPending} />
               </span>
             </Tooltip>
           </HasPermi>

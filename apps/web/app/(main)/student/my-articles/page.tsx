@@ -11,7 +11,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Newspaper, Loader2, Trash2, Eye, Edit } from 'lucide-react'
+import { Newspaper, Loader2, Eye, Edit } from 'lucide-react'
 
 import { deleteArticle, listMyArticles } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -19,6 +19,7 @@ import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface MyArticle {
   id: string
@@ -160,16 +161,12 @@ export default function MyArticlesPage() {
                               {ta('edit')}
                             </Link>
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive"
+                          <RowDeleteButton
                             disabled={delMut.isPending}
                             onClick={() => handleDelete(article)}
                           >
-                            <Trash2 className="h-4 w-4" />
                             {ta('delete')}
-                          </Button>
+                          </RowDeleteButton>
                         </div>
                       </div>
                       {article.summary && <p className="page-subtitle">{article.summary}</p>}

@@ -6,13 +6,14 @@
 
 import { useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
-import { Button, Edit, FileText, Plus, Trash2, TapTarget } from '@ihui/ui-react'
+import { Button, Edit, FileText, Plus, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 
 import { PAGE_SIZE, type Article, type ArticleStatus } from './types'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface ArticleTableProps {
   search: string
@@ -118,15 +119,12 @@ export function ArticleTable(props: ArticleTableProps) {
           </Tooltip>
           <Tooltip content="删除">
             <span className="inline-flex">
-              <Button
-                variant="ghost"
-                size="sm"
+              <RowDeleteButton
                 onClick={() => onDelete(a)}
-                className="shrink-0 text-destructive hover:text-destructive"
                 disabled={deletePending}
-              >
-                <Trash2 className="h-4 w-4 shrink-0" />
-              </Button>
+                className="shrink-0"
+                iconClassName="h-4 w-4 shrink-0"
+              />
             </span>
           </Tooltip>
         </div>

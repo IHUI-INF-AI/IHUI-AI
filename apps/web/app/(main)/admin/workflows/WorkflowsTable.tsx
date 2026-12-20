@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Workflow, Zap, Edit, Trash2, Eye } from 'lucide-react'
+import { Workflow, Zap, Edit, Eye } from 'lucide-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
@@ -13,6 +13,7 @@ import { Button } from '@ihui/ui-react'
 import { STATUS_BADGE, TRIGGER_BADGE, TRIGGER_KEY, STATUS_KEY } from './helpers'
 import type { WorkflowItem, WfStatus } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface WorkflowsTableProps {
   list: WorkflowItem[]
@@ -114,15 +115,9 @@ export function WorkflowsTable({
             <Edit className="mr-1 h-3.5 w-3.5" />
             {tc('edit')}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={() => onDelete(w.id)}
-          >
-            <Trash2 className="mr-1 h-3.5 w-3.5" />
+          <RowDeleteButton onClick={() => onDelete(w.id)} iconClassName="mr-1 h-3.5 w-3.5">
             {tc('delete')}
-          </Button>
+          </RowDeleteButton>
         </div>
       ),
     },
