@@ -13,6 +13,7 @@ import {
   type LocaleCode,
 } from '@/lib/locale-cookie'
 import { SITE_ORIGIN } from '@/lib/site-origin'
+import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
 import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
@@ -744,14 +745,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           这里注册完立即 update() 一次,配合 sw.js 里每次部署唯一 BUILD_ID,
           使"部署 → 用户下次进入即拿到新版本"成为确定性行为而不是碰运气。
 
-          另:`!location.host.includes('localhost')` 保留 —— 本地 dev 不起 SW,
-          避免开发时被 SW 缓存干扰(Turbopack HMR 与 SW 缓存互相打架很难排查)。
+          另:`!location.host.includes('localhost')` 这条旧判据已退役(2026-12-14)——它只挡
+          `localhost`,不挡 `127.0.0.1` / `192.168.x.x` / `[::1]`,于是本地 dev 也会起 SW,
+          页面被旧 precache 钉死(改源码、重启 dev、删 `.next` 全看不见)。现统一由
+          `src/lib/sw-register-gate.ts` 的 `SW_SKIP_HOST_PATTERN` 判:回环/内网/mDNS 一律不注册;
+          若本机曾误注册过旧 SW,命中 skip 时顺手注销并清掉旧缓存,帮老浏览器一次自愈。
         */}
         <Script
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
+            __html: `if('serviceWorker' in navigator){var skipSW=new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname);if(skipSW){if(navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}if(window.caches&&window.caches.keys){window.caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})}).catch(function(){})}}else{var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}}}`,
           }}
         />
       </body>

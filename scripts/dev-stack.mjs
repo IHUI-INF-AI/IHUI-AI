@@ -459,7 +459,12 @@ const SERVICES = [
         // 盘根后扫不到 apps/web/app 路由 → 8801 恒 500
         // (Cannot find module for page: route not found /(marketing)/page),
         // 桌面端窗口因此显示"网络无法加载"。
-        ...(fs.existsSync('D:\\nm') ? { IHUI_TURBOPACK_ROOT: 'D:\\' } : {}),
+        // 2026-12-20:只认「真正可解析的 next 包」而不是只看 D:\nm 目录在不在。
+        // D:\nm 可能只是旧 junction 遗留的空壳（仅剩 .pnpm），此时误抬根会让
+        // Turbopack 从 D:\ 解析不到 next/package.json，整站恒 500。
+        ...(fs.existsSync('D:\\nm\\node_modules\\next\\package.json')
+          ? { IHUI_TURBOPACK_ROOT: 'D:\\' }
+          : {}),
       });
     },
     hint: 'apps/web 启动失败(OAuth 网页回调会不可用,不影响 App 主链路),看 .tmp-sync/dev-stack-web.log',
