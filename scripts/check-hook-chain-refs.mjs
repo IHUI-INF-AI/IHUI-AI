@@ -58,13 +58,14 @@ const headTree = new Set(
     .split(/\r?\n/)
     .filter(Boolean),
 )
-const resolveWt = (rel) => CANDIDATE_EXTS.map((e) => rel + e).find((p) => existsSync(path.join(ROOT, p)))
+const resolveWt = (rel) =>
+  CANDIDATE_EXTS.map((e) => rel + e).find((p) => existsSync(path.join(ROOT, p)))
 const exists = (rel) => Boolean(resolveWt(rel))
 const readWt = (rel) => readWorktreeFile(ROOT, rel) ?? ''
 
-
 const REL_REQUIRE = String.raw`require\([[:space:]]*(['"])\.\.?\/[^'"]*\1[[:space:]]*\)`
-const SPEC_RE = /(?:require\(\s*(['"])(\.\.?\/[^'"]*)\1\s*\)|(?:from\s+|import\s*\(\s*)(['"])(\.\.?\/[^'"]*)\3)/g
+const SPEC_RE =
+  /(?:require\(\s*(['"])(\.\.?\/[^'"]*)\1\s*\)|(?:from\s+|import\s*\(\s*)(['"])(\.\.?\/[^'"]*)\3)/g
 
 /** 逐行推进"是否处在跨行模板字符串内":跳过转义、`'...'`/`"..."`、`//` 注释里的反引号。 */
 function templateStateAfter(line, inTemplate) {
@@ -125,9 +126,13 @@ const jsFiles = [...headTree].filter((f) => /\.(c|m)?js$/.test(f))
 //「全树静态基准读数(不判红)」,判红面在下面的③闭包,读数取不到就按零命中报数,不崩整门。
 let grepOut
 try {
-  grepOut = gitRaw(['grep', '-n', '-E', REL_REQUIRE, 'HEAD', '--', '*.js', '*.mjs', '*.cjs'], ROOT, {
-    maxBuffer: 1 << 28,
-  })
+  grepOut = gitRaw(
+    ['grep', '-n', '-E', REL_REQUIRE, 'HEAD', '--', '*.js', '*.mjs', '*.cjs'],
+    ROOT,
+    {
+      maxBuffer: 1 << 28,
+    },
+  )
 } catch {
   grepOut = ''
 }
@@ -157,7 +162,11 @@ const spawnTargets = new Set()
 let spawnMentioned = 0
 for (const line of hookSrc.split(/\r?\n/)) {
   const t = line.trim()
-  const tokens = [...line.matchAll(/scripts\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:mjs|js)/g)]
+  // 2026-12-20 根治假红:扩展名后必须紧跟非字母数字边界，否则提示文案里的
+  // `scripts/data/web-rn-screen-map.jsonl` 会被截成 `.js` 当成「缺失入口」。
+  const tokens = [
+    ...line.matchAll(/scripts\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:mjs|js)(?![A-Za-z0-9])/g),
+  ]
   spawnMentioned += tokens.filter((m) => !m[0].includes('*')).length
   if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) continue
   for (const m of tokens) {
@@ -202,7 +211,12 @@ const hookLoad = spawnSync(process.execPath, ['-e', `require('./${HOOK}')`], {
   encoding: 'utf8',
   windowsHide: true,
 })
-const hookLoadErr = hookLoad.status === 0 ? '' : String(hookLoad.stderr || '').trim().split('\n')[0]
+const hookLoadErr =
+  hookLoad.status === 0
+    ? ''
+    : String(hookLoad.stderr || '')
+        .trim()
+        .split('\n')[0]
 
 // ─── 汇总 ───────────────────────────────────────────────────────────────────
 console.log(

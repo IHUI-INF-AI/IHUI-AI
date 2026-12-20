@@ -124,6 +124,11 @@ export async function listCdpTargets(port?: number): Promise<CdpTarget[]> {
   return targets
 }
 
+/** 跨全部已发现端口列出页面目标(与 listCdpTargets 不传端口同义,供后台监听/会话入池显式调用) */
+export async function listAllCdpTargets(): Promise<CdpTarget[]> {
+  return listCdpTargets()
+}
+
 async function fetchBrowserWebSocketUrl(port: number): Promise<string | null> {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
@@ -424,12 +429,18 @@ export class CdpSession {
   }
 }
 
-/** 找到官方税务页面;没有就返回 null(由调用方给出“请先在浏览器登录”的阻断原因) */
+/**
+ * 找到官方页面;不传端口时跨全部已发现端口查找。
+ * 多个候选中优先已进入业务页面的目标,其次才是登录入口页。
+ */
 export async function findOfficialTarget(
   isOfficial: (url: string) => boolean,
   port?: number,
 ): Promise<CdpTarget | null> {
   const targets = await listCdpTargets(port)
-  return targets.find((target) => target.type === 'page' && isOfficial(target.url)) ?? null
+  const matches = targets.filter((target) => target.type === 'page' && isOfficial(target.url))
+  if (matches.length === 0) return null
+  const loginRe = /(?:personLogin|unitLogin|\/login(?:[/?#]|$)|#\/login)/i
+  return matches.find((target) => !loginRe.test(target.url)) ?? matches[0] ?? null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

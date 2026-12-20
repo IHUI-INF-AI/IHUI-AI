@@ -340,7 +340,13 @@ function attributeT1Failure(errorFiles, { rawFiles, widenedFiles, dirty } = {}) 
     else outside.push(f)
   }
   const dirtyHit = Array.isArray(dirty) ? list.filter((f) => isPathInStaged(f, dirty)) : []
-  return { inRaw, onlyWiden, outside, dirtyHit, dirtyCount: Array.isArray(dirty) ? dirty.length : null }
+  return {
+    inRaw,
+    onlyWiden,
+    outside,
+    dirtyHit,
+    dirtyCount: Array.isArray(dirty) ? dirty.length : null,
+  }
 }
 
 function printT1Attribution(errorFiles, attr) {
@@ -605,14 +611,11 @@ if (SELF_TEST) {
   // 样例24-27(2026-11-21):T1 归因分类 —— 只做打印,不参与任何退出/降级判定。
   // 病历样例:推送面含 apps/web/src/components/chat/*,报错文件 agent-task-progress-pane.tsx
   // 既不在原始面、也不在闭包加宽面,且该文件工作树有未提交改动 ⇒ 必须被归成「脏面引入」。
-  const attrNoise = attributeT1Failure(
-    ['src/components/ai/agent-task-progress-pane.tsx'],
-    {
-      rawFiles: ['apps/web/src/components/chat/model-selector.tsx'],
-      widenedFiles: ['apps/web/src/components/chat/model-selector.tsx'],
-      dirty: ['apps/web/src/hooks/use-command-hooks-config.ts'],
-    },
-  )
+  const attrNoise = attributeT1Failure(['src/components/ai/agent-task-progress-pane.tsx'], {
+    rawFiles: ['apps/web/src/components/chat/model-selector.tsx'],
+    widenedFiles: ['apps/web/src/components/chat/model-selector.tsx'],
+    dirty: ['apps/web/src/hooks/use-command-hooks-config.ts'],
+  })
   assert(
     attrNoise.inRaw.length === 0 && attrNoise.outside.length === 1,
     '样例24a 报错文件既不在原始面也不在闭包面 ⇒ 计入「面外」,不得算作推送内容',
@@ -622,14 +625,11 @@ if (SELF_TEST) {
     '样例24b 脏面清单要原样计数;报错文件与脏面不同文件 ⇒ dirtyHit=0(不得攀亲)',
   )
   // 同一个报错文件自己就是脏面 ⇒ 必须命中,这才是「他席半成品把 T1 打红」的铁证
-  const attrOwnDirty = attributeT1Failure(
-    ['src/hooks/use-command-hooks-config.ts'],
-    {
-      rawFiles: ['apps/web/src/components/chat/model-selector.tsx'],
-      widenedFiles: ['apps/web/src/components/chat/model-selector.tsx'],
-      dirty: ['apps/web/src/hooks/use-command-hooks-config.ts'],
-    },
-  )
+  const attrOwnDirty = attributeT1Failure(['src/hooks/use-command-hooks-config.ts'], {
+    rawFiles: ['apps/web/src/components/chat/model-selector.tsx'],
+    widenedFiles: ['apps/web/src/components/chat/model-selector.tsx'],
+    dirty: ['apps/web/src/hooks/use-command-hooks-config.ts'],
+  })
   assert(
     attrOwnDirty.outside.length === 1 && attrOwnDirty.dirtyHit.length === 1,
     '样例25 报错文件与脏面同一文件 ⇒ dirtyHit=1(归因到工作树未提交改动)',
@@ -874,7 +874,7 @@ if (DRY_RUN) {
   )
   // 快通道只看**原始**改动清单(边界 1):闭包跨端会把快通道关掉,单文件 push 从定向
   // 几分钟变成全量 25 分钟 —— 那是拿另一类恒红换本票的绿。
-   const _dryFast = scopeEnabled ? resolveFastScopeApp(_tsFaceFiles) : null
+  const _dryFast = scopeEnabled ? resolveFastScopeApp(_tsFaceFiles) : null
   console.log(
     `[check-typecheck] 将运行路线: ${
       _noTsInput
@@ -899,6 +899,9 @@ if (DRY_RUN) {
 // streamChild:全量分支在飞的 typecheck-full 句柄,信号到来时先清场再退出,
 // 不把子进程树留成孤儿(与改前默认死法相比,这是净改善而非新语义)。
 let streamChild = null
+// 2026-12-20 根治 T1 超时:多 app 定向快通道并行跑各 app 的 tsc(旧实现串行,单 app 变慢时
+// 三 app 相加会顶穿 push 门 600s 看门狗);信号/异常退出时与全量通道共用同一份进程树清理。
+const activeChildren = new Set()
 
 /** 终止我方派生的子进程(树)。win32 走 taskkill /T /F,其余 SIGKILL —— 与原超时分支逐字同语义(等价重构,两处实现不得再分开)。 */
 // 分包读数:typecheck-full 每跑完一个包就 append 一条,超时/被杀时这里仍能读出进度。
@@ -941,7 +944,10 @@ function dumpTypecheckTimings() {
 
 installSignalExit({
   label: 'check-typecheck',
-  onSignal: () => killChildTree(streamChild),
+  onSignal: () => {
+    killChildTree(streamChild)
+    for (const c of activeChildren) killChildTree(c)
+  },
 })
 
 // ─── 定向快速通道(2026-09-20 根治推送慢) ───────────────────────────────
@@ -965,7 +971,11 @@ function resolveFastScopeApp(files) {
     const f = String(raw).replace(/\\/g, '/').replace(/^\.\//, '')
     if (!f) continue
     if (f.startsWith('scripts/') || f.startsWith('.husky/')) return null
-    if (/(^|\/)(tsconfig[^/]*\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/i.test(f)) {
+    if (
+      /(^|\/)(tsconfig[^/]*\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/i.test(
+        f,
+      )
+    ) {
       return null
     }
     if (f.startsWith('packages/')) {
@@ -1034,17 +1044,18 @@ const ECHO_SEGMENT_RE = /^echo(\s|$)/
 
 if (_fast) {
   console.log(
-    `[check-typecheck] 🚀 定向快速通道:改动集中在 apps/${_fast.apps.map((a) => a.app).join(' + ')} → 仅对这些 app 跑 tsc(其余包不参与)`,
+    `[check-typecheck] 🚀 定向快速通道:改动集中在 apps/${_fast.apps.map((a) => a.app).join(' + ')} → 仅对这些 app 并行跑 tsc(其余包不参与)`,
   )
   console.log(
-    `[check-typecheck] 命令: ${_fast.apps
+    `[check-typecheck] 命令(并行): ${_fast.apps
       .map((a) => {
         const l = resolveTypecheckLauncher(a.app)
         if (l?.kind === 'noop') return `(no-op echo 桩:apps/${a.app},直传)`
-        if (l?.kind === 'steps') return `${l.bin.replace(ROOT, '.').replace(/\\/g, '/')} [${l.steps.length} 段](cwd apps/${a.app};直调,不经 pnpm)`
+        if (l?.kind === 'steps')
+          return `${l.bin.replace(ROOT, '.').replace(/\\/g, '/')} [${l.steps.length} 段](cwd apps/${a.app};直调,不经 pnpm)`
         return `pnpm --filter ${a.name} run typecheck`
       })
-      .join(' && ')}`,
+      .join(' ∥ ')}`,
   )
   // ─── 陈旧 dist 前置(2026-11-06 补) ──────────────────────────────────────────
   // 全量通道在跑 tsc 之前有一段 staleDistPreflight()(见 typecheck-full.mjs 文件头「陈旧 dist 前置重建」),
@@ -1107,102 +1118,182 @@ if (_fast) {
   //
   // 2026-11-20 多 app 版:同一个尺子逐 app 复用。任一 app 拿到不可降级的结论失败 ⇒ 整体失败;
   // 全部通过或全部报错都属他人噪音 ⇒ 放行(降级签名行只在末尾打一次,下游按行尾识别)。
-/**
- * 定向档的启动方式(2026-11-20 立):能直调 tsc 就不经 pnpm 中转。
- *
- * 立因是实测,不是口味:同一台机上 `pnpm --filter @ihui/web run typecheck` 冷态一次
- * **114s**,紧接着同一条命令连跑两次是 14.3s / 12.2s;而 `tsc -p apps/web/tsconfig.json --noEmit`
- * 恒定 12~14s。也就是说 pnpm 这一层平时只值 ~0s,但它的**冷态尖峰**是 100s 级 —— 正好是
- * 「推一行也跑五分钟」那种形状。把尖峰从热路径上摘掉,平均几乎不动,尾部风险归零。
- *
- * 只在脚本形如**纯 tsc** 时直调(`tsc --noEmit` / `tsc --noEmit -p tsconfig.scripts.json` 这类);
- * 带 `&&`、`wxt prepare` 等复合命令的 app(extension)照旧回落 pnpm,覆盖面一字不减。
- * 语义等价:同一个 tsc 二进制、同一串参数、cwd = 该 app 目录(pnpm run 也是在这里执行)。
- */
-function resolveTypecheckLauncher(appDir) {
-  try {
-    const pkgPath = join(ROOT, 'apps', appDir, 'package.json')
-    if (!existsSync(pkgPath)) return null
-    const script = String(JSON.parse(readFileSync(pkgPath, 'utf8'))?.scripts?.typecheck ?? '').trim()
-    if (!script) return null
-    const segs = script
-      .split('&&')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    // 纯 echo 桩(ai-service:Python 侧由 mypy 兜):直传,不经 pnpm,退出码与输出逐字一致。
-    if (segs.every((s) => ECHO_SEGMENT_RE.test(s))) return { kind: 'noop', text: segs.join('\n') }
-    // 只认"每段都是 tsc"的脚本 —— api 的 `tsc --noEmit && tsc -p tsconfig.scripts.json` 也在内
-    // (逐段顺序执行,cwd 相同,与 pnpm 跑同一条脚本逐字等价)。
-    if (!segs.every((s) => TSC_SEGMENT_RE.test(s))) return null
-    const bin = tscBinFor(appDir)
-    if (!bin) return null
-    return {
-      kind: 'steps',
-      bin,
-      steps: segs.map((s) => ({
-        file: process.execPath,
-        args: [bin, ...s.split(/\s+/).slice(1)],
-        cwd: join(ROOT, 'apps', appDir),
-      })),
-    }
-  } catch {
-    return null
-  }
-}
-
-/** 该 app 自己的 tsc(优先),拿不到回落根目录。顺序不能反:版本漂移会改类型结论。 */
-function tscBinFor(appDir) {
-  const candidates = [
-    join(ROOT, 'apps', appDir, 'node_modules', 'typescript', 'bin', 'tsc'),
-    join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc'),
-  ]
-  return candidates.find((p) => existsSync(p)) || null
-}
-
-  let _fastDegraded = 0
-  for (const _fastApp of _fast.apps) {
-    const _launcher = resolveTypecheckLauncher(_fastApp.app)
-    const _childEnv = { ...process.env, IHUI_TYPECHECK_FULL_CHILD: '1' } // 防该 app 脚本再套全量门
-    let r
-    if (_launcher?.kind === 'noop') {
-      // 该 app 的 typecheck 是纯 echo 桩(ai-service:Python 侧由 mypy 管),直传更直白,
-      // 不经 pnpm —— 少一次 100s 级冷态派生的机会,结论逐字相同(exit 0 + 同一行输出)。
-      process.stdout.write(`${_launcher.text}\n`)
-      r = { status: 0, signal: null, stdout: '', stderr: '', error: null }
-    } else if (_launcher?.kind === 'steps') {
-      const acc = { status: 0, signal: null, stdout: '', stderr: '', error: null }
-      for (const st of _launcher.steps) {
-        const one = spawnSync(st.file, st.args, {
-          cwd: st.cwd,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          shell: false,
-          windowsHide: true,
-          env: _childEnv,
-          timeout: TYPECHECK_TIMEOUT_MS,
-        })
-        acc.stdout += String(one.stdout || '')
-        acc.stderr += String(one.stderr || '')
-        acc.status = one.status ?? null
-        acc.signal = one.signal ?? null
-        if (one.error) acc.error = one.error
-        if (one.error || (one.status ?? 1) !== 0) break
+  /**
+   * 定向档的启动方式(2026-11-20 立):能直调 tsc 就不经 pnpm 中转。
+   *
+   * 立因是实测,不是口味:同一台机上 `pnpm --filter @ihui/web run typecheck` 冷态一次
+   * **114s**,紧接着同一条命令连跑两次是 14.3s / 12.2s;而 `tsc -p apps/web/tsconfig.json --noEmit`
+   * 恒定 12~14s。也就是说 pnpm 这一层平时只值 ~0s,但它的**冷态尖峰**是 100s 级 —— 正好是
+   * 「推一行也跑五分钟」那种形状。把尖峰从热路径上摘掉,平均几乎不动,尾部风险归零。
+   *
+   * 只在脚本形如**纯 tsc** 时直调(`tsc --noEmit` / `tsc --noEmit -p tsconfig.scripts.json` 这类);
+   * 带 `&&`、`wxt prepare` 等复合命令的 app(extension)照旧回落 pnpm,覆盖面一字不减。
+   * 语义等价:同一个 tsc 二进制、同一串参数、cwd = 该 app 目录(pnpm run 也是在这里执行)。
+   */
+  function resolveTypecheckLauncher(appDir) {
+    try {
+      const pkgPath = join(ROOT, 'apps', appDir, 'package.json')
+      if (!existsSync(pkgPath)) return null
+      const script = String(
+        JSON.parse(readFileSync(pkgPath, 'utf8'))?.scripts?.typecheck ?? '',
+      ).trim()
+      if (!script) return null
+      const segs = script
+        .split('&&')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      // 纯 echo 桩(ai-service:Python 侧由 mypy 兜):直传,不经 pnpm,退出码与输出逐字一致。
+      if (segs.every((s) => ECHO_SEGMENT_RE.test(s))) return { kind: 'noop', text: segs.join('\n') }
+      // 只认"每段都是 tsc"的脚本 —— api 的 `tsc --noEmit && tsc -p tsconfig.scripts.json` 也在内
+      // (逐段顺序执行,cwd 相同,与 pnpm 跑同一条脚本逐字等价)。
+      if (!segs.every((s) => TSC_SEGMENT_RE.test(s))) return null
+      const bin = tscBinFor(appDir)
+      if (!bin) return null
+      return {
+        kind: 'steps',
+        bin,
+        steps: segs.map((s) => ({
+          file: process.execPath,
+          args: [bin, ...s.split(/\s+/).slice(1)],
+          cwd: join(ROOT, 'apps', appDir),
+        })),
       }
-      r = acc
-    } else {
-      r = spawnSync('pnpm', ['--filter', String(_fastApp.name), 'run', 'typecheck'], {
-        cwd: ROOT,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        shell: true,
-        windowsHide: true,
-        env: _childEnv,
-        timeout: TYPECHECK_TIMEOUT_MS,
-      })
+    } catch {
+      return null
     }
+  }
+
+  /** 该 app 自己的 tsc(优先),拿不到回落根目录。顺序不能反:版本漂移会改类型结论。 */
+  function tscBinFor(appDir) {
+    const candidates = [
+      join(ROOT, 'apps', appDir, 'node_modules', 'typescript', 'bin', 'tsc'),
+      join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc'),
+    ]
+    return candidates.find((p) => existsSync(p)) || null
+  }
+
+  // 多 app 定向快通道并行执行:各 app 的 tsc 互不依赖,串行相加会顶穿 push 门看门狗;
+  // 结果仍按 apps 原顺序回放(输出不交叉、判定口径与串行逐字一致)。
+  const runFastAppOnce = (_fastApp) =>
+    new Promise((resolveRun) => {
+      const _launcher = resolveTypecheckLauncher(_fastApp.app)
+      const _childEnv = { ...process.env, IHUI_TYPECHECK_FULL_CHILD: '1' } // 防该 app 脚本再套全量门
+      if (_launcher?.kind === 'noop') {
+        // 该 app 的 typecheck 是纯 echo 桩(ai-service:Python 侧由 mypy 管),直传更直白,
+        // 不经 pnpm —— 少一次 100s 级冷态派生的机会,结论逐字相同(exit 0 + 同一行输出)。
+        resolveRun({
+          noopText: _launcher.text,
+          status: 0,
+          signal: null,
+          stdout: '',
+          stderr: '',
+          error: null,
+          timedOut: false,
+        })
+        return
+      }
+      const _steps =
+        _launcher?.kind === 'steps'
+          ? _launcher.steps.map((st) => ({
+              file: st.file,
+              args: st.args,
+              cwd: st.cwd,
+              shell: false,
+            }))
+          : [
+              {
+                file: 'pnpm',
+                args: ['--filter', String(_fastApp.name), 'run', 'typecheck'],
+                cwd: ROOT,
+                shell: true,
+              },
+            ]
+      const acc = { status: 0, signal: null, stdout: '', stderr: '', error: null, timedOut: false }
+      let idx = 0
+      let current = null
+      let done = false
+      let timer = null
+      let killTimer = null
+      const finish = () => {
+        if (done) return
+        done = true
+        if (timer) clearTimeout(timer)
+        if (killTimer) clearTimeout(killTimer)
+        if (current) activeChildren.delete(current)
+        resolveRun(acc)
+      }
+      timer = setTimeout(() => {
+        acc.timedOut = true
+        acc.status = null
+        if (current) killChildTree(current)
+        killTimer = setTimeout(finish, 3000)
+        killTimer.unref?.()
+      }, TYPECHECK_TIMEOUT_MS)
+      timer.unref?.()
+      const next = () => {
+        if (done) return
+        if (idx >= _steps.length) {
+          finish()
+          return
+        }
+        const st = _steps[idx++]
+        let child
+        try {
+          child = spawn(st.file, st.args, {
+            cwd: st.cwd,
+            stdio: ['ignore', 'pipe', 'pipe'],
+            shell: st.shell,
+            windowsHide: true,
+            env: _childEnv,
+          })
+        } catch (e) {
+          acc.error = e
+          finish()
+          return
+        }
+        current = child
+        activeChildren.add(child)
+        child.stdout.on('data', (d) => {
+          acc.stdout += String(d)
+        })
+        child.stderr.on('data', (d) => {
+          acc.stderr += String(d)
+        })
+        let settled = false
+        const onSettled = (status, signal, error) => {
+          if (settled) return
+          settled = true
+          activeChildren.delete(child)
+          if (current === child) current = null
+          if (error) acc.error = error
+          acc.status = status ?? null
+          acc.signal = signal ?? null
+          if (acc.timedOut) {
+            finish()
+            return
+          }
+          if (error || acc.status !== 0 || acc.signal) {
+            finish()
+            return
+          }
+          next()
+        }
+        child.on('error', (e) => onSettled(null, null, e))
+        child.on('close', (code, signal) => onSettled(code, signal, null))
+      }
+      next()
+    })
+  const _fastRuns = await Promise.all(_fast.apps.map((a) => runFastAppOnce(a)))
+  let _fastDegraded = 0
+  for (let _fi = 0; _fi < _fast.apps.length; _fi++) {
+    const _fastApp = _fast.apps[_fi]
+    const r = _fastRuns[_fi]
+    if (r.noopText) process.stdout.write(`${r.noopText}\n`)
     const _fout = String(r.stdout || '')
     const _ferr = String(r.stderr || '')
     if (_fout) process.stdout.write(_fout)
     if (_ferr) process.stderr.write(_ferr)
-    if (r.error && r.error.code === 'ETIMEDOUT') {
+    if (r.timedOut) {
       console.error(
         `[check-typecheck] ⏰ apps/${_fastApp.app} 定向 typecheck 超过 ${TYPECHECK_TIMEOUT_MIN} 分钟,终止(非类型结论)`,
       )
@@ -1250,7 +1341,9 @@ function tscBinFor(appDir) {
   if (_fastDegraded > 0) {
     // RP-67:降级块末尾的机器签名行(SCOPE_DEGRADE_EVIDENCE_RE 第二半的生产者);
     // 放末尾保证 .husky/pre-push 的 tail -40 不把它截掉。
-    console.log(`[IHUI-SCOPE-DEGRADE] ${_fastDegraded} 个 app 的报错文件均不在本次推送范围,降级为警告(exit 0)`)
+    console.log(
+      `[IHUI-SCOPE-DEGRADE] ${_fastDegraded} 个 app 的报错文件均不在本次推送范围,降级为警告(exit 0)`,
+    )
   }
   console.log(
     `[check-typecheck] ✅ 定向快通道全通过(${_fast.apps.map((a) => a.app).join(' + ')};降级 app ${_fastDegraded} 个)`,

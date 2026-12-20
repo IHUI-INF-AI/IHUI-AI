@@ -6,20 +6,21 @@
  * 官方网厅登录会话自动入池(2026-12-20)。
  *
  * 用户在内置浏览器里扫码登录税务/人社/医保网厅后,不必再打开业务页面触发探测:
- * 后台每 2 分钟巡检一次已打开的人社/医保官方页面,确认已登录就把 Cookie 与本地存储
+ * 后台每 2 分钟巡检一次已打开的官方页面,确认已登录就把 Cookie 与本地存储
  * 加密保存进账号池;下次会话过期或浏览器重启后自动恢复最近登录的账号。
  *
  * 只读取页面内容与浏览器自身 Cookie,不点击、不填表、不提交;没有官方页面时为空跑。
  */
 import cron, { type ScheduledTask } from 'node-cron'
 
-import { CdpSession, listCdpTargets } from '../services/official-channel/cdp-client.js'
+import { CdpSession, listAllCdpTargets } from '../services/official-channel/cdp-client.js'
 import {
   OFFICIAL_CHANNELS,
   isOfficialChannelUrl,
   type OfficialChannel,
 } from '../services/official-channel/official-domains.js'
 import { classifyOfficialLogin } from '../services/official-channel/profile-hints.js'
+import { isLoggedInOfficialPage } from '../services/official-channel/portal-reader.js'
 import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
 import { logger } from '../utils/logger.js'
 
@@ -35,7 +36,7 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
   if (running) return { checked: 0, saved: 0 }
   running = true
   try {
-    const targets = (await listCdpTargets().catch(() => [])).filter(
+    const targets = (await listAllCdpTargets().catch(() => [])).filter(
       (target) =>
         target.type === 'page' &&
         OFFICIAL_CHANNELS.some((channel) => isOfficialChannelUrl(channel, target.url)),
@@ -44,7 +45,7 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
     let saved = 0
     for (const target of targets.slice(0, 12)) {
       const channel = OFFICIAL_CHANNELS.find(
-        (candidate): candidate is OfficialChannel => isOfficialChannelUrl(candidate, target.url),
+        (item): item is OfficialChannel => isOfficialChannelUrl(item, target.url),
       )
       if (!channel) continue
       let session: CdpSession | null = null
@@ -58,8 +59,16 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
         const url = info?.url || target.url
         const title = info?.title || target.title
         const text = info?.text || ''
-        if (classifyOfficialLogin({ url, title, text }) !== true) continue
-        const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
+        const loggedIn =
+          channel === 'tax'
+            ? classifyOfficialLogin({ url, title, text }) === true
+            : isLoggedInOfficialPage({ url, title, text })
+        if (!loggedIn) continue
+        const meta = await saveOfficialSessionFromTarget(
+          channel,
+          session,
+          { url, title, text },
+        )
         if (meta) saved += 1
       } catch {
         // 单个页面不可达或正在跳转不影响其他页面

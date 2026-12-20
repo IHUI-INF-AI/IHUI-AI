@@ -26,6 +26,8 @@ import type { RunStatus } from './contracts'
 export interface MasterRunView {
   id: string
   definitionName: string
+  /** 定义的中文显示名；老 run 的 definitionName 是机器名，界面优先用这一个。 */
+  definitionDisplayName?: string | null
   goal: string
   status: string
   mode: string
@@ -462,6 +464,7 @@ export { masterAgentSlug } from './naming'
 export interface RawAgentRunRow {
   id?: unknown
   definitionName?: unknown
+  definitionDisplayName?: unknown
   goal?: unknown
   status?: unknown
   mode?: unknown
@@ -488,6 +491,7 @@ export function toMasterRunView(row: RawAgentRunRow): MasterRunView {
   return {
     id: pick(row.id, ''),
     definitionName: pick(row.definitionName, ''),
+    definitionDisplayName: pick(row.definitionDisplayName, null),
     goal: pick(row.goal, ''),
     status: pick(row.status, 'queued'),
     mode: pick(row.mode, 'single'),

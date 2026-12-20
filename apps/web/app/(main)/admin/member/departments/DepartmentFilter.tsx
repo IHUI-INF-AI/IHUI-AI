@@ -4,9 +4,7 @@
 
 'use client'
 
-import { Search } from 'lucide-react'
-import { Button, Label } from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
+import { SearchFilterBar } from '@/components/admin/search-filter-bar'
 import { SEARCH_FIELDS } from './helpers'
 import type { FormState } from './types'
 
@@ -19,27 +17,13 @@ interface Props {
 
 export function DepartmentFilter({ search, onSearchChange, onSearch, onReset }: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
-      {SEARCH_FIELDS.map((f) => (
-        <div key={f.key} className="space-y-1">
-          <Label className="text-label">{f.label}</Label>
-          <SearchInput
-            value={search[f.key] ?? ''}
-            onChange={(e) => onSearchChange(f.key, e.target.value)}
-            placeholder={`搜索${f.label}`}
-            size="lg"
-            wrapperClassName="w-48"
-          />
-        </div>
-      ))}
-      <Button size="sm" onClick={onSearch}>
-        <Search className="h-4 w-4" />
-        搜索
-      </Button>
-      <Button variant="outline" size="sm" onClick={onReset}>
-        重置
-      </Button>
-    </div>
+    <SearchFilterBar
+      search={search}
+      fields={SEARCH_FIELDS}
+      onFieldChange={onSearchChange}
+      onSearch={onSearch}
+      onReset={onReset}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
