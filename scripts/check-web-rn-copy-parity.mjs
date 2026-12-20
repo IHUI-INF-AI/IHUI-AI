@@ -443,6 +443,42 @@ export const ROLE_EXEMPTIONS = [
     reason:
       'RN ExamResultScreen 的 common.retry 是成绩页加载失败的重试(ErrorState retryLabel,ExamResultScreen.tsx:54),web eduExamResultPage.retry「重新考试」是整场重考 —— 同字不同义,与上方 ExamScreen common.retry↔eduExamResultPage.retry 同型豁免',
   },
+  {
+    rn: 'apps/mobile-rn/src/screens/ArticleDetailScreen.tsx',
+    rnKey: 'article.commentFailRetry',
+    webKeys: ['common.retry'],
+    owner: 'web-rn-copy',
+    expires: '2027-06-30',
+    reason:
+      '角色不同:RN article.commentFailRetry「评论失败，请重试」是评论提交失败后的错误提示(ArticleDetailScreen.tsx:164);web common.retry「重试」是失败态操作按钮,提示句与按钮文案不可统一',
+  },
+  {
+    rn: 'apps/mobile-rn/src/screens/PlazaScreen.tsx',
+    rnKey: 'profile.delFailedRetry',
+    webKeys: ['common.retry'],
+    owner: 'web-rn-copy',
+    expires: '2027-06-30',
+    reason:
+      '角色不同:RN profile.delFailedRetry「删除失败，请重试」是删除操作失败后的提示浮层(PlazaScreen.tsx:312);web common.retry「重试」是失败态操作按钮,提示句与按钮文案不可统一',
+  },
+  {
+    rn: 'apps/mobile-rn/src/screens/NewsScreen.tsx',
+    rnKey: 'profile.copyFailRetry',
+    webKeys: ['aiNewsFeed.retry', 'common.retry'],
+    owner: 'web-rn-copy',
+    expires: '2027-06-30',
+    reason:
+      '角色不同:RN profile.copyFailRetry「复制失败，请重试」是复制失败后的提示浮层(NewsScreen.tsx:229);web aiNewsFeed.retry/common.retry 是失败态重试按钮,提示句与按钮文案不可统一',
+  },
+  {
+    rn: 'apps/mobile-rn/src/screens/NewsScreen.tsx',
+    rnKey: 'profile.delFailedRetry',
+    webKeys: ['aiNewsFeed.retry', 'common.retry'],
+    owner: 'web-rn-copy',
+    expires: '2027-06-30',
+    reason:
+      '角色不同:RN profile.delFailedRetry「删除失败，请重试」是删除失败后的提示浮层(NewsScreen.tsx:259);web aiNewsFeed.retry/common.retry 是失败态重试按钮,提示句与按钮文案不可统一',
+  },
 ]
 
 /**

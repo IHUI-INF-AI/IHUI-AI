@@ -28,6 +28,7 @@ import { fetchApi } from '@ihui/api-client'
 import { BrandHero, BackChevron, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -66,6 +67,7 @@ const TONES: readonly string[] = ['口语化、自然聊天', '专业理性', '�
 export function PublishAiDraftScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [brief, setBrief] = useState('')
@@ -194,7 +196,9 @@ export function PublishAiDraftScreen() {
             ]}
           />
 
-          <Text style={[styles.label, { color: tk.text.secondary }]}>语气</Text>
+          <Text style={[styles.label, { color: tk.text.secondary }]}>
+            {t('aiDraft.toneLabel')}
+          </Text>
           <View style={styles.chipRow}>
             {TONES.map((item) => (
               <OptionChip

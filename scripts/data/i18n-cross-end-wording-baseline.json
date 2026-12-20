@@ -2,9 +2,9 @@
   "version": 1,
   "owner": "cross-end-i18n",
   "expires": "2027-06-30",
-  "generatedAt": "2026-12-16T15:50:07.480Z",
+  "generatedAt": "2026-12-20T03:56:54.126Z",
   "face": "HEAD",
-  "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。 2026-12-16 第二次刷新:rn 侧 1a3bbc127 统一全角标点时漏了小程序词包,本次对齐 102 键纯标点漂移 + vip.viewEnterprise 统一到 Web 口径(查看企业版方案)+ 删除 RN 五语言零调用僵尸键 webViewPortal.hint;余 3 键裁定为 platform-adaptation 入库,故 driftTotal/cleared 33→36、uncleared 0。",
+  "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。 2026-12-16 第二次刷新:rn 侧 1a3bbc127 统一全角标点时漏了小程序词包,本次对齐 102 键纯标点漂移 + vip.viewEnterprise 统一到 Web 口径(查看企业版方案)+ 删除 RN 五语言零调用僵尸键 webViewPortal.hint;余 3 键裁定为 platform-adaptation 入库,故 driftTotal/cleared 33→36、uncleared 0。 2026-12-20 刷新:把 35 个由 RN 英文术语引起的同名漂移键对齐到小程序中文业务口径(智能体/令牌/接口/编号/词元等),未新增裁定;driftTotal 68→33、uncleared 35→0;cleared 36→33 因旧基线高记 3 条仓内不存在的在册裁定,本次按 waivers.jsonl 实际 33 条现读重签。",
   "evidence": [
     "scripts/check-i18n-cross-end-wording.mjs:227(--worktree/HEAD 面取值)",
     "scripts/data/i18n-cross-end-waivers.jsonl:securitySettings.readOnlyHint(platform-adaptation,expires 2027-06-30)",
@@ -14,7 +14,19 @@
     "packages/i18n/messages/miniapp-taro/zh-CN.json: 102 键纯标点漂移按 RN 全角口径对齐(commit 1a3bbc127 漏改小程序词包)",
     "packages/i18n/messages/mobile-rn/zh-CN.json:vip.viewEnterprise 由「查看企业版」统一为 Web/小程序已有的「查看企业版方案」",
     "packages/i18n/messages/mobile-rn/{zh-CN,zh-TW,en,ja,ko}.json:webViewPortal.hint 五语言零调用(RN 源码 0 处引用,仅小程序 about/web-portal 页面使用)删除",
-    "scripts/data/i18n-cross-end-waivers.jsonl:chat.mcp.mobileSettingsHint|connectedAccounts.bindOnWeb|connectedAccounts.webBindHint 裁定 platform-adaptation"
+    "scripts/data/i18n-cross-end-waivers.jsonl:chat.mcp.mobileSettingsHint|connectedAccounts.bindOnWeb|connectedAccounts.webBindHint 裁定 platform-adaptation",
+    "【2026-12-20 终尖刷新】scripts/check-i18n-cross-end-wording.mjs:144(reconcile 只统计漂移集∩在册有效裁定;当前 33 条在册裁定全部命中)",
+    "【2026-12-20 终尖刷新】scripts/data/i18n-cross-end-waivers.jsonl:4(当前在册有效裁定实为 33 条;旧基线 cleared=36 与仓内台账不符,本次按现读 33 固化,无任何裁定退回)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/miniapp-taro/zh-CN.json:1329(about.heroSubtitle 当前小程序口径)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:1790(about.heroSubtitle 已对齐为小程序口径)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/miniapp-taro/zh-CN.json:3297(accountPool.token 令牌口径)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:6267(accountPool.token 已由 Token 对齐为令牌)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:2896(usage.totalTokens 已对齐为总词元)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/miniapp-taro/zh-CN.json:5604(privacy.sectionCookie 登录凭据口径)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:4518(privacy.sectionCookie 已对齐为登录凭据使用说明)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:9249(补齐 aiDraft.toneLabel,291 B1 硬编码改走同一键)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:7786(补齐 eduHistory.sourceCatTitle,291 B1 硬编码改走同一键)",
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:35 个同名漂移键一次性对齐为小程序中文业务口径(智能体/令牌/接口/编号/词元等),driftTotal 68→33、uncleared 35→0"
   ],
   "refreshProcedure": {
     "trigger": "等其余各线全部落 main 后,在最终尖(origin/main 现读)上一次性刷新;严禁在旧尖或本特性分支上刷新",
@@ -35,12 +47,12 @@
     "guard": "刷新只允许把每个 dim 重置为最终尖现读值;若某维相对旧基线是恶化,必须在同枚提交说明里逐维给出 file:line 证据,否则保持旧值让 303p 拦住,不许借刷新抹平。"
   },
   "dims": {
-    "driftTotal": 36,
-    "cleared": 36,
+    "driftTotal": 33,
+    "cleared": 33,
     "uncleared": 0,
     "invalid": 0,
     "expired": 0,
     "rot": 0
   },
-  "note": "2026-12-13 刷新:mobile-rn 词条包删掉 11 个零调用僵尸键(5 语言共 55 条),同名键漂移 44→33、未裁定 11→0、已裁 33(其中 1 条原在册键随删除离场,故 cleared 由 34 落到 33,属总池收缩而非裁定退回)。逐维:driftTotal 34→33 与 cleared 34→33 均因僵尸键离场,uncleared 0→0、invalid/expired/rot 全 0;门面自证 worktree 与 HEAD 现读一致。其余 33 条维持 2026-12-05 口径。 2026-12-16 刷新:driftTotal 33→36、cleared 33→36(新增 3 条 platform-adaptation:chat.mcp.mobileSettingsHint / connectedAccounts.bindOnWeb / connectedAccounts.webBindHint,均因小程序端能力缺口),uncleared 0→0、invalid/expired/rot 全 0;其余 33 条维持 2026-12-05 口径。"
+  "note": "2026-12-13 刷新:mobile-rn 词条包删掉 11 个零调用僵尸键(5 语言共 55 条),同名键漂移 44→33、未裁定 11→0、已裁 33(其中 1 条原在册键随删除离场,故 cleared 由 34 落到 33,属总池收缩而非裁定退回)。逐维:driftTotal 34→33 与 cleared 34→33 均因僵尸键离场,uncleared 0→0、invalid/expired/rot 全 0;门面自证 worktree 与 HEAD 现读一致。其余 33 条维持 2026-12-05 口径。 2026-12-16 刷新:driftTotal 33→36、cleared 33→36(新增 3 条 platform-adaptation:chat.mcp.mobileSettingsHint / connectedAccounts.bindOnWeb / connectedAccounts.webBindHint,均因小程序端能力缺口),uncleared 0→0、invalid/expired/rot 全 0;其余 33 条维持 2026-12-05 口径。 2026-12-20 刷新:driftTotal 68→33、cleared 36→33、uncleared 35→0、invalid/expired/rot 0。35 条新增漂移全部按业务中文口径对齐 RN zh-CN,非洗新增;cleared 减少 3 是旧基线相对 waivers.jsonl 33 条的高记修正,未删除任何有效裁定。"
 }

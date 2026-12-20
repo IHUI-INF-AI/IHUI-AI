@@ -34,6 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
 
@@ -222,6 +223,7 @@ function OverviewTab({
   setError: (v: string | null) => void
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [overview, setOverview] = useState<Overview | null>(null)
   const [sources, setSources] = useState<SourceRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -306,7 +308,7 @@ function OverviewTab({
         )}
       </Section>
 
-      <Section title="来源分类" tk={tk}>
+      <Section title={t('eduHistory.sourceCatTitle')} tk={tk}>
         {overview.categories.length === 0 ? (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无来源</Text>
         ) : (
@@ -363,10 +365,11 @@ function Pager({
   onPage: (page: number) => void
   tk: Tokens
 }) {
+  const { t } = useI18n()
   return (
     <View style={styles.actionRow}>
       <Action
-        label="上一页"
+        label={t('eduHistory.prevPage')}
         onPress={() => onPage(Math.max(1, page - 1))}
         tk={tk}
         disabled={page <= 1}
@@ -375,7 +378,7 @@ function Pager({
         共 {total} 条 · {page}/{totalPages}
       </Text>
       <Action
-        label="下一页"
+        label={t('eduHistory.nextPage')}
         onPress={() => onPage(Math.min(totalPages, page + 1))}
         tk={tk}
         disabled={page >= totalPages}
@@ -709,6 +712,7 @@ function IssuesTab({
   setError: (v: string | null) => void
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [list, setList] = useState<IssueRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -757,7 +761,9 @@ function IssuesTab({
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
       ) : null}
       {list.length === 0 && !loading ? (
-        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>没有待复核问题</Text>
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
+          {t('eduHistory.noIssues')}
+        </Text>
       ) : null}
       {list.map((row) => (
         <Section key={row.id} title={`${row.entity} · ${row.severity}`} tk={tk}>
@@ -773,7 +779,11 @@ function IssuesTab({
               tk={tk}
               primary
             />
-            <Action label="忽略" onPress={() => void resolve(row.id, 'ignored')} tk={tk} />
+            <Action
+              label={t('eduHistory.ignore')}
+              onPress={() => void resolve(row.id, 'ignored')}
+              tk={tk}
+            />
           </View>
         </Section>
       ))}

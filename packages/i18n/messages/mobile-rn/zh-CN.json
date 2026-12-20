@@ -1787,7 +1787,7 @@
   "about": {
     "heroBadge": "关于智汇 AI",
     "heroTitle": "一码六端，一站 AI",
-    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把 Agent 设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
+    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把智能体设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
     "storyBadge": "我们的故事",
     "storyTitle": "为什么做智汇 AI?",
     "storyP1": "2024 年，我们发现企业在落地 AI 时普遍面临\"四件套难题\":选模型难、接知识库难、跨端分发难、协作计费难。市面上的产品要么只解决一件，要么闭源锁死，要么贵到用不起。",
@@ -1801,8 +1801,8 @@
     "valueEnterpriseTitle": "企业级安全",
     "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署，服务多家上市公司。",
     "platformTitle": "全栈 AI 操作系统",
-    "platformAgentsTitle": "Agent 市场与编排",
-    "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板，插件/MCP 工具，一键发布到任意端。",
+    "platformAgentsTitle": "智能体市场与编排",
+    "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformRagTitle": "知识库 RAG",
     "platformRagDesc": "PDF/Word/Markdown/网页解析，向量+BM25 混合检索，中文友好，知识图谱。",
     "platformModelsTitle": "多模型统一调度",
@@ -1817,7 +1817,7 @@
     "statUsers": "25+",
     "statUsersDesc": "企业用户",
     "statAgents": "200+",
-    "statAgentsDesc": "Agent 模板",
+    "statAgentsDesc": "智能体模板",
     "statLanguages": "5",
     "statLanguagesDesc": "UI 语言",
     "statOpensource": "100%",
@@ -1883,7 +1883,7 @@
     "pendingCount": "待审核数",
     "conversations": "对话数",
     "messages": "消息数",
-    "tokens": "Token 消耗",
+    "tokens": "词元消耗",
     "avgRating": "平均评分",
     "loadFailed": "加载统计失败"
   },
@@ -1892,12 +1892,12 @@
     "loadFailed": "加载公告详情失败"
   },
   "apiSettings": {
-    "title": "API 设置",
-    "apiToken": "API Token",
-    "tokenPlaceholder": "请输入 API Token",
+    "title": "接口设置",
+    "apiToken": "接口令牌",
+    "tokenPlaceholder": "请输入接口令牌",
     "baseUrl": "接口地址",
-    "botId": "Bot ID",
-    "botIdPlaceholder": "请输入 Bot ID",
+    "botId": "Bot 编号",
+    "botIdPlaceholder": "请输入 Bot 编号",
     "timeout": "超时时间(秒)",
     "tokenHint": "用于调用智能体接口的访问令牌",
     "save": "保存",
@@ -2193,7 +2193,7 @@
     "invitedCount": "邀请人数",
     "rules": "分佣规则",
     "rateTitle": "分佣比例",
-    "openVip": "开通 VIP 会员 参与分佣计划"
+    "openVip": "开通 VIP 会员参与分佣计划"
   },
   "exam": {
     "detail": {
@@ -2685,7 +2685,12 @@
     "title": "模型评测"
   },
   "tenantApps": {
-    "title": "企业应用凭据"
+    "title": "企业应用凭据",
+    "subtitle": "每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。",
+    "currentTenant": "当前租户",
+    "refresh": "刷新",
+    "delete": "删除",
+    "tenantPlaceholder": "租户 UUID 或 slug，例如 acme"
   },
   "apiKeys": {
     "copied": "已复制",
@@ -2888,7 +2893,7 @@
     "usagePercent": "使用率",
     "periodMonth": "统计周期：本月（自然月）",
     "statsTitle": "用量总览（近 30 天）",
-    "totalTokens": "总 Token",
+    "totalTokens": "总词元",
     "inputTokens": "输入",
     "outputTokens": "输出",
     "totalCost": "总花费",
@@ -4510,8 +4515,8 @@
     "loadFailed": "加载帖子失败"
   },
   "privacy": {
-    "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我们使用 Cookie 来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用 Cookie,但部分功能可能无法正常使用。",
+    "sectionCookie": "登录凭据使用说明",
+    "sectionCookieBody": "我们使用登录凭据来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用登录凭据,但部分功能可能无法正常使用。",
     "sectionData": "数据收集",
     "sectionDataBody": "我们收集您在使用本平台过程中主动提供的信息，包括账号信息、学习记录、互动内容等，用于为您提供个性化服务和改进产品体验。",
     "sectionThirdParty": "第三方共享",
@@ -4645,7 +4650,7 @@
   "aiSkillDetail": {
     "loadFailed": "技能详情加载失败",
     "retry": "重试",
-    "prompt": "Prompt 模板",
+    "prompt": "提示词模板",
     "noPrompt": "无模板",
     "source": "来源",
     "invoke": "执行",
@@ -4829,8 +4834,8 @@
     "pipelineCommit": "提交",
     "pipelineStages": "阶段",
     "pipelineStatusQuery": "查询流水线状态",
-    "pipelineStatusPlaceholder": "输入流水线 ID",
-    "pipelineStatusEmpty": "请输入流水线 ID",
+    "pipelineStatusPlaceholder": "输入流水线编号",
+    "pipelineStatusEmpty": "请输入流水线编号",
     "pipelineStatusFailed": "状态查询失败",
     "pipelineRollback": "回滚到备份",
     "pipelineRollbackConfirm": "确认回滚",
@@ -4997,7 +5002,7 @@
     "avgRatio": "平均压缩率",
     "avgQuality": "平均质量分",
     "recentEvents": "最近压缩事件",
-    "tokensRange": "{{before}} → {{after}} tokens · 压缩 {{ratio}} · 质量 {{quality}}",
+    "tokensRange": "{{before}} → {{after}} 词元 · 压缩 {{ratio}} · 质量 {{quality}}",
     "mentionsSearch": "上下文提及检索",
     "mentionsPlaceholder": "搜索文件/表/符号…",
     "empty": "暂无匹配结果"
@@ -5544,7 +5549,7 @@
     "analysisVarPlaceholder": "填写 {name}（可留空）",
     "analysisOptionalHint": "变量可留空：留空的部分会明确标为「待补充」，不会被静默丢弃。",
     "analysisPendingVar": "（待补充：{name}）",
-    "analysisEstimate": "预计约 {tokens} tokens · 难度 {difficulty}",
+    "analysisEstimate": "预计约 {tokens} 词元 · 难度 {difficulty}",
     "analysisPickFirst": "请先选择一个场景",
     "analysisSubmit": "发起分析",
     "noValidContent": "无可导入的有效内容",
@@ -6259,8 +6264,8 @@
     "title": "个人号池",
     "subtitle": "你自己的第三方 AI 账号池：与签到助手同一批账号，支持每日自动签到，并优先用于你自己的转发请求。",
     "namePlaceholder": "给账号起个名字",
-    "token": "Token（访问凭证）",
-    "refreshToken": "Refresh Token",
+    "token": "令牌（访问凭证）",
+    "refreshToken": "Refresh 令牌",
     "optional": "可选",
     "save": "保存",
     "empty": "还没有账号",
@@ -6293,7 +6298,7 @@
     "namePlaceholder": "账号名称",
     "tokenLabel": "Token",
     "tokenPlaceholder": "粘贴访问凭证",
-    "refreshTokenLabel": "Refresh Token（可选）",
+    "refreshTokenLabel": "Refresh 令牌（可选）",
     "optional": "可选",
     "enabled": "已启用",
     "disabled": "已停用",
@@ -6383,7 +6388,7 @@
   "llmSettings": {
     "title": "模型服务商",
     "empty": "还没有配置服务商",
-    "emptyDesc": "点击右上角向导，4 步配置 API Key",
+    "emptyDesc": "点击右上角向导，4 步配置接口密钥",
     "enabled": "已启用",
     "disabled": "已停用"
   },
@@ -6391,10 +6396,10 @@
     "fab": "快速配置",
     "title": "一键配置向导",
     "step1Title": "选择厂商",
-    "step2Title": "填写 API Key",
+    "step2Title": "填写接口密钥",
     "step3Title": "验证密钥",
     "step4Title": "完成",
-    "keyPlaceholder": "粘贴 API Key(sk-…)",
+    "keyPlaceholder": "粘贴接口密钥(sk-…)",
     "showKey": "显示密钥",
     "hideKey": "隐藏密钥",
     "verify": "验证",
@@ -7274,7 +7279,7 @@
   },
   "eduAiPage": {
     "aigcAlternatives": "替代工具",
-    "aigcApi": "提供 API",
+    "aigcApi": "提供接口",
     "aigcCons": "缺点",
     "aigcCoreFeatures": "核心功能",
     "aigcEmpty": "暂无工具",
@@ -7366,7 +7371,7 @@
     "videoPromptPlaceholder": "输入视频创意，例如：制作一条 30 秒的 AI 科普短视频，介绍大模型如何工作",
     "videoRegenerate": "重新生成",
     "videoSubtitle": "一句话生成脚本、素材、合成与字幕，全流程 AI 自动完成",
-    "videoTaskId": "任务 ID",
+    "videoTaskId": "任务编号",
     "videoTitle": "AI 视频编排",
     "viewDetail": "查看详情",
     "tabAigc": "AIGC",
@@ -7572,7 +7577,7 @@
     "editTitle": "编辑线下学习记录",
     "edit": "编辑",
     "type": "类型",
-    "typePlaceholder": "如 线下培训 / 工作坊",
+    "typePlaceholder": "如线下培训 / 工作坊",
     "titleField": "标题",
     "titlePlaceholder": "请输入记录标题",
     "descLabel": "说明",
@@ -7698,8 +7703,8 @@
     "fieldRemark": "备注",
     "namePlaceholder": "请输入智能体名称",
     "descPlaceholder": "请输入描述(选填)",
-    "avatarPlaceholder": "请输入头像 URL",
-    "coverPlaceholder": "请输入封面图 URL",
+    "avatarPlaceholder": "请输入头像地址",
+    "coverPlaceholder": "请输入封面图地址",
     "categoryPlaceholder": "请选择分类",
     "remarkPlaceholder": "请输入备注(选填)",
     "select": "选择",
@@ -7776,7 +7781,12 @@
     "title": "食堂采购"
   },
   "eduHistory": {
-    "title": "飞书历史数据"
+    "title": "飞书历史数据",
+    "noIssues": "没有待复核问题",
+    "sourceCatTitle": "来源分类",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "ignore": "忽略"
   },
   "eduTeacherStudyPlan": {
     "title": "学习计划",
@@ -8069,8 +8079,8 @@
     "action": "立即更新"
   },
   "cloudRuns": {
-    "title": "云托管 Agent 运行",
-    "subtitle": "查看云托管 Agent 的历次运行记录与详细输出",
+    "title": "云托管智能体运行",
+    "subtitle": "查看云托管智能体的历次运行记录与详细输出",
     "refresh": "刷新",
     "loadFailed": "加载失败",
     "empty": "暂无运行记录",
@@ -8080,8 +8090,8 @@
     "error": "失败",
     "back": "返回",
     "detailTitle": "运行详情",
-    "runId": "运行 ID",
-    "agentType": "Agent 类型",
+    "runId": "运行编号",
+    "agentType": "智能体类型",
     "sessionAlias": "会话别名",
     "startTime": "开始时间",
     "endTime": "结束时间",
@@ -8303,7 +8313,7 @@
     "delete": "删除"
   },
   "developerHomePage": {
-    "statApiKeys": "API 密钥"
+    "statApiKeys": "接口密钥"
   },
   "agentTeams": {
     "statsActive": "运行中"
@@ -9234,5 +9244,8 @@
       "weekly": "周报",
       "monthly": "月报"
     }
+  },
+  "aiDraft": {
+    "toneLabel": "语气"
   }
 }

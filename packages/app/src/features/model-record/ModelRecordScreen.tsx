@@ -483,7 +483,6 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
       <Button
         variant="secondary"
         size="regular"
-        className="justify-between"
         onPress={() => setOpen(true)}
         accessibilityLabel={`${label}: ${currentLabel}`}
         style={styles.selectBox}
@@ -500,7 +499,6 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
         title={label}
         maxWidth={360}
         padding={20}
-        className="rounded-xl border-0"
       >
         <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
           {options.map((opt) => {
@@ -510,7 +508,6 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
                 key={opt.value || '__all__'}
                 variant={selected ? 'default' : 'ghost'}
                 size="md"
-                className="justify-between"
                 onPress={() => {
                   onChange(opt.value)
                   close()
@@ -610,6 +607,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     selectBox: {
+      justifyContent: 'space-between',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },
@@ -754,6 +752,7 @@ function createStyles(tk: AppThemeTokens) {
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: 320 },
     sheetItem: {
+      justifyContent: 'space-between',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],

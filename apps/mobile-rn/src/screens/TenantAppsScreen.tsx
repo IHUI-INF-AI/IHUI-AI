@@ -29,6 +29,7 @@ import {
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -107,6 +108,7 @@ function describeFailure(message: string, status: number | undefined, fallback: 
 export function TenantAppsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [tenantKey, setTenantKey] = useState('')
@@ -256,7 +258,7 @@ export function TenantAppsScreen() {
 
   return (
     <PageShell
-      title="企业应用凭据"
+      title={t('tenantApps.title')}
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
@@ -265,11 +267,11 @@ export function TenantAppsScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title="企业应用凭据"
+          title={t('tenantApps.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
-          每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。
+          {t('tenantApps.subtitle')}
         </Text>
 
         <View
@@ -282,7 +284,9 @@ export function TenantAppsScreen() {
             },
           ]}
         >
-          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>当前租户</Text>
+          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+            {t('tenantApps.currentTenant')}
+          </Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             访问租户子域名时可留空；主域访问时填租户 UUID 或 slug。
           </Text>
@@ -290,7 +294,7 @@ export function TenantAppsScreen() {
             plain
             value={tenantKey}
             onChangeText={saveTenantKey}
-            placeholder="租户 UUID 或 slug，例如 acme"
+            placeholder={t('tenantApps.tenantPlaceholder')}
             placeholderTextColor={tk.text.tertiary}
             autoCapitalize="none"
             style={[
@@ -311,7 +315,7 @@ export function TenantAppsScreen() {
               disabled={loading}
               style={styles.action}
             >
-              <Text style={{ color: tk.text.primary }}>刷新</Text>
+              <Text style={{ color: tk.text.primary }}>{t('tenantApps.refresh')}</Text>
             </Button>
             <Button
               variant="secondary"
@@ -451,7 +455,7 @@ export function TenantAppsScreen() {
                     disabled={isBusy}
                     style={styles.action}
                   >
-                    <Text style={{ color: tk.danger.deepText }}>删除</Text>
+                    <Text style={{ color: tk.danger.deepText }}>{t('tenantApps.delete')}</Text>
                   </Button>
                 ) : null}
                 <Text style={[styles.meta, { color: tk.text.tertiary }]}>

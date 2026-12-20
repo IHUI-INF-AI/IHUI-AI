@@ -2685,7 +2685,12 @@
     "title": "模型評測"
   },
   "tenantApps": {
-    "title": "企業應用憑證"
+    "title": "企業應用憑證",
+    "subtitle": "每個企業客戶填寫本企業自建的飛書/釘釘/企微/微信應用；密鑰只以密文落庫，列表只回掩碼。",
+    "currentTenant": "目前租戶",
+    "refresh": "重新整理",
+    "delete": "刪除",
+    "tenantPlaceholder": "租戶 UUID 或 slug，例如 acme"
   },
   "apiKeys": {
     "copied": "已複製",
@@ -7776,7 +7781,12 @@
     "title": "食堂採購"
   },
   "eduHistory": {
-    "title": "飛書歷史資料"
+    "title": "飛書歷史資料",
+    "noIssues": "沒有待複核問題",
+    "sourceCatTitle": "來源分類",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "ignore": "忽略"
   },
   "eduTeacherStudyPlan": {
     "title": "學習計劃",
@@ -9180,5 +9190,8 @@
   "examRegistration": {
     "title": "我的考試報名",
     "cancelBtn": "取消報名"
+  },
+  "aiDraft": {
+    "toneLabel": "語氣"
   }
 }
