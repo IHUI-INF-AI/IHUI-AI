@@ -439,6 +439,23 @@ def test_supply_failure_is_told_apart_from_product_failure():
     )
 
 
+def test_gateway_http_5xx_and_429_count_as_supply_failures():
+    """2026-12-20:网关连续 502 Bad Gateway 必须触发供给熔断,不能记成模型 FAIL。"""
+    for reason in (
+        "HTTPError: HTTP Error 502: Bad Gateway",
+        "HTTPError 503: Service Unavailable",
+        "HTTP Error 504: Gateway Timeout",
+        "HTTP Error 429: Too Many Requests",
+    ):
+        assert runner._is_supply_failure({"ok": False, "reasons": [reason], "error": reason}) is True
+
+    http502 = {"ok": False, "reasons": ["HTTPError: HTTP Error 502: Bad Gateway"]}
+    streak = 0
+    for _ in range(5):
+        streak, abort = runner._next_supply_streak(streak, http502, 5)
+    assert (streak, abort) == (5, True)
+
+
 def test_supply_streak_breaker_counts_and_resets():
     """熔断计数器:连续算、中间一次通过就归零、关掉时永不熔断。"""
     timeout_r = {"ok": False, "reasons": ["litellm.Timeout: APITimeoutError"]}

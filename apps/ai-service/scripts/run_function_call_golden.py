@@ -1907,6 +1907,17 @@ _SUPPLY_FAILURE_MARKERS = (
     "半包",
     "流中断",
     "流异常",
+    # 2026-12-20:小浣熊号池触发上游限制后网关持续回 502「Bad Gateway」,此前未在
+    # 供给标记里,导致 --abort-on-supply 5 不触发、460 条连续记成产品 FAIL;
+    # HTTP 429/502/503/504 与网关占位正文属供给侧故障,必须识别并熔断。
+    "HTTP Error 429",
+    "HTTP Error 502",
+    "HTTP Error 503",
+    "HTTP Error 504",
+    "Bad Gateway",
+    "Gateway Timeout",
+    "Service Unavailable",
+    "Too Many Requests",
 )
 
 
