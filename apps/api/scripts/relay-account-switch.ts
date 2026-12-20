@@ -43,6 +43,8 @@ import {
   type SwapPlan,
 } from './relay-session-move.js'
 import { acquireSessionLock, SESSION_STORE_LOCK_NAME } from './relay-session-lock.js'
+import { assertNoSecretLeak } from '../src/utils/secret-leak-guard.js'
+export { assertNoSecretLeak }
 
 /**
  * `--with-sessions` 联动换桶的可注入依赖(测试全部注入临时目录,绝不碰真实登录态/会话库)。
@@ -462,16 +464,6 @@ export function runLinkedSessionSwap(
 }
 
 /** 输出脱敏守卫:整篇输出不允许出现 token 原文(测试埋雷用同一函数) */
-export function assertNoSecretLeak(lines: string[], secrets: string[]): void {
-  for (const line of lines) {
-    for (const s of secrets) {
-      if (s.length >= 12 && line.includes(s)) {
-        throw new Error(`输出泄漏敏感串(前4位 ${s.slice(0, 4)}…),已阻断`)
-      }
-    }
-  }
-}
-
 export function fmtTarget(t: SwitchTarget): string {
   const flag = t.isCurrent ? ' ←当前' : ''
   const exp = t.authExpiresAt ? t.authExpiresAt.slice(0, 16).replace('T', ' ') : '?'
