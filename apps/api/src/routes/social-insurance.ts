@@ -58,6 +58,10 @@ import {
   syncOfficialPaymentLedger,
 } from '../services/social-insurance-portal-sync.js'
 import {
+  officialSessionKeepaliveSnapshot,
+  runOfficialSessionKeepaliveOnce,
+} from '../services/official-channel/official-session-keepalive.js'
+import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
   OFFICIAL_JOB_TYPES,
@@ -483,7 +487,32 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             catalog.filter((item) => item.channel === channel).length,
           ]),
         )
-        return reply.send(success({ ...session, registeredApis }))
+        return reply.send(
+          success({
+            ...session,
+            registeredApis,
+            keepalive: officialSessionKeepaliveSnapshot(),
+          }),
+        )
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/session/keepalive',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '立即执行一次医保/人社官方网厅登录会话保活续期',
+      }),
+    },
+    async (_request, reply) => {
+      try {
+        const result = await runOfficialSessionKeepaliveOnce()
+        return reply.send(success(result))
       } catch (err) {
         sendErr(err, reply)
       }

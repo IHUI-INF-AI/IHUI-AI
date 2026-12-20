@@ -49,7 +49,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
           <div className="flex flex-wrap items-center gap-2 text-caption">
             <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/12 px-2 py-0.5 font-semibold text-orange-600 dark:text-orange-400">
               <Flame className="h-3.5 w-3.5" aria-hidden />
-              热度 {formatNewsHeat(topic.heat)}
+              {topic.heat != null ? `热度 ${formatNewsHeat(topic.heat)}` : '热度暂无数据'}
             </span>
             {trend && (
               <span
