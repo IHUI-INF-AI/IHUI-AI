@@ -24,7 +24,6 @@ import { sortPinnedFirst } from '@ihui/shared/utils'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createChatWorkbenchStyles } from './chat-workbench-styles'
@@ -104,38 +103,38 @@ export function ChatWorkbenchScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
-          <View style={styles.headerActions}>
-            {onOpenWebWorkbench ? (
-              <HeaderIconButton
-                icon={Monitor}
-                onPress={onOpenWebWorkbench}
-                accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-            {onOpenHistory ? (
-              <HeaderIconButton
-                icon={History}
-                onPress={onOpenHistory}
-                accessibilityLabel={t('chatWorkbenchPage.history')}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-            {onNewConversation ? (
-              <HeaderIconButton
-                icon={Plus}
-                onPress={onNewConversation}
-                accessibilityLabel={t('chatWorkbenchPage.newConversation')}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-          </View>
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('chatWorkbenchPage.title')}
+      actions={
+        <View style={styles.headerActions}>
+          {onOpenWebWorkbench ? (
+            <HeaderIconButton
+              icon={Monitor}
+              onPress={onOpenWebWorkbench}
+              accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
+          {onOpenHistory ? (
+            <HeaderIconButton
+              icon={History}
+              onPress={onOpenHistory}
+              accessibilityLabel={t('chatWorkbenchPage.history')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
+          {onNewConversation ? (
+            <HeaderIconButton
+              icon={Plus}
+              onPress={onNewConversation}
+              accessibilityLabel={t('chatWorkbenchPage.newConversation')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
+        </View>
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

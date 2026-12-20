@@ -29,8 +29,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
@@ -268,15 +266,6 @@ export function ArtifactsScreen({
     [tk],
   )
 
-  const header = (
-    <PageShell.Header>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <PageHeaderTitle icon={PackageOpen} colorScheme={colorScheme}>
-        {t('artifacts.title')}
-      </PageHeaderTitle>
-    </PageShell.Header>
-  )
-
   const renderItem = (item: ArtifactItem) => {
     const tone = ARTIFACT_KIND_PALETTE[item.kind]
     const canDownload = (onDownload ?? null) !== null && item.kind !== 'video_ref'
@@ -341,7 +330,14 @@ export function ArtifactsScreen({
   }
 
   return (
-    <PageShell style={styles.container} header={header}>
+    <PageShell
+      style={styles.container}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('artifacts.title')}
+      titleIcon={PackageOpen}
+      colorScheme={colorScheme}
+    >
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"

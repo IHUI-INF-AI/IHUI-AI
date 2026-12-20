@@ -65,12 +65,10 @@ export function DomainHubScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          {title ? <Text style={styles.title}>{title}</Text> : null}
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title ? title : undefined}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {title ? (

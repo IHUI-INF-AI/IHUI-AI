@@ -17,7 +17,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -64,22 +63,21 @@ export function AgentDetailScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={styles.category}>{item.category}</Text>
-          {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
-          {onEdit ? (
-            <HeaderIconButton
-              icon={Pencil}
-              onPress={onEdit}
-              accessibilityLabel={t('common.edit')}
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={item.name}
+      subtitle={item.category}
+      actions={
+        onEdit ? (
+          <HeaderIconButton
+            icon={Pencil}
+            onPress={onEdit}
+            accessibilityLabel={t('common.edit')}
+            colorScheme={colorScheme}
+          />
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

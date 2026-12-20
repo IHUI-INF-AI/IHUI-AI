@@ -46,7 +46,6 @@ import {
   type DeviceRow,
   type DeviceTaskRow,
 } from '@ihui/api-client'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -352,14 +351,10 @@ export function DevicesScreen({
     <PageShell
       style={styles.container}
       headerStyle={headerInsetTop > 0 ? { paddingTop: headerInsetTop } : undefined}
-      header={
-        <PageShell.Header colorScheme={colorScheme}>
-          {onBack ? (
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          ) : null}
-          <Text>{t('devices.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack ? onBack : undefined}
+      backLabel={t('common.back')}
+      title={t('devices.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { Calendar, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { LegalDocScreen } from '../legal-doc/LegalDocScreen'
 import type { AgreementScreenProps, LegalDocSection } from '../../types'
 import { createAgreementStyles } from './agreement-styles'
@@ -105,12 +104,11 @@ export function AgreementScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={scheme} />
-          <Text {...headingA11y(1)}>{title}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      titleProps={headingA11y(1)}
+      colorScheme={scheme}
     >
       <BrandHero
         colorScheme={colorScheme}

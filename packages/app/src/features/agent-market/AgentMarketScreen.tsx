@@ -17,7 +17,6 @@ import {
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
 import {
@@ -71,14 +70,10 @@ export function AgentMarketScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          {showBack ? (
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          ) : null}
-          <Text style={styles.title}>{t('agentMarket.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={showBack ? onBack : undefined}
+      backLabel={t('common.back')}
+      title={t('agentMarket.title')}
+      colorScheme={colorScheme}
     >
       <View style={styles.container}>
         {/* 2026-12-17 品牌化:市场首屏用共享 BrandHero 建立暖金纸感品牌语言,

@@ -16,7 +16,6 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
-import { BackChevron } from '../../components/BackChevron'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -156,13 +155,11 @@ export function FinanceAiHubScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          {cardIcon(Wallet)}
-          <Text numberOfLines={1}>{t(k('title'))}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      leading={cardIcon(Wallet)}
+      title={t(k('title'))}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

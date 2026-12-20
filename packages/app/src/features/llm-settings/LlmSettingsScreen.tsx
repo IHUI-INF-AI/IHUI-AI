@@ -51,7 +51,6 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
@@ -290,41 +289,41 @@ export function LlmSettingsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('llmSettings.title')}</Text>
-          <View style={styles.headerActions}>
-            {groups && groups.length > 0 && onSelectGroup ? (
-              <CategoryMenu
-                items={[
-                  { id: '__all__', label: groupAllLabel ?? t('llmSettings.v2.groupSidebar.all') },
-                  {
-                    id: '__ungrouped__',
-                    label: groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped'),
-                  },
-                  ...groups.map((g) => ({
-                    id: g.group,
-                    label: g.groupLabel + (typeof g.count === 'number' ? ` ${g.count}` : ''),
-                  })),
-                ]}
-                selectedId={activeGroup ?? '__all__'}
-                onSelect={(id) => onSelectGroup(id)}
-                colorScheme={colorScheme}
-                testID="llm-settings-group-filter"
-              />
-            ) : null}
-            {wizardProviders.length > 0 ? (
-              <HeaderIconButton
-                icon={MagicIcon}
-                onPress={onWizardOpen}
-                accessibilityLabel={t('byok.fab')}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-          </View>
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('llmSettings.title')}
+      actions={
+        <View style={styles.headerActions}>
+          {groups && groups.length > 0 && onSelectGroup ? (
+            <CategoryMenu
+              items={[
+                { id: '__all__', label: groupAllLabel ?? t('llmSettings.v2.groupSidebar.all') },
+                {
+                  id: '__ungrouped__',
+                  label: groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped'),
+                },
+                ...groups.map((g) => ({
+                  id: g.group,
+                  label: g.groupLabel + (typeof g.count === 'number' ? ` ${g.count}` : ''),
+                })),
+              ]}
+              selectedId={activeGroup ?? '__all__'}
+              onSelect={(id) => onSelectGroup(id)}
+              colorScheme={colorScheme}
+              testID="llm-settings-group-filter"
+            />
+          ) : null}
+          {wizardProviders.length > 0 ? (
+            <HeaderIconButton
+              icon={MagicIcon}
+              onPress={onWizardOpen}
+              accessibilityLabel={t('byok.fab')}
+              colorScheme={colorScheme}
+            />
+          ) : null}
+        </View>
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

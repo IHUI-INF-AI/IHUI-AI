@@ -20,7 +20,6 @@
 import { useMemo } from 'react'
 import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
@@ -105,31 +104,23 @@ export function MasterScreen(props: SharedMasterScreenProps) {
 
   return (
     <PageShell
-      header={
-        <PageShell.Header>
-          {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
-          <Text numberOfLines={1}>{masterName}</Text>
-          {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
-              低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
-          {/* 2026-12-17 李总真机再报「总管文字没居中」:页头右侧只保留两枚纯图标动作,
-              标题不再被右槽占位挤离屏幕中心。2026-12-19 动作按钮统一走 HeaderIconButton,
-              两枚之间间距与 NavBar/PageHeader 同为 rnSpacing.xs(4dp)。 */}
-          {/* 2026-12-17 最优形态:BrandHero 不承载动态状态(副标题本就是页面说明位),
-              运行三态改由卡片下方独立状态行承载,可点按重试。 */}
-          <HeaderIconButton
-            icon={Plus}
-            onPress={onNewSession}
-            accessibilityLabel={newSessionLabel}
-            colorScheme={mode}
-          />
-          <HeaderIconButton
-            icon={MoreHorizontal}
-            onPress={() => ui.setMoreOpen(true)}
-            accessibilityLabel="更多"
-            colorScheme={mode}
-          />
-        </PageShell.Header>
-      }
+      onBack={onBack ? onBack : undefined}
+      title={masterName}
+      actions={[
+        <HeaderIconButton
+          icon={Plus}
+          onPress={onNewSession}
+          accessibilityLabel={newSessionLabel}
+          colorScheme={mode}
+        />,
+        <HeaderIconButton
+          icon={MoreHorizontal}
+          onPress={() => ui.setMoreOpen(true)}
+          accessibilityLabel="更多"
+          colorScheme={mode}
+        />,
+      ]}
+      colorScheme={mode}
     >
       <BrandHero
         colorScheme={colorScheme}

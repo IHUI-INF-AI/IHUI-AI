@@ -94,22 +94,20 @@ export function ModelEditScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          {showCancel ? (
-            <HeaderIconButton
-              icon={X}
-              onPress={onCancel}
-              accessibilityLabel={t('common.cancel')}
-              colorScheme={colorScheme}
-            />
-          ) : (
-            <View style={styles.headerSpacer} />
-          )}
-          <Text>{t('modelEdit.headerTitle')}</Text>
+      leading={
+        showCancel ? (
+          <HeaderIconButton
+            icon={X}
+            onPress={onCancel}
+            accessibilityLabel={t('common.cancel')}
+            colorScheme={colorScheme}
+          />
+        ) : (
           <View style={styles.headerSpacer} />
-        </PageShell.Header>
+        )
       }
+      title={t('modelEdit.headerTitle')}
+      actions={<View style={styles.headerSpacer} />}
     >
       <BrandHero
         colorScheme={colorScheme}

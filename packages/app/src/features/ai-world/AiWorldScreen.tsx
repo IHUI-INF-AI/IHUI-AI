@@ -17,7 +17,6 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Heart, History } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -218,65 +217,63 @@ export function AiWorldScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header
-          footer={
-            /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.tabScrollInHeader}
-              contentContainerStyle={styles.tabRow}
-            >
-              {TABS.map((key) => {
-                const active = key === tab
-                return (
-                  <OptionChip
-                    key={key}
-                    selected={active}
-                    role="tab"
-                    onPress={() => onSwitchTab(key)}
-                    label={t(`aiWorld.${key}`)}
-                    variant="solid"
-                    bordered={false}
-                    palette={{
-                      activeBg: tk.brand.cta,
-                      activeBorder: 'transparent',
-                      activeText: tk.brand.ctaForeground,
-                      activeWeight: FONT_WEIGHTS.regular,
-                      inactiveBg: 'transparent',
-                      inactiveBorder: 'transparent',
-                      inactiveText: tk.text.primary,
-                      inactiveWeight: FONT_WEIGHTS.regular,
-                    }}
-                    style={styles.tabChip}
-                    textStyle={styles.tabText}
-                  />
-                )
-              })}
-            </ScrollView>
-          }
-        >
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
-          <View style={styles.headerActions}>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('aiWorld.title')}
+      actions={
+        <View style={styles.headerActions}>
+          <HeaderIconButton
+            icon={Heart}
+            onPress={() => onPressFavorites?.()}
+            accessibilityLabel={t('aiWorld.favorites')}
+            colorScheme={colorScheme}
+          />
+          {onPressHistory ? (
             <HeaderIconButton
-              icon={Heart}
-              onPress={() => onPressFavorites?.()}
-              accessibilityLabel={t('aiWorld.favorites')}
+              icon={History}
+              onPress={() => onPressHistory?.()}
+              accessibilityLabel={t('aiWorld.history')}
               colorScheme={colorScheme}
             />
-            {onPressHistory ? (
-              <HeaderIconButton
-                icon={History}
-                onPress={() => onPressHistory?.()}
-                accessibilityLabel={t('aiWorld.history')}
-                colorScheme={colorScheme}
-              />
-            ) : null}
-          </View>
-        </PageShell.Header>
+          ) : null}
+        </View>
       }
+      headerFooter={
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabScrollInHeader}
+          contentContainerStyle={styles.tabRow}
+        >
+          {TABS.map((key) => {
+            const active = key === tab
+            return (
+              <OptionChip
+                key={key}
+                selected={active}
+                role="tab"
+                onPress={() => onSwitchTab(key)}
+                label={t(`aiWorld.${key}`)}
+                variant="solid"
+                bordered={false}
+                palette={{
+                  activeBg: tk.brand.cta,
+                  activeBorder: 'transparent',
+                  activeText: tk.brand.ctaForeground,
+                  activeWeight: FONT_WEIGHTS.regular,
+                  inactiveBg: 'transparent',
+                  inactiveBorder: 'transparent',
+                  inactiveText: tk.text.primary,
+                  inactiveWeight: FONT_WEIGHTS.regular,
+                }}
+                style={styles.tabChip}
+                textStyle={styles.tabText}
+              />
+            )
+          })}
+        </ScrollView>
+      }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

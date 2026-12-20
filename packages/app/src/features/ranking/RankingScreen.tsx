@@ -18,7 +18,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -91,28 +90,22 @@ export function RankingScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title ?? t('ranking.title')}
+      subtitle={subtitle ?? t('ranking.subtitle')}
+      actions={
+        showRanges ? (
+          <CategoryMenu
+            items={rangeItems}
+            selectedId={range}
+            onSelect={onSelectRange}
             colorScheme={colorScheme}
-            style={styles.backBtn}
+            testID="ranking-range-menu"
           />
-          <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
-          <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
-          {/* 周/月/总榜是页面级分类筛选，按分类组件统一约定放页头右侧动作槽，不再单占一行。 */}
-          {showRanges ? (
-            <CategoryMenu
-              items={rangeItems}
-              selectedId={range}
-              onSelect={onSelectRange}
-              colorScheme={colorScheme}
-              testID="ranking-range-menu"
-            />
-          ) : null}
-        </PageShell.Header>
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       {error ? (
         <ErrorState

@@ -16,7 +16,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -84,13 +83,11 @@ export function PayResultScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('payResult.title')}</Text>
-          <View style={styles.sidePlaceholder} />
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('payResult.title')}
+      actions={<View style={styles.sidePlaceholder} />}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

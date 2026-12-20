@@ -15,14 +15,7 @@ import type {
 } from '../../types'
 import { sortModelProviders, MODEL_PLAZA_ALL_PROVIDERS } from '@ihui/types'
 
-import {
-  rnRadius,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -175,36 +168,36 @@ export function ModelPlazaScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('modelPlaza.title')}</Text>
-          <CategoryMenu
-            items={[
-              {
-                id: MODEL_PLAZA_ALL_PROVIDERS,
-                label: t('modelPlaza.allProviders'),
-                count: items.length > 0 ? items.length : undefined,
-              },
-              ...orderedProviders.map((p) => ({
-                id: p.id,
-                label: providerDisplayName(p.id),
-                count: p.total > 0 ? p.total : undefined,
-              })),
-            ]}
-            selectedId={providerId}
-            onSelect={onSelectProvider}
-            colorScheme={colorScheme}
-            testID="model-plaza-provider-filter"
-          />
-          <HeaderIconButton
-            icon={GitCompareArrows}
-            onPress={onPressCompare}
-            accessibilityLabel={t('modelPlaza.compareBtn')}
-            colorScheme={colorScheme}
-          />
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('modelPlaza.title')}
+      actions={[
+        <CategoryMenu
+          items={[
+            {
+              id: MODEL_PLAZA_ALL_PROVIDERS,
+              label: t('modelPlaza.allProviders'),
+              count: items.length > 0 ? items.length : undefined,
+            },
+            ...orderedProviders.map((p) => ({
+              id: p.id,
+              label: providerDisplayName(p.id),
+              count: p.total > 0 ? p.total : undefined,
+            })),
+          ]}
+          selectedId={providerId}
+          onSelect={onSelectProvider}
+          colorScheme={colorScheme}
+          testID="model-plaza-provider-filter"
+        />,
+        <HeaderIconButton
+          icon={GitCompareArrows}
+          onPress={onPressCompare}
+          accessibilityLabel={t('modelPlaza.compareBtn')}
+          colorScheme={colorScheme}
+        />,
+      ]}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

@@ -15,8 +15,6 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { PageHeaderTitle } from '../../components/PageHeader'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -80,17 +78,11 @@ export function LetterChatScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-          <PageHeaderTitle
-            leading={<Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />}
-            colorScheme={colorScheme}
-          >
-            {memberName}
-          </PageHeaderTitle>
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('lettersPage.back')}
+      title={memberName}
+      titleLeading={<Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

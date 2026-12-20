@@ -16,7 +16,6 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -125,20 +124,19 @@ export function FavoriteScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('favorite.title')}</Text>
-          {/* 页面级单轴筛选统一放页头右侧动作槽 */}
-          <CategoryMenu
-            items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
-            selectedId={activeTab}
-            onSelect={(id) => onSelectTab(id as FavoriteFilterTab)}
-            colorScheme={colorScheme}
-            testID="favorite-tab-switch"
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('favorite.title')}
+      actions={
+        <CategoryMenu
+          items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+          selectedId={activeTab}
+          onSelect={(id) => onSelectTab(id as FavoriteFilterTab)}
+          colorScheme={colorScheme}
+          testID="favorite-tab-switch"
+        />
       }
+      colorScheme={colorScheme}
     >
       <View style={styles.heroWrap}>
         <BrandHero
