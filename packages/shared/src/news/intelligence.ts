@@ -20,6 +20,24 @@ export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
   monthly: 'AI 月报',
 }
 
+export type NewsHotTrend = 'up' | 'down' | 'flat' | 'new'
+export type NewsHotBadge = 'surge' | 'new' | 'rising'
+
+export interface NewsHotParticipant {
+  sourceId: string
+  name: string
+  kind: string | null
+  iconUrl: string | null
+}
+
+export interface NewsHotWhyHot {
+  participants48h: number | null
+  newParticipants6h: number | null
+  recentReports24h: number | null
+  observationComplete: boolean
+  rank: number | null
+}
+
 export interface NewsHotTopic {
   id: string
   storyPublicId: string
@@ -36,6 +54,63 @@ export interface NewsHotTopic {
   latestAt: string | null
   articleId: string | null
   articleSummary: string | null
+  /** 以下为热点 2.0 增强字段（老快照/老数据缺省时全部容错为 null/空）。 */
+  heat?: number | null
+  trend?: NewsHotTrend | null
+  trendPct?: number | null
+  badges?: string[]
+  participants?: NewsHotParticipant[]
+  /** 近 24 小时逐小时热度（缺观测为空值），用于卡片迷你曲线。 */
+  spark?: Array<number | null>
+  latestTitle?: string | null
+  coverUrl?: string | null
+  whyHot?: NewsHotWhyHot | null
+  /** 站内资讯库交叉统计：同一事件已入库的文章数 / 独立信源数 / 最高 AI 评分。 */
+  coverageCount?: number
+  coverageSources?: number
+  maxAiScore?: number | null
+  computedAt?: string | null
+  windowHours?: number | null
+}
+
+export interface NewsHotMeta {
+  computedAt: string | null
+  windowHours: number
+  algorithm: string
+}
+
+export interface NewsStoryHeatPoint {
+  hour: string
+  heat: number
+  participants: number
+}
+
+export interface NewsStoryTimelineItem {
+  id: string
+  title: string
+  summary: string
+  sourceName: string
+  firstParty: boolean
+  publishedAt: string | null
+  selected: boolean
+}
+
+export interface NewsStoryDevelopment {
+  factId: string
+  title: string
+  firstReportAt: string | null
+  reportCount: number
+  representative: NewsStoryTimelineItem | null
+}
+
+export interface NewsStoryTopic {
+  slug: string
+  name: string
+}
+
+export interface NewsStoryMention {
+  href: string
+  names: string[]
 }
 
 export interface NewsDeskStats {
@@ -58,6 +133,7 @@ export interface NewsReportBrief {
 export interface NewsIntelligencePayload {
   stats: NewsDeskStats
   hotTopics: NewsHotTopic[]
+  hotMeta?: NewsHotMeta
   reports: Record<NewsReportKind, NewsReportBrief | null>
   updatedAt: string
   source: string
@@ -168,6 +244,17 @@ export interface NewsStoryDetail {
   topic: NewsHotTopic | null
   coverage: NewsStoryCoverageItem[]
   related: NewsHotTopic[]
+  /** 事件 2.0：逐小时热度曲线、核心进展、一手信源与主题实体。 */
+  heatSeries?: NewsStoryHeatPoint[]
+  whyHot?: NewsHotWhyHot | null
+  developments?: NewsStoryDevelopment[]
+  officialReports?: NewsStoryTimelineItem[]
+  timeline?: NewsStoryTimelineItem[]
+  topics?: NewsStoryTopic[]
+  mentions?: NewsStoryMention[]
+  summary?: string
+  excerpt?: string
+  digestUpdatedAt?: string | null
 }
 
 /**
@@ -195,7 +282,92 @@ export function newsHotTopicHeatTier(heat: number): '爆' | '热' | '升' | '新
 export function formatNewsHeat(heat: number): string {
   if (!Number.isFinite(heat) || heat <= 0) return '0'
   if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
-  return Math.round(heat).toLocaleString('zh-CN')
+  return (Math.round(heat * 10) / 10).toLocaleString('zh-CN')
+}
+
+/** 展示用热度：优先使用热点 2.0 热力值，缺失时回落到旧版站内估算公式。 */
+export function newsHotTopicDisplayHeat(
+  topic: Pick<NewsHotTopic, 'rank' | 'sourceCount' | 'signalCount' | 'participantCount' | 'heat'>,
+): number {
+  const heat = Number(topic.heat)
+  if (Number.isFinite(heat) && heat > 0) return heat
+  return newsHotTopicHeat(topic)
+}
+
+export interface NewsHotTrendView {
+  label: string
+  tone: 'up' | 'down' | 'flat' | 'new'
+  pctText: string | null
+}
+
+/** 把 trend / badges / trendPct 归成唯一展示口径（Web 热点榜、事件页、RN 共用）。 */
+export function newsHotTopicTrendView(topic: NewsHotTopic): NewsHotTrendView | null {
+  const badges = topic.badges ?? []
+  const pct =
+    typeof topic.trendPct === 'number' && Number.isFinite(topic.trendPct) ? topic.trendPct : null
+  const pctText =
+    pct === null ? null : `${pct > 0 ? '+' : ''}${pct.toFixed(1).replace(/\.0$/, '')}%`
+  if (badges.includes('surge')) return { label: '快速升温', tone: 'up', pctText }
+  if (badges.includes('new') || topic.trend === 'new')
+    return { label: '新事件', tone: 'new', pctText }
+  if (badges.includes('rising') || topic.trend === 'up') {
+    return { label: '升温', tone: 'up', pctText }
+  }
+  if (topic.trend === 'down') return { label: '回落', tone: 'down', pctText }
+  if (topic.trend === 'flat') return { label: '持平', tone: 'flat', pctText }
+  return null
+}
+
+export interface NewsStoryHeatStats {
+  current: number | null
+  peak: number | null
+  low: number | null
+  change6h: number | null
+  change6hPct: number | null
+  pointCount: number
+}
+
+/** 事件热度曲线摘要：当前/峰值/低谷/近 6 小时变化（逐小时点）。 */
+export function newsStoryHeatStats(points: readonly NewsStoryHeatPoint[]): NewsStoryHeatStats {
+  const rows = points.filter((p) => Number.isFinite(p.heat) && Number.isFinite(Date.parse(p.hour)))
+  if (rows.length === 0) {
+    return {
+      current: null,
+      peak: null,
+      low: null,
+      change6h: null,
+      change6hPct: null,
+      pointCount: 0,
+    }
+  }
+  const heats = rows.map((p) => p.heat)
+  const current = heats[heats.length - 1] ?? null
+  const baseline = heats.length > 6 ? heats[heats.length - 7] : heats[0]
+  const change6h =
+    current !== null && baseline !== undefined ? Math.round((current - baseline) * 10) / 10 : null
+  const change6hPct =
+    baseline && change6h !== null ? Math.round((change6h / baseline) * 1000) / 10 : null
+  return {
+    current,
+    peak: Math.max(...heats),
+    low: Math.min(...heats),
+    change6h,
+    change6hPct,
+    pointCount: rows.length,
+  }
+}
+
+/** 热点卡片 spark 数组（近 24 小时逐小时）的近 6 小时涨跌百分比。 */
+export function newsHeatSparkChangePct(
+  spark: readonly (number | null)[] | undefined,
+): number | null {
+  if (!spark || spark.length < 2) return null
+  const values = spark.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  if (values.length < 2) return null
+  const current = values[values.length - 1] ?? null
+  const baseline = values.length > 6 ? values[values.length - 7] : values[0]
+  if (current === null || baseline === undefined || !baseline) return null
+  return Math.round(((current - baseline) / baseline) * 1000) / 10
 }
 
 function storyReportOf(raw: unknown): NewsStoryReportItem | null {
@@ -217,6 +389,54 @@ function storyReportOf(raw: unknown): NewsStoryReportItem | null {
     originalUrl: text(links?.original) || text(row.originalUrl) || text(row.url),
     aihotUrl: text(links?.aihot) || text(attribution?.url),
     articleId: text(row.articleId) || null,
+  }
+}
+
+function nullableNum(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function timelineItemOf(raw: unknown): NewsStoryTimelineItem | null {
+  const row = asRecord(raw)
+  if (!row) return null
+  const id = text(row.id)
+  const title = text(row.title)
+  if (!id || !title) return null
+  const source = asRecord(row.source)
+  return {
+    id,
+    title,
+    summary: text(row.summary) || text(row.text) || '',
+    sourceName: text(source?.name) || '公开信源',
+    firstParty: Boolean(source?.firstParty),
+    publishedAt: text(row.publishedAt) || null,
+    selected: Boolean(row.selected),
+  }
+}
+
+function whyHotOf(raw: unknown): NewsHotWhyHot | null {
+  const row = asRecord(raw)
+  if (!row) return null
+  const participants48h = nullableNum(row.participants48h)
+  const newParticipants6h = nullableNum(row.newParticipants6h)
+  const recentReports24h = nullableNum(row.recentReports24h)
+  const rank = nullableNum(row.rank)
+  if (
+    participants48h === null &&
+    newParticipants6h === null &&
+    recentReports24h === null &&
+    rank === null
+  ) {
+    return null
+  }
+  return {
+    participants48h,
+    newParticipants6h,
+    recentReports24h,
+    observationComplete: Boolean(row.observationComplete),
+    rank,
   }
 }
 
@@ -244,8 +464,79 @@ export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
         })
         .filter((x): x is NewsStoryCoverageItem => Boolean(x))
     : []
+  const timeline = Array.isArray(row.timeline)
+    ? row.timeline.map(timelineItemOf).filter((x): x is NewsStoryTimelineItem => Boolean(x))
+    : []
+  const officialReports = Array.isArray(row.officialReports)
+    ? row.officialReports.map(timelineItemOf).filter((x): x is NewsStoryTimelineItem => Boolean(x))
+    : []
+  const developments: NewsStoryDevelopment[] = []
+  if (Array.isArray(row.developments)) {
+    for (const rawDev of row.developments) {
+      const d = asRecord(rawDev)
+      if (!d) continue
+      const title = text(d.title)
+      if (!title) continue
+      developments.push({
+        factId: text(d.factId) || title,
+        title,
+        firstReportAt: text(d.firstReportAt) || null,
+        reportCount: finiteNumberOrZero(d.reportCount),
+        representative: timelineItemOf(d.representative),
+      })
+    }
+  }
+  const heatRows = Array.isArray(row.heatSeries)
+    ? row.heatSeries
+    : Array.isArray(row.heat)
+      ? row.heat
+      : []
+  const heatSeries: NewsStoryHeatPoint[] = []
+  for (const rawPoint of heatRows) {
+    const p = asRecord(rawPoint)
+    if (!p) continue
+    const hour = text(p.hour)
+    const heat = nullableNum(p.heat)
+    if (!hour || heat === null) continue
+    heatSeries.push({ hour, heat, participants: finiteNumberOrZero(p.participants) })
+  }
+  const topics: NewsStoryTopic[] = Array.isArray(row.topics)
+    ? row.topics
+        .map((rawTopic) => {
+          const t = asRecord(rawTopic)
+          if (!t) return null
+          const slug = text(t.slug)
+          const name = text(t.name)
+          return slug && name ? { slug, name } : null
+        })
+        .filter((x): x is NewsStoryTopic => Boolean(x))
+    : []
+  const mentions: NewsStoryMention[] = Array.isArray(row.mentions)
+    ? row.mentions
+        .map((rawMention) => {
+          const m = asRecord(rawMention)
+          if (!m) return null
+          const names = strList(m.names)
+          if (names.length === 0) return null
+          return { href: text(m.href), names } satisfies NewsStoryMention
+        })
+        .filter((x): x is NewsStoryMention => Boolean(x))
+    : []
   const topicList = normalizeNewsHotTopics(row.related)
   const topicRow = asRecord(row.topic)
+  const normalizedReports =
+    reports.length > 0
+      ? reports
+      : timeline.map((item) => ({
+          id: item.id,
+          title: item.title,
+          summary: item.summary,
+          sourceName: item.sourceName,
+          publishedAt: item.publishedAt,
+          originalUrl: '',
+          aihotUrl: '',
+          articleId: null,
+        }))
   return {
     publicId: text(row.publicId),
     title: text(row.title) || '热点事件',
@@ -253,14 +544,24 @@ export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
     digest: text(row.digest),
     latest: text(row.latest),
     sourceCount: finiteNumberOrZero(row.sourceCount),
-    reportCount: Math.max(finiteNumberOrZero(row.reportCount), reports.length),
+    reportCount: Math.max(finiteNumberOrZero(row.reportCount), normalizedReports.length),
     firstReportAt: text(row.firstReportAt) || null,
     latestAt: text(row.latestAt) || null,
     sourceNames: strList(row.sourceNames),
-    reports,
+    reports: normalizedReports,
     topic: topicRow ? (normalizeNewsHotTopics([topicRow])[0] ?? null) : null,
     coverage,
     related: topicList,
+    heatSeries,
+    whyHot: whyHotOf(row.whyHot),
+    developments,
+    officialReports,
+    timeline,
+    topics,
+    mentions,
+    summary: text(row.summary),
+    excerpt: text(row.excerpt),
+    digestUpdatedAt: text(row.digestUpdatedAt) || null,
   }
 }
 
@@ -285,6 +586,31 @@ export function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
     const title = text(row.title)
     if (!title) continue
     const storyPublicId = text(row.storyPublicId) || `rank:${finiteNumberOrZero(row.rank)}`
+    const rawTrend = text(row.trend)
+    const trend: NewsHotTrend | null =
+      rawTrend === 'up' || rawTrend === 'down' || rawTrend === 'flat' || rawTrend === 'new'
+        ? rawTrend
+        : null
+    const participants: NewsHotParticipant[] = Array.isArray(row.participants)
+      ? row.participants
+          .map((rawParticipant) => {
+            const p = asRecord(rawParticipant)
+            if (!p) return null
+            const name = text(p.name)
+            if (!name) return null
+            return {
+              sourceId: text(p.sourceId),
+              name,
+              kind: text(p.kind) || null,
+              iconUrl: text(p.iconUrl) || null,
+            } satisfies NewsHotParticipant
+          })
+          .filter((p): p is NewsHotParticipant => Boolean(p))
+      : []
+    const spark = Array.isArray(row.spark) ? row.spark.map((v) => nullableNum(v)) : []
+    const badgeList = strList(row.badges).filter(
+      (b) => b === 'surge' || b === 'new' || b === 'rising',
+    )
     out.push({
       id: row.id === null || row.id === undefined ? '' : String(row.id),
       storyPublicId,
@@ -301,6 +627,20 @@ export function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
       latestAt: text(row.latestAt) || null,
       articleId: text(row.articleId) || null,
       articleSummary: text(row.articleSummary) || null,
+      heat: nullableNum(row.heat),
+      trend,
+      trendPct: nullableNum(row.trendPct),
+      badges: badgeList,
+      participants,
+      spark,
+      latestTitle: text(row.latestTitle) || text(row.latest) || null,
+      coverUrl: text(row.coverUrl) || null,
+      whyHot: whyHotOf(row.whyHot),
+      coverageCount: finiteNumberOrZero(row.coverageCount),
+      coverageSources: finiteNumberOrZero(row.coverageSources),
+      maxAiScore: nullableNum(row.maxAiScore),
+      computedAt: text(row.computedAt) || null,
+      windowHours: nullableNum(row.windowHours),
     })
   }
   return out.sort((a, b) => a.rank - b.rank)
@@ -326,6 +666,14 @@ export function normalizeNewsIntelligence(raw: unknown): NewsIntelligencePayload
     rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore))
       ? null
       : Number(rawScore)
+  const hotMetaRow = asRecord(row.hotMeta)
+  const hotMeta = hotMetaRow
+    ? {
+        computedAt: text(hotMetaRow.computedAt) || null,
+        windowHours: finiteNumberOrZero(hotMetaRow.windowHours) || 48,
+        algorithm: text(hotMetaRow.algorithm) || 'heat-v1-48h-halflife24h',
+      }
+    : undefined
   return {
     stats: {
       totalArticles: finiteNumberOrZero(statsRow.totalArticles),
@@ -336,6 +684,7 @@ export function normalizeNewsIntelligence(raw: unknown): NewsIntelligencePayload
       selectedCount: finiteNumberOrZero(statsRow.selectedCount),
     },
     hotTopics: normalizeNewsHotTopics(row.hotTopics),
+    ...(hotMeta ? { hotMeta } : {}),
     reports: {
       daily: briefOf('daily'),
       weekly: briefOf('weekly'),
@@ -533,6 +882,57 @@ export function normalizeNewsStoryContext(raw: unknown): NewsStoryContext | null
       : null,
     coverage,
   }
+}
+
+/** 把事件页转成可复制、可转发的纯文本事件简报（Web / RN 共用）。 */
+export function buildNewsStoryBrief(story: NewsStoryDetail, url?: string): string {
+  const lines: string[] = [`# ${story.title}`]
+  const meta: string[] = []
+  if (story.topic) {
+    const trend = newsHotTopicTrendView(story.topic)
+    meta.push(
+      `热度 ${formatNewsHeat(newsHotTopicDisplayHeat(story.topic))}`,
+      trend ? `${trend.label}${trend.pctText ? ` ${trend.pctText}` : ''}` : '',
+      `${story.sourceCount} 家信源`,
+      `${story.reportCount} 篇报道`,
+    )
+  } else if (story.sourceCount > 0 || story.reportCount > 0) {
+    meta.push(`${story.sourceCount} 家信源`, `${story.reportCount} 篇报道`)
+  }
+  const cleanMeta = meta.filter(Boolean)
+  if (cleanMeta.length > 0) lines.push('', cleanMeta.join(' · '))
+  if (story.digest) lines.push('', '## 事件综述', story.digest)
+  if (story.whyHot) {
+    const reasons: string[] = []
+    if (story.whyHot.participants48h !== null)
+      reasons.push(`48 小时参与 ${story.whyHot.participants48h}`)
+    if (story.whyHot.newParticipants6h !== null)
+      reasons.push(`6 小时新增 ${story.whyHot.newParticipants6h}`)
+    if (story.whyHot.recentReports24h !== null)
+      reasons.push(`24 小时报道 ${story.whyHot.recentReports24h}`)
+    if (reasons.length > 0) lines.push('', `热度归因：${reasons.join(' · ')}`)
+  }
+  const devs = story.developments ?? []
+  if (devs.length > 0) {
+    lines.push('', '## 核心进展')
+    devs.slice(0, 5).forEach((dev, idx) => {
+      lines.push(
+        `${idx + 1}. ${dev.title}（${dev.reportCount} 篇${dev.firstReportAt ? ` · ${dev.firstReportAt.slice(0, 16).replace('T', ' ')}` : ''}）`,
+      )
+    })
+  }
+  if (story.reports.length > 0) {
+    lines.push('', '## 最新报道')
+    story.reports.slice(0, 6).forEach((report, idx) => {
+      lines.push(
+        `${idx + 1}. ${report.title}（${report.sourceName}${report.publishedAt ? ` · ${report.publishedAt.slice(0, 16).replace('T', ' ')}` : ''}）`,
+      )
+      const href = report.originalUrl || report.aihotUrl
+      if (href) lines.push(`   ${href}`)
+    })
+  }
+  if (url) lines.push('', `事件页：${url}`)
+  return lines.join('\n').trim()
 }
 
 /** 生成给站内智能体/用户复制转发的纯文本简报（无需额外模型调用）。 */

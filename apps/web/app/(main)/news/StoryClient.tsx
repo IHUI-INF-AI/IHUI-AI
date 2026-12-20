@@ -8,15 +8,23 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, Clock3, Copy, Newspaper, Radio, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Clock3, Copy, FileText, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
-import { normalizeNewsStoryDetail } from '@ihui/shared/news'
+import {
+  buildNewsStoryBrief,
+  formatNewsHeat,
+  newsHotTopicDisplayHeat,
+  newsHotTopicTrendView,
+  normalizeNewsStoryDetail,
+} from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from './NewsDeskNav'
 import { NewsRichDigest } from './NewsRichDigest'
+import { StoryHeatPanel } from './StoryHeatPanel'
+import { StoryInsights } from './StoryInsights'
 import { cn } from '@/lib/utils'
 import { formatNewsDateTime as formatDateTime } from './helpers'
 
@@ -37,6 +45,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
   const params = useParams<{ id: string }>()
   const id = decodeURIComponent(storyId ?? params?.id ?? '')
   const [copied, setCopied] = React.useState(false)
+  const [copiedBrief, setCopiedBrief] = React.useState(false)
 
   const storyQ = useQuery({
     queryKey: ['news', 'story', id],
@@ -48,6 +57,8 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
     staleTime: 60_000,
   })
   const story = storyQ.data
+  const topicTrend = story?.topic ? newsHotTopicTrendView(story.topic) : null
+  const topicHeat = story?.topic ? newsHotTopicDisplayHeat(story.topic) : null
 
   React.useEffect(() => {
     if (!story?.title) return
@@ -71,6 +82,20 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
     }
   }
 
+  const copyBrief = async () => {
+    if (!story) return
+    try {
+      const shareUrl = buildSiteShareUrl(
+        typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '',
+      )
+      await navigator.clipboard.writeText(buildNewsStoryBrief(story, shareUrl))
+      setCopiedBrief(true)
+      window.setTimeout(() => setCopiedBrief(false), 1600)
+    } catch {
+      setCopiedBrief(false)
+    }
+  }
+
   return (
     <PageShell
       back={false}
@@ -88,14 +113,31 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
             热点榜
           </Link>
         </div>
-        <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => void copyLink()}>
-          {copied ? (
-            <Check className="h-3.5 w-3.5" aria-hidden />
-          ) : (
-            <Copy className="h-3.5 w-3.5" aria-hidden />
+        <div className="flex flex-wrap items-center gap-2">
+          {story && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => void copyBrief()}
+            >
+              {copiedBrief ? (
+                <Check className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <FileText className="h-3.5 w-3.5" aria-hidden />
+              )}
+              {copiedBrief ? '简报已复制' : '复制事件简报'}
+            </Button>
           )}
-          {copied ? '链接已复制' : '复制链接'}
-        </Button>
+          <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => void copyLink()}>
+            {copied ? (
+              <Check className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden />
+            )}
+            {copied ? '链接已复制' : '复制链接'}
+          </Button>
+        </div>
       </div>
 
       {storyQ.isLoading ? (
@@ -179,14 +221,32 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-muted/50 px-3 py-2 text-caption">
                   <span className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400">
                     <Flame className="h-3.5 w-3.5" aria-hidden />
-                    热度 {story.topic.rank} 位
+                    热度 {topicHeat !== null ? formatNewsHeat(topicHeat) : '-'}
                   </span>
+                  {topicTrend && (
+                    <span
+                      className={cn(
+                        'rounded-md px-1.5 py-0.5 font-medium',
+                        topicTrend.tone === 'up'
+                          ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+                          : topicTrend.tone === 'down'
+                            ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                            : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {topicTrend.label}
+                      {topicTrend.pctText ? ` ${topicTrend.pctText}` : ''}
+                    </span>
+                  )}
+                  <span className="text-muted-foreground">48h 榜第 {story.topic.rank} 位</span>
                   <span className="text-muted-foreground">信号 {story.topic.signalCount}</span>
                   <span className="text-muted-foreground">参与 {story.topic.participantCount}</span>
                   <span className="text-muted-foreground">覆盖 {story.topic.sourceCount} 家</span>
                 </div>
               )}
             </header>
+
+            <StoryHeatPanel story={story} />
 
             {story.digest && (
               <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
@@ -197,6 +257,8 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                 <NewsRichDigest content={story.digest} />
               </section>
             )}
+
+            <StoryInsights story={story} />
 
             <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <div className="mb-3 flex items-center justify-between gap-2">

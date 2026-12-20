@@ -38,8 +38,38 @@ export interface AihotStoryPayload {
   latestAt?: string | null
   latest?: string | null
   digest?: string | null
+  digestUpdatedAt?: string | null
+  summary?: string | null
+  excerpt?: string | null
   sourceNames?: string[] | null
   reports?: Array<AihotStoryReport> | null
+  /** 以下为 AIHOT /api/site/stories/:id 提供的热点 2.0 富数据。 */
+  timeline?: Array<AihotStoryReport> | null
+  officialReports?: Array<AihotStoryReport> | null
+  developments?: Array<{
+    factId?: string | null
+    title?: string | null
+    firstReportAt?: string | null
+    reportCount?: number | null
+    representative?: AihotStoryReport | null
+  }> | null
+  whyHot?: {
+    participants48h?: number | null
+    newParticipants6h?: number | null
+    recentReports24h?: number | null
+    observationComplete?: boolean | null
+    rank?: number | null
+  } | null
+  heat?: Array<{ hour?: string | null; heat?: number | null; participants?: number | null }> | null
+  related?: Array<Record<string, unknown>> | null
+  topics?: Array<{ slug?: string | null; name?: string | null }> | null
+  mentions?: Array<{ href?: string | null; names?: string[] | null }> | null
+}
+
+export interface AihotHotRankingSnapshot {
+  computedAt?: string | null
+  windowHours?: number | null
+  entries?: unknown
 }
 
 export type NewsReportKind = 'daily' | 'weekly' | 'monthly'
@@ -148,16 +178,40 @@ export async function syncStoryToDb(story: AihotStoryPayload): Promise<void> {
   if (!storyId) return
   const now = new Date()
   const digest = clean(story.digest, 6000) || null
+  const storySourceNames = Array.isArray(story.sourceNames)
+    ? story.sourceNames
+        .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+        .map((n) => n.slice(0, 120))
+        .slice(0, 30)
+    : []
   await db
     .update(newsHotTopics)
     .set({
       summary: digest,
       sourceCount: Math.max(0, Number(story.sourceCount ?? 0) || 0),
       latestAt: parseDate(story.latestAt),
+      ...(storySourceNames.length > 0 ? { sourceNames: storySourceNames } : {}),
       updatedAt: now,
     })
     .where(eq(newsHotTopics.storyPublicId, storyId))
-  const reportIds = (story.reports ?? []).map((r) => clean(r.id, 64)).filter((id) => id.length > 0)
+  const reportIdSet = new Set<string>()
+  for (const r of story.reports ?? []) {
+    const id = clean(r.id, 64)
+    if (id) reportIdSet.add(id)
+  }
+  for (const r of story.timeline ?? []) {
+    const id = clean(r.id, 64)
+    if (id) reportIdSet.add(id)
+  }
+  for (const r of story.officialReports ?? []) {
+    const id = clean(r.id, 64)
+    if (id) reportIdSet.add(id)
+  }
+  for (const dev of story.developments ?? []) {
+    const id = clean(dev.representative?.id, 64)
+    if (id) reportIdSet.add(id)
+  }
+  const reportIds = Array.from(reportIdSet)
   if (reportIds.length > 0) {
     await db
       .update(newsArticles)
@@ -197,6 +251,47 @@ export async function syncStoryToDb(story: AihotStoryPayload): Promise<void> {
         updatedAt: now,
       },
     })
+}
+
+/** 把热点榜富快照（热力值、涨跌、参与者、24h spark）落到 news_reports(kind='hot_ranking')。 */
+export async function syncHotRankingToDb(
+  snapshot: AihotHotRankingSnapshot | null | undefined,
+): Promise<boolean> {
+  if (!snapshot || !Array.isArray(snapshot.entries) || snapshot.entries.length === 0) return false
+  const now = new Date()
+  const computedAt = parseDate(snapshot.computedAt)
+  const payload: Record<string, unknown> = {
+    ...snapshot,
+    computedAt: snapshot.computedAt ?? null,
+    windowHours: Math.max(1, Number(snapshot.windowHours ?? 48) || 48),
+    fetchedAt: now.toISOString(),
+  }
+  const row = {
+    reportKey: 'hot_ranking:latest',
+    kind: 'hot_ranking',
+    period: 'latest',
+    title: 'AI 热点榜 · 48 小时',
+    summary: null,
+    payload,
+    generatedAt: computedAt,
+    fetchedAt: now,
+    updatedAt: now,
+  }
+  await db
+    .insert(newsReports)
+    .values(row)
+    .onConflictDoUpdate({
+      target: newsReports.reportKey,
+      set: {
+        title: row.title,
+        summary: row.summary,
+        payload: row.payload,
+        generatedAt: row.generatedAt,
+        fetchedAt: now,
+        updatedAt: now,
+      },
+    })
+  return true
 }
 
 export async function syncReportToDb(

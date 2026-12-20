@@ -4,43 +4,68 @@
 
 'use client'
 
-import Link from 'next/link'
+import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { MessageCircle, Radio, Users } from 'lucide-react'
-import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
-import {
-  formatNewsHeat,
-  newsHotTopicHeat,
-  newsHotTopicHeatTier,
-  type NewsHotTopic,
-} from '@ihui/shared/news'
+import { Flame, Sparkles, TrendingUp } from 'lucide-react'
+import type { NewsHotMeta, NewsHotTopic } from '@ihui/shared/news'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { cn } from '@/lib/utils'
+import { NewsHotCard } from './NewsHotCard'
 import { formatNewsCompactDateTime as formatTime } from './helpers'
 
 interface Props {
   topics: readonly NewsHotTopic[]
+  meta?: NewsHotMeta | null
   isLoading: boolean
   error: string | null
   onRetry: () => void
 }
 
-const TIER_TONE: Record<string, string> = {
-  爆: 'bg-rose-500 text-white',
-  热: 'bg-orange-500 text-white',
-  升: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  新: 'bg-muted text-muted-foreground',
+type HotFilter = 'all' | 'rising' | 'new' | 'covered'
+
+const FILTERS: Array<{ key: HotFilter; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'rising', label: '快速升温' },
+  { key: 'new', label: '新上榜' },
+  { key: 'covered', label: '站内已收录' },
+]
+
+function matchesFilter(topic: NewsHotTopic, filter: HotFilter): boolean {
+  if (filter === 'all') return true
+  if (filter === 'new') return (topic.badges ?? []).includes('new') || topic.trend === 'new'
+  if (filter === 'covered') return (topic.coverageCount ?? 0) > 0
+  return (topic.badges ?? []).some((b) => b === 'surge' || b === 'rising') || topic.trend === 'up'
 }
 
-export function NewsHotBoard({ topics, isLoading, error, onRetry }: Props) {
+export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props) {
   const t = useTranslations('newsDesk')
   const feedT = useTranslations('aiNewsFeed')
+  const [filter, setFilter] = useState<HotFilter>('all')
+
+  const counts = useMemo(
+    () => ({
+      all: topics.length,
+      rising: topics.filter((topic) => matchesFilter(topic, 'rising')).length,
+      new: topics.filter((topic) => matchesFilter(topic, 'new')).length,
+      covered: topics.filter((topic) => matchesFilter(topic, 'covered')).length,
+    }),
+    [topics],
+  )
+  const filtered = useMemo(
+    () =>
+      topics
+        .filter((topic) => matchesFilter(topic, filter))
+        .slice()
+        .sort((a, b) => a.rank - b.rank),
+    [topics, filter],
+  )
 
   if (isLoading && topics.length === 0) {
     return (
       <div className="space-y-3" role="status" aria-label={feedT('loadingMore')}>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
     )
@@ -52,128 +77,80 @@ export function NewsHotBoard({ topics, isLoading, error, onRetry }: Props) {
     return <Empty icon={Flame} title={t('hotEmpty')} />
   }
 
+  const windowHours = meta?.windowHours ?? 48
+
   return (
     <section className="space-y-3">
-      <div className="px-1">
-        <h2 className="text-title font-semibold tracking-tight text-foreground">{t('hotBoard')}</h2>
-        <p className="mt-0.5 text-caption text-muted-foreground">{t('hotBoardDesc')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+        <div>
+          <h2 className="text-title font-semibold tracking-tight text-foreground">
+            {t('hotBoard')}
+          </h2>
+          <p className="mt-0.5 text-caption text-muted-foreground">
+            {windowHours} 小时热度榜 · 按信源覆盖与参与权重、24 小时半衰期衰减、近 6
+            小时增速综合计算
+            {meta?.computedAt ? ` · 更新于 ${formatTime(meta.computedAt)}` : ''}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-orange-500/10 px-2 py-1 text-caption font-medium text-orange-700 dark:text-orange-300">
+          <TrendingUp className="h-3.5 w-3.5" aria-hidden />共 {topics.length} 个事件
+        </span>
       </div>
-      <ol className="space-y-2.5">
-        {topics.map((topic, index) => {
-          const rank = topic.rank || index + 1
-          const heat = newsHotTopicHeat(topic)
-          const tier = newsHotTopicHeatTier(heat)
-          const storyHref = `/news/story/${encodeURIComponent(topic.storyPublicId)}`
+
+      <div className="flex flex-wrap gap-1.5 px-0.5" role="group" aria-label="热点筛选">
+        {FILTERS.map((item) => {
+          const active = filter === item.key
           return (
-            <li key={topic.storyPublicId} className="rounded-2xl bg-card p-4 shadow-elevation-sm sm:p-5">
-              <div className="flex items-start gap-3.5">
-                <span
-                  className={
-                    'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-body-sm font-semibold tabular-nums ' +
-                    (rank === 1
-                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                      : rank === 2
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                        : rank === 3
-                          ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                          : 'bg-muted text-muted-foreground')
-                  }
-                >
-                  {rank}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="min-w-0 text-title font-semibold leading-snug tracking-tight text-foreground">
-                      <Link href={storyHref} className="hover:text-primary">
-                        {topic.title}
-                      </Link>
-                    </h3>
-                    <span
-                      className={
-                        'inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-badge font-semibold ' +
-                        TIER_TONE[tier]
-                      }
-                    >
-                      {tier}
-                    </span>
-                  </div>
-                  {(topic.summary || topic.articleSummary) && (
-                    <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
-                      {topic.summary || topic.articleSummary}
-                    </p>
-                  )}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-                    <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
-                      <Flame className="h-3.5 w-3.5" aria-hidden />
-                      热度 {formatNewsHeat(heat)}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Radio className="h-3.5 w-3.5" aria-hidden />
-                      {t('sources', { n: topic.sourceCount })}
-                    </span>
-                    {topic.participantCount > 0 && (
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" aria-hidden />
-                        {t('participants', { n: topic.participantCount })}
-                      </span>
-                    )}
-                    {topic.signalCount > 0 && (
-                      <span className="inline-flex items-center gap-1">
-                        <MessageCircle className="h-3.5 w-3.5" aria-hidden />
-                        {t('signals', { n: topic.signalCount })}
-                      </span>
-                    )}
-                    {topic.latestAt && (
-                      <span suppressHydrationWarning>{formatTime(topic.latestAt)}</span>
-                    )}
-                  </div>
-                  {topic.sourceNames.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {topic.sourceNames.slice(0, 6).map((name) => (
-                        <span
-                          key={name}
-                          className="rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground"
-                        >
-                          {name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-caption">
-                    <Link
-                      href={storyHref}
-                      className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary"
-                    >
-                      事件脉络
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                    </Link>
-                    {topic.articleId && (
-                      <Link
-                        href={`/news/${topic.articleId}`}
-                        className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
-                      >
-                        {t('readDetail')}
-                      </Link>
-                    )}
-                    {topic.originalUrl && (
-                      <a
-                        href={topic.originalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
-                      >
-                        {t('readOriginal')}
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </li>
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilter(item.key)}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                active
+                  ? 'bg-foreground text-background'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
+            >
+              {item.label}
+              <span
+                className={cn(
+                  'tabular-nums',
+                  active ? 'text-background/70' : 'text-muted-foreground/80',
+                )}
+              >
+                {counts[item.key]}
+              </span>
+            </button>
           )
         })}
-      </ol>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
+          当前筛选下暂无事件，切回「全部」查看完整热度榜。
+        </div>
+      ) : (
+        <ol className="space-y-2.5">
+          {filtered.map((topic, index) => {
+            const rank = topic.rank || index + 1
+            return (
+              <NewsHotCard
+                key={topic.storyPublicId || `${topic.title}-${rank}`}
+                topic={{ ...topic, rank }}
+                variant={rank <= 3 ? 'featured' : 'compact'}
+              />
+            )
+          })}
+        </ol>
+      )}
+
+      <p className="flex items-start gap-1.5 px-1 pt-1 text-caption leading-relaxed text-muted-foreground">
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" aria-hidden />
+        热度值为相对指数（非阅读量），近 6 小时涨幅由 24
+        小时逐时曲线对比得出；绿色标记「站内已收录」表示该事件已有可读全文或摘要入库。
+      </p>
     </section>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

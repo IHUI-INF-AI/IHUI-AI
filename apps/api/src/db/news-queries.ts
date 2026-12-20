@@ -367,6 +367,61 @@ export async function findHotTopicsWithArticles(limit = 10): Promise<HotTopicWit
   })
 }
 
+export interface HotTopicCoverageStat {
+  storyPublicId: string
+  articleCount: number
+  sourceCount: number
+  maxAiScore: number | null
+}
+
+/** 站内文章按事件聚合：交叉统计每个热点在站内已入库文章数 / 独立信源数 / 最高 AI 分。 */
+export async function findHotTopicCoverageStats(
+  storyIds: readonly string[],
+): Promise<Map<string, HotTopicCoverageStat>> {
+  const ids = Array.from(new Set(storyIds.map((id) => id.trim()).filter(Boolean))).slice(0, 20)
+  const out = new Map<string, HotTopicCoverageStat>()
+  if (ids.length === 0) return out
+  const rows = await db
+    .select({
+      storyPublicId: newsArticles.storyPublicId,
+      articleCount: sql<number>`count(*)::int`,
+      sourceCount: sql<number>`count(distinct coalesce(nullif(${newsArticles.authorName}, ''), '公开信源'))::int`,
+      maxAiScore: sql<number | null>`max(${newsArticles.aiScore})::float8`,
+    })
+    .from(newsArticles)
+    .where(
+      and(
+        eq(newsArticles.isPublished, true),
+        eq(newsArticles.status, 1),
+        inArray(newsArticles.storyPublicId, ids),
+      ),
+    )
+    .groupBy(newsArticles.storyPublicId)
+  for (const row of rows) {
+    if (!row.storyPublicId) continue
+    const maxScore =
+      row.maxAiScore === null || row.maxAiScore === undefined ? null : Number(row.maxAiScore)
+    out.set(row.storyPublicId, {
+      storyPublicId: row.storyPublicId,
+      articleCount: Number(row.articleCount ?? 0) || 0,
+      sourceCount: Number(row.sourceCount ?? 0) || 0,
+      maxAiScore: maxScore !== null && Number.isFinite(maxScore) ? maxScore : null,
+    })
+  }
+  return out
+}
+
+/** 读取最近一次热点榜富快照（news_reports kind='hot_ranking' reportKey='hot_ranking:latest'）。 */
+export async function findHotRankingSnapshot(): Promise<Record<string, unknown> | null> {
+  const rows = await db
+    .select({ payload: newsReports.payload })
+    .from(newsReports)
+    .where(eq(newsReports.reportKey, 'hot_ranking:latest'))
+    .limit(1)
+  const payload = rows[0]?.payload
+  return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
+}
+
 export function newsStoryReportKey(storyId: string): string {
   return `story:${storyId}`.slice(0, 64)
 }

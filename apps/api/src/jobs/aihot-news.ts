@@ -18,9 +18,11 @@ import {
   type AihotArticleInput,
 } from './aihot-news-articles.js'
 import {
+  syncHotRankingToDb,
   syncHotTopicsToDb,
   syncReportToDb,
   syncStoryToDb,
+  type AihotHotRankingSnapshot,
   type AihotReportPayload,
   type AihotStoryPayload,
   type NewsReportKind,
@@ -30,6 +32,16 @@ const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1
   /\/$/,
   '',
 )
+const AIHOT_SITE_API_BASE = (
+  process.env.AIHOT_SITE_API_BASE ?? AIHOT_API_BASE.replace(/\/api\/v1$/, '/api/site')
+).replace(/\/$/, '')
+export const AIHOT_SITE_ORIGIN = (() => {
+  try {
+    return new URL(AIHOT_SITE_API_BASE).origin
+  } catch {
+    return 'https://aihot.news'
+  }
+})()
 const AIHOT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
@@ -100,6 +112,90 @@ export interface AihotHotTopic {
   latestAt?: string | null
 }
 
+export interface AihotSiteHotParticipant {
+  sourceId?: string | null
+  name?: string | null
+  kind?: string | null
+  iconUrl?: string | null
+}
+
+export interface AihotSiteHotEntry {
+  rank?: number | null
+  story?: { publicId?: string | null; title?: string | null } | null
+  heat?: number | null
+  trend?: string | null
+  trendPct?: number | null
+  badges?: string[] | null
+  participantCount?: number | null
+  sourceCount?: number | null
+  sourceNames?: string[] | null
+  participants?: AihotSiteHotParticipant[] | null
+  spark?: Array<number | null> | null
+  summary?: string | null
+  latest?: string | null
+  cover?: { url?: string | null } | null
+}
+
+export interface AihotSiteHotResponse extends AihotHotRankingSnapshot {
+  computedAt?: string | null
+  windowHours?: number | null
+  entries?: AihotSiteHotEntry[]
+}
+
+function absoluteAihotUrl(value: string | null | undefined): string | null {
+  if (!value) return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (trimmed.startsWith('/')) return `${AIHOT_SITE_ORIGIN}${trimmed}`
+  return null
+}
+
+function numOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function normalizeSiteHotEntry(entry: AihotSiteHotEntry): AihotSiteHotEntry {
+  return {
+    rank: Number(entry.rank ?? 0) || 0,
+    story: {
+      publicId: typeof entry.story?.publicId === 'string' ? entry.story.publicId : null,
+      title: typeof entry.story?.title === 'string' ? entry.story.title : null,
+    },
+    heat: numOrNull(entry.heat),
+    trend: typeof entry.trend === 'string' ? entry.trend : null,
+    trendPct: numOrNull(entry.trendPct),
+    badges: Array.isArray(entry.badges)
+      ? entry.badges.filter((b): b is string => typeof b === 'string')
+      : [],
+    participantCount: Number(entry.participantCount ?? 0) || 0,
+    sourceCount: Number(entry.sourceCount ?? 0) || 0,
+    sourceNames: Array.isArray(entry.sourceNames)
+      ? entry.sourceNames.filter((n): n is string => typeof n === 'string' && !!n.trim())
+      : [],
+    participants: Array.isArray(entry.participants)
+      ? entry.participants
+          .map((p) => ({
+            sourceId: typeof p?.sourceId === 'string' ? p.sourceId : null,
+            name: typeof p?.name === 'string' ? p.name : null,
+            kind: typeof p?.kind === 'string' ? p.kind : null,
+            iconUrl: absoluteAihotUrl(p?.iconUrl),
+          }))
+          .filter((p) => Boolean(p.name))
+      : [],
+    spark: Array.isArray(entry.spark)
+      ? entry.spark.map((v) =>
+          v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null,
+        )
+      : [],
+    summary: typeof entry.summary === 'string' ? entry.summary : null,
+    latest: typeof entry.latest === 'string' ? entry.latest : null,
+    cover: entry.cover?.url ? { url: absoluteAihotUrl(entry.cover.url) } : null,
+  }
+}
+
 const CATEGORY_MAP: Record<string, string> = {
   'ai-models': 'model',
   'ai-products': 'product',
@@ -140,6 +236,61 @@ async function aihotGet<T>(path: string, params?: Record<string, string | number
   })
   if (!res.ok) throw new Error(`AIHOT ${path} HTTP ${res.status}`)
   return (await res.json()) as T
+}
+
+async function aihotSiteGet<T>(path: string): Promise<T> {
+  const url = `${AIHOT_SITE_API_BASE}${path}`
+  const res = await undiciFetch(url, {
+    headers: { 'User-Agent': AIHOT_UA, Accept: 'application/json' },
+    signal: timeout(12_000),
+    dispatcher: aihotDispatcher,
+  })
+  if (!res.ok) throw new Error(`AIHOT site ${path} HTTP ${res.status}`)
+  return (await res.json()) as T
+}
+
+let siteHotCache: { data: AihotSiteHotResponse; at: number } | null = null
+
+/** 读取 AIHOT site 热点接口的富字段；60s 缓存，失败时回落到最近 15 分钟缓存。 */
+export async function fetchAihotSiteHot(
+  opts: { fresh?: boolean } = {},
+): Promise<AihotSiteHotResponse | null> {
+  if (!opts.fresh && siteHotCache && Date.now() - siteHotCache.at < 60_000) {
+    return siteHotCache.data
+  }
+  try {
+    const raw = await aihotSiteGet<AihotSiteHotResponse>('/hot')
+    const entries = (Array.isArray(raw.entries) ? raw.entries : [])
+      .map(normalizeSiteHotEntry)
+      .filter((e) => Boolean(e.story?.publicId && e.story?.title))
+    if (entries.length === 0) throw new Error('AIHOT site hot returned 0 entries')
+    const data: AihotSiteHotResponse = {
+      computedAt: typeof raw.computedAt === 'string' ? raw.computedAt : new Date().toISOString(),
+      windowHours: Number(raw.windowHours ?? 48) || 48,
+      entries,
+    }
+    siteHotCache = { data, at: Date.now() }
+    return data
+  } catch {
+    if (siteHotCache && Date.now() - siteHotCache.at < 15 * 60_000) return siteHotCache.data
+    return null
+  }
+}
+
+/** 读取 AIHOT site 事件详情富数据（heat 曲线 / developments / 一手信源 / topics）。 */
+export async function fetchAihotSiteStory(
+  storyPublicId: string,
+): Promise<AihotStoryPayload | null> {
+  try {
+    const raw = await aihotSiteGet<AihotStoryPayload & { story?: AihotStoryPayload }>(
+      `/stories/${encodeURIComponent(storyPublicId)}`,
+    )
+    const story = raw.story && typeof raw.story === 'object' ? raw.story : raw
+    if (!story || typeof story !== 'object' || !story.publicId) return null
+    return story
+  } catch {
+    return null
+  }
 }
 
 export async function fetchAihotItemsPage(opts: {
@@ -216,22 +367,74 @@ export async function syncAihotIntelligence(): Promise<{
     monthly: false,
   }
   try {
-    const topics = await fetchAihotHotTopics(10)
-    hotTopics = await syncHotTopicsToDb(topics)
-    // 拉取事件详情：拿到事件综述（digest）与全部报道 id，把站内文章挂到同一事件下。
-    const storyIds = topics
-      .map((t) => t.storyPublicId?.trim())
-      .filter((id): id is string => Boolean(id))
-    for (let i = 0; i < storyIds.length; i += 4) {
-      const batch = storyIds.slice(i, i + 4)
-      const settled = await Promise.allSettled(batch.map((id) => fetchAihotStory(id)))
-      for (const item of settled) {
-        if (item.status === 'fulfilled' && item.value) {
-          try {
-            await syncStoryToDb(item.value)
-            storiesEnriched += 1
-          } catch (err) {
-            errors.push(`story: ${errorMessage(err)}`)
+    const [v1Topics, siteHot] = await Promise.all([
+      fetchAihotHotTopics(10),
+      fetchAihotSiteHot({ fresh: true }),
+    ])
+    let topics: AihotHotTopic[] = v1Topics
+    const rankingEntries = siteHot?.entries ?? []
+    if (rankingEntries.length > 0) {
+      await syncHotRankingToDb(siteHot)
+      const v1ByStory = new Map<string, AihotHotTopic>()
+      for (const topic of v1Topics) {
+        const id = String(topic.storyPublicId ?? '').trim()
+        if (id) v1ByStory.set(id, topic)
+      }
+      const mergedTopics = rankingEntries
+        .slice(0, 10)
+        .map((entry, idx): AihotHotTopic | null => {
+          const storyId = String(entry.story?.publicId ?? '').trim()
+          const existing = v1ByStory.get(storyId)
+          const title = String(entry.story?.title ?? existing?.title ?? '').trim()
+          if (!storyId || !title) return null
+          const sourceNames =
+            entry.sourceNames && entry.sourceNames.length > 0
+              ? entry.sourceNames
+              : (existing?.sourceNames ?? [])
+          return {
+            rank: Number(entry.rank ?? idx + 1) || idx + 1,
+            id: existing?.id || storyId,
+            storyPublicId: storyId,
+            title,
+            source: existing?.source ?? (sourceNames[0] ? { name: sourceNames[0] } : null),
+            links: existing?.links ?? {
+              aihot: `${AIHOT_SITE_ORIGIN}/story/${storyId}`,
+              story: `${AIHOT_SITE_ORIGIN}/story/${storyId}`,
+            },
+            sourceCount: Number(entry.sourceCount ?? existing?.sourceCount ?? 0) || 0,
+            signalCount: Number(existing?.signalCount ?? 0) || 0,
+            participantCount:
+              Number(entry.participantCount ?? existing?.participantCount ?? 0) || 0,
+            sourceNames,
+            latestAt: existing?.latestAt ?? null,
+          }
+        })
+        .filter((topic): topic is AihotHotTopic => Boolean(topic))
+      if (mergedTopics.length > 0) topics = mergedTopics
+    }
+    if (topics.length > 0) {
+      hotTopics = await syncHotTopicsToDb(topics)
+      // 拉取事件详情：既拿综述/报道链接（v1），也拿热度曲线/核心进展/一手信源（site 富数据）。
+      const storyIds = topics
+        .map((t) => t.storyPublicId?.trim())
+        .filter((id): id is string => Boolean(id))
+      for (let i = 0; i < storyIds.length; i += 4) {
+        const batch = storyIds.slice(i, i + 4)
+        const settled = await Promise.allSettled(
+          batch.map(async (id) => {
+            const [site, v1] = await Promise.all([fetchAihotSiteStory(id), fetchAihotStory(id)])
+            if (!site && !v1) return null
+            return { ...(v1 ?? {}), ...(site ?? {}), publicId: id } as AihotStoryPayload
+          }),
+        )
+        for (const item of settled) {
+          if (item.status === 'fulfilled' && item.value) {
+            try {
+              await syncStoryToDb(item.value)
+              storiesEnriched += 1
+            } catch (err) {
+              errors.push(`story: ${errorMessage(err)}`)
+            }
           }
         }
       }

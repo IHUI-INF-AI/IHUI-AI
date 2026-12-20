@@ -28,7 +28,7 @@ export function NewsHotDesk() {
           <div>
             <h1 className="text-title font-semibold tracking-tight">AI 热点事件</h1>
             <p className="text-caption text-muted-foreground">
-              按信源覆盖、信号量与参与度综合计算热度，点击查看完整事件脉络
+              48 小时热度榜 · 热力值、涨跌趋势、24 小时曲线、参与者与最新进展一屏看清
             </p>
           </div>
         </div>
@@ -37,6 +37,7 @@ export function NewsHotDesk() {
 
       <NewsHotBoard
         topics={desk.data.hotTopics}
+        meta={desk.data.hotMeta}
         isLoading={desk.isLoading}
         error={desk.error}
         onRetry={desk.refresh}

@@ -1,0 +1,275 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import Link from 'next/link'
+import { Minus, Radio, Sparkles, TrendingDown, TrendingUp, Users } from 'lucide-react'
+import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
+import {
+  formatNewsHeat,
+  newsHeatSparkChangePct,
+  newsHotTopicDisplayHeat,
+  newsHotTopicTrendView,
+  type NewsHotParticipant,
+  type NewsHotTopic,
+} from '@ihui/shared/news'
+import { cn } from '@/lib/utils'
+import { formatNewsCompactDateTime as formatTime } from './helpers'
+import { NewsSparkline } from './NewsSparkline'
+
+const RANK_TONE: Record<number, string> = {
+  1: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+  2: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
+  3: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
+}
+
+function ParticipantStack({ participants }: { participants?: NewsHotParticipant[] }) {
+  const list = (participants ?? []).filter((p) => Boolean(p.name)).slice(0, 5)
+  if (list.length === 0) return null
+  return (
+    <span className="inline-flex items-center">
+      <span className="flex -space-x-1.5">
+        {list.map((p, index) => (
+          <span
+            key={`${p.sourceId || p.name}-${index}`}
+            title={`${p.name}${p.kind === 'editorial' ? ' · 媒体/编辑' : p.kind === 'signal' ? ' · 一手信号' : ''}`}
+            className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[9px] font-semibold text-muted-foreground"
+          >
+            {p.iconUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 头像来自上游信源代理，域名不可枚举
+              <img
+                src={p.iconUrl}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              p.name.slice(0, 1).toUpperCase()
+            )}
+          </span>
+        ))}
+      </span>
+      <span className="ml-1.5 text-caption text-muted-foreground">
+        {(participants ?? []).length} 参与
+      </span>
+    </span>
+  )
+}
+
+function TrendPill({ topic }: { topic: NewsHotTopic }) {
+  const view = newsHotTopicTrendView(topic)
+  if (!view) return null
+  const tone =
+    view.tone === 'up'
+      ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+      : view.tone === 'down'
+        ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+        : view.tone === 'new'
+          ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+          : 'bg-muted text-muted-foreground'
+  const Icon =
+    view.tone === 'up'
+      ? TrendingUp
+      : view.tone === 'down'
+        ? TrendingDown
+        : view.tone === 'new'
+          ? Sparkles
+          : Minus
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-badge font-semibold',
+        tone,
+      )}
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      {view.label}
+      {view.pctText && <span className="tabular-nums">{view.pctText}</span>}
+    </span>
+  )
+}
+
+function RankBadge({ rank }: { rank: number }) {
+  return (
+    <span
+      className={cn(
+        'mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-body-sm font-semibold tabular-nums',
+        RANK_TONE[rank] ?? 'bg-muted text-muted-foreground',
+      )}
+    >
+      {rank}
+    </span>
+  )
+}
+
+interface Props {
+  topic: NewsHotTopic
+  variant?: 'featured' | 'compact'
+}
+
+/** 热点事件卡片：featured 用于前 3 名展开视图，compact 用于 4–10 名高密度视图。 */
+export function NewsHotCard({ topic, variant = 'featured' }: Props) {
+  const rank = topic.rank
+  const heat = newsHotTopicDisplayHeat(topic)
+  const spark = topic.spark ?? []
+  const sparkPct = newsHeatSparkChangePct(spark)
+  const storyHref = `/news/story/${encodeURIComponent(topic.storyPublicId)}`
+  const coverage = topic.coverageCount ?? 0
+  if (variant === 'compact') {
+    return (
+      <li className="rounded-2xl bg-card px-4 py-3 shadow-elevation-sm">
+        <div className="flex items-start gap-3">
+          <RankBadge rank={rank} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 flex-1 text-body font-semibold leading-snug tracking-tight">
+                <Link href={storyHref} className="hover:text-primary">
+                  {topic.title}
+                </Link>
+              </h3>
+              <TrendPill topic={topic} />
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+              <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+                <Flame className="h-3.5 w-3.5" aria-hidden />
+                {formatNewsHeat(heat)}
+              </span>
+              {spark.length > 0 && <NewsSparkline values={spark} width={84} height={24} />}
+              {sparkPct !== null && (
+                <span
+                  className={cn(
+                    'tabular-nums',
+                    sparkPct >= 0
+                      ? 'text-orange-600 dark:text-orange-400'
+                      : 'text-sky-600 dark:text-sky-400',
+                  )}
+                >
+                  6h {sparkPct > 0 ? '+' : ''}
+                  {sparkPct}%
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Radio className="h-3 w-3" aria-hidden />
+                {topic.sourceCount} 源
+              </span>
+              <ParticipantStack participants={topic.participants} />
+              {coverage > 0 && (
+                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                  站内已收录 {coverage} 篇
+                </span>
+              )}
+            </div>
+            {topic.latestTitle && (
+              <p className="mt-1.5 truncate text-caption text-muted-foreground">
+                <span className="font-medium text-foreground/75">最新进展：</span>
+                {topic.latestTitle}
+              </p>
+            )}
+          </div>
+        </div>
+      </li>
+    )
+  }
+  return (
+    <li className="rounded-2xl bg-card p-4 shadow-elevation-sm sm:p-5">
+      <div className="flex items-start gap-3.5">
+        <RankBadge rank={rank} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="min-w-0 text-title font-semibold leading-snug tracking-tight text-foreground">
+              <Link href={storyHref} className="hover:text-primary">
+                {topic.title}
+              </Link>
+            </h3>
+            <TrendPill topic={topic} />
+          </div>
+          {(topic.summary || topic.articleSummary) && (
+            <p className="mt-1.5 line-clamp-2 text-body-sm leading-relaxed text-muted-foreground">
+              {topic.summary || topic.articleSummary}
+            </p>
+          )}
+          {topic.latestTitle && (
+            <p className="mt-2 line-clamp-1 rounded-lg bg-muted/50 px-2.5 py-1.5 text-caption text-foreground/80">
+              <span className="font-semibold text-foreground/70">最新进展</span>
+              <span className="mx-1.5 text-muted-foreground">·</span>
+              {topic.latestTitle}
+            </p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
+              <Flame className="h-3.5 w-3.5" aria-hidden />
+              热度 {formatNewsHeat(heat)}
+            </span>
+            {spark.length > 0 && <NewsSparkline values={spark} width={108} height={30} />}
+            {sparkPct !== null && (
+              <span
+                className={cn(
+                  'tabular-nums font-medium',
+                  sparkPct >= 0
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-sky-600 dark:text-sky-400',
+                )}
+              >
+                近 6 小时 {sparkPct > 0 ? '+' : ''}
+                {sparkPct}%
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1">
+              <Radio className="h-3.5 w-3.5" aria-hidden />
+              {topic.sourceCount} 家信源
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-3.5 w-3.5" aria-hidden />
+              {topic.participantCount} 参与
+            </span>
+            {coverage > 0 && (
+              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                站内已收录 {coverage} 篇
+                {topic.coverageSources ? ` · ${topic.coverageSources} 家` : ''}
+              </span>
+            )}
+            {topic.latestAt && (
+              <span className="inline-flex items-center gap-1" suppressHydrationWarning>
+                {formatTime(topic.latestAt)}
+              </span>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <ParticipantStack participants={topic.participants} />
+            <div className="flex flex-wrap items-center gap-3 text-caption">
+              <Link
+                href={storyHref}
+                className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary"
+              >
+                事件脉络
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+              {topic.articleId && (
+                <Link
+                  href={`/news/${topic.articleId}`}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  站内阅读
+                </Link>
+              )}
+              {topic.originalUrl && (
+                <a
+                  href={topic.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                >
+                  原文
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  )
+}
