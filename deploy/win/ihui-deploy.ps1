@@ -3304,7 +3304,11 @@ function Build-Web {
                         $exitCode = 124
                         break
                     }
-                    if (($nowUtc - $lastBoostAt).TotalMilliseconds -ge 800) {
+                    # 2026-12-20 实测 Get-CimInstance 快照约 248ms/次：旧 800ms 轮询在 106s 构建里
+                    # 白耗约 33s 单核时间与构建抢 CPU。前 15s 每 2s 补提一次(尽快覆盖启动期子进程)，
+                    # 之后降为每 10s 一次；补提语义不变，构建期间新生的后代仍会被抬到 High。
+                    $boostIntervalMs = if ($buildSw.ElapsedMilliseconds -lt 15000) { 2000 } else { 10000 }
+                    if (($nowUtc - $lastBoostAt).TotalMilliseconds -ge $boostIntervalMs) {
                         $lastBoostAt = $nowUtc
                         try {
                             $procRows = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId -ErrorAction Stop)
