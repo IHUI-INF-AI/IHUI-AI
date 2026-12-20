@@ -39,6 +39,7 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
+import { translateOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 
 // =============================================================================
@@ -330,17 +331,7 @@ export const loomyAdapter: RelayUpstreamAdapter = {
     rawFrame: string,
     _state: StreamState,
   ): TranslatedChunk | null {
-    let s = rawFrame.trim()
-    if (s.startsWith('data:')) s = s.slice(5).trim()
-    if (!s || s === '[DONE]') return null
-    let obj: unknown
-    try {
-      obj = JSON.parse(s)
-    } catch {
-      return null // 心跳/注释等非 JSON 帧:忽略
-    }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
-    return { openaiChunk: obj as Record<string, unknown> }
+    return translateOpenAiStreamFrame(rawFrame, () => null)
   },
 
   /**
@@ -477,7 +468,10 @@ export const loomyAdapter: RelayUpstreamAdapter = {
   ): Promise<RelayModelListResult> {
     const ticket = loomySessionToken(ctx.credentials.token)
     if (!ticket) {
-      return { ok: false, error: '本地缺少 Loomy 会话票(需先导入 loomy-auth-session 的 session 字段)' }
+      return {
+        ok: false,
+        error: '本地缺少 Loomy 会话票(需先导入 loomy-auth-session 的 session 字段)',
+      }
     }
     try {
       const res = await resolveFetchImpl(opts ?? {})(LOOMY_MODELS_URL, {
@@ -517,8 +511,7 @@ export const loomyAdapter: RelayUpstreamAdapter = {
         if (rec['type'] !== undefined && rec['type'] !== 'chat') continue // 图像档不入对话清单
         const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
         if (!id) continue
-        const name =
-          typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+        const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
         const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
         if (typeof rec['context_length'] === 'number' && rec['context_length'] > 0) {
           entry.contextLength = rec['context_length']
