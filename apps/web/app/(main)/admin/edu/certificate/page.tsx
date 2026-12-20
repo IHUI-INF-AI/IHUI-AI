@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -25,19 +26,12 @@ export default function EduCertificatePage() {
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [status, setStatus] = React.useState('all')
   const [open, setOpen] = React.useState(false)
   const [form, setForm] = React.useState<CForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   React.useEffect(() => {
     setPage(1)
   }, [status])

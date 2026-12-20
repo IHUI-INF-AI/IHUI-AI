@@ -335,7 +335,7 @@ export function GlobalStockRadar() {
                 >
                   {item.name}
                   <span
-                    className={`text-[9px] tabular-nums ${active ? 'text-cyan-300' : 'text-slate-600'}`}
+                    className={`text-[10px] tabular-nums ${active ? 'text-cyan-300' : 'text-slate-600'}`}
                   >
                     {countOf(item.key) > 0 ? countOf(item.key).toLocaleString('zh-CN') : '—'}
                   </span>

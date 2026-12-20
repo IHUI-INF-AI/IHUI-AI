@@ -214,7 +214,7 @@ export default function CirclePostPage() {
               ) : null}
               {t('submit')}
             </Button>
-            <Button variant="outline" onClick={() => router.push('/community/circles')}>
+            <Button variant="tertiary" onClick={() => router.push('/community/circles')}>
               {t('cancel')}
             </Button>
           </div>

@@ -5,16 +5,13 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { GraduationCap, PlayCircle, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
-import { Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue } from '@ihui/ui-react'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { CourseCard } from '@/components/business'
 import { FeaturePageShell } from '@/components/layout'
@@ -58,18 +55,10 @@ export default function LearnPage() {
   const tc = useTranslations('common')
   const tEdu = useTranslations('eduCoursesPage')
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [page, setPage] = React.useState(1)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: categories } = useQuery({
     queryKey: ['learn', 'categories'],
     queryFn: () =>

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -47,16 +48,9 @@ export default function EduLearnRecordsPage() {
   const t = useTranslations('admin.edu.learn.records')
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   React.useEffect(() => {
     setPage(1)
   }, [typeFilter])

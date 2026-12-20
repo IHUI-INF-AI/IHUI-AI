@@ -148,10 +148,23 @@ async function computeHomeOverview(
     list.push({ isEnabled: row.isEnabled, healthStatus: row.healthStatus })
     keysByProvider.set(provider, list)
   }
+  // 渠道“运行正常”必须同时满足:key 池健康 + 该渠道至少有一个公开且实测通过的对话模型。
+  // 旧口径只看 key 池 GET /models 的健康态,会把余额不足/密钥失效的渠道仍算作正常,
+  // 导致首页“稳定运行/正常渠道数”虚高。
+  const publicPassProviders = new Set<string>()
+  for (const row of modelRows) {
+    if (!row.modelId || !row.providerCode) continue
+    if (row.lastTestStatus !== 'PASS' || !row.lastTestedAt) continue
+    if (NON_CHAT_MODEL_PATTERN.test(row.modelId)) continue
+    publicPassProviders.add(row.providerCode)
+  }
   const operationalProviders = new Set<string>()
   let operationalChannels = 0
   for (const [provider, keys] of keysByProvider) {
-    if (aggregateRelayChannelStatus(keys) === 'operational') {
+    if (
+      publicPassProviders.has(provider) &&
+      aggregateRelayChannelStatus(keys) === 'operational'
+    ) {
       operationalChannels += 1
       operationalProviders.add(provider)
     }

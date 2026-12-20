@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -50,16 +51,7 @@ export default function AdminLearnSignupBatchPage() {
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'learn', 'signup-batch', debounced, page],
     queryFn: () => {

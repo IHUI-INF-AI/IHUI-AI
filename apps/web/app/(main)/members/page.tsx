@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -21,19 +22,11 @@ export default function MembersPage() {
   const t = useTranslations('members')
   const { allow } = useAuthGate()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState('all')
   const [levelFilter, setLevelFilter] = React.useState('all')
   const [page, setPage] = React.useState(1)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: levels } = useQuery({
     queryKey: ['members', 'levels'],
     queryFn: () =>

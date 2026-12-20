@@ -6,6 +6,7 @@
 
 import { openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -30,20 +31,12 @@ export default function AdminResourcesPage() {
   const t = useTranslations('admin.resources')
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Resource | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   React.useEffect(() => {
     setPage(1)
   }, [categoryId])

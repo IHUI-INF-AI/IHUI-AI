@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { NativeSelect } from '@ihui/ui-react'
 
 import { confirmDialog } from '@/components/feedback'
@@ -34,7 +35,6 @@ import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 export default function AiModelsPage() {
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [provider, setProvider] = React.useState('')
   const [status, setStatus] = React.useState<StatusFilter>('all')
   const [publicFilter, setPublicFilter] = React.useState<PublicFilter>('all')
@@ -48,14 +48,7 @@ export default function AiModelsPage() {
   // 连通测试失败后保留被测行:AI 修复计划要拿它重试,不能让用户重新去找那一行
   const [lastTested, setLastTested] = React.useState<{ id: number; name: string } | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const {
     data,
     isLoading,

@@ -6,6 +6,7 @@
 
 import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -27,7 +28,6 @@ export default function AdminAgentsPage() {
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [status, setStatus] = React.useState('all')
   const [page, setPage] = React.useState(1)
 
@@ -36,14 +36,7 @@ export default function AdminAgentsPage() {
   const [form, setForm] = React.useState<AgentForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: catData } = useQuery({
     queryKey: ['agents', 'categories'],
     queryFn: () => api<CategoriesData>(`/api/categories/list?page=1&pageSize=100`),

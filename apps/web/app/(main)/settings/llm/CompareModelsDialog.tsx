@@ -300,7 +300,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
         )}
 
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="tertiary" size="sm" onClick={onClose}>
             {t('close')}
           </Button>
         </div>

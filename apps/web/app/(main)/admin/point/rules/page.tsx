@@ -6,6 +6,7 @@
 
 import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -27,21 +28,13 @@ export default function AdminPointRulesPage() {
   const qc = useQueryClient()
 
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Rule | null>(null)
   const [form, setForm] = React.useState<RuleForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
-
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: channelsData } = useQuery({
     queryKey: ['admin', 'point', 'channels', 'all'],
     queryFn: () =>

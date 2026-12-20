@@ -395,7 +395,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
             <>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 onClick={handleParse}
                 disabled={isPending || !importText.trim()}
                 className="shrink-0"

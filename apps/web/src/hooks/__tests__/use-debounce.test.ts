@@ -5,7 +5,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import { useDebounce, useDebouncedCallback } from '../use-debounce'
+import { useDebounce, useDebouncedCallback, useDebouncedSearch } from '../use-debounce'
 
 describe('useDebounce', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -93,6 +93,43 @@ describe('useDebouncedCallback', () => {
     act(() => result.current('x'))
     act(() => vi.advanceTimersByTime(100))
     expect(cb).toHaveBeenCalledWith('x')
+  })
+})
+
+describe('useDebouncedSearch', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('防抖后同时更新搜索值与重置页回调', () => {
+    const onSettled = vi.fn()
+    const { result, rerender } = renderHook(({ v }) => useDebouncedSearch(v, onSettled, 300), {
+      initialProps: { v: '' },
+    })
+    act(() => vi.advanceTimersByTime(300))
+    onSettled.mockClear()
+    rerender({ v: 'abc' })
+    expect(result.current).toBe('')
+    expect(onSettled).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(300))
+    expect(result.current).toBe('abc')
+    expect(onSettled).toHaveBeenCalledTimes(1)
+  })
+
+  it('连续输入只提交最后一次且卸载后不再回调', () => {
+    const onSettled = vi.fn()
+    const { result, rerender, unmount } = renderHook(
+      ({ v }) => useDebouncedSearch(v, onSettled, 300),
+      { initialProps: { v: 'a' } },
+    )
+    act(() => vi.advanceTimersByTime(300))
+    onSettled.mockClear()
+    rerender({ v: 'ab' })
+    act(() => vi.advanceTimersByTime(150))
+    rerender({ v: 'abc' })
+    unmount()
+    act(() => vi.advanceTimersByTime(300))
+    expect(result.current).toBe('a')
+    expect(onSettled).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

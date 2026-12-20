@@ -200,7 +200,7 @@ export default function TeamKnowledgePage() {
               aria-label={t('visibilityLabel')}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button variant="tertiary" onClick={() => setCreateOpen(false)}>
                 <span>{t('cancelBtn')}</span>
               </Button>
               <Button onClick={handleCreateSpace} disabled={creating}>
