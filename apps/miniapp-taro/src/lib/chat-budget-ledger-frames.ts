@@ -27,6 +27,7 @@ import {
   type PreservedSegmentAnchor,
 } from '@ihui/shared'
 import { dataPayloadOfLine } from './tool-approval-frame'
+import { nonNegativeFiniteNumberOrNull as finiteNonNegative } from '@ihui/shared/utils/number-guard'
 
 /** 预算硬停止视图(stopped 帧 / `/budget-stops` 查询行共用)。 */
 export interface BudgetStopView {
@@ -51,11 +52,6 @@ type JsonRecord = Record<string, unknown>
 function asRecord(value: unknown): JsonRecord | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   return value as JsonRecord
-}
-
-function finiteNonNegative(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
-  return value
 }
 
 function textOrNull(value: unknown): string | null {

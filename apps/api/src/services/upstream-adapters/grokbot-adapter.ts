@@ -38,6 +38,7 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import { isCreditFailure } from './failure-classify.js'
+import { isAuthFailureBy, isAuthErrorBy } from './auth-failure.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;当前为合理推断,实测后修正)
@@ -230,18 +231,16 @@ const TOKEN_BAD_RE = /token.{0,40}(expired|invalid)/i
  * 429/5xx/参数错一律 false。
  */
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  if (statusCode === 401 || statusCode === 403) return true
-  const lower = bodyText.toLowerCase()
-  if (AUTH_BODY_MARKERS.some((m) => lower.includes(m))) return true
-  return TOKEN_BAD_RE.test(bodyText)
+  return isAuthFailureBy(statusCode, bodyText, {
+    markers: AUTH_BODY_MARKERS,
+    tokenBadRe: TOKEN_BAD_RE,
+    htmlLogin: false,
+  })
 }
 
 /** 异常形态判定(message 里的 "HTTP 401/403" 还原成状态码判定) */
 function isAuthError(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
-  const m = message.match(/HTTP\s+(\d{3})/i)
-  const status = m ? Number(m[1]) : 0
-  return isAuthFailure(status, message)
+  return isAuthErrorBy(err, isAuthFailure)
 }
 
 // =============================================================================

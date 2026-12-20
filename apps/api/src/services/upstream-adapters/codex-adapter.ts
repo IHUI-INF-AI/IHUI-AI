@@ -35,6 +35,7 @@ import type {
 } from '../relay-upstream-adapters.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isCreditFailure } from './failure-classify.js'
+import { isAuthFailureBy } from './auth-failure.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -260,15 +261,21 @@ async function listModelsDetailed(
     const res = await fetchImpl(url, { method: 'GET', headers })
     if (!res.ok) return { ok: false, error: `上游返回 ${res.status}` }
     const body: unknown = JSON.parse(await res.text())
-    const arr = body && typeof body === 'object' ? (body as Record<string, unknown>)['models'] : undefined
+    const arr =
+      body && typeof body === 'object' ? (body as Record<string, unknown>)['models'] : undefined
     if (!Array.isArray(arr)) return { ok: false, error: '目录形状非法(models 非数组)' }
     const models: RelayModelListResult['models'] = []
     const seen = new Set<string>()
     for (const item of arr) {
       if (!item || typeof item !== 'object') continue
       const rec = item as Record<string, unknown>
-      const id =
-        (typeof rec['slug'] === 'string' ? rec['slug'] : typeof rec['id'] === 'string' ? rec['id'] : '').trim()
+      const id = (
+        typeof rec['slug'] === 'string'
+          ? rec['slug']
+          : typeof rec['id'] === 'string'
+            ? rec['id']
+            : ''
+      ).trim()
       if (!id || seen.has(id)) continue
       seen.add(id)
       const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
@@ -278,7 +285,8 @@ async function listModelsDetailed(
       const maxOut = rec['max_output_tokens'] ?? rec['max_tokens']
       if (typeof maxOut === 'number' && maxOut > 0) entry.maxOutputTokens = maxOut
       if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
-      const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_calling'] ?? rec['supports_tools']
+      const toolFlag =
+        rec['supports_tool_call'] ?? rec['supports_function_calling'] ?? rec['supports_tools']
       if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
       const rawMeta = Object.fromEntries(
         Object.entries({
@@ -393,21 +401,12 @@ const AUTH_BODY_MARKERS = [
 ]
 
 /** 非 200 HTML 登录墙(上游风控跳转登录页):识别为认证失效形态 */
-function looksLikeHtmlLoginPage(bodyText: string): boolean {
-  const s = bodyText.slice(0, 2048).toLowerCase()
-  if (!s.includes('<html') && !s.includes('<!doctype html')) return false
-  return s.includes('login') || s.includes('sign in') || s.includes('signin')
-}
-
 /**
  * 401/403,或响应体带凭证失效文案 / HTML 登录墙 → true(转发层 401 自愈依赖判真)。
  * 429 / 5xx 一律 false(临时故障,走退避)。
  */
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  if (statusCode === 401 || statusCode === 403) return true
-  const lower = bodyText.toLowerCase()
-  if (AUTH_BODY_MARKERS.some((m) => lower.includes(m))) return true
-  return looksLikeHtmlLoginPage(bodyText)
+  return isAuthFailureBy(statusCode, bodyText, { markers: AUTH_BODY_MARKERS, htmlLogin: {} })
 }
 
 /**

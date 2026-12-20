@@ -25,6 +25,7 @@ import {
   type AdminActionKind,
   type LegacyAdminActionKind,
 } from './admin-approval-config'
+import { firstDisplayText as text } from '@ihui/shared/utils/display-text'
 
 type QueueKind = Exclude<AdminActionKind, LegacyAdminActionKind>
 
@@ -32,15 +33,6 @@ export interface AdminApprovalCenterProps {
   userId?: string
   colorScheme: 'light' | 'dark'
   onOpenPage: (pageKey: string) => void
-}
-
-function text(row: ActionRow, keys: readonly string[]): string {
-  for (const key of keys) {
-    const value = row[key]
-    if (value === null || value === undefined || value === '') continue
-    return String(value)
-  }
-  return '—'
 }
 
 export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminApprovalCenterProps) {

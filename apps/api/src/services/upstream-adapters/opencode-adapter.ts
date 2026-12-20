@@ -38,6 +38,7 @@ import type {
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { normalizeStopSequences } from '../relay-upstream-adapters.js'
 import { isCreditFailure } from './failure-classify.js'
+import { isAuthFailureBy } from './auth-failure.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -219,49 +220,57 @@ async function listModelsDetailed(
       if (type && type !== 'chat') continue
       const id = typeof rec['id'] === 'string' ? rec['id'].trim() : ''
       if (!id) continue
-      const name =
-        typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
+      const name = typeof rec['name'] === 'string' && rec['name'].trim() ? rec['name'].trim() : id
       const entry: NonNullable<RelayModelListResult['models']>[number] = { id, name }
-      const limit = rec['limit'] && typeof rec['limit'] === 'object'
-        ? (rec['limit'] as Record<string, unknown>)
-        : null
+      const limit =
+        rec['limit'] && typeof rec['limit'] === 'object'
+          ? (rec['limit'] as Record<string, unknown>)
+          : null
       if (limit) {
         const ctxLen = limit['context']
         if (typeof ctxLen === 'number' && ctxLen > 0) entry.contextLength = ctxLen
         const outLen = limit['output']
         if (typeof outLen === 'number' && outLen > 0) entry.maxOutputTokens = outLen
       }
-      const caps = rec['capabilities'] && typeof rec['capabilities'] === 'object'
-        ? (rec['capabilities'] as Record<string, unknown>)
-        : null
-      const tools = caps?.['tools'] && typeof caps['tools'] === 'object'
-        ? (caps['tools'] as Record<string, unknown>)
-        : null
+      const caps =
+        rec['capabilities'] && typeof rec['capabilities'] === 'object'
+          ? (rec['capabilities'] as Record<string, unknown>)
+          : null
+      const tools =
+        caps?.['tools'] && typeof caps['tools'] === 'object'
+          ? (caps['tools'] as Record<string, unknown>)
+          : null
       if (typeof tools?.['supported'] === 'boolean') entry.supportsToolCall = tools['supported']
-      const modalities = rec['modalities'] && typeof rec['modalities'] === 'object'
-        ? (rec['modalities'] as Record<string, unknown>)
-        : null
+      const modalities =
+        rec['modalities'] && typeof rec['modalities'] === 'object'
+          ? (rec['modalities'] as Record<string, unknown>)
+          : null
       const inputs = Array.isArray(modalities?.['input']) ? modalities['input'] : []
       if (inputs.some((x) => typeof x === 'string' && /image|vision|visual/i.test(x))) {
         entry.supportsVision = true
       } else if (inputs.length > 0) {
         entry.supportsVision = false
       }
-      const cost = rec['cost'] && typeof rec['cost'] === 'object'
-        ? (rec['cost'] as Record<string, unknown>)
-        : null
-      const textCost = cost?.['text'] && typeof cost['text'] === 'object'
-        ? (cost['text'] as Record<string, unknown>)
-        : null
-      const inputNode = textCost?.['input'] && typeof textCost['input'] === 'object'
-        ? (textCost['input'] as Record<string, unknown>)
-        : null
-      const outputNode = textCost?.['output'] && typeof textCost['output'] === 'object'
-        ? (textCost['output'] as Record<string, unknown>)
-        : null
-      const price = textCost?.['price'] && typeof textCost['price'] === 'object'
-        ? (textCost['price'] as Record<string, unknown>)
-        : null
+      const cost =
+        rec['cost'] && typeof rec['cost'] === 'object'
+          ? (rec['cost'] as Record<string, unknown>)
+          : null
+      const textCost =
+        cost?.['text'] && typeof cost['text'] === 'object'
+          ? (cost['text'] as Record<string, unknown>)
+          : null
+      const inputNode =
+        textCost?.['input'] && typeof textCost['input'] === 'object'
+          ? (textCost['input'] as Record<string, unknown>)
+          : null
+      const outputNode =
+        textCost?.['output'] && typeof textCost['output'] === 'object'
+          ? (textCost['output'] as Record<string, unknown>)
+          : null
+      const price =
+        textCost?.['price'] && typeof textCost['price'] === 'object'
+          ? (textCost['price'] as Record<string, unknown>)
+          : null
       const inPrice =
         typeof inputNode?.['price'] === 'number'
           ? inputNode['price']
@@ -328,21 +337,12 @@ const AUTH_BODY_MARKERS = [
 ]
 
 /** 非 200 HTML 登录墙(上游风控跳转登录页):识别为认证失效形态 */
-function looksLikeHtmlLoginPage(bodyText: string): boolean {
-  const s = bodyText.slice(0, 2048).toLowerCase()
-  if (!s.includes('<html') && !s.includes('<!doctype html')) return false
-  return s.includes('login') || s.includes('sign in') || s.includes('signin')
-}
-
 /**
  * 401/403,或响应体带凭证失效文案 / HTML 登录墙 → true(转发层 401 自愈依赖判真)。
  * 429 / 5xx 一律 false(临时故障,走退避)。
  */
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  if (statusCode === 401 || statusCode === 403) return true
-  const lower = bodyText.toLowerCase()
-  if (AUTH_BODY_MARKERS.some((m) => lower.includes(m))) return true
-  return looksLikeHtmlLoginPage(bodyText)
+  return isAuthFailureBy(statusCode, bodyText, { markers: AUTH_BODY_MARKERS, htmlLogin: {} })
 }
 
 /**

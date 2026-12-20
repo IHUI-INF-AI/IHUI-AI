@@ -23,6 +23,11 @@ export function isNonNegativeFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
+/** 有限且非负的 number 原样返回，否则 null。 */
+export function nonNegativeFiniteNumberOrNull(value: unknown): number | null {
+  return isNonNegativeFiniteNumber(value) ? value : null
+}
+
 /** 空值返回 null；否则按 Number() 转有限数字，非有限值回 null（兼容字符串数字）。 */
 export function toFiniteNumberOrNull(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null

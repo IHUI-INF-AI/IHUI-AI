@@ -42,6 +42,7 @@ import { AdminApprovalCenter } from '../components/AdminApprovalCenter'
 import { actionRowIdOf, actionRowKeysOf } from '../components/admin-approval-config'
 import { AdminExtraPage, isExtraAdminPage } from '../components/admin-extra-pages'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
+import { firstDisplayText as text } from '@ihui/shared/utils/display-text'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -87,16 +88,6 @@ function asRows(value: unknown): Row[] {
   const box = value as { rows?: Row[]; list?: Row[]; items?: Row[] } | null
   return box?.rows ?? box?.list ?? box?.items ?? []
 }
-
-function text(row: Row, keys: readonly string[]): string {
-  for (const key of keys) {
-    const value = row[key]
-    if (value === null || value === undefined || value === '') continue
-    return String(value)
-  }
-  return '—'
-}
-
 
 interface DetailedTotals {
   users?: number
@@ -855,7 +846,10 @@ export function AdminConsoleScreen() {
               { label: '项目', value: finiteNumberOrZero(stats?.totals?.projects) },
               { label: '文件', value: finiteNumberOrZero(stats?.totals?.files) },
               { label: '订单', value: finiteNumberOrZero(stats?.totals?.orders) },
-              { label: '成交金额（元）', value: finiteNumberOrZero(stats?.orderStats?.totalAmount) },
+              {
+                label: '成交金额（元）',
+                value: finiteNumberOrZero(stats?.orderStats?.totalAmount),
+              },
               { label: '已付订单', value: finiteNumberOrZero(stats?.orderStats?.paidCount) },
             ].map((item) => (
               <View key={item.label} style={[styles.statCard, card]}>
