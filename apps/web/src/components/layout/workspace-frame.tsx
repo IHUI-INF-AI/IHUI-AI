@@ -6,8 +6,11 @@
 
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
+import { ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { recallWorkspaceScroll, rememberWorkspaceScroll } from '@/lib/workspace-scroll-memory'
+
+const BACK_TO_TOP_THRESHOLD = 480
 
 /**
  * 工作区内页面的统一容器骨架。
@@ -84,16 +87,28 @@ export function WorkspaceScrollArea({
   className,
   children,
   scrollKey = 'default',
+  showBackToTop = true,
   onScroll,
   ...props
 }: React.ComponentPropsWithoutRef<'div'> & {
   /** 同一路由内多个滚动区的隔离标识（默认 default）。 */
   scrollKey?: string
+  /** 长页面滚动超过一屏时显示回到顶部按钮（默认开启）。 */
+  showBackToTop?: boolean
 }) {
   const pathname = usePathname()
   const key = `scroll:${pathname ?? ''}:${scrollKey}`
   const ref = React.useRef<HTMLDivElement | null>(null)
   const desiredRef = React.useRef(0)
+  const [backToTopVisible, setBackToTopVisible] = React.useState(false)
+
+  const syncBackToTop = React.useCallback(
+    (top: number) => {
+      if (!showBackToTop) return
+      setBackToTopVisible(top >= BACK_TO_TOP_THRESHOLD)
+    },
+    [showBackToTop],
+  )
 
   // 切回已打开页面时恢复上次阅读位置；内容异步加载、高度尚未撑开时，
   // 通过 ResizeObserver 在尺寸变化后继续补设，用户一旦主动滚动/按键就立即停止。
@@ -102,6 +117,7 @@ export function WorkspaceScrollArea({
     if (!el) return
     const desired = recallWorkspaceScroll(key)
     desiredRef.current = desired
+    syncBackToTop(desired)
     if (desired <= 0) {
       el.scrollTop = 0
       return
@@ -135,26 +151,58 @@ export function WorkspaceScrollArea({
       el.removeEventListener('pointerdown', stop)
       el.removeEventListener('keydown', stop)
     }
-  }, [key])
+  }, [key, syncBackToTop])
 
   const handleScroll = React.useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
-      rememberWorkspaceScroll(key, event.currentTarget.scrollTop)
+      const top = event.currentTarget.scrollTop
+      rememberWorkspaceScroll(key, top)
+      syncBackToTop(top)
       onScroll?.(event)
     },
-    [key, onScroll],
+    [key, onScroll, syncBackToTop],
   )
 
+  const handleBackToTop = React.useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    rememberWorkspaceScroll(key, 0)
+    syncBackToTop(0)
+    if (typeof el.scrollTo === 'function') {
+      const reduceMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    } else {
+      el.scrollTop = 0
+    }
+  }, [key, syncBackToTop])
+
   return (
-    <div
-      ref={ref}
-      data-workspace-scroll-area=""
-      data-workspace-scroll-key={scrollKey}
-      className={cn(WORKSPACE_SCROLL_AREA_CLASS, className)}
-      onScroll={handleScroll}
-      {...props}
-    >
-      {children}
+    <div data-workspace-scroll-shell="" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        ref={ref}
+        data-workspace-scroll-area=""
+        data-workspace-scroll-key={scrollKey}
+        className={cn(WORKSPACE_SCROLL_AREA_CLASS, className)}
+        onScroll={handleScroll}
+        {...props}
+      >
+        {children}
+      </div>
+      {showBackToTop && backToTopVisible ? (
+        <button
+          type="button"
+          data-workspace-back-to-top=""
+          aria-label="回到顶部"
+          title="回到顶部"
+          onClick={handleBackToTop}
+          className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-lg border shadow-sm backdrop-blur transition-colors"
+        >
+          <ArrowUp className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   )
 }
