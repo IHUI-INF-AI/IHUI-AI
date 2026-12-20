@@ -79,7 +79,10 @@ def format_secretary_brief(
     unread = int(notifications.get("unread") or 0)
     unread_titles = [t for t in notifications.get("unread_titles") or [] if str(t).strip()]
     pending_approvals = [str(item).strip() for item in approvals if str(item).strip()]
-    lines.append(f"【二、待您处理】站内通知 {total_notices} 条（未读 {unread} 条）· 待审批 {len(pending_approvals)} 件")
+    lines.append(
+        f"【二、待您处理】站内通知：过去24小时 {total_notices} 条，"
+        f"当前未读 {unread} 条 · 待审批 {len(pending_approvals)} 件"
+    )
     pending_lines: list[str] = []
     seen_unread: set[str] = set()
     for title in unread_titles:
@@ -104,11 +107,25 @@ def format_secretary_brief(
     failure_titles = [t for t in duty.get("failure_titles") or [] if str(t).strip()]
     latest_titles = [t for t in duty.get("latest_titles") or [] if str(t).strip()]
     if failure_titles:
-        for title in failure_titles[:3]:
-            lines.append(f"• 异常：{_clip(title, 80)}")
+        seen_failures: set[str] = set()
+        for title in failure_titles:
+            key = _clip(title, 80)
+            if key in seen_failures:
+                continue
+            seen_failures.add(key)
+            lines.append(f"• 异常：{key}")
+            if len(seen_failures) >= 3:
+                break
     elif latest_titles:
-        for title in latest_titles[:3]:
-            lines.append(f"• {_clip(title, 80)}")
+        seen_latest: set[str] = set()
+        for title in latest_titles:
+            key = _clip(title, 80)
+            if key in seen_latest:
+                continue
+            seen_latest.add(key)
+            lines.append(f"• {key}")
+            if len(seen_latest) >= 3:
+                break
     else:
         lines.append("• 暂无值班回报")
 
@@ -169,10 +186,10 @@ async def _load_notifications(user_id: str, since: datetime) -> dict[str, Any]:
         async with pool.acquire() as conn:
             row = await conn.fetchrow(
                 """
-                SELECT COUNT(*)::int AS total,
+                SELECT COUNT(*) FILTER (WHERE created_at >= $2)::int AS total,
                        COUNT(*) FILTER (WHERE is_read = false)::int AS unread
                 FROM notifications
-                WHERE user_id = $1::uuid AND created_at >= $2
+                WHERE user_id = $1::uuid
                 """,
                 uid,
                 since,
@@ -181,12 +198,11 @@ async def _load_notifications(user_id: str, since: datetime) -> dict[str, Any]:
                 """
                 SELECT title
                 FROM notifications
-                WHERE user_id = $1::uuid AND created_at >= $2 AND is_read = false
+                WHERE user_id = $1::uuid AND is_read = false
                 ORDER BY created_at DESC
                 LIMIT 5
                 """,
                 uid,
-                since,
             )
         return {
             "total": int(row["total"]) if row else 0,
@@ -226,7 +242,8 @@ async def _load_pending_approvals(user_id: str, now: datetime) -> list[str]:
                     """
                     SELECT COUNT(*)::int
                     FROM hr_approval_instance
-                    WHERE status = 'pending' AND chain_snapshot ->> current_step = $1
+                    WHERE status IN ('pending', 'escalated')
+                      AND chain_snapshot ->> current_step = $1
                     """,
                     uid,
                 )
@@ -286,7 +303,7 @@ async def _load_duty_activity(user_id: str, since: datetime) -> dict[str, Any]:
         total += 1
         latest.append(title)
         # 只按首行标题 + 结构化 metadata 判异常；正文里常出现「失败自动恢复」等描述，
-# 按整段搜索会把恢复通报误报成故障。
+        # 按整段搜索会把恢复通报误报成故障。
         is_failure = (
             meta.get("ok") is False
             or str(meta.get("source") or "").lower() == "keepalive_alert"
@@ -304,28 +321,10 @@ async def _load_duty_activity(user_id: str, since: datetime) -> dict[str, Any]:
 
 
 async def _bound_user_ids() -> list[str]:
-    from .master_notify import MASTER_BINDING_PREFIX, _redis_client  # noqa: PLC0415
+    """兼容旧调用名：绑定用户扫描唯一定义在 master_notify.list_bound_user_ids。"""
+    from .master_notify import list_bound_user_ids  # noqa: PLC0415
 
-    redis = _redis_client()
-    if redis is None:
-        return []
-    users: set[str] = set()
-    cursor = 0
-    while True:
-        cursor, keys = await redis.scan(
-            cursor=cursor, match=f"{MASTER_BINDING_PREFIX}*", count=200
-        )
-        for key in keys:
-            raw = str(key)
-            if not raw.startswith(MASTER_BINDING_PREFIX):
-                continue
-            rest = raw[len(MASTER_BINDING_PREFIX):]
-            user_id, sep, _ = rest.partition(":")
-            if sep and user_id:
-                users.add(user_id)
-        if cursor == 0:
-            break
-    return sorted(users)
+    return await list_bound_user_ids()
 
 
 async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str, Any]:
@@ -351,6 +350,7 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
     news = await _load_news_items(now)
     since = datetime.now(UTC) - timedelta(hours=BRIEF_NOTIFY_WINDOW_HOURS)
     pushed = 0
+    suppressed = 0
     failed = 0
     for user_id in user_ids:
         try:
@@ -370,7 +370,10 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
                 source="news_digest",
                 metadata={"dailyBrief": True, "briefDate": label},
             )
-            if int(result.get("imPushOk") or 0) > 0:
+            if result.get("imSuppressed"):
+                # 用户关掉了每日资讯或正处免打扰：会话已留痕，不算失败，也不该触发重试。
+                suppressed += 1
+            elif int(result.get("imPushOk") or 0) > 0:
                 pushed += 1
             else:
                 failed += 1
@@ -384,19 +387,21 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
         except Exception as exc:  # noqa: BLE001
             logger.warning("[secretary_brief] 释放简报去重键失败: %s", exc)
     logger.info(
-        "[secretary_brief] 每日秘书简报: date=%s news=%d users=%d pushed=%d failed=%d",
+        "[secretary_brief] 每日秘书简报: date=%s news=%d users=%d pushed=%d suppressed=%d failed=%d",
         label,
         len(news),
         len(user_ids),
         pushed,
+        suppressed,
         failed,
     )
     return {
-        "ok": pushed > 0 or failed == 0,
+        "ok": failed == 0,
         "date": label,
         "news": len(news),
         "users": len(user_ids),
         "pushed": pushed,
+        "suppressed": suppressed,
         "failed": failed,
     }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
