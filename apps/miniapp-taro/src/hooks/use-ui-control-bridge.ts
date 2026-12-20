@@ -17,6 +17,7 @@ import {
   withRespondedIdentity,
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
+import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope'
 import type {
   AgentActionAssignment,
   AgentActionRequest,
@@ -136,23 +137,6 @@ function rememberRequestId(requestId: string): void {
   for (const id of Array.from(processedIds).slice(0, Math.floor(PROCESSED_IDS_MAX / 2))) {
     processedIds.delete(id)
   }
-}
-
-function extractAgentEnvelope(payload: unknown): {
-  request: AgentActionRequest
-  assignment?: AgentActionAssignment
-} | null {
-  if (!payload || typeof payload !== 'object') return null
-  const outer = payload as Record<string, unknown>
-  const data =
-    outer.type === 'notification' && outer.data && typeof outer.data === 'object'
-      ? (outer.data as Record<string, unknown>)
-      : undefined
-  if (!data || data.type !== 'agent.action') return null
-  const request = data.request
-  if (!request || typeof request !== 'object') return null
-  const assignment = data.assignment as AgentActionAssignment | undefined
-  return { request: request as AgentActionRequest, ...(assignment ? { assignment } : {}) }
 }
 
 function isTaroUiAction(action: unknown): action is TaroUiActionType {

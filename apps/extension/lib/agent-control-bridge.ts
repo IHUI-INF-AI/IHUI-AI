@@ -34,6 +34,7 @@ import {
   withRespondedIdentity,
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
+import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope'
 import { PAGE_ACTIONS } from '@ihui/dom-actions'
 import { getToken } from './token'
 import { getBridgeBaseUrl } from './config'
@@ -214,39 +215,6 @@ async function reportResult(response: AgentActionResponse): Promise<void> {
 }
 
 // ===== WS notification listener =====
-
-/**
- * 从 ws.notification payload 中提取 AgentActionRequest 与服务端派发的定址信封。
- * 兼容两种 payload 格式:
- *  - WSNotification 直接作为 payload
- *  - { notification: WSNotification } 包装格式
- * assignment(2026-09-26 定址投递票)由服务端在 /execute 派发时写入;旧服务端没有该
- * 字段时返回 undefined,走兼容路径。
- */
-function extractAgentEnvelope(payload: unknown): {
-  request: AgentActionRequest
-  assignment?: AgentActionAssignment
-} | null {
-  if (!payload || typeof payload !== 'object') return null
-  const p = payload as Record<string, unknown>
-
-  // 定位 WSNotification.data 对象(兼容直接 / 包装两种格式)
-  let wsData: Record<string, unknown> | undefined
-  if (p.type === 'notification' && p.data && typeof p.data === 'object') {
-    wsData = p.data as Record<string, unknown>
-  } else if (p.notification && typeof p.notification === 'object') {
-    const inner = p.notification as Record<string, unknown>
-    if (inner.type === 'notification' && inner.data && typeof inner.data === 'object') {
-      wsData = inner.data as Record<string, unknown>
-    }
-  }
-
-  if (!wsData || wsData.type !== 'agent.action') return null
-  const req = wsData.request as AgentActionRequest | undefined
-  if (!req || typeof req !== 'object') return null
-  const assignment = wsData.assignment as AgentActionAssignment | undefined
-  return { request: req, ...(assignment ? { assignment } : {}) }
-}
 
 function onRuntimeMessage(msg: unknown, sender?: RuntimeSenderLike): void {
   const m = msg as { type?: string; payload?: unknown }
