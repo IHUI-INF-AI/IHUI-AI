@@ -356,4 +356,63 @@ async def test_persist_degrades_when_db_unavailable(monkeypatch):
         entry = AuditEntry(action="tool_execution", details={"tool": "grep"})
     await s._persist_entry(entry)  # 不得抛出
     assert entry.trace_id == TRACE_ID, "降级不得连带把已取到的关联键丢掉"
+
+
+def test_audit_user_uuid_rejects_all_zero_placeholder(monkeypatch):
+    """未配置的 system_owner_uuid 是全零占位 UUID，不能写入带外键的 user_id。"""
+    from app.core.config import settings
+    from app.services.audit_service import _audit_user_uuid
+
+    monkeypatch.setattr(settings, "system_owner_uuid", "00000000-0000-0000-0000-000000000000")
+    assert _audit_user_uuid("system-worker") is None
+    assert _audit_user_uuid("00000000-0000-0000-0000-000000000000") is None
+    assert _audit_user_uuid("u-me") is None
+
+    owner = "22222222-2222-4222-8222-222222222222"
+    monkeypatch.setattr(settings, "system_owner_uuid", owner)
+    assert _audit_user_uuid("system-worker") == owner
+
+
+async def test_persist_entry_retries_with_null_user_on_fk_violation(monkeypatch):
+    """主体 UUID 不在 users 表时，审计记录改为空主体保留，而不是整条丢掉。"""
+
+    class _FakeForeignKeyViolation(Exception):
+        sqlstate = "23503"
+        constraint_name = "audit_logs_user_id_users_id_fk"
+
+    captured: list[tuple[object, ...]] = []
+
+    class _FakeConn:
+        async def execute(self, sql: str, *args: object) -> None:
+            captured.append(args)
+            if len(captured) == 1:
+                raise _FakeForeignKeyViolation("audit_logs_user_id_users_id_fk violated")
+
+    class _FakeAcquire:
+        async def __aenter__(self) -> _FakeConn:
+            return _FakeConn()
+
+        async def __aexit__(self, *exc: object) -> bool:
+            return False
+
+    class _FakePool:
+        def acquire(self) -> _FakeAcquire:
+            return _FakeAcquire()
+
+    async def _fake_get_db_pool() -> _FakePool:
+        return _FakePool()
+
+    monkeypatch.setattr("app.core.db.get_db_pool", _fake_get_db_pool)
+
+    user_uuid = "11111111-1111-4111-8111-111111111111"
+    entry = AuditEntry(
+        action="tool_execution",
+        details={"tool": "grep"},
+        user_id=user_uuid,
+    )
+    await AuditService()._persist_entry(entry)
+
+    assert len(captured) == 2
+    assert captured[0][5] == user_uuid
+    assert captured[1][5] is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
