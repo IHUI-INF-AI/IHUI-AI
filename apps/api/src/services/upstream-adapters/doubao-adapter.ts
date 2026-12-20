@@ -57,6 +57,7 @@ import type {
   UpstreamSocketRequest,
 } from '../relay-upstream-adapters.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
+import { isAuthFailureBy } from './auth-failure.js'
 
 // =============================================================================
 // 端点与常量(推断值;改端点只改这里。全部未实证,拿真实抓包后在此收口)
@@ -158,23 +159,11 @@ const AUTH_BODY_MARKERS = [
 // =============================================================================
 
 /** 非 200 HTML 登录墙(上游风控跳登录页):识别为认证失效形态 */
-function looksLikeHtmlLoginPage(bodyText: string): boolean {
-  const s = bodyText.slice(0, 2048).toLowerCase()
-  if (!s.includes('<html') && !s.includes('<!doctype html')) return false
-  return (
-    s.includes('login') ||
-    s.includes('登录') ||
-    s.includes('sign in') ||
-    s.includes('signin') ||
-    s.includes('认证')
-  )
-}
-
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  if (statusCode === 401 || statusCode === 403) return true
-  const lower = bodyText.toLowerCase()
-  if (AUTH_BODY_MARKERS.some((m) => lower.includes(m))) return true
-  return looksLikeHtmlLoginPage(bodyText)
+  return isAuthFailureBy(statusCode, bodyText, {
+    markers: AUTH_BODY_MARKERS,
+    htmlLogin: { extraMarkers: ['登录', '认证'] },
+  })
 }
 
 /** 豆包上游错误(带 HTTP 状态码;消息截断防泄漏) */

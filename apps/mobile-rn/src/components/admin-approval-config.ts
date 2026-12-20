@@ -1,6 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { firstDisplayText as text } from '@ihui/shared/utils/display-text'
+
 /**
  * 管理后台审批 / 处置动作配置（原生）。
  *
@@ -164,20 +166,9 @@ export function actionDetailFromPath(
   }
 }
 
-function text(row: ActionRow, keys: readonly string[]): string {
-  for (const key of keys) {
-    const value = row[key]
-    if (value === null || value === undefined || value === '') continue
-    return String(value)
-  }
-  return '—'
-}
-
 /** 行主键：实名审核的 id 字段叫 userUuid，其余一律取 id */
 export function actionRowIdOf(kind: AdminActionKind, row: ActionRow): string {
-  return kind === 'realname-audit'
-    ? text(row, ['userUuid', 'id'])
-    : text(row, ['id', 'uuid'])
+  return kind === 'realname-audit' ? text(row, ['userUuid', 'id']) : text(row, ['id', 'uuid'])
 }
 
 /** 列表行主/副字段（按处置类型取，避免把不同接口的字段硬拼成一条长链） */
@@ -187,9 +178,15 @@ export function actionRowKeysOf(kind: AdminActionKind): {
 } {
   switch (kind) {
     case 'demand-audit':
-      return { primary: ['agentName', 'startName', 'id'], secondary: ['status', 'examineTime', 'startTime'] }
+      return {
+        primary: ['agentName', 'startName', 'id'],
+        secondary: ['status', 'examineTime', 'startTime'],
+      }
     case 'agents-examine':
-      return { primary: ['agentName', 'startName', 'id'], secondary: ['status', 'examineTime', 'startTime'] }
+      return {
+        primary: ['agentName', 'startName', 'id'],
+        secondary: ['status', 'examineTime', 'startTime'],
+      }
     case 'demand-square':
       return { primary: ['title', 'id'], secondary: ['status', 'type', 'createdAt'] }
     case 'refund':

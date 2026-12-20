@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { nonNegativeFiniteNumberOrNull as measuredAmount } from '@ihui/shared/utils/number-guard'
+
 /**
  * 成本审批判据。
  *
@@ -26,18 +28,9 @@ export type CostApproval =
   | { disposition: 'refused'; reason: 'rejected' | 'insufficient-balance'; effect: 'none' }
   | {
       disposition: 'unjudged'
-      reason:
-        | 'mandatory-unmeasured'
-        | 'mode-unmeasured'
-        | 'category-absent'
-        | 'amount-unmeasured'
+      reason: 'mandatory-unmeasured' | 'mode-unmeasured' | 'category-absent' | 'amount-unmeasured'
       effect: 'none'
     }
-
-function measuredAmount(value: number | null): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
-  return value
-}
 
 /**
  * 强制审批只认 failureMode=requireApproval。
@@ -66,8 +59,11 @@ export function decideCostApproval(input: {
   if (balance === null || cost === null) {
     return { disposition: 'unjudged', reason: 'amount-unmeasured', effect: 'none' }
   }
-  if (cost > balance) return { disposition: 'refused', reason: 'insufficient-balance', effect: 'none' }
-  if (input.decision === null) return { disposition: 'held', reason: 'awaiting-approval', effect: 'none' }
-  if (input.decision === 'rejected') return { disposition: 'refused', reason: 'rejected', effect: 'none' }
+  if (cost > balance)
+    return { disposition: 'refused', reason: 'insufficient-balance', effect: 'none' }
+  if (input.decision === null)
+    return { disposition: 'held', reason: 'awaiting-approval', effect: 'none' }
+  if (input.decision === 'rejected')
+    return { disposition: 'refused', reason: 'rejected', effect: 'none' }
   return { disposition: 'proceed', reason: 'approved', effect: 'run' }
 }

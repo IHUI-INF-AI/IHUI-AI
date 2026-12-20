@@ -43,6 +43,7 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import { isCreditFailure } from './failure-classify.js'
+import { isAuthFailureBy, isAuthErrorBy } from './auth-failure.js'
 
 const RACCOON_API_BASE = 'https://xiaohuanxiong.com'
 const CHAT_PATH = '/api/web/llm/v2/chat/completions'
@@ -596,9 +597,12 @@ export function parseRaccoonModelEntries(
     if (ctxLen && ctxLen > 0) entry.contextLength = ctxLen
     const maxOut = raccoonNumber(params?.['max_tokens'])
     if (maxOut && maxOut > 0) entry.maxOutputTokens = maxOut
-    const tags = Array.isArray(rec['tags']) ? rec['tags'].filter((t): t is string => typeof t === 'string') : []
+    const tags = Array.isArray(rec['tags'])
+      ? rec['tags'].filter((t): t is string => typeof t === 'string')
+      : []
     if (tags.some((t) => /vision|image/i.test(t))) entry.supportsVision = true
-    else if (typeof rec['supports_vision'] === 'boolean') entry.supportsVision = rec['supports_vision']
+    else if (typeof rec['supports_vision'] === 'boolean')
+      entry.supportsVision = rec['supports_vision']
     const toolFlag = rec['supports_tool_call'] ?? rec['supports_function_call']
     if (typeof toolFlag === 'boolean') entry.supportsToolCall = toolFlag
     entry.rawMetadata = Object.fromEntries(
@@ -629,7 +633,8 @@ async function listModelsDetailed(
       headers: authBrowserHeaders(token, 'application/json'),
     })
     const text = await res.text().catch(() => '')
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}${text ? `: ${text.slice(0, 160)}` : ''}` }
+    if (!res.ok)
+      return { ok: false, error: `HTTP ${res.status}${text ? `: ${text.slice(0, 160)}` : ''}` }
     let json: Record<string, unknown> | null = null
     try {
       const parsed = JSON.parse(text)
@@ -661,16 +666,11 @@ const AUTH_BODY_MARKERS = [
 ]
 
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  if (statusCode === 401 || statusCode === 403) return true
-  const lower = bodyText.toLowerCase()
-  return AUTH_BODY_MARKERS.some((m) => lower.includes(m))
+  return isAuthFailureBy(statusCode, bodyText, { markers: AUTH_BODY_MARKERS, htmlLogin: false })
 }
 
 function isAuthError(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
-  const m = message.match(/HTTP\s+(\d{3})/i)
-  const status = m ? Number(m[1]) : 0
-  return isAuthFailure(status, message)
+  return isAuthErrorBy(err, isAuthFailure)
 }
 
 /**
