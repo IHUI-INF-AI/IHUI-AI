@@ -118,6 +118,29 @@ async def test_write_forces_semantic_layer_and_metadata() -> None:
 
 
 @pytest.mark.asyncio
+async def test_write_coerces_string_numeric_scalars() -> None:
+    """模型把 importance/limit 写成字符串时按 schema 还原，避免下游拒收。"""
+    service = FakeMemoryService()
+    written = await MasterMemoryTool(service).handle(
+        {
+            "action": "memory_write",
+            "content": "用户偏好简洁回复",
+            "importance": "0.8",
+        },
+        user_id="user-1",
+    )
+    assert written["ok"] is True
+    assert service.saved[0]["importance_score"] == 0.8
+
+    searched = await MasterMemoryTool(service).handle(
+        {"action": "memory_search", "query": "偏好", "limit": "4"},
+        user_id="user-1",
+    )
+    assert searched["ok"] is True
+    assert searched["data"]["items"][0]["content"] == "偏好:4"
+
+
+@pytest.mark.asyncio
 async def test_forget_rejects_other_users_memory() -> None:
     service = FakeMemoryService()
     service.exists = False

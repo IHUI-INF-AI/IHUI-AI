@@ -18,6 +18,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from ...core.tool_argument_hygiene import coerce_schema_value
+
 TOOL_NAME = "master_memory"
 
 ACTION_VALUES = ["memory_search", "memory_write", "memory_update", "memory_forget", "project_brief"]
@@ -638,6 +640,10 @@ class MasterMemoryTool:
         return envelope(data)
 
     async def _dispatch(self, arguments: dict[str, Any], *, user_id: str) -> tuple[str, Any]:
+        arguments = {
+            key: coerce_schema_value(value, INPUT_SCHEMA["properties"].get(key))
+            for key, value in arguments.items()
+        }
         action = str(arguments.get("action") or "").strip()
         if action not in ACTION_VALUES:
             raise MemoryToolError("AGENT_ACTION_INVALID", f"未知 action: {action!r}")
