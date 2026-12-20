@@ -7,10 +7,10 @@
  * 样式全部走 design-tokens 与 ui-native 唯一出口，避免在各页重复手搓。
  */
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { CategoryMenu, LabeledField, getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Input } from '@ihui/ui-native'
+import { cardSurface, Input } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export { ActionButton } from './ActionButton'
 
@@ -29,11 +29,7 @@ export interface AdminPageProps {
 /** 取不同后台页的公共主题与表单样式 */
 export function useAdminUi(colorScheme: AdminColorScheme) {
   const tk = getTokens(colorScheme)
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   return { tk, card }
 }
 
@@ -94,16 +90,8 @@ export function PageTitle({
   )
 }
 
-export function CardBox({
-  tk,
-  card,
-  children,
-}: {
-  tk: AdminTk
-  card: { backgroundColor: string; borderColor: string; borderWidth: number }
-  children: ReactNode
-}) {
-  return <View style={[styles.card, card, { backgroundColor: tk.surface.card }]}>{children}</View>
+export function CardBox({ card, children }: { tk: AdminTk; card: ViewStyle; children: ReactNode }) {
+  return <View style={[styles.card, card]}>{children}</View>
 }
 
 export function FieldLine({ tk, label, value }: { tk: AdminTk; label: string; value: string }) {

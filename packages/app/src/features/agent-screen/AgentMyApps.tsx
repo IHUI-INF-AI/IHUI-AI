@@ -11,7 +11,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { stripTypePrefix } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
@@ -21,7 +21,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Bot } from 'lucide-react-native'
-import { Avatar, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({
@@ -142,14 +142,13 @@ function createStyles(colorScheme: AppThemeMode) {
       paddingBottom: rnSpacing.none,
     },
     item: {
+      ...cardSurface(tokens),
       alignItems: 'center',
       minWidth: 60,
       // 左侧由 scroll 的页面留白承担,这里只留项间距
       marginRight: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tokens.surface.muted,
     },
     name: {
       fontSize: rnType.label.size,

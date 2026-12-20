@@ -25,7 +25,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Checkbox, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
@@ -297,14 +297,15 @@ export function BankCardScreen({
                   <View style={styles.confirmBox}>
                     <Text style={styles.confirmText}>{t('bankCard.deleteConfirm')}</Text>
                     <View style={styles.confirmActions}>
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         style={styles.confirmCancel}
                         onPress={() => setConfirmId(null)}
                         disabled={busy}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>{t('common.cancel')}</Text>
-                      </Tappable>
+                      </Button>
                       <Button
                         variant="overlay-soft"
                         size="mini"
@@ -322,31 +323,33 @@ export function BankCardScreen({
                 ) : (
                   <View style={styles.cardActions}>
                     {!item.isDefault && onSetDefaultCard ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         style={styles.actionBtn}
                         onPress={() => void submitDefault(item.id)}
                         disabled={busy}
-                        accessibilityRole="button"
                         testID={`bank-card-default-${item.id}`}
                       >
                         <Text style={styles.actionText}>
                           {busy ? t('bankCard.saving') : t('bankCard.setDefault')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                     {onDeleteCard ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         style={styles.actionBtn}
                         onPress={() => {
                           setActionError('')
                           setConfirmId(item.id)
                         }}
                         disabled={busy}
-                        accessibilityRole="button"
                         testID={`bank-card-delete-${item.id}`}
                       >
                         <Text style={styles.actionDeleteText}>{t('common.delete')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
                 )

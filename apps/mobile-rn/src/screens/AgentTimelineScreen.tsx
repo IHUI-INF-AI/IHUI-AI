@@ -24,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Input } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -119,16 +119,7 @@ export function AgentTimelineScreen() {
           填会话 ID 拉取整条活动链：步骤、上下文压缩、检查点、成本与注入。
         </Text>
 
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
           <Input
             plain
@@ -170,16 +161,7 @@ export function AgentTimelineScreen() {
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {data ? (
-          <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
             <Row label={t('agentTimeline.totalEvents')} value={String(events.length)} tk={tk} />
             <Row
@@ -208,14 +190,7 @@ export function AgentTimelineScreen() {
           return (
             <View
               key={`${event.kind}-${event.at}-${index}`}
-              style={[
-                styles.event,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
+              style={[styles.event, cardSurface(tk)]}
             >
               <View style={styles.headRow}>
                 <Text style={{ color: tone.DEFAULT, fontSize: rnType.caption.size }}>

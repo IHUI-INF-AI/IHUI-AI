@@ -25,7 +25,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Refreshable, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
@@ -395,11 +395,7 @@ export function AdminConsoleScreen() {
   }, [load])
 
   // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
 
   const extraPage = active === 'page' && isExtraAdminPage(pageKey)

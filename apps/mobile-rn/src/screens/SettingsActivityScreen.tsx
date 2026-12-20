@@ -7,15 +7,8 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -97,17 +90,7 @@ export function SettingsActivityScreen() {
           </Text>
         ) : (
           rows.map((row) => (
-            <View
-              key={row.id}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View key={row.id} style={[styles.card, cardSurface(tk)]}>
               <View style={styles.head}>
                 <Text style={[styles.event, { color: tk.text.primary }]} numberOfLines={1}>
                   {row.event}

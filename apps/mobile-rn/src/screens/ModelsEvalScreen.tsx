@@ -23,7 +23,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -113,16 +113,7 @@ export function ModelsEvalScreen() {
         ) : null}
         {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             数据集（{datasets.length}）
           </Text>
@@ -141,16 +132,7 @@ export function ModelsEvalScreen() {
           ))}
         </View>
 
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             评测运行（{runs.length}）
           </Text>

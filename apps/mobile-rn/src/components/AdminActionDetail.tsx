@@ -18,7 +18,7 @@ import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
-import { Button, Input } from '@ihui/ui-native'
+import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import {
   isLegacyActionKind,
@@ -204,11 +204,7 @@ function LegacyAdminActionDetail({
     }
   }, [id, onBack, onChanged])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const inputStyle = [
     styles.input,

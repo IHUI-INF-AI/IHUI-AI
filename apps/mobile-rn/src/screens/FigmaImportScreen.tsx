@@ -24,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Input, OptionChip } from '@ihui/ui-native'
+import { cardSurface, Button, Input, OptionChip } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -85,11 +85,7 @@ export function FigmaImportScreen() {
     }
   }, [fileKey, nodeId, target])
 
-  const card = {
-    borderWidth: STROKE_WIDTH.base,
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-  }
+  const card = cardSurface(tk)
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
   const inputStyle = [

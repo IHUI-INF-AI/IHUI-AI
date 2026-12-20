@@ -16,7 +16,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Input } from '@ihui/ui-native'
+import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 
 interface RunResult {
@@ -54,11 +54,7 @@ export function SelfMediaChannelPanel({
   const [topic, setTopic] = useState('')
   const [filePath, setFilePath] = useState('')
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   const inputStyle = [
     styles.input,
     {

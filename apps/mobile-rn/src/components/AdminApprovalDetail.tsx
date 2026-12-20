@@ -15,7 +15,7 @@ import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
-import { Button, Input } from '@ihui/ui-native'
+import { cardSurface, Button, Input } from '@ihui/ui-native'
 import {
   ACTION_TITLES,
   actionListEndpointByKind,
@@ -402,11 +402,7 @@ export function AdminApprovalDetail({
     void load(initialRow)
   }, [initialRow, load])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   const inputStyle = [
     styles.input,
     {

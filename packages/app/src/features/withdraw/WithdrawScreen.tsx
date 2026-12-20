@@ -9,7 +9,6 @@ import type { WithdrawScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
-  FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
   rnSpacing,
@@ -21,7 +20,7 @@ import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
@@ -133,16 +132,17 @@ export function WithdrawScreen({
               <Text style={styles.label}>{tx.methodLabel ?? '提现方式'}</Text>
               <View style={styles.methodRow}>
                 {methods.map((m) => (
-                  <Tappable
-                    accessibilityRole="button"
+                  <OptionChip
                     key={m.id}
-                    style={[styles.methodItem, method === m.id && styles.methodItemActive]}
+                    role="radio"
+                    variant="outline"
+                    inactiveSurface="muted"
+                    selected={method === m.id}
+                    label={m.label}
                     onPress={() => onMethodChange?.(m.id)}
-                  >
-                    <Text style={[styles.methodText, method === m.id && styles.methodTextActive]}>
-                      {m.label}
-                    </Text>
-                  </Tappable>
+                    style={styles.methodChip}
+                    textStyle={styles.methodChipText}
+                  />
                 ))}
               </View>
             </>
@@ -155,26 +155,30 @@ export function WithdrawScreen({
                 {bankCards.map((card) => {
                   const active = card.id === selectedBankCardId
                   return (
-                    <Tappable
-                      accessibilityRole="button"
+                    <OptionChip
                       key={card.id}
-                      style={[styles.bankCardItem, active && styles.bankCardItemActive]}
+                      role="radio"
+                      variant="outline"
+                      inactiveSurface="muted"
+                      selected={active}
+                      label={card.isDefault ? `${card.label} · 默认` : card.label}
                       onPress={() => onSelectBankCard(card.id)}
-                    >
-                      <Text style={[styles.bankCardText, active && styles.bankCardTextActive]}>
-                        {card.isDefault ? `${card.label} · 默认` : card.label}
-                      </Text>
-                    </Tappable>
+                      style={styles.bankCardChip}
+                      textStyle={styles.bankCardChipText}
+                    />
                   )
                 })}
                 {selectedBankCardId ? (
-                  <Tappable
-                    accessibilityRole="button"
-                    style={styles.bankCardItem}
+                  <OptionChip
+                    role="radio"
+                    variant="outline"
+                    inactiveSurface="muted"
+                    selected={false}
+                    label="手动输入"
                     onPress={() => onSelectBankCard('')}
-                  >
-                    <Text style={styles.bankCardText}>手动输入</Text>
-                  </Tappable>
+                    style={styles.bankCardChip}
+                    textStyle={styles.bankCardChipText}
+                  />
                 ) : null}
               </View>
             </>
@@ -308,35 +312,18 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
-    bankCardItem: {
+    bankCardChip: {
+      height: rnControlHeight.regular,
+      justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
-      // 控件高度唯一源:chip 档 regular=36;36 也是项目可点元素的下限,不再用 8*2 padding 撑到 38。
+    },
+    bankCardChipText: { ...rnType.caption },
+    methodChip: {
       height: rnControlHeight.regular,
       justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.muted,
-    },
-    bankCardItemActive: {
-      borderColor: tk.line.selected,
-      backgroundColor: tk.surface.card,
-    },
-    bankCardText: { ...rnType.caption, color: tk.text.secondary },
-    bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
-    methodItem: {
       paddingHorizontal: rnSpacing.lg,
-      // 与银行卡 chip 同档,避免两个按钮容器一个 38 一个 36。
-      height: rnControlHeight.regular,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.muted,
     },
-    methodItemActive: { borderColor: tk.line.selected },
-    methodText: { ...rnType.body, color: tk.text.secondary },
-    methodTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    methodChipText: { ...rnType.body },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,

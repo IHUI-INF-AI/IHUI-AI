@@ -14,7 +14,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
   id: string
@@ -152,13 +152,9 @@ export function EduLeaveScreen({
                     </Button>
                   </>
                 ) : null}
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.deleteBtn}
-                  onPress={() => onDelete(item.id)}
-                >
+                <Button variant="ghost" style={styles.deleteBtn} onPress={() => onDelete(item.id)}>
                   <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete') || '删除'}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           ))}

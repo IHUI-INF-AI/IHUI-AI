@@ -25,7 +25,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -199,16 +199,7 @@ export function AiPersonasScreen() {
                 <Text style={{ color: tk.text.secondary }}>{persona.description || '—'}</Text>
               </Tappable>
               {isSelected ? (
-                <View
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.container,
-                    },
-                  ]}
-                >
+                <View style={[styles.card, cardSurface(tk)]}>
                   {detailLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
                   {detail ? (
                     <>

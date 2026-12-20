@@ -404,33 +404,32 @@ export function ChatComposer({
 
         <View style={styles.rightActions}>
           {isFocused && onFullscreenToggle ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               onPress={onFullscreenToggle}
               hitSlop={4}
               accessibilityLabel={t('messageInput.fullscreenHint')}
             >
               <Text style={styles.iconGlyph}>{isFullscreen ? '⤡' : '⤢'}</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {!isFocused && onAddImage ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               onPress={onAddImage}
               disabled={disabled}
               hitSlop={4}
               accessibilityLabel={t('bab.camera')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {isFocused && onAddFile ? (
             <Button
               variant="icon-muted"
               size="icon-xl"
-
               onPress={onAddFile}
               disabled={disabled}
               hitSlop={4}
@@ -448,15 +447,15 @@ export function ChatComposer({
             />
           ) : null}
           {onPlusToggle ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               onPress={onPlusToggle}
               hitSlop={4}
               accessibilityLabel={t('common.more')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </Tappable>
+            </Button>
           ) : null}
 
           {/* 发送/停止二态互斥:loading 时只显示停止。2026-12-12:两个主操作换弹簧按压 + 触感 */}
@@ -673,12 +672,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     inputRowFocused: { borderColor: tk.line.containerStrong },
-    iconBtn: {
-      width: CONTROL_BOX,
-      height: CONTROL_BOX,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     iconGlyph: {
       fontSize: ICON_SIZES.md,
       lineHeight: rnType.title.lineHeight,

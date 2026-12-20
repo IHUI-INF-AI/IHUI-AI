@@ -15,7 +15,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -147,23 +147,18 @@ export function EduTboxScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('tboxScreen.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('tboxScreen.register')}
           </Text>
@@ -210,14 +205,7 @@ export function EduTboxScreen() {
               key={device.id}
               accessibilityRole="button"
               onPress={() => void openDetail(device.id)}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
@@ -237,16 +225,7 @@ export function EduTboxScreen() {
         )}
 
         {selectedId ? (
-          <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
               {t('tboxScreen.commands')}
             </Text>

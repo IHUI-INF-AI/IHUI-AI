@@ -35,7 +35,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, cardSurface, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -251,18 +251,18 @@ export function AgentTeamsScreen({
                 <Text style={styles.metaText}>{t('agentTeamBoard.noCandidate')}</Text>
               ) : (
                 memberCandidates.map((candidate) => (
-                  <Tappable
+                  <OptionChip
                     key={candidate.memberId}
-                    accessibilityRole="button"
+                    role="button"
                     disabled={adding}
                     onPress={() => {
                       onAddMember(candidate.memberId)
                       setAddOpen(false)
                     }}
-                    style={[styles.chip, adding && styles.btnDisabled]}
-                  >
-                    <Text style={styles.chipText}>+ {candidate.label}</Text>
-                  </Tappable>
+                    label={`+ ${candidate.label}`}
+                    style={adding ? styles.btnDisabled : undefined}
+                    textStyle={styles.chipText}
+                  />
                 ))
               )}
             </View>
@@ -600,18 +600,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
     },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-    chip: {
-      paddingVertical: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
-    },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.medium,
     },
     memberRow: {
       flexDirection: 'row',

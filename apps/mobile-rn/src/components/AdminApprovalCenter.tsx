@@ -12,7 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import {
   APPROVAL_HUB,
@@ -76,11 +76,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
     if (queueKind) void loadQueue(queueKind)
   }, [loadQueue, queueKind])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
 
   if (queueKind && selected && selected.kind === queueKind) {

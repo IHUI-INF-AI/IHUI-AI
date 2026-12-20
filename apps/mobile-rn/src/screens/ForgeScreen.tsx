@@ -24,7 +24,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Input, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Input, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -182,11 +182,7 @@ export function ForgeScreen() {
     }
   }, [load, openRun, selectedId, submitting])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
+  const card = cardSurface(tk)
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }

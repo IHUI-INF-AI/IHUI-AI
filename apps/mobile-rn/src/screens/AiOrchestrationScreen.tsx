@@ -24,7 +24,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -170,16 +170,7 @@ export function AiOrchestrationScreen() {
 
         {dashboard ? (
           <>
-            <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View style={[styles.card, cardSurface(tk)]}>
               <View style={styles.headRow}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                   {t('eduAi.orch.status')}
@@ -207,16 +198,7 @@ export function AiOrchestrationScreen() {
               />
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>支柱健康</Text>
               {Object.entries(dashboard.pillar_health).map(([key, value]) => (
                 <View key={key} style={styles.row}>
@@ -237,16 +219,7 @@ export function AiOrchestrationScreen() {
               ))}
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>预置 Playbook</Text>
               {dashboard.playbooks.length === 0 ? (
                 <EmptyState
@@ -270,16 +243,7 @@ export function AiOrchestrationScreen() {
               ))}
             </View>
 
-            <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>最近事件</Text>
               {events.length === 0 ? (
                 <Text style={{ color: tk.text.secondary }}>最近没有事件。</Text>

@@ -7,15 +7,8 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -125,16 +118,7 @@ export function StockAnalysisScreen() {
           title={t('webViewPortal.stock')}
           style={{ marginBottom: rnSpacing.sm }}
         />
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('stockScreen.analyseTitle')}
           </Text>
@@ -185,16 +169,7 @@ export function StockAnalysisScreen() {
         ) : (
           <>
             {balance ? (
-              <View
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                   {t('stockScreen.balance')}
                 </Text>
@@ -221,17 +196,7 @@ export function StockAnalysisScreen() {
               </Text>
             ) : (
               rows.map((row, index) => (
-                <View
-                  key={`${row.symbol}-${index}`}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.container,
-                    },
-                  ]}
-                >
+                <View key={`${row.symbol}-${index}`} style={[styles.card, cardSurface(tk)]}>
                   <View style={styles.cardHead}>
                     <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{row.symbol}</Text>
                     <Text style={[styles.meta, { color: tk.text.tertiary }]}>{row.createdAt}</Text>

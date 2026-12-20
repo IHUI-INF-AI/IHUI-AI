@@ -15,12 +15,12 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { STROKE_WIDTH, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
-import { Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
 
 export interface CompactionBoundaryNoteProps {
@@ -73,14 +73,11 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
 
 const styles = StyleSheet.create({
   card: {
+    ...cardSurface(tokens),
     marginHorizontal: rnSpacing.md,
     marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.muted,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.line.container,
   },
   header: {
     flexDirection: 'row',

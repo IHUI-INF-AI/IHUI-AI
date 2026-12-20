@@ -2933,7 +2933,35 @@ function countHandRolledIconButton(text, rel) {
       let hasText = false
       let hasImageLike = false
       let hasNonIconContent = false
+      let glyphTextOnly = false
+      let iconStyleRef = false
       let iconCount = 0
+      const styleAttr = attrs
+        .filter(ts.isJsxAttribute)
+        .find((a) => attrName(a) === 'style' || attrName(a) === 'className')
+      if (styleAttr) {
+        const styleText = styleAttr.initializer ? styleAttr.initializer.getText(sf) : ''
+        if (/icon/i.test(styleText)) iconStyleRef = true
+      }
+      const isGlyphTextElement = (el) => {
+        let raw = ''
+        let pure = true
+        for (const c of el.children) {
+          if (ts.isJsxText(c)) {
+            raw += c.getText(sf)
+          } else if (ts.isJsxExpression(c) && c.expression) {
+            const e = c.expression
+            if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) raw += e.text
+            else pure = false
+          } else {
+            pure = false
+          }
+        }
+        const trimmed = raw.trim()
+        return (
+          pure && trimmed.length >= 1 && trimmed.length <= 2 && /^[^\p{L}\p{N}]+$/u.test(trimmed)
+        )
+      }
       const containsJsx = (e) => {
         if (!e) return false
         if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) return true
@@ -2969,7 +2997,10 @@ function countHandRolledIconButton(text, rel) {
         }
         if (ts.isJsxElement(x)) {
           const tag = x.openingElement.tagName.getText(sf)
-          if (tag === 'Text' || tag === 'TextField') hasText = true
+          if (tag === 'Text' || tag === 'TextField') {
+            hasText = true
+            if (isGlyphTextElement(x)) glyphTextOnly = true
+          }
           if (IMAGE_LIKE.test(tag)) hasImageLike = true
           const base = tag.split('.')[0]
           if (!NON_ICON.has(tag) && !NON_ICON.has(base) && !IMAGE_LIKE.test(tag)) iconCount += 1
@@ -2984,6 +3015,15 @@ function countHandRolledIconButton(text, rel) {
       }
       for (const c of node.children) scan(c)
       if (!hasText && !hasImageLike && !hasNonIconContent && iconCount === 1) n += 1
+      else if (
+        glyphTextOnly &&
+        iconStyleRef &&
+        !hasImageLike &&
+        !hasNonIconContent &&
+        iconCount === 0
+      ) {
+        n += 1
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -4792,6 +4832,18 @@ function selfTest() {
       id: 'R44',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={onPlus} style={styles.iconBtn}><Text style={styles.iconGlyph}>＋</Text></Tappable>',
+      id: 'R44',
+      want: 1,
+      rel: 'packages/app/src/features/chat/X.tsx',
+    },
+    {
+      text: '<Tappable onPress={open} style={styles.noticeLink}><Text>查看</Text></Tappable>',
+      id: 'R44',
+      want: 0,
+      rel: 'packages/app/src/features/chat/X.tsx',
     },
     // R45:手写骨架屏(本地 skeleton*/shimmer* 骨架块样式)
     {

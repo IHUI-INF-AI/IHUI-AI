@@ -24,7 +24,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -178,17 +178,7 @@ export function AgentKanbanScreen() {
             ? (task.status as TaskStatus)
             : null
           return (
-            <View
-              key={task.id}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View key={task.id} style={[styles.card, cardSurface(tk)]}>
               <View style={styles.headRow}>
                 <Text
                   style={{

@@ -25,7 +25,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -238,16 +238,7 @@ export function A2AConsoleScreen() {
           </View>
         ) : null}
         {notice ? (
-          <View
-            style={[
-              styles.banner,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.banner, cardSurface(tk)]}>
             <Text style={{ color: tk.success.deepText }}>{notice}</Text>
           </View>
         ) : null}
@@ -259,17 +250,7 @@ export function A2AConsoleScreen() {
               <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
             ) : null}
             {agents.map((agent) => (
-              <View
-                key={agent.agent_id}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View key={agent.agent_id} style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{agent.name}</Text>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>{agent.agent_id}</Text>
                 {agent.description ? (
@@ -356,16 +337,7 @@ export function A2AConsoleScreen() {
               {submitting ? '发送中…' : '发送任务'}
             </Button>
             {task ? (
-              <View
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                   任务 {task.task_id ?? task.id ?? ''}
                 </Text>
@@ -375,7 +347,9 @@ export function A2AConsoleScreen() {
                     执行智能体：{task.assigned_agent_id}
                   </Text>
                 ) : null}
-                {task.error ? <Text style={{ color: tk.danger.deepText }}>{task.error}</Text> : null}
+                {task.error ? (
+                  <Text style={{ color: tk.danger.deepText }}>{task.error}</Text>
+                ) : null}
                 {task.result !== undefined ? (
                   <Text style={[styles.mono, { color: tk.text.secondary }]}>
                     {JSON.stringify(task.result, null, 2)}

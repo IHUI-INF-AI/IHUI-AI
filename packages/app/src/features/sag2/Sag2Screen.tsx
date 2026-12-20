@@ -32,7 +32,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, OptionChip } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -160,26 +160,24 @@ function SearchPanel({
     <View style={styles.panel}>
       {/* 模式切换:快速 = 离线 BM25;深度 = 多跳 + 引用锚点 */}
       <View style={styles.modeRow}>
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.modeBtn, mode === 'quick' && styles.modeBtnActive]}
-          pressedStyle={styles.modeBtnPressed}
+        <OptionChip
+          variant="outline"
+          role="tab"
+          selected={mode === 'quick'}
+          label={t('sag2Lexical.quick')}
           onPress={() => onModeChange('quick')}
-        >
-          <Text style={[styles.modeText, mode === 'quick' && styles.modeTextActive]}>
-            {t('sag2Lexical.quick')}
-          </Text>
-        </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.modeBtn, mode === 'deep' && styles.modeBtnActive]}
-          pressedStyle={styles.modeBtnPressed}
+          style={styles.modeChip}
+          textStyle={styles.modeText}
+        />
+        <OptionChip
+          variant="outline"
+          role="tab"
+          selected={mode === 'deep'}
+          label={t('sag2Lexical.deep')}
           onPress={() => onModeChange('deep')}
-        >
-          <Text style={[styles.modeText, mode === 'deep' && styles.modeTextActive]}>
-            {t('sag2Lexical.deep')}
-          </Text>
-        </Tappable>
+          style={styles.modeChip}
+          textStyle={styles.modeText}
+        />
       </View>
 
       <TextField
@@ -451,26 +449,11 @@ function createStyles(tk: AppThemeTokens) {
 
     panel: { gap: rnSpacing.sm } as ViewStyle,
     modeRow: { flexDirection: 'row', gap: rnSpacing.sm } as ViewStyle,
-    // button-exempt: 模式二选一分段控件，非按钮外观
-    modeBtn: {
-      flex: 1,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      alignItems: 'center',
-    } as ViewStyle,
-    modeBtnActive: {
-      borderColor: tk.line.selected,
-      backgroundColor: tk.surface.muted,
-    } as ViewStyle,
-    modeBtnPressed: { opacity: 0.6 } as ViewStyle,
+    modeChip: { flex: 1, justifyContent: 'center', paddingVertical: rnSpacing.sm } as ViewStyle,
     modeText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     } as TextStyle,
-    modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.containerStrong,

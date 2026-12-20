@@ -26,11 +26,6 @@ vi.mock('@/components/master/MasterStatusBar', () => ({
   MasterStatusBar: () => <div data-testid="master-status-bar" />,
 }))
 
-// 语音按钮依赖根布局的 next-intl 上下文；本用例只测主窗口页面感知，替身掉不相关子件。
-vi.mock('@/components/master/MasterVoiceButton', () => ({
-  MasterVoiceButton: () => <div data-testid="master-voice-button" />,
-}))
-
 import MasterFloatPage from '../page'
 
 beforeEach(() => {

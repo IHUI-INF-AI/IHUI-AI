@@ -25,7 +25,7 @@ import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
-import { cardSurface, Button, buttonForeground, OptionChip, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, OptionChip } from '@ihui/ui-native'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -95,29 +95,29 @@ export function AiCareerScreen({
                   const active = formData[q.key] === opt.value
                   if (q.type === 'score') {
                     return (
-                      <Tappable
-                        accessibilityRole="button"
+                      <OptionChip
+                        role="radio"
                         key={opt.value}
-                        style={[styles.scoreItem, active && styles.optionItemActive]}
+                        selected={active}
+                        inactiveSurface="muted"
+                        label={opt.label}
                         onPress={() => onSelectOption(q.key, opt.value)}
-                      >
-                        <Text style={[styles.scoreText, active && styles.optionTextActive]}>
-                          {opt.label}
-                        </Text>
-                      </Tappable>
+                        style={styles.scoreChip}
+                        textStyle={styles.scoreChipText}
+                      />
                     )
                   }
                   return (
-                    <Tappable
-                      accessibilityRole="button"
+                    <OptionChip
+                      role="radio"
                       key={opt.value}
-                      style={[styles.optionItem, active && styles.optionItemActive]}
+                      selected={active}
+                      inactiveSurface="transparent"
+                      label={opt.label}
                       onPress={() => onSelectOption(q.key, opt.value)}
-                    >
-                      <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                        {opt.label}
-                      </Text>
-                    </Tappable>
+                      style={styles.optionChip}
+                      textStyle={styles.optionChipText}
+                    />
                   )
                 })}
               </View>
@@ -246,45 +246,32 @@ function createStyles(tk: AppThemeTokens) {
     },
     required: { color: tk.danger.deepText },
     optionsContainer: { gap: rnSpacing['sm-loose'] },
-    optionItem: {
+    optionChip: {
+      alignSelf: 'stretch',
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      backgroundColor: 'transparent',
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
     },
-    optionItemActive: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.line.selected,
-    },
-    optionText: {
+    optionChipText: {
       fontSize: rnType.strong.size,
-      color: tk.text.medium,
       lineHeight: rnType.strong.lineHeight,
     },
-    optionTextActive: { color: tk.brand.ctaForeground },
     scoreRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    scoreItem: {
+    scoreChip: {
       flex: 1,
       minWidth: 44,
-      alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
     },
-    scoreText: {
+    scoreChipText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.medium,
     },
     inputField: {
       minHeight: rnControlHeight.touch,

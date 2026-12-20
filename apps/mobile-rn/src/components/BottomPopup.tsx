@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { STROKE_WIDTH, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import Empty from './common/Empty'
 import BottomPops from './BottomPops'
@@ -25,7 +25,7 @@ import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { MoneyCtaButton } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { OptionChip } from '@ihui/ui-native'
 import { Crown } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -86,25 +86,23 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
               ? t('vip.permanentOnce')
               : `${level.durationDays} ${tStatic('uiText.daysAndLevel')}${level.levelValue}`
             return (
-              // 档位行带底色/圆角/描边 —— 属"整盒下移"那一档:外层裸 Pressable 只承接点击与
-              // 无障碍语义,盒子(含选中态与按压态)整体下移到子 View 的数组形态上,再用撑满档
-              // 把原来由父级 stretch 给出的整行宽还给盒子。留外层会把描边挤到 padding 内圈。
-              <Tappable
+              <OptionChip
                 key={level.id}
+                role="radio"
+                selected={selected}
                 onPress={() => setSelectedId(level.id)}
-                accessibilityRole="button"
                 accessibilityLabel={t('bottomPopup.selectLevel', { name: level.levelName })}
-                accessibilityState={{ selected }}
-              >
-                {({ pressed }) => (
-                  <View
-                    style={[
-                      styles.levelItemFace,
-                      styles.levelItem,
-                      selected ? styles.levelItemSelected : null,
-                      pressed ? styles.levelItemPressed : null,
-                    ]}
-                  >
+                variant="outline"
+                palette={{
+                  activeBg: tokens.surface.muted,
+                  activeBorder: tokens.line.selected,
+                  activeText: tokens.text.primary,
+                  inactiveBg: tokens.surface.muted,
+                  inactiveBorder: 'transparent',
+                  inactiveText: tokens.text.primary,
+                }}
+                label={
+                  <View style={styles.levelRow}>
                     <View style={styles.levelInfo}>
                       <Text style={styles.levelName} numberOfLines={1}>
                         {level.levelName}
@@ -123,8 +121,9 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                       ¥{formatPrice(level.price)}
                     </Text>
                   </View>
-                )}
-              </Tappable>
+                }
+                style={styles.levelItem}
+              />
             )
           })
         )}
@@ -156,24 +155,16 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['md-loose'],
     gap: LEVEL_ITEM_GAP,
   } as ViewStyle,
-  // 下移到子 View 的盒子用这两档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
-  levelItemFace: { width: '100%' } as ViewStyle,
   levelItem: {
+    alignSelf: 'stretch',
+    borderRadius: rnRadiusFor.card,
+    padding: LEVEL_ITEM_PADDING,
+  } as ViewStyle,
+  levelRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.card,
-    padding: LEVEL_ITEM_PADDING,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
-  } as ViewStyle,
-  levelItemSelected: {
-    backgroundColor: tokens.surface.muted,
-    borderColor: tokens.line.selected,
-  } as ViewStyle,
-  levelItemPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   levelInfo: {
     flex: 1,

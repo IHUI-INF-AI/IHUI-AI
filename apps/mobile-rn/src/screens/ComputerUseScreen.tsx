@@ -23,7 +23,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -268,16 +268,7 @@ export function ComputerUseScreen() {
         ) : null}
 
         {shot ? (
-          <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
               {t('computerUse.screenshot')}
             </Text>
@@ -286,16 +277,7 @@ export function ComputerUseScreen() {
         ) : null}
 
         {elements.length ? (
-          <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text
               style={{
                 color: tk.text.primary,
@@ -334,16 +316,7 @@ export function ComputerUseScreen() {
         ) : null}
 
         {text ? (
-          <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text
               style={{
                 color: tk.text.primary,

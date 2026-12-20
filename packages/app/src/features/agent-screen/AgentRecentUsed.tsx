@@ -11,13 +11,13 @@
 
 import { useMemo } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { stripTypePrefix } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
-import { Avatar, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({
@@ -125,14 +125,13 @@ function createStyles(colorScheme: AppThemeMode) {
       gap: rnSpacing['sm-loose'],
     },
     item: {
+      ...cardSurface(tokens),
       alignItems: 'center',
       // 2026-12-15:固定 112 会三张 352dp 超出可用 328dp(第三张被裁),宽度改由组件按屏宽
       // 三等分内联注入(见 recentCardWidth 头注);此处只留最小宽兜底,防止极端窄屏压成 0。
       minWidth: 96,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tokens.surface.muted,
     },
     /** 横屏横排卡:头像在左、名字在右,卡高压到一行可读(见组件内 horizontal 头注) */
     itemHorizontal: {

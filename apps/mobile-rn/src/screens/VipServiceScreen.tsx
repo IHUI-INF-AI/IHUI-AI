@@ -8,15 +8,8 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 import { formatPrice } from '@ihui/shared/utils/format'
 import { useI18n } from '../i18n'
@@ -100,17 +93,7 @@ export function VipCreditsScreen() {
         ) : (
           <>
             {products.map((p) => (
-              <View
-                key={p.id}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View key={p.id} style={[styles.card, cardSurface(tk)]}>
                 <View style={styles.cardHead}>
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{p.name}</Text>
                   {p.badge ? (
@@ -277,17 +260,7 @@ export function VipRefundScreen() {
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         <Text style={[styles.desc, { color: tk.text.primary }]}>{t('refundPolicy.intro')}</Text>
         {REFUND_SECTIONS.map(([section, bullets]) => (
-          <View
-            key={section}
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.container,
-              },
-            ]}
-          >
+          <View key={section} style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{t(section)}</Text>
             {bullets.map((b) => (
               <Text key={b} style={[styles.meta, { color: tk.text.secondary }]}>

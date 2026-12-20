@@ -15,7 +15,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -137,23 +137,18 @@ export function EduOutboundScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
           title={t('outboundScreen.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('outboundScreen.create')}
           </Text>
@@ -204,17 +199,7 @@ export function EduOutboundScreen() {
           </Text>
         ) : (
           rows.map((row) => (
-            <View
-              key={row.id}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View key={row.id} style={[styles.card, cardSurface(tk)]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                   {row.name}

@@ -26,7 +26,7 @@ import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { Avatar, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
+import { Avatar, cardSurface, Button, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -306,16 +306,15 @@ export function ProfileEditScreen({
           <Text style={styles.fieldLabel}>{t('profileEdit.gender')}</Text>
           <View style={styles.genderRow}>
             {GENDERS.map((g) => (
-              <Tappable
-                accessibilityRole="button"
+              <OptionChip
                 key={g.value}
+                role="radio"
+                selected={gender === g.value}
                 onPress={() => onGenderChange(g.value)}
-                style={[styles.genderItem, gender === g.value && styles.genderItemActive]}
-              >
-                <Text style={[styles.genderText, gender === g.value && styles.genderTextActive]}>
-                  {t(GENDER_KEYS[g.key])}
-                </Text>
-              </Tappable>
+                label={t(GENDER_KEYS[g.key])}
+                style={styles.genderChip}
+                textStyle={styles.genderChipText}
+              />
             ))}
           </View>
         </View>
@@ -390,22 +389,16 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     genderRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    genderItem: {
+    genderChip: {
       flex: 1,
+      justifyContent: 'center',
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      alignItems: 'center',
     },
-    genderItemActive: { backgroundColor: tk.brand.cta },
-    genderText: {
+    genderChipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
-    genderTextActive: { color: tk.brand.ctaForeground },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },
   })

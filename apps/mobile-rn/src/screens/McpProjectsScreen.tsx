@@ -14,7 +14,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, EmptyState, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import {
+  BrandHero,
+  CategoryMenu,
+  EmptyState,
+  PageShell,
+  SegmentedTabs,
+  getTokens,
+} from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -24,7 +31,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -212,17 +219,7 @@ export function McpProjectsScreen() {
             {servers.map((server) => {
               const connected = server.status === 'connected'
               return (
-                <View
-                  key={server.id}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.container,
-                    },
-                  ]}
-                >
+                <View key={server.id} style={[styles.card, cardSurface(tk)]}>
                   <View style={styles.headRow}>
                     <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                       {server.name}
@@ -264,17 +261,7 @@ export function McpProjectsScreen() {
               <Text style={{ color: tk.text.secondary }}>该服务器暂未暴露工具。</Text>
             ) : null}
             {tools.map((tool) => (
-              <View
-                key={tool.name}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View key={tool.name} style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{tool.name}</Text>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>
                   {tool.description || '无描述'}
@@ -302,17 +289,7 @@ export function McpProjectsScreen() {
               />
             ) : null}
             {prompts.map((prompt) => (
-              <View
-                key={prompt.name}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.container,
-                  },
-                ]}
-              >
+              <View key={prompt.name} style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{prompt.name}</Text>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>
                   {prompt.description || '无描述'}

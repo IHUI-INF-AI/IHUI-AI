@@ -4,8 +4,8 @@
 
 import { StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Radio, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { OptionChip, Radio } from '@ihui/ui-native'
 import { tokens } from '../../theme/active-tokens'
 
 export interface PaymentMethodOptionItem {
@@ -22,41 +22,54 @@ export interface PaymentMethodOptionProps {
 
 /**
  * 支付方式单选项唯一实现(ConfirmPurchasePopUp / HandPlatePops 共用):
- * muted 行底 + 图标砖 + 名称 + 单选圆点;选中态换 success 浅底与 success 描边。
+ * 共享 OptionChip 承载单选项外观 + 图标砖 + 名称 + 单选圆点;选中态用 success 浅底与选中描边。
  */
 export function PaymentMethodOption({ method, active, onPress }: PaymentMethodOptionProps) {
   return (
-    <Tappable
-      style={[styles.option, active ? styles.optionActive : null]}
+    <OptionChip
+      role="radio"
+      selected={active}
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: active }}
-    >
-      <View style={styles.icon}>
-        <Text style={styles.iconText} allowFontScaling={false}>
-          {method.icon ?? method.name.charAt(0)}
-        </Text>
-      </View>
-      <Text style={styles.name}>{method.name}</Text>
-      <Radio checked={active} checkedColor={tokens.success.deepText} />
-    </Tappable>
+      variant="outline"
+      palette={{
+        activeBg: tokens.success.lighter,
+        activeBorder: tokens.line.selected,
+        activeText: tokens.text.primary,
+        inactiveBg: tokens.surface.muted,
+        inactiveBorder: 'transparent',
+        inactiveText: tokens.text.primary,
+      }}
+      leading={
+        <View style={styles.icon}>
+          <Text style={styles.iconText} allowFontScaling={false}>
+            {method.icon ?? method.name.charAt(0)}
+          </Text>
+        </View>
+      }
+      label={
+        <View style={styles.labelRow}>
+          <Text style={styles.name}>{method.name}</Text>
+          <Radio checked={active} checkedColor={tokens.success.deepText} />
+        </View>
+      }
+      style={styles.option}
+    />
   )
 }
 
 const styles = StyleSheet.create({
   option: {
-    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: tokens.surface.muted,
+    alignSelf: 'stretch',
+    gap: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: 'transparent',
   } as ViewStyle,
-  optionActive: {
-    backgroundColor: tokens.success.lighter,
-    borderColor: tokens.line.selected,
+  labelRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   } as ViewStyle,
   icon: {
     width: 24,
@@ -74,7 +87,6 @@ const styles = StyleSheet.create({
   } as TextStyle,
   name: {
     flex: 1,
-    marginLeft: rnSpacing['sm-loose'],
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
   } as TextStyle,

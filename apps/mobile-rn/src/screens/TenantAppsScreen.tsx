@@ -26,7 +26,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Input } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Input } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -270,20 +270,9 @@ export function TenantAppsScreen() {
           title={t('tenantApps.title')}
           style={{ marginBottom: rnSpacing.sm }}
         />
-        <Text style={[styles.lead, { color: tk.text.secondary }]}>
-          {t('tenantApps.subtitle')}
-        </Text>
+        <Text style={[styles.lead, { color: tk.text.secondary }]}>{t('tenantApps.subtitle')}</Text>
 
-        <View
-          style={[
-            styles.card,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.card,
-              borderColor: tk.line.container,
-            },
-          ]}
-        >
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('tenantApps.currentTenant')}
           </Text>
@@ -357,17 +346,7 @@ export function TenantAppsScreen() {
           if (!meta) return null
           const isBusy = busy === app.platform
           return (
-            <View
-              key={app.platform}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.container,
-                },
-              ]}
-            >
+            <View key={app.platform} style={[styles.card, cardSurface(tk)]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{meta.label}</Text>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>

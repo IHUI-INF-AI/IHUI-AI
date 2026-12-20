@@ -20,7 +20,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
-import { AppImage, OptionChip, Tappable, Button } from '@ihui/ui-native'
+import { AppImage, OptionChip, Button } from '@ihui/ui-native'
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -272,30 +272,31 @@ export function ChatActionBar({
       {hasAux ? (
         <View style={styles.row}>
           {onFunctionHandle ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               style={styles.iconBtn}
               onPress={onFunctionHandle}
               accessibilityLabel={t('chat.fnTitle')}
             >
               <Text style={styles.iconGlyph}>ƒ</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {onPlusToggle ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               style={styles.iconBtn}
               onPress={onPlusToggle}
               accessibilityLabel={t('common.more')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {onFangda ? (
             <Button
               variant="icon-muted"
               size="icon-xl"
-
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
             >
@@ -320,15 +321,16 @@ export function ChatActionBar({
       {onIconClick ? (
         <View style={styles.iconGroup}>
           {DEFAULT_ICON_ORDER.map((type: ChatActionBarIconType) => (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="icon-muted"
+              size="icon-xl"
               key={type}
               style={styles.iconBtn}
               onPress={() => onIconClick(type)}
               accessibilityLabel={t(ICON_LABEL_KEYS[type])}
             >
               <Text style={styles.iconGlyph}>{ICON_GLYPHS[type]}</Text>
-            </Tappable>
+            </Button>
           ))}
         </View>
       ) : null}
