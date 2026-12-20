@@ -968,7 +968,13 @@ async def test_http_error_maps_code_and_retryable() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, json={"code": 503, "message": "库挂了", "errorCode": "STORAGE_UNAVAILABLE"})
 
-    envelope = await _tool(handler).handle({"action": "run_list", "definitionId": "def-1"}, user_id="user-1")
+    envelope = await _tool(handler).handle(
+        {
+            "action": "run_list",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+        },
+        user_id="user-1",
+    )
 
     assert envelope["error"]["code"] == "STORAGE_UNAVAILABLE"
     assert envelope["error"]["retryable"] is True
@@ -1897,6 +1903,47 @@ async def test_chat_list_resolves_name_passed_as_definition_id(
     assert resolved == ["周报整理员"]
     assert envelope["data"]["total"] == 1
     assert envelope["data"]["sessions"][0]["definitionId"] == definition_id
+
+
+@pytest.mark.asyncio
+async def test_run_list_resolves_name_passed_as_definition_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """run_list 的 definitionId 被模型填成中文名时，先解析成真实 UUID 再查。"""
+    from types import SimpleNamespace
+
+    import app.services.agent_definition_provider as provider_module
+
+    definition_id = "33333333-3333-4333-8333-333333333333"
+    resolved: list[str] = []
+    captured: dict[str, Any] = {}
+
+    class FakeProvider:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            pass
+
+        async def prepare(self) -> None:
+            return None
+
+        def resolve(self, ref: str) -> Any:
+            resolved.append(ref)
+            return SimpleNamespace(id=definition_id)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "run_list", "result": {"items": [], "total": 0}}},
+        )
+
+    monkeypatch.setattr(provider_module, "AgentDefinitionProvider", FakeProvider)
+    envelope = await _tool(handler).handle(
+        {"action": "run_list", "definitionId": "周报整理员"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert resolved == ["周报整理员"]
+    assert captured["definitionId"] == definition_id
 
 
 @pytest.mark.asyncio
