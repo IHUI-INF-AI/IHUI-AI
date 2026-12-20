@@ -1206,3 +1206,24 @@ def test_direct_mock_final_round_raw_tool_json_gets_one_final_answer_retry(monke
     assert len(payloads) == 3
     assert "tools" not in payloads[2]
     assert "不要输出任何工具调用 JSON" in json.dumps(payloads[2]["messages"], ensure_ascii=False)
+
+def test_judge_matches_cjk_ascii_spacing_in_answer():
+    """2026-12-21 fc-office-832：答案写「C 款」与判据「C款」只差中英文间距，应命中。"""
+    r = runner._judge(
+        {
+            "id": "fc-office-832",
+            "must_include_any": ["workbook_open", "workbook_read_range"],
+            "must_answer_any": ["C款"],
+            "must_answer_all": ["5600"],
+        },
+        called_all=["workbook_read_range"],
+        called_by_round=[["workbook_read_range"]],
+        succeeded_all=["workbook_read_range"],
+        call_detail=[{"name": "workbook_read_range", "args": "{}", "ok": True}],
+        final_text="华南区域金额最大的是 **C 款**，金额为 **5600**。",
+        content_head="",
+        error="",
+        started=0.0,
+    )
+    assert r["ok"] is True, r.get("reasons")
+    assert r["answer_hit"] is True

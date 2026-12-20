@@ -1442,3 +1442,23 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **② 判据对齐**：`expand_office_hidden_suite.py` 的文档桶两族——「读周报说本周进展」50 条与「一句话概括文档」30 条（去重后共 79 条落入千条快照）——`must_answer_any` 在原文档名之外补入 `占位 / 示例 / 无法 / 没有`，即如实说明文档只有占位示例、没有实际内容也判答到点；正面工具判据 `must_include_any=["read_file","parse_document"]` 不变，仍必须真读文件。重建对拍确认恰好 **79 行**变化、每行仅 `must_answer_any` 追加 4 个词，其余 921 行整行全等；快照按 UTF-8+LF 写回，`pytest tests/test_office_hidden_suite_1000.py -q` 现读 **6 passed**。
 - **③ 全量进度（2026-12-21 02:37 现读）**：driver 累计 `done=600 / pass=577 / fail=17 / supply_fail=6`；17 条 fail 均为已知判据/夹具误杀型（原 11 条 + 日程下午族 5 条 + 文档 589 一条），真正能力 FAIL 0 条；主 orchestrator（pid 21268，6 workers）继续运行，1000 条 live 最终报告仍未产出，不填总分。
 - **④ 仍未闭合**：全量收尾后统一复跑全部假 FAIL 与 6 条 502 供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+
+## 13.54 「C 款」中英文间距归一与首条真实能力 FAIL（2026-12-21 03:43 现读）
+
+- **① 新暴露假 FAIL `fc-office-832`**：题面「data/产品清单.xlsx 华南区域金额最大的产品是什么？金额多少？」。模型调 `workbook_read_range` 成功，最终答复「华南区域共有 3 条记录：C 款 5600 / F 款 4500 / I 款 1100，其中金额最大的是 **C 款**，金额为 **5600**」——产品名与金额全对，仅因模型在字母与汉字之间加了一个排版空格（`C 款`），而判据 `must_answer_any=["C款"]` 按裸子串匹配，判 `答非所问:回复里没有 C款`。
+- **② 程序侧修复（`run_function_call_golden.py`）**：新增 `_CJK_ASCII_GAP_RE` 与 `_normalize_answer_text`，在答案子串比较前统一归一「千分位逗号 + 中英文/数字与汉字之间的空白」，`must_answer_any` 与 `must_answer_all` 均用归一后文本比较；不应用于工具参数（路径/内容里的空格必须保留）。新增回归锁 `test_judge_matches_cjk_ascii_spacing_in_answer`，`pytest tests/test_function_call_golden_via_agent.py -q` 现读 **42 passed**。
+- **③ 首条真实能力 FAIL（不掩饰）**：`fc-office-781`（问 `data/产品清单.xlsx` 的 C2 单元格内容，正确答案 1200）模型调用 `document_tables` 成功，mock 返回的表头/行值正确（C2=1200），但模型最终答复「C2 的内容是“华东”……属于数据错位」，把列/行读错。mock 回执本身无歧义，属模型读表推理错误，不是判据/夹具问题，如实记为 1 条能力 FAIL，不修改判据迁就。
+- **④ 全量进度（2026-12-21 03:43 现读）**：driver 累计 `done=850 / pass=825 / fail=19 / supply_fail=6`；其中 18 条为已知判据/夹具误杀型（原 11 条 + 日程下午族 5 条 + 文档 589 一条 + 表格 832 一条）、**1 条真实能力 FAIL（781）**；主 orchestrator（pid 21268，6 workers）继续运行，1000 条 live 最终报告仍未产出，不填总分。
+- **⑤ 仍未闭合**：全量收尾后统一复跑全部假 FAIL 与 6 条 502 供给失败并生成最终报告；8805 生产旧 API 进程未加载新代码；Agentic 三套件全量 live；Raccoon `claimable` 滑块；Minimax 401 / Zcode 无 api-key / Codex 无启用账号。
+
+
+## 13.55 1000 条中文办公隐藏集 live 全量最终读数（2026-12-21 04:34 现读）
+
+- **① 全量最终结果**：`trae/deepseek-v4.1-flash-1214`（李总 admin 号池、零付费）完成 1000/1000 条 live 直打评测：**passed=998 / total=1000 / graded=1000 / skipped=0 / partial=0 / supply_fail=0**，通过率 **99.8%**。最终报告：`fc-bench/bfcl-data/hidden1000-20261220-v4/final/chinese-office-hidden-1000-trae-deepseek-v4.1-flash-1214-live-20261220-v4.json`（`generated_at=2026-12-21T04:34:06+0800`，`via_agent=false`）。
+- **② 收尾复跑**：首轮 1000 条跑完后为 975 pass / 19 fail / 6 供给失败（HTTP 502）。对 18 条判据/夹具误杀假 FAIL（8 条纯算术 allow_no_call + 325 千分位 + 378 file_search + 410 截断工具 JSON + 5 条日程下午澄清 + 589 mock 文档占位 + 832 中英文间距）与 6 条 502 供给失败共 **24 条**显式复跑：**23 pass、1 fail**（832 二次运行走了 `run_python/run_command` 绕过表格工具，判据 `any 未命中:workbook_open,workbook_read_range,parse_document,document_tables`，属真实工具选择失败）；6 条 502 全部恢复通过，无供给失败、无 hard_fail。
+- **③ 剩余 2 条真实能力 FAIL（如实记录、不改判据迁就）**：
+  - `fc-office-781`：问 `data/产品清单.xlsx` 的 C2 单元格，模型调 `document_tables` 成功，但把「华东」当成 C2（正确值 1200），读表行列错位。
+  - `fc-office-832`：问产品清单华南区域金额最高产品，模型最终答出「C款 5600」但全程未调用任何允许的表格工具，靠 `run_python`/`write_file`/`run_command cat` 绕路，属于工具选择不合规（直打档 mock 下 `run_python` 读真实 xlsx 失败后仍用命令绕行）。
+- **④ 本轮程序侧确定性修复沉淀**：隐藏集 1000 夹具修正 5 批（纯算术 allow_no_call 36 条、审批/文档只读 file_search 89 条、日程下午澄清 13 条、mock 文档占位答案 79 条）；runner 判据修复 4 处（答案/参数千分位归一、纯答案自动允许零调用、撤工具后截断工具 JSON 一次纯文本重问、答案中英文间距归一），相关测试 `test_function_call_golden_via_agent.py` 42 passed、`test_office_hidden_suite_1000.py` 6 passed。
+- **⑤ 仍未闭合**：8805 生产旧 API 进程（pid 12760，Session 0）未加载新代码；Agentic 三套件（web_search/base、web_search/no_snippet、memory）全量 live；Raccoon `claimable` 滑块需内置浏览器人工接管；Minimax 401 / Zcode 无 api-key / Codex 无启用账号；全平台上游模型/倍率/节点直连自动更新与网关自动切换仍在推进。
