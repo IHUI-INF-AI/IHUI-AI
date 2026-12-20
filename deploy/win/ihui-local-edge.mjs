@@ -36,6 +36,7 @@ const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)
 // 转给 8801(Next)，而 Next 的 rewrite 不处理 upgrade，握手被回 404，于是桥接在上线后
 // 从未注册成功（日志只有「WS 升级被拒 HTTP 404」）。这里按前缀把 /ws/* 直连 API。
 const API_PORT = Number(process.env.IHUI_LOCAL_EDGE_API_PORT || 8802)
+const AI_SERVICE_PORT = Number(process.env.IHUI_LOCAL_EDGE_AI_PORT || 8803)
 const LISTEN_HOST_V4 = process.env.IHUI_LOCAL_EDGE_HOST_V4 || '127.0.0.1'
 const LISTEN_HOST_V6 = process.env.IHUI_LOCAL_EDGE_HOST_V6 || '::1'
 const LISTEN_PORT = Number(process.env.IHUI_LOCAL_EDGE_PORT || 443)
@@ -1601,6 +1602,14 @@ function isDirectApiRequest(req) {
     if (pathname === prefix || pathname.startsWith(prefix + '/')) return false
   }
   return true
+}
+
+// R56：Next 规则 `/api/llm/:path*` 原样转发到 ai-service(8803)，本机加速器直接连 8803，省掉 8801→Next 一跳。
+function isDirectLlmRequest(req) {
+  const method = String(req.method || 'GET')
+  if (method === 'CONNECT' || method === 'OPTIONS') return false
+  const pathname = String(req.url || '').split('?')[0]
+  return pathname.startsWith('/api/llm/')
 }
 
 function proxyToUpstream(req, res, started, port, opts = {}) {
@@ -4352,6 +4361,11 @@ function handle(req, res) {
   const apiKey = publicApiCacheKey(req)
   if (apiKey) {
     servePublicApi(req, res, apiKey, started)
+    return
+  }
+  // R56：/api/llm/* 原样直达 ai-service(8803)。
+  if (isDirectLlmRequest(req)) {
+    proxyToUpstream(req, res, started, AI_SERVICE_PORT)
     return
   }
   // R55：默认 /api/* 直连 8802，绕开 Web 路由与 Next 重写（SSE/流式响应原样 pipe，不压缩）。
