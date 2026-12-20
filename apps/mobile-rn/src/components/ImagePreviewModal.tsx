@@ -228,8 +228,14 @@ export default function ImagePreviewModal({
       statusBarTranslucent={false}
       onRequestClose={onClose}
     >
-      {/* pressable-exempt: 全屏遮罩关闭层,点空白关预览,不应有按压缩放 */}
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <View style={styles.overlay}>
+        {/* 遮罩关闭层:点空白关预览;内容区为兄弟节点,不冒泡 */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+        />
         {onShare ? (
           <View style={styles.shareBtn}>
             <ShareButton
@@ -376,7 +382,7 @@ export default function ImagePreviewModal({
             ) : null}
           </View>
         </View>
-      </Pressable>
+      </View>
       {overlay}
     </AppModal>
   )

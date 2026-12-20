@@ -9,10 +9,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableWithoutFeedback,
   View,
   useWindowDimensions,
   type ImageSourcePropType,
@@ -2201,42 +2201,43 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
       statusBarTranslucent={false}
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.videoModalOverlay}>
-          {/* 内容区阻止冒泡:onPress 空实现有意吞掉内容区点击,让遮罩 onClose 仅在点击遮罩区域时触发
-           * (对齐 Uniapp 行 220/237/243 遮罩点击关闭) */}
-          <TouchableWithoutFeedback onPress={() => undefined}>
-            <View style={styles.videoModalContent}>
-              <View
-                style={{
-                  width: videoWidth,
-                  height: videoHeight,
-                  borderRadius: rnRadius.lg,
-                  overflow: 'hidden',
-                }}
-              >
-                {url ? (
-                  <VideoPlayer url={url} />
-                ) : (
-                  // 空态:视频源无效时弹窗内提示(替代系统 Alert,对齐 Uniapp video-popup 弹层)
-                  <View style={styles.videoEmptyState}>
-                    <Text style={styles.videoEmptyText}>{t('profile.videoInvalidPlay')}</Text>
-                  </View>
-                )}
+      <View style={styles.videoModalOverlay}>
+        {/* 遮罩关闭层:点空白关闭;内容区为兄弟节点,不冒泡 */}
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+        />
+        <View style={styles.videoModalContent}>
+          <View
+            style={{
+              width: videoWidth,
+              height: videoHeight,
+              borderRadius: rnRadius.lg,
+              overflow: 'hidden',
+            }}
+          >
+            {url ? (
+              <VideoPlayer url={url} />
+            ) : (
+              // 空态:视频源无效时弹窗内提示(替代系统 Alert,对齐 Uniapp video-popup 弹层)
+              <View style={styles.videoEmptyState}>
+                <Text style={styles.videoEmptyText}>{t('profile.videoInvalidPlay')}</Text>
               </View>
-              <Button
-                variant="overlay-soft"
-                size="md"
-                onPress={onClose}
-                style={styles.videoModalClose}
-                accessibilityLabel={t('common.close')}
-              >
-                <X size={ICON_SIZES.md} color={rnCssLight.white98} />
-              </Button>
-            </View>
-          </TouchableWithoutFeedback>
+            )}
+          </View>
+          <Button
+            variant="overlay-soft"
+            size="md"
+            onPress={onClose}
+            style={styles.videoModalClose}
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={ICON_SIZES.md} color={rnCssLight.white98} />
+          </Button>
         </View>
-      </TouchableWithoutFeedback>
+      </View>
     </AppModal>
   )
 }
