@@ -257,6 +257,11 @@ const PUBLIC_PREFIXES = [
   // 游客签发),不豁免 ⇒ 生产上诊断请求全部 403。精确整路径;防线 = 逐 IP 限流 +
   // 输入限长 + 出参只含受控词表 ID 与模型摘要,不读库、无状态迁移。
   '/api/ai-assist/diagnose',
+  // 自有信源雷达机器入口(2026-12-20 立):外部采集脚本/爬虫永远不带浏览器 CSRF token,
+  // 防线是路由自身的 Bearer NEWS_ENGINE_INGEST_TOKEN 常量时间比较(fail-closed:未配置
+  // 或错误均 401)。逐个写精确整路径,不放 /api/news/engine/ 前缀,同族读/其他路由不连带放行。
+  '/api/news/engine/ingest',
+  '/api/news/engine/refresh',
 ]
 
 function secret(): string {

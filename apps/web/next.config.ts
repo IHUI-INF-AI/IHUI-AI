@@ -1145,6 +1145,7 @@ const nextConfig: NextConfig = {
         { source: '/news/topics', destination: '/news/ai-news?desk=topics' },
         { source: '/news/daily', destination: '/news/ai-news?desk=daily' },
         { source: '/news/subscriptions', destination: '/news/ai-news?desk=subscriptions' },
+        { source: '/news/sources', destination: '/news/ai-news?desk=sources' },
         { source: '/news/leaderboard', destination: '/news/ai-news?desk=leaderboard' },
         { source: '/news/story/:id', destination: '/news/ai-news?desk=story&storyId=:id' },
       ],
