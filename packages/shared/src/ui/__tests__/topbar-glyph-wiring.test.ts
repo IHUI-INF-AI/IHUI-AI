@@ -226,7 +226,8 @@ describe('顶栏图标单一真相源（PageShell.Header + NavBar 右槽）', ()
 
   it('扫描面非空：覆盖 RN 与共享层的顶栏/右槽文件', () => {
     expect(scan.files).toBeGreaterThan(100)
-    expect(scan.headers).toBeGreaterThan(100)
+    // 2026-12-20 第164/165批已把大批页头迁到 PageShell 标准属性，剩余自定义头仍须保持非空扫描面。
+    expect(scan.headers).toBeGreaterThan(20)
     expect(scan.rightActions).toBeGreaterThan(5)
   })
 

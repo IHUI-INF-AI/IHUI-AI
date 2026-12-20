@@ -16,9 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { PageHeaderTitle } from '../../components/PageHeader'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -71,28 +69,23 @@ export function SearchHistoryScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header inset={0}>
-          <BackChevron
-            onPress={onBack}
-            label={t('searchHistoryPage.back')}
+      onBack={onBack}
+      backLabel={t('searchHistoryPage.back')}
+      title={t('searchHistoryPage.title')}
+      titleIcon={History}
+      subtitle={t('searchHistoryPage.subtitle')}
+      actions={
+        rows.length > 0 && !loginRequiredText ? (
+          <HeaderIconButton
+            icon={Trash2}
+            onPress={onClearAll}
+            disabled={clearPending}
+            accessibilityLabel={t('searchHistoryPage.clearAll')}
             colorScheme={colorScheme}
           />
-          <PageHeaderTitle icon={History} colorScheme={colorScheme}>
-            {t('searchHistoryPage.title')}
-          </PageHeaderTitle>
-          <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
-          {rows.length > 0 && !loginRequiredText ? (
-            <HeaderIconButton
-              icon={Trash2}
-              onPress={onClearAll}
-              disabled={clearPending}
-              accessibilityLabel={t('searchHistoryPage.clearAll')}
-              colorScheme={colorScheme}
-            />
-          ) : null}
-        </PageShell.Header>
+        ) : null
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

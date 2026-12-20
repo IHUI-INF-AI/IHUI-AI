@@ -16,7 +16,6 @@ import { ArrowRight } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
@@ -87,14 +86,11 @@ export function LiveLecturerListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('lecturer.title')}</Text>
-          {/* 右侧占位:与左侧返回键等宽,标题才是真居中 */}
-          <View style={styles.headerSpacer} />
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('lecturer.title')}
+      actions={<View style={styles.headerSpacer} />}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

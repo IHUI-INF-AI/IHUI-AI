@@ -12,7 +12,6 @@ import type {
   KnowledgeBaseListScreenProps,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
@@ -115,24 +114,23 @@ export function KnowledgeBaseListScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{titleText ?? t('knowledgeBase.title')}</Text>
-          {/* 页面级分类筛选统一放页头右侧动作槽;计数走统一徽章,不再拼进文案 */}
-          <CategoryMenu
-            items={chips.map((chip) => ({
-              id: chip.id,
-              label: chip.name,
-              count: chip.count,
-            }))}
-            selectedId={activeCategoryId}
-            onSelect={onCategoryChange}
-            colorScheme={colorScheme}
-            testID="knowledge-base-category-bar"
-          />
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={titleText ?? t('knowledgeBase.title')}
+      actions={
+        <CategoryMenu
+          items={chips.map((chip) => ({
+            id: chip.id,
+            label: chip.name,
+            count: chip.count,
+          }))}
+          selectedId={activeCategoryId}
+          onSelect={onCategoryChange}
+          colorScheme={colorScheme}
+          testID="knowledge-base-category-bar"
+        />
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

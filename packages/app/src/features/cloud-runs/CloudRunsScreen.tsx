@@ -16,7 +16,6 @@ import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
@@ -91,16 +90,10 @@ export function CloudRunsScreen({
     return (
       <PageShell
         style={styles.container}
-        header={
-          <PageShell.Header>
-            <BackChevron
-              onPress={onCloseDetail ?? onBack}
-              label={t('cloudRuns.back')}
-              colorScheme={colorScheme}
-            />
-            <Text>{t('cloudRuns.detailTitle')}</Text>
-          </PageShell.Header>
-        }
+        onBack={onCloseDetail ?? onBack}
+        backLabel={t('cloudRuns.back')}
+        title={t('cloudRuns.detailTitle')}
+        colorScheme={colorScheme}
       >
         <BrandHero
           colorScheme={colorScheme}
@@ -170,22 +163,22 @@ export function CloudRunsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('cloudRuns.title')}</Text>
-          <Text>{t('cloudRuns.subtitle')}</Text>
-          <View style={styles.headerActions}>
-            {/* 顶栏纯图标动作统一走 HeaderIconButton:24dp 图标 + text.medium 墨色。 */}
-            <HeaderIconButton
-              icon={RefreshCw}
-              onPress={() => onRefresh?.()}
-              accessibilityLabel={t('cloudRuns.refresh')}
-              colorScheme={colorScheme}
-            />
-          </View>
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('cloudRuns.title')}
+      subtitle={t('cloudRuns.subtitle')}
+      actions={
+        <View style={styles.headerActions}>
+          {/* 顶栏纯图标动作统一走 HeaderIconButton:24dp 图标 + text.medium 墨色。 */}
+          <HeaderIconButton
+            icon={RefreshCw}
+            onPress={() => onRefresh?.()}
+            accessibilityLabel={t('cloudRuns.refresh')}
+            colorScheme={colorScheme}
+          />
+        </View>
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

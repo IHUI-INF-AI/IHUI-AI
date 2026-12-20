@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cloneElement, isValidElement, type ReactNode } from 'react'
-import { Text } from 'react-native'
+import { Text, type TextProps } from 'react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron } from './BackChevron'
 import { PageFrame, type PageFrameProps } from './PageFrame'
@@ -38,14 +38,20 @@ export interface PageShellProps extends Omit<PageFrameProps, 'header'> {
   subtitle?: ReactNode
   /** 标准页头副标题默认行数上限;只在没有传 header 时生效。 */
   subtitleNumberOfLines?: number
+  /** 标准页头标题除样式/行数外的无障碍等文本属性;只在没有传 header 时生效。 */
+  titleProps?: Omit<TextProps, 'children' | 'style' | 'numberOfLines'>
   /** 标准页头返回键;只在没有传 header 时生效。 */
   onBack?: () => void
+  /** 标准页头最左侧前导动作(替代返回键时使用);只在没有传 header 时生效。 */
+  leading?: ReactNode
   /** 返回键无障碍文案;标准页头使用。 */
   backLabel?: string
   /** 页面明暗;不传时跟随系统,标准页头和返回键共用同一档。 */
   colorScheme?: AppThemeMode
   /** 标准页头右侧动作;只在没有传 header 时生效。 */
   actions?: ReactNode
+  /** 标准页头第二行插槽(页签条等);只在没有传 header 时生效。 */
+  headerFooter?: ReactNode
   /** 显式隐藏页头,等价于 header={null}。 */
   hideHeader?: boolean
 }
@@ -83,9 +89,14 @@ function hasStandardHeader({
   subtitle,
   onBack,
   actions,
-}: Pick<PageShellProps, 'title' | 'subtitle' | 'onBack' | 'actions'>): boolean {
+  leading,
+}: Pick<PageShellProps, 'title' | 'subtitle' | 'onBack' | 'actions' | 'leading'>): boolean {
   return (
-    title !== undefined || subtitle !== undefined || onBack !== undefined || actions !== undefined
+    title !== undefined ||
+    subtitle !== undefined ||
+    onBack !== undefined ||
+    actions !== undefined ||
+    leading !== undefined
   )
 }
 
@@ -95,30 +106,36 @@ function PageShellRoot({
   titleIcon,
   titleLeading,
   titleNumberOfLines,
+  titleProps,
   subtitle,
   subtitleNumberOfLines,
   onBack,
+  leading,
   backLabel,
   colorScheme,
   actions,
+  headerFooter,
   hideHeader,
   children,
   ...screenProps
 }: PageShellProps) {
   const systemScheme = useAppColorScheme()
   const scheme: AppThemeMode = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
-  const standardHeader = hasStandardHeader({ title, subtitle, onBack, actions })
+  const standardHeader = hasStandardHeader({ title, subtitle, onBack, actions, leading })
   const effectiveHeader = hideHeader ? null : header !== undefined ? (
     header
   ) : standardHeader ? (
-    <PageHeader colorScheme={scheme}>
+    <PageHeader colorScheme={scheme} footer={headerFooter}>
       {onBack ? <BackChevron onPress={onBack} label={backLabel} colorScheme={scheme} /> : null}
+      {normalizeHeaderSlot(leading, 'leading')}
       {title !== undefined && (titleIcon || titleLeading) ? (
         <PageHeaderTitle icon={titleIcon} leading={titleLeading} colorScheme={scheme}>
           {title}
         </PageHeaderTitle>
       ) : title !== undefined ? (
-        <Text numberOfLines={titleNumberOfLines}>{title}</Text>
+        <Text {...titleProps} numberOfLines={titleNumberOfLines}>
+          {title}
+        </Text>
       ) : null}
       {subtitle !== undefined ? subtitleChildren(subtitle, subtitleNumberOfLines) : null}
       {normalizeHeaderSlot(actions, 'action')}

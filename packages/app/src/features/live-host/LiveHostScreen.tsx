@@ -22,7 +22,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -96,15 +95,15 @@ export function LiveHostScreen({
 
   return (
     <PageShell
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('liveHost.title')}</Text>
-          <View style={[styles.badge, { backgroundColor: badgeColor }]}>
-            <Text style={styles.badgeText}>{t(statusBadgeLabelKey(status))}</Text>
-          </View>
-        </PageShell.Header>
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={t('liveHost.title')}
+      actions={
+        <View style={[styles.badge, { backgroundColor: badgeColor }]}>
+          <Text style={styles.badgeText}>{t(statusBadgeLabelKey(status))}</Text>
+        </View>
       }
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

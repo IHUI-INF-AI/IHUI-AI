@@ -24,7 +24,6 @@ import {
   parseVariables,
 } from '@ihui/shared/utils/ai-skill-variables'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -171,13 +170,11 @@ export function AiSkillDetailScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{title}</Text>
-          <View style={styles.headerSidePlaceholder} />
-        </PageShell.Header>
-      }
+      onBack={onBack}
+      backLabel={t('common.back')}
+      title={title}
+      actions={<View style={styles.headerSidePlaceholder} />}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}

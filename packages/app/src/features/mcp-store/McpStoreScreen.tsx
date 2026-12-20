@@ -16,7 +16,6 @@ import {
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -137,24 +136,22 @@ export function McpStoreScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          {onBack ? (
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          ) : null}
-          <Text style={onBack ? styles.title : styles.titleNoBack}>{t('mcpStore.title')}</Text>
-          <CategoryMenu
-            items={[
-              { id: 'all', label: t('mcpStore.filterAll') },
-              { id: 'installed', label: t('mcpStore.filterInstalled') },
-            ]}
-            selectedId={filter}
-            onSelect={(v) => onFilterChange(v as McpStoreFilterKey)}
-            colorScheme={colorScheme}
-            testID="mcp-filter-bar"
-          />
-        </PageShell.Header>
+      onBack={onBack ? onBack : undefined}
+      backLabel={t('common.back')}
+      title={t('mcpStore.title')}
+      actions={
+        <CategoryMenu
+          items={[
+            { id: 'all', label: t('mcpStore.filterAll') },
+            { id: 'installed', label: t('mcpStore.filterInstalled') },
+          ]}
+          selectedId={filter}
+          onSelect={(v) => onFilterChange(v as McpStoreFilterKey)}
+          colorScheme={colorScheme}
+          testID="mcp-filter-bar"
+        />
       }
+      colorScheme={colorScheme}
     >
       <View style={styles.heroWrap}>
         <BrandHero

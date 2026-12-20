@@ -8,7 +8,6 @@ import { rnType, FONT_WEIGHTS, rnSpacing, rnSpacingFor } from '@ihui/design-toke
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -131,14 +130,10 @@ export function ConnectorsScreen({
   return (
     <PageShell
       style={styles.container}
-      header={
-        <PageShell.Header>
-          {onBack ? (
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          ) : null}
-          <Text style={onBack ? styles.title : styles.titleNoBack}>{t('connectors.title')}</Text>
-        </PageShell.Header>
-      }
+      onBack={onBack ? onBack : undefined}
+      backLabel={t('common.back')}
+      title={t('connectors.title')}
+      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
