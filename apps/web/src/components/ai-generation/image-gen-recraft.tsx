@@ -9,10 +9,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 const SIZES = ['1024x1024', '1365x1024', '1024x1365'] as const
 const MODELS = ['recraftv3', 'recraft20b'] as const
@@ -54,36 +59,20 @@ export function ImageGenRecraft() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('recraftImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('recraftImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="recraft-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-3 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
-          <AiSelectField
-            label={t('style')}
-            value={style}
-            onValueChange={setStyle}
-            options={STYLES}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('recraftImageTitle')} subtitle={t('recraftImageSubtitle')}>
+      <AiPromptField id="recraft-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-3 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
+        <AiSelectField label={t('style')} value={style} onValueChange={setStyle} options={STYLES} />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isError ? (
-          <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
-        ) : null}
-        <ImageGenGallery images={images} prompt={prompt} />
-      </CardContent>
-    </Card>
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} />
+    </AiGenerationCard>
   )
 }
 

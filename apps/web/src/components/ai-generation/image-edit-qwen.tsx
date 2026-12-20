@@ -10,10 +10,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import { Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, ImageGenGallery } from './generation-ui'
+import { AiGenerateButton, AiGenerationCard, AiPromptField, ImageGenGallery } from './generation-ui'
 import {
   AdvancedParamsPanel,
   parseParamValues,
@@ -74,39 +74,33 @@ export const ImageEditQwen = React.memo(function ImageEditQwen() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('qwenImageEditTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('qwenImageEditSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="qwen-edit-prompt" value={prompt} onChange={setPrompt} />
-        <div className="space-y-2">
-          <Label htmlFor="qwen-edit-url">{t('imageUrl')}</Label>
-          <Input
-            id="qwen-edit-url"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="qwen-edit-mask">{t('maskUrl')}</Label>
-          <Input
-            id="qwen-edit-mask"
-            value={maskUrl}
-            onChange={(e) => setMaskUrl(e.target.value)}
-            placeholder={t('imageUrlPlaceholder')}
-          />
-        </div>
-        <AdvancedParamsPanel fields={QWEN_EDIT_FIELDS} values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('qwenImageEditTitle')} subtitle={t('qwenImageEditSubtitle')}>
+      <AiPromptField id="qwen-edit-prompt" value={prompt} onChange={setPrompt} />
+      <div className="space-y-2">
+        <Label htmlFor="qwen-edit-url">{t('imageUrl')}</Label>
+        <Input
+          id="qwen-edit-url"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="qwen-edit-mask">{t('maskUrl')}</Label>
+        <Input
+          id="qwen-edit-mask"
+          value={maskUrl}
+          onChange={(e) => setMaskUrl(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <AdvancedParamsPanel fields={QWEN_EDIT_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isPending ? <div className="h-64 animate-pulse rounded-md bg-muted" /> : null}
+      {mutation.isPending ? <div className="h-64 animate-pulse rounded-md bg-muted" /> : null}
 
-        <ImageGenGallery images={images} prompt={prompt} />
-      </CardContent>
-    </Card>
+      <ImageGenGallery images={images} prompt={prompt} />
+    </AiGenerationCard>
   )
 })
 

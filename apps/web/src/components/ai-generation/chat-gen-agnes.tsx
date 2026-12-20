@@ -9,9 +9,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiGenerateButton, AiPromptField, AiTextResult } from './generation-ui'
+import { AiGenerateButton, AiGenerationCard, AiPromptField, AiTextResult } from './generation-ui'
 import {
   ChatAdvancedParams,
   CHAT_ADVANCED_DEFAULTS,
@@ -79,30 +78,20 @@ export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('agnesChatTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('agnesChatSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="agnes-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
-        <ModelSelect
-          models={models}
-          value={model}
-          onChange={setModel}
-          isDynamic={isDynamic}
-          isLoading={isLoading}
-        />
-        <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton
-          pending={mutation.isPending}
-          onClick={onSubmit}
-          label={t('generateText')}
-        />
+    <AiGenerationCard title={t('agnesChatTitle')} subtitle={t('agnesChatSubtitle')}>
+      <AiPromptField id="agnes-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
+      <ModelSelect
+        models={models}
+        value={model}
+        onChange={setModel}
+        isDynamic={isDynamic}
+        isLoading={isLoading}
+      />
+      <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} label={t('generateText')} />
 
-        <AiTextResult answer={answer} />
-      </CardContent>
-    </Card>
+      <AiTextResult answer={answer} />
+    </AiGenerationCard>
   )
 })
 

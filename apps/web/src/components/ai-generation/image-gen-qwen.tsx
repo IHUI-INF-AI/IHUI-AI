@@ -11,10 +11,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenTaskResult,
+} from './generation-ui'
 
 const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
 const COUNTS = ['1', '2', '3', '4'] as const
@@ -55,32 +60,21 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('qwenImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('qwenImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="qwen-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('size')}
-            value={size}
-            onValueChange={setSize}
-            options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
-          />
-          <AiSelectField
-            label={t('count')}
-            value={count}
-            onValueChange={setCount}
-            options={COUNTS}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('qwenImageTitle')} subtitle={t('qwenImageSubtitle')}>
+      <AiPromptField id="qwen-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('size')}
+          value={size}
+          onValueChange={setSize}
+          options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
+        />
+        <AiSelectField label={t('count')} value={count} onValueChange={setCount} options={COUNTS} />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <ImageGenTaskResult taskId={taskId} task={task} images={images} prompt={prompt} />
-      </CardContent>
-    </Card>
+      <ImageGenTaskResult taskId={taskId} task={task} images={images} prompt={prompt} />
+    </AiGenerationCard>
   )
 })
 

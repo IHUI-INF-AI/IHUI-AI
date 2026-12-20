@@ -10,6 +10,10 @@ import { Download, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
   Input,
   Label,
   Select,
@@ -25,6 +29,27 @@ import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 export const GENERATION_TEXTAREA_CLS =
   'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+
+/** AI 生成表单统一卡片外壳:标题 + 说明 + 4 间距内容区。 */
+export function AiGenerationCard({
+  title,
+  subtitle,
+  children,
+}: {
+  title: ReactNode
+  subtitle: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <p className="text-body text-muted-foreground">{subtitle}</p>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  )
+}
 
 /** AI 生成表单共用的提示词输入框。 */
 export function AiPromptField({

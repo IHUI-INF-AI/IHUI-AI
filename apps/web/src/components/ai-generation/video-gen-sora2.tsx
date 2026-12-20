@@ -11,7 +11,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
@@ -20,7 +19,13 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 const DURATIONS = ['5', '10', '20'] as const
 const RESOLUTIONS = ['720p', '1080p', '4K'] as const
@@ -99,33 +104,27 @@ export function VideoGenSora2() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('sora2VideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('sora2VideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="sora2-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('duration')}
-            value={duration}
-            onValueChange={setDuration}
-            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
-          />
-          <AiSelectField
-            label={t('resolution')}
-            value={resolution}
-            onValueChange={setResolution}
-            options={RESOLUTIONS}
-          />
-        </div>
-        <AdvancedParamsPanel fields={SORA2_FIELDS} values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('sora2VideoTitle')} subtitle={t('sora2VideoSubtitle')}>
+      <AiPromptField id="sora2-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+        <AiSelectField
+          label={t('resolution')}
+          value={resolution}
+          onValueChange={setResolution}
+          options={RESOLUTIONS}
+        />
+      </div>
+      <AdvancedParamsPanel fields={SORA2_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
+    </AiGenerationCard>
   )
 }
 

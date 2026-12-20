@@ -11,10 +11,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 const STYLES = [
   { value: 'photo', labelKey: 'stylePhoto' as const },
@@ -60,24 +65,18 @@ export function VideoGenOneClick() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('oneClickVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('oneClickVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="one-click-prompt" value={prompt} onChange={setPrompt} />
-        <AiSelectField
-          label={t('style')}
-          value={style}
-          onValueChange={setStyle}
-          options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
-        />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('oneClickVideoTitle')} subtitle={t('oneClickVideoSubtitle')}>
+      <AiPromptField id="one-click-prompt" value={prompt} onChange={setPrompt} />
+      <AiSelectField
+        label={t('style')}
+        value={style}
+        onValueChange={setStyle}
+        options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+      />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
+    </AiGenerationCard>
   )
 }
 

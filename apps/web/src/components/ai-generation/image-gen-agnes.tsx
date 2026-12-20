@@ -11,12 +11,17 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { bareMediaModelId } from '@ihui/shared'
 import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-models'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenTaskResult,
+} from './generation-ui'
 
 // 生图模型 fallback(动态目录失败时使用):GPT Image 六档(2026-12-14 实测)
 // + Agnes 两档(历史通道保留可用)。标签原样使用模型 ID,不改名。
@@ -91,35 +96,29 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('agnesImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('agnesImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="agnes-img-prompt" value={prompt} onChange={setPrompt} />
-        <ModelSelect
-          options={modelOptions}
-          value={model}
-          onChange={setModel}
-          isDynamic={isDynamic}
-          isLoading={isLoading}
+    <AiGenerationCard title={t('agnesImageTitle')} subtitle={t('agnesImageSubtitle')}>
+      <AiPromptField id="agnes-img-prompt" value={prompt} onChange={setPrompt} />
+      <ModelSelect
+        options={modelOptions}
+        value={model}
+        onChange={setModel}
+        isDynamic={isDynamic}
+        isLoading={isLoading}
+      />
+      <div className="grid grid-cols-3 gap-4">
+        <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
+        <AiSelectField
+          label={t('aspectRatio')}
+          value={ratio}
+          onValueChange={setRatio}
+          options={RATIOS}
         />
-        <div className="grid grid-cols-3 gap-4">
-          <AiSelectField label={t('size')} value={size} onValueChange={setSize} options={SIZES} />
-          <AiSelectField
-            label={t('aspectRatio')}
-            value={ratio}
-            onValueChange={setRatio}
-            options={RATIOS}
-          />
-          <NumImagesSelect value={numImages} onChange={setNumImages} />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+        <NumImagesSelect value={numImages} onChange={setNumImages} />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <ImageGenTaskResult taskId={taskId} task={task} images={images} prompt={prompt} />
-      </CardContent>
-    </Card>
+      <ImageGenTaskResult taskId={taskId} task={task} images={images} prompt={prompt} />
+    </AiGenerationCard>
   )
 })
 

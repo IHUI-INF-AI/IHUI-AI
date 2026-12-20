@@ -11,10 +11,16 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle, Checkbox, Label } from '@ihui/ui-react'
+import { Checkbox, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiAudioList, AiGenerateButton, AiPromptField, AiSelectField } from './generation-ui'
+import {
+  AiAudioList,
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+} from './generation-ui'
 
 const MODELS = ['mureka-6', 'mureka-5'] as const
 
@@ -86,55 +92,44 @@ export function MusicGenMureka() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('murekaMusicTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('murekaMusicSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="mureka-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="mureka-instrumental"
-            checked={instrumental}
-            onCheckedChange={(v) => setInstrumental(v === true)}
-          />
-          <Label htmlFor="mureka-instrumental" className="cursor-pointer text-body font-normal">
-            {t('instrumental')}
-          </Label>
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('murekaMusicTitle')} subtitle={t('murekaMusicSubtitle')}>
+      <AiPromptField id="mureka-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="mureka-instrumental"
+          checked={instrumental}
+          onCheckedChange={(v) => setInstrumental(v === true)}
+        />
+        <Label htmlFor="mureka-instrumental" className="cursor-pointer text-body font-normal">
+          {t('instrumental')}
+        </Label>
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {upstreamId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {upstreamId} · {t('status')}: {statusLabel(taskStatus)}
-            </div>
-            {taskStatus !== 'succeeded' && taskStatus !== 'failed' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {taskStatus === 'failed' ? (
-              <p className="text-body text-destructive">{t('statusFailed')}</p>
-            ) : null}
-            {taskStatus === 'succeeded' && audios.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            <AiAudioList audios={audios} />
+      {upstreamId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {upstreamId} · {t('status')}: {statusLabel(taskStatus)}
           </div>
-        )}
-      </CardContent>
-    </Card>
+          {taskStatus !== 'succeeded' && taskStatus !== 'failed' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {taskStatus === 'failed' ? (
+            <p className="text-body text-destructive">{t('statusFailed')}</p>
+          ) : null}
+          {taskStatus === 'succeeded' && audios.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <AiAudioList audios={audios} />
+        </div>
+      )}
+    </AiGenerationCard>
   )
 }
 

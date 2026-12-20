@@ -9,10 +9,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 const SIZES = ['1024x1024', '1280x720', '720x1280'] as const
 const MODELS = ['cogview-4-250304', 'cogview-4', 'cogview-3-flash'] as const
@@ -63,35 +68,24 @@ export function ImageGenZhipu() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('zhipuImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('zhipuImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="zhipu-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('size')}
-            value={size}
-            onValueChange={setSize}
-            options={SIZES.map((v) => ({ value: v, label: v.replace('x', 'x') }))}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('zhipuImageTitle')} subtitle={t('zhipuImageSubtitle')}>
+      <AiPromptField id="zhipu-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('size')}
+          value={size}
+          onValueChange={setSize}
+          options={SIZES.map((v) => ({ value: v, label: v.replace('x', 'x') }))}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isError ? (
-          <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
-        ) : null}
-        <ImageGenGallery images={images} prompt={prompt} shortKey />
-      </CardContent>
-    </Card>
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} shortKey />
+    </AiGenerationCard>
   )
 }
 

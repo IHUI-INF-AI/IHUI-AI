@@ -13,10 +13,16 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle, Checkbox, Label } from '@ihui/ui-react'
+import { Checkbox, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiAudioList, AiGenerateButton, AiPromptField, AiSelectField } from './generation-ui'
+import {
+  AiAudioList,
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+} from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import {
   AdvancedParamsPanel,
@@ -117,71 +123,65 @@ export function MusicGenSuno() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('sunoMusicTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('sunoMusicSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="suno-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('style')}
-            value={style}
-            onValueChange={setStyle}
-            options={STYLES.map((v) => ({ value: v, label: styleLabel(v) }))}
-          />
-          <AiSelectField
-            label={t('duration')}
-            value={duration}
-            onValueChange={setDuration}
-            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="suno-instrumental"
-            checked={instrumental}
-            onCheckedChange={(v) => setInstrumental(v === true)}
-          />
-          <Label htmlFor="suno-instrumental" className="cursor-pointer text-body font-normal">
-            {t('instrumental')}
-          </Label>
-        </div>
-        <AdvancedParamsPanel fields={SUNO_FIELDS} values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('sunoMusicTitle')} subtitle={t('sunoMusicSubtitle')}>
+      <AiPromptField id="suno-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('style')}
+          value={style}
+          onValueChange={setStyle}
+          options={STYLES.map((v) => ({ value: v, label: styleLabel(v) }))}
+        />
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="suno-instrumental"
+          checked={instrumental}
+          onCheckedChange={(v) => setInstrumental(v === true)}
+        />
+        <Label htmlFor="suno-instrumental" className="cursor-pointer text-body font-normal">
+          {t('instrumental')}
+        </Label>
+      </div>
+      <AdvancedParamsPanel fields={SUNO_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {taskId && (
-          <div className="space-y-3">
-            <div className="text-body text-muted-foreground">
-              {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
-            </div>
-            {task?.status === 'pending' || task?.status === 'running' ? (
-              <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t('polling')}
-              </div>
-            ) : null}
-            {task?.status === 'failed' && task.error ? (
-              <div className="space-y-2">
-                <p className="text-body text-destructive">{task.error}</p>
-                <AiDiagnosisCard
-                  ctx={{
-                    channel: 'generic',
-                    errorCode: 'aiGen.task_failed',
-                    errorText: task.error,
-                  }}
-                />
-              </div>
-            ) : null}
-            {task?.status === 'succeeded' && audios.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noResult')}</p>
-            ) : null}
-            <AiAudioList audios={audios} />
+      {taskId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
           </div>
-        )}
-      </CardContent>
-    </Card>
+          {task?.status === 'pending' || task?.status === 'running' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {task?.status === 'failed' && task.error ? (
+            <div className="space-y-2">
+              <p className="text-body text-destructive">{task.error}</p>
+              <AiDiagnosisCard
+                ctx={{
+                  channel: 'generic',
+                  errorCode: 'aiGen.task_failed',
+                  errorText: task.error,
+                }}
+              />
+            </div>
+          ) : null}
+          {task?.status === 'succeeded' && audios.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <AiAudioList audios={audios} />
+        </div>
+      )}
+    </AiGenerationCard>
   )
 }
 

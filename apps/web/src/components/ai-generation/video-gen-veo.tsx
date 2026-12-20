@@ -11,10 +11,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
-import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 const ASPECT_RATIOS = ['16:9', '9:16'] as const
 const MODELS = ['veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview'] as const
@@ -56,32 +61,21 @@ export function VideoGenVeo() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('veoVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('veoVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="veo-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('aspectRatio')}
-            value={aspectRatio}
-            onValueChange={setAspectRatio}
-            options={ASPECT_RATIOS}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('veoVideoTitle')} subtitle={t('veoVideoSubtitle')}>
+      <AiPromptField id="veo-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('aspectRatio')}
+          value={aspectRatio}
+          onValueChange={setAspectRatio}
+          options={ASPECT_RATIOS}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
+    </AiGenerationCard>
   )
 }
 

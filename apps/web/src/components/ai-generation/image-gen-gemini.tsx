@@ -9,9 +9,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiGenerateButton, AiPromptField, AiSelectField, ImageGenGallery } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
 
 const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
 const MODELS = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'] as const
@@ -59,35 +64,24 @@ export function ImageGenGemini() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('geminiImageTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('geminiImageSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="gemini-img-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('model')}
-            value={model}
-            onValueChange={setModel}
-            options={MODELS}
-          />
-          <AiSelectField
-            label={t('size')}
-            value={size}
-            onValueChange={setSize}
-            options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
-          />
-        </div>
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('geminiImageTitle')} subtitle={t('geminiImageSubtitle')}>
+      <AiPromptField id="gemini-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('size')}
+          value={size}
+          onValueChange={setSize}
+          options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        {mutation.isError ? (
-          <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
-        ) : null}
-        <ImageGenGallery images={images} prompt={prompt} shortKey />
-      </CardContent>
-    </Card>
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} shortKey />
+    </AiGenerationCard>
   )
 }
 

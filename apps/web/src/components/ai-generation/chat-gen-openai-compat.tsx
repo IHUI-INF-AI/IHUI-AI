@@ -9,9 +9,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AiGenerateButton, AiPromptField, AiSelectField, AiTextResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  AiTextResult,
+} from './generation-ui'
 import {
   ChatAdvancedParams,
   CHAT_ADVANCED_DEFAULTS,
@@ -398,36 +403,26 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('openaiCompatTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('openaiCompatSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiSelectField
-          label={t('vendor')}
-          value={vendor.vendor}
-          onValueChange={onVendorChange}
-          options={VENDORS.map((v) => ({ value: v.vendor, label: v.brand }))}
-        />
-        <AiPromptField id="compat-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
-        <ModelSelect
-          models={models}
-          value={model}
-          onChange={setModel}
-          isDynamic={isDynamic}
-          isLoading={isLoading}
-        />
-        <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
-        <AiGenerateButton
-          pending={mutation.isPending}
-          onClick={onSubmit}
-          label={t('generateText')}
-        />
+    <AiGenerationCard title={t('openaiCompatTitle')} subtitle={t('openaiCompatSubtitle')}>
+      <AiSelectField
+        label={t('vendor')}
+        value={vendor.vendor}
+        onValueChange={onVendorChange}
+        options={VENDORS.map((v) => ({ value: v.vendor, label: v.brand }))}
+      />
+      <AiPromptField id="compat-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
+      <ModelSelect
+        models={models}
+        value={model}
+        onChange={setModel}
+        isDynamic={isDynamic}
+        isLoading={isLoading}
+      />
+      <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} label={t('generateText')} />
 
-        <AiTextResult answer={answer} />
-      </CardContent>
-    </Card>
+      <AiTextResult answer={answer} />
+    </AiGenerationCard>
   )
 })
 

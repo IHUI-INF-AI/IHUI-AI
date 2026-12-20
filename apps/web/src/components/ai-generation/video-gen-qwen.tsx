@@ -11,7 +11,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
@@ -20,7 +19,13 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, AiSelectField, VideoGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 // Dashscope wanx 视频官方参数(model/imageUrl/negativePrompt/resolution/fps/seed/watermark/prompt_extend)
 const DASHSCOPE_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -98,37 +103,31 @@ export function VideoGenQwen() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('qwenVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('qwenVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="qwen-video-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('size')}
-            value={size}
-            onValueChange={setSize}
-            options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
-          />
-          <AiSelectField
-            label={t('duration')}
-            value={duration}
-            onValueChange={setDuration}
-            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
-          />
-        </div>
-        <AdvancedParamsPanel
-          fields={DASHSCOPE_VIDEO_FIELDS}
-          values={advanced}
-          onChange={setAdvanced}
+    <AiGenerationCard title={t('qwenVideoTitle')} subtitle={t('qwenVideoSubtitle')}>
+      <AiPromptField id="qwen-video-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('size')}
+          value={size}
+          onValueChange={setSize}
+          options={SIZES.map((v) => ({ value: v, label: v.replace('*', 'x') }))}
         />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+      </div>
+      <AdvancedParamsPanel
+        fields={DASHSCOPE_VIDEO_FIELDS}
+        values={advanced}
+        onChange={setAdvanced}
+      />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
+    </AiGenerationCard>
   )
 }
 

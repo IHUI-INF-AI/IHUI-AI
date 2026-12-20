@@ -11,7 +11,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import {
   AdvancedParamsPanel,
@@ -19,7 +18,12 @@ import {
   type ParamFieldSpec,
   type ParamValues,
 } from './vendor-models'
-import { AiGenerateButton, AiPromptField, VideoGenTaskResult } from './generation-ui'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  VideoGenTaskResult,
+} from './generation-ui'
 
 // 即梦视频官方参数(火山引擎 CVSync2AsyncSubmitTask:req_key/seed/video_quality/duration/aspect_ratio/framespersecond/watermark/i2v_align/image_urls/use_pre_llm/camera_fixed)
 const JIMENG_VIDEO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
@@ -140,30 +144,20 @@ export function VideoGenJimeng() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('jimengVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('jimengVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="jimeng-video-prompt" value={prompt} onChange={setPrompt} />
-        <AdvancedParamsPanel
-          fields={JIMENG_VIDEO_FIELDS}
-          values={advanced}
-          onChange={setAdvanced}
-        />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('jimengVideoTitle')} subtitle={t('jimengVideoSubtitle')}>
+      <AiPromptField id="jimeng-video-prompt" value={prompt} onChange={setPrompt} />
+      <AdvancedParamsPanel fields={JIMENG_VIDEO_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult
-          taskId={taskId}
-          task={task}
-          videos={videos}
-          pollingStatuses={['accepted', 'running']}
-          errorSource="message"
-          showDiagnosis={false}
-        />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult
+        taskId={taskId}
+        task={task}
+        videos={videos}
+        pollingStatuses={['accepted', 'running']}
+        errorSource="message"
+        showDiagnosis={false}
+      />
+    </AiGenerationCard>
   )
 }
 

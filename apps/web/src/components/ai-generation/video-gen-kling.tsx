@@ -10,11 +10,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AiGenerateButton,
+  AiGenerationCard,
   AiImageUrlField,
   AiPromptField,
   AiSelectField,
@@ -82,33 +82,27 @@ export function VideoGenKling() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('klingVideoTitle')}</CardTitle>
-        <p className="text-body text-muted-foreground">{t('klingVideoSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <AiPromptField id="kling-prompt" value={prompt} onChange={setPrompt} />
-        <div className="grid grid-cols-2 gap-4">
-          <AiSelectField
-            label={t('duration')}
-            value={duration}
-            onValueChange={setDuration}
-            options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
-          />
-          <AiSelectField
-            label={t('resolution')}
-            value={resolution}
-            onValueChange={setResolution}
-            options={RESOLUTIONS}
-          />
-        </div>
-        <AiImageUrlField id="kling-image" value={image} onChange={setImage} />
-        <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+    <AiGenerationCard title={t('klingVideoTitle')} subtitle={t('klingVideoSubtitle')}>
+      <AiPromptField id="kling-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+        <AiSelectField
+          label={t('resolution')}
+          value={resolution}
+          onValueChange={setResolution}
+          options={RESOLUTIONS}
+        />
+      </div>
+      <AiImageUrlField id="kling-image" value={image} onChange={setImage} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
-        <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
-      </CardContent>
-    </Card>
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
+    </AiGenerationCard>
   )
 }
 
