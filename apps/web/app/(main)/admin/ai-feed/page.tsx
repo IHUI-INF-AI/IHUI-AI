@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -50,7 +51,7 @@ function statusVariant(status: string | null): 'default' | 'destructive' | 'seco
 function fmtTime(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(d.getTime()) ? '—' : formatDate(d)
 }
 
 export default function AiFeedHealthPage() {

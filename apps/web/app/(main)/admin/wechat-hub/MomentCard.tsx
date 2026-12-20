@@ -8,6 +8,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -41,7 +42,7 @@ function momentTime(value: number | null): string {
   if (!value) return '时间未识别'
   const ms = value < 1_000_000_000_000 ? value * 1000 : value
   const date = new Date(ms)
-  return Number.isNaN(date.getTime()) ? '时间未识别' : date.toLocaleString('zh-CN')
+  return Number.isNaN(date.getTime()) ? '时间未识别' : formatDate(date)
 }
 
 export default function MomentCard({

@@ -9,6 +9,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -31,7 +32,7 @@ const STORAGE_LABELS: Record<WechatMomentArchiveView['storage'], string> = {
 function formatArchiveTime(value: string | null): string {
   if (!value) return '时间未识别'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '时间未识别' : date.toLocaleString('zh-CN')
+  return Number.isNaN(date.getTime()) ? '时间未识别' : formatDate(date)
 }
 
 export default function MomentArchivePanel({ accountId }: { accountId: string }) {

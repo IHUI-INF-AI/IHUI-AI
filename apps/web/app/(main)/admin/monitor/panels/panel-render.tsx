@@ -9,6 +9,7 @@
  * 表达式物化/单位格式化/六种面板的原生 EChart 渲染。
  * 消费方:/admin/monitor/panels 主页 与 /admin/saas 的原生化面板包装组件。
  */
+import { formatDate } from '@/lib/date-utils'
 import { AlertTriangle } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
 
@@ -652,9 +653,7 @@ function LogsBody({
           >
             <span className={cn('mt-0.5 h-3 w-0.5 shrink-0 rounded', LEVEL_BAR[level])} />
             <span className="shrink-0 tabular-nums text-muted-foreground">
-              {sameDay
-                ? d.toLocaleTimeString('zh-CN', { hour12: false })
-                : d.toLocaleString('zh-CN', { hour12: false })}
+              {sameDay ? d.toLocaleTimeString('zh-CN', { hour12: false }) : formatDate(d)}
             </span>
             <span className="whitespace-pre-wrap break-all text-foreground">{l.line}</span>
           </div>

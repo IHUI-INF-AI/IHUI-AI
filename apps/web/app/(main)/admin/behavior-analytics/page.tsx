@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
@@ -155,7 +156,7 @@ export default function BehaviorAnalyticsPage() {
     {
       key: 'c4',
       title: '时间',
-      render: (row) => <>{new Date(row.createdAt).toLocaleString('zh-CN')}</>,
+      render: (row) => <>{formatDate(new Date(row.createdAt))}</>,
     },
   ]
 

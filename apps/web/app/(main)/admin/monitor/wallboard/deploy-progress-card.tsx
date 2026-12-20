@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Clock3, Rocket } from 'lucide-react'
@@ -49,7 +50,7 @@ function fmtTime(v?: string | null): string {
   if (!v) return '—'
   const t = Date.parse(v)
   if (!Number.isFinite(t)) return v
-  return new Date(t).toLocaleString('zh-CN', { hour12: false })
+  return formatDate(new Date(t))
 }
 
 function fmtHead(v?: string | null): string {

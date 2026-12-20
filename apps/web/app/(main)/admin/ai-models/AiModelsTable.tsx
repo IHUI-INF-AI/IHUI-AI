@@ -9,7 +9,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Eye, Pencil, Zap } from 'lucide-react'
 import { Button, Switch, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { formatNumber } from '@/lib/date-utils'
+import { formatNumber, formatDate } from '@/lib/date-utils'
 import { formatCompact } from '@/lib/number-format'
 import { GradeBadge, GradeRubric, GradeTooltip } from './AiModelGradeBadge'
 import { formatClock, formatLatency, formatRate } from './telemetry-format'
@@ -318,9 +318,7 @@ export function AiModelsTable({
             content={[
               item.lastTestError ||
                 (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
-              item.lastTestedAt
-                ? `最近测试 ${new Date(item.lastTestedAt).toLocaleString('zh-CN', { hour12: false })}`
-                : null,
+              item.lastTestedAt ? `最近测试 ${formatDate(new Date(item.lastTestedAt))}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}

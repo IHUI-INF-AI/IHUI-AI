@@ -11,6 +11,7 @@
  */
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from 'sonner'
@@ -827,7 +828,7 @@ export default function SmsReceivePage() {
                   <div key={h.id} className="rounded-md p-2 text-body">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-label text-muted-foreground">
-                        {new Date(h.receivedAt).toLocaleString('zh-CN', { hour12: false })}
+                        {formatDate(new Date(h.receivedAt))}
                       </span>
                       {h.platform && (
                         <span className="text-label font-semibold">【{h.platform}】</span>
@@ -974,7 +975,7 @@ export default function SmsReceivePage() {
                               )}
                               <UsageTag kind={u.usageKind} />
                               <span className="text-muted-foreground">
-                                {new Date(u.firstSeenAt).toLocaleString('zh-CN', { hour12: false })}
+                                {formatDate(new Date(u.firstSeenAt))}
                               </span>
                             </div>
                             <Tooltip content={u.text}>

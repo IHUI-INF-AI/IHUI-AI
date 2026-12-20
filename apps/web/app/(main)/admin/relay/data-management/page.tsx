@@ -14,6 +14,7 @@
  * 安全:表名走后端白名单(前端只发白名单内的 key);清理按 created_at < now() - keepDays 天,
  * 单批上限 50000 行;页面强制「先预览再执行」,执行前二次确认。
  */
+import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -204,7 +205,7 @@ export default function DataManagementPage() {
           <span className="font-medium tabular-nums text-foreground">{totalRows}</span>
         </span>
         {statsQ.data?.generatedAt && (
-          <span>统计时间 {new Date(statsQ.data.generatedAt).toLocaleString('zh-CN')}</span>
+          <span>统计时间 {formatDate(new Date(statsQ.data.generatedAt))}</span>
         )}
       </div>
 

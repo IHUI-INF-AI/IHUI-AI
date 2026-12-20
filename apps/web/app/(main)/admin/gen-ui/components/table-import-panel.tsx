@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDate } from '@/lib/date-utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -486,7 +487,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                     title: '时间',
                     render: (row) => (
                       <span className="whitespace-nowrap text-size-caption text-muted-foreground">
-                        {new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false })}
+                        {formatDate(new Date(row.createdAt))}
                       </span>
                     ),
                   },
