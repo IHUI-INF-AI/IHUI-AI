@@ -135,7 +135,7 @@ export function NewsStoriesDesk() {
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="搜索事件标题、摘要或主题…"
               aria-label="搜索事件"
-              className="h-10 w-full rounded-lg bg-muted/60 pl-10 pr-10 text-body-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-line-focus"
+              className="h-10 w-full rounded-md bg-muted/60 pl-10 pr-10 text-body-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-line-focus"
             />
             {searchInput && (
               <button

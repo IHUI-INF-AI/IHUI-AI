@@ -33,7 +33,7 @@ const STATUS_DOT: Record<NewsStoryStatus, string> = {
 export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
   const storyHref = `/news/story/${encodeURIComponent(entry.publicId)}`
   return (
-    <li className="rounded-2xl bg-card p-4 shadow-elevation-sm transition-colors hover:bg-muted/40">
+    <li className="rounded-lg bg-card p-4 shadow-elevation-sm transition-colors hover:bg-muted/40">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
