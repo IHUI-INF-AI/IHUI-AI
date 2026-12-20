@@ -26,7 +26,9 @@ import { useHomeSchema } from '@/hooks/use-home-schema'
  */
 export default function HomePage() {
   const schema = useHomeSchema()
-  const { section, total, setTotal, scrollTo } = useFullPageScroll(TOTAL_PAGES, { freeScroll: true })
+  const { section, total, setTotal, scrollTo } = useFullPageScroll(TOTAL_PAGES, {
+    freeScroll: true,
+  })
 
   // schema 加载后同步更新分页总数(enabled section 数量)
   React.useEffect(() => {
