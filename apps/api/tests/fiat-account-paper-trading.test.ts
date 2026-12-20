@@ -164,6 +164,10 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(liveFloor).toContain('实时决策流水')
     expect(liveFloor).toContain('/api/paper-trading/market')
     expect(liveFloor).toContain('window.setInterval(() => void load(), 4000)')
+    const css = read('apps/web/app/globals.css')
+    const logKeyframes = css.match(/@keyframes quant-live-log-in \{[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(logKeyframes).not.toBe('')
+    expect(logKeyframes).not.toContain('opacity: 0')
     const screen = read('apps/web/src/features/assets/views/paper-trading/big-screen.tsx')
     expect(screen).toContain('展开详细数据与记录')
     expect(screen).not.toContain('可点击上方「全屏展示」投屏')
