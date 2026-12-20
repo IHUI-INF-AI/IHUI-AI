@@ -1,0 +1,81 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { DockedBrowserTab } from '@/lib/tauri-bridge'
+
+/** 停靠浏览会话存储：v2 保存完整标签元数据；v1（仅 URL 数组）继续兼容读取。 */
+export const DOCK_SESSION_KEY = 'ihui.dock.session.v2'
+export const DOCK_SESSION_KEY_LEGACY = 'ihui.dock.session.v1'
+export const DOCK_SESSION_MAX_TABS = 12
+
+export interface DockSessionEntry {
+  url: string
+  title?: string
+  pinned?: boolean
+  muted?: boolean
+  active?: boolean
+}
+
+/** 读取上次会话；v2 优先，缺失/损坏时回退 v1 的 URL 数组。 */
+export function readDockSessionEntries(): DockSessionEntry[] {
+  try {
+    const rawV2 = window.localStorage.getItem(DOCK_SESSION_KEY)
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2)
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter(
+            (x): x is DockSessionEntry =>
+              !!x && typeof x === 'object' && typeof x.url === 'string' && /^https?:/i.test(x.url),
+          )
+          .slice(0, DOCK_SESSION_MAX_TABS)
+      }
+    }
+    const rawV1 = window.localStorage.getItem(DOCK_SESSION_KEY_LEGACY)
+    if (rawV1) {
+      const parsed = JSON.parse(rawV1)
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((u): u is string => typeof u === 'string' && /^https?:/i.test(u))
+          .slice(0, DOCK_SESSION_MAX_TABS)
+          .map((url) => ({ url }))
+      }
+    }
+  } catch {
+    // 损坏的会话记录按空会话处理，不影响打开浏览器。
+  }
+  return []
+}
+
+/** 写入当前停靠标签（仅 http/https，按上限截断），包含固定/静音/激活状态。 */
+export function persistDockSessionEntries(
+  tabs: Array<Pick<DockedBrowserTab, 'url' | 'title' | 'pinned' | 'muted' | 'active'>>,
+) {
+  try {
+    const entries: DockSessionEntry[] = tabs
+      .filter((t) => /^https?:/i.test(t.url || ''))
+      .slice(0, DOCK_SESSION_MAX_TABS)
+      .map((t) => ({
+        url: t.url,
+        title: t.title || '',
+        pinned: !!t.pinned,
+        muted: !!t.muted,
+        active: !!t.active,
+      }))
+    window.localStorage.setItem(DOCK_SESSION_KEY, JSON.stringify(entries))
+  } catch {
+    // 配额/隐私模式失败不影响浏览。
+  }
+}
+
+/** 计算本次要补回的会话：跳过已存在 URL，并受“停靠标签上限”约束。 */
+export function pickMissingSessionEntries(
+  saved: DockSessionEntry[],
+  currentUrls: string[],
+  maxTabs: number,
+): DockSessionEntry[] {
+  const realCurrent = new Set(currentUrls.filter((u) => /^https?:/i.test(u || '')))
+  const room = Math.max(0, Math.max(1, maxTabs) - realCurrent.size)
+  return saved.filter((e) => !realCurrent.has(e.url)).slice(0, room)
+}

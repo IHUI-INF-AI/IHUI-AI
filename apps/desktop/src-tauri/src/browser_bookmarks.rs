@@ -543,6 +543,240 @@ pub fn embedded_browser_import_system_bookmarks(
     })
 }
 
+// ==================== 书签 HTML（Netscape 格式）导入 / 导出 ====================
+
+fn html_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn html_unescape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(pos) = rest.find('&') {
+        out.push_str(&rest[..pos]);
+        let tail = &rest[pos..];
+        let Some(semi) = tail[..tail.len().min(12)].find(';') else {
+            out.push('&');
+            rest = &rest[pos + 1..];
+            continue;
+        };
+        let entity = &tail[1..semi];
+        let decoded = match entity {
+            "amp" => Some('&'),
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "quot" => Some('"'),
+            "apos" | "#39" => Some('\''),
+            "nbsp" => Some(' '),
+            _ if entity.starts_with("#x") || entity.starts_with("#X") => {
+                u32::from_str_radix(&entity[2..], 16).ok().and_then(char::from_u32)
+            }
+            _ if entity.starts_with('#') => {
+                entity[1..].parse::<u32>().ok().and_then(char::from_u32)
+            }
+            _ => None,
+        };
+        match decoded {
+            Some(ch) => {
+                out.push(ch);
+                rest = &tail[semi + 1..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[pos + 1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn strip_html_tags(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut in_tag = false;
+    for ch in input.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn extract_html_attr(attrs: &str, name: &str) -> Option<String> {
+    let lower = attrs.to_ascii_lowercase();
+    let mut from = 0usize;
+    while let Some(rel) = lower[from..].find(name) {
+        let idx = from + rel;
+        let before_ok = idx == 0
+            || lower
+                .as_bytes()
+                .get(idx - 1)
+                .map(|b| b.is_ascii_whitespace())
+                .unwrap_or(false);
+        if before_ok {
+            let mut j = idx + name.len();
+            let bytes = lower.as_bytes();
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                if j < bytes.len() {
+                    let quote = bytes[j];
+                    if quote == b'"' || quote == b'\'' {
+                        let start = j + 1;
+                        if let Some(end_rel) = attrs[start..].find(quote as char) {
+                            return Some(attrs[start..start + end_rel].to_string());
+                        }
+                        return None;
+                    }
+                    let start = j;
+                    while j < bytes.len()
+                        && !bytes[j].is_ascii_whitespace()
+                        && bytes[j] != b'>'
+                    {
+                        j += 1;
+                    }
+                    return Some(attrs[start..j].to_string());
+                }
+            }
+        }
+        from = idx + name.len().max(1);
+    }
+    None
+}
+
+/// 解析 Netscape 书签 HTML（Chrome / Edge / Firefox 导出的书签文件通用格式）。
+/// 只保留 http/https 地址，文件夹层级不落库（按出现顺序扁平导入）。
+pub fn parse_bookmarks_html(text: &str) -> Vec<(String, String)> {
+    let body = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let lower = body.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    while let Some(rel) = lower[cursor..].find("<a") {
+        let start = cursor + rel;
+        let next = lower.as_bytes().get(start + 2).copied();
+        if let Some(b) = next {
+            if !b.is_ascii_whitespace() && b != b'>' {
+                cursor = start + 2;
+                continue;
+            }
+        }
+        let Some(tag_rel) = lower[start..].find('>') else {
+            break;
+        };
+        let tag_end = start + tag_rel;
+        let attrs = &body[start + 2..tag_end];
+        let after_tag = tag_end + 1;
+        let Some(close_rel) = lower[after_tag..].find("</a>") else {
+            break;
+        };
+        let close_start = after_tag + close_rel;
+        if let Some(raw_href) = extract_html_attr(attrs, "href") {
+            let url = html_unescape(raw_href.trim());
+            if is_browsable_url(&url) {
+                let raw_title = &body[after_tag..close_start];
+                let title = html_unescape(&strip_html_tags(raw_title));
+                let title = title.trim().to_string();
+                let title = if title.is_empty() { url.clone() } else { title };
+                out.push((url, title));
+            }
+        }
+        cursor = close_start + 4;
+    }
+    out
+}
+
+/// 从用户选择的 HTML 书签文件导入（Netscape 格式），按 URL 去重。
+#[tauri::command]
+pub fn embedded_browser_import_bookmarks_html(
+    app: AppHandle,
+    path: String,
+) -> Result<ImportSummary, String> {
+    let target = PathBuf::from(path.trim());
+    if path.trim().is_empty() {
+        return Err("书签文件路径不能为空".to_string());
+    }
+    let raw = std::fs::read_to_string(&target)
+        .map_err(|e| format!("读取书签文件失败: {e}"))?;
+    let parsed = parse_bookmarks_html(&raw);
+    if parsed.is_empty() {
+        return Err("文件中没有可导入的 http/https 书签".to_string());
+    }
+    let path_store = store_path(&app)?;
+    let mut data = load_data_from(&path_store);
+    let total = parsed.len();
+    let mut existing: HashSet<String> = data.bookmarks.iter().map(|b| b.url.clone()).collect();
+    let now = now_ms();
+    let mut imported_entries: Vec<Bookmark> = Vec::new();
+    for (url, title) in parsed {
+        if !existing.insert(url.clone()) {
+            continue;
+        }
+        imported_entries.push(Bookmark {
+            id: new_bookmark_id(now),
+            url,
+            title,
+            created_at: now,
+        });
+    }
+    let imported = imported_entries.len();
+    imported_entries.append(&mut data.bookmarks);
+    data.bookmarks = imported_entries;
+    normalize(&mut data);
+    save_data_to(&path_store, &data)?;
+    Ok(ImportSummary {
+        imported,
+        skipped: total.saturating_sub(imported),
+        total,
+        sources: vec!["HTML 书签文件".to_string()],
+    })
+}
+
+/// 把当前书签导出为标准 Netscape 书签 HTML，返回导出的条数。
+#[tauri::command]
+pub fn embedded_browser_export_bookmarks_html(app: AppHandle, path: String) -> Result<usize, String> {
+    let target = PathBuf::from(path.trim());
+    if path.trim().is_empty() {
+        return Err("导出路径不能为空".to_string());
+    }
+    let data = load_data_from(&store_path(&app)?);
+    let mut out = String::from(
+        "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<!-- This is an automatically generated file. It will be read and overwritten. DO NOT EDIT! -->\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n",
+    );
+    for b in &data.bookmarks {
+        out.push_str(&format!(
+            "    <DT><A HREF=\"{}\" ADD_DATE=\"{}\">{}</A>\n",
+            html_escape(&b.url),
+            b.created_at / 1000,
+            html_escape(&b.title)
+        ));
+    }
+    out.push_str("</DL><p>\n");
+    if let Some(parent) = target.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(&target, out.as_bytes()).map_err(|e| format!("导出书签失败: {e}"))?;
+    Ok(data.bookmarks.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -692,5 +926,43 @@ mod tests {
         assert_eq!(std::fs::read(&bak).expect("读备份"), garbage);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parses_netscape_bookmark_html_with_entities_and_filters_unsafe() {
+        let html = r#"<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<DL><p>
+    <DT><A HREF="https://aizhs.top/?a=1&amp;b=2" ADD_DATE="1700000000">智汇 &amp; AI</A>
+    <DT><A HREF='http://example.com/a?x=1&y=2'>Example &lt;Docs&gt;</A>
+    <DT><A HREF="javascript:alert(1)">bad</A>
+    <DT><A HREF="https://empty-title.example/">   </A>
+</DL><p>"#;
+        let parsed = parse_bookmarks_html(html);
+        assert_eq!(
+            parsed,
+            vec![
+                (
+                    "https://aizhs.top/?a=1&b=2".to_string(),
+                    "智汇 & AI".to_string()
+                ),
+                (
+                    "http://example.com/a?x=1&y=2".to_string(),
+                    "Example <Docs>".to_string()
+                ),
+                (
+                    "https://empty-title.example/".to_string(),
+                    "https://empty-title.example/".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn html_escape_round_trips_through_unescape() {
+        let raw = "A & B <tag> \"quote\" 'x'";
+        let escaped = html_escape(raw);
+        assert!(!escaped.contains('<'));
+        assert_eq!(html_unescape(&escaped), raw);
+        assert_eq!(html_unescape("&#x4e2d;&#25991; &#39;"), "中文 '");
     }
 }

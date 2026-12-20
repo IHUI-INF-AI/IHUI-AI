@@ -97,6 +97,8 @@ fn main() {
             "embedded_browser_clear_history",
             "embedded_browser_delete_history",
             "embedded_browser_import_system_bookmarks",
+            "embedded_browser_import_bookmarks_html",
+            "embedded_browser_export_bookmarks_html",
             "embedded_browser_record_history",
     // 2026-11-25:画中画小窗(缩窗 + 置顶)
     "embedded_browser_pip",

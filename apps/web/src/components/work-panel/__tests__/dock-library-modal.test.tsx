@@ -17,6 +17,7 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     libraryDelete: '删除',
     librarySaveTitle: '保存名称',
     libraryCancelEdit: '取消编辑',
+    libraryEditUrlLabel: '书签网址',
     librarySearchPlaceholder: '搜索书签或历史记录',
     libraryAddUrlPlaceholder: '输入网址',
     libraryAddTitlePlaceholder: '名称',
@@ -26,6 +27,8 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     libraryNoMatches: '没有匹配的条目',
     emptyHistory: '还没有历史记录',
     libraryImport: '导入书签',
+    libraryImportHtml: '导入 HTML',
+    libraryExportHtml: '导出书签',
     libraryImporting: '正在导入',
     libraryImportHint: '从本机浏览器导入',
     libraryOpenCurrent: '打开当前页',
@@ -59,6 +62,8 @@ function renderModal(overrides: Partial<DockLibraryModalProps> = {}) {
     onDeleteHistory: vi.fn(),
     onClearHistory: vi.fn(),
     onImport: vi.fn(async () => {}),
+    onImportHtml: vi.fn(async () => {}),
+    onExportHtml: vi.fn(async () => {}),
     ...overrides,
   }
   return { ...render(<DockLibraryModal {...props} />), props }
@@ -112,10 +117,38 @@ describe('DockLibraryModal 无障碍与键盘交互', () => {
     const input = screen.getByRole('textbox', { name: '重命名: 智汇AI' })
     fireEvent.change(input, { target: { value: '新标题' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    await waitFor(() => expect(props.onUpdateBookmark).toHaveBeenCalledWith('b1', '新标题'))
+    await waitFor(() =>
+      expect(props.onUpdateBookmark).toHaveBeenCalledWith('b1', '新标题', 'https://aizhs.top'),
+    )
     await waitFor(() => {
       expect(screen.queryByRole('textbox', { name: '重命名: 智汇AI' })).toBeNull()
     })
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '重命名: 智汇AI' }))
+  })
+
+  it('编辑书签时可同时修改网址，回车把新标题和新网址一起提交', async () => {
+    const { props } = renderModal()
+    fireEvent.click(screen.getByRole('button', { name: '重命名: 智汇AI' }))
+    const titleInput = screen.getByRole('textbox', { name: '重命名: 智汇AI' })
+    const urlInput = screen.getByRole('textbox', { name: '书签网址' }) as HTMLInputElement
+    expect(urlInput.value).toBe('https://aizhs.top')
+    fireEvent.change(titleInput, { target: { value: '新标题' } })
+    fireEvent.change(urlInput, { target: { value: 'https://new.example.com/docs' } })
+    fireEvent.keyDown(urlInput, { key: 'Enter' })
+    await waitFor(() =>
+      expect(props.onUpdateBookmark).toHaveBeenCalledWith(
+        'b1',
+        '新标题',
+        'https://new.example.com/docs',
+      ),
+    )
+  })
+
+  it('页脚提供 HTML 书签导入与导出按钮', () => {
+    const { props } = renderModal()
+    fireEvent.click(screen.getByRole('button', { name: /导入 HTML/ }))
+    fireEvent.click(screen.getByRole('button', { name: /导出书签/ }))
+    expect(props.onImportHtml).toHaveBeenCalledTimes(1)
+    expect(props.onExportHtml).toHaveBeenCalledTimes(1)
   })
 })

@@ -1453,15 +1453,27 @@ export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })
 }
 
+export interface DockedBrowserReaderLabels {
+  title?: string
+  exit?: string
+  empty?: string
+}
+
 /** 切换当前页阅读模式；返回切换后的开关状态。 */
-export async function dockedBrowserReaderMode(): Promise<{
+export async function dockedBrowserReaderMode(options?: {
+  labels?: DockedBrowserReaderLabels
+  dark?: boolean
+}): Promise<{
   ok: boolean
   on: boolean
   error?: string
 }> {
   if (!isTauri()) return { ok: false, on: false, error: '仅桌面端支持阅读模式' }
   try {
-    const on = await invokeDockIpc<boolean>('embedded_browser_dock_reader_mode')
+    const on = await invokeDockIpc<boolean>('embedded_browser_dock_reader_mode', {
+      labels: options?.labels ?? null,
+      dark: options?.dark ?? null,
+    })
     return { ok: true, on: Boolean(on) }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
@@ -1657,6 +1669,7 @@ export interface DockedBrowserTab {
   favicon?: string
   muted?: boolean
   pinned?: boolean
+  discarded?: boolean
 }
 
 /** 新建停靠标签页(不传 url 则开主页)。 */
@@ -1925,6 +1938,38 @@ export async function importDockedBrowserSystemBookmarks(): Promise<{
   }
 }
 
+/** 从用户选择的 Netscape HTML 书签文件导入。 */
+export async function importDockedBrowserHtmlBookmarks(path: string): Promise<{
+  summary?: DockImportSummary
+  error?: string
+}> {
+  if (!isTauri()) return { error: '仅桌面端支持导入书签文件' }
+  try {
+    const summary = await invokeDockIpc<DockImportSummary>(
+      'embedded_browser_import_bookmarks_html',
+      { path },
+    )
+    return { summary }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
+/** 把书签导出为标准 Netscape HTML 文件，返回导出条数。 */
+export async function exportDockedBrowserHtmlBookmarks(
+  path: string,
+): Promise<{ count?: number; error?: string }> {
+  if (!isTauri()) return { error: '仅桌面端支持导出书签' }
+  try {
+    const count = await invokeDockIpc<number>('embedded_browser_export_bookmarks_html', { path })
+    return { count: Number(count) || 0 }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    return { error: err.message }
+  }
+}
+
 /** 浏览器设置（主页 / 搜索引擎 / 下载目录 / 标签与休眠上限）。 */
 export interface BrowserSettings {
   maxDockTabs: number
@@ -1996,12 +2041,22 @@ export async function setBrowserSettings(
   }
 }
 
-/** 监听「已切换为独立窗口」(面板据此收起停靠标签/关闭面板)。 */
-export async function onDockedBrowserPoppedOut(handler: () => void): Promise<() => void> {
+export interface DockedBrowserPoppedOutPayload {
+  remaining?: number
+  docked?: boolean
+}
+
+/** 监听「当前标签已切换为独立窗口」；remaining > 0 表示停靠面板还有其他标签需保留。 */
+export async function onDockedBrowserPoppedOut(
+  handler: (payload?: DockedBrowserPoppedOutPayload) => void,
+): Promise<() => void> {
   if (!isTauri()) return () => {}
   try {
     const { listen } = await import('@tauri-apps/api/event')
-    return await listen('embedded-browser://dock-popped-out', () => handler())
+    return await listen<DockedBrowserPoppedOutPayload>(
+      'embedded-browser://dock-popped-out',
+      (event) => handler(event?.payload),
+    )
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] listen dock popout failed:', err.code, err.message)

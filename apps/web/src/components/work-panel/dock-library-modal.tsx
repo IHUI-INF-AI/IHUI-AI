@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
@@ -10,6 +12,8 @@ import {
   Trash2,
   ExternalLink,
   DownloadCloud,
+  Upload,
+  Download,
   Pencil,
   Check,
 } from 'lucide-react'
@@ -30,11 +34,13 @@ export interface DockLibraryModalProps {
   onClose: () => void
   onOpen: (url: string) => void
   onAddBookmark: (url: string, title: string) => Promise<boolean>
-  onUpdateBookmark: (id: string, title: string) => Promise<boolean>
+  onUpdateBookmark: (id: string, title: string, url?: string) => Promise<boolean>
   onDeleteBookmark: (id: string) => void
   onDeleteHistory: (url: string) => void
   onClearHistory: () => void
   onImport: () => Promise<void>
+  onImportHtml: () => Promise<void>
+  onExportHtml: () => Promise<void>
 }
 
 function formatTime(ms: number): string {
@@ -57,11 +63,14 @@ export function DockLibraryModal({
   onDeleteHistory,
   onClearHistory,
   onImport,
+  onImportHtml,
+  onExportHtml,
 }: DockLibraryModalProps) {
   const [tab, setTab] = React.useState<'bookmarks' | 'history'>(initialTab)
   const [query, setQuery] = React.useState('')
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [editTitle, setEditTitle] = React.useState('')
+  const [editUrl, setEditUrl] = React.useState('')
   const [newUrl, setNewUrl] = React.useState('')
   const [newTitle, setNewTitle] = React.useState('')
   const [importing, setImporting] = React.useState(false)
@@ -129,12 +138,19 @@ export function DockLibraryModal({
 
   const handleSaveEdit = async (b: DockBookmark) => {
     const title = editTitle.trim()
-    if (!title) return
-    const ok = await onUpdateBookmark(b.id, title)
+    const nextUrl = editUrl.trim()
+    if (!title || !/^https?:\/\//i.test(nextUrl)) return
+    const ok = await onUpdateBookmark(b.id, title, nextUrl)
     if (ok) {
       setEditingId(null)
       setEditTitle('')
+      setEditUrl('')
     }
+  }
+  const cancelEdit = () => {
+    setEditingId(null)
+    setEditTitle('')
+    setEditUrl('')
   }
 
   const handleImport = async () => {
@@ -307,27 +323,47 @@ export function DockLibraryModal({
                   >
                     <div className="min-w-0 flex-1">
                       {editingId === b.id ? (
-                        <div className="flex items-center gap-1">
-                          <InputShell className="h-7 min-w-0 flex-1 rounded-md bg-background px-0">
-                            <Input
-                              ref={editInputRef}
-                              type="text"
-                              value={editTitle}
-                              aria-label={`${t('libraryRename')}: ${b.title || b.url}`}
-                              data-dock-escape-local=""
-                              onChange={(e) => setEditTitle(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') void handleSaveEdit(b)
-                                if (e.key === 'Escape') {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                  setEditingId(null)
-                                  setEditTitle('')
-                                }
-                              }}
-                              className="h-full px-3 py-0 text-xs"
-                            />
-                          </InputShell>
+                        <div className="flex items-start gap-1">
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <InputShell className="h-7 min-w-0 rounded-md bg-background px-0">
+                              <Input
+                                ref={editInputRef}
+                                type="text"
+                                value={editTitle}
+                                aria-label={`${t('libraryRename')}: ${b.title || b.url}`}
+                                data-dock-escape-local=""
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleSaveEdit(b)
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    cancelEdit()
+                                  }
+                                }}
+                                className="h-full px-3 py-0 text-xs"
+                              />
+                            </InputShell>
+                            <InputShell className="h-7 min-w-0 rounded-md bg-background px-0">
+                              <Input
+                                type="url"
+                                value={editUrl}
+                                aria-label={t('libraryEditUrlLabel')}
+                                placeholder={t('libraryAddUrlPlaceholder')}
+                                data-dock-escape-local=""
+                                onChange={(e) => setEditUrl(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleSaveEdit(b)
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    cancelEdit()
+                                  }
+                                }}
+                                className="h-full px-3 py-0 text-xs"
+                              />
+                            </InputShell>
+                          </div>
                           <Button
                             type="button"
                             size="icon-2xs"
@@ -342,10 +378,7 @@ export function DockLibraryModal({
                             size="icon-2xs"
                             variant="icon-muted"
                             aria-label={t('libraryCancelEdit')}
-                            onClick={() => {
-                              setEditingId(null)
-                              setEditTitle('')
-                            }}
+                            onClick={cancelEdit}
                           >
                             <X aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
@@ -383,6 +416,7 @@ export function DockLibraryModal({
                             editReturnIdRef.current = b.id
                             setEditingId(b.id)
                             setEditTitle(b.title)
+                            setEditUrl(b.url)
                           }}
                         >
                           <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
@@ -446,7 +480,7 @@ export function DockLibraryModal({
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-line-container px-4 py-2.5">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Button
               type="button"
               size="2xs"
@@ -458,7 +492,28 @@ export function DockLibraryModal({
               <DownloadCloud aria-hidden="true" className="h-3.5 w-3.5" />
               {importing ? t('libraryImporting') : t('libraryImport')}
             </Button>
-            <span className="text-[10px] text-muted-foreground">{t('libraryImportHint')}</span>
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void onImportHtml()}
+              disabled={importing}
+            >
+              <Upload aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('libraryImportHtml')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="gap-1"
+              onClick={() => void onExportHtml()}
+              disabled={data.bookmarks.length === 0}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              {t('libraryExportHtml')}
+            </Button>
           </div>
           <div className="flex items-center gap-1">
             {currentUrl && (
@@ -485,3 +540,4 @@ export function DockLibraryModal({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
