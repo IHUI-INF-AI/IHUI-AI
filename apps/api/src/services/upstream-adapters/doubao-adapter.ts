@@ -59,6 +59,7 @@ import type {
 import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isAuthFailureBy } from './auth-failure.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 端点与常量(推断值;改端点只改这里。全部未实证,拿真实抓包后在此收口)
@@ -745,8 +746,8 @@ function buildChatBody(
   const finalText = protocolPrefix ? `${protocolPrefix}${text}` : text
   const now = Date.now()
   const localConvId = `local_${now}`
-  const messageId = crypto.randomUUID()
-  const blockId = crypto.randomUUID()
+  const messageId = createClientId()
+  const blockId = createClientId()
   // 会话 id 决策(2026-11-11 立续写缓存),三级:
   // 1. 客户端显式给纯数字长串 → 直接透传(那就是上游真实会话 id);
   // 2. 否则查续写缓存(同账号+同会话键 → 上轮 SSE_ACK 记下的数字 id)→ 透传,上游续写;
@@ -812,7 +813,7 @@ function buildChatBody(
       message_from: 0,
       is_old_user: true,
       scene_type: 0,
-      unique_key: crypto.randomUUID(),
+      unique_key: createClientId(),
       start_seq: 0,
     },
     user_context: [],

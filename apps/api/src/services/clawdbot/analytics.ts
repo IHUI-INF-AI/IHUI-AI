@@ -4,6 +4,7 @@
 
 import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 export interface AnalyticsRecord {
   id: string
@@ -54,7 +55,7 @@ export class AnalyticsService extends EventEmitter {
     const full: AnalyticsRecord = {
       ...input,
       latencyTrusted,
-      id: `an_${crypto.randomUUID()}`,
+      id: `an_${createClientId()}`,
       timestamp: Date.now(),
     }
     this.records.push(full)

@@ -19,6 +19,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { agentRuntimeSessions, type AgentRuntimeSessionMessage } from '@ihui/database'
 import { db, dbRead } from './index.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 type SessionRow = typeof agentRuntimeSessions.$inferSelect
 
@@ -102,7 +103,7 @@ export async function findLatestSession(agentId: string, userId: string): Promis
     const [created] = await tx
       .insert(agentRuntimeSessions)
       .values({
-        id: `sess_${crypto.randomUUID()}`,
+        id: `sess_${createClientId()}`,
         botId: agentId,
         userId,
         status: 'active',

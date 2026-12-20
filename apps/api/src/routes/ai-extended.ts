@@ -63,6 +63,7 @@ const videoTaskCreateBodySchema = z.object({
 
 import { parsePaging } from '../utils/paging.js'
 import { listSystemConfigs, parseJSONValue, rowToConfig } from '../utils/route-config-row.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 // 允许的 ORDER BY 白名单（key → 安全 SQL 片段，防止 sql.raw(order) 注入）
 const ALLOWED_ORDERS: Record<string, string> = {
@@ -114,7 +115,7 @@ async function configCreate(
   category: string,
   body: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const id = crypto.randomUUID()
+  const id = createClientId()
   const value = JSON.stringify(body)
   const rows = await db.execute(
     sql`INSERT INTO "system_configs" (id, key, value, type, category) VALUES (${id}, ${id}, ${value}, ${'json'}, ${category}) RETURNING id, value, created_at, updated_at`,
@@ -595,7 +596,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
         return reply.status(400).send(error(400, '参数校验失败'))
       }
       const body = bodyParsed.data
-      const taskId = body.taskId ?? crypto.randomUUID()
+      const taskId = body.taskId ?? createClientId()
       const rows = await db
         .insert(videoGenerationTasks)
         .values({

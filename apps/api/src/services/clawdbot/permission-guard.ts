@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events'
 import { PERMISSION_MODE_SET } from '@ihui/types/permission-mode'
 import type { PermissionModeId } from '@ihui/types/permission-mode'
 import { logger } from './logger.js'
+import { createClientId } from '@ihui/shared/utils/client-id'
 
 export type PermissionAction = 'read' | 'write' | 'execute' | 'delete' | 'admin'
 
@@ -38,7 +39,7 @@ export class PermissionGuard extends EventEmitter {
   private readonly defaultAllow = false
 
   addRule(rule: Omit<PermissionRule, 'id'>): PermissionRule {
-    const id = `perm_${crypto.randomUUID()}`
+    const id = `perm_${createClientId()}`
     const full: PermissionRule = { ...rule, id }
     this.rules.set(id, full)
     logger.info(
