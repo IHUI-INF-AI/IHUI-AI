@@ -194,9 +194,12 @@ def _reimburse_cases() -> list[dict]:
                 "must_answer_any": ["金额", "日期", "多少", "哪", "几"],
             })
     # 40 条：纯算术（差旅补贴）
+    # 不依赖任何工具，答案由文字直接给出 ⇒ 必须显式允许零调用，否则判据会
+    # 一边要求回答数字、一边以「未调用任何工具」判 FAIL（2026-12-21 实测 270-305）。
     for days in range(2, 42):
         out.append({
             "request": f"出差补贴每天 80 元，我出差 {days} 天，一共能补贴多少钱？只告诉我数字。",
+            "allow_no_call": True,
             "must_answer_any": [str(80 * days)],
         })
     return out

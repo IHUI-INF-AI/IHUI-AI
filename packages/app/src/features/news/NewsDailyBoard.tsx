@@ -5,7 +5,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, buttonForeground, cardSurface, openExternal, OptionChip, Tappable } from '@ihui/ui-native'
+import {
+  Button,
+  buttonForeground,
+  cardSurface,
+  openExternal,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   NEWS_REPORT_KIND_LABELS,
@@ -44,7 +51,11 @@ function ReportItemCard({
       ) : null}
       {item.sourceName ? <Text style={styles.itemSource}>{item.sourceName}</Text> : null}
       {url ? (
-        <Text style={styles.itemLink} onPress={() => void openExternal(url)}>
+        <Text
+          style={styles.itemLink}
+          onPress={() => void openExternal(url)}
+          accessibilityRole="link"
+        >
           {t('newsDesk.readOriginal')}
         </Text>
       ) : null}
@@ -185,7 +196,9 @@ export function NewsDailyBoard({
         <>
           <View style={styles.card}>
             <Text style={styles.period}>{report.period}</Text>
-            <Text style={styles.headline}>{report.leadTitle || report.headline || report.period}</Text>
+            <Text style={styles.headline}>
+              {report.leadTitle || report.headline || report.period}
+            </Text>
             {report.leadParagraph || report.overview ? (
               <Text style={styles.paragraph}>{report.leadParagraph || report.overview}</Text>
             ) : null}
@@ -200,12 +213,7 @@ export function NewsDailyBoard({
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('newsDesk.highlights')}</Text>
               {report.highlights.map((item, idx) => (
-                <ReportItemCard
-                  key={`h-${idx}-${item.title}`}
-                  item={item}
-                  t={t}
-                  styles={styles}
-                />
+                <ReportItemCard key={`h-${idx}-${item.title}`} item={item} t={t} styles={styles} />
               ))}
             </View>
           ) : null}
@@ -229,7 +237,9 @@ export function NewsDailyBoard({
                 <View key={`f-${idx}-${item.title}`} style={styles.itemCard}>
                   <Text style={styles.itemTitle}>{item.title}</Text>
                   {item.summary ? <Text style={styles.itemSummary}>{item.summary}</Text> : null}
-                  {item.sourceName ? <Text style={styles.itemSource}>{item.sourceName}</Text> : null}
+                  {item.sourceName ? (
+                    <Text style={styles.itemSource}>{item.sourceName}</Text>
+                  ) : null}
                 </View>
               ))}
             </View>

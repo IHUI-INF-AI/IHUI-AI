@@ -45,6 +45,8 @@ _RETRY_SECONDS = 600
 _POLL_SECONDS = 30
 # 秘书简报失败后的重试间隔(秒)
 _BRIEF_RETRY_SECONDS = 600
+# 个人微信日报（转账统计 + 群聊精选）失败后的重试间隔(秒)
+_PERSONAL_RETRY_SECONDS = 600
 
 
 def should_trigger_daily(
@@ -106,6 +108,51 @@ def should_trigger_daily_brief(
     return True
 
 
+def should_trigger_daily_personal(
+    now: datetime,
+    *,
+    done_date: str | None,
+    last_attempt_at: datetime | None,
+    target_time: str = "21:00",
+    retry_seconds: int = _PERSONAL_RETRY_SECONDS,
+) -> bool:
+    """是否该推今天的个人微信日报（转账统计 + 群聊精选，纯函数）。
+
+    规则：每天到 target_time（东八区 HH:mm，默认 21:00）后触发；
+    当天两项都成功（含用户主动静音/已发过）则不再跑；失败/无绑定按冷却时间重试。
+    """
+    current = now.astimezone(_CN_TZ) if now.tzinfo else now.replace(tzinfo=_CN_TZ)
+    try:
+        hour_raw, minute_raw = str(target_time).split(":")
+        target_minutes = int(hour_raw) * 60 + int(minute_raw)
+    except (ValueError, TypeError):
+        target_minutes = 21 * 60
+    if current.hour * 60 + current.minute < target_minutes:
+        return False
+    today = current.strftime("%Y-%m-%d")
+    if done_date == today:
+        return False
+    if last_attempt_at is not None:
+        attempt = (
+            last_attempt_at.astimezone(_CN_TZ)
+            if last_attempt_at.tzinfo
+            else last_attempt_at.replace(tzinfo=_CN_TZ)
+        )
+        if attempt.strftime("%Y-%m-%d") == today:
+            if (current - attempt).total_seconds() < retry_seconds:
+                return False
+    return True
+
+
+def _personal_configured() -> bool:
+    try:
+        from .personal_wechat_secretary import is_personal_wechat_configured  # noqa: PLC0415
+
+        return is_personal_wechat_configured()
+    except Exception:  # noqa: BLE001 -- 状态查询不能因可选模块缺失而报错
+        return False
+
+
 class HistoryEntry:
     """单次执行的历史记录。"""
 
@@ -143,6 +190,10 @@ class NewsScheduler:
         self._last_attempt_at: datetime | None = None
         self._last_brief_date: str | None = None
         self._last_brief_attempt_at: datetime | None = None
+        self._last_transfer_report_date: str | None = None
+        self._last_group_digest_date: str | None = None
+        self._last_personal_attempt_at: datetime | None = None
+        self._personal_running: bool = False
         self._history: list[HistoryEntry] = []
         self._running: bool = False
         # 持有 create_task 引用,防止 CPython GC 回收未完成的 task
@@ -212,6 +263,33 @@ class NewsScheduler:
                     self._last_brief_attempt_at = now
                     label = now.strftime("%Y-%m-%d")
                     self._spawn_task(self._run_daily_brief(label))
+                # 个人微信日报（转账统计 + 群聊精选）：按用户在汇报设置里配的时间推；
+                # 两项各自去重/重试，只有本机确实配置了个人微信数据源才会触发。
+                if not triggered_refresh and not self._running and not self._personal_running:
+                    try:
+                        from .personal_wechat_secretary import (  # noqa: PLC0415
+                            is_personal_wechat_configured,
+                            resolve_personal_report_time,
+                        )
+
+                        if is_personal_wechat_configured():
+                            target_time = await resolve_personal_report_time()
+                            today = now.strftime("%Y-%m-%d")
+                            both_done = (
+                                self._last_transfer_report_date == today
+                                and self._last_group_digest_date == today
+                            )
+                            if should_trigger_daily_personal(
+                                now,
+                                done_date=today if both_done else None,
+                                last_attempt_at=self._last_personal_attempt_at,
+                                target_time=target_time,
+                            ):
+                                self._last_personal_attempt_at = now
+                                self._personal_running = True
+                                self._spawn_task(self._run_personal_wechat_daily(today))
+                    except Exception as e:  # noqa: BLE001 -- 个人微信是可选腿，不拖垮资讯调度
+                        logger.warning("[news_scheduler] 个人微信日报调度检查失败: %s", e)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -299,6 +377,23 @@ class NewsScheduler:
         except Exception as e:  # noqa: BLE001 -- 简报是可选腿，不能拖垮资讯刷新
             logger.warning("[news_scheduler] 每日秘书简报推送失败: %s: %s", type(e).__name__, e)
 
+    async def _run_personal_wechat_daily(self, label: str) -> None:
+        """推送个人微信转账日报 + 群聊精选；两项各自记完成日，失败项留给冷却重试。"""
+        try:
+            from .personal_wechat_secretary import push_daily_personal_reports  # noqa: PLC0415
+
+            result = await push_daily_personal_reports(label)
+            logger.info("[news_scheduler] 个人微信日报结果: %s", result)
+            reports = result.get("reports") or {}
+            if isinstance(reports.get("transfer"), dict) and reports["transfer"].get("done"):
+                self._last_transfer_report_date = label
+            if isinstance(reports.get("group"), dict) and reports["group"].get("done"):
+                self._last_group_digest_date = label
+        except Exception as e:  # noqa: BLE001 -- 可选腿，不能拖垮资讯刷新
+            logger.warning("[news_scheduler] 个人微信日报推送失败: %s: %s", type(e).__name__, e)
+        finally:
+            self._personal_running = False
+
     async def _publish_recent(self, hours: int = 24) -> dict[str, Any]:
         """把最近 N 小时内 status=0 (draft) 的 article 批量发布。"""
         if hours < 1 or hours > 168:
@@ -348,6 +443,13 @@ class NewsScheduler:
             "last_brief_date": self._last_brief_date,
             "last_brief_attempt_at": (
                 self._last_brief_attempt_at.isoformat() if self._last_brief_attempt_at else None
+            ),
+            "personal_wechat_configured": _personal_configured(),
+            "personal_wechat_schedule": "每天按总管汇报设置里的「个人微信日报时间」（默认 21:00，东八区）推送转账日报与群聊精选；成功后当天不重发，失败/无绑定 10 分钟冷却重试",
+            "last_transfer_report_date": self._last_transfer_report_date,
+            "last_group_digest_date": self._last_group_digest_date,
+            "last_personal_attempt_at": (
+                self._last_personal_attempt_at.isoformat() if self._last_personal_attempt_at else None
             ),
             "allowedCategories": sorted(ALLOWED_CATEGORIES),
             "history_count": len(self._history),

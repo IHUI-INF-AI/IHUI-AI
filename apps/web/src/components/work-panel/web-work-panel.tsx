@@ -27,6 +27,7 @@ import {
   Settings,
   BookOpen,
   Camera,
+  FileImage,
   ImagePlus,
   MessageSquareText,
   Save,
@@ -111,6 +112,7 @@ import {
   getDockedBrowserPageSource,
   getDockedBrowserPageContext,
   captureDockedBrowserScreenshot,
+  captureDockedBrowserFullScreenshot,
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
   getDockedBrowserSiteMode,
@@ -1569,6 +1571,23 @@ export function WebWorkPanel() {
       )
     }
   }, [])
+
+  const handleFullPageScreenshot = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    try {
+      const res = await captureDockedBrowserFullScreenshot()
+      if (!res.ok || !res.path) throw new Error(res.error || 'empty full screenshot')
+      const key = res.truncated ? 'pageFullScreenshotTruncated' : 'pageFullScreenshotSaved'
+      toast.success(twRef.current(key, { path: res.path }))
+    } catch (e) {
+      toast.error(
+        twRef.current('pageFullScreenshotFailed', {
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      )
+    }
+  }, [isDockedMode])
 
   const handleSendScreenshotToChat = React.useCallback(async () => {
     if (!isDockedMode) return
@@ -3543,6 +3562,11 @@ export function WebWorkPanel() {
                 setPageToolsMenu(null)
                 void handleScreenshot()
               }}
+            />
+            <DockMenuItem
+              icon={<FileImage aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsFullScreenshot')}
+              onClick={() => void handleFullPageScreenshot()}
             />
             <DockMenuItem
               icon={<ImagePlus className="h-3.5 w-3.5" />}

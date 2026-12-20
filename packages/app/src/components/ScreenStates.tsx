@@ -13,7 +13,6 @@ import {
   rnType,
   rnRadiusFor,
   rnMotion,
-  rnMotionSpring,
   rnCssDark,
   rnCssLight,
 } from '@ihui/design-tokens'
@@ -45,10 +44,10 @@ import {
 } from '@ihui/shared/ui/skeleton-spec'
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import { Inbox, Sparkles, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
-import { cardSurface, Button, useReduceMotionEnabled } from '@ihui/ui-native'
+import { cardSurface, Button, PressScale, useReduceMotionEnabled } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
 import { resolveEmptyIcon, type EmptyIconComponent } from './empty-icon'
 import { useAiAskAvailable } from './use-ai-ask'
@@ -516,45 +515,20 @@ export function PressableCard({
 }: PressableCardProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const scale = useRef(new Animated.Value(1)).current
-  // 系统开了「减弱动态效果」:不播缩放弹簧(触感回调保留)
-  const reduceMotion = useReduceMotionEnabled()
-
-  const pressIn = () => {
-    if (!reduceMotion) {
-      Animated.spring(scale, {
-        toValue: 0.975,
-        useNativeDriver: true,
-        speed: rnMotionSpring.press,
-      }).start()
-    }
-    if (haptics) haptics()
-  }
-  const pressOut = () => {
-    if (!reduceMotion) {
-      Animated.spring(scale, {
-        toValue: 1,
-        useNativeDriver: true,
-        speed: rnMotionSpring.press,
-      }).start()
-    }
-  }
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      {/* pressable-exempt: 输入/按钮本体自带 onPressIn/onPressOut 自定义按压档,再叠 0.6 是双档 */}
-      <Pressable
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        onPress={onPress}
-        testID={testID}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        style={[styles.pressCard, style]}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
+    <PressScale
+      onPress={onPress}
+      onPressIn={haptics ? () => haptics() : undefined}
+      haptic={null}
+      scaleTo={0.975}
+      testID={testID}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.pressCard, style]}
+    >
+      {children}
+    </PressScale>
   )
 }
 

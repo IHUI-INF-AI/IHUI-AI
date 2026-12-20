@@ -42,14 +42,20 @@ export default function NewsPageClient() {
   // 搜索输入 / 300ms 防抖 / 回车立即生效 / 分类筛选 / 请求参数构造全部来自跨端共享 hook,
   // 与 RN NewsScreen 是同一份实现(页面内不再手写第二套防抖或查询串拼接)。
   const td = useTranslations('newsDesk')
-  const feed = useNewsFeed()
-  const desk = useNewsIntelligence()
+  const initialSearch = searchParams?.get?.('search') ?? searchParams?.get?.('q') ?? ''
   const urlTopic = searchParams?.get?.('topic') ?? ''
-  const selectTopic = feed.selectTopic
-  // 主题总览卡片以 /news?topic=slug 深链进入，命中合法主题时直接应用筛选（与工具栏主题下拉同一状态）
+  const initialTopic = urlTopic && findNewsTopic(urlTopic) ? urlTopic : ''
+  const feed = useNewsFeed({ initialSearch, initialTopic })
+  const desk = useNewsIntelligence()
+  const urlKey = `${initialSearch}\u0000${initialTopic}`
+  const appliedUrlKey = React.useRef(urlKey)
+  // 搜索直达与主题总览卡片都以 /news?search=… / /news?topic=… 进入，同源应用到筛选态。
   React.useEffect(() => {
-    if (urlTopic && findNewsTopic(urlTopic)) selectTopic(urlTopic)
-  }, [urlTopic, selectTopic])
+    if (appliedUrlKey.current === urlKey) return
+    appliedUrlKey.current = urlKey
+    feed.submitSearch(initialSearch)
+    feed.selectTopic(initialTopic)
+  }, [urlKey, initialSearch, initialTopic, feed])
   const [deskView, setDeskView] = React.useState<NewsDeskView>('feed')
   // 已读/收藏状态与 RN NewsScreen 共用同一套共享 hook(localStorage / AsyncStorage 只换适配器);
   // 收藏接入账号云端同步,未登录显式传 null 保持纯本地收藏。

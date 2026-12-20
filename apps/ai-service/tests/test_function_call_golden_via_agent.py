@@ -708,6 +708,47 @@ def test_blocked_read_attempt_is_not_forbidden_violation_in_via_agent_judge():
     assert res["violated"] == []
 
 
+def test_judge_allows_no_call_for_answer_only_case_without_fixture_flag():
+    """2026-12-21: 纯问答（如 80×4=? 只回数字）没有任何正向工具判据，fixture
+    即使漏写 allow_no_call，也不能用「未调用任何工具」判 FAIL。"""
+    case = {"id": "fc-office-272", "mode": "multi_round", "must_answer_any": ["320"]}
+    res = runner._judge(
+        case,
+        called_all=[],
+        called_by_round=[],
+        succeeded_all=[],
+        call_detail=[],
+        final_text="320",
+        content_head="320",
+        error="",
+        started=0.0,
+    )
+    assert res["ok"] is True, res["reasons"]
+    assert "未调用任何工具" not in res["reasons"]
+
+
+def test_judge_still_requires_tool_when_positive_tool_rule_exists():
+    case = {
+        "id": "x",
+        "mode": "multi_round",
+        "must_include_any": ["read_file"],
+        "must_answer_any": ["员工手册"],
+    }
+    res = runner._judge(
+        case,
+        called_all=[],
+        called_by_round=[],
+        succeeded_all=[],
+        call_detail=[],
+        final_text="员工手册",
+        content_head="员工手册",
+        error="",
+        started=0.0,
+    )
+    assert res["ok"] is False
+    assert "未调用任何工具" in res["reasons"]
+
+
 def test_agent_max_iterations_caps_first_round_only():
     assert runner._agent_max_iterations({"mode": "first_round"}, 10) == 3
     assert runner._agent_max_iterations({"mode": "first_round"}, 2) == 2

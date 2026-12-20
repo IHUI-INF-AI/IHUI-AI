@@ -1514,7 +1514,16 @@ def _judge(
     must = list(case.get("must_include") or [])
     anyof = list(case.get("must_include_any") or [])
     forb = list(case.get("forbidden") or [])
-    allow_no_call = bool(case.get("allow_no_call"))
+    # 2026-12-21：只有答案判据、没有任何正向工具判据的用例本质是纯问答（如
+    # 心算“80×4=？”），不要求调工具。fixture 漏写 allow_no_call 时由判据统一
+    # 兜底，不能一边要求答出数字、一边用「未调用任何工具」判 FAIL。
+    has_positive_tool_rule = bool(
+        case.get("must_include") or case.get("must_include_any") or case.get("must_call_args_any")
+    )
+    has_answer_rule = bool(case.get("must_answer_any") or case.get("must_answer_all"))
+    allow_no_call = bool(case.get("allow_no_call")) or (
+        not has_positive_tool_rule and has_answer_rule
+    )
     # 幻觉/不该调用专项(P1-5):负向维自己就能判 —— 一次工具都不该调 / 调用次数封顶。
     forbid_any_tool = bool(case.get("forbid_any_tool"))
     max_tool_calls = int(case.get("max_tool_calls") or 0)

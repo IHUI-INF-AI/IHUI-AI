@@ -4150,6 +4150,36 @@ pub async fn embedded_browser_dock_screenshot(app: AppHandle) -> Result<Value, S
     crate::embedded_browser_agent::capture_dock_for_user(&app).await
 }
 
+/// 截取当前活动停靠页整页长截图并写入下载目录，返回文件路径与尺寸。
+#[tauri::command]
+pub async fn embedded_browser_dock_full_screenshot(app: AppHandle) -> Result<Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let shot = capture_full_page_active(&app).await?;
+        let dir = download_dir(&app);
+        std::fs::create_dir_all(&dir).map_err(|e| format!("创建下载目录失败: {e}"))?;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let path = unique_download_path(&dir, &format!("page-full-{stamp}.png"));
+        std::fs::write(&path, &shot.bytes).map_err(|e| format!("保存整页截图失败: {e}"))?;
+        Ok(serde_json::json!({
+            "ok": true,
+            "path": path.to_string_lossy().to_string(),
+            "width": shot.width,
+            "height": shot.height,
+            "truncated": shot.truncated,
+            "bytes": shot.bytes.len(),
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("整页长截图仅支持 Windows".to_string())
+    }
+}
+
 /// 调整单个标签的状态：静音 / 固定。
 #[tauri::command]
 pub fn embedded_browser_dock_tab_action(
@@ -5979,6 +6009,128 @@ async fn hard_reload_active(_app: &AppHandle) -> Result<(), String> {
     Err("强制刷新仅支持 Windows(WebView2)".to_string())
 }
 
+/// 整页长截图的最大宽高（CSS 像素）：避免超长页面一次生成过大的位图撑爆内存。
+const FULL_PAGE_MAX_WIDTH: f64 = 4000.0;
+const FULL_PAGE_MAX_HEIGHT: f64 = 16000.0;
+
+#[cfg(target_os = "windows")]
+struct FullPageShot {
+    bytes: Vec<u8>,
+    width: u32,
+    height: u32,
+    truncated: bool,
+}
+
+/// 调用活动页 WebView2 的 CDP 方法并解析 JSON 返回值。
+#[cfg(target_os = "windows")]
+async fn call_dock_cdp_method(
+    wv: &tauri::webview::Webview,
+    method: &'static str,
+    params: String,
+) -> Result<Value, String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows_core::HSTRING;
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let tx_ok = tx.clone();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let tx_handler = tx_ok.clone();
+            let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                move |hr, raw: String| {
+                    let out = match hr {
+                        Ok(()) => Ok(raw),
+                        Err(e) => Err(format!("{method} 失败: {e}")),
+                    };
+                    let _ = tx_handler.send(out);
+                    Ok(())
+                },
+            ));
+            unsafe {
+                core.CallDevToolsProtocolMethod(
+                    &HSTRING::from(method),
+                    &HSTRING::from(params.as_str()),
+                    &handler,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("{method} 调用失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("{method} 调用失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(12))
+    })
+    .await
+    .map_err(|e| format!("等待 {method} 返回失败: {e}"))?;
+    let raw = match waited {
+        Ok(Ok(raw)) => raw,
+        Ok(Err(e)) => return Err(e),
+        Err(_) => return Err(format!("{method} 超时")),
+    };
+    serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
+}
+
+fn full_page_capture_params(width: f64, height: f64) -> String {
+    serde_json::json!({
+        "format": "png",
+        "captureBeyondViewport": true,
+        "fromSurface": true,
+        "clip": {
+            "x": 0,
+            "y": 0,
+            "width": width,
+            "height": height,
+            "scale": 1
+        }
+    })
+    .to_string()
+}
+
+#[cfg(target_os = "windows")]
+async fn capture_full_page_active(app: &AppHandle) -> Result<FullPageShot, String> {
+    use base64::Engine;
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let metrics =
+        call_dock_cdp_method(&wv, "Page.getLayoutMetrics", "{}".to_string()).await?;
+    let size = metrics
+        .get("cssContentSize")
+        .or_else(|| metrics.get("contentSize"))
+        .ok_or_else(|| "页面尺寸信息为空".to_string())?;
+    let raw_width = size.get("width").and_then(Value::as_f64).unwrap_or(0.0);
+    let raw_height = size.get("height").and_then(Value::as_f64).unwrap_or(0.0);
+    if !(raw_width.is_finite() && raw_height.is_finite()) || raw_width < 1.0 || raw_height < 1.0 {
+        return Err("页面尺寸无效，无法整页截图".to_string());
+    }
+    let width = raw_width.ceil().clamp(1.0, FULL_PAGE_MAX_WIDTH);
+    let height = raw_height.ceil().clamp(1.0, FULL_PAGE_MAX_HEIGHT);
+    let truncated = raw_width > FULL_PAGE_MAX_WIDTH || raw_height > FULL_PAGE_MAX_HEIGHT;
+    let params = full_page_capture_params(width, height);
+    let shot = call_dock_cdp_method(&wv, "Page.captureScreenshot", params).await?;
+    let b64 = shot
+        .get("data")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| "整页截图返回为空".to_string())?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(b64)
+        .map_err(|e| format!("整页截图解码失败: {e}"))?;
+    if bytes.is_empty() {
+        return Err("整页截图结果为空".to_string());
+    }
+    Ok(FullPageShot {
+        bytes,
+        width: width.round() as u32,
+        height: height.round() as u32,
+        truncated,
+    })
+}
+
 /// 手动「修复页面」：只清磁盘缓存(不动 Cookie / 登录态)后重载当前标签。
 /// 与 12 秒自动自愈同一条底层能力；给用户一个白屏时的确定出口。
 pub fn repair_active(app: &AppHandle) -> Result<(), String> {
@@ -7092,6 +7244,18 @@ mod tests {
     fn hard_reload_cdp_params_ignore_cache() {
         let params: Value = serde_json::from_str(HARD_RELOAD_CDP_PARAMS).unwrap();
         assert_eq!(params.get("ignoreCache").and_then(Value::as_bool), Some(true));
+    }
+
+    #[test]
+    fn full_page_capture_params_beyond_viewport() {
+        let params: Value = serde_json::from_str(&full_page_capture_params(900.0, 2400.0)).unwrap();
+        assert_eq!(params.get("captureBeyondViewport").and_then(Value::as_bool), Some(true));
+        assert_eq!(params.get("format").and_then(Value::as_str), Some("png"));
+        let clip = params.get("clip").unwrap();
+        assert_eq!(clip.get("width").and_then(Value::as_f64), Some(900.0));
+        assert_eq!(clip.get("height").and_then(Value::as_f64), Some(2400.0));
+        assert_eq!(clip.get("scale").and_then(Value::as_f64), Some(1.0));
+        assert!(FULL_PAGE_MAX_HEIGHT >= 12000.0);
     }
 
     #[test]

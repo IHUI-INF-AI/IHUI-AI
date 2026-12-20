@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
@@ -11,8 +10,10 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { PluginAuthRow, type AuthProviderView, type PendingView } from './plugin-auth-row'
+import type { AuthUsageView } from './plugin-auth-usage'
 
 const LIST_KEY = ['admin', 'relay', 'plugin-auth-providers'] as const
+const USAGE_KEY = ['admin', 'relay', 'plugin-auth-usage'] as const
 const BASE = '/api/admin/relay/plugin-auth'
 
 export function PluginAuthPanel() {
@@ -32,6 +33,19 @@ export function PluginAuthPanel() {
     },
   })
 
+  const hasSignedIn = (q.data ?? []).some((x) => x.serves && x.signedIn)
+  const uq = useQuery({
+    queryKey: USAGE_KEY,
+    queryFn: async () => {
+      const r = await fetchApi<{ list: AuthUsageView[] }>(`${BASE}-usage`)
+      if (!r.success) throw apiFailureToError(r)
+      return r.data.list
+    },
+    enabled: hasSignedIn,
+    retry: false,
+  })
+  const usageByProvider = new Map((uq.data ?? []).map((u) => [u.provider, u]))
+
   const post = async <T,>(
     action: string,
     path: string,
@@ -44,12 +58,22 @@ export function PluginAuthPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(errorMessageOr(e, String(e)))
+      setErr(e instanceof Error ? e.message : String(e))
       return null
     } finally {
       setBusy('')
       void q.refetch()
+      if (hasSignedIn) void uq.refetch()
     }
+  }
+
+  const runUsageAction = async (provider: string, id: string) => {
+    const res = await post<{ message?: string; url?: string }>(
+      `usage-action:${provider}`,
+      'action',
+      { provider, id },
+    )
+    if (res?.url) window.open(res.url, '_blank', 'noopener,noreferrer')
   }
 
   const rowKey = (row: AuthProviderView) => `${row.provider}::${row.plugin}`
@@ -125,6 +149,11 @@ export function PluginAuthPanel() {
         {q.error ? (
           <p className="text-label text-destructive">{(q.error as Error).message}</p>
         ) : null}
+        {hasSignedIn && uq.error ? (
+          <p className="text-label text-destructive">
+            插件用量查询失败：{(uq.error as Error).message}
+          </p>
+        ) : null}
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {!q.isLoading && list.length === 0 ? (
           <p className="text-label text-muted-foreground">
@@ -159,6 +188,12 @@ export function PluginAuthPanel() {
                 onStart={() => void startLogin(row)}
                 onCode={(value) => setCodes((prev) => ({ ...prev, [row.provider]: value }))}
                 onComplete={() => void completeLogin(row.provider)}
+                usage={row.serves ? usageByProvider.get(row.provider) : undefined}
+                usageLoading={uq.isFetching}
+                usageBusy={busy.startsWith('usage-action:') && busy.endsWith(`:${row.provider}`)}
+                usageError={uq.error ? (uq.error as Error).message : undefined}
+                onRefreshUsage={() => void uq.refetch()}
+                onUsageAction={(id) => void runUsageAction(row.provider, id)}
               />
             )
           })}

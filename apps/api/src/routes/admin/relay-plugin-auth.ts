@@ -9,6 +9,8 @@
  * POST /api/admin/relay/plugin-auth/complete 完成 OAuth 回调（提交 code）
  * POST /api/admin/relay/plugin-auth/logout   退出并删除已存凭据
  * POST /api/admin/relay/plugin-auth/use      同一 provider 多插件时选定服务插件
+ * GET  /api/admin/relay/plugin-auth-usage    调用插件 auth.usage，列出已登录 provider 的套餐余量与卡片操作
+ * POST /api/admin/relay/plugin-auth/action   运行插件 auth.action（如重置额度/打开充值页）
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -17,8 +19,10 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import {
   completePluginAuth,
   listPluginAuthProviders,
+  listPluginAuthUsage,
   logoutPluginAuth,
   pluginAuthErrorText,
+  runPluginAuthAction,
   selectPluginAuthProvider,
   startPluginAuth,
 } from '../../services/relay-plugin-auth-service.js'
@@ -38,6 +42,13 @@ const useSchema = z.object({
   provider: z.string().trim().min(1).max(120),
   plugin: z.string().trim().min(1).max(160),
 })
+const usageQuerySchema = z.object({
+  provider: z.string().trim().min(1).max(120).optional(),
+})
+const actionSchema = z.object({
+  provider: z.string().trim().min(1).max(120),
+  id: z.string().trim().min(1).max(40),
+})
 
 const adminRelayPluginAuthRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
@@ -53,6 +64,33 @@ const adminRelayPluginAuthRoutes: FastifyPluginAsync = async (server) => {
     }
     try {
       const result = await startPluginAuth(parsed.data)
+      return reply.send(success(result))
+    } catch (e) {
+      return reply.status(400).send(error(400, pluginAuthErrorText(e)))
+    }
+  })
+
+  server.get('/admin/relay/plugin-auth-usage', async (request, reply) => {
+    const parsed = usageQuerySchema.safeParse(request.query ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const list = await listPluginAuthUsage({}, parsed.data.provider)
+      return reply.send(success({ list }))
+    } catch (e) {
+      request.log.warn({ err: e }, '[admin/relay/plugin-auth-usage] 读取插件用量失败')
+      return reply.status(400).send(error(400, pluginAuthErrorText(e)))
+    }
+  })
+
+  server.post('/admin/relay/plugin-auth/action', async (request, reply) => {
+    const parsed = actionSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await runPluginAuthAction(parsed.data)
       return reply.send(success(result))
     } catch (e) {
       return reply.status(400).send(error(400, pluginAuthErrorText(e)))

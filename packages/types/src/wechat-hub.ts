@@ -1177,14 +1177,18 @@ export type WechatMasterReportCategory =
   | 'automation'
   | 'execution'
   | 'siteNotice'
+  | 'wechatTransfer'
+  | 'wechatGroupDigest'
 
-/** 总管秘书汇报设置（按用户持久化，默认 8 类全开、免打扰关闭） */
+/** 总管秘书汇报设置（按用户持久化，默认 10 类全开、免打扰关闭、个人微信日报 21:00） */
 export interface WechatMasterReportingPrefs {
   categories: Record<WechatMasterReportCategory, boolean>
   quietHoursEnabled: boolean
   /** HH:mm，东八区；免打扰时段内普通汇报静音，审批与保活告警仍送达 */
   quietStart: string
   quietEnd: string
+  /** HH:mm，东八区；每日个人微信转账日报 + 群聊精选的推送时间 */
+  personalWechatTime: string
 }
 
 /** PUT /api/wechat-hub/master-reporting 入参（未给的字段保持原值） */
@@ -1193,5 +1197,6 @@ export interface WechatMasterReportingPatch {
   quietHoursEnabled?: boolean
   quietStart?: string
   quietEnd?: string
+  personalWechatTime?: string
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

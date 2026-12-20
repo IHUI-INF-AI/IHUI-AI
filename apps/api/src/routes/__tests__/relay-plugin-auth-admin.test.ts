@@ -34,6 +34,19 @@ describe('admin 插件登录管理路由', () => {
   name: 'AuthRoutePlugin',
   auth: {
     provider: 'demo-provider',
+    async usage(getAuth) {
+      const a = await getAuth()
+      return {
+        plan: 'Team',
+        windows: [{ name: '5 hours', used: 12, resetsAt: '2026-12-31T00:00:00Z' }],
+        actions: [{ id: 'reset', label: '用一次重置' }],
+        user: 'key=' + a.key.length,
+      }
+    },
+    async action(getAuth, _provider, { id }) {
+      await getAuth()
+      return { message: 'done:' + id, url: 'https://demo.example/billing' }
+    },
     methods: [{
       type: 'api', label: 'Demo Key',
       authorize: async (inputs) => ({ type: 'api', key: inputs.apiKey }),
@@ -58,16 +71,28 @@ describe('admin 插件登录管理路由', () => {
   })
 
   it('列表、开始登录、退出，均不回显凭据', async () => {
-    const listRes = await app.inject({ method: 'GET', url: '/api/admin/relay/plugin-auth-providers' })
+    const listRes = await app.inject({
+      method: 'GET',
+      url: '/api/admin/relay/plugin-auth-providers',
+    })
     expect(listRes.statusCode).toBe(200)
     expect(listRes.json().data.list).toEqual([
-      expect.objectContaining({ provider: 'demo-provider', plugin: 'AuthRoutePlugin', serves: true, signedIn: false }),
+      expect.objectContaining({
+        provider: 'demo-provider',
+        plugin: 'AuthRoutePlugin',
+        serves: true,
+        signedIn: false,
+      }),
     ])
 
     const startRes = await app.inject({
       method: 'POST',
       url: '/api/admin/relay/plugin-auth/start',
-      payload: { provider: 'demo-provider', methodIndex: 0, inputs: { apiKey: 'route-secret-key' } },
+      payload: {
+        provider: 'demo-provider',
+        methodIndex: 0,
+        inputs: { apiKey: 'route-secret-key' },
+      },
     })
     expect(startRes.statusCode).toBe(200)
     expect(startRes.json().data).toEqual({
@@ -96,5 +121,57 @@ describe('admin 插件登录管理路由', () => {
     })
     expect(missing.statusCode).toBe(400)
     expect(missing.json().message).toContain('未找到插件登录提供方')
+  })
+
+  it('用量查询与卡片操作：返回 usage/action 且不回显凭据，未登录报 400', async () => {
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/start',
+      payload: {
+        provider: 'demo-provider',
+        methodIndex: 0,
+        inputs: { apiKey: 'route-usage-secret' },
+      },
+    })
+    expect(login.statusCode).toBe(200)
+
+    const usage = await app.inject({ method: 'GET', url: '/api/admin/relay/plugin-auth-usage' })
+    expect(usage.statusCode).toBe(200)
+    expect(usage.json().data.list).toEqual([
+      expect.objectContaining({
+        provider: 'demo-provider',
+        plugin: 'AuthRoutePlugin',
+        supported: true,
+        plan: 'Team',
+        actions: [{ id: 'reset', label: '用一次重置' }],
+      }),
+    ])
+    expect(usage.body).not.toContain('route-usage-secret')
+
+    const action = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/action',
+      payload: { provider: 'demo-provider', id: 'reset' },
+    })
+    expect(action.statusCode).toBe(200)
+    expect(action.json().data).toEqual({
+      provider: 'demo-provider',
+      id: 'reset',
+      message: 'done:reset',
+      url: 'https://demo.example/billing',
+    })
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/logout',
+      payload: { provider: 'demo-provider' },
+    })
+    const actionAfterLogout = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-auth/action',
+      payload: { provider: 'demo-provider', id: 'reset' },
+    })
+    expect(actionAfterLogout.statusCode).toBe(400)
+    expect(actionAfterLogout.json().message).toContain('尚未登录')
   })
 })

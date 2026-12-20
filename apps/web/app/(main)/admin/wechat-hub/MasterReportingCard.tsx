@@ -7,7 +7,7 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Check, Loader2, Moon } from 'lucide-react'
+import { BellRing, Check, Clock, Loader2, Moon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
@@ -26,6 +26,16 @@ const CATEGORY_META: Array<{
   { key: 'automation', label: '自动化规则', desc: '我的自动化规则执行成功/失败后通知总管' },
   { key: 'execution', label: '总管执行与后台任务', desc: '总管执行、后台派活收口回报' },
   { key: 'siteNotice', label: '站内业务通知', desc: '站内信/系统通知同步到微信' },
+  {
+    key: 'wechatTransfer',
+    label: '个人微信转账日报',
+    desc: '每天统计收到/发出的微信转账并提醒待收款（只读本机微信）',
+  },
+  {
+    key: 'wechatGroupDigest',
+    label: '个人微信群聊精选',
+    desc: '每天从全部群聊里筛出高价值信息和 @您 的消息（只读本机微信）',
+  },
 ]
 
 const QUERY_KEY = ['wechat-hub', 'master-reporting'] as const
@@ -180,6 +190,36 @@ export default function MasterReportingCard() {
                   </div>
                 )
               })}
+            </div>
+
+            <div className="rounded-xl bg-muted/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0">
+                    <Label
+                      htmlFor="master-report-personal-time"
+                      className="cursor-pointer text-sm font-medium"
+                    >
+                      个人微信日报时间
+                    </Label>
+                    <p className="mt-0.5 text-label text-muted-foreground">
+                      每天这个时间（东八区）推送「个人微信转账日报」和「个人微信群聊精选」；只读本机已登录的个人微信本地消息库，不发言、不操作支付。
+                    </p>
+                  </div>
+                </div>
+                <Input
+                  id="master-report-personal-time"
+                  type="time"
+                  value={draft.personalWechatTime}
+                  onChange={(event) =>
+                    setDraft((prev) =>
+                      prev ? { ...prev, personalWechatTime: event.target.value } : prev,
+                    )
+                  }
+                  className="h-8 w-[116px]"
+                />
+              </div>
             </div>
 
             <div className="rounded-xl bg-muted/60 p-3">

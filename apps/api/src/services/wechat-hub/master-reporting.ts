@@ -34,6 +34,8 @@ export const MASTER_REPORT_CATEGORIES: readonly WechatMasterReportCategory[] = [
   'automation',
   'execution',
   'siteNotice',
+  'wechatTransfer',
+  'wechatGroupDigest',
 ] as const
 
 /** 紧急类：免打扰时段内仍推送 */
@@ -57,10 +59,13 @@ export function defaultMasterReportingPrefs(): WechatMasterReportingPrefs {
       automation: true,
       execution: true,
       siteNotice: true,
+      wechatTransfer: true,
+      wechatGroupDigest: true,
     },
     quietHoursEnabled: false,
     quietStart: '22:00',
     quietEnd: '08:00',
+    personalWechatTime: '21:00',
   }
 }
 
@@ -86,6 +91,7 @@ export function normalizeMasterReporting(raw: unknown): WechatMasterReportingPre
     base.quietHoursEnabled = record.quietHoursEnabled
   if (isHhMm(record.quietStart)) base.quietStart = record.quietStart
   if (isHhMm(record.quietEnd)) base.quietEnd = record.quietEnd
+  if (isHhMm(record.personalWechatTime)) base.personalWechatTime = record.personalWechatTime
   return base
 }
 
@@ -133,6 +139,9 @@ export async function writeMasterReportingPrefs(
         : current.quietHoursEnabled,
     quietStart: isHhMm(patch.quietStart) ? patch.quietStart : current.quietStart,
     quietEnd: isHhMm(patch.quietEnd) ? patch.quietEnd : current.quietEnd,
+    personalWechatTime: isHhMm(patch.personalWechatTime)
+      ? patch.personalWechatTime
+      : current.personalWechatTime,
   }
   const normalized = normalizeMasterReporting(merged)
   await upsertUserPreference(

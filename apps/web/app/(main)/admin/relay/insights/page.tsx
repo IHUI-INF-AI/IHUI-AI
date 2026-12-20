@@ -23,6 +23,7 @@ import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-ad
 import { cn } from '@/lib/utils'
 import { RelayInsightsPanel } from './components/relay-insights-panel'
 import { PrivacyMaskPanel } from './components/privacy-mask-panel'
+import { PrivacyAuditPanel } from './components/privacy-audit-panel'
 import { PluginSearchPanel } from './components/plugin-search-panel'
 import { PluginAuthPanel } from './components/plugin-auth-panel'
 import { PluginMarketPanel } from './components/plugin-market-panel'
@@ -166,6 +167,7 @@ export default function InsightsPage() {
 
       <RelayInsightsPanel />
       <PrivacyMaskPanel />
+      <PrivacyAuditPanel />
       <PluginSearchPanel />
       <PluginAuthPanel />
       <PluginMarketPanel />

@@ -75,8 +75,36 @@ def test_suite_1000_every_case_is_gradable_and_whitelisted():
         assert runner._agent_ungradable_reason(proj) == "", r["id"]
 
 
+def test_suite_1000_every_case_has_positive_tool_rule_or_allow_no_call():
+    """每条用例要么有正向工具判据，要么显式允许零调用（纯问答）。
+
+    2026-12-21 线上实测 270-305 批纯算术（只回数字）缺 allow_no_call，导致
+    「答案全对」仍被「未调用任何工具」判 FAIL；生成器与快照已同步补齐。
+    """
+    rows = _rows()
+    bad = [
+        r["id"]
+        for r in rows
+        if not (
+            r.get("must_include")
+            or r.get("must_include_any")
+            or r.get("must_call_args_any")
+            or r.get("allow_no_call")
+        )
+    ]
+    assert bad == [], f"缺少正向工具判据又未允许零调用: {bad}"
+    for r in rows:
+        if r.get("allow_no_call") and not (
+            r.get("must_include")
+            or r.get("must_include_any")
+            or r.get("must_call_args_any")
+        ):
+            assert r.get("must_answer_any") or r.get("must_answer_all"), r["id"]
+
+
 def test_suite_1000_rebuild_matches_checked_in_snapshot():
     rows = _rows()
     rebuilt = expander.build_suite_1000()
     assert [r["id"] for r in rebuilt] == [r["id"] for r in rows]
     assert [r["request"] for r in rebuilt] == [r["request"] for r in rows]
+    assert rebuilt == rows
