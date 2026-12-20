@@ -34,14 +34,30 @@ def _artifact_call(kind: str, content: str, *, ok: bool = True, artifact_id: str
     }
 
 
-def test_suite_file_loads_fifteen_unique_cases() -> None:
+def test_suite_file_loads_eighteen_unique_cases() -> None:
     cases = suite.load_cases(suite.DEFAULT_SUITE)
-    assert len(cases) == 15
-    assert len({case["id"] for case in cases}) == 15
+    assert len(cases) == 18
+    assert len({case["id"] for case in cases}) == 18
     kinds = [case["expect"].get("artifact_kind") for case in cases if case["expect"]["kind"] == "artifact"]
     assert {"doc", "sheet", "slides", "html_report"}.issubset(set(kinds))
     ids = {case["id"] for case in cases}
-    assert {"read-agent-inspect", "read-master-health", "read-chat-list", "read-run-summary", "read-run-list"}.issubset(ids)
+    assert {
+        "read-agent-inspect",
+        "read-master-health",
+        "read-chat-list",
+        "read-run-summary",
+        "read-run-list",
+        "artifact-agent-inventory-doc",
+        "artifact-tool-pack-sheet",
+        "artifact-schedule-report-doc",
+    }.issubset(ids)
+    composite = {
+        case["id"]: case
+        for case in cases
+        if case["id"] in {"artifact-agent-inventory-doc", "artifact-tool-pack-sheet", "artifact-schedule-report-doc"}
+    }
+    assert all(len(case["expect"]["required_tools"]) == 2 for case in composite.values())
+    assert all(case["expect"].get("required_calls") for case in composite.values())
 
 
 def test_doc_artifact_pass_when_structure_and_keywords_ok() -> None:
