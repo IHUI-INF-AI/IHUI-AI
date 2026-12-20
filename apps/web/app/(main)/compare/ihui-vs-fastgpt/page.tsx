@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-fastgpt',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs FastGPT',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-fastgpt',
   title: 'IHUI AI vs FastGPT:全栈 AI 平台 vs 知识库 Q&A 工具 | 2026 对比',
   description:
     'FastGPT 专注知识库 Q&A,IHUI AI 是含知识库的全栈 AI 操作系统,还包含 Agent 市场、六端分发、MCP 工具、团队协作。如果你的需求不止 Q&A,IHUI AI 是更完整方案。',
-  alternates: { canonical: '/compare/ihui-vs-fastgpt' },
-  openGraph: {
-    title: 'IHUI AI vs FastGPT — 知识库只是开始',
-    description: 'FastGPT 偏 Q&A,IHUI AI 含知识库 + Agent + 六端 + 团队协作。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-fastgpt',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs FastGPT — 知识库只是开始',
+  ogDescription: 'FastGPT 偏 Q&A,IHUI AI 含知识库 + Agent + 六端 + 团队协作。',
+})
 
 export default function CompareFastgptPage() {
   return <ComparePage competitor="fastgpt" jsonLd={compareJsonLd} />

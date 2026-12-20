@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-zhipu',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs 智谱清言',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-zhipu',
   title: 'IHUI AI vs 智谱清言:跨模型 Agent OS vs GLM 应用平台 | 2026 对比',
   description:
     '智谱清言是 GLM 模型应用平台;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,跨模型(含 GLM)+Agent 市场+知识库+六端分发+团队协作。本文 9 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-zhipu' },
-  openGraph: {
-    title: 'IHUI AI vs 智谱清言 — 跨模型 vs 锁定 GLM',
-    description: '30+ 模型中立 + 六端 vs GLM 锁定。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-zhipu',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs 智谱清言 — 跨模型 vs 锁定 GLM',
+  ogDescription: '30+ 模型中立 + 六端 vs GLM 锁定。',
+})
 
 export default function CompareZhipuPage() {
   return <ComparePage competitor="zhipu" jsonLd={compareJsonLd} />

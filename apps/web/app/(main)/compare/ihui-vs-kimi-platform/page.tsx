@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-kimi-platform',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Kimi',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-kimi-platform',
   title: 'IHUI AI vs Kimi:全栈 Agent OS vs 长文本 AI 助手 | 2026 对比',
   description:
     'Kimi 是月之暗面长文本对话王者(200 万字);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,可接入 Kimi 模型+Agent 市场+知识库+六端分发。本文 9 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-kimi-platform' },
-  openGraph: {
-    title: 'IHUI AI vs Kimi — 全栈 OS vs 长文本助手',
-    description: 'Agent 编排 + 六端分发 vs 长文本对话。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-kimi-platform',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Kimi — 全栈 OS vs 长文本助手',
+  ogDescription: 'Agent 编排 + 六端分发 vs 长文本对话。',
+})
 
 export default function CompareKimiPlatformPage() {
   return <ComparePage competitor="kimi-platform" jsonLd={compareJsonLd} />

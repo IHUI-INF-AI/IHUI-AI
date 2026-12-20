@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-bolt-new',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Bolt.new',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-bolt-new',
   title: 'IHUI AI vs Bolt.new:全栈 AI 操作系统 vs 浏览器内应用生成 | 2026 对比',
   description:
     'Bolt.new 是浏览器内全栈应用生成(Web only,无 Agent 市场/团队协作/私有化);IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文 12 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-bolt-new' },
-  openGraph: {
-    title: 'IHUI AI vs Bolt.new — 全栈 AI OS vs 浏览器应用生成',
-    description: '六端同源 AI 操作系统 vs 浏览器内应用生成;开源可商用 vs 闭源 SaaS。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-bolt-new',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Bolt.new — 全栈 AI OS vs 浏览器应用生成',
+  ogDescription: '六端同源 AI 操作系统 vs 浏览器内应用生成;开源可商用 vs 闭源 SaaS。',
+})
 
 export default function CompareBoltNewPage() {
   return <ComparePage competitor="bolt-new" jsonLd={compareJsonLd} />

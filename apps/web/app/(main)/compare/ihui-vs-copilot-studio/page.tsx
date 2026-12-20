@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-copilot-studio',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Microsoft Copilot Studio',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-copilot-studio',
   title: 'IHUI AI vs Microsoft Copilot Studio:跨云中立 vs Azure 锁定 | 2026 对比',
   description:
     'Copilot Studio 锁定 Microsoft 365 + Azure($200/月起,闭源,不支持国产化);IHUI AI 是 Apache 2.0 开源,跨云中立(AWS/Azure/GCP/阿里云/腾讯云/华为云),完整国产化信创适配。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-copilot-studio' },
-  openGraph: {
-    title: 'IHUI AI vs Microsoft Copilot Studio — 跨云中立 vs Azure 锁定',
-    description: '开源 vs 闭源;跨云 vs Azure 锁定;免费 vs $200/月起;支持信创 vs 不支持。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-copilot-studio',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Microsoft Copilot Studio — 跨云中立 vs Azure 锁定',
+  ogDescription: '开源 vs 闭源;跨云 vs Azure 锁定;免费 vs $200/月起;支持信创 vs 不支持。',
+})
 
 export default function CompareCopilotStudioPage() {
   return <ComparePage competitor="copilot-studio" jsonLd={compareJsonLd} />

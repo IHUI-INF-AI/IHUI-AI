@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-langchain',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs LangChain',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-langchain',
   title: 'IHUI AI vs LangChain / LangGraph:OS vs SDK | 2026 对比',
   description:
     'LangChain 是 Python SDK 框架(需自己搭 UI/后端/数据库,2-3 天原型);IHUI AI 是完整生产就绪 OS(30 分钟注册,开箱即用,200+ Agent 模板)。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-langchain' },
-  openGraph: {
-    title: 'IHUI AI vs LangChain — 完整 OS vs Python SDK',
-    description: '开箱即用 vs 自己搭;30 分钟 vs 2-3 天;200+ 模板 vs 零模板。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-langchain',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs LangChain — 完整 OS vs Python SDK',
+  ogDescription: '开箱即用 vs 自己搭;30 分钟 vs 2-3 天;200+ 模板 vs 零模板。',
+})
 
 export default function CompareLangChainPage() {
   return <ComparePage competitor="langchain" jsonLd={compareJsonLd} />

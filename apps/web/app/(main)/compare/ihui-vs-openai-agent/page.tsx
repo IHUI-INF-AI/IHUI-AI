@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-openai-agent',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs OpenAI Agent Builder',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-openai-agent',
   title: 'IHUI AI vs OpenAI Agent Builder:多模型中立 vs OpenAI 锁定 | 2026 对比',
   description:
     'OpenAI Agent Builder 只能用 OpenAI 模型(成本高、闭源、不支持私有化);IHUI AI 是 Apache 2.0 开源,支持 GPT-4o/Claude/Gemini/DeepSeek/Qwen 等 30+ 模型中立调度。本文 11 维度深度对比。',
-  alternates: { canonical: '/compare/ihui-vs-openai-agent' },
-  openGraph: {
-    title: 'IHUI AI vs OpenAI Agent Builder — 避免 OpenAI 生态锁定',
-    description: '多模型中立 vs OpenAI 锁定;开源 vs 闭源;数据自有 vs 数据过 OpenAI。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-openai-agent',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs OpenAI Agent Builder — 避免 OpenAI 生态锁定',
+  ogDescription: '多模型中立 vs OpenAI 锁定;开源 vs 闭源;数据自有 vs 数据过 OpenAI。',
+})
 
 export default function CompareOpenAIAgentPage() {
   return <ComparePage competitor="openai-agent" jsonLd={compareJsonLd} />

@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ComparePage } from '../ComparePage'
-import { buildCompareWebPageJsonLd } from '../compare-jsonld'
+import { buildCompareWebPageJsonLd, buildCompareMetadata } from '../compare-jsonld'
 
 const compareJsonLd = buildCompareWebPageJsonLd({
   slug: 'ihui-vs-devin',
@@ -15,18 +15,14 @@ const compareJsonLd = buildCompareWebPageJsonLd({
   breadcrumbName: 'IHUI AI vs Devin',
 })
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildCompareMetadata({
+  slug: 'ihui-vs-devin',
   title: 'IHUI AI vs Devin AI:通用全栈 vs AI 程序员单点 | 2026 对比',
   description:
     'Devin 专注代码任务(单点,$500/月起);IHUI AI 是 Apache 2.0 开源通用全栈 AI 操作系统,10+ 场景(客服/教育/医疗/法律/制造/媒体/政企),¥49/月起。本文 11 维度对比。',
-  alternates: { canonical: '/compare/ihui-vs-devin' },
-  openGraph: {
-    title: 'IHUI AI vs Devin — 通用全栈 vs AI 程序员',
-    description: '10+ 场景 vs 1 场景;¥49/月 vs $500/月;开源 vs 闭源。',
-    url: 'https://www.aizhs.top/compare/ihui-vs-devin',
-    type: 'article',
-  },
-}
+  ogTitle: 'IHUI AI vs Devin — 通用全栈 vs AI 程序员',
+  ogDescription: '10+ 场景 vs 1 场景;¥49/月 vs $500/月;开源 vs 闭源。',
+})
 
 export default function CompareDevinPage() {
   return <ComparePage competitor="devin" jsonLd={compareJsonLd} />
