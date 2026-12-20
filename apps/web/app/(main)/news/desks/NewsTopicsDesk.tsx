@@ -51,13 +51,14 @@ export function NewsTopicsDesk() {
                   groupId: group.id,
                   groupLabel: group.label,
                   latest: null,
+                  dailyCounts: Array.from({ length: rangeDays }, () => 0),
                 },
             )
             .sort((a, b) => b.count - a.count || b.delta - a.delta)
           return { ...group, topics }
         })
         .filter((group) => group.topics.length > 0),
-    [catalogBySlug, groupFilter, keyword],
+    [catalogBySlug, groupFilter, keyword, rangeDays],
   )
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
   const warmingCount = data.topicCatalog.filter((topic) => topic.delta > 0).length

@@ -147,6 +147,12 @@ describe('资讯 N 日情报趋势共享模型', () => {
         publishedAt: '2026-12-19T18:00:00.000Z',
       },
     })
+    expect(openai?.dailyCounts).toHaveLength(30)
+    expect(openai?.dailyCounts.reduce((sum, n) => sum + n, 0)).toBe(2)
+    expect(openai?.dailyCounts[29]).toBe(1)
+    const week = buildNewsTrends(CANDIDATES, { days: 7, nowMs: NOW })
+    const weekTopic = week.topicCatalog.find((t) => t.slug === 'openai')
+    expect(weekTopic?.dailyCounts).toEqual([0, 0, 0, 0, 0, 0, 1])
   })
 
   it('归一化把缺失的 topicCatalog 回落为全量空目录，并保留合法最新资讯', () => {
@@ -164,6 +170,7 @@ describe('资讯 N 日情报趋势共享模型', () => {
             sourceName: 'OpenAI',
             publishedAt: '2026-12-19T18:00:00.000Z',
           },
+          dailyCounts: [1, -2, '3', 1],
         },
         { slug: 'not-a-topic', count: 99 },
       ],
@@ -175,6 +182,10 @@ describe('资讯 N 日情报趋势共享模型', () => {
       delta: 2,
       latest: { title: 'OpenAI 新模型', sourceName: 'OpenAI' },
     })
+    expect(legacy.topicCatalog.find((t) => t.slug === 'openai')?.dailyCounts).toHaveLength(30)
+    expect(legacy.topicCatalog.find((t) => t.slug === 'openai')?.dailyCounts.slice(0, 4)).toEqual([
+      1, 0, 0, 1,
+    ])
     expect(legacy.topicCatalog.find((t) => t.slug === 'google')).toMatchObject({
       count: 3,
       previousCount: 1,

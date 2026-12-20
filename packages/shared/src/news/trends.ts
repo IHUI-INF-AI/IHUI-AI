@@ -63,11 +63,13 @@ export interface NewsTrendTopicLatest {
   publishedAt: string
 }
 
-/** 主题总览卡片：全量主题（含 0 条）及本期最新一条资讯，Web/RN 主题页共用。 */
+/** 主题总览卡片：全量主题（含 0 条）、本期最新一条资讯与近 N 日逐日热度，Web/RN 主题页共用。 */
 export interface NewsTrendCatalogTopic extends NewsTrendTopic {
   groupId: string
   groupLabel: string
   latest: NewsTrendTopicLatest | null
+  /** 按北京时间自然日排列的近 N 日该主题资讯量（旧版长度=days，用于卡片迷你趋势图） */
+  dailyCounts: number[]
 }
 
 export interface NewsTrendSource {
@@ -167,6 +169,7 @@ export function buildNewsTrends(
 
   const topicCurrent = new Map<string, number>()
   const topicPrevious = new Map<string, number>()
+  const topicDailyCounts = new Map<string, number[]>()
   const latestByTopic = new Map<string, NewsTrendTopicLatest & { ts: number }>()
   const sourceCounts = new Map<string, number>()
 
@@ -209,6 +212,13 @@ export function buildNewsTrends(
         ''
       for (const slug of topics) {
         topicCurrent.set(slug, (topicCurrent.get(slug) ?? 0) + 1)
+        const dayKey = beijingDayKey(ts)
+        const bucket = dayIndex.get(dayKey)
+        if (bucket !== undefined) {
+          const counts = topicDailyCounts.get(slug) ?? new Array<number>(days).fill(0)
+          counts[bucket] = (counts[bucket] ?? 0) + 1
+          topicDailyCounts.set(slug, counts)
+        }
         const title = typeof item.title === 'string' ? item.title.trim() : ''
         const previous = latestByTopic.get(slug)
         if (title && (!previous || ts > previous.ts)) {
@@ -270,6 +280,7 @@ export function buildNewsTrends(
             publishedAt: latest.publishedAt,
           }
         : null,
+      dailyCounts: topicDailyCounts.get(topic.slug) ?? new Array<number>(days).fill(0),
     }
   })
 
@@ -334,6 +345,7 @@ export function emptyNewsTrends(
         groupId: group?.id ?? 'topics',
         groupLabel: group?.label ?? '主题',
         latest: null,
+        dailyCounts: new Array<number>(days).fill(0),
       }
     }),
     topSources: [],
@@ -423,7 +435,13 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
 
   const catalogRaw = new Map<
     string,
-    { count: number; previousCount: number; delta: number; latest: NewsTrendTopicLatest | null }
+    {
+      count: number
+      previousCount: number
+      delta: number
+      latest: NewsTrendTopicLatest | null
+      dailyCounts: number[] | null
+    }
   >()
   if (Array.isArray(row.topicCatalog)) {
     for (const entry of row.topicCatalog) {
@@ -453,6 +471,10 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
               publishedAt: new Date(latestTs).toISOString(),
             }
           : null
+      const rawDailyCounts = item.dailyCounts
+      const parsedDailyCounts = Array.isArray(rawDailyCounts)
+        ? Array.from({ length: days }, (_, index) => num(rawDailyCounts[index]))
+        : null
       catalogRaw.set(slug, {
         count,
         previousCount,
@@ -461,6 +483,7 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
             ? Math.trunc(item.delta)
             : count - previousCount,
         latest,
+        dailyCounts: parsedDailyCounts,
       })
     }
   }
@@ -480,6 +503,7 @@ export function normalizeNewsTrends(raw: unknown): NewsTrendsPayload {
       groupId: group?.id ?? 'topics',
       groupLabel: group?.label ?? '主题',
       latest: raw?.latest ?? null,
+      dailyCounts: raw?.dailyCounts ?? new Array<number>(days).fill(0),
     }
   })
 

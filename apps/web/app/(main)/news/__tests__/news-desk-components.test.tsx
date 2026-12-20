@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { NewsHotTopic } from '@ihui/shared/news'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { HotTopicsList } from '../HotTopicsList'
@@ -40,6 +40,7 @@ vi.mock('@ihui/shared/hooks/use-news-trends', () => ({
               sourceName: 'OpenAI',
               publishedAt: '2026-12-20T00:00:00.000Z',
             },
+            dailyCounts: [0, 1, 0, 2, 1, 0, 1],
           },
         ],
       },
@@ -121,11 +122,12 @@ describe('资讯板块组件', () => {
   it('NewsTopicsDesk 支持 7/14/30 天范围切换并展示主题卡', () => {
     render(<NewsTopicsDesk />)
     expect(screen.getByRole('heading', { name: 'AI 主题' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /OpenAI/ }).getAttribute('href')).toBe(
-      '/news?topic=openai',
-    )
+    const openaiLink = screen.getByRole('link', { name: /OpenAI/ })
+    expect(openaiLink.getAttribute('href')).toBe('/news?topic=openai')
+    expect(within(openaiLink).getByRole('img', { name: /近 30 天热度走势/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '近 7 天' }))
     expect(hookState.days).toBe(7)
+    expect(within(openaiLink).getByRole('img', { name: /近 7 天热度走势/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: '近 7 天' }).getAttribute('aria-pressed')).toBe(
       'true',
     )

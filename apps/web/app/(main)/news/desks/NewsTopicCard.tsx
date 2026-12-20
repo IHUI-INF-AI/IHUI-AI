@@ -42,6 +42,31 @@ function deltaOf(topic: NewsTrendCatalogTopic): { text: string; tone: string } {
   return { text: '持平', tone: 'bg-muted text-muted-foreground' }
 }
 
+function TopicSparkline({ counts, days }: { counts?: number[]; days: number }) {
+  const values = Array.from({ length: days }, (_, index) => counts?.[index] ?? 0)
+  const max = Math.max(1, ...values)
+  const summary = values.map((count, index) => `第${index + 1}天 ${count}条`).join('，')
+  return (
+    <div
+      className="mt-2 flex h-5 max-w-[180px] items-end gap-[2px]"
+      role="img"
+      aria-label={`近 ${days} 天热度走势：${summary}`}
+      title={`近 ${days} 天每日资讯量走势`}
+    >
+      {values.map((count, index) => (
+        <span
+          key={index}
+          className={cn(
+            'min-h-[2px] flex-1 rounded-t-xs',
+            count > 0 ? 'bg-sky-500/55' : 'bg-muted',
+          )}
+          style={{ height: `${Math.max(2, Math.round((count / max) * 20))}px` }}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function NewsTopicCard({ topic, days }: { topic: NewsTrendCatalogTopic; days: number }) {
   const delta = deltaOf(topic)
   const date = shortDate(topic.latest?.publishedAt ?? null)
@@ -68,6 +93,7 @@ export function NewsTopicCard({ topic, days }: { topic: NewsTrendCatalogTopic; d
         <span className="font-semibold tabular-nums text-foreground">{topic.count}</span> 条 · 前期{' '}
         {topic.previousCount} 条
       </p>
+      <TopicSparkline counts={topic.dailyCounts} days={days} />
       <div className="mt-2 flex-1 rounded-lg bg-muted/40 p-2">
         {topic.latest ? (
           <>
