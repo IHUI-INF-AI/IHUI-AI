@@ -29,7 +29,7 @@
  *   默认单窗格(树里无非根承载叶)paneId 恒 null,与既有根窗格行为逐字节一致。
  */
 
-import { subscribeListener } from '@ihui/shared/utils/listener-set'
+import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
 
 export interface TurnDeepLinkTarget {
   conversationId: string
@@ -48,7 +48,7 @@ const listeners = new Set<() => void>()
 /** 目标值真变化才广播(set 幂等重放与 404 静默消费都不进这里) */
 function notifyTurnDeepLinkChange(): void {
   version += 1
-  for (const listener of listeners) listener()
+  notifyListeners(listeners)
 }
 
 /**

@@ -73,8 +73,7 @@ export const EMPTY_HOOK_DRAFT: HookDraft = {
   enabled: true,
 }
 
-/** 把 HookDraft 转成 CreateHookInput(提交时用) */
-export function draftToCreateInput(draft: HookDraft): CreateHookInput {
+function buildHookPayload(draft: HookDraft): CreateHookInput {
   const action = buildActionFromDraft(draft)
   return {
     name: draft.name.trim(),
@@ -86,17 +85,14 @@ export function draftToCreateInput(draft: HookDraft): CreateHookInput {
   }
 }
 
+/** 把 HookDraft 转成 CreateHookInput(提交时用) */
+export function draftToCreateInput(draft: HookDraft): CreateHookInput {
+  return buildHookPayload(draft)
+}
+
 /** 把 HookDraft 转成 Patch(部分字段,编辑模式用) */
 export function draftToUpdateInput(draft: HookDraft): Partial<CreateHookInput> {
-  const action = buildActionFromDraft(draft)
-  return {
-    name: draft.name.trim(),
-    description: draft.description.trim() || undefined,
-    event: draft.event,
-    condition: draft.condition.trim() || null,
-    action,
-    enabled: draft.enabled,
-  }
+  return buildHookPayload(draft)
 }
 
 /** 兜底动作(老数据可能缺 action):log + 空 config。用带类型注解的常量而非 `as` 断言,

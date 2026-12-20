@@ -11,7 +11,7 @@
  * 的 workspacePath 判据互不干扰 —— 客户端只展示自己有权访问的 handle 里的文件。
  */
 
-import { subscribeListener } from '@ihui/shared/utils/listener-set'
+import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
 import {
   applyHumanEdit,
   normalizePathSegments,
@@ -92,7 +92,7 @@ export function getFileAttribution(workspace: string, file: string): LineAttribu
 
 function notify(): void {
   version += 1
-  for (const listener of listeners) listener()
+  notifyListeners(listeners)
 }
 
 /** useSyncExternalStore 订阅入口:任何写入都会推高版本号,触发 UI 重算逐行来源。 */
