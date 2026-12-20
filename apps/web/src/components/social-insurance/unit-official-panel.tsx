@@ -24,8 +24,10 @@ import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import { downloadOfficialEvidence } from './official-evidence'
-import { useOfficialScript, type StepLike } from './official-script'
+import { useOfficialScript } from './official-script'
+import { OfficialScriptSection } from './official-script-section'
 
+export { CAPTURE_LABELS, describeStep } from './official-script'
 export type { ScriptState, StepLike } from './official-script'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
@@ -123,57 +125,6 @@ interface EmployeeRow {
   insuranceLabels: string[]
 }
 
-export const CAPTURE_LABELS: Record<string, string> = {
-  officialRef: '官方编号',
-  summary: '页面摘要',
-  certificateUrl: '凭据下载地址',
-}
-
-/** 把每一步翻成一句人话，界面里不出现英文字段名 */
-export function describeStep(step: StepLike, index: number): string {
-  const nth = `第 ${index + 1} 步`
-  switch (step.type) {
-    case 'goto':
-      return `${nth}：打开 ${step.url ?? '官方页面'}`
-    case 'waitFor':
-      return `${nth}：等待页面加载出要办的内容`
-    case 'click':
-      return `${nth}：点击页面上的指定按钮`
-    case 'clickText':
-      return `${nth}：点击「${step.text ?? ''}」`
-    case 'clickAnyText':
-      return `${nth}：点击「${(step.texts ?? []).join(' / ')}」中的可用按钮`
-    case 'type':
-      return `${nth}：填写指定输入框`
-    case 'typeByLabel':
-      return `${nth}：在「${step.label ?? ''}」处填写`
-    case 'typeOptionalByLabel':
-      return `${nth}：在「${step.label ?? ''}」处补充填写（有则填）`
-    case 'selectByLabel':
-      return `${nth}：在「${step.label ?? ''}」处选择官方选项`
-    case 'selectOptionalByLabel':
-      return `${nth}：在「${step.label ?? ''}」处选择官方选项（有则选）`
-    case 'checkRowByText':
-      return `${nth}：勾选参保记录「${step.text ?? ''}」`
-    case 'uploadFile':
-      return `${nth}：上传参保材料（第 ${(step.index ?? 0) + 1} 份，有则传）`
-    case 'waitForAnyText':
-      return `${nth}：等待页面出现「${(step.texts ?? []).join(' / ')}」之一`
-    case 'assertAnyText':
-      return `${nth}：核对页面出现「${(step.texts ?? []).join(' / ')}」之一`
-    case 'extract':
-      return `${nth}：读取${CAPTURE_LABELS[step.name ?? ''] ?? '页面上的官方结果'}`
-    case 'assertText':
-      return `${nth}：核对页面出现「${step.expect ?? ''}」`
-    case 'sleep':
-      return `${nth}：等待页面响应（${Math.round((step.ms ?? 0) / 100) / 10} 秒）`
-    case 'fetchFile':
-      return `${nth}：取回官方凭据文件`
-    default:
-      return `${nth}：${step.type}`
-  }
-}
-
 export function UnitOfficialPanel({
   period,
   onChanged,
@@ -220,20 +171,8 @@ export function UnitOfficialPanel({
     void load()
   }, [load])
 
-  const {
-    scriptFor,
-    scriptLabel,
-    scriptJobId,
-    script,
-    scriptLoading,
-    confirmed,
-    setConfirmed,
-    preflightLines,
-    loadScript,
-    preflightAndCalibrate,
-    markCalibrated,
-    closeScript,
-  } = useOfficialScript(OFFICIAL, load, setBusyKey)
+  const scriptController = useOfficialScript(OFFICIAL, load, setBusyKey)
+  const { loadScript, scriptFor, scriptLoading } = scriptController
 
   const createAndRunStop = async (jobType: string) => {
     if (busyKey) return
@@ -501,83 +440,12 @@ export function UnitOfficialPanel({
         ) : null}
       </div>
 
-      {scriptFor ? (
-        <div className="rounded-md border border-line-container p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-title font-medium">「{scriptLabel}」步骤</p>
-            <div className="flex items-center gap-2">
-              {script?.calibrated ? (
-                <span className="text-label text-success">已校准（第 {script.version} 版）</span>
-              ) : (
-                <span className="text-label text-warning">未校准</span>
-              )}
-              <button className={btnGhost} onClick={closeScript}>
-                收起
-              </button>
-            </div>
-          </div>
-          {scriptLoading ? (
-            <p className="mt-2 text-label text-muted-foreground">正在读取步骤…</p>
-          ) : null}
-          {script ? (
-            <>
-              {script.note ? (
-                <p className="mt-2 text-label text-muted-foreground">{script.note}</p>
-              ) : null}
-              <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-label">
-                {script.steps.map((step, idx) => (
-                  <li key={idx}>{describeStep(step, idx)}</li>
-                ))}
-              </ol>
-              {!script.calibrated ? (
-                <div className="mt-2 space-y-2">
-                  {scriptJobId ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => void preflightAndCalibrate()}
-                        disabled={busyKey !== null}
-                      >
-                        {busyKey === `preflight:${scriptJobId}`
-                          ? '正在官方页面预检…'
-                          : '预检并校准（停在提交前，不发送申请）'}
-                      </Button>
-                      <span className="text-label text-muted-foreground">
-                        须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段与提交前一步。
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-1.5 text-label">
-                      <input
-                        type="checkbox"
-                        checked={confirmed}
-                        onChange={(e) => setConfirmed(e.target.checked)}
-                      />
-                      或：我已在官方页面按这份步骤完整走通并核对
-                    </label>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void markCalibrated()}
-                      disabled={!confirmed}
-                    >
-                      标记为已校准
-                    </Button>
-                  </div>
-                  {preflightLines.length ? (
-                    <ol className="list-decimal space-y-0.5 pl-5 text-label text-muted-foreground">
-                      {preflightLines.map((line, idx) => (
-                        <li key={idx}>{line}</li>
-                      ))}
-                    </ol>
-                  ) : null}
-                </div>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-      ) : null}
+      <OfficialScriptSection
+        controller={scriptController}
+        busyKey={busyKey}
+        canPreflight={Boolean(scriptController.scriptJobId)}
+        preflightHint="须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段与提交前一步。"
+      />
 
       <Card
         title="代办记录"

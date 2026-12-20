@@ -13,9 +13,8 @@ import { apiOrThrow as api, fetchApi } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
+import { Card, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import {
-  describeStep,
   FALLBACK_STATUS,
   STATUS_COPY,
   type JobRow,
@@ -30,6 +29,7 @@ import {
 } from './official-login-resume'
 import { downloadOfficialEvidence } from './official-evidence'
 import { useOfficialScript } from './official-script'
+import { OfficialScriptSection } from './official-script-section'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -228,20 +228,8 @@ export function PersonalOfficialPanel({
     void load()
   }, [load])
 
-  const {
-    scriptFor,
-    scriptLabel,
-    scriptJobId,
-    script,
-    scriptLoading,
-    confirmed,
-    setConfirmed,
-    preflightLines,
-    loadScript,
-    preflightAndCalibrate,
-    markCalibrated,
-    closeScript,
-  } = useOfficialScript(OFFICIAL, load, setBusyKey)
+  const scriptController = useOfficialScript(OFFICIAL, load, setBusyKey)
+  const { loadScript, scriptFor, scriptJobId, scriptLoading } = scriptController
 
   const sessionPollingRef = React.useRef(false)
   const openedPortalsRef = React.useRef<Record<string, boolean>>({})
@@ -1061,86 +1049,17 @@ export function PersonalOfficialPanel({
           </div>
         )}
 
-        {scriptFor ? (
-          <div className="rounded-md border border-line-container p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-title font-medium">「{scriptLabel}」步骤</p>
-              <div className="flex items-center gap-2">
-                {script?.calibrated ? (
-                  <span className="text-label text-success">已校准（第 {script.version} 版）</span>
-                ) : (
-                  <span className="text-label text-warning">未校准</span>
-                )}
-                <button className={btnGhost} onClick={closeScript}>
-                  收起
-                </button>
-              </div>
-            </div>
-            {scriptLoading ? (
-              <p className="mt-2 text-label text-muted-foreground">正在读取步骤…</p>
-            ) : null}
-            {script ? (
-              <>
-                {script.note ? (
-                  <p className="mt-2 text-label text-muted-foreground">{script.note}</p>
-                ) : null}
-                <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-label">
-                  {script.steps.map((step, idx) => (
-                    <li key={idx}>{describeStep(step, idx)}</li>
-                  ))}
-                </ol>
-                {!script.calibrated ? (
-                  <div className="mt-2 space-y-2">
-                    {scriptJobId &&
-                    scriptJob &&
-                    scriptJob.status !== 'succeeded' &&
-                    scriptJob.status !== 'running' ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          size="sm"
-                          onClick={() => void preflightAndCalibrate()}
-                          disabled={busyKey !== null}
-                        >
-                          {busyKey === `preflight:${scriptJobId}`
-                            ? '正在官方页面预检…'
-                            : '预检并校准（停在提交前，不发送申请）'}
-                        </Button>
-                        <span className="text-label text-muted-foreground">
-                          须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段、选项与上传控件。
-                        </span>
-                      </div>
-                    ) : null}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-label">
-                        <input
-                          type="checkbox"
-                          checked={confirmed}
-                          onChange={(e) => setConfirmed(e.target.checked)}
-                        />
-                        或：我已在官方页面按这份步骤完整走通并核对
-                      </label>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void markCalibrated()}
-                        disabled={!confirmed}
-                      >
-                        标记为已校准
-                      </Button>
-                    </div>
-                    {preflightLines.length ? (
-                      <ol className="list-decimal space-y-0.5 pl-5 text-label text-muted-foreground">
-                        {preflightLines.map((line, idx) => (
-                          <li key={idx}>{line}</li>
-                        ))}
-                      </ol>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-        ) : null}
+        <OfficialScriptSection
+          controller={scriptController}
+          busyKey={busyKey}
+          canPreflight={Boolean(
+            scriptJobId &&
+            scriptJob &&
+            scriptJob.status !== 'succeeded' &&
+            scriptJob.status !== 'running',
+          )}
+          preflightHint="须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段、选项与上传控件。"
+        />
 
         {profile && profile.insuredType !== 'unit' ? (
           <div>

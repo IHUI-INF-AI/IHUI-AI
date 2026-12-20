@@ -25,6 +25,57 @@ export interface StepLike {
   commit?: boolean
 }
 
+export const CAPTURE_LABELS: Record<string, string> = {
+  officialRef: '官方编号',
+  summary: '页面摘要',
+  certificateUrl: '凭据下载地址',
+}
+
+/** 把每一步翻成一句人话，界面里不出现英文字段名 */
+export function describeStep(step: StepLike, index: number): string {
+  const nth = `第 ${index + 1} 步`
+  switch (step.type) {
+    case 'goto':
+      return `${nth}：打开 ${step.url ?? '官方页面'}`
+    case 'waitFor':
+      return `${nth}：等待页面加载出要办的内容`
+    case 'click':
+      return `${nth}：点击页面上的指定按钮`
+    case 'clickText':
+      return `${nth}：点击「${step.text ?? ''}」`
+    case 'clickAnyText':
+      return `${nth}：点击「${(step.texts ?? []).join(' / ')}」中的可用按钮`
+    case 'type':
+      return `${nth}：填写指定输入框`
+    case 'typeByLabel':
+      return `${nth}：在「${step.label ?? ''}」处填写`
+    case 'typeOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处补充填写（有则填）`
+    case 'selectByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项`
+    case 'selectOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项（有则选）`
+    case 'checkRowByText':
+      return `${nth}：勾选参保记录「${step.text ?? ''}」`
+    case 'uploadFile':
+      return `${nth}：上传参保材料（第 ${(step.index ?? 0) + 1} 份，有则传）`
+    case 'waitForAnyText':
+      return `${nth}：等待页面出现「${(step.texts ?? []).join(' / ')}」之一`
+    case 'assertAnyText':
+      return `${nth}：核对页面出现「${(step.texts ?? []).join(' / ')}」之一`
+    case 'extract':
+      return `${nth}：读取${CAPTURE_LABELS[step.name ?? ''] ?? '页面上的官方结果'}`
+    case 'assertText':
+      return `${nth}：核对页面出现「${step.expect ?? ''}」`
+    case 'sleep':
+      return `${nth}：等待页面响应（${Math.round((step.ms ?? 0) / 100) / 10} 秒）`
+    case 'fetchFile':
+      return `${nth}：取回官方凭据文件`
+    default:
+      return `${nth}：${step.type}`
+  }
+}
+
 export interface ScriptState {
   calibrated: boolean
   steps: StepLike[]
