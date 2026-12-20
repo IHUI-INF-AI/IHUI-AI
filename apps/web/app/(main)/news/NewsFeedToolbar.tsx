@@ -63,9 +63,9 @@ export function NewsFeedToolbar({
               aria-selected={active}
               onClick={() => onViewChange(item.id)}
               className={cn(
-                'shrink-0 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
+                'shrink-0 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
                 active
-                  ? 'bg-foreground text-background shadow-sm'
+                  ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
@@ -165,7 +165,7 @@ export function NewsFeedToolbar({
               aria-label={t('topics')}
               value={topic}
               onChange={(event) => onTopicChange(event.target.value || null)}
-              className="h-7 w-auto rounded-lg bg-card px-2 text-caption text-foreground"
+              className="h-7 w-auto rounded-md bg-card px-2 text-caption text-foreground"
             >
               <option value="">{t('allTopics')}</option>
               {NEWS_TOPIC_GROUPS.map((group) => (

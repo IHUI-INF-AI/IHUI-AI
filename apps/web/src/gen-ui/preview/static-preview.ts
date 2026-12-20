@@ -101,7 +101,7 @@ code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;f
 .truncate:hover::after,.truncate:focus-visible::after{content:attr(data-tooltip);position:absolute;left:0;bottom:calc(100% + 4px);z-index:10;
   width:max-content;max-width:min(24rem,80vw);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
   padding:6px 12px;border:1px solid rgba(0,0,0,.2);border-radius:6px;background:#fff;color:var(--fg);
-  font-size:12px;line-height:16px;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  font-size:12px;line-height:16px;text-align:left;box-shadow:/* 豁免类别:静态预览文档独立内嵌样式,无主站 tokens;工具提示投影按 elevation md 回退值,效果说明不是卡片层级投影 */0 2px 8px rgba(0,0,0,.08);
   animation:ihui-tooltip-in 200ms cubic-bezier(0.65,0,0.35,1) both}
 @keyframes ihui-tooltip-in{from{opacity:0;transform:translateY(4px) scale(.95)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.truncate:hover::after,.truncate:focus-visible::after{animation-duration:.01ms}}

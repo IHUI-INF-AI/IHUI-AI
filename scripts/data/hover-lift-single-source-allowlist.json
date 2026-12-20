@@ -2,12 +2,6 @@
   "note": "容器 hover 浮起单一数值源守门(id 287;原 285 与 props 对账门撞号后顺延)的具名豁免台账。口径见 scripts/check-hover-lift-single-source.mjs 头注:liftCalls 必须与逐文件命中数配平,到期或不再命中即腐烂红。2026-11-03 建账,计数为当次 --worktree 现读(容器级散写当日已整体清零,以下全部为非容器身份)。",
   "entries": [
     {
-      "file": "packages/ui-react/src/components/button.tsx",
-      "liftCalls": 4,
-      "reason": "CTA/VIP 主按钮档的浮起是按钮交互层级(共享 Button 基座设计),不是容器卡;归非容器豁免而非 --lift-* 源",
-      "until": "2027-11-03"
-    },
-    {
       "file": "packages/ui-react/src/components/login-form/agreement-notice-dialog.tsx",
       "liftCalls": 2,
       "reason": "协议弹窗里外链箭头图标的 0.5px 微动是 group-hover 图标反馈(非容器浮起),属图标动效语言档",
@@ -32,9 +26,15 @@
       "until": "2027-11-03"
     },
     {
-      "file": "apps/web/app/(main)/agent-canvas/components/node-palette.tsx",
+      "file": "apps/web/app/(main)/news/NewsHero.tsx",
       "liftCalls": 1,
-      "reason": "画布节点拖拽面板条目是工具 chrome(drag handle),hover 投影是给抓取 affordance,不是容器卡",
+      "reason": "新闻热榜外链箭头图标的 0.5px 微动是 group-hover 图标反馈(与协议弹窗外链箭头同型),不是容器浮起",
+      "until": "2027-11-03"
+    },
+    {
+      "file": "apps/web/src/gen-app/workspace-host.tsx",
+      "liftCalls": 1,
+      "reason": "退出全屏提示浮层的 translate-y-1 到 0 是浮层入场位移动画(零位偏移),不是容器浮起,与浮动指示器同型",
       "until": "2027-11-03"
     },
     {

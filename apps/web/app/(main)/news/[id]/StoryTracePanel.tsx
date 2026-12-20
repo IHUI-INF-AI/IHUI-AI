@@ -15,7 +15,7 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
   if (!story.hot && story.coverage.length === 0) return null
 
   return (
-    <section className="rounded-2xl bg-card p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl bg-card p-4 shadow-elevation-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-title font-semibold text-foreground">
           <Flame className="h-4 w-4 text-orange-500" />

@@ -213,47 +213,47 @@ async function upsertRelayModel(
     .limit(1)
   if (!existing) return 'exists'
 
-  const changes: Partial<typeof aiModelConfigModels.$inferInsert> = {}
+  const changed: Partial<typeof aiModelConfigModels.$inferInsert> = {}
   // displayName 是上游展示名元数据(不是管理员自设的 relayDisplayName),上游给出真实名
   // 且与库内不同就自动更新 —— 否则早期写错的展示名(如把用途说明当名字)永远无法自愈。
   const curName = (existing.displayName ?? '').trim()
   const upstreamName = (detail.name ?? '').trim()
   if (upstreamName && upstreamName !== modelId && upstreamName !== curName) {
-    changes.displayName = upstreamName.slice(0, 256)
+    changed.displayName = upstreamName.slice(0, 256)
   }
   if (realMultiplier && Number(existing.pointsMultiplier) !== Number(realMultiplier)) {
-    changes.pointsMultiplier = realMultiplier
+    changed.pointsMultiplier = realMultiplier
   }
   if (
     typeof detail.contextLength === 'number' &&
     detail.contextLength > 0 &&
     existing.contextLength !== detail.contextLength
   ) {
-    changes.contextLength = detail.contextLength
+    changed.contextLength = detail.contextLength
   }
   if (
     typeof detail.maxOutputTokens === 'number' &&
     detail.maxOutputTokens > 0 &&
     existing.maxOutputTokens !== detail.maxOutputTokens
   ) {
-    changes.maxOutputTokens = detail.maxOutputTokens
+    changed.maxOutputTokens = detail.maxOutputTokens
   }
   if (
     typeof detail.supportsToolCall === 'boolean' &&
     existing.supportsToolCall !== detail.supportsToolCall
   ) {
-    changes.supportsToolCall = detail.supportsToolCall
+    changed.supportsToolCall = detail.supportsToolCall
   }
   if (
     typeof detail.supportsVision === 'boolean' &&
     existing.supportsVision !== detail.supportsVision
   ) {
-    changes.supportsVision = detail.supportsVision
+    changed.supportsVision = detail.supportsVision
   }
-  if (Object.keys(changes).length === 0) return 'exists'
+  if (Object.keys(changed).length === 0) return 'exists'
   await db
     .update(aiModelConfigModels)
-    .set({ ...changes, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(aiModelConfigModels.id, existing.id))
   return 'updated'
 }

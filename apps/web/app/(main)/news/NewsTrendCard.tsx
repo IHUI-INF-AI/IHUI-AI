@@ -29,7 +29,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
     return (
       <section
         aria-label={`${days} 日情报脉搏`}
-        className="rounded-2xl bg-card p-4 shadow-sm"
+        className="rounded-lg bg-card p-4 shadow-elevation-sm"
         role="status"
       >
         <div className="h-4 w-40 animate-pulse rounded-md bg-muted" />
@@ -55,7 +55,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
   const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <section aria-label={`${days} 日情报脉搏`} className="rounded-2xl bg-card p-4 shadow-sm">
+    <section aria-label={`${days} 日情报脉搏`} className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
           <Activity className="h-4 w-4 text-amber-500" aria-hidden />
@@ -154,7 +154,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                   type="button"
                   disabled={!onSelectTopic}
                   onClick={() => onSelectTopic?.(topic.slug)}
-                  className="group inline-flex items-center gap-1.5 rounded-lg bg-muted/50 px-2.5 py-1 text-caption transition-colors enabled:hover:bg-muted disabled:cursor-default"
+                  className="group inline-flex items-center gap-1.5 rounded-md bg-muted/50 px-2.5 py-1 text-caption transition-colors enabled:hover:bg-muted disabled:cursor-default"
                 >
                   <span className="font-medium text-foreground group-hover:text-primary">
                     {topic.label}

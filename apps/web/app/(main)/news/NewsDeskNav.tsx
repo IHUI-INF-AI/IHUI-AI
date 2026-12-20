@@ -69,7 +69,7 @@ export function NewsDeskNav() {
             className={cn(
               'shrink-0 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
               active
-                ? 'bg-foreground text-background shadow-sm'
+                ? 'bg-foreground text-background shadow-elevation-sm'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
             )}
           >

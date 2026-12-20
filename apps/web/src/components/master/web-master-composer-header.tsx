@@ -73,7 +73,7 @@ export function WebMasterComposerHeader({
       {menuOpen ? (
         <div
           role="menu"
-          className="absolute bottom-full left-0 z-30 mb-1 flex min-w-40 flex-col gap-0.5 rounded-md border border-line-container bg-popover p-1 shadow-md"
+          className="absolute bottom-full left-0 z-30 mb-1 flex min-w-40 flex-col gap-0.5 rounded-md border border-line-container bg-popover p-1 shadow-elevation-md"
         >
           <Button
             variant="ghost"

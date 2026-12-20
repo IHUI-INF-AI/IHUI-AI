@@ -31,7 +31,7 @@ function MasterReportReceiptCard({
 }) {
   const t = useTranslations('masterReport')
   return (
-    <div className="mx-1 mb-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption">
+    <div className="mx-1 mb-1.5 rounded-lg bg-master-soft px-2 py-1.5 text-size-caption">
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 flex-1 break-words font-medium leading-5 text-master-ink">
           {`${title} · ${receipt.summary}`}

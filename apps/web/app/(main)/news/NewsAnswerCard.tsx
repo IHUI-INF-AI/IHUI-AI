@@ -37,7 +37,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
   const { data, isLoading, error, retry } = useNewsAsk(query)
 
   return (
-    <section aria-label="情报直答" className="rounded-xl bg-card p-4 shadow-sm">
+    <section aria-label="情报直答" className="rounded-lg bg-card p-4 shadow-elevation-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-muted text-foreground">
           <Sparkles className="h-4 w-4" aria-hidden />
@@ -168,7 +168,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
                   type="button"
                   disabled={!onAsk}
                   onClick={() => onAsk?.(followUp.query)}
-                  className="rounded-lg bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors enabled:hover:bg-muted/80 disabled:cursor-default"
+                  className="rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors enabled:hover:bg-muted/80 disabled:cursor-default"
                 >
                   {followUp.label}
                 </button>

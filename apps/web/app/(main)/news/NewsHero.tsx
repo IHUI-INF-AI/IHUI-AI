@@ -37,7 +37,7 @@ function formatPeriod(period: string | null | undefined): string {
 
 function StatChip({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="flex items-baseline gap-1.5 rounded-lg bg-card px-3 py-1.5 shadow-sm">
+    <div className="flex items-baseline gap-1.5 rounded-md bg-card px-3 py-1.5 shadow-elevation-sm">
       <span className="text-body-sm font-semibold tabular-nums text-foreground">{value}</span>
       <span className="text-caption text-muted-foreground">{label}</span>
     </div>
@@ -108,7 +108,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
       </div>
 
       <div className="news-hero-grid">
-        <article className="relative flex min-h-[188px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-sm lg:p-5">
+        <article className="relative flex min-h-[188px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-4 text-slate-100 shadow-elevation-sm lg:p-5">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-500/20 blur-2xl"
@@ -161,7 +161,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
           )}
         </article>
 
-        <article className="flex min-h-[188px] flex-col rounded-2xl bg-card p-4 shadow-sm lg:p-5">
+        <article className="flex min-h-[188px] flex-col rounded-2xl bg-card p-4 shadow-elevation-sm lg:p-5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
               <Flame className="h-4 w-4 text-orange-500" />

@@ -33,7 +33,7 @@ export function RelatedNewsPanel({ articleId, categoryId }: Props) {
   if (list.length === 0) return null
 
   return (
-    <section className="rounded-2xl bg-card p-4 shadow-sm">
+    <section className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <h2 className="inline-flex items-center gap-1.5 text-body-sm font-semibold">
         <BookOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
         相关阅读

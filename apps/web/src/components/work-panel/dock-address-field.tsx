@@ -281,7 +281,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                 setSuggestDismissed(true)
                 setActiveIndex(-1)
               }}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
             >
               {isSecure === false ? (
                 <AlertTriangle
@@ -328,7 +328,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           role="dialog"
           aria-label={tw('siteInfoTitle')}
           data-testid="dock-site-info"
-          className="absolute left-0 top-full z-[1260] mt-1 w-72 rounded-lg border border-line-container-strong bg-popover p-3 text-left shadow-elevation-lg"
+          className="absolute left-0 top-full z-[1260] mt-1 w-72 rounded-md border border-line-container-strong bg-popover p-3 text-left shadow-elevation-lg"
         >
           <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
             {isSecure === false ? (
@@ -373,7 +373,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           role="listbox"
           aria-label={tw('addressSuggestionsAria')}
           data-testid="dock-address-suggestions"
-          className="absolute left-0 right-0 top-full z-[1250] mt-1 max-h-72 overflow-y-auto rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+          className="absolute left-0 right-0 top-full z-[1250] mt-1 max-h-72 overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
         >
           {suggestItems.map((item, index) => (
             <button

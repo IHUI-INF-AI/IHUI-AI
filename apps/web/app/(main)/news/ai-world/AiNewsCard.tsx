@@ -94,7 +94,7 @@ export function AiNewsCard({
   return (
     <article
       className={cn(
-        'group relative rounded-2xl bg-card shadow-sm transition-colors hover:bg-accent/25',
+        'group relative rounded-lg bg-card shadow-elevation-sm transition-colors hover:bg-accent/25',
         compact ? 'p-3' : 'p-4',
         isRead && 'opacity-75',
       )}

@@ -22,7 +22,7 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
   const { hostState, hostInfo, hostOnline, hostOffline, tr } = props
   return (
     <>
-  <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-body">
+  <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-xl px-3 py-2 text-body">
     <span className="font-medium">{tr('hostStandby')}</span>
     {hostState === 'off' && (
       <button

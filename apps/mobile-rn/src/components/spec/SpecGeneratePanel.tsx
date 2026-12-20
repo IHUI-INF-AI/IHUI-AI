@@ -421,7 +421,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
   return (
     <>
-      <View className="mt-5 rounded-lg bg-card p-4">
+      <View className="mt-5 rounded-xl bg-card p-4">
         <Text className="text-base font-semibold text-foreground">{t('spec.nativeTitle')}</Text>
         <Text className="mt-1 text-xs leading-5 text-muted-foreground">{t('spec.nativeHint')}</Text>
 

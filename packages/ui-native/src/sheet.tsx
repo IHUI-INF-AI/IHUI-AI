@@ -16,12 +16,12 @@ import {
 import { AppModal } from './app-modal'
 import { useAppColorScheme } from './color-scheme'
 import {
-  ELEVATION_STEPS,
   rnDarkTokens,
   rnLightTokens,
   rnRadiusFor,
   rnSpacing,
   rnType,
+  STROKE_WIDTH,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
@@ -253,10 +253,10 @@ export function Sheet({
                       }),
                 flexDirection: 'column',
                 gap: contentGap ? SHEET_CONTENT_GAP_PX : 0,
-                // 浮空卡片不再画描边:外围已有压暗遮罩,卡片靠白底+投影立住;
-                // 再描一圈就是「里一圈外一圈」
+                // 浮空弹层以实底 + 1px 中性描边 + 遮罩分层,静息容器不叠层级投影
+                borderWidth: STROKE_WIDTH.base,
+                borderColor: tk.line.container,
               },
-              ELEVATION_STEPS.lg,
             ]}
           >
             {/* 拖拽手柄:双层结构(外层命中区 + 内层可见细线) */}

@@ -355,6 +355,7 @@ export async function openBrowserPipMonitor(
   handover.textContent = labels.handover
   footer.append(urlText, readOnlyBadge, continueBtn, handover)
   root.append(header, taskBar, stage, footer)
+    // 豁免类别:Document PiP 独立文档拿不到应用样式表,工具提示投影按 --shadow-elevation-md 回退值复刻,属独立文档效果回退不是层级投影
   // Document PiP 是独立文档,拿不到应用 Tailwind 样式;这里复刻全站 Tooltip 的深色表面、
   // 描边、圆角、6/12 内边距、12/16 字号、投影与 200ms 统一缓动,替代浏览器原生 title。
   const tooltip = makeEl(

@@ -174,24 +174,24 @@ export async function syncOfficialPaymentLedger(
   }
 
   const latestPaid = records.find((record) => record.status === 'paid')
-  const profilePatch: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
+  const changed: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
   const earliest = [...records].sort((a, b) => a.periodMonth.localeCompare(b.periodMonth))[0]
   if (!profile.startMonth && earliest) {
-    profilePatch.startMonth = earliest.periodMonth
+    changed.startMonth = earliest.periodMonth
     applied.push('起缴月份')
   }
   if (latestPaid?.pensionAmount && money(profile.monthlyPension) !== latestPaid.pensionAmount) {
-    profilePatch.monthlyPension = latestPaid.pensionAmount.toFixed(2)
+    changed.monthlyPension = latestPaid.pensionAmount.toFixed(2)
     applied.push('每月养老')
   }
   if (latestPaid?.medicalAmount && money(profile.monthlyMedical) !== latestPaid.medicalAmount) {
-    profilePatch.monthlyMedical = latestPaid.medicalAmount.toFixed(2)
+    changed.monthlyMedical = latestPaid.medicalAmount.toFixed(2)
     applied.push('每月医疗')
   }
-  if (Object.keys(profilePatch).length > 0) {
+  if (Object.keys(changed).length > 0) {
     await db
       .update(socialInsuranceProfile)
-      .set({ ...profilePatch, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(socialInsuranceProfile.id, profile.id))
   }
 

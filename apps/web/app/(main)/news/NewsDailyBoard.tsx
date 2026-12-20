@@ -89,9 +89,9 @@ export function NewsDailyBoard() {
               type="button"
               onClick={() => setKind(item)}
               className={cn(
-                'rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
+                'rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
                 kind === item
-                  ? 'bg-foreground text-background shadow-sm'
+                  ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
@@ -103,7 +103,7 @@ export function NewsDailyBoard() {
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
             {copied ? t('reportCopied') : t('reportCopy')}
@@ -119,13 +119,13 @@ export function NewsDailyBoard() {
       ) : error ? (
         <p className="rounded-2xl bg-card p-5 text-body-sm text-muted-foreground">{error}</p>
       ) : !report ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <FileText className="h-6 w-6 text-muted-foreground" />
           <p className="text-body-sm text-muted-foreground">{t('reportEmpty')}</p>
         </div>
       ) : (
         <article className="space-y-3">
-          <div className="rounded-2xl bg-card p-5 shadow-sm">
+          <div className="rounded-2xl bg-card p-5 shadow-elevation-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
@@ -173,7 +173,7 @@ export function NewsDailyBoard() {
           </div>
 
           {report.sections.map((section) => (
-            <div key={section.label} className="rounded-2xl bg-card p-5 shadow-sm">
+            <div key={section.label} className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <h3 className="text-title font-semibold text-foreground">{section.label}</h3>
               <ul className="mt-3 space-y-2">
                 {section.items.map((item, index) => (
@@ -184,7 +184,7 @@ export function NewsDailyBoard() {
           ))}
 
           {report.flashes.length > 0 && (
-            <div className="rounded-2xl bg-card p-5 shadow-sm">
+            <div className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <h3 className="text-title font-semibold text-foreground">{t('flashes')}</h3>
               <ul className="mt-3 space-y-2">
                 {report.flashes.map((flash, index) => {

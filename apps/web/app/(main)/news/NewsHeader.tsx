@@ -44,7 +44,7 @@ export function NewsHeader({
       <div className="flex shrink-0 items-center gap-2">
         <Link
           href="/news/ai-news"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-card px-3 text-body-sm font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-card px-3 text-body-sm font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
         >
           {tf('feedTitle')}
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />

@@ -3372,7 +3372,7 @@ export function WebWorkPanel() {
             role="menu"
             aria-label={tr('pageTools')}
             data-testid="dock-page-tools-menu"
-            className="absolute z-[1400] w-56 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
             style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
           >
             <DockMenuItem
@@ -3454,7 +3454,7 @@ export function WebWorkPanel() {
             role="menu"
             aria-label={tr('browserTab')}
             data-testid="dock-tab-context-menu"
-            className="absolute z-[1400] w-52 rounded-lg border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+            className="absolute z-[1400] w-52 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
             style={{ left: tabMenu.x, top: tabMenu.y }}
           >
             <DockMenuItem

@@ -1266,12 +1266,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         .where(eq(socialInsuranceProfile.userId, userId))
         .limit(1)
       try {
+        const changed: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
+        if (existing?.insuredName !== insuredName) changed.insuredName = insuredName
+        if (existing?.insuredIdCard !== idCard) changed.insuredIdCard = idCard
+        if (existing?.insuredPhone !== insuredPhone) changed.insuredPhone = insuredPhone
         const [row] = existing
-          ? await db
-              .update(socialInsuranceProfile)
-              .set({ insuredName, insuredIdCard: idCard, insuredPhone, updatedAt: new Date() })
-              .where(eq(socialInsuranceProfile.id, existing.id))
-              .returning()
+          ? Object.keys(changed).length > 0
+            ? await db
+                .update(socialInsuranceProfile)
+                .set({ ...changed, updatedAt: new Date() })
+                .where(eq(socialInsuranceProfile.id, existing.id))
+                .returning()
+            : [existing]
           : await db
               .insert(socialInsuranceProfile)
               .values({
@@ -1325,46 +1331,46 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           return
         }
         const hints = sync.hints
-        const patch: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
+        const changed: Partial<typeof socialInsuranceProfile.$inferInsert> = {}
         const applied: string[] = []
         if (hints.insuredName && !existing.insuredName.trim()) {
-          patch.insuredName = hints.insuredName
+          changed.insuredName = hints.insuredName
           applied.push('姓名')
         }
         if (hints.insuredIdCard && !existing.insuredIdCard.trim()) {
-          patch.insuredIdCard = hints.insuredIdCard
+          changed.insuredIdCard = hints.insuredIdCard
           applied.push('身份证号')
         }
         if (hints.insuredPhone && !existing.insuredPhone.trim()) {
-          patch.insuredPhone = hints.insuredPhone
+          changed.insuredPhone = hints.insuredPhone
           applied.push('手机号')
         }
         if (hints.insuredType && hints.insuredType !== existing.insuredType) {
-          patch.insuredType = hints.insuredType
+          changed.insuredType = hints.insuredType
           applied.push('参保类型')
         }
         if (hints.regionName && hints.regionName !== existing.regionName) {
-          patch.regionName = hints.regionName
+          changed.regionName = hints.regionName
           applied.push('参保地')
         }
         if (hints.pensionStatus && hints.pensionStatus !== existing.pensionStatus) {
-          patch.pensionStatus = hints.pensionStatus
+          changed.pensionStatus = hints.pensionStatus
           applied.push('养老参保状态')
         }
         if (hints.medicalStatus && hints.medicalStatus !== existing.medicalStatus) {
-          patch.medicalStatus = hints.medicalStatus
+          changed.medicalStatus = hints.medicalStatus
           applied.push('医疗参保状态')
         }
         if (hints.pensionBase && hints.pensionBase !== existing.pensionBase) {
-          patch.pensionBase = hints.pensionBase
+          changed.pensionBase = hints.pensionBase
           applied.push('养老基数')
         }
         if (hints.medicalBase && hints.medicalBase !== existing.medicalBase) {
-          patch.medicalBase = hints.medicalBase
+          changed.medicalBase = hints.medicalBase
           applied.push('医疗基数')
         }
         if (hints.startMonth && hints.startMonth !== existing.startMonth) {
-          patch.startMonth = hints.startMonth
+          changed.startMonth = hints.startMonth
           applied.push('起缴月份')
         }
         const source = sync.sources.join('、')
@@ -1382,7 +1388,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         }
         const [row] = await db
           .update(socialInsuranceProfile)
-          .set({ ...patch, updatedAt: new Date() })
+          .set({ ...changed, updatedAt: new Date() })
           .where(eq(socialInsuranceProfile.id, existing.id))
           .returning()
         reply.send(

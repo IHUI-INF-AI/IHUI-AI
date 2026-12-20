@@ -115,15 +115,22 @@ export const homeHighlightsRoutes: FastifyPluginAsync = async (server) => {
       const overrides = normalizeHomeHighlightOverrides(parsed.data)
       const value = JSON.stringify(overrides)
       const [existing] = await db
-        .select({ id: systemConfigs.id })
+        .select({ id: systemConfigs.id, value: systemConfigs.value, updatedBy: systemConfigs.updatedBy })
         .from(systemConfigs)
         .where(eq(systemConfigs.key, HOME_OVERRIDE_CONFIG_KEY))
         .limit(1)
       if (existing) {
-        await db
-          .update(systemConfigs)
-          .set({ value, updatedBy: request.userId ?? null, updatedAt: new Date() })
-          .where(eq(systemConfigs.id, existing.id))
+        const changed: Partial<typeof systemConfigs.$inferInsert> = {}
+        if (existing.value !== value) changed.value = value
+        if ((existing.updatedBy ?? null) !== (request.userId ?? null)) {
+          changed.updatedBy = request.userId ?? null
+        }
+        if (Object.keys(changed).length > 0) {
+          await db
+            .update(systemConfigs)
+            .set({ ...changed, updatedAt: new Date() })
+            .where(eq(systemConfigs.id, existing.id))
+        }
       } else {
         await db.insert(systemConfigs).values({
           key: HOME_OVERRIDE_CONFIG_KEY,

@@ -94,7 +94,7 @@ export function HistorySection({
         onClick={onClear}
         // 「清空」是不可撤销的破坏动作:热区放大到 24 高(p-1 配 -m-1 不挪位置),
         // hover 变红与左侧「全部 N 条」拉开,别让两个灰字挨着看不清点的是哪个。
-        className="-m-1 rounded p-1 text-size-caption text-muted-foreground transition-colors hover:text-destructive"
+        className="-m-1 rounded-md p-1 text-size-caption text-muted-foreground transition-colors hover:text-destructive"
       >
         {t('clear')}
       </button>

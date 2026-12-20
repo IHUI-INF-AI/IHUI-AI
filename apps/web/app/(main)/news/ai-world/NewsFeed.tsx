@@ -118,7 +118,7 @@ function HotTopicListFromBrief({ brief }: { brief: AiWorldNewsBrief | undefined 
 function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
   const daily = brief?.daily
   return (
-    <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-sm">
+    <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-body-sm font-semibold">
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
@@ -175,7 +175,7 @@ function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
 
 function HotPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
   return (
-    <div className="rounded-2xl bg-card p-4 shadow-sm">
+    <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-body-sm font-semibold">
           <Flame className="h-4 w-4 text-orange-500" aria-hidden />
@@ -330,7 +330,7 @@ export function NewsFeed() {
         </div>
       )}
 
-      <div className="space-y-3 rounded-2xl bg-card p-3 shadow-sm">
+      <div className="space-y-3 rounded-2xl bg-card p-3 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"
@@ -350,9 +350,9 @@ export function NewsFeed() {
                     setCategory('')
                   }}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-caption font-medium transition-colors',
+                    'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
                     active
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -373,7 +373,7 @@ export function NewsFeed() {
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors',
               onlyUnread
                 ? 'bg-foreground text-background'
                 : 'bg-muted/60 text-muted-foreground hover:text-foreground',
@@ -395,7 +395,7 @@ export function NewsFeed() {
                   aria-pressed={active}
                   onClick={() => setCategory(option.key)}
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-caption transition-colors',
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-caption transition-colors',
                     active
                       ? 'bg-foreground font-medium text-background'
                       : 'bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground',

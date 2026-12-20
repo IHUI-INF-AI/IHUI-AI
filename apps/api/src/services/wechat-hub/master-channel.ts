@@ -160,9 +160,11 @@ async function patchMasterSettings(
       metadata.allowedTargets = [...existing, patch.addAllowedTarget]
     }
   }
+  if (JSON.stringify(metadata) === JSON.stringify(base)) return
+  const changed = { metadata }
   await db
     .update(wechatHubAccounts)
-    .set({ metadata, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(wechatHubAccounts.id, accountId))
 }
 

@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
   shell: {
     minWidth: 0,
     borderRadius: RADIUS,
+    // 豁免类别:资金主操作按钮的金/黑底面浮起光效,不是卡片层级投影
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
     shadowOpacity: 0.28,
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
   },
   shellCompact: {
     borderRadius: rnRadiusFor.card,
+    // 豁免类别:紧凑资金按钮的轻量浮起光效,不是卡片层级投影
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
     shadowOpacity: 0.22,

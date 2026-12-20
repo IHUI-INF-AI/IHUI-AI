@@ -96,9 +96,9 @@ export function NewsDailyDesk() {
                     setPeriod(undefined)
                   }}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-caption font-medium transition-colors',
+                    'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
                     kind === item
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -111,7 +111,7 @@ export function NewsDailyDesk() {
                 <button
                   type="button"
                   onClick={() => void handleCopy()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -125,7 +125,7 @@ export function NewsDailyDesk() {
                 <button
                   type="button"
                   onClick={() => setPeriod(undefined)}
-                  className="rounded-lg px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded-md px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   回到最新一期
                 </button>
@@ -143,13 +143,13 @@ export function NewsDailyDesk() {
               {error}
             </div>
           ) : !report ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-14 text-center shadow-sm">
+            <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-14 text-center shadow-elevation-sm">
               <FileText className="h-6 w-6 text-muted-foreground" aria-hidden />
               <p className="text-body-sm text-muted-foreground">这一期还没有生成报告</p>
             </div>
           ) : (
             <article className="space-y-3">
-              <header className="rounded-2xl bg-card p-5 shadow-sm">
+              <header className="rounded-2xl bg-card p-5 shadow-elevation-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
@@ -189,14 +189,14 @@ export function NewsDailyDesk() {
               </header>
 
               {report.overview && (
-                <section className="rounded-2xl bg-card p-5 shadow-sm">
+                <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
                   <h2 className="mb-3 text-title font-semibold tracking-tight">总览</h2>
                   <NewsRichDigest content={report.overview} />
                 </section>
               )}
 
               {report.sections.map((section) => (
-                <section key={section.label} className="rounded-2xl bg-card p-5 shadow-sm">
+                <section key={section.label} className="rounded-2xl bg-card p-5 shadow-elevation-sm">
                   <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
                   <ul className="mt-3 space-y-2">
                     {section.items.map((item, index) => {
@@ -247,7 +247,7 @@ export function NewsDailyDesk() {
               ))}
 
               {report.flashes.length > 0 && (
-                <section className="rounded-2xl bg-card p-5 shadow-sm">
+                <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
                   <h2 className="text-title font-semibold tracking-tight">快讯</h2>
                   <ul className="mt-3 space-y-2">
                     {report.flashes.map((flash, index) => {
@@ -284,7 +284,7 @@ export function NewsDailyDesk() {
           )}
         </div>
 
-        <aside className="space-y-2 rounded-2xl bg-card p-3 shadow-sm lg:sticky lg:top-4">
+        <aside className="space-y-2 rounded-2xl bg-card p-3 shadow-elevation-sm lg:sticky lg:top-4">
           <div className="px-1 text-caption font-semibold text-muted-foreground">
             往期{data.kind ? NEWS_REPORT_KIND_LABELS[data.kind] : ''}
           </div>
@@ -303,7 +303,7 @@ export function NewsDailyDesk() {
                       onClick={() => setPeriod(entry.period)}
                       aria-current={active ? 'true' : undefined}
                       className={cn(
-                        'w-full rounded-lg px-2.5 py-2 text-left transition-colors',
+                        'w-full rounded-md px-2.5 py-2 text-left transition-colors',
                         active ? 'bg-foreground text-background' : 'hover:bg-accent',
                       )}
                     >

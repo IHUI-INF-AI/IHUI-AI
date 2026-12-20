@@ -48,7 +48,7 @@ export function NewsCategoryBar({
             className={cn(
               'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-body-sm transition-colors',
               active
-                ? 'bg-foreground font-medium text-background shadow-sm'
+                ? 'bg-foreground font-medium text-background shadow-elevation-sm'
                 : 'text-muted-foreground hover:bg-card hover:text-foreground',
             )}
           >
@@ -68,7 +68,7 @@ export function NewsSidebar({ pinned, onItemOpen, className }: Props) {
   return (
     <section
       aria-label={t('pinned')}
-      className={cn('rounded-2xl bg-card p-3 shadow-sm sm:p-4', className)}
+      className={cn('rounded-2xl bg-card p-3 shadow-elevation-sm sm:p-4', className)}
     >
       <div className="mb-2 flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
         <Pin className="h-3.5 w-3.5 text-primary" />

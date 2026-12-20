@@ -165,7 +165,7 @@
   align-items: center;
   flex-shrink: 0;
   box-sizing: border-box;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   background: var(--color-muted);
   transition: background-color 0.2s ease;
 }

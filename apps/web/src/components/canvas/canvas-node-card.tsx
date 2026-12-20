@@ -149,7 +149,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected
             ? 'border-line-focus shadow-elevation-md ring-1 ring-line-focus'
-            : 'border-line-container shadow-elevation-sm hover:border-line-container-strong hover:shadow-elevation-md',
+            : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
         )}
       >
         <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 border-b border-line-divider bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">

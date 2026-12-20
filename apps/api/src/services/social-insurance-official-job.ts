@@ -1626,9 +1626,10 @@ export async function addOfficialJobMaterial(
     size: file.buffer.length,
     sha256,
   })
+  const changed = { materials }
   await db
     .update(socialInsuranceOfficialJob)
-    .set({ materials, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(socialInsuranceOfficialJob.id, jobId))
   return { name: file.filename.slice(0, 120), mime, size: file.buffer.length, sha256 }
 }

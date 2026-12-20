@@ -42,7 +42,6 @@ import {
   rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
-  ELEVATION_STEPS,
   rnGeometry,
   rnRadiusFor,
   rnSpacing,
@@ -121,7 +120,7 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
-import { Avatar, cardSurface, Button, Checkbox, KeyboardAware, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+import { Avatar, cardSurface, cardSurfaceRaised, Button, Checkbox, KeyboardAware, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { SearchInput, TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
@@ -2041,21 +2040,19 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: tokens.surface.bg,
-    // 投影:web 移动抽屉 shadow-elevation-xl → 同一档位
-    ...ELEVATION_STEPS.xl,
+    borderRightWidth: STROKE_WIDTH.base,
+    borderRightColor: tokens.line.container,
   },
   menuScrim: {
     ...StyleSheet.absoluteFill,
   },
   userMenu: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens),
     position: 'absolute',
     left: 8,
     right: 8,
     // 下拉菜单容器:角色档 card(§3.1"下拉"定在 card,2026-09-27 用户定档卡片一律此档)
     paddingVertical: rnSpacing.xs,
-    // 投影:用户下拉菜单浮层 → 档位 lg(原 -4/.15/12 + elevation 12)
-    ...ELEVATION_STEPS.lg,
   },
 })
 

@@ -28,7 +28,7 @@ export function MasterMonetizeDraftCard({
 }) {
   const t = useTranslations('masterMonetize')
   return (
-    <div aria-label={t('draftAria')} className="mt-2 rounded-md bg-master-soft px-2.5 py-2">
+    <div aria-label={t('draftAria')} className="mt-2 rounded-lg bg-master-soft px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-subtle">
           {t('draftHeading')}

@@ -793,17 +793,37 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
             .where(and(eq(agentMemoryEpisodic.id, id), eq(agentMemoryEpisodic.userId, userId)))
             .returning({ id: agentMemoryEpisodic.id })
         } else if (layer === 'procedural') {
-          updated = await db
-            .update(agentMemoryProcedural)
-            .set({ pattern: text, updatedAt: new Date() })
+          const [current] = await db
+            .select({ id: agentMemoryProcedural.id, pattern: agentMemoryProcedural.pattern })
+            .from(agentMemoryProcedural)
             .where(and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)))
-            .returning({ id: agentMemoryProcedural.id })
+            .limit(1)
+          updated = current ? [{ id: current.id }] : []
+          if (current && current.pattern !== text) {
+            const changed = { pattern: text }
+            await db
+              .update(agentMemoryProcedural)
+              .set({ ...changed, updatedAt: new Date() })
+              .where(and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)))
+          }
         } else {
-          updated = await db
-            .update(userMemories)
-            .set({ content: text, summary, updatedAt: new Date() })
+          const [current] = await db
+            .select({ id: userMemories.id, content: userMemories.content, summary: userMemories.summary })
+            .from(userMemories)
             .where(and(eq(userMemories.id, id), eq(userMemories.userId, userId)))
-            .returning({ id: userMemories.id })
+            .limit(1)
+          updated = current ? [{ id: current.id }] : []
+          if (current) {
+            const changed: { content?: string; summary?: string } = {}
+            if (current.content !== text) changed.content = text
+            if (current.summary !== summary) changed.summary = summary
+            if (Object.keys(changed).length > 0) {
+              await db
+                .update(userMemories)
+                .set({ ...changed, updatedAt: new Date() })
+                .where(and(eq(userMemories.id, id), eq(userMemories.userId, userId)))
+            }
+          }
         }
 
         if (updated.length === 0) {
