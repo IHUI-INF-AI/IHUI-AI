@@ -1146,15 +1146,45 @@ if (_fast) {
       if (segs.every((s) => ECHO_SEGMENT_RE.test(s))) return { kind: 'noop', text: segs.join('\n') }
       // 只认"每段都是 tsc"的脚本 —— api 的 `tsc --noEmit && tsc -p tsconfig.scripts.json` 也在内
       // (逐段顺序执行,cwd 相同,与 pnpm 跑同一条脚本逐字等价)。
-      if (!segs.every((s) => TSC_SEGMENT_RE.test(s))) return null
+      // 2026-12-20 兼容显式 node 启动器(`node --max-old-space-size=16384 node_modules/typescript/bin/tsc ...`):
+      // apps/web 的大项目默认堆会 OOM,package.json 已改显式 node 堆上限;若这里只认裸 `tsc`,
+      // 该 app 会被迫回落 pnpm 中转并丢掉热路径直调。只放行堆上限旗标,其余 node 参数一律回退。
+      const parseTscSegment = (s) => {
+        if (TSC_SEGMENT_RE.test(s)) return { nodeFlags: [], tscArgs: s.split(/\s+/).slice(1) }
+        const parts = s.split(/\s+/).filter(Boolean)
+        if (parts[0] !== 'node') return null
+        const binIdx = parts.findIndex(
+          (p, i) => i > 0 && /(?:^|\/)typescript\/bin\/tsc(?:\.js)?$/i.test(p.replace(/\\/g, '/')),
+        )
+        if (binIdx < 0) return null
+        const nodeFlags = parts.slice(1, binIdx)
+        let expectHeapValue = false
+        for (const flag of nodeFlags) {
+          if (expectHeapValue) {
+            if (!/^\d+$/.test(flag)) return null
+            expectHeapValue = false
+            continue
+          }
+          if (/^--max-old-space-size=\d+$/i.test(flag)) continue
+          if (/^--max-old-space-size$/i.test(flag)) {
+            expectHeapValue = true
+            continue
+          }
+          return null
+        }
+        if (expectHeapValue) return null
+        return { nodeFlags, tscArgs: parts.slice(binIdx + 1) }
+      }
+      const parsedSegs = segs.map(parseTscSegment)
+      if (!parsedSegs.every(Boolean)) return null
       const bin = tscBinFor(appDir)
       if (!bin) return null
       return {
         kind: 'steps',
         bin,
-        steps: segs.map((s) => ({
+        steps: parsedSegs.map((p) => ({
           file: process.execPath,
-          args: [bin, ...s.split(/\s+/).slice(1)],
+          args: [...p.nodeFlags, bin, ...p.tscArgs],
           cwd: join(ROOT, 'apps', appDir),
         })),
       }
