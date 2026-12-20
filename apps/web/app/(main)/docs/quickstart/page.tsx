@@ -16,7 +16,7 @@ import {
   Lightbulb,
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -118,30 +118,11 @@ const quickstartJsonLd = {
         'Apache 2.0 open source',
       ],
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/quickstart#breadcrumb',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: '首页',
-          item: 'https://www.aizhs.top',
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: '文档',
-          item: 'https://www.aizhs.top/docs',
-        },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '快速开始',
-          item: 'https://www.aizhs.top/docs/quickstart',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/quickstart#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '快速开始', item: 'https://www.aizhs.top/docs/quickstart' },
+    ]),
     {
       '@type': 'FAQPage',
       '@id': 'https://www.aizhs.top/docs/quickstart#faq',
@@ -306,7 +287,8 @@ export default function QuickstartPage() {
                   <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
                     https://www.aizhs.top/sso/register
                   </a>
-                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 1 智汇值(100 分,当天有效)。
+                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 1 智汇值(100
+                  分,当天有效)。
                 </p>
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
                   <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />

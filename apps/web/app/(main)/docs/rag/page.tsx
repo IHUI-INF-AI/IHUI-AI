@@ -17,7 +17,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -37,20 +37,11 @@ const ragJsonLd = {
       proficiencyLevel: 'Beginner',
       dependencies: '智汇 AI 账号 + 知识库模块',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/rag#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '知识库 RAG',
-          item: 'https://www.aizhs.top/docs/rag',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/rag#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '知识库 RAG', item: 'https://www.aizhs.top/docs/rag' },
+    ]),
   ],
 }
 

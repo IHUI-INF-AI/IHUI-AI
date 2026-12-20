@@ -17,7 +17,7 @@ import {
   Plug,
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -36,20 +36,11 @@ const workflowJsonLd = {
       dateModified: '2026-08-01',
       proficiencyLevel: 'Intermediate',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/workflow#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '工作流编排',
-          item: 'https://www.aizhs.top/docs/workflow',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/workflow#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '工作流编排', item: 'https://www.aizhs.top/docs/workflow' },
+    ]),
   ],
 }
 

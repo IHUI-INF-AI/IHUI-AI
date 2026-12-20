@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { jsonLdHtml } from '../json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '../json-ld'
 
 describe('jsonLdHtml:JSON-LD 内联载荷的唯一出口', () => {
   it('载荷里的 `<` 一律转义,`</script>` 无法提前闭合脚本标签', () => {
@@ -63,6 +63,34 @@ describe('jsonLdHtml:JSON-LD 内联载荷的唯一出口', () => {
 
     expect(injections).toBeGreaterThan(0)
     expect(offenders).toEqual([])
+  })
+})
+
+describe('buildBreadcrumbListJsonLd', () => {
+  it('按传入顺序生成位置编号并保留面包屑名称与链接', () => {
+    expect(
+      buildBreadcrumbListJsonLd('https://www.aizhs.top/docs#breadcrumb', [
+        { name: '首页', item: 'https://www.aizhs.top' },
+        { name: '文档', item: 'https://www.aizhs.top/docs' },
+      ]),
+    ).toEqual({
+      '@type': 'BreadcrumbList',
+      '@id': 'https://www.aizhs.top/docs#breadcrumb',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
+      ],
+    })
+  })
+
+  it('未提供 @id 时不输出该字段', () => {
+    const result = buildBreadcrumbListJsonLd(undefined, [
+      { name: '首页', item: 'https://www.aizhs.top' },
+    ])
+    expect(result).not.toHaveProperty('@id')
+    expect(result.itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+    ])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

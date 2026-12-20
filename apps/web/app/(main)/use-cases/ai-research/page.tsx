@@ -4,6 +4,7 @@
 // i18n-content-exempt-file: 用例页是整页营销长文（标题/正文/问答均为内容资产，非界面 chrome）；词条抽取随内容定稿统一评估
 
 import type { Metadata } from 'next'
+import { buildBreadcrumbListJsonLd } from '@/lib/seo/json-ld'
 import { BookOpen, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
 import { RICH_USE_CASES } from '@ihui/shared/data/use-cases'
 import { RichUseCasePage } from '../RichUseCasePage'
@@ -22,20 +23,11 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/use-cases/ai-research#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://www.aizhs.top/use-cases' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: 'AI 学术研究',
-          item: 'https://www.aizhs.top/use-cases/ai-research',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/use-cases/ai-research#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '用例', item: 'https://www.aizhs.top/use-cases' },
+      { name: 'AI 学术研究', item: 'https://www.aizhs.top/use-cases/ai-research' },
+    ]),
     {
       '@type': 'HowTo',
       '@id': 'https://www.aizhs.top/use-cases/ai-research#howto',

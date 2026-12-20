@@ -25,7 +25,7 @@ import {
   Languages,
   GraduationCap,
 } from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 
 const jsonLd = {
@@ -42,13 +42,10 @@ const jsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://www.aizhs.top/use-cases' },
-      ],
-    },
+    buildBreadcrumbListJsonLd(undefined, [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '用例', item: 'https://www.aizhs.top/use-cases' },
+    ]),
   ],
 }
 

@@ -18,7 +18,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 
 const SITE_URL = 'https://www.aizhs.top'
 
@@ -79,20 +79,11 @@ const modelsJsonLd = {
       dateModified: '2026-08-01',
       proficiencyLevel: 'Beginner',
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs/models#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        {
-          '@type': 'ListItem',
-          position: 3,
-          name: '多模型调度',
-          item: 'https://www.aizhs.top/docs/models',
-        },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs/models#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+      { name: '多模型调度', item: 'https://www.aizhs.top/docs/models' },
+    ]),
   ],
 }
 

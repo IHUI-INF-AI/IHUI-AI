@@ -10,7 +10,7 @@ import { PublishedDocsSection } from '@/components/docs/published-docs-section'
 import { RepositoryFilesSection } from '@/components/docs/repository-files-section'
 import { ProjectFilesSection } from '@/components/docs/project-files-section'
 import { BookOpen, Rocket, Container, Wrench, Brain, Files, ArrowRight } from 'lucide-react'
-import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 
 const docsJsonLd = {
@@ -27,14 +27,10 @@ const docsJsonLd = {
       isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: { '@id': 'https://www.aizhs.top/#organization' },
     },
-    {
-      '@type': 'BreadcrumbList',
-      '@id': 'https://www.aizhs.top/docs#breadcrumb',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-      ],
-    },
+    buildBreadcrumbListJsonLd('https://www.aizhs.top/docs#breadcrumb', [
+      { name: '首页', item: 'https://www.aizhs.top' },
+      { name: '文档', item: 'https://www.aizhs.top/docs' },
+    ]),
     {
       '@type': 'ItemList',
       '@id': 'https://www.aizhs.top/docs#docs-list',
@@ -242,10 +238,7 @@ export default function DocsIndexPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 min-[768px]:grid-cols-2">
         {docSections.map((section) => (
-          <section
-            key={section.title}
-            className="rounded-lg bg-card p-3"
-          >
+          <section key={section.title} className="rounded-lg bg-card p-3">
             <div className="flex items-center gap-2">
               <span className="font-[weight:inherit] text-display">
                 {typeof section.icon === 'string' ? (
