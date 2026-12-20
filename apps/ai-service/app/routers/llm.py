@@ -4469,6 +4469,46 @@ async def _catalog_snapshot() -> list[dict[str, Any]]:
     return data
 
 
+# R58：按角色（管理员/普通）缓存最终模型目录响应 + 管理员身份判定，短 TTL 5 秒。
+_MODEL_CATALOG_RESPONSE_TTL_S = 5.0
+_MODEL_CATALOG_ADMIN_TTL_S = 5.0
+_model_catalog_response_cache: dict[tuple[bool, bool], tuple[float, dict[str, Any]]] = {}
+_model_catalog_admin_cache: dict[str, tuple[float, bool]] = {}
+
+
+def reset_model_catalog_caches_for_test() -> None:
+    """测试隔离用：清掉目录响应与管理员身份短缓存。"""
+    _model_catalog_response_cache.clear()
+    _model_catalog_admin_cache.clear()
+
+
+async def _resolve_model_catalog_admin(uid: str | None) -> bool:
+    """判定当前请求是否管理员（fail-closed），同一用户 5 秒内复用结果。"""
+    if not uid or uid == "system-worker":
+        return False
+    now = time.monotonic()
+    cached = _model_catalog_admin_cache.get(uid)
+    if cached is not None and now - cached[0] < _MODEL_CATALOG_ADMIN_TTL_S:
+        return cached[1]
+    try:
+        from ..core.db_pool import get_shared_pool
+
+        pool = await get_shared_pool()
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT is_system_admin FROM users WHERE id = $1", uid
+            )
+        is_admin = bool(row and row["is_system_admin"])
+    except Exception as e:
+        # 查不到管理员身份 ⇒ 当普通用户处理(宁可少给,不可多给)，且不写入缓存。
+        logger.warning("[model-access] /llm/models 角色过滤异常: %s", e)
+        return False
+    if len(_model_catalog_admin_cache) >= 512:
+        _model_catalog_admin_cache.clear()
+    _model_catalog_admin_cache[uid] = (now, is_admin)
+    return is_admin
+
+
 @router.get("/llm/models")
 async def list_models(request: Request) -> dict[str, Any]:
     """返回可用模型列表(已按 provider 健康状态自动过滤)。
@@ -4487,6 +4527,19 @@ async def list_models(request: Request) -> dict[str, Any]:
     前端 /models 页面通过 API 代理调用此端点获取动态模型清单。
     Dashboard 可调 GET /llm/providers/availability 查看 provider 健康状态详情。
     """
+    # R58：按身份角色（管理员/普通）缓存最终响应 5 秒。
+    # 背景：/api/chat/models 每次打开选择器都调本端点，虽然目录快照已缓存 30s，
+    # 但每请求仍查一次 users.is_system_admin + 遍历健康/能力字段并序列化 14KB JSON，
+    # 实测单次 46~61ms；前端 staleTime 5 分钟，5 秒内复用完全不影响体感。
+    uid = getattr(request.state, "user_id", None)
+    is_admin = await _resolve_model_catalog_admin(uid)
+    stub_mode = llm_gateway._is_stub_mode()
+    cache_key = (is_admin, stub_mode)
+    _now = time.monotonic()
+    _cached = _model_catalog_response_cache.get(cache_key)
+    if _cached is not None and _now - _cached[0] < _MODEL_CATALOG_RESPONSE_TTL_S:
+        return _cached[1]
+
     # 2026-12-15:走 30 秒目录快照(匿名公开后防刷);浅拷贝外层 list —— 下面会往
     # 每个 dict 里补 caps/points_multiplier/category 等字段,这些写入全是幂等 setdefault
     # 形态,污染缓存也得到同样的值,不值得为每个请求 deepcopy 几百个模型。
@@ -4494,7 +4547,6 @@ async def list_models(request: Request) -> dict[str, Any]:
 
     # 模型可用性过滤(2026-07-31 立,用户规则:只显示可完美接通调用的模型)
     # stub 模式下绕过过滤(本地开发无 key,所有模型都不可用会被过滤光)
-    stub_mode = llm_gateway._is_stub_mode()
     total_before = len(default_models)
     if not stub_mode:
         # 2026-11-21 立:分类必须先于任何过滤(annotate_models 幂等,后段再跑值不变)。
@@ -4597,22 +4649,7 @@ async def list_models(request: Request) -> dict[str, Any]:
     # (jwt_auth._ALWAYS_PUBLIC),两者叠加就等于把受限清单整份发给任何访客。
     # 现在先把 is_admin 判定成 False,取不到身份 / 非管理员 / system-worker 一律过滤;
     # 只有**明确查到** is_system_admin=true 的用户才看全量。
-    uid = getattr(request.state, "user_id", None)
-    is_admin = False
-    if uid and uid != "system-worker":
-        try:
-            from ..core.db_pool import get_shared_pool
-
-            pool = await get_shared_pool()
-            async with pool.acquire() as conn:
-                row = await conn.fetchrow(
-                    "SELECT is_system_admin FROM users WHERE id = $1", uid
-                )
-            is_admin = bool(row and row["is_system_admin"])
-        except Exception as e:
-            # 查不到管理员身份 ⇒ 当普通用户处理(宁可少给,不可多给)
-            logger.warning("[model-access] /llm/models 角色过滤异常: %s", e)
-            is_admin = False
+    # （is_admin 已在函数开头经 _resolve_model_catalog_admin 解析并缓存。）
     if not is_admin:
         default_models = [
             m for m in default_models if not _is_restricted_model(str(m.get("id") or ""))
@@ -4649,7 +4686,7 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 2026-11-11 立:实测能力(流式/工具调用/长上下文),null=未测/未知。
         # 仅标注,不参与 filter_available 的 down 判定(不支持不等于隐藏)。
         m["caps_verified"] = model_health.get_caps_verified(str(mid))
-    return {
+    result = {
         "models": default_models,
         "default": settings.litellm_model,
         "stub_mode": stub_mode,
@@ -4658,6 +4695,8 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 按 id 精确命中,把号池里同样会失败的行走成"额度已尽/密钥失效"并禁用。
         "unavailable": model_health.list_unavailable(),
     }
+    _model_catalog_response_cache[cache_key] = (time.monotonic(), result)
+    return result
 
 
 @router.get("/llm/providers/availability", response_model=None)

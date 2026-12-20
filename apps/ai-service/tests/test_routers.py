@@ -176,6 +176,26 @@ async def test_llm_models_endpoint(client):
         assert isinstance(caps["context"]["tokens"], int)
 
 
+async def test_llm_models_short_cache(client, monkeypatch):
+    """/api/llm/models 5 秒响应缓存命中时不再重建目录。"""
+    from app.routers import llm as llm_router
+
+    llm_router.reset_model_catalog_caches_for_test()
+    try:
+        first = await client.get("/api/llm/models")
+        assert first.status_code == 200
+
+        async def _boom():
+            raise AssertionError("缓存命中时不应重建目录")
+
+        monkeypatch.setattr(llm_router, "_catalog_snapshot", _boom)
+        second = await client.get("/api/llm/models")
+        assert second.status_code == 200
+        assert second.json()["models"] == first.json()["models"]
+    finally:
+        llm_router.reset_model_catalog_caches_for_test()
+
+
 async def test_llm_complete_with_metadata(client):
     """POST /api/llm/complete 透传 metadata 到响应(stub 模式)。"""
     resp = await client.post(
