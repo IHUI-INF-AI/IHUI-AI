@@ -12,6 +12,8 @@
  */
 
 import type {
+  PersonalWechatBindingResponse,
+  PersonalWechatSecretaryStatus,
   WechatAccountCreateInput,
   WechatAccountStatusView,
   WechatAccountView,
@@ -885,6 +887,40 @@ export async function updateWechatMasterReporting(
     body: JSON.stringify(patch),
   })
   if (!res.success) throw new Error(res.error || '保存总管汇报设置失败')
+  return res.data
+}
+
+/** GET /api/wechat-hub/personal-secretary — 个人微信小助手绑定状态与最近上传 */
+export async function fetchPersonalWechatSecretary(): Promise<PersonalWechatSecretaryStatus> {
+  const res = await fetchApi<PersonalWechatSecretaryStatus>('/wechat-hub/personal-secretary', {
+    method: 'GET',
+  })
+  if (!res.success) throw new Error(res.error || '获取个人微信秘书状态失败')
+  return res.data
+}
+
+/** POST /api/wechat-hub/personal-secretary/binding — 生成/轮换绑定码（完整绑定码只返回一次） */
+export async function createPersonalWechatBinding(
+  ownerName?: string,
+): Promise<PersonalWechatBindingResponse> {
+  const res = await fetchApi<PersonalWechatBindingResponse>(
+    '/wechat-hub/personal-secretary/binding',
+    {
+      method: 'POST',
+      body: JSON.stringify(ownerName ? { ownerName } : {}),
+    },
+  )
+  if (!res.success) throw new Error(res.error || '生成个人微信绑定码失败')
+  return res.data
+}
+
+/** DELETE /api/wechat-hub/personal-secretary/binding — 撤销绑定并删除已上传摘要 */
+export async function revokePersonalWechatBinding(): Promise<PersonalWechatSecretaryStatus> {
+  const res = await fetchApi<PersonalWechatSecretaryStatus>(
+    '/wechat-hub/personal-secretary/binding',
+    { method: 'DELETE' },
+  )
+  if (!res.success) throw new Error(res.error || '撤销个人微信绑定失败')
   return res.data
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

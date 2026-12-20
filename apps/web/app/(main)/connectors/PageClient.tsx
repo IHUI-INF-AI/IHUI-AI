@@ -26,6 +26,9 @@ import { ConnectorCard } from '@/components/connectors/connector-card'
 import { ManagedQuickSection } from '@/components/connectors/managed-quick-section'
 import { WecomRobotSection } from '@/components/connectors/wecom-robot-section'
 import { WechatHubSection } from '@/components/connectors/wechat-hub-section'
+import { WechatMasterConnectSection } from '@/components/connectors/wechat-master-connect-section'
+import { PersonalWechatSecretaryCard } from '@/components/connectors/personal-wechat-secretary-card'
+import MasterReportingCard from '@/components/wechat-hub/master-reporting-card'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
 import { CoveragePanel } from '@/components/connectors/coverage/coverage-panel'
 
@@ -114,7 +117,13 @@ export default function ConnectorsPageClient() {
 
       {allow && <WecomRobotSection />}
 
+      {allow && <WechatMasterConnectSection />}
+
       {allow && <WechatHubSection />}
+
+      {allow && <PersonalWechatSecretaryCard />}
+
+      {allow && <MasterReportingCard />}
 
       {allow && <CoveragePanel connectors={connectors} onRefresh={refresh} />}
 

@@ -60,9 +60,6 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   '/.well-known/assetlinks.json',
   '/api/configs',
   '/api/announcements',
-  // 官网首页公开只读内容:动态播报与各分页实时数据,均不含用户数据
-  '/api/home/highlights',
-  '/api/home/overview',
   '/api/ai-education/teacher-certification',
   '/api/docs',
   // 免费额度雷达(2026-12-01):列表与汇总是公开内容,匿名访客进来就要看见羊毛——
@@ -85,6 +82,11 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   // 精确整路径,不按前缀豁免 /api/vip/ 其余端点(购买/订单/分销仍要求登录)。
   '/api/vip/funnel/track',
   '/api/vip/enterprise/lead',
+  // 个人微信只读小助手公开面(2026-12-21 立):安装在用户电脑上的小助手不带登录凭据,
+  // 只能凭绑定码访问上传/探活/下载安装脚本;管理面(生成/查看/撤销绑定)仍在登录闸内。
+  '/api/wechat-hub/personal-secretary/report',
+  '/api/wechat-hub/personal-secretary/helper/ping',
+  '/api/wechat-hub/personal-secretary/helper/install.ps1',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -111,6 +113,8 @@ export const AUTH_PUBLIC_PREFIX_PATHS: readonly string[] = [
   // 微信智联本地桥 webhook:账号级 secret 验签,桥不带 JWT/租户头;
   // 只放这一条前缀,账号/消息/发送等管理面仍走登录闸(同前缀已列租户豁免)
   '/api/wechat-hub/webhook/',
+  // 个人微信小助手源码下载(2026-12-21 立):只暴露两个只读脚本文件,不含任何秘密。
+  '/api/wechat-hub/personal-secretary/helper/files/',
   // 协议发现
   '/.well-known/',
   // 机器面(API Key 自证;requireApiKeyAuth 会写 request.apiKey)
@@ -235,9 +239,6 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/news',
   '/api/articles',
   '/api/announcements',
-  // 官网首页公开只读内容:动态播报与各分页实时数据,浏览器匿名访问不带租户头
-  '/api/home/highlights',
-  '/api/home/overview',
   // 讲师目录(公开读):与 /api/learn/ 同属课程内容面,浏览器端不携带租户头;
   // 关注写端点自带 requireAuth,免租户不免鉴权。
   '/api/teacher/',

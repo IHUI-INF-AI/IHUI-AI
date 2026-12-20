@@ -40,6 +40,8 @@ REPORT_SOURCES = {
     "group": "wechat_group_digest",
 }
 DEDUP_PREFIX = "personal:wechat"
+PERSONAL_WECHAT_PREF_GROUP = "personal_wechat"
+UPLOADED_REPORT_KEY_PREFIX = "report:"
 DEDUP_TTL_SECONDS = 7 * 86400
 DEFAULT_REPORT_TIME = "21:00"
 EXPORT_TIMEOUT_SECONDS = 240
@@ -498,8 +500,16 @@ def _is_spam(text: str) -> bool:
     return False
 
 
-def score_group_candidate(candidate: dict[str, Any], group_name: str = "") -> float:
+def score_group_candidate(
+    candidate: dict[str, Any],
+    group_name: str = "",
+    *,
+    mention_names: tuple[str, ...] | None = None,
+) -> float:
     """给一条群消息打价值分；0 分及以下视为不值得推送（纯函数，便于单测）。"""
+    mention_terms = _MENTION_ME if mention_names is None else tuple(
+        term for term in mention_names if term
+    )
     text = str(candidate.get("text") or "").strip()
     if not text:
         return 0.0
@@ -510,9 +520,9 @@ def score_group_candidate(candidate: dict[str, Any], group_name: str = "") -> fl
         return 0.0
     compact = _normalize_text(text)
     if not compact or compact in _NOISE_EXACT or len(compact) < 4:
-        if not any(term in text for term in _MENTION_ME):
+        if not any(term in text for term in mention_terms):
             return 0.0
-    if len(compact) < 15 and not any(term in text for term in _MENTION_ME):
+    if len(compact) < 15 and not any(term in text for term in mention_terms):
         if not any(term in low for term in _AI_TERMS) and not any(
             term in low for term in _HIGH_VALUE
         ):
@@ -543,7 +553,7 @@ def score_group_candidate(candidate: dict[str, Any], group_name: str = "") -> fl
     action_hits = {term for term in _ACTION_TERMS if term in low}
     score += min(len(action_hits), 2) * 1.5
 
-    if any(term in text for term in _MENTION_ME):
+    if any(term in text for term in mention_terms):
         score += 12.0
     if "@所有人" in text or "@all" in low:
         score += 4.0
@@ -597,7 +607,12 @@ def _dedupe_title(text: str, kind: str) -> str:
     return raw[:80]
 
 
-def rank_group_items(groups_payload: dict[str, Any], *, top_n: int = TOP_GROUP_ITEMS) -> list[dict[str, Any]]:
+def rank_group_items(
+    groups_payload: dict[str, Any],
+    *,
+    top_n: int = TOP_GROUP_ITEMS,
+    mention_names: tuple[str, ...] | None = None,
+) -> list[dict[str, Any]]:
     """汇总全部群候选，跨群去重并按价值分排序，返回最多 top_n 条。"""
     raw_items: list[dict[str, Any]] = []
     seen_exact: set[str] = set()
@@ -611,7 +626,7 @@ def rank_group_items(groups_payload: dict[str, Any], *, top_n: int = TOP_GROUP_I
             text = str(candidate.get("text") or "").strip()
             if not text:
                 continue
-            score = score_group_candidate(candidate, group_name)
+            score = score_group_candidate(candidate, group_name, mention_names=mention_names)
             if score < 6.0:
                 continue
             url = html.unescape(str(candidate.get("url") or "")).strip()
@@ -654,7 +669,12 @@ def rank_group_items(groups_payload: dict[str, Any], *, top_n: int = TOP_GROUP_I
 
 
 def format_group_digest(
-    date_label: str, groups_payload: dict[str, Any] | None, *, demo: bool = False
+    date_label: str,
+    groups_payload: dict[str, Any] | None,
+    *,
+    demo: bool = False,
+    owner_name: str | None = "李总",
+    mention_names: tuple[str, ...] | None = None,
 ) -> str:
     """拼个人微信群聊精选（纯函数）。"""
     data = groups_payload if isinstance(groups_payload, dict) else {}
@@ -662,11 +682,12 @@ def format_group_digest(
     covered_groups = int(data.get("coveredGroups") or total_groups)
     active_groups = int(data.get("activeGroups") or 0)
     total_messages = int(data.get("totalMessages") or 0)
-    items = rank_group_items(data)
+    items = rank_group_items(data, mention_names=mention_names)
     title = f"【个人微信群聊精选 · {date_label}{'（验收样例）' if demo else ''}】"
     lines: list[str] = [title]
+    prefix = f"{_clip(owner_name, 20)}，" if owner_name else ""
     lines.append(
-        f"李总，今天覆盖 {total_groups} 个群（本地消息库有记录 {covered_groups} 个、活跃 {active_groups} 个），"
+        f"{prefix}今天覆盖 {total_groups} 个群（本地消息库有记录 {covered_groups} 个、活跃 {active_groups} 个），"
         f"共 {total_messages} 条消息，筛出 {len(items)} 条重点："
     )
     if items:
@@ -739,6 +760,11 @@ def clear_pref_cache() -> None:
 # ===== 推送 =====
 
 
+def personal_dedup_key(user_id: str, kind: str, label: str) -> str:
+    """按用户隔离的按天去重键；不同用户同一天推送互不影响。"""
+    return f"{DEDUP_PREFIX}:{user_id}:{kind}:sent:{label}"
+
+
 async def _push_kind(
     *,
     kind: str,
@@ -752,17 +778,20 @@ async def _push_kind(
     from .master_notify import notify_master
 
     source = REPORT_SOURCES[kind]
-    dedup_key = f"{DEDUP_PREFIX}:{kind}:sent:{label}"
-    if not demo and redis is not None:
-        try:
-            claimed = await redis.set(dedup_key, "1", nx=True, ex=DEDUP_TTL_SECONDS)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[personal_wechat] 去重键读写失败(照常推送): %s", exc)
-            claimed = True
-        if not claimed:
-            return {"done": True, "skipped": "already_sent", "pushed": 0, "suppressed": 0, "failed": 0}
-    pushed = suppressed = failed = 0
+    pushed = suppressed = failed = skipped = 0
+    details: list[dict[str, Any]] = []
     for user_id in user_ids:
+        dedup_key = personal_dedup_key(user_id, kind, label)
+        if not demo and redis is not None:
+            try:
+                claimed = await redis.set(dedup_key, "1", nx=True, ex=DEDUP_TTL_SECONDS)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[personal_wechat] 去重键读写失败(照常推送): %s", exc)
+                claimed = True
+            if not claimed:
+                skipped += 1
+                details.append({"user": user_id, "state": "already_sent"})
+                continue
         try:
             result = await notify_master(
                 user_id=user_id,
@@ -778,26 +807,42 @@ async def _push_kind(
             )
             if result.get("imSuppressed"):
                 suppressed += 1
+                details.append({"user": user_id, "state": "suppressed"})
             elif int(result.get("imPushOk") or 0) > 0:
                 pushed += 1
+                details.append({"user": user_id, "state": "pushed"})
             else:
                 failed += 1
+                details.append({"user": user_id, "state": "failed"})
+                if not demo and redis is not None:
+                    try:
+                        await redis.delete(dedup_key)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("[personal_wechat] 释放去重键失败: %s", exc)
         except Exception as exc:  # noqa: BLE001
             failed += 1
+            details.append({"user": user_id, "state": "failed", "error": str(exc)[:120]})
             logger.warning("[personal_wechat] %s 推给 %s 失败: %s", kind, user_id, exc)
-    if not demo and pushed == 0 and failed > 0 and redis is not None:
-        try:
-            await redis.delete(dedup_key)
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[personal_wechat] 释放去重键失败: %s", exc)
-    done = (pushed + suppressed) > 0 or failed == 0
-    return {
+            if not demo and redis is not None:
+                try:
+                    await redis.delete(dedup_key)
+                except Exception as exc2:  # noqa: BLE001
+                    logger.warning("[personal_wechat] 释放去重键失败: %s", exc2)
+    total = len(user_ids)
+    done = failed == 0 and (pushed + suppressed + skipped) == total
+    payload: dict[str, Any] = {
         "done": done,
         "pushed": pushed,
         "suppressed": suppressed,
         "failed": failed,
-        "users": len(user_ids),
+        "users": total,
+        "details": details,
     }
+    if skipped:
+        payload["skippedCount"] = skipped
+        if skipped == total:
+            payload["skipped"] = "already_sent"
+    return payload
 
 
 async def push_daily_personal_reports(
@@ -806,7 +851,7 @@ async def push_daily_personal_reports(
     demo: bool = False,
     kinds: tuple[str, ...] = ("transfer", "group"),
 ) -> dict[str, Any]:
-    """导出一次数据，分别推「个人微信转账日报」和「个人微信群聊精选」。"""
+    """导出本机数据，分别推「个人微信转账日报」和「个人微信群聊精选」。"""
     from .master_notify import _redis_client, list_bound_user_ids
 
     now = datetime.now(CN_TZ)
@@ -850,4 +895,161 @@ async def push_daily_personal_reports(
         )
     ok = all(r.get("done") for r in reports.values()) if reports else True
     return {"ok": ok, "date": label, "reports": reports}
+
+
+# ===== 平台用户上传摘要（多用户按各自汇报时间推送） =====
+
+
+def _time_reached(target_time: str, now: datetime) -> bool:
+    """当前东八区时间是否已到 HH:mm；脏值回落 21:00。"""
+    try:
+        hour_raw, minute_raw = str(target_time).split(":")
+        target_minutes = int(hour_raw) * 60 + int(minute_raw)
+        if not (0 <= target_minutes < 24 * 60):
+            raise ValueError
+    except (ValueError, TypeError):
+        target_minutes = 21 * 60
+    current_minutes = now.hour * 60 + now.minute
+    return current_minutes >= target_minutes
+
+
+async def fetch_uploaded_reports(label: str) -> list[dict[str, Any]]:
+    """读取平台用户上传到 user_preferences 的当天摘要（API 与 ai-service 共用契约）。"""
+    from .memory_service import _get_pool  # 延迟导入，避免模块级成环
+
+    pool = await _get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT user_id::text AS user_id, value FROM user_preferences
+               WHERE "group" = $1 AND key = $2""",
+            PERSONAL_WECHAT_PREF_GROUP,
+            f"{UPLOADED_REPORT_KEY_PREFIX}{label}",
+        )
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        raw = row["value"]
+        try:
+            parsed = raw if isinstance(raw, dict) else json.loads(raw) if isinstance(raw, str) else None
+        except ValueError:
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        data = parsed.get("data")
+        if not isinstance(data, dict):
+            continue
+        results.append({"user_id": str(row["user_id"]), "report": parsed, "data": data})
+    return results
+
+
+async def push_uploaded_personal_reports(
+    label: str,
+    *,
+    now: datetime | None = None,
+    kinds: tuple[str, ...] = ("transfer", "group"),
+) -> dict[str, Any]:
+    """按每个用户自己的汇报设置时间与开关，推送其上传的当天个人微信摘要。"""
+    from .master_notify import _bound_chats, _redis_client
+    from .master_reporting import read_prefs
+
+    now_cn = now.astimezone(CN_TZ) if now is not None and now.tzinfo else (
+        (now.replace(tzinfo=CN_TZ) if now is not None else datetime.now(CN_TZ))
+    )
+    rows = await fetch_uploaded_reports(label)
+    if not rows:
+        return {"ok": True, "date": label, "skipped": "no_uploaded_reports", "users": {}}
+
+    redis = _redis_client()
+    summary: dict[str, Any] = {
+        "ok": True,
+        "date": label,
+        "uploaded": len(rows),
+        "pushed": 0,
+        "failed": 0,
+        "skippedUsers": 0,
+        "users": {},
+    }
+    for row in rows:
+        user_id = row["user_id"]
+        report = row["report"]
+        data = row["data"]
+        try:
+            prefs = await read_prefs(user_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[personal_wechat] 读取用户汇报设置失败 %s: %s", user_id, exc)
+            prefs = {}
+        target_time = str(prefs.get("personalWechatTime") or DEFAULT_REPORT_TIME)
+        if not _time_reached(target_time, now_cn):
+            summary["users"][user_id] = {"skipped": "not_due", "pushTime": target_time}
+            summary["skippedUsers"] += 1
+            continue
+        categories = prefs.get("categories") if isinstance(prefs.get("categories"), dict) else {}
+        enabled_kinds = [
+            kind
+            for kind in kinds
+            if (kind == "transfer" and categories.get("wechatTransfer", True) is not False)
+            or (kind == "group" and categories.get("wechatGroupDigest", True) is not False)
+        ]
+        if not enabled_kinds:
+            summary["users"][user_id] = {"skipped": "categories_disabled"}
+            summary["skippedUsers"] += 1
+            continue
+        try:
+            bound_chats = await _bound_chats(user_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[personal_wechat] 读取用户微信绑定失败 %s: %s", user_id, exc)
+            bound_chats = []
+        if not bound_chats:
+            summary["users"][user_id] = {"skipped": "no_wechat_binding"}
+            summary["skippedUsers"] += 1
+            continue
+
+        owner_name = str(report.get("ownerName") or data.get("ownerName") or "").strip()[:24]
+        mention_names = (
+            tuple(dict.fromkeys(term for term in (owner_name, f"@{owner_name}") if term))
+            if owner_name
+            else ()
+        )
+        user_result: dict[str, Any] = {}
+        if "transfer" in enabled_kinds:
+            transfer_text = format_transfer_report(label, data.get("transfers"), demo=False)
+            user_result["transfer"] = await _push_kind(
+                kind="transfer",
+                label=label,
+                text=transfer_text,
+                user_ids=[user_id],
+                redis=redis,
+                demo=False,
+                metadata_extra={
+                    "uploaded": True,
+                    "inboundCount": (data.get("transfers") or {}).get("inboundTotals", {}).get("count", 0),
+                },
+            )
+        if "group" in enabled_kinds:
+            group_text = format_group_digest(
+                label,
+                data.get("groups"),
+                demo=False,
+                owner_name=owner_name or "",
+                mention_names=mention_names,
+            )
+            user_result["group"] = await _push_kind(
+                kind="group",
+                label=label,
+                text=group_text,
+                user_ids=[user_id],
+                redis=redis,
+                demo=False,
+                metadata_extra={
+                    "uploaded": True,
+                    "selected": len(
+                        rank_group_items(data.get("groups") or {}, mention_names=mention_names)
+                    ),
+                },
+            )
+        summary["users"][user_id] = user_result
+        for item in user_result.values():
+            summary["pushed"] += int(item.get("pushed") or 0)
+            summary["failed"] += int(item.get("failed") or 0)
+            summary["ok"] = bool(summary["ok"]) and bool(item.get("done"))
+    return summary
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

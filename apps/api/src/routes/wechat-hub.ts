@@ -23,7 +23,7 @@ import { z } from 'zod'
 import type { WechatImportMessageRow, WechatMcpTool } from '@ihui/types'
 import { checkAuth } from '../plugins/auth.js'
 import { AppError } from '../errors/AppError.js'
-import { parseOrThrow, success } from '../utils/response.js'
+import { error, parseOrThrow, success } from '../utils/response.js'
 import { wechatHubManager } from '../services/wechat-hub/manager.js'
 import { startJobScheduler, stopJobScheduler } from '../services/wechat-hub/jobs.js'
 import { listContacts, listGroupMembers } from '../services/wechat-hub/contacts.js'
@@ -37,6 +37,15 @@ import {
   readMasterReportingPrefs,
   writeMasterReportingPrefs,
 } from '../services/wechat-hub/master-reporting.js'
+import {
+  createPersonalWechatBinding,
+  getPersonalWechatHelperInfo,
+  getPersonalWechatStatus,
+  readHelperFile,
+  renderHelperInstallScript,
+  revokePersonalWechatBinding,
+  storePersonalWechatReport,
+} from '../services/wechat-hub/personal-secretary.js'
 import { askWithSql } from '../services/wechat-hub/ask-sql.js'
 import {
   fetchMoments,
@@ -49,7 +58,10 @@ import {
 import { broadcast } from '../services/wechat-hub/broadcast.js'
 import { searchKnowledge } from '../services/wechat-hub/knowledge.js'
 import { probeBridgeForAccount } from '../services/wechat-hub/bridge-probe.js'
-import { getGroupWriteRuntimeView, buildGroupWriteAuditView } from '../services/wechat-hub/group-writes.js'
+import {
+  getGroupWriteRuntimeView,
+  buildGroupWriteAuditView,
+} from '../services/wechat-hub/group-writes.js'
 import {
   acceptFriendRequest,
   readFriendsAuditExport,
@@ -662,6 +674,121 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  // 个人微信秘书：平台普通用户自助开通（生成绑定码 → 本机只读小助手上传当天摘要 → 按汇报设置推送）
+  server.get('/wechat-hub/personal-secretary', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    // tokenPreview 含 "token" 子串，会被全局响应脱敏误伤成 "***"；这里只返回本人绑定状态。
+    request.skipResponseSanitization = true
+    try {
+      return reply.send(success(await getPersonalWechatStatus(requireUserId(request))))
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  server.post('/wechat-hub/personal-secretary/binding', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    // 一次性绑定码只在本次响应返回给本人，交给小助手 bind 使用；skip 防止被全局脱敏打成 "***"。
+    request.skipResponseSanitization = true
+    try {
+      const body = parseOrThrow(
+        z.object({ ownerName: z.string().trim().max(24).optional() }),
+        request.body ?? {},
+      )
+      return reply
+        .status(201)
+        .send(success(await createPersonalWechatBinding(requireUserId(request), body.ownerName)))
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  server.delete('/wechat-hub/personal-secretary/binding', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    request.skipResponseSanitization = true
+    try {
+      return reply.send(success(await revokePersonalWechatBinding(requireUserId(request))))
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  // 小助手上传摘要：不要求登录，凭绑定码鉴权；只接收摘要，不接收原始聊天库。
+  server.post(
+    '/wechat-hub/personal-secretary/report',
+    { bodyLimit: 2_000_000 },
+    async (request, reply) => {
+      try {
+        const token = request.headers['x-personal-wechat-token']
+        const ownerRaw = request.headers['x-personal-owner-name']
+        let ownerName: string | null = null
+        if (typeof ownerRaw === 'string' && ownerRaw) {
+          try {
+            ownerName = decodeURIComponent(ownerRaw)
+          } catch {
+            ownerName = ownerRaw
+          }
+        }
+        return reply.send(
+          success(
+            await storePersonalWechatReport(
+              Array.isArray(token) ? token[0] : token,
+              request.body,
+              ownerName,
+            ),
+          ),
+        )
+      } catch (e) {
+        return answerError(reply, e)
+      }
+    },
+  )
+
+  // 小助手校验绑定码（公开路由，凭绑定码鉴权）
+  server.get('/wechat-hub/personal-secretary/helper/ping', async (request, reply) => {
+    try {
+      const token = request.headers['x-personal-wechat-token']
+      return reply.send(
+        success(await getPersonalWechatHelperInfo(Array.isArray(token) ? token[0] : token)),
+      )
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  // 小助手安装脚本与源码公开下载（不含任何秘密；安装脚本内嵌当前请求域名作为 API 地址）。
+  server.get<{ Querystring: { api?: string } }>(
+    '/wechat-hub/personal-secretary/helper/install.ps1',
+    async (request, reply) => {
+      const script = renderHelperInstallScript(request.query?.api ?? '')
+      if (!script) {
+        return reply.status(404).send(error(404, '小助手安装脚本不存在', 'HELPER_NOT_FOUND'))
+      }
+      return reply
+        .header('Content-Type', 'text/plain; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .send(script)
+    },
+  )
+
+  server.get<{ Params: { name: string } }>(
+    '/wechat-hub/personal-secretary/helper/files/:name',
+    async (request, reply) => {
+      const name = request.params.name
+      if (name !== 'personal_wechat_helper.py' && name !== 'fetch_personal.py') {
+        return reply.status(404).send(error(404, '小助手文件不存在', 'HELPER_NOT_FOUND'))
+      }
+      const content = readHelperFile(name)
+      if (!content) {
+        return reply.status(404).send(error(404, '小助手文件不存在', 'HELPER_NOT_FOUND'))
+      }
+      return reply
+        .header('Content-Type', 'text/plain; charset=utf-8')
+        .header('Cache-Control', 'no-store')
+        .send(content)
+    },
+  )
+
   server.get('/wechat-hub/accounts', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     try {
@@ -1218,9 +1345,7 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
           const accountId = readArg(args, 'accountId')
           const question = readArg(args, 'question')
           const model = typeof args.model === 'string' ? args.model : undefined
-          return reply.send(
-            success(await askWithSql(userId, accountId, question, { model })),
-          )
+          return reply.send(success(await askWithSql(userId, accountId, question, { model })))
         }
         case 'wechat_bridge_status': {
           const accountId = readArg(args, 'accountId')
@@ -1251,7 +1376,8 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
                 confirmToken,
                 // 没带令牌就只出预览单：这条 tool 可能被脚本连着调，
                 // 不让它「一句话直接踢人」，先给影响面和一次性令牌，再让人确认。
-                dryRun: typeof args.dryRun === 'boolean' ? args.dryRun : confirmToken ? undefined : true,
+                dryRun:
+                  typeof args.dryRun === 'boolean' ? args.dryRun : confirmToken ? undefined : true,
               }),
             ),
           )

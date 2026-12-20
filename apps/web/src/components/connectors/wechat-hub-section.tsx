@@ -13,6 +13,7 @@ import { fetchWechatAccounts, fetchWechatCapabilities } from '@ihui/api-client'
 import type { WechatAccountView, WechatBackendCapability } from '@ihui/types'
 import { Badge } from '@/components/data'
 import { Button } from '@ihui/ui-react'
+import { useAuthStore } from '@/stores/auth'
 
 import { PlatformIcon } from './platform-icon'
 
@@ -60,6 +61,7 @@ export function WechatHubSection() {
   const t = useTranslations('connectors')
   const tRef = useRef(t)
   tRef.current = t
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const [accounts, setAccounts] = useState<WechatAccountView[]>([])
   const [backends, setBackends] = useState<WechatBackendCapability[]>([])
   const [loading, setLoading] = useState(true)
@@ -145,12 +147,14 @@ export function WechatHubSection() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <p className="text-size-caption text-muted-foreground">{t('wechatHubNote')}</p>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/admin/wechat-hub">
-            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-            {t('wechatHubConfigure')}
-          </Link>
-        </Button>
+        {isAdmin ? (
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/admin/wechat-hub">
+              <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+              {t('wechatHubConfigure')}
+            </Link>
+          </Button>
+        ) : null}
       </div>
     </section>
   )

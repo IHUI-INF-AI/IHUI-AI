@@ -194,6 +194,8 @@ class NewsScheduler:
         self._last_group_digest_date: str | None = None
         self._last_personal_attempt_at: datetime | None = None
         self._personal_running: bool = False
+        self._uploaded_personal_running: bool = False
+        self._last_uploaded_personal_check_at: datetime | None = None
         self._history: list[HistoryEntry] = []
         self._running: bool = False
         # 持有 create_task 引用,防止 CPython GC 回收未完成的 task
@@ -290,6 +292,20 @@ class NewsScheduler:
                                 self._spawn_task(self._run_personal_wechat_daily(today))
                     except Exception as e:  # noqa: BLE001 -- 个人微信是可选腿，不拖垮资讯调度
                         logger.warning("[news_scheduler] 个人微信日报调度检查失败: %s", e)
+                # 平台用户上传的个人微信摘要：每人按自己的汇报时间与分类开关推送，
+                # 不依赖本机是否登录微信；每 60 秒检查一次，Redis 按用户+日期去重。
+                if (
+                    not triggered_refresh
+                    and not self._running
+                    and not self._uploaded_personal_running
+                    and (
+                        self._last_uploaded_personal_check_at is None
+                        or (now - self._last_uploaded_personal_check_at).total_seconds() >= 60
+                    )
+                ):
+                    self._last_uploaded_personal_check_at = now
+                    self._uploaded_personal_running = True
+                    self._spawn_task(self._run_uploaded_personal_wechat_daily(now.strftime("%Y-%m-%d"), now))
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -394,6 +410,23 @@ class NewsScheduler:
         finally:
             self._personal_running = False
 
+    async def _run_uploaded_personal_wechat_daily(self, label: str, now: datetime) -> None:
+        """推送平台用户上传的当天个人微信摘要；每个用户按自己的汇报设置与去重键。"""
+        try:
+            from .personal_wechat_secretary import push_uploaded_personal_reports  # noqa: PLC0415
+
+            result = await push_uploaded_personal_reports(label, now=now)
+            if result.get("pushed") or result.get("failed"):
+                logger.info("[news_scheduler] 用户上传个人微信日报结果: %s", result)
+            else:
+                logger.debug("[news_scheduler] 用户上传个人微信日报检查: %s", result)
+        except Exception as e:  # noqa: BLE001 -- 可选腿，不能拖垮资讯刷新
+            logger.warning(
+                "[news_scheduler] 用户上传个人微信日报推送失败: %s: %s", type(e).__name__, e
+            )
+        finally:
+            self._uploaded_personal_running = False
+
     async def _publish_recent(self, hours: int = 24) -> dict[str, Any]:
         """把最近 N 小时内 status=0 (draft) 的 article 批量发布。"""
         if hours < 1 or hours > 168:
@@ -445,7 +478,8 @@ class NewsScheduler:
                 self._last_brief_attempt_at.isoformat() if self._last_brief_attempt_at else None
             ),
             "personal_wechat_configured": _personal_configured(),
-            "personal_wechat_schedule": "每天按总管汇报设置里的「个人微信日报时间」（默认 21:00，东八区）推送转账日报与群聊精选；成功后当天不重发，失败/无绑定 10 分钟冷却重试",
+            "personal_wechat_uploaded_enabled": True,
+            "personal_wechat_schedule": "每天按总管汇报设置里的「个人微信日报时间」（默认 21:00，东八区）推送转账日报与群聊精选；支持本机数据源与平台用户上传摘要；成功后当天不重发，失败/无绑定按冷却重试",
             "last_transfer_report_date": self._last_transfer_report_date,
             "last_group_digest_date": self._last_group_digest_date,
             "last_personal_attempt_at": (

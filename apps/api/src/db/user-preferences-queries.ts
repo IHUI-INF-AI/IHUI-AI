@@ -62,6 +62,9 @@ export const USER_PREFERENCE_GROUPS = {
   // 总管秘书汇报设置(2026-12-20):key='state',value=分类开关与免打扰时段 JSON。
   // API 写入、api 与 ai-service 共同读取;默认全开,缺失行按默认值生效。
   masterReporting: 'master_reporting',
+  // 个人微信秘书(2026-12-21):group 下 key='binding' 存绑定码哈希与上传元信息,
+  // key='report:YYYY-MM-DD' 存用户本机只读小助手上传的当天摘要(不上传原始聊天)。
+  personalWechat: 'personal_wechat',
   // 总管·变现路径的上架后真实数据(2026-12-17):key='store',value=ListingMetricsStore JSON。
   // 老板手工记的曝光/咨询/成交/收入,跟着账号跨端走;不伪装成平台后台自动同步。
   masterMonetizeMetrics: 'master_monetize_metrics',

@@ -175,6 +175,10 @@ const PUBLIC_PREFIXES = [
   // 缺失/不匹配回 401)。**段边界前缀**:只覆盖 `/api/wechat-hub/webhook/<accountId>`,
   // 管理面 `/api/wechat-hub/accounts` 等仍走 Bearer + CSRF,不连带放行。
   '/api/wechat-hub/webhook/',
+  // 个人微信小助手上传当天摘要(2026-12-21 立):桌面小助手是机器调用,不带浏览器 cookie/CSRF token;
+  // 防线是 X-Personal-Wechat-Token 绑定码校验(SHA-256 哈希匹配,失败 401)与仅限摘要的 bodyLimit,
+  // 与浏览器会话无关 ⇒ CSRF 在此无防护对象。只放这一条精确路径,管理面与生成绑定码仍走 Bearer + CSRF。
+  '/api/wechat-hub/personal-secretary/report',
   // D30① 无人值守信源(2026-09-25 用户批准挂载):GitHub Actions 机器调用,凭
   // GITHUB_WEBHOOK_SECRET 的 HMAC-SHA256 自证,与浏览器 cookie 会话无关 ⇒ CSRF 在此无防护对象。
   // **刻意写精确整路径而不是 /api/webhooks/ 前缀** —— 前缀会把同族未来路由一起放过

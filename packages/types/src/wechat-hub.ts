@@ -206,14 +206,7 @@ export interface WechatAutoReplyPreviewResult {
 }
 
 /** 微信消息导出格式 */
-export type WechatExportFormat =
-  | 'jsonl'
-  | 'csv'
-  | 'html'
-  | 'markdown'
-  | 'xlsx'
-  | 'chatlab'
-  | 'sql'
+export type WechatExportFormat = 'jsonl' | 'csv' | 'html' | 'markdown' | 'xlsx' | 'chatlab' | 'sql'
 
 /** 微信消息导出入参 */
 export interface WechatExportInput {
@@ -1198,5 +1191,37 @@ export interface WechatMasterReportingPatch {
   quietStart?: string
   quietEnd?: string
   personalWechatTime?: string
+}
+
+/** 平台用户个人微信小助手绑定状态（连接器页自助开通）。 */
+export interface PersonalWechatSecretaryStatus {
+  /** 是否已生成过绑定码（撤销后为 false） */
+  bound: boolean
+  /** 绑定码脱敏提示，例如 ihui_pw_…a1b2c3，不返回完整绑定码 */
+  tokenPreview: string | null
+  /** 用户希望总管在报告里的称呼（可选） */
+  ownerName: string | null
+  createdAt: string | null
+  lastUploadAt: string | null
+  lastUploadDate: string | null
+  /** 最近已上传摘要的日期（降序，最多 14 个） */
+  reportDates: string[]
+  reportCount: number
+  /** 总管汇报设置里的个人微信日报时间 HH:mm（东八区） */
+  pushTime: string
+}
+
+/** POST /api/wechat-hub/personal-secretary/binding 返回（完整绑定码只出现这一次） */
+export interface PersonalWechatBindingResponse extends PersonalWechatSecretaryStatus {
+  token: string
+}
+
+/** POST /api/wechat-hub/personal-secretary/report 返回 */
+export interface PersonalWechatReportUploadResult {
+  ok: true
+  date: string
+  storedAt: string
+  /** 已上传成功，等待平台按汇报设置时间推送 */
+  nextPushHint: string
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

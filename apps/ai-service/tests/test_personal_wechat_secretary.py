@@ -372,8 +372,152 @@ async def test_push_daily_personal_reports_failure_releases_dedup_key(monkeypatc
     result = await pws.push_daily_personal_reports("2026-12-15")
     assert result["ok"] is False
     assert result["reports"]["transfer"]["done"] is False
-    assert "personal:wechat:transfer:sent:2026-12-15" in redis.deleted
-    assert "personal:wechat:group:sent:2026-12-15" in redis.deleted
+    assert "personal:wechat:u1:transfer:sent:2026-12-15" in redis.deleted
+    assert "personal:wechat:u1:group:sent:2026-12-15" in redis.deleted
+
+
+@pytest.mark.asyncio
+async def test_push_uploaded_personal_reports_pushes_per_user_and_respects_due_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis = FakeRedis()
+    calls: list[dict[str, Any]] = []
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
+        return {"imPushOk": 1, "imSuppressed": None}
+
+    async def fake_rows(label: str) -> list[dict[str, Any]]:
+        return [
+            {
+                "user_id": "u1",
+                "report": {"date": label, "ownerName": "张总"},
+                "data": {
+                    "date": label,
+                    "ownerName": "张总",
+                    "transfers": _sample_transfers(),
+                    "groups": {
+                        "totalGroups": 2,
+                        "coveredGroups": 2,
+                        "activeGroups": 1,
+                        "totalMessages": 5,
+                        "items": [
+                            {
+                                "name": "项目群",
+                                "total": 5,
+                                "candidates": [
+                                    {
+                                        "kind": "text",
+                                        "sender": "同事",
+                                        "text": "@张总 明天下午三点开会确认合同",
+                                        "url": "",
+                                        "time": 1797750000,
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                },
+            },
+            {
+                "user_id": "u2",
+                "report": {"date": label},
+                "data": {"date": label, "transfers": _sample_transfers(), "groups": {"items": []}},
+            },
+        ]
+
+    async def fake_prefs(user_id: str) -> dict[str, Any]:
+        if user_id == "u1":
+            return {
+                "personalWechatTime": "19:00",
+                "categories": {"wechatTransfer": True, "wechatGroupDigest": True},
+            }
+        return {
+            "personalWechatTime": "22:00",
+            "categories": {"wechatTransfer": True, "wechatGroupDigest": True},
+        }
+
+    async def fake_chats(user_id: str) -> list[tuple[str, str]]:
+        return [("wechat_hub", "chat-1")] if user_id in ("u1", "u2") else []
+
+    monkeypatch.setattr(pws, "fetch_uploaded_reports", fake_rows)
+    monkeypatch.setattr(master_reporting, "read_prefs", fake_prefs)
+    monkeypatch.setattr(master_notify, "_bound_chats", fake_chats)
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    now = datetime(2026, 12, 21, 20, 0, tzinfo=CN_TZ)
+    first = await pws.push_uploaded_personal_reports("2026-12-21", now=now)
+    assert first["ok"] is True
+    assert first["users"]["u1"]["transfer"]["pushed"] == 1
+    assert first["users"]["u1"]["group"]["pushed"] == 1
+    assert first["users"]["u2"]["skipped"] == "not_due"
+    assert [c["user_id"] for c in calls] == ["u1", "u1"]
+    assert [c["source"] for c in calls] == ["wechat_transfer", "wechat_group_digest"]
+    assert "张总，今天覆盖 2 个群" in calls[1]["text"]
+    assert "【项目群】同事" in calls[1]["text"]
+    assert "personal:wechat:u1:transfer:sent:2026-12-21" in redis.store
+    assert "personal:wechat:u1:group:sent:2026-12-21" in redis.store
+    assert "personal:wechat:u2:transfer:sent:2026-12-21" not in redis.store
+
+    second = await pws.push_uploaded_personal_reports("2026-12-21", now=now)
+    assert second["users"]["u1"]["transfer"]["skipped"] == "already_sent"
+    assert second["users"]["u1"]["group"]["skipped"] == "already_sent"
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_push_uploaded_personal_reports_skips_disabled_category_and_unbound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    redis = FakeRedis()
+    calls: list[dict[str, Any]] = []
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
+        return {"imPushOk": 1, "imSuppressed": None}
+
+    async def fake_rows(label: str) -> list[dict[str, Any]]:
+        return [
+            {
+                "user_id": "u-disabled",
+                "report": {"date": label},
+                "data": {"date": label, "transfers": _sample_transfers(), "groups": {"items": []}},
+            },
+            {
+                "user_id": "u-unbound",
+                "report": {"date": label},
+                "data": {"date": label, "transfers": _sample_transfers(), "groups": {"items": []}},
+            },
+        ]
+
+    async def fake_prefs(user_id: str) -> dict[str, Any]:
+        if user_id == "u-unbound":
+            return {
+                "personalWechatTime": "19:00",
+                "categories": {"wechatTransfer": True, "wechatGroupDigest": True},
+            }
+        return {
+            "personalWechatTime": "19:00",
+            "categories": {"wechatTransfer": False, "wechatGroupDigest": False},
+        }
+
+    async def fake_chats(user_id: str) -> list[tuple[str, str]]:
+        return [] if user_id == "u-unbound" else [("wechat_hub", "chat-1")]
+
+    monkeypatch.setattr(pws, "fetch_uploaded_reports", fake_rows)
+    monkeypatch.setattr(master_reporting, "read_prefs", fake_prefs)
+    monkeypatch.setattr(master_notify, "_bound_chats", fake_chats)
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    result = await pws.push_uploaded_personal_reports(
+        "2026-12-21", now=datetime(2026, 12, 21, 20, 0, tzinfo=CN_TZ)
+    )
+    assert result["users"]["u-disabled"]["skipped"] == "categories_disabled"
+    assert result["users"]["u-unbound"]["skipped"] == "no_wechat_binding"
+    assert calls == []
+    assert redis.store == {}
 
 
 def test_master_reporting_defaults_include_personal_wechat_categories() -> None:

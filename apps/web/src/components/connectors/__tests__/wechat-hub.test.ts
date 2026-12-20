@@ -46,6 +46,26 @@ describe('微信自动化入口卡片(微信智联 wechat-hub)', () => {
     expect(page).toContain('<WechatHubSection />')
   })
 
+  it('连接器页挂载普通用户自助接入微信总管、个人微信秘书与总管汇报设置', () => {
+    const page = readFileSync(
+      resolve(root, 'apps/web/app/(main)/connectors/PageClient.tsx'),
+      'utf8',
+    )
+    expect(page).toContain('<WechatMasterConnectSection />')
+    expect(page).toContain('<PersonalWechatSecretaryCard />')
+    expect(page).toContain('<MasterReportingCard />')
+    const masterConnect = read('../wechat-master-connect-section.tsx')
+    expect(masterConnect).toContain('createWechatAccount')
+    expect(masterConnect).toContain('connectWechatAccount')
+    expect(masterConnect).toContain('updateWechatSettings')
+    expect(masterConnect).toContain('masterEnabled: true')
+    const personal = read('../personal-wechat-secretary-card.tsx')
+    expect(personal).toContain('createPersonalWechatBinding')
+    expect(personal).toContain('revokePersonalWechatBinding')
+    expect(personal).toContain('fetchPersonalWechatSecretary')
+    expect(personal).toContain('install.ps1')
+  })
+
   it('五语 i18n 齐全(变异锁:缺任一语种即红)', () => {
     const langs = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
     for (const lang of langs) {
