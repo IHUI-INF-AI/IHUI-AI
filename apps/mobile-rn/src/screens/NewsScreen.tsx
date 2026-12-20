@@ -37,7 +37,7 @@ import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useNewsFeed } from '@ihui/shared/hooks/use-news-feed'
 import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
 import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-news-favorites'
@@ -54,6 +54,7 @@ import {
 } from '@ihui/shared/news'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
+import { NewsAnswerCard } from '@ihui/rn-app/features/NewsAnswerCard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar, type MainStackParamList } from '../navigation/tab-utils'
 import {
@@ -130,6 +131,15 @@ export default function NewsScreenWrapper() {
   useEffect(() => {
     setDeskView(normalizeDeskView(route.params?.desk))
   }, [route.params?.desk])
+  /** 深链/通知带 ?q=<搜索词> 直达搜索态：情报直答卡片与资讯列表同步生效。 */
+  const submitSearchRef = useRef(feed.submitSearch)
+  submitSearchRef.current = feed.submitSearch
+  useEffect(() => {
+    const raw = typeof route.params?.q === 'string' ? route.params.q.trim().slice(0, 80) : ''
+    if (!raw) return
+    setDeskView('feed')
+    submitSearchRef.current(raw)
+  }, [route.params?.q])
   /** 已读/收藏 id(显式注入共享屏,屏内不碰存储;本端适配器落 AsyncStorage,与 Web 共用同一套共享 hook) */
   const { readIds, markRead } = useNewsReadIds(NEWS_LOCAL_STORAGE)
   const favorites = useNewsFavorites(NEWS_LOCAL_STORAGE, { accountId: user?.id ?? null })
@@ -433,6 +443,22 @@ export default function NewsScreenWrapper() {
     [rootNav],
   )
 
+  /** 搜索态在资讯流头部追加「情报直答」,与 Web 搜索态同一共享 Hook/后端接口 */
+  const feedListHeader = (
+    <>
+      {deskHeader}
+      {feed.search.trim() ? (
+        <View style={styles.answerCardWrap}>
+          <NewsAnswerCard
+            query={feed.search}
+            colorScheme={resolvedTheme}
+            onOpenArticle={handleOpenArticle}
+          />
+        </View>
+      ) : null}
+    </>
+  )
+
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
@@ -484,7 +510,7 @@ export default function NewsScreenWrapper() {
             contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
             contentBottomPadding={tabBarScrollReserve(insets.bottom)}
             noMore={!list.hasMore}
-            listHeader={deskHeader}
+            listHeader={feedListHeader}
           />
         ) : deskView === 'favorites' ? (
           <SharedArticleListScreen
@@ -610,6 +636,9 @@ const styles = StyleSheet.create({
   boardWrap: {
     flex: 1,
     paddingHorizontal: rnSpacingFor.pagePadX,
+  } as ViewStyle,
+  answerCardWrap: {
+    marginTop: rnSpacing.sm,
   } as ViewStyle,
 })
 

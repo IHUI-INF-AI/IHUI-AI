@@ -422,6 +422,26 @@ describe('资讯页单一真相源结构锁', () => {
     expect(read('packages/shared/src/news/index.ts')).toContain("export * from './detail'")
   })
 
+  it('Web 与 RN 搜索态共用同一份「情报直答」链路,不得端内各造一套', () => {
+    const webPage = readFileSync(join(NEWS_DIR, 'PageClient.tsx'), 'utf8')
+    const webCard = readFileSync(join(NEWS_DIR, 'NewsAnswerCard.tsx'), 'utf8')
+    const rnScreen = read('apps/mobile-rn/src/screens/NewsScreen.tsx')
+    const rnCard = read('packages/app/src/features/NewsAnswerCard.tsx')
+    const hook = read('packages/shared/src/hooks/use-news-ask.ts')
+
+    expect(webPage).toContain('NewsAnswerCard')
+    expect(rnScreen).toContain('NewsAnswerCard')
+    expect(webCard).toContain('useNewsAsk')
+    expect(webCard).not.toContain('useState')
+    expect(webCard, 'Web 卡片不得端内直连接口').not.toContain('fetchApi')
+    expect(rnCard).toContain('useNewsAsk')
+    expect(rnCard, 'RN 卡片不得端内直连接口').not.toContain('fetchApi')
+    expect(hook).toContain('getNewsAsk')
+    expect(hook).toContain('normalizeNewsAskResult')
+    expect(read('packages/api-client/src/endpoints/news.ts')).toContain('getNewsAsk')
+    expect(read('packages/shared/src/news/index.ts')).toContain("export * from './ask'")
+  })
+
   it('Web 分类页同走 api-client 统一出口,不得再直连 /api/news', () => {
     const categoryPage = readFileSync(join(NEWS_DIR, 'category', '[id]', 'PageClient.tsx'), 'utf8')
     expect(categoryPage).toContain('getNewsCategories')

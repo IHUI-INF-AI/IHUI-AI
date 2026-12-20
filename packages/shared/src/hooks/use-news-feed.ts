@@ -13,6 +13,7 @@
  */
 import { useCallback, useState } from 'react'
 
+import { resolveNewsSearchKeyword } from '../news/ask'
 import {
   buildNewsArticlesQuery,
   NEWS_ALL_CATEGORY_ID,
@@ -102,7 +103,7 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
         page,
         pageSize,
         categoryId,
-        search,
+        search: resolveNewsSearchKeyword(search),
         selected: onlySelected,
         sort,
         topic,

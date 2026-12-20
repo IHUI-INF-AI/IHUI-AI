@@ -77,6 +77,8 @@ import {
   deleteDockedBrowserHistory,
   clearDockedBrowserBookmarksHistory,
   importDockedBrowserSystemBookmarks,
+  importDockedBrowserHtmlBookmarks,
+  exportDockedBrowserHtmlBookmarks,
   onDockedBrowserPoppedOut,
   onDockedBrowserTabs,
   getDockedBrowserDownloads,
@@ -105,6 +107,7 @@ import {
   saveDockedBrowserPage,
   dockedBrowserReaderMode,
   dockedBrowserTabAction,
+  pickFile,
   pickSavePath,
   pickDirectory,
   isTauri,
@@ -222,7 +225,12 @@ function DockMenuItem({
   )
 }
 
-const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
+import {
+  persistDockSessionEntries,
+  pickMissingSessionEntries,
+  readDockSessionEntries,
+} from './dock-session'
+import type { DockSessionEntry } from './dock-session'
 const PERMISSION_KINDS = [
   'camera',
   'microphone',
@@ -581,9 +589,16 @@ export function WebWorkPanel() {
         }),
       )
       offs.push(
-        await onDockedBrowserPoppedOut(() => {
+        await onDockedBrowserPoppedOut((payload) => {
           if (!alive) return
-          // 已切到独立窗口:停靠层已被 Rust 销毁,前端把停靠标签清掉、面板收起
+          const remaining = typeof payload?.remaining === 'number' ? payload.remaining : 0
+          // 只把当前标签移交给独立窗口：还有别的停靠标签时保留面板与标签栏。
+          if (remaining > 0) {
+            void getDockedBrowserTabs().then((next) => {
+              if (alive) setDockTabs(next)
+            })
+            return
+          }
           setDockTabs([])
           for (const t of useWorkPanelStore.getState().tabs) {
             if (t.state.mode === 'docked') closeTab(t.id)
@@ -645,11 +660,15 @@ export function WebWorkPanel() {
 
   const [browserSettings, setBrowserSettingsState] =
     React.useState<BrowserSettings>(DEFAULT_BROWSER_SETTINGS)
+  const [dockSettingsLoaded, setDockSettingsLoaded] = React.useState(false)
   React.useEffect(() => {
     if (!desktop || !isDockedMode) return
     let alive = true
+    setDockSettingsLoaded(false)
     void getBrowserSettings().then((s) => {
-      if (alive) setBrowserSettingsState(s)
+      if (!alive) return
+      setBrowserSettingsState(s)
+      setDockSettingsLoaded(true)
     })
     return () => {
       alive = false
@@ -676,8 +695,16 @@ export function WebWorkPanel() {
     [dockTabs, runDockAction],
   )
   const handleDockTabNew = React.useCallback(() => {
-    void runDockAction(() => dockedBrowserNewTab())
-  }, [runDockAction])
+    const maxTabs = browserSettings.maxDockTabs
+    const realTabs = dockTabs.filter((t) => /^https?:/i.test(t.url || '')).length
+    if (realTabs >= maxTabs) {
+      toast.warning(twRef.current('tabLimitReached', { max: maxTabs }))
+      return
+    }
+    void dockedBrowserNewTab().then((err) => {
+      if (err) toast.error(err)
+    })
+  }, [browserSettings.maxDockTabs, dockTabs])
 
   // 真实浏览器能力（2026-12-11）：页内查找、用户缩放、标签快捷键。
   // 停靠页是 OS 级子 webview，父文档拿不到它的 DOM，查找/缩放必须走原生命令；
@@ -738,32 +765,26 @@ export function WebWorkPanel() {
       toast.success(twRef.current('zoomed', { percent }))
     }
   }, [])
+  const activeDockUrlForKey = dockTabs.find((t) => t.active)?.url ?? ''
   React.useEffect(() => {
     if (!isDockedMode) return
     void dockedBrowserZoom('get').then((factor) => {
       if (factor !== null && factor !== undefined) setZoomPct(Math.round(factor * 100))
     })
-  }, [isDockedMode])
+  }, [isDockedMode, activeDockUrlForKey])
 
   // 会话恢复：上次关掉桌面端时还开着的页面，下次进入浏览器自动补回标签。
-  // 只存 URL，不存任何页面内容或凭据；Cookie 仍在 WebView2 profile 里。
+  // 存 URL/标题/固定/静音/激活状态，不存任何页面内容或凭据；Cookie 仍在 WebView2 profile 里。
+  // 必须先等浏览器设置读完：恢复数量受“停靠标签数量上限”约束，不能先建满再被拒。
   const restoredSessionRef = React.useRef(false)
+  const sessionRestoringRef = React.useRef(false)
   React.useEffect(() => {
-    if (!isDockedMode || dockTabs.length === 0) return
+    if (!isDockedMode || dockTabs.length === 0 || !dockSettingsLoaded) return
     if (!restoredSessionRef.current) {
       restoredSessionRef.current = true
-      let saved: string[] = []
-      try {
-        const raw = window.localStorage.getItem(DOCK_SESSION_KEY)
-        const parsed = raw ? JSON.parse(raw) : []
-        if (Array.isArray(parsed)) {
-          saved = parsed.filter((u): u is string => typeof u === 'string' && /^https?:/i.test(u))
-        }
-      } catch {
-        saved = []
-      }
+      const saved = readDockSessionEntries()
       const current = dockTabs.map((t) => t.url)
-      const missing = saved.filter((u) => !current.includes(u)).slice(0, 8)
+      const missing = pickMissingSessionEntries(saved, current, browserSettings.maxDockTabs)
       const placeholderIds = dockTabs
         .filter((t) => !t.url || t.url === 'about:blank')
         .map((t) => t.id)
@@ -776,40 +797,79 @@ export function WebWorkPanel() {
         }
         return
       }
+      sessionRestoringRef.current = true
       void (async () => {
-        for (const u of missing) {
-          const err = await dockedBrowserNewTab(u)
-          if (err) break
-        }
-        // 用户点开工作区「浏览器」时先建的是 about:blank 占位标签；
-        // 补回上次会话后应把焦点给最后恢复的真实页面，而不是把用户晾在空白页。
-        // 新建标签本身已经是 active（非空白）时不做切换，避免把用户刚切到的
-        // 其他标签又抢回去。
-        const latest = await getDockedBrowserTabs()
-        const current = latest.find((t) => t.active)
-        if (!current || !current.url || current.url === 'about:blank') {
-          const fallback = [...latest].reverse().find((t) => t.url && t.url !== 'about:blank')
-          if (fallback) await dockedBrowserSwitchTab(fallback.id)
-          else void runDockAction(dockedBrowserHome)
-        }
-        // 会话恢复成功后把占位空标签收掉，避免标签栏里永远多出一个 about:blank。
-        const after = await getDockedBrowserTabs()
-        const activeAfter = after.find((t) => t.active)
-        if (activeAfter && activeAfter.url && activeAfter.url !== 'about:blank') {
-          for (const id of placeholderIds) {
-            if (after.some((t) => t.id === id)) await dockedBrowserCloseTab(id)
+        try {
+          const created: Array<{ entry: DockSessionEntry; id: number }> = []
+          for (const entry of missing) {
+            const err = await dockedBrowserNewTab(entry.url)
+            if (err) break
+            const latest = await getDockedBrowserTabs()
+            const tab = latest.find(
+              (t) => t.url === entry.url && !created.some((c) => c.id === t.id),
+            )
+            if (!tab) continue
+            created.push({ entry, id: tab.id })
+            if (entry.pinned) await dockedBrowserTabAction(tab.id, 'pin')
+            if (entry.muted) await dockedBrowserTabAction(tab.id, 'mute')
           }
+          if (created.length > 1) {
+            // 固定标签会被后端移到最前；按上次保存的顺序重排回来。
+            const nowTabs = await getDockedBrowserTabs()
+            const used = new Set<number>()
+            const orderedIds: number[] = []
+            for (const entry of saved) {
+              const hit = nowTabs.find((t) => t.url === entry.url && !used.has(t.id))
+              if (hit) {
+                orderedIds.push(hit.id)
+                used.add(hit.id)
+              }
+            }
+            for (const t of nowTabs) {
+              if (!used.has(t.id)) orderedIds.push(t.id)
+            }
+            if (orderedIds.length === nowTabs.length) await dockedBrowserReorderTabs(orderedIds)
+          }
+          // 优先切回上次的激活标签；没有记录时落到最后恢复的真实页面。
+          const activeEntry = saved.find((e) => e.active)
+          let target = activeEntry
+            ? created.find((c) => c.entry.url === activeEntry.url)
+            : undefined
+          if (!target) target = created[created.length - 1]
+          if (target) await dockedBrowserSwitchTab(target.id)
+          const latest = await getDockedBrowserTabs()
+          const currentActive = latest.find((t) => t.active)
+          if (!currentActive || !/^https?:/i.test(currentActive.url || '')) {
+            const fallback = [...latest].reverse().find((t) => /^https?:/i.test(t.url || ''))
+            if (fallback) await dockedBrowserSwitchTab(fallback.id)
+            else void runDockAction(dockedBrowserHome)
+          }
+          // 会话恢复成功后把占位空标签收掉，避免标签栏里永远多出一个 about:blank。
+          const after = await getDockedBrowserTabs()
+          const activeAfter = after.find((t) => t.active)
+          if (activeAfter && /^https?:/i.test(activeAfter.url || '')) {
+            for (const id of placeholderIds) {
+              if (after.some((t) => t.id === id)) await dockedBrowserCloseTab(id)
+            }
+          }
+          const finalTabs = await getDockedBrowserTabs()
+          if (finalTabs.length) setDockTabs(finalTabs)
+          persistDockSessionEntries(finalTabs.length ? finalTabs : after)
+        } finally {
+          sessionRestoringRef.current = false
         }
       })()
       return
     }
-    try {
-      const urls = dockTabs.map((t) => t.url).filter((u) => /^https?:/i.test(u))
-      window.localStorage.setItem(DOCK_SESSION_KEY, JSON.stringify(urls.slice(0, 12)))
-    } catch {
-      // 配额/隐私模式失败不影响浏览。
-    }
-  }, [isDockedMode, dockTabs, runDockAction])
+    if (sessionRestoringRef.current) return
+    persistDockSessionEntries(dockTabs)
+  }, [
+    isDockedMode,
+    dockTabs,
+    runDockAction,
+    dockSettingsLoaded,
+    browserSettings.maxDockTabs,
+  ])
 
   // 下载管理 / 站点权限面板（2026-12-11）。原生页是 OS 子 WebView，永远盖在
   // HTML 上面，所以打开面板时先把原生页临时隐藏，关闭后恢复，不销毁会话。
@@ -827,6 +887,7 @@ export function WebWorkPanel() {
   const [tabMenu, setTabMenu] = React.useState<{ id: number; x: number; y: number } | null>(null)
   const [favoritesDropdownOpen, setFavoritesDropdownOpen] = React.useState(false)
   const [addressSuggestOpen, setAddressSuggestOpen] = React.useState(false)
+  const [siteInfoOpen, setSiteInfoOpen] = React.useState(false)
   const [permissionRequests, setPermissionRequests] = React.useState<DockPermissionRequest[]>([])
   const [permissionPromptBusy, setPermissionPromptBusy] = React.useState(false)
   const [downloadRates, setDownloadRates] = React.useState<
@@ -857,6 +918,7 @@ export function WebWorkPanel() {
     tabMenu !== null ||
     favoritesDropdownOpen ||
     addressSuggestOpen ||
+    siteInfoOpen ||
     permissionPromptOpen
   const [permissionHint, setPermissionHint] = React.useState('')
   const lastPermissionHintRef = React.useRef('')
@@ -1312,8 +1374,13 @@ export function WebWorkPanel() {
   )
 
   const handleUpdateBookmark = React.useCallback(
-    async (id: string, nextTitle: string): Promise<boolean> => {
-      const res = await updateDockedBrowserBookmark(id, nextTitle.trim())
+    async (id: string, nextTitle: string, nextUrl?: string): Promise<boolean> => {
+      const trimmedUrl = nextUrl?.trim()
+      if (trimmedUrl && !/^https?:\/\//i.test(trimmedUrl)) {
+        toast.error(twRef.current('bookmarkUpdateFailed', { error: trimmedUrl }))
+        return false
+      }
+      const res = await updateDockedBrowserBookmark(id, nextTitle.trim(), trimmedUrl || undefined)
       if (res.error) {
         toast.error(twRef.current('bookmarkUpdateFailed', { error: res.error }))
         return false
@@ -1368,6 +1435,34 @@ export function WebWorkPanel() {
     }
     await refreshDockLibrary()
   }, [refreshDockLibrary])
+
+  const handleImportBookmarksHtml = React.useCallback(async () => {
+    const path = await pickFile([{ name: 'HTML', extensions: ['html', 'htm'] }])
+    if (!path) return
+    const res = await importDockedBrowserHtmlBookmarks(path)
+    if (res.error) {
+      toast.error(twRef.current('libraryImportFailed', { error: res.error }))
+    } else if (res.summary) {
+      toast.success(
+        twRef.current('libraryImportDone', {
+          imported: res.summary.imported,
+          skipped: res.summary.skipped,
+        }),
+      )
+    }
+    await refreshDockLibrary()
+  }, [refreshDockLibrary])
+
+  const handleExportBookmarksHtml = React.useCallback(async () => {
+    const path = await pickSavePath('ihui-bookmarks.html', [{ name: 'HTML', extensions: ['html'] }])
+    if (!path) return
+    const res = await exportDockedBrowserHtmlBookmarks(path)
+    if (res.error) {
+      toast.error(twRef.current('libraryExportFailed', { error: res.error }))
+      return
+    }
+    toast.success(twRef.current('libraryExportDone', { count: res.count ?? 0 }))
+  }, [])
 
   const handleScreenshot = React.useCallback(async () => {
     setPageToolsMenu(null)
@@ -1453,8 +1548,9 @@ export function WebWorkPanel() {
         .replace(/[\\/:*?"<>|]/g, '_')
         .trim()
         .slice(0, 60) || 'page'
-    const path = await pickSavePath(`${safeName}.html`, [
-      { name: 'HTML', extensions: ['html', 'htm'] },
+    const path = await pickSavePath(`${safeName}.mhtml`, [
+      { name: '网页归档（MHTML）', extensions: ['mhtml', 'mht'] },
+      { name: '网页（HTML）', extensions: ['html', 'htm'] },
     ])
     if (!path) {
       toast.info(twRef.current('pageSavePickFailed'))
@@ -1480,7 +1576,16 @@ export function WebWorkPanel() {
   const handleReaderToggle = React.useCallback(async () => {
     if (!isDockedMode) return
     setPageToolsMenu(null)
-    const res = await dockedBrowserReaderMode()
+    const res = await dockedBrowserReaderMode({
+      labels: {
+        title: twRef.current('pageToolsReader'),
+        exit: twRef.current('readerExit'),
+        empty: twRef.current('readerEmpty'),
+      },
+      dark:
+        typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('dark'),
+    })
     if (!res.ok) {
       toast.error(twRef.current('readerFailed', { error: res.error ?? '' }))
       return
@@ -3489,6 +3594,8 @@ export function WebWorkPanel() {
           onDeleteHistory={(target) => void handleDeleteHistory(target)}
           onClearHistory={() => void handleClearHistory()}
           onImport={handleImportBookmarks}
+          onImportHtml={handleImportBookmarksHtml}
+          onExportHtml={handleExportBookmarksHtml}
         />
       ) : null}
       {sourceOpen ? (
@@ -3507,7 +3614,10 @@ export function WebWorkPanel() {
           <WorkPanelAddressField
             isReadOnlyPip={isReadOnlyPip}
             isDockedMode={isDockedMode}
-            isSecure={url.startsWith('https://')}
+            isSecure={
+              /^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null
+            }
+            currentUrl={url}
             isLoading={isLoading}
             placeholder={workPanelLabels.addressPlaceholder}
             bookmarks={dockLibrary.bookmarks}
@@ -3515,6 +3625,8 @@ export function WebWorkPanel() {
             searchEngine={browserSettings.searchEngine}
             onCycleSearchEngine={() => void handleCycleSearchEngine()}
             onSuggestOpenChange={setAddressSuggestOpen}
+            onSiteInfoOpenChange={setSiteInfoOpen}
+            onOpenSitePermissions={openPermissions}
             runDockAction={runDockAction}
           />
         }

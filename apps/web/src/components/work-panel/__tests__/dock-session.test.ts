@@ -1,0 +1,70 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  DOCK_SESSION_KEY,
+  DOCK_SESSION_KEY_LEGACY,
+  persistDockSessionEntries,
+  pickMissingSessionEntries,
+  readDockSessionEntries,
+} from '../dock-session'
+
+afterEach(() => {
+  window.localStorage.clear()
+})
+
+describe('dock-session 会话持久化与恢复', () => {
+  it('v2 保存固定/静音/激活状态与标题，并按上限截断', () => {
+    const tabs = Array.from({ length: 14 }, (_, i) => ({
+      url: `https://example.com/${i}`,
+      title: `第 ${i} 页`,
+      pinned: i === 0,
+      muted: i === 1,
+      active: i === 13,
+    }))
+    persistDockSessionEntries(tabs)
+    const raw = JSON.parse(window.localStorage.getItem(DOCK_SESSION_KEY) || '[]') as unknown[]
+    expect(raw).toHaveLength(12)
+    const read = readDockSessionEntries()
+    expect(read).toHaveLength(12)
+    expect(read[0]).toMatchObject({
+      url: 'https://example.com/0',
+      title: '第 0 页',
+      pinned: true,
+      muted: false,
+    })
+    expect(read[1]?.muted).toBe(true)
+  })
+
+  it('v2 缺失时兼容读取 v1 URL 数组并过滤非 http(s)', () => {
+    window.localStorage.setItem(
+      DOCK_SESSION_KEY_LEGACY,
+      JSON.stringify(['https://a.example/', 'about:blank', 'http://b.example/x']),
+    )
+    expect(readDockSessionEntries()).toEqual([
+      { url: 'https://a.example/' },
+      { url: 'http://b.example/x' },
+    ])
+  })
+
+  it('补回会话跳过已有 URL，并严格受停靠标签上限约束', () => {
+    const saved = [
+      { url: 'https://a.example/', active: true },
+      { url: 'https://b.example/', pinned: true },
+      { url: 'https://c.example/' },
+    ]
+    expect(pickMissingSessionEntries(saved, ['about:blank', 'https://b.example/'], 6)).toEqual([
+      { url: 'https://a.example/', active: true },
+      { url: 'https://c.example/' },
+    ])
+    expect(pickMissingSessionEntries(saved, ['about:blank'], 2)).toHaveLength(2)
+    expect(pickMissingSessionEntries(saved, ['https://a.example/'], 1)).toEqual([])
+  })
+
+  it('损坏的会话 JSON 按空会话处理', () => {
+    window.localStorage.setItem(DOCK_SESSION_KEY, '{broken')
+    expect(readDockSessionEntries()).toEqual([])
+  })
+})

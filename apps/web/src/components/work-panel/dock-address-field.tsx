@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Button, Input, InputShellProvider } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Bookmark, Globe, History, Loader2, Lock } from 'lucide-react'
+import { AlertTriangle, Bookmark, Globe, History, Loader2, Lock } from 'lucide-react'
 import {
   useWorkPanelStore,
   normalizeUrl,
@@ -23,6 +23,7 @@ export interface WorkPanelAddressFieldProps {
   isReadOnlyPip: boolean
   isDockedMode: boolean
   isSecure: boolean | null
+  currentUrl?: string
   isLoading: boolean
   placeholder: string
   bookmarks: DockBrowserData['bookmarks']
@@ -30,6 +31,8 @@ export interface WorkPanelAddressFieldProps {
   searchEngine: string
   onCycleSearchEngine: () => void
   onSuggestOpenChange: (open: boolean) => void
+  onSiteInfoOpenChange?: (open: boolean) => void
+  onOpenSitePermissions?: () => void
   runDockAction: (action: () => Promise<string | null>) => Promise<void>
 }
 
@@ -42,6 +45,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   isReadOnlyPip,
   isDockedMode,
   isSecure,
+  currentUrl = '',
   isLoading,
   placeholder,
   bookmarks,
@@ -49,16 +53,44 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   searchEngine,
   onCycleSearchEngine,
   onSuggestOpenChange,
+  onSiteInfoOpenChange,
+  onOpenSitePermissions,
   runDockAction,
 }: WorkPanelAddressFieldProps) {
   const tw = useTranslations('workPanel')
   const addressInput = useWorkPanelStore((s) => s.addressInput)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const containerRef = React.useRef<HTMLDivElement>(null)
   const baseId = React.useId().replace(/:/g, '')
   const listboxId = `${baseId}-address-suggestions`
   const [focused, setFocused] = React.useState(false)
   const [suggestDismissed, setSuggestDismissed] = React.useState(false)
   const [activeIndex, setActiveIndex] = React.useState(-1)
+  const [siteInfoOpen, setSiteInfoOpen] = React.useState(false)
+  React.useEffect(() => {
+    onSiteInfoOpenChange?.(siteInfoOpen)
+  }, [siteInfoOpen, onSiteInfoOpenChange])
+  React.useEffect(() => () => onSiteInfoOpenChange?.(false), [onSiteInfoOpenChange])
+  const siteOrigin = React.useMemo(() => {
+    try {
+      const u = new URL(currentUrl)
+      if (u.protocol === 'http:' || u.protocol === 'https:') return u.origin
+      return u.protocol || ''
+    } catch {
+      return ''
+    }
+  }, [currentUrl])
+  React.useEffect(() => {
+    setSiteInfoOpen(false)
+  }, [currentUrl])
+  React.useEffect(() => {
+    if (!siteInfoOpen) return
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) setSiteInfoOpen(false)
+    }
+    document.addEventListener('mousedown', onDocMouseDown)
+    return () => document.removeEventListener('mousedown', onDocMouseDown)
+  }, [siteInfoOpen])
   const currentEngine =
     SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === searchEngine) ?? SEARCH_ENGINE_OPTIONS[0]
   const engineLabel = currentEngine?.label ?? 'Bing'
@@ -179,6 +211,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 容器承接地址输入框与建议选项之间的共享键盘导航，选项由输入框通过 aria-activedescendant 虚拟聚焦
     <div
+      ref={containerRef}
       className="relative flex min-w-0 flex-1 items-center"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -190,6 +223,12 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
       onKeyDown={(e) => {
         const target = e.target as HTMLElement | null
         const onOption = Boolean(target?.closest('[data-dock-address-option]'))
+        if (e.key === 'Escape' && siteInfoOpen) {
+          e.preventDefault()
+          e.stopPropagation()
+          setSiteInfoOpen(false)
+          return
+        }
         if (e.key === 'Escape' && showSuggest) {
           e.preventDefault()
           e.stopPropagation()
@@ -229,9 +268,32 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
       >
         <InputShellProvider>
           <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-            {isSecure === false ? null : isSecure ? (
-              <Lock aria-hidden className="h-3 w-3 shrink-0 text-emerald-500" />
-            ) : null}
+            <button
+              type="button"
+              data-dock-site-info-trigger=""
+              aria-label={tw('siteInfoTitle')}
+              aria-haspopup="dialog"
+              aria-expanded={siteInfoOpen}
+              disabled={isReadOnlyPip}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setSiteInfoOpen((open) => !open)
+                setSuggestDismissed(true)
+                setActiveIndex(-1)
+              }}
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
+            >
+              {isSecure === false ? (
+                <AlertTriangle
+                  aria-hidden
+                  className="h-3 w-3 shrink-0 text-amber-500"
+                />
+              ) : isSecure ? (
+                <Lock aria-hidden className="h-3 w-3 shrink-0 text-emerald-500" />
+              ) : (
+                <Globe aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />
+              )}
+            </button>
             <Input
               ref={inputRef}
               data-ihui-address-input=""
@@ -260,6 +322,50 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           </div>
         </InputShellProvider>
       </form>
+
+      {siteInfoOpen ? (
+        <div
+          role="dialog"
+          aria-label={tw('siteInfoTitle')}
+          data-testid="dock-site-info"
+          className="absolute left-0 top-full z-[1260] mt-1 w-72 rounded-lg border border-line-container-strong bg-popover p-3 text-left shadow-elevation-lg"
+        >
+          <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
+            {isSecure === false ? (
+              <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            ) : isSecure ? (
+              <Lock aria-hidden className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+            ) : (
+              <Globe aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            )}
+            <span>{tw('siteInfoTitle')}</span>
+          </div>
+          <div className="mt-1.5 break-all font-mono text-xs text-muted-foreground">
+            {siteOrigin || tw('siteInfoUnknownOrigin')}
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {isSecure === true
+              ? tw('siteInfoSecure')
+              : isSecure === false
+                ? tw('siteInfoInsecure')
+                : tw('siteInfoUnknown')}
+          </p>
+          {onOpenSitePermissions ? (
+            <Button
+              type="button"
+              size="2xs"
+              variant="tertiary"
+              className="mt-2.5"
+              onClick={() => {
+                setSiteInfoOpen(false)
+                onOpenSitePermissions()
+              }}
+            >
+              {tw('siteInfoPermissions')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {showSuggest ? (
         <div

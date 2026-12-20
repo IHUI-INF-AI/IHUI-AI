@@ -8460,6 +8460,8 @@ pub fn run() {
             browser_bookmarks::embedded_browser_clear_history,
             browser_bookmarks::embedded_browser_delete_history,
             browser_bookmarks::embedded_browser_import_system_bookmarks,
+            browser_bookmarks::embedded_browser_import_bookmarks_html,
+            browser_bookmarks::embedded_browser_export_bookmarks_html,
             browser_bookmarks::embedded_browser_record_history,
             // G4:跨设备执行器状态/开关(渲染端只拿状态,不传命令与路径)
             device_executor::device_executor_status,

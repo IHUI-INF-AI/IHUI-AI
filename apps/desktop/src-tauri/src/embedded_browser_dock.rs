@@ -13,8 +13,8 @@
 // 本模块的写命令都是 async（或只在非主线程调用），避免死锁。
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -121,11 +121,12 @@ static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 建窗瞬间先隐藏宿位，等第一份可信几何回来再揭幕：否则宿位会按默认矩形
 /// 先闪一下，再被真实容器矩形拉回去，用户看到的就是"刚打开就漂一下"。
 static DOCK_GEOMETRY_TRUSTED: AtomicBool = AtomicBool::new(false);
-/// 用户缩放倍率（千分之一，1000 = 100%）。真实浏览器必须让用户能放大/缩小；
-/// 这里只保存一个进程内倍率，所有标签共用，重启回到 100%。页面本身的
-/// 停靠适配（税局 1280 定宽）仍由 `apply_page_zoom` 算出的基准倍率承担，
-/// 两者相乘，不再写任何 CSS zoom。
-static USER_ZOOM_MILLI: AtomicU32 = AtomicU32::new(1000);
+/// 按站点记忆的用户缩放倍率（千分之一，1000 = 100%，缺省 = 100%）。
+/// 真实浏览器按站点而不是全局记倍率：同一站点所有标签共用，切标签/导航/重启都恢复；
+/// 不同站点互不影响。`apply_page_zoom` 仍只写 WebView2 原生 zoom，不碰任何 CSS zoom。
+/// 旧实现是单个进程内 `USER_ZOOM_MILLI`，所有标签共用且重启归零，本轮收口。
+static DOCK_ZOOM_BY_ORIGIN: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
+const DOCK_ZOOM_FILE_NAME: &str = "dock-zoom.json";
 /// 每个子 WebView 上一次已应用的缩放键。旧实现用单个全局 LAST_W，新标签页
 /// 与旧标签宽度/倍率相同时会命中缓存而跳过 set_zoom，新标签就停在 100%，
 /// 固定宽税局页右侧被裁——这是“重新打开/切标签后样式又窜了”的根因。
@@ -151,14 +152,108 @@ const USER_ZOOM_MIN: f64 = 0.5;
 const USER_ZOOM_MAX: f64 = 2.5;
 const USER_ZOOM_STEP: f64 = 0.1;
 
-fn user_zoom_factor() -> f64 {
-    USER_ZOOM_MILLI.load(Ordering::Relaxed) as f64 / 1000.0
+/// 缩放归属键：`协议://主机[:端口]`；非 http/https / 无法解析归到 `about:blank`。
+/// 只按站点（origin）记忆，与 Chrome/Edge 的按站点缩放口径一致，不把路径也算进去。
+fn zoom_origin_key(url: &str) -> String {
+    match Url::parse(url.trim()) {
+        Ok(u) if u.scheme() == "http" || u.scheme() == "https" => {
+            let host = u.host_str().unwrap_or("").to_ascii_lowercase();
+            match u.port() {
+                Some(port) => format!("{}://{}:{}", u.scheme(), host, port),
+                None => format!("{}://{}", u.scheme(), host),
+            }
+        }
+        _ => "about:blank".to_string(),
+    }
 }
 
-fn set_user_zoom_factor(factor: f64) -> f64 {
-    let clamped = factor.clamp(USER_ZOOM_MIN, USER_ZOOM_MAX);
-    USER_ZOOM_MILLI.store((clamped * 1000.0).round() as u32, Ordering::Relaxed);
-    clamped
+fn clamp_zoom_milli(milli: u32) -> u32 {
+    let min = (USER_ZOOM_MIN * 1000.0).round() as u32;
+    let max = (USER_ZOOM_MAX * 1000.0).round() as u32;
+    milli.clamp(min, max)
+}
+
+fn load_zoom_map_from(path: &Path) -> HashMap<String, u32> {
+    let mut out = HashMap::new();
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return out;
+    };
+    let Ok(value) = serde_json::from_str::<Value>(&raw) else {
+        return out;
+    };
+    if let Some(obj) = value.as_object() {
+        for (origin, milli) in obj {
+            if let Some(n) = milli.as_u64() {
+                if n >= 100 {
+                    out.insert(origin.clone(), clamp_zoom_milli(n as u32));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn zoom_map_path(app: &AppHandle) -> Option<PathBuf> {
+    browser_data_dir(app).map(|dir| dir.join(DOCK_ZOOM_FILE_NAME))
+}
+
+fn ensure_zoom_map_loaded(app: &AppHandle) {
+    let mut guard = DOCK_ZOOM_BY_ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        let loaded = zoom_map_path(app)
+            .map(|p| load_zoom_map_from(&p))
+            .unwrap_or_default();
+        *guard = Some(loaded);
+    }
+}
+
+fn save_zoom_map(app: &AppHandle) {
+    let snapshot = {
+        let guard = DOCK_ZOOM_BY_ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+        guard.clone().unwrap_or_default()
+    };
+    let Some(path) = zoom_map_path(app) else {
+        return;
+    };
+    let obj: serde_json::Map<String, Value> = snapshot
+        .into_iter()
+        .map(|(k, v)| (k, Value::from(v)))
+        .collect();
+    match serde_json::to_vec_pretty(&Value::Object(obj)) {
+        Ok(bytes) => {
+            if let Err(e) = std::fs::write(&path, bytes) {
+                log::warn!("[embedded-browser-dock] 保存按站点缩放失败: {e}");
+            }
+        }
+        Err(e) => log::warn!("[embedded-browser-dock] 序列化按站点缩放失败: {e}"),
+    }
+}
+
+fn origin_zoom_milli(origin: &str) -> u32 {
+    let guard = DOCK_ZOOM_BY_ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+        .as_ref()
+        .and_then(|m| m.get(origin).copied())
+        .unwrap_or(1000)
+}
+
+fn origin_zoom_factor(origin: &str) -> f64 {
+    origin_zoom_milli(origin) as f64 / 1000.0
+}
+
+fn set_origin_zoom_milli(app: &AppHandle, origin: &str, milli: u32) -> f64 {
+    let clamped = clamp_zoom_milli(milli);
+    {
+        let mut guard = DOCK_ZOOM_BY_ORIGIN.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        if clamped == 1000 {
+            map.remove(origin);
+        } else {
+            map.insert(origin.to_string(), clamped);
+        }
+    }
+    save_zoom_map(app);
+    clamped as f64 / 1000.0
 }
 /// 页面底部两个圆角的半径（CSS px），由前端按工作区承载面自身的圆角实测回传；
 /// 原生侧落位时按当前缩放换算成物理像素裁剪宿主，保证与工作区圆角一致。
@@ -261,6 +356,9 @@ struct DockTab {
     muted: bool,
     #[serde(default)]
     pinned: bool,
+    /// 后台休眠中：webview 已释放，只保留标签元数据；点击/切换时按原 URL 重建页面。
+    #[serde(default)]
+    discarded: bool,
 }
 
 #[derive(Default)]
@@ -271,6 +369,8 @@ struct DockState {
     rect: Option<DockRect>,
     tabs: Vec<DockTab>,
     active: Option<u64>,
+    /// 每个标签最后一次处于前台/发生交互的时间戳（毫秒）：后台闲置休眠只按它算。
+    last_used_ms: HashMap<u64, u64>,
     /// 当前进程创建过的全部宿位窗口 id。`tabs` 只记成功 add_child 的标签；
     /// 建窗成功、add_child 失败的半成品不会进 tabs，如果只按 tabs 收尾，
     /// 它就会永远留在最上层，把已有真页面整块盖黑（用户反复看到的"黑屏/重复停靠窗"）。
@@ -521,8 +621,9 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) -> bool {
     let is_tax = url.contains("chinatax.gov.cn");
     let base_zoom = 1.0;
     // 用户缩放与停靠适配相乘：税局页先按面板宽度缩到能整列显示，再叠加
-    // Ctrl+/- 的倍率；普通站点 base=1，只受用户倍率影响。
-    let user_zoom = user_zoom_factor();
+    // Ctrl+/- 的站点倍率；普通站点 base=1，只受该站点自己的倍率影响。
+    let origin = zoom_origin_key(url);
+    let user_zoom = origin_zoom_factor(&origin);
     let page_zoom = (base_zoom * user_zoom).clamp(0.25, 3.0);
     // 2026-12-17 对标 Chrome：缓存按「标签 → 实际下发的倍率」记。
     // 旧键把宽度也掺进去，宽度一变化（拖分隔条）就当成新倍率，每一帧都重发一次
@@ -1094,11 +1195,15 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
 
 /// 每 1.5s 兜底量一次可见宿位：主窗跨断点缩放后，旧前端可能还在拿隐藏
 /// 宿位回传错误 x；这里持续把真实可见宿位拉回工作区容器内。
+/// 同一节拍也承担后台标签空闲休眠巡检：设置项 `idle_discard_secs` 每次现读，
+/// 改完立即生效，不需要重启或重启 watchdog。
 pub fn spawn_dock_layout_watchdog(app: AppHandle) {
+    ensure_zoom_map_loaded(&app);
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_millis(1500));
         if has_tabs(&app) {
             measure_dock_from_frontend(&app);
+            discard_idle_tabs(&app);
         }
     });
 }
@@ -1135,8 +1240,76 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
             favicon: t.favicon.clone(),
             muted: t.muted,
             pinned: t.pinned,
+            discarded: t.discarded,
         })
         .collect()
+}
+
+fn now_unix_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn touch_tab_used(s: &mut DockState, id: u64) {
+    s.last_used_ms.insert(id, now_unix_ms());
+}
+
+/// 计入停靠标签上限的标签数：about:blank 是前端首帧占位/弹窗临时空页，不算真实标签。
+fn real_tab_count(s: &DockState) -> usize {
+    s.tabs.iter().filter(|t| t.url != "about:blank").count()
+}
+
+/// 后台标签空闲休眠：只休眠非当前、非固定、仍有页面且空闲超过当前设置秒数的标签。
+/// 关闭该功能（设置 0）时直接跳过；释放过程保留标签条目，点击时再按原 URL 重建。
+fn discard_idle_tabs(app: &AppHandle) {
+    let idle_secs = crate::browser_settings::current().idle_discard_secs as u64;
+    if idle_secs == 0 {
+        return;
+    }
+    let now = now_unix_ms();
+    let cutoff = now.saturating_sub(idle_secs.saturating_mul(1000));
+    let candidates = {
+        let s = state(app);
+        if s.tabs.len() <= 1 {
+            return;
+        }
+        s.tabs
+            .iter()
+            .filter(|t| {
+                s.active != Some(t.id)
+                    && !t.pinned
+                    && !t.discarded
+                    && t.url != "about:blank"
+                    && (t.url.starts_with("http://") || t.url.starts_with("https://"))
+                    && s.last_used_ms.get(&t.id).copied().unwrap_or(now) <= cutoff
+            })
+            .map(|t| t.id)
+            .collect::<Vec<_>>()
+    };
+    if candidates.is_empty() {
+        return;
+    }
+    let mut discarded_any = false;
+    for id in candidates {
+        close_host(app, id);
+        let mut s = state(app);
+        if let Some(tab) = s.tabs.iter_mut().find(|t| t.id == id) {
+            if !tab.discarded {
+                tab.discarded = true;
+                discarded_any = true;
+                log::info!(
+                    "[embedded-browser-dock] 后台标签休眠 id={id} url={} idleSecs={idle_secs}",
+                    tab.url
+                );
+            }
+        }
+        s.last_used_ms.remove(&id);
+    }
+    if discarded_any {
+        emit_tabs(app);
+    }
 }
 
 /// 停靠标签 `(id, url)` 快照：给后台任务（税局会话保活）按域筛选标签用。
@@ -2228,12 +2401,30 @@ fn set_webview2_permission(
     reload_after: bool,
 ) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2Profile4, ICoreWebView2_13, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
-        COREWEBVIEW2_PERMISSION_STATE_DEFAULT, COREWEBVIEW2_PERMISSION_STATE_DENY,
+        ICoreWebView2Profile4, ICoreWebView2_13, COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY,
+        COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS,
+        COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES,
+        COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS,
+        COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS, COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT,
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PERMISSION_STATE_DEFAULT,
+        COREWEBVIEW2_PERMISSION_STATE_DENY,
     };
     use webview2_com::SetPermissionStateCompletedHandler;
     use windows::core::{Interface, PCWSTR};
-    let Some(kind_enum) = permission_kind_from_name(kind) else {
+    // WebView2 的“其他权限”实际是一组细分权限；应用层把它们合并展示成 other，
+    // 落库时必须逐个写进 Profile4，否则“其他权限”永远只是内存里的摆设。
+    let kinds: Vec<_> = if kind == "other" {
+        vec![
+            COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY,
+            COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS,
+            COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES,
+            COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS,
+            COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS,
+            COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT,
+        ]
+    } else if let Some(kind_enum) = permission_kind_from_name(kind) {
+        vec![kind_enum]
+    } else {
         if reload_after {
             let _ = reload_active(app);
         }
@@ -2276,18 +2467,28 @@ fn set_webview2_permission(
             }
         };
         let wide: Vec<u16> = origin_owned.encode_utf16().chain(std::iter::once(0)).collect();
-        let app_for_handler = app_for_reload.clone();
-        let handler = SetPermissionStateCompletedHandler::create(Box::new(move |hr| {
-            if let Err(e) = hr {
-                log::warn!("[embedded-browser-dock] 权限同步回调失败: {e}");
+        let pending = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(kinds.len()));
+        for kind_enum in kinds {
+            let pending_for_handler = pending.clone();
+            let app_for_handler = app_for_reload.clone();
+            let handler = SetPermissionStateCompletedHandler::create(Box::new(move |hr| {
+                if let Err(e) = hr {
+                    log::warn!("[embedded-browser-dock] 权限同步回调失败: {e}");
+                }
+                if pending_for_handler.fetch_sub(1, Ordering::SeqCst) == 1 {
+                    // 必须等最后一个权限写完 WebView2 权限库再重载，否则页面可能仍按旧状态加载。
+                    schedule_reload_after_permission(app_for_handler.clone());
+                }
+                Ok(())
+            }));
+            if let Err(e) = unsafe {
+                profile4.SetPermissionState(kind_enum, PCWSTR(wide.as_ptr()), state, &handler)
+            } {
+                log::warn!("[embedded-browser-dock] 权限同步调用失败: {e}");
+                if pending.fetch_sub(1, Ordering::SeqCst) == 1 {
+                    schedule_reload_after_permission(app_for_reload.clone());
+                }
             }
-            // 必须等 WebView2 写完权限库再重载，否则页面可能仍按旧状态加载。
-            schedule_reload_after_permission(app_for_handler);
-            Ok(())
-        }));
-        if let Err(e) = unsafe { profile4.SetPermissionState(kind_enum, PCWSTR(wide.as_ptr()), state, &handler) } {
-            log::warn!("[embedded-browser-dock] 权限同步调用失败: {e}");
-            schedule_reload_after_permission(app_for_reload.clone());
         }
     });
 }
@@ -2763,99 +2964,336 @@ pub fn embedded_browser_dock_save_base64(path: String, data_base64: String) -> R
     Ok(target.to_string_lossy().to_string())
 }
 
-async fn active_page_source(app: &AppHandle) -> Result<String, String> {
+async fn active_page_source_dom(app: &AppHandle) -> Result<String, String> {
     let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     let script = "JSON.stringify({html:(document.documentElement?document.documentElement.outerHTML:'')})";
     let value = crate::embedded_browser_agent::eval_json_on(&wv, script, Duration::from_secs(6)).await?;
     Ok(value.get("html").and_then(Value::as_str).unwrap_or("").to_string())
 }
 
-/// 读取当前页渲染后的 HTML 源码(给“查看源码”面板用)。
+/// 取服务器返回的原始网页源码：在页内 fetch 当前地址（带 cookie、优先命中缓存），
+/// 结果写到 window 上再轮询回来——WebView2 的 ExecuteScript 不等 Promise，
+/// 不能直接把 fetch 的返回值当脚本结果。
+async fn active_page_source(app: &AppHandle) -> Result<String, String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let start_script = r##"(function(){
+  try {
+    window.__ihuiSourceProbe = { done: false, ok: false, text: '', error: '' };
+    fetch(location.href, { credentials: 'include', cache: 'force-cache' }).then(function(r){
+      return r.text().then(function(t){ return { ok: r.ok, status: r.status, text: t }; });
+    }).then(function(x){
+      window.__ihuiSourceProbe = { done: true, ok: x.ok, status: x.status, text: x.text, error: '' };
+    }).catch(function(e){
+      window.__ihuiSourceProbe = { done: true, ok: false, text: '', error: String((e && e.message) || e) };
+    });
+    return JSON.stringify({ started: true });
+  } catch (e) {
+    return JSON.stringify({ started: false, error: String((e && e.message) || e) });
+  }
+})()"##;
+    let started = crate::embedded_browser_agent::eval_json_on(&wv, start_script, Duration::from_secs(5)).await;
+    if started.is_ok() {
+        let poll_script = "JSON.stringify((function(){var p=window.__ihuiSourceProbe||{};return {done:!!p.done,ok:!!p.ok,text:p.text||'',error:p.error||''};})())";
+        for _ in 0..24 {
+            let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(120))).await;
+            if let Ok(value) = crate::embedded_browser_agent::eval_json_on(&wv, poll_script, Duration::from_secs(4)).await {
+                if value.get("done").and_then(Value::as_bool) == Some(true) {
+                    let text = value.get("text").and_then(Value::as_str).unwrap_or("");
+                    if !text.trim().is_empty() {
+                        return Ok(text.to_string());
+                    }
+                    log::info!(
+                        "[embedded-browser-dock] 原始源码 fetch 无内容，回退 DOM：{}",
+                        value.get("error").and_then(Value::as_str).unwrap_or("")
+                    );
+                    break;
+                }
+            }
+        }
+    }
+    // 站点禁止 fetch 自身、页面是内联文档或超时：回退到 DOM 序列化，保证“查看源码”始终有内容。
+    active_page_source_dom(app).await
+}
+
+/// 读取当前页原始 HTML 源码(给“查看源码”面板用)；拿不到原始响应时回退 DOM 序列化。
 #[tauri::command]
 pub async fn embedded_browser_dock_page_source(app: AppHandle) -> Result<String, String> {
     active_page_source(&app).await
 }
 
-/// 保存网页：把当前页渲染后的 HTML 以 UTF-8 写到用户选择的路径。
+/// 用 WebView2 的 CDP `Page.captureSnapshot` 抓当前页的完整 MHTML（含图片/样式等资源）。
+#[cfg(target_os = "windows")]
+async fn active_page_mhtml(app: &AppHandle) -> Result<String, String> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use windows_core::HSTRING;
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let tx_ok = tx.clone();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            let tx_handler = tx_ok.clone();
+            let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |hr, raw: String| {
+                let out = match hr {
+                    Ok(()) => serde_json::from_str::<Value>(&raw)
+                        .ok()
+                        .and_then(|v| v.get("data").and_then(Value::as_str).map(str::to_string))
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or_else(|| "页面归档返回为空".to_string()),
+                    Err(e) => Err(format!("页面归档失败: {e}")),
+                };
+                let _ = tx_handler.send(out);
+                Ok(())
+            }));
+            unsafe {
+                core.CallDevToolsProtocolMethod(
+                    &HSTRING::from("Page.captureSnapshot"),
+                    &HSTRING::from(r#"{"format":"mhtml"}"#),
+                    &handler,
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("抓取网页归档失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("抓取网页归档失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(12)))
+        .await
+        .map_err(|e| format!("等待网页归档失败: {e}"))?;
+    match waited {
+        Ok(Ok(data)) => Ok(data),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err("抓取网页归档超时".to_string()),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn active_page_mhtml(_app: &AppHandle) -> Result<String, String> {
+    Err("网页归档仅支持 Windows(WebView2)".to_string())
+}
+
+/// 保存网页：`.mhtml/.mht` 用 CDP 抓完整 MHTML（含资源），`.html/.htm` 保存渲染后的 HTML。
 #[tauri::command]
 pub async fn embedded_browser_dock_save_page(app: AppHandle, path: String) -> Result<String, String> {
     let target = PathBuf::from(path.trim());
     if path.trim().is_empty() {
         return Err("保存路径不能为空".to_string());
     }
-    let html = active_page_source(&app).await?;
+    let ext = target
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let body = if ext == "mhtml" || ext == "mht" {
+        active_page_mhtml(&app).await?
+    } else {
+        active_page_source_dom(&app).await?
+    };
     if let Some(parent) = target.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    std::fs::write(&target, html.as_bytes()).map_err(|e| format!("保存网页失败: {e}"))?;
+    std::fs::write(&target, body.as_bytes()).map_err(|e| format!("保存网页失败: {e}"))?;
     Ok(target.to_string_lossy().to_string())
 }
 
+/// 阅读模式：白名单构建正文 DOM（保留标题/段落/图片/链接/列表/表格/代码），
+/// 支持五语言标签与暗色主题；刷新同地址自动重注，退出时还原页面滚动。
 const READER_SCRIPT: &str = r##"(function(){
-  try {
+  var CFG = __IHUI_READER_CONFIG__;
+  var LBL = (CFG && CFG.labels) || {};
+  function exitReader() {
     var old = document.getElementById('__ihui_reader_root');
-    if (old) {
-      old.remove();
-      document.documentElement.style.removeProperty('overflow');
-      window.__IHUI_READER_ON = false;
+    if (old) old.remove();
+    try { document.documentElement.style.overflow = window.__IHUI_READER_PREV_OVERFLOW || ''; } catch (e) {}
+    window.__IHUI_READER_ON = false;
+  }
+  try {
+    if (document.getElementById('__ihui_reader_root')) {
+      if (CFG && CFG.ensure) return JSON.stringify({ on: true });
+      exitReader();
       return JSON.stringify({ on: false });
     }
-    function esc(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (!document.body) return JSON.stringify({ on: false, error: 'document not ready' });
+    var DROP = { SCRIPT:1, STYLE:1, NOSCRIPT:1, IFRAME:1, FORM:1, BUTTON:1, INPUT:1, SELECT:1, TEXTAREA:1, NAV:1, HEADER:1, FOOTER:1, ASIDE:1, SVG:1, CANVAS:1, VIDEO:1, AUDIO:1, OBJECT:1, EMBED:1, TEMPLATE:1 };
+    var KEEP = { H1:1, H2:1, H3:1, H4:1, H5:1, H6:1, P:1, UL:1, OL:1, LI:1, BLOCKQUOTE:1, PRE:1, CODE:1, IMG:1, FIGURE:1, FIGCAPTION:1, A:1, STRONG:1, B:1, EM:1, I:1, BR:1, HR:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1, SUP:1, SUB:1, SPAN:1, DIV:1 };
+    function safeHref(h) {
+      try {
+        var u = new URL(String(h || ''), location.href);
+        if (u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'mailto:') return u.href;
+      } catch (e) {}
+      return '';
     }
-    var article = document.querySelector('article') || document.querySelector('main') || document.body;
-    var nodes = article ? article.querySelectorAll('h1,h2,h3,p,li,blockquote,pre') : [];
-    var content = '';
-    if (nodes && nodes.length >= 2) {
-      var seen = 0;
-      for (var i = 0; i < nodes.length && seen < 500; i++) {
-        var el = nodes[i];
-        var text = (el.innerText || '').trim();
-        if (!text) continue;
-        var tag = el.tagName.toLowerCase();
-        if (tag === 'h1' || tag === 'h2' || tag === 'h3') content += '<h2>' + esc(text) + '</h2>';
-        else if (tag === 'pre') content += '<pre>' + esc(text) + '</pre>';
-        else content += '<p>' + esc(text) + '</p>';
-        seen++;
+    function safeImg(h) {
+      try {
+        var u = new URL(String(h || ''), location.href);
+        if (u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'data:') return u.href;
+      } catch (e) {}
+      return '';
+    }
+    function scoreOf(el) {
+      if (!el || !el.innerText || el.innerText.trim().length < 20) return 0;
+      var paragraphs = el.querySelectorAll('p').length;
+      var headings = el.querySelectorAll('h1,h2,h3').length;
+      var images = el.querySelectorAll('img').length;
+      var lists = el.querySelectorAll('li').length;
+      var weight = paragraphs * 5 + headings * 2 + images * 2 + lists;
+      var len = el.innerText.trim().length;
+      if (el.tagName === 'BODY') weight += 6;
+      return weight + Math.min(40, Math.floor(len / 180));
+    }
+    var pool = [document.querySelector('article'), document.querySelector('main'), document.querySelector('[role="main"]'), document.querySelector('.article-content'), document.querySelector('.post-content'), document.querySelector('.entry-content')];
+    var best = null, bestScore = -1;
+    for (var i = 0; i < pool.length; i++) {
+      if (!pool[i] || pool[i] === document.body) continue;
+      var s = scoreOf(pool[i]);
+      if (s > bestScore) { best = pool[i]; bestScore = s; }
+    }
+    if (!best || bestScore < 8) best = document.body;
+    var article = best || document.body;
+    var budget = 6000;
+    function copyChildren(src, dst, depth) {
+      if (depth > 32 || budget <= 0) return;
+      for (var n = src.firstChild; n; n = n.nextSibling) {
+        if (budget <= 0) break;
+        convert(n, dst, depth + 1);
       }
     }
-    if (!content && article) {
-      var plain = (article.innerText || '').trim();
-      content = plain.split(/\n{2,}/).map(function(p){ return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    function convert(node, out, depth) {
+      if (!node || depth > 32 || budget <= 0) return;
+      if (node.nodeType === 3) {
+        var tx = node.nodeValue || '';
+        if (tx.trim()) { budget--; out.appendChild(document.createTextNode(tx)); }
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      var tag = String(node.tagName || '').toUpperCase();
+      if (DROP[tag]) return;
+      var noise = (String(node.className || '') + ' ' + String(node.id || '')).toLowerCase();
+      if (/(^|[\s_-])(ad|ads|advert|advertisement|banner|promo|sponsor|share|social|comments?|related|recommend|subscribe|newsletter)([\s_-]|$)/.test(noise)) return;
+      try {
+        var st = window.getComputedStyle(node);
+        if (st && (st.display === 'none' || st.visibility === 'hidden')) return;
+      } catch (e) {}
+      if (tag === 'IMG') {
+        var src = safeImg(node.currentSrc || node.getAttribute('src') || node.getAttribute('data-src') || '');
+        if (src) {
+          budget--;
+          var img = document.createElement('img');
+          img.src = src;
+          img.alt = node.getAttribute('alt') || '';
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          out.appendChild(img);
+        }
+        return;
+      }
+      if (tag === 'A') {
+        var href = safeHref(node.getAttribute('href'));
+        if (!href) { copyChildren(node, out, depth); return; }
+        budget--;
+        var a = document.createElement('a');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noreferrer noopener';
+        copyChildren(node, a, depth);
+        out.appendChild(a);
+        return;
+      }
+      if (tag === 'PRE') {
+        budget--;
+        var pre = document.createElement('pre');
+        var codeEl = node.querySelector('code');
+        pre.textContent = String((node.innerText || codeEl || node).innerText || node.textContent || '');
+        out.appendChild(pre);
+        return;
+      }
+      if (!KEEP[tag]) { copyChildren(node, out, depth); return; }
+      budget--;
+      var el = document.createElement(tag.toLowerCase());
+      copyChildren(node, el, depth);
+      out.appendChild(el);
     }
+    var contentBody = document.createElement('div');
+    contentBody.className = 'rd-body';
+    copyChildren(article, contentBody, 0);
+    var hasText = (contentBody.textContent || '').trim().length > 0 || contentBody.querySelector('img') !== null;
+    if (!hasText) {
+      var plain = String((article.innerText || '').trim());
+      if (plain) {
+        var paras = plain.split(/\n{2,}/);
+        for (var pi = 0; pi < paras.length && pi < 600; pi++) {
+          if (!paras[pi].trim()) continue;
+          var pp = document.createElement('p');
+          pp.textContent = paras[pi].trim();
+          contentBody.appendChild(pp);
+        }
+        hasText = true;
+      }
+    }
+    var dark = !!(CFG && CFG.dark);
+    var palette = dark
+      ? { bg:'#15171a', fg:'#e6e8eb', title:'#f2f4f7', muted:'#9aa3ad', card:'#1e2228', border:'#363c45', code:'#1b2027', quote:'#a9b2bd' }
+      : { bg:'#f6f3ec', fg:'#1f2328', title:'#111111', muted:'#6b6b63', card:'#ffffff', border:'#d8d4ca', code:'#ebe7dd', quote:'#55524b' };
     var root = document.createElement('div');
     root.id = '__ihui_reader_root';
-    root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#f6f3ec;color:#1f2328;overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:' + palette.bg + ';color:' + palette.fg + ';overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
     var sheet = document.createElement('style');
-    sheet.textContent = '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}' +
-      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:#6b6b63;}' +
-      '#__ihui_reader_root .rd-close{border:1px solid #d8d4ca;background:#fff;color:#1f2328;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
-      '#__ihui_reader_root h1{font-size:28px;line-height:1.35;margin:0 0 24px;color:#111;}' +
-      '#__ihui_reader_root h2{font-size:21px;line-height:1.45;margin:28px 0 10px;color:#111;}' +
+    sheet.textContent =
+      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:' + palette.muted + ';}' +
+      '#__ihui_reader_root .rd-close{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
+      '#__ihui_reader_root h1{font-size:28px;line-height:1.35;margin:0 0 24px;color:' + palette.title + ';}' +
+      '#__ihui_reader_root h2{font-size:22px;line-height:1.45;margin:28px 0 10px;color:' + palette.title + ';}' +
+      '#__ihui_reader_root h3{font-size:19px;line-height:1.45;margin:22px 0 8px;color:' + palette.title + ';}' +
       '#__ihui_reader_root p{margin:0 0 16px;}' +
-      '#__ihui_reader_root pre{white-space:pre-wrap;background:#ebe7dd;padding:12px 14px;border-radius:8px;font-size:14px;overflow:auto;}' +
-      '#__ihui_reader_root blockquote{border-left:3px solid #c8c2b3;margin:0 0 16px;padding-left:14px;color:#55524b;}';
+      '#__ihui_reader_root a{color:#4f8ff7;text-decoration:underline;}' +
+      '#__ihui_reader_root img{display:block;max-width:100%;height:auto;margin:14px auto;border-radius:8px;}' +
+      '#__ihui_reader_root figure{margin:16px 0;}' +
+      '#__ihui_reader_root figcaption{color:' + palette.muted + ';font-size:14px;text-align:center;}' +
+      '#__ihui_reader_root pre{white-space:pre-wrap;background:' + palette.code + ';padding:12px 14px;border-radius:8px;font-size:14px;overflow:auto;}' +
+      '#__ihui_reader_root code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}' +
+      '#__ihui_reader_root blockquote{border-left:3px solid ' + palette.border + ';margin:0 0 16px;padding-left:14px;color:' + palette.quote + ';}' +
+      '#__ihui_reader_root ul,#__ihui_reader_root ol{padding-left:1.6em;margin:0 0 16px;}' +
+      '#__ihui_reader_root table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:15px;}' +
+      '#__ihui_reader_root th,#__ihui_reader_root td{border:1px solid ' + palette.border + ';padding:6px 10px;text-align:left;}' +
+      '#__ihui_reader_root hr{border:none;border-top:1px solid ' + palette.border + ';margin:24px 0;}' +
+      '#__ihui_reader_root .rd-empty{color:' + palette.muted + ';}';
     root.appendChild(sheet);
     var bar = document.createElement('div');
     bar.className = 'rd-bar';
     var tip = document.createElement('span');
-    tip.textContent = '阅读模式';
+    tip.textContent = LBL.title || '阅读模式';
     var close = document.createElement('button');
     close.className = 'rd-close';
-    close.textContent = '退出阅读模式';
-    close.onclick = function(){ root.remove(); document.documentElement.style.removeProperty('overflow'); window.__IHUI_READER_ON = false; };
+    close.type = 'button';
+    close.textContent = LBL.exit || '退出阅读模式';
+    close.onclick = exitReader;
     bar.appendChild(tip);
     bar.appendChild(close);
     var wrap = document.createElement('div');
     wrap.className = 'rd-wrap';
-    var h1 = document.createElement('h1');
-    h1.textContent = document.title || '';
-    var body = document.createElement('div');
-    body.innerHTML = content || '<p>这个页面没有可提取的正文。</p>';
-    wrap.appendChild(h1);
-    wrap.appendChild(body);
+    if (!hasText || !contentBody.querySelector('h1')) {
+      var h1 = document.createElement('h1');
+      h1.textContent = document.title || '';
+      wrap.appendChild(h1);
+    }
+    if (hasText) {
+      wrap.appendChild(contentBody);
+    } else {
+      var empty = document.createElement('p');
+      empty.className = 'rd-empty';
+      empty.textContent = LBL.empty || '这个页面没有可提取的正文。';
+      wrap.appendChild(empty);
+    }
     root.appendChild(bar);
     root.appendChild(wrap);
+    window.__IHUI_READER_PREV_OVERFLOW = document.documentElement.style.overflow || '';
+    document.documentElement.style.overflow = 'hidden';
     document.body.appendChild(root);
     window.__IHUI_READER_ON = true;
     return JSON.stringify({ on: true });
@@ -2864,17 +3302,126 @@ const READER_SCRIPT: &str = r##"(function(){
   }
 })()"##;
 
+static READER_TAB_STATE: Mutex<Option<HashMap<u64, (String, Value)>>> = Mutex::new(None);
+
+fn reader_url_key(url: &str) -> String {
+    url.split('#').next().unwrap_or(url).to_string()
+}
+
+fn reader_config(labels: Option<Value>, dark: Option<bool>) -> Value {
+    let label_of = |key: &str, fallback: &str| -> String {
+        labels
+            .as_ref()
+            .and_then(|v| v.get(key))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(fallback)
+            .to_string()
+    };
+    json!({
+        "labels": {
+            "title": label_of("title", "阅读模式"),
+            "exit": label_of("exit", "退出阅读模式"),
+            "empty": label_of("empty", "这个页面没有可提取的正文。")
+        },
+        "dark": dark.unwrap_or(false)
+    })
+}
+
+fn render_reader_script(config: &Value) -> String {
+    let cfg = serde_json::to_string(config).unwrap_or_else(|_| "{}".to_string());
+    READER_SCRIPT.replace("__IHUI_READER_CONFIG__", &cfg)
+}
+
+fn reader_state_store() -> &'static Mutex<Option<HashMap<u64, (String, Value)>>> {
+    {
+        let mut guard = READER_TAB_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.is_none() {
+            *guard = Some(HashMap::new());
+        }
+    }
+    &READER_TAB_STATE
+}
+
+/// 当前标签加载完成后，如阅读模式原本开启且仍是同一地址，自动重新进入阅读模式
+/// （刷新不丢阅读模式；跳到别的页面自动清掉旧状态）。
+pub fn reinject_reader_if_needed(app: &AppHandle, id: u64, url: &str) {
+    // 新建/恢复标签会先落一次 about:blank 的 Finished，不能把它当成“跳到别的页”
+    // 而清掉刚转移过来的阅读模式状态。
+    if url.trim().is_empty() || url == "about:blank" {
+        return;
+    }
+    let key = reader_url_key(url);
+    let config = {
+        let mut guard = reader_state_store().lock().unwrap_or_else(|e| e.into_inner());
+        let Some(map) = guard.as_mut() else { return };
+        match map.get(&id).cloned() {
+            Some((saved_url, cfg)) if saved_url == key => Some(cfg),
+            Some(_) => {
+                map.remove(&id);
+                None
+            }
+            None => None,
+        }
+    };
+    let Some(mut config) = config else { return };
+    if let Some(obj) = config.as_object_mut() {
+        obj.insert("ensure".to_string(), Value::Bool(true));
+    }
+    let app_owned = app.clone();
+    tauri::async_runtime::spawn(async move {
+        spawn_blocking_sleep(Duration::from_millis(180)).await;
+        let Some(wv) = app_owned.get_webview(&tab_label(id)) else { return };
+        let script = render_reader_script(&config);
+        if let Ok(value) = crate::embedded_browser_agent::eval_json_on(&wv, &script, Duration::from_secs(5)).await {
+            log::info!(
+                "[embedded-browser-dock] 阅读模式自动重注 id={id} on={}",
+                value.get("on").and_then(Value::as_bool).unwrap_or(false)
+            );
+        }
+    });
+}
+
 /// 切换当前页的沉浸阅读模式(提取正文到干净浮层，再按一次退出)。
 #[tauri::command]
-pub async fn embedded_browser_dock_reader_mode(app: AppHandle) -> Result<bool, String> {
+pub async fn embedded_browser_dock_reader_mode(
+    app: AppHandle,
+    labels: Option<Value>,
+    dark: Option<bool>,
+) -> Result<bool, String> {
     let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
-    let value = crate::embedded_browser_agent::eval_json_on(&wv, READER_SCRIPT, Duration::from_secs(5)).await?;
+    let config = reader_config(labels, dark);
+    let script = render_reader_script(&config);
+    let value = crate::embedded_browser_agent::eval_json_on(&wv, &script, Duration::from_secs(5)).await?;
     if let Some(err) = value.get("error").and_then(Value::as_str) {
         if !err.is_empty() {
             return Err(format!("进入阅读模式失败: {err}"));
         }
     }
-    Ok(value.get("on").and_then(Value::as_bool).unwrap_or(false))
+    let on = value.get("on").and_then(Value::as_bool).unwrap_or(false);
+    let active_id = state(&app).active;
+    let active_url = {
+        let s = state(&app);
+        s.active
+            .and_then(|id| s.tabs.iter().find(|t| t.id == id))
+            .map(|t| t.url.clone())
+            .unwrap_or_default()
+    };
+    if let Some(id) = active_id {
+        let mut guard = reader_state_store().lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        if on {
+            map.insert(id, (reader_url_key(&active_url), config));
+        } else {
+            map.remove(&id);
+        }
+    }
+    Ok(on)
+}
+
+async fn spawn_blocking_sleep(dur: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(dur)).await;
 }
 
 /// 提取当前页上下文（标题 / 网址 / 简介 / 选区 / 正文摘录），供“发送到对话”。
@@ -3860,6 +4407,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 if let Some(rect) = LAST_DOCK_RECT.lock().ok().and_then(|r| *r) {
                     apply_page_zoom(&wv, &url, &rect);
                 }
+                reinject_reader_if_needed(&app, id, &url);
                 crate::browser_store::record_visit(&app, &url, &url);
                 let _ = crate::browser_bookmarks::record_visit(&app, &url, &url);
                 sync_tab_mute(&app, id);
@@ -3922,8 +4470,18 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             favicon: String::new(),
             muted: false,
             pinned: false,
+            discarded: false,
         });
+        let prev_active = s.active;
         s.active = Some(id);
+        // 旧活动标签从这一刻起才算“转入后台”，空闲休眠倒计时必须从切走时开始，
+        // 否则一个看了很久的标签刚切走 1.5 秒就会被误判为闲置超时。
+        if let Some(prev) = prev_active {
+            if prev != id {
+                touch_tab_used(&mut s, prev);
+            }
+        }
+        touch_tab_used(&mut s, id);
     }
     let scale = in_window(app)
         .ok()
@@ -4177,6 +4735,10 @@ pub fn state_json(app: &AppHandle) -> Value {
                 "url": t.url,
                 "title": t.title,
                 "active": s.active == Some(t.id),
+                "favicon": t.favicon,
+                "muted": t.muted,
+                "pinned": t.pinned,
+                "discarded": t.discarded,
             })
         })
         .collect::<Vec<_>>();
@@ -4321,6 +4883,17 @@ fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64),
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let was_open = is_open(app);
     let _guard = opening(app);
+    // 停靠面板标签上限：每次新建前现读设置（4~12），与“独立窗口”分开计数；
+    // about:blank 是前端首帧占位/弹窗临时空页，不计入真实标签数。
+    if target != "about:blank" {
+        let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
+        let count = { real_tab_count(&state(app)) };
+        if count >= max_tabs {
+            return Err(format!(
+                "停靠面板标签已达上限（{max_tabs} 个），可在浏览器设置里调大上限或关闭不用的标签"
+            ));
+        }
+    }
     let rect = clamp_rect(rect_of(app), app);
     // 弹窗式子窗口：认领"谁开的我"（先按完整地址，再按同站点兜底），建好后装代理 opener。
     let opener_id = {
@@ -4376,17 +4949,110 @@ fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64),
     Ok((state_json(app), id))
 }
 
-pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
+/// 把休眠标签按原 URL 重新物化：新建一个 webview 后沿用旧标签的 id 位置与元数据，
+/// 外部仍拿到新 id（前端从 emit 的 tab 列表同步），避免复用尚未释放的窗口 label。
+fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String> {
+    let (url, title, favicon, muted, pinned, index, opener, child_key) = {
+        let s = state(app);
+        let index = s
+            .tabs
+            .iter()
+            .position(|t| t.id == old_id)
+            .ok_or_else(|| format!("标签 {old_id} 不存在"))?;
+        let t = &s.tabs[index];
+        if !t.discarded {
+            return Ok(old_id);
+        }
+        (
+            t.url.clone(),
+            t.title.clone(),
+            t.favicon.clone(),
+            t.muted,
+            t.pinned,
+            index,
+            s.openers.get(&old_id).copied(),
+            s.child_keys.get(&old_id).cloned(),
+        )
+    };
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("恢复休眠标签地址失败: {e}"))?;
+    let prev_trusted = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    let rect = rect_of(app);
+    let new_id = create_tab(app, parsed, rect)?;
     {
         let mut s = state(app);
-        if !s.tabs.iter().any(|t| t.id == id) {
-            return Err(format!("标签 {id} 不存在"));
-        }
-        s.active = Some(id);
+        let new_pos = s
+            .tabs
+            .iter()
+            .position(|t| t.id == new_id)
+            .ok_or_else(|| "恢复休眠标签失败：新标签未落账".to_string())?;
+        let mut tab = s.tabs.remove(new_pos);
+        tab.title = title;
+        tab.favicon = favicon;
+        tab.muted = muted;
+        tab.pinned = pinned;
+        tab.discarded = false;
+        let insert_at = index.min(s.tabs.len());
+        s.tabs.insert(insert_at, tab);
+        s.tabs.retain(|t| t.id != old_id);
+        s.active = Some(new_id);
         s.open = true;
+        if let Some(parent) = opener {
+            s.openers.insert(new_id, parent);
+        }
+        if let Some(key) = child_key {
+            s.child_keys.insert(new_id, key);
+        }
+        s.openers.remove(&old_id);
+        s.child_keys.remove(&old_id);
+        s.last_used_ms.remove(&old_id);
+        touch_tab_used(&mut s, new_id);
+    }
+    {
+        let mut guard = reader_state_store().lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(map) = guard.as_mut() {
+            if let Some(state_value) = map.remove(&old_id) {
+                map.insert(new_id, state_value);
+            }
+        }
+    }
+    DOCK_GEOMETRY_TRUSTED.store(prev_trusted, Ordering::SeqCst);
+    inject_opener_proxy(app, new_id);
+    log::info!("[embedded-browser-dock] 休眠标签恢复 old={old_id} new={new_id} url={url}");
+    Ok(new_id)
+}
+
+pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
+    let discarded = {
+        let s = state(app);
+        let Some(tab) = s.tabs.iter().find(|t| t.id == id) else {
+            return Err(format!("标签 {id} 不存在"));
+        };
+        tab.discarded
+    };
+    let target = if discarded {
+        materialize_discarded_tab(app, id)?
+    } else {
+        id
+    };
+    {
+        let mut s = state(app);
+        if !s.tabs.iter().any(|t| t.id == target) {
+            return Err(format!("标签 {target} 不存在"));
+        }
+        if s.active != Some(target) {
+            if let Some(prev) = s.active {
+                touch_tab_used(&mut s, prev);
+            }
+        }
+        s.active = Some(target);
+        s.open = true;
+        touch_tab_used(&mut s, target);
     }
     apply_rect_to_all(app, rect_of(app));
-    show_only(app, id);
+    show_only(app, target);
     emit_tabs(app);
     Ok(())
 }
@@ -4396,11 +5062,23 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     close_host(app, id);
     let next = {
         let mut s = state(app);
+        let old_index = s.tabs.iter().position(|t| t.id == id);
         s.tabs.retain(|t| t.id != id);
+        s.last_used_ms.remove(&id);
         s.openers.remove(&id);
         s.child_keys.remove(&id);
+        if let Some(guard) = READER_TAB_STATE.lock().ok().as_mut() {
+            if let Some(map) = guard.as_mut() {
+                map.remove(&id);
+            }
+        }
         if s.active == Some(id) {
-            s.active = s.tabs.last().map(|t| t.id);
+            s.active = old_index
+                .and_then(|idx| s.tabs.get(idx).map(|t| t.id))
+                .or_else(|| s.tabs.last().map(|t| t.id));
+        }
+        if let Some(active) = s.active {
+            touch_tab_used(&mut s, active);
         }
         if s.tabs.is_empty() {
             s.open = false;
@@ -4901,10 +5579,13 @@ pub async fn embedded_browser_dock_new_tab(
         .map_err(|e| format!("新建标签失败: {e}"))?
 }
 
-/// 切换到指定的标签页。
+/// 切换到指定的标签页；休眠标签会在此按原 URL 重建页面，必须走阻塞线程池
+/// （避免在 UI 线程里 `add_child` 等主线程而自锁）。
 #[tauri::command]
-pub fn embedded_browser_dock_switch_tab(app: AppHandle, id: u64) -> Result<(), String> {
-    switch_tab(&app, id)
+pub async fn embedded_browser_dock_switch_tab(app: AppHandle, id: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || switch_tab(&app, id))
+        .await
+        .map_err(|e| format!("切换标签失败: {e}"))?
 }
 
 /// 关闭指定的标签页。
@@ -4994,12 +5675,30 @@ pub fn embedded_browser_dock_history_clear(app: AppHandle) -> crate::browser_sto
 /// （打开方式/账号后台/SSO/签到等）一律走右侧工作区标签。
 #[tauri::command]
 pub async fn embedded_browser_dock_popout(app: AppHandle) -> Result<(), String> {
-    let url = current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let (active_id, url) = {
+        let s = state(&app);
+        let id = s
+            .active
+            .ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        let url = s
+            .tabs
+            .iter()
+            .find(|t| t.id == id)
+            .map(|t| t.url.clone())
+            .ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        (id, url)
+    };
     crate::embedded_browser::open_popout_window(app.clone(), url, None)
         .await
         .map_err(|e| e.to_string())?;
-    destroy(&app);
-    let _ = app.emit_to("main", "embedded-browser://dock-popped-out", json!({}));
+    // 只把当前标签移交给独立窗；其余停靠标签和面板必须保留，不能一锅端。
+    close_tab(&app, active_id)?;
+    let remaining = { state(&app).tabs.len() };
+    let _ = app.emit_to(
+        "main",
+        "embedded-browser://dock-popped-out",
+        json!({ "remaining": remaining, "docked": remaining > 0 }),
+    );
     Ok(())
 }
 
@@ -5020,34 +5719,56 @@ pub fn embedded_browser_dock_devtools(app: AppHandle) -> Result<(), String> {
 }
 
 /// 用户缩放（真实浏览器能力）：action = in / out / reset / get，返回新的百分比倍率。
-/// 只改 WebView2 原生 zoom，不碰页面 CSS；所有标签共用同一个倍率，切标签会重新应用。
+/// 按当前标签所在站点（origin）记忆并落盘 `dock-zoom.json`，同一站点所有标签共用；
+/// 只改 WebView2 原生 zoom，不碰页面 CSS。
 #[tauri::command]
 pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64, String> {
-    let current = user_zoom_factor();
-    let next = match action.as_str() {
-        "in" => set_user_zoom_factor(current + USER_ZOOM_STEP),
-        "out" => set_user_zoom_factor(current - USER_ZOOM_STEP),
-        "reset" => set_user_zoom_factor(1.0),
-        "get" => current,
+    ensure_zoom_map_loaded(&app);
+    let (active_id, active_url) = {
+        let s = state(&app);
+        let id = s.active;
+        let url = id
+            .and_then(|id| s.tabs.iter().find(|t| t.id == id))
+            .map(|t| t.url.clone())
+            .unwrap_or_default();
+        (id, url)
+    };
+    let origin = zoom_origin_key(&active_url);
+    let current_milli = origin_zoom_milli(&origin);
+    let next_milli = match action.as_str() {
+        "in" => clamp_zoom_milli(current_milli.saturating_add((USER_ZOOM_STEP * 1000.0).round() as u32)),
+        "out" => clamp_zoom_milli(current_milli.saturating_sub((USER_ZOOM_STEP * 1000.0).round() as u32)),
+        "reset" => 1000,
+        "get" => current_milli,
         other => return Err(format!("不支持的缩放动作: {other}")),
     };
     if action == "get" {
-        return Ok(next);
+        return Ok(next_milli as f64 / 1000.0);
     }
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        let rect = rect_of(&handle);
-        let tabs: Vec<(u64, String)> = {
-            let s = state(&handle);
-            s.tabs.iter().map(|t| (t.id, t.url.clone())).collect()
-        };
-        for (id, url) in tabs {
-            if let Some(wv) = handle.get_webview(&tab_label(id)) {
-                apply_page_zoom(&wv, &url, &rect);
+    let factor = set_origin_zoom_milli(&app, &origin, next_milli);
+    if let Some(active_id) = active_id {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let rect = rect_of(&handle);
+            let tabs: Vec<(u64, String)> = {
+                let s = state(&handle);
+                s.tabs
+                    .iter()
+                    .filter(|t| !t.discarded)
+                    .map(|t| (t.id, t.url.clone()))
+                    .collect()
+            };
+            for (id, url) in tabs {
+                // 同一站点的标签一起变；其他站点保持各自记住的比例。
+                if id == active_id || zoom_origin_key(&url) == origin {
+                    if let Some(wv) = handle.get_webview(&tab_label(id)) {
+                        apply_page_zoom(&wv, &url, &rect);
+                    }
+                }
             }
-        }
-    });
-    Ok(next)
+        });
+    }
+    Ok(factor)
 }
 
 /// 页内查找（真实浏览器能力）：在页面里收集全部命中并用 CSS Custom Highlight
@@ -5206,6 +5927,50 @@ mod tests {
         assert!(js.contains("var entries=[]"));
         assert!(js.contains("groups.push(grp)"));
         assert!(js.contains("starts.length>=2000"));
+    }
+
+    #[test]
+    fn zoom_origin_key_tracks_site_not_path() {
+        assert_eq!(
+            zoom_origin_key("https://Example.COM/path/a?b=1#c"),
+            "https://example.com"
+        );
+        assert_eq!(
+            zoom_origin_key("https://example.com:443/other"),
+            "https://example.com"
+        );
+        assert_eq!(
+            zoom_origin_key("http://localhost:3000/page"),
+            "http://localhost:3000"
+        );
+        assert_eq!(zoom_origin_key("about:blank"), "about:blank");
+        assert_eq!(zoom_origin_key("file:///C:/a.html"), "about:blank");
+        assert_ne!(
+            zoom_origin_key("https://a.com/one"),
+            zoom_origin_key("https://b.com/one")
+        );
+        assert_eq!(clamp_zoom_milli(100), 500);
+        assert_eq!(clamp_zoom_milli(9999), 2500);
+    }
+
+    #[test]
+    fn reader_script_supports_i18n_dark_and_media() {
+        let cfg = reader_config(
+            Some(json!({ "title": "Reader", "exit": "Exit", "empty": "No article" })),
+            Some(true),
+        );
+        let js = render_reader_script(&cfg);
+        assert!(!js.contains("__IHUI_READER_CONFIG__"));
+        assert!(js.contains("\"dark\":true"));
+        assert!(js.contains("\"title\":\"Reader\""));
+        assert!(js.contains("safeImg"));
+        assert!(js.contains("safeHref"));
+        assert!(js.contains("#15171a"));
+        assert!(js.contains("figcaption"));
+        assert!(js.contains("exitReader"));
+        let fallback = reader_config(None, None);
+        assert_eq!(fallback["labels"]["title"], "阅读模式");
+        assert_eq!(fallback["dark"], false);
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

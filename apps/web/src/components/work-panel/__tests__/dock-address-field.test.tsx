@@ -21,6 +21,8 @@ vi.mock('next-intl', () => ({
     if (key === 'switchSearchEngineAria') return '切换搜索引擎'
     if (key === 'addressSuggestBookmarks') return '书签'
     if (key === 'addressSuggestHistory') return '历史'
+    if (key === 'siteInfoTitle') return '站点信息'
+    if (key === 'siteInfoPermissions') return '查看站点权限'
     return key
   },
 }))
@@ -30,6 +32,7 @@ function renderField(overrides: Partial<WorkPanelAddressFieldProps> = {}) {
     isReadOnlyPip: false,
     isDockedMode: true,
     isSecure: true,
+    currentUrl: 'https://aizhs.top/doc',
     isLoading: false,
     placeholder: '搜索或输入网址',
     bookmarks: [{ url: 'https://aizhs.top', title: '智汇AI' } as never],
@@ -131,5 +134,35 @@ describe('WorkPanelAddressField', () => {
     const first = screen.getAllByRole('option')[0]!
     expect(input.getAttribute('aria-activedescendant')).toBe(first.id)
     expect(first.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('站点信息按钮展示 origin 与 HTTPS 状态，可跳转站点权限，Esc 关闭', () => {
+    const onOpenSitePermissions = vi.fn()
+    renderField({ onOpenSitePermissions })
+    const trigger = screen.getByRole('button', { name: '站点信息' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    const dialog = screen.getByRole('dialog', { name: '站点信息' })
+    expect(dialog.textContent).toContain('https://aizhs.top')
+    expect(dialog.textContent).toContain('siteInfoSecure')
+    expect(screen.queryByRole('listbox')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '查看站点权限' }))
+    expect(onOpenSitePermissions).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: '站点信息' })).toBeNull()
+
+    fireEvent.click(trigger)
+    fireEvent.keyDown(screen.getByRole('dialog', { name: '站点信息' }), { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '站点信息' })).toBeNull()
+  })
+
+  it('HTTP 页面展示不安全提示而不是隐藏安全状态', () => {
+    renderField({ isSecure: false, currentUrl: 'http://example.com/page' })
+    const trigger = screen.getByRole('button', { name: '站点信息' })
+    fireEvent.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: '站点信息' })
+    expect(dialog.textContent).toContain('http://example.com')
+    expect(dialog.textContent).toContain('siteInfoInsecure')
   })
 })
