@@ -4,10 +4,11 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, desc } from 'drizzle-orm'
+import { eq, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { zhihuiValueAccounts, agents, lessons, users } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
+import { bizDayKey } from '../utils/biz-day.js'
 
 // =============================================================================
 // Zod schemas
@@ -61,12 +62,14 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
     const { limit } = parsed.data
     const period = normalizePeriod(parsed.data.period, parsed.data.range)
 
-    // total：直接按 points 降序；其余周期按经验值近似排序（积分流水聚合需重表，此处降级为总积分）
-    const orderColumn = period === 'total' ? zhihuiValueAccounts.balanceCents : zhihuiValueAccounts.experience
+    // 智汇值榜与账户页同口径：余额 + 当日赠送 - 预扣（不小于 0），旧口径只取 balanceCents 会少一份今日赠送。
+    const today = bizDayKey(new Date())
+    const availableCentsExpr = sql<number>`GREATEST(0, ${zhihuiValueAccounts.balanceCents} + CASE WHEN ${zhihuiValueAccounts.dailyDate} = ${today} THEN ${zhihuiValueAccounts.dailyCents} ELSE 0 END - ${zhihuiValueAccounts.reservedCents})`
+    const orderColumn = period === 'total' ? availableCentsExpr : zhihuiValueAccounts.experience
     const rows = await db
       .select({
         userId: zhihuiValueAccounts.userId,
-        points: zhihuiValueAccounts.balanceCents,
+        points: availableCentsExpr,
         level: zhihuiValueAccounts.level,
         experience: zhihuiValueAccounts.experience,
         nickname: users.nickname,
@@ -152,3 +155,4 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
 
 export default rankingRoutes
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

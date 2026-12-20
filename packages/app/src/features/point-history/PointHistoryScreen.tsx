@@ -15,6 +15,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { History } from 'lucide-react-native'
 
 import { Loading, Refreshable, cardSurface } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 /** 积分历史/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointHistoryItem, PointHistoryScreenProps }
 
@@ -101,8 +102,8 @@ export function PointHistoryScreen({
                     item.points < 0 ? styles.pointsNegative : styles.pointsPositive,
                   ]}
                 >
-                  {item.points > 0 ? '+' : ''}
-                  {item.points}
+                  {item.points > 0 ? '+' : item.points < 0 ? '-' : ''}
+                  {formatPrice(Math.abs(item.points))}
                 </Text>
               </View>
               <View style={styles.metaRow}>
@@ -189,3 +190,4 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

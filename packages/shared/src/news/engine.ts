@@ -674,6 +674,7 @@ export function buildNewsEngineClusters(
     let bestScore = 0
     for (const cluster of clusters) {
       const rep = cluster.items[0]
+      if (!rep) continue
       const repTokens = tokenizeNewsText(rep.title)
       const similarity = weightedJaccard(titleTokens, repTokens)
       const repEntities = entityTokensOf(rep.title)

@@ -21,6 +21,7 @@ import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -172,8 +173,8 @@ export function PointsScreen({
     ? account.points + (account.dailyCredit?.remaining ?? account.dailyPoints ?? 0)
     : undefined
   const stats = [
-    { key: 'earned', label: t('points.totalEarned'), value: account?.totalEarned },
-    { key: 'spent', label: t('points.totalSpent'), value: account?.totalSpent },
+    { key: 'earned', label: t('points.totalEarned'), value: account ? formatPrice(account.totalEarned) : undefined },
+    { key: 'spent', label: t('points.totalSpent'), value: account ? formatPrice(account.totalSpent) : undefined },
     {
       key: 'level',
       label: t('points.levelLabel'),
@@ -210,7 +211,7 @@ export function PointsScreen({
               title={t('points.title')}
               subtitle={t('points.subtitle')}
               metric={{
-                value: availablePoints !== undefined ? String(availablePoints) : '—',
+                value: availablePoints !== undefined ? formatPrice(availablePoints) : '—',
                 label: t('points.current'),
               }}
               icon={<Coins size={ICON_SIZES['2xl']} color={masterGold} />}
@@ -221,8 +222,8 @@ export function PointsScreen({
             {account?.dailyCredit ? (
               <Text style={styles.cardMuted}>
                 {t('points.dailyCreditHint', {
-                  remaining: account.dailyCredit.remaining,
-                  granted: account.dailyCredit.granted,
+                  remaining: formatPrice(account.dailyCredit.remaining),
+                  granted: formatPrice(account.dailyCredit.granted),
                 })}
               </Text>
             ) : null}
@@ -272,7 +273,7 @@ export function PointsScreen({
               </View>
               <Text style={styles.cardMuted}>
                 {t('points.signIn.consecutiveDays', { days: today?.consecutiveDays ?? 0 })} ·{' '}
-                {t('points.signIn.todayReward')}: {today?.todayReward ?? 0}
+                {t('points.signIn.todayReward')}: {formatPrice(today?.todayReward ?? 0)}
               </Text>
               <Button
                 variant="default"
@@ -317,7 +318,7 @@ export function PointsScreen({
                         <Text style={styles.txSource}>{row.signInDate}</Text>
                       </View>
                       <View style={styles.txRight}>
-                        <Text style={[styles.txAmount, styles.txIn]}>+{row.rewardPoints}</Text>
+                        <Text style={[styles.txAmount, styles.txIn]}>+{formatPrice(Math.abs(row.rewardPoints))}</Text>
                         <Text style={styles.cardMuted}>
                           {t('points.signIn.historyConsecutive', { days: row.consecutiveDays })}
                         </Text>
@@ -392,10 +393,10 @@ export function PointsScreen({
                     <View style={styles.txRight}>
                       <Text style={[styles.txAmount, tx.income ? styles.txIn : styles.txOut]}>
                         {tx.income ? '+' : '-'}
-                        {tx.amount}
+                        {formatPrice(Math.abs(tx.amount))}
                       </Text>
                       <Text style={styles.cardMuted}>
-                        {t('points.balance')}: {tx.balanceAfter}
+                        {t('points.balance')}: {formatPrice(tx.balanceAfter)}
                       </Text>
                     </View>
                   </View>
@@ -525,3 +526,4 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
