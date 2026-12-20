@@ -252,4 +252,154 @@ describe('AutoTooltipLayer 全局自动提示', () => {
     })
     expect(screen.getByRole('tooltip').textContent).toContain('删除备份记录')
   })
+
+  it('挂载时把已有原生 title 转为统一 data-tooltip 并移除 title', () => {
+    const { container } = render(
+      <div>
+        <button type="button" title="刷新列表">
+          <svg aria-hidden="true" />
+        </button>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = container.querySelector('button') as HTMLButtonElement
+    expect(button.hasAttribute('title')).toBe(false)
+    expect(button.getAttribute('data-tooltip')).toBe('刷新列表')
+    expect(button.getAttribute('aria-label')).toBe('刷新列表')
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('刷新列表')
+  })
+
+  it('运行时动态写入的 title 也会被剥离并接管为统一提示', async () => {
+    const { container } = render(
+      <div>
+        <button type="button" aria-label="复制">
+          <svg aria-hidden="true" />
+        </button>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = container.querySelector('button') as HTMLButtonElement
+    await act(async () => {
+      button.setAttribute('title', '旧的原生提示')
+      await Promise.resolve()
+    })
+    expect(button.hasAttribute('title')).toBe(false)
+    expect(button.getAttribute('data-tooltip')).toBe('旧的原生提示')
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('旧的原生提示')
+  })
+
+  it('深层嵌套子节点悬停仍能找到上层容器的统一提示', () => {
+    const { container } = render(
+      <div>
+        <div data-tooltip="上层容器提示">
+          <div>
+            <div>
+              <div>
+                <div>
+                  <div>
+                    <div>
+                      <div>
+                        <div>
+                          <div>
+                            <span data-testid="deep-leaf">内容</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const leaf = screen.getByTestId('deep-leaf')
+    const anchor = container.querySelector('[data-tooltip]') as HTMLElement
+    mockRect(leaf)
+    mockRect(anchor, { width: 160, height: 80 })
+    fireEvent.pointerOver(leaf, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('上层容器提示')
+  })
+
+  it('后插入 DOM 的子树里带 title 的元素也会被即时中和', async () => {
+    const { container } = render(
+      <div>
+        <div data-testid="late-host" />
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const host = container.querySelector('[data-testid="late-host"]') as HTMLDivElement
+    const late = document.createElement('button')
+    late.setAttribute('title', '稍后出现')
+    await act(async () => {
+      host.appendChild(late)
+      await Promise.resolve()
+    })
+    expect(late.hasAttribute('title')).toBe(false)
+    expect(late.getAttribute('data-tooltip')).toBe('稍后出现')
+  })
+
+  it('SVG 内 title 子元素会被移除且不残留原生提示', () => {
+    const { container } = render(
+      <div>
+        <svg data-testid="standalone-icon">
+          <title>矢量图标说明</title>
+          <circle cx="6" cy="6" r="4" />
+        </svg>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const svg = screen.getByTestId('standalone-icon')
+    expect(container.querySelector('svg title')).toBeNull()
+    expect(svg.getAttribute('aria-label')).toBe('矢量图标说明')
+    expect(svg.getAttribute('data-tooltip')).toBe('矢量图标说明')
+  })
+
+  it('iframe 的 title 迁移到 aria-label 后移除，避免原生气泡同时保留无障碍名', () => {
+    const { container } = render(
+      <div>
+        <iframe title="内嵌预览" />
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const iframe = container.querySelector('iframe') as HTMLIFrameElement
+    expect(iframe.hasAttribute('title')).toBe(false)
+    expect(iframe.getAttribute('aria-label')).toBe('内嵌预览')
+  })
+
+  it('data-tooltip="false" 的元素剥离 title 后仍保持关闭提示语义', () => {
+    const { container } = render(
+      <div>
+        <button type="button" data-tooltip="false" title="不应显示">
+          <svg aria-hidden="true" />
+        </button>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = container.querySelector('button') as HTMLButtonElement
+    expect(button.hasAttribute('title')).toBe(false)
+    expect(button.getAttribute('data-tooltip')).toBe('false')
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -549,7 +549,98 @@ function resolveAutoTooltip(target: EventTarget | null): AutoTooltipCandidate | 
     node = node.parentElement
     depth += 1
   }
+  // 超过层数上限仍要兜住上层显式 data-tooltip 容器(原生 title 兜底剥离后写在容器上)
+  if (target instanceof Element) {
+    const explicitAncestor = target.closest('[data-tooltip]')
+    if (
+      explicitAncestor &&
+      explicitAncestor !== document.body &&
+      explicitAncestor !== document.documentElement
+    ) {
+      const explicit = collapseAutoTooltipText(explicitAncestor.getAttribute('data-tooltip') ?? '')
+      if (explicit === 'false') return null
+      const label = clipAutoTooltipText(explicit || accessibleLabelOf(explicitAncestor))
+      if (label) return { anchor: explicitAncestor as HTMLElement, label }
+    }
+  }
   return null
+}
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+
+function nativeTitleLabelOf(raw: string | null): string {
+  const text = collapseAutoTooltipText(raw ?? '')
+  if (!text) return ''
+  if (text.length <= AUTO_TOOLTIP_MAX_TEXT_LENGTH) return text
+  return `${text.slice(0, AUTO_TOOLTIP_MAX_TEXT_LENGTH - 1)}…`
+}
+
+/**
+ * 原生 title 属性兜底剥离(2026-12-20 李总要求「彻底根治杜绝」):
+ * 源码守门 18 只能拦仓内写法，第三方库、富文本 HTML、运行时 setAttribute 仍可能把 title 写进 DOM。
+ * 这里在挂载时与 MutationObserver 回调里统一把 title 转为 data-tooltip 后移除，浏览器原生提示窗失去来源；
+ * iframe 的 title 是无障碍名称，先迁到 aria-label 再移除，避免破坏读屏。
+ */
+function neutralizeNativeTitleAttribute(element: Element) {
+  if (!element.hasAttribute('title')) return
+  const label = nativeTitleLabelOf(element.getAttribute('title'))
+  element.removeAttribute('title')
+  if (!label) return
+  if (element.tagName.toLowerCase() === 'iframe') {
+    if (!element.hasAttribute('aria-label') && !element.hasAttribute('aria-labelledby')) {
+      element.setAttribute('aria-label', label)
+    }
+    return
+  }
+  if (
+    element.matches(`${AUTO_TOOLTIP_INTERACTIVE_SELECTOR}, input, select, textarea`) &&
+    !explicitAriaLabelOf(element) &&
+    !collapseAutoTooltipText(element.textContent ?? '') &&
+    !collapseAutoTooltipText(element.querySelector('img[alt]')?.getAttribute('alt') ?? '')
+  ) {
+    element.setAttribute('aria-label', label)
+  }
+  if (!element.hasAttribute('data-tooltip')) {
+    element.setAttribute('data-tooltip', label)
+  }
+}
+
+function neutralizeSvgTitleElement(title: Element) {
+  if (title.namespaceURI !== SVG_NAMESPACE) return
+  const svg = title.closest('svg')
+  const label = nativeTitleLabelOf(title.textContent)
+  title.remove()
+  if (!svg || !label || svg.hasAttribute('data-unified-tooltip')) return
+  if (
+    !svg.hasAttribute('aria-label') &&
+    !svg.hasAttribute('aria-labelledby') &&
+    svg.getAttribute('aria-hidden') !== 'true'
+  ) {
+    svg.setAttribute('aria-label', label)
+  }
+  const labeledAncestor = svg.parentElement?.closest(
+    'button, a, [role="button"], [aria-label], [data-tooltip]',
+  )
+  if (!labeledAncestor && !svg.hasAttribute('data-tooltip')) {
+    svg.setAttribute('data-tooltip', label)
+  }
+}
+
+function neutralizeNativeTitlesIn(root: ParentNode) {
+  if (root instanceof Element) {
+    if (root.namespaceURI === SVG_NAMESPACE && root.tagName.toLowerCase() === 'title') {
+      neutralizeSvgTitleElement(root)
+      return
+    }
+    neutralizeNativeTitleAttribute(root)
+  }
+  root.querySelectorAll?.('[title], svg title').forEach((element) => {
+    if (element.namespaceURI === SVG_NAMESPACE && element.tagName.toLowerCase() === 'title') {
+      neutralizeSvgTitleElement(element)
+    } else {
+      neutralizeNativeTitleAttribute(element)
+    }
+  })
 }
 
 /**
@@ -574,6 +665,30 @@ function AutoTooltipLayer() {
   const hideTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const unmountTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const describedRef = React.useRef<{ el: HTMLElement; previous: string | null } | null>(null)
+
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes') {
+          if (mutation.target instanceof Element) neutralizeNativeTitleAttribute(mutation.target)
+          continue
+        }
+        if (mutation.type !== 'childList') continue
+        for (const node of Array.from(mutation.addedNodes)) {
+          if (node instanceof Element) neutralizeNativeTitlesIn(node)
+        }
+      }
+    })
+    neutralizeNativeTitlesIn(document)
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['title'],
+    })
+    return () => observer.disconnect()
+  }, [])
 
   const restoreDescribedBy = React.useCallback(() => {
     const previous = describedRef.current

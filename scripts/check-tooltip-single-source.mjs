@@ -230,7 +230,7 @@ function tooltipContentOverrideProblems(src) {
 }
 
 // ─── T11:纯图标控件必须有可访问名/提示文案 ─────────────────────
-const T11_LABEL_ATTRS = ['aria-label', 'aria-labelledby', 'accessibilityLabel', 'title']
+const T11_LABEL_ATTRS = ['aria-label', 'aria-labelledby', 'accessibilityLabel']
 const T11_PASSTHROUGH_LABEL_TAGS = new Set(['ActionButton', 'ToolbarButton', 'ToolButton'])
 const T11_SELF_CONTAINED_TAGS = new Set([
   'IconButton',
@@ -622,6 +622,12 @@ function selfTest() {
       'T11 反例:纯图标按钮缺少可访问名',
       iconControlProblems(
         "import { Trash2 } from 'lucide-react'\nconst x = <button><Trash2 /></button>",
+      ).length > 0,
+    ],
+    [
+      'T11 反例:仅靠 title 原生提示不算可访问名',
+      iconControlProblems(
+        "import { Trash2 } from 'lucide-react'\nconst x = <button title='删除'><Trash2 /></button>",
       ).length > 0,
     ],
     [
