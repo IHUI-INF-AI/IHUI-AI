@@ -20,12 +20,12 @@ describe('news-agent-openapi', () => {
     >
   }
 
-  it('输出 OpenAPI 3.1 与 3.3.0 版本号', () => {
+  it('输出 OpenAPI 3.1 与 3.4.0 版本号', () => {
     expect(spec.openapi).toBe('3.1.0')
-    expect(spec.info.version).toBe('3.3.0')
+    expect(spec.info.version).toBe('3.4.0')
   })
 
-  it('覆盖统一入口、11 条专用短地址、镜像同步、OpenAPI 与订阅源共 16 条路径', () => {
+  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI 与订阅源共 18 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -39,6 +39,8 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/weekly/{week}',
       '/api/news/agent/monthly',
       '/api/news/agent/monthly/{month}',
+      '/api/news/agent/reports',
+      '/api/news/agent/topics',
       '/api/news/agent/snapshot',
       '/api/news/agent/ledger',
       '/api/news/agent/openapi',
@@ -67,6 +69,10 @@ describe('news-agent-openapi', () => {
     expect(paramsOf('/api/news/agent/monthly/{month}')).toEqual(
       expect.arrayContaining(['format', 'month']),
     )
+    expect(paramsOf('/api/news/agent/reports')).toEqual(
+      expect.arrayContaining(['format', 'kind', 'limit']),
+    )
+    expect(paramsOf('/api/news/agent/topics')).toEqual(expect.arrayContaining(['format']))
     expect(paramsOf('/api/news/agent/snapshot')).toEqual(
       expect.arrayContaining(['limit', 'page', 'fields', 'scope']),
     )

@@ -8,6 +8,7 @@ import {
   isValidNewsAgentIsoWeek,
   isValidNewsAgentMonth,
   isoWeeksInYear,
+  newsAgentReportPeriodError,
 } from '../src/utils/news-agent-period.js'
 
 describe('news-agent-period 严格期号校验', () => {
@@ -52,5 +53,14 @@ describe('news-agent-period 严格期号校验', () => {
     expect(isValidNewsAgentMonth('2026-1')).toBe(false)
     expect(isValidNewsAgentMonth('2026/12')).toBe(false)
     expect(isValidNewsAgentMonth('')).toBe(false)
+  })
+
+  it('统一错误文案按报告类型返回，合法期号返回 null', () => {
+    expect(newsAgentReportPeriodError('daily', '2026-12-20')).toBeNull()
+    expect(newsAgentReportPeriodError('daily', '2026-02-30')).toContain('YYYY-MM-DD')
+    expect(newsAgentReportPeriodError('weekly', '2026-W53')).toBeNull()
+    expect(newsAgentReportPeriodError('weekly', '2025-W53')).toContain('YYYY-Www')
+    expect(newsAgentReportPeriodError('monthly', '2026-11')).toBeNull()
+    expect(newsAgentReportPeriodError('monthly', '2026-13')).toContain('YYYY-MM')
   })
 })

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 情报 Agent 3.3 专用短地址的严格期号校验。
+ * 情报 Agent 3.3+ 专用短地址的严格期号校验。
  * 日报只认真实日历日期，周报只认真实 ISO 周，月报只认 01-12 月；
  * 校验失败返回 400，校验通过但无对应期返回 404，绝不拿相邻期报告顶替。
  */
@@ -54,4 +54,18 @@ export function isValidNewsAgentMonth(value: string): boolean {
   if (!match) return false
   const month = Number(match[2])
   return month >= 1 && month <= 12
+}
+
+/** 按报告类型返回期号错误文案；null 表示期号合法。统一入口与专用短地址共用同一口径。 */
+export function newsAgentReportPeriodError(
+  kind: 'daily' | 'weekly' | 'monthly',
+  value: string,
+): string | null {
+  if (kind === 'daily') {
+    return isValidNewsAgentDate(value) ? null : '无效的日期，请使用真实日历日期（YYYY-MM-DD）'
+  }
+  if (kind === 'weekly') {
+    return isValidNewsAgentIsoWeek(value) ? null : '无效的 ISO 周，请使用 YYYY-Www（如 2026-W50）'
+  }
+  return isValidNewsAgentMonth(value) ? null : '无效的月份，请使用 YYYY-MM（如 2026-11）'
 }
