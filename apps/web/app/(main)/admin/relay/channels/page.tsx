@@ -54,6 +54,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip, confirmDialog } from '@/components/feedback'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 type Strategy = 'weight' | 'round-robin' | 'least-latency'
 type CircuitState = 'closed' | 'open' | 'half-open'
@@ -349,10 +350,7 @@ export default function AdminRelayChannelsPage() {
   // Batch selection and test dialog controls.
   const toggleSelect = (id: string) => {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
   const toggleSelectAll = (ids: string[]) => {

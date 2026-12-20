@@ -10,6 +10,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface ProgressStep {
   id: string
@@ -53,10 +54,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

@@ -16,15 +16,13 @@
  */
 
 import { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY } from '@ihui/shared'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY }
 
 /** 切换某组的折叠态:返回新 Set,不原地改传入集合(React 状态更新要求新引用) */
 export function toggleCollapsedVendor(prev: ReadonlySet<string>, label: string): Set<string> {
-  const next = new Set(prev)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  return next
+  return toggleSetValue(prev, label)
 }
 
 /** 解析本机存储里的折叠组清单:非数组 / 坏 JSON / 空串与脏条目全部丢弃 */

@@ -4,10 +4,7 @@
 
 'use client'
 
-import {
-  eduTermListQueryOptions,
-  eduClassListQueryOptions,
-} from '../edu-queries'
+import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -83,6 +80,7 @@ import type {
   ReminderStats,
 } from './finance-shared'
 import { BILLING_CYCLE_KEYS, TUITION_STATUS_KEYS, TUITION_STATUS_COLOR_MAP } from './finance-shared'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export default function FinancePage() {
   const t = useTranslations('eduFinance')
@@ -397,10 +395,7 @@ export default function FinancePage() {
 
   const toggleReminderSelect = (id: string) => {
     setReminderSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

@@ -34,6 +34,7 @@ import type { UnifiedStatusFilter } from './created-agents-unified-label'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import { DEGRADED_LABEL_KEYS, UNIFIED_SOURCE_ORDER } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsAll')
@@ -65,10 +66,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   }
   const togglePicked = (id: string) =>
     setPicked((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   const keywordLc = keyword.trim().toLowerCase()
   /**

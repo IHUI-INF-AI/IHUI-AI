@@ -29,6 +29,7 @@ import {
   ContentTemplateLibrary,
   type ContentTemplate,
 } from '@/components/publish/ContentTemplateLibrary'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface Account {
   id: number
@@ -156,10 +157,7 @@ function NewPublishPage() {
 
   function togglePlatform(p: string) {
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(p)) next.delete(p)
-      else next.add(p)
-      return next
+      return toggleSetValue(prev, p)
     })
   }
 

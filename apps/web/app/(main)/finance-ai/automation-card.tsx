@@ -24,6 +24,7 @@ import {
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export const AUTOMATION_TARGETS = [
   'etax_invoice_ledger',
@@ -81,10 +82,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
 
   const toggle = (id: AutomationTargetId) =>
     setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
 
   const submit = () => {

@@ -26,6 +26,7 @@ import type { Lesson, Chapter, ChForm } from './types'
 import { ChapterList } from './ChapterList'
 import { ChapterDialog } from './ChapterDialog'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 export default function EduCourseChaptersPage() {
   const t = useTranslations('admin.edu.course.chapters')
@@ -65,10 +66,7 @@ export default function EduCourseChaptersPage() {
 
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
+      return toggleSetValue(prev, id)
     })
   }
 

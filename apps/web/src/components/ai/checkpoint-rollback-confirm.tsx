@@ -27,6 +27,7 @@ import {
 } from '@/api/checkpoint-api'
 import { prepareImpactFiles } from '@/components/ai/checkpoint-impact'
 import { DiffPreview } from '@/components/ai/diff-preview'
+import { toggleSetValue } from '@/lib/toggle-set'
 
 interface CheckpointRollbackConfirmProps {
   open: boolean
@@ -85,10 +86,7 @@ export function CheckpointRollbackConfirm({
 
   const toggle = (path: string) => {
     setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
+      return toggleSetValue(prev, path)
     })
   }
 

@@ -10,6 +10,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { cn } from '../lib/utils'
 import { SearchInput } from '@ihui/rn-app/components/SearchInputWeb'
 import { TapTarget } from './tap-target'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export interface TreeNode {
   id: string
@@ -165,10 +166,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
 
     const toggleExpand = (id: string) =>
       setExpanded((prev) => {
-        const next = new Set(prev)
-        if (next.has(id)) next.delete(id)
-        else next.add(id)
-        return next
+        return toggleSetValue(prev, id)
       })
 
     const handleSelect = (id: string) => {
@@ -217,7 +215,6 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
             >
               {hasChildren ? (
                 <TapTarget
-                  aria-label={isExpanded ? '收起子级' : '展开子级'}
                   tabIndex={-1}
                   className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md hover:bg-accent-foreground/10"
                   onClick={(e) => {
