@@ -16,6 +16,7 @@ import {
 } from '@ihui/shared/news'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { formatNewsCompactDateTime as formatTime } from './helpers'
 
 interface Props {
   topics: readonly NewsHotTopic[]
@@ -29,23 +30,6 @@ const TIER_TONE: Record<string, string> = {
   热: 'bg-orange-500 text-white',
   升: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
   新: 'bg-muted text-muted-foreground',
-}
-
-function formatTime(iso: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return iso
-  }
 }
 
 export function NewsHotBoard({ topics, isLoading, error, onRetry }: Props) {

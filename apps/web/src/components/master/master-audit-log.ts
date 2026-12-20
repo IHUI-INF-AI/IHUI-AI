@@ -10,7 +10,7 @@
  * "刚才总管到底做了什么"的本地凭据，配合已有批量撤销与智能体回收站使用。
  */
 
-import { subscribeListener } from '@ihui/shared/utils/listener-set'
+import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
 
 export type MasterAuditTone = 'default' | 'danger' | 'success'
 
@@ -69,10 +69,6 @@ function persist() {
   }
 }
 
-function emit() {
-  for (const listener of listeners) listener()
-}
-
 /** 追加一条本地操作记录（最新在前）。 */
 export function logMasterOperation(input: MasterAuditInput): void {
   const action = input.action.trim()
@@ -87,13 +83,13 @@ export function logMasterOperation(input: MasterAuditInput): void {
   }
   entries = [entry, ...entries].slice(0, MAX_ENTRIES)
   persist()
-  emit()
+  notifyListeners(listeners)
 }
 
 export function clearMasterAuditLog(): void {
   entries = EMPTY
   persist()
-  emit()
+  notifyListeners(listeners)
 }
 
 export function getMasterAuditSnapshot(): MasterAuditEntry[] {
@@ -107,7 +103,7 @@ export function subscribeMasterAudit(listener: () => void): () => void {
 /** 测试用：从 localStorage 重新读取并通知订阅者。 */
 export function reloadMasterAuditLog(): void {
   entries = loadEntries()
-  emit()
+  notifyListeners(listeners)
 }
 
 /** 测试用：清空内存与 localStorage。 */
@@ -120,5 +116,5 @@ export function resetMasterAuditLogForTests(): void {
       // ignore
     }
   }
-  emit()
+  notifyListeners(listeners)
 }

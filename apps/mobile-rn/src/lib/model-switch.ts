@@ -11,9 +11,8 @@
 //  ②没有在途流 ⇒ 不终止(纯换档不该打断任何东西,也不该打扰用户);
 //  ③变了且有流 ⇒ 终止,本轮档位取「最新非空值」,不让用户重发。
 //
-// 为什么不住在 packages/shared:web 与小程序各有一份同名端内实现,而
-// `scripts/check-shared-layer-duplication.mjs`(守门 40,blocking)把「shared 有名、端内同名」直接判红;
-// 在那两端把 import 指回 shared 之前先把同名模块搬进 shared,只会造出一道与提交内容无关的恒红门(AGENTS §12e)。
+// 纯判据已统一到 `@ihui/shared/chat/model-switch`（四端唯一真相源），本文件只保留 RN 端的
+// 平台终止动作，并原样转出判据以保持端内 import 路径兼容。
 //
 // 平台差异(照小程序腿同一条口径写清,不照搬 web 的多余出口):web 的终止出口还带「标记 #21 中断态」
 // 「通知网关 /api/ai/chat/abort」「回收压缩预告」,这三样 RN 端没有对应链路;而小程序端的
@@ -54,32 +53,5 @@ export function terminateActiveStream(deps: RnTerminateStreamDeps): boolean {
   return true
 }
 
-/**
- * 切换模型时是否该终止在途流(判据表与 web / 小程序逐条同值)。
- *
- * 两条都要成立,缺一条就是"凭空打断"或"界面看着卡住":
- *  - 模型确实变了(挂载首帧 / fetchModels 回填不算);
- *  - 有在途流。
- */
-export function shouldTerminateForModelSwitch(args: {
-  previousModel: string
-  currentModel: string
-  hasLiveStream: boolean
-}): boolean {
-  if (args.previousModel === args.currentModel) return false
-  return args.hasLiveStream
-}
-
-/**
- * 本轮真正该用的模型(票 68 的竞态收口,与 web / 小程序同一条)。
- *
- * 成因:入口取到的档位是**发起那一刻的渲染闭包快照**,而 `streamChat` 在真正触达网关前还有 await。
- * 这段时间里用户改了模型,旧值就会带着上一个档位进入 provider —— 即票面禁止的"用旧模型发新一轮"。
- * 故在最后一个同步点(把 payload 交出去之前)复核一次,以最新档位为准;刻意取「最新非空值」而不是
- * "值变了就终止本轮":用户已经按了发送,让他重发一次就是票面说的"还得手动再发一遍"。
- * 最新档为空(回填中间态)时退回入口档,不把空串送进 provider。
- */
-export function resolveRoundModel(capturedModel: string, latestModel: string): string {
-  return latestModel || capturedModel
-}
+export { resolveRoundModel, shouldTerminateForModelSwitch } from '@ihui/shared/chat/model-switch'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

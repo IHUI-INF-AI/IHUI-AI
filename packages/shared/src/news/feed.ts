@@ -17,6 +17,7 @@
  *   `apps/mobile-rn/tests/news-screen-domain.test.ts`)。
  */
 import type { ArticleListItem, NewsCategoryArticle } from '@ihui/types'
+import { asTrimmedString } from '../utils/trim-string'
 
 /** 资讯列表分页大小(Web / RN / 扩展同源唯一值) */
 export const NEWS_PAGE_SIZE = 20
@@ -155,7 +156,7 @@ export function buildNewsCategoryOptions(
 
 /** 搜索词归一:仅去首尾空白,空串表示不筛 */
 export function normalizeNewsSearchText(value: string | null | undefined): string {
-  return typeof value === 'string' ? value.trim() : ''
+  return asTrimmedString(value)
 }
 
 /** 分类筛选归一:「全部」/空 ⇒ 不下传 categoryId */

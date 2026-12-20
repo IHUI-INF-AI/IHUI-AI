@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌​‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 无限画布 AI 操作执行器(服务端单一真相源)。
@@ -37,6 +37,7 @@ import {
   type CanvasDocument,
   type CanvasNode,
 } from '@ihui/shared/canvas'
+import { asTrimmedString as trimmed } from '@ihui/shared/utils/trim-string'
 
 export class CanvasAiOperationError extends Error {
   readonly code = 'CANVAS_OPERATION_FAILED'
@@ -70,10 +71,6 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
-function trimmed(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
 function finiteNumber(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string' && value.trim()) {
@@ -102,7 +99,10 @@ function nodeIdsFrom(op: Record<string, unknown>, required = true): string[] {
 function nodeExists(document: CanvasDocument, nodeId: string): CanvasNode {
   const node = document.nodes.find((item) => item.id === nodeId)
   if (!node) {
-    const available = document.nodes.slice(0, 24).map((item) => `${item.id}(${item.type})`).join('、')
+    const available = document.nodes
+      .slice(0, 24)
+      .map((item) => `${item.id}(${item.type})`)
+      .join('、')
     throw new CanvasAiOperationError(
       `节点不存在: ${nodeId}${available ? `；可用节点: ${available}` : '；当前画布没有节点'}`,
     )
@@ -135,7 +135,10 @@ function resolvePort(
   return ports.find((port) => port.id === fallbackId)?.id ?? fallbackId
 }
 
-function addNode(document: CanvasDocument, op: Record<string, unknown>): {
+function addNode(
+  document: CanvasDocument,
+  op: Record<string, unknown>,
+): {
   document: CanvasDocument
   result: Record<string, unknown>
 } {
@@ -157,9 +160,10 @@ function addNode(document: CanvasDocument, op: Record<string, unknown>): {
     width,
     height,
   }
-  const placement = finiteNumber(op.x) !== undefined && finiteNumber(op.y) !== undefined
-    ? { x: finiteNumber(op.x)!, y: finiteNumber(op.y)! }
-    : findCanvasNodePlacement(document.nodes, desired, 24)
+  const placement =
+    finiteNumber(op.x) !== undefined && finiteNumber(op.y) !== undefined
+      ? { x: finiteNumber(op.x)!, y: finiteNumber(op.y)! }
+      : findCanvasNodePlacement(document.nodes, desired, 24)
   const data = asRecord(op.data) ?? {}
   const node = createCanvasNode(type, placement, {
     title: trimmed(op.title) || spec.label,
@@ -174,7 +178,10 @@ function addNode(document: CanvasDocument, op: Record<string, unknown>): {
   return { document: next, result: { nodeId: placed.id, node: summarizeNode(placed) } }
 }
 
-function updateNode(document: CanvasDocument, op: Record<string, unknown>): {
+function updateNode(
+  document: CanvasDocument,
+  op: Record<string, unknown>,
+): {
   document: CanvasDocument
   result: Record<string, unknown>
 } {
@@ -211,7 +218,10 @@ function updateNode(document: CanvasDocument, op: Record<string, unknown>): {
   return { document: next, result: { nodeId, node: summarizeNode(updated) } }
 }
 
-function deleteNodes(document: CanvasDocument, op: Record<string, unknown>): {
+function deleteNodes(
+  document: CanvasDocument,
+  op: Record<string, unknown>,
+): {
   document: CanvasDocument
   result: Record<string, unknown>
 } {
@@ -233,7 +243,10 @@ function deleteNodes(document: CanvasDocument, op: Record<string, unknown>): {
   }
 }
 
-function connect(document: CanvasDocument, op: Record<string, unknown>): {
+function connect(
+  document: CanvasDocument,
+  op: Record<string, unknown>,
+): {
   document: CanvasDocument
   result: Record<string, unknown>
 } {
@@ -263,7 +276,9 @@ function connect(document: CanvasDocument, op: Record<string, unknown>): {
       (edge.targetPort ?? 'in') === targetPort,
   )
   if (duplicated) {
-    throw new CanvasAiOperationError(`这两个端口之间已经存在连线: ${source}.${sourcePort} → ${target}.${targetPort}`)
+    throw new CanvasAiOperationError(
+      `这两个端口之间已经存在连线: ${source}.${sourcePort} → ${target}.${targetPort}`,
+    )
   }
   const added = addCanvasEdge(document, source, target, { sourcePort, targetPort })
   if (!added.edge) {
@@ -281,7 +296,10 @@ function connect(document: CanvasDocument, op: Record<string, unknown>): {
   }
 }
 
-function disconnect(document: CanvasDocument, op: Record<string, unknown>): {
+function disconnect(
+  document: CanvasDocument,
+  op: Record<string, unknown>,
+): {
   document: CanvasDocument
   result: Record<string, unknown>
 } {
@@ -339,14 +357,14 @@ export function applyCanvasAiOperations(
       let result: Record<string, unknown>
       switch (kind) {
         case 'add_node':
-          ({ document, result } = addNode(document, op))
+          ;({ document, result } = addNode(document, op))
           break
         case 'update_node':
         case 'set_node_data':
-          ({ document, result } = updateNode(document, op))
+          ;({ document, result } = updateNode(document, op))
           break
         case 'delete_node':
-          ({ document, result } = deleteNodes(document, op))
+          ;({ document, result } = deleteNodes(document, op))
           break
         case 'duplicate_node': {
           const ids = nodeIdsFrom(op)
@@ -362,10 +380,10 @@ export function applyCanvasAiOperations(
           break
         }
         case 'connect':
-          ({ document, result } = connect(document, op))
+          ;({ document, result } = connect(document, op))
           break
         case 'disconnect':
-          ({ document, result } = disconnect(document, op))
+          ;({ document, result } = disconnect(document, op))
           break
         case 'auto_layout': {
           const modeRaw = trimmed(op.mode) || 'grid'
@@ -376,10 +394,15 @@ export function applyCanvasAiOperations(
           const gap = finiteNumber(op.gap)
           const columns = finiteNumber(op.columns)
           const previous = document
-          const next = autoLayoutCanvasNodes(document, ids.length > 0 ? ids : undefined, modeRaw as CanvasAutoLayoutMode, {
-            ...(gap !== undefined ? { gap } : {}),
-            ...(columns !== undefined ? { columns } : {}),
-          })
+          const next = autoLayoutCanvasNodes(
+            document,
+            ids.length > 0 ? ids : undefined,
+            modeRaw as CanvasAutoLayoutMode,
+            {
+              ...(gap !== undefined ? { gap } : {}),
+              ...(columns !== undefined ? { columns } : {}),
+            },
+          )
           document = next
           result = { mode: modeRaw, changed: next !== previous }
           break
@@ -387,7 +410,9 @@ export function applyCanvasAiOperations(
         case 'align': {
           const mode = trimmed(op.mode)
           if (!ALIGN_MODES.includes(mode as CanvasAlignMode)) {
-            throw new CanvasAiOperationError(`不支持的对齐模式: ${mode}(可用 left/center-x/right/top/middle-y/bottom)`)
+            throw new CanvasAiOperationError(
+              `不支持的对齐模式: ${mode}(可用 left/center-x/right/top/middle-y/bottom)`,
+            )
           }
           const ids = nodeIdsFrom(op, false)
           document = alignCanvasNodes(
@@ -473,3 +498,4 @@ export function applyCanvasAiOperations(
   })
   return { document, results }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

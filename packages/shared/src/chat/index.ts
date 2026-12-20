@@ -242,3 +242,6 @@ export * from './page-names'
 // 术语表/禁用词/额外要求 → 一段系统指令。此前只在 Web 发送链生效,同一账号换到
 // 手机或小程序就失效;下沉后三端各调一次,词典与优先级说明只有这一份。
 export * from './ai-style-directive'
+// 流式中切换模型的纯判据(模型未变/无在途流不终止;本轮模型取最新非空档),
+// 四端 model-switch 模块统一转出这里,平台终止动作仍留在各自端内。
+export * from './model-switch'
