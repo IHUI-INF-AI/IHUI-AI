@@ -1150,4 +1150,62 @@ async def test_rollback_reports_clearly_when_no_previous_version_exists() -> Non
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "AGENT_ROLLBACK_NO_PREVIOUS"
     assert calls == [{"action": "inspect", "id": real_id, "includeVersions": True}]
+
+
+@pytest.mark.asyncio
+async def test_inspect_include_versions_keeps_version_history_in_result() -> None:
+    calls: list[dict[str, Any]] = []
+    real_id = "e34e7de4-9ba3-4a58-a9b3-c1394d3600ab"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        assert body == {"action": "inspect", "id": real_id, "includeVersions": True}
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "result": {
+                        "definition": {
+                            "id": real_id,
+                            "name": "weekly",
+                            "displayName": "周报助手",
+                            "version": 3,
+                            "status": "active",
+                            "systemPrompt": "整理周报",
+                        },
+                        "versions": [
+                            {
+                                "version": 3,
+                                "changeKind": "update",
+                                "changeSummary": "调整提示词",
+                                "createdAt": "2026-12-20T08:00:00.000Z",
+                                "actorUserId": "should-not-leak",
+                            },
+                            {
+                                "version": 2,
+                                "changeKind": "update",
+                                "changeSummary": "补模型",
+                                "createdAt": "2026-12-19T08:00:00.000Z",
+                            },
+                        ],
+                    }
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "inspect", "id": real_id, "includeVersions": True}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert calls == [{"action": "inspect", "id": real_id, "includeVersions": True}]
+    assert envelope["data"]["meta"]["version"] == 3
+    versions = envelope["data"]["versions"]
+    assert [item["version"] for item in versions] == [3, 2]
+    assert versions[0]["changeSummary"] == "调整提示词"
+    assert versions[1]["createdAt"] == "2026-12-19T08:00:00.000Z"
+    assert all("actorUserId" not in item for item in versions)
+    assert "版本" in envelope["data"]["versionsNote"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

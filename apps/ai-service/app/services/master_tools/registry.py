@@ -130,7 +130,8 @@ DESCRIPTION = (
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
     "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本；"
-    "rollback 漏 targetVersion 时默认回滚到当前版本的上一版。"
+    "rollback 漏 targetVersion 时默认回滚到当前版本的上一版；"
+    "inspect 带 includeVersions=true 会返回历史版本列表（版本号、改动摘要、时间），可用于挑选回滚目标。"
     "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
     "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
     "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
@@ -513,7 +514,20 @@ def _shape_outcome(action: str, result: Any) -> tuple[Any, MasterToolError | Non
     if action == "inspect" and isinstance(result, dict):
         raw_definition = result.get("definition")
         definition = raw_definition if isinstance(raw_definition, dict) else result
-        return _inspect_summary(definition), None
+        summary = _inspect_summary(definition)
+        raw_versions = result.get("versions")
+        if isinstance(raw_versions, list):
+            summary["versions"] = [
+                {
+                    key: item.get(key)
+                    for key in ("version", "changeKind", "changeSummary", "createdAt")
+                    if key in item
+                }
+                for item in raw_versions
+                if isinstance(item, dict)
+            ]
+            summary["versionsNote"] = "历史版本按新到旧排列；targetVersion 取要回滚到的版本号"
+        return summary, None
     if action in {"create", "update", "clone"} and isinstance(result, dict):
         raw_definition = result.get("definition")
         definition = raw_definition if isinstance(raw_definition, dict) else result
