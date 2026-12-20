@@ -64,7 +64,7 @@ test('CLI:--help 打印真实参数表且不触发门', () => {
   assert.doesNotMatch(r.stdout, /总检查数/, '--help 不得触发任何门')
 })
 
-test('CLI:--staged 行为保留(空暂存面 ⇒ 全量档 330 门读数)', () => {
+test('CLI:--staged 行为保留(空暂存面 ⇒ 按触发面全跳过，不得退化成全量批)', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'guardian-cli-'))
   try {
     const idx = join(tmp, 'index')
@@ -79,8 +79,14 @@ test('CLI:--staged 行为保留(空暂存面 ⇒ 全量档 330 门读数)', () =
     assert.equal(seed.status, 0, seed.stdout + seed.stderr)
     const r = run(['--staged'], { GIT_INDEX_FILE: idx })
     assert.equal(r.status, 0, r.stdout + r.stderr)
-    assert.match(r.stdout, /全量档/)
-    assert.match(r.stdout, /总检查数: 330/)
+    const total = r.stdout.match(/总检查数: (\d+)/)
+    const skipped = r.stdout.match(/跳过: (\d+)/)
+    assert.ok(total, r.stdout + r.stderr)
+    assert.ok(skipped, r.stdout + r.stderr)
+    assert.match(r.stdout, /通过: 0/)
+    assert.match(r.stdout, /失败: 0/)
+    assert.equal(Number(skipped[1]), Number(total[1]), '空暂存面应全部按触发面跳过')
+    assert.ok(Number(total[1]) > 0, '门清单不得为空')
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

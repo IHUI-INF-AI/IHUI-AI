@@ -10831,7 +10831,10 @@
     "sortHot": "按热度",
     "hotBadgeCalls": "{calls} 次",
     "hotBadgeRate": "成功 {rate}%",
-    "hotBadgeTitle": "已调用 {calls} 次，成功率 {rate}%"
+    "hotBadgeTitle": "已调用 {calls} 次，成功率 {rate}%",
+    "recommendTitle": "推荐技能",
+    "recommendHint": "根据当前使用场景为你推荐以下技能",
+    "recommendEmpty": "暂无推荐技能"
   },
   "aiWorld": {
     "admin": {
@@ -19347,7 +19350,17 @@
     "transportRemote": "远程连接",
     "empty": "暂无可用工具",
     "retry": "重新加载",
-    "registeredLoadFailed": "外部工具列表加载失败，请稍后重试"
+    "registeredLoadFailed": "外部工具列表加载失败，请稍后重试",
+    "transport": "传输方式",
+    "dashboardTitle": "工具质量看板",
+    "dashboardSubtitle": "查看各工具服务的质量评分、调用量和响应延迟",
+    "dashboardServer": "服务名称",
+    "dashboardScoring": "质量评分",
+    "dashboardCalls": "调用次数",
+    "dashboardSuccessRate": "成功率",
+    "dashboardAvgLatency": "平均延迟",
+    "dashboardNoData": "暂无数据",
+    "dashboardLatency": "{value} 秒"
   },
   "memberAddressFormPage": {
     "cancel": "取消",
@@ -19667,6 +19680,18 @@
         "weekend": "周末",
         "holiday": "节假日",
         "closed": "暂停服务"
+      },
+      "form": {
+        "title": "在线咨询",
+        "name": "姓名",
+        "namePlaceholder": "请输入您的姓名",
+        "email": "邮箱",
+        "emailPlaceholder": "请输入您的邮箱",
+        "subject": "主题",
+        "subjectPlaceholder": "请输入咨询主题",
+        "message": "留言内容",
+        "messagePlaceholder": "请描述您的需求或问题",
+        "submit": "提交咨询"
       }
     },
     "contextLength": "上下文长度",
@@ -21247,7 +21272,12 @@
       "failedDesc": "请检查网络后重试"
     },
     "marketNavAria": "市场导航",
-    "healthGroup": "AI 健康"
+    "healthGroup": "AI 健康",
+    "developerSubscription": "开发者订阅",
+    "userSubscription": "会员订阅",
+    "capabilityNavAria": "能力导航",
+    "appsNavAria": "应用导航",
+    "skillsNavAria": "技能导航"
   },
   "news": {
     "allCategories": "全部分类",
@@ -21813,7 +21843,14 @@
     "uninstalled": "已禁用 {name}",
     "unpin": "取消收藏",
     "unpinned": "已取消收藏 {name}",
-    "visit": "访问官网"
+    "visit": "访问官网",
+    "marketAiSkills": "AI 技能库",
+    "marketCapabilityMarket": "能力市场",
+    "relatedMarkets": "更多市场",
+    "addedToChatModel": "已将 {name} 添加到对话（模型能力）",
+    "addedToChatPrompt": "已将 {name} 添加到对话（提示词能力）",
+    "resultCount": "共 {count} 个插件",
+    "official": "官方"
   },
   "points": {
     "rulesText": "智汇值规则：完成任务、每日签到可获得智汇值；智汇值可在智汇值商城兑换权益，兑换后不可退回。",
@@ -24871,7 +24908,27 @@
       "plan": "订阅方案",
       "planPlaceholder": "请选择订阅方案",
       "pleaseSelectPlan": "请先选择订阅方案",
-      "loading": "加载中..."
+      "loading": "加载中...",
+      "alipay": "支付宝",
+      "autoRenew": "自动续费",
+      "current": "当前订阅",
+      "days": "天",
+      "error": "续费失败",
+      "expireTime": "到期时间",
+      "manage": "管理",
+      "notSubscribedHint": "开通会员，尊享更多专属权益",
+      "openNow": "立即开通",
+      "openTitle": "开通订阅",
+      "paymentMethod": "支付方式",
+      "planRequired": "请选择订阅套餐",
+      "renewNow": "立即续费",
+      "renewTitle": "续费订阅",
+      "success": "续费成功",
+      "wechat": "微信支付",
+      "title": "订阅",
+      "subtitle": "管理你的会员订阅",
+      "activated": "已生效",
+      "notSubscribed": "未订阅"
     },
     "subtitle": "管理个人信息、内容与互动",
     "title": "个人中心"
@@ -34419,7 +34476,10 @@
     "emptyTitle": "没有匹配的页面",
     "title": "我的公司",
     "allPages": "全部页面 {count}",
-    "searchPlaceholder": "搜能力或页面，例如：批改 / 退款 / 发票"
+    "searchPlaceholder": "搜能力或页面，例如：批改 / 退款 / 发票",
+    "viewAria": "能力库视图",
+    "byCapability": "按能力",
+    "allPagesTab": "全部页面"
   },
   "remote": {
     "agoJustNow": "刚刚连过",
@@ -36362,5 +36422,27 @@
     "bmiNormal": "正常",
     "bmiOverweight": "超重",
     "bmiObese": "肥胖"
+  },
+  "developerSubscriptionPage": {
+    "current": "当前",
+    "currentPlan": "当前套餐",
+    "expireTime": "到期时间：",
+    "loading": "加载中...",
+    "month": "月",
+    "quotaUsage": "配额使用情况",
+    "renew": "续费",
+    "renewSuccess": "续费成功",
+    "subtitle": "管理当前套餐、续费与升级",
+    "title": "订阅管理",
+    "upgrade": "升级",
+    "upgradePlans": "可升级套餐",
+    "upgradeSuccess": "套餐已升级"
+  },
+  "knowledgeList": {
+    "searchPlaceholder": "搜索知识库内容…",
+    "searchAriaLabel": "搜索知识库",
+    "searchHint": "输入关键词后按回车搜索",
+    "empty": "暂无匹配内容",
+    "resultCount": "共 {count} 条结果"
   }
 }
