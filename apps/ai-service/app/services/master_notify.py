@@ -273,13 +273,27 @@ async def flush_pending_pushes(user_id: str, platform: str, chat_id: str) -> dic
         except Exception:  # noqa: BLE001
             pass
         return {"flushed": 0, "ok": True}
+    # 同类提醒（例如同一个值班任务连续报错）合并成一行，只留最近一条 + 次数，
+    # 避免用户回来时收到一整屏重复的失败通知。
+    groups: dict[str, list[dict[str, Any]]] = {}
+    group_order: list[str] = []
+    for item in items:
+        raw_text = str(item.get("text") or "").strip()
+        first_line = raw_text.splitlines()[0].strip() if raw_text else ""
+        group_key = first_line[:40] or " ".join(raw_text.split())[:24]
+        if group_key not in groups:
+            groups[group_key] = []
+            group_order.append(group_key)
+        groups[group_key].append(item)
     limit = 10
     lines: list[str] = [f"李总，您没在线的时候，我替您留了 {len(items)} 条消息："]
-    for item in items[:limit]:
-        body = " ".join(str(item.get("text") or "").split())
-        lines.append(f"• {body[:220]}")
-    if len(items) > limit:
-        lines.append(f"• ……还有 {len(items) - limit} 条，已完整存进总管会话，可随时让我翻出来。")
+    for group_key in group_order[:limit]:
+        group = groups[group_key]
+        body = " ".join(str(group[-1].get("text") or "").split())
+        repeat_note = f"（同类共 {len(group)} 条，上面是最近一条）" if len(group) > 1 else ""
+        lines.append(f"• {body[:200]}{repeat_note}")
+    if len(group_order) > limit:
+        lines.append(f"• ……还有 {len(group_order) - limit} 类提醒，已完整存进总管会话，可随时让我翻出来。")
     digest = "\n".join(lines)
     sent = await _push_im(user_id, platform, chat_id, digest, queue_on_failure=False)
     if not sent.get("ok"):
@@ -302,6 +316,8 @@ async def notify_master(
     push_im: bool = True,
     platform: str | None = None,
     chat_id: str | None = None,
+    throttle_seconds: int = 0,
+    throttle_key: str = "",
 ) -> dict[str, Any]:
     """写回总管会话（+ 可选 IM 推送），返回可审计回执。
 
@@ -346,6 +362,20 @@ async def notify_master(
         )
 
     pushes: list[dict[str, Any]] = []
+    if push_im and throttle_seconds > 0 and throttle_key:
+        redis = _redis_client()
+        if redis is not None:
+            try:
+                allowed = await redis.set(
+                    f"im:master:throttle:{user_id}:{throttle_key}",
+                    "1",
+                    nx=True,
+                    ex=throttle_seconds,
+                )
+                if not allowed:
+                    push_im = False
+            except Exception as error:  # noqa: BLE001 -- 限流器异常按放行处理，不吞通知
+                logger.warning("[master_notify] IM 提醒限流检查失败: %s", error)
     if push_im:
         targets = [(platform, chat_id)] if platform and chat_id else await _bound_chats(user_id)
         for target_platform, target_chat in targets:

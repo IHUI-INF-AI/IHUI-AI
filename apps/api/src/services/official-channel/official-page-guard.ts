@@ -76,8 +76,9 @@ export async function prepareHrssPageInfo(
   tag = 'ihui_keepalive',
 ): Promise<OfficialPageInfo | null> {
   await enableOfficialDevtoolGuard(session)
-  const hasDevtoolScript = await hrssHasDevtoolScript(session)
-  let info = hasDevtoolScript === false ? await readOfficialPageInfoSafe(session) : null
+  // 先直接尝试安全读取:探测脚本即使在位,页面只要还能响应就不应整页刷新。
+  // 只有读取超时(真的被探测脚本卡死)才带拦截重载,避免保活每轮无谓刷新。
+  let info = await readOfficialPageInfoSafe(session)
   if (!info) {
     await session.send('Page.navigate', { url: hrssReloadUrl(tag) }).catch(() => undefined)
     const waits = [7000, 3000, 3000]
