@@ -83,6 +83,8 @@ const settingsSchema = z.object({
   commandsInGroup: z.boolean().optional(),
   disabledCommands: z.array(z.string().min(1).max(40)).max(30).optional(),
   agentModel: z.string().max(80).optional(),
+  /** 接入 AI 总管（微信私人秘书）：该账号私聊消息交给总管，通知/每日资讯/审批也推到这里 */
+  masterEnabled: z.boolean().optional(),
 })
 
 const webhookTestSchema = z.object({
@@ -595,6 +597,8 @@ function readOptionalStringArray(
 
 export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
   wechatHubManager.startSchedulers()
+  // 入站总管通道用共享 Redis 写 im:inbound:<userId>:wechat_hub 队列（AI 总管微信入口）。
+  wechatHubManager.attachRedis(server.redis)
   // 定时群发/定时报告与日报共用同一个进程内节奏；重复调用无副作用，关停时一起收
   startJobScheduler()
   server.addHook('onClose', async () => {

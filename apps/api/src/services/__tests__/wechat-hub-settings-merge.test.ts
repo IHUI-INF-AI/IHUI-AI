@@ -64,5 +64,26 @@ describe('mergeSettingsMetadata', () => {
     const next = mergeSettingsMetadata({ ...base, blockedWords: ['免费'] }, {})
     expect(next).toEqual({ ...base, blockedWords: ['免费'] })
   })
+
+  it('masterEnabled 只改 enabled，收件会话与静音清单原样保留', () => {
+    const withMaster = {
+      ...base,
+      master: { enabled: false, notifyChatId: 'wxid_boss', mutedChats: ['wxid_x'] },
+    }
+    const on = mergeSettingsMetadata(withMaster, { masterEnabled: true })
+    expect(on.master).toEqual({
+      enabled: true,
+      notifyChatId: 'wxid_boss',
+      mutedChats: ['wxid_x'],
+    })
+    const off = mergeSettingsMetadata(on, { masterEnabled: false })
+    expect(off.master).toEqual({
+      enabled: false,
+      notifyChatId: 'wxid_boss',
+      mutedChats: ['wxid_x'],
+    })
+    // 没带 masterEnabled 时整个 master 块不动
+    expect(mergeSettingsMetadata(withMaster, { agentModel: 'x' }).master).toEqual(withMaster.master)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

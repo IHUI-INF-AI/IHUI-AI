@@ -36,6 +36,17 @@ const STATUS_LABEL_KEY: Record<AccountStatus, string> = {
   disconnected: 'wechatHubStatusDisconnected',
 }
 
+/** 账号是否已接入 AI 总管（metadata.master.enabled === true，2026-12-20 立）。 */
+function isMasterEnabled(metadata: Record<string, unknown>): boolean {
+  const master = metadata.master
+  return (
+    typeof master === 'object' &&
+    master !== null &&
+    !Array.isArray(master) &&
+    (master as Record<string, unknown>).enabled === true
+  )
+}
+
 /**
  * 微信自动化(微信智联 wechat-hub)入口卡片。
  *
@@ -62,10 +73,10 @@ export function WechatHubSection() {
       setAccounts(acc)
       setBackends(caps)
     } catch {
-        setError(tRef.current('wechatHubLoadFailed'))
-      } finally {
-        setLoading(false)
-      }
+      setError(tRef.current('wechatHubLoadFailed'))
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -121,6 +132,7 @@ export function WechatHubSection() {
                       {backendLabels.get(a.backend) ?? a.label}
                     </p>
                   </div>
+                  {isMasterEnabled(a.metadata) ? <Badge variant="success">AI 总管</Badge> : null}
                   <Badge variant={STATUS_VARIANT[a.status] ?? 'default'}>
                     {t(STATUS_LABEL_KEY[a.status] ?? 'wechatHubStatusDisconnected')}
                   </Badge>

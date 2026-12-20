@@ -90,6 +90,12 @@ import { mergeSettingsMetadata, type WechatSettingsPatch } from './settings-merg
 import { runAutoReply } from './automation.js'
 import { runCommand } from './commands.js'
 import {
+  handleWechatHubMasterInbound,
+  readWechatMasterSettings,
+  wechatHubMasterBindingKey,
+  type WechatMasterRedis,
+} from './master-channel.js'
+import {
   claimDueSchedules,
   formatDigestText,
   getSchedule,
@@ -102,6 +108,54 @@ export class WechatHubManager {
   private rateWindows = new Map<string, { minute: number; count: number }>()
   private connecting = new Set<string>()
   private digestTimer: ReturnType<typeof setInterval> | null = null
+  /** 入站总管通道用的共享 Redis（路由层启动时注入；缺失时总管接管自动退回普通自动回复）。 */
+  private redis: WechatMasterRedis | null = null
+
+  /** 注入共享 Redis 连接（routes/wechat-hub.ts 注册路由时调用一次）。 */
+  attachRedis(redis: WechatMasterRedis | null): void {
+    this.redis = redis
+  }
+
+  /**
+   * 清掉某账号在 Redis 里的全部总管绑定键（`im:master:bind:<userId>:wechat_hub:<accountId>:*`）。
+   * 失败只记日志：绑定键清理是关闭开关的附属动作，不能把保存设置本身打失败。
+   */
+  private async clearMasterBindings(
+    userId: string,
+    accountId: string,
+    notifyChatId?: string,
+  ): Promise<void> {
+    const redis = this.redis
+    if (!redis) return
+    const keys = new Set<string>()
+    if (notifyChatId) keys.add(wechatHubMasterBindingKey(userId, accountId, notifyChatId))
+    if (typeof redis.scan === 'function') {
+      try {
+        const pattern = `im:master:bind:${userId}:wechat_hub:${accountId}:*`
+        let cursor = '0'
+        do {
+          const [next, batch] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 200)
+          for (const key of batch) keys.add(String(key))
+          cursor = String(next)
+        } while (cursor !== '0')
+      } catch (e) {
+        logger.warn('[wechat-hub] 关闭总管开关时扫描绑定键失败', {
+          accountId,
+          error: e instanceof Error ? e.message : String(e),
+        })
+      }
+    }
+    for (const key of keys) {
+      try {
+        await redis.del(key)
+      } catch (e) {
+        logger.warn('[wechat-hub] 关闭总管开关时删除绑定键失败', {
+          accountId,
+          error: e instanceof Error ? e.message : String(e),
+        })
+      }
+    }
+  }
 
   getCapabilities(): WechatBackendCapability[] {
     return BACKEND_CAPABILITIES
@@ -269,6 +323,12 @@ export class WechatHubManager {
       .returning()
     const next = updated[0]
     if (!next) throw new AppError('保存账号设置失败', 500, 'WECHAT_SETTINGS_FAILED')
+    // 关闭「接入 AI 总管」时，顺手摘掉该账号的全部总管绑定（2026-12-20）：
+    // 开关关了还继续以总管身份回话/推送会违背开关语义；重新开启后下一条私聊自动接管。
+    if (patch.masterEnabled === false && this.redis) {
+      const notifyChatId = readWechatMasterSettings(next.metadata).notifyChatId
+      await this.clearMasterBindings(userId, row.id, notifyChatId)
+    }
     await this.writeAction(
       row.id,
       userId,
@@ -280,6 +340,7 @@ export class WechatHubManager {
         blockedWords: patch.blockedWords?.length ?? 0,
         rateLimitPerMinute: patch.rateLimitPerMinute ?? null,
         outboundWebhookConfigured: Boolean(metadata.outboundWebhookUrl),
+        ...(patch.masterEnabled !== undefined ? { masterEnabled: patch.masterEnabled } : {}),
       },
       'success',
     )
@@ -822,7 +883,7 @@ export class WechatHubManager {
     await recordInboundContact(accountId, event)
     await syncGroupMembers(accountId, conversationId, event)
     void this.dispatchOutboundWebhook(accountId, conversationId, event)
-    void this.handleAutoReply(accountId, event)
+    void this.handleInboundAutomation(accountId, event)
     logger.debug('[wechat-hub] 入站消息入库', {
       accountId,
       conversationId,
@@ -877,6 +938,29 @@ export class WechatHubManager {
         error: errorMessage(e),
       })
     }
+  }
+
+  /**
+   * 入站自动化唯一分流口（2026-12-20 立）：总管接管优先；未接管（或异常）才走原有斜杠指令/关键词/AI 自动回复。
+   * handleWechatHubMasterInbound 返回 true 表示该消息已被总管通道消费，原自动回复不得再回一遍。
+   */
+  private async handleInboundAutomation(
+    accountId: string,
+    event: WechatInboundEvent,
+  ): Promise<void> {
+    try {
+      const handled = await handleWechatHubMasterInbound(accountId, event, {
+        redis: this.redis,
+        send: (userId, input) => this.send(userId, input),
+      })
+      if (handled) return
+    } catch (e) {
+      logger.warn('[wechat-hub] 总管通道处理失败，回落到自动回复', {
+        accountId,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+    await this.handleAutoReply(accountId, event)
   }
 
   private async handleAutoReply(accountId: string, event: WechatInboundEvent): Promise<void> {

@@ -36,6 +36,8 @@ vi.mock('../../services/wechat-hub/manager.js', () => ({
     startSchedulers: vi.fn(),
     stopSchedulers: vi.fn(),
     performAction: vi.fn(),
+    // 总管微信通道：路由注册时注入共享 Redis（2026-12-20）
+    attachRedis: vi.fn(),
   },
 }))
 

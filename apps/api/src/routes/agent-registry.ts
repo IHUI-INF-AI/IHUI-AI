@@ -28,6 +28,8 @@ import {
 import { requireAuth } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { parseOrThrow, success, error } from '../utils/response.js'
+import { notifyWechatApprovalPending } from '../services/wechat-hub/master-push.js'
+import { logger } from '../utils/logger.js'
 import {
   approveApproval,
   createDeleteApproval,
@@ -427,6 +429,32 @@ async function notifyRegistryChanged(
 }
 
 /**
+ * 审批创建后把「待确认」提醒推到申请人的总管微信会话（2026-12-20 立）。
+ * 微信里回复「确认 <编号>」/「拒绝 <编号>」即可处理；推送失败只记日志，不影响审批创建。
+ */
+async function pushApprovalPendingToWechat(
+  actor: AgentRegistryActor,
+  approvalId: string,
+  action: 'delete' | 'purge',
+  definitionId: string,
+): Promise<void> {
+  try {
+    const view = await getApproval(actor, approvalId)
+    await notifyWechatApprovalPending(actor.userId, {
+      approvalId,
+      action,
+      definitionName: view.definitionName,
+    })
+  } catch (e) {
+    logger.warn('[agent-registry] 总管审批微信提醒推送失败', {
+      approvalId,
+      definitionId,
+      error: e instanceof Error ? e.message : String(e),
+    })
+  }
+}
+
+/**
  * 灰度开关（01 §11.1）。默认开启，只有显式 `false` 才关闭：
  * 这不是 rollout 默认，而是本仓已经上线服务的 kill switch 口径 ——
  * 开关名必须能在一分钟内把写面打回只读，同时不改变开发/测试的默认可用性。
@@ -732,6 +760,7 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
     const body = parseOrThrow(deleteApprovalSchema, request.body)
     return runIdempotent(request.server, request, reply, 'definitions.delete', async () => {
       const approval = await createDeleteApproval(actor, params.id, body.precheckToken, body.reason)
+      void pushApprovalPendingToWechat(actor, approval.approvalId, 'delete', params.id)
       return { statusCode: 202, body: withRequestId(request, success(approval)) }
     })
   })
@@ -742,6 +771,7 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
     const body = parseOrThrow(purgeApprovalSchema, request.body)
     return runIdempotent(request.server, request, reply, 'definitions.purge', async () => {
       const approval = await createPurgeApproval(actor, params.id, body.confirmName, body.reason)
+      void pushApprovalPendingToWechat(actor, approval.approvalId, 'purge', params.id)
       return { statusCode: 202, body: withRequestId(request, success(approval)) }
     })
   })

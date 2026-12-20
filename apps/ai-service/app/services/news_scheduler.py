@@ -212,6 +212,13 @@ class NewsScheduler:
                 logger.warning("[news_scheduler] 存量补图失败(不影响本次发布): %s", e)
 
             entry.status = "success"
+            # 每日资讯摘要推给绑定了总管的用户（微信私人秘书「每日资讯」入口，2026-12-20 立）。
+            # 推送失败只回报，不回滚今天的刷新结果。
+            try:
+                digest_result = await push_daily_news_digest(today)
+            except Exception as e:  # noqa: BLE001 -- 摘要推送是可选腿
+                digest_result = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+                logger.warning("[news_scheduler] 每日资讯摘要推送失败(不影响刷新): %s", e)
             entry.extra = {
                 "generated": gen_result.get("generated", 0),
                 "inserted": gen_result.get("inserted", 0),
@@ -220,6 +227,7 @@ class NewsScheduler:
                 "source": gen_result.get("source", "aihot"),
                 "dailyQuotaReached": bool(gen_result.get("dailyQuotaReached", False)),
                 "backfilled": backfill.get("backfilled", 0),
+                "digest": digest_result,
             }
             self._last_success_date = today
             self._last_run_date = today
@@ -290,3 +298,149 @@ class NewsScheduler:
 
 
 news_scheduler = NewsScheduler()
+
+# ===== 每日资讯摘要推送（总管微信秘书，2026-12-20 立）=====
+
+_NEWS_DIGEST_LINK = "https://www.aizhs.top/news"
+_NEWS_DIGEST_LIMIT = 8
+_NEWS_DIGEST_DEDUP_PREFIX = "news:digest:sent:"
+_NEWS_DIGEST_DEDUP_TTL_SECONDS = 7 * 86400
+
+
+def format_daily_news_digest(date_label: str, items: list[dict[str, Any]]) -> str:
+    """拼每日资讯摘要文本（纯函数，便于单测）。"""
+    lines = [f"【每日 AI 资讯 · {date_label}】"]
+    for index, item in enumerate(items, start=1):
+        title = str(item.get("title") or "").strip() or "（无标题）"
+        lines.append(f"{index}. {title}")
+        summary = " ".join(str(item.get("summary") or "").split())
+        if summary:
+            if len(summary) > 80:
+                summary = summary[:79] + "…"
+            lines.append(f"   {summary}")
+    lines.append(f"查看全部：{_NEWS_DIGEST_LINK}")
+    return "\n".join(lines)
+
+
+async def _load_daily_digest_items(now: datetime) -> list[dict[str, Any]]:
+    """取当天（UTC+8 零点起）已发布的资讯；当天为空时回落取最近已发布的。"""
+    pool = await get_shared_pool()
+    day_start = now.astimezone(_CN_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT a.title, a.summary
+            FROM news_articles a
+            WHERE a.status = 1 AND a.is_published = true
+              AND a.published_at >= $1
+            ORDER BY a.published_at DESC
+            LIMIT $2
+            """,
+            day_start,
+            _NEWS_DIGEST_LIMIT,
+        )
+        if not rows:
+            rows = await conn.fetch(
+                """
+                SELECT a.title, a.summary
+                FROM news_articles a
+                WHERE a.status = 1 AND a.is_published = true
+                ORDER BY COALESCE(a.published_at, a.created_at) DESC
+                LIMIT $1
+                """,
+                _NEWS_DIGEST_LIMIT,
+            )
+    return [{"title": row["title"], "summary": row["summary"]} for row in rows]
+
+
+async def _master_bound_user_ids() -> list[str]:
+    """从 Redis 总管绑定键里取去重后的用户 ID。
+
+    key 形如 `im:master:bind:<userId>:<platform>:<chatId>`（chatId 可能含冒号），
+    用户 ID 是 UUID（不含冒号），因此取前缀后的第一段即可。
+    """
+    from .master_notify import MASTER_BINDING_PREFIX, _redis_client  # noqa: PLC0415 -- 延迟导入避免循环
+
+    redis = _redis_client()
+    if redis is None:
+        return []
+    users: set[str] = set()
+    cursor = 0
+    while True:
+        cursor, keys = await redis.scan(
+            cursor=cursor, match=f"{MASTER_BINDING_PREFIX}*", count=200
+        )
+        for key in keys:
+            raw = str(key)
+            if not raw.startswith(MASTER_BINDING_PREFIX):
+                continue
+            rest = raw[len(MASTER_BINDING_PREFIX):]
+            user_id, sep, _ = rest.partition(":")
+            if sep and user_id:
+                users.add(user_id)
+        if cursor == 0:
+            break
+    return sorted(users)
+
+
+async def push_daily_news_digest(date_label: str | None = None) -> dict[str, Any]:
+    """把当天已发布的资讯摘要推给所有绑定了总管的用户（走 master_notify，含微信）。
+
+    - 只推一次：Redis `news:digest:sent:<日期>` 去重（7 天过期）；没有任何绑定用户时不算已推。
+    - 全部没推出去时释放去重键，当天手动重触发还能再试。
+    - 推送失败只记日志并回报，不影响每日刷新本身的状态。
+    """
+    from .master_notify import _redis_client, notify_master  # noqa: PLC0415 -- 延迟导入避免循环
+
+    now = datetime.now(_CN_TZ)
+    label = date_label or now.strftime("%Y-%m-%d")
+    redis = _redis_client()
+    user_ids = await _master_bound_user_ids()
+    if not user_ids:
+        return {"ok": True, "skipped": "no_bound_users", "pushed": 0, "date": label}
+    dedup_key = f"{_NEWS_DIGEST_DEDUP_PREFIX}{label}"
+    if redis is not None:
+        try:
+            claimed = await redis.set(dedup_key, "1", nx=True, ex=_NEWS_DIGEST_DEDUP_TTL_SECONDS)
+        except Exception as error:  # noqa: BLE001 -- 去重读不到时照常推送
+            logger.warning("[news_scheduler] 资讯摘要去重键读写失败(照常推送): %s", error)
+            claimed = True
+        if not claimed:
+            return {"ok": True, "skipped": "already_sent", "pushed": 0, "date": label}
+    items = await _load_daily_digest_items(now)
+    if not items:
+        return {"ok": True, "skipped": "no_articles", "pushed": 0, "date": label}
+    digest = format_daily_news_digest(label, items)
+    pushed = 0
+    failed = 0
+    for user_id in user_ids:
+        try:
+            result = await notify_master(user_id=user_id, text=digest, source="news_digest")
+            if int(result.get("imPushOk") or 0) > 0:
+                pushed += 1
+            else:
+                failed += 1
+        except Exception as error:  # noqa: BLE001 -- 单个用户失败不影响其他用户
+            failed += 1
+            logger.warning("[news_scheduler] 资讯摘要推给 %s 失败: %s", user_id, error)
+    if pushed == 0 and failed > 0 and redis is not None:
+        try:
+            await redis.delete(dedup_key)
+        except Exception as error:  # noqa: BLE001
+            logger.warning("[news_scheduler] 释放资讯摘要去重键失败: %s", error)
+    logger.info(
+        "[news_scheduler] 每日资讯摘要: date=%s articles=%d users=%d pushed=%d failed=%d",
+        label,
+        len(items),
+        len(user_ids),
+        pushed,
+        failed,
+    )
+    return {
+        "ok": pushed > 0 or failed == 0,
+        "date": label,
+        "articles": len(items),
+        "users": len(user_ids),
+        "pushed": pushed,
+        "failed": failed,
+    }

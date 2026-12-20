@@ -48,6 +48,8 @@ import { success, error } from '../utils/response.js'
 import { encryptCredential, decryptCredential } from '../utils/crypto.js'
 import { fetchWithinDeadline, withBody } from '../utils/fetch-deadline.js'
 import { normalizeOutboundLocale, t } from '../services/i18n-outbound.js'
+import { enqueueImInbound } from '../services/im-inbound-queue.js'
+import { wechatHubManager } from '../services/wechat-hub/manager.js'
 import {
   INBOUND_DEDUP_TTL_MS,
   OUTBOUND_REQUEST_TIMEOUT_MS,
@@ -123,7 +125,9 @@ const adapterConfigSchema = z.object({
 })
 
 const sendBodySchema = z.object({
-  platform: platformSchema,
+  // wechat_hub(微信智联)是总管/通知的内部出站平台:不进 16 平台配置面(im_adapters),
+  // 只允许从这里按 `<accountId>:<platformChatId>` 发给 wechat-hub 账号;其余平台仍走原 16 平台。
+  platform: z.union([platformSchema, z.literal('wechat_hub')]),
   chatId: z.string().min(1),
   messageType: z.enum(['text', 'image', 'file', 'audio', 'video', 'card']).default('text'),
   text: z.string().optional(),
@@ -954,34 +958,8 @@ function parseInboundPayload(
 // 辅助:推入站消息到 Redis 队列(供 ai-service im_bridge.py 消费)
 // ============================================================================
 
-async function enqueueInboundForAiService(
-  redis:
-    | {
-        get: (k: string) => Promise<string | null>
-        set: (k: string, v: string) => Promise<unknown>
-      }
-    | null
-    | undefined,
-  userId: string,
-  platform: ImPlatform,
-  inbound: ImInboundMessage,
-): Promise<{ queued: boolean; reason?: string }> {
-  if (!redis) return { queued: false, reason: t('apiOutbound.redisNotReady') }
-  try {
-    const key = `im:inbound:${userId}:${platform}`
-    const raw = await redis.get(key)
-    const list: unknown[] = raw ? (JSON.parse(raw) as unknown[]) : []
-    list.push(inbound)
-    // 保留最近 100 条,防止无限增长
-    if (list.length > 100) list.splice(0, list.length - 100)
-    await redis.set(key, JSON.stringify(list))
-    return { queued: true }
-  } catch (e) {
-    // Redis 不可用:消息已持久化到 Postgres,ai-service 降级不消费 —— 如实回 queued=false,
-    // 由调用方写进响应(G-815416 的"账面绿而没人知道那一步发生了什么"就坏在旧写法静默 return)。
-    return { queued: false, reason: (e as Error).message || t('apiOutbound.redisWriteFailed') }
-  }
-}
+// 入站队列写入(供 ai-service im_bridge.py 消费)已收口到 services/im-inbound-queue.ts:
+// `enqueueImInbound` 是唯一出口(G-815416:Redis 不可用时如实回 queued=false + 原因,不静默)。
 
 // ============================================================================
 // 辅助:通用 fetch(G-815413 — deadline 罩到响应体消费结束;失败返回可分辨结论,不抛异常)
@@ -1459,7 +1437,7 @@ export const imGatewayRoutes: FastifyPluginAsync = async (server) => {
               deliveryStatus: 'sent',
             })
           },
-          handoff: () => enqueueInboundForAiService(server.redis, userId, platform, inbound),
+          handoff: () => enqueueImInbound(server.redis, userId, platform, inbound),
         },
       )
 
@@ -1556,6 +1534,57 @@ export const imGatewayRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const { platform, chatId, messageType, text, mediaUrl, card, replyToMessageId } = parsed.data
+
+    // wechat_hub(微信智联):总管对话回复 / notify_master 通知 / 审批提醒的共同出站口。
+    // chatId 约定 `<accountId>:<platformChatId>`，交给 wechat-hub 管理器发送(账号归属、发送策略、审计都在它那里)。
+    if (platform === 'wechat_hub') {
+      const split = chatId.indexOf(':')
+      const accountId = split > 0 ? chatId.slice(0, split) : ''
+      const target = split > 0 ? chatId.slice(split + 1) : ''
+      if (!accountId || !target) {
+        return reply
+          .status(400)
+          .send(error(400, 'wechat_hub 的 chatId 必须形如 <accountId>:<platformChatId>'))
+      }
+      const wechatKind =
+        messageType === 'image'
+          ? 'image'
+          : messageType === 'file'
+            ? 'file'
+            : messageType === 'video'
+              ? 'video'
+              : messageType === 'audio'
+                ? 'voice'
+                : 'text'
+      try {
+        const result = await wechatHubManager.send(userId, {
+          accountId,
+          target,
+          kind: wechatKind,
+          text: text ?? (card ? JSON.stringify(card) : undefined),
+          mediaUrl: mediaUrl ?? undefined,
+          replyToMessageId: replyToMessageId ?? undefined,
+        })
+        return reply.send(
+          success({
+            sent: result.ok,
+            status: result.status,
+            platform,
+            chatId,
+            attempts: result.attempts,
+            ...(result.platformMessageId ? { providerMessageId: result.platformMessageId } : {}),
+            ...(result.reason ? { error: result.reason } : {}),
+          }),
+        )
+      } catch (e) {
+        const statusCode = (e as { statusCode?: number }).statusCode ?? 502
+        const safeStatus = statusCode >= 400 && statusCode < 600 ? statusCode : 502
+        return reply
+          .status(safeStatus)
+          .send(error(safeStatus, (e as Error).message || '微信智联发送失败'))
+      }
+    }
+
     const [adapterRow] = await dbRead
       .select()
       .from(imAdapters)

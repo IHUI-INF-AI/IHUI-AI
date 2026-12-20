@@ -1,0 +1,112 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管微信通道 · 主动推送（2026-12-20 立）。
+ *
+ * api 进程内的「主动通知」走这里：业务通知（notifyUser）与总管审批提醒。
+ * 收件范围 = 该用户所有「开启 AI 总管接管」且记录过收件会话（metadata.master.notifyChatId）的
+ * 微信智联账号；发送复用 wechatHubManager.send（账号归属、发送策略、审计都在那一处）。
+ *
+ * 说明：ai-service 的 master_notify 不经过这里——它按总管绑定键走 /api/im-gateway/send 的
+ * wechat_hub 分支；两边的绑定会话由 master-channel 在接管时保持一致。
+ */
+
+import { eq } from 'drizzle-orm'
+import { wechatHubAccounts } from '@ihui/database'
+import { dbRead } from '../../db/index.js'
+import { logger } from '../../utils/logger.js'
+import { wechatHubManager } from './manager.js'
+import { readWechatMasterSettings } from './master-channel.js'
+
+export interface WechatMasterTarget {
+  accountId: string
+  /** 平台会话 ID（即 wechat_hub_accounts.metadata.master.notifyChatId） */
+  chatId: string
+}
+
+/** 列出该用户当前可收总管微信消息的会话（账号开启接管 + 有收件会话 + 未静音）。 */
+export async function listWechatMasterTargets(userId: string): Promise<WechatMasterTarget[]> {
+  const rows = await dbRead
+    .select({ id: wechatHubAccounts.id, metadata: wechatHubAccounts.metadata })
+    .from(wechatHubAccounts)
+    .where(eq(wechatHubAccounts.userId, userId))
+    .limit(20)
+  const targets: WechatMasterTarget[] = []
+  for (const row of rows) {
+    const settings = readWechatMasterSettings(row.metadata)
+    if (!settings.enabled) continue
+    const chatId = settings.notifyChatId
+    if (!chatId || settings.mutedChats.includes(chatId)) continue
+    targets.push({ accountId: row.id, chatId })
+  }
+  return targets
+}
+
+export interface WechatMasterPushResult {
+  attempted: number
+  sent: number
+}
+
+/** 把一段文本推到该用户绑定的总管微信会话。失败只记日志、不抛：通知不能拖垮业务。 */
+export async function pushWechatMasterText(
+  userId: string,
+  text: string,
+): Promise<WechatMasterPushResult> {
+  const body = (text || '').trim()
+  if (!body) return { attempted: 0, sent: 0 }
+  let targets: WechatMasterTarget[]
+  try {
+    targets = await listWechatMasterTargets(userId)
+  } catch (e) {
+    logger.warn('[wechat-hub] 查询总管微信收件会话失败', {
+      userId,
+      error: e instanceof Error ? e.message : String(e),
+    })
+    return { attempted: 0, sent: 0 }
+  }
+  let sent = 0
+  for (const target of targets) {
+    try {
+      const result = await wechatHubManager.send(userId, {
+        accountId: target.accountId,
+        target: target.chatId,
+        kind: 'text',
+        text: body.slice(0, 4000),
+      })
+      if (result.ok) sent += 1
+      else {
+        logger.warn('[wechat-hub] 总管微信推送未送达', {
+          accountId: target.accountId,
+          status: result.status,
+          reason: result.reason,
+        })
+      }
+    } catch (e) {
+      logger.warn('[wechat-hub] 总管微信推送失败', {
+        accountId: target.accountId,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
+  return { attempted: targets.length, sent }
+}
+
+/**
+ * 总管审批待确认提醒：推给该用户的总管微信会话。
+ * 编号 = 审批 UUID 前 8 位（10 分钟有效）；微信里回复「确认 <编号>」/「拒绝 <编号>」即可处理。
+ */
+export async function notifyWechatApprovalPending(
+  userId: string,
+  input: { approvalId: string; action: string; definitionName: string },
+): Promise<WechatMasterPushResult> {
+  const shortCode = input.approvalId.slice(0, 8).toLowerCase()
+  const label =
+    input.action === 'purge' ? '彻底删除' : input.action === 'rollback' ? '回滚' : '删除'
+  const text =
+    `【总管审批】要${label}智能体「${input.definitionName}」\n` +
+    `编号：${shortCode}（10 分钟内有效）\n` +
+    `回复「确认 ${shortCode}」批准，或「拒绝 ${shortCode}」驳回；也可以到 Web「待你确认」处理。`
+  return pushWechatMasterText(userId, text)
+}

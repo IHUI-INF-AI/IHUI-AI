@@ -1,0 +1,420 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管微信通道回归（2026-12-20 立）。
+ * 锁死五条底线：
+ *  1. 没开启接管、没绑定、群聊、非文本 ⇒ 一律放回原自动回复（返回 false）；
+ *  2. 绑定键与 im-gateway / im_bridge / master_notify 同一份约定；
+ *  3. 接管中普通文本写入 im:inbound:<userId>:wechat_hub 队列（chatId = accountId:chatId）；
+ *  4. 微信「确认/拒绝 <编号>」只认本人 pending 审批，且必须带上 definitionName；
+ *  5. /master on/off 自己回执、不把命令再塞给总管对话。
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { WechatSendInput, WechatSendResult } from '@ihui/types'
+
+const hoisted = vi.hoisted(() => ({
+  select: vi.fn(),
+  updateSet: vi.fn(),
+  approveApproval: vi.fn(),
+  rejectApproval: vi.fn(),
+  broadcast: vi.fn(),
+  enqueue: vi.fn(),
+}))
+
+vi.mock('../../db/index.js', () => ({
+  db: {
+    update: () => ({
+      set: (values: unknown) => {
+        hoisted.updateSet(values)
+        return { where: async () => undefined }
+      },
+    }),
+  },
+  dbRead: { select: hoisted.select },
+}))
+
+vi.mock('../im-inbound-queue.js', () => ({ enqueueImInbound: hoisted.enqueue }))
+
+vi.mock('../agent-registry-approval-service.js', () => ({
+  approveApproval: hoisted.approveApproval,
+  rejectApproval: hoisted.rejectApproval,
+}))
+
+vi.mock('../agent-registry-invalidation.js', () => ({
+  broadcastAgentRegistryChange: hoisted.broadcast,
+  snapshotVersionFromUpdatedAt: () => 123,
+}))
+
+import {
+  handleWechatHubMasterInbound,
+  parseWechatApprovalCommand,
+  parseWechatHubChatId,
+  readWechatMasterSettings,
+  wechatHubChatId,
+  wechatHubMasterBindingKey,
+} from '../wechat-hub/master-channel'
+import type { WechatInboundEvent } from '../wechat-hub/types'
+
+const USER_ID = '11111111-1111-4111-8111-111111111111'
+const ACCOUNT_ID = '22222222-2222-4222-8222-222222222222'
+const APPROVAL_ID = 'abcdef12-3456-4789-8abc-def012345678'
+
+function chain(result: unknown) {
+  const node = {
+    from: () => node,
+    where: () => node,
+    orderBy: () => node,
+    limit: () => node,
+    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
+  }
+  return node
+}
+
+function event(overrides: Partial<WechatInboundEvent> = {}): WechatInboundEvent {
+  return {
+    platformMessageId: 'pmsg-1',
+    platformChatId: 'wxid_boss',
+    conversationKind: 'private',
+    senderId: 'wxid_boss',
+    senderName: '李总',
+    kind: 'text',
+    content: '查一下今天的运行状态',
+    sentAt: new Date('2026-12-20T02:00:00.000Z'),
+    ...overrides,
+  } as WechatInboundEvent
+}
+
+class FakeRedis {
+  store = new Map<string, string>()
+  async get(key: string): Promise<string | null> {
+    return this.store.get(key) ?? null
+  }
+  async set(key: string, value: string): Promise<'OK'> {
+    this.store.set(key, value)
+    return 'OK'
+  }
+  async del(key: string): Promise<number> {
+    return this.store.delete(key) ? 1 : 0
+  }
+}
+
+const send = vi.fn(async (_userId: string, _input: WechatSendInput): Promise<WechatSendResult> => ({
+  ok: true,
+  status: 'delivered',
+  platformMessageId: 'out-1',
+  reason: null,
+  attempts: 1,
+  rejectedBy: null,
+}))
+
+function accountRow(master: Record<string, unknown> | undefined) {
+  return {
+    userId: USER_ID,
+    metadata: master ? { master } : {},
+  }
+}
+
+beforeEach(() => {
+  hoisted.select.mockReset()
+  hoisted.updateSet.mockReset()
+  hoisted.approveApproval.mockReset()
+  hoisted.rejectApproval.mockReset()
+  hoisted.broadcast.mockReset()
+  hoisted.enqueue.mockReset()
+  hoisted.enqueue.mockResolvedValue({ queued: true })
+  hoisted.select.mockReturnValue(chain([accountRow({ enabled: true })]))
+  send.mockClear()
+})
+
+describe('总管微信通道纯函数', () => {
+  it('绑定键与 im_bridge / master_notify 同源', () => {
+    expect(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss')).toBe(
+      `im:master:bind:${USER_ID}:wechat_hub:${ACCOUNT_ID}:wxid_boss`,
+    )
+  })
+
+  it('出站 chatId 按第一个冒号切回 accountId 与会话', () => {
+    const chatId = wechatHubChatId(ACCOUNT_ID, 'room:123')
+    expect(chatId).toBe(`${ACCOUNT_ID}:room:123`)
+    expect(parseWechatHubChatId(chatId)).toEqual({ accountId: ACCOUNT_ID, target: 'room:123' })
+    expect(parseWechatHubChatId('没有冒号')).toBeNull()
+  })
+
+  it('审批快捷回复识别确认/拒绝，不接受日常聊天误伤', () => {
+    expect(parseWechatApprovalCommand('确认 abcdef12')).toEqual({
+      decision: 'approve',
+      code: 'abcdef12',
+    })
+    expect(parseWechatApprovalCommand('拒绝 ABCDEF12')).toEqual({
+      decision: 'reject',
+      code: 'abcdef12',
+    })
+    expect(parseWechatApprovalCommand('批准 1234')).toEqual({
+      decision: 'approve',
+      code: '1234',
+    })
+    expect(parseWechatApprovalCommand('确认一下明天开会')).toBeNull()
+    expect(parseWechatApprovalCommand('确认 ab')).toBeNull()
+  })
+
+  it('metadata.master 缺省按未开启、未静音处理', () => {
+    expect(readWechatMasterSettings(undefined)).toEqual({ enabled: false, mutedChats: [] })
+    expect(readWechatMasterSettings({ master: { enabled: true } }).enabled).toBe(true)
+    expect(
+      readWechatMasterSettings({
+        master: { enabled: true, notifyChatId: 'chat-1', mutedChats: ['chat-2', 'chat-2'] },
+      }),
+    ).toEqual({ enabled: true, notifyChatId: 'chat-1', mutedChats: ['chat-2'] })
+  })
+})
+
+describe('handleWechatHubMasterInbound', () => {
+  it('未开启接管且未绑定：放回原自动回复', async () => {
+    hoisted.select.mockReturnValue(chain([accountRow({ enabled: false })]))
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('群聊或非文本不接总管', async () => {
+    const redis = new FakeRedis()
+    expect(
+      await handleWechatHubMasterInbound(ACCOUNT_ID, event({ conversationKind: 'group' }), {
+        redis,
+        send,
+      }),
+    ).toBe(false)
+    expect(
+      await handleWechatHubMasterInbound(ACCOUNT_ID, event({ kind: 'image' }), { redis, send }),
+    ).toBe(false)
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('接管中：补绑定键、记收件会话、写入 wechat_hub 入站队列', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(true)
+    const key = wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss')
+    expect(await redis.get(key)).toBe('1')
+    expect(hoisted.enqueue).toHaveBeenCalledTimes(1)
+    const [r, uid, platform, inbound] = hoisted.enqueue.mock.calls[0]
+    expect(r).toBe(redis)
+    expect(uid).toBe(USER_ID)
+    expect(platform).toBe('wechat_hub')
+    expect(inbound.chatId).toBe(`${ACCOUNT_ID}:wxid_boss`)
+    expect(inbound.text).toBe('查一下今天的运行状态')
+    expect(inbound.isGroup).toBe(false)
+    // notifyChatId 变了才写库，且保留 enabled
+    expect(hoisted.updateSet).toHaveBeenCalledTimes(1)
+    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(written.metadata.master).toMatchObject({ enabled: true, notifyChatId: 'wxid_boss' })
+    // 白名单开启时总管收件会话必须放行，否则回复/推送会被本地拒绝
+    expect(written.metadata.allowedTargets).toEqual(['wxid_boss'])
+  })
+
+  it('账号开关已关：即使 Redis 里还留着旧绑定键也不接手', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(chain([accountRow({ enabled: false })]))
+    await redis.set(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'), '1')
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(false)
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('账号开关关闭时在微信里发 /master：顺带打开账号开关并绑定成功', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(chain([accountRow({ enabled: false })]))
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event({ content: '/master' }), {
+      redis,
+      send,
+    })
+    expect(handled).toBe(true)
+    expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBe('1')
+    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(written.metadata.master).toMatchObject({ enabled: true, notifyChatId: 'wxid_boss' })
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('入队失败：明确回执「队列不可用」而不是静默吞消息', async () => {
+    const redis = new FakeRedis()
+    hoisted.enqueue.mockResolvedValue({ queued: false, reason: 'Redis 未就绪' })
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(true)
+    expect(send).toHaveBeenCalledTimes(1)
+    const text = send.mock.calls[0][1].text ?? ''
+    expect(text).toContain('队列不可用')
+  })
+
+  it('/master off：删绑定、静音本会话、清掉本会话的收件指针并回执', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(
+      chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss', mutedChats: [] })]),
+    )
+    await redis.set(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'), '1')
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/master off' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBeNull()
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(send.mock.calls[0][1].text).toContain('已退出 AI 总管')
+    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(written.metadata.master).toMatchObject({ enabled: true, mutedChats: ['wxid_boss'] })
+    expect('notifyChatId' in (written.metadata.master as Record<string, unknown>)).toBe(false)
+  })
+
+  it('/master：写绑定、取消静音、记收件会话并回执，不把命令塞给总管', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(
+      chain([accountRow({ enabled: true, mutedChats: ['wxid_boss', 'other'] })]),
+    )
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event({ content: '/master' }), {
+      redis,
+      send,
+    })
+    expect(handled).toBe(true)
+    expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBe('1')
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(send.mock.calls[0][1].text).toContain('已接入 AI 总管')
+    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(written.metadata.master).toMatchObject({
+      enabled: true,
+      notifyChatId: 'wxid_boss',
+      mutedChats: ['other'],
+    })
+    expect(written.metadata.allowedTargets).toEqual(['wxid_boss'])
+  })
+
+  it('静音会话且未绑定：普通文本放回原自动回复', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(
+      chain([accountRow({ enabled: true, mutedChats: ['wxid_boss'] })]),
+    )
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(false)
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('接管中回复「确认 <编号>」：按本人 pending 审批调用 approveApproval 并回执', async () => {
+    hoisted.select
+      .mockReturnValueOnce(chain([accountRow({ enabled: true })]))
+      .mockReturnValueOnce(
+        chain([
+          {
+            id: APPROVAL_ID,
+            action: 'delete',
+            status: 'pending',
+            definitionId: 'def-1',
+            definitionName: '周报助手',
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        ]),
+      )
+      .mockReturnValueOnce(chain([{ roleId: 2 }]))
+    hoisted.approveApproval.mockResolvedValue({
+      approval: { id: APPROVAL_ID },
+      definition: { id: 'def-1', updatedAt: new Date('2026-12-20T02:00:00.000Z') },
+      auditId: 'audit-1',
+    })
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '确认 abcdef12' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.approveApproval).toHaveBeenCalledWith(
+      { userId: USER_ID, roleId: 2 },
+      APPROVAL_ID,
+      '周报助手',
+      '微信确认',
+    )
+    expect(hoisted.broadcast).toHaveBeenCalledTimes(1)
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(send.mock.calls[0][1].text).toContain('已批准')
+    expect(send.mock.calls[0][1].text).toContain('周报助手')
+  })
+
+  it('接管中回复「拒绝 <编号>」：调用 rejectApproval 并回执', async () => {
+    hoisted.select
+      .mockReturnValueOnce(chain([accountRow({ enabled: true })]))
+      .mockReturnValueOnce(
+        chain([
+          {
+            id: APPROVAL_ID,
+            action: 'purge',
+            status: 'pending',
+            definitionId: 'def-1',
+            definitionName: '周报助手',
+            expiresAt: new Date(Date.now() + 60_000),
+          },
+        ]),
+      )
+      .mockReturnValueOnce(chain([{ roleId: 1 }]))
+    hoisted.rejectApproval.mockResolvedValue({ id: APPROVAL_ID })
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '拒绝 abcdef12' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.rejectApproval).toHaveBeenCalledWith(
+      { userId: USER_ID, roleId: 1 },
+      APPROVAL_ID,
+      '微信驳回',
+    )
+    expect(send.mock.calls[0][1].text).toContain('已驳回')
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('审批号找不到或已过期：给明确回执，不调用审批服务', async () => {
+    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true })])).mockReturnValueOnce(
+      chain([
+        {
+          id: APPROVAL_ID,
+          action: 'delete',
+          status: 'pending',
+          definitionId: 'def-1',
+          definitionName: '周报助手',
+          expiresAt: new Date(Date.now() - 60_000),
+        },
+      ]),
+    )
+    const redis = new FakeRedis()
+    await handleWechatHubMasterInbound(ACCOUNT_ID, event({ content: '确认 deadbeef' }), {
+      redis,
+      send,
+    })
+    expect(send.mock.calls[0][1].text).toContain('没找到')
+
+    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true })])).mockReturnValueOnce(
+      chain([
+        {
+          id: APPROVAL_ID,
+          action: 'delete',
+          status: 'pending',
+          definitionId: 'def-1',
+          definitionName: '周报助手',
+          expiresAt: new Date(Date.now() - 60_000),
+        },
+      ]),
+    )
+    await handleWechatHubMasterInbound(ACCOUNT_ID, event({ content: '确认 abcdef12' }), {
+      redis,
+      send,
+    })
+    expect(send.mock.calls[1][1].text).toContain('已过期')
+    expect(hoisted.approveApproval).not.toHaveBeenCalled()
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+})

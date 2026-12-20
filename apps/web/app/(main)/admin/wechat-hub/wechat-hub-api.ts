@@ -245,6 +245,7 @@ export const wechatHubApi = {
       commandsEnabled?: boolean
       commandsInGroup?: boolean
       disabledCommands?: string[]
+      masterEnabled?: boolean
     },
   ): Promise<WechatAccountView> => call(() => updateWechatSettings(id, patch), '保存设置失败'),
   testOutboundWebhook: (id: string, url?: string): Promise<void> =>

@@ -1,0 +1,390 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 总管 · 微信智联通道（2026-12-20 立）。
+ *
+ * 把「微信智联（iLink / ClawBot）账号」接成 AI 总管的微信入口——老板的私人秘书：
+ *  1. 账号设置 metadata.master.enabled=true 后，该账号收到的私聊文本自动接管：
+ *     写入 im:inbound:<userId>:wechat_hub 队列，交给 ai-service im_bridge 的总管对话链路
+ *     （固定总管人格 + 总管工具面，session 按会话隔离）。
+ *  2. 绑定关系沿用 im-gateway 的总管绑定键 `im:master:bind:<userId>:wechat_hub:<accountId>:<chatId>`，
+ *     因此 master_notify 的所有通知会自动推到同一个微信会话（零第二套通知绑定）。
+ *  3. 微信里发「/master off」退出接管（静音本会话），「/master on」恢复。
+ *  4. 微信里回复「确认 <审批号>」「拒绝 <审批号>」可处理总管的待确认审批
+ *     （编号 = 审批 UUID 前 8 位；只认本人 pending 的审批，10 分钟有效）。
+ *
+ * 本模块不直接引用 manager（避免循环依赖）：发消息用调用方传入的 send 回调。
+ */
+
+import { and, desc, eq } from 'drizzle-orm'
+import { agentManagementApprovals, users, wechatHubAccounts } from '@ihui/database'
+import type { WechatSendInput, WechatSendResult } from '@ihui/types'
+import { db, dbRead } from '../../db/index.js'
+import { logger } from '../../utils/logger.js'
+import { enqueueImInbound } from '../im-inbound-queue.js'
+import { approveApproval, rejectApproval } from '../agent-registry-approval-service.js'
+import {
+  broadcastAgentRegistryChange,
+  snapshotVersionFromUpdatedAt,
+} from '../agent-registry-invalidation.js'
+import type { WechatInboundEvent } from './types.js'
+import { asRecord } from './views.js'
+
+/** wechat-hub 在 IM 出站口(/api/im-gateway/send)使用的内部平台名。 */
+export const WECHAT_HUB_IM_PLATFORM = 'wechat_hub'
+
+/** 总管绑定键前缀（与 ai-service master_notify.py 的 MASTER_BINDING_PREFIX 同值）。 */
+export const MASTER_BINDING_PREFIX = 'im:master:bind:'
+
+/** 微信里可用的总管开关口令（大小写不敏感）。 */
+const MASTER_ON_COMMANDS = new Set(['/master', '/master on', 'master on', '绑定总管'])
+const MASTER_OFF_COMMANDS = new Set(['/master off', 'master off', '解绑总管'])
+
+/** 审批快捷回复：确认/拒绝 + 审批号（UUID 前 8 位起，至少 4 位十六进制，防误伤日常聊天）。 */
+const APPROVAL_APPROVE_RE = /^(?:确认|批准|同意|approve)\s+([0-9a-f]{4,36})$/i
+const APPROVAL_REJECT_RE = /^(?:拒绝|驳回|reject)\s+([0-9a-f]{4,36})$/i
+
+/** 账号 metadata.master 的读后视图。 */
+export interface WechatMasterSettings {
+  enabled: boolean
+  /** 收件会话（该账号下最近一次私聊的 platformChatId）；业务通知/审批提醒按它推送。 */
+  notifyChatId?: string
+  /** 在微信里发过 /master off 的会话，不再自动接管（/master on 可恢复）。 */
+  mutedChats: string[]
+}
+
+/** 只依赖 get/set/del 三个命令，Fastify 的 server.redis(IORedis) 与测试替身都满足。 */
+export interface WechatMasterRedis {
+  get: (key: string) => Promise<string | null>
+  set: (key: string, value: string) => Promise<unknown>
+  del: (key: string) => Promise<unknown>
+  /** 可选批量找键（ioredis 的 scan；测试替身可省略，此时只清已知的收件会话绑定）。 */
+  scan?: (
+    cursor: string,
+    matchToken: 'MATCH',
+    pattern: string,
+    countToken: 'COUNT',
+    count: number,
+  ) => Promise<[string, string[]]>
+}
+
+export interface WechatMasterInboundDeps {
+  redis: WechatMasterRedis | null
+  send: (userId: string, input: WechatSendInput) => Promise<WechatSendResult>
+}
+
+/** 从账号 metadata 里读总管设置；缺省一律按「未开启」处理（fail-closed）。 */
+export function readWechatMasterSettings(metadata: unknown): WechatMasterSettings {
+  const root = asRecord(metadata)
+  const master = asRecord(root.master)
+  const muted = Array.isArray(master.mutedChats)
+    ? master.mutedChats.filter(
+        (item): item is string => typeof item === 'string' && item.length > 0,
+      )
+    : []
+  const notifyChatId =
+    typeof master.notifyChatId === 'string' && master.notifyChatId ? master.notifyChatId : undefined
+  return {
+    enabled: master.enabled === true,
+    mutedChats: [...new Set(muted)].slice(0, 30),
+    ...(notifyChatId ? { notifyChatId } : {}),
+  }
+}
+
+/** 出站 chatId 约定：`<accountId>:<platformChatId>`（与 im-gateway/send 的 wechat_hub 分支同源）。 */
+export function wechatHubChatId(accountId: string, platformChatId: string): string {
+  return `${accountId}:${platformChatId}`
+}
+
+/** 拆回 accountId 与平台会话 ID；形状不合法返回 null。 */
+export function parseWechatHubChatId(chatId: string): { accountId: string; target: string } | null {
+  const split = chatId.indexOf(':')
+  if (split <= 0 || split === chatId.length - 1) return null
+  return { accountId: chatId.slice(0, split), target: chatId.slice(split + 1) }
+}
+
+/** 总管绑定键：与 im-gateway / im_bridge / master_notify 共用同一份约定。 */
+export function wechatHubMasterBindingKey(
+  userId: string,
+  accountId: string,
+  platformChatId: string,
+): string {
+  return `${MASTER_BINDING_PREFIX}${userId}:${WECHAT_HUB_IM_PLATFORM}:${wechatHubChatId(accountId, platformChatId)}`
+}
+
+/** 解析「确认 <编号>」「拒绝 <编号>」。 */
+export function parseWechatApprovalCommand(
+  text: string,
+): { decision: 'approve' | 'reject'; code: string } | null {
+  const trimmed = text.trim()
+  const approve = APPROVAL_APPROVE_RE.exec(trimmed)
+  if (approve) return { decision: 'approve', code: approve[1].toLowerCase() }
+  const reject = APPROVAL_REJECT_RE.exec(trimmed)
+  if (reject) return { decision: 'reject', code: reject[1].toLowerCase() }
+  return null
+}
+
+interface MasterSettingsPatch {
+  /** 账号级总开关；不传 = 保持原值。 */
+  enabled?: boolean
+  mutedChats?: string[]
+  /** undefined = 不改；null = 清空；字符串 = 设为该会话。 */
+  notifyChatId?: string | null
+  /** 把总管接管/收件的会话补进发送白名单，否则开启白名单时总管回复与推送会被拒。 */
+  addAllowedTarget?: string
+}
+
+async function patchMasterSettings(
+  accountId: string,
+  currentMetadata: unknown,
+  patch: MasterSettingsPatch,
+): Promise<void> {
+  const base = asRecord(currentMetadata)
+  const current = readWechatMasterSettings(currentMetadata)
+  const master: Record<string, unknown> = { enabled: patch.enabled ?? current.enabled }
+  const notifyChatId =
+    patch.notifyChatId === undefined ? current.notifyChatId : (patch.notifyChatId ?? undefined)
+  if (notifyChatId) master.notifyChatId = notifyChatId
+  const muted = (patch.mutedChats ?? current.mutedChats).slice(0, 30)
+  if (muted.length > 0) master.mutedChats = muted
+  const metadata: Record<string, unknown> = { ...base, master }
+  if (patch.addAllowedTarget) {
+    const existing = Array.isArray(base.allowedTargets)
+      ? base.allowedTargets.filter(
+          (item): item is string => typeof item === 'string' && item.length > 0,
+        )
+      : []
+    if (!existing.includes(patch.addAllowedTarget)) {
+      metadata.allowedTargets = [...existing, patch.addAllowedTarget]
+    }
+  }
+  await db
+    .update(wechatHubAccounts)
+    .set({ metadata, updatedAt: new Date() })
+    .where(eq(wechatHubAccounts.id, accountId))
+}
+
+/** 审批动作的中文名（与 Web「待你确认」页同义）。 */
+function approvalActionLabel(action: string): string {
+  if (action === 'purge') return '彻底删除'
+  if (action === 'rollback') return '回滚'
+  if (action === 'delete') return '删除'
+  return '审批'
+}
+
+async function resolveApprovalByWechat(
+  userId: string,
+  command: { decision: 'approve' | 'reject'; code: string },
+): Promise<string> {
+  try {
+    const rows = await dbRead
+      .select()
+      .from(agentManagementApprovals)
+      .where(
+        and(
+          eq(agentManagementApprovals.actorUserId, userId),
+          eq(agentManagementApprovals.status, 'pending'),
+        ),
+      )
+      .orderBy(desc(agentManagementApprovals.requestedAt))
+      .limit(30)
+    const match = rows.find((row) => row.id.toLowerCase().startsWith(command.code))
+    if (!match) {
+      return `没找到编号 ${command.code} 的待确认审批（可能已过期或已处理）。`
+    }
+    if (match.expiresAt.getTime() <= Date.now()) {
+      return `审批 ${command.code} 已过期（审批 10 分钟内有效），请在 Web 端重新发起。`
+    }
+    const [userRow] = await dbRead
+      .select({ roleId: users.roleId })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    const actor = { userId, roleId: userRow?.roleId ?? 0 }
+    const label = approvalActionLabel(match.action)
+    if (command.decision === 'approve') {
+      const result = await approveApproval(actor, match.id, match.definitionName, '微信确认')
+      void broadcastAgentRegistryChange({
+        version: snapshotVersionFromUpdatedAt(result.definition?.updatedAt ?? Date.now()),
+        ids: result.definition ? [result.definition.id] : [],
+        action: 'approval.approved',
+      })
+      return `已批准：智能体「${match.definitionName}」的${label}已执行。`
+    }
+    await rejectApproval(actor, match.id, '微信驳回')
+    void broadcastAgentRegistryChange({
+      version: Date.now(),
+      ids: match.definitionId ? [match.definitionId] : [],
+      action: 'approval.rejected',
+    })
+    return `已驳回：智能体「${match.definitionName}」的${label}审批已取消。`
+  } catch (e) {
+    return `审批处理失败：${e instanceof Error ? e.message : String(e)}`
+  }
+}
+
+/**
+ * 微信智联入站消息的总管接管入口。
+ *
+ * 返回 true = 这条消息已被总管通道消费（调用方不得再走账号原有的自动回复，避免一条消息回两遍）；
+ * 返回 false = 不归总管管，交回原来的斜杠指令/关键词/AI 自动回复。
+ */
+export async function handleWechatHubMasterInbound(
+  accountId: string,
+  event: WechatInboundEvent,
+  deps: WechatMasterInboundDeps,
+): Promise<boolean> {
+  // 只管私聊文本：群聊/媒体不接总管，仍走账号原有自动化
+  if (event.conversationKind !== 'private' || event.kind !== 'text') return false
+  const text = event.content.trim()
+  if (!text) return false
+
+  const rows = await dbRead
+    .select({ userId: wechatHubAccounts.userId, metadata: wechatHubAccounts.metadata })
+    .from(wechatHubAccounts)
+    .where(eq(wechatHubAccounts.id, accountId))
+    .limit(1)
+  const row = rows[0]
+  if (!row) return false
+  const userId = row.userId
+  const settings = readWechatMasterSettings(row.metadata)
+  const bindingKey = wechatHubMasterBindingKey(userId, accountId, event.platformChatId)
+  const command = text.toLowerCase()
+
+  const reply = async (message: string): Promise<void> => {
+    try {
+      const result = await deps.send(userId, {
+        accountId,
+        target: event.platformChatId,
+        kind: 'text',
+        text: message,
+      })
+      if (!result.ok) {
+        logger.warn('[wechat-hub] 总管通道回复未送达', {
+          accountId,
+          target: event.platformChatId,
+          status: result.status,
+        })
+      }
+    } catch (e) {
+      logger.warn('[wechat-hub] 总管通道回复失败', {
+        accountId,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
+
+  // 1) 开关口令：无论账号开关状态都响应（/master off 静音后靠 /master on 恢复）
+  if (MASTER_ON_COMMANDS.has(command)) {
+    if (!deps.redis) {
+      await reply('总管通道暂不可用（队列未就绪），稍后再试。')
+      return true
+    }
+    try {
+      await deps.redis.set(bindingKey, '1')
+    } catch (e) {
+      logger.warn('[wechat-hub] 写总管绑定失败', {
+        accountId,
+        error: e instanceof Error ? e.message : String(e),
+      })
+      await reply('接入总管没写成功，稍后再试。')
+      return true
+    }
+    await patchMasterSettings(accountId, row.metadata, {
+      // 在微信里发「/master」本身就是明确要接入总管：顺带把账号开关打开
+      enabled: true,
+      mutedChats: settings.mutedChats.filter((chat) => chat !== event.platformChatId),
+      notifyChatId: event.platformChatId,
+      addAllowedTarget: event.platformChatId,
+    })
+    await reply(
+      '已接入 AI 总管：直接发消息就能派活、查运行、要交付物；项目通知和每日资讯也会推到这里。发「/master off」可退出。',
+    )
+    return true
+  }
+  if (MASTER_OFF_COMMANDS.has(command)) {
+    if (deps.redis) {
+      try {
+        await deps.redis.del(bindingKey)
+      } catch (e) {
+        logger.warn('[wechat-hub] 删总管绑定失败', {
+          accountId,
+          error: e instanceof Error ? e.message : String(e),
+        })
+        await reply('退出总管没写成功，稍后再试。')
+        return true
+      }
+    }
+    await patchMasterSettings(accountId, row.metadata, {
+      mutedChats: [...settings.mutedChats, event.platformChatId],
+      notifyChatId: settings.notifyChatId === event.platformChatId ? null : undefined,
+    })
+    await reply('已退出 AI 总管：这个会话回到普通微信自动化。发「/master on」可重新接入。')
+    return true
+  }
+
+  // 是否处于总管接管态：账号开关打开 + 本会话没被 /master off 静音。
+  // 账号开关关闭时一律不接总管（后台关开关会同时清掉该账号的总管绑定，避免旧的绑定键继续生效）。
+  const takeover = settings.enabled && !settings.mutedChats.includes(event.platformChatId)
+  if (!takeover) return false
+
+  let bound = false
+  if (deps.redis) {
+    try {
+      bound = Boolean(await deps.redis.get(bindingKey))
+    } catch {
+      bound = false
+    }
+  }
+
+  // 2) 审批快捷回复：确认 <编号> / 拒绝 <编号>
+  const approvalCommand = parseWechatApprovalCommand(text)
+  if (approvalCommand) {
+    await reply(await resolveApprovalByWechat(userId, approvalCommand))
+    return true
+  }
+  if (!deps.redis) return false
+
+  // 3) 接管中：补齐绑定键（通知路由依赖它），并记下收件会话（业务通知/审批提醒按它推送）
+  if (!bound) {
+    try {
+      await deps.redis.set(bindingKey, '1')
+    } catch (e) {
+      logger.warn('[wechat-hub] 自动绑定总管失败', {
+        accountId,
+        error: e instanceof Error ? e.message : String(e),
+      })
+      await reply('总管通道暂时不可用，稍后再试。')
+      return true
+    }
+  }
+  if (takeover && settings.notifyChatId !== event.platformChatId) {
+    await patchMasterSettings(accountId, row.metadata, {
+      notifyChatId: event.platformChatId,
+      // 白名单开启时，总管收件会话必须放行，否则总管回复和通知推送会被本地拒绝
+      addAllowedTarget: event.platformChatId,
+    })
+  }
+
+  // 4) 入队 → im_bridge 消费 → 总管对话（工具/记忆/超时失败文案都在 im_bridge 一处）
+  const queued = await enqueueImInbound(deps.redis, userId, WECHAT_HUB_IM_PLATFORM, {
+    platform: WECHAT_HUB_IM_PLATFORM,
+    platformMessageId: event.platformMessageId,
+    fromUserId: event.senderId ?? event.platformChatId,
+    ...(event.senderName ? { fromUserName: event.senderName } : {}),
+    chatId: wechatHubChatId(accountId, event.platformChatId),
+    messageType: 'text',
+    text,
+    isGroup: false,
+    mentionedBot: false,
+    rawPayload: { wechatHub: true },
+    receivedAt: event.sentAt.toISOString(),
+  })
+  if (!queued.queued) {
+    logger.warn('[wechat-hub] 总管入站队列写入失败', { accountId, reason: queued.reason })
+    await reply('总管暂时没收到这条消息（队列不可用），稍后再试。')
+  }
+  return true
+}

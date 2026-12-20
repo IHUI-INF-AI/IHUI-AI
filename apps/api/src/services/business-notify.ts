@@ -25,6 +25,7 @@ import {
   recordNotificationPushFailure,
 } from '../db/notification-queries.js'
 import { notificationToMobilePush, sendMobilePushToUser } from './mobile-push-service.js'
+import { pushWechatMasterText } from './wechat-hub/master-push.js'
 import { logger } from '../utils/logger.js'
 
 export interface BusinessNotifyInput {
@@ -74,6 +75,20 @@ export async function notifyUser(
       }
 
   const { notification, created } = inserted
+  // 微信总管通道（2026-12-20 立）：同一条业务通知也推到用户开启「总管接管」的微信会话，
+  // 让老板在微信里像收到秘书消息一样收到全部业务通知。只在新落库时推（幂等重投不重复推）；
+  // 不 await，推送失败只记日志，不影响站内信与移动推送。
+  if (created) {
+    const text = [notification.title, notification.content].filter(Boolean).join('\n')
+    void pushWechatMasterText(input.userId, text).catch((err) => {
+      logger.warn('business-notify: 总管微信推送失败', {
+        err,
+        userId: input.userId,
+        notificationId: notification.id,
+        type: input.type,
+      })
+    })
+  }
   if (created && server) {
     try {
       server.pushNotification(input.userId, notification)

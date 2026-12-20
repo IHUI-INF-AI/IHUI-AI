@@ -20,6 +20,16 @@ import { BACKEND_LABELS, WechatStatusBadge } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
+/** 账号是否已接入 AI 总管（metadata.master.enabled === true）。 */
+function isMasterEnabled(metadata: Record<string, unknown>): boolean {
+  const master = metadata.master
+  return (
+    typeof master === 'object' &&
+    master !== null &&
+    !Array.isArray(master) &&
+    (master as Record<string, unknown>).enabled === true
+  )
+}
 
 export default function AccountsPanel({
   accounts,
@@ -107,6 +117,7 @@ export default function AccountsPanel({
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.externalId ? ` · ${account.externalId}` : ''}
                         {account.allowlistEnabled ? ' · 白名单' : ''}
+                        {isMasterEnabled(account.metadata) ? ' · AI 总管' : ''}
                       </p>
                     </div>
                     <WechatStatusBadge status={account.status} />

@@ -46,6 +46,7 @@ export default function SettingsDialog({
   onSaved: () => void
 }) {
   const [allowlistEnabled, setAllowlistEnabled] = React.useState(true)
+  const [masterEnabled, setMasterEnabled] = React.useState(false)
   const [allowedTargets, setAllowedTargets] = React.useState('')
   const [blockedWords, setBlockedWords] = React.useState('')
   const [rateLimit, setRateLimit] = React.useState('20')
@@ -57,6 +58,13 @@ export default function SettingsDialog({
   React.useEffect(() => {
     if (!account) return
     setAllowlistEnabled(account.allowlistEnabled)
+    const master = account.metadata.master
+    setMasterEnabled(
+      typeof master === 'object' &&
+        master !== null &&
+        !Array.isArray(master) &&
+        (master as Record<string, unknown>).enabled === true,
+    )
     setAllowedTargets(readList(account.metadata.allowedTargets))
     setBlockedWords(readList(account.metadata.blockedWords))
     const rate = account.metadata.rateLimitPerMinute
@@ -79,6 +87,7 @@ export default function SettingsDialog({
     mutationFn: () =>
       wechatHubApi.updateSettings(account?.id ?? '', {
         allowlistEnabled,
+        masterEnabled,
         allowedTargets: parseList(allowedTargets),
         blockedWords: parseList(blockedWords),
         rateLimitPerMinute: Number(rateLimit) || 20,
@@ -124,6 +133,23 @@ export default function SettingsDialog({
           />
         ) : null}
         <div className="space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Switch
+                id="wechat-settings-master"
+                checked={masterEnabled}
+                onCheckedChange={setMasterEnabled}
+                size="sm"
+              />
+              <Label htmlFor="wechat-settings-master">接入 AI 总管（微信私人秘书）</Label>
+            </div>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              开启后，这个微信账号的私聊由 AI 总管接管：直接发消息就能派活、查进度、要交付物；
+              项目业务通知、总管审批提醒和每日 AI 资讯也会推到你最近一次跟总管对话的微信会话。
+              在微信里发「/master off」让当前会话退出总管，发「/master on」重新接入；
+              关闭本开关会取消收件会话的总管绑定，新的私聊不再交给总管。
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <Switch
               id="wechat-settings-allowlist"

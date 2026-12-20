@@ -157,6 +157,8 @@ export async function updateWechatSettings(
     commandsEnabled?: boolean
     commandsInGroup?: boolean
     disabledCommands?: string[]
+    /** 接入 AI 总管（微信私人秘书）总开关（2026-12-20 立） */
+    masterEnabled?: boolean
   },
 ): Promise<WechatAccountView> {
   const res = await fetchApi<WechatAccountView>(`/wechat-hub/accounts/${accountId}/settings`, {
