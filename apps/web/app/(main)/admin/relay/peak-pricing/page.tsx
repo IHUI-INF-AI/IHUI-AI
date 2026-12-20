@@ -14,6 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -238,20 +239,24 @@ export default function PeakPricingPage() {
     setDialogOpen(true)
   }
   const openEdit = (rule: PeakRule) => {
-    setEditing(rule)
-    setForm({
-      name: rule.name,
-      modelId: rule.modelId ?? '',
-      providerCode: rule.providerCode ?? '',
-      days: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek : [],
-      startText: formatHHMM(rule.startMinute),
-      endText: formatHHMM(rule.endMinute),
-      multiplier: String(rule.multiplier),
-      priority: rule.priority,
-      enabled: rule.enabled,
-      remark: rule.remark ?? '',
+    openEditFormDialog({
+      item: rule,
+      toForm: (rule) => ({
+        name: rule.name,
+        modelId: rule.modelId ?? '',
+        providerCode: rule.providerCode ?? '',
+        days: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek : [],
+        startText: formatHHMM(rule.startMinute),
+        endText: formatHHMM(rule.endMinute),
+        multiplier: String(rule.multiplier),
+        priority: rule.priority,
+        enabled: rule.enabled,
+        remark: rule.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setOpen: setDialogOpen,
     })
-    setDialogOpen(true)
   }
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending

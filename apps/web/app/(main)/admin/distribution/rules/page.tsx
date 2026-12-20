@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -79,9 +80,13 @@ export default function AdminDistributionRulesPage() {
   })
 
   const openEdit = (r: Rule) => {
-    setEditing(r)
-    setForm({ name: r.name, rate: r.rate, description: r.description ?? '' })
-    setOpen(true)
+    openEditFormDialog({
+      item: r,
+      toForm: (r) => ({ name: r.name, rate: r.rate, description: r.description ?? '' }),
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
 
   const openCreate = () => {

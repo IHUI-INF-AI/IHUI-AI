@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
@@ -97,10 +102,14 @@ export default function EduLearnPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(l: Lesson) {
-    setEditing(l)
-    setForm(lessonToForm(l))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: l,
+      toForm: lessonToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

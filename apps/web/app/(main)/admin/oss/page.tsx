@@ -4,7 +4,12 @@
 
 'use client'
 
-import { openFormDialog, closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  openFormDialog,
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -65,10 +70,14 @@ export default function AdminOssPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(c: OssDriver) {
-    setEditing(c)
-    setForm(ossDriverToForm(c))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: c,
+      toForm: ossDriverToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

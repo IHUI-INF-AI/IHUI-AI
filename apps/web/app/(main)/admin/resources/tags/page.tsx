@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -84,10 +89,14 @@ export default function AdminResourceTagsPage() {
   }
 
   function openEdit(tag: TagItem) {
-    setEditing(tag)
-    setForm(tagToForm(tag))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: tag,
+      toForm: tagToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
 
   function closeDialog() {

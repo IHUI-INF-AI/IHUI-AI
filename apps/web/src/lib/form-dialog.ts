@@ -18,6 +18,25 @@ export function openFormDialog<TForm = unknown>(options: FormDialogOpenOptions<T
   options.setOpen(true)
 }
 
+export interface FormDialogEditOpenOptions<TItem, TForm> {
+  item: TItem
+  toForm: (item: TItem) => TForm
+  setEditing: (value: TItem) => void
+  setForm: (value: TForm) => void
+  setErr?: (value: null) => void
+  setOpen: (open: boolean) => void
+}
+
+/** 打开编辑弹层：写入当前编辑对象、转换并写入表单、清空错误并打开。 */
+export function openEditFormDialog<TItem, TForm>(
+  options: FormDialogEditOpenOptions<TItem, TForm>,
+): void {
+  options.setEditing(options.item)
+  options.setForm(options.toForm(options.item))
+  options.setErr?.(null)
+  options.setOpen(true)
+}
+
 export interface FormDialogCloseOptions {
   pending?: boolean
   setOpen: (open: boolean) => void

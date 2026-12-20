@@ -4,6 +4,7 @@
 
 'use client'
 
+import { openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -82,9 +83,13 @@ export default function MenuPage() {
     setOpen(true)
   }
   function openEdit(m: MenuItem) {
-    setEditing(m)
-    setForm(menuToForm(m))
-    setOpen(true)
+    openEditFormDialog({
+      item: m,
+      toForm: menuToForm,
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
   function close() {
     if (saveMut.isPending) return

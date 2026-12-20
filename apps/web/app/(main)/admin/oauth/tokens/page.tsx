@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -93,9 +93,13 @@ export default function AuthTokensPage() {
     setOpen(true)
   }
   function openEdit(item: Item) {
-    setEditing(item)
-    setForm(itemToForm(item))
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: itemToForm,
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })

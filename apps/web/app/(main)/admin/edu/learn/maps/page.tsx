@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -75,10 +80,14 @@ export default function EduLearnMapsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(m: Map) {
-    setEditing(m)
-    setForm(mapToForm(m))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: m,
+      toForm: mapToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -94,10 +94,14 @@ export default function AdminResourceProductsPage() {
   }
 
   function openEdit(p: Product) {
-    setEditing(p)
-    setForm(productToForm(p))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: p,
+      toForm: productToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
 
   function closeDialog() {

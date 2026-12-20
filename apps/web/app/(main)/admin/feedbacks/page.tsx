@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -111,10 +111,18 @@ export default function AdminFeedbacksPage() {
   })
 
   function openEdit(fb: AdminFeedbackItem) {
-    setEditing(fb)
-    setForm({ status: fb.status, priority: fb.priority, adminReply: fb.adminReply ?? '' })
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: fb,
+      toForm: (fb) => ({
+        status: fb.status,
+        priority: fb.priority,
+        adminReply: fb.adminReply ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

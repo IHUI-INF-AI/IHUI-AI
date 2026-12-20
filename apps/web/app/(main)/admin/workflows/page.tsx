@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openFormDialog, closeFormDialog } from '@/lib/form-dialog'
+import { openFormDialog, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -72,15 +72,19 @@ export default function AdminWorkflowsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(w: WorkflowItem) {
-    setEditing(w)
-    setForm({
-      name: w.name,
-      description: w.description ?? '',
-      triggerType: w.triggerType,
-      stepsText: stepsToText(w.steps),
+    openEditFormDialog({
+      item: w,
+      toForm: (w) => ({
+        name: w.name,
+        description: w.description ?? '',
+        triggerType: w.triggerType,
+        stepsText: stepsToText(w.steps),
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -76,14 +76,18 @@ export default function ExchangeRatesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
   }
   function openEdit(item: ExchangeRate) {
-    setEditing(item)
-    setForm({
-      fromCurrency: item.fromCurrency,
-      toCurrency: item.toCurrency,
-      rate: String(item.rate),
-      status: item.status,
+    openEditFormDialog({
+      item: item,
+      toForm: (item) => ({
+        fromCurrency: item.fromCurrency,
+        toCurrency: item.toCurrency,
+        rate: String(item.rate),
+        status: item.status,
+      }),
+      setEditing,
+      setForm,
+      setOpen,
     })
-    setOpen(true)
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })

@@ -4,7 +4,12 @@
 
 'use client'
 
-import { openFormDialog, closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  openFormDialog,
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -62,10 +67,14 @@ export default function AdminAnnouncementsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(a: Announcement) {
-    setEditing(a)
-    setForm(announcementToForm(a))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: a,
+      toForm: announcementToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

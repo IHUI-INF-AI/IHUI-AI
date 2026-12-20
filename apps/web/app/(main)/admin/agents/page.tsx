@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import { closeFormDialog, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -84,21 +84,25 @@ export default function AdminAgentsPage() {
   })
 
   function openEdit(agent: Agent) {
-    setEditing(agent)
-    setForm({
-      name: agent.name,
-      description: agent.description ?? '',
-      avatar: agent.avatar ?? '',
-      cover: agent.cover ?? '',
-      categoryId: agent.categoryId ?? '',
-      status: agent.status,
-      price: String(agent.price),
-      isFree: agent.isFree,
-      sort: String(agent.sort),
-      remark: agent.remark ?? '',
+    openEditFormDialog({
+      item: agent,
+      toForm: (agent) => ({
+        name: agent.name,
+        description: agent.description ?? '',
+        avatar: agent.avatar ?? '',
+        cover: agent.cover ?? '',
+        categoryId: agent.categoryId ?? '',
+        status: agent.status,
+        price: String(agent.price),
+        isFree: agent.isFree,
+        sort: String(agent.sort),
+        remark: agent.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
 
   function closeDialog() {

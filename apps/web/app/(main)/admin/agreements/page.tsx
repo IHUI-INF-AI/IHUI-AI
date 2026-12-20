@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -64,9 +64,13 @@ export default function AgreementsPage() {
     setOpen(true)
   }
   function openEdit(item: Agreement) {
-    setEditing(item)
-    setForm(agreementToForm(item))
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: agreementToForm,
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })

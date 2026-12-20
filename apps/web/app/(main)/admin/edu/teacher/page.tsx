@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openFormDialog,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -80,16 +85,20 @@ export default function EduTeacherPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(tc: Teacher) {
-    setEditing(tc)
-    setForm({
-      nickname: tc.nickname,
-      phone: tc.phone ?? '',
-      title: tc.title,
-      intro: tc.intro ?? '',
-      status: tc.status,
+    openEditFormDialog({
+      item: tc,
+      toForm: (tc) => ({
+        nickname: tc.nickname,
+        phone: tc.phone ?? '',
+        title: tc.title,
+        intro: tc.intro ?? '',
+        status: tc.status,
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

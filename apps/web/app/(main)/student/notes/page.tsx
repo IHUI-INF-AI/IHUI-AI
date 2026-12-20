@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -81,15 +81,19 @@ export default function MyNotesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(note: Note) {
-    setEditing(note)
-    setForm({
-      title: note.title,
-      content: note.content,
-      isPublic: note.isPublic,
-      attachments: note.attachments ?? [],
+    openEditFormDialog({
+      item: note,
+      toForm: (note) => ({
+        title: note.title,
+        content: note.content,
+        isPublic: note.isPublic,
+        attachments: note.attachments ?? [],
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

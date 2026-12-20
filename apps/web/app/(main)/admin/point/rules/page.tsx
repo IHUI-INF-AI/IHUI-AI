@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -96,10 +101,14 @@ export default function AdminPointRulesPage() {
   }
 
   function openEdit(rule: Rule) {
-    setEditing(rule)
-    setForm(ruleToForm(rule))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: rule,
+      toForm: ruleToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
 
   function closeDialog() {

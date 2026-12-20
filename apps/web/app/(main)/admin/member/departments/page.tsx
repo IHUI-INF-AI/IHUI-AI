@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  createRequiredFormSubmit,
+  openFormDialog,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -90,9 +95,13 @@ export default function UserDeptPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
   }
   function openEdit(item: Department) {
-    setEditing(item)
-    setForm(itemToForm(item))
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: itemToForm,
+      setEditing,
+      setForm,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })

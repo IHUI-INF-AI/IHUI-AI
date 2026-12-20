@@ -11,6 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
+import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -207,16 +208,20 @@ export default function AlertRulesPage() {
     setDialogOpen(true)
   }
   const openEdit = (rule: AlertRule) => {
-    setEditing(rule)
-    setForm({
-      name: rule.name,
-      metric: rule.metric,
-      comparison: rule.comparison,
-      threshold: String(Number(rule.threshold)),
-      cooldownMinutes: rule.cooldownMinutes,
-      enabled: rule.enabled,
+    openEditFormDialog({
+      item: rule,
+      toForm: (rule) => ({
+        name: rule.name,
+        metric: rule.metric,
+        comparison: rule.comparison,
+        threshold: String(Number(rule.threshold)),
+        cooldownMinutes: rule.cooldownMinutes,
+        enabled: rule.enabled,
+      }),
+      setEditing,
+      setForm,
+      setOpen: setDialogOpen,
     })
-    setDialogOpen(true)
   }
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending

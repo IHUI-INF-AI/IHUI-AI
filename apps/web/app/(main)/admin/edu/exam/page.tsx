@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
@@ -84,25 +89,29 @@ export default function EduExamPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(p: Paper) {
-    setEditing(p)
-    setForm({
-      title: p.title,
-      description: p.description ?? '',
-      totalScore: p.totalScore,
-      passScore: p.passScore,
-      duration: String(p.duration),
-      isPublished: p.isPublished,
-      isRandom: p.isRandom,
-      status: p.status !== 0,
-      cidList: p.cidList ?? [],
-      questionIdList: p.questionIdList ?? [],
-      questionDisordered: p.questionDisordered ?? false,
-      optionDisordered: p.optionDisordered ?? false,
-      difficulty: p.difficulty ?? 2,
-      paperType: p.paperType ?? 'normal',
+    openEditFormDialog({
+      item: p,
+      toForm: (p) => ({
+        title: p.title,
+        description: p.description ?? '',
+        totalScore: p.totalScore,
+        passScore: p.passScore,
+        duration: String(p.duration),
+        isPublished: p.isPublished,
+        isRandom: p.isRandom,
+        status: p.status !== 0,
+        cidList: p.cidList ?? [],
+        questionIdList: p.questionIdList ?? [],
+        questionDisordered: p.questionDisordered ?? false,
+        optionDisordered: p.optionDisordered ?? false,
+        difficulty: p.difficulty ?? 2,
+        paperType: p.paperType ?? 'normal',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -70,10 +75,19 @@ export default function EduExamCategoriesPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(c: Category) {
-    setEditing(c)
-    setForm({ pid: c.pid ?? '', name: c.name, sort: String(c.sort), status: c.status === 1 })
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: c,
+      toForm: (c) => ({
+        pid: c.pid ?? '',
+        name: c.name,
+        sort: String(c.sort),
+        status: c.status === 1,
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

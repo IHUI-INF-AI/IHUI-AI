@@ -4,7 +4,12 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, createRequiredFormSubmit } from '@/lib/form-dialog'
+import {
+  closeFormDialog,
+  openFormDialog,
+  createRequiredFormSubmit,
+  openEditFormDialog,
+} from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -72,16 +77,20 @@ export default function EduStudentLevelsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(l: Level) {
-    setEditing(l)
-    setForm({
-      name: l.name,
-      level: String(l.level),
-      minScore: String(l.minScore),
-      maxScore: String(l.maxScore),
-      discount: String(l.discount),
+    openEditFormDialog({
+      item: l,
+      toForm: (l) => ({
+        name: l.name,
+        level: String(l.level),
+        minScore: String(l.minScore),
+        maxScore: String(l.maxScore),
+        discount: String(l.discount),
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

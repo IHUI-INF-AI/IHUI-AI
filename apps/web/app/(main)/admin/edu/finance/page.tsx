@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -93,18 +93,22 @@ export default function EduFinancePage() {
     openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   }
   function openEdit(r: PayLog) {
-    setEditing(r)
-    setForm({
-      userUuid: r.userUuid ?? '',
-      courseId: r.courseId ?? '',
-      videoId: r.videoId ?? '',
-      outBillOn: r.outBillOn ?? '',
-      payWay: r.payWay ?? '',
-      amount: r.amount ?? '0',
-      realAmount: r.realAmount ?? '0',
+    openEditFormDialog({
+      item: r,
+      toForm: (r) => ({
+        userUuid: r.userUuid ?? '',
+        courseId: r.courseId ?? '',
+        videoId: r.videoId ?? '',
+        outBillOn: r.outBillOn ?? '',
+        payWay: r.payWay ?? '',
+        amount: r.amount ?? '0',
+        realAmount: r.realAmount ?? '0',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
     })
-    setErr(null)
-    setOpen(true)
   }
   function closeDialog() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })

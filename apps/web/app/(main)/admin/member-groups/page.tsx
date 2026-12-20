@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openFormDialog, closeFormDialog } from '@/lib/form-dialog'
+import { openFormDialog, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -76,10 +76,14 @@ export default function AdminMemberGroupsPage() {
     openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   }
   function openEdit(item: MemberGroup) {
-    setEditing(item)
-    setForm(groupToForm(item))
-    setErr(null)
-    setOpen(true)
+    openEditFormDialog({
+      item: item,
+      toForm: groupToForm,
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
   }
   function close() {
     closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
