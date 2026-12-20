@@ -168,15 +168,8 @@ export function WorkspaceScrollArea({
     if (!el) return
     rememberWorkspaceScroll(key, 0)
     syncBackToTop(0)
-    if (typeof el.scrollTo === 'function') {
-      const reduceMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      el.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
-    } else {
-      el.scrollTop = 0
-    }
+    // 直接归零：后台标签页里浏览器会暂停平滑滚动动画，导致点击后停在原地。
+    el.scrollTop = 0
   }, [key, syncBackToTop])
 
   return (

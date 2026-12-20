@@ -93,8 +93,6 @@ describe('WorkspaceScrollArea 内部滚动位置记忆', () => {
       </WorkspaceScrollArea>,
     )
     const el = view.container.querySelector('[data-workspace-scroll-area]') as HTMLDivElement
-    const scrollTo = vi.fn()
-    Object.defineProperty(el, 'scrollTo', { value: scrollTo, configurable: true })
 
     expect(screen.queryByRole('button', { name: '回到顶部' })).toBeNull()
     el.scrollTop = 600
@@ -103,7 +101,7 @@ describe('WorkspaceScrollArea 内部滚动位置记忆', () => {
     expect(button).not.toBeNull()
 
     fireEvent.click(button)
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(el.scrollTop).toBe(0)
     expect(screen.queryByRole('button', { name: '回到顶部' })).toBeNull()
   })
 })
