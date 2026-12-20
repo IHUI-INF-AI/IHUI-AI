@@ -17,6 +17,7 @@ import {
 } from '@ihui/database'
 // DB-35:phone/email 列存密文;搜索降级为 lookup 精确匹配,展示投影读出后解密
 import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js'
+import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 
 // =============================================================================
 // 全局搜索
@@ -311,14 +312,6 @@ export async function globalSearch(
 // =============================================================================
 // 搜索高亮
 // =============================================================================
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
 
 /**
  * 高亮搜索关键词：在匹配的查询词位置包裹 <mark> 标签。

@@ -6,6 +6,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import nodemailer from 'nodemailer'
 import { pino } from 'pino'
 import { resolveBrandSmtpFrom } from './email-templates.js'
+import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 
 const logger = pino({
   name: 'enterprise-lead-mailer',
@@ -40,21 +41,11 @@ function resolveRecipients(): string[] {
     .filter((s) => s.includes('@'))
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
 /**
  * 企业线索落库后给销售发一封提醒邮件。
  * 缺 SMTP 配置或收件人时返回 false 并打日志，绝不抛错——留资不能因为通知失败而丢。
  */
-export async function sendEnterpriseLeadMail(
-  input: EnterpriseLeadMailInput
-): Promise<boolean> {
+export async function sendEnterpriseLeadMail(input: EnterpriseLeadMailInput): Promise<boolean> {
   const host = process.env.SMTP_HOST
   const port = process.env.SMTP_PORT
   const user = process.env.SMTP_USER
@@ -118,7 +109,7 @@ export async function sendEnterpriseLeadMail(
         leadId: input.id,
         error: errorMessage(err),
       },
-      '企业线索邮件发送失败'
+      '企业线索邮件发送失败',
     )
     return false
   }
