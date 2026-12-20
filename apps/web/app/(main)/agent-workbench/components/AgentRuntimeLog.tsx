@@ -24,6 +24,7 @@ import { Button, cn } from '@ihui/ui-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
+import { createDateFormatter } from '@/lib/date-format'
 
 // 2-3 第四批(2026-09-12):补齐后端 _map_hook_event_to_log_entry 全部可推送类型。
 // 此前只有 4 类,session/tool-approval/self-heal/message 日志到达时
@@ -71,11 +72,7 @@ const TYPE_CONFIG: Record<
 // 2026-08-02 修复 Bug #9:删除 SAMPLE_LOGS 假数据,
 // SSE 失败时显示明确错误状态 + 重试按钮,不再用静态日志误导用户
 
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-})
+const timeFmt = createDateFormatter('zh-CN', 'hourMinuteSecond')
 
 export function AgentRuntimeLog({ agentId, running }: Props) {
   const t = useTranslations('agentWorkbench.runtimeLog')

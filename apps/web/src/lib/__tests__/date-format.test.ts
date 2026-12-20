@@ -27,6 +27,23 @@ describe('createDateFormatter', () => {
         second: '2-digit',
       },
     ],
+    [
+      'hourMinuteSecond24',
+      { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false },
+    ],
+    ['monthNumericDay', { month: 'numeric', day: 'numeric' }],
+    [
+      'yearMonthLongDayTime24',
+      {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      },
+    ],
+    ['shortDateMediumTime', { dateStyle: 'short', timeStyle: 'medium' }],
   ] as const)('%s 与原生 Intl 配置输出一致', (preset, options) => {
     expect(createDateFormatter('zh-CN', preset).format(sample)).toBe(
       new Intl.DateTimeFormat('zh-CN', options).format(sample),
@@ -36,6 +53,19 @@ describe('createDateFormatter', () => {
   it('空语言回落到运行环境默认语言', () => {
     expect(createDateFormatter(null, 'monthDay').format(sample)).toBe(
       new Intl.DateTimeFormat(undefined, { month: '2-digit', day: '2-digit' }).format(sample),
+    )
+  })
+
+  it('支持按时区覆盖，其余格式仍由预设统一', () => {
+    expect(
+      createDateFormatter('en-CA', 'yearMonthDay', { timeZone: 'Asia/Shanghai' }).format(sample),
+    ).toBe(
+      new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        timeZone: 'Asia/Shanghai',
+      }).format(sample),
     )
   })
 

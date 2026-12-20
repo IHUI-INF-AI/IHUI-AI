@@ -16,6 +16,7 @@ import { ListPager, Empty } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
 import { formatNewsClock as formatTimeOfDay, newsDayKey as dayKeyOf } from './helpers'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface Props {
   items: NewsListArticle[]
@@ -44,11 +45,7 @@ function formatDayHeading(iso: string | null | undefined): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
-    }).format(date)
+    return createDateFormatter('zh-CN', 'monthLongDayWeekdayLong').format(date)
   } catch {
     return date.toLocaleDateString()
   }

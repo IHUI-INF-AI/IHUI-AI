@@ -17,6 +17,7 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 // 76 张卡片的 JSX 与 lucide iconNode 不再逐条序列化进 RSC payload（原 1.97 MB → ~150 KB）。
 import { ModelsSection } from '@/components/status/models-section'
 import { StatusBadge, type ServiceStatus } from '@/components/status/status-badge'
+import { createDateFormatter } from '@/lib/date-format'
 
 export const revalidate = 60
 // 2026-12-03:状态页改为按请求渲染,不参与构建期静态生成。
@@ -213,14 +214,7 @@ function formatUptime(seconds: number): string {
   return parts.join(' ')
 }
 
-const dtf = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
+const dtf = createDateFormatter('zh-CN', 'yearMonthDayTime24')
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso)

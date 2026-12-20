@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface HomeworkItem {
   id: string
@@ -57,14 +58,7 @@ export default function CourseHomeworkPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['learn', 'homework', id] }),
   })
 
-  const deadlineFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+  const deadlineFmt = createDateFormatter(locale, 'yearMonthDayTime24')
 
   const formatDeadline = (t?: string) => {
     if (!t) return ''

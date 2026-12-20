@@ -33,6 +33,7 @@ import { HotTopicsList } from '../HotTopicsList'
 import { NEWS_WEB_STORAGE } from '../news-storage'
 import { newsDayKey as dayKeyOf } from '../helpers'
 import { cn } from '@/lib/utils'
+import { createDateFormatter } from '@/lib/date-format'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
 
@@ -67,11 +68,7 @@ function dayHeadingOf(iso: string | null | undefined): string {
   const diffDays = Math.round((today - target) / 86_400_000)
   let label = ''
   try {
-    label = new Intl.DateTimeFormat('zh-CN', {
-      month: 'long',
-      day: 'numeric',
-      weekday: 'short',
-    }).format(date)
+    label = createDateFormatter('zh-CN', 'monthLongDayWeekdayShort').format(date)
   } catch {
     label = `${date.getMonth() + 1}月${date.getDate()}日`
   }

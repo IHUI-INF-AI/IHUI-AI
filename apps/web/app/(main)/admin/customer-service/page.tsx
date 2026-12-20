@@ -17,6 +17,7 @@ import { StatCards } from './StatCards'
 import type { CsSession, CsStats, SessionsData } from './types'
 import { AdminPageContainer } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminCustomerServicePage() {
   const locale = useLocale()
@@ -33,7 +34,7 @@ export default function AdminCustomerServicePage() {
   const [error, setError] = React.useState<string | null>(null)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const firstLoad = React.useRef(true)
-  const timeFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
+  const timeFmt = createDateFormatter(locale, 'hourMinute')
 
   const loadData = React.useCallback(async () => {
     const [sessRes, statRes] = await Promise.all([

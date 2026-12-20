@@ -21,6 +21,7 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createNumberFormatter } from '@/lib/format'
+import { createDateFormatter } from '@/lib/date-format'
 
 /** 详情面读数(与 GET /api/admin/relay/logs/:id 的 data 同形) */
 interface RawTextReadout {
@@ -174,7 +175,7 @@ export function LogDetailDialog({
     },
   })
 
-  const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' })
+  const fmt = createDateFormatter(locale, 'shortDateMediumTime')
   const numFmt = createNumberFormatter(locale)
 
   return (

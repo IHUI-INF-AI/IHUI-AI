@@ -19,6 +19,7 @@ import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface SseMetrics {
   timeouts: number
@@ -127,11 +128,7 @@ export default function AiMetricsPage() {
     return () => clearInterval(id)
   }, [refresh])
 
-  const timeFmt = new Intl.DateTimeFormat(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const timeFmt = createDateFormatter(locale, 'hourMinuteSecond')
 
   const sseCards: MetricItem[] = sse
     ? [

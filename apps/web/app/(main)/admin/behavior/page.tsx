@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { createDateFormatter } from '@/lib/date-format'
 
 interface BehaviorStatistics {
   watchTotal: number
@@ -36,14 +37,24 @@ export default function BehaviorPage() {
   const [page, setPage] = React.useState(1)
   const pageSize = 20
 
-  const { data: statistics, isLoading: loadingStats, error: statsError, refetch: refetchStats } = useQuery({
+  const {
+    data: statistics,
+    isLoading: loadingStats,
+    error: statsError,
+    refetch: refetchStats,
+  } = useQuery({
     queryKey: ['behavior', 'statistics'],
     queryFn: () =>
       apiOrThrow<{ statistics: BehaviorStatistics }>(`/api/admin/behavior/statistics`).then(
         (d) => d.statistics,
       ),
   })
-  const { data: watchData, isLoading: loadingList, error: listError, refetch: refetchList } = useQuery({
+  const {
+    data: watchData,
+    isLoading: loadingList,
+    error: listError,
+    refetch: refetchList,
+  } = useQuery({
     queryKey: ['behavior', 'watch-list', page],
     queryFn: () =>
       apiOrThrow<{ list: WatchRecord[]; total: number }>(
@@ -67,7 +78,7 @@ export default function BehaviorPage() {
   ]
 
   const total = watchData?.total ?? 0
-  const dateFmt = new Intl.DateTimeFormat(locale)
+  const dateFmt = createDateFormatter(locale, 'default')
 
   const columns: Column<WatchRecord>[] = [
     {
