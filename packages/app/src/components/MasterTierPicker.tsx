@@ -93,7 +93,7 @@ export function MasterTierPicker({
 
   const vw = viewportWidth || 1024
   const vh = viewportHeight || 768
-  // NativeWind 的 css-interop 会把 `<Tappable feedback={false} style={函数}>` 的整份内联样式吃成空对象
+  // NativeWind 的 css-interop 会把旧写法 `<Pressable style={函数}>` 的整份内联样式吃成空对象
   // （布局退化成一列，2026-12-18 真机复现）；统一走 `Tappable` + 数组 style，按压/悬停/聚焦
   // 状态由本地 state 驱动，Web 与 RN 同一份。
   const triggerStyle: ViewStyle[] = [
