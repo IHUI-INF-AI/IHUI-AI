@@ -741,19 +741,13 @@ export function SidebarUserRow({
 
   /**
    * 折叠条(60px 收回态)底部动作组(2026-11-29 立,治「下面一片空白」)。
-   * 与头像菜单**同源**:由头像菜单的新条目派生(消息/下载),设置按登录态追加,
+   * 与头像菜单**同源**:由头像菜单的新条目派生(下载),设置按登录态追加,
    * 与 guestMenuItems 口径一致(未登录不进 /settings)。
    * 2026-12-19 李总定档:外观不再单列在折叠条(头像菜单里已有),避免重复占位。
+   * 2026-12-22 李总定档:通知/站内消息不再单列在折叠条(头像菜单里已有消息菜单项,含未读数字与
+   *   通知中心入口),折叠态与展开态统一走头像菜单;顶部标签栏与折叠条不再各挂一枚冗余通知按钮。
    */
   const railActions: SidebarRailAction[] = [
-    {
-      key: messagesItem.key,
-      label: t('messages'),
-      icon: Bell,
-      items: messagesItem.children,
-      onSelect: messagesItem.onSelect,
-      badge: unreadCount > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> : undefined,
-    },
     {
       key: downloadItem.key,
       label: t('downloadClient'),
@@ -958,7 +952,7 @@ export function SidebarUserRow({
     <div className="px-2 py-2 bg-background">
       {/*
         2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
-        (消息/下载；登录后另加设置，外观已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,
+        (下载；登录后另加设置，外观与消息已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,
         图标列表走完就是一大段空白 —— 用户反馈「收回态下面一片空白」。
         只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
       */}

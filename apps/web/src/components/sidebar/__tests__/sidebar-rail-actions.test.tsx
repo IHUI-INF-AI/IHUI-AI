@@ -61,15 +61,18 @@ describe('SidebarRailActions', () => {
     expect(screen.queryByTestId('sidebar-rail-actions')).toBeNull()
   })
 
-  it('③ 接线锁:SidebarUserRow 在 collapsed 态挂载动作组(否则病象复现)', () => {
+  it('③ 接线锁:SidebarUserRow 在 collapsed 态挂载动作组(否则病象复现),且不重复挂通知按钮', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('{collapsed && <SidebarRailActions actions={railActions} />}')
     // 折叠条底部不得再回到"只有头像"的形态:railActions 必须由菜单条目 key 派生
     expect(src).toContain('const railActions: SidebarRailAction[] = [')
-    expect(src).toContain('key: messagesItem.key')
     expect(src).toContain('key: downloadItem.key')
     expect(src).toContain('key: settingsItem.key')
     expect(src).toContain('...(showAuthed')
+    // 2026-12-22 李总定档:头像菜单已有通知/站内消息菜单项,折叠条不再重复挂消息按钮
+    expect(src).not.toContain('key: messagesItem.key')
+    expect(src).not.toContain('items: messagesItem.children')
+    expect(src).not.toContain('badge: unreadCount')
   })
 
   it('④ 外观不再单列在折叠条收起态，只保留在头像菜单里(2026-12-19 李总定档)', () => {
@@ -88,13 +91,19 @@ describe('SidebarRailActions', () => {
     expect(screen.getByText('14')).toBeTruthy()
   })
 
-  it('⑥ 站内消息角标使用服务端真未读数字并 99+ 封顶，不再用无数字小红点', () => {
+  it('⑥ 通知入口收敛到头像菜单:保留服务端真未读数字并 99+ 封顶,折叠条不再挂无数字小红点', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
-    expect(src).toContain('const unreadBadge =')
+    expect(src).toContain('const messagesItem: DropdownItem = {')
+    expect(src).toContain("key: 'messages'")
     expect(src).toContain("unreadCount > 99 ? '99+' : unreadCount")
-    expect(src).toContain('trailing: unreadBadge')
-    expect(src).toContain('badge: unreadBadge')
+    expect(src).toContain('messagesViewAll')
     expect(src).not.toContain('h-1.5 w-1.5 rounded-full bg-red-500')
+  })
+
+  it('⑦ 顶部标签栏不再挂通知铃铛:通知入口统一收口头像菜单(2026-12-22 李总定档)', () => {
+    const topbar = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalTopBar.tsx'), 'utf8')
+    expect(topbar).not.toContain('TopBarNotificationBell')
+    expect(topbar).not.toContain('topbar-notification-bell')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

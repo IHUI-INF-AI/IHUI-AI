@@ -49,7 +49,6 @@ import {
 import { makeWindowDragHandler } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
-import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { TapTarget } from '@ihui/ui-react'
@@ -870,9 +869,6 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
               </div>
             </PortalPanel>
           </div>
-
-          {/* 2.4 通知铃铛(2026-12-04 修报告 P1-29):登录后显示,桌面可见,手机端隐藏 */}
-          <TopBarNotificationBell />
 
           {/* 3. chevron 关闭其他/全部 按钮(从 TagsView 抽出,2026-07-31 第十二轮挪到 Plus 后面) */}
           <React.Suspense fallback={null}>
