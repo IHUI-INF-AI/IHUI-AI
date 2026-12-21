@@ -237,6 +237,9 @@ export async function deleteHealthReport(id: string): Promise<ApiResult<{ delete
 export async function healthChat(input: HealthChatInput): Promise<ApiResult<HealthChatResult>> {
   return fetchApi<HealthChatResult>('/api/health/chat', {
     method: 'POST',
+    // 后端一次模型调用最长等待 120s（超时还会落本地深度报告），客户端默认 30s
+    // 会提前中断并把正常的长回答误判为超时；统一给 135s 留出服务端兜底落库余量。
+    timeoutMs: 135_000,
     body: JSON.stringify(input),
   })
 }

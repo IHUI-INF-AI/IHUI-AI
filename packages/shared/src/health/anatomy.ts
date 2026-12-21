@@ -369,8 +369,8 @@ export function buildLocalHealthDeepAnalysis(input: {
   const text = input.question.replace(/\s+/g, ' ').trim()
   const brief = input.brief ?? null
   const duration = text.match(
-    /(?:有|已经|持续|好)?(?:几|好几|[0-9一二三四五六七八九十]+)\s*(?:年|个月|周|天)(?:了)?/,
-  )?.[0]
+    /(?:有|已经|持续|好)?((?:几|好几|[0-9一二三四五六七八九十]+)\s*(?:年|个月|周|天)(?:了)?)/,
+  )?.[1]
   const hasYears = /几年|多年|好几年|很多年/.test(text)
   const hasAlternate = /左右交替|两侧交替|交替发紧|交替出现|换边/.test(text)
   const hasVisibleTwitch =
@@ -382,6 +382,7 @@ export function buildLocalHealthDeepAnalysis(input: {
   const hasSitNoRelief = /坐下.{0,8}(没|不|无).{0,4}(缓解|改善|明显)/.test(text)
   const hasExertionNumb = /(使劲|用力|蹬).{0,18}(麻|紧张加剧|抽筋)|哪使劲哪麻/.test(text)
   const hasNormalTests = /(检查|查).{0,10}(啥也没|没查|正常|没问题|没发现)/.test(text)
+  const hasTestCue = hasNormalTests || /检查|化验|影像|CT|核磁|MRI|B超/.test(text)
   const hasMedication = /度洛西汀|服药|吃药|用药|黛力新|抗抑郁/.test(text)
   const medName = text.match(
     /度洛西汀|黛力新|舍曲林|氟西汀|帕罗西汀|文拉法辛|米氮平|普瑞巴林|加巴喷丁|阿米替林/,
@@ -391,6 +392,21 @@ export function buildLocalHealthDeepAnalysis(input: {
   )?.[0]
   const medLabel = medName ?? '目前使用的药物'
   const hasNoWeakness = /脚趾.{0,4}有力|肌力.{0,4}(正常|有力)|都能用力/.test(text)
+  const bodyHits = Array.from(
+    new Set(
+      text.match(
+        /头|颈|肩|背|腰|胸|腹|胃|心|肺|手|臂|肘|腕|髋|臀|膝|踝|脚|足|腿|小腿|大腿|全身|皮肤|耳|眼|牙|咽|喉/g,
+      ) ?? [],
+    ),
+  ).slice(0, 4)
+  const bodyLabel = bodyHits.length ? bodyHits.join('、') : '相关部位'
+  const hasNeuroCue =
+    hasExertionNumb ||
+    hasFootUnsteady ||
+    hasVisibleTwitch ||
+    /麻|针刺|过电|放电|放射|无力|肌力|萎缩/.test(text)
+  const hasPersistentPattern =
+    hasAlternate || hasNormalTests || hasYears || hasVisibleTwitch || hasFootUnsteady
 
   const patterns: string[] = []
   if (duration || hasYears || hasAlternate) {
@@ -458,35 +474,65 @@ export function buildLocalHealthDeepAnalysis(input: {
     )
   }
 
+  const featureEvidence = [
+    hasAlternate ? '左右交替' : '',
+    hasFootUnsteady ? '哪侧紧哪侧踩不实/脚底发空' : '',
+    hasExertionNumb ? '用力时麻木' : '',
+    hasVisibleTwitch ? '肉眼可见跳动或抽筋' : '',
+  ].filter(Boolean)
+  const directionMusculoskeletal: HealthReportDeepItem = {
+    title: '肌筋膜张力与姿势代偿',
+    detail: featureEvidence.length
+      ? `依据是${featureEvidence.join('、')}，以及活动后波动、用力诱发等线索。长期不对称的用力方式、持续同一姿势或高紧张状态，可能让肌肉和筋膜一直处在高张力状态；需要医生通过触诊、关节活动度和必要检查判断，并排除局部软组织或关节问题。${brief ? `你点选的${brief.zhName}可作为和医生沟通的起点之一，但它不等于病灶定位。` : ''}`
+      : `依据是${bodyLabel}的不适以及你描述的持续时间和变化。长期姿势负荷、同一动作反复使用或左右用力不对称，可能让局部肌肉和筋膜处在高张力状态；这类问题需要医生通过触诊、关节活动度和必要的影像或化验判断，不能只凭文字描述定位。${brief ? `你点选的${brief.zhName}可作为和医生沟通的起点之一，但它不等于病灶定位。` : ''}`,
+  }
+  const directionLocalOrNeuro: HealthReportDeepItem = hasNeuroCue
+    ? {
+        title: '周围神经或腰骶神经根局部卡压待排查',
+        detail:
+          '麻木、刺痛、过电感或踩不实等感觉异常需要排除神经通路问题，但脚趾有力、坐下不缓解并不能完全排除。关键要核对异常的具体分布、是否向肢体放射、既往是否做过肌电图/神经传导和腰骶影像，以及检查距今多久。',
+      }
+    : {
+        title: '局部软组织、关节或相应器官问题待排查',
+        detail: bodyHits.length
+          ? `如果症状集中在${bodyLabel}，也需要考虑肌肉劳损、肌腱或筋膜刺激、关节退变以及相应部位的局部炎症等问题；这类情况通常需要医生触诊、活动度测试和必要影像或化验来鉴别，线上描述不能替代查体。`
+          : '如果后续出现明确的局部疼痛、肿胀、活动受限或反复发作，也需要考虑局部软组织、关节或相应器官的结构性问题；需要医生通过查体和必要检查来鉴别，不能只凭症状名称自行判断。',
+      }
+  const functionalEvidence = [
+    hasYears || hasAlternate ? '长期反复或左右交替' : '',
+    hasNormalTests ? '既往检查基本正常' : '',
+    hasFootUnsteady || hasExertionNumb ? '症状随活动或用劲变化' : '',
+    hasVisibleTwitch ? '肉眼可见抽动或痉挛' : '',
+  ].filter(Boolean)
+  const directionFunctional: HealthReportDeepItem = hasPersistentPattern
+    ? {
+        title: '功能性神经肌肉调节 / 感觉运动整合',
+        detail: `${functionalEvidence.join('、')}，这些线索需要评估神经肌肉控制、本体感觉和紧张-放松调节，而不是只靠单项检查下结论。它不等于“想出来的病”，也不是简单一句“躯体化”就能解释完；建议由神经内科或康复医学科做功能评估。`,
+      }
+    : {
+        title: '症状与压力、睡眠及注意力的关系',
+        detail:
+          '疼痛、酸胀、紧绷或不适感会被疲劳、睡眠不足、焦虑和持续关注放大，这是常见的身体调节现象，不代表“想出来的病”。建议记录症状出现时的作息、压力和注意力状态，帮助医生区分原发结构问题和功能性放大；若长期存在，也可到相应专科或康复/心理门诊评估。',
+      }
+  const directionMedication: HealthReportDeepItem = {
+    title: '药物、睡眠与情绪因素的叠加影响',
+    detail: hasMedication
+      ? `你提到正在使用${medLabel}${medDuration ? `（${medDuration}）` : ''}，但感觉改善有限，建议与开药医生复核最初诊断、剂量、疗程和可能的副作用；同时记录睡眠、压力和情绪变化是否会让症状加重。任何停药、换药或调整剂量都必须由医生决定。`
+      : '如果正在使用影响神经系统的药物，或存在长期失眠、焦虑和压力，建议和医生一起复核它们与当前症状的关系；不要自行停药、减量或调整剂量。',
+  }
   const directions: HealthReportDeepItem[] = [
-    {
-      title: '肌筋膜张力与姿势代偿',
-      detail: `依据是侧线样发紧、哪侧紧哪侧踩不实、活动后波动以及用力时麻木等线索。长期左右不对称的用力方式可能让肌肉和筋膜一直处在高张力状态；需要医生通过触诊、关节活动度、步态和单腿站立等检查判断，并排除局部筋膜炎或髋腰问题。${brief ? `你点选的${brief.zhName}可作为和医生沟通的起点之一，但它不等于病灶定位。` : ''}`,
-    },
-    {
-      title: '功能性神经肌肉调节 / 感觉运动整合',
-      detail:
-        '多年反复、左右交替、检查基本正常、症状随活动和注意力变化，这些都需要评估神经肌肉控制、本体感觉和紧张-放松调节。它不是“想出来的病”，也不是简单一句“躯体化”就能解释完；建议由神经内科或康复医学科做功能评估。',
-    },
-    {
-      title: '周围神经或腰骶神经根局部卡压待排查',
-      detail:
-        '麻木和脚底踩不实需要排除神经通路问题，但脚趾有力、坐下不缓解并不能完全排除。关键要核对麻木的具体分布、是否向腿上放射、既往是否做过肌电图/神经传导和腰骶影像，以及检查距今多久。',
-    },
-    {
-      title: '药物、睡眠与情绪因素的叠加影响',
-      detail: hasMedication
-        ? `你提到正在使用${medLabel}${medDuration ? `（${medDuration}）` : ''}，但感觉改善有限，建议与开药医生复核最初诊断、剂量、疗程和可能的副作用；同时记录睡眠、压力和情绪变化是否会让发紧和跳动加重。任何停药或换药都必须由医生决定。`
-        : '如果正在使用影响神经系统的药物，或存在长期失眠、焦虑和压力，建议和医生一起复核它们与发紧、麻木的关系；不要自行停药或调整剂量。',
-    },
+    directionMusculoskeletal,
+    directionLocalOrNeuro,
+    directionFunctional,
+    directionMedication,
   ]
 
   const redFlags = [
-    '新出现或加重的肢体无力：脚抬不起来、垂足、拿东西不稳、走路容易绊倒',
-    '大小便控制异常、会阴部（鞍区）麻木，或弯腰后症状突然加重',
-    '麻木范围快速扩大、持续不恢复，或出现明显烧灼样、电击样疼痛',
-    '夜间被痛醒、发热、体重明显下降，或症状在数周内进行性加重',
-    '突然无法站立行走，或伴胸痛、呼吸困难、意识异常等急症表现',
+    '突然出现或加重的肢体无力、口角歪斜、说话不清、吞咽困难、意识异常或走路明显不稳',
+    '胸痛、呼吸困难、晕厥、剧烈头痛或呕血、黑便等急症表现',
+    '高热不退、夜间被痛醒、不明原因体重明显下降，或症状在数天或数周内进行性加重',
+    '大小便控制异常、会阴部（鞍区）麻木，或弯腰搬重物后症状突然加重',
+    '已经出现的麻木、刺痛或感觉异常范围快速扩大、持续不恢复，或伴明显烧灼样、电击样疼痛',
   ]
   if (input.alerts?.length) {
     redFlags.unshift(
@@ -496,53 +542,63 @@ export function buildLocalHealthDeepAnalysis(input: {
 
   const infoGaps: string[] = []
   if (!duration && !hasYears) infoGaps.push('症状大概持续了多久？是每天都在，还是一阵一阵发作？')
-  if (!/腰|背|腿|脚|手|臀|髋|肩|颈/.test(text)) {
-    infoGaps.push(
-      '发紧具体分布在哪些部位（腰背、髋外侧、大腿外侧还是小腿）？左右是同时还是先后交替？',
-    )
+  if (!bodyHits.length) {
+    infoGaps.push('具体不适在哪个部位？是一侧还是两侧、固定在一处还是游走或左右交替？')
   }
-  infoGaps.push('每次发紧或抽筋持续多久、一天几次？和睡姿、久坐、走路、受凉、情绪压力有什么关系？')
+  infoGaps.push('每次症状持续多久、一天几次？和睡姿、久坐、活动、受凉、情绪压力有什么关系？')
   if (!/麻/.test(text))
-    infoGaps.push('有没有麻木、针刺感或烧灼感？如果有，具体范围和持续时间是怎样的？')
+    infoGaps.push('有没有麻木、针刺感、无力或烧灼感？如果有，具体范围和持续时间是怎样的？')
   else infoGaps.push('麻木具体在哪些部位、持续多久？只在用力时出现，还是休息时也会有？')
   infoGaps.push(
-    '具体做过哪些检查（肌电图、神经传导、腰骶 MRI、甲状腺功能、维生素 B12、血糖等）？结果和检查时间是什么？',
+    hasNeuroCue
+      ? '具体做过哪些检查（如肌电图、神经传导、影像、血液指标等）？结果和检查时间是什么？'
+      : '具体做过哪些检查（如影像、血液或专项检查等）？结果和检查时间是什么？',
   )
   if (hasMedication)
     infoGaps.push(`${medLabel}的剂量、服用多久、最初因什么诊断开始吃？服药前后症状有没有变化？`)
   else infoGaps.push('目前是否在服用任何药物或保健品？近期睡眠、情绪和压力情况如何？')
 
+  const diaryExtras = [
+    hasAlternate ? '哪一侧' : '',
+    hasFootUnsteady ? '是否踩不实或脚底发空' : '',
+    hasMedication ? '服药时间' : '',
+  ].filter(Boolean)
   const actionPlan: HealthReportDeepItem[] = [
     {
       title: '本周：做一份 7 天症状日记',
-      detail:
-        '每天固定记录 3 次（早、中、晚）：哪一侧发紧、具体部位、强度 0-10 分、持续多久；当天走了多少路、坐了多久、有没有做用力蹬腿或拉伸；抽筋和麻木出现的时间、动作、范围和多久消退。用手机拍下肉眼可见的跳动，复诊时带给医生。',
+      detail: `每天固定记录 3 次（早、中、晚）：出现什么不适、具体部位、强度 0-10 分、持续多久${diaryExtras.length ? `、${diaryExtras.join('、')}` : ''}；当天活动量、久坐时长、姿势和睡眠；是否伴随麻木、无力、抽筋或发热等其他表现，以及什么动作或姿势会加重、什么情况会缓解。用手机拍下肉眼可见的跳动、抽动或皮肤变化，复诊时直接给医生看。`,
     },
     {
       title: '接下来 2-4 周：规律轻活动，先避开明显诱因',
-      detail:
-        '每天平路慢走 10-20 分钟，以不引起麻木明显加重为准；每坐 30-40 分钟起身活动 2-3 分钟，换边站立和缓慢摆臂。暂时不要剧烈拉伸、大力蹬腿或长时间单侧负重，观察“走久反而放松”的规律是否稳定；睡眠尽量固定作息。',
+      detail: hasWalkRelief
+        ? '你提到走久了反而会放松，可以在不引起麻木或明显加重的前提下，每天平路慢走 10-20 分钟验证这一规律；每坐 30-40 分钟起身活动 2-3 分钟。暂时不要剧烈拉伸、大力蹬腿或长时间单侧负重，观察“走久放松”是否稳定，并固定睡眠作息。'
+        : '在不明显加重症状的前提下保持规律轻活动，例如每天平路慢走 10-20 分钟；每坐 30-40 分钟起身活动 2-3 分钟，避免长时间维持同一姿势。暂时不要剧烈拉伸、爆发性用力或重复明确会立刻诱发症状的动作；如果活动后症状反而持续加重，先暂停并记录，睡眠尽量固定作息。',
     },
     {
-      title: '预约神经内科或康复医学科做系统评估',
-      detail:
-        '带上这份报告、7 天日记和既往所有检查结果，请医生查肌力、肌张力、腱反射、感觉分布、步态、单腿站立和闭眼站立；如果既往没做过或距上次超过 1-2 年，和医生讨论是否需要复查肌电图/神经传导或腰骶影像。',
+      title: '预约相关专科做系统评估',
+      detail: `带上这份报告、7 天症状日记和既往所有检查结果，到正规医院按不适部位选择相应科室（如骨科、康复医学科、神经内科或其他专科）；请医生做针对性查体，并结合既往检查的时间讨论是否需要复查必要项目${hasNeuroCue ? '（如肌电图/神经传导、影像或血液指标）' : '（如影像、化验或专项检查）'}。`,
     },
     {
       title: hasMedication ? '用药只和开药医生讨论' : '如后续涉及用药，先问清目的与风险',
       detail: hasMedication
-        ? `记录${medLabel}的服用时间、剂量和症状变化，复诊时询问当前诊断是否仍准确、剂量是否需要评估、是否与麻木或抽筋有关。不要自行停药、减量、加量或换药；如出现明显副作用及时联系医生。`
+        ? `记录${medLabel}的服用时间、剂量和症状变化，复诊时询问当前诊断是否仍准确、剂量是否需要评估、是否与现有症状有关。不要自行停药、减量、加量或换药；如出现明显副作用及时联系医生。`
         : '不要自行购买处方药或保健品来处理这些症状；如果医生建议用药，先问清针对什么问题、预期多久见效、可能有哪些副作用以及何时复诊。',
     },
   ]
 
   const doctorQuestions = [
-    '我的“左右交替发紧、哪侧紧哪侧踩不实、走久反而放松”更像哪类问题？需要做哪些查体来鉴别？',
-    '我以前检查基本正常，但已经过去一段时间了，是否需要复查肌电图/神经传导、腰骶影像或血液指标？',
-    '用力时才麻木、不用力不麻，可能提示什么？需要观察哪些变化？',
+    '我的这些症状更像哪类问题？需要做哪些查体和检查来鉴别？',
+    hasNormalTests || hasTestCue
+      ? '我以前检查基本正常或做过一些检查，但已经过去一段时间了，是否需要复查哪些项目？'
+      : '我需要做哪些检查来排除结构性问题？检查前需要准备什么？',
+    hasExertionNumb || hasVisibleTwitch
+      ? '用力时才麻木、不用力不麻，或肉眼可见跳动，可能提示什么？需要观察哪些变化？'
+      : hasNeuroCue
+        ? '我的麻木或感觉异常可能提示什么问题？需要观察哪些变化？'
+        : '日常哪些动作或习惯可能加重症状，我可以做哪些安全调整？',
     hasMedication
-      ? `我服${medLabel}${medDuration ? `（${medDuration}）` : ''}效果不明显，这个诊断和剂量是否需要重新评估？是否与我的麻木、抽筋有关？`
-      : '目前我需要用药吗？有没有药物可能影响这些症状？',
+      ? `我服${medLabel}${medDuration ? `（${medDuration}）` : ''}效果不明显，这个诊断和剂量是否需要重新评估？是否与我的症状有关？`
+      : '目前我需要用药吗？有没有药物或保健品可能影响这些症状？',
     '平时哪些动作可以做、哪些应避免？是否需要康复训练或物理治疗？',
     '出现哪些变化时我需要尽快复诊或去急诊？',
   ]
@@ -553,15 +609,15 @@ export function buildLocalHealthDeepAnalysis(input: {
     hasExertionNumb ? '用力时麻木' : '',
     hasVisibleTwitch ? '肉眼可见抽动' : '',
     hasNormalTests ? '既往检查未见明显异常' : '',
-    hasYears || duration ? '持续多年' : '',
+    hasYears ? '持续多年' : duration ? `病程：${duration}` : '',
     hasMedication ? '长期服药' : '',
   ].filter(Boolean)
   const summaryParts = [
-    `这份本地结构化分析基于你本次的描述${brief ? `和点选的${brief.zhName}` : ''}整理。`,
+    `这份本地结构化分析基于你本次的描述${bodyHits.length ? `（涉及${bodyLabel}）` : ''}${brief ? `和点选的${brief.zhName}` : ''}整理。`,
     focus.length ? `已纳入的关键线索：${focus.join('、')}。` : '',
-    '整体更值得从肌筋膜张力与姿势代偿、功能性神经肌肉调节、局部神经卡压和药物/睡眠情绪因素几条线并行梳理，而不是只归到一个诊断上。',
-    input.profileContext ? `结合你的健康档案，复诊时也需要一并说明长期用药和既往情况。` : '',
-    '建议先完成 7 天症状日记并带齐既往检查，预约神经内科或康复医学科做一次系统查体；如果出现肢体无力、大小便异常或麻木快速加重，尽快就医。本报告为健康科普与就医沟通参考，不构成诊断。',
+    `整体更值得从${directions.map((d) => d.title).join('、')}几条线并行梳理，而不是只归到一个诊断上。`,
+    input.profileContext ? '结合你的健康档案，复诊时也需要一并说明既往情况和用药信息。' : '',
+    '建议先完成 7 天症状日记并带齐既往检查，预约正规医院相关专科做一次系统查体；如果出现肢体无力、大小便异常、胸痛呼吸困难或症状快速加重，尽快就医。本报告为健康科普与就医沟通参考，不构成诊断。',
   ]
   return {
     summary: summaryParts.join(''),
