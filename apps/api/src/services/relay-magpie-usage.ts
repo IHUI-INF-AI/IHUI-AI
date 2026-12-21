@@ -80,6 +80,16 @@ export interface UsageRow {
   ttft_ms: number | null
   status: number | string | null
   origin: 'gateway' | 'session' | 'reported'
+  source?: 'reported'
+  providerKeyName?: string
+  cache_write_1h?: number
+  reasoning?: number
+  first_text_ms?: number
+  flow_ms?: number
+  effort?: string
+  req?: string
+  served?: string
+  err?: string
   seq: number
   conversationId: string
   original_ids: Record<string, string>
@@ -345,11 +355,14 @@ export function summarizeUsageRows(rows: UsageRow[]): {
 function usageThroughAndDirect(rows: UsageRow[]): {
   through: { requests: number; tokens: number }
   direct: { requests: number; tokens: number }
+  reported: { requests: number; tokens: number }
 } {
   let throughRequests = 0
   let throughTokens = 0
   let directRequests = 0
   let directTokens = 0
+  let reportedRequests = 0
+  let reportedTokens = 0
   for (const row of rows) {
     if (row.origin === 'gateway') {
       throughRequests += 1
@@ -357,11 +370,16 @@ function usageThroughAndDirect(rows: UsageRow[]): {
     } else {
       directRequests += 1
       directTokens += row.tokens
+      if (row.origin === 'reported') {
+        reportedRequests += 1
+        reportedTokens += row.tokens
+      }
     }
   }
   return {
     through: { requests: throughRequests, tokens: throughTokens },
     direct: { requests: directRequests, tokens: directTokens },
+    reported: { requests: reportedRequests, tokens: reportedTokens },
   }
 }
 
@@ -497,6 +515,7 @@ export interface UsageRequestsPage {
   by: ReturnType<typeof summarizeUsageRows>['by']
   through: JsonRecord
   direct: JsonRecord
+  reported: JsonRecord
   limit: number
   offset: number
 }
@@ -659,6 +678,7 @@ export async function getMagpieUsageRequestsForCaller(
       by: summary.by,
       through: split.through,
       direct: split.direct,
+      reported: split.reported,
       limit,
       offset: 0,
     }
@@ -674,6 +694,7 @@ export async function getMagpieUsageRequestsForCaller(
     by: pageSummary.by,
     through: split.through,
     direct: split.direct,
+    reported: split.reported,
     limit,
     offset,
   }

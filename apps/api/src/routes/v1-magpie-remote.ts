@@ -33,7 +33,10 @@ import {
   usageSseFrame,
   type UsageRequestQuery,
 } from '../services/relay-magpie-usage.js'
-import { appendReportedUsageForCaller } from '../services/relay-magpie-usage-extras.js'
+import {
+  appendReportedUsageBatchForCaller,
+  MagpieUsageRecordError,
+} from '../services/relay-magpie-usage-extras.js'
 import { inspectMagpieUpdateInstall } from '../services/relay-magpie-update-verify.js'
 import { snapshotMagpieConcurrency } from '../services/relay-magpie-concurrency.js'
 
@@ -358,25 +361,39 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
   })
 
   // 上报用量（对标 Magpie `POST /v1/magpie/usage/requests`，保留 `/usage/reported` 别名）：
-  // 只收脱敏用量元数据，按网关 Key 归属落盘；同 id 重复上报幂等，非法字段 400 具名错误码。
+  // 单条或 ≤5000 条数组、≤32MiB；必填 t/agent/provider/model/rid，整批原子校验，
+  // 任一记录非法整批 400（error.index/error.param/error.message），不写入任何记录；
+  // 已上报 rid（跨 Key、跨重启）跳过并计入 skipped；成功回 {accepted,skipped,records}。
   const reportUsageHandler = async (request: FastifyRequest, reply: FastifyReply) => {
     const caller = callerOf(request, reply)
     if (!caller) return reply
     try {
-      const body = (request.body ?? {}) as Record<string, unknown>
-      const result = await appendReportedUsageForCaller(caller, body)
-      return reply.send({
-        ok: true,
-        id: result.id,
-        duplicate: result.duplicate,
-        row: result.row,
-      })
+      const body = request.body ?? {}
+      const result = await appendReportedUsageBatchForCaller(caller, body)
+      return reply.send(result)
     } catch (err) {
+      if (err instanceof MagpieUsageRecordError) {
+        return reply.code(400).send({
+          code: 400,
+          error: {
+            code: err.code,
+            message: err.message,
+            index: err.index,
+            param: err.param,
+          },
+          errorCode: err.code,
+          message: err.message,
+        })
+      }
       return sendError(reply, err)
     }
   }
-  server.post('/v1/magpie/usage/requests', { preHandler: [requireApiKeyAuth] }, reportUsageHandler)
-  server.post('/v1/magpie/usage/reported', { preHandler: [requireApiKeyAuth] }, reportUsageHandler)
+  const reportUsageRouteOptions = {
+    preHandler: [requireApiKeyAuth],
+    bodyLimit: 32 * 1024 * 1024,
+  }
+  server.post('/v1/magpie/usage/requests', reportUsageRouteOptions, reportUsageHandler)
+  server.post('/v1/magpie/usage/reported', reportUsageRouteOptions, reportUsageHandler)
 
   // 完整请求账本（对标 Magpie GET /v1/magpie/usage/requests）：
   // offset/limit 分页、cursor=start|now|next_cursor 增量、Accept: text/event-stream 或 stream=1 实时推送。

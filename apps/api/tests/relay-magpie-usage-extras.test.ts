@@ -1,17 +1,20 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‌​‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  appendReportedUsageBatchForCaller,
   appendReportedUsageForCaller,
   loadExtraUsageRows,
+  MagpieUsageRecordError,
   magpieDirectUsageFilePaths,
   magpieReportedUsageFilePath,
   normalizeReportedUsageInput,
+  REPORTED_USAGE_MAX_BATCH,
   storedExtraRecordToUsageRow,
 } from '../src/services/relay-magpie-usage-extras.js'
 import { buildUsageSummary } from '../src/services/relay-magpie-usage.js'
@@ -33,6 +36,26 @@ function tempEnv() {
   }
 }
 
+const NOW = Date.parse('2026-12-22T03:00:00.000Z')
+const caller = { id: 'key-1', userId: 'user-1' }
+function record(overrides: Record<string, unknown> = {}) {
+  return {
+    t: '2026-12-22T02:00:00.000Z',
+    agent: 'my-app',
+    provider: 'anthropic',
+    model: 'claude-sonnet-4-6',
+    rid: 'req_01',
+    in: 1200,
+    out: 340,
+    cache_read: 9000,
+    cache_write: 0,
+    ms: 2400,
+    ttft_ms: 610,
+    status: 200,
+    ...overrides,
+  }
+}
+
 afterEach(() => {
   for (const dir of dirs.splice(0)) {
     try {
@@ -41,45 +64,94 @@ afterEach(() => {
   }
 })
 
-describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
-  it('上报输入校验：缺模型/非法时间 400 具名错误，默认值与非负取整正确', () => {
-    expect(() => normalizeReportedUsageInput({ id: 'k', userId: 'u' }, {})).toThrow(
-      /必须提供 model/,
+describe('Magpie 直连与上报用量补充账本（第 198/199/200 批）', () => {
+  it('上报契约校验：必填 t/agent/provider/model/rid，越界时间与负数整条拒绝并带 index/param', () => {
+    expect(() => normalizeReportedUsageInput(caller, {}, NOW)).toThrow(/record 0: t: is required/)
+    expect(() => normalizeReportedUsageInput(caller, record({ t: 'bad' }), NOW)).toThrow(
+      /record 0: t: must be an RFC 3339 time/,
     )
     expect(() =>
-      normalizeReportedUsageInput({ id: 'k', userId: 'u' }, { model: 'm', time: 'bad-time' }),
-    ).toThrow(/时间无效/)
-    const { record, row } = normalizeReportedUsageInput(
-      { id: 'key-1', userId: 'user-1' },
-      {
-        model: ' deepseek-chat ',
-        agent: 'claude-code',
-        prompt_tokens: 10,
-        completion_tokens: 5,
-        cache_read: 2,
-        cost: -9,
-        ms: 120.9,
-        ttft_ms: 40,
-        failed: 'true',
-        retried: 1,
-        time: '2026-12-22T01:00:00.000Z',
-      },
-      0,
+      normalizeReportedUsageInput(caller, record({ t: '1999-12-31T23:59:59Z' }), NOW),
+    ).toThrow(/must not be before 2000-01-01/)
+    expect(() =>
+      normalizeReportedUsageInput(caller, record({ t: '2026-12-22T04:00:01Z' }), NOW),
+    ).toThrow(/must not be more than one hour ahead/)
+    expect(() => normalizeReportedUsageInput(caller, record({ agent: '' }), NOW)).toThrow(
+      /record 0: agent: is required/,
     )
-    expect(record.ownerKeyId).toBe('key-1')
-    expect(record.ownerUserId).toBe('user-1')
-    expect(record.tokens).toBe(15)
-    expect(record.cost).toBe(0)
-    expect(record.ms).toBe(120)
-    expect(record.failed).toBe(true)
-    expect(record.retried).toBe(true)
-    expect(row.origin).toBe('reported')
-    expect(row.callerKey).toBe('key-1')
-    expect(row.via).toBe('reported')
-    expect(row.original_ids.request_id).toBeUndefined()
+    expect(() => normalizeReportedUsageInput(caller, record({ provider: '' }), NOW)).toThrow(
+      /record 0: provider: is required/,
+    )
+    expect(() => normalizeReportedUsageInput(caller, record({ model: '' }), NOW)).toThrow(
+      /record 0: model: is required/,
+    )
+    expect(() => normalizeReportedUsageInput(caller, record({ rid: '' }), NOW)).toThrow(
+      /record 0: rid: is required/,
+    )
+    try {
+      normalizeReportedUsageInput(caller, record({ in: -1 }), NOW, 3)
+      throw new Error('expected throw')
+    } catch (err) {
+      expect(err).toBeInstanceOf(MagpieUsageRecordError)
+      const e = err as MagpieUsageRecordError
+      expect(e.index).toBe(3)
+      expect(e.param).toBe('in')
+      expect(e.message).toBe('record 3: in: must not be negative')
+    }
+    try {
+      normalizeReportedUsageInput(caller, record({ ttft_ms: 700, first_text_ms: 600 }), NOW)
+      throw new Error('expected throw')
+    } catch (err) {
+      expect((err as MagpieUsageRecordError).param).toBe('first_text_ms')
+    }
   })
 
-  it('落盘记录映射：照常计算 tokens，非法行返回 null，会话行 origin=session 且无来源 id 不编造 request_id', () => {
+  it('上报字段落账：req/served/labels/session/err 原样保留，original_ids.request_id 取 rid，source=reported', () => {
+    const { record: rec, row } = normalizeReportedUsageInput(
+      caller,
+      record({
+        cost: 0.125,
+        effort: 'high',
+        session: 'sess-1',
+        err: 'upstream timeout',
+        req: 'claude-sonnet-4-5',
+        served: 'claude-sonnet-4-6',
+        providerAccount: 'acc-a',
+        providerKeyName: 'key-name-a',
+        cache_write_1h: 7,
+        reasoning: 33,
+        first_text_ms: 620,
+        flow_ms: 100,
+      }),
+      NOW,
+    )
+    expect(rec.ownerKeyId).toBe('key-1')
+    expect(rec.ownerUserId).toBe('user-1')
+    expect(rec.rid).toBe('req_01')
+    expect(rec.tokens).toBe(1540)
+    expect(rec.cost).toBe(0.125)
+    expect(rec.account).toBe('acc-a')
+    expect(rec.providerKeyName).toBe('key-name-a')
+    expect(rec.failed).toBe(true)
+    expect(rec.conversationId).toBe('sess-1')
+    expect(row.origin).toBe('reported')
+    expect(row.source).toBe('reported')
+    expect(row.callerKey).toBe('key-1')
+    expect(row.via).toBe('reported')
+    expect(row.providerKeyName).toBe('key-name-a')
+    expect(row.req).toBe('claude-sonnet-4-5')
+    expect(row.served).toBe('claude-sonnet-4-6')
+    expect(row.effort).toBe('high')
+    expect(row.err).toBe('upstream timeout')
+    expect(row.cache_write_1h).toBe(7)
+    expect(row.reasoning).toBe(33)
+    expect(row.first_text_ms).toBe(620)
+    expect(row.flow_ms).toBe(100)
+    expect(row.original_ids.request_id).toBe('req_01')
+    expect(row.original_ids.session_id).toBe('sess-1')
+  })
+
+  it('落盘记录映射：会话行 origin=session，不编造 request_id；非法行返回 null', () => {
     const row = storedExtraRecordToUsageRow(
       {
         id: 'local-1',
@@ -131,27 +203,87 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
     expect(magpieReportedUsageFilePath({} as NodeJS.ProcessEnv)).toMatch(/reported-usage\.jsonl$/)
   })
 
-  it('上报落盘幂等：同 Key 同 id 第二次返回 duplicate=true 且文件只追加一行', async () => {
+  it('批量上报：新 rid 接收、同批重复与重启后重复跳过，响应 {accepted,skipped,records}', async () => {
     const { env, reported } = tempEnv()
-    const first = await appendReportedUsageForCaller(
-      { id: 'key-1', userId: 'user-1' },
-      { id: 'req-1', model: 'deepseek-chat', tokens: 12 },
-      { env, now: Date.parse('2026-12-22T03:00:00.000Z') },
+    const first = await appendReportedUsageBatchForCaller(
+      caller,
+      [
+        record({ rid: 'req_01' }),
+        record({ rid: 'req_02', in: 10, out: 5 }),
+        record({ rid: 'req_01' }),
+      ],
+      { env, now: NOW },
     )
-    expect(first.duplicate).toBe(false)
-    expect(first.id).toBe('req-1')
-    const second = await appendReportedUsageForCaller(
-      { id: 'key-1', userId: 'user-1' },
-      { id: 'req-1', model: 'deepseek-chat', tokens: 999 },
-      { env, now: Date.parse('2026-12-22T03:05:00.000Z') },
+    expect(first).toEqual({
+      accepted: 2,
+      skipped: 1,
+      records: [
+        { index: 0, rid: 'req_01', status: 'accepted' },
+        { index: 1, rid: 'req_02', status: 'accepted' },
+        { index: 2, rid: 'req_01', status: 'skipped' },
+      ],
+    })
+    expect(readFileSync(reported, 'utf8').trim().split('\n')).toHaveLength(2)
+    const second = await appendReportedUsageBatchForCaller(
+      { id: 'key-2', userId: 'user-2' },
+      record({ rid: 'req_01', in: 999 }),
+      { env, now: NOW },
     )
-    expect(second.duplicate).toBe(true)
-    expect(second.row.tokens).toBe(12)
-    const lines = readFileSync(reported, 'utf8').trim().split('\n')
-    expect(lines).toHaveLength(1)
+    expect(second).toEqual({
+      accepted: 0,
+      skipped: 1,
+      records: [{ index: 0, rid: 'req_01', status: 'skipped' }],
+    })
+    expect(readFileSync(reported, 'utf8').trim().split('\n')).toHaveLength(2)
+    const single = await appendReportedUsageBatchForCaller(caller, record({ rid: 'req_03' }), {
+      env,
+      now: NOW,
+    })
+    expect(single.accepted).toBe(1)
+    expect(single.records[0]).toEqual({ index: 0, rid: 'req_03', status: 'accepted' })
   })
 
-  it('补充账本合并读取：损坏行跳过、跨用户隔离、受限 Key 只看自己的记录', async () => {
+  it('批量原子性：任一记录非法整批拒绝且不写盘；超过 5000 条拒绝', async () => {
+    const { env, reported } = tempEnv()
+    await expect(
+      appendReportedUsageBatchForCaller(
+        caller,
+        [record({ rid: 'ok-1' }), record({ rid: 'bad-1', in: -5 })],
+        { env, now: NOW },
+      ),
+    ).rejects.toMatchObject({
+      index: 1,
+      param: 'in',
+      message: 'record 1: in: must not be negative',
+    })
+    expect(existsSync(reported)).toBe(false)
+    const tooMany = Array.from({ length: REPORTED_USAGE_MAX_BATCH + 1 }, (_, i) =>
+      record({ rid: `r-${i}` }),
+    )
+    await expect(
+      appendReportedUsageBatchForCaller(caller, tooMany, { env, now: NOW }),
+    ).rejects.toMatchObject({ param: 'records' })
+    expect(existsSync(reported)).toBe(false)
+  })
+
+  it('兼容单条入口：重复 rid 返回 duplicate=true 与已有行', async () => {
+    const { env, reported } = tempEnv()
+    const first = await appendReportedUsageForCaller(caller, record({ rid: 'req-1' }), {
+      env,
+      now: NOW,
+    })
+    expect(first.duplicate).toBe(false)
+    expect(first.id).toBe('req-1')
+    const second = await appendReportedUsageForCaller(caller, record({ rid: 'req-1', in: 999 }), {
+      env,
+      now: NOW,
+    })
+    expect(second.duplicate).toBe(true)
+    expect(second.row.tokens).toBe(1540)
+    expect(readFileSync(reported, 'utf8').trim().split('\n')).toHaveLength(1)
+  })
+
+  it('补充账本合并读取：损坏行跳过、跨用户隔离、受限 Key 只看自己的记录，上报行带 reported origin', async () => {
     const { env, direct } = tempEnv()
     writeFileSync(
       direct,
@@ -175,22 +307,29 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
       ].join('\n') + '\n',
     )
     await appendReportedUsageForCaller(
-      { id: 'key-1', userId: 'user-1' },
-      { id: 'r1', model: 'reported-model', tokens: 11, time: '2026-12-22T01:20:00.000Z' },
-      { env },
+      caller,
+      record({ rid: 'r1', model: 'reported-model', in: 10, out: 1, t: '2026-12-22T01:20:00.000Z' }),
+      { env, now: NOW },
     )
     await appendReportedUsageForCaller(
       { id: 'key-2', userId: 'user-1' },
-      { id: 'r2', model: 'other-key-model', tokens: 13, time: '2026-12-22T01:30:00.000Z' },
-      { env },
+      record({
+        rid: 'r2',
+        model: 'other-key-model',
+        in: 12,
+        out: 1,
+        t: '2026-12-22T01:30:00.000Z',
+      }),
+      { env, now: NOW },
     )
 
-    const full = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, false, null, env)
+    const full = await loadExtraUsageRows(caller, false, null, env)
     expect(full.map((r) => r.id).sort()).toEqual(['u_d1', 'u_r1', 'u_r2'])
-    const held = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, true, null, env)
+    expect(full.find((r) => r.id === 'u_r1')?.source).toBe('reported')
+    const held = await loadExtraUsageRows(caller, true, null, env)
     expect(held.map((r) => r.id)).toEqual(['u_r1'])
     const since = new Date('2026-12-22T01:15:00.000Z')
-    const recent = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, false, since, env)
+    const recent = await loadExtraUsageRows(caller, false, since, env)
     expect(recent.map((r) => r.id).sort()).toEqual(['u_r1', 'u_r2'])
     const otherUser = await loadExtraUsageRows({ id: 'key-1', userId: 'user-2' }, false, null, env)
     expect(otherUser.map((r) => r.id)).toEqual(['u_d2'])
@@ -236,4 +375,4 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
     expect((summary.total as { tokens: number }).tokens).toBe(65)
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

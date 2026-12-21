@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify from 'fastify'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -462,17 +462,30 @@ describe('Magpie 远端只读接口 HTTP', () => {
     expect(anon.statusCode).toBe(401)
   })
 
-  it('usage/reported 接收上报用量并落盘幂等，非法上报 400 具名错误码', async () => {
+  it('usage/requests 按 Magpie 契约上报：单条/数组原子校验、rid 幂等跳过、400 带 error.index/param', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ihui-usage-route-'))
     const prev = process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE
-    process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE = join(dir, 'reported.jsonl')
+    const reportedFile = join(dir, 'reported.jsonl')
+    process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE = reportedFile
     try {
+      const t = new Date(Date.now() - 60_000).toISOString()
       const payload = {
-        id: 'rep-route-1',
-        model: 'deepseek-chat',
-        agent: 'codex',
-        tokens: 9,
-        time: '2026-12-22T04:00:00.000Z',
+        t,
+        agent: 'my-app',
+        provider: 'anthropic',
+        model: 'claude-sonnet-4-6',
+        rid: 'rep-route-1',
+        in: 7,
+        out: 2,
+        cache_read: 9,
+        cache_write: 0,
+        ms: 2400,
+        ttft_ms: 610,
+        status: 200,
+        req: 'claude-sonnet-4-5',
+        served: 'claude-sonnet-4-6',
+        providerAccount: 'acc-a',
+        providerKeyName: 'key-name-a',
       }
       const first = await api.inject({
         method: 'POST',
@@ -481,32 +494,73 @@ describe('Magpie 远端只读接口 HTTP', () => {
         payload,
       })
       expect(first.statusCode).toBe(200)
-      expect(first.json()).toMatchObject({
-        ok: true,
-        id: 'rep-route-1',
-        duplicate: false,
-        row: { origin: 'reported', callerKey: 'key-1', model: 'deepseek-chat', tokens: 9 },
+      expect(first.json()).toEqual({
+        accepted: 1,
+        skipped: 0,
+        records: [{ index: 0, rid: 'rep-route-1', status: 'accepted' }],
       })
       const second = await api.inject({
         method: 'POST',
         url: '/v1/magpie/usage/reported',
         headers: { authorization: 'Bearer test' },
-        payload: { ...payload, tokens: 100 },
+        payload: { ...payload, in: 100 },
       })
-      expect(second.json()).toMatchObject({ ok: true, duplicate: true, row: { tokens: 9 } })
+      expect(second.statusCode).toBe(200)
+      expect(second.json()).toEqual({
+        accepted: 0,
+        skipped: 1,
+        records: [{ index: 0, rid: 'rep-route-1', status: 'skipped' }],
+      })
 
       const viaRequests = await api.inject({
         method: 'POST',
         url: '/v1/magpie/usage/requests',
         headers: { authorization: 'Bearer test' },
-        payload: { ...payload, id: 'rep-route-2', origin: 'reported' },
+        payload: [
+          { ...payload, rid: 'rep-route-2' },
+          { ...payload, rid: 'rep-route-2' },
+        ],
       })
       expect(viaRequests.statusCode).toBe(200)
-      expect(viaRequests.json()).toMatchObject({
-        ok: true,
-        id: 'rep-route-2',
-        row: { origin: 'reported', callerKey: 'key-1' },
+      expect(viaRequests.json()).toEqual({
+        accepted: 1,
+        skipped: 1,
+        records: [
+          { index: 0, rid: 'rep-route-2', status: 'accepted' },
+          { index: 1, rid: 'rep-route-2', status: 'skipped' },
+        ],
       })
+      const lines = readFileSync(reportedFile, 'utf8').trim().split('\n')
+      expect(lines).toHaveLength(2)
+      expect(JSON.parse(lines[1]!)).toMatchObject({
+        rid: 'rep-route-2',
+        req: 'claude-sonnet-4-5',
+        served: 'claude-sonnet-4-6',
+        providerKeyName: 'key-name-a',
+        account: 'acc-a',
+      })
+      mocks.usageRequests.mockResolvedValue({
+        rows: [{ id: 'u_r2', source: 'reported', origin: 'reported', tokens: 9 }],
+        deleted: [],
+        next_cursor: null,
+        has_more: false,
+        total: 1,
+        reported: { requests: 2, tokens: 18 },
+        through: { requests: 0, tokens: 0 },
+        direct: { requests: 2, tokens: 18 },
+      })
+      const page = await api.inject({
+        method: 'GET',
+        url: '/v1/magpie/usage/requests?via=reported',
+        headers: { authorization: 'Bearer test' },
+      })
+      expect(page.statusCode).toBe(200)
+      expect(page.json()).toMatchObject({
+        reported: { requests: 2, tokens: 18 },
+        through: { requests: 0, tokens: 0 },
+        direct: { requests: 2, tokens: 18 },
+      })
+      expect(page.json().rows[0]).toMatchObject({ source: 'reported', origin: 'reported' })
 
       const invalid = await api.inject({
         method: 'POST',
@@ -515,7 +569,34 @@ describe('Magpie 远端只读接口 HTTP', () => {
         payload: { tokens: 1 },
       })
       expect(invalid.statusCode).toBe(400)
-      expect(invalid.json().error).toBe('usage_model_required')
+      expect(invalid.json()).toMatchObject({
+        error: {
+          code: 'usage_record_invalid',
+          param: 't',
+          index: 0,
+          message: 'record 0: t: is required',
+        },
+      })
+
+      const atomic = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/requests',
+        headers: { authorization: 'Bearer test' },
+        payload: [
+          { ...payload, rid: 'rep-route-3' },
+          { ...payload, rid: 'rep-route-4', in: -1 },
+        ],
+      })
+      expect(atomic.statusCode).toBe(400)
+      expect(atomic.json()).toMatchObject({
+        error: {
+          code: 'usage_record_invalid',
+          param: 'in',
+          index: 1,
+          message: 'record 1: in: must not be negative',
+        },
+      })
+      expect(readFileSync(reportedFile, 'utf8').trim().split('\n')).toHaveLength(2)
 
       const anon = await api.inject({
         method: 'POST',
