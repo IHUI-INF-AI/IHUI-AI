@@ -43,6 +43,7 @@ import { pathToFileURL } from 'node:url'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = [
@@ -541,9 +542,6 @@ function judgeFile(rel, text, sink) {
 }
 
 /** 被审面 spec 前缀(与 faceTexts 同一口径,单源)。 */
-function specOf(face, rel) {
-  return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
-}
 
 function main() {
   const picked = selectFace({

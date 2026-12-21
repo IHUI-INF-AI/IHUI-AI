@@ -17,20 +17,17 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const argValue = (name) => {
-  const index = args.indexOf(name)
-  return index >= 0 ? args[index + 1] : undefined
-}
 const PYTHON =
-  argValue('--python') ||
+  flagArgValue(args, '--python', undefined) ||
   (process.platform === 'win32'
     ? join(REPO, 'apps', 'ai-service', '.venv', 'Scripts', 'python.exe')
     : 'python3')
-const README = argValue('--readme') || join(REPO, 'benchmarks', 'tool-use', 'README.md')
-const BASELINE = argValue('--baseline') || join(REPO, 'benchmarks', 'tool-use', 'reports', 'tool-surface-baseline.json')
+const README = flagArgValue(args, '--readme', undefined) || join(REPO, 'benchmarks', 'tool-use', 'README.md')
+const BASELINE = flagArgValue(args, '--baseline', undefined) || join(REPO, 'benchmarks', 'tool-use', 'reports', 'tool-surface-baseline.json')
 const FIX = args.includes('--fix')
 const QUIET = args.includes('--quiet')
 

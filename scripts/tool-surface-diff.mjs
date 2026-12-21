@@ -16,21 +16,18 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const argValue = (name) => {
-  const index = args.indexOf(name)
-  return index >= 0 ? args[index + 1] : undefined
-}
 const PYTHON =
-  argValue('--python') ||
+  flagArgValue(args, '--python', undefined) ||
   (process.platform === 'win32'
     ? join(REPO, 'apps', 'ai-service', '.venv', 'Scripts', 'python.exe')
     : 'python3')
 const CLI_DIR = join(REPO, 'apps', 'cli')
 const TSX = join(CLI_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs')
-const OUT_DIR = argValue('--out') || join(REPO, 'benchmarks', 'tool-use', 'reports')
+const OUT_DIR = flagArgValue(args, '--out', undefined) || join(REPO, 'benchmarks', 'tool-use', 'reports')
 const MARKER = '===TOOL_SURFACE_JSON==='
 
 if (!existsSync(PYTHON)) {

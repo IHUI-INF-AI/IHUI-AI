@@ -25,6 +25,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import * as OpenCC from 'opencc-js'
+import { loadLocaleJson } from './lib/i18n-tree.mjs'
 
 const ROOT = process.cwd()
 const MSG_DIR = path.join(ROOT, 'packages/i18n/messages/web')
@@ -48,9 +49,6 @@ const C = {
 // ============================================================
 // 加载与展开
 // ============================================================
-function loadLang(lang) {
-  return JSON.parse(fs.readFileSync(path.join(MSG_DIR, `${lang}.json`), 'utf8'))
-}
 
 function flatten(obj, prefix = '') {
   const map = new Map()
@@ -65,11 +63,11 @@ function flatten(obj, prefix = '') {
   return map
 }
 
-const enFlat = flatten(loadLang('en'))
-const zhCNFlat = flatten(loadLang('zh-CN'))
-const zhTWFlat = flatten(loadLang('zh-TW'))
-const jaFlat = flatten(loadLang('ja'))
-const koFlat = flatten(loadLang('ko'))
+const enFlat = flatten(loadLocaleJson(MSG_DIR, 'en'))
+const zhCNFlat = flatten(loadLocaleJson(MSG_DIR, 'zh-CN'))
+const zhTWFlat = flatten(loadLocaleJson(MSG_DIR, 'zh-TW'))
+const jaFlat = flatten(loadLocaleJson(MSG_DIR, 'ja'))
+const koFlat = flatten(loadLocaleJson(MSG_DIR, 'ko'))
 
 // ============================================================
 // 高频 key 统计 (来自源码 useTranslations/getTranslations 调用)

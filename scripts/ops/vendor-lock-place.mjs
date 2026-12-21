@@ -32,8 +32,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { sha256Hex as sha256 } from '../lib/script-utils.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
@@ -50,7 +50,6 @@ const APPLY = args.includes('--apply')
 const VERIFY = args.includes('--verify')
 const JSON_OUT = args.includes('--json')
 
-const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 const fileSha256 = (file) => sha256(fs.readFileSync(file))
 
 /** 条目名 → 安全段数组；绝对路径 / 盘符 / `..` / 空名一律 null（解压炸弹与路径穿越不落盘） */

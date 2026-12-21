@@ -22,11 +22,11 @@
  * --min-supported 低于它的客户端会显示强制安全更新（仍不自动退出）。
  */
 import { takeFlagValue } from './lib/flag-value.mjs'
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sha256FileHex as sha256File } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -42,9 +42,6 @@ function takeMany(args, name) {
   return out
 }
 
-function sha256File(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex')
-}
 
 /**
  * 只判 .sig 文件存在/非空不够：签名可能属于上一版 zip，或 zip 在签名后又被改过。

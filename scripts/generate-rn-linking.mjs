@@ -22,12 +22,12 @@
  * （`FooScreen` → `Foo`），凡不一致必须落在 overrides 里并写明 reason。
  */
 
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as prettier from 'prettier'
 import { injectText } from './watermark.mjs'
+import { sha256FileHex as sha256 } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CONTRACT = join(ROOT, 'scripts/data/cross-end-route-contract.jsonl')
@@ -36,9 +36,6 @@ const OVERRIDES = join(ROOT, 'scripts/data/rn-linking-overrides.json')
 const OUTPUT = join(ROOT, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts')
 const COVERAGE = join(ROOT, 'scripts/data/rn-linking-coverage.json')
 
-function sha256(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex')
-}
 
 function readJsonLines(path) {
   return readFileSync(path, 'utf8')

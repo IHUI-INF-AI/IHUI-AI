@@ -16,14 +16,13 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { loadWorkspacePlaywright } from './lib/script-utils.mjs'
+import { namedFlagLookup } from './lib/flag-value.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const arg = (name, fallback) => {
-  const i = args.indexOf(`--${name}`)
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
-}
+const arg = namedFlagLookup(args)
 const BASE = arg('base', 'http://localhost:8877').replace(/\/$/, '')
 const OUT = resolve(arg('out', join(ROOT, '.ihui-agent/tmp/core-journeys')))
 const ACCOUNT = process.env.IHUI_AUDIT_ACCOUNT || 'reviewer'
@@ -121,10 +120,6 @@ ${rows}
 
 
 
-function loadPlaywright() {
-  const p = join(ROOT, 'apps/web/node_modules/@playwright/test/index.mjs')
-  return import(pathToFileURL(p).href)
-}
 
 async function login(page) {
   await page.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded', timeout: 30000 })
@@ -260,7 +255,7 @@ async function capture(page, journey, viewport) {
 
 async function main() {
   mkdirSync(OUT, { recursive: true })
-  const { chromium } = await loadPlaywright()
+  const { chromium } = await loadWorkspacePlaywright(ROOT)
   const browser = await chromium.launch({ headless: true })
   const records = []
   const meta = {

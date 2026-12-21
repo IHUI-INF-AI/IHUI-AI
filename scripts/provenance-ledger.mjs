@@ -58,7 +58,6 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -78,6 +77,7 @@ import {
   sleepSync,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const DEFAULT_ROOT = resolve(dirname(SELF), '..')
@@ -325,9 +325,6 @@ function makeReader(face, root) {
   return { face, root, list, readBlob, has, hasDir, grepCandidates }
 }
 
-function sha256(buf) {
-  return createHash('sha256').update(buf).digest('hex')
-}
 
 /** 一行是否只是本仓自己的横幅 / 归属声明(第三方归属判定前逐行剔除)。 */
 function isOwnLine(line) {

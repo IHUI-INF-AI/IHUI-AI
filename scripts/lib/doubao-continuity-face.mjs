@@ -34,6 +34,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sha1Hex } from './script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -45,7 +46,7 @@ export const DOUBAO_FACE_APP_KEY = 'doubao'
 const LABEL = '豆包(登录态 cookie 族面)'
 
 /** 短指纹(与 switch-continuity-check 的 fp 同形:sha1 前 12;纯格式化,不承载判据) */
-const fp12 = (s) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 12)
+const fp12 = (s) => sha1Hex(String(s)).slice(0, 12)
 
 /** 值指纹清单(经提取器 summarizeEntry,只出 sha256 前 12/长度,零明文) */
 function faceRowsOf(entries) {

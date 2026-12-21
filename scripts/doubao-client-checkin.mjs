@@ -6,12 +6,9 @@
 // 调页面内 rspack 模块 f6O(initApiService("ugCampaign")) 的 DailyCheckIn,
 // 让客户端自己的请求层补 msToken/a_bogus。输出单行 JSON 供 Python 腿解析。
 import { readFileSync } from 'node:fs'
+import { flagArgValueOr as argOf } from './lib/flag-value.mjs'
 
 const argv = process.argv.slice(2)
-const argOf = (flag, dflt) => {
-  const i = argv.indexOf(flag)
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt
-}
 const port = argOf('--port')
 const cookieFile = argOf('--cookie-file')
 const scene = argOf('--scene', 'pc_incentive_task_mvp_v3')

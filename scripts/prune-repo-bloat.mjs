@@ -48,13 +48,12 @@ import { positiveIntArgOf } from './lib/flag-value.mjs'
 
 const ROOT = resolve(process.cwd())
 const APPLY = process.argv.includes('--apply')
-const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
-const ALERT_MB = argOf('--alert-mb', 400)
-const KEEP_STALE_HOURS = argOf('--keep-stale-hours', 2)
+const ALERT_MB = positiveIntArgOf(process.argv, '--alert-mb', 400)
+const KEEP_STALE_HOURS = positiveIntArgOf(process.argv, '--keep-stale-hours', 2)
 const BUNDLE_CHUNK = 200
 // 仓外归档保留份数（2026-11-25）：只把 bundle 挪出仓库不老化 = 把膨胀换了个位置；
 // 每轮 over-budget 会写一份 GB 级 bundle，不设保留量仓外会无界增长。
-const BUNDLE_RETAIN = argOf('--bundle-retain', Number(process.env.IHUI_BUNDLE_RETAIN ?? 3))
+const BUNDLE_RETAIN = positiveIntArgOf(process.argv, '--bundle-retain', Number(process.env.IHUI_BUNDLE_RETAIN ?? 3))
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state', 'repo-bloat-prune')
 // 2026-11-25 立：旧历史 bundle 可达 GB 级（本案实测 1.6GB），落进仓库工作树属纯磁盘膨胀
 // （虽被 .gitignore 的 *.bundle 挡在 git 之外）。默认落仓外兄弟目录，绝不进工作树。

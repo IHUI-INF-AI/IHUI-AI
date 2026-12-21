@@ -22,3 +22,18 @@ export function makeFaceRelPaths({ scanRoots, codeRe, isTestPath, timeout } = {}
       .filter((p) => !p.includes('/node_modules/'))
   }
 }
+
+/** 测试面路径判定(测试目录 / __tests__ / e2e / .test|.spec 扩展名)。 */
+export function isTestSurfacePath(p) {
+  return (
+    /(^|\/)tests?\//.test(p) ||
+    p.includes('__tests__/') ||
+    /(^|\/)e2e\//.test(p) ||
+    /\.(test|spec)\.[cm]?[jt]sx?$/i.test(p)
+  )
+}
+
+/** 取材面对应的 git 对象引用:`HEAD:<rel>` / `:<rel>` / 工作树相对路径。 */
+export function faceSpecOf(face, rel) {
+  return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
+}

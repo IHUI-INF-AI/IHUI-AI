@@ -9,6 +9,9 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 /** 同步退避:非正数直接返回;执行环境不支持 Atomics.wait 时静默跳过,不阻断主流程。 */
 export function sleepSync(ms) {
@@ -80,4 +83,25 @@ export function pascalOf(kebab) {
     .filter(Boolean)
     .map((part) => part[0].toUpperCase() + part.slice(1))
     .join('')
+}
+
+/** 异步延时(毫秒):发现/巡检脚本轮询退避共用。 */
+export function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** 计算 sha1 十六进制摘要(字符串按 UTF-8,Buffer 原样)。 */
+export function sha1Hex(data) {
+  return createHash('sha1').update(data).digest('hex')
+}
+
+/** 读取文件并计算 sha256 十六进制摘要。 */
+export function sha256FileHex(filePath) {
+  return sha256Hex(readFileSync(filePath))
+}
+
+/** 加载仓库内 apps/web 的 @playwright/test;调用时才动态 import,不拖慢普通脚本。 */
+export function loadWorkspacePlaywright(root) {
+  const p = join(root, 'apps/web/node_modules/@playwright/test/index.mjs')
+  return import(pathToFileURL(p).href)
 }

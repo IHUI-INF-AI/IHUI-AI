@@ -37,13 +37,13 @@
 //        3 = 未判定(写入窗口内被并发改过,已放弃写入)。
 // ─────────────────────────────────────────────────────────────────────────
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { gitRaw } from './lib/face-reader.mjs'
 import { outsideBlockOf } from './lib/markdown-block.mjs'
+import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SCRIPT_ROOT = path.resolve(__dirname, '..')
@@ -130,9 +130,6 @@ function genBlockMarkdown(face = WRITE_FACE) {
 }
 
 /** 写盘 CAS 与唯一锁要用到的原语:sha256 / 读数 / 索引 blob / 带 stdin 的 git。 */
-function sha256(text) {
-  return createHash('sha256').update(text, 'utf8').digest('hex')
-}
 /** 从文本里取"跟踪文件"读数 —— 并发判未判定时,双方读数必须可比。 */
 function trackedOf(text) {
   const m = /\|\s*跟踪文件\s*\|\s*(\d+)\s*\|/.exec(text)

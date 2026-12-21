@@ -61,13 +61,13 @@
 import { spawnSync } from 'node:child_process'
 // 取材面纪律(§0.4/门 118):取 blob 正文一律经统一取材层,不在本门内自起 git show。
 import { catBatch, gitBinary } from './lib/face-reader.mjs'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
+import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -295,9 +295,6 @@ const DEFAULT_FIXTURE = {
 // 取材面(§0.4)
 // =========================================================================
 
-function sha256(text) {
-  return createHash('sha256').update(text, 'utf8').digest('hex')
-}
 
 /** 取一份被审面文本:head = `git show HEAD:<rel>`;worktree = 磁盘副本。取不到 ⇒ {ok:false,reason}。 */
 function readFileFace(rel, { face = 'head', repoRoot = ROOT } = {}) {

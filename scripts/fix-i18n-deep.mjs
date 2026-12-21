@@ -19,6 +19,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import * as OpenCC from 'opencc-js'
+import { loadLocaleJson } from './lib/i18n-tree.mjs'
 
 const ROOT = process.cwd()
 const MSG_DIR = path.join(ROOT, 'packages/i18n/messages/web')
@@ -36,9 +37,6 @@ const C = {
 // ============================================================
 // 加载
 // ============================================================
-function loadLang(lang) {
-  return JSON.parse(fs.readFileSync(path.join(MSG_DIR, `${lang}.json`), 'utf8'))
-}
 function saveLang(lang, data) {
   fs.writeFileSync(path.join(MSG_DIR, `${lang}.json`), JSON.stringify(data, null, 2) + '\n', 'utf8')
 }
@@ -60,10 +58,10 @@ function setNested(obj, dotPath, value) {
   cur[parts[parts.length - 1]] = value
 }
 
-const zhTW = loadLang('zh-TW')
-const ja = loadLang('ja')
-const ko = loadLang('ko')
-const enFlat = flatten(loadLang('en'))
+const zhTW = loadLocaleJson(MSG_DIR, 'zh-TW')
+const ja = loadLocaleJson(MSG_DIR, 'ja')
+const ko = loadLocaleJson(MSG_DIR, 'ko')
+const enFlat = flatten(loadLocaleJson(MSG_DIR, 'en'))
 
 const report = JSON.parse(fs.readFileSync(REPORT_PATH, 'utf8'))
 

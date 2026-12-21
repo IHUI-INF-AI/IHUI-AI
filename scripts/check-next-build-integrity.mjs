@@ -31,11 +31,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgValueOr } from './lib/flag-value.mjs'
 
 const args = process.argv.slice(2)
-const argOf = (flag, fallback) => flagArgValue(args, flag, fallback) || fallback
-const repoRoot = resolve(argOf('--root', process.cwd()))
-const distName = argOf('--dist', '.next-prod')
+const repoRoot = resolve(flagArgValueOr(args, '--root', process.cwd()))
+const distName = flagArgValueOr(args, '--dist', '.next-prod')
 const asJson = args.includes('--json')
 const dist = resolve(repoRoot, 'apps', 'web', distName)
 
@@ -110,7 +110,7 @@ for (const pageFile of pageFiles) {
 // admin 令牌跑完 790 条路由实测，13 个已知名字里多数由 webpack 回退到真实模块、渲染正常，
 // 只有 ListTree / EyeOff 真崩过（见 apps/web/src/components/icons/lucide-safe.tsx 头部）。
 // 已知名字属存量只报数（差值棘轮），**未知名字 = 新出现的 undefined 候选，必须当红**。
-const logArg = argOf('--log', '')
+const logArg = flagArgValueOr(args, '--log', '')
 if (logArg) {
   const logFile = resolve(repoRoot, logArg)
   if (!existsSync(logFile)) {

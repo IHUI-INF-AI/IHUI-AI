@@ -14,10 +14,10 @@
 // 实测同一 commit 连续两次 `git archive --format=tar.gz` 字节完全一致(gzip 头不含时间戳)。
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sha256FileHex as sha256File } from './lib/script-utils.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = join(REPO_ROOT, '.ihui-agent', 'tmp', 'o14-prep', 'assets')
@@ -135,9 +135,6 @@ export function assetSpecs(sdkVersion, cliVersion) {
   ]
 }
 
-function sha256File(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex')
-}
 
 function buildAsset(spec, ref) {
   const target = join(OUT_DIR, spec.file)

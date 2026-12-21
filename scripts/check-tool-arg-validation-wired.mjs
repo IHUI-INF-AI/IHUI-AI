@@ -62,6 +62,7 @@ import {
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { isTestSurfacePath } from './lib/face-rel-paths.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -216,14 +217,7 @@ export function classifyPath(rel) {
  * 测试面的口径:测试文件里调用校验器**不能**当作"装车"的证据 —— 立门那一刻的真实状态就是
  * "只有它自己的单测在调用它,而生产链上一个调用方都没有"。这一条不收窄,V1 从上线第一天就是绿的。
  */
-export function isTestSurface(rel) {
-  return (
-    /(^|\/)tests?\//.test(rel) ||
-    rel.includes('__tests__/') ||
-    /(^|\/)e2e\//.test(rel) ||
-    /\.(test|spec)\.[cm]?[jt]sx?$/i.test(rel)
-  )
-}
+export const isTestSurface = isTestSurfacePath
 
 /**
  * 求 lineIdx(1-based)所在**最外层**函数体的字符区间(在掩噪后文本上做花括号配对)。

@@ -35,15 +35,14 @@ import { positiveIntArgOf } from './lib/flag-value.mjs'
 
 const ROOT = resolve(process.cwd())
 const APPLY = process.argv.includes('--apply')
-const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
 // 2026-11-25 收紧：原默认 500/7 天过宽 —— 实测 551 枚 lost-commit tag 就钉住 1.6 GB 旧历史。
 // 现口径：只留最近 50 枚 ∪ 最近 3 天（正常波动一个提交窗口足够），其余 bundle 后清。
-const MAX_KEEP = argOf('--max-keep', 50)
-const KEEP_DAYS = argOf('--keep-days', 3)
+const MAX_KEEP = positiveIntArgOf(process.argv, '--max-keep', 50)
+const KEEP_DAYS = positiveIntArgOf(process.argv, '--keep-days', 3)
 const BUNDLE_CHUNK = 200
 // 仓外归档保留份数（2026-11-25，与 prune-repo-bloat 同源口径）：只把 bundle 挪出仓库
 // 不老化 = 把膨胀换了个位置。
-const BUNDLE_RETAIN = argOf('--bundle-retain', Number(process.env.IHUI_BUNDLE_RETAIN ?? 3))
+const BUNDLE_RETAIN = positiveIntArgOf(process.argv, '--bundle-retain', Number(process.env.IHUI_BUNDLE_RETAIN ?? 3))
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state', 'lost-commit-prune')
 // 2026-11-25 立（与 prune-repo-bloat.mjs 同源口径）：旧历史 bundle 可达 GB 级，落进仓库工作树
 // 属纯磁盘膨胀（虽被 .gitignore 的 *.bundle 挡在 git 之外）。默认落仓外兄弟目录。

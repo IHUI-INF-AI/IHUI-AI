@@ -47,6 +47,7 @@ import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, fa
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 import { localDayKey } from './lib/today.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = ['apps/web/app', 'apps/web/src', 'packages/ui-react/src']
@@ -1079,9 +1080,6 @@ function hasFlag(name) {
   return process.argv.includes(name)
 }
 
-function specOf(face, rel) {
-  return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
-}
 
 function main() {
   const picked = selectFace({
