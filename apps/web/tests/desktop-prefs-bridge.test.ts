@@ -67,6 +67,7 @@ describe('未就绪 / 浏览器环境 ⇒ 安全默认值,一次 invoke 都不�
       trayMenuItems: ['quit'],
       alwaysOnTop: false,
       homeWallpaperMode: false,
+      keepAwake: false,
     })
     await expect(bridge.setDesktopPrefs({ closeBehavior: 'quit' })).resolves.toBeNull()
     await bridge.resolveCloseChoice('hide', true)
@@ -141,6 +142,7 @@ describe('已注入且已就绪 ⇒ 按契约的命令名与参数发出(阳性�
       alwaysOnTop: true,
       // 宿主没给这一档 ⇒ 回落默认 false(2026-12-13 新增字段,断言跟着补齐)
       homeWallpaperMode: false,
+      keepAwake: false,
     })
   })
 
@@ -160,6 +162,17 @@ describe('已注入且已就绪 ⇒ 按契约的命令名与参数发出(阳性�
     expect(prefs.launchMinimized).toBe(false)
     // 2026-12-15:默认左键语义随菜单精简改为 toggle_window(菜单只剩退出,左键不再弹空菜单)
     expect(prefs.traySingleClick).toBe('toggle_window')
+  })
+
+  it('Keep awake:snake_case 的 keep_awake 读得进,写 patch 时两种拼法同带', async () => {
+    const bridge = await readyBridge()
+    invokeMock.mockResolvedValue({ keep_awake: true })
+    const prefs = await bridge.getDesktopPrefs()
+    expect(prefs.keepAwake).toBe(true)
+    await bridge.setDesktopPrefs({ keepAwake: false })
+    expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_prefs', {
+      patch: { keepAwake: false, keep_awake: false },
+    })
   })
 
   it('宿主报错 ⇒ getDesktopPrefs 给 null(读不到不等于"全是默认值"),setDesktopPrefs 给 null', async () => {

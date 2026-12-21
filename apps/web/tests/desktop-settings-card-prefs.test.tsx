@@ -70,6 +70,7 @@ function hostPrefs(over: Record<string, unknown> = {}) {
     traySingleClick: 'menu',
     unreadBadge: true,
     trayMenuItems: ['new_chat', 'show', 'hide', 'theme', 'settings', 'update', 'quit'],
+    keepAwake: false,
     ...over,
   }
 }
@@ -162,6 +163,19 @@ describe('DesktopSettingsCard — 托盘图标与关闭行为', () => {
     render(<DesktopSettingsCard />)
     expect(document.body.textContent ?? '').not.toMatch(/[一-龥]/)
   })
+
+  it('Keep awake 开关:关闭态点一下只发 keepAwake:true,成功后提示 desktopSaved', async () => {
+    updateDesktopPrefsMock.mockImplementation(async (patch: Record<string, unknown>) => {
+      currentPrefs = hostPrefs({ keepAwake: true, ...patch })
+      return currentPrefs
+    })
+    render(<DesktopSettingsCard />)
+    const row = screen.getByRole('switch', { name: 'settings.desktopKeepAwakeTitle' })
+    expect((row as HTMLButtonElement).getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(row)
+    await waitFor(() => expect(updateDesktopPrefsMock).toHaveBeenCalledWith({ keepAwake: true }))
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('settings.desktopSaved'))
+  })
 })
 
 /**
@@ -175,7 +189,9 @@ describe('DesktopSettingsCard — 开机自启提示只认回读', () => {
     autostartOutcome = true
     render(<DesktopSettingsCard />)
     fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOn'))
+    await waitFor(() =>
+      expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOn'),
+    )
     expect(toastMock.error).not.toHaveBeenCalled()
   })
 
@@ -183,7 +199,9 @@ describe('DesktopSettingsCard — 开机自启提示只认回读', () => {
     autostartOutcome = false
     render(<DesktopSettingsCard />)
     fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOff'))
+    await waitFor(() =>
+      expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOff'),
+    )
     expect(toastMock.error).not.toHaveBeenCalled()
   })
 
@@ -191,7 +209,9 @@ describe('DesktopSettingsCard — 开机自启提示只认回读', () => {
     autostartOutcome = null
     render(<DesktopSettingsCard />)
     fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
-    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('settings.desktopAutostartFailed'))
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith('settings.desktopAutostartFailed'),
+    )
     expect(toastMock.success).not.toHaveBeenCalled()
   })
 })

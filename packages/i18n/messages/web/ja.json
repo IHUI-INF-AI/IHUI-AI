@@ -23956,6 +23956,8 @@
     "desktopHomeWallpaperOn": "有効: ホームをデスクトップに常駐しました（トレイアイコンでメインウィンドウを復元できます）",
     "desktopHomeWallpaperOff": "無効: ホームを通常のウィンドウに戻しました",
     "desktopHomeWallpaperFailed": "設定に失敗しました。しばらくしてから再試行してください",
+    "desktopKeepAwakeTitle": "スリープを防ぐ",
+    "desktopKeepAwakeDesc": "オンにすると、タスク実行中はコンピューターが自動でスリープしたり画面がオフになったりしません。長いタスク中の一時ロックと組み合わされ、互いに解除されません。",
     "desktopMenuTitle": "トレイメニューの項目",
     "desktopMenuNewChat": "新しい会話",
     "desktopMenuShow": "メインウィンドウを表示",

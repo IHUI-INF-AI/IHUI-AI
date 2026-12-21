@@ -4859,6 +4859,20 @@ fn write_desktop_prefs(
         log::error!("[desktop-prefs] 落盘失败({e}):本次改动只对本次会话生效,重启会回到盘上那份");
     }
 
+    // 保持唤醒(对标 Magpie Keep awake):与前端长任务锁合成后落到系统;
+    // 每次写偏好都重算一次,持久开关关掉时若没有长任务在跑就释放系统锁。
+    let wake_report = wake_lock::set_keep_awake(next.keep_awake);
+    if next.keep_awake {
+        log::info!(
+            "[keep-awake] 持久保持唤醒 keep_awake=true state={} active={}",
+            wake_report.state,
+            wake_report.active
+        );
+        if !wake_report.active {
+            log::warn!("[keep-awake] 持久保持唤醒未生效:{}", wake_report.reason);
+        }
+    }
+
     // 置顶档是「窗口行为」而非托盘行为:改动必须立刻落到窗口上。
     // 关掉这一支同时清真实 WS_EX_TOPMOST(见 apply_always_on_top 的注释)。
     if current.always_on_top != next.always_on_top {
@@ -4915,6 +4929,7 @@ mod prefs_response_tests {
             tray_menu_items: vec!["show".into(), "quit".into()],
             always_on_top: true,
             home_wallpaper_mode: false,
+            keep_awake: true,
         }
     }
 
@@ -4928,6 +4943,7 @@ mod prefs_response_tests {
             "tray_menu_items",
             "always_on_top",
             "home_wallpaper_mode",
+            "keep_awake",
             "persisted",
         ] {
             assert!(value.get(key).is_some(), "回包缺少顶层字段 {key}");
@@ -4938,6 +4954,7 @@ mod prefs_response_tests {
         assert_eq!(value["unread_badge"], serde_json::json!(false));
         assert_eq!(value["tray_menu_items"], serde_json::json!(["show", "quit"]));
         assert_eq!(value["always_on_top"], serde_json::json!(true));
+        assert_eq!(value["keep_awake"], serde_json::json!(true));
     }
 
     #[test]
@@ -8137,6 +8154,19 @@ pub fn run() {
             // 会漏。所以启动时先无条件按真实句柄清零一次,再只按用户显式保存的偏好打开。
             // 默认(盘上没有这条键)= false ⇒ 启动即普通窗口,这就是"杜绝"的落点。
             apply_always_on_top(app.handle(), startup_prefs.always_on_top);
+            // 保持唤醒(对标 Magpie Keep awake):按启动偏好先释放残留的长任务锁,
+            // 再把持久开关套到系统电源状态上;非 Windows 平台报告 unsupported 不算失败。
+            let startup_wake = wake_lock::set_keep_awake(startup_prefs.keep_awake);
+            if startup_prefs.keep_awake {
+                log::info!(
+                    "[keep-awake] 启动恢复保持唤醒 keep_awake=true state={} active={}",
+                    startup_wake.state,
+                    startup_wake.active
+                );
+                if !startup_wake.active {
+                    log::warn!("[keep-awake] 启动恢复保持唤醒未生效:{}", startup_wake.reason);
+                }
+            }
             // 2026-10-18 立:Windows 原生窗控按钮(分层透明窗自绘 Segoe Fluent Icons,
             // 见 window_chrome.rs)。必须在 restore_window_state **之后**(几何稳定)、
             // 首次 show() 之前调 —— 窗口一亮右上角三按钮就在(OS 壳直接绘制),

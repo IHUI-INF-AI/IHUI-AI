@@ -43,6 +43,8 @@ export type DesktopPrefs = {
    * 于是开了漫游的账号读回来恒为 `unknown`,整条跨设备同步等于失效。
    */
   homeWallpaperMode: boolean
+  /** 保持唤醒(对标 Magpie Keep awake)。缺失按 false 补;显式给了必须是布尔。 */
+  keepAwake: boolean
 }
 
 /**
@@ -69,6 +71,7 @@ export const DESKTOP_PREFS_KEYS = [
   'trayMenuItems',
   'alwaysOnTop',
   'homeWallpaperMode',
+  'keepAwake',
 ] as const satisfies readonly (keyof DesktopPrefs)[]
 
 const CLOSE_BEHAVIOR_SET: ReadonlySet<string> = new Set<string>(DESKTOP_CLOSE_BEHAVIORS)
@@ -134,6 +137,10 @@ export function checkDesktopPrefs(value: unknown): DesktopPrefsCheck {
   if (raw.homeWallpaperMode !== undefined && typeof raw.homeWallpaperMode !== 'boolean') {
     return rejected('prefs.homeWallpaperMode 必须是布尔值')
   }
+  // 2026-12-21 新增的保持唤醒档:同样缺失按 false 补,显式非布尔拒绝。
+  if (raw.keepAwake !== undefined && typeof raw.keepAwake !== 'boolean') {
+    return rejected('prefs.keepAwake 必须是布尔值')
+  }
 
   // 返回类型标注为 DesktopPrefs:给类型加字段而这里没跟着补 ⇒ tsc 直接红,
   // 不需要再造一层"清单↔类型"断言去兜。
@@ -146,6 +153,7 @@ export function checkDesktopPrefs(value: unknown): DesktopPrefsCheck {
     trayMenuItems,
     alwaysOnTop: (raw.alwaysOnTop as boolean | undefined) ?? false,
     homeWallpaperMode: (raw.homeWallpaperMode as boolean | undefined) ?? false,
+    keepAwake: (raw.keepAwake as boolean | undefined) ?? false,
   }
   return { ok: true, value: value6 }
 }

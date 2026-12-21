@@ -24132,6 +24132,8 @@
     "desktopHomeWallpaperOn": "Enabled: home page is now on your desktop (use the tray icon to restore the main window)",
     "desktopHomeWallpaperOff": "Disabled: home page is back to a separate window",
     "desktopHomeWallpaperFailed": "Failed to apply, please try again later",
+    "desktopKeepAwakeTitle": "Keep awake",
+    "desktopKeepAwakeDesc": "Prevent the computer from sleeping or turning off the display while tasks run. Works together with the temporary lock held during long tasks; turning one off will not clear the other.",
     "desktopMenuTitle": "Tray menu items",
     "desktopMenuNewChat": "New chat",
     "desktopMenuShow": "Show main window",

@@ -96,6 +96,8 @@ export interface DesktopPrefs {
   alwaysOnTop: boolean
   /** 首页常驻桌面(壁纸模式):开屏首页钉在桌面上、不再以独立窗口打开;仅本机,不注入令牌 */
   homeWallpaperMode: boolean
+  /** 对标 Magpie Keep awake:开着时桌面端持续阻止系统自动睡眠(与长任务锁并存,互不清除) */
+  keepAwake: boolean
 }
 
 /** 补丁形态:只带要改的键;宿主按整份偏好做规范化后回传。 */
@@ -128,6 +130,7 @@ const WIRE_KEY_ALIASES = {
   trayMenuItems: 'tray_menu_items',
   alwaysOnTop: 'always_on_top',
   homeWallpaperMode: 'home_wallpaper_mode',
+  keepAwake: 'keep_awake',
 } as const satisfies Record<keyof DesktopPrefs, string>
 
 /** 字符串 → 偏好键名的窄化(不 cast:登记表里没有的键就是不属于本契约)。 */
@@ -169,6 +172,8 @@ export function defaultDesktopPrefs(): DesktopPrefs {
     alwaysOnTop: false,
     // 首页常驻桌面默认关:只有用户显式开启才生效
     homeWallpaperMode: false,
+    // 保持唤醒默认关:不替用户改系统电源行为
+    keepAwake: false,
   }
 }
 
@@ -204,6 +209,7 @@ export function normalizeDesktopPrefs(raw: unknown): DesktopPrefs {
   const unreadBadge = readWireField(source, 'unreadBadge')
   const alwaysOnTop = readWireField(source, 'alwaysOnTop')
   const homeWallpaperMode = readWireField(source, 'homeWallpaperMode')
+  const keepAwake = readWireField(source, 'keepAwake')
 
   return {
     showTrayIcon: typeof showTrayIcon === 'boolean' ? showTrayIcon : fallback.showTrayIcon,
@@ -219,6 +225,7 @@ export function normalizeDesktopPrefs(raw: unknown): DesktopPrefs {
     alwaysOnTop: typeof alwaysOnTop === 'boolean' ? alwaysOnTop : fallback.alwaysOnTop,
     homeWallpaperMode:
       typeof homeWallpaperMode === 'boolean' ? homeWallpaperMode : fallback.homeWallpaperMode,
+    keepAwake: typeof keepAwake === 'boolean' ? keepAwake : fallback.keepAwake,
     trayMenuItems,
   }
 }

@@ -128,6 +128,7 @@ const PREFS_A = {
   alwaysOnTop: false,
   // 2026-12-15 同一条理由:桌面端 2026-12-13 加了「首页常驻桌面」档,漫游形状本轮补齐。
   homeWallpaperMode: false,
+  keepAwake: false,
 }
 
 const tokens: Record<string, string> = {}

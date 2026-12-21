@@ -24127,6 +24127,8 @@
     "desktopHomeWallpaperOn": "已開啟：首頁已常駐桌面（可在系統匣圖示恢復主視窗）",
     "desktopHomeWallpaperOff": "已關閉：首頁恢復為獨立視窗",
     "desktopHomeWallpaperFailed": "設定失敗，請稍後重試",
+    "desktopKeepAwakeTitle": "保持喚醒",
+    "desktopKeepAwakeDesc": "開啟後，即使長時間執行任務，電腦也不會自動休眠或關閉螢幕（與任務期間的暫時保持喚醒疊加，互不干擾）",
     "desktopMenuTitle": "托盤選單項",
     "desktopMenuNewChat": "新對話",
     "desktopMenuShow": "顯示主視窗",
