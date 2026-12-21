@@ -815,3 +815,9 @@ export function makeBlankSpan(out) {
     for (let k = Math.max(0, from); k < to && k < out.length; k++) if (out[k] !== '\n') out[k] = ' '
   }
 }
+
+/** 把 [from,to) 区间内非换行字符标进 hidden 掩码。 */
+export function markHiddenRange(hidden, src, from, to) {
+  const end = Math.min(to, src.length)
+  for (let k = from; k < end; k++) if (src[k] !== '\n') hidden[k] = 1
+}

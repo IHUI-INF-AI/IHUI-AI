@@ -93,6 +93,7 @@
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { makeTextFileWriter } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { dirname, join, resolve } from 'node:path'
@@ -1834,11 +1835,7 @@ function selfTest() {
       rmScratch(dir)
     }
   }
-  const put = (dir, rel, text) => {
-    const abs = join(dir, rel)
-    mkdirSync(dirname(abs), { recursive: true })
-    writeFileSync(abs, text, 'utf8')
-  }
+  const put = makeTextFileWriter()
 
   t('磁盘面 list() 不得产出双斜杠路径(本门第一轮就靠它把孤儿扫描静默清零过)', () => {
     withScratch((dir) => {

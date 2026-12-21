@@ -112,6 +112,7 @@
  *   node scripts/check-git-stdio-discipline.mjs --self-test
  */
 import { readCallSpan, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { markHiddenRange } from './lib/code-mask.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -306,22 +307,20 @@ export function markHidden(src) {
   const hidden = new Uint8Array(src.length)
   let i = 0
   const n = src.length
-  const hide = (from, to) => {
-    for (let k = from; k < Math.min(to, n); k++) if (src[k] !== '\n') hidden[k] = 1
-  }
+  
   while (i < n) {
     const c = src[i]
     if (c === '/' && src[i + 1] === '/') {
       const s = i
       while (i < n && src[i] !== '\n') i++
-      hide(s, i)
+      markHiddenRange(hidden, src, s, i)
       continue
     }
     if (c === '/' && src[i + 1] === '*') {
       const s = i
       i += 2
       while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++
-      hide(s, i + 2)
+      markHiddenRange(hidden, src, s, i + 2)
       i += 2
       continue
     }
@@ -360,7 +359,7 @@ export function markHidden(src) {
       }
       if (closed) {
         while (i < n && /[a-zA-Z]/.test(src[i])) i++
-        hide(s, i)
+        markHiddenRange(hidden, src, s, i)
       }
       continue
     }
@@ -379,7 +378,7 @@ export function markHidden(src) {
         }
         i++
       }
-      hide(s, i)
+      markHiddenRange(hidden, src, s, i)
       continue
     }
     i++

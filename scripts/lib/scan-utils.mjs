@@ -27,6 +27,7 @@ import {
   readFaceMap,
   readFacePairs,
   readFaceStrict,
+  revTextsOf,
   selectFace,
 } from './face-reader.mjs'
 
@@ -521,4 +522,9 @@ export function makeFaceTextFetcher(root, face, prefix) {
 /** 共享屏模块判定(RN 共享包或 apps 共享壳路径)。 */
 export function isSharedAppSpec(spec) {
   return spec.startsWith('@ihui/rn-app') || spec.startsWith('packages/app/src')
+}
+
+/** 构造按修订面批取正文的读取器(固定 root 与超时)。 */
+export function makeRevTextsReader(root, timeout) {
+  return (rev, files) => revTextsOf(root, rev, files, { timeout })
 }

@@ -9,8 +9,8 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** 任意值转字符串并去首尾空白(null/undefined 视为空串)。 */
@@ -502,4 +502,47 @@ export function packAllRefs(gitFn) {
 /** 构造自检行收集器:逐条把 {name, ok, got} 推入 rows。 */
 export function makeCheckRowPusher(rows) {
   return (name, cond, got) => rows.push({ name, ok: cond === true, got: String(got) })
+}
+
+/** 写文本文件并自动创建父目录。 */
+export function writeTextAt(dir, rel, text) {
+  const abs = join(dir, rel)
+  mkdirSync(dirname(abs), { recursive: true })
+  writeFileSync(abs, String(text), 'utf8')
+  return abs
+}
+
+/** 构造文本文件写入器。 */
+export function makeTextFileWriter() {
+  return (dir, rel, text) => writeTextAt(dir, rel, text)
+}
+
+/** 解密并解析行上的 secretsEnc JSON;缺字段或解析失败返回 null。 */
+export function parseEncryptedSecrets(row, decryptField) {
+  const enc = row?.secretsEnc
+  if (!enc) return null
+  try {
+    return JSON.parse(decryptField(enc))
+  } catch {
+    return null
+  }
+}
+
+/** 构造 Prometheus 指标样例大屏 JSON(门自检夹具)。 */
+export function makePromMetricSample(name) {
+  const expr = `sum(rate(${name}{job="ai-service"}[5m]))`
+  return { panels: [{ targets: [{ expr }] }] }
+}
+
+/** 构造判据违规行收集器。 */
+export function makeViolationPusher(violations) {
+  return (rule, file, line, detail) => {
+    const row = { rule, file, line, detail }
+    violations.push(row)
+  }
+}
+
+/** 构造根目录下的 node 同步执行器(自检脚本共用)。 */
+export function makeQaRunner(root, spawnSyncFn) {
+  return (a, t = 90000) => spawnSyncFn('node', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
 }

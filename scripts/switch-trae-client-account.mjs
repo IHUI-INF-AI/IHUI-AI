@@ -17,7 +17,7 @@
  * 内存里流动,本文件 stdio 全 inherit、不碰任何凭据管道。
  */
 import fs from 'node:fs'
-import { runTsxCliScript } from './lib/tsx-cli.mjs'
+import { makeTsxCliRunner, runTsxCliScript } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -34,9 +34,7 @@ const USAGE =
   '  --to       把指定号写回本机客户端(uid 精确 > 名称精确 > 名称包含;歧义会列候选)\n' +
   '  --dry-run  只打印计划不写文件;--force 代杀 Trae 客户端后写;--json 机读汇总走 stdout\n'
 
-async function main(argv) {
-  return runTsxCliScript({ argv, usage: USAGE, root: ROOT, apiDir: API_DIR, scriptPath: SWITCH_TS })
-}
+const main = makeTsxCliRunner({ usage: USAGE, root: ROOT, apiDir: API_DIR, scriptPath: SWITCH_TS })
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

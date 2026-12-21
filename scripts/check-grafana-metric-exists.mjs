@@ -35,6 +35,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { makePrefixFace } from './lib/face-reader.mjs'
+import { makePromMetricSample as mk } from './lib/script-utils.mjs'
 import { makeGitOrNull } from './lib/git-raw-factory.mjs'
 import {
   EMISSION_ROOTS,
@@ -222,7 +223,6 @@ function selfTest(_argv) {
   add('无花括号的 range 向量也取到名', ghost.includes('business_ai_calls_total'))
 
   // 端到端正控:审面可读 + JSON 能抽 expr + 幽灵名与真名在同一条判据下分别判红/判绿
-  const mk = (name) => ({ panels: [{ targets: [{ expr: `sum(rate(${name}{job="ai-service"}[5m]))` }] }] })
   const res = runAudit('head', { allowMissingLedger: true })
   add('审面可读且大屏数 > 0', res.status === 'ok' && res.dashboardCount > 0)
   const exprOut = []

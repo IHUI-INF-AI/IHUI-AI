@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isNativeBinary } from './lib/binary-guard.mjs'
+import { isNativeBinary, runInherit as run } from './lib/binary-guard.mjs'
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url))) // apps/cli
 const repoRoot = dirname(dirname(pkgRoot)) // 仓库根
@@ -58,10 +58,6 @@ const nodeBin = process.execPath
 // 产物名:缺省 ihui(Windows 自动加 .exe);CI 矩阵经 IHUI_SEA_OUT 覆盖(如 ihui-windows-x64)
 const outBase = process.env.IHUI_SEA_OUT || 'ihui'
 const outBinary = process.platform === 'win32' ? `${outBase}.exe` : outBase
-
-function run(cmd, args, opts = {}) {
-  execFileSync(cmd, args, { stdio: 'inherit', ...opts })
-}
 
 console.log('[build-sea] 1/5 esbuild 打包(CJS 单文件)')
 rmSync(outDir, { recursive: true, force: true })

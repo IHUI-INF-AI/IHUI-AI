@@ -47,3 +47,8 @@ export function makeTickStamper(tickFile) {
     }
   }
 }
+
+/** 构造重试节流戳写入器。 */
+export function makeRetryStamper(stamp, now, intervalMs, retryMs) {
+  return () => stamp(now - intervalMs + Math.min(retryMs, intervalMs))
+}

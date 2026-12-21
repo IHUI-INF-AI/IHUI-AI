@@ -50,6 +50,7 @@
  * 退出码:0 无判红 / 1 判红 / 2 未判定(含"锚点取不到")
  */
 import {  readFileSync, existsSync } from 'node:fs'
+import { makeRevTextsReader } from './lib/scan-utils.mjs'
 import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -360,7 +361,7 @@ const FACE_REV = { head: 'HEAD', staged: ':', worktree: null }
 // / 21.19MB / 单枚最大 243.4KB ⇒ 一块吃完)。硬超时同门 244:默认 120s,`IHUI_BATCH_TIMEOUT_MS`
 // 可调;批取抛错 ⇒ 调用方落 exit 2(未判定),不折成「取不到 ⇒ 判绿」或「取不到 ⇒ 判红」。
 const SUBPROC_TIMEOUT_MS = Number(process.env.IHUI_BATCH_TIMEOUT_MS) || 120000
-const revTexts = (rev, files) => revTextsOf(ROOT, rev, files, { timeout: SUBPROC_TIMEOUT_MS })
+const revTexts = makeRevTextsReader(ROOT, SUBPROC_TIMEOUT_MS)
 /** 把一批文件在某一面上的正文整面批取回 Map<file, text|null>(null = 该面不存在)。 */
 /** 按面取原文 + 遮罩:额度链判据(G1/G3)要认得 sql`` 模板正文,只抹注释;G2 同理。 */
 function auditText(src) {

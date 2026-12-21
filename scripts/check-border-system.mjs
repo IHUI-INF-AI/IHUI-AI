@@ -74,6 +74,7 @@ import path from 'node:path'
 import ts from 'typescript'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { makeViolationPusher } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -394,7 +395,7 @@ function isVerifiedSpecWidth(value, aliases) {
 }
 
 const violations = []
-const add = (rule, file, line, detail) => violations.push({ rule, file, line, detail })
+const add = makeViolationPusher(violations)
 const hasReason = (s, marker) => {
   const m = new RegExp(`${marker}\\s*:\\s*(.+)$`).exec(s)
   if (!m) return false

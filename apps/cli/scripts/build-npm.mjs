@@ -32,7 +32,7 @@ import {
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isNativeBinary } from './lib/binary-guard.mjs'
+import { isNativeBinary, runInherit as run } from './lib/binary-guard.mjs'
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url))) // apps/cli
 const repoRoot = dirname(dirname(pkgRoot)) // 仓库根
@@ -63,10 +63,6 @@ function resolveTool(name) {
   console.error(`[build-npm] 缺依赖 ${name}:在 ${candidates.join(' ; ')} 均未找到。`)
   console.error('[build-npm] 安装后重试:pnpm --filter ihui-cli add -D esbuild')
   process.exit(2)
-}
-
-function run(cmd, args, opts = {}) {
-  execFileSync(cmd, args, { stdio: 'inherit', ...opts })
 }
 
 const esbuildDir = resolveTool('esbuild')

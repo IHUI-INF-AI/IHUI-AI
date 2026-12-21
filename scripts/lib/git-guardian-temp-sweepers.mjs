@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorktree } from './gitdir.mjs'
-import { log, makeTickStamper } from './git-guardian-log.mjs'
+import { log, makeRetryStamper, makeTickStamper } from './git-guardian-log.mjs'
 
 const WORKTREE = resolveWorktree()
 
@@ -127,7 +127,7 @@ export function scrubTempFixtures(opts = {}) {
   // 戳只在**有结论**之后写:旧实现先写戳再执行 ⇒ 一次失败/超时白占 24h 冷却窗。
   const stamp = makeTickStamper(tickFile)
   // 失败档:戳写成"已过去 interval - retry" ⇒ 距下次到期只剩 retry(默认 1h)。
-  const stampRetry = () => stamp(now - intervalMs + Math.min(TEMP_SCRUB_RETRY_MS, intervalMs))
+  const stampRetry = makeRetryStamper(stamp, now, intervalMs, TEMP_SCRUB_RETRY_MS)
   const call =
     typeof runner === 'function'
       ? runner()

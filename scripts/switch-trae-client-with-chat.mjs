@@ -12,7 +12,7 @@
  *   node scripts/switch-trae-client-with-chat.mjs --to <uid|名称> [--dry-run] [--force] [--no-launch] [--json]
  */
 import fs from 'node:fs'
-import { runTsxCliScript } from './lib/tsx-cli.mjs'
+import { makeTsxCliRunner, runTsxCliScript } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -34,9 +34,7 @@ const USAGE =
   '  --no-launch 完成后不自动拉起客户端\n' +
   '  号池名单仍用 node scripts/switch-trae-client-account.mjs --list|--current\n'
 
-async function main(argv) {
-  return runTsxCliScript({ argv, usage: USAGE, root: ROOT, apiDir: API_DIR, scriptPath: SWITCH_TS })
-}
+const main = makeTsxCliRunner({ usage: USAGE, root: ROOT, apiDir: API_DIR, scriptPath: SWITCH_TS })
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
