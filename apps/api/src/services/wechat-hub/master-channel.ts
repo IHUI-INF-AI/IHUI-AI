@@ -42,6 +42,9 @@ import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ih
 /** wechat-hub 在 IM 出站口(/api/im-gateway/send)使用的内部平台名。 */
 export const WECHAT_HUB_IM_PLATFORM = 'wechat_hub'
 
+/** 本机小助手自动续约心跳：只用来到达平台刷新 iLink 上下文令牌与主动推送额度，不回复、不转给总管。 */
+export const WECHAT_MASTER_KEEPALIVE_TEXT = '[IHUI自动续约]'
+
 /** 总管绑定键前缀（与 ai-service master_notify.py 的 MASTER_BINDING_PREFIX 同值）。 */
 export const MASTER_BINDING_PREFIX = 'im:master:bind:'
 
@@ -127,9 +130,9 @@ export function parseWechatApprovalCommand(
 ): { decision: 'approve' | 'reject'; code: string } | null {
   const trimmed = text.trim()
   const approve = APPROVAL_APPROVE_RE.exec(trimmed)
-  if (approve) return { decision: 'approve', code: approve[1].toLowerCase() }
+  if (approve) return { decision: 'approve', code: (approve[1] ?? '').toLowerCase() }
   const reject = APPROVAL_REJECT_RE.exec(trimmed)
-  if (reject) return { decision: 'reject', code: reject[1].toLowerCase() }
+  if (reject) return { decision: 'reject', code: (reject[1] ?? '').toLowerCase() }
   return null
 }
 
@@ -167,11 +170,9 @@ async function patchMasterSettings(
       metadata.allowedTargets = [...existing, patch.addAllowedTarget]
     }
   }
-  if (JSON.stringify(metadata) === JSON.stringify(base)) return
-  const changed = { metadata }
   await db
     .update(wechatHubAccounts)
-    .set({ ...changed, updatedAt: new Date() })
+    .set({ metadata, updatedAt: new Date() })
     .where(eq(wechatHubAccounts.id, accountId))
 }
 
@@ -422,6 +423,14 @@ export async function handleWechatHubMasterInbound(
   if (event.conversationKind !== 'private' || event.kind !== 'text') return false
   const text = event.content.trim()
   if (!text) return false
+  // 本机小助手自动续约心跳：入站适配器已刷新 context_token / pushHealth，这里静默收下，不回复也不进总管对话。
+  if (text === WECHAT_MASTER_KEEPALIVE_TEXT) {
+    logger.info('[wechat-hub] 收到本机小助手自动续约心跳，主动推送上下文已刷新', {
+      accountId,
+      target: event.platformChatId,
+    })
+    return true
+  }
 
   const rows = await dbRead
     .select({ userId: wechatHubAccounts.userId, metadata: wechatHubAccounts.metadata })

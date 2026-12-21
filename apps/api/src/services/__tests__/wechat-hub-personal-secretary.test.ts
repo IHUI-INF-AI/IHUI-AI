@@ -33,6 +33,7 @@ import {
   assertReportDateAllowed,
   buildPersonalWechatToken,
   createPersonalWechatBinding,
+  evaluateWechatKeepalive,
   getPersonalWechatStatus,
   normalizeDateLabel,
   parsePersonalWechatToken,
@@ -278,6 +279,39 @@ describe('绑定、上传、状态与撤销全链路', () => {
     expect(remaining).toHaveLength(14)
     expect(remaining.map((row) => row.key)).toContain('report:2026-12-21')
     expect(remaining.map((row) => row.key)).not.toContain('report:2026-12-01')
+  })
+
+  it('自动续约判定：推送不可用或上下文令牌超过 6 小时才让小助手发心跳', () => {
+    const now = 1_800_000_000_000
+    const enabled = {
+      master: { enabled: true, notifyChatId: 'o9cq@im.wechat' },
+      contacts: { 'o9cq@im.wechat': { updatedAt: now - 60_000 } },
+      pushHealth: { ready: true },
+    }
+    expect(evaluateWechatKeepalive(enabled, now)).toEqual({
+      needed: false,
+      reason: null,
+      chatId: 'o9cq@im.wechat',
+    })
+    expect(evaluateWechatKeepalive({ ...enabled, pushHealth: { ready: false } }, now)).toEqual({
+      needed: true,
+      reason: 'push-unavailable',
+      chatId: 'o9cq@im.wechat',
+    })
+    expect(
+      evaluateWechatKeepalive(
+        { ...enabled, contacts: { 'o9cq@im.wechat': { updatedAt: now - 7 * 3600_000 } } },
+        now,
+      ),
+    ).toEqual({ needed: true, reason: 'context-token-stale', chatId: 'o9cq@im.wechat' })
+    expect(evaluateWechatKeepalive({ ...enabled, contacts: {} }, now)).toEqual({
+      needed: true,
+      reason: 'context-token-stale',
+      chatId: 'o9cq@im.wechat',
+    })
+    expect(
+      evaluateWechatKeepalive({ ...enabled, master: { enabled: false, notifyChatId: 'o9cq@im.wechat' } }, now),
+    ).toEqual({ needed: false, reason: null, chatId: null })
   })
 
   it('下发安装脚本带 UTF-8 BOM 且内嵌 API 地址（Windows PowerShell 5.1 可解析）', () => {

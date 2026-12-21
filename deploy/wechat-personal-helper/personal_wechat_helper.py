@@ -35,11 +35,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-HELPER_VERSION = "1.0.1"
+HELPER_VERSION = "1.1.0"
 CN_TZ = timezone(timedelta(hours=8))
 DEFAULT_INTERVAL_SECONDS = 600
 MIN_INTERVAL_SECONDS = 60
 EXPORT_TIMEOUT_SECONDS = 240
+KEEPALIVE_TEXT = "[IHUI自动续约]"
+KEEPALIVE_DEFAULT_TITLE = "微信ClawBot"
+KEEPALIVE_SUCCESS_COOLDOWN_SECONDS = 1800
+KEEPALIVE_FAILURE_COOLDOWN_SECONDS = 300
+KEEPALIVE_CHECK_SECONDS = 90
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 LOG = logging.getLogger("ihui.personal_wechat_helper")
 
@@ -258,6 +263,129 @@ def export_daily(date_label: str) -> dict[str, Any]:
     return payload
 
 
+def _find_keepalive_script() -> Path:
+    env_path = os.environ.get("PERSONAL_WECHAT_KEEPALIVE_SCRIPT", "").strip()
+    candidates = [
+        Path(env_path) if env_path else None,
+        Path(__file__).resolve().with_name("wechat-ocr.ps1"),
+        Path(__file__).resolve().parent.parent / "wechat-bridge" / "tools" / "wechat-ocr.ps1",
+        Path(r"C:\IHUI-AI\deploy\wechat-bridge\tools\wechat-ocr.ps1"),
+    ]
+    for candidate in candidates:
+        if candidate and candidate.exists():
+            return candidate
+    raise RuntimeError("找不到 wechat-ocr.ps1，无法自动续约；请重新运行平台安装脚本。")
+
+
+def _windows_powershell() -> str:
+    configured = os.environ.get("IHUI_WINDOWS_POWERSHELL", "").strip()
+    if configured and Path(configured).exists():
+        return configured
+    default = Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
+    if default.exists():
+        return str(default)
+    raise RuntimeError("找不到 Windows PowerShell 5.1，无法自动续约。")
+
+
+def send_wechat_keepalive(title: str) -> dict[str, Any]:
+    """在本机已登录的微信里，向总管会话发送一条固定续约心跳。
+
+    只发送固定文本 KEEPALIVE_TEXT，不读取、不转发任何聊天内容；用户正在操作电脑或输入框有草稿时自动跳过。
+    """
+    script = _find_keepalive_script()
+    ps = _windows_powershell()
+    cmd = [
+        ps,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-Mode",
+        "send",
+        "-Title",
+        title,
+        "-Text",
+        KEEPALIVE_TEXT,
+        "-AutoShow",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("自动续约超时（>60s）") from exc
+    output = (proc.stdout or "").strip()
+    payload: dict[str, Any] | None = None
+    for line in reversed(output.splitlines()):
+        line = line.strip()
+        if line.startswith("{") and line.endswith("}"):
+            try:
+                payload = json.loads(line)
+                break
+            except ValueError:
+                continue
+    if payload is None:
+        tail = (proc.stderr or "").strip()[-200:]
+        raise RuntimeError(f"续约脚本没有返回 JSON（exit={proc.returncode}）{('：' + tail) if tail else ''}")
+    if not payload.get("ok"):
+        reason = str(payload.get("reason") or f"exit={proc.returncode}")
+        detail = str(payload.get("detail") or "")
+        raise RuntimeError(f"{reason}{('：' + detail) if detail else ''}")
+    return payload
+
+
+def maybe_keepalive(config: dict[str, Any]) -> bool:
+    """向平台确认是否需要自动续约；需要时在本机微信向总管会话发固定心跳。
+
+    返回 True 表示本次确实发送成功。网络/平台异常向上抛，由运行循环记录。
+    """
+    if os.environ.get("IHUI_PERSONAL_KEEPALIVE", "1").strip().lower() in ("0", "off", "false", "no"):
+        return False
+    api_base = _normalize_api_base(config["apiBaseUrl"])
+    token = str(config["token"])
+    info = ping_platform(api_base, token)
+    if not info.get("keepaliveNeeded"):
+        return False
+    reason = str(info.get("keepaliveReason") or "keepalive")
+    title = str(info.get("keepaliveChatTitle") or KEEPALIVE_DEFAULT_TITLE)
+    last_raw = str(config.get("lastKeepaliveAt") or "").strip()
+    last_ok = bool(config.get("lastKeepaliveOk"))
+    if last_raw:
+        try:
+            last = datetime.fromisoformat(last_raw)
+            elapsed = (datetime.now(CN_TZ) - last).total_seconds()
+            cooldown = KEEPALIVE_SUCCESS_COOLDOWN_SECONDS if last_ok else KEEPALIVE_FAILURE_COOLDOWN_SECONDS
+            if elapsed < cooldown:
+                return False
+        except ValueError:
+            pass
+    now = datetime.now(CN_TZ)
+    try:
+        payload = send_wechat_keepalive(title)
+    except Exception as exc:  # noqa: BLE001 -- 记录失败原因，下一轮再试
+        config["lastKeepaliveAt"] = now.isoformat()
+        config["lastKeepaliveOk"] = False
+        config["lastKeepaliveError"] = str(exc)[:300]
+        config["helperVersion"] = HELPER_VERSION
+        _save_config(config)
+        LOG.warning("自动续约未完成（%s）：%s；平台需要时会自动重试", reason, exc)
+        return False
+    config["lastKeepaliveAt"] = now.isoformat()
+    config["lastKeepaliveOk"] = True
+    config.pop("lastKeepaliveError", None)
+    config["helperVersion"] = HELPER_VERSION
+    _save_config(config)
+    LOG.info("已自动续约：在微信会话「%s」发送固定心跳，刷新总管主动推送上下文", title)
+    return bool(payload.get("sent"))
+
+
 def _today_label() -> str:
     return datetime.now(CN_TZ).strftime("%Y-%m-%d")
 
@@ -345,6 +473,8 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "ownerName": config.get("ownerName") or info.get("ownerName") or None,
                 "pushTime": info.get("pushTime"),
                 "lastUploadDate": info.get("lastUploadDate"),
+                "keepaliveNeeded": bool(info.get("keepaliveNeeded")),
+                "keepaliveReason": info.get("keepaliveReason"),
                 "configPath": str(_config_path()),
                 "logPath": str(_log_path()),
             },
@@ -364,6 +494,10 @@ def cmd_unbind(args: argparse.Namespace) -> int:
 
 def cmd_run_once(args: argparse.Namespace) -> int:
     config = _load_config()
+    try:
+        maybe_keepalive(config)
+    except Exception as exc:  # noqa: BLE001 -- 续约失败不阻断摘要上传
+        LOG.warning("自动续约检查失败（忽略，继续上传摘要）：%s", exc)
     result = upload_once(config, date_label=args.date or None)
     print(json.dumps(result, ensure_ascii=False))
     return 0
@@ -390,6 +524,15 @@ def _acquire_single_instance() -> Any:
     return handle
 
 
+def _safe_keepalive(config: dict[str, Any]) -> None:
+    try:
+        maybe_keepalive(config)
+    except HelperHttpError:
+        raise
+    except Exception as exc:  # noqa: BLE001 -- 续约失败只记录，不打断摘要上传
+        LOG.warning("自动续约检查失败：%s", exc)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     lock = _acquire_single_instance()
     if lock is None:
@@ -402,29 +545,38 @@ def cmd_run(args: argparse.Namespace) -> int:
             int(args.interval or config.get("intervalSeconds") or DEFAULT_INTERVAL_SECONDS),
         )
         LOG.info(
-            "小助手启动：api=%s owner=%s 每 %d 秒上传一次当天摘要",
+            "小助手启动：api=%s owner=%s 每 %d 秒上传一次当天摘要，自动续约每 %d 秒检查一次",
             config.get("apiBaseUrl"),
             config.get("ownerName") or "未设置",
             interval,
+            KEEPALIVE_CHECK_SECONDS,
         )
+        next_upload = 0.0
+        next_keepalive = 0.0
         while True:
+            now = time.monotonic()
             try:
                 config = _load_config()
-                upload_once(config)
-                sleep_seconds = interval
+                if now >= next_keepalive:
+                    next_keepalive = now + KEEPALIVE_CHECK_SECONDS
+                    _safe_keepalive(config)
+                if now >= next_upload:
+                    upload_once(config)
+                    next_upload = time.monotonic() + interval
             except HelperHttpError as exc:
                 if exc.status in (401, 403):
                     LOG.error("绑定码无效或已被撤销，小助手停止；请重新生成绑定码并 bind：%s", exc)
                     return 3
                 LOG.warning("上传失败，60 秒后重试：%s", exc)
-                sleep_seconds = 60
+                next_upload = time.monotonic() + 60
             except HelperNetworkError as exc:
                 LOG.warning("网络异常，60 秒后重试：%s", exc)
-                sleep_seconds = 60
+                next_upload = time.monotonic() + 60
+                next_keepalive = time.monotonic() + 30
             except Exception as exc:  # noqa: BLE001 -- 单次失败不退出守护循环
                 LOG.warning("本轮上传失败，60 秒后重试：%s", exc)
-                sleep_seconds = 60
-            time.sleep(max(30, sleep_seconds))
+                next_upload = time.monotonic() + 60
+            time.sleep(15)
     finally:
         try:
             lock.close()

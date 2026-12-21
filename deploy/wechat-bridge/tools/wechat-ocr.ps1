@@ -11,15 +11,17 @@
 # 前台模式用 UI Automation 找「发现」页签再点朋友圈；后台模式不点导航、不抢焦点。
 
 param(
-  [ValidateSet('status', 'read', 'search', 'click', 'switch', 'ocr', 'windows', 'moments')]
+  [ValidateSet('status', 'read', 'search', 'click', 'switch', 'send', 'ocr', 'windows', 'moments')]
   [string]$Mode = 'read',
   [string]$ImagePath = '',
   [string]$JsonPath = '',
   [string]$Title = '',
+  [string]$Text = '',
   [int]$X = 0,
   [int]$Y = 0,
   [int]$MaxPages = 3,
   [switch]$AutoShow,
+  [switch]$IgnoreIdle,
   [switch]$Background
 )
 
@@ -60,11 +62,33 @@ public class WeChatOcrWin {
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
   [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT point);
   [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hWnd, uint flags);
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+  [DllImport("kernel32.dll")] static extern uint GetTickCount();
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hWnd);
+  [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
 
   [StructLayout(LayoutKind.Sequential)]
   public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
   [StructLayout(LayoutKind.Sequential)]
   public struct POINT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+
+  // 本机静默发送只在用户离开键盘时操作界面，避免把正在输入的内容顶掉。
+  public static uint IdleMilliseconds() {
+    LASTINPUTINFO info = new LASTINPUTINFO();
+    info.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
+    if (!GetLastInputInfo(ref info)) return 999999;
+    return GetTickCount() - info.dwTime;
+  }
+  public static IntPtr Foreground() { return GetForegroundWindow(); }
+  public static void RestoreForeground(IntPtr h) {
+    if (h != IntPtr.Zero) { try { SetForegroundWindow(h); } catch {} }
+  }
+  public static void Enter() {
+    keybd_event(0x0D, 0, 0, UIntPtr.Zero);
+    keybd_event(0x0D, 0, 2, UIntPtr.Zero);
+  }
 
   // 微信 4.2 主窗口类名是 Qt51514QWindowIcon（早期文档写的 mmui::MainWindow 已过时）。
   // 托盘隐藏后 Get-Process.MainWindowHandle 为 0，必须用 EnumWindows 找隐藏主窗，
@@ -232,14 +256,30 @@ public class WeChatOcrWin {
   public static string Focus(IntPtr h, bool topMost) {
     uint pid;
     uint tid = GetWindowThreadProcessId(h, out pid);
+    IntPtr fg = GetForegroundWindow();
+    uint fgPid;
+    uint fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out fgPid) : 0;
     uint cur = GetCurrentThreadId();
     AttachThreadInput(cur, tid, true);
+    if (fgTid != 0 && fgTid != cur) AttachThreadInput(cur, fgTid, true);
     ShowWindow(h, 9);
     if (topMost) SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0040 | 0x0001 | 0x0002);
+    // 前台锁会拦住 System.Windows.Forms 风格的 SetForegroundWindow；先轻点 Alt 解锁，再把窗口真正切到前台。
+    keybd_event(0x12, 0, 0, UIntPtr.Zero);
+    keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    BringWindowToTop(h);
     SetForegroundWindow(h);
     SetActiveWindow(h);
     SetFocus(h);
+    if (GetForegroundWindow() != h) {
+      ShowWindow(h, 6);
+      System.Threading.Thread.Sleep(200);
+      ShowWindow(h, 9);
+      SwitchToThisWindow(h, true);
+      SetForegroundWindow(h);
+    }
     AttachThreadInput(cur, tid, false);
+    if (fgTid != 0 && fgTid != cur) AttachThreadInput(cur, fgTid, false);
     System.Threading.Thread.Sleep(600);
     StringBuilder title = new StringBuilder(256);
     GetWindowText(GetForegroundWindow(), title, 256);
@@ -279,10 +319,16 @@ public class WeChatOcrWin {
   }
 
   // 会话列表可能因上次点击停在中间：滚轮向上到顶，保证目标行可见（delta 正数=向上）。
+  // 微信 Qt 只认 ±120 的整数倍节拍，一次性发 900 这类大增量会被忽略，必须拆成多拍。
   public static void Wheel(int x, int y, int delta) {
     SetCursorPos(x, y);
     System.Threading.Thread.Sleep(150);
-    mouse_event(0x0800, 0, 0, (uint)delta, UIntPtr.Zero);
+    int step = delta >= 0 ? 120 : -120;
+    int count = Math.Max(1, Math.Abs(delta) / 120);
+    for (int i = 0; i < count; i++) {
+      mouse_event(0x0800, 0, 0, unchecked((uint)step), UIntPtr.Zero);
+      System.Threading.Thread.Sleep(60);
+    }
     System.Threading.Thread.Sleep(120);
   }
 
@@ -523,10 +569,12 @@ function Read-OcrLines($path) {  Add-Type -AssemblyName System.Runtime.WindowsRu
 }
 
 function Find-ListLine($lines, $key, $ascii, $w, $hgt) {
+  $prefix = if ($key.Length -ge 4) { $key.Substring(0, 4) } else { $key }
   return $lines | Where-Object {
     $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
     $_.x -lt ($w * 0.32) -and $_.y -gt ($hgt * 0.08) -and
-      ($norm.Contains($key) -or ($ascii -and $norm.Contains($ascii)))
+      ($norm.Contains($key) -or ($ascii -and $norm.Contains($ascii)) -or
+        ($norm.Length -ge 4 -and $norm.StartsWith($prefix)))
   } | Sort-Object y | Select-Object -First 1
 }
 
@@ -925,6 +973,118 @@ if ($Mode -eq 'search') {
   exit 0
 }
 
+if ($Mode -eq 'send') {
+  if (-not $Title) {
+    Write-Payload ([ordered]@{ ok = $false; reason = 'send 模式必须提供 -Title' })
+    exit 2
+  }
+  if (-not $Text) {
+    Write-Payload ([ordered]@{ ok = $false; reason = 'send 模式必须提供 -Text' })
+    exit 2
+  }
+  if (-not $IgnoreIdle -and [WeChatOcrWin]::IdleMilliseconds() -lt 45000) {
+    Write-Payload ([ordered]@{ ok = $false; skipped = $true; reason = 'user-active'; detail = '用户正在操作电脑，稍后再试' })
+    exit 7
+  }
+  $prevFg = [WeChatOcrWin]::Foreground()
+  $psExe = Join-Path $PSHOME 'powershell.exe'
+  $switchTmp = Join-Path $env:TEMP ("ihui-wechat-switch-{0}.json" -f $PID)
+  # 先切回聊天列表：微信 4.x 登录后可能停在通讯录/新的朋友页，直接搜索找不到 ClawBot 会话。
+  $preInfo = Get-WindowInfo
+  if ($preInfo.ok) {
+    $preH = [IntPtr]$preInfo.hwnd
+    [void][WeChatOcrWin]::Focus($preH, $true)
+    Start-Sleep -Milliseconds 300
+    [void][WeChatOcrWin]::Fit($preH)
+    $preRect = [WeChatOcrWin]::Rect($preH)
+    if ($preRect[2] -ge 600 -and $preRect[3] -ge 500) {
+      [void][WeChatOcrWin]::Click($preRect[0] + 70, $preRect[1] + 223)
+      Start-Sleep -Milliseconds 900
+    }
+    [WeChatOcrWin]::Untop($preH)
+  }
+  try {
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Mode switch -Title $Title -JsonPath $switchTmp -AutoShow | Out-Null
+    $switchCode = $LASTEXITCODE
+    if (-not (Test-Path -LiteralPath $switchTmp)) {
+      Write-Payload ([ordered]@{ ok = $false; stage = 'switch'; reason = '切换会话未返回结果'; exitCode = $switchCode })
+      exit 4
+    }
+    $sw = Get-Content -LiteralPath $switchTmp -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($switchCode -ne 0 -or -not $sw.ok) {
+      Write-Payload ([ordered]@{ ok = $false; stage = 'switch'; reason = $sw.reason; exitCode = $switchCode })
+      exit 4
+    }
+  } finally {
+    Remove-Item -LiteralPath $switchTmp -Force -ErrorAction SilentlyContinue
+  }
+  $info2 = Get-WindowInfo
+  if (-not $info2.ok) { Write-Payload ([ordered]@{ ok = $false; stage = 'window'; reason = $info2.reason }); exit 2 }
+  $h2 = [IntPtr]$info2.hwnd
+  [void][WeChatOcrWin]::Focus($h2, $true)
+  Start-Sleep -Milliseconds 350
+  $rect2 = [WeChatOcrWin]::Fit($h2)
+  $left2 = $rect2[0]; $top2 = $rect2[1]; $width2 = $rect2[2]; $height2 = $rect2[3]
+  if ($width2 -lt 600 -or $height2 -lt 500) {
+    [WeChatOcrWin]::Untop($h2); [WeChatOcrWin]::RestoreForeground($prevFg)
+    Write-Payload ([ordered]@{ ok = $false; stage = 'window'; reason = "微信窗口尺寸异常 ${width2}x${height2}" })
+    exit 5
+  }
+  # 发送前先确认输入框没有用户草稿：有草稿就跳过，绝不把用户正在写的内容顺手发出去。
+  $beforePath = Join-Path $env:TEMP ("ihui-wechat-before-{0}.png" -f $PID)
+  if (-not [WeChatOcrWin]::Capture($h2, $beforePath)) {
+    [WeChatOcrWin]::Untop($h2); [WeChatOcrWin]::RestoreForeground($prevFg)
+    Write-Payload ([ordered]@{ ok = $false; stage = 'draft-check'; reason = '发送前截图失败' })
+    exit 3
+  }
+  $beforeLines = Read-OcrLines $beforePath
+  Remove-Item -LiteralPath $beforePath -Force -ErrorAction SilentlyContinue
+  # 只判输入框正文区域：排除右下「发送」按钮（x 约 0.91W、y 约 H-100）和工具条，避免把按钮文字当成草稿。
+  $draft = $beforeLines | Where-Object {
+    $_.x -gt ($width2 * 0.42) -and $_.x -lt ($width2 * 0.86) -and
+    $_.y -gt ($height2 - 300) -and $_.y -lt ($height2 - 150) -and
+    $_.text -notmatch '^(发送|语音|表情)$' -and
+    ($_.text -replace '\s', '').Length -gt 0
+  } | Select-Object -First 1
+  if ($draft) {
+    [WeChatOcrWin]::Untop($h2); [WeChatOcrWin]::RestoreForeground($prevFg)
+    Write-Payload ([ordered]@{ ok = $false; skipped = $true; reason = 'input-not-empty'; detail = '会话输入框里已有草稿，未发送自动续约' })
+    exit 7
+  }
+  $inputX = $left2 + [int]($width2 * 0.64)
+  $inputY = $top2 + $height2 - 150
+  [void][WeChatOcrWin]::Click($inputX, $inputY)
+  Start-Sleep -Milliseconds 500
+  Set-Clipboard -Value $Text
+  [WeChatOcrWin]::Paste()
+  Start-Sleep -Milliseconds 450
+  [WeChatOcrWin]::Enter()
+  Start-Sleep -Milliseconds 1600
+  $verifyPath = $ImagePath
+  if (-not $verifyPath) { $verifyPath = Join-Path $env:TEMP 'wechat-ocr-send.png' }
+  $sent = $false
+  $lines = @()
+  if ([WeChatOcrWin]::Capture($h2, $verifyPath)) {
+    $lines = Read-OcrLines $verifyPath
+    $needle = ($Text -replace '[^\p{L}\p{N}]', '')
+    # Windows OCR 对 [IHUI...] 这类方括号/拉丁字母容易误读成「卩H引」，中文主干稳定可核验。
+    $needleCjk = ($Text -replace '[^\u4e00-\u9fff]', '')
+    $sent = [bool]($lines | Where-Object {
+      $norm = ($_.text -replace '[^\p{L}\p{N}]', '')
+      $_.y -lt ($height2 * 0.80) -and
+        ($norm.Contains($needle) -or ($needleCjk.Length -ge 4 -and $norm.Contains($needleCjk)))
+    })
+  }
+  [WeChatOcrWin]::Untop($h2)
+  [WeChatOcrWin]::RestoreForeground($prevFg)
+  Write-Payload ([ordered]@{
+    ok = $sent; sent = $sent; title = $Title; image = $verifyPath
+    reason = $(if ($sent) { $null } else { '发送后未在聊天记录中识别到目标文本' })
+    lines = $lines
+  })
+  exit $(if ($sent) { 0 } else { 6 })
+}
+
 if ($Mode -eq 'switch') {
   if (-not $info.ok) { Write-Payload $info; exit 2 }
   if (-not $Title) {
@@ -960,10 +1120,12 @@ if ($Mode -eq 'switch') {
   # 先看当前聊天标题和左侧会话列表：能直接点到的会话不走搜索，避免点开网页搜索结果。
   $listPath = Join-Path $env:TEMP 'wechat-ocr-switch-list.png'
   $listLine = $null
-  [WeChatOcrWin]::Wheel($left + 300, $top + 300, -600)
+  # 列表若停在历史位置，先滚到最顶，才能看到置顶聊天分组里的目标会话。
+  [WeChatOcrWin]::Wheel($left + 300, $top + 300, 2400)
   Start-Sleep -Milliseconds 400
   if ([WeChatOcrWin]::Capture($h, $listPath)) {
     $listLines = Read-OcrLines $listPath
+    # 置顶聊天里的会话（如 微信ClawBot）位于列表顶部；用前缀匹配处理标题被截断成「微信Cla..」的情况。
     $headerLine = $listLines | Where-Object { $_.x -gt ($width * 0.08) -and $_.y -lt ($height * 0.12) } |
       Where-Object {
         $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
@@ -987,29 +1149,9 @@ if ($Mode -eq 'switch') {
       exit 0
     }
     $listLine = Find-ListLine $listLines $matchKey $asciiKey $width $height
-    # 微信可以处在「只显示聊天」的单栏模式：左侧会话列表不可见，先点返回键回到列表再找。
-    $hasHeader = $listLines | Where-Object {
-      $_.x -gt ($width * 0.08) -and $_.x -lt ($width * 0.65) -and $_.y -lt ($height * 0.12)
-    } | Select-Object -First 1
-    if (-not $listLine -and $hasHeader) {
-      [void][WeChatOcrWin]::Click($left + 143, $top + 83)
-      Start-Sleep -Milliseconds 1200
-      [WeChatOcrWin]::Wheel($left + 300, $top + 300, 900)
-      Start-Sleep -Milliseconds 400
-      [void][WeChatOcrWin]::Capture($h, $listPath)
-      $listLines = Read-OcrLines $listPath
-      $listLine = Find-ListLine $listLines $matchKey $asciiKey $width $height
-    }
-    # 会话列表可能很长且停在上次点击的位置：先向上翻到顶，再向下逐屏找。
-    for ($i = 0; $i -lt 6 -and -not $listLine; $i++) {
-      [WeChatOcrWin]::Wheel($left + 300, $top + 300, 900)
-      Start-Sleep -Milliseconds 500
-      if (-not [WeChatOcrWin]::Capture($h, $listPath)) { break }
-      $listLines = Read-OcrLines $listPath
-      $listLine = Find-ListLine $listLines $matchKey $asciiKey $width $height
-    }
+    # 已经滚到顶仍没看到目标：再向下逐屏找（置顶会话通常在首屏内，这里是兜底）。
     for ($i = 0; $i -lt 8 -and -not $listLine; $i++) {
-      [WeChatOcrWin]::Wheel($left + 300, $top + 300, -900)
+      [WeChatOcrWin]::Wheel($left + 300, $top + 300, -600)
       Start-Sleep -Milliseconds 500
       if (-not [WeChatOcrWin]::Capture($h, $listPath)) { break }
       $listLines = Read-OcrLines $listPath
@@ -1028,6 +1170,16 @@ if ($Mode -eq 'switch') {
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     [void][WeChatOcrWin]::Capture($h, $rectPath)
     $lines = Read-OcrLines $rectPath
+    # 列表点击必须确认聊天标题真的切到目标，不能凭点击成功就当作打开。
+    $opened = [bool]($lines | Where-Object {
+      $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
+      $_.y -lt ($height * 0.12) -and $_.x -gt ($width * 0.08) -and
+        ($norm -eq $matchKey -or ($norm.StartsWith($matchKey) -and $norm.Length -le ($matchKey.Length + 6)) -or ($asciiKey -and $norm.Contains($asciiKey)))
+    })
+    if (-not $opened) {
+      Write-Payload ([ordered]@{ ok = $false; reason = '已点击会话列表但未打开目标会话'; image = $rectPath; listImage = $listPath; hitX = $hitX; hitY = $hitY; lines = $lines; listLines = $listLines })
+      exit 4
+    }
     Write-Payload ([ordered]@{
       ok = $true; opened = $true; method = 'list'; image = $rectPath; listImage = $listPath
       typed = $Title; hitX = $hitX; hitY = $hitY; lines = $lines
@@ -1050,12 +1202,11 @@ if ($Mode -eq 'switch') {
     exit 3
   }
   $probeLines = Read-OcrLines $probePath
-  # 只取「搜索网络结果」标题之下的行，避开输入框和「最近在搜」历史；OCR 有 0/O、1/l 混淆，先归一化。
-  $label = $probeLines | Where-Object { $_.text -match '搜索.*结果|网络结果' } | Sort-Object y | Select-Object -First 1
-  $minY = if ($label) { $label.y + 18 } else { $height * 0.2 }
+  # 微信 4.x 全局搜索会把真正的会话放在「最常使用」区（顶部），下面才是「搜索网络结果」；
+  # 选最靠上的命中项，避开输入框本身（y<140）和下面的网页搜索建议。
   $resultLine = $probeLines | Where-Object {
     $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
-    $_.y -gt $minY -and $_.x -lt ($width * 0.55) -and ($norm.Contains($matchKey) -or ($asciiKey -and $norm.Contains($asciiKey)))
+    $_.y -gt 140 -and $_.x -lt ($width * 0.55) -and ($norm.Contains($matchKey) -or ($asciiKey -and $norm.Contains($asciiKey)))
   } | Sort-Object y | Select-Object -First 1
   if (-not $resultLine) {
     [WeChatOcrWin]::Untop($h)

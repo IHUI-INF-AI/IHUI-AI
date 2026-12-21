@@ -17,7 +17,6 @@
  * 保留 upstream 的能力说明与出处，遵守 MIT。
  */
 
-import { sleep } from '@ihui/shared/utils/async'
 import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 import QRCode from 'qrcode'
 import type {
@@ -96,6 +95,10 @@ function asNumber(value: unknown): number | null {
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export class IlinkAdapter implements WechatAdapter {
@@ -544,13 +547,12 @@ export class IlinkAdapter implements WechatAdapter {
           }
         }
         if ((ret !== null && ret !== 0) || (code !== null && code !== 0)) {
-          const reason =
-            asString(data.errmsg) ?? `ret=${ret ?? 'unknown'} code=${code ?? 'unknown'}`
+          const reason = asString(data.errmsg) ?? `ret=${ret ?? 'unknown'} code=${code ?? 'unknown'}`
           const contextExpired = ret === -2 || /prepare failed/i.test(reason)
           await this.persistPushHealth(
             false,
             contextExpired
-              ? '微信主动推送额度已用完或上下文已过期：平台限制一轮互动最多约 10 条主动消息，请在微信里给总管发任意一句话刷新（未送达通知会自动留底，互动后补发）'
+              ? '微信主动推送额度已用完或上下文已过期：平台限制一轮互动最多约 10 条主动消息。运行「个人微信小助手」会自动续约，无需手工发消息；未安装时请在微信里给总管发任意一句话刷新（未送达通知会自动留底，续约后补发）'
               : `微信平台拒绝发送：${reason}`,
           )
           return {

@@ -791,7 +791,7 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
     '/wechat-hub/personal-secretary/helper/files/:name',
     async (request, reply) => {
       const name = request.params.name
-      if (name !== 'personal_wechat_helper.py' && name !== 'fetch_personal.py') {
+      if (name !== 'personal_wechat_helper.py' && name !== 'fetch_personal.py' && name !== 'wechat-ocr.ps1') {
         return reply.status(404).send(error(404, '小助手文件不存在', 'HELPER_NOT_FOUND'))
       }
       const content = readHelperFile(name)

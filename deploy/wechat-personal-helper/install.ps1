@@ -66,6 +66,7 @@ Write-Host '[1/4] Downloading helper scripts...'
 $files = @{
   'personal_wechat_helper.py' = Join-Path $InstallDir 'personal_wechat_helper.py'
   'fetch_personal.py' = Join-Path $InstallDir 'fetch_personal.py'
+  'wechat-ocr.ps1' = Join-Path $InstallDir 'wechat-ocr.ps1'
 }
 foreach ($name in $files.Keys) {
   $url = "$ApiBase/api/wechat-hub/personal-secretary/helper/files/$name"
@@ -157,5 +158,5 @@ Write-Host ''
 Write-Host 'IHUI-AI personal WeChat helper is ready.'
 Write-Host ("Install dir : " + $InstallDir)
 Write-Host ("Log file    : " + (Join-Path $env:APPDATA 'IHUI\personal-wechat-helper\helper.log'))
-Write-Host 'The helper runs silently in background and uploads today summary every 10 minutes.'
+Write-Host 'The helper runs silently in background, uploads today summary every 10 minutes, and sends an auto keepalive heartbeat to WeChat ClawBot when needed.'
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

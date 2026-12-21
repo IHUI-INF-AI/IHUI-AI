@@ -19,12 +19,15 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { wechatHubAccounts } from '@ihui/database'
 import type {
   PersonalWechatBindingResponse,
   PersonalWechatReportUploadResult,
   PersonalWechatSecretaryStatus,
 } from '@ihui/types'
+import { dbRead } from '../../db/index.js'
 import {
   deleteUserPreference,
   findUserPreferences,
@@ -386,14 +389,19 @@ export async function getPersonalWechatHelperInfo(token: unknown): Promise<{
   pushTime: string
   ownerName: string | null
   lastUploadDate: string | null
+  keepaliveNeeded: boolean
+  keepaliveReason: 'push-unavailable' | 'context-token-stale' | null
+  keepaliveChatTitle: string
 }> {
   const userId = await authenticatePersonalWechatToken(token)
   const status = await getPersonalWechatStatus(userId)
+  const keepalive = await resolveWechatKeepaliveForUser(userId)
   return {
     ok: true,
     pushTime: status.pushTime,
     ownerName: status.ownerName,
     lastUploadDate: status.lastUploadDate,
+    ...keepalive,
   }
 }
 
@@ -469,10 +477,78 @@ export async function storePersonalWechatReport(
   }
 }
 
+/**
+ * iLink 主动推送上下文最多 8 小时就过期，且一轮互动最多约 10 条主动消息。
+ * 本机小助手每 6 小时主动发一条固定心跳，把上下文令牌与额度一起刷新，避免必须人工在微信里发消息。
+ */
+export const WECHAT_KEEPALIVE_DEFAULT_TITLE = '微信ClawBot'
+export const WECHAT_KEEPALIVE_MAX_AGE_MS = 6 * 60 * 60 * 1000
+
+function asMetaRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+/** 纯判断：这个 iLink 账号的总管会话是否该让小助手自动续约（便于单测）。 */
+export function evaluateWechatKeepalive(
+  metadata: unknown,
+  now = Date.now(),
+): { needed: boolean; reason: 'push-unavailable' | 'context-token-stale' | null; chatId: string | null } {
+  const root = asMetaRecord(metadata)
+  const master = asMetaRecord(root.master)
+  if (master.enabled !== true) return { needed: false, reason: null, chatId: null }
+  const chatId = typeof master.notifyChatId === 'string' && master.notifyChatId ? master.notifyChatId : null
+  if (!chatId) return { needed: false, reason: null, chatId: null }
+  const pushHealth = asMetaRecord(root.pushHealth)
+  if (pushHealth.ready === false) {
+    return { needed: true, reason: 'push-unavailable', chatId }
+  }
+  const contacts = asMetaRecord(root.contacts)
+  const entry = asMetaRecord(contacts[chatId])
+  const updatedAt = typeof entry.updatedAt === 'number' && Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0
+  if (!updatedAt || now - updatedAt >= WECHAT_KEEPALIVE_MAX_AGE_MS) {
+    return { needed: true, reason: 'context-token-stale', chatId }
+  }
+  return { needed: false, reason: null, chatId }
+}
+
+async function resolveWechatKeepaliveForUser(userId: string): Promise<{
+  keepaliveNeeded: boolean
+  keepaliveReason: 'push-unavailable' | 'context-token-stale' | null
+  keepaliveChatTitle: string
+}> {
+  try {
+    const rows = await dbRead
+      .select({ backend: wechatHubAccounts.backend, status: wechatHubAccounts.status, metadata: wechatHubAccounts.metadata })
+      .from(wechatHubAccounts)
+      .where(and(eq(wechatHubAccounts.userId, userId), eq(wechatHubAccounts.backend, 'ilink')))
+    const now = Date.now()
+    for (const row of rows) {
+      if (row.status !== 'online') continue
+      const verdict = evaluateWechatKeepalive(row.metadata, now)
+      if (verdict.needed) {
+        return {
+          keepaliveNeeded: true,
+          keepaliveReason: verdict.reason,
+          keepaliveChatTitle: WECHAT_KEEPALIVE_DEFAULT_TITLE,
+        }
+      }
+    }
+  } catch (e) {
+    logger.warn('[personal-wechat] 计算主动推送续约状态失败', {
+      userId,
+      error: e instanceof Error ? e.message : String(e),
+    })
+  }
+  return { keepaliveNeeded: false, keepaliveReason: null, keepaliveChatTitle: WECHAT_KEEPALIVE_DEFAULT_TITLE }
+}
+
 export const HELPER_FILES = {
   'install.ps1': 'deploy/wechat-personal-helper/install.ps1',
   'personal_wechat_helper.py': 'deploy/wechat-personal-helper/personal_wechat_helper.py',
   'fetch_personal.py': 'deploy/wechat-db-sidecar/fetch_personal.py',
+  'wechat-ocr.ps1': 'deploy/wechat-bridge/tools/wechat-ocr.ps1',
 } as const
 
 export type HelperFileName = keyof typeof HELPER_FILES
