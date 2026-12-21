@@ -17,6 +17,7 @@ import {
 } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { NewsPipelineModelPanels } from './NewsPipelineModelPanels'
 
 interface PipelineRunView {
   id: string
@@ -86,6 +87,7 @@ export function NewsEnginePipelineDialog({
   const [busy, setBusy] = React.useState<'' | 'save' | 'run' | 'bench' | 'feedback'>('')
   const [message, setMessage] = React.useState('')
   const [tone, setTone] = React.useState<'ok' | 'warn'>('ok')
+  const [refreshKey, setRefreshKey] = React.useState(0)
   const [scores, setScores] = React.useState<Record<string, number>>({})
   const [overrides, setOverrides] = React.useState<Record<string, boolean | null>>({})
   const [notes, setNotes] = React.useState<Record<string, string>>({})
@@ -128,6 +130,7 @@ export function NewsEnginePipelineDialog({
       })
       if (!res.success) throw new Error(res.error || t('errSave'))
       setConfig(res.data.config)
+      setRefreshKey((value) => value + 1)
       setTone('ok')
       setMessage(t('saved'))
     } catch (err) {
@@ -329,6 +332,8 @@ export function NewsEnginePipelineDialog({
                 </button>
               </div>
             </section>
+
+            <NewsPipelineModelPanels refreshKey={refreshKey} />
 
             {bench ? (
               <section className="grid grid-cols-2 gap-2 rounded-2xl bg-emerald-500/8 p-3 text-caption sm:grid-cols-5">
