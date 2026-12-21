@@ -45,7 +45,7 @@ export async function generateMetadata({
     return {
       title: 'AI 主题总览 — 智汇 AI',
       description:
-        '按 AI 公司、技术方向与内容类型浏览 26 个主题，查看近 30 天资讯量、升温趋势与最新文章。',
+        '按 AI 公司、技术方向与内容类型浏览 44 个主题，查看近 30 天资讯量、升温趋势与最新文章。',
     }
   }
   if (desk === 'daily') {
@@ -58,7 +58,7 @@ export async function generateMetadata({
     return {
       title: 'AI 订阅中心 — 多格式订阅与 OPML 2.0 一键导入 | 智汇 AI',
       description:
-        '6 个内容流与 26 个主题流全部支持 Atom、RSS 与 JSON Feed，附 OPML 2.0 全量包一次导入任意阅读器。',
+        '6 个内容流与 44 个主题流全部支持 Atom、RSS 与 JSON Feed，附 OPML 2.0 全量包一次导入任意阅读器。',
     }
   }
   if (desk === 'sources') {

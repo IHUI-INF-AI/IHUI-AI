@@ -156,6 +156,9 @@ export default function EnglishHomePage() {
             <Button asChild variant="outline" size="lg">
               <Link href="/en/pricing">View Pricing</Link>
             </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link href="/en/news">AI News &amp; Leaderboard</Link>
+            </Button>
           </div>
         </section>
 

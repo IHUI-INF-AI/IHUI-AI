@@ -22,7 +22,7 @@ import { NewsSubscriptionDiscovery } from './NewsSubscriptionDiscovery'
 import { NewsFeedStreamCard } from './NewsSubscriptionStreamCards'
 import { NewsSubscriptionTopics } from './NewsSubscriptionTopics'
 
-/** AI 订阅中心：6 个内容流 + 26 个主题流 + OPML 2.0 全量包，可复制、可下载、可筛选。 */
+/** AI 订阅中心：6 个内容流 + 44 个主题流 + OPML 2.0 全量包，可复制、可下载、可筛选。 */
 export function NewsSubscriptionsDesk() {
   const [format, setFormat] = React.useState<NewsFeedFormat>('atom')
   const [groupFilter, setGroupFilter] = React.useState('all')

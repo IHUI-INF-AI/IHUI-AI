@@ -21,7 +21,7 @@ interface Props {
   resolveUrl: (path: string) => string
 }
 
-/** 主题流区：分组页签 + 关键词过滤 + 26 个主题流卡片。 */
+/** 主题流区：分组页签 + 关键词过滤 + 44 个主题流卡片。 */
 export function NewsSubscriptionTopics({
   groups,
   groupFilter,
@@ -39,7 +39,7 @@ export function NewsSubscriptionTopics({
         <div>
           <h2 className="text-body font-semibold tracking-tight text-foreground">主题流</h2>
           <p className="text-caption text-muted-foreground">
-            按公司与模型、技术方向、内容类型追踪 26 个主题
+            按公司与模型、技术方向、内容类型追踪 {NEWS_TOPIC_GROUPS.reduce((sum, g) => sum + g.topics.length, 0)} 个主题
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

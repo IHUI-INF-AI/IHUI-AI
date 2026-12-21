@@ -146,6 +146,18 @@ export async function listLeaderboard(opts: ListLeaderboardOpts): Promise<Leader
 }
 
 /**
+ * 查询全部模型榜条目（含总榜与各分类），供情报切片 / 厂商索引 / Markdown 导出使用。
+ * 不做 limit，保持去重前原始行；调用方用 id 去重（总榜行与分类行 id 不同，交由共享层处理）。
+ */
+export async function listAllLeaderboardEntries(): Promise<LeaderboardEntry[]> {
+  const rows = await db
+    .select()
+    .from(modelLeaderboard)
+    .orderBy(asc(modelLeaderboard.category), asc(modelLeaderboard.isOverall), asc(modelLeaderboard.arenaRank))
+  return rows.map(toEntry)
+}
+
+/**
  * 查询单个模型详情(按 modelId)。
  *
  * 返回 capabilities 已 parse 为对象的 LeaderboardEntry,未找到返回 null。

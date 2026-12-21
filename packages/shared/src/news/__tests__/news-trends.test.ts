@@ -129,9 +129,9 @@ describe('资讯 N 日情报趋势共享模型', () => {
     expect(month.changePercent).toBeNull()
   })
 
-  it('主题总览覆盖全部 26 个主题，并带本期计数与最新一条资讯', () => {
+  it('主题总览覆盖全部 44 个主题，并带本期计数与最新一条资讯', () => {
     const result = buildNewsTrends(CANDIDATES, { days: 30, nowMs: NOW })
-    expect(result.topicCatalog).toHaveLength(26)
+    expect(result.topicCatalog).toHaveLength(44)
     expect(result.topicCatalog.map((t) => t.slug)).toContain('embodied')
     const zero = result.topicCatalog.find((t) => t.slug === 'embodied')
     expect(zero).toMatchObject({ count: 0, delta: 0, latest: null, groupId: 'directions' })
@@ -217,7 +217,7 @@ describe('资讯 N 日情报趋势共享模型', () => {
         { slug: 'not-a-topic', count: 99 },
       ],
     })
-    expect(legacy.topicCatalog).toHaveLength(26)
+    expect(legacy.topicCatalog).toHaveLength(44)
     expect(legacy.topicCatalog.find((t) => t.slug === 'openai')).toMatchObject({
       count: 4,
       previousCount: 2,

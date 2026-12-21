@@ -34,6 +34,8 @@ import { ModelDetailDialog } from './ModelDetailDialog'
 import { ModelCompareBar } from './ModelCompareBar'
 import { ModelCompareDialog } from './ModelCompareDialog'
 import { LeaderboardFrontier } from './LeaderboardFrontier'
+import { LeaderboardSliceBar } from './LeaderboardInsights'
+import { applyLeaderboardSlice, leaderboardEntryTraits, type LeaderboardSliceKey } from '@ihui/shared/news'
 import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
 export { parseNumeric } from './text-utils'
@@ -236,6 +238,7 @@ export function Leaderboard({ entries }: Props) {
   const [showCompareDialog, setShowCompareDialog] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
   const [activeVendor, setActiveVendor] = React.useState<string | null>(null)
+  const [activeSlice, setActiveSlice] = React.useState<LeaderboardSliceKey>('all')
   // 收藏:id 集合 + 仅看收藏筛选
   const [favIds, setFavIds] = React.useState<Set<string>>(() => new Set(readFavList()))
   const [favOnly, setFavOnly] = React.useState(false)
@@ -245,17 +248,19 @@ export function Leaderboard({ entries }: Props) {
   // URL ?model= 参数定位:从模型市场跳转过来时,自动切换分类 + 滚动到对应行 + 临时高亮
   const [highlightedModelId, setHighlightedModelId] = React.useState<string | null>(null)
 
-  // 按当前 Tab 过滤 + 搜索 + 厂商筛选
-  const filtered = React.useMemo(() => {
-    let list: LeaderboardEntry[]
-    if (activeCategory === 'overall') {
-      list = entries.filter((e) => e.isOverall)
-    } else {
-      list = entries.filter((e) => e.category === activeCategory && !e.isOverall)
-      if (activeCategory === 'llm' && activeSubcat) {
-        list = list.filter((e) => e.subcategory === activeSubcat)
-      }
+  // 当前分类/子类下的基础集合（不含切片、搜索与厂商过滤，供切片计数与厂商索引联动）
+  const scopeEntries = React.useMemo(() => {
+    if (activeCategory === 'overall') return entries.filter((e) => e.isOverall)
+    let list = entries.filter((e) => e.category === activeCategory && !e.isOverall)
+    if (activeCategory === 'llm' && activeSubcat) {
+      list = list.filter((e) => e.subcategory === activeSubcat)
     }
+    return list
+  }, [entries, activeCategory, activeSubcat])
+
+  // 按当前 Tab 过滤 + 情报切片 + 搜索 + 厂商筛选
+  const filtered = React.useMemo(() => {
+    let list = applyLeaderboardSlice(scopeEntries, activeSlice)
     const q = searchQuery.trim().toLowerCase()
     if (q) {
       list = list.filter(
@@ -270,7 +275,30 @@ export function Leaderboard({ entries }: Props) {
       list = list.filter((e) => favIds.has(e.id))
     }
     return list
-  }, [entries, activeCategory, activeSubcat, searchQuery, activeVendor, favOnly, favIds])
+  }, [scopeEntries, activeSlice, searchQuery, activeVendor, favOnly, favIds])
+
+  // 厂商索引点击：若当前分类没有该厂商，自动切到厂商的主分类，避免点完空白
+  function selectVendorFromIndex(vendor: string, primaryCategory: string | null) {
+    if (activeVendor === vendor) {
+      setActiveVendor(null)
+      return
+    }
+    setActiveSlice('all')
+    setSearchQuery('')
+    if (!scopeEntries.some((e) => e.vendor === vendor)) {
+      const nextCategory = (primaryCategory && primaryCategory !== 'overall' ? primaryCategory : 'llm') as LeaderboardCategory
+      if (CATEGORY_TABS.some((tab) => tab.key === nextCategory)) {
+        setActiveCategory(nextCategory)
+        if (nextCategory === 'llm') {
+          const subcats = entries
+            .filter((e) => e.category === 'llm' && !e.isOverall && e.vendor === vendor && e.subcategory)
+            .map((e) => e.subcategory as string)
+          setActiveSubcat(subcats[0] ?? 'general')
+        }
+      }
+    }
+    setActiveVendor(vendor)
+  }
 
   // 当前分类下唯一厂商列表(用于厂商筛选 chip)
   const vendors = React.useMemo(() => {
@@ -296,7 +324,17 @@ export function Leaderboard({ entries }: Props) {
         releaseDate: e.releaseDate,
       })
     }
+    const valueSort = activeSlice === 'value' && sortField === 'arenaScore'
+    const valueScores = new Map<string, number | null>()
+    if (valueSort) {
+      for (const e of filtered) valueScores.set(e.id, leaderboardEntryTraits(e).valueScore)
+    }
     return [...filtered].sort((a, b) => {
+      if (valueSort) {
+        const va = valueScores.get(a.id) ?? null
+        const vb = valueScores.get(b.id) ?? null
+        return (vb ?? -Infinity) - (va ?? -Infinity)
+      }
       const va = cache.get(a.id)![sortField]
       const vb = cache.get(b.id)![sortField]
       // null 排末尾
@@ -307,7 +345,7 @@ export function Leaderboard({ entries }: Props) {
       if (va > vb) return 1 * dir
       return 0
     })
-  }, [filtered, sortField, sortDir])
+  }, [filtered, sortField, sortDir, activeSlice])
 
   // 点击表头排序:同字段切方向,不同字段切字段并默认降序 + 写入 localStorage
   function toggleSort(field: SortField) {
@@ -374,14 +412,14 @@ export function Leaderboard({ entries }: Props) {
     return !colHidden.has(field)
   }
 
-  // 切换分类时重置子分类 + 恢复该分类的排序偏好 + 重置搜索/厂商筛选
+  // 切换分类时重置子分类 + 恢复该分类的排序偏好 + 重置搜索
+  // 注：厂商筛选由分类 Tab 点击处清理；厂商索引用「切分类 + 设厂商」一次完成，不能被 effect 覆盖
   React.useEffect(() => {
     if (activeCategory !== 'llm') setActiveSubcat('')
     const pref = readSortPref(activeCategory)
     setSortField(pref.field)
     setSortDir(pref.dir)
     setSearchQuery('')
-    setActiveVendor(null)
   }, [activeCategory])
 
   // 从 localStorage 恢复对比列表(按 id 匹配 entries)
@@ -499,7 +537,10 @@ export function Leaderboard({ entries }: Props) {
             variant="bare"
             key={tab.key}
             type="button"
-            onClick={() => setActiveCategory(tab.key)}
+            onClick={() => {
+              setActiveVendor(null)
+              setActiveCategory(tab.key)
+            }}
             className={`h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
               activeCategory === tab.key
                 ? 'bg-cta text-cta-foreground'
@@ -534,6 +575,17 @@ export function Leaderboard({ entries }: Props) {
           ))}
         </div>
       ) : null}
+
+      {/* 情报切片 + 厂商索引 + 口径说明 */}
+      <LeaderboardSliceBar
+        entries={entries}
+        scopeEntries={scopeEntries}
+        activeSlice={activeSlice}
+        onSliceChange={setActiveSlice}
+        activeVendor={activeVendor}
+        onVendorSelect={selectVendorFromIndex}
+        visibleCount={filtered.length}
+      />
 
       {/* 搜索 + 厂商筛选 */}
       <div className="space-y-2 bg-muted/10 px-3 py-2">
@@ -693,7 +745,7 @@ export function Leaderboard({ entries }: Props) {
             {sorted.length === 0 ? (
               <tr>
                 <td colSpan={15} className="px-3 py-8 text-center text-label text-muted-foreground">
-                  {searchQuery || activeVendor ? (
+                  {searchQuery || activeVendor || activeSlice !== 'all' ? (
                     <div className="space-y-2">
                       <p>{t('leaderboard.noMatch')}</p>
                       <Button
@@ -702,6 +754,7 @@ export function Leaderboard({ entries }: Props) {
                         onClick={() => {
                           setSearchQuery('')
                           setActiveVendor(null)
+                          setActiveSlice('all')
                         }}
                         className="h-auto inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                       >

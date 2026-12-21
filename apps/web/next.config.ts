@@ -1161,6 +1161,9 @@ const nextConfig: NextConfig = {
         { source: '/news/sources', destination: '/news/ai-news?desk=sources' },
         { source: '/news/leaderboard', destination: '/news/ai-news?desk=leaderboard' },
         { source: '/news/reset', destination: '/news/ai-news?desk=reset' },
+        // 页面 Markdown 版本（供 Agent / 脚本直接读取，同源于 API，不维护第二份内容）
+        { source: '/news/leaderboard.md', destination: `${IHUI_API_PROXY_TARGET}/api/model-leaderboard/markdown` },
+        { source: '/news/reset.md', destination: `${IHUI_API_PROXY_TARGET}/api/news/agent/resets` },
         { source: '/news/story/:id', destination: '/news/ai-news?desk=story&storyId=:id' },
       ],
     }
