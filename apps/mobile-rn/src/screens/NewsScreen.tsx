@@ -9,7 +9,6 @@
  * 全部消费 @ihui/shared 跨端共享实现(Web 资讯页同一份)
  * 主 UI 委托给 @ihui/rn-app SquareScreen 共享组件
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -45,7 +44,6 @@ import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-n
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
-  NEWS_DESK_VIEWS,
   NEWS_PAGE_SIZE,
   normalizeNewsArticleList,
   normalizeNewsCategories,
@@ -66,6 +64,7 @@ import {
   NewsDailyBoard,
   NewsDeskHeader,
   NewsHotBoard,
+  NewsSubscriptionsBoard,
   NewsTrendPanel,
   type NewsDeskView,
 } from '@ihui/rn-app'
@@ -89,9 +88,13 @@ interface FloatBoxState {
 
 const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message: '' }
 
+const NEWS_DESK_VIEWS: readonly NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites', 'subscriptions']
+
 /** 深链/通知可带 `?desk=daily|hot|feed|favorites` 直达情报台视图，非法值回落默认资讯流。 */
 function normalizeDeskView(value: unknown): NewsDeskView {
-  return NEWS_DESK_VIEWS.find((view) => view === value) ?? 'feed'
+  return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
+    ? (value as NewsDeskView)
+    : 'feed'
 }
 
 /**
@@ -332,7 +335,7 @@ export default function NewsScreenWrapper() {
         )
         return { success: true as const, data: rows }
       } catch (e: unknown) {
-        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
         return {
           success: false as const,
           error: detail.trim() ? toUserFriendlyMessage(e) : t('news.netFail'),
@@ -552,6 +555,22 @@ export default function NewsScreenWrapper() {
             emptyDesc={t('newsDesk.favoritesEmptyHint')}
             hideEmptyAction
           />
+        ) : deskView === 'subscriptions' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsSubscriptionsBoard
+              colorScheme={resolvedTheme}
+              header={deskHeader}
+              onCopy={(text) => copyText(text)}
+            />
+          </View>
         ) : (
           <View
             style={[

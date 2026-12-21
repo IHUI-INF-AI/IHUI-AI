@@ -1,0 +1,115 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]: news-subscriptions-rn-20261221
+
+import { Text, View } from 'react-native'
+import { Button } from '@ihui/ui-native'
+import {
+  newsFeedLinkFor,
+  type NewsFeedFormat,
+  type NewsFeedTopicGroup,
+  type NewsFeedsDirectory,
+} from '@ihui/shared/news'
+import { buildSiteShareUrl } from '@ihui/shared/share'
+import type { createNewsSubscriptionsStyles } from './news-subscriptions-styles'
+import { absoluteDiscoveryUrl, absoluteFeedLinkUrl } from './news-subscriptions-links'
+
+type Styles = ReturnType<typeof createNewsSubscriptionsStyles>
+
+interface TopicGroupsProps {
+  groups: readonly NewsFeedTopicGroup[]
+  topicTotal: number
+  format: NewsFeedFormat
+  copiedKey: string
+  styles: Styles
+  onCopy: (value: string, key: string) => void
+  onOpen: (url: string) => void
+}
+
+/** 主题流分组列表：与 Web 共用 buildNewsFeedTopicGroups，每个主题可复制或打开。 */
+export function NewsSubscriptionTopicGroups({
+  groups,
+  topicTotal,
+  format,
+  copiedKey,
+  styles,
+  onCopy,
+  onOpen,
+}: TopicGroupsProps) {
+  return (
+    <>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>主题流</Text>
+        <Text style={styles.sectionCount}>{topicTotal} 个主题</Text>
+      </View>
+      {groups.map((group) => (
+        <View key={group.id} style={styles.topicGroup}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.cardLabel}>{group.label}</Text>
+            <Text style={styles.sectionCount}>{group.topics.length} 条</Text>
+          </View>
+          {group.topics.map((topic) => {
+            const url = absoluteFeedLinkUrl(newsFeedLinkFor(topic, format))
+            const key = `topic-${topic.slug}`
+            return (
+              <View key={topic.slug} style={styles.topicRow}>
+                <View style={styles.topicText}>
+                  <Text style={styles.topicLabel}>{topic.label}</Text>
+                  <Text style={styles.topicMeta}>{topic.slug}</Text>
+                </View>
+                <Button variant="tertiary" size="mini" onPress={() => onOpen(url)}>
+                  <Text style={styles.actionText}>打开</Text>
+                </Button>
+                <Button variant="tertiary" size="mini" onPress={() => onCopy(url, key)}>
+                  <Text style={styles.actionText}>{copiedKey === key ? '已复制' : '复制'}</Text>
+                </Button>
+              </View>
+            )
+          })}
+        </View>
+      ))}
+    </>
+  )
+}
+
+interface DiscoveryProps {
+  discovery: NewsFeedsDirectory['discovery']
+  formatLabel: string
+  styles: Styles
+  onOpen: (url: string) => void
+}
+
+/** Agent 接入入口卡片：指南 / OpenAPI / MCP / Agent Skill。 */
+export function NewsSubscriptionDiscoverCard({
+  discovery,
+  formatLabel,
+  styles,
+  onOpen,
+}: DiscoveryProps) {
+  const links = [
+    { label: '接入指南', url: absoluteDiscoveryUrl(discovery.guideUrl, '/api/news/agent/guide') },
+    { label: 'OpenAPI', url: absoluteDiscoveryUrl(discovery.openApiUrl, '/api/news/agent/openapi') },
+    { label: 'MCP', url: absoluteDiscoveryUrl(discovery.mcpUrl, '/api/news/mcp') },
+    { label: 'Agent Skill', url: buildSiteShareUrl('/api/news/agent/skill') },
+  ]
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>Agent 接入</Text>
+      <Text style={styles.caption}>
+        指南、OpenAPI、MCP 与 Agent Skill 均匿名只读；当前格式 {formatLabel}。
+      </Text>
+      <View style={styles.actionRow}>
+        {links.map((item) => (
+          <Button
+            key={item.label}
+            variant="tertiary"
+            size="mini"
+            onPress={() => onOpen(item.url)}
+          >
+            <Text style={styles.actionText}>{item.label}</Text>
+          </Button>
+        ))}
+      </View>
+    </View>
+  )
+}

@@ -1,22 +1,16 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]: news-desk-header-20261219
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, OptionChip, Tappable, type OptionChipPalette } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
-import {
-  NEWS_DESK_VIEWS,
-  NEWS_TOPICS,
-  newsTopicLabel,
-  type NewsIntelligencePayload,
-} from '@ihui/shared/news'
+import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
-export type NewsDeskView = (typeof NEWS_DESK_VIEWS)[number]
+export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites' | 'subscriptions'
 
 export interface NewsDeskHeaderProps {
   t: TFunction
@@ -37,7 +31,13 @@ function formatUpdatedAt(value: string): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
   try {
-    return createDateFormatter('zh-CN', 'monthDayTime24').format(d)
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(d)
   } catch {
     return ''
   }
@@ -73,12 +73,13 @@ export function NewsDeskHeader({
       value: stats.maxAiScore === null ? '—' : String(stats.maxAiScore),
     },
   ]
-  const views: NewsDeskView[] = [...NEWS_DESK_VIEWS]
+  const views: NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites', 'subscriptions']
   const viewLabel: Record<NewsDeskView, string> = {
     feed: t('newsDesk.viewFeed'),
     hot: t('newsDesk.viewHot'),
     daily: t('newsDesk.viewDaily'),
     favorites: t('newsDesk.viewFavorites'),
+    subscriptions: '订阅',
   }
   const tabPalette: OptionChipPalette = {
     activeBg: tk.surface.muted,
@@ -141,7 +142,11 @@ export function NewsDeskHeader({
         ) : null}
       </View>
 
-      <View style={styles.tabs}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabs}
+      >
         {views.map((item) => {
           const active = view === item
           return (
@@ -158,7 +163,7 @@ export function NewsDeskHeader({
             />
           )
         })}
-      </View>
+      </ScrollView>
 
       {view === 'feed' ? (
         <>
@@ -297,12 +302,13 @@ function createStyles(tk: AppThemeTokens) {
     tabs: {
       flexDirection: 'row',
       gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
       // 整行容器透明无底色(与 Web NewsFeedToolbar 同一口径):只有选中项自身带状态底
     },
     tab: {
-      flex: 1,
       alignSelf: 'stretch',
       justifyContent: 'center',
+      paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
     },
     filters: {
@@ -317,4 +323,3 @@ function createStyles(tk: AppThemeTokens) {
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

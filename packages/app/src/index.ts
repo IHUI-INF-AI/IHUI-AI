@@ -445,10 +445,8 @@ export type { NewsDeskHeaderProps, NewsDeskView } from './features/news/NewsDesk
 export { NewsHotBoard } from './features/news/NewsHotBoard'
 export { NewsTrendPanel } from './features/news/NewsTrendPanel'
 export { NewsDailyBoard } from './features/news/NewsDailyBoard'
-export {
-  NewsArticleInsightPanel,
-  NewsStoryTracePanel,
-} from './features/news/NewsIntelPanels'
+export { NewsSubscriptionsBoard } from './features/news/NewsSubscriptionsBoard'
+export { NewsArticleInsightPanel, NewsStoryTracePanel } from './features/news/NewsIntelPanels'
 export { NewsCategoryScreen } from './features/news/NewsCategoryScreen'
 export type {
   NewsCategoryArticle,
@@ -686,8 +684,6 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
-export { HeaderIconButton } from './components'
-export type { HeaderIconButtonProps } from './components'
 export { PageFrame } from './components'
 export type { PageFrameProps } from './components'
 export { PageShell } from './components'
@@ -699,11 +695,14 @@ export {
   PageHeaderTitle,
   HeaderSurface,
 } from './components'
-export type {
-  PageHeaderProps,
-  PageHeaderTitleProps,
-  HeaderSurfaceProps,
+export type { PageHeaderProps, PageHeaderTitleProps, HeaderSurfaceProps } from './components'
+export {
+  HeaderIconButton,
+  HEADER_ICON_HIT_SLOP,
+  HEADER_TITLE_ICON_PX,
+  HEADER_ACTION_GROUP_GAP,
 } from './components'
+export type { HeaderIconButtonProps } from './components'
 /** 现成的边缘渐变遮罩(bottom-fade-spec 24px 停点),与左侧侧边栏同一份 */
 export { EdgeFadeMask } from './components'
 export type { EdgeFadeMaskProps } from './components'
@@ -1747,7 +1746,6 @@ export type {
   NewsletterScreenProps,
   NewsletterSubscribeInput,
 } from './features/growth/NewsletterScreen'
-
 
 // 下载中心(2026-12-14):web /download/[platform] 的原生承载。
 // 端清单与文案键在 @ihui/shared/data/download;版本/资产读 web 的 /downloads.json 运行期出口。
