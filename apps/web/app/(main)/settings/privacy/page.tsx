@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
   Eye,
@@ -104,7 +104,6 @@ export default function PrivacyPage() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
   const [reloadKey, setReloadKey] = React.useState(0)
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
     if (!allow) return
@@ -168,12 +167,6 @@ export default function PrivacyPage() {
     }
   }, [t, allow, reloadKey])
 
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
-
   const update = async (key: keyof PrivacyPrefs, value: boolean) => {
     // 全局闸关闭时,`autoMemoryOptOut` 这一项**不可写**(界面也已置灰)。
     // 若仍写进去,用户拨成"允许记忆"会落库 'false',而后端因全局闸仍不提取 ——
@@ -188,7 +181,7 @@ export default function PrivacyPage() {
     if (key === 'rumEnabled') {
       setPrefs((prev) => ({ ...prev, rumEnabled: value }))
       setRumConsent(value)
-      setToast({ type: 'success', msg: t('privacySaveSuccess') })
+      toast.success(t('privacySaveSuccess'))
       return
     }
     setPrefs((prev) => ({ ...prev, [key]: value }))
@@ -198,12 +191,12 @@ export default function PrivacyPage() {
         body: JSON.stringify({ [key]: String(value) }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('privacySaveSuccess') })
+        toast.success(t('privacySaveSuccess'))
       } else {
-        setToast({ type: 'error', msg: t('privacySaveFailed') })
+        toast.error(t('privacySaveFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('privacySaveFailed') })
+      toast.error(t('privacySaveFailed'))
     }
   }
 
@@ -323,14 +316,6 @@ export default function PrivacyPage() {
               </Card>
             )
           })
-        )}
-
-        {toast && (
-          <div
-            className={`fixed right-4 top-4 z-modal rounded-md px-4 py-2 text-body text-white shadow-elevation-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
-          >
-            {toast.msg}
-          </div>
         )}
       </div>
     </PageShell>

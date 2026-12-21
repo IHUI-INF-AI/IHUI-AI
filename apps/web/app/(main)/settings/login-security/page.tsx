@@ -143,7 +143,6 @@ export default function LoginSecurityPage() {
   })
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
-  const [toast, setToast] = React.useState<'ok' | 'err' | null>(null)
 
   // MFA 状态
   const [mfaStatus, setMfaStatus] = React.useState<MfaStatusData | null>(null)
@@ -235,8 +234,8 @@ export default function LoginSecurityPage() {
   }, [recoveryDialogOpen])
 
   const showToast = (kind: 'ok' | 'err') => {
-    setToast(kind)
-    setTimeout(() => setToast(null), 2000)
+    if (kind === 'ok') sonnerToast.success(t('loginSecurity.saveSuccess'))
+    else sonnerToast.error(t('loginSecurity.saveFailed'))
   }
 
   const update = async (next: Partial<LoginPreferences>) => {
@@ -798,26 +797,6 @@ export default function LoginSecurityPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* toast */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 left-1/2 z-notification -translate-x-1/2 rounded-md px-4 py-2 text-body shadow-elevation-md ${
-            toast === 'ok'
-              ? 'bg-foreground text-background'
-              : 'bg-destructive text-destructive-foreground'
-          }`}
-        >
-          {toast === 'ok' ? (
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4" />
-              {t('loginSecurity.saveSuccess')}
-            </span>
-          ) : (
-            t('loginSecurity.saveFailed')
-          )}
-        </div>
-      )}
 
       {/* 恢复码弹窗(仅显示一次) */}
       <Dialog

@@ -18,7 +18,7 @@ import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryScopeTabs, type ScopeFilter } from '@/components/memory/MemoryScopeTabs'
 import { MemoryTypeFilter, type TypeFilter } from '@/components/memory/MemoryTypeFilter'
-import { BackButton } from '@/components/common'
+import { BackButton, toast } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 /**
@@ -103,10 +103,6 @@ export default function MemoryListPage() {
   const [autoMemory, setAutoMemory] = useState(true)
   const [autoMemoryGlobal, setAutoMemoryGlobal] = useState(true)
   const [autoMemoryLoading, setAutoMemoryLoading] = useState(true)
-  const [autoMemoryToast, setAutoMemoryToast] = useState<{
-    type: 'success' | 'error'
-    msg: string
-  } | null>(null)
 
   useEffect(() => {
     if (!allow) return
@@ -153,12 +149,6 @@ export default function MemoryListPage() {
     }
   }, [allow])
 
-  useEffect(() => {
-    if (!autoMemoryToast) return
-    const timer = setTimeout(() => setAutoMemoryToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [autoMemoryToast])
-
   async function handleAutoMemoryChange(value: boolean) {
     // 全局闸关闭时,界面**不能**把开关拨回"开启":那会造成"界面显示开启、后端仍不提取"
     // 的反向假开关(比原问题更难解释,因为用户刚亲手点过)。此处直接忽略并复位。
@@ -176,12 +166,10 @@ export default function MemoryListPage() {
         // 只写新键:后端判定链新键优先,旧键残留不会把用户的新表态压回去。
         body: JSON.stringify({ autoMemoryOptOut: String(!value) }),
       })
-      setAutoMemoryToast({
-        type: res.success ? 'success' : 'error',
-        msg: res.success ? t('autoMemorySaveSuccess') : t('autoMemorySaveFailed'),
-      })
+      if (res.success) toast.success(t('autoMemorySaveSuccess'))
+      else toast.error(t('autoMemorySaveFailed'))
     } catch {
-      setAutoMemoryToast({ type: 'error', msg: t('autoMemorySaveFailed') })
+      toast.error(t('autoMemorySaveFailed'))
     }
   }
 
@@ -254,14 +242,6 @@ export default function MemoryListPage() {
           </div>
         </CardContent>
       </Card>
-      {autoMemoryToast && (
-        <div
-          className={`fixed right-4 top-4 z-modal rounded-md px-4 py-2 text-body text-white shadow-elevation-lg ${autoMemoryToast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
-        >
-          {autoMemoryToast.msg}
-        </div>
-      )}
-
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Brain className="h-6 w-6 text-primary" />

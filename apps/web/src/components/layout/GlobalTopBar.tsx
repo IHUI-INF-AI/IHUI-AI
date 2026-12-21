@@ -320,9 +320,13 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     const inner = topbarInnerRef.current
     if (!inner) return
     const measure = () => {
+      const innerRect = inner.getBoundingClientRect()
+      // 2026-12-21:工作区真实左边界(已扣除 Sidebar 与 AISidePanel),供 FloatingBanner
+      // 等覆盖层在工作区居中,避免按整视口居中时压到顶栏首页标签;随 ResizeObserver 实时更新。
+      // 放在搜索按钮判空之前:搜索按钮懒挂载期间也要先有正确的悬浮条锚点。
+      document.documentElement.style.setProperty('--work-area-left', `${Math.round(innerRect.left)}px`)
       const searchBtn = inner.querySelector('[data-topbar-search-btn]')
       if (!(searchBtn instanceof HTMLElement)) return
-      const innerRect = inner.getBoundingClientRect()
       const searchRect = searchBtn.getBoundingClientRect()
       const offset = Math.round(searchRect.left - innerRect.left)
       // 2026-12-03:窄视口(<640px)恒写 0。手机侧栏自 2026-11-29 起常驻 60px 图标条,

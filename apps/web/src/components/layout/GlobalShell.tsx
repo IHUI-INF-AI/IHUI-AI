@@ -88,6 +88,7 @@ const AnalyticsCapture = dynamic(
 import { NavigationProgress } from '@/components/common/NavigationProgress'
 import { WorkspacePermissionRequestDialog } from '@/components/workspace/workspace-permission-request-dialog'
 import { GlobalTopBar } from '@/components/layout/GlobalTopBar'
+import { FLOATING_BANNER_ANCHOR_STYLE } from '@/components/layout/FloatingBanner'
 import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegister'
 import { isTauri } from '@/lib/tauri-bridge'
 import { Button } from '@ihui/ui-react'
@@ -660,7 +661,10 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             -translate-x-1/2,以免祖先 transform 把 AppVersionGatePrompt 的强更全屏弹窗(fixed inset-0)推偏。 */}
         {deferredChromeReady ? (
           <>
-            <div className="pointer-events-none fixed inset-x-0 top-3 z-modal flex flex-col items-center gap-2">
+            <div
+              className="pointer-events-none fixed right-0 top-1.5 z-modal flex flex-col items-center gap-2 px-4"
+              style={FLOATING_BANNER_ANCHOR_STYLE}
+            >
               {/*
                 app-version 闸门渲染端(2026-10-27 接线):普通更新渲染成与 PWA 提示同款的卡片,
                 强更渲染成整屏阻塞弹窗(fixed inset-0,不受本列宽度约束)。

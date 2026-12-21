@@ -83,13 +83,13 @@ describe('桌面更新卡视觉守卫', () => {
     expect(promptCode).toContain('UPDATE_PROMPT.halo')
     expect(promptCode).toContain('boxShadow:')
     expect(promptCode).not.toContain('shadow-card')
-    expect(noticeCode).toContain('shadow-elevation-md')
+    expect(noticeCode).toContain('shadow-elevation-lg')
     expect(gateCode).toContain('shadow-elevation-xl')
+    expect(gateCode).not.toMatch(/["'\s]shadow-elevation-lg\b/)
     for (const [name, src] of [
       ['UpdateNoticeCard', noticeCode],
       ['AppVersionGatePrompt', gateCode],
     ] as const) {
-      expect(src, name).not.toMatch(/["'\s]shadow-elevation-lg\b/)
       expect(src, name).not.toMatch(/["'\s]shadow["'\s]/)
     }
   })
@@ -244,7 +244,8 @@ describe('桌面更新卡视觉守卫', () => {
 describe('更新提示多端统一（2026-11-13 立）', () => {
   it('web 端 PWA 提示必须顶部挂住（不再是桌面右下角悬浮）', () => {
     expect(shellCode).not.toMatch(/fixed bottom-4 right-4/)
-    expect(shellCode).toContain('inset-x-0 top-3')
+    expect(shellCode).toContain('top-1.5 z-modal')
+    expect(shellCode).toContain('FLOATING_BANNER_ANCHOR_STYLE')
   })
 
   it('顶部横幅滑入/滑出动画必须在 globals.css 单一真相源定义', () => {

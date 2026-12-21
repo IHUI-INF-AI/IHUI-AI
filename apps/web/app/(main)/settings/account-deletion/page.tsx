@@ -11,7 +11,7 @@ import { AlertTriangle, Send, Loader2, CheckCircle2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Switch } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Input } from '@/components/form'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
@@ -48,7 +48,6 @@ export default function AccountDeletionPage() {
   const countdown = useDeadlineCountdown(codeDeadline)
   const [sending, setSending] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   const queryStatus = React.useCallback(() => {
     setLoading(true)
@@ -64,12 +63,6 @@ export default function AccountDeletionPage() {
     queryStatus()
   }, [queryStatus, allow])
 
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
-
   const handleSendCode = async () => {
     if (!phone || countdown > 0) return
     setSending(true)
@@ -79,14 +72,14 @@ export default function AccountDeletionPage() {
         body: JSON.stringify({ phone, scene: 'reset' }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('accountDeletionCodeSent') })
+        toast.success(t('accountDeletionCodeSent'))
         // 重构收敛:倒计时按墙钟截止戳派生,由 useDeadlineCountdown 统一计时
         setCodeDeadline(Date.now() + 60_000)
       } else {
-        setToast({ type: 'error', msg: t('accountDeletionCodeSendFailed') })
+        toast.error(t('accountDeletionCodeSendFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('accountDeletionCodeSendFailed') })
+      toast.error(t('accountDeletionCodeSendFailed'))
     } finally {
       setSending(false)
     }
@@ -103,15 +96,15 @@ export default function AccountDeletionPage() {
         body: JSON.stringify({ code }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('accountDeletionSuccess') })
+        toast.success(t('accountDeletionSuccess'))
         setTimeout(() => {
           window.location.href = '/login'
         }, 2000)
       } else {
-        setToast({ type: 'error', msg: t('accountDeletionFailed') })
+        toast.error(t('accountDeletionFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('accountDeletionFailed') })
+      toast.error(t('accountDeletionFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -122,22 +115,17 @@ export default function AccountDeletionPage() {
     try {
       const res = await fetchApi('/settings/delete-account/cancel', { method: 'POST' })
       if (res.success) {
-        setToast({ type: 'success', msg: t('accountDeletionCancelSuccess') })
+        toast.success(t('accountDeletionCancelSuccess'))
         queryStatus()
       } else {
-        setToast({ type: 'error', msg: t('accountDeletionFailed') })
+        toast.error(t('accountDeletionFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('accountDeletionFailed') })
+      toast.error(t('accountDeletionFailed'))
     } finally {
       setSubmitting(false)
     }
   }
-
-  const toastClass =
-    toast?.type === 'success'
-      ? 'fixed bottom-4 right-4 z-notification rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-700 shadow-elevation-md dark:text-emerald-400'
-      : 'fixed bottom-4 right-4 z-notification rounded-md bg-red-500/10 p-3 text-sm text-red-700 shadow-elevation-md dark:text-red-400'
 
   return (
     <PageShell className="space-y-4">
@@ -226,8 +214,6 @@ export default function AccountDeletionPage() {
           </CardContent>
         </Card>
       )}
-
-      {toast && <div className={toastClass}>{toast.msg}</div>}
     </PageShell>
   )
 }

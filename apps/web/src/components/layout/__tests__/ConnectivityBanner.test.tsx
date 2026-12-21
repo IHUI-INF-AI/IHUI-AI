@@ -16,6 +16,7 @@ import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
+import { FLOATING_BANNER_ANCHOR_STYLE } from '../FloatingBanner'
 
 const hookState = vi.hoisted(() => ({
   banner: 'none' as ConnectivityBannerKind,
@@ -108,8 +109,10 @@ describe('票85④ / ConnectivityBanner 四档', () => {
     expect(host).not.toBeNull()
     const hostClass = host?.getAttribute('class') ?? ''
     expect(hostClass).toContain('fixed')
-    expect(hostClass).toContain('top-20')
+    expect(hostClass).toContain('top-1.5')
     expect(hostClass).toContain('justify-center')
+    expect(hostClass).not.toContain('top-20')
+    expect(FLOATING_BANNER_ANCHOR_STYLE.left).toContain('--work-area-left')
   })
 
   it('面是不透明卡片底:bg-card + 12px 圆角 + 细描边 + 同档投影(2026-12-14 纯色化)', () => {

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { Mail, MessageSquare, Bell, Volume2, Loader2, Check, Play } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Switch, TapTarget } from '@ihui/ui-react'
@@ -69,7 +69,6 @@ export default function NotificationsPage() {
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(NOTIFICATION_DEFAULTS)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
   // 系统级通知权限三态:默认 unjudged,绝不在查询前预设 allowed。
   const [systemPermission, setSystemPermission] =
     React.useState<SystemNotificationPermissionReport | null>(null)
@@ -130,12 +129,6 @@ export default function NotificationsPage() {
     void refreshFromServer()
   }, [allow, refreshFromServer])
 
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
-
   const update = async (key: keyof NotificationPrefs, value: boolean) => {
     // 乐观更新失败必须回滚:不回滚时开关停在新位置、只有一条 toast,
     // 用户会以为已保存,刷新后又变回去。
@@ -148,14 +141,14 @@ export default function NotificationsPage() {
         body: JSON.stringify({ [key]: String(value) }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('notificationsSaveSuccess') })
+        toast.success(t('notificationsSaveSuccess'))
       } else {
         rollback()
-        setToast({ type: 'error', msg: t('notificationsSaveFailed') })
+        toast.error(t('notificationsSaveFailed'))
       }
     } catch {
       rollback()
-      setToast({ type: 'error', msg: t('notificationsSaveFailed') })
+      toast.error(t('notificationsSaveFailed'))
     }
   }
 
@@ -168,22 +161,20 @@ export default function NotificationsPage() {
         body: JSON.stringify({ soundEnabled: String(value) }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('notificationsSaveSuccess') })
+        toast.success(t('notificationsSaveSuccess'))
       } else {
-        setToast({ type: 'error', msg: t('notificationsSaveFailed') })
+        toast.error(t('notificationsSaveFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('notificationsSaveFailed') })
+      toast.error(t('notificationsSaveFailed'))
     }
   }
 
   // 选中铃声:hook 内已乐观更新本地 + 试听 + PUT,失败回滚;这里只补成功/失败提示。
   const handleSelectRingtone = async (id: RingtoneId) => {
     const ok = await selectRingtone(id)
-    setToast({
-      type: ok ? 'success' : 'error',
-      msg: t(ok ? 'notificationsSaveSuccess' : 'notificationsSaveFailed'),
-    })
+    if (ok) toast.success(t('notificationsSaveSuccess'))
+    else toast.error(t('notificationsSaveFailed'))
   }
 
   return (
@@ -432,14 +423,6 @@ export default function NotificationsPage() {
               </CardContent>
             </Card>
           </>
-        )}
-
-        {toast && (
-          <div
-            className={`fixed right-4 top-4 z-modal rounded-md px-4 py-2 text-body text-white shadow-elevation-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
-          >
-            {toast.msg}
-          </div>
         )}
       </div>
     </PageShell>
