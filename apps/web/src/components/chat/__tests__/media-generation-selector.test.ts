@@ -3,16 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 选择器模态判据行为锁(2026-11-21 立)。
+ * 选择器模态判据行为锁(2026-11-21 立,2026-12-21 更新)。
  *
  * 锁四条边界:
- *   ① 图像/视频里没有接通生成通道的(裸名不以 agnes-image-/agnes-video- 开头)不得展示
- *      —— 防"列表里能选、选了却出不了图/片";
- *   ② 有通道的必须展示;
- *   ③ 语音/OCR 不得展示 —— 2026-11-23 真实调用探测:26 条 tts/asr/ocr 全部失败,
- *      产品侧也没有语音合成/识别/OCR 端点,选中只会回"没有可用通道"说明卡;
- *   ④ 视觉(vision)仍展示,它走聊天链路,可真实调用。
- * 另锁向后兼容:不传 modelId 的老调用方行为不变(不下架任何模态档)。
+ *   ① 视频、音频、图像等面向用户的用途分类全部保留(不再按"通没通"把整类藏掉);
+ *   ② 只挡 embedding/rerank/guard/other 流水线中间件与 legacy 旧代;
+ *   ③ 高频限流的免费对话档仍不进默认列表;
+ *   ④ 视觉(vision)与语音/OCR 档同样展示,发送侧按类型处理。
+ * 另锁 `isExecutableMediaModel` 仍保持只认真实生成通道前缀,给独立生成页用。
  */
 
 import { describe, expect, it } from 'vitest'
@@ -26,11 +24,11 @@ describe('isExecutableMediaModel', () => {
     expect(isExecutableMediaModel('agnes-image-2.5-flash', 'image')).toBe(true)
   })
 
-  it('视频通道当前都不可执行(付费余额不足 / 免费队列满)', () => {
+  it('执行判据仍只认已验证通道;选择器分类已不受它限制', () => {
     expect(isExecutableMediaModel('agnes/agnes-video-2.5', 'video')).toBe(false)
     expect(isExecutableMediaModel('agnes/agnes-video-2.5-flash', 'video')).toBe(false)
-    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5')).toBe(false)
-    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5-flash')).toBe(false)
+    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5')).toBe(true)
+    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5-flash')).toBe(true)
   })
 
   it('非生成器 / 需参考图的图像视频档不算有通道', () => {
@@ -50,12 +48,14 @@ describe('isExecutableMediaModel', () => {
 })
 
 describe('isSelectableChatModel 第三判据', () => {
-  it('可执行的模态档展示,不可执行的不展示', () => {
+  it('视频、图像、音频等面向用户的用途分类全部展示', () => {
     expect(isSelectableChatModel('image', 'standard', 'agnes/agnes-image-2.5-flash')).toBe(true)
-    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5-flash')).toBe(false)
+    expect(isSelectableChatModel('video', 'standard', 'agnes/agnes-video-2.5-flash')).toBe(true)
+    expect(isSelectableChatModel('video', 'standard', 'seedance-2-0')).toBe(true)
+    expect(isSelectableChatModel('video', 'standard', 'kling-video-v3')).toBe(true)
     expect(
       isSelectableChatModel('image', 'standard', '@cf/runwayml/stable-diffusion-v1-5-inpainting'),
-    ).toBe(false)
+    ).toBe(true)
   })
 
   it('高频限流的免费档不展示,稳定的对话档展示', () => {
@@ -71,12 +71,13 @@ describe('isSelectableChatModel 第三判据', () => {
     )
   })
 
-  it('语音/OCR 档没有产品执行通道,不展示', () => {
-    expect(isSelectableChatModel('tts', 'standard', '@cf/myshell-ai/melotts')).toBe(false)
+  it('语音/OCR 档同样展示,不再因暂时没有通道整类隐藏', () => {
+    expect(isSelectableChatModel('tts', 'standard', '@cf/myshell-ai/melotts')).toBe(true)
+    expect(isSelectableChatModel('tts', 'standard', 'gemini/gemini-3.8-flash-tts')).toBe(true)
     expect(isSelectableChatModel('asr', 'standard', '@cf/openai/whisper-large-v3-turbo')).toBe(
-      false,
+      true,
     )
-    expect(isSelectableChatModel('ocr', 'standard', 'qwen/qwen-vl-ocr')).toBe(false)
+    expect(isSelectableChatModel('ocr', 'standard', 'qwen/qwen-vl-ocr')).toBe(true)
   })
 
   it('原有判据不变:legacy 与中间件一概不展示', () => {

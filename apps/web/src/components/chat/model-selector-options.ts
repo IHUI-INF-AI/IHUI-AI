@@ -152,9 +152,9 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       const dedupeKey = `${channel}|${poolScope ?? ''}|${route.provider || m.provider || ''}|${route.id}`
       merged.set(dedupeKey, {
         value: route.id,
-        // 2026-12-03 修:媒体/限流档的隐藏判据读 opt.id;不落 id 会让
-        // isSelectableChatModel(category,tier,opt.id) 的媒体段整段跳过,
-        // 视频/图像/限流档就会漏进默认列表。
+        // 2026-12-03 修:限流档的隐藏判据读 opt.id;不落 id 会让
+        // isSelectableChatModel(category,tier,opt.id) 的禁用判据整段跳过,
+        // 高频限流档就会漏进默认列表。
         id: route.id,
         channel,
         poolScope,

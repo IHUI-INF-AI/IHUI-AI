@@ -101,18 +101,13 @@ export function isArchivedModel(category: ModelUsageCategory, tier: ModelTier): 
 }
 
 /**
- * 选择器不展示的用途(2026-11-23 机主定档:不能调通的模型一律不展示)。
+ * 选择器不展示的用途(2026-12-21 机主定档:视频、音频等所有用途分类都要保留)。
  *
- * 挡在选择器外的只有两类:
- * 1. 流水线中间件:embedding(向量,产出 float 数组)、rerank(重排得分)、
- *    guard(内容审核判定)、other(未归类兜底)。
- * 2. 当前没有产品执行通道的模态:tts / asr / ocr。目录里虽然有它们的条目,
- *    但聊天发送侧没有对应的语音合成 / 语音识别 / 文字识别端点,选中只会回
- *    "当前没有可用通道"的说明卡,等于展示了一个用不了的模型。2026-11-23
- *    真实调用探测:26 条 tts/asr/ocr 全部失败(无 key、欠费、超时、provider 未接通)。
+ * 挡在选择器外的只有流水线中间件:embedding(向量,产出 float 数组)、rerank(重排得分)、
+ * guard(内容审核判定)、other(未归类兜底)。
  *
- * 图像(image)/视频(video)/视觉(vision)继续展示,其中图像/视频还要再过
- * `isExecutableMediaModel` 的生成通道判据。
+ * 语音合成(tts)、语音识别(asr)、文字识别(ocr)、图像(image)、视频(video)等面向用户的
+ * 用途全部保留分组;通道是否接通由发送侧给出明确结果,不再因为"暂时没接通"把整类藏掉。
  *
  * 与后端 `model_catalog.py` 的 `MIDDLEWARE_CATEGORIES` 同口径(单一真相源在两侧各自语言内,
  * 改动必须同笔对齐,否则会一边显示一边判 legacy)。
@@ -122,9 +117,6 @@ export const SELECTOR_EXCLUDED_CATEGORIES: readonly ModelUsageCategory[] = [
   'rerank',
   'guard',
   'other',
-  'tts',
-  'asr',
-  'ocr',
 ]
 
 /** 有对话通道、但真实探测显示不能稳定当聊天主模型用的档(2026-11-23 立)。
@@ -142,18 +134,14 @@ export const SELECTOR_DISABLED_MODEL_IDS: readonly string[] = [
 ]
 
 /**
- * 聊天模型选择器是否展示该模型(2026-11-20 机主定档:取消「历史模型」折叠区)。
+ * 聊天模型选择器是否展示该模型(2026-11-20 机主定档:取消「历史模型」折叠区;
+ * 2026-12-21 机主定档:视频、音频等所有用途分类都要展示)。
  *
  * 判据 = "非 legacy ∧ 用途不在 `SELECTOR_EXCLUDED_CATEGORIES` ∧ 不在
- * `SELECTOR_DISABLED_MODEL_IDS` ∧ 模态档有可用生成通道":
- * legacy(过时版本)直接不出现;语音/OCR 因没有产品执行通道被挡掉
- * (2026-11-23 机主定档:不能调通的不要放出来);高频限流的免费档只留 API/fallback,
- * 不进聊天选择器。
- *
- * 第三判据(2026-11-21 追加,2026-11-23 扩到视频):图像/视频里**没有接通且验证过**
- * 生成通道的模型不展示 —— 展示即承诺"选了就出图/出片",而当前能稳定跑的只有
- * `agnes-image-2.5-flash`;两条视频档(付费余额不足 / 免费队列长期满)都被禁用。
- * `modelId` 缺位时该判据不生效(向后兼容老调用方)。
+ * `SELECTOR_DISABLED_MODEL_IDS`":legacy(过时版本)直接不出现;只挡中间件
+ * (embedding/rerank/guard/other),面向用户的用途(含 tts/asr/ocr/image/video)
+ * 全部保留,由发送侧按模型类型给出真实生成结果或明确说明。
+ * 高频限流的免费对话档只留 API/fallback,不进聊天选择器。
  *
  * 与 `isArchivedModel` 的分工:后者仍是"看目录"场景(模型市场 / Agent 创建器)的归档分组
  * 判据,语义未变;选择器改用本判据,避免把市场页一起掏空(市场页要能看到全量目录)。
@@ -169,7 +157,6 @@ export function isSelectableChatModel(
   if (tier === 'legacy') return false
   if (SELECTOR_EXCLUDED_CATEGORIES.includes(category)) return false
   if (modelId && SELECTOR_DISABLED_MODEL_IDS.includes(modelId)) return false
-  if (modelId && !isExecutableMediaModel(modelId, category)) return false
   return true
 }
 

@@ -13,10 +13,10 @@
  * 本模块把"选中模态模型 ⇒ 走生成端点 ⇒ 结果以工具卡上屏"这一段收敛到一处:
  *   - image → `POST /api/image-gen/generate`(后端已接通 Agnes /v1/images/generations)
  *   - video → `POST /api/ai/agnes/video` + 轮询 `/api/ai/agnes/video/tasks/:taskId`
+ *   - speech(语音合成)→ `POST /api/ai/audio/speech`(后端免费 edge-tts 优先)→ 上传站内文件 → 音频工具卡
+ *   - asr(语音识别)/ 无通道的模型 → 明确说明卡(不占计费、不伪造生成)
  *
  * 判定只认模型 id 的分隔 token,不做模糊匹配:`vision`/`-vl` 这类对话档不会被误吞。
- * 语音(tts/asr)暂无可用 provider 在册,刻意不在此分流 —— 命中时返回 kind=null,
- * 仍按普通对话送出去(上游会明确报错),不伪造一个"语音生成"卡。
  */
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
@@ -27,16 +27,18 @@ import type { ToolCall } from '@ihui/types/chat'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 import { createPrefixedClientId } from '@/lib/client-id'
 
-export type MediaModelKind = 'image' | 'video' | 'speech' | 'ocr'
+export type MediaModelKind = 'image' | 'video' | 'speech' | 'asr' | 'ocr'
 
 /** 图像档命名特征:image / imagen / seedream / flux / recraft / dall-e / ideogram / stable-diffusion */
 const IMAGE_ID_RE =
   /(^|[/_.-])(image|imagen|seedream|flux|recraft|dall-?e|ideogram|stable-diffusion)([/_.-]|$)/i
 /** 视频档命名特征:video / sora / kling / seedance / veo / runway / luma / pixverse / vidu */
 const VIDEO_ID_RE = /(^|[/_.-])(video|sora|kling|seedance|veo|runway|luma|pixverse|vidu)([/_.-]|$)/i
-/** 语音档:tts / asr / speech / cosyvoice / melotts / whisper / paraformer / aura / audio */
+/** 语音合成档:tts / speech / cosyvoice / melotts / audio / voice */
 const SPEECH_ID_RE =
-  /(^|[/_.-])(tts|asr|speech|cosyvoice|melotts|whisper|paraformer|aura|audio)([/_.-]|$)/i
+  /(^|[/_.-])(tts|speech|cosyvoice|melotts|audio|voice)([/_.-]|$)/i
+/** 语音识别档:asr / whisper / paraformer / transcribe */
+const ASR_ID_RE = /(^|[/_.-])(asr|whisper|paraformer|transcribe)([/_.-]|$)/i
 /** OCR 档:ocr / paddleocr / tesseract */
 const OCR_ID_RE = /(^|[/_.-])(ocr|paddleocr|tesseract)([/_.-]|$)/i
 
@@ -57,7 +59,8 @@ export function mediaKindOfModel(modelId: string | null | undefined): MediaModel
   // 顺序有意:先判视频再判图像,`xxx-video-image-edit` 这类混写按视频优先(视频端点是更窄的资源)
   if (VIDEO_ID_RE.test(id)) return 'video'
   if (IMAGE_ID_RE.test(id)) return 'image'
-  // 语音/OCR 同属模态档:目录照常展示(机主要求语音可见),但没有可用通道时给明确说明卡
+  // 语音识别优先于语音合成(whisper/asr 等识别档),两者都在选择器保留分类
+  if (ASR_ID_RE.test(id)) return 'asr'
   if (SPEECH_ID_RE.test(id)) return 'speech'
   if (OCR_ID_RE.test(id)) return 'ocr'
   return null
@@ -107,12 +110,42 @@ export function unavailableReason(kind: MediaModelKind, model: string): string |
   }
   if (kind === 'video') {
     if (bare.startsWith(VIDEO_CHANNEL_PREFIX)) return null
-    return `视频模型「${model}」当前没有接通的生成通道(能真出片的只有 Agnes 系列;Sora 已于 2026-09-24 停服)。请选用「视频」分组里的 agnes-video-2.5-flash。`
+    return `视频模型「${model}」已保留在「视频生成」分类中；当前上游视频生成通道尚未接通。这条消息不会生成视频、也不会计费。`
   }
-  if (kind === 'speech') {
-    return '当前没有可用的语音通道:通义 Dashscope 语音合成账号欠费(上游返回 Arrearage),其余厂商尚未接产品端点。这条消息不会生成音频、也不会计费。'
+  // 语音合成已接通 ai-service 免费 edge-tts 通道(零 key 零成本),可直接出音频
+  if (kind === 'speech') return null
+  if (kind === 'asr') {
+    return '语音识别模型已保留在「语音识别」分类中；聊天框当前接收的是文字指令,暂不能直接上传音频转写。这条消息不会执行识别、也不会计费。'
   }
   return '当前没有接通的 OCR 通道。这条消息不会执行文字识别,也不会计费。'
+}
+
+/**
+ * 语音合成音频落到站内文件服务,返回可播放 URL(CSP media-src 不放行 data:,必须站内地址)。
+ * 上传失败时退回 blob: 本地地址,至少当前页可播放。
+ */
+async function uploadSpeechAudio(blob: Blob): Promise<string> {
+  try {
+    const fd = new FormData()
+    fd.append('file', blob, 'speech.mp3')
+    const resp = await fetch('/api/files/upload/form', {
+      method: 'POST',
+      body: fd,
+      credentials: 'include',
+    })
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        file?: { path?: string }
+        data?: { file?: { path?: string }; data?: { file?: { path?: string } } }
+      }
+      const path =
+        json.data?.file?.path ?? json.data?.data?.file?.path ?? json.file?.path ?? ''
+      if (path) return path
+    }
+  } catch {
+    // 上传失败走 blob 兜底
+  }
+  return URL.createObjectURL(blob)
 }
 
 /**
@@ -133,7 +166,14 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
     return true
   }
 
-  const toolName = kind === 'image' ? 'image_generation' : 'video_generation'
+  const toolName =
+    kind === 'image'
+      ? 'image_generation'
+      : kind === 'speech'
+        ? 'voice_tts'
+        : kind === 'ocr'
+          ? 'ocr'
+          : 'video_generation'
   const toolCallId = createPrefixedClientId('media')
   const assistantId = deps.addMessage({
     role: 'assistant',
@@ -149,6 +189,51 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
       },
     ],
   })
+
+  // 语音合成:走站内 /api/ai/audio/speech(后端免费 edge-tts 优先,零 key 零成本)
+  if (kind === 'speech') {
+    let audioUrl = ''
+    let failure = ''
+    try {
+      const resp = await fetch('/api/ai/audio/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          text,
+          voice_id: 'longxiaoxia',
+          response_format: 'mp3',
+        }),
+      })
+      if (!resp.ok) {
+        const errBody = (await resp.json().catch(() => null)) as {
+          message?: string
+          error?: string
+        } | null
+        failure = errBody?.message || errBody?.error || `语音合成失败(${resp.status})`
+      } else {
+        const blob = await resp.blob()
+        audioUrl = await uploadSpeechAudio(blob)
+      }
+    } catch (e) {
+      failure = errorMessageOr(e, '语音合成失败')
+    }
+    if (audioUrl) {
+      deps.updateToolCall(assistantId, toolCallId, {
+        status: 'success',
+        result: { audio_url: audioUrl, text },
+      })
+      deps.persist(`已生成语音：${text}`, 'assistant')
+      return true
+    }
+    deps.updateToolCall(assistantId, toolCallId, {
+      status: 'error',
+      isError: true,
+      error: failure,
+      result: { error: failure },
+    })
+    return true
+  }
 
   if (kind === 'image') {
     let imageUrl: string | undefined

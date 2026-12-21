@@ -23,6 +23,7 @@ import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { UPLOAD_AUDIO_EXTS } from '@ihui/shared/utils/upload-policy'
 import { success, error } from '../utils/response.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
 
 // ============================================================================
@@ -275,20 +276,61 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 2. POST /audio/speech — TTS(DashScope CosyVoice)
+  // 2. POST /audio/speech — TTS(免费 edge-tts 优先,无凭据也可用;DashScope 兜底)
   // ==========================================================================
+  // 2026-12-21:语音合成分类重新在模型选择器开放,这里把 ai-service 已有的免费
+  // edge-tts 通道(/api/voice/tts,零 key 零成本)接成第一优先;失败且配置了
+  // DASHSCOPE_API_KEY 才回落原 CosyVoice 计费链路。语音模型档不再因缺 key 整类不可用。
   // 2026-10-28 DDoS P2:音频 base64 上限 ~33.3MB(zod MAX_AUDIO_BASE64_LENGTH),显式放开脱离全局 2MiB,
   // 使 zod 校验先于 Fastify 413 生效。
   server.post('/audio/speech', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await ensureMediaPointsBalance(request, reply, 'cosyvoice-v2', 'audio', 1))) return
     const parsed = ttsBody.safeParse(request.body)
-    if (!parsed.success || !parsed.data.text) {
+    if (!parsed.success || !parsed.data.text?.trim()) {
       reply.status(400).send(error(400, '请提供 text'))
       return
     }
     const body = parsed.data
     const fmt = (body.response_format ?? 'mp3').toLowerCase()
+
+    // 1) 免费 edge-tts:零 key 零成本,不占用 DashScope 额度。
+    const edgeVoiceMap: Record<string, string> = {
+      longxiaochun: 'zh-CN-YunxiNeural',
+      longxiaoxia: 'zh-CN-XiaoxiaoNeural',
+      longlaotie: 'zh-CN-YunyangNeural',
+      longyuan: 'zh-CN-XiaoxiaoNeural',
+      longshu: 'zh-CN-YunxiNeural',
+    }
+    const edgeVoice = edgeVoiceMap[body.voice_id ?? ''] ?? 'zh-CN-XiaoxiaoNeural'
+    let freeError = ''
+    try {
+      const freeResp = await aiServiceFetch(request, '/api/voice/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: body.text, voice: edgeVoice, rate: '+0%' }),
+      })
+      const freeCt = freeResp.headers.get('content-type') ?? ''
+      if (freeResp.ok && freeCt.includes('audio')) {
+        const buf = Buffer.from(await freeResp.arrayBuffer())
+        reply.header('Content-Type', 'audio/mpeg')
+        reply.header('Content-Disposition', 'attachment; filename="speech.mp3"')
+        reply.header('X-TTS-Engine', 'edge-tts')
+        reply.send(buf)
+        return
+      }
+      freeError = `status=${freeResp.status}`
+    } catch (e) {
+      freeError = (e as Error)?.message ?? String(e)
+    }
+
+    // 2) DashScope CosyVoice 兜底(仅在配置了 key 时)
+    if (!process.env.DASHSCOPE_API_KEY) {
+      reply
+        .status(502)
+        .send(error(502, `语音合成暂不可用（免费语音通道 ${freeError || '无响应'}）`))
+      return
+    }
+    if (!requireDsKey(reply)) return
+    if (!(await ensureMediaPointsBalance(request, reply, 'cosyvoice-v2', 'audio', 1))) return
     const parameters: Record<string, unknown> = { text_type: 'PlainText' }
     if (body.rate) parameters.rate = body.rate
     if (body.volume) parameters.volume = body.volume
