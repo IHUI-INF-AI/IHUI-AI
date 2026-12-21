@@ -941,7 +941,35 @@
     "storyP1": "2024 年,我們發現企業在落地 AI 時普遍面臨\"四件套難題\":選模型難、接知識庫難、跨端分發難、協作計費難。市面上的產品要麼只解決一件,要麼閉源鎖死,要麼貴到用不起。",
     "storyP2": "於是我們做了智匯 AI:開源、統一、跨端、可私有化。把 12-18 個月的自研時間,壓縮到 30 分鐘開通賬號。",
     "storyTitle": "為什麼做智匯 AI?",
-    "version": "版本"
+    "version": "版本",
+    "platformAgentsDesc": "可視化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
+    "platformAgentsTitle": "Agent 市場與編排",
+    "platformCollabDesc": "多租戶工作區,角色權限,智匯值共享,審計日誌,SSO/OAuth。",
+    "platformCollabTitle": "團隊協作",
+    "platformMcpDesc": "原生 Model Context Protocol 支持,接入任意 MCP Server,工具市場 100+ 預置。",
+    "platformMcpTitle": "MCP 工具協議",
+    "platformModelsDesc": "OpenAI/Claude/通義/DeepSeek/智譜/文心/豆包/Kimi/Ollama 一鍵切換,自動 fallback,成本路由。",
+    "platformModelsTitle": "多模型統一調度",
+    "platformRagDesc": "PDF/Word/Markdown/網頁解析,向量+BM25 混合檢索,中文友好,知識圖譜。",
+    "platformRagTitle": "知識庫 RAG",
+    "platformWorkflowDesc": "視覺化節點畫布,觸發器+LLM+工具+條件分支+人機協同。",
+    "platformWorkflowTitle": "工作流編排",
+    "statAgents": "200+",
+    "statAgentsDesc": "Agent 模板",
+    "statLanguages": "5",
+    "statLanguagesDesc": "UI 語言",
+    "statOpensource": "100%",
+    "statOpensourceDesc": "核心開源",
+    "statUsers": "25+",
+    "statUsersDesc": "企業用戶",
+    "valueCrossDesc": "Web / 桌面 / 小程序 / 瀏覽器插件 / React Native / CLI,一套代碼,一次發布,全端觸達。",
+    "valueCrossTitle": "六端同源",
+    "valueEnterpriseDesc": "SSO/OAuth、審計日誌、角色權限、私有化部署,服務多家上市公司。",
+    "valueEnterpriseTitle": "企業級安全",
+    "valueFreeDesc": "每月 1000 智匯值,全模型可用,六端同發。Pro 版 ¥49/月起,企業版支持私有化。",
+    "valueFreeTitle": "個人版永久免費",
+    "valueOpenDesc": "Apache 2.0 協議,核心代碼公開,商業可用,Self-host 零成本。",
+    "valueOpenTitle": "完全開源"
   },
   "activities": {
     "backToList": "返回活動列表",
@@ -12444,6 +12472,10 @@
       "avatar": {
         "label": "頭像",
         "placeholder": "請選擇頭像"
+      },
+      "title": {
+        "label": "職稱",
+        "placeholder": "例如：產品經理"
       }
     }
   },
@@ -23810,6 +23842,11 @@
       "rank": "排名",
       "user": "用戶",
       "score": "積分"
+    },
+    "range": {
+      "week": "本週",
+      "month": "本月",
+      "total": "總計"
     }
   },
   "recruitmentDetailPage": {
