@@ -127,7 +127,7 @@ export default function EduQAPage() {
           wrapperClassName="w-full max-w-xs"
         />
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className={cn(selectClass, 'w-32')} aria-label={t('statusAria')}>
+          <SelectTrigger className={cn(selectClassNarrow, 'w-32')} aria-label={t('statusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

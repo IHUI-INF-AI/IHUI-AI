@@ -455,7 +455,7 @@ export function OrdersTab({
             setPage(1)
           }}
         >
-          <SelectTrigger className={cn('w-28', selectClass)} aria-label="支付状态">
+          <SelectTrigger className={cn('w-28', selectClassCompact)} aria-label="支付状态">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
