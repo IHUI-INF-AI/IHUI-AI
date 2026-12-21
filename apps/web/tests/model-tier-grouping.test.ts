@@ -359,6 +359,34 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(options[1]?.capsVerified).toBeUndefined()
   }, 60_000)
 
+  it('语音识别/OCR 探活 down 仍保留分类入口,普通对话 down 继续隐藏', async () => {
+    const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
+    const options = buildOptionsFromApi([
+      apiModel({
+        id: '@cf/openai/whisper-large-v3-turbo',
+        name: 'Openai Whisper Large V3 Turbo',
+        category: 'asr',
+        health_status: 'down',
+        channel: 'platform',
+      }),
+      apiModel({
+        id: 'qwen/qwen-vl-ocr',
+        name: 'Qwen VL OCR',
+        category: 'ocr',
+        health_status: 'down',
+        channel: 'platform',
+      }),
+      apiModel({
+        id: 'dead/chat-model',
+        name: 'Dead Chat Model',
+        category: 'chat',
+        health_status: 'down',
+        channel: 'platform',
+      }),
+    ])
+    expect(options.map((o) => o.category)).toEqual(['asr', 'ocr'])
+  }, 60_000)
+
   it('tokens 向下取整换算,不把窗口说大(32768 → 32K、1050000 → 1M)', () => {
     expect(formatContextTokens(16000)).toBe('16K')
     expect(formatContextTokens(32000)).toBe('32K')

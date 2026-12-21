@@ -130,6 +130,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
               video_unit: m.video_unit,
             },
           ]
+    const category = normalizeCategory(m.category)
     for (const route of routes) {
       const channel = route.channel ?? m.channel ?? 'platform'
       const poolScope = route.pool_scope
@@ -144,8 +145,10 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
       if (/^\d{1,3}$/.test(label.trim())) continue
       // 2026-12-15 李总定档「测试失败的通道默认隐藏」:探活已判死(down)的通道路由
-      // 不再进列表;未探测(unknown)保留,因为本机不做满额验证,不能把没测的当坏的。
-      if ((route.health_status ?? m.health_status) === 'down') continue
+      // 2026-12-21 修订:语音识别/OCR 目前各只有一条目录入口,探活 down 只代表该上游不可达,
+      // 不能把整个用途分类从选择器里抹掉;这两类保留展示,由发送侧给出当前音频/图片入口说明。
+      const routeHealth = route.health_status ?? m.health_status
+      if (routeHealth === 'down' && category !== 'asr' && category !== 'ocr') continue
       const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
       // 2026-12-03:provider 进键 —— 同一裸模型名会同时挂在多个反代端口,
       // 只按 id 去重会把其余端口吃掉,后台跨端口切换就无从选起。
@@ -179,7 +182,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
           : {}),
         locked: known.locked ?? routeTier > 30,
         // 2026-08-29 立:后端 model_catalog 产出的分类字段,驱动"默认展示 vs 历史模型折叠"
-        category: normalizeCategory(m.category),
+        category,
         tier: normalizeTier(m.model_tier),
         family: m.family,
         // 2026-11-21 立:后端代次判定原因透传(驱动 splitByTier 摘掉"上一代"条目)
