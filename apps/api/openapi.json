@@ -1206,7 +1206,7 @@
         }
       }
     },
-    "/api/admin/admin/relay/pricing/discounts": {
+    "/api/admin/relay/pricing/discounts": {
       "get": {
         "responses": {
           "200": {
@@ -1222,7 +1222,7 @@
         }
       }
     },
-    "/api/admin/admin/relay/pricing/discounts/{id}": {
+    "/api/admin/relay/pricing/discounts/{id}": {
       "delete": {
         "parameters": [
           {
@@ -1258,7 +1258,7 @@
         }
       }
     },
-    "/api/admin/admin/relay/pricing/history": {
+    "/api/admin/relay/pricing/history": {
       "get": {
         "responses": {
           "200": {
@@ -1274,7 +1274,7 @@
         }
       }
     },
-    "/api/admin/admin/relay/pricing/suggestions": {
+    "/api/admin/relay/pricing/suggestions": {
       "get": {
         "responses": {
           "200": {
