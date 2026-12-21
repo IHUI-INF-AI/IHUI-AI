@@ -962,6 +962,35 @@ try {
     if (Test-Path -LiteralPath $redisRdb -PathType Leaf) {
         $bundle += [pscustomobject]@{ Entry = 'runtime/redis/dump.rdb'; Full = $redisRdb }
     }
+    # ⑤ 仓内被 .gitignore 忽略、但丢了就恢复不了的密钥/证书(2026-12-21 实扫 ignored 文件补全)
+    #    · apps/api/.audit-keys(审计日志签名 ed25519 公私钥)
+    #    · apps/api/cert(第三方平台证书/私钥/p12)
+    #    · apps/ai-service/data(checkin_fernet_key / credentials_key 等运行密钥)
+    #    · deploy/win/public-edge/lego(Let's Encrypt 证书与 ACME 账户私钥,公网 HTTPS 用)
+    foreach ($extra in @('apps\api\.audit-keys', 'apps\api\cert', 'apps\ai-service\data', 'deploy\win\public-edge\lego')) {
+        $absExtra = Join-Path $ProjectRoot $extra
+        if (-not (Test-Path -LiteralPath $absExtra)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $absExtra -Recurse -Force -File -ErrorAction SilentlyContinue)) {
+            $rel = ($f.FullName.Substring($ProjectRoot.Length) -replace '^\\', '') -replace '\\', '/'
+            $bundle += [pscustomobject]@{ Entry = "repo/$rel"; Full = $f.FullName }
+        }
+    }
+    # ⑥ 数据库集群配置与监控栈配置(2026-12-21 补全:换机重建 PG 集群/监控时需要,不在 git)
+    $pgConfigDir = Join-Path $DevEnvRoot 'data\pgdata'
+    foreach ($pf in @('postgresql.conf', 'pg_hba.conf', 'pg_ident.conf', 'postgresql.auto.conf')) {
+        $p = Join-Path $pgConfigDir $pf
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            $bundle += [pscustomobject]@{ Entry = "machine/postgres/$pf"; Full = $p }
+        }
+    }
+    foreach ($mf in @('prometheus\prometheus.yml', 'alertmanager\alertmanager.yml', 'loki\loki-config.yml', 'promtail\promtail-config.yml')) {
+        $p = Join-Path $DevEnvRoot ('monitor\' + $mf)
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            $cat = Split-Path -Leaf (Split-Path -Parent $mf)
+            $leaf = Split-Path -Leaf $mf
+            $bundle += [pscustomobject]@{ Entry = "machine/monitor/$cat/$leaf"; Full = $p }
+        }
+    }
     if ($bundle.Count -eq 0) { throw '没收集到任何配置文件(打包面为空 ⇒ 不拿空包冒充备份)' }
 
     # Windows PowerShell 5.1(.NET Framework)下 ZipArchiveMode 在 System.IO.Compression 里,

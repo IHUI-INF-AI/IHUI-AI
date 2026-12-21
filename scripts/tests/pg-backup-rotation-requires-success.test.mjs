@@ -317,6 +317,23 @@ test('云同步腿失败必须计入本轮失败(不得静默退出 0)', () => {
   assert.ok(!CODE.includes('云备份同步失败(不影响本地备份)'), '不得再保留“云同步失败不影响整轮”的旧口径')
 })
 
+test('配置小包覆盖仓内忽略的密钥/证书与集群/监控配置', () => {
+  for (const needle of [
+    'apps\\api\\.audit-keys',
+    'apps\\api\\cert',
+    'apps\\ai-service\\data',
+    'deploy\\win\\public-edge\\lego',
+    'postgresql.conf',
+    'pg_hba.conf',
+    'prometheus\\prometheus.yml',
+    'alertmanager\\alertmanager.yml',
+    'loki\\loki-config.yml',
+    'promtail\\promtail-config.yml',
+  ]) {
+    assert.ok(CODE.includes(needle), `配置小包收集清单缺少 ${needle}`)
+  }
+})
+
 test('脚本只做语法解析,不执行备份', () => {
   const ps1 = join(REPO, REL).replace(/'/g, "''")
   const script = [
