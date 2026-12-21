@@ -46,11 +46,14 @@ const USE_H2 = process.env.IHUI_LOCAL_EDGE_H2 !== '0'
 const HOST = process.env.IHUI_LOCAL_EDGE_HOST || 'www.aizhs.top'
 const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
 const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
-const ALT_SVC = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
-// HTTP/3(QUIC/UDP 8444) 目前只有 IPv6 公网与局域网可直达，公网 IPv4 未做 UDP 端口转发；
-// 按连接地址族决定是否下发 Alt-Svc，避免 IPv4 客户端白试一轮不可达的 UDP 8444 增加首包等待。
-// 将来光猫补上 UDP 8444 转发后，把 IHUI_LOCAL_EDGE_ALT_SVC_V4=1 即可让 IPv4 也通告 HTTP/3。
-const ALT_SVC_V4_ENABLED = process.env.IHUI_LOCAL_EDGE_ALT_SVC_V4 === '1'
+// HTTP/3(QUIC) 按客户端地址族下发各自的 Alt-Svc：
+// - IPv6：直达本机 Caddy 的 UDP 8444（地址:8444）；
+// - IPv4：光猫把外部 UDP 8443 转发到本机 8444，因此通告同端口 8443，防火墙更友好；
+// 旧的 IHUI_LOCAL_EDGE_ALT_SVC_V4=1 仍兼容（表示 IPv4 复用 IPv6 同一 Alt-Svc）。
+const ALT_SVC_V6 = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
+const ALT_SVC_V4_RAW = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC_V4 || '').trim()
+const ALT_SVC_V4_ENABLED = ALT_SVC_V4_RAW === '1' || ALT_SVC_V4_RAW.startsWith('h3=')
+const ALT_SVC_V4 = ALT_SVC_V4_RAW.startsWith('h3=') ? ALT_SVC_V4_RAW : ALT_SVC_V6
 const altSvcContext = new AsyncLocalStorage()
 // 2026-12-18 R16：Caddy HTTP/3 反代只走本机明文回环，去掉 Caddy→Edge 的内层 TLS 握手与加解密。
 // 0 表示不启用（默认不改变其他本机边缘部署的监听面）。
@@ -1327,9 +1330,38 @@ function retargetFlightLinkHeader(headers, raw) {
   headers.link = kept.filter(Boolean).join(', ')
 }
 
+function isIpv6Address(value) {
+  let s = String(value || '').trim()
+  if (!s) return false
+  if (s.startsWith('[')) {
+    const end = s.indexOf(']')
+    s = end > 0 ? s.slice(1, end) : s.slice(1)
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(s)) {
+    s = s.slice(0, s.lastIndexOf(':'))
+  }
+  if (/^::ffff:/i.test(s)) return false
+  return s.includes(':')
+}
+
+function altSvcForRequest(req, internal) {
+  let addr = ''
+  if (internal) {
+    const xff = req.headers?.['x-forwarded-for']
+    if (xff) addr = Array.isArray(xff) ? xff[0] : xff
+  }
+  const first = String(addr || req.socket?.remoteAddress || '').split(',')[0].trim()
+  if (isIpv6Address(first)) return ALT_SVC_V6
+  return ALT_SVC_V4_ENABLED ? ALT_SVC_V4 : ''
+}
+
 function applyAltSvc(headers) {
   const store = altSvcContext.getStore()
-  if (ALT_SVC && store?.allowAltSvc !== false) headers['alt-svc'] = ALT_SVC
+  if (store && 'altSvc' in store) {
+    if (store.altSvc) headers['alt-svc'] = store.altSvc
+    else delete headers['alt-svc']
+  } else if (ALT_SVC_V6) {
+    headers['alt-svc'] = ALT_SVC_V6
+  }
   return headers
 }
 
@@ -4600,8 +4632,7 @@ function attachServerGuards(server) {
 
 function createServer(host) {
   const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
-  const allowAltSvc = String(host).includes(':') || ALT_SVC_V4_ENABLED
-  const serverHandle = (req, res) => altSvcContext.run({ allowAltSvc }, () => handle(req, res))
+  const serverHandle = (req, res) => altSvcContext.run({ altSvc: altSvcForRequest(req, false) }, () => handle(req, res))
   const server = USE_H2
     ? http2.createSecureServer({
         ...tls,
@@ -4632,7 +4663,7 @@ function createServer(host) {
 // 外部仍然只看到 8443(TCP/TLS)/8444(UDP/QUIC) 的 HTTPS，不新增公网明文面。
 function createInternalServer() {
   if (!(INTERNAL_HTTP_PORT > 0)) return null
-  const server = http.createServer((req, res) => altSvcContext.run({ allowAltSvc: true }, () => handle(req, res)))
+  const server = http.createServer((req, res) => altSvcContext.run({ altSvc: altSvcForRequest(req, true) }, () => handle(req, res)))
   attachServerGuards(server)
   server.listen(INTERNAL_HTTP_PORT, '127.0.0.1', () => console.log(`IHUI edge internal http://127.0.0.1:${INTERNAL_HTTP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server

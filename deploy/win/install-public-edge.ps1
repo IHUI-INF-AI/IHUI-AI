@@ -49,7 +49,26 @@ function Resolve-ListenV4 {
   return $first.IPAddressToString
 }
 
+function Ensure-H3Firewall {
+  # Windows 防火墙弹窗点“取消”会留下 caddy.exe 入站阻止规则（仅 Public 档）；
+  # 网络从专用切到公用后该规则优先于显式放行，公网 HTTP/3(UDP 8444) 会静默超时，这里幂等清理并确保放行规则存在。
+  Get-NetFirewallRule -Direction Inbound -Action Block -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -eq 'caddy' } |
+    ForEach-Object {
+      $app = $_ | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue
+      if ($app -and $app.Program -match '(?i)\\caddy\.exe$') {
+        Remove-NetFirewallRule -Name $_.Name -ErrorAction Stop
+      }
+    }
+  $udpRule = Get-NetFirewallRule -DisplayName 'IHUI-ALLOW-PUBLIC-EDGE-8444-H3' -ErrorAction SilentlyContinue
+  if (-not $udpRule) {
+    New-NetFirewallRule -DisplayName 'IHUI-ALLOW-PUBLIC-EDGE-8444-H3' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8444 -Profile Any -ErrorAction Stop | Out-Null
+  } else {
+    Set-NetFirewallRule -Name $udpRule.Name -Enabled True -Action Allow -Profile Any -ErrorAction Stop
+  }
+}
 Assert-Admin
+Ensure-H3Firewall
 if (-not (Test-Path -LiteralPath $script)) { throw "缺少 $script" }
 if (-not (Test-Path -LiteralPath $nssm)) { throw "缺少 NSSM：$nssm" }
 $NodeExe = Resolve-Node
@@ -61,7 +80,7 @@ if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) 
   throw "缺少 $Domain 证书：$cert；请先运行 renew-public-edge.ps1 -Issue"
 }
 
-# 公网 IPv4/IPv6 均通告 HTTP/3：优先同端口 8443/UDP（光猫转发到本机 8444/UDP，由 IHUI-PUBLIC-EDGE-H3 监听），
+# 公网 IPv4/IPv6 均通告 HTTP/3：IPv6 直达本机 Caddy UDP 8444；IPv4 经光猫 UDP 8443 转发到本机 8444，通告同端口 8443。
 # 同时保留光猫 8444/UDP 直连规则兼容旧 Alt-Svc 缓存，两个入口都能命中同一 Caddy QUIC 监听。
 $envs = @(
   "IHUI_LOCAL_EDGE_HOST_V4=$ListenV4",
@@ -72,8 +91,8 @@ $envs = @(
   "IHUI_LOCAL_EDGE_KEY_PEM=$key",
   "IHUI_LOCAL_EDGE_UPSTREAM_PORT=$UpstreamPort",
   'IHUI_LOCAL_EDGE_H2=1',
-  'IHUI_LOCAL_EDGE_ALT_SVC=h3=":8443"; ma=604800; persist=1',
-  'IHUI_LOCAL_EDGE_ALT_SVC_V4=1',
+  'IHUI_LOCAL_EDGE_ALT_SVC=h3=":8444"; ma=604800; persist=1',
+  'IHUI_LOCAL_EDGE_ALT_SVC_V4=h3=":8443"; ma=604800; persist=1',
   'IHUI_LOCAL_EDGE_INTERNAL_PORT=8445',
   'UV_THREADPOOL_SIZE=16'
 )

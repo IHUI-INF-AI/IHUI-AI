@@ -450,8 +450,11 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           lanes: lanesCount,
         })
         // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
+        // 记下原本就在房间里的控制端：它们需要 host_online；刚 drain 进来的已经收到
+        // paired(hostOnline:true)，再补一条 host_online 会让客户端连发两次 start、画面闪一下。
+        const existingViewers = new Set(room.viewers)
         drainPendingViewers(userId, room)
-        for (const viewer of room.viewers) {
+        for (const viewer of existingViewers) {
           if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
         }
         if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
@@ -560,6 +563,14 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
       }
       viewerBindings.set(socket, binding)
 
+      // 控制端下行保活：等待被控端上线时房间没有帧也没有回包，反代会把
+      // 「服务端→客户端」方向的静默连接判死（Cloudflare 约 100 秒），表现就是
+      // 一直「等待电脑上线」却反复重连。15 秒一条文本心跳成本可忽略。
+      const viewerKeepalive = setInterval(() => {
+        if (socket.readyState === 1) sendJson(socket, { type: 'keepalive', ts: Date.now() })
+      }, 15_000)
+      ;(viewerKeepalive as { unref?: () => void }).unref?.()
+
       socket.on('message', (data: Buffer, isBinary: boolean) => {
         // 手机原生预览纯下行收帧，反代会按「客户端→服务端」无数据帧约 100 秒断开；
         // 客户端每 10 秒发一条文本保活，服务端原路回执，两个方向都有数据帧。
@@ -570,17 +581,28 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
               sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })
               return
             }
+            if (msg.type === 'ping' && !binding.room) {
+              // 被控端还没上线时由服务端先回 pong，保证「客户端→服务端→客户端」双向都有数据，
+              // 不被中间层当空闲连接掐掉；真连上后被控端会回端到端延迟。
+              sendJson(socket, { type: 'pong', t: msg.t ?? 0, waiting: true })
+              return
+            }
           } catch {
             // 不是合法 JSON 就当普通控制帧转发
           }
         }
         const room = binding.room
         if (room && room.socket.readyState === 1) {
-          room.socket.send(data, { binary: isBinary })
+          try {
+            room.socket.send(data, { binary: isBinary })
+          } catch {
+            // 被控端正在断开，close 事件会负责收尾
+          }
         }
       })
 
       socket.on('close', () => {
+        clearInterval(viewerKeepalive)
         limiter.release(userId)
         pendingViewers.delete(socket)
         viewerBindings.delete(socket)

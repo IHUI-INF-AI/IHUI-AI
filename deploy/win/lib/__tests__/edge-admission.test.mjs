@@ -21,7 +21,9 @@ import {
   bgStatusVisibleTo,
   buildForwardHeaders,
   buildRejectionFrame,
+  createRemoteWsPin,
   decideUpgradeAdmission,
+  isRemotePath,
   normalizeIpLiteral,
   resolveEdgeClientIp,
   resolveRouterMaxConnections,
@@ -204,10 +206,18 @@ test('拒绝帧可承载告知话术:content-length 按 UTF-8 字节,头值非 A
   const text = '别妄想攻击。\nAbandon the attempt.'
   const frame = buildRejectionFrame(403, 'waf', 0, {
     text,
-    headers: { 'x-ihui-evidence': 'EV-CE7CA26D33', 'x-bad': '中文头会炸', 'content-type': 'text/plain; charset=utf-8' },
+    headers: {
+      'x-ihui-evidence': 'EV-CE7CA26D33',
+      'x-bad': '中文头会炸',
+      'content-type': 'text/plain; charset=utf-8',
+    },
   })
   const [head, body] = frame.split('\r\n\r\n')
-  assert.equal(Number(/content-length: (\d+)/.exec(head)?.[1]), Buffer.byteLength(body), '中文正文必须按字节数,不是字符数')
+  assert.equal(
+    Number(/content-length: (\d+)/.exec(head)?.[1]),
+    Buffer.byteLength(body),
+    '中文正文必须按字节数,不是字符数',
+  )
   assert.equal(body, text)
   assert.match(head, /x-ihui-evidence: EV-CE7CA26D33/)
   assert.doesNotMatch(head, /x-bad/, '非 ASCII 头值必须在源头挡掉,不能带出去')
@@ -375,7 +385,12 @@ test('未匹配(直连):只认 TCP 对端,且不注入 verified', () => {
 test('buildForwardHeaders 不修改入参(纯函数,重试/多分支共用同一份 headers)', () => {
   const headers = { 'x-forwarded-for': '1.1.1.1', 'cf-connecting-ip': '9.9.9.9' }
   const snapshot = { ...headers }
-  buildForwardHeaders({ headers, remoteAddress: '203.0.113.9', edgeMode: 'enforce', edgeReason: 'match' })
+  buildForwardHeaders({
+    headers,
+    remoteAddress: '203.0.113.9',
+    edgeMode: 'enforce',
+    edgeReason: 'match',
+  })
   assert.deepEqual(headers, snapshot, '入参被就地改掉会让重试拿到已被删过的头')
 })
 
@@ -434,7 +449,11 @@ test('反向对照:内部路由若也置 trustInboundVerified=false,会复现 88
     edgeReason: 'loopback',
     trustInboundVerified: false,
   })
-  assert.equal(out['x-ihui-edge-verified'], undefined, '断链复现:verified 被抹 => conn_guard 回落 127.0.0.1')
+  assert.equal(
+    out['x-ihui-edge-verified'],
+    undefined,
+    '断链复现:verified 被抹 => conn_guard 回落 127.0.0.1',
+  )
   assert.equal(out['x-ihui-client-ip'], '127.0.0.1', '断链复现:IP 退化成回环 => 全站共享一个限流桶')
 })
 
@@ -522,5 +541,81 @@ test('缺省/关闭 browser-ws 端口 ⇒ 缺省仍 8803;显式非法值退回�
     assert.equal(hit.port, 8851)
     assert.equal(hit.target, 'active-color')
   }
+})
+
+// ── 远控单实例钉住（2026-12-22 连接总出问题根因）────────────────────────
+
+test('isRemotePath：只认 /ws/remote 与 /api/remote/*，不扩大其他路径', () => {
+  for (const url of [
+    '/ws/remote',
+    '/ws/remote?role=viewer&token=x',
+    '/api/remote/devices',
+    '/api/remote/wake?x=1',
+    '/api/remote/host-ticket',
+  ]) {
+    assert.equal(isRemotePath(url), true, url)
+  }
+  for (const url of [
+    '/ws/remote-ish',
+    '/api/remoteish',
+    '/ws/ticket',
+    '/api/browser/ws/abc',
+    '/api/remote',
+    '',
+  ]) {
+    assert.equal(isRemotePath(url), false, url)
+  }
+})
+
+test('createRemoteWsPin：新连接全钉同一端口，不因每来一条连接重新挑', () => {
+  const pin = createRemoteWsPin()
+  assert.equal(pin.ensure(8842), 8842)
+  assert.equal(pin.ensure(8842), 8842)
+  assert.equal(pin.ensure(8843), 8843, '端口真的切换时才换')
+})
+
+test('createRemoteWsPin：切端口成组踢掉旧连接并清空账本', () => {
+  const events = []
+  const pin = createRemoteWsPin({
+    onSwitch: (from, to, kicked) => events.push({ from, to, kicked }),
+  })
+  const mk = () => {
+    const listeners = []
+    return {
+      destroyed: 0,
+      once(ev, fn) {
+        if (ev === 'close') listeners.push(fn)
+      },
+      destroy() {
+        this.destroyed += 1
+        for (const fn of listeners) fn()
+      },
+    }
+  }
+  const a = mk()
+  const b = mk()
+  pin.ensure(8842)
+  pin.track(a)
+  pin.track(b)
+  assert.equal(pin.size, 2)
+
+  // 同端口重复 ensure 不能误踢正在跑的视频连接
+  pin.ensure(8842)
+  assert.equal(a.destroyed, 0)
+  assert.equal(b.destroyed, 0)
+
+  assert.equal(pin.ensure(8843), 8843)
+  assert.equal(a.destroyed, 1)
+  assert.equal(b.destroyed, 1)
+  assert.equal(pin.size, 0)
+  assert.deepEqual(events, [{ from: 8842, to: 8843, kicked: 2 }])
+})
+
+test('createRemoteWsPin：非法端口不破坏当前钉子', () => {
+  const pin = createRemoteWsPin()
+  pin.ensure(8842)
+  assert.equal(pin.ensure(0), 8842)
+  assert.equal(pin.ensure(-1), 8842)
+  assert.equal(pin.ensure(8842.5), 8842)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
