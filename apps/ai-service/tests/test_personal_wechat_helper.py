@@ -132,6 +132,36 @@ def test_maybe_keepalive_sends_telemetry_with_ping(tmp_path, monkeypatch):
     assert captured and captured[0]['helperVersion'] == helper.HELPER_VERSION
 
 
+def test_ping_platform_falls_back_to_get_when_post_rejected_by_old_api(tmp_path, monkeypatch):
+    monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
+    helper = _load_helper()
+    calls = []
+
+    def fake_request(method, path, token=None, payload=None, **kwargs):
+        calls.append((method, payload))
+        if method == 'POST':
+            raise helper.HelperHttpError(403, 'CSRF 令牌缺失或无效')
+        return {'keepaliveNeeded': False}
+
+    monkeypatch.setattr(helper, '_request_json', fake_request)
+    result = helper.ping_platform('https://example.test', 'ihui_pw_demo', {'helperVersion': '1.2.0'})
+    assert result == {'keepaliveNeeded': False}
+    assert [c[0] for c in calls] == ['POST', 'GET']
+
+
+def test_ping_platform_keeps_auth_failure_fail_closed(tmp_path, monkeypatch):
+    monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
+    helper = _load_helper()
+
+    def fake_request(method, path, token=None, payload=None, **kwargs):
+        raise helper.HelperHttpError(401, '绑定码无效')
+
+    monkeypatch.setattr(helper, '_request_json', fake_request)
+    with pytest.raises(helper.HelperHttpError) as exc_info:
+        helper.ping_platform('https://example.test', 'ihui_pw_demo', {'helperVersion': '1.2.0'})
+    assert exc_info.value.status == 401
+
+
 def test_auto_update_downloads_and_restarts_helper(tmp_path, monkeypatch):
     monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
     helper = _load_helper()

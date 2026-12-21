@@ -218,7 +218,14 @@ def ping_platform(api_base: str, token: str, telemetry: dict[str, Any] | None = 
     path = f"{api_base}/api/wechat-hub/personal-secretary/helper/ping"
     if telemetry is None:
         return _request_json("GET", path, token=token)
-    return _request_json("POST", path, token=token, payload=telemetry)
+    try:
+        return _request_json("POST", path, token=token, payload=telemetry)
+    except HelperHttpError as exc:
+        # 平台尚未升级到 1.2.0（无 POST 路由）或旧版 CSRF 未放行时，退回旧版 GET 心跳，
+        # 避免遥测上报失败被主循环误判成绑定码失效而停掉小助手。
+        if exc.status not in (403, 404, 405):
+            raise
+        return _request_json("GET", path, token=token)
 
 
 def _record_helper_error(config: dict[str, Any], message: str) -> None:
