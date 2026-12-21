@@ -182,7 +182,7 @@ export function BannerAdminPage({
     onSuccess: () => {
       toast.success(editing ? copy.updateSuccess : copy.createSuccess)
       qc.invalidateQueries({ queryKey: ['admin', queryKey] })
-      closeDialog()
+      closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
     },
     onError: (e: Error) => setErr(e.message),
   })
@@ -218,10 +218,6 @@ export function BannerAdminPage({
     })
     setErr(null)
     setOpen(true)
-  }
-
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
   function submit(e: React.FormEvent) {
@@ -408,7 +404,12 @@ export function BannerAdminPage({
         onNext={() => setPage((p) => p + 1)}
       />
 
-      <Dialog open={open} onOpenChange={(o: boolean) => !o && closeDialog()}>
+      <Dialog
+        open={open}
+        onOpenChange={(o: boolean) =>
+          !o && closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+        }
+      >
         <DialogContent className="max-w-lg">
           <form onSubmit={submit} className="space-y-4">
             <DialogHeader>

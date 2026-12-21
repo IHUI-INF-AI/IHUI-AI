@@ -97,6 +97,19 @@ def test_collect_jwt_secret_candidates_reads_nssm_and_dedupes(monkeypatch) -> No
     assert len(secrets) == len(set(secrets))
 
 
+def test_parse_windows_service_env_handles_malformed_single_line_block() -> None:
+    malformed = "PORT=8842 JWT_SECRET=prod-secret-AbCd0123456789 JWT_ISSUER=ihui-ai"
+    parsed = config._parse_windows_service_env(malformed)
+    assert parsed["JWT_SECRET"] == "prod-secret-AbCd0123456789"
+    assert parsed["PORT"] == "8842"
+    assert parsed["JWT_ISSUER"] == "ihui-ai"
+
+    multiline = ["PORT=8843", "JWT_SECRET=green-secret-xyz", "NODE_ENV=production"]
+    parsed_multi = config._parse_windows_service_env(multiline)
+    assert parsed_multi["JWT_SECRET"] == "green-secret-xyz"
+    assert parsed_multi["PORT"] == "8843"
+
+
 def test_resolve_jwt_secret_against_api_locks_verified_candidate(monkeypatch) -> None:
     import jwt as pyjwt
 
