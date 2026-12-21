@@ -10,13 +10,12 @@ import { useTranslations } from 'next-intl'
 import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
 import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import type { PlanStepStatus, PlanPriority, makeStepListHandlers } from '@ihui/shared/plan/index'
+import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import {
   PLAN_STEP_STATUS_OPTIONS,
   PLAN_PRIORITY_OPTIONS,
   addStepToList,
-  moveStepInList,
-  removeStepFromList,
+  makeStepListHandlers,
   updateStepInList,
 } from '@ihui/shared/plan/index'
 
