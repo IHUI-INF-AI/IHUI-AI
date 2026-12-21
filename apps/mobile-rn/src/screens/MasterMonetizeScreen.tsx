@@ -27,14 +27,13 @@ import {
 import {
   MasterMonetizeScreen as SharedMasterMonetizeScreen,
   useMasterLedgerRemote,
-  type MasterRequest,
 } from '@ihui/rn-app'
 
+import { masterChatRequest as request } from '../utils/master-chat-bridge'
 import { useTheme } from '../context/ThemeContext'
 import { copyText } from '../lib/clipboard-copy'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
