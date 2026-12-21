@@ -18,6 +18,7 @@
  * 缓存:1 小时
  */
 import { getAllRoutesForFeed } from '../rss.xml/feed-source'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
 // 2026-07-26:Next.js output:'export' 静态导出模式要求所有 Route Handler
 // 必须显式声明 force-static,否则构建报错。
@@ -91,10 +92,7 @@ export function buildFeedForLang(lang: Lang) {
       title: item.title,
       summary: item.description,
       content_text: item.description,
-      content_html: `<p>${item.description
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')}</p>`,
+      content_html: `<p>${escapeHtml(item.description)}</p>`,
       date_published: new Date(item.publishedAt).toISOString(),
       date_modified: new Date(item.publishedAt).toISOString(),
       authors: [{ name: meta.author, url: `${SITE_URL}/about` }],

@@ -13,6 +13,7 @@
 
 import sharp from 'sharp'
 import { z } from 'zod'
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import { normalizeDateLabel } from './personal-secretary.js'
 
 export const PERSONAL_CARD_WIDTH = 1080
@@ -56,15 +57,6 @@ export const personalCardQuerySchema = z.discriminatedUnion('kind', [
 ])
 
 export type PersonalCardQuery = z.infer<typeof personalCardQuerySchema>
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
-}
 
 function formatMoney(value: number): string {
   const safe = Number.isFinite(value) && value > 0 ? value : 0

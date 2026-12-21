@@ -5,6 +5,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { escapeXml } from '@ihui/shared/utils/xml-escape'
 import { and, eq, desc, asc } from 'drizzle-orm'
 import { requireAdmin, requireAuth } from '../plugins/require-permission.js'
 import { authenticate } from '../plugins/auth.js'
@@ -420,15 +421,6 @@ function hasQueryParam(query: unknown, key: string): boolean {
   if (!query || typeof query !== 'object') return false
   const value = (query as Record<string, unknown>)[key]
   return typeof value === 'string' && value !== ''
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;')
 }
 
 const AGENT_API_VERSION = '3.4.0'
@@ -967,8 +959,8 @@ async function loadPublicArticlePage(
   const topic = d.topic ? findNewsTopic(d.topic) : undefined
   const topicKey = topic?.slug ?? '-'
   const key = `news:articles:${d.page}:${d.pageSize}:${d.categoryId ?? '-'}:${d.search ?? '-'}:${d.selected ? '1' : '0'}:${d.firstParty ? '1' : '0'}:${d.sort}:${topicKey}`
-  return server.cacheResilience.getOrLoad(key, 120, async () => {
-    const result = await findPublishedArticles({
+  return server.cacheResilience.getOrLoad(key, 120, () =>
+    findPublishedArticles({
       page: d.page,
       pageSize: d.pageSize,
       categoryId: d.categoryId,
@@ -977,23 +969,8 @@ async function loadPublicArticlePage(
       firstParty: d.firstParty || undefined,
       sort: d.sort,
       topicKeywords: topic?.keywords,
-    })
-    // 同一批文章按事件聚合出站内报道数与独立信源数，供卡片展示「另外 N 家也报道了」并直达事件脉络。
-    const storyIds = result.list
-      .map((article) => article.storyPublicId)
-      .filter((id): id is string => typeof id === 'string' && id.length > 0)
-    if (storyIds.length === 0) return result
-    const coverage = await findHotTopicCoverageStats(storyIds)
-    return {
-      ...result,
-      list: result.list.map((article) => {
-        const stat = article.storyPublicId ? coverage.get(article.storyPublicId) : undefined
-        return stat
-          ? { ...article, storyArticleCount: stat.articleCount, storySourceCount: stat.sourceCount }
-          : article
-      }),
-    }
-  })
+    }),
+  )
 }
 
 const createCategorySchema = z.object({

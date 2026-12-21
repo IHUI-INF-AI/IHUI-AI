@@ -15,6 +15,9 @@
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
 import { formatNumber } from '@ihui/shared/utils/date-utils'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
+
+const esc = (value: unknown): string => escapeHtml(String(value))
 
 export interface PreviewInput {
   spec: CrudSpec
@@ -22,15 +25,6 @@ export interface PreviewInput {
   rows: Record<string, unknown>[]
   errors: string[]
   warnings: string[]
-}
-
-function esc(value: unknown): string {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 function renderCell(column: CompiledColumn, row: Record<string, unknown>): string {
