@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FlatList,
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -2203,7 +2202,8 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
     >
       <View style={styles.videoModalOverlay}>
         {/* 遮罩关闭层:点空白关闭;内容区为兄弟节点,不冒泡 */}
-        <Pressable
+        <Tappable
+          feedback={false}
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"

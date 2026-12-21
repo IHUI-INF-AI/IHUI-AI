@@ -20,7 +20,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Image,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -46,7 +45,7 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, CloseButton, ShareButton } from '@ihui/ui-native'
+import { Button, CloseButton, ShareButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
@@ -230,7 +229,8 @@ export default function ImagePreviewModal({
     >
       <View style={styles.overlay}>
         {/* 遮罩关闭层:点空白关预览;内容区为兄弟节点,不冒泡 */}
-        <Pressable
+        <Tappable
+          feedback={false}
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"

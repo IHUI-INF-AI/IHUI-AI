@@ -17,7 +17,7 @@
  * - idle：波浪 / 计时 / 转写区都不出现。
  */
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -36,6 +36,7 @@ import {
   DIALOG_HEIGHT_RATIOS,
   Button,
   useDialogMaxHeightStyle,
+  Tappable,
 } from '@ihui/ui-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
@@ -206,14 +207,16 @@ export function ChatVoicePanel({
 
   return (
     <AppModal visible variant="fade" onRequestClose={onClose}>
-      <Pressable
+      <Tappable
+        feedback={false}
         accessibilityRole="button"
         style={styles.overlay}
         onPress={onClose}
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
       >
-        <Pressable
+        <Tappable
+          feedback={false}
           accessibilityRole="button"
           style={[styles.panel, panelMaxStyle]}
           onPress={(event) => event.stopPropagation()}
@@ -255,8 +258,8 @@ export function ChatVoicePanel({
           <Button variant="tertiary" size="regular" onPress={onClose}>
             {t('common.cancel')}
           </Button>
-        </Pressable>
-      </Pressable>
+        </Tappable>
+      </Tappable>
     </AppModal>
   )
 }

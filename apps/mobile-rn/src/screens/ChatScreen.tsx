@@ -44,7 +44,6 @@ import {
   BackHandler,
   Keyboard,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -4375,7 +4374,8 @@ export function ChatScreen() {
       {showMaterialList ? (
         <AppModal visible={showMaterialList} variant="slide" onRequestClose={closeMaterialList}>
           <Tappable style={styles.modalMask} onPress={closeMaterialList}>
-            <Pressable
+            <Tappable
+              feedback={false}
               style={[styles.materialPopup, dialogHeightStyle]}
               onPress={(e) => e.stopPropagation()}
             >
@@ -4390,7 +4390,7 @@ export function ChatScreen() {
                 loading={materialLoading}
                 onClose={closeMaterialList}
               />
-            </Pressable>
+            </Tappable>
           </Tappable>
         </AppModal>
       ) : null}
@@ -4437,7 +4437,11 @@ export function ChatScreen() {
       {/* 二维码弹窗(对齐 Uniapp qr-code-modal) */}
       <AppModal visible={qrCodeVisible} variant="fade" onRequestClose={hideQrCode}>
         <Tappable style={styles.modalMask} onPress={hideQrCode}>
-          <Pressable style={styles.qrCodeContent} onPress={(e) => e.stopPropagation()}>
+          <Tappable
+            feedback={false}
+            style={styles.qrCodeContent}
+            onPress={(e) => e.stopPropagation()}
+          >
             <CloseButton
               size="xl"
               hitSlop={8}
@@ -4457,7 +4461,7 @@ export function ChatScreen() {
             <Tappable onLongPress={handleLongPressQrCode} style={styles.qrCodeHint}>
               <Text style={styles.qrCodeHintText}>{tStatic('uiText.longPressQrToSave')}</Text>
             </Tappable>
-          </Pressable>
+          </Tappable>
         </Tappable>
       </AppModal>
 
@@ -4782,7 +4786,11 @@ export function ChatScreen() {
         onRequestClose={() => setPreviewImageUrl(null)}
       >
         <View style={styles.imagePreviewOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPreviewImageUrl(null)} />
+          <Tappable
+            feedback={false}
+            style={StyleSheet.absoluteFill}
+            onPress={() => setPreviewImageUrl(null)}
+          />
           {previewImageUrl ? (
             <AppImage
               source={{ uri: previewImageUrl }}

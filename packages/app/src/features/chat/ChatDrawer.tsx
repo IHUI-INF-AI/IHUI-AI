@@ -13,7 +13,7 @@
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   rnGeometry,
@@ -98,14 +98,16 @@ export function ChatDrawer({
 
   return (
     <AppModal visible variant="fade" onRequestClose={onClose}>
-      <Pressable
+      <Tappable
+        feedback={false}
         accessibilityRole="button"
         style={styles.overlay}
         onPress={onClose}
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
       >
-        <Pressable
+        <Tappable
+          feedback={false}
           accessibilityRole="button"
           style={styles.panel}
           onPress={(event) => event.stopPropagation()}
@@ -253,8 +255,8 @@ export function ChatDrawer({
               </Button>
             ) : null}
           </View>
-        </Pressable>
-      </Pressable>
+        </Tappable>
+      </Tappable>
     </AppModal>
   )
 }

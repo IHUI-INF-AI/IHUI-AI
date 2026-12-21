@@ -13,7 +13,7 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -133,14 +133,16 @@ export function ChatPickers({
 
   return (
     <AppModal visible variant="fade" onRequestClose={onClose}>
-      <Pressable
+      <Tappable
+        feedback={false}
         accessibilityRole="button"
         style={styles.overlay}
         onPress={onClose}
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
       >
-        <Pressable
+        <Tappable
+          feedback={false}
           accessibilityRole="button"
           style={[styles.sheet, sheetMaxStyle]}
           onPress={(event) => event.stopPropagation()}
@@ -314,8 +316,8 @@ export function ChatPickers({
               </ScrollView>
             </View>
           ) : null}
-        </Pressable>
-      </Pressable>
+        </Tappable>
+      </Tappable>
     </AppModal>
   )
 }

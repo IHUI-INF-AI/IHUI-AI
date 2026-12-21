@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -34,7 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
-import { AppImage, Button, Input } from '@ihui/ui-native'
+import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -208,7 +208,8 @@ export function MessageInput({
         {/* 文本输入区(语音模式下隐藏) */}
         {/* pressable-exempt: 按住说话手势区，按压由长按录音状态驱动 */}
         {isVoiceMode ? (
-          <Pressable
+          <Tappable
+            feedback={false}
             accessibilityRole="button"
             style={styles.voiceBarWrap}
             onPressIn={onVoiceStart}
@@ -234,7 +235,7 @@ export function MessageInput({
                 ))}
               </View>
             ) : null}
-          </Pressable>
+          </Tappable>
         ) : (
           <Input
             plain

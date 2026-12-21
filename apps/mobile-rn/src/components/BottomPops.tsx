@@ -27,7 +27,6 @@ import {
   Easing,
   PanResponder,
   type PanResponderInstance,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -40,13 +39,7 @@ import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useI18n, tGlobal } from '../i18n'
 
-import {
-  rnGeometry,
-  rnRadius,
-  rnSpacing,
-  FONT_WEIGHTS,
-  rnType,
-} from '@ihui/design-tokens'
+import { rnGeometry, rnRadius, rnSpacing, FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { modalScrim, sheetSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
@@ -56,6 +49,7 @@ import {
   KeyboardAware,
   setOpenAppSettingsFailureHandler,
   setOpenExternalFailureHandler,
+  Tappable,
 } from '@ihui/ui-native'
 
 export interface BottomPopsProps {
@@ -243,7 +237,8 @@ export function BottomPops({
           pointerEvents="auto"
           style={[styles.mask, { backgroundColor: modalScrim(dark), opacity: maskOpacity }]}
         >
-          <Pressable
+          <Tappable
+            feedback={false}
             style={StyleSheet.absoluteFill}
             onPress={handleClose}
             accessibilityLabel={t('common.closeOverlay')}

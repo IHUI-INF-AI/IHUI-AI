@@ -11,14 +11,7 @@
  * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
  */
 import { useEffect, useRef, useState } from 'react'
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, Gauge } from 'lucide-react-native'
 import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
@@ -100,7 +93,7 @@ export function MasterTierPicker({
 
   const vw = viewportWidth || 1024
   const vh = viewportHeight || 768
-  // NativeWind 的 css-interop 会把 `<Pressable style={函数}>` 的整份内联样式吃成空对象
+  // NativeWind 的 css-interop 会把 `<Tappable feedback={false} style={函数}>` 的整份内联样式吃成空对象
   // （布局退化成一列，2026-12-18 真机复现）；统一走 `Tappable` + 数组 style，按压/悬停/聚焦
   // 状态由本地 state 驱动，Web 与 RN 同一份。
   const triggerStyle: ViewStyle[] = [
@@ -158,14 +151,10 @@ export function MasterTierPicker({
         </View>
       </Tappable>
 
-      <AppModal
-        visible={open}
-        variant="none"
-        onRequestClose={close}
-        statusBarTranslucent
-      >
+      <AppModal visible={open} variant="none" onRequestClose={close} statusBarTranslucent>
         <View style={styles.modalRoot}>
-          <Pressable
+          <Tappable
+            feedback={false}
             style={StyleSheet.absoluteFill}
             onPress={close}
             accessibilityRole="button"

@@ -18,7 +18,7 @@
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { View, Pressable, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
+import { View, Text, StyleSheet, type ViewStyle, type TextStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -494,7 +494,11 @@ export function PlazaScreen() {
           onPress={() => setNoticeVisible(false)}
           accessibilityLabel={t('plaza.index.closeDevNotice')}
         >
-          <Pressable style={styles.identityCard} onPress={(e) => e.stopPropagation()}>
+          <Tappable
+            feedback={false}
+            style={styles.identityCard}
+            onPress={(e) => e.stopPropagation()}
+          >
             <Text style={styles.identityTitle}>{t('plaza.index.devNoticeTitle')}</Text>
             <View style={styles.noticeList}>
               <Text style={styles.noticeItem}>
@@ -528,7 +532,7 @@ export function PlazaScreen() {
             >
               <Text style={styles.identityBtnTextPrimary}>{t('common.gotIt')}</Text>
             </Button>
-          </Pressable>
+          </Tappable>
         </Tappable>
       </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}

@@ -25,7 +25,7 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
 import { useState } from 'react'
 import { Check, CreditCard, ShoppingCart } from 'lucide-react-native'
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 
 import {
@@ -195,7 +195,8 @@ export function ConfirmPurchasePopUp({
   return (
     <AppModal sameWindow visible={visible} variant="fade" onRequestClose={onCancel}>
       <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
-        <Pressable
+        <Tappable
+          feedback={false}
           style={StyleSheet.absoluteFill}
           onPress={loading ? undefined : onCancel}
           accessibilityLabel={t('purchaseNotice.closeA11y')}

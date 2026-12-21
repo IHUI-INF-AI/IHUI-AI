@@ -30,7 +30,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { scaleText } from '@ihui/rn-app'
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
@@ -47,7 +47,7 @@ import {
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { CloseButton, Button } from '@ihui/ui-native'
+import { CloseButton, Button, Tappable } from '@ihui/ui-native'
 import { BenefitItem } from './common/BenefitItem'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
@@ -122,7 +122,8 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
     <AppModal sameWindow visible variant="fade" onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
         {/* 遮罩点击关闭:与卡片兄弟共存(对齐 IntroducePopup absoluteFill 形态) */}
-        <Pressable
+        <Tappable
+          feedback={false}
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityLabel={t('sr.closeA11y')}

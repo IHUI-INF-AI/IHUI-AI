@@ -56,7 +56,6 @@ import {
   Easing,
   PanResponder,
   type PanResponderInstance,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -1165,7 +1164,7 @@ export function Drawer(props: DrawerProps) {
           pointerEvents={visible ? 'auto' : 'none'}
           style={[styles.overlay, { opacity: overlayOpacity }]}
         >
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <Tappable feedback={false} style={StyleSheet.absoluteFill} onPress={onClose} />
         </Animated.View>
 
         {/* 抽屉主体(左侧滑入) */}
@@ -1909,7 +1908,11 @@ export function Drawer(props: DrawerProps) {
         </Animated.View>
         {renameTarget ? (
           <View style={styles.renameOverlay}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
+            <Tappable
+              feedback={false}
+              style={StyleSheet.absoluteFill}
+              onPress={() => setRenameTarget(null)}
+            />
             <View style={styles.renameCard}>
               <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
               <TextField

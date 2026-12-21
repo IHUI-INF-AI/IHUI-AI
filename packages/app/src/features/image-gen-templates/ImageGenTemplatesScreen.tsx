@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
@@ -199,7 +199,8 @@ export function ImageGenTemplatesScreen({
       />
 
       <AppModal visible={preview !== null} variant="fade" onRequestClose={onClosePreview}>
-        <Pressable
+        <Tappable
+          feedback={false}
           accessibilityRole="button"
           style={styles.overlay}
           onPress={onClosePreview}
@@ -207,7 +208,12 @@ export function ImageGenTemplatesScreen({
           onAccessibilityEscape={onClosePreview}
         >
           {/* pressable-exempt: 弹层内容区(吞掉冒泡),不是按钮,不该有按压淡出 */}
-          <Pressable accessibilityRole="button" style={styles.sheet} onPress={() => undefined}>
+          <Tappable
+            feedback={false}
+            accessibilityRole="button"
+            style={styles.sheet}
+            onPress={() => undefined}
+          >
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle} numberOfLines={2}>
                 {preview?.name ?? t('imageGenTemplates.previewTitle')}
@@ -252,8 +258,8 @@ export function ImageGenTemplatesScreen({
             >
               <Text style={styles.secondaryButtonText}>{t('imageGenTemplates.goCreate')}</Text>
             </Button>
-          </Pressable>
-        </Pressable>
+          </Tappable>
+        </Tappable>
       </AppModal>
     </PageShell>
   )

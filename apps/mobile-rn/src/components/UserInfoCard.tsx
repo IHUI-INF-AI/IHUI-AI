@@ -27,7 +27,7 @@ import { formatDateTime } from '../lib/format-date'
  */
 import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
-import { StyleSheet, Text, Pressable, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Crown } from 'lucide-react-native'
 import { AppModal } from './common/AppModal'
 import { Avatar, badgeBox, cardSurface, Button, ProgressBar, Tappable } from '@ihui/ui-native'
@@ -156,9 +156,7 @@ function UserInfoCardNew({
   const isVip = userInfo.isVip === 1
   // 智汇值展示:数字优先;无数字时用调用方传入的 desc 文本兜底(与小程序端同一槽位)
   const tokenStr =
-    typeof userInfo.tokenQuantity === 'number'
-      ? formatPrice(userInfo.tokenQuantity)
-      : (desc ?? '')
+    typeof userInfo.tokenQuantity === 'number' ? formatPrice(userInfo.tokenQuantity) : (desc ?? '')
   const avatar = userInfo.avatarUrl ?? ''
 
   // 成长值进度条(对齐 Uniapp growthValue/growthMax)
@@ -316,7 +314,11 @@ function UserInfoCardNew({
         onRequestClose={() => setLevelModalVisible(false)}
       >
         {/* pressable-exempt: 等级弹窗全屏遮罩关闭层,点空白关弹窗不应有按压缩放 */}
-        <Pressable style={newStyles.modalOverlay} onPress={() => setLevelModalVisible(false)}>
+        <Tappable
+          feedback={false}
+          style={newStyles.modalOverlay}
+          onPress={() => setLevelModalVisible(false)}
+        >
           <View style={newStyles.modalCard}>
             <Text style={newStyles.modalTitle}>
               {vipLevel || (isVip ? t('profile.levelVip') : t('memberBenefits.tnNormal'))}
@@ -341,7 +343,7 @@ function UserInfoCardNew({
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>
             </Button>
           </View>
-        </Pressable>
+        </Tappable>
       </AppModal>
     </View>
   )

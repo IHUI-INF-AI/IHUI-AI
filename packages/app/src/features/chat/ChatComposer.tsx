@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ReactNode } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ChevronDown,
   FileText,
@@ -33,7 +33,15 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { CloseButton, AppImage, AppModal, Button, Input, OptionChip } from '@ihui/ui-native'
+import {
+  CloseButton,
+  AppImage,
+  AppModal,
+  Button,
+  Input,
+  OptionChip,
+  Tappable,
+} from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -364,7 +372,8 @@ export function ChatComposer({
         ) : null}
 
         {voiceMode ? (
-          <Pressable
+          <Tappable
+            feedback={false}
             accessibilityRole="button"
             style={styles.voiceBar}
             onLongPress={onVoiceStart}
@@ -376,7 +385,7 @@ export function ChatComposer({
             <Text style={styles.voiceHint}>
               {recording ? t('messageInput.recording') : t('messageInput.voiceHint')}
             </Text>
-          </Pressable>
+          </Tappable>
         ) : (
           <Input
             plain
@@ -485,7 +494,8 @@ export function ChatComposer({
             accessibilityViewIsModal
             onAccessibilityEscape={() => onModelSelectClose?.()}
           >
-            <Pressable
+            <Tappable
+              feedback={false}
               accessibilityRole="button"
               style={styles.pickerMask}
               onPress={() => onModelSelectClose?.()}
