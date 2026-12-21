@@ -35,9 +35,12 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 #: 2026-12-21 根治生产 /api/llm/complete 恒 401：NSSM 服务环境里残留的旧
 #: JWT_SECRET/JWT_ISSUER 会压过 pydantic 对 apps/ai-service/.env 的读取，导致本服务
 #: 拒绝主 API 现签发的全部令牌（健康问答等链路静默退回本地知识兜底）。
-#: 同机存在 apps/api/.env 时，它才是主 API 实际签发与部署自签探测共用的那一份；
+#: 主 API 生产启动器 deploy/local-prod/run-api-prod.ps1 先读 apps/api/.env，再用
+#: apps/api/.env.production.local 覆盖同名键；这里必须按同一顺序读取两份文件，
+#: 否则生产覆盖文件里的 JWT_SECRET 不会同步过来，仍然对不上主 API。
 #: 文件/键缺失时保持原配置不变，不改变 fail-closed 语义，也不打印密钥本体。
 API_ENV_FILE = ENV_FILE.parent.parent / "api" / ".env"
+API_PROD_ENV_FILE = API_ENV_FILE.with_name(".env.production.local")
 
 
 class Settings(BaseSettings):
@@ -575,20 +578,37 @@ class Settings(BaseSettings):
 settings = Settings()
 
 
-def sync_jwt_from_api_env(target: "Settings", api_env_file: Path | None = None) -> bool:
-    """把目标配置的 JWT_SECRET/JWT_ISSUER 对齐到主 API 的 .env（唯一真相源）。
+def sync_jwt_from_api_env(
+    target: "Settings",
+    api_env_file: Path | None = None,
+    api_prod_env_file: Path | None = None,
+) -> bool:
+    """把目标配置的 JWT_SECRET/JWT_ISSUER 对齐到主 API 的两份 .env（唯一真相源）。
 
-    返回是否命中并完成对齐；主 API .env 缺失或 JWT_SECRET 为空时返回 False，保持原值。
-    issuer 对齐固定值 ihui-ai —— apps/api 签发端写死该 issuer，残留的旧进程变量不能放行。
+    读取顺序与生产启动器一致：先 ``apps/api/.env``，再用
+    ``apps/api/.env.production.local`` 覆盖同名键（后者不存在时保持前一份的值）。
+    返回是否命中 JWT_SECRET 并完成对齐；两份文件都缺失或均未配置 JWT_SECRET 时
+    返回 False，保持原值。issuer 对齐固定值 ihui-ai —— apps/api 签发端写死该 issuer，
+    残留的旧进程变量不能放行。
     """
-    path = api_env_file if api_env_file is not None else API_ENV_FILE
     try:
         from dotenv import dotenv_values
-
-        values = dotenv_values(str(path))
-    except (ImportError, OSError, ValueError):
+    except ImportError:
         return False
-    secret = str((values or {}).get("JWT_SECRET") or "").strip()
+    paths = (
+        api_env_file if api_env_file is not None else API_ENV_FILE,
+        api_prod_env_file if api_prod_env_file is not None else API_PROD_ENV_FILE,
+    )
+    merged: dict[str, str | None] = {}
+    for path in paths:
+        try:
+            values = dotenv_values(str(path))
+        except (OSError, ValueError):
+            continue
+        for key, value in (values or {}).items():
+            if value is not None:
+                merged[str(key)] = value
+    secret = str(merged.get("JWT_SECRET") or "").strip()
     if not secret:
         return False
     target.jwt_secret = secret
