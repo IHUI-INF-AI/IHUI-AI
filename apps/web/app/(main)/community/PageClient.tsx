@@ -30,6 +30,7 @@ import { useAgent } from '@/hooks/use-agent'
 import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
+import { TELEGRAM_COMMUNITY_URL } from '@/components/marketing/footer-data'
 
 interface BannerRow {
   id?: string | number
@@ -177,6 +178,7 @@ export default function CommunityPageClient() {
   const t = useTranslations('community')
   const ta = useTranslations('agent')
   const tc = useTranslations('common')
+  const tf = useTranslations('footer')
 
   const [keyword, setKeyword] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -284,6 +286,33 @@ export default function CommunityPageClient() {
           </button>
         </div>
       </header>
+
+      <a
+        href={TELEGRAM_COMMUNITY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="community-telegram-entry"
+        className="flex items-center justify-between gap-3 rounded-lg bg-cta px-4 py-3 text-cta-foreground transition-opacity hover:opacity-90"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <Image
+            src="/footer/tuiguangpingtai/telegram.png"
+            alt=""
+            width={20}
+            height={20}
+            className="h-5 w-5 shrink-0 object-contain dark:invert"
+          />
+          <span className="min-w-0">
+            <span className="block truncate text-body font-semibold">
+              {tf('telegramCommunityTitle')}
+            </span>
+            <span className="block truncate text-caption opacity-70">
+              {tf('telegramCommunityDesc')}
+            </span>
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
+      </a>
 
       {banners.length > 0 ? (
         <section aria-label={t('banners')} className="flex gap-3 overflow-x-auto pb-1">

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -64,11 +65,7 @@ export default function MyPapersPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'papers'] }),
   })
 
-  function openCreate() {
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
-  }
+  const openCreate = makeOpenFormHandler({ setForm, form: EMPTY_FORM, setErr, setOpen })
   function closeDialog() {
     if (createMut.isPending) return
     setOpen(false)

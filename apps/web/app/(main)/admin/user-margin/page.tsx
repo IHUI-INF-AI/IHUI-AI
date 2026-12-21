@@ -5,9 +5,9 @@
 'use client'
 
 import {
-  closeFormDialog,
+  makeCloseFormHandler,
+  makeOpenFormHandler,
   createRequiredFormSubmit,
-  openFormDialog,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -88,9 +88,7 @@ export default function UserMarginPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })
   function openEdit(item: Item) {
     openEditFormDialog({
       item: item,
@@ -100,9 +98,7 @@ export default function UserMarginPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   const submit = createRequiredFormSubmit({
     setErr: (message) => {
       if (message) toast.error(message)

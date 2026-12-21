@@ -22,9 +22,10 @@
 //   node scripts/audit-missing-indexes.mjs                 # 对账并报红/放行
 //   node scripts/audit-missing-indexes.mjs --json          # 机器可读输出
 //   node scripts/audit-missing-indexes.mjs --verify-sql    # 附带校验 BUG-29 补齐迁移的括号/DO 块静态配平
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { resolve, basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from '../packages/database/scripts/lib/walk-files.mjs'
 
 // BUG-29 幂等补齐迁移（离线静态分析生成，格1/格2/格3 全带 IF NOT EXISTS / DO 守卫）
 export const BUG29_MIGRATION = '20261106150000_fix_missing_indexes_fks.sql'
@@ -78,13 +79,9 @@ export function parseIndexCols(raw) {
 
 /** @returns {Map<string,{table:string,cols:Set<string>,file:string}>} 索引名 -> 定义 */
 export function collectDeclaredIndexes(schemaDir) {
-  const walk = (dir) =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? walk(resolve(dir, e.name)) : [resolve(dir, e.name)],
-    )
   const out = new Map()
   if (!existsSync(schemaDir)) throw new Error(`schema 目录不存在: ${schemaDir}`)
-  for (const f of walk(schemaDir).filter((p) => p.endsWith('.ts'))) {
+  for (const f of walkFiles(schemaDir).filter((p) => p.endsWith('.ts'))) {
     const txt = readFileSync(f, 'utf-8')
     const tblRe = /pgTable\s*\(\s*['"`]([\w]+)['"`]/g
     let tm
@@ -124,13 +121,9 @@ export function collectDeclaredIndexes(schemaDir) {
  * @returns {Map<string,{table:string,cols:Set<string>,file:string}>} 索引名 -> DDL 定义
  */
 export function collectMigratedIndexes(drizzleDir) {
-  const walk = (dir) =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? walk(resolve(dir, e.name)) : [resolve(dir, e.name)],
-    )
   const out = new Map()
   if (!existsSync(drizzleDir)) throw new Error(`迁移目录不存在: ${drizzleDir}`)
-  for (const f of walk(drizzleDir).filter((p) => p.endsWith('.sql'))) {
+  for (const f of walkFiles(drizzleDir).filter((p) => p.endsWith('.sql'))) {
     const sql = stripSqlComments(readFileSync(f, 'utf-8'))
     const re =
       /CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)["`]?\s+ON\s+(?:ONLY\s+)?["`]?([\w]+)["`]?\s*(?:USING\s+\w+\s*)?\(([^()]*(?:\([^()]*\))?[^()]*)\)/gi

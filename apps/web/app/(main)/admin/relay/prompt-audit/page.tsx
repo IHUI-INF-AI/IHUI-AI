@@ -16,7 +16,7 @@
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
 import { formatDate } from '@/lib/date-utils'
-import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -194,14 +194,7 @@ export default function PromptAuditPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const openCreate = () => {
-    openFormDialog({
-      setEditing,
-      setForm,
-      form: emptyForm,
-      setOpen: setDialogOpen,
-    })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })
   const openEdit = (rule: AuditRule) => {
     openEditFormDialog({
       item: rule,

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -81,9 +81,7 @@ export default function EduCourseCategoriesPage() {
     onSuccess: () => setIds([]),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   function openEdit(r: Category) {
     openEditFormDialog({
       item: r,
@@ -103,9 +101,7 @@ export default function EduCourseCategoriesPage() {
       setOpen,
     })
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)

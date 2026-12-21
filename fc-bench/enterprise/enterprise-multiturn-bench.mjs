@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { loadKey } from './api-key.mjs';
 import { makeThrottle } from './throttle.mjs';
+import { runCasePool } from '../lib/check-log.mjs';
 
 const ROOT = path.resolve(import.meta.dirname);
 const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
@@ -571,14 +572,7 @@ async function runCase(testCase) {
 
 const selected = cases.slice(OFFSET, OFFSET + LIMIT);
 const results = [];
-let cursor = 0;
-async function worker() {
-  while (cursor < selected.length) {
-    const index = cursor++;
-    results[index] = await runCase(selected[index]);
-  }
-}
-await Promise.all(Array.from({ length: Math.min(CONC, selected.length) }, worker));
+await runCasePool(selected, runCase, results, CONC);
 
 const infra = results.filter((r) => r.infra);
 const valid = results.filter((r) => !r.infra);

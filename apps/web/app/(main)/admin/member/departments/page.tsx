@@ -5,9 +5,9 @@
 'use client'
 
 import {
-  closeFormDialog,
+  makeCloseFormHandler,
+  makeOpenFormHandler,
   createRequiredFormSubmit,
-  openFormDialog,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -91,9 +91,7 @@ export default function UserDeptPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })
   function openEdit(item: Department) {
     openEditFormDialog({
       item: item,
@@ -103,9 +101,7 @@ export default function UserDeptPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   const submit = createRequiredFormSubmit({
     setErr: (message) => {
       if (message) toast.error(message)

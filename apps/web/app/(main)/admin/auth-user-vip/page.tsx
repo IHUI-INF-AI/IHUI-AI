@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -82,14 +82,7 @@ export default function AuthUserVipPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({
-      setEditing,
-      setForm,
-      form: EMPTY_FORM,
-      setOpen,
-    })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setOpen })
   function openEdit(item: AuthUserVip) {
     openEditFormDialog({
       item: item,
@@ -99,9 +92,7 @@ export default function AuthUserVipPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.vipId.trim() || !form.progress.trim()) {

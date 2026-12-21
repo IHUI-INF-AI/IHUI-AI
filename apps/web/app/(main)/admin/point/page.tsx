@@ -5,8 +5,8 @@
 'use client'
 
 import {
-  closeFormDialog,
-  openFormDialog,
+  makeCloseFormHandler,
+  makeOpenFormHandler,
   createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -86,9 +86,7 @@ export default function AdminPointPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
 
   function openEdit(channel: Channel) {
     openEditFormDialog({
@@ -101,9 +99,7 @@ export default function AdminPointPage() {
     })
   }
 
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
 
   const submit = createRequiredFormSubmit({
     setErr,

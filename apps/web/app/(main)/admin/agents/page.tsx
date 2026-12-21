@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
@@ -105,9 +105,7 @@ export default function AdminAgentsPage() {
     })
   }
 
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
 
   const submit = createRequiredFormSubmit({
     setErr,

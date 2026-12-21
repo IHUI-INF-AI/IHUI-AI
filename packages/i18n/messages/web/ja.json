@@ -18106,6 +18106,8 @@
     "models": "大規模モデル",
     "officialApp": "公式アカウント",
     "officialPromotion": "公式プロモートプラットフォーム",
+      "telegramCommunityTitle": "Telegram コミュニティ",
+      "telegramCommunityDesc": "公式メインコミュニティ · 交流と運営",
     "officialWechat": "マイWeChat",
     "openOnGitcode": "GitCodeで開く",
     "openOnGitee": "Giteeで開く",
