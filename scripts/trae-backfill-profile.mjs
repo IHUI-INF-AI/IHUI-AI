@@ -32,7 +32,7 @@
  * 退出码:0 成功(含"无需补")/ 1 业务失败 / 2 未判定。
  */
 import path from 'node:path'
-import { resolveModuleUrl } from './lib/script-utils.mjs'
+import { parseEncryptedSecrets, resolveModuleUrl } from './lib/script-utils.mjs'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -110,14 +110,7 @@ async function fetchUserInfo(token) {
  */
 export async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
   const { decryptField, encryptField, db, aiRelayAccountPool, eq } = deps
-  const sec = (r) => {
-    try {
-      return r.secretsEnc ? JSON.parse(decryptField(r.secretsEnc)) : null
-    } catch {
-      return null
-    }
-  }
-  const acctOf = (r) => sec(r)?.profile?.account ?? sec(r)?.sessionTemplate?.account ?? null
+  const acctOf = (r) => parseEncryptedSecrets(r, decryptField)?.profile?.account ?? parseEncryptedSecrets(r, decryptField)?.sessionTemplate?.account ?? null
 
   const out = { repaired: [], skipped: [], failed: [] }
   for (const r of rows) {
@@ -153,7 +146,7 @@ export async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
       out.repaired.push({ uid, name: r.name, account, dryRun: true })
       continue
     }
-    const prev = sec(r) ?? {}
+    const prev = parseEncryptedSecrets(r, decryptField) ?? {}
     const nextSecrets = { ...prev, profile, sessionTemplate }
     const applied = await db
       .update(aiRelayAccountPool)

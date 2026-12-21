@@ -30,47 +30,47 @@ function categoryRank(item: FreeChannelItem): number {
   return 3
 }
 
-/** 接口异常时的兜底清单（常用 5 个），正常路径始终以接口为准。 */
+/** 接口异常时的兜底清单（已按官网核验的常用渠道），正常路径始终以接口为准。 */
 export const FALLBACK_FREE_CHANNELS: readonly FreeChannelItem[] = [
-  {
-    code: 'cloudflare_workers_ai',
-    name: 'Cloudflare Workers AI',
-    category: 'international',
-    quota: '10000 neurons/天（约 10M tokens）',
-    signupUrl: 'https://dash.cloudflare.com',
-    zeroCost: false,
-  },
-  {
-    code: 'github_models',
-    name: 'GitHub Models',
-    category: 'international',
-    quota: '免费层 150 次/天',
-    signupUrl: 'https://github.com/settings/tokens',
-    zeroCost: false,
-  },
-  {
-    code: 'huggingface',
-    name: 'Hugging Face Inference API',
-    category: 'international',
-    quota: '免费层 1000 次/天',
-    signupUrl: 'https://huggingface.co/register',
-    zeroCost: false,
-  },
   {
     code: 'pollinations',
     name: 'Pollinations',
     category: 'international',
-    quota: '永久免费，无需注册',
+    quota: '无需注册和密钥，免费模型 openai-fast（速率较低，适合兜底）',
     signupUrl: 'https://pollinations.ai',
     zeroCost: true,
   },
   {
-    code: 'llm7',
-    name: 'LLM7',
+    code: 'zhipu',
+    name: '智谱 GLM',
+    category: 'domestic',
+    quota: 'GLM-4.7-Flash 等免费模型；新用户另赠 2000 万 tokens 体验包',
+    signupUrl: 'https://open.bigmodel.cn/console',
+    zeroCost: false,
+  },
+  {
+    code: 'qwen',
+    name: '阿里云百炼（通义千问）',
+    category: 'domestic',
+    quota: '每模型 100 万 tokens 免费额度，开通后 90 天有效（仅北京地域）',
+    signupUrl: 'https://bailian.console.aliyun.com/',
+    zeroCost: false,
+  },
+  {
+    code: 'cloudflare_workers_ai',
+    name: 'Cloudflare Workers AI',
     category: 'international',
-    quota: '5M tokens/天，无需密钥',
-    signupUrl: 'https://llm7.io',
-    zeroCost: true,
+    quota: '每天 10,000 Neurons 免费额度（约合 5 万–14 万输出 tokens）',
+    signupUrl: 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
+    zeroCost: false,
+  },
+  {
+    code: 'openrouter',
+    name: 'OpenRouter',
+    category: 'international',
+    quota: ':free 模型免费：20 次/分、50 次/天（累计充值 $10 后提至 1000 次/天）',
+    signupUrl: 'https://openrouter.ai/settings/keys',
+    zeroCost: false,
   },
 ]
 

@@ -62,3 +62,8 @@ export async function runTsxCliScript({
     child.on('exit', (code, signal) => resolve(signal ? 2 : (code ?? 2)))
   })
 }
+
+/** 构造以固定元信息调用 TS CLI 脚本的运行器。 */
+export function makeTsxCliRunner(meta) {
+  return (argv) => runTsxCliScript({ argv, ...meta })
+}

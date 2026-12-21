@@ -124,29 +124,33 @@ _REGISTRY: list[FreeProvider] = [
     # ---------------- 国内 provider(中文场景优化) ----------------
     FreeProvider(
         provider_code="moonshot",
-        display_name="Moonshot Kimi(月之暗面)",
+        display_name='Moonshot Kimi',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://platform.moonshot.cn/console",
-        free_quota="Kimi-K2 免费(8B 模型永久免费)/ 15M tokens/月体验额度",
+        signup_url='https://platform.moonshot.cn/console',
+        free_quota='新用户 15 元代金券，实名认证后 3 个月内有效',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://api.moonshot.cn/v1",
         key_env_vars=["MOONSHOT_API_KEY"],
         default_models=["kimi-k2", "moonshot-v1-8k"],
         docs_url="https://platform.moonshot.cn/docs",
-        notes="国内长上下文最强(200K),支持 function calling",
+        notes='2026-12 核实：改为新用户代金券，不再标注 Kimi-K2 永久免费',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="zhipu",
-        display_name="智谱 GLM(清言)",
+        display_name='智谱 GLM',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://open.bigmodel.cn/console",
-        free_quota="glm-4-flash 永久免费 / glm-4-air 100M tokens 免费额度",
+        signup_url='https://open.bigmodel.cn/console',
+        free_quota='GLM-4.7-Flash / GLM-4.5-Flash / GLM-4-Flash 免费模型；新用户另赠 2000 万 tokens 体验包',
         rate_limit="100 RPM(免费层)",
         default_base_url="https://open.bigmodel.cn/api/paas/v4",
         key_env_vars=["ZHIPU_API_KEY"],
         default_models=["glm-4-flash", "glm-4-air"],
         docs_url="https://open.bigmodel.cn/dev/api",
-        notes="清华系,中文场景表现优,支持 function calling",
+        notes='2026-12 核实：GLM-4.7-Flash、GLM-4.5-Flash、GLM-4-Flash-250414 列为免费模型；GLM-5.3-Flash 为收费模型',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="deepseek",
@@ -178,55 +182,63 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="qwen",
-        display_name="阿里通义千问(DashScope)",
+        display_name='阿里云百炼（通义千问）',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://dashscope.console.aliyun.com",
-        free_quota="qwen-turbo 100M tokens 免费 / qwen-long 1M tokens 体验",
+        signup_url='https://bailian.console.aliyun.com/',
+        free_quota='每模型 100 万 tokens 免费额度，开通后 90 天有效（仅北京地域）',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         key_env_vars=["DASHSCOPE_API_KEY"],
         default_models=["qwen-turbo", "qwen-plus", "qwen-long"],
         docs_url="https://help.aliyun.com/zh/dashscope",
-        notes="阿里云,OpenAI 兼容模式,multimodal 支持",
+        notes='2026-12 核实：新用户免费额度仅北京地域，各模型独立计算，通常 100 万 tokens、有效期 90 天',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="doubao",
-        display_name="字节豆包(火山引擎)",
+        display_name='字节豆包（火山引擎）',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://console.volcengine.com/ark",
-        free_quota="doubao-pro 5M tokens 免费体验 / 新用户 50 元额度",
+        signup_url='https://console.volcengine.com/ark',
+        free_quota='火山引擎方舟协作计划每日免费额度（以控制台当前活动为准）',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://ark.cn-beijing.volces.com/api/v3",
         key_env_vars=["VOLC_API_KEY", "ARK_API_KEY"],
         default_models=["doubao-pro-32k", "doubao-pro-4k"],
         docs_url="https://www.volcengine.com/docs/82379",
-        notes="字节跳动,OpenAI 兼容,需 endpoint_id 调用",
+        notes='2026-12 核实：旧「doubao-pro 5M 免费 / 新用户 50 元」口径已过时，改为每日免费额度说明',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="wenxin",
-        display_name="百度文心一言",
+        display_name='百度千帆（文心）',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://console.bce.baidu.com/qianfan",
-        free_quota="ERNIE-Speed-8K 永久免费 / ERNIE-Lite-8K 免费",
+        signup_url='https://console.bce.baidu.com/qianfan/',
+        free_quota='17 款预置模型各送 100 万 tokens，有效期 3 个月',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://qianfan.baidubce.com/v2",
         key_env_vars=["QIANFAN_API_KEY", "QIANFAN_SECRET_KEY"],
         default_models=["ernie-speed-8k", "ernie-lite-8k"],
         docs_url="https://cloud.baidu.com/doc/WENXINWORKSHOP",
-        notes="百度,需 API Key + Secret Key 双参数",
+        notes='2026-12 核实：旧 ERNIE-Speed/Lite 永久免费口径已过时；需使用新版 Bearer API Key',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="hunyuan",
-        display_name="腾讯混元",
+        display_name='腾讯混元（TokenHub）',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://cloud.tencent.com/product/hunyuan",
-        free_quota="hunyuan-lite 永久免费 / hunyuan-pro 10M tokens 体验",
+        signup_url='https://console.cloud.tencent.com/tokenhub',
+        free_quota='新用户每模型 100 万 tokens 体验额度，领取后 90 天有效',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://api.hunyuan.cloud.tencent.com/v1",
         key_env_vars=["HUNYUAN_API_KEY", "TENCENT_CLOUD_SECRET_ID"],
         default_models=["hunyuan-lite", "hunyuan-pro"],
         docs_url="https://cloud.tencent.com/document/product/1729",
-        notes="腾讯云,需 SecretId + SecretKey 签名",
+        notes='2026-12 核实：旧 hunyuan-lite 永久免费口径已过时；改为 TokenHub 新用户免费额度',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="stepfun",
@@ -275,54 +287,60 @@ _REGISTRY: list[FreeProvider] = [
     # base_url 指向站内中继),不在本次弃用范围。
     FreeProvider(
         provider_code="siliconcloud",
-        display_name="SiliconCloud 硅基流动",
+        display_name='硅基流动 SiliconCloud',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://siliconflow.cn",
-        free_quota="14 元新用户额度 / Qwen2.5-7B 等小模型永久免费",
+        signup_url='https://cloud.siliconflow.cn/account/ak',
+        free_quota='价格页标注「免费」的模型 0 元调用（需实名认证，限速以模型广场为准）',
         rate_limit="100 RPM(免费层)",
         default_base_url="https://api.siliconflow.cn/v1",
         key_env_vars=["SILICONCLOUD_API_KEY"],
         default_models=["Qwen/Qwen2.5-7B-Instruct", "deepseek-ai/DeepSeek-V2-Chat"],
         docs_url="https://docs.siliconflow.cn",
-        notes="国内聚合平台,聚合 200+ 国内外模型",
+        notes='2026-12 核实：只保留标注「免费」的模型；不再声称 Qwen2.5-7B 永久免费或固定 14 元额度',
         recharge_url="https://cloud.siliconflow.cn/account/billing",
         balance_endpoint="https://api.siliconflow.cn/v1/user/info",
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="modelscope",
-        display_name="魔搭 ModelScope",
+        display_name='魔搭 ModelScope',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://modelscope.cn",
-        free_quota="Qwen 系列免费 / 1M tokens 体验额度",
+        signup_url='https://modelscope.cn/my/myaccesstoken',
+        free_quota='每日登录领 200–250 魔粒，可抵扣 API 推理调用',
         rate_limit="60 RPM(免费层)",
         default_base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
         key_env_vars=["MODELSCOPE_API_KEY", "DASHSCOPE_API_KEY"],
         default_models=["Qwen/Qwen2.5-7B-Instruct"],
         docs_url="https://www.modelscope.cn/docs",
-        notes="阿里达摩院,与 DashScope 共用 key",
+        notes='2026-12 核实：每日魔粒 24 小时内有效；API-Inference 需绑定已实名阿里云账号',
+        free_tier=True,
+        zero_cost=False,
     ),
 
     # ---------------- 国际 provider(英文场景优化) ----------------
     FreeProvider(
         provider_code="groq",
-        display_name="Groq",
+        display_name='Groq',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://console.groq.com",
-        free_quota="Llama 系列免费 / 100 RPD(每天请求数)开发者层",
+        signup_url='https://console.groq.com/keys',
+        free_quota='免费层约 1000 次/天（按模型限速，如 GPT-OSS 120B/20B、Qwen3.8 27B）',
         rate_limit="100 RPM / 14400 RPD(免费层)",
         default_base_url="https://api.groq.com/openai/v1",
         key_env_vars=["GROQ_API_KEY"],
         default_models=["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
         docs_url="https://console.groq.com/docs",
-        notes="LPU 推理芯片,500+ tokens/s,免费层最快",
+        notes='2026-12 核实：免绑卡，免费层按组织与模型计限；旧 Llama 100 RPD 口径已过时',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         # 2026-08-02 接入 Google AI Studio(Gemini 免费层)
         provider_code="gemini",
-        display_name="Google AI Studio (Gemini)",
+        display_name='Google AI Studio（Gemini）',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://aistudio.google.com/apikey",
-        free_quota="gemini-2.5-flash / gemini-2.0-flash 免费层(每日限额,需代理)",
+        signup_url='https://aistudio.google.com/api-keys',
+        free_quota='指定模型免费层（Gemini 3.8 Flash / 3.6 Flash，限速按账号显示）',
         rate_limit="15 RPM / 1500 RPD / 100万 tokens/天(免费层)",
         default_base_url="https://generativelanguage.googleapis.com/v1beta/openai",
         key_env_vars=["GEMINI_API_KEY"],
@@ -330,7 +348,9 @@ _REGISTRY: list[FreeProvider] = [
         # 改 gemini-2.0-flash 放第一(429 配额耗尽=DEGRADED 仍显示,不是 404 DOWN)
         default_models=["gemini/gemini-2.0-flash", "gemini/gemini-2.0-flash-lite", "gemini/gemini-2.5-flash"],
         docs_url="https://ai.google.dev/gemini-api/docs",
-        notes="Google AI Studio OpenAI 兼容接口,1M context,免费层按日重置,国内需代理",
+        notes='2026-12 核实：需要 Google 账号及受支持地区，限速在 AI Studio 查看',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="mistral",
@@ -347,16 +367,18 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="cohere",
-        display_name="Cohere",
+        display_name='Cohere',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://dashboard.cohere.com",
-        free_quota="Command-R 1000 API calls/月(开发者层)",
+        signup_url='https://dashboard.cohere.com/api-keys',
+        free_quota='Evaluation Key 每月 1,000 次 API 调用（试用额度）',
         rate_limit="100 RPM(免费层)",
         default_base_url="https://api.cohere.ai/v1",
         key_env_vars=["COHERE_API_KEY"],
         default_models=["command-r", "command-r-plus"],
         docs_url="https://docs.cohere.com",
-        notes="RAG 场景强,支持 web search 工具",
+        notes='2026-12 核实：试用密钥适合 RAG、向量与重排测试，Chat 20 RPM / Rerank 10 RPM',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="togetherai",
@@ -392,25 +414,27 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="openrouter",
-        display_name="OpenRouter",
-        category=ProviderCategory.CREDITS,
-        signup_url="https://openrouter.ai/keys",
-        free_quota="多个 :free 后缀模型免费(Llama-3.3-70B-Instruct:free 等)",
+        display_name='OpenRouter',
+        category=ProviderCategory.INTERNATIONAL,
+        signup_url='https://openrouter.ai/settings/keys',
+        free_quota=':free 模型免费：20 次/分、50 次/天（累计充值 $10 后提至 1000 次/天）',
         rate_limit="20 RPM(免费层)",
         default_base_url="https://openrouter.ai/api/v1",
         key_env_vars=["OPENROUTER_API_KEY"],
         default_models=["meta-llama/llama-3.3-70b-instruct:free", "google/gemini-flash-1.5:free"],
         docs_url="https://openrouter.ai/docs",
-        notes="聚合 290+ 模型,:free 后缀完全免费",
+        notes='2026-12 核实：基础免费额度不用充值；免费模型名单会轮换',
         recharge_url="https://openrouter.ai/credits",
         balance_endpoint="https://openrouter.ai/api/v1/credits",
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="cloudflare_workers_ai",
-        display_name="Cloudflare Workers AI",
+        display_name='Cloudflare Workers AI',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://dash.cloudflare.com",
-        free_quota="10000 neurons/天(免费层,约 10M tokens)",
+        signup_url='https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
+        free_quota='每天 10,000 Neurons 免费额度（约合 5 万–14 万输出 tokens）',
         rate_limit="50 RPM(免费层)",
         default_base_url="https://api.cloudflare.com/client/v4/accounts",
         key_env_vars=["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
@@ -418,27 +442,24 @@ _REGISTRY: list[FreeProvider] = [
         # memory: GLM-5.2 自 2026-07-28 起从 Workers Free plan 移除
         default_models=["@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwq-32b"],
         docs_url="https://developers.cloudflare.com/workers-ai",
-        notes="边缘推理,需 account_id,模型名 @cf/ 前缀,免费层用 glm-4.7-flash(非 glm-5.2)",
+        notes='2026-12 核实：Neurons 为计算用量，每天 00:00 UTC 重置；需带 Workers AI 权限的 Token 与 Account ID',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="nvidia_nim",
-        display_name="NVIDIA NIM",
+        display_name='NVIDIA NIM',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://build.nvidia.com",
-        free_quota="1000 credits(约 1000 次调用)/ 永久免费层",
+        signup_url='https://build.nvidia.com/',
+        free_quota='43 个免费 API 端点，注册免绑卡（含 DeepSeek-V4.1-Flash、GLM-5.3-Flash 等）',
         rate_limit="40 RPM(免费层)",
         default_base_url="https://integrate.api.nvidia.com/v1",
         key_env_vars=["NVIDIA_API_KEY", "NIM_API_KEY"],
         default_models=["deepseek-ai/deepseek-v4-pro", "deepseek-ai/deepseek-v4-flash", "meta/llama-3.3-70b-instruct"],
         docs_url="https://docs.api.nvidia.com",
-        notes=(
-            "NVIDIA DGX 推理,Llama / DeepSeek / Qwen 全系列。"
-            "⚠️ 2026-07-31 实测:deepseek-v4-pro 200 OK ✅(主力推荐);"
-            "deepseek-r1 / qwen2.5-7b 间歇性 502(provider 限流,模型未下线);"
-            "llama-3.3-70b 间歇性超时(大模型冷启动,模型可用);"
-            "nemotron-4-340b-instruct 需 nvidia/nvidia/ 前缀且 NIM 1.14 docs 未列出(可能已下线,改用 llama-3.1-nemotron-70b-instruct)。"
-            "模型清单由 ModelSyncService 从 NVIDIA /v1/models 自动同步。"
-        ),
+        notes='2026-12 核实：开发测试用免费推理 API，配额以模型页为准；不再标注 1000 credits',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="github_models",
@@ -650,22 +671,18 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="pollinations",
-        display_name="Pollinations(无 key 免费)",
+        display_name='Pollinations',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://pollinations.ai",
-        free_quota="永久免费,无需注册无需 API 密钥",
+        signup_url='https://pollinations.ai',
+        free_quota='无需注册和密钥，免费模型 openai-fast（速率较低，适合兜底）',
         rate_limit="1 req/6-15 秒(匿名,极低速率)",
         default_base_url="https://text.pollinations.ai/openai",
         key_env_vars=[],  # 无需 key
         default_models=["openai-fast"],
         docs_url="https://pollinations.ai/docs",
-        notes=(
-            "OmniRoute 11 forever free 之一;无 key 免费顶级模型,速率极低仅适合兜底验证。"
-            "2026-07-31 修复:模型清单从 /models 端点实时获取,当前唯一可用免费模型为 openai-fast"
-            "(GPT-OSS 20B Reasoning LLM by OVH,别名 openai/gpt-oss/gpt-oss-20b/ovh-reasoning)。"
-            "旧模型名 gpt-5/claude/deepseek/llama-4/gemini 已下线(返回 404 Model not found)。"
-            "text.pollinations.ai 为 legacy API,enter.pollinations.ai 为新平台(需 sk_ key,无速率限制)。"
-        ),
+        notes='2026-12 核实：匿名可调用 openai-fast；新平台 enter.pollinations.ai 需申请 sk_ 密钥',
+        free_tier=False,
+        zero_cost=True,
     ),
     FreeProvider(
         provider_code="qoder",
@@ -702,16 +719,18 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="ovhcloud",
-        display_name="OVHcloud AI(欧洲节点)",
+        display_name='OVHcloud AI Endpoints',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://www.ovhcloud.com/en/public-cloud/ai/",
-        free_quota="免费层(需 OVH 账号)",
+        signup_url='https://endpoints.ai.cloud.ovh.net/',
+        free_quota='匿名每模型 2 次/分钟；API Key 档 400 次/分钟（需 Public Cloud 项目）',
         rate_limit="60 RPM",
         default_base_url="https://gra.ai.cloud.ovh.net/v1",
         key_env_vars=["OVH_AI_API_KEY"],
         default_models=["meta-llama/Llama-3.3-70B-Instruct"],
         docs_url="https://docs.ovh.com/gb/en/public-cloud/ai/",
-        notes="OmniRoute v3.8.49 新增;欧洲 GPU 云,GDPR 合规节点",
+        notes='2026-12 核实：匿名免注册免 API Key 可直接调用，限速按 IP 与模型计算',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="requesty",
@@ -730,22 +749,18 @@ _REGISTRY: list[FreeProvider] = [
     # ---------------- default_models.json 已有但 registry 未注册(2026-07-30 补) ----------------
     FreeProvider(
         provider_code="opencode_zen",
-        display_name="OpenCode Zen(免费编码模型)",
+        display_name='OpenCode Zen',
         category=ProviderCategory.INTERNATIONAL,
-        signup_url="https://opencode.ai/auth",
-        free_quota="recurring-uncapped(轮换免费编码模型,实际免费模型 2 个)",
+        signup_url='https://opencode.ai/auth',
+        free_quota='轮换免费编码模型（当前约 12 款，以官网模型页为准）',
         rate_limit="无明确限制",
         default_base_url="https://opencode.ai/zen/v1",
         key_env_vars=[],  # 无需 key(免费模型层已验证无 key 可调)
         default_models=["big-pickle", "glm-4.7-free"],
         docs_url="https://opencode.ai/docs/zen",
-        notes=(
-            "OmniRoute 标注 recurring-uncapped;正确 base_url 为 https://opencode.ai/zen/v1(非 api.opencode.ai)。"
-            "2026-07-31 修复:从 /zen/v1/models 实时拉取,当前实际免费模型仅 2 个:big-pickle / glm-4.7-free。"
-            "旧 default_models 中的 deepseek-v4-flash-free / mimo-v2.5-free / qwen3.6-plus-free / minimax-m3-free"
-            "不在实际模型列表中(返回 'Not Found')。big-pickle-stealth 也不存在,正确名为 big-pickle。"
-            "其他模型(gpt-5.x/claude-*/gemini-*/kimi-k2/qwen3-coder/glm-4.6 等)需 OPENCODE_API_KEY 付费调用。"
-        ),
+        notes='2026-12 核实：免费模型名单持续轮换，旧「实际免费模型 2 个」口径已过时',
+        free_tier=False,
+        zero_cost=True,
     ),
     FreeProvider(
         provider_code="scaleway",
@@ -912,16 +927,18 @@ _REGISTRY: list[FreeProvider] = [
     ),
     FreeProvider(
         provider_code="sensenova",
-        display_name="商汤日日新 SenseNova",
+        display_name='商汤 SenseNova',
         category=ProviderCategory.DOMESTIC,
-        signup_url="https://console.sensecore.cn",
-        free_quota="新用户试用额度(以官网为准)",
+        signup_url='https://www.sensenova.cn/token-plan',
+        free_quota='公测免费积分：每 5 小时 12 万、每周 120 万',
         rate_limit="按套餐 RPM",
         default_base_url="https://api.sensenova.cn/compatible-mode/v1",
         key_env_vars=["SENSENOVA_API_KEY"],
         default_models=["SenseChat-5", "SenseChat-Turbo", "SenseChat-Lite"],
         docs_url="https://console.sensecore.cn/help/docs/model-as-a-service/nova/",
-        notes="OpenAI 兼容模式;sensenova-* 前缀路由到此",
+        notes='2026-12 核实：Token Plan 公测期注册并验证手机号即可申请 API Key',
+        free_tier=True,
+        zero_cost=False,
     ),
     FreeProvider(
         provider_code="internlm",
@@ -1468,52 +1485,34 @@ _REGISTRY: list[FreeProvider] = [
 # 决定(生产库中同类条目确实存在 3x 的用户售价);推断函数给这类 provider 的 0x
 # 只是"推断初值 / 上游免费档",不得据此认定前端展示与实际扣分不一致。
 # ============================================================================
+# 2026-12-21 核实：只保留当前无需密钥且可用的零成本入口
 _ZERO_COST_CODES: set[str] = {
-    "pollinations",  # 无需 key,免费顶级模型(速率极低)
-    "llm7",  # 无需 key,免费镜像(5M tokens/天)
-    "aihorde",  # 众包 GPU,匿名可用(注册+贡献可加速)
-    "opencode_zen",  # 无需 key,轮换免费编码模型
+    "pollinations",  # 无需 key，免费模型 openai-fast（速率较低）
+    "opencode_zen",  # 轮换免费编码模型（以官网模型页为准）
 }
 
+# 2026-12-21 核实：只保留官网可查、当前有效的免费模型 / 免费层 / 新用户明确免费额度；
+# 已剔除失效口径（DeepSeek 体验金、MiniMax/HuggingFace/GitHub Models/Mistral/Llama RPD 等）、
+# 一次性 credits 平台与协议不兼容的 AI Horde。新增 Google AI Studio（Gemini）与商汤 SenseNova。
 _FREE_TIER_CODES: set[str] = {
-    # 国内(永久免费模型 / 体验额度)
-    "moonshot",  # Kimi-K2 永久免费
-    "zhipu",  # glm-4-flash 永久免费
-    "deepseek",  # 1 元体验额度
-    "minimax",  # 1M tokens 免费
-    "qwen",  # 100M tokens 免费
-    "doubao",  # 5M tokens 免费体验
-    "wenxin",  # ERNIE-Speed-8K 永久免费
-    "hunyuan",  # hunyuan-lite 永久免费
-    "siliconcloud",  # 小模型永久免费 + 14 元额度
-    "modelscope",  # 1M tokens 体验
-    # 国际(免费层 RPM/TPM 限制)
-    "groq",  # 100 RPM 免费
-    "mistral",  # 500K tokens/周
-    "cohere",  # 1000 calls/月
-    "togetherai",  # $5 credits
-    "huggingface",  # 1000 requests/天
-    "openrouter",  # :free 后缀模型免费
-    "cloudflare_workers_ai",  # 10000 neurons/天
-    "nvidia_nim",  # 1000 credits
-    "github_models",  # 150 requests/天
-    "vercel_ai_gateway",  # 1000 requests/月
-    "cerebras",  # Llama-3.1-8B 免费
-    "sambanova",  # Llama-3.3-70B 免费
-    "fireworksai",  # $1 credits
-    # credits provider(注册送额度)
-    "lambda",  # 250 credits
-    "baseten",  # $30 credits
-    "crusoe",  # $10 credits
-    "hyperbolic",  # $5 credits
-    "nebius",  # $10 credits
-    # OmniRoute 补充 provider
-    "qoder",  # unlimited free 编码模型
-    "ovhcloud",  # 免费层
-    "requesty",  # 免费层
-    "scaleway",  # 1M/月免费
-    "alibaba_intl",  # 1M/模型/月免费
-    "navy",  # 免费层
+    # 国内（免费模型 / 新用户免费额度）
+    "moonshot",  # 新用户 15 元代金券，3 个月有效
+    "zhipu",  # GLM-4.7-Flash 等免费模型 + 新用户 2000 万 tokens
+    "qwen",  # 每模型 100 万 tokens，90 天有效
+    "doubao",  # 方舟协作计划每日免费额度
+    "wenxin",  # 17 款预置模型各 100 万 tokens，3 个月有效
+    "hunyuan",  # TokenHub 新用户每模型 100 万 tokens，90 天有效
+    "siliconcloud",  # 标「免费」模型 0 元，需实名
+    "modelscope",  # 每日登录领 200–250 魔粒
+    "sensenova",  # 公测免费积分
+    # 国际（免费层）
+    "gemini",  # Google AI Studio 指定模型免费层
+    "groq",  # 免费层约 1000 次/天
+    "cohere",  # Evaluation Key 每月 1000 次
+    "openrouter",  # :free 模型 20 次/分、50 次/天
+    "cloudflare_workers_ai",  # 每天 10000 Neurons
+    "nvidia_nim",  # 43 个免费 API 端点
+    "ovhcloud",  # 匿名每模型 2 次/分钟
 }
 
 for _p in _REGISTRY:

@@ -39,6 +39,7 @@ import {
   loadPointsMultiplierOverrides,
   lookupPointsMultiplierOverride,
 } from '../services/points-multiplier-resolver.js'
+import { toDisplayPointsMultiplier } from '../services/points-multiplier.js'
 import {
   loadMediaModelPricingMap,
   lookupMediaModelPricing,
@@ -249,8 +250,9 @@ function routeRank(route: ChatModelRoute): number {
  */
 /**
  * 倍率 → 展示单价(人民币元/百万 token)。
- * 口径:1x = 1 智汇值/千 token = 1000 智汇值/百万 = 10 元/百万(1 元 = 100 智汇值)。
- * 列表倍率、详情单价、实际扣费必须同源,全部由 points_multiplier 派生。
+ * 口径:实际扣费 1x = 1 智汇值/千 token = 1000 智汇值/百万 = 10 元/百万(1 元 = 100 智汇值)。
+ * 入参必须是扣费口径的原始倍率;展示倍率按 POINTS_MULTIPLIER_DISPLAY_DIVISOR 换算,
+ * 消息成本单价仍按真实扣费口径派生,两者不混用。
  */
 export function pricePerMillionFromMultiplier(multiplier: number | undefined): number | undefined {
   if (typeof multiplier !== 'number' || !Number.isFinite(multiplier) || multiplier < 0)
@@ -262,10 +264,13 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   // 按张/按次/按秒计费的媒体模型不用 points_multiplier 扣费;再派生「元/百万 token」
   // 只会造出一个不参与扣费的假单价,所以这里不派生,只透传真实单位价。
   if (item.billing_mode && item.billing_mode !== 'token') return item
-  const derived = pricePerMillionFromMultiplier(item.points_multiplier)
+  const actual = item.points_multiplier
+  const derived = pricePerMillionFromMultiplier(actual)
   if (derived === undefined) return item
   return {
     ...item,
+    // 2026-12-21:输出面统一换成对外展示倍率(实际扣费不变);真实单价仍用原始倍率派生。
+    ...(actual !== undefined ? { points_multiplier: toDisplayPointsMultiplier(actual) } : {}),
     inputPricePerMillion: derived,
     outputPricePerMillion: derived,
   }

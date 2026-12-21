@@ -7,7 +7,7 @@
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
 import { finiteNumberOrNull, sleepSync, isDryRunChannelReady, packAllRefs } from './lib/script-utils.mjs'
 import { isNestedRef } from './lib/git-paths.mjs'
-import { LOG, log as guardianLog, makeTickStamper } from './lib/git-guardian-log.mjs'
+import { LOG, log as guardianLog, makeRetryStamper, makeTickStamper } from './lib/git-guardian-log.mjs'
 export const log = guardianLog
 export { sleepSync }
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
@@ -17029,7 +17029,7 @@ export async function scrubTempFixtures(opts = {}) {
   const stamp = makeTickStamper(tickFile)
   // 失败档:把戳写成"看起来已过去 interval - retry" ⇒ 距下次到期只剩 retry(默认 1h)。
   // retry 不小于 interval(参数配坏)时退化成正常节流,不得把冷却窗写成负数。
-  const stampRetry = () => stamp(now - intervalMs + Math.min(TEMP_SCRUB_RETRY_MS, intervalMs))
+  const stampRetry = makeRetryStamper(stamp, now, intervalMs, TEMP_SCRUB_RETRY_MS)
   const call =
     typeof runner === 'function'
       ? await runner()

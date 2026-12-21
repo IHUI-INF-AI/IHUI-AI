@@ -34,6 +34,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { parseEncryptedSecrets } from './lib/script-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -217,15 +218,9 @@ async function main(argv) {
     .from(aiRelayAccountPool)
     .where(eq(aiRelayAccountPool.providerCode, 'trae'))
 
-  const secretsOf = (r) => {
-    try {
-      return r.secretsEnc ? JSON.parse(decryptField(r.secretsEnc)) : null
-    } catch {
-      return null
-    }
-  }
+  
   const isBare = (r) => {
-    const s = secretsOf(r)
+    const s = parseEncryptedSecrets(r, decryptField)
     return !(typeof s?.deviceKeyPem === 'string' && s.deviceKeyPem && typeof s?.devicePubPem === 'string')
   }
 
@@ -391,7 +386,7 @@ async function main(argv) {
     if (dryRun) continue
 
     // 回写:新票 + 设备材料落进 secretsEnc(以后这枚号在本机就是"有设备材料"的正常号)
-    const prev = secretsOf(r) ?? {}
+    const prev = parseEncryptedSecrets(r, decryptField) ?? {}
     const nextSecrets = {
       ...prev,
       deviceKeyPem: dev.privateKeyPem,

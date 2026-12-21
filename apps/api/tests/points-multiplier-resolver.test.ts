@@ -16,14 +16,26 @@ import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import {
   buildPointsMultiplierOverrideMap,
   findPointsMultiplierGroupMembers,
+  fromDisplayPointsMultiplier,
   inferPointsMultiplier,
   lookupPointsMultiplierOverride,
   normalizePointsModelId,
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
+  toDisplayPointsMultiplier,
 } from '../src/services/points-multiplier.js'
 
 describe('points multiplier override', () => {
+  it('展示倍率按 1/30 换算且往返保存可还原实际扣费倍率，免费 0 保持 0', () => {
+    expect(toDisplayPointsMultiplier(34.56)).toBe(1.152)
+    expect(toDisplayPointsMultiplier(4.76)).toBe(0.1587)
+    expect(toDisplayPointsMultiplier(0.03)).toBe(0.001)
+    expect(toDisplayPointsMultiplier(0)).toBe(0)
+    expect(fromDisplayPointsMultiplier(0.1587)).toBe(4.76)
+    expect(fromDisplayPointsMultiplier(1.152)).toBe(34.56)
+    expect(fromDisplayPointsMultiplier(0)).toBe(0)
+  })
+
   it('显式 0 是合法覆盖,不得回落成推断值', () => {
     expect(parsePointsMultiplierOverride('0.00')).toBe(0)
     expect(resolvePointsMultiplierWithOverride('claude-opus-5-5', 0)).toBe(0)
@@ -155,9 +167,7 @@ describe('points multiplier override', () => {
         isRelayPublic: false,
       },
     ])
-    expect(
-      lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-highspeed-261111'),
-    ).toBe(1.91)
+    expect(lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-highspeed-261111')).toBe(1.91)
     expect(lookupPointsMultiplierOverride(map, 'person-mimo-v2-6-flash')).toBe(0.61)
   })
 

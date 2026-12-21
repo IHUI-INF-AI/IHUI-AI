@@ -56,6 +56,7 @@
  * 退出码:0 = 无判红 / 1 = 判红 / 2 = 未判定(面旗矛盾、取材失败、候选为 0)
  */
 import { lineNumberAt as lineOf, makeRootTextReader } from './lib/script-utils.mjs'
+import { makeRevTextsReader } from './lib/scan-utils.mjs'
 import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import {  readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -188,7 +189,7 @@ const readWorktree = makeRootTextReader(ROOT)
 // / 21.19MB / 单枚最大 243.4KB ⇒ 一块吃完)。硬超时同门 244:默认 120s,`IHUI_BATCH_TIMEOUT_MS`
 // 可调;批取抛错 ⇒ main 落 exit 2(未判定),不折成「取不到 ⇒ 判绿」或「取不到 ⇒ 判红」。
 const SUBPROC_TIMEOUT_MS = Number(process.env.IHUI_BATCH_TIMEOUT_MS) || 120000
-const revTexts = (rev, files) => revTextsOf(ROOT, rev, files, { timeout: SUBPROC_TIMEOUT_MS })
+const revTexts = makeRevTextsReader(ROOT, SUBPROC_TIMEOUT_MS)
 /** 把一批文件在某一面上的正文整面批取回 Map<file, text|null>(null = 该面不存在)。 */
 async function collect(face, files) {
   const findings = []
