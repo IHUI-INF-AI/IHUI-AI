@@ -21,6 +21,7 @@
  * 故立即返回 adapter 对象,内部异步获取 SocketTask 并在就绪后触发 `onopen`。
  * task 未就绪时 `send` 直接 `onerror`(由客户端心跳/重连兜底,不缓存)。
  */
+import { cancelTimer } from '@ihui/shared/utils/timer-slot'
 import Taro from '@tarojs/taro'
 import type { WebSocketLike } from '@ihui/api-client'
 import { BASE_URL } from './api-config'
@@ -109,10 +110,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
   let timer: ReturnType<typeof setTimeout> | null = null
 
   const clearTimer = (): void => {
-    if (timer) {
-      clearTimeout(timer)
-      timer = null
-    }
+    timer = cancelTimer(timer)
   }
 
   const adapter: WebSocketLike = {

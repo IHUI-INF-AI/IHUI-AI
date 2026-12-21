@@ -6420,7 +6420,7 @@
     "verifySuccess": "検証成功",
     "verifyFailed": "検証失敗",
     "doneTitle": "設定完了",
-    "doneDesc": "プロバイダーを作成し、収益分配を有効化しました"
+    "doneDesc": "プロバイダーを作成しました。キーですぐにモデルを呼び出せます（プラットフォーム手数料無料）。"
   },
   "pay": {
     "alipayNotOpen": "支付宝は未対応です。WeChat Payをご利用ください."

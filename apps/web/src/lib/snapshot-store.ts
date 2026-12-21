@@ -19,6 +19,8 @@
  *  5. 同一时刻只有一个活跃连接的 reload 出口(单飞),无连接时 reload 拒绝。
  */
 
+import { notifyListeners } from '@ihui/shared/utils/listener-set'
+
 export type SnapshotState<TView> =
   | { status: 'loading' }
   | { status: 'ready'; view: TView }
@@ -52,7 +54,7 @@ export function createSnapshotStore<TView extends { revision: number }>(): Snaps
   const listeners = new Set<() => void>()
 
   const publish = (): void => {
-    for (const listener of listeners) listener()
+    notifyListeners(listeners)
   }
 
   return {

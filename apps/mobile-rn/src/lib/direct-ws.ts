@@ -13,6 +13,7 @@
  * 换票请求改走 @ihui/api-client 的 fetchApi（它已由 installRnDirectTransports 接管，
  * 自动获得 REST 的直连优先 + 回退与 401 续期），因此 WS 建连前的换票也不会被隧道拖慢。
  */
+import { cancelTimer } from '@ihui/shared/utils/timer-slot'
 import { fetchApi, type WebSocketLike } from '@ihui/api-client'
 import { DIRECT_API_BASE_URL, WS_BASE_URL } from './config'
 import {
@@ -80,10 +81,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
     let timer: ReturnType<typeof setTimeout> | null = null
 
     const clearTimer = (): void => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
+      timer = cancelTimer(timer)
     }
 
     const release = (socket: WebSocketLike | null): void => {

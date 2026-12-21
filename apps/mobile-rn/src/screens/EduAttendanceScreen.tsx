@@ -24,6 +24,7 @@
  * 单源在 ../components/attendance-status(本文件 re-export 保持既有 import 路径不变)。
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { settleIfCurrent } from '@ihui/shared/utils/async-settle'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -136,12 +137,6 @@ function EduAttendanceScreen() {
   const loadStats = useCallback(
     async (list: AttendanceRecord[]): Promise<void> => {
       const seq = ++statsSeq.current
-      const settle = (next: AttendanceStatsPayload | null, err: string): void => {
-        if (statsSeq.current !== seq) return
-        setStats(next)
-        setStatsError(err)
-        setStatsLoading(false)
-      }
       setStatsLoading(true)
       setStatsError('')
       // 窗口起点算不出来(日键形状不合契约)⇒ 连请求都不发,只落一条常驻回显(§0.10)
@@ -150,18 +145,18 @@ function EduAttendanceScreen() {
         classId: firstAttendanceClassId(list),
       })
       if (!params) {
-        settle(null, t('eduAttendance.loadStatsFailed'))
+        settleIfCurrent(statsSeq.current, seq, null, t('eduAttendance.loadStatsFailed'), setStats, setStatsError, setStatsLoading)
         return
       }
       try {
         const res = await eduAttendanceStats<AttendanceStatsPayload>(params)
         if (!res.success) {
-          settle(null, `${t('eduAttendance.loadStatsFailed')}:${res.error ?? '-'}`)
+          settleIfCurrent(statsSeq.current, seq, null, `${t('eduAttendance.loadStatsFailed')}:${res.error ?? '-'}`, setStats, setStatsError, setStatsLoading)
           return
         }
-        settle(res.data ?? null, '')
+        settleIfCurrent(statsSeq.current, seq, res.data ?? null, '', setStats, setStatsError, setStatsLoading)
       } catch (e) {
-        settle(null, `${t('eduAttendance.loadStatsFailed')}:${errorMessageOr(e, '-')}`)
+        settleIfCurrent(statsSeq.current, seq, null, `${t('eduAttendance.loadStatsFailed')}:${errorMessageOr(e, '-')}`, setStats, setStatsError, setStatsLoading)
       }
     },
     [t],

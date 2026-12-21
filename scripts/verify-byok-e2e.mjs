@@ -9,7 +9,7 @@
  *
  * 目的:验证 BYOK(Bring Your Own Key)计费链路端到端真实可运营,确保:
  *      ① api 侧 relay-billing-service.ts 导出 5 个核心函数(isFreeProvider /
- *         calculateByokCost / isByokCall / getByokCommissionRate / recordCall mode='byok')
+ *         calculateByokCost / isByokCall / getByokCommissionRate 兼容恒 0 / recordCall mode='byok')
  *      ② v1-public.ts 集成 isByokCall + recordCall(mode='byok') + metadata.byokMode 透传
  *      ③ DB 中存在 BYOK 配置(ai_model_config.owner_uuid IS NOT NULL AND enabled=true)
  *      ④ DB 中 llm_call_logs 有 byokMode=true 记录(链路已被真实调用过)
@@ -22,8 +22,8 @@
  *   → API: metadata.byokMode=true 透传给 ai-service
  *   → ai-service: 用用户私有 key 调大厂(平台零成本)
  *   → API: recordCall(mode='byok') → calculateByokCost
- *   → 只扣 platformFeeCents(= upstreamCostCents × commissionRate,免费 provider = 0)
- *   → 平台零成本抽成 5-20% 服务费
+ *   → platformFeeCents 恒为 0(2026-12-21 起自带密钥永久免手续费)
+ *   → 用户直接向模型厂商结算,平台零手续费
  *
  * 验证维度:
  *   1. 静态校验(dry-run 即可):service 函数导出 + v1-public.ts 集成点
@@ -69,10 +69,10 @@ const projectRoot = resolve(__dirname, '..')
 // ============================================================================
 const EXPECTED_EXPORTS = [
   { name: 'isFreeProvider', desc: '判断模型是否属于免费 provider(平台不抽成)', pattern: /export\s+function\s+isFreeProvider\s*\(/ },
-  { name: 'calculateByokCost', desc: '计算 BYOK 调用成本(上游原价 + 平台抽成,不乘中转站倍率)', pattern: /export\s+async\s+function\s+calculateByokCost\s*\(/ },
+  { name: 'calculateByokCost', desc: '计算 BYOK 调用成本(上游原价,平台手续费恒 0,不乘中转站倍率)', pattern: /export\s+async\s+function\s+calculateByokCost\s*\(/ },
   { name: 'isByokCall', desc: '判断用户对模型是否走 BYOK 模式(查私有 ai_model_config)', pattern: /export\s+async\s+function\s+isByokCall\s*\(/ },
-  { name: 'getByokCommissionRate', desc: '查询 provider 的 BYOK 平台默认抽成率(默认 0.1)', pattern: /export\s+async\s+function\s+getByokCommissionRate\s*\(/ },
-  { name: 'recordCall', desc: '调用后记录流水 + 扣减余额(支持 mode=byok 只扣 platformFeeCents)', pattern: /export\s+async\s+function\s+recordCall\s*\(/ },
+  { name: 'getByokCommissionRate', desc: '历史兼容接口(自带密钥永久免手续费,恒返回 0)', pattern: /export\s+async\s+function\s+getByokCommissionRate\s*\(/ },
+  { name: 'recordCall', desc: '调用后记录流水 + 扣减余额(支持 mode=byok 平台手续费恒 0)', pattern: /export\s+async\s+function\s+recordCall\s*\(/ },
 ]
 
 // ============================================================================
@@ -108,14 +108,15 @@ function validateServiceExports() {
     }
   }
 
-  // 额外校验:recordCall 函数体内应有 mode === 'byok' 分支
+  // 额外校验:recordCall 函数体内应有 mode === 'byok' 分支,且平台手续费恒为 0
   if (!/mode\s*===?\s*['"]byok['"]/.test(content)) {
     errors.push("relay-billing-service.ts recordCall 缺少 mode === 'byok' 分支(BYOK 计费逻辑未实现)")
   }
-
-  // 额外校验:calculateByokCost 应计算 platformFeeCents(免费 provider = 0)
-  if (!/platformFeeCents\s*=\s*isFree\s*\?\s*0/.test(content)) {
-    errors.push('relay-billing-service.ts calculateByokCost 未实现免费 provider platformFeeCents=0 逻辑')
+  if (!/platformFeeCents:\s*0\b/.test(content) || !/commissionRate:\s*0\b/.test(content)) {
+    errors.push('relay-billing-service.ts 自带密钥平台手续费未归零(应恒为 0)')
+  }
+  if (/upstreamCostCents\s*\*\s*(?:commissionRate|rate)/.test(content)) {
+    errors.push('relay-billing-service.ts 仍在按抽成率计算平台手续费(自带密钥应永久免手续费)')
   }
 
   return errors
@@ -218,7 +219,7 @@ async function main() {
   const postgres = require('postgres')
 
   console.log(`\n========== BYOK 计费链路端到端验证 ${dryRun ? '(DRY-RUN)' : ''} ==========`)
-  console.log(`验证目标:BYOK 零成本抽成变现链路(用户自带 key,平台抽 5-20% 服务费)`)
+  console.log(`验证目标:BYOK 自带密钥链路(用户自带 key,平台 0 手续费)`)
   console.log(`API 地址:${apiUrl}${apiKeyFlag ? ' (带 API Key)' : ' (无 API Key,跳过 /v1/models 验证)'}\n`)
 
   // 1. 打印 BYOK 计费链路(期望流程)
@@ -229,8 +230,8 @@ async function main() {
   console.log('  ④ API: metadata.byokMode=true 透传给 ai-service')
   console.log('  ⑤ ai-service: 用用户私有 key 调大厂(平台零成本)')
   console.log('  ⑥ API: recordCall(mode=byok) → calculateByokCost')
-  console.log('  ⑦ 只扣 platformFeeCents(= upstreamCostCents × commissionRate,免费 provider = 0)')
-  console.log('  ⑧ 平台零成本抽成 5-20% 服务费\n')
+  console.log('  ⑦ platformFeeCents 恒为 0(所有 provider 均免手续费)')
+  console.log('  ⑧ 用户直接向厂商结算,平台零手续费\n')
 
   // 2. 静态校验:relay-billing-service.ts 导出函数
   console.log('--- 静态校验:relay-billing-service.ts 导出函数 ---')
@@ -240,7 +241,7 @@ async function main() {
   }
   const exportErrors = validateServiceExports()
   if (exportErrors.length === 0) {
-    console.log('✅ 5 个 BYOK 核心函数全部导出 + mode=byok 分支 + 免费 provider platformFeeCents=0 逻辑就绪')
+    console.log('✅ 5 个 BYOK 核心函数全部导出 + mode=byok 分支 + 平台手续费恒 0 逻辑就绪')
   } else {
     console.log(`❌ 导出函数校验失败(${exportErrors.length} 个错误):`)
     for (const e of exportErrors) console.log(`   - ${e}`)
@@ -297,7 +298,7 @@ async function main() {
         const pc = (c.provider_code || '').padEnd(13)
         const name = (c.name || '').slice(0, 18).padEnd(18)
         const en = (c.enabled ? '✓' : '✗').padEnd(8)
-        const rate = String(c.byok_commission_rate || '(默认0.1)').padEnd(16)
+        const rate = String(c.byok_commission_rate || '(历史配置)').padEnd(16)
         const mc = String(c.model_count || 0).padEnd(11)
         console.log(`   ${pc} | ${name} | ${en} | ${rate} | ${mc}`)
       }

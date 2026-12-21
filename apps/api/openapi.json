@@ -34754,34 +34754,6 @@
         }
       }
     },
-    "/api/admin/relay/commission": {
-      "get": {
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/admin/relay/commission/{providerCode}": {
-      "patch": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "providerCode",
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
     "/api/admin/relay/cosy-capability": {
       "get": {
         "responses": {

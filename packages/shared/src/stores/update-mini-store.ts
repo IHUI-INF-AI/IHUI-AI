@@ -15,6 +15,7 @@
  */
 import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useSyncExternalStore } from 'react'
+import { notifyListeners } from '../utils/listener-set.js'
 
 export type UpdateMiniState = {
   visible: boolean
@@ -29,7 +30,7 @@ let collapseTimer: ReturnType<typeof setTimeout> | null = null
 const listeners = new Set<() => void>()
 
 const emit = (): void => {
-  for (const listener of listeners) listener()
+  notifyListeners(listeners)
 }
 
 function clearCollapseTimer(): void {

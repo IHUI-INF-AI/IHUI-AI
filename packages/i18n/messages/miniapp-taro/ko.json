@@ -3654,7 +3654,7 @@
     "verifying": "검증 중…",
     "verifySuccess": "검증 성공",
     "verifyFailed": "검증 실패",
-    "doneDesc": "공급자가 생성되고 수익 배분이 활성화되었습니다"
+    "doneDesc": "공급자가 생성되었습니다. 키로 바로 모델을 호출할 수 있습니다(플랫폼 수수료 없음)."
   },
   "eduParent": {
     "title": "학부모 센터",

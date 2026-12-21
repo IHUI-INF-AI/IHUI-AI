@@ -11,6 +11,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useI18n } from '@/i18n'
+import { settleIfCurrent } from '@ihui/shared/utils/async-settle'
 import ThemeRoot from '@/components/ThemeRoot'
 import Button from '@/components/Button'
 import { get, post, put } from '@/api'
@@ -96,26 +97,20 @@ export default function Page() {
     async (list: Row[]): Promise<void> => {
       const day = dateRef.current
       const seq = ++statsSeq.current
-      const settle = (next: AttendanceStatsPayload | null, err: string): void => {
-        if (statsSeq.current !== seq) return
-        setStats(next)
-        setStatsError(err)
-        setStatsLoading(false)
-      }
       setStatsLoading(true)
       setStatsError('')
       // 窗口起点算不出来(日键形状不合契约)⇒ 连请求都不发,只落一条常驻回显
       const url = attendanceStatsUrl({ date: day, classId: firstClassIdOf(list) })
       if (!url) {
-        settle(null, t('common.loadFailed'))
+        settleIfCurrent(statsSeq.current, seq, null, t('common.loadFailed'), setStats, setStatsError, setStatsLoading)
         return
       }
       try {
         const res = await get<AttendanceStatsPayload>(url)
-        settle(res ?? null, '')
+        settleIfCurrent(statsSeq.current, seq, res ?? null, '', setStats, setStatsError, setStatsLoading)
       } catch (e) {
         // 传输层已 toast 过一次;这里只落常驻回显,不拦列表渲染
-        settle(null, (e as Error)?.message || t('common.loadFailed'))
+        settleIfCurrent(statsSeq.current, seq, null, (e as Error)?.message || t('common.loadFailed'), setStats, setStatsError, setStatsLoading)
       }
     },
     [t],

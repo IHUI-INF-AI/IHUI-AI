@@ -3416,7 +3416,7 @@
     "verifying": "正在验证…",
     "verifySuccess": "验证通过",
     "verifyFailed": "验证未通过",
-    "doneDesc": "服务商已创建，平台抽成已按规则激活"
+    "doneDesc": "服务商已创建，密钥可立即用于调用模型（平台不收手续费）"
   },
   "eduParent": {
     "title": "家长端",

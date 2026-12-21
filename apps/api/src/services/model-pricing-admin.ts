@@ -679,7 +679,7 @@ export async function backfillCostPrices(): Promise<CostBackfillResult> {
 // - per_call/per_image/per_video/per_credit:按「采购成本 / 售价」的模型级比率 × 实收,
 //   比率取 cost_* / price_*,缺失时退回 1/profitFactor;
 // - 毛利 = 实收(cost_cents) − 采购成本,允许为负(亏损调用必须如实暴露);
-// - BYOK:上游成本由用户自付 ⇒ 成本 0、毛利 = 平台抽成(platformFeeCents);
+// - BYOK:上游成本由用户自付 ⇒ 成本 0;2026-12-21 起平台手续费恒 0,历史行毛利按旧 platformFeeCents;
 // - 缓存命中:未调用上游 ⇒ 成本 0、毛利 0。
 //
 // 幂等:只处理 metadata 尚无 providerCostCents 的行,重复调用不会覆盖已有值。
@@ -831,7 +831,7 @@ export async function backfillCallCosts(args?: {
   const actual = updatedRows.filter((r) => r.basis === 'actual').length
   const derived = updatedRows.length - actual
 
-  // ② BYOK:上游成本由用户自付,平台毛利 = 抽成
+  // ② BYOK:上游成本由用户自付;历史行毛利按旧 platformFeeCents,新行 platformFeeCents 恒 0
   const byokRes = await db.execute(sql`
     update llm_call_logs l
     set metadata = coalesce(l.metadata, '{}'::jsonb) || jsonb_build_object(
