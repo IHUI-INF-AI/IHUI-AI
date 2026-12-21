@@ -213,9 +213,7 @@ function log(level, msg) {
   console.log(`${color}${icon} ${msg}${C.reset}`)
 }
 
-function run(cmd, opts = {}) {
-  return runTrimmedCommand(cmd, opts)
-}
+const run = runTrimmedCommand
 
 // ─── 参数解析 ────────────────────────────────────────────
 const args = process.argv.slice(2)

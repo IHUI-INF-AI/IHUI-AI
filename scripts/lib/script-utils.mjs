@@ -23,6 +23,11 @@ export function asStringTrimmed(v) {
   return typeof v === 'string' ? v.trim() : ''
 }
 
+/** 判空值(null / undefined 二元)。 */
+export function isNilValue(v) {
+  return v === null || v === undefined
+}
+
 /** 规范化 ISO 时间串:无效或非字符串一律空串,有效保持原串不改写时区。 */
 export function asIsoString(v) {
   const s = asStringTrimmed(v)

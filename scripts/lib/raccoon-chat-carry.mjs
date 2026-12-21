@@ -37,6 +37,7 @@ import { createRequire } from 'node:module'
 import { decodeJwtPayload } from './jwt-payload.mjs'
 import { isSqliteFile } from './sqlite-file.mjs'
 import { pickExisting as firstExisting } from './chat-carry/local-store.mjs'
+import { readJsonFileOrNull } from './script-utils.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -114,13 +115,7 @@ export function raccoonAuthCandidates(env = process.env) {
   return out
 }
 
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch {
-    return null
-  }
-}
+const readJson = readJsonFileOrNull
 
 /** 只读 auth.json 的账号身份（不输出 token） */
 export function readRaccoonAccount(env = process.env) {
