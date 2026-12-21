@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { GraduationCap } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 
 type GreetingKey = 'greetingMorning' | 'greetingNoon' | 'greetingAfternoon' | 'greetingEvening'
@@ -39,16 +40,20 @@ export function HomeGreeting() {
   const displayName = (user?.nickname || t('guest')).trim()
 
   return (
-    <div className="flex flex-col gap-0.5">
-      <h1
-        suppressHydrationWarning
-        className="truncate text-heading font-bold leading-7 text-foreground"
-      >
-        <span className="text-size-body-sm font-medium text-muted-foreground">{greeting}，</span>
-        <span>{displayName}</span>
-      </h1>
-      <p className="text-size-body-sm leading-[18px] text-muted-foreground">{t('welcome')}</p>
+    <div className="flex items-center gap-3">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-elevation-sm">
+        <GraduationCap className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h1
+          suppressHydrationWarning
+          className="truncate text-heading font-bold leading-7 text-foreground"
+        >
+          <span className="font-medium text-muted-foreground">{greeting}，</span>
+          <span>{displayName}</span>
+        </h1>
+        <p className="mt-0.5 text-body-sm text-muted-foreground">{t('welcome')}</p>
+      </div>
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

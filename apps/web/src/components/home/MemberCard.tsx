@@ -8,7 +8,16 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarCheck, LogIn, UserCircle2 } from 'lucide-react'
+import {
+  BookOpen,
+  CalendarCheck,
+  FileText,
+  LogIn,
+  MessageCircle,
+  UserCircle2,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
@@ -24,6 +33,12 @@ interface HomeUserStats {
   points: number
   followingCount: number
   fansCount: number
+}
+
+interface QuickLink {
+  label: string
+  href: string
+  icon: LucideIcon
 }
 
 export function MemberCard() {
@@ -108,39 +123,46 @@ export function MemberCard() {
         })()
       : null
 
-  const quickLinks = [
-    { label: t('allCourses'), href: '/learn' },
-    { label: t('featuredArticles'), href: '/news/articles' },
-    { label: t('askCommunity'), href: '/community/asks' },
-    { label: t('learningCircle'), href: '/community/circles' },
+  const quickLinks: QuickLink[] = [
+    { label: t('allCourses'), href: '/learn', icon: BookOpen },
+    { label: t('featuredArticles'), href: '/news/articles', icon: FileText },
+    { label: t('askCommunity'), href: '/community/asks', icon: MessageCircle },
+    { label: t('learningCircle'), href: '/community/circles', icon: Users },
   ]
 
   return (
-    <aside className="w-full shrink-0 border-t min-[768px]:w-[280px] min-[768px]:border-l min-[768px]:border-t-0">
-      <div className="flex h-full flex-col justify-between p-3">
+    <aside className="flex w-full shrink-0 flex-col bg-muted/30 min-[1536px]:w-[300px]">
+      <div className="flex h-full flex-col gap-3 p-4 min-[1536px]:gap-4">
         {isAuthenticated ? (
           <>
-            <div className="flex flex-col items-center text-center">
-              <Avatar
-                src={user?.avatar ?? undefined}
-                name={user?.nickname ?? 'U'}
-                size="xl"
-                className="shadow-elevation-sm"
-              />
-              <Link href="/settings" className="mt-3 text-base font-semibold hover:text-primary">
-                {user?.nickname ?? t('defaultUser')}
-              </Link>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar
+                  src={user?.avatar ?? undefined}
+                  name={user?.nickname ?? 'U'}
+                  size="lg"
+                  className="shadow-elevation-sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href="/settings"
+                    className="block truncate text-sm font-semibold leading-5 hover:text-primary"
+                  >
+                    {user?.nickname ?? t('defaultUser')}
+                  </Link>
+                  <p className="mt-0.5 line-clamp-1 text-label text-muted-foreground">
+                    {t('welcome')}
+                  </p>
+                </div>
+              </div>
               <Button
-                variant="bare"
+                size="sm"
+                variant={checkedIn ? 'tertiary' : 'default'}
                 onClick={handleCheckIn}
                 disabled={checkedIn || checkInMut.isPending}
-                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border border-line-container px-4 py-1.5 text-label transition-colors ${
-                  checkedIn
-                    ? 'border-line-container text-muted-foreground'
-                    : 'border-line-selected text-primary hover:bg-cta hover:text-cta-foreground'
-                }`}
+                className="w-full gap-1.5 min-[480px]:w-auto min-[1536px]:w-full"
               >
-                <CalendarCheck className="h-3.5 w-3.5" />
+                <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {checkedIn ? t('signedIn') : t('signIn')}
               </Button>
             </div>
@@ -148,23 +170,23 @@ export function MemberCard() {
               // G-652 (b) 整体红:后端报错(HTTP200 信封失败)或必须面失败,不渲染任何数字面
               <div
                 role="alert"
-                className="mt-5 rounded-lg bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
+                className="rounded-lg bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
               >
                 {t('usageLoadFailed', { message: usageAggregate.message })}
               </div>
             ) : (
               usageCells && (
-                <div className="mt-5 grid grid-cols-3 gap-2 overflow-hidden rounded-lg">
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-card p-1 shadow-elevation-sm">
                   {usageCells.map((s) => (
                     <Link
                       key={s.key}
                       href={s.href}
-                      className="flex flex-col items-center gap-0.5 bg-card py-3 transition-colors hover:bg-cta/5"
+                      className="flex min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-2.5 transition-colors hover:bg-muted/60"
                     >
                       {s.unavailable ? (
                         // G-652 (a) 可选面 transport 失败:该区清空 + 计数行(绝不显示 0)
                         <>
-                          <strong className="section-title text-muted-foreground">
+                          <strong className="text-center text-label font-semibold text-muted-foreground">
                             {t('usageUnavailable')}
                           </strong>
                           <span className="text-label text-muted-foreground">{s.label}</span>
@@ -174,7 +196,9 @@ export function MemberCard() {
                         </>
                       ) : (
                         <>
-                          <strong className="section-title text-primary">{s.value}</strong>
+                          <strong className="max-w-full break-words text-center text-sm font-semibold leading-5 tabular-nums text-foreground">
+                            {s.value}
+                          </strong>
                           <span className="text-label text-muted-foreground">{s.label}</span>
                         </>
                       )}
@@ -183,34 +207,53 @@ export function MemberCard() {
                 </div>
               )
             )}
+            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[1536px]:grid-cols-2">
+              {quickLinks.map((q) => {
+                const QIcon = q.icon
+                return (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className="flex items-center gap-1.5 rounded-md bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                  >
+                    <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{q.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
           </>
         ) : (
           <>
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-gradient-to-br from-muted to-muted/50 text-muted-foreground/40">
-                <UserCircle2 className="h-8 w-8" />
-              </div>
-              <p className="mt-3 text-base font-medium">{t('welcome')}</p>
+              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-card text-muted-foreground/50 shadow-elevation-sm">
+                <UserCircle2 className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-base font-semibold">{t('welcome')}</p>
               <p className="mt-1 text-label text-muted-foreground">{t('loginHint')}</p>
               <Button
                 size="sm"
                 className="mt-4 w-full"
                 onClick={() => useLoginDialogStore.getState().open('login')}
               >
-                <LogIn className="mr-1 h-3.5 w-3.5" />
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('loginNow')}
               </Button>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              {quickLinks.map((q) => (
-                <Link
-                  key={q.href}
-                  href={q.href}
-                  className="flex flex-col items-center gap-1 rounded-lg bg-muted/50 py-3 text-label text-muted-foreground transition-colors hover:bg-cta/10 hover:text-primary"
-                >
-                  {q.label}
-                </Link>
-              ))}
+            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[1536px]:grid-cols-2">
+              {quickLinks.map((q) => {
+                const QIcon = q.icon
+                return (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className="flex items-center gap-1.5 rounded-md bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                  >
+                    <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{q.label}</span>
+                  </Link>
+                )
+              })}
             </div>
           </>
         )}
@@ -218,4 +261,3 @@ export function MemberCard() {
     </aside>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
