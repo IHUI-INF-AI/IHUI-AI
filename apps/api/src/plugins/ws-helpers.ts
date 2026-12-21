@@ -41,6 +41,11 @@ export function wsUpgradeRequiresCredential(
 /** 注入式状态查询,默认从 usercenter 表读取(便于测试覆盖) */
 export type UserStatusFetcher = (userId: string) => Promise<number | undefined>
 
+/** WebSocket 是否已进入关闭中/已关闭(2 CLOSING / 3 CLOSED),用于跳过或摘除僵尸连接。 */
+export function isSocketClosedOrClosing(socket: Pick<WebSocket, 'readyState'>): boolean {
+  return socket.readyState === 2 || socket.readyState === 3
+}
+
 /** close code 约定 */
 export const WS_CLOSE = {
   MISSING_TOKEN: 4001,

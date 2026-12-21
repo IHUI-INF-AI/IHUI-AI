@@ -12,6 +12,7 @@ import {
   wsUpgradeRequiresCredential,
   WS_CLOSE,
   WsUserConnectionLimiter,
+  isSocketClosedOrClosing as isSocketZombie,
 } from './ws-helpers.js'
 import { authenticate } from './auth.js'
 import { success, error } from '../utils/response.js'
@@ -68,12 +69,6 @@ const wsNotificationsPlugin: FastifyPluginAsync = async (server) => {
       /* 指标采集失败不影响业务 */
     }
   }
-
-  /** ws readyState:2 CLOSING / 3 CLOSED —— 与 ws-auto-recovery 的僵尸判据同值 */
-  const WS_READYSTATE_CLOSING = 2
-  const WS_READYSTATE_CLOSED = 3
-  const isSocketZombie = (s: WebSocket): boolean =>
-    s.readyState === WS_READYSTATE_CLOSING || s.readyState === WS_READYSTATE_CLOSED
 
   /**
    * 摘掉一个连接,并**只按实际摘掉的那一个**同步 gauge。
