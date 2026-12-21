@@ -13,7 +13,7 @@ import {
   buildNewsTopicOverview,
 } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { TopicChronicleDialog } from '../TopicChronicleDialog'
 import { NewsTopicCard } from './NewsTopicCard'
 import { cn } from '@/lib/utils'
@@ -101,23 +101,17 @@ export function NewsTopicsDesk() {
         padded={false}
         className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
-              <Compass className="h-4 w-4" aria-hidden />
-            </span>
-            <div>
-              <h1 className="text-title font-semibold tracking-tight">{t('newsTopics.title')}</h1>
-              <p className="text-caption text-muted-foreground">
-                {t('newsTopics.subtitle', {
-                  count: data.topicCatalog.length,
-                  days: rangeDays,
-                })}
-              </p>
-            </div>
-          </div>
-          <NewsDeskNav />
-        </div>
+        <NewsDeskTop
+          icon={<Compass className="h-4 w-4" aria-hidden />}
+          iconClassName="bg-sky-500/12 text-sky-600 dark:text-sky-300"
+          title={t('newsTopics.title')}
+          subtitle={t('newsTopics.subtitle', {
+            count: data.topicCatalog.length,
+            days: rangeDays,
+          })}
+          onRefresh={refresh}
+          isRefreshing={isLoading}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div

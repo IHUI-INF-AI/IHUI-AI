@@ -10,7 +10,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
 import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { NewsHotBoard } from '../NewsHotBoard'
 
 export function NewsHotDesk() {
@@ -22,18 +22,14 @@ export function NewsHotDesk() {
       padded={false}
       className="mx-auto w-full max-w-[1040px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-500/12 text-orange-600 dark:text-orange-300">
-            <Flame className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">{t('newsHot.pageTitle')}</h1>
-            <p className="text-caption text-muted-foreground">{t('newsHot.pageSubtitle')}</p>
-          </div>
-        </div>
-        <NewsDeskNav />
-      </div>
+      <NewsDeskTop
+        icon={<Flame className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-orange-500/12 text-orange-600 dark:text-orange-300"
+        title={t('newsHot.pageTitle')}
+        subtitle={t('newsHot.pageSubtitle')}
+        onRefresh={desk.refresh}
+        isRefreshing={desk.isLoading}
+      />
 
       <NewsHotBoard
         topics={desk.data.hotTopics}

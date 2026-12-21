@@ -24,7 +24,7 @@ import {
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from './NewsDeskNav'
+import { NewsDeskActions, NewsDeskNav } from './NewsDeskNav'
 import { NewsRichDigest } from './NewsRichDigest'
 import { StoryHeatPanel } from './StoryHeatPanel'
 import { StoryInsights } from './StoryInsights'
@@ -145,6 +145,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
             )}
             {copied ? '链接已复制' : '复制链接'}
           </Button>
+          <NewsDeskActions />
         </div>
       </div>
 

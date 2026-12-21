@@ -14,7 +14,7 @@ import {
 } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
 import {
   NewsAgentApiPanel,
   NewsAgentMcpPanel,
@@ -66,12 +66,13 @@ export function NewsAgentDesk() {
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
           <Bot className="h-4 w-4" aria-hidden />
         </span>
-        <NewsDeskNav />
+        <NewsDeskActions />
       </div>
+      <NewsDeskNav />
 
       <header className="rounded-2xl bg-card p-5 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-2">

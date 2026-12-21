@@ -6,7 +6,7 @@ import { BarChart3, Layers3, Sparkles } from 'lucide-react'
 import { PageShell } from '@/components/common'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { buildModelDetailHrefResolver } from '@/lib/ai-news-api/model-authority'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
 import { Leaderboard } from '../ai-news/components/Leaderboard'
 import { AuthoritativeBenchmark } from '../ai-world/AuthoritativeBenchmark'
 
@@ -58,11 +58,10 @@ export function NewsModelCenter({
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-5 px-4 py-5 sm:px-6"
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <NewsDeskNav />
-        </div>
+      <div className="flex items-center justify-end gap-2">
+        <NewsDeskActions />
       </div>
+      <NewsDeskNav />
 
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-slate-100 shadow-elevation-md sm:p-6">
         <div

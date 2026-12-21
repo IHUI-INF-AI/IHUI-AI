@@ -8,7 +8,7 @@ import { PageShell } from '@/components/common'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import type { ModelAuthorityProfile } from '@/lib/ai-news-api/model-authority'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
 import { encodePrefill, getVendorPlatform } from '../ai-news/components/vendor-platforms'
 import { NewsModelAuthority } from './NewsModelAuthority'
 import { NewsModelHero } from './NewsModelHero'
@@ -53,11 +53,10 @@ export function NewsModelDeskView({
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-5 px-4 py-5 sm:px-6"
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <NewsDeskNav />
-        </div>
+      <div className="flex items-center justify-end gap-2">
+        <NewsDeskActions />
       </div>
+      <NewsDeskNav />
       {body}
     </PageShell>
   )
@@ -189,7 +188,7 @@ export function NewsModelDeskView({
 
       <div className="grid gap-4 tablet-lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
         <ModelParamsSection rows={paramRows} />
-        <ModelOfficialSection platform={platform ?? undefined} prefillHref={prefillHref} />
+        <ModelOfficialSection platform={platform} prefillHref={prefillHref} />
       </div>
 
       {authorityProfile ? (

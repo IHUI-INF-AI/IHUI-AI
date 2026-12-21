@@ -6,11 +6,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { CalendarClock, RefreshCw } from 'lucide-react'
+import { CalendarClock } from 'lucide-react'
 import { PageShell } from '@/components/common'
 import { useNewsResets } from '@ihui/shared/hooks/use-news-resets'
 import { normalizeNewsResetProviderId, type NewsResetProviderId } from '@ihui/shared/news'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { NewsResetProviderTabs } from '../NewsResetProviderTabs'
 import { NewsResetSummary } from '../NewsResetSummary'
 import { NewsResetCalendar } from '../NewsResetCalendar'
@@ -56,22 +56,14 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
       padded={false}
       className="@container mx-auto w-full max-w-[1040px] space-y-4 px-4 py-4 @md:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
-            <CalendarClock className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">
-              {t('resetMonitor.title')}
-            </h1>
-            <p className="text-caption text-muted-foreground">
-              {t('resetMonitor.subtitle')}
-            </p>
-          </div>
-        </div>
-        <NewsDeskNav />
-      </div>
+      <NewsDeskTop
+        icon={<CalendarClock className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"
+        title={t('resetMonitor.title')}
+        subtitle={t('resetMonitor.subtitle')}
+        onRefresh={refresh}
+        isRefreshing={isLoading}
+      />
 
       <NewsResetProviderTabs
         providers={overview.providers}
@@ -79,20 +71,9 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
         onChange={setProvider}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <p className="text-caption text-muted-foreground">
-          {detail.provider.service} · {t(`resetMonitor.${PROVIDER_DESC_KEYS[provider]}`)}
-        </p>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-        >
-          <RefreshCw className={isLoading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden />
-          {isLoading ? t('resetMonitor.loading') : t('resetMonitor.refresh')}
-        </button>
-      </div>
+      <p className="px-1 text-caption text-muted-foreground">
+        {detail.provider.service} · {t(`resetMonitor.${PROVIDER_DESC_KEYS[provider]}`)}
+      </p>
 
       {error ? (
         <div className="rounded-2xl bg-orange-500/10 px-4 py-3 text-body-sm text-orange-700 dark:text-orange-300">

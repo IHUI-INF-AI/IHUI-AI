@@ -12,7 +12,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import { newsReportToMarkdown, type NewsReportKind } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
@@ -68,18 +68,12 @@ export function NewsDailyDesk({
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300">
-            <FileText className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">{kindLabel(kind)}</h1>
-            <p className="text-caption text-muted-foreground">{t('newsDaily.subtitle')}</p>
-          </div>
-        </div>
-        <NewsDeskNav />
-      </div>
+      <NewsDeskTop
+        icon={<FileText className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-amber-500/12 text-amber-600 dark:text-amber-300"
+        title={kindLabel(kind)}
+        subtitle={t('newsDaily.subtitle')}
+      />
 
       <div className="news-split news-split-daily">
         <div className="min-w-0 space-y-3">

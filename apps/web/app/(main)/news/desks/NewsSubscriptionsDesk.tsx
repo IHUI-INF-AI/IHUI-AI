@@ -16,7 +16,7 @@ import {
   type NewsFeedFormat,
 } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { cn } from '@/lib/utils'
 import { NewsFeedsOpmlHero } from './NewsSubscriptionCards'
 import { NewsSubscriptionDiscovery } from './NewsSubscriptionDiscovery'
@@ -71,22 +71,14 @@ export function NewsSubscriptionsDesk() {
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
-            <Radio className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">
-              {t('subscriptionDesk.title')}
-            </h1>
-            <p className="text-caption text-muted-foreground">
-              {t('subscriptionDesk.subtitle')}
-            </p>
-          </div>
-        </div>
-        <NewsDeskNav />
-      </div>
+      <NewsDeskTop
+        icon={<Radio className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-sky-500/12 text-sky-600 dark:text-sky-300"
+        title={t('subscriptionDesk.title')}
+        subtitle={t('subscriptionDesk.subtitle')}
+        onRefresh={refresh}
+        isRefreshing={isLoading}
+      />
 
       {isLoading && !data ? (
         <div className="space-y-3" role="status" aria-label={t('subscriptionDesk.loading')}>

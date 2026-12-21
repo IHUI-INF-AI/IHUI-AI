@@ -9,7 +9,7 @@ import { Gift } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { PageShell } from '@/components/common'
 import { FreeTokenRadar } from '../../free-ai/FreeTokenRadar'
-import { NewsDeskNav, NewsDeskActions } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 
 /**
  * 资讯子台 · Token 羊毛：复用免费额度雷达唯一实现，不再复制第二套领取/提报逻辑。
@@ -25,23 +25,12 @@ export function NewsFreeTokensDesk() {
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-500/12 text-violet-500">
-            <Gift className="h-4 w-4" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-title font-semibold tracking-tight text-foreground">
-              {t('newsDeskNav.freeTokens')}
-            </h1>
-            <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">
-              {tf('radarSub')}
-            </p>
-          </div>
-        </div>
-        <NewsDeskActions />
-      </div>
-      <NewsDeskNav />
+      <NewsDeskTop
+        icon={<Gift className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-violet-500/12 text-violet-500"
+        title={t('newsDeskNav.freeTokens')}
+        subtitle={tf('radarSub')}
+      />
 
       <FreeTokenRadar embedded />
 

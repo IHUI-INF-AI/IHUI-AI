@@ -12,7 +12,7 @@ import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archi
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskTop } from './NewsDeskTop'
 import { StoryArchiveCard } from '../StoryArchiveCard'
 import { formatNewsCompactDateTime as formatTime } from '../helpers'
 
@@ -114,18 +114,14 @@ export function NewsStoriesDesk() {
       padded={false}
       className="mx-auto w-full max-w-[1040px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300">
-            <Layers className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">{t('newsStories.title')}</h1>
-            <p className="text-caption text-muted-foreground">{t('newsStories.subtitle')}</p>
-          </div>
-        </div>
-        <NewsDeskNav />
-      </div>
+      <NewsDeskTop
+        icon={<Layers className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-amber-500/12 text-amber-700 dark:text-amber-300"
+        title={t('newsStories.title')}
+        subtitle={t('newsStories.subtitle')}
+        onRefresh={archive.refresh}
+        isRefreshing={archive.isFetching}
+      />
 
       <section className="space-y-3 rounded-2xl bg-card p-4 shadow-elevation-sm">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

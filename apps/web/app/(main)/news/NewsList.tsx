@@ -162,6 +162,9 @@ export function NewsList({
                 >
                   {formatDayHeading(group.items[0]?.publishedAt, locale)}
                 </h2>
+                <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+                  {ui('dayCount', { count: group.items.length })}
+                </span>
                 <span aria-hidden className="h-px flex-1 bg-line-divider" />
               </div>
               <div className="overflow-hidden rounded-2xl bg-card shadow-elevation-sm">

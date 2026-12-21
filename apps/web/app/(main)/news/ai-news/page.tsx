@@ -15,7 +15,7 @@ import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { readPreferredLocale } from '@/lib/localized-meta'
 import { getNewsDeskMeta } from '../desk-meta'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
+import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
 import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
@@ -325,7 +325,10 @@ export default async function AiNewsPage({
         padded={false}
         className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
       >
-        <h1 className="sr-only">{homeTitle}</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="sr-only">{homeTitle}</h1>
+          <NewsDeskActions />
+        </div>
         <NewsDeskNav />
         <NewsHashScroll />
         <NewsFeed />

@@ -6,11 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CalendarRange, Cpu, Database, GitMerge, Radar, RefreshCw } from 'lucide-react'
+import { CalendarRange, Cpu, Database, GitMerge, Radar } from 'lucide-react'
 import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { PageShell } from '@/components/common'
-import { NewsDeskNav } from '../NewsDeskNav'
-import { cn } from '@/lib/utils'
+import { NewsDeskTop } from './NewsDeskTop'
 import { NewsEngineCapabilities } from './NewsEngineCapabilities'
 import { NewsEngineClusters } from './NewsEngineClusters'
 import { NewsEngineClusterDialog } from './NewsEngineClusterDialog'
@@ -36,66 +35,51 @@ export function NewsEngineDesk() {
       padded={false}
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
-            <Radar className="h-4 w-4" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-title font-semibold tracking-tight">{t('newsEngine.title')}</h1>
-            <p className="text-caption text-muted-foreground">{t('newsEngine.subtitle')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPipelineOpen(true)}
-            aria-label={t('newsEngine.pipelineAria')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500/12 px-2.5 text-caption font-medium text-emerald-700 transition-colors hover:bg-emerald-500/18 dark:text-emerald-300"
-          >
-            <Cpu className="h-3.5 w-3.5" aria-hidden />
-            {t('newsEngine.pipeline')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setClusterOpen(true)}
-            aria-label={t('newsEngine.clusterGovAria')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-500/12 px-2.5 text-caption font-medium text-sky-700 transition-colors hover:bg-sky-500/18 dark:text-sky-300"
-          >
-            <GitMerge className="h-3.5 w-3.5" aria-hidden />
-            {t('newsEngine.clusterGov')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIssueOpen(true)}
-            aria-label={t('newsEngine.issueAria')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-500/12 px-2.5 text-caption font-medium text-amber-700 transition-colors hover:bg-amber-500/18 dark:text-amber-300"
-          >
-            <CalendarRange className="h-3.5 w-3.5" aria-hidden />
-            {t('newsEngine.issue')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpsOpen(true)}
-            aria-label={t('newsEngine.opsAria')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-500/12 px-2.5 text-caption font-medium text-violet-700 transition-colors hover:bg-violet-500/18 dark:text-violet-300"
-          >
-            <Database className="h-3.5 w-3.5" aria-hidden />
-            {t('newsEngine.ops')}
-          </button>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={isLoading}
-            aria-label={t('newsEngine.refreshAria')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-60"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
-            {t('newsEngine.refresh')}
-          </button>
-          <NewsDeskNav />
-        </div>
-      </div>
+      <NewsDeskTop
+        icon={<Radar className="h-4 w-4" aria-hidden />}
+        iconClassName="bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"
+        title={t('newsEngine.title')}
+        subtitle={t('newsEngine.subtitle')}
+        onRefresh={refresh}
+        isRefreshing={isLoading}
+      >
+        <button
+          type="button"
+          onClick={() => setPipelineOpen(true)}
+          aria-label={t('newsEngine.pipelineAria')}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500/12 px-2.5 text-caption font-medium text-emerald-700 transition-colors hover:bg-emerald-500/18 dark:text-emerald-300"
+        >
+          <Cpu className="h-3.5 w-3.5" aria-hidden />
+          {t('newsEngine.pipeline')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setClusterOpen(true)}
+          aria-label={t('newsEngine.clusterGovAria')}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-500/12 px-2.5 text-caption font-medium text-sky-700 transition-colors hover:bg-sky-500/18 dark:text-sky-300"
+        >
+          <GitMerge className="h-3.5 w-3.5" aria-hidden />
+          {t('newsEngine.clusterGov')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIssueOpen(true)}
+          aria-label={t('newsEngine.issueAria')}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-500/12 px-2.5 text-caption font-medium text-amber-700 transition-colors hover:bg-amber-500/18 dark:text-amber-300"
+        >
+          <CalendarRange className="h-3.5 w-3.5" aria-hidden />
+          {t('newsEngine.issue')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpsOpen(true)}
+          aria-label={t('newsEngine.opsAria')}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-500/12 px-2.5 text-caption font-medium text-violet-700 transition-colors hover:bg-violet-500/18 dark:text-violet-300"
+        >
+          <Database className="h-3.5 w-3.5" aria-hidden />
+          {t('newsEngine.ops')}
+        </button>
+      </NewsDeskTop>
 
       {isLoading && !data ? (
         <div className="space-y-3" role="status" aria-label={t('newsEngine.loadingAria')}>
