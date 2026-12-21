@@ -40,7 +40,7 @@ function matchItem(item: CapabilityItem, q: string): boolean {
 }
 
 const CHIP_BASE =
-  'inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-size-caption leading-4 shadow-sm transition-all min-[800px]:px-2'
+  'inline-flex items-center justify-center gap-1 rounded-lg border px-1.5 py-0.5 text-size-caption leading-4 shadow-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%-1.25rem)/6)] min-[840px]:w-auto'
 const CHIP_ON = 'border-transparent bg-foreground text-background'
 const CHIP_OFF =
   'border-line-divider bg-card text-muted-foreground hover:border-line-container hover:text-foreground'
