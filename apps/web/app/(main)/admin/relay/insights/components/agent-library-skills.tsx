@@ -9,7 +9,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
-import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryStatus } from './agent-library-types'
+import { libraryRequest, type LibraryStatus } from './agent-library-types'
+import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
@@ -43,10 +44,7 @@ export function AgentLibrarySkills({
   const reportByName = new Map((scanQ.data?.items ?? []).map((r) => [r.name, r]))
   const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
 
-  const refresh = () => {
-    onSaved()
-    void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
-  }
+  const refresh = makeLibraryRefreshHandler(qc, onSaved)
 
   const createMut = useMutation({
     mutationFn: async () =>

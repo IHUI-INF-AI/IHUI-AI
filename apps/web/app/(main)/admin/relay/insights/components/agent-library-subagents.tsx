@@ -10,11 +10,11 @@ import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
 import { AgentLibrarySubagentForm } from './agent-library-subagent-form'
 import {
-  LIBRARY_QUERY_KEY,
   libraryRequest,
   type LibraryStatus,
   type LibrarySubagent,
 } from './agent-library-types'
+import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
@@ -46,10 +46,7 @@ export function AgentLibrarySubagents({
   })
   const reportByName = new Map((scanQ.data?.items ?? []).map((r) => [r.name, r]))
   const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
-  const refresh = () => {
-    onSaved()
-    void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
-  }
+  const refresh = makeLibraryRefreshHandler(qc, onSaved)
 
   const removeMut = useMutation({
     mutationFn: async (name: string) =>
