@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_TEACHER_PLAN_STATUSES } from '@ihui/types'
 /* ─── Types ─── */
 
 export interface Term {
@@ -24,7 +25,7 @@ export interface EduClass {
 }
 
 export type PlanType = 'monthly' | 'weekly'
-export type PlanStatus = 'draft' | 'active' | 'completed' | 'archived'
+export type PlanStatus = (typeof EDU_TEACHER_PLAN_STATUSES)[number]
 
 export interface StudyPlan {
   id: string
@@ -81,7 +82,7 @@ export const PLAN_STATUS_VARIANTS: Record<PlanStatus, string> = {
   archived: 'bg-gray-100 text-gray-500 border-line-container',
 }
 
-export const STATUS_ORDER: PlanStatus[] = ['draft', 'active', 'completed', 'archived']
+export const STATUS_ORDER: PlanStatus[] = [...EDU_TEACHER_PLAN_STATUSES]
 
 /* ─── Helpers ─── */
 

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_BUSINESS_LINES, type EduBusinessLine } from '@ihui/types'
 export interface Lead {
   id: string
   name: string
@@ -88,14 +89,20 @@ export interface RosterItem {
 
 /* ─── Constants ─── */
 
-export const BUSINESS_LINES = [
-  { value: 'after_school_care', label: '托管' },
-  { value: 'kindergarten', label: '幼儿园' },
-  { value: 'academic', label: '文化课' },
-  { value: 'ai_course', label: 'AI课' },
-  { value: 'other', label: '其他' },
-]
-export const BUSINESS_LINE_MAP = new Map(BUSINESS_LINES.map((b) => [b.value, b.label]))
+const BUSINESS_LINE_LABELS: Record<EduBusinessLine, string> = {
+  after_school_care: '托管',
+  kindergarten: '幼儿园',
+  academic: '文化课',
+  ai_course: 'AI课',
+  other: '其他',
+}
+export const BUSINESS_LINES = EDU_BUSINESS_LINES.map((value) => ({
+  value,
+  label: BUSINESS_LINE_LABELS[value],
+}))
+export const BUSINESS_LINE_MAP: Map<string, string> = new Map(
+  BUSINESS_LINES.map((b) => [b.value, b.label]),
+)
 
 export const LEAD_SOURCES = [
   { value: 'wechat', label: '微信' },
@@ -106,7 +113,9 @@ export const LEAD_SOURCES = [
   { value: 'other', label: '其他' },
 ] as const
 
-export const LEAD_SOURCE_MAP: Map<string, string> = new Map(LEAD_SOURCES.map((s) => [s.value, s.label]))
+export const LEAD_SOURCE_MAP: Map<string, string> = new Map(
+  LEAD_SOURCES.map((s) => [s.value, s.label]),
+)
 
 export const LEAD_STATUSES = [
   { value: 'new', label: '新建', color: 'bg-blue-500' },
@@ -116,7 +125,9 @@ export const LEAD_STATUSES = [
   { value: 'lost', label: '已流失', color: 'bg-gray-500' },
 ] as const
 
-export const LEAD_STATUS_MAP: Map<string, string> = new Map(LEAD_STATUSES.map((s) => [s.value, s.label]))
+export const LEAD_STATUS_MAP: Map<string, string> = new Map(
+  LEAD_STATUSES.map((s) => [s.value, s.label]),
+)
 export const LEAD_STATUS_COLOR_MAP: Map<string, string> = new Map(
   LEAD_STATUSES.map((s) => [s.value, s.color]),
 )
@@ -130,7 +141,9 @@ export const TRIAL_STATUSES = [
   { value: 'cancelled', label: '已取消', color: 'bg-gray-500' },
 ] as const
 
-export const TRIAL_STATUS_MAP: Map<string, string> = new Map(TRIAL_STATUSES.map((s) => [s.value, s.label]))
+export const TRIAL_STATUS_MAP: Map<string, string> = new Map(
+  TRIAL_STATUSES.map((s) => [s.value, s.label]),
+)
 export const TRIAL_STATUS_COLOR_MAP: Map<string, string> = new Map(
   TRIAL_STATUSES.map((s) => [s.value, s.color]),
 )

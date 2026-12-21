@@ -7,11 +7,16 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, OptionChip, Tappable, type OptionChipPalette } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
-import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
+import {
+  NEWS_DESK_VIEWS,
+  NEWS_TOPICS,
+  newsTopicLabel,
+  type NewsIntelligencePayload,
+} from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
-export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites'
+export type NewsDeskView = (typeof NEWS_DESK_VIEWS)[number]
 
 export interface NewsDeskHeaderProps {
   t: TFunction
@@ -68,7 +73,7 @@ export function NewsDeskHeader({
       value: stats.maxAiScore === null ? '—' : String(stats.maxAiScore),
     },
   ]
-  const views: NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites']
+  const views: NewsDeskView[] = [...NEWS_DESK_VIEWS]
   const viewLabel: Record<NewsDeskView, string> = {
     feed: t('newsDesk.viewFeed'),
     hot: t('newsDesk.viewHot'),

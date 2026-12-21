@@ -4,6 +4,7 @@
 
 'use client'
 
+import { TEAM_MEMORY_KINDS } from '@ihui/types'
 /**
  * 团队记忆新建/编辑内联面板 (2026-09-08 新增)
  * 从 team-memory 页面拆出,保持单文件 <250 行约束。
@@ -15,7 +16,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ih
 import { Input, Textarea } from '@/components/form'
 import type { TeamMemoryKind } from '@ihui/api-client'
 
-const KINDS: TeamMemoryKind[] = ['decision', 'convention', 'pitfall', 'fingerprint']
+const KINDS: TeamMemoryKind[] = [...TEAM_MEMORY_KINDS]
 
 /** kind → 徽章样式(语义色,禁 rounded-full) */
 export const KIND_BADGE: Record<TeamMemoryKind, string> = {

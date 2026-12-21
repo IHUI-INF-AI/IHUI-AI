@@ -2,9 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
+import { NEWS_REPORT_KINDS, NEWS_TOPIC_GROUPS, type NewsReportKind } from '@ihui/shared/news'
 
-export type NewsAgentReportKind = 'daily' | 'weekly' | 'monthly'
+export type NewsAgentReportKind = NewsReportKind
 export type NewsAgentReportArchiveKind = NewsAgentReportKind | 'all'
 
 export interface NewsAgentReportArchiveRow {
@@ -24,7 +24,7 @@ export interface NewsAgentReportArchiveEntry {
   answerUrl: string
 }
 
-const REPORT_KINDS: NewsAgentReportKind[] = ['daily', 'weekly', 'monthly']
+const REPORT_KINDS: NewsAgentReportKind[] = [...NEWS_REPORT_KINDS]
 const REPORT_KIND_LABEL: Record<NewsAgentReportKind, string> = {
   daily: '日报',
   weekly: '周报',

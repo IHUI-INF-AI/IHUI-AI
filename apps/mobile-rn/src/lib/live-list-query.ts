@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { LIVE_LIST_PUBLISHED_TABS } from '@ihui/types'
 import type { LiveListTab } from '@ihui/rn-app'
 
 /**
@@ -12,7 +13,7 @@ import type { LiveListTab } from '@ihui/rn-app'
  * 且 `/live/list` 恒带 `publishedOnly=true` ⇒ 未发布的 upcoming 不在该端点行集内,
  * 与本仓小程序同类页一致只保留三档(`pkg-learn/live/list.tsx` 同判据)。
  */
-export const LIVE_LIST_TABS: LiveListTab[] = ['all', 'ongoing', 'ended']
+export const LIVE_LIST_TABS: LiveListTab[] = [...LIVE_LIST_PUBLISHED_TABS]
 
 /** 生成查询串;`all` 不筛,`ongoing=isLive:true`, `ended=isLive:false`。 */
 export function buildLiveListQuery(tab: LiveListTab, page: number, pageSize: number): string {

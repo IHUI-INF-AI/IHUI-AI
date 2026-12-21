@@ -4,6 +4,7 @@
 
 'use client'
 
+import { TEAM_MEMORY_KINDS } from '@ihui/types'
 /**
  * 团队共享记忆页 (2026-09-08 新增,对齐竞品团队知识引擎)
  *
@@ -33,7 +34,7 @@ import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 
 const SCOPE_STORAGE_KEY = 'ihui:team-memory:scopeId'
-const KINDS: TeamMemoryKind[] = ['decision', 'convention', 'pitfall', 'fingerprint']
+const KINDS: TeamMemoryKind[] = [...TEAM_MEMORY_KINDS]
 
 const EMPTY_EDIT: EditingState = { id: null, kind: 'decision', title: '', content: '', tags: '' }
 

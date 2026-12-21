@@ -4,6 +4,7 @@
 
 'use client'
 
+import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 import * as React from 'react'
 import {
   ComposedChart,
@@ -34,7 +35,7 @@ import {
 /* ─── 聚合口径(纯函数,零 IO,可被单测直接 import)─── */
 
 /** 与后端 eduAttendanceRecord.status 协议码逐字一致;新增码不在此列,归 other */
-export const TREND_STATUS_CODES = ['present', 'late', 'early', 'absent', 'leave'] as const
+export const TREND_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
 
 export type AttendanceTrendStatusCode = (typeof TREND_STATUS_CODES)[number]
 

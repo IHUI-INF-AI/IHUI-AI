@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 // 教师考勤「统计区 + 趋势区」的端侧算术(唯一实现;面板与测试都从这里取,禁止页面另算一遍)。
 //
 // 立因:web 侧 2026-11-03 给教师考勤页补了真趋势图
@@ -26,7 +27,7 @@ import { padNumber } from '@ihui/shared/utils/pad'
 import { attendanceStatusTone, type AttendanceBadgeTone } from './attendance-status'
 
 /** 考勤状态协议码(与后端 eduAttendanceRecord.status 逐字一致;新增码归 other,不在此列)。 */
-export const ATTENDANCE_STATUS_CODES = ['present', 'late', 'early', 'absent', 'leave'] as const
+export const ATTENDANCE_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
 export type AttendanceStatusCode = (typeof ATTENDANCE_STATUS_CODES)[number]
 
 /** 协议外状态码的收口段键(与 web 侧 AttendanceTrendSegmentKey 的 'other' 同一语义)。 */

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -27,7 +28,7 @@ import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@i
 import { Empty, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 
-type ComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
+type ComposeStepName = EduVideoComposeStep
 type ComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 interface ComposeStep {
@@ -50,7 +51,7 @@ interface ComposeTask {
   updatedAt: number
 }
 
-const STEP_KEYS: ComposeStepName[] = ['script', 'material', 'compose', 'subtitle']
+const STEP_KEYS: ComposeStepName[] = [...EDU_VIDEO_COMPOSE_STEPS]
 
 const STATUS_LABEL_KEY: Record<ComposeStepStatus, string> = {
   pending: 'statusPending',

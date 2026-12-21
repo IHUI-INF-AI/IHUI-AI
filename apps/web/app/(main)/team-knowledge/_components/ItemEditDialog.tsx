@@ -4,6 +4,7 @@
 
 'use client'
 
+import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 /**
  * 条目新建 / 成员修正对话框(G-35,2026-09-26)
  * 新建走 POST /spaces/:spaceId/items,修正走 PUT /items/:itemId(带 expectedRevision 乐观并发)。
@@ -23,7 +24,7 @@ import {
   type TeamKnowledgeKind,
 } from '@ihui/api-client'
 
-const KINDS: TeamKnowledgeKind[] = ['memory', 'wiki', 'card']
+const KINDS: TeamKnowledgeKind[] = [...TEAM_KNOWLEDGE_KINDS]
 
 interface ItemEditDialogProps {
   space: KnowledgeSpaceDTO
