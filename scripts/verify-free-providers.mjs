@@ -30,13 +30,11 @@
  * 退出码:0=全部通过 / 1=有失败 / 2=脚本异常
  */
 import { argv } from 'node:process'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const args = argv.slice(2)
 const dryRun = args.includes('--dry-run')
-const providerFilter = (() => {
-  const i = args.indexOf('--provider')
-  return i >= 0 ? args[i + 1] : null
-})()
+const providerFilter = flagArgValue(args, '--provider', null)
 const timeoutMs = (() => {
   const i = args.indexOf('--timeout')
   return i >= 0 ? Number(args[i + 1]) : 20000

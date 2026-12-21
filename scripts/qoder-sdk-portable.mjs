@@ -38,6 +38,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isDirectoryPath as isDir, isFilePath as isFile } from './lib/script-utils.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_OUT = path.join(REPO_ROOT, '.runtime', 'qoder-sdk')
@@ -52,20 +53,6 @@ const hasFlag = (f) => process.argv.includes(`--${f}`)
 
 const log = (m) => process.stdout.write(`${m}\n`)
 
-function isDir(p) {
-  try {
-    return fs.statSync(p).isDirectory()
-  } catch {
-    return false
-  }
-}
-function isFile(p) {
-  try {
-    return fs.statSync(p).isFile()
-  } catch {
-    return false
-  }
-}
 
 /** 安装根候选：env 优先，其余为仓内约定与常见安装位（与桥保持同一套顺序） */
 function appDirCandidates() {

@@ -11,9 +11,8 @@
  * 探测退避只核对接住的三档是否为有限非负数，不在这里挑选等待时长。
  */
 
-function isFiniteNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value)
-}
+import { isFiniteNumber } from './script-utils.mjs'
+
 
 /** 有限正数。零、负数、无穷和非数字都算没量到。 */
 function isFinitePositive(value) {

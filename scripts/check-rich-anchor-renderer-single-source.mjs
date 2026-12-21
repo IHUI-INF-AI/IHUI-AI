@@ -72,6 +72,7 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(import.meta.url)('typescript')
@@ -311,9 +312,6 @@ export function findAnchorModuleImporters(items) {
   return importers
 }
 
-function specOf(face, p) {
-  return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p
-}
 
 /** 清单 + 同轮批量内容;任何一枚取不到 ⇒ Undetermined 点名(绝不回落另一个面、绝不按"剩下的"记绿)。 */
 function collectRound(root, face) {

@@ -25,6 +25,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { resolveTsxCli } from './lib/tsx-cli.mjs'
+import { flagLookupNoDash } from './lib/flag-value.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -37,10 +38,7 @@ const JOURNAL = path.join(STATE_DIR, 'trae-checkin-rescue.jsonl')
 
 const argv = process.argv.slice(2)
 const has = (n) => argv.includes(n)
-const arg = (n, d = null) => {
-  const i = argv.indexOf(n)
-  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d
-}
+const arg = flagLookupNoDash(argv)
 const asJson = has('--json')
 const dryRun = has('--dry-run')
 const limit = Math.max(1, Math.min(50, Number(arg('--limit', '20')) || 20))

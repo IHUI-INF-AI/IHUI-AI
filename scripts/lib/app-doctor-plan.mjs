@@ -12,6 +12,8 @@
  */
 
 /** 装机问题种类闭集。表外的 kind 一律不自动处置。 */
+import { isFilledString as filledString } from './script-utils.mjs'
+
 export const INSTALL_ISSUE_KINDS = Object.freeze([
   'unknown',
   'dir-inaccessible',
@@ -29,9 +31,6 @@ const INSTALL_ISSUE_ACTIONS = Object.freeze({
   network: Object.freeze({ repair: 'recheck-route' }),
 })
 
-function filledString(value) {
-  return typeof value === 'string' && value.length > 0
-}
 
 /**
  * 在给定表上决定 kind 的出路。测试传入缺字段的表时走这里，不改默认表。

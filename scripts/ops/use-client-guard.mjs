@@ -15,13 +15,11 @@
 // 退出码：0 通过；1 有违规；2 参数/自检失败。
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { flagLookup } from '../lib/flag-value.mjs'
 
 const argv = process.argv.slice(2)
 const has = (f) => argv.includes(f)
-const val = (f, d) => {
-  const i = argv.indexOf(f)
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : d
-}
+const val = flagLookup(argv)
 
 const COMMENT = (t) => t.startsWith('//') || t.startsWith('/*') || t.startsWith('*') || t.startsWith('*/')
 

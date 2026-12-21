@@ -37,3 +37,18 @@ export function isTestSurfacePath(p) {
 export function faceSpecOf(face, rel) {
   return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
 }
+
+/** 取材面在 git 对象规格里的前缀:staged=>':'、head=>'HEAD:'、其余 null。 */
+export function faceSpecPrefix(face) {
+  if (face === 'staged') return ':'
+  if (face === 'head') return 'HEAD:'
+  return null
+}
+
+/** 构造「相对路径是否命中自豁免清单」判定器(统一路径分隔符后做前缀/等值匹配)。 */
+export function makeSelfExemptChecker(selfExempt) {
+  return (rel) => {
+    const norm = String(rel).replace(/\\/g, '/')
+    return selfExempt.some((p) => norm === p || norm.startsWith(p))
+  }
+}

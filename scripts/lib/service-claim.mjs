@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { isPlainObject } from './plain-object.mjs'
+import { isFiniteNumber, isFilledString as isNonEmptyString } from './script-utils.mjs'
 /**
  * 服务占位记录的纯裁决。
  *
@@ -14,18 +15,12 @@ import { isPlainObject } from './plain-object.mjs'
 export const STALE_AFTER_MS = 30000
 export const FUTURE_TOLERANCE_MS = 5000
 
-function isNonEmptyString(value) {
-  return typeof value === 'string' && value.length > 0
-}
 
 /** 有限正整数。零、负数、小数、非数字都算没量到。 */
 function isFinitePositiveInteger(value) {
   return Number.isInteger(value) && value > 0
 }
 
-function isFiniteNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value)
-}
 
 /**
  * @param {{ record?: unknown, nowMs?: unknown, alive?: unknown }} input

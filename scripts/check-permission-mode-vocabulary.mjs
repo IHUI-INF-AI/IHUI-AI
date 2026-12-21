@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
+import { sameStringArray as eq } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -175,7 +176,6 @@ export function collectConsumerLiterals(relPath, src, profile) {
 
 export function checkMirror(ts, py) {
   const problems = []
-  const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
   if (!eq([...ts.members].sort(), [...py.members].sort())) {
     problems.push(`R1 成员集不一致 TS=[${ts.members.join(',')}] Python=[${py.members.join(',')}]`)
   }

@@ -42,6 +42,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { faceSpecPrefix } from './lib/face-rel-paths.mjs'
 
 /** ROOT 由脚本自身位置推导(AGENTS §15):共享工作区里 cwd 不可靠,判定面不得随站位漂。 */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -118,11 +119,7 @@ export function pickRuffPaths(paths) {
 }
 
 /** 面上的 blob 规格前缀:索引面 `:path`、HEAD 面 `HEAD:path`(与守门 105/118 同一条写法)。 */
-export function faceSpecPrefix(face) {
-  if (face === 'staged') return ':'
-  if (face === 'head') return 'HEAD:'
-  return null
-}
+export { faceSpecPrefix }
 
 /** 面选择走共用层单源(selectFace),本门只负责把 argv 折成它的入参。 */
 export function resolveFace(argvList = []) {

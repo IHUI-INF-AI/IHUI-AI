@@ -7,12 +7,11 @@
  * 只承认已观察到的公钥模式；没实测到内容就未判定，不得拿声明哈希当成已核对。
  */
 
+import { hasText as nonEmpty } from './script-utils.mjs'
+
 const SHA256_RE = /^[0-9a-f]{64}$/
 const OBSERVED_KEY_MODE = 'fixed_dev'
 
-function nonEmpty(value) {
-  return typeof value === 'string' && value.trim() !== ''
-}
 
 export function judgeExtensionSupply(record, measuredSha) {
   if (record === null || typeof record !== 'object' || Array.isArray(record)) {

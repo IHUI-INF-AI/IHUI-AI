@@ -28,6 +28,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveQoderRuntimeRoot } from './lib/qoder-runtime.mjs'
+import { isDirectoryPath as isDir, isFilePath as isFile } from './lib/script-utils.mjs'
 
 const PROMPT = process.argv[2] || '只回复一个词: pong'
 const TIMEOUT_MS = Number(process.env.QODER_PROBE_TIMEOUT_MS || 120000)
@@ -42,21 +43,7 @@ const APP_DIR_CANDIDATES = [
   'C:/Program Files (x86)/Qoder CN',
 ].filter(Boolean)
 
-function isDir(p) {
-  try {
-    return fs.statSync(p).isDirectory()
-  } catch {
-    return false
-  }
-}
 
-function isFile(p) {
-  try {
-    return fs.statSync(p).isFile()
-  } catch {
-    return false
-  }
-}
 
 /** 解析出真正在跑的运行时根（优先 .qoder-versions/<最高版本>/） */
 const rt = resolveQoderRuntimeRoot(APP_DIR_CANDIDATES)

@@ -35,6 +35,7 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { keyFile } from './lib/key-dir.mjs'
 import { sha256Hex as sha256 } from './lib/script-utils.mjs'
+import { readJsonOrEmptyObject } from './lib/json-file.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GH_REPO = 'IHUI-INF-AI/IHUI-AI'
@@ -159,17 +160,10 @@ async function upload(releaseId, token, filePath, name) {
   if (!r.ok) throw new Error(`${r.status} 上传失败 ${name} :: ${(await r.text()).slice(0, 160)}`)
 }
 
-function readState() {
-  try {
-    return JSON.parse(readFileSync(STATE, 'utf8'))
-  } catch {
-    return {}
-  }
-}
 
 function writeState(tag, result) {
   mkdirSync(dirname(STATE), { recursive: true })
-  const prev = readState()
+  const prev = readJsonOrEmptyObject(STATE)
   writeFileSync(
     STATE,
     JSON.stringify(
@@ -211,7 +205,7 @@ async function main() {
   const token = readToken()
   let tag = opts.tag
   if (!tag && opts.auto) {
-    const st = readState()
+    const st = readJsonOrEmptyObject(STATE)
     if (st.lastRunAt && Date.now() - Date.parse(st.lastRunAt) < THROTTLE_MS) {
       console.log(`GITEE-BACKFILL state=ok skipped=throttled last=${st.lastTag || '-'}`)
       return 0

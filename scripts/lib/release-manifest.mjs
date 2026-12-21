@@ -6,6 +6,8 @@
 // 对方 install-manifest 只有相对路径字符串，内容被换也判不出来。
 // 这里每条必须同时有 path、sha256、bytes，整份清单再带 arch。
 
+import { hasText as nonEmptyString } from './script-utils.mjs'
+
 const ARCHES = new Set(['win32-x64', 'darwin-arm64', 'linux-x64'])
 const SHA256_HEX = /^[0-9a-f]{64}$/
 
@@ -13,9 +15,6 @@ function fail(reason) {
   return { ok: false, reason, manifest: null }
 }
 
-function nonEmptyString(value) {
-  return typeof value === 'string' && value.trim() !== ''
-}
 
 /** 相对路径。绝对路径、`..`、反斜杠、空段一律拒绝。 */
 function judgePath(path) {

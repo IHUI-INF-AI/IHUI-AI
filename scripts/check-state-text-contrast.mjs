@@ -47,6 +47,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -233,9 +234,6 @@ export function judgeFiles(byPath, theme) {
 
 // ───────────────────────── 取材 ─────────────────────────
 
-function specOf(face, p) {
-  return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p
-}
 
 function listFiles(face, root) {
   if (face === 'head') {

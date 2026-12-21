@@ -7,11 +7,10 @@
  * 天数、当前时刻或任一文件的修改时间没量到，整包未判定，不交出一份悄悄缺了文件的包。
  */
 
+import { isFiniteNumber as finiteNumber } from './script-utils.mjs'
+
 const DAY_MS = 86_400_000
 
-function finiteNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value)
-}
 
 export function judgeLogPack(input) {
   const empty = (reason) => ({ disposition: 'unjudged', reason, files: null })

@@ -177,3 +177,27 @@ export function namedFlagLookup(argv) {
     return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback
   }
 }
+
+/** 闭包取值器:argv 中的旗标名即完整写法(含 --),保留旧脚本真值回退与缺省值语义。 */
+export function flagLookup(argv) {
+  return (flag, fallback) => {
+    const i = argv.indexOf(flag)
+    return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback
+  }
+}
+
+/** 闭包取值器:拒绝把下一个 -- 开头的旗标误当取值。 */
+export function flagLookupNoDash(argv) {
+  return (flag, fallback = null) => {
+    const i = argv.indexOf(flag)
+    return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback
+  }
+}
+
+/** 闭包取值器:只认紧邻值原样返回,缺失或结尾返回 null(不做空串/旗标校验)。 */
+export function flagLookupRaw(argv) {
+  return (flag) => {
+    const i = argv.indexOf(flag)
+    return i >= 0 ? argv[i + 1] : null
+  }
+}

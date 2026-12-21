@@ -28,6 +28,7 @@ import { existsSync, appendFileSync, mkdirSync, writeFileSync, readFileSync, unl
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
+import { formatGiB as fmtGB } from '../lib/script-utils.mjs'
 
 const pexec = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -217,9 +218,6 @@ export async function survey({ size = false } = {}) {
   return rows
 }
 
-function fmtGB(bytes) {
-  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
-}
 
 function printSurvey(rows, { size = false } = {}) {
   const bad = rows.filter((r) => r.kind === 'forbidden')
