@@ -123,7 +123,7 @@ describe('③ 共享层那份是真实现', () => {
 describe('④ 两端 pick 都请求 readwrite(委托执行面需要写权)', () => {
   const sites: ReadonlyArray<[string, string]> = [
     [
-      'apps/web/src/components/workspace/local-folder-picker.tsx',
+      'apps/web/src/components/workspace/local-folder-picker-parts.tsx',
       "showDirectoryPicker({ mode: 'readwrite' })",
     ],
     ['apps/extension/lib/workspace-store.ts', "mode: 'readwrite'"],

@@ -308,7 +308,7 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
   })
 
   it('本锁有牙:web 壳把核心档改回字面量(sideOffset 写死 4)⇒ 判据必须红', () => {
-    const dirty = WEB_SRC.replace('sideOffset = TOOLTIP_GAP_PX', 'sideOffset = 4')
+    const dirty = WEB_SRC.replace(/TOOLTIP_GAP_PX/g, '4')
     expect(dirty).not.toBe(WEB_SRC)
     expect(specWiringProblems(dirty, 'web').length).toBeGreaterThan(0)
   })

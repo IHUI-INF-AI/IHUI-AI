@@ -341,7 +341,7 @@ export function MasterNoticeBars({
 
       <ErrorToast message={undoError} />
       {voiceErrorText ? <ErrorToast message={voiceErrorText} /> : null}
-      {voiceStatusText ? (
+      {voiceStatusText && !voiceErrorText ? (
         <View style={styles.voiceStatusBar}>
           <Text style={styles.voiceStatusText} numberOfLines={1}>
             {voiceStatusText}

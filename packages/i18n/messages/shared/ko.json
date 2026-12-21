@@ -3530,7 +3530,8 @@
       "approvalPolicyDeny": "정책상 실행 거부",
       "policySkipsApproval": "정책상 승인 생략",
       "guardianReviewSuggested": "검토가 더 안전한 경로를 제안",
-      "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨"
+      "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨",
+      "evalShadowSkipApproval": "평가 섀도 실행으로 승인 생략"
     },
     "perm": {
       "allow": "허용함",

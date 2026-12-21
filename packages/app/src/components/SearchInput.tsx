@@ -14,7 +14,7 @@
  * 点这条搜索条 → 从屏幕顶部滑下搜索面板(Sheet side="top" + 透明遮罩),面板内是同一个输入井,
  * 井下可挂 panelExtra(历史/热门/联想等);点面板外、上滑、右侧关闭钮任一即收起。
  * 透明遮罩是有意的:面板滑下时下方列表还要看得见,边输边看过滤结果。
- * 视觉:40 高 / control 圆角 / 1px line.container 描边 / surface.inputBg 底,面板内输入井聚焦描边走 useWrapFocus。
+ * 视觉:常驻触发条 40 高 / control 圆角 / 1px line.container 描边;面板内输入行为无框大字号,聚焦记账仍走 useWrapFocus。
  * 图标按钮一律走 @ihui/ui-native 的 Button(variant="icon-muted" + 图标尺寸档),不再自绘 Tappable;
  * 这样 Web / 扩展 / RN 三端拿到的是同一枚按钮(命中盒、按压反馈、无障碍角色同源)。
  *

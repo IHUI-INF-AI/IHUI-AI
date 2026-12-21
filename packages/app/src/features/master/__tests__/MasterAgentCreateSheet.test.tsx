@@ -28,7 +28,7 @@ describe('MasterAgentCreateSheet 角色', () => {
       />,
     )
     fireEvent.change(screen.getByLabelText('显示名'), { target: { value: '周报助手' } })
-    fireEvent.click(screen.getByRole('button', { name: '角色 编码' }))
+    fireEvent.click(screen.getByLabelText('角色 编码'))
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit).toHaveBeenCalledWith(

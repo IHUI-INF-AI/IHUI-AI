@@ -282,22 +282,6 @@
           "until": "2027-03-27"
         },
         {
-          "tier": "INPUT_AREA_VOICE_BARS_HEIGHT_PX",
-          "side": "rn",
-          "kind": "mechanism-variant",
-          "element": "语音波形容器高 32",
-          "reason": "小程序语音条是 .voice-bar-animation + line1~30 的 CSS 关键帧,每根线高度写死在类里(30 条各一档),没有可与 dp 对齐的单一数字。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "INPUT_AREA_VOICE_BAR_BASE_PX",
-          "side": "rn",
-          "kind": "mechanism-variant",
-          "element": "语音波形单条基线高 8",
-          "reason": "同上:波形由 RN Animated 逐条插值,小程序由 CSS keyframes 定高。",
-          "until": "2027-03-27"
-        },
-        {
           "tier": "INPUT_AREA_CLOSE_HIT_SLOP_PX",
           "side": "rn",
           "kind": "element-absent",
@@ -314,35 +298,11 @@
           "until": "2027-03-27"
         },
         {
-          "tier": "INPUT_AREA_LEGACY_SHADOW_OFFSET_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "遗留删除角标文字阴影纵向偏移 1",
-          "reason": "小程序同类角标是实底色块 + 图片资产,没有阴影通道;该样式条目当前无渲染点,随遗留清理一起消失(入表只为端内不留裸数字)。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "INPUT_AREA_LEGACY_GLYPH_LINE_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "遗留删除叉字形行盒 12",
-          "reason": "同 INPUT_AREA_LEGACY_SHADOW_OFFSET_PX。",
-          "until": "2027-03-27"
-        },
-        {
           "tier": "INPUT_AREA_COUNTER_BOTTOM_PX",
           "side": "rn",
           "kind": "element-absent",
           "element": "计数浮层距底 6",
           "reason": "小程序不渲染计数器(变体分叉);6 与另一枚已有档同值,门按等价归一划掉,故不单报单侧。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "INPUT_AREA_SHELL_BORDER_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "大输入框外壳描边 1",
-          "reason": "外壳(fieldShell)是 RN 独有容器;小程序无该层,同处是类名 border(1px) 而不是具名档,门按同值归一。",
           "until": "2027-03-27"
         },
         {
@@ -367,6 +327,30 @@
           "kind": "element-absent",
           "element": "语音/键盘切换钮间距 6",
           "reason": "RN 已删语音/键盘切换钮变体;小程序切换钮间距仍取本档。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "附件删除角标字形 12",
+          "reason": "2026-12-22:RN 附件删除改走共享按钮组件,不再单独取本档;小程序附件删除角标仍用本档。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "INPUT_AREA_EXPAND_BTN_BOX_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "输入框放大钮方盒 28",
+          "reason": "2026-12-22:RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "INPUT_AREA_GLYPH_MD_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "输入卡中号控件图标 18",
+          "reason": "2026-12-22:RN 控件图标统一走共享图标档,不再单独取本档;小程序仍用本档。",
           "until": "2027-03-27"
         }
       ],
@@ -413,14 +397,6 @@
           "kind": "element-absent",
           "element": "文本块左缩进 16",
           "reason": "缩进是为了避让 RN 的 absolute 装饰层;小程序装饰是行内矢量、不遮挡,没有避让需求。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_RECHARGE_GAP_PX",
-          "side": "rn",
-          "kind": "mechanism-variant",
-          "element": "值行与充值入口的间距 10",
-          "reason": "RN 值行左聚拢,间距靠固定档;小程序 .ia-token-row 用 justify-content: space-between 由容器宽动态决定,是机制量,没有可补的固定档。",
           "until": "2027-03-27"
         },
         {
@@ -499,6 +475,30 @@
           "kind": "element-absent",
           "element": "菜单块字形 18",
           "reason": "同族的块字形节点只在小程序菜单里渲染;RN 已删该变体。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "MODEL_CONFIG_CHIP_PAD_X_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "模型选项胶囊左右内边距 12",
+          "reason": "2026-12-22:RN 模型配置弹窗改走共享组件后不再单独引用本档;小程序同元素仍以本档定胶囊内距。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "MODEL_CONFIG_CHIP_PAD_Y_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "模型选项胶囊竖向内边距 6",
+          "reason": "同 MODEL_CONFIG_CHIP_PAD_X_PX:RN 已收编共享组件,该胶囊内距只在 miniapp 端保留取数点。",
+          "until": "2027-03-27"
+        },
+        {
+          "tier": "MODEL_CONFIG_INLINE_GLYPH_PX",
+          "side": "miniapp",
+          "kind": "element-absent",
+          "element": "模型配置行内图标字形 12",
+          "reason": "2026-12-22:RN 图标已统一走 ICON_SIZES 共享图标档,不再取本档;小程序仍按本档缩放行内图标。",
           "until": "2027-03-27"
         }
       ],

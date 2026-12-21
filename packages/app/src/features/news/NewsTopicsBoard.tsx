@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]: news-topics-board-rn-20261221
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
+import { TextField } from '../../components/TextField'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import {
   NEWS_TOPIC_GROUPS,
@@ -71,7 +72,8 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
           <Text style={styles.desc}>
             {data.topicCatalog.length} 个主题 · 近 {rangeDays} 天 · 按主题看热度、动能与最新一条资讯。
           </Text>
-          <TextInput
+          <TextField
+            colorScheme={colorScheme}
             style={styles.searchBox}
             value={query}
             onChangeText={setQuery}

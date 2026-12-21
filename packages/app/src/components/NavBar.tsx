@@ -2,9 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
 import type { ReactNode, CSSProperties } from 'react'
 import { ChevronLeft } from 'lucide-react'
+import { backChevronGlyphPx } from '@ihui/shared/ui/back-chevron-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
 /**
@@ -133,7 +134,7 @@ export function NavBar({
             style={viewStyles.backBtn()}
             aria-label="返回"
           >
-            <ChevronLeft size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
+            <ChevronLeft size={backChevronGlyphPx()} color={tk.brand.DEFAULT} />
           </div>
         ) : (
           <div style={viewStyles.sidePlaceholder()} />

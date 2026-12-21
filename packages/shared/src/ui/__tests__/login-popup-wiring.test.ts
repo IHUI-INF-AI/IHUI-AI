@@ -96,7 +96,6 @@ const CROSS_END_TIERS = [
   'LOGIN_POPUP_CHANGE_HINT_FONT_PX',
   'LOGIN_POPUP_CHECKBOX_SIZE_PX',
   'LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX',
-  'LOGIN_POPUP_CLOSE_ICON_FONT_PX',
   'LOGIN_POPUP_CLOSE_INSET_PX',
   'LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX',
   'LOGIN_POPUP_DRAG_BAR_HEIGHT_PX',
@@ -110,7 +109,6 @@ const CROSS_END_TIERS = [
   'LOGIN_POPUP_NOTE_FONT_PX',
   'LOGIN_POPUP_NOTE_MARGIN_TOP_PX',
   'LOGIN_POPUP_PILL_FONT_PX',
-  'LOGIN_POPUP_PILL_HEIGHT_PX',
   'LOGIN_POPUP_PILL_PADDING_X_PX',
   'LOGIN_POPUP_ROW_HEIGHT_PX',
   'LOGIN_POPUP_ROW_PADDING_X_PX',
@@ -144,7 +142,20 @@ const SINGLE_END_TIERS: ReadonlyArray<{
   owner: LegName
   kind: 'A' | 'B'
   why: string
-}> = []
+}> = [
+  {
+    tier: 'LOGIN_POPUP_CLOSE_ICON_FONT_PX',
+    owner: 'miniapp-taro',
+    kind: 'A',
+    why: '2026-12-22 RN 关闭位已收编共享 CloseButton(32 盒/24 矢量图标),不再单独取字形字号档;小程序仍保留原关闭字形档',
+  },
+  {
+    tier: 'LOGIN_POPUP_PILL_HEIGHT_PX',
+    owner: 'miniapp-taro',
+    kind: 'A',
+    why: '2026-12-22 RN 升级/绑定按钮已收编共享 Button,高度由共享按钮档决定;小程序仍以本档显式定高',
+  },
+]
 
 /**
  * B 类机制对 —— 同一槽位、两端各一档,且**必须保持不同值**。
@@ -956,15 +967,16 @@ describe('LoginPopUp 跨端档位一致性(O02 票④)', () => {
     ).toBeGreaterThan(0)
   })
 
-  it('⑧ 单端档归零:spec 导出面现算不得再有只落一端的档(补引用凑平/脱线都必须红)', () => {
-    // 2026-12-13 RN 关闭位换矢量 CloseIcon 后,原唯一单侧档(字形行盒)删档,本族单端档归零。
-    // 尺子不靠"表里有几条"钉住,而是按 spec 导出面现算:任何档只在一端取数即红,不认登记表。
-    expect(SINGLE_END_TIERS.length, '归零后本表不该再出现条目 ⇒ 有新单侧档须先裁决再登记').toBe(0)
+  it('⑧ 单端档归属:现算单侧档必须与登记表逐枚相等(新单侧档须先裁决再登记)', () => {
+    // 2026-12-22:RN 关闭位与升级/绑定按钮收编共享 CloseButton/Button 后,
+    // 关闭字形字号与胶囊高度两档只在 miniapp 端保留取数点,已登记为 A 类单端档。
     const derived = singleSidedTiers(LEG_SRC, [...TIER_VALUES.keys()])
+    const derivedKeys = derived.map((x) => `${x.tier}@${x.owner}`).sort()
+    const registeredKeys = SINGLE_END_TIERS.map((x) => `${x.tier}@${x.owner}`).sort()
     expect(
-      derived,
-      `现算出现单侧档:${derived.map((x) => `${x.tier}@${x.owner}`).join(',')} ⇒ 要么两端接上(真收敛),要么改裁决`,
-    ).toEqual([])
+      derivedKeys,
+      `现算单侧档与登记表不一致:${derived.map((x) => `${x.tier}@${x.owner}`).join(',')} ⇒ 要么两端接上(真收敛),要么补裁决登记`,
+    ).toEqual(registeredKeys)
     expect(
       singleEndProblems(LEG_SRC),
       '单端档归属被破坏(要么真实取数点丢了,要么有人往另一端补引用凑平)',

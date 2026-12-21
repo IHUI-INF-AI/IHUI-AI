@@ -227,7 +227,7 @@ describe('三端同键(personalHub 只在 shared 五语言)', () => {
     }
   })
 
-  it('五语言 personalHub 子树键集完全一致(43 键 = 标题 2 + 分组 6 + 条目 31 + 卡片副标题 4)', () => {
+  it('五语言 personalHub 子树键集完全一致(44 键 = 标题 2 + 分组 6 + 条目 31 + 卡片副标题 4 + 新增 1)', () => {
     const leaves = (obj: Record<string, unknown>, prefix = ''): string[] =>
       Object.keys(obj).flatMap((key) => {
         const value = obj[key]
@@ -237,7 +237,7 @@ describe('三端同键(personalHub 只在 shared 五语言)', () => {
         return `${prefix}${key}`
       })
     const base = leaves(readPack('shared', 'zh-CN').personalHub as Record<string, unknown>).sort()
-    expect(base).toHaveLength(43)
+    expect(base).toHaveLength(44)
     for (const locale of LOCALES) {
       const set = leaves(readPack('shared', locale).personalHub as Record<string, unknown>).sort()
       expect(set, `${locale} personalHub 键集与 zh-CN 不一致`).toEqual(base)

@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]: news-agent-panels-rn-20261221
 
 import { useMemo, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Button, OptionChip } from '@ihui/ui-native'
+import { TextField } from '../../components/TextField'
 import { useNewsFeeds } from '@ihui/shared/hooks/use-news-feeds'
 import {
   NEWS_AGENT_API_ROWS,
@@ -39,6 +40,7 @@ import type { createNewsHubStyles } from './news-hub-styles'
 export type NewsHubStyles = ReturnType<typeof createNewsHubStyles>
 
 interface CopyContext {
+  colorScheme: 'light' | 'dark'
   styles: NewsHubStyles
   copiedKey: string
   onCopy: (value: string, key: string) => void
@@ -310,7 +312,8 @@ export function NewsAgentPlayground(ctx: PanelContext) {
         ))}
       </View>
       {endpoint === 'search' ? (
-        <TextInput
+        <TextField
+          colorScheme={ctx.colorScheme}
           style={ctx.styles.input}
           value={query}
           onChangeText={setQuery}

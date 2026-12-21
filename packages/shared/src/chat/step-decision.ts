@@ -53,6 +53,8 @@ export const STEP_DECISIONS = [
   // pre_tool_use 钩子的权限裁决:allow ⇒ 本次免审批;ask ⇒ 抬升为需人工确认(agent_loop_v2 写 _decision_hints)
   'hook_allow_skip_approval',
   'hook_ask_require_approval',
+  // 评测影子请求:无真实副作用,人工审批视为已授权(agent_loop_v2 写 _decision_hints)
+  'eval_shadow_skip_approval',
 ] as const
 
 export type StepDecision = (typeof STEP_DECISIONS)[number]
@@ -91,6 +93,7 @@ const DECISION_WORD_KEY: Record<StepDecision, string> = {
   skill_grant_skip_approval: 'decision.skillGrantSkipApproval',
   hook_allow_skip_approval: 'decision.hookAllowSkipApproval',
   hook_ask_require_approval: 'decision.hookAskRequireApproval',
+  eval_shadow_skip_approval: 'decision.evalShadowSkipApproval',
 }
 
 const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
@@ -134,6 +137,8 @@ const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
   // 钩子 allow 与 auto/skill_grant 同属「已放行」面;钩子 ask 在等人点头 ⇒ needsUser
   hook_allow_skip_approval: 'approved',
   hook_ask_require_approval: 'needsUser',
+  // 评测影子请求无真实副作用,后端直接放行 ⇒ approved
+  eval_shadow_skip_approval: 'approved',
 }
 
 export function isStepDecision(value: unknown): value is StepDecision {

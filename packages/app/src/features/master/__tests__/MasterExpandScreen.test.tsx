@@ -11,6 +11,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlwaysOnSchedulePayload, MasterLedger, RoleDefinitionBody } from '@ihui/shared/master'
 import { MasterExpandScreen } from '../MasterExpandScreen'
 
+vi.mock('../../../components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) =>
+    message && message.trim() ? <div>{message}</div> : null,
+}))
+
 const LEDGER: MasterLedger = {
   summary: null,
   employees: [],
@@ -148,7 +153,7 @@ describe('MasterExpandScreen', () => {
     await waitFor(() => expect(screen.getAllByText(/配额不够/).length).toBeGreaterThan(0))
   })
 
-  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 parallel 工作流并展示结果', async () => {
+  it('刚建好多个岗位可一键 7×24 常驻开工：不绑钟点、合一条 team 工作流并展示结果', async () => {
     const payloads: AlwaysOnSchedulePayload[] = []
     const onStartAlwaysOn = vi.fn(async (payload: AlwaysOnSchedulePayload) => {
       payloads.push(payload)
@@ -175,7 +180,7 @@ describe('MasterExpandScreen', () => {
     expect(payload.everyMinutes).toBe(5)
     expect(payload.startNow).toBe(true)
     expect((payload as { dailyAt?: string }).dailyAt).toBeUndefined()
-    expect(payload.mode).toBe('parallel')
+    expect(payload.mode).toBe('team')
     expect(payload.agents?.map((a) => a.name)).toEqual([
       '选题策划',
       '短视频脚本',

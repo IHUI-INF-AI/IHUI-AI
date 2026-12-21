@@ -80,9 +80,11 @@ describe('两处 WRAP 站点确实走这一份实现(端接线证据)', () => {
   const search = readFileSync(join(here, '../src/components/SearchInput.tsx'), 'utf8')
   const msgInput = readFileSync(join(here, '../src/features/chat/MessageInput.tsx'), 'utf8')
 
-  it('SearchInput:描边取 ff.focusBorder,不再自挑 brand 色值,也不再自持 focused state', () => {
+  it('SearchInput:聚焦记账走 useWrapFocus,不自挑 brand 色值,也不自持 focused state', () => {
     expect(stripFormat(search)).toContain('useWrapFocus(tokens,{onFocus,onBlur})')
-    expect(search).toContain('ff.focusBorder')
+    expect(search).toContain('onFocus={ff.onFocus}')
+    expect(search).toContain('onBlur={ff.onBlur}')
+    expect(search).not.toContain('ff.focusBorder')
     expect(/focused\s*\?\s*\{\s*borderColor:\s*tokens\.brand\.DEFAULT/.test(search)).toBe(false)
     expect(/const \[focused, setFocused\] = useState/.test(search)).toBe(false)
   })

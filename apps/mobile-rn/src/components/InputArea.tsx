@@ -101,6 +101,8 @@ import {
   INPUT_AREA_INPUT_PADDING_X_PX,
   INPUT_AREA_STACK_GAP_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
+  INPUT_AREA_CONTROL_GLYPH_PX,
+  INPUT_AREA_GLYPH_LG_PX,
   INPUT_AREA_SECONDARY_FONT_PX,
   // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
@@ -475,9 +477,9 @@ export function InputArea({
             ) : (
               <View style={styles.thumbPlaceholder}>
                 {isVideo ? (
-                  <Film size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+                  <Film size={INPUT_AREA_GLYPH_LG_PX} color={tokens.text.secondary} />
                 ) : (
-                  <ImageIcon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+                  <ImageIcon size={INPUT_AREA_GLYPH_LG_PX} color={tokens.text.secondary} />
                 )}
               </View>
             )}
@@ -503,7 +505,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <X size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
         </Button>
       </View>
     )

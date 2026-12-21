@@ -76,7 +76,12 @@ describe('单一源锁', () => {
   })
 
   it('端内不得再写一套视频关键词正则', () => {
-    expect(webConfig).not.toMatch(/text2video|图生视频|生成[^。\n]{0,12}视频/)
+    // 排除无限画布关键词行(那里的「生成…图片/视频」是画布节点指令,不是视频生成工具意图)
+    const videoIntentLines = webConfig
+      .split('\n')
+      .filter((line) => !/canvas|无限画布|画布/.test(line))
+      .join('\n')
+    expect(videoIntentLines).not.toMatch(/text2video|图生视频|生成[^。\n]{0,12}视频/)
   })
 
   it('本模块不进 ./chat barrel(避免 export * 名字歧义)', () => {

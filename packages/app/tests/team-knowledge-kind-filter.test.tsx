@@ -39,6 +39,7 @@ vi.mock('@ihui/ui-native', () => ({
   Loading: () => null,
   Tappable: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
   Refreshable: () => null,
+  useReduceMotionEnabled: () => false,
 }))
 
 vi.mock('react-native', () => ({
@@ -57,6 +58,7 @@ vi.mock('react-native', () => ({
     timing: () => ({ start: () => {} }),
   },
   Easing: { out: (f: unknown) => f, quad: (f: unknown) => f },
+  useReduceMotionEnabled: () => false,
 }))
 
 import { TeamKnowledgeScreen } from '../src/features/team-knowledge/TeamKnowledgeScreen'

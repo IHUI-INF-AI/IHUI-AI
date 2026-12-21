@@ -7,6 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterScreen } from '../MasterScreen'
 
+vi.mock('../../../components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) =>
+    message && message.trim() ? <div>{message}</div> : null,
+}))
+
 afterEach(cleanup)
 
 const baseProps = {

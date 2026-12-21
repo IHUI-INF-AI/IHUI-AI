@@ -19,61 +19,9 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { getRnTokens } from '@ihui/design-tokens'
 
 vi.mock('react-native', async () => {
-  const react = await import('react')
-  const h = react.createElement
-  interface RnStubProps {
-    children?: React.ReactNode
-    onPress?: () => void
-    onChangeText?: (value: string) => void
-    value?: string
-    placeholder?: string
-    [key: string]: unknown
-  }
-  const RN_ONLY = [
-    'style',
-    'numberOfLines',
-    'accessibilityRole',
-    'accessibilityLabel',
-    'contentContainerStyle',
-    'refreshControl',
-    'onRefresh',
-    'refreshing',
-    'collapsable',
-    'pointerEvents',
-    'activeOpacity',
-    'selectable',
-    'placeholderTextColor',
-    'onFocus',
-    'onBlur',
-  ]
-  const clean = (props: RnStubProps): Record<string, unknown> => {
-    const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(props)) {
-      if (RN_ONLY.includes(k)) continue
-      out[k] = v
-    }
-    return out
-  }
-  return {
-    ScrollView: (props: RnStubProps) => h('div', clean(props), props.children),
-    StyleSheet: {
-      create: <T,>(styles: T): T => styles,
-      flatten: (style: unknown) => style,
-    },
-    Text: (props: RnStubProps) => h('span', clean(props), props.children),
-    TextInput: (props: RnStubProps) =>
-      h('input', {
-        value: props.value ?? '',
-        placeholder: props.placeholder,
-        onChange: (event: { target: { value: string } }) =>
-          props.onChangeText?.(event.target.value),
-      }),
-    TouchableOpacity: (props: RnStubProps) =>
-      h('button', { type: 'button', onClick: props.onPress }, props.children),
-    View: (props: RnStubProps) => h('div', clean(props), props.children),
-  }
+  const actual = await vi.importActual<Record<string, unknown>>('react-native')
+  return { ...actual }
 })
-
 // 图标走通用替身（任意图标名都放行），不再维护白名单：
 // 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
 vi.mock('lucide-react-native', async () => {
@@ -136,6 +84,7 @@ describe('MasterMemorySheet 搜索', () => {
 
   it('关键词只留命中条目，标题显示命中/总数', () => {
     renderSheet(groups)
+    fireEvent.click(screen.getByRole('button', { name: '搜索记忆' }))
     fireEvent.change(screen.getByPlaceholderText('搜记忆内容'), { target: { value: '周报' } })
     expect(screen.getByText('2 / 3 条')).toBeTruthy()
     expect(screen.getByText('周报写三段：进展、风险、下一步')).toBeTruthy()
@@ -146,6 +95,7 @@ describe('MasterMemorySheet 搜索', () => {
 
   it('全部不命中时给出空态而不是空白面板', () => {
     renderSheet(groups)
+    fireEvent.click(screen.getByRole('button', { name: '搜索记忆' }))
     fireEvent.change(screen.getByPlaceholderText('搜记忆内容'), { target: { value: '不存在的词' } })
     expect(screen.getByText('没有匹配「不存在的词」的记忆')).toBeTruthy()
     cleanup()

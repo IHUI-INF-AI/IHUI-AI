@@ -27,6 +27,7 @@ vi.mock('../src/theme/tokens', () => ({
 vi.mock('@ihui/ui-native', () => ({
   cardSurface: () => ({}),
   AppImage: () => null,
+  Avatar: ({ name }: { name?: string }) => createElement('span', {}, name ?? ''),
 }))
 
 vi.mock('react-native', async (importOriginal) => {

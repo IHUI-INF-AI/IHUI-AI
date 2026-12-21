@@ -18,6 +18,7 @@ vi.mock('@ihui/ui-native', () => ({
   badgeTextStyle: () => ({}),
   cardSurface: () => ({}),
   AppImage: () => null,
+  Avatar: ({ name }: { name?: string }) => createElement('span', {}, name ?? ''),
   Refreshable: () => null,
   Tappable: ({ children }: { children?: unknown }) => createElement('div', {}, children as never),
 }))

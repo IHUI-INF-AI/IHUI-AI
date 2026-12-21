@@ -3530,7 +3530,8 @@
       "approvalPolicyDeny": "ポリシーが実行を拒否",
       "policySkipsApproval": "ポリシーにより承認省略",
       "guardianReviewSuggested": "レビューがより安全な手順を提案",
-      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用"
+      "guardianReviewAlternativeApplied": "レビュー提案の手順を採用",
+      "evalShadowSkipApproval": "評価シャドウ実行のため承認をスキップ"
     },
     "perm": {
       "allow": "許可しました",

@@ -928,7 +928,9 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
         onCopyReport={onCopyReport}
       />,
     )
-    const search = screen.getByLabelText('搜索值班汇报')
+    const searchTrigger = screen.getByRole('button', { name: '搜索值班汇报' })
+    fireEvent.click(searchTrigger)
+    const search = screen.getByPlaceholderText('搜索汇报，多个关键词用空格分隔')
     fireEvent.change(search, { target: { value: '接口' } })
     expect(screen.getByText('全部 1')).toBeTruthy()
     expect(screen.queryByText('每日早报')).toBeNull()
@@ -944,9 +946,9 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(
       screen.getByText('没有找到匹配「查无此项」的值班汇报，换个关键词，或加载更早的历史再找找。'),
     ).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '清空搜索' }))
+    fireEvent.click(screen.getAllByRole('button', { name: '清空搜索' }).at(-1)!)
     expect(screen.getByText('每日早报')).toBeTruthy()
-    expect((screen.getByLabelText('搜索值班汇报') as HTMLInputElement).value).toBe('')
+    expect((screen.getByPlaceholderText('搜索汇报，多个关键词用空格分隔') as HTMLInputElement).value).toBe('')
     fireEvent.click(screen.getByLabelText('执行成功，0 条'))
     expect(screen.getByText('这个筛选下没有值班汇报，切回「全部」看看。')).toBeTruthy()
     fireEvent.click(screen.getByLabelText('切回全部'))

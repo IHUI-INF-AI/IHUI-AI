@@ -329,14 +329,6 @@ export const INPUT_AREA_SHELL_HEIGHT_PX =
   INPUT_AREA_SHELL_BORDER_PX * 2
 
 /**
- * 【B 单端档·RN】语音波形条:整条容器高 32、单条基线高 8(端内按 `8 + (i % 6) * 4` 排齿)。
- * 机制差异,非取值分叉:小程序端语音条是 `.voice-bar-animation` + line1~line30 的 CSS 关键帧,
- * 每根线的高度写死在类里(30 条各一档),没有可与 dp 对齐的单一数字。
- */
-export const INPUT_AREA_VOICE_BARS_HEIGHT_PX = 32
-export const INPUT_AREA_VOICE_BAR_BASE_PX = 8
-
-/**
  * 【B 单端档·RN】删除角标的命中外扩 8(RN hitSlop 通道,小程序无对应属性)。
  * 贴在缩略图角上且可见盒只有 18,故外扩档与贴容器边的控件不同。
  */
@@ -377,19 +369,6 @@ export const INPUT_AREA_THUMB_PX = 72
  * 小程序 ai-home 是可从 80rpx 逐层放大到全屏的大输入框,500rpx 是复刻原项目的可视区上限。
  */
 export const INPUT_AREA_INPUT_MAX_HEIGHT_PX = 148
-
-/**
- * 【B 单端档·RN】缩略图删除角标文字阴影纵向偏移 1。
- * 绘制细节,非布局档:小程序端的同类角标是实底色块 + 图片资产,没有阴影通道。
- * 收进本表只为端内不留裸数字;该样式条目当前无渲染点(遗留,清理另计一票)。
- */
-export const INPUT_AREA_LEGACY_SHADOW_OFFSET_PX = 1
-
-/**
- * 【B 单端档·RN】遗留删除叉字形的行盒 12。同上一条:条目未被渲染引用,数值入表以免端内
- * 再抄一份 12。若遗留样式被清理,本档随它一起消失。
- */
-export const INPUT_AREA_LEGACY_GLYPH_LINE_PX = 12
 
 /* ── 以下为小程序 ai-home(复刻原项目 InputArea.vue)一侧的档 ──
  * 这一族 RN 端**没有同一元素**:RN 卡片态用主题 token + 实底钮,小程序态逐条对齐原项目

@@ -3644,7 +3644,8 @@
       "approvalPolicyDeny": "策略拒绝执行",
       "policySkipsApproval": "策略免审批",
       "guardianReviewSuggested": "复核建议改用更安全路径",
-      "guardianReviewAlternativeApplied": "已改用复核建议的路径"
+      "guardianReviewAlternativeApplied": "已改用复核建议的路径",
+      "evalShadowSkipApproval": "评测影子放行(免审批)"
     },
     "perm": {
       "allow": "已放行",

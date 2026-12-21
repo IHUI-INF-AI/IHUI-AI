@@ -65,7 +65,7 @@ describe('MasterAgentEditorSheet 高级字段与版本', () => {
     )
 
     await waitFor(() => expect(loadDraft).toHaveBeenCalledWith('def-1'))
-    fireEvent.click(await screen.findByRole('button', { name: '角色 编码' }))
+    fireEvent.click(await screen.findByLabelText('角色 编码'))
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
 
     await waitFor(() => expect(saveDraft).toHaveBeenCalledTimes(1))

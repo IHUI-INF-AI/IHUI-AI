@@ -10,6 +10,11 @@ import type { CourseAnnexItem, CourseResourceItem, TFunction } from '@ihui/types
 import { CourseAnnexScreen } from '../../course-annex/CourseAnnexScreen'
 import { CourseResourceScreen } from '../../course-resource/CourseResourceScreen'
 
+vi.mock('../../../components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) =>
+    message && message.trim() ? <div>{message}</div> : null,
+}))
+
 const t = ((key: string) => key) as unknown as TFunction
 
 const annexItems: CourseAnnexItem[] = [

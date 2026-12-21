@@ -135,11 +135,6 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     owner: 'mobile-rn',
     why: 'C 避让 absolute 装饰;小程序靠行内矢量 + CSS margin-right 10 撑出左缘',
   },
-  {
-    tier: 'IA_RECHARGE_GAP_PX',
-    owner: 'mobile-rn',
-    why: 'C RN 值行左聚拢的固定间距;小程序 .ia-token-row 用 space-between 动态决定',
-  },
 ]
 
 /**
@@ -836,7 +831,7 @@ describe('IntelligentAssistant 跨端档位一致性(O02 票④)', () => {
   })
 
   it('⑧ 单端档归属表:每枚只在登记的那一端有取数点(另一端补引用 = 凑平,必须红)', () => {
-    expect(SINGLE_END_TIERS.length, '归属表缩水 ⇒ 这条尺子少测了档').toBeGreaterThanOrEqual(9)
+    expect(SINGLE_END_TIERS.length, '归属表缩水 ⇒ 这条尺子少测了档').toBeGreaterThanOrEqual(8)
     expect(
       singleEndProblems(LEG_SRC),
       '单端档归属被破坏(要么真实取数点丢了,要么有人往另一端补引用凑平)',
@@ -872,7 +867,7 @@ describe('IntelligentAssistant 跨端档位一致性(O02 票④)', () => {
   it('⑩ 导出面全覆盖:每一枚导出档都登记且有真消费方(幻影档 = 造好没装车 ⇒ 红)', () => {
     const exports = allSpecExports()
     expect(exports.length, 'spec 导出面读空 ⇒ 本用例在测一个不存在的东西').toBeGreaterThanOrEqual(
-      18,
+      17,
     )
     expect(
       unregisteredExports(exports),

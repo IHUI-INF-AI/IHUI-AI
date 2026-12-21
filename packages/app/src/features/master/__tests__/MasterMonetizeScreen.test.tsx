@@ -19,6 +19,11 @@ import type {
 } from '@ihui/shared/master'
 import { MasterMonetizeScreen } from '../MasterMonetizeScreen'
 
+vi.mock('../../../components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) =>
+    message && message.trim() ? <div>{message}</div> : null,
+}))
+
 const LEDGER: MasterLedger = {
   summary: null,
   employees: [],

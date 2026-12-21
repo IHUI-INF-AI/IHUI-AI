@@ -8,6 +8,11 @@ import type { MessageDirectItem, MessageGroupItem, TFunction } from '@ihui/types
 import { MessageDirectScreen } from '../../message-direct/MessageDirectScreen'
 import { MessageGroupScreen } from '../../message-group/MessageGroupScreen'
 
+vi.mock('../../../components/ErrorToast', () => ({
+  ErrorToast: ({ message }: { message?: string | null }) =>
+    message && message.trim() ? <div>{message}</div> : null,
+}))
+
 const t = ((key: string) => key) as unknown as TFunction
 
 const directItems: MessageDirectItem[] = [

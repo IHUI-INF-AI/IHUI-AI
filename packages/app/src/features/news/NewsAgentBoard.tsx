@@ -59,7 +59,7 @@ export function NewsAgentBoard({ colorScheme = 'light', header, onCopy, onOpenLi
     [onCopy],
   )
 
-  const ctx = { styles, copiedKey, onCopy: handleCopy, onOpenLink: openUrl }
+  const ctx = { colorScheme, styles, copiedKey, onCopy: handleCopy, onOpenLink: openUrl }
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

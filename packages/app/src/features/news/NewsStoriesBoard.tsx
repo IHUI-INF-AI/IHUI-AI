@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]: news-stories-board-rn-20261221
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
+import { TextField } from '../../components/TextField'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
 import { useNewsStoriesFilters, type NewsStoriesArchiveSort as ArchiveSort, type NewsStoriesStatusFilter as StatusFilter } from '@ihui/shared/hooks/use-news-stories-filters'
 import {
@@ -101,7 +102,8 @@ export function NewsStoriesBoard({ colorScheme = 'light', header, onOpenArticle 
           <Text style={styles.desc}>
             把分散报道按事件聚簇，一屏看清发酵态势、核心进展、一手信源与站内收录情况。
           </Text>
-          <TextInput
+          <TextField
+            colorScheme={colorScheme}
             style={styles.searchBox}
             value={searchInput}
             onChangeText={setSearchInput}

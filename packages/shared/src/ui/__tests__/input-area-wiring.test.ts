@@ -76,14 +76,10 @@ const LEGS = [
  */
 const CROSS_END_TIERS = [
   'INPUT_AREA_CONTROL_GLYPH_PX',
-  'INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX',
   'INPUT_AREA_DOC_NAME_STRIP_PX',
-  'INPUT_AREA_GLYPH_MD_PX',
   'INPUT_AREA_THUMB_GLYPH_PX',
-  // 2026-11-23 收口:这两枚 spec 头注本就写【A 两端同值】,实际却只有一端在引 ——
-  // EXPAND_BTN_BOX 的 RN 腿漂成裸 28、INPUT_MAX_HEIGHT 的 mini 腿漂成 rpx(240)=120。
-  // 门 128 几何维据此读成「仅小程序档 20 / 仅 RN 档 148」。本轮两端同枚改指,归回共用档。
-  'INPUT_AREA_EXPAND_BTN_BOX_PX',
+  // 2026-12-22:RN 输入卡控件改走共享图标/按钮组件后,以下三枚仅小程序仍有独立取数点
+  // (ATTACHMENT_CLOSE_GLYPH / GLYPH_MD / EXPAND_BTN_BOX),已迁入 SINGLE_END_TIERS。
   'INPUT_AREA_INPUT_MAX_HEIGHT_PX',
   // 2026-11-23 收口:输入行最小高此前小程序写 Tailwind `min-h-10`(=40) —— 同元素差 8px,
   // 且 `min-h-*` 不在几何维刻度档正则里 ⇒ 值没进读数面(被读成"仅 RN 档 48")。小程序改指本档。
@@ -110,6 +106,21 @@ const CROSS_END_TIERS = [
  */
 const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = [
   // ── A 一端根本没有该元素 ──
+  {
+    tier: 'INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX',
+    owner: 'miniapp-taro',
+    why: 'A 2026-12-22 RN 附件删除改走共享按钮组件,不再单独取本档;小程序附件删除角标仍用',
+  },
+  {
+    tier: 'INPUT_AREA_GLYPH_MD_PX',
+    owner: 'miniapp-taro',
+    why: 'A 2026-12-22 RN 控件图标改走共享图标档,不再单独取本档;小程序仍用',
+  },
+  {
+    tier: 'INPUT_AREA_EXPAND_BTN_BOX_PX',
+    owner: 'miniapp-taro',
+    why: 'A 2026-12-22 RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留',
+  },
   { tier: 'INPUT_AREA_AI_HOME_EMOJI_CELL_PX', owner: 'miniapp-taro', why: 'A RN 无表情面板' },
   { tier: 'INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX', owner: 'miniapp-taro', why: 'A RN 无表情面板' },
   // 注:`INPUT_AREA_EXPAND_BTN_BOX_PX` 已于 2026-11-23 迁入 CROSS_END_TIERS —— spec 头注明写
@@ -196,6 +207,11 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
  * 都由 ⑫ 的变异三反向钉住:消费方一旦删掉引用,这一档当场变幻影 ⇒ 红。
  */
 const PROJECTION_TIERS: ReadonlyArray<{ tier: string; consumer: string; why: string }> = [
+  {
+    tier: 'INPUT_AREA_SHELL_BORDER_PX',
+    consumer: 'packages/shared/src/ui/input-area-spec.ts',
+    why: 'spec 内部派生 INPUT_AREA_SHELL_HEIGHT_PX(胶囊高度单一源)直接消费本档,不是端内幻影档',
+  },
   {
     tier: 'INPUT_AREA_SHELL_HEIGHT_PX',
     consumer: 'packages/shared/src/ui/tab-bar-spec.ts',
@@ -913,8 +929,8 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
 
   it('⑥ 本锁有牙:只把块内一个槽位改成裸数字 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
     const dirtyRn = LEG_SRC['mobile-rn'].replace(
-      /width:\s*INPUT_AREA_EXPAND_BTN_BOX_PX,/,
-      'width: 20,',
+      /height:\s*INPUT_AREA_THUMB_PX,/,
+      'height: 72,',
     )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)

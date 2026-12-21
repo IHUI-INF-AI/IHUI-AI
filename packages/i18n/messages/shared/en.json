@@ -3644,7 +3644,8 @@
       "approvalPolicyDeny": "Policy denies execution",
       "policySkipsApproval": "Policy skips approval",
       "guardianReviewSuggested": "Review suggests a safer alternative",
-      "guardianReviewAlternativeApplied": "Safer alternative applied"
+      "guardianReviewAlternativeApplied": "Safer alternative applied",
+      "evalShadowSkipApproval": "Evaluation shadow run allowed (no approval needed)"
     },
     "perm": {
       "allow": "Allowed",
