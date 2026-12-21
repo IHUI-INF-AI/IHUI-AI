@@ -219,8 +219,9 @@ export function formatMultiplier(value: number): string {
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
  * 2026-12-15:整行放大(名称 18px、图标 24px、徽章 12px/24px、详情钮 36px)。
- * 2026-12-22:随弹层收窄统一字号层级(名称 14px、次级信息 12px、图标 20px、详情钮 32px),
- * 行内只保留 12/13/14 三档,避免 10px 提示与 18px 名称混排。
+ * 2026-12-22:随弹层收窄统一字号层级(顶部当前模型名 16px、行内主信息 14px、次级信息 12px,
+ * 图标 20px、详情钮 32px),行内只保留 14/12 两档;活动价与划线日常价上下两行右对齐,
+ * 给模型名让出宽度。
  * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
  * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
  */
@@ -275,7 +276,7 @@ export function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-2 text-body outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1.5 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
@@ -541,13 +542,13 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           完整“智汇值”口径放在悬停提示里;其余模型显示倍率 */}
       {mediaUnitPrice ? (
         <span
-          className="flex shrink-0 items-baseline gap-1.5"
+          className="flex shrink-0 flex-col items-end gap-0.5"
           title={promoTitle ?? mediaUnitPriceLabel ?? undefined}
           aria-label={mediaUnitPriceLabel ?? undefined}
         >
           <span
             className={cn(
-              'text-body-sm tabular-nums',
+              'text-body tabular-nums',
               hasMediaPromo ? 'font-medium text-foreground' : 'text-muted-foreground',
             )}
           >
@@ -560,10 +561,10 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           ) : null}
         </span>
       ) : value !== undefined ? (
-        <span className="flex shrink-0 items-baseline gap-1.5" title={promoTitle ?? undefined}>
+        <span className="flex shrink-0 flex-col items-end gap-0.5" title={promoTitle ?? undefined}>
           <span
             className={cn(
-              'text-body-sm tabular-nums',
+              'text-body tabular-nums',
               value === 0
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : hasMultiplierPromo

@@ -607,7 +607,7 @@ export function ModelSelector({
     const health = healthByVendor[platformGroup.vendor]
     return (
       <React.Fragment key={platformGroup.label}>
-        <DropdownMenu.Label className="flex items-center gap-1.5 px-2 pb-1 pt-1.5 text-label font-medium text-muted-foreground">
+        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-label font-medium text-muted-foreground">
           <BrandIconDeferred
             vendor={platformGroup.vendor}
             size={12}
@@ -692,7 +692,7 @@ export function ModelSelector({
         >
           {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
           {activePromotions.length > 0 ? (
-            <div className="mx-1 mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-label text-orange-600 dark:text-orange-400">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-label text-orange-600 dark:text-orange-400">
               <span className="min-w-0 truncate font-medium">
                 {singlePromotion
                   ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
@@ -707,7 +707,7 @@ export function ModelSelector({
           ) : null}
           {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
               「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
-          <div className={cn('px-1 pb-2.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
+          <div className={cn('pb-2.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
             <div
               role="radiogroup"
               aria-label={t('modelScopeLabel')}
@@ -758,7 +758,7 @@ export function ModelSelector({
                       else onChange(AUTO_OPTION.value, 'platform', item.value)
                     }}
                     className={cn(
-                      'flex-1 rounded-md px-2 py-1.5 text-body-sm font-medium transition-colors',
+                      'flex-1 rounded-md px-2 py-1.5 text-body font-medium transition-colors',
                       active
                         ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -770,13 +770,13 @@ export function ModelSelector({
                 )
               })}
             </div>
-            <p className="mt-1.5 px-0.5 text-label leading-snug text-muted-foreground">
+            <p className="mt-1.5 px-2.5 text-label leading-snug text-muted-foreground">
               {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
             </p>
           </div>
           {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片不再压在最下面,置于来源档之后。 */}
           {header ? (
-            <div className="px-1 pb-1.5 pt-0.5">
+            <div className="pb-1.5 pt-0.5">
               {typeof header === 'function' ? header({ refreshModels, refreshingModels }) : header}
             </div>
           ) : null}
@@ -786,7 +786,7 @@ export function ModelSelector({
             <DropdownMenu.Item
               onSelect={() => router.push('/settings/llm')}
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 text-body outline-none',
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
                 'focus:bg-accent focus:text-accent-foreground',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
               )}
@@ -805,7 +805,7 @@ export function ModelSelector({
               disabled={poolScope === 'personal'}
               title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 text-body outline-none',
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
                 'focus:bg-accent focus:text-accent-foreground',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
                 poolScope === 'personal' && 'cursor-not-allowed opacity-40',
@@ -845,7 +845,7 @@ export function ModelSelector({
                     toggleVendorCollapsed(label)
                   }}
                   className={cn(
-                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-2 text-body-sm font-semibold outline-none',
+                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-2 text-body font-semibold outline-none',
                     'text-foreground/80 focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
@@ -895,7 +895,7 @@ export function ModelSelector({
                   setHistoryQuery('')
                 }}
                 className={cn(
-                  'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 text-body outline-none',
+                  'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
                   'focus:bg-accent focus:text-accent-foreground',
                   '[&>span]:translate-y-[var(--text-vcenter-offset)]',
                 )}
@@ -917,7 +917,7 @@ export function ModelSelector({
                   {/* 搜索框:历史模型可能上千个,没有搜索等于不可用。
                       onKeyDown stopPropagation 防止 Radix DropdownMenu 的
                       typeahead 键盘导航吃掉输入。 */}
-                  <div className="px-2 py-1.5">
+                  <div className="px-2.5 py-1.5">
                     <SearchInput
                       value={historyQuery}
                       onChange={(e) => setHistoryQuery(e.target.value)}
@@ -930,7 +930,7 @@ export function ModelSelector({
                   </div>
                   {/* 2026-09-19 D23 立:历史区能力过滤 chips,与搜索框组合使用,多项 AND;
                       未知 capabilities 的模型不受过滤影响(宁可多显示也不误藏) */}
-                  <div className="flex flex-wrap gap-1 px-2 pb-1.5">
+                  <div className="flex flex-wrap gap-1 px-2.5 pb-1.5">
                     {CAP_FILTER_ITEMS.map(({ key, labelKey }) => {
                       const on = capFilter.has(key)
                       return (
@@ -955,7 +955,7 @@ export function ModelSelector({
                     })}
                   </div>
                   {archivedGroups.length === 0 ? (
-                    <div className="px-2 py-3 text-center text-label text-muted-foreground">
+                    <div className="px-2.5 py-3 text-center text-label text-muted-foreground">
                       {t('modelHistoryEmpty')}
                     </div>
                   ) : (
@@ -963,7 +963,7 @@ export function ModelSelector({
                       <DropdownMenu.Group key={cat}>
                         <DropdownMenu.Label
                           className={cn(
-                            'flex items-center gap-1.5 bg-card px-2 py-1.5',
+                            'flex items-center gap-1.5 bg-card px-2.5 py-1.5',
                             'text-label font-semibold tracking-wide text-muted-foreground',
                           )}
                         >
@@ -1000,7 +1000,7 @@ export function ModelSelector({
           {/* footer 扩展段(2026-09-30 底栏单行化):推理强度轴 + 采样参数等模型相关调参。
               非 DropdownMenu.Item 的普通节点:点击/键盘不会触发 Radix 自动关单,
               内部交互(档位切换/抽屉唤起)与弹层共存。 */}
-          {footer ? <div className="mt-1 px-1 pb-1 pt-1.5">{footer}</div> : null}
+          {footer ? <div className="mt-1 pb-1 pt-1.5">{footer}</div> : null}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

@@ -146,14 +146,14 @@ export function ReasoningEffortAxis({
 
   return (
     <div
-      className="rounded-lg bg-card px-3 py-2.5 transition-colors"
+      className="rounded-lg bg-card px-2.5 py-2 transition-colors"
       data-testid="reasoning-effort-axis"
       data-selectable={selectable && tiers.length > 0 ? 'true' : 'false'}
       data-declared={efforts !== undefined ? 'true' : 'false'}
     >
       {/* 头行(用户附图样式):模型名 · 当前档位(品牌紫胶囊) · 折叠 · 刷新模型列表 */}
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-body font-medium">
+        <span className="min-w-0 flex-1 truncate text-title font-semibold">
           {modelName ?? t('reasoningEffortLabel')}
         </span>
         <span
@@ -205,7 +205,7 @@ export function ReasoningEffortAxis({
       </div>
 
       {showRail && (
-        <div className="mt-2 px-3">
+        <div className="mt-2">
           <div
             className={cn(
               'relative h-5 rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
