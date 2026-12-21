@@ -17,6 +17,7 @@ import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
+import { sanitizeNewsArticleContent } from '@ihui/shared/news'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { NewsArticleInsightPanel, NewsStoryTracePanel } from './NewsIntelPanels'
@@ -79,7 +80,7 @@ export function NewsArticleScreen({
 }: NewsArticleScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const content = article?.content ?? ''
+  const content = sanitizeNewsArticleContent(article?.content ?? '')
   const paragraphs = useMemo(
     () => (content ? htmlToParagraphs(content).map(cleanMarkdownLine).filter(Boolean) : []),
     [content],

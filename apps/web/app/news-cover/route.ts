@@ -19,28 +19,80 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;')
 }
 
-/** 估算显示宽度：中日韩字符算 2，其他算 1，按行宽折行并限制行数。 */
-function wrapTitle(title: string, maxUnits = 34, maxLines = 3): string[] {
+const CJK_CHAR_RE = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/
+const CLOSING_PUNCT_RE = /^[，。、；：！？）》」』】”’…,.!?;:)\]]$/
+
+/** 估算显示宽度：中日韩字符算 2，其他算 1。 */
+function titleUnits(value: string): number {
+  let total = 0
+  for (const ch of Array.from(value)) total += CJK_CHAR_RE.test(ch) ? 2 : 1
+  return total
+}
+
+/** 按词折行：英文单词、数字整体不拆开，中文逐字可断，标点不落行首，超长时末行省略。 */
+function wrapTitle(title: string, maxUnits = 30, maxLines = 3): string[] {
   const clean = title.replace(/\s+/g, ' ').trim()
   if (!clean) return ['AI 资讯精选']
-  const lines: string[] = []
+  const tokens: string[] = []
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i]
+    if (ch === ' ') {
+      tokens.push(' ')
+    } else if (CJK_CHAR_RE.test(ch)) {
+      tokens.push(ch)
+    } else if (/[A-Za-z0-9]/.test(ch)) {
+      let j = i + 1
+      while (j < clean.length && /[A-Za-z0-9]/.test(clean[j])) j += 1
+      tokens.push(clean.slice(i, j))
+      i = j - 1
+    } else {
+      tokens.push(ch)
+    }
+  }
+  const rawLines: string[] = []
   let current = ''
   let units = 0
-  for (const ch of Array.from(clean)) {
-    const w = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(ch) ? 2 : 1
-    if (units + w > maxUnits && current) {
-      lines.push(current)
-      current = ''
-      units = 0
-      if (lines.length === maxLines) break
-    }
-    current += ch
-    units += w
+  const pushLine = () => {
+    const line = current.replace(/\s+$/, '')
+    if (line) rawLines.push(line)
+    current = ''
+    units = 0
   }
-  if (lines.length < maxLines && current) lines.push(current)
-  else if (current && lines.length === maxLines) {
-    const last = lines[maxLines - 1] ?? ''
-    lines[maxLines - 1] = `${Array.from(last).slice(0, -1).join('')}…`
+  for (const token of tokens) {
+    if (token === ' ') {
+      if (current && !current.endsWith(' ')) {
+        current += ' '
+        units += 1
+      }
+      continue
+    }
+    const tokenUnits = titleUnits(token)
+    const limit = maxUnits + (CLOSING_PUNCT_RE.test(token) ? 2 : 0)
+    if (units + tokenUnits > limit && current.trim()) pushLine()
+    if (tokenUnits > maxUnits) {
+      for (const ch of Array.from(token)) {
+        const w = titleUnits(ch)
+        if (units + w > maxUnits && current) pushLine()
+        current += ch
+        units += w
+      }
+      continue
+    }
+    current += token
+    units += tokenUnits
+  }
+  pushLine()
+  let lines = rawLines.slice(0, maxLines)
+  if (rawLines.length > maxLines) {
+    let kept = ''
+    let keptUnits = 0
+    for (const ch of Array.from(lines[maxLines - 1] ?? '')) {
+      const w = titleUnits(ch)
+      if (keptUnits + w > maxUnits - 1) break
+      kept += ch
+      keptUnits += w
+    }
+    lines[maxLines - 1] = `${kept.replace(/\s+$/, '')}…`
   }
   return lines.length ? lines : ['AI 资讯精选']
 }
@@ -62,7 +114,8 @@ export async function GET(request: Request): Promise<Response> {
   const accent = `hsl(${hue} 92% 62%)`
   const accentSoft = `hsl(${hue} 92% 62% / 0.22)`
   const lines = wrapTitle(title)
-  const titleFont = lines.some((line) => Array.from(line).length > 18) ? 58 : 66
+  const longest = Math.max(...lines.map(titleUnits))
+  const titleFont = longest > 27 ? 58 : 64
   const startY = lines.length >= 3 ? 246 : lines.length === 2 ? 278 : 316
   const lineHeight = titleFont + 22
   const tspans = lines

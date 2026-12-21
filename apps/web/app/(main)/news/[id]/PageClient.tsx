@@ -25,6 +25,8 @@ import {
   NEWS_READING_PREFERENCES_DEFAULT,
   normalizeNewsArticleDetail,
   normalizeNewsStoryContext,
+  isAggregatorNewsCover,
+  sanitizeNewsArticleContent,
   type NewsReadingPreferences,
 } from '@ihui/shared/news'
 import { SITE_ORIGIN } from '@ihui/shared/share'
@@ -147,10 +149,12 @@ export default function NewsDetailPage() {
   const favoriteCount = article.favoriteCount
   const commentCount = article.commentCount
   const summaryText = (article.summary || '').trim()
+  const contentHtml = sanitizeNewsArticleContent(article.content ?? '')
+  const readerArticle = contentHtml === article.content ? article : { ...article, content: contentHtml }
   const contentRepeatsSummary =
-    summaryText.length > 0 && plainTextOf(article.content) === summaryText
-  const hasFullBody = Boolean(article.content.trim()) && !contentRepeatsSummary
-  const readingHtml = hasFullBody ? article.content : article.summary || article.content
+    summaryText.length > 0 && plainTextOf(contentHtml) === summaryText
+  const hasFullBody = Boolean(contentHtml.trim()) && !contentRepeatsSummary
+  const readingHtml = hasFullBody ? contentHtml : article.summary || contentHtml
   const readerStyle = readerFontStyle(readerPrefs, focusMode)
 
   // 2026-08-02 P0-5 GEO 强化:Article JSON-LD 注入(客户端渲染,Googlebot 2024+ 可解析)
@@ -161,9 +165,11 @@ export default function NewsDetailPage() {
     datePublished: article.originalPublishedAt || article.publishedAt || new Date().toISOString(),
     authorName: article.authorName || '智汇 AI',
     keywords: tags.length > 0 ? tags : ['IHUI AI', 'AI 资讯'],
-    articleBody: article.content.replace(/<[^>]*>/g, '').slice(0, 5000),
+    articleBody: plainTextOf(contentHtml).slice(0, 5000),
     articleSection: 'AI 资讯',
-    imageUrl: article.coverImage || undefined,
+    imageUrl: isAggregatorNewsCover(article.coverImage)
+      ? `${SITE_ORIGIN}/news-cover?title=${encodeURIComponent(article.title)}&v=2`
+      : article.coverImage || undefined,
     inLanguage: 'zh-CN',
   })
 
@@ -252,7 +258,7 @@ export default function NewsDetailPage() {
               )}
 
               <NewsReaderBar
-                article={article}
+                article={readerArticle}
                 readingHtml={readingHtml}
                 focusMode={focusMode}
                 onFocusModeChange={setFocusMode}
@@ -271,13 +277,13 @@ export default function NewsDetailPage() {
               >
                 {hasFullBody ? (
                   <SafeHtml
-                    html={article.content}
+                    html={contentHtml}
                     className="prose max-w-none pt-2 dark:prose-invert"
                     style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
                   />
                 ) : readingHtml ? (
                   <p className="whitespace-pre-line pb-2 text-foreground/90">
-                    {article.summary || plainTextOf(article.content)}
+                    {article.summary || plainTextOf(contentHtml)}
                   </p>
                 ) : (
                   <p className="rounded-xl bg-muted/50 p-4 text-body-sm text-muted-foreground">

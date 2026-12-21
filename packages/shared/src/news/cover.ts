@@ -11,6 +11,12 @@
  *   共享层不碰任何平台 API;Web 不传时保持站内相对路径由站点根直出。
  */
 
+/** 是否第三方聚合站自带的 OG 封面（带对方品牌水印，端上应改用自有封面/默认封面） */
+export function isAggregatorNewsCover(coverUrl: string | null | undefined): boolean {
+  const raw = typeof coverUrl === 'string' ? coverUrl.trim() : ''
+  return /^https?:\/\/(?:[^/]+\.)?aihot\.news\/og\//i.test(raw)
+}
+
 /** 站内默认资讯封面路径(与 ai-service news_ingestor 的 `_FALLBACK_COVER_NAME` 同名) */
 export const NEWS_DEFAULT_COVER_PATH = '/uploads/news-covers/default-ai.jpg'
 

@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react'
 import { AppImage, type AppImageProps } from '@ihui/ui-native'
-import { NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
+import { isAggregatorNewsCover, NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
 export interface NewsCoverProps {
   uri?: string | null
@@ -28,7 +28,9 @@ export function NewsCover({
   accessibilityLabel,
   testID,
 }: NewsCoverProps) {
-  const primary = typeof uri === 'string' ? uri.trim() : ''
+  const rawPrimary = typeof uri === 'string' ? uri.trim() : ''
+  // RN 没有 Web 的 /news-cover 路由，聚合站带水印封面直接走站内默认封面，避免露出第三方品牌。
+  const primary = isAggregatorNewsCover(rawPrimary) ? '' : rawPrimary
   const fallback =
     typeof fallbackUri === 'string' && fallbackUri.trim()
       ? fallbackUri.trim()

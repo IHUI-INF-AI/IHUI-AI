@@ -7,7 +7,7 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
-import { NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
+import { isAggregatorNewsCover, NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
 /** 兼容既有导出名:默认封面路径唯一源 = `@ihui/shared/news` 的 `NEWS_DEFAULT_COVER_PATH` */
 export const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
@@ -17,14 +17,9 @@ export const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
  * 其余真实新闻原图仍直连加载。
  */
 export function localizeNewsCoverSrc(raw: string, alt: string): string {
-  try {
-    const url = new URL(raw)
-    if (/(^|\.)aihot\.news$/i.test(url.hostname) && url.pathname.startsWith('/og/')) {
-      const params = new URLSearchParams({ title: alt || 'AI 资讯精选' })
-      return `/news-cover?${params.toString()}`
-    }
-  } catch {
-    // 非绝对地址（站内相对路径）原样返回
+  if (isAggregatorNewsCover(raw)) {
+    const params = new URLSearchParams({ title: alt || 'AI 资讯精选', v: '2' })
+    return `/news-cover?${params.toString()}`
   }
   return raw
 }
