@@ -9,12 +9,24 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Loader2, RefreshCw } from 'lucide-react'
+import {
+  AlertTriangle,
+  FileText,
+  Info,
+  Loader2,
+  Megaphone,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Wrench,
+} from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
 import { apiOrThrow, fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { formatDateByTemplate } from '@ihui/shared'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
+import { usePlatformUpdates } from '@/hooks/use-announcements'
+import type { PlatformUpdateKind } from '@/hooks/use-announcements'
 
 interface NewsItem {
   id: string
@@ -27,150 +39,213 @@ interface NewsItem {
 
 type TabKey = 'platform' | 'external'
 
-const TAB_CATEGORY_MAP: Record<TabKey, string[]> = {
-  platform: ['AI 模型发布', 'AI 学术前沿', 'AI 产业动态', 'AI 安全与治理'],
-  external: [
-    '科技前沿',
-    '教育创新',
-    '金融科技',
-    '医疗健康',
-    '机器人产业',
-    'AI 艺术',
-    '创业投资',
-    '政策法规',
-  ],
+/** 「外部资讯」只展示外部行业新闻;平台动态 Tab 走官方公告与功能更新数据源 */
+const EXTERNAL_NEWS_CATEGORIES = [
+  '科技前沿',
+  '教育创新',
+  '金融科技',
+  '医疗健康',
+  '机器人产业',
+  'AI 艺术',
+  '创业投资',
+  '政策法规',
+]
+
+interface CardItem {
+  id: string
+  title: string
+  href?: string
+  coverImage?: string | null
+  tag: string
+  meta: string
+  date?: string
+  icon: React.ComponentType<{ className?: string }>
+  showTagOnCover?: boolean
 }
 
-function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
+type PlatformTagKey =
+  | 'platformTagFeature'
+  | 'platformTagVersion'
+  | 'platformTagWarning'
+  | 'platformTagMaintenance'
+  | 'platformTagNotice'
+  | 'platformTagUpdate'
+
+const PLATFORM_KIND_VISUALS: Record<
+  PlatformUpdateKind,
+  { tagKey: PlatformTagKey; icon: React.ComponentType<{ className?: string }> }
+> = {
+  'app-update': { tagKey: 'platformTagVersion', icon: Smartphone },
+  feature: { tagKey: 'platformTagFeature', icon: Sparkles },
+  update: { tagKey: 'platformTagUpdate', icon: Megaphone },
+  warning: { tagKey: 'platformTagWarning', icon: AlertTriangle },
+  maintenance: { tagKey: 'platformTagMaintenance', icon: Wrench },
+  notice: { tagKey: 'platformTagNotice', icon: Info },
+}
+
+function cardLinkClass(interactive: boolean): string {
+  return `group relative flex overflow-hidden rounded-lg border border-line-container bg-card${
+    interactive ? ' transition-colors hover:bg-primary/5' : ''
+  }`
+}
+
+function CardCover({
+  item,
+  sizes,
+  iconClass,
+}: {
+  item: CardItem
+  sizes: string
+  iconClass: string
+}) {
+  if (item.coverImage) {
+    return (
+      <Image
+        src={toMediaImageUrl(item.coverImage)}
+        alt={item.title}
+        fill
+        unoptimized
+        loading="eager"
+        className="object-cover transition-transform duration-500 group-hover:scale-105"
+        sizes={sizes}
+      />
+    )
+  }
+  const Icon = item.icon
   return (
-    <Link
-      href={`/news/${item.id}`}
-      prefetch={false}
-      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
-    >
+    <div className="flex h-full w-full items-center justify-center bg-muted">
+      <Icon className={iconClass} aria-hidden="true" />
+    </div>
+  )
+}
+
+function HeroCard({ item }: { item: CardItem }) {
+  const Icon = item.icon
+  const body = item.coverImage ? (
+    <>
       <div className="absolute inset-0">
-        {item.coverImage ? (
-          <Image
-            src={toMediaImageUrl(item.coverImage)}
-            alt={item.title}
-            fill
-            unoptimized
-            loading="eager"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(min-width: 1024px) 60vw, 100vw"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-muted">
-            <FileText className="h-12 w-12 text-muted-foreground/30" />
-          </div>
-        )}
+        <CardCover item={item} sizes="(min-width: 1024px) 60vw, 100vw" iconClass="h-12 w-12" />
         <div className="absolute inset-0 bg-black/50 transition-colors group-hover:bg-black/60" />
       </div>
       <div className="relative z-10 mt-auto flex flex-col gap-1.5 p-3">
         <span className="inline-flex w-fit items-center ui-card rounded-lg bg-card px-2.5 py-1 text-label font-semibold uppercase tracking-wider text-foreground">
-          {tag}
+          {item.tag}
         </span>
         <h3 className="line-clamp-2 text-lg font-bold leading-tight text-white min-[1024px]:text-heading">
           {item.title}
         </h3>
         <div className="flex items-center gap-2 text-label text-white/85">
-          <span className="truncate">{item.authorName || item.title}</span>
-          {item.createdAt && (
+          <span className="truncate">{item.meta}</span>
+          {item.date && (
             <>
               <span className="text-white/40">·</span>
               <time className="flex-shrink-0 text-white/70">
-                {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
+                {formatDateByTemplate(item.date, 'YYYY-MM-DD')}
               </time>
             </>
           )}
         </div>
       </div>
+    </>
+  ) : (
+    <div className="relative z-10 flex h-full w-full flex-col p-4">
+      <div className="flex items-start justify-between gap-2">
+        <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-label font-semibold tracking-wider text-foreground/80">
+          {item.tag}
+        </span>
+        <Icon className="h-8 w-8 text-muted-foreground/25" aria-hidden="true" />
+      </div>
+      <div className="mt-auto flex flex-col gap-1.5">
+        <h3 className="line-clamp-3 text-lg font-bold leading-tight text-foreground min-[1024px]:text-heading">
+          {item.title}
+        </h3>
+        <div className="flex items-center gap-2 text-label text-muted-foreground">
+          <span className="truncate">{item.meta}</span>
+          {item.date && (
+            <>
+              <span className="text-muted-foreground/40">·</span>
+              <time className="flex-shrink-0 text-muted-foreground/70">
+                {formatDateByTemplate(item.date, 'YYYY-MM-DD')}
+              </time>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+  const className = `${cardLinkClass(Boolean(item.href))} h-full min-h-[220px]`
+  return item.href ? (
+    <Link href={item.href} prefetch={false} className={className}>
+      {body}
     </Link>
+  ) : (
+    <div className={className}>{body}</div>
   )
 }
 
-function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
-  return (
-    <Link
-      href={`/news/${item.id}`}
-      prefetch={false}
-      className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
-    >
+function SideCard({ item }: { item: CardItem }) {
+  const body = (
+    <>
       <div className="relative h-24 w-full overflow-hidden bg-muted">
-        {item.coverImage ? (
-          <Image
-            src={toMediaImageUrl(item.coverImage)}
-            alt={item.title}
-            fill
-            unoptimized
-            loading="eager"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(min-width: 1024px) 40vw, 100vw"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-muted">
-            <FileText className="h-8 w-8 text-muted-foreground/30" />
-          </div>
-        )}
+        <CardCover item={item} sizes="(min-width: 1024px) 40vw, 100vw" iconClass="h-8 w-8" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-2.5">
         <span className="inline-flex w-fit items-center rounded bg-muted px-1.5 py-px text-label font-semibold uppercase tracking-wider text-foreground/80">
-          {tag}
+          {item.tag}
         </span>
         <h3 className="line-clamp-2 text-label font-semibold leading-snug">{item.title}</h3>
         <div className="mt-auto flex items-center justify-between gap-1.5">
-          <p className="truncate text-label text-muted-foreground">
-            {item.authorName || item.title}
-          </p>
-          {item.createdAt && (
+          <p className="truncate text-label text-muted-foreground">{item.meta}</p>
+          {item.date && (
             <time className="flex-shrink-0 text-label text-muted-foreground/70">
-              {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
+              {formatDateByTemplate(item.date, 'YYYY-MM-DD')}
             </time>
           )}
         </div>
       </div>
+    </>
+  )
+  const className = `${cardLinkClass(Boolean(item.href))} flex-1 flex-col`
+  return item.href ? (
+    <Link href={item.href} prefetch={false} className={className}>
+      {body}
     </Link>
+  ) : (
+    <div className={className}>{body}</div>
   )
 }
 
-function MiniCard({ item }: { item: NewsItem }) {
-  return (
-    <Link
-      href={`/news/${item.id}`}
-      prefetch={false}
-      className="group flex flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
-    >
+function MiniCard({ item }: { item: CardItem }) {
+  const body = (
+    <>
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-        {item.coverImage ? (
-          <Image
-            src={toMediaImageUrl(item.coverImage)}
-            alt={item.title}
-            fill
-            unoptimized
-            loading="eager"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(min-width: 1024px) 25vw, 50vw"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-muted">
-            <FileText className="h-6 w-6 text-muted-foreground/30" />
-          </div>
+        <CardCover item={item} sizes="(min-width: 1024px) 25vw, 50vw" iconClass="h-6 w-6" />
+        {item.showTagOnCover && (
+          <span className="absolute left-1.5 top-1.5 rounded bg-card/90 px-1.5 py-px text-label font-semibold tracking-wider text-foreground/80">
+            {item.tag}
+          </span>
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-2">
         <h4 className="line-clamp-2 text-label font-semibold leading-snug">{item.title}</h4>
         <div className="mt-auto flex items-center justify-between gap-1">
-          <p className="truncate text-label text-muted-foreground">
-            {item.authorName || item.title}
-          </p>
-          {item.createdAt && (
+          <p className="truncate text-label text-muted-foreground">{item.meta}</p>
+          {item.date && (
             <time className="flex-shrink-0 text-label text-muted-foreground/70">
-              {formatDateByTemplate(item.createdAt, 'YYYY-MM-DD')}
+              {formatDateByTemplate(item.date, 'YYYY-MM-DD')}
             </time>
           )}
         </div>
       </div>
+    </>
+  )
+  const className = `${cardLinkClass(Boolean(item.href))} flex-col`
+  return item.href ? (
+    <Link href={item.href} prefetch={false} className={className}>
+      {body}
     </Link>
+  ) : (
+    <div className={className}>{body}</div>
   )
 }
 
@@ -197,9 +272,13 @@ export function HomePage3Magazine() {
   const t = useTranslations('marketing.magazine')
   const tc = useTranslations('common')
   const [activeTab, setActiveTab] = React.useState<TabKey>('platform')
+  const isPlatform = activeTab === 'platform'
+
+  // 平台动态 = 智汇AI 官方公告 + 版本更新/功能上新(自动动态);与外部新闻彻底分源。
+  const platform = usePlatformUpdates()
 
   // 2026-08-12 新增:拉取 status 端点拿"今日生成 / 最后更新时间"用于 header 文案。
-  // 失败时静默降级(不显示),不影响主列表展示。3 分钟 stale,1 次重试,避免冷启动抖动。
+  // 仅外部资讯 Tab 需要,失败时静默降级(不显示),不影响主列表展示。
   const { data: status } = useQuery<{
     lastGeneratedAt: string | null
     draftLast24h: number
@@ -212,6 +291,7 @@ export function HomePage3Magazine() {
         draftLast24h: number
         publishedLast24h: number
       }>(await fetchApi('/api/admin/news/status')),
+    enabled: !isPlatform,
     retry: 1,
     staleTime: 3 * 60 * 1000,
     refetchInterval: 3 * 60 * 1000,
@@ -220,15 +300,14 @@ export function HomePage3Magazine() {
 
   const {
     data: allItems = [],
-    isLoading,
-    isError,
-    isRefetching,
-    refetch,
+    isLoading: newsLoading,
+    isError: newsError,
+    isRefetching: newsRefetching,
+    refetch: newsRefetch,
   } = useQuery<NewsItem[]>({
     queryKey: ['marketing', 'magazine'],
     queryFn: async () => {
-      // pageSize=100 拉满(articlesQuerySchema 上限 100):前端按 TAB_CATEGORY_MAP 分类过滤,
-      // 若只拉 50 条,排序靠后的小分类(AI 学术前沿 / AI 安全与治理)会被截断,tab 过滤后永远为空
+      // pageSize=100 拉满:外部资讯分类多,需要足够大的资讯池避免小分类被截断
       // 2026-12-21:失败必须抛错而不是返回 [],否则后台 5 分钟刷新偶尔超时会把已展示的资讯
       // 清成"暂无内容";抛错后 React Query 重试并借 placeholderData 保留上次成功列表。
       const data = await apiOrThrow<{ list: NewsItem[] }>('/api/news/articles?pageSize=100')
@@ -245,6 +324,7 @@ export function HomePage3Magazine() {
     //   不因刷新失败把已展示数据闪回"暂无内容"占位。
     // - isError + 重试按钮:仅当从未成功过(api server 未起 / 网络失败,retry 耗尽)时,
     //   展示明确错误提示 + 手动"重试",替代误导性的"暂无内容";api 恢复后点重试即可恢复数据。
+    enabled: !isPlatform,
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
     placeholderData: (prev) => prev,
@@ -254,7 +334,16 @@ export function HomePage3Magazine() {
     refetchInterval: 5 * 60 * 1000,
   })
 
-  const headerMeta = React.useMemo(() => {
+  const formatRelTime = (diffMin: number) =>
+    diffMin < 1
+      ? t('agoJustNow')
+      : diffMin < 60
+        ? t('agoMinutes', { count: diffMin })
+        : diffMin < 60 * 24
+          ? t('agoHours', { count: Math.floor(diffMin / 60) })
+          : t('agoDays', { count: Math.floor(diffMin / 60 / 24) })
+
+  const newsHeaderMeta = React.useMemo(() => {
     if (!status) return null
     const todayTotal = (status.draftLast24h ?? 0) + (status.publishedLast24h ?? 0)
     const last = status.lastGeneratedAt ? new Date(status.lastGeneratedAt) : null
@@ -263,36 +352,81 @@ export function HomePage3Magazine() {
     return { todayTotal, diffMin }
   }, [status])
 
-  const relTime = headerMeta
-    ? headerMeta.diffMin < 1
-      ? t('agoJustNow')
-      : headerMeta.diffMin < 60
-        ? t('agoMinutes', { count: headerMeta.diffMin })
-        : headerMeta.diffMin < 60 * 24
-          ? t('agoHours', { count: Math.floor(headerMeta.diffMin / 60) })
-          : t('agoDays', { count: Math.floor(headerMeta.diffMin / 60 / 24) })
-    : ''
+  const platformHeaderMeta = React.useMemo(() => {
+    if (platform.items.length === 0) return null
+    const latest = platform.items.reduce((max, item) => {
+      const ts = item.publishedAt ? Date.parse(item.publishedAt) : Number.NaN
+      return Number.isFinite(ts) && ts > max ? ts : max
+    }, 0)
+    return {
+      count: platform.items.length,
+      diffMin: latest > 0 ? Math.max(0, Math.floor((Date.now() - latest) / 60000)) : null,
+    }
+  }, [platform.items])
 
-  const items = React.useMemo(() => {
-    const categories = TAB_CATEGORY_MAP[activeTab]
-    // categoryName 类型为 string | null | undefined(可选属性),必须同时排除 null 与 undefined
-    // 才能安全传给 categories.includes(string) —— 不能只写 !== null(会漏 undefined),也不能用 !=(违反 eqeqeq)
-    return allItems.filter(
-      (item) =>
-        item.categoryName !== null &&
-        item.categoryName !== undefined &&
-        categories.includes(item.categoryName),
-    )
-  }, [allItems, activeTab])
+  const externalItems = React.useMemo(
+    () =>
+      allItems.filter(
+        (item) =>
+          item.categoryName !== null &&
+          item.categoryName !== undefined &&
+          EXTERNAL_NEWS_CATEGORIES.includes(item.categoryName),
+      ),
+    [allItems],
+  )
 
-  const hero = items[0]
-  // 2026-12-21 改(用户反馈只展示 2 条资讯太浪费空间):
-  // 恢复高信息密度布局 = 1 张头条 + 2 张侧栏卡 + 4 张底部小卡,共 7 条;
-  // 数据不足时按实际条数自动少放,不留空位。
-  const MAX_SIDE_ITEMS = 2
-  const MAX_MINI_ITEMS = 4
-  const sideItems = items.slice(1, 1 + MAX_SIDE_ITEMS)
-  const listItems = items.slice(1 + sideItems.length, 1 + sideItems.length + MAX_MINI_ITEMS)
+  const newsCards = React.useMemo<CardItem[]>(
+    () =>
+      externalItems.map((item, index) => ({
+        id: item.id,
+        title: item.title,
+        href: `/news/${item.id}`,
+        coverImage: item.coverImage,
+        tag: index === 0 ? t('tagHot') : t('tagNews'),
+        meta: item.authorName || item.title,
+        date: item.createdAt,
+        icon: FileText,
+      })),
+    [externalItems, t],
+  )
+
+  const platformCards = React.useMemo<CardItem[]>(
+    () =>
+      platform.items.map((item) => {
+        const visual = PLATFORM_KIND_VISUALS[item.kind]
+        return {
+          id: item.id,
+          title: item.title,
+          href: item.href,
+          tag: t(visual.tagKey),
+          meta: t('platformAuthor'),
+          date: item.publishedAt,
+          icon: visual.icon,
+          showTagOnCover: true,
+        }
+      }),
+    [platform.items, t],
+  )
+
+  const activeCards = isPlatform ? platformCards : newsCards
+  const activeLoading = isPlatform ? platform.isLoading : newsLoading
+  const activeError = isPlatform ? platform.isError : newsError
+  const activeRefetching = isPlatform ? platform.isRefetching : newsRefetching
+  const activeRefetch = () => {
+    if (isPlatform) platform.refetch()
+    else void newsRefetch()
+  }
+
+  const hero = activeCards[0]
+  // 高信息密度布局:1 张头条 + 2 张侧栏卡 + 最多 4 张底部小卡;不足时按实际条数自适应。
+  const sideItems = activeCards.slice(1, 3)
+  const listItems = activeCards.slice(3, 7)
+  const miniGridCols =
+    listItems.length >= 4
+      ? 'grid-cols-2 min-[640px]:grid-cols-4'
+      : listItems.length === 3
+        ? 'grid-cols-1 min-[640px]:grid-cols-3'
+        : 'grid-cols-1 min-[640px]:grid-cols-2'
 
   const tabClass = (key: TabKey) =>
     activeTab === key
@@ -322,17 +456,28 @@ export function HomePage3Magazine() {
           </p>
           <h2 className="page-title justify-center min-[768px]:text-3xl">{t('title')}</h2>
           <p className="text-label text-muted-foreground min-[768px]:text-body">{t('subtitle')}</p>
-          {/* 2026-08-12 新增:展示"今日精选 X 条 / 最后更新 Y 分钟前"
-              headerMeta 来自 /api/admin/news status 端点(LLM 自动生成统计)。
-              没数据(status 加载失败/无生成)时整段不渲染,保持视觉简洁。 */}
-          {headerMeta && (
+          {/* 平台动态:官方公告与功能上新条数 + 最近更新时间;外部资讯:今日精选 + 最后更新 */}
+          {isPlatform && platformHeaderMeta ? (
             <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
               <span className="inline-flex h-1.5 w-1.5 rounded-full bg-foreground/50" />
-              <span>{t('todayCount', { count: headerMeta.todayTotal })}</span>
-              <span className="text-muted-foreground/40">·</span>
-              <span>{t('lastUpdated', { time: relTime })}</span>
+              <span>{t('platformCount', { count: platformHeaderMeta.count })}</span>
+              {platformHeaderMeta.diffMin !== null && (
+                <>
+                  <span className="text-muted-foreground/40">·</span>
+                  <span>
+                    {t('lastUpdated', { time: formatRelTime(platformHeaderMeta.diffMin) })}
+                  </span>
+                </>
+              )}
             </p>
-          )}
+          ) : !isPlatform && newsHeaderMeta ? (
+            <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-foreground/50" />
+              <span>{t('todayCount', { count: newsHeaderMeta.todayTotal })}</span>
+              <span className="text-muted-foreground/40">·</span>
+              <span>{t('lastUpdated', { time: formatRelTime(newsHeaderMeta.diffMin) })}</span>
+            </p>
+          ) : null}
         </div>
         <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
           <button
@@ -352,20 +497,20 @@ export function HomePage3Magazine() {
         </div>
       </header>
 
-      {isLoading ? (
+      {activeLoading ? (
         <Skeleton />
-      ) : isError && items.length === 0 ? (
+      ) : activeError && activeCards.length === 0 ? (
         <Card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-body text-muted-foreground">
           <p>{t('error')}</p>
           <Button
             variant="outline"
             type="button"
-            onClick={() => refetch()}
-            disabled={isRefetching}
+            onClick={activeRefetch}
+            disabled={activeRefetching}
             data-testid="magazine-retry"
             className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
           >
-            {isRefetching ? (
+            {activeRefetching ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -373,14 +518,14 @@ export function HomePage3Magazine() {
             {t('retry')}
           </Button>
         </Card>
-      ) : items.length === 0 ? (
+      ) : activeCards.length === 0 ? (
         <Card className="flex min-h-0 flex-1 items-center justify-center text-body text-muted-foreground">
           {t('empty')}
         </Card>
-      ) : items.length < 3 ? (
+      ) : activeCards.length < 3 ? (
         <div className="flex flex-1 flex-col gap-3">
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-            {items.map((item) => (
+            {activeCards.map((item) => (
               <MiniCard key={item.id} item={item} />
             ))}
           </div>
@@ -388,17 +533,17 @@ export function HomePage3Magazine() {
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-4">
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1.6fr_1fr]">
-            {hero && <HeroCard item={hero} tag={t('tagHot')} />}
+            {hero && <HeroCard item={hero} />}
             <div className="flex flex-col gap-4">
-              {sideItems.map((n) => (
-                <SideCard key={n.id} item={n} tag={t('tagNews')} />
+              {sideItems.map((item) => (
+                <SideCard key={item.id} item={item} />
               ))}
             </div>
           </div>
           {listItems.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-              {listItems.map((n) => (
-                <MiniCard key={n.id} item={n} />
+            <div className={`grid gap-3 ${miniGridCols}`}>
+              {listItems.map((item) => (
+                <MiniCard key={item.id} item={item} />
               ))}
             </div>
           )}
@@ -409,7 +554,7 @@ export function HomePage3Magazine() {
           配合根容器 flex-1,空数据时 Card 已占满中间空间,链接紧跟 Card 下方
           不再悬空。 */}
       <div className="mt-auto flex justify-end pt-2">
-        <ViewMoreLink label={tc('more')} href="/news" />
+        <ViewMoreLink label={tc('more')} href={isPlatform ? '/news/announcements' : '/news'} />
       </div>
     </div>
   )

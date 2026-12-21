@@ -91,9 +91,12 @@ export function isNewsRelationLabel(value: unknown): value is NewsRelationLabel 
   return typeof value === 'string' && (NEWS_RELATION_LABELS as readonly string[]).includes(value)
 }
 
-export function clusterRelationToEvalLabel(relation: 'same_event' | 'follow_up' | 'unrelated'): NewsRelationLabel {
+export function clusterRelationToEvalLabel(
+  relation: 'same_event' | 'follow_up' | 'unrelated' | 'roundup',
+): NewsRelationLabel {
   if (relation === 'same_event') return 'SAME_OCCURRENCE'
   if (relation === 'follow_up') return 'SAME_STORY'
+  if (relation === 'roundup') return 'ROUNDUP'
   return 'UNRELATED'
 }
 

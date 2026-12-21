@@ -137,9 +137,14 @@ async function loadIssueCandidates(kind: NewsIssueKind, period: string): Promise
     .from(newsEngineClusterDecisions)
     .orderBy(desc(newsEngineClusterDecisions.createdAt))
     .limit(3000)
-  const pairDecisions: Record<string, 'same_event' | 'follow_up' | 'unrelated'> = {}
+  const pairDecisions: Record<string, 'same_event' | 'follow_up' | 'unrelated' | 'roundup'> = {}
   for (const row of decisionRows) {
-    if (row.relation === 'same_event' || row.relation === 'follow_up' || row.relation === 'unrelated') {
+    if (
+      row.relation === 'same_event' ||
+      row.relation === 'follow_up' ||
+      row.relation === 'unrelated' ||
+      row.relation === 'roundup'
+    ) {
       pairDecisions[row.pairKey] = row.relation
     }
   }
