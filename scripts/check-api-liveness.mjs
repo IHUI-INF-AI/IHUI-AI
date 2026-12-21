@@ -30,6 +30,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process'
+import { nowIso } from './lib/iso-now.mjs'
 import {
   existsSync,
   mkdirSync,
@@ -64,10 +65,6 @@ const APPLY = process.argv.includes('--apply')
 const SELF_TEST = process.argv.includes('--self-test')
 /** 只抓一次现场快照(不判活、不重启):用于人工核对取证逻辑与平时基线 */
 const DIAG_ONLY = process.argv.includes('--diag-only')
-
-function nowIso() {
-  return new Date().toISOString()
-}
 
 function log(line) {
   process.stdout.write(`${line}\n`)

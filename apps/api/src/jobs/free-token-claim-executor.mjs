@@ -30,6 +30,7 @@
  */
 
 import { existsSync, readdirSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { nowIso } from '../../../../scripts/lib/iso-now.mjs'
 import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawn, execFileSync } from 'node:child_process'
@@ -190,10 +191,6 @@ function killStaleProfileEdge(profileDir) {
   } catch {
     /* 清不掉就继续：真起不来会在下一步报错，别在这里把任务判死 */
   }
-}
-
-function nowIso() {
-  return new Date().toISOString()
 }
 
 function decodePayload() {

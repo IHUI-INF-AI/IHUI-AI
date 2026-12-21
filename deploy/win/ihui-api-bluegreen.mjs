@@ -335,21 +335,41 @@ function probeHealthy(port) {
 const FATAL_STARTUP_RE =
   /(SyntaxError: The requested module .+ does not provide an export named|Cannot find module|ERR_MODULE_NOT_FOUND|ERR_UNKNOWN_FILE_EXTENSION|Transform failed with|SyntaxError: Unexpected (?:token|identifier)|ReferenceError: .+ is not defined)/
 
-/** API 槽位启动即崩(模块缺导出/语法错误)时,NSSM 会反复拉起重启;
- *  只看端口会空等到 240s 上界并拖住整轮部署。读取该色 NSSM stderr 尾部的新鲜致命错误,
- *  让健康门禁在宽限 8s 后快速判负,保留旧活跃色并尽快收尾。 */
-function hasFreshFatalStartupError(serviceName, sinceMs) {
+function serviceErrLogPath(serviceName) {
   const m = /^IHUI-API-(BLUE|GREEN)$/i.exec(serviceName)
-  if (!m) return false
-  const logPath = path.join(path.dirname(args.logFile), `api-${m[1].toLowerCase()}-nssm.err.log`)
+  if (!m) return ''
+  return path.join(path.dirname(args.logFile), `api-${m[1].toLowerCase()}-nssm.err.log`)
+}
+
+function serviceErrLogSize(serviceName) {
+  const p = serviceErrLogPath(serviceName)
+  if (!p) return 0
+  try {
+    return fs.statSync(p).size
+  } catch {
+    return 0
+  }
+}
+
+/** API 槽位启动即崩(模块缺导出/语法错误)时,NSSM 会反复拉起重启;
+ *  只看端口会空等到 240s 上界并拖住整轮部署。只读取「本次启动之后新追加」的 stderr 字节,
+ *  避免把上次崩溃残留在旧日志里的报错误判成本次失败。 */
+function hasFreshFatalStartupError(serviceName, baselineSize, sinceMs) {
+  const logPath = serviceErrLogPath(serviceName)
+  if (!logPath) return false
   try {
     const st = fs.statSync(logPath)
-    if (st.mtimeMs < sinceMs - 2000 || st.size <= 0) return false
+    if (st.size <= 0) return false
+    // 日志被轮转/截断时回退到尾部读取,但要求文件确实是本次启动后写过的
+    const rotated = st.size < baselineSize
+    if (rotated && st.mtimeMs < sinceMs - 2000) return false
+    const from = rotated ? Math.max(0, st.size - 16384) : Math.max(baselineSize, st.size - 16384)
+    if (from >= st.size) return false
+    const len = st.size - from
     const fd = fs.openSync(logPath, 'r')
     try {
-      const len = Math.min(st.size, 16384)
       const buf = Buffer.alloc(len)
-      fs.readSync(fd, buf, 0, len, st.size - len)
+      fs.readSync(fd, buf, 0, len, from)
       return FATAL_STARTUP_RE.test(buf.toString('utf8'))
     } finally {
       fs.closeSync(fd)
@@ -359,12 +379,12 @@ function hasFreshFatalStartupError(serviceName, sinceMs) {
   }
 }
 
-async function waitHealthy(port, timeoutMs, serviceName = '') {
+async function waitHealthy(port, timeoutMs, serviceName = '', errBaseline = 0) {
   const startedAt = Date.now()
   const deadline = startedAt + timeoutMs
   while (Date.now() < deadline) {
     if (await probeHealthy(port)) return true
-    if (Date.now() - startedAt >= 8000 && serviceName && hasFreshFatalStartupError(serviceName, startedAt)) {
+    if (Date.now() - startedAt >= 8000 && serviceName && hasFreshFatalStartupError(serviceName, errBaseline, startedAt)) {
       log('WARN', `${serviceName} 启动即报模块/语法致命错误 ⇒ 提前判未就绪(不空等到上界)`)
       return false
     }
@@ -629,6 +649,7 @@ async function main() {
     recordedSha: (readRuntime()[target] || {}).sha,
     currentSha,
   })
+  const errBaseline = serviceErrLogSize(targetSvc)
   if (decision.start) {
     log('INFO', `起目标色 ${target}(${targetPort}):${decision.reason}`)
     startService(targetSvc)
@@ -638,7 +659,7 @@ async function main() {
 
   // ── 3. 健康门禁 ────────────────────────────────────────────────────────────
   log('INFO', `等待 ${targetSvc} 健康(:${targetPort},上界 ${args.healthTimeoutSec}s)`)
-  const healthy = await waitHealthy(targetPort, args.healthTimeoutSec * 1000, targetSvc)
+  const healthy = await waitHealthy(targetPort, args.healthTimeoutSec * 1000, targetSvc, errBaseline)
   if (!healthy) {
     log('ERROR', `${targetSvc} 未能就绪 ⇒ 不切流,活跃仍是 ${oldColor}`)
     if (target !== oldColor) stopService(targetSvc, 20000)

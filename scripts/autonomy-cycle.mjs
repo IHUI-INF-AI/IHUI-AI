@@ -25,6 +25,7 @@
  *   node scripts/autonomy-cycle.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
+import { nowIso } from './lib/iso-now.mjs'
 import { makeFlagBoolLogger } from './lib/selftest-registrant.mjs'
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -94,10 +95,6 @@ function raiseDegradedAlert({ streak, code, limit }) {
 // 降级交付的连续计数：连续这么多轮"只有一个远端收到"就不再当抖动，升级成真故障。
 const DEGRADED_FILE = join(STATE, 'push-degraded.json')
 const DEGRADED_LIMIT = 12
-
-function nowIso() {
-  return new Date().toISOString()
-}
 
 export function parseJsonOutput(out = '') {
   const text = String(out || '').trim()
