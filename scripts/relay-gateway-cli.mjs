@@ -37,7 +37,10 @@ const USAGE = `用法:
   backup import <文件> --passphrase <口令> [--mode merge|replace]
   backup upload [--passphrase <口令>]
   backup download [--passphrase <口令>] [--mode merge|replace]
-  backup test`
+  backup test
+  import presets
+  import preview <magpie://import?... 或 https://…/import#...> [--key <密钥>]
+  import add <导入链接> [--key <密钥>] --yes`
 
 const VALUE_OPTS = new Set([
   '--api',
@@ -50,8 +53,10 @@ const VALUE_OPTS = new Set([
   '--agent',
   '--effort',
   '--cwd',
+  '--key',
+  '--link',
 ])
-const FLAG_OPTS = new Set(['--json', '--subagent'])
+const FLAG_OPTS = new Set(['--json', '--subagent', '--yes'])
 
 function parseArgv(argv) {
   const opts = {}
@@ -146,6 +151,37 @@ function printRouteList(list) {
   }
 }
 
+function printImportPreview(p) {
+  const endpoints = p?.endpoints && typeof p.endpoints === 'object' ? p.endpoints : {}
+  const models = Array.isArray(p?.models) ? p.models : []
+  const warnings = Array.isArray(p?.warnings) ? p.warnings : []
+  process.stdout.write(`将添加 provider：${p?.name || ''}（id=${p?.id || ''}）\n`)
+  process.stdout.write(
+    `主端点：${p?.primary?.endpoint || '-'} ${p?.primary?.baseUrl || ''}（${p?.primary?.apiFormat || ''}）\n`,
+  )
+  const otherEndpoints = Object.entries(endpoints)
+    .filter(([kind]) => kind !== p?.primary?.endpoint)
+    .map(([kind, url]) => `${kind}=${url}`)
+  if (otherEndpoints.length) process.stdout.write(`其他端点：${otherEndpoints.join('  ')}\n`)
+  process.stdout.write(
+    `模型（${models.length}）：${models.length ? models.join(', ') : '（未指定）'}\n`,
+  )
+  process.stdout.write(
+    p?.hasKey
+      ? `API Key：已提供（${p?.keyMasked || '***'}）\n`
+      : 'API Key：未提供（添加时需要粘贴）\n',
+  )
+  if (p?.website) process.stdout.write(`网站：${p.website}\n`)
+  if (p?.keys) process.stdout.write(`Key 页面：${p.keys}\n`)
+  if (p?.icon) process.stdout.write(`图标：确认后保存 ${p.icon}\n`)
+  if (p?.balance)
+    process.stdout.write(
+      `余额读取：${p.balance.method || 'GET'} ${p.balance.url}${p.balance.path ? `  取值=${p.balance.path}` : ''}\n`,
+    )
+  for (const w of warnings) process.stdout.write(`警告：${w}\n`)
+  process.stdout.write('以上仅为预览，尚未保存；确认无误后用 import add <链接> --yes 添加\n')
+}
+
 function passphraseOf(opts) {
   return opts.passphrase || process.env.IHUI_BACKUP_PASSPHRASE || ''
 }
@@ -231,6 +267,62 @@ async function run(ctx, opts, pos) {
       return
     }
     throw new Error(`未知 route 子命令: ${sub || ''}`)
+  }
+
+  if (cmd === 'import') {
+    const link = rest[0] || opts.link
+    if (sub === 'presets') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/import/presets')
+      const presets = Array.isArray(data?.presets) ? data.presets : []
+      if (opts.json) return printJson(presets)
+      for (const p of presets) {
+        const regions =
+          Array.isArray(p.regions) && p.regions.length ? `  区域=${p.regions.join('/')}` : ''
+        process.stdout.write(`${p.id}  ${p.name}${regions}\n`)
+      }
+      return
+    }
+    if (sub === 'preview') {
+      if (!link) throw new Error('用法: import preview <导入链接> [--key <密钥>]')
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/import/preview', {
+        link,
+        ...(opts.key ? { key: opts.key } : {}),
+      })
+      if (opts.json) return printJson(data)
+      return printImportPreview(data)
+    }
+    if (sub === 'add') {
+      if (!link) throw new Error('用法: import add <导入链接> [--key <密钥>] --yes')
+      if (!opts.yes)
+        throw new Error(
+          '添加 provider 前请加 --yes 明确确认（先运行 import preview 查看将添加的内容）',
+        )
+      const data = await callApi(ctx, 'POST', '/api/admin/relay/import/commit', {
+        link,
+        confirm: true,
+        ...(opts.key ? { key: opts.key } : {}),
+      })
+      if (opts.json) return printJson(data)
+      process.stdout.write(
+        `已添加 provider：${data?.provider?.name || ''}（id=${data?.provider?.code || ''}），主端点 ${data?.provider?.apiFormat || ''} ${data?.provider?.baseUrl || ''}\n`,
+      )
+      if (data?.keyPool?.keyPrefix)
+        process.stdout.write(`已保存 Key 到 Key 池：${data.keyPool.keyPrefix}\n`)
+      process.stdout.write(
+        `模型：请求 ${data?.models?.requested ?? 0} 个，登记 ${data?.models?.inserted ?? 0} 个\n`,
+      )
+      if (data?.models?.publishRequired)
+        process.stdout.write('提示：模型已登记为未公开上架，补齐价格后在网关模型中上架即可调用\n')
+      if (data?.icon)
+        process.stdout.write(
+          data.icon.saved
+            ? `图标已保存：${data.icon.path}\n`
+            : `图标未保存：${data.icon.error || '未知原因'}\n`,
+        )
+      for (const w of data?.warnings || []) process.stdout.write(`警告：${w}\n`)
+      return
+    }
+    throw new Error(`未知 import 子命令: ${sub || ''}`)
   }
 
   if (cmd === 'context') {

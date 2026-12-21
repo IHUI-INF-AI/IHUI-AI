@@ -1,0 +1,140 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify from 'fastify'
+
+const spies = vi.hoisted(() => ({
+  presets: vi.fn(),
+  preview: vi.fn(),
+  commit: vi.fn(),
+}))
+
+vi.mock('../src/plugins/require-permission.js', () => ({
+  requireAdmin: async () => undefined,
+}))
+vi.mock('../src/db/index.js', () => ({ db: {}, dbRead: {} }))
+vi.mock('../src/services/relay-import-service.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    listImportPresetsRequest: spies.presets,
+    previewImportLinkRequest: spies.preview,
+    commitImportLinkRequest: spies.commit,
+  }
+})
+
+import adminRelayImportRoutes from '../src/routes/admin/relay-import.js'
+
+describe('Magpie 导入链接管理接口（真实 Fastify 注入）', () => {
+  const server = Fastify({ logger: false })
+
+  beforeAll(async () => {
+    await server.register(adminRelayImportRoutes, { prefix: '/api/admin' })
+    await server.ready()
+  })
+  afterAll(async () => {
+    await server.close()
+  })
+  beforeEach(() => {
+    spies.presets.mockReset()
+    spies.preview.mockReset()
+    spies.commit.mockReset()
+  })
+
+  it('presets 返回预设列表并带 no-store', async () => {
+    spies.presets.mockResolvedValue([{ id: 'deepseek', name: 'DeepSeek' }])
+    const res = await server.inject({ method: 'GET', url: '/api/admin/relay/import/presets' })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json().data.presets).toEqual([{ id: 'deepseek', name: 'DeepSeek' }])
+  })
+
+  it('preview：参数校验 400，解析错误 400，成功返回脱敏预览', async () => {
+    const missing = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/preview',
+      body: {},
+    })
+    expect(missing.statusCode).toBe(400)
+
+    const { RelayImportError } = await import('../src/services/relay-import-service.js')
+    spies.preview.mockRejectedValueOnce(new RelayImportError('不支持的导入参数：secret', 400))
+    const invalid = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/preview',
+      body: { link: 'magpie://import?secret=1' },
+    })
+    expect(invalid.statusCode).toBe(400)
+    expect(invalid.json().message).toContain('不支持的导入参数')
+
+    spies.preview.mockResolvedValueOnce({
+      id: 'acme',
+      name: 'Acme',
+      hasKey: true,
+      keyMasked: 'sk-a***1234',
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/preview',
+      body: { link: 'magpie://import?name=Acme&chat=https://api.acme.example/v1', key: 'sk-raw' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(spies.preview).toHaveBeenCalledWith({
+      link: 'magpie://import?name=Acme&chat=https://api.acme.example/v1',
+      key: 'sk-raw',
+    })
+    expect(ok.body).not.toContain('sk-raw')
+    expect(ok.json().data.keyMasked).toBe('sk-a***1234')
+  })
+
+  it('commit：未确认 400、成功 201、重复 id 409、意外异常 500 且不回显密钥', async () => {
+    const { RelayImportError } = await import('../src/services/relay-import-service.js')
+    spies.commit.mockRejectedValueOnce(
+      new RelayImportError('添加 provider 需要 confirm=true 明确确认', 400, 'CONFIRM_REQUIRED'),
+    )
+    const unconfirmed = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/commit',
+      body: { link: 'magpie://import?preset=deepseek&key=sk-secret-123456' },
+    })
+    expect(unconfirmed.statusCode).toBe(400)
+    expect(unconfirmed.json().message).toContain('confirm=true')
+
+    spies.commit.mockResolvedValueOnce({
+      provider: { id: 9, code: 'deepseek', name: 'DeepSeek', apiFormat: 'openai_chat' },
+      keyPool: { id: 'kp-1', keyPrefix: 'sk-s***3456' },
+      models: { requested: 1, inserted: 1, ids: [5], publishRequired: true },
+      warnings: [],
+    })
+    const created = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/commit',
+      body: {
+        link: 'magpie://import?preset=deepseek&key=sk-secret-123456',
+        confirm: true,
+      },
+    })
+    expect(created.statusCode).toBe(201)
+    expect(created.body).not.toContain('sk-secret-123456')
+    expect(created.json().data.provider.code).toBe('deepseek')
+
+    spies.commit.mockRejectedValueOnce(
+      new RelayImportError('provider id 已存在', 409, 'PROVIDER_ID_EXISTS'),
+    )
+    const conflict = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/commit',
+      body: { link: 'magpie://import?preset=deepseek&key=sk-secret-123456', confirm: true },
+    })
+    expect(conflict.statusCode).toBe(409)
+
+    spies.commit.mockRejectedValueOnce(new Error('boom'))
+    const boom = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/commit',
+      body: { link: 'magpie://import?preset=deepseek&key=sk-secret-123456', confirm: true },
+    })
+    expect(boom.statusCode).toBe(500)
+    expect(boom.body).not.toContain('sk-secret-123456')
+  })
+})

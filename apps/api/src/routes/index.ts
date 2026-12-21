@@ -631,6 +631,8 @@ import adminRelayAgentConfigRoutes from './admin/relay-agent-config.js'
 import adminRelayLibraryRoutes from './admin/relay-library.js'
 // 网关 OTLP 导出(2026-12-21,对标 Magpie Settings → Observability)
 import adminRelayObservabilityRoutes from './admin/relay-observability.js'
+// Magpie 导入链接(2026-12-21,对标 magpie://import 与 magpie import)
+import adminRelayImportRoutes from './admin/relay-import.js'
 // Library MCP router(2026-12-21,对标 Magpie /mcp/magpie/hub)
 import magpieLibraryHubRoutes from './magpie-library-hub.js'
 // Library 专用 API(2026-12-21,对标 Magpie /v1/magpie/admin/library/*)
@@ -1682,6 +1684,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayLibraryRoutes, { prefix: '/api/admin' })
   // 网关 OTLP 导出(2026-12-21,对标 Magpie Settings → Observability)
   server.register(adminRelayObservabilityRoutes, { prefix: '/api/admin' })
+  // Magpie 导入链接(2026-12-21,对标 magpie://import 与 magpie import)
+  server.register(adminRelayImportRoutes, { prefix: '/api/admin' })
   // Library MCP router 与 Library 专用 API(2026-12-21,对标 Magpie)
   server.register(magpieLibraryHubRoutes)
   server.register(v1MagpieLibraryRoutes)
