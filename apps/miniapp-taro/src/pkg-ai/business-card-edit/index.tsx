@@ -9,6 +9,7 @@
  */
 import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
+import { updateFieldValue } from '@ihui/shared/utils/form-field'
 import { useEffect, useState } from 'react'
 import { View, Text, Input, Textarea, Picker, Button } from '@tarojs/components'
 import Taro, { useRouter } from '@tarojs/taro'
@@ -84,10 +85,6 @@ export default function BusinessCardEditPage() {
     }
   }, [editId, t])
 
-  const setField = (key: keyof FormState, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
-  }
-
   const onSave = async () => {
     if (saving) return
     if (!form.name.trim()) {
@@ -159,7 +156,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.name}
                 placeholder={t('businessCardEditor.fieldNamePlaceholder')}
-                onInput={(e) => setField('name', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'name', e.detail.value)}
               />
             </View>
 
@@ -171,7 +168,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.title}
                 placeholder={t('businessCardEditor.fieldTitlePlaceholder')}
-                onInput={(e) => setField('title', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'title', e.detail.value)}
               />
             </View>
 
@@ -183,7 +180,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.company}
                 placeholder={t('businessCardEditor.fieldCompanyPlaceholder')}
-                onInput={(e) => setField('company', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'company', e.detail.value)}
               />
             </View>
 
@@ -196,7 +193,7 @@ export default function BusinessCardEditPage() {
                 type="number"
                 value={form.phone}
                 placeholder={t('businessCardEditor.fieldPhonePlaceholder')}
-                onInput={(e) => setField('phone', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'phone', e.detail.value)}
               />
             </View>
 
@@ -208,7 +205,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.email}
                 placeholder={t('businessCardEditor.fieldEmailPlaceholder')}
-                onInput={(e) => setField('email', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'email', e.detail.value)}
               />
             </View>
 
@@ -220,7 +217,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.wechat}
                 placeholder={t('businessCardEditor.fieldWechatPlaceholder')}
-                onInput={(e) => setField('wechat', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'wechat', e.detail.value)}
               />
             </View>
 
@@ -232,7 +229,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.address}
                 placeholder={t('businessCardEditor.fieldAddressPlaceholder')}
-                onInput={(e) => setField('address', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'address', e.detail.value)}
               />
             </View>
 
@@ -244,7 +241,7 @@ export default function BusinessCardEditPage() {
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.avatar}
                 placeholder={t('businessCardEditor.fieldAvatarPlaceholder')}
-                onInput={(e) => setField('avatar', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'avatar', e.detail.value)}
               />
             </View>
 
@@ -256,7 +253,7 @@ export default function BusinessCardEditPage() {
                 className="h-4xl rounded-md border border-line-container p-md text-body bg-card"
                 value={form.intro}
                 placeholder={t('businessCardEditor.fieldBioPlaceholder')}
-                onInput={(e) => setField('intro', e.detail.value)}
+                onInput={(e) => updateFieldValue(setForm, 'intro', e.detail.value)}
               />
             </View>
 
@@ -269,7 +266,7 @@ export default function BusinessCardEditPage() {
                 range={templateLabels}
                 value={templateIndex}
                 onChange={(e) =>
-                  setField('template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
+                  updateFieldValue(setForm, 'template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
                 }
               >
                 <View className="h-xl ui-control rounded-md border border-line-container px-md flex items-center text-body bg-card">

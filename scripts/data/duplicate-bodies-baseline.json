@@ -1,6 +1,6 @@
 {
   "minChars": 40,
-  "groups": 38,
+  "groups": 33,
   "keys": [
     "apps/api/src/plugins/ws-ai.ts::send | apps/api/src/plugins/ws-chat.ts::send",
     "apps/api/src/plugins/ws-ai.ts::touchActivity | apps/api/src/plugins/ws-chat.ts::touchActivity",
@@ -12,14 +12,9 @@
     "apps/api/src/services/wechat-hub/export-formats.ts::pick | packages/shared/src/capabilities/start-automation.ts::read",
     "apps/miniapp-taro/src/pkg-ai/ai/mcp-status-strip.tsx::subscribeMcpStatus | apps/mobile-rn/src/components/McpStatusStrip.tsx::subscribeMcpStatus",
     "apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx::confirmEdit | apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx::confirmEdit",
-    "apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx::setField | apps/mobile-rn/src/screens/SetNeedScreen.tsx::updateField",
-    "apps/miniapp-taro/src/pkg-ai/ranking/detail.tsx::pick | apps/miniapp-taro/src/pkg-ai/ranking/index.tsx::pick",
-    "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/index.tsx::settle | apps/mobile-rn/src/screens/EduAttendanceScreen.tsx::settle",
     "apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx::parseAttendanceToken | apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx::parseAttendancePayload",
-    "apps/miniapp-taro/src/utils/taro-websocket-adapter.ts::clearTimer | apps/mobile-rn/src/lib/direct-ws.ts::clearTimer",
     "apps/web/app/(main)/edu-ai/video-compose/page.tsx::push | packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx::push",
     "apps/web/app/(main)/edu-ai/video-compose/page.tsx::walk | packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx::walk",
-    "apps/web/src/lib/snapshot-store.ts::publish | packages/shared/src/stores/update-mini-store.ts::emit",
     "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
     "benchmarks/tasks/17-multi-extract/solved/shared.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/a.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/b.mjs::slugify",
     "benchmarks/tasks/19-write-tests/solved/utils.mjs::capitalize | benchmarks/tasks/19-write-tests/workspace/utils.mjs::capitalize",

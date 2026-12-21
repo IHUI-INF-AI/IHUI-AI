@@ -14,3 +14,9 @@ export function clearTimeoutSlot(slot: TimeoutSlot): void {
     slot.current = null
   }
 }
+
+/** 取消定时器并返回 null,便于调用方原地复位槽位引用。 */
+export function cancelTimer(timer: ReturnType<typeof setTimeout> | null): null {
+  if (timer) clearTimeout(timer)
+  return null
+}

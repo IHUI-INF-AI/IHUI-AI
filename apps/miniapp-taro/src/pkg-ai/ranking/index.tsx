@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 端内独立实现:本路由是 AI 工具榜单,与学习积分榜类共享屏业务对象不同,不参与镜像对账
+import { pickField as pick } from './field-pick'
 import { useI18n, type TtFn } from '@/i18n'
 import SearchBar from '@/components/SearchBar'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
@@ -41,15 +42,6 @@ const FILE_TABS = (tt: TtFn): { key: FileType; labelKey: string; fallback: strin
 ]
 
 const PAGE_SIZE = 10
-
-/** 取字段值,兼容后端返回的多种命名 */
-const pick = (obj: Record<string, unknown>, keys: string[]): string => {
-  for (const k of keys) {
-    const v = obj[k]
-    if (v !== undefined && v !== null && v !== '') return String(v)
-  }
-  return ''
-}
 
 export default function RankingIndex() {
   const { t } = useI18n()
