@@ -748,46 +748,52 @@ async function main() {
     writeFileSync(join(OUT_DIR, name), data.raw)
     queue.push(name)
   }
-  // R26g：20 核并行做 Brotli q11 / gzip 压缩，把 21 个 app 包的构建时间从约 6 分钟压到半分钟内。
-  const workerCount = Math.max(1, Math.min(queue.length, Math.min(cpus().length, 10)))
+  // R26g：多核并行做 Brotli / gzip 压缩。2026-12-21 改为固定工作池：只启动少量 Worker
+  // 各自连续处理一批产物，避免为数百个 bundle 逐个拉起 Node 工作线程的启动开销；
+  // 默认占用 14 个逻辑核（留出余量给边缘转发、部署健康门禁与后台任务），可由
+  // IHUI_EDGE_COMPRESS_WORKERS 显式覆盖。
+  const configuredWorkers = Number.parseInt(process.env.IHUI_EDGE_COMPRESS_WORKERS || '', 10)
+  const maxWorkers = Number.isFinite(configuredWorkers) && configuredWorkers > 0 ? configuredWorkers : 14
+  const workerCount = Math.max(1, Math.min(queue.length, Math.min(cpus().length, maxWorkers)))
+  const buckets = Array.from({ length: workerCount }, () => [])
+  queue.forEach((name, i) => buckets[i % workerCount].push(name))
   await new Promise((resolve, reject) => {
-    let active = 0,
-      failed = false
-    const next = () => {
-      if (failed) return
-      if (queue.length === 0 && active === 0) {
-        resolve()
-        return
-      }
-      while (active < workerCount && queue.length) {
-        const name = queue.shift()
-        active++
-        const w = new Worker(new URL(import.meta.url), {
-          workerData: { __ihuiCompress: true, name, file: join(OUT_DIR, name) },
-        })
-        w.on('message', (m) => {
-          const d = outputs.get(m.name)
-          if (d) {
-            d.br = { length: m.br }
-            d.gz = { length: m.gz }
-          }
-        })
-        w.on('error', (err) => {
-          failed = true
-          reject(err)
-        })
-        w.on('exit', (code) => {
-          active--
-          if (code !== 0 && !failed) {
-            failed = true
-            reject(new Error('compress worker exit ' + code))
-            return
-          }
-          next()
-        })
-      }
+    if (queue.length === 0) {
+      resolve()
+      return
     }
-    next()
+    let exited = 0,
+      failed = false
+    for (const names of buckets) {
+      if (!names.length) {
+        exited++
+        continue
+      }
+      const w = new Worker(new URL(import.meta.url), {
+        workerData: { __ihuiCompress: true, outDir: OUT_DIR, names },
+      })
+      w.on('message', (m) => {
+        const d = outputs.get(m.name)
+        if (d) {
+          d.br = { length: m.br }
+          d.gz = { length: m.gz }
+        }
+      })
+      w.on('error', (err) => {
+        if (failed) return
+        failed = true
+        reject(err)
+      })
+      w.on('exit', (code) => {
+        exited++
+        if (code !== 0 && !failed) {
+          failed = true
+          reject(new Error('compress worker exit ' + code))
+          return
+        }
+        if (!failed && exited === buckets.length) resolve()
+      })
+    }
   })
   // 2026-12-21：构建期间若生产 Next 被并发重建/切蓝绿，chunk 清单会漂移，manifest 会立刻过期；
   // 写 manifest 前核对活跃构建快照 + 首页脚本清单（不再全量复扫 370 条路由，那一步占了重建总时长大半，
@@ -876,20 +882,23 @@ async function main() {
 }
 
 if (!isMainThread && workerData && workerData.__ihuiCompress) {
-  const raw = readFileSync(workerData.file)
   // 首屏 head/tail/core 三个主力包继续 q11 压到最小；数量可达数百个的 route 独有包用 q9，
   // 体积只差约 1~2%，但每次部署重建从近十分钟压到一分钟内，蓝绿切流后不再长时间退回原始脚本。
-  const quality = /^(?:head|tail|core)-/.test(workerData.name) ? 11 : 9
-  const br = zlib.brotliCompressSync(raw, {
-    params: {
-      [zlib.constants.BROTLI_PARAM_QUALITY]: quality,
-      [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
-    },
-  })
-  const gz = zlib.gzipSync(raw, { level: 9 })
-  writeFileSync(workerData.file + '.br', br)
-  writeFileSync(workerData.file + '.gz', gz)
-  parentPort.postMessage({ name: workerData.name, raw: raw.length, br: br.length, gz: gz.length })
+  for (const name of workerData.names) {
+    const file = join(workerData.outDir, name)
+    const raw = readFileSync(file)
+    const quality = /^(?:head|tail|core)-/.test(name) ? 11 : 9
+    const br = zlib.brotliCompressSync(raw, {
+      params: {
+        [zlib.constants.BROTLI_PARAM_QUALITY]: quality,
+        [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
+      },
+    })
+    const gz = zlib.gzipSync(raw, { level: 9 })
+    writeFileSync(file + '.br', br)
+    writeFileSync(file + '.gz', gz)
+    parentPort.postMessage({ name, raw: raw.length, br: br.length, gz: gz.length })
+  }
 } else {
   main().catch((err) => {
     console.error(err)

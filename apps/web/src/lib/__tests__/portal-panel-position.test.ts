@@ -49,5 +49,25 @@ describe('computePortalPanelCoords 水平对齐', () => {
     })
     expect(coords?.left).toBe(972)
   })
+
+  it('下方空间不足时压进下方可用空间，不向上盖住触发按钮', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 667 })
+    const triggerNearBottom = {
+      top: 221,
+      bottom: 253,
+      left: 345,
+      right: 476.6,
+      width: 131.6,
+      height: 32,
+    }
+    const coords = computePortalPanelCoords(triggerNearBottom, { width: 620, height: 421.2 }, {
+      side: 'bottom',
+      align: 'end',
+      gap: 8,
+    })
+    expect(coords?.top).toBe(261)
+    expect(coords?.maxHeight).toBe(398)
+    expect((coords?.top ?? 0) + (coords?.maxHeight ?? 0)).toBeLessThanOrEqual(659)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
