@@ -4,7 +4,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Check, ListChecks, Wrench } from 'lucide-react'
+import { Check, ListChecks } from 'lucide-react'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 import { cn } from '@/lib/utils'
 import {
@@ -14,40 +14,12 @@ import {
 } from '@/lib/composer-menu-row'
 
 /**
- * 「+」菜单里的工具面板开关行(2026-11-16 立)。
- *
- * 背景:ChatMode 手动切换器整体删除后,原本藏在 ModeSwitcher 下拉菜单里的
- * 「工具面板」入口一并消失 —— 而 AiSidePanelTools(Plan/Memory/Checkpoints/
- * Best-of/Hooks/RepoWiki 等面板)依赖它作为唯一开关。这里把该入口提为 + 菜单
- * 第一层的独立设置行,保留原 testid(menu-tools-panel)与窗格寻址语义
- * (usePaneAiToolsPanelStore,与 ai-side-panel-tools.tsx 的面板体同源)。
+ * 2026-12-21 收口:工具面板（26 个内部监控页签）从对话输入区移除——
+ * 主流产品只在输入框菜单放「当前能调用的工具/能力」，监控与调试面板各有独立页面或画布组件，
+ * 不再在对话上盖一层抽屉。保留空组件仅用于兼容 MessageInput 的既有引用。
  */
-export function ToolsPanelToggle({ disabled = false }: { disabled?: boolean }) {
-  const t = useTranslations('chat')
-  const tTools = useTranslations('aiToolsPanel')
-  // 票60 普查批:按窗格寻址(Provider 外回落根单例 ⇒ 单窗格形态逐字不变)
-  const toolsPanelStore = usePaneAiToolsPanelStore()
-  const toolsPanelOpen = toolsPanelStore((s) => s.open)
-  const toggleToolsPanel = toolsPanelStore((s) => s.toggle)
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      data-testid="menu-tools-panel"
-      data-panel-open={toolsPanelOpen}
-      aria-pressed={toolsPanelOpen}
-      onClick={() => toggleToolsPanel()}
-      className={cn(COMPOSER_MENU_ROW_CLASS, toolsPanelOpen && 'bg-accent text-accent-foreground')}
-    >
-      <Wrench className={COMPOSER_MENU_ROW_ICON_CLASS} />
-      <span className="min-w-0 flex-1 truncate">{tTools('title')}</span>
-      <span className={COMPOSER_MENU_ROW_VALUE_CLASS}>
-        {toolsPanelOpen ? t('toolsPanelClose') : t('toolsPanelOpen')}
-      </span>
-      {toolsPanelOpen && <Check className="h-3.5 w-3.5 shrink-0" />}
-    </button>
-  )
+export function ToolsPanelToggle(_props: { disabled?: boolean }) {
+  return null
 }
 
 /**
@@ -71,7 +43,15 @@ export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
       data-testid="menu-task-center"
       data-panel-open={isTaskCenter}
       aria-pressed={isTaskCenter}
-      onClick={() => openTaskCenter()}
+      onClick={() => {
+        openTaskCenter()
+        // 从「+」菜单进入时顺手收起仍开着的菜单，避免菜单盖住刚打开的任务中心。
+        if (typeof document !== 'undefined' && document.querySelector('[role="menu"]')) {
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+          )
+        }
+      }}
       className={cn(COMPOSER_MENU_ROW_CLASS, isTaskCenter && 'bg-accent text-accent-foreground')}
     >
       <ListChecks className={COMPOSER_MENU_ROW_ICON_CLASS} />

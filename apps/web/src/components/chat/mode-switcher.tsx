@@ -10,7 +10,6 @@ import {
   FileText,
   Hammer,
   ClipboardList,
-  Wrench,
   MessageCircleQuestion,
 } from 'lucide-react'
 import {
@@ -20,7 +19,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { usePaneModeStore } from '@/stores/mode'
-import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 import type { ChatMode } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
@@ -66,17 +64,10 @@ export function ModeSwitcher({
   variant?: 'pill' | 'row'
 }) {
   const t = useTranslations('chat')
-  const tTools = useTranslations('aiToolsPanel')
   // 票60 普查批:按窗格寻址(Provider 外回落根单例 ⇒ 单窗格形态逐字不变)
   const modeStore = usePaneModeStore()
   const currentMode = modeStore((s) => s.currentMode)
   const setMode = modeStore((s) => s.setMode)
-  // 缺口A 结清(2026-10-21 票60 片3 收尾):工具面板开关与面板体同源 ——
-  // ai-side-panel-tools.tsx 读 usePaneAiToolsPanelStore(Provider 内=窗格实例),
-  // 开关此前硬写根单例 ⇒ 窗格内开关只点亮根格面板,开关环断裂。
-  const toolsPanelStore = usePaneAiToolsPanelStore()
-  const toolsPanelOpen = toolsPanelStore((s) => s.open)
-  const toggleToolsPanel = toolsPanelStore((s) => s.toggle)
   const current = MODE_ITEMS.find((m) => m.mode === currentMode) ?? MODE_ITEMS[0]
   if (!current) return null
   const CurrentIcon = current.icon
@@ -132,24 +123,6 @@ export function ModeSwitcher({
       {/* 触发器现嵌在 + 菜单(z-[2200])第一层,默认 z-popover 会被外层盖住;
           层级走 floating-layer 唯一源。 */}
       <DropdownMenuContent align="center" className={cn('w-56', NESTED_FLOATING_Z_CLASS)}>
-        {/* 工具面板入口(2026-09-14 合并收口):AiSidePanelTools 的唯一开关。
-            ai-side-panel.tsx 挂载的 <AiSidePanelTools />(承载 Plan/Memory/Checkpoints/
-            Best-of/Hooks/RepoWiki 等 W21–W29 面板)依赖本入口,缺失则永远无法打开。 */}
-        <DropdownMenuItem
-          data-testid="menu-tools-panel"
-          data-panel-open={toolsPanelOpen}
-          onSelect={() => toggleToolsPanel()}
-          className={cn('gap-2', toolsPanelOpen && 'bg-accent')}
-        >
-          <Wrench className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="flex min-w-0 flex-col">
-            <span className="text-body font-medium leading-tight">{tTools('title')}</span>
-            <span className="truncate text-label text-muted-foreground leading-tight">
-              {toolsPanelOpen ? t('toolsPanelClose') : t('toolsPanelOpen')}
-            </span>
-          </span>
-          {toolsPanelOpen && <Check className="ml-auto h-4 w-4 shrink-0" />}
-        </DropdownMenuItem>
         {MODE_ITEMS.map((item) => {
           const Icon = item.icon
           const active = item.mode === currentMode

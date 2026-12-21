@@ -2,48 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// D52 任务监控分区面板(2026-09-24;2026-12-21 收进右侧抽屉)
-// 覆盖:① 四区各有渲染断言(每区至少一个代表性 Tab 可达);② 非激活区默认收起;
-// ③ 不再渲染展示方式切换/27 页签横排;④ 关闭按钮直接收起抽屉。
+// D52 任务监控分区面板收口(2026-12-21)
+// 工具面板的 26 个监控页签不再盖在对话上；对话侧只保留「任务中心」聚焦视图，
+// 各监控组件继续通过无限画布节点(embeddedTab)与独立功能页使用。
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
-
-/** 与共享注册表 AI_PANEL_TOOL_TABS 一致(抽屉默认不再一次铺出全部页签,只用于断言数量收敛) */
-const ALL_TABS = [
-  'goal',
-  'memory',
-  'plan',
-  'tasks',
-  'progress',
-  'agents',
-  'agentPlatform',
-  'background',
-  'swarm',
-  'orchestration',
-  'routines',
-  'trace',
-  'checkpoints',
-  'tokens',
-  'spec',
-  'runtime',
-  'bestof',
-  'memorygraph',
-  'atomicrollback',
-  'worlds',
-  'unified',
-  'kanban',
-  'hooks',
-  'wiki',
-  'integrations',
-  'workspace',
-  'inspector',
-]
+import { render, cleanup, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
-// 重面板子组件全部桩化(分区视图只断言挂载可达,面板内部行为各有自己的测试)
 function mockPanel(exportName: string, testid: string) {
   return async () => {
     const mod = await import('react')
@@ -61,6 +29,9 @@ vi.mock('@/components/ai/workspace-folder-selector', () =>
 vi.mock('@/components/ai/dispatch-subagent-dialog', () =>
   mockPanel('DispatchSubagentDialog', 'stub-dispatch-dialog')(),
 )
+vi.mock('@/components/agent-tasks/task-center-panel', () => ({
+  TaskCenterPanel: () => <div data-testid="stub-task-center" />,
+}))
 
 vi.mock('@/components/common', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -69,9 +40,17 @@ vi.mock('@/components/common', async (importOriginal) => {
 
 vi.mock('@/stores/chat', () => {
   const state = {
-    messages: [],
+    messages: [
+      {
+        id: 'plan-1',
+        role: 'assistant',
+        content: '',
+        createdAt: 1,
+        planSteps: [{ id: 's1', step: '测试步骤', status: 'in_progress' }],
+      },
+    ],
     subAgentActivities: [],
-    conversationId: null,
+    conversationId: 'conv-test',
     isStreaming: false,
     currentModel: null,
     addMessage: vi.fn(),
@@ -127,68 +106,37 @@ afterEach(() => {
   useAiToolsPanelStore.setState({ open: false, activeTab: 'plan' })
 })
 
-describe('D52 任务监控分区面板(右侧抽屉版)', () => {
-  it('默认分区视图:四区齐渲染 + 只展开激活区,无展示方式切换/页签墙', () => {
+describe('对话侧工具面板收口', () => {
+  it('旧的 26 页签抽屉/分区视图/页签墙全部不再渲染', () => {
     render(<AiSidePanelTools />)
-    for (const zone of ['progress', 'activity', 'results', 'auxiliary']) {
-      expect(screen.getByTestId('task-monitor-zone-' + zone)).toBeTruthy()
-      expect(screen.getByTestId('task-monitor-zone-toggle-' + zone)).toBeTruthy()
-    }
-    expect(screen.getByTestId('ai-tools-drawer')).toBeTruthy()
-    expect(screen.getByTestId('ai-tools-drawer-close')).toBeTruthy()
-    expect(screen.queryByTestId('task-monitor-display-mode')).toBeNull()
-    expect(screen.queryByTestId('task-monitor-mode-tabs')).toBeNull()
-    expect(screen.getByTestId('task-monitor-zones')).toBeTruthy()
-    // 当前工具 plan 在 progress 区 ⇒ 该区展开;results/auxiliary 初始收起
-    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
-    expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
-    expect(screen.getAllByRole('tab').length).toBeLessThan(ALL_TABS.length)
-  })
-
-  it('四区各自代表性 Tab 可达并渲染内容面板', () => {
-    render(<AiSidePanelTools />)
-    const reps: Array<[string, string]> = [
-      ['progress', 'goal'],
-      ['activity', 'agents'],
-      ['results', 'tokens'],
-      ['auxiliary', 'workspace'],
-    ]
-    for (const [zone, tab] of reps) {
-      const zoneEl = screen.getByTestId('task-monitor-zone-' + zone)
-      if (!within(zoneEl).queryByTestId('ai-panel-tab-' + tab)) {
-        fireEvent.click(within(zoneEl).getByTestId('task-monitor-zone-toggle-' + zone))
-      }
-      fireEvent.click(within(zoneEl).getByTestId('ai-panel-tab-' + tab))
-      expect(screen.getByTestId('ai-panel-content-' + tab)).toBeTruthy()
-    }
-  })
-
-  it('区可折叠:非激活区默认收起,点开恢复子导航,再点收起', () => {
-    render(<AiSidePanelTools />)
-    const toggle = screen.getByTestId('task-monitor-zone-toggle-results')
-    expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
-    fireEvent.click(toggle)
-    expect(screen.getByTestId('ai-panel-tab-tokens')).toBeTruthy()
-    fireEvent.click(toggle)
-    expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
-  })
-
-  it('平铺页签墙与展示方式切换已移除,关闭按钮直接收起抽屉', () => {
-    render(<AiSidePanelTools />)
-    expect(screen.queryByTestId('task-monitor-display-mode')).toBeNull()
-    expect(screen.queryByTestId('task-monitor-mode-tabs')).toBeNull()
-    expect(screen.queryByTestId('task-monitor-mode-sections')).toBeNull()
-    fireEvent.click(screen.getByTestId('ai-tools-drawer-close'))
-    expect(useAiToolsPanelStore.getState().open).toBe(false)
-    expect(screen.queryByTestId('ai-panel-content-plan')).toBeNull()
     expect(screen.queryByTestId('ai-tools-drawer')).toBeNull()
+    expect(screen.queryByTestId('task-monitor-zones')).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.queryByTestId('ai-panel-content-plan')).toBeNull()
   })
 
-  it('抽屉内页签/内容/分区头无多余底色,由抽屉统一承载实底', () => {
+  it('任务中心是对话侧唯一保留的聚焦视图：标题 + 内容 + 关闭', () => {
+    useAiToolsPanelStore.setState({ open: true, activeTab: 'unified' })
     render(<AiSidePanelTools />)
-    expect(screen.getByTestId('ai-panel-tab-plan').className).not.toMatch(/\bbg-/)
-    expect(screen.getByTestId('task-monitor-zone-toggle-results').className).not.toMatch(/\bbg-/)
-    expect(screen.getByTestId('ai-panel-content-plan').className).not.toMatch(/\bbg-/)
-    expect(screen.getByTestId('ai-tools-drawer').className).toContain('bg-shell-panel')
+    expect(screen.getByTestId('task-center-overlay')).toBeTruthy()
+    expect(screen.getByTestId('task-center-focus')).toBeTruthy()
+    expect(screen.getByTestId('stub-task-center')).toBeTruthy()
+    expect(screen.getByText('panelTitle')).toBeTruthy()
+    expect(screen.queryByTestId('task-center-back-to-tools')).toBeNull()
+    expect(screen.queryByTestId('ai-tools-drawer')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('task-center-close'))
+    expect(useAiToolsPanelStore.getState().open).toBe(false)
+    expect(screen.queryByTestId('task-center-overlay')).toBeNull()
+  })
+
+  it('无限画布节点内嵌单个组件时仍直接渲染内容，不包抽屉外壳', () => {
+    useAiToolsPanelStore.setState({ open: false, activeTab: 'plan' })
+    render(<AiSidePanelTools embeddedTab="plan" />)
+    expect(screen.getByTestId('ai-panel-embedded-plan')).toBeTruthy()
+    expect(screen.getByTestId('ai-panel-embedded-content-plan')).toBeTruthy()
+    expect(screen.getByTestId('stub-plan-review')).toBeTruthy()
+    expect(screen.queryByTestId('ai-tools-drawer')).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
   })
 })
