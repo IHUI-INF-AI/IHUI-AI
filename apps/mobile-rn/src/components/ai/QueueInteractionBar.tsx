@@ -24,7 +24,7 @@ import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button } from '@ihui/ui-native'
+import { Button, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 
 /**
  * D38 队列语义完整交互 —— RN 队列项交互条(G-42;web 参照 apps/web 的
@@ -197,10 +197,12 @@ export function QueueInteractionBar({
               accessibilityLabel={t(qk('reorderAria'))}
               accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
               testID={`queue-op-reorder-up-${index}`}
-              // pressed 与"到顶/不允许"共切同一个 opBtnMuted ⇒ 布尔并集等价拆法：
-              // 常态条件进 style，按下态进 pressedStyle。原函数形态整份被 cssInterop 吃掉。
-              style={[styles.opBtn, (index === 0 || !reorderVerdict.allowed) && styles.opBtnMuted]}
-              pressedStyle={styles.opBtnMuted}
+              // 到顶/不允许时与共享 Button 禁用态同档透明度；按下态交给 Button 默认 0.6，
+              // 不再用同一份 0.4 样式兼任不可用与按压两条语义。
+              style={[
+                styles.opBtn,
+                (index === 0 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
+              ]}
               onPress={() => {
                 if (!reorderVerdict.allowed) {
                   // D38 收口:重排被拒显式说因(流式中锁定;组合矩阵里 reorder 只认
@@ -225,9 +227,9 @@ export function QueueInteractionBar({
               testID={`queue-op-reorder-down-${index}`}
               style={[
                 styles.opBtn,
-                (index === items.length - 1 || !reorderVerdict.allowed) && styles.opBtnMuted,
+                (index === items.length - 1 || !reorderVerdict.allowed) &&
+                  styles.opBtnUnavailable,
               ]}
-              pressedStyle={styles.opBtnMuted}
               onPress={() => {
                 if (!reorderVerdict.allowed) {
                   setDeniedHint({ action: 'reorder', reason: 'streaming' })
@@ -371,8 +373,8 @@ const styles = StyleSheet.create({
   opBtn: {
     padding: rnSpacing['2xs'],
   },
-  opBtnMuted: {
-    opacity: 0.4,
+  opBtnUnavailable: {
+    opacity: BUTTON_DISABLED_OPACITY,
   },
   editInput: {
     flex: 1,

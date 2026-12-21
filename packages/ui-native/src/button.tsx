@@ -343,7 +343,7 @@ export function buttonLabelColor(tk: RnThemeTokens, variant?: string): string {
  * 而内联 style 的优先级高于 className;这里在 style 数组最后一档再压一次,
  * 保证任何页面/共享屏的禁用观感恒为 0.5,不再出现第二档。
  */
-const DISABLED_OPACITY = 0.5
+export const BUTTON_DISABLED_OPACITY = 0.5
 
 const BUTTON_PADDING_X: Record<string, number> = {
   mini: rnSpacing.sm,
@@ -513,7 +513,7 @@ export function Button({
     themedStyle.label || staticLabelStyle
       ? { ...themedStyle.label, ...staticLabelStyle }
       : undefined
-  const disabledOpacityStyle = disabled || loading ? { opacity: DISABLED_OPACITY } : null
+  const disabledOpacityStyle = disabled || loading ? { opacity: BUTTON_DISABLED_OPACITY } : null
   const resolvedStyle =
     typeof style === 'function'
       ? (state: PressableStateCallbackType) => [

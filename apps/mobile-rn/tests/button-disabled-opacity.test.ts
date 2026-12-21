@@ -13,20 +13,32 @@ import { describe, expect, it } from 'vitest'
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const BUTTON = readFileSync(resolve(ROOT, 'packages/ui-native/src/button.tsx'), 'utf8')
+const QUEUE_BAR = readFileSync(
+  resolve(ROOT, 'apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx'),
+  'utf8',
+)
 
 describe('Button 禁用透明度单一源', () => {
   it('统一阈值 0.5 与 className opacity-50 同值', () => {
-    expect(BUTTON).toMatch(/const DISABLED_OPACITY = 0\.5\b/)
+    expect(BUTTON).toMatch(/export const BUTTON_DISABLED_OPACITY = 0\.5\b/)
     expect(BUTTON).toContain("disabled && 'opacity-50'")
   })
 
   it('禁用/加载透明度追加在业务 style 之后，覆盖局部覆盖值', () => {
-    expect(BUTTON).toContain('disabled || loading ? { opacity: DISABLED_OPACITY } : null')
+    expect(BUTTON).toContain(
+      'disabled || loading ? { opacity: BUTTON_DISABLED_OPACITY } : null',
+    )
     expect(BUTTON).toMatch(
       /\[baseStyle, variantStyle, style, disabledOpacityStyle\]/,
     )
     expect(BUTTON).toMatch(
       /state\.pressed \? pressedStyle : null,\s*disabledOpacityStyle,/,
     )
+  })
+
+  it('队列重排按钮的不可用态复用共享阈值，不再自写 0.4/按压档', () => {
+    expect(QUEUE_BAR).toContain('BUTTON_DISABLED_OPACITY')
+    expect(QUEUE_BAR).toContain('opacity: BUTTON_DISABLED_OPACITY')
+    expect(QUEUE_BAR).not.toContain('opBtnMuted')
   })
 })

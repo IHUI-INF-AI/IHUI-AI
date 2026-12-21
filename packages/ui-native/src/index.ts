@@ -34,7 +34,7 @@
 // 函数形态 style 换成 `{}`(守门 131 真机定案),所以 `style={fn}` 这一路连原样式一起丢。
 // 旧出口 pressFeedback 已整仓撤除并删除:它返回函数,属那一型;不要加回来。
 export { Tappable } from './tappable'
-export { Button, buttonVariants, type ButtonProps } from './button'
+export { Button, buttonVariants, BUTTON_DISABLED_OPACITY, type ButtonProps } from './button'
 export {
   CloseButton,
   type CloseButtonProps,
