@@ -11,9 +11,8 @@ import {
   isAbortError,
 } from '../client.js'
 import { ACP_METHODS, acpMethodHeaders } from '../agent-protocol.js'
-// G-693(2026-10-01 立):读环空闲判据 —— canonical 在 packages/shared/src/utils/stream-idle.ts,
-// 本包零依赖不得反向 import(会成环),故走包内逐字移植;漂移由
-// tests/g-693-stream-idle-parity.test.ts 钉住(先例:frame-watermark.js / error-serialize.js)。
+// G-693(2026-10-01 立):读环空闲判据 —— 唯一实现在本包 packages/api-client/src/stream-idle.ts,
+// shared 通过兼容出口转出;行为与共享出口由 tests/g-693-stream-idle-parity.test.ts 钉住。
 import {
   isModelStreamIdleError,
   MODEL_STREAM_IDLE_CODE,

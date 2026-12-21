@@ -3,18 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * G-693 —— api-client 侧的**逐字同形移植**(零依赖包边界,不是第二份真相的许可)。
+ * G-693(2026-10-01 立)流式「空闲超时」与「总超时」分离 —— 读环 idle 判据的唯一出口。
  *
- * 为什么这里有一份而不是 import @ihui/shared:本包 dependencies 为空,而 @ihui/shared 的
- * sse 层反向依赖本包 —— 反向 import 即成环(同形先例:frame-watermark.ts、error-serialize.ts,
- * 两处头注写的都是同一句“本包零依赖不得反向 import”)。
+ * 立因(票面原文口径):`apps/cli/src/provider/local.ts` 的读环只有**总** abort
+ * (`setTimeout(() => controller.abort(), timeoutMs)`),循环体内没有任何计时器;
+ * `packages/api-client/src/endpoints/agent-runtime.ts` 的 read 循环同样**无任何计时器**。
+ * 后果是一条"连接还开着、但不再送字节"的死流只能等到总超时才失败 —— 而总超时的语义是
+ * "这次请求整体允许跑多久",不是"多久没动静就算死",两笔账必须分开。
  *
- * canonical:`packages/shared/src/utils/stream-idle.ts`。下面 BEGIN/END 哨兵之间那一段与它
- * **逐字同形**,由 `packages/api-client/tests/g-693-stream-idle-parity.test.ts` 钉住:
- * 该测试既做整段字节比对,也让同一张行为判例表跑两侧实现。
- * 改判据的唯一姿势是改 canonical 后把整段原样搬过来 —— 不得只改一侧,也不得在此加新分支。
+ * 抄的形态:`next / timeout / abort` 三路竞速;取消时抛 **signal.reason 原物**,
+ * 不自造 idle 错;idle 命中时抛带可识别 `code === 'MODEL_STREAM_IDLE'` 的错误。
+ *
+ * 为什么判据必须"每次 read 各起一个期限"而不是"整条流一个期限":收到任何字节即重置,
+ * 这才是"空闲"的定义(ai-service 的 agent SSE 在静默期每 30s 发 `: keep-alive` 注释帧,
+ * 实测 apps/ai-service/app/routers/agents.py:669-672 —— 活连接不会撞默认档,只有真死才会)。
+ *
+ * 跨包形态说明:本文件是唯一实现;`@ihui/shared` 通过兼容出口
+ * `packages/shared/src/utils/stream-idle.ts` 转出同名 API(shared 依赖本包,方向合法)。
+ * 本包不得反向 import shared(会成环),因此唯一真相下沉在本包。
+ * 跨包判 idle 仍建议走 `isModelStreamIdleError()` 的**结构化**判据,保持旧调用方零迁移。
  */
-// ==== G-693 共用出口实现(canonical ↔ api-client 零依赖移植逐字同形;漂移由 g-693-stream-idle-parity.test.ts 判红) ====
+// ==== G-693 共用出口实现(唯一实现位于 @ihui/api-client;shared 兼容转出) ====
 
 /**
  * 默认空闲上限。取 120_000 与本仓既有同族档一致

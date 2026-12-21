@@ -5,11 +5,11 @@
 /**
  * G-693(2026-10-01)api-client 侧尺子 —— 零依赖移植的**双面同形对账** + 读环装车证明。
  *
- * 为什么有一份移植而不是 import @ihui/shared:本包 dependencies 为空,而 @ihui/shared 的
- * sse 层反向依赖本包(import 过去即成环)。同形先例:frame-watermark.ts、error-serialize.ts。
- * "两份实现"只有在**机器强制它不能漂**时才不构成第二份真相,所以本文件三条锁:
+ * 单一真相源(2026-12-22 收口):实现只住在 api-client 的 stream-idle.ts,
+ * @ihui/shared 通过 `@ihui/api-client/stream-idle` 兼容转出(shared 依赖本包,方向合法)。
+ * 本文件三条锁:
  *  1. 行为判例表与 apps/cli/tests/g-693-stream-idle.test.ts 逐字同表(改一侧必须两侧同改);
- *  2. 哨兵之间那段源码**逐字节比对**(不是"看起来一样");
+ *  2. 共享兼容出口必须直接转出本包实现,不得在 shared 侧重新复制第二份实现;
  *  3. 通路锁:executeAgentStream 的读环真的走 raceStreamRead,且假流"发一块后永挂"
  *     ⇒ onError 递出 code=MODEL_STREAM_IDLE;先取消 ⇒ 走 onDone 且**不得**带空闲码。
  *
@@ -46,7 +46,9 @@ const IDLE_CASES = [
 describe('G-693 移植侧档位判据 = 共享判例表', () => {
   it('判例表非空且正反例都有(空表/全正例 ⇒ 对账空转)', () => {
     expect(IDLE_CASES.length).toBeGreaterThanOrEqual(6)
-    expect(IDLE_CASES.filter((c) => c.want === DEFAULT_STREAM_IDLE_MS).length).toBeGreaterThanOrEqual(3)
+    expect(
+      IDLE_CASES.filter((c) => c.want === DEFAULT_STREAM_IDLE_MS).length,
+    ).toBeGreaterThanOrEqual(3)
     expect(IDLE_CASES.filter((c) => c.want === 0).length).toBe(1)
   })
 
@@ -161,32 +163,31 @@ describe('G-693 移植侧三路竞速(与 canonical 同判据)', () => {
   })
 })
 
-describe('G-693 双面同形对账', () => {
+describe('G-693 单一真相源对账', () => {
   const BEGIN = '// ==== G-693 共用出口实现('
 
-  it('两侧哨兵都在位(哨兵缺失=整段比对退化成空串自证)', () => {
+  it('唯一实现在 api-client:共享侧只做兼容转出,不得再复制第二份实现', () => {
     const shared = readFileSync(resolve(REPO, 'packages/shared/src/utils/stream-idle.ts'), 'utf8')
     const port = readFileSync(resolve(REPO, 'packages/api-client/src/stream-idle.ts'), 'utf8')
-    expect(shared).toContain(BEGIN)
     expect(port).toContain(BEGIN)
+    expect(port.length).toBeGreaterThan(2_000)
+    expect(shared).toContain("from '@ihui/api-client/stream-idle'")
+    expect(shared).not.toContain(BEGIN)
+    expect(shared).not.toContain('export class ModelStreamIdleError')
   })
 
-  it('哨兵到文件末尾那段**逐字节同形**(漂移即红,不看"看起来一样")', () => {
-    const segment = (p: string): string => {
-      const text = readFileSync(resolve(REPO, p), 'utf8').replace(/\r\n/g, '\n')
-      const i = text.indexOf(BEGIN)
-      expect(i, `${p} 缺 BEGIN 哨兵`).toBeGreaterThanOrEqual(0)
-      const seg = text.slice(i).trimEnd()
-      expect(seg.length, `${p} 哨兵段过短(疑似被清空)`).toBeGreaterThan(1_000)
-      return seg
-    }
-    expect(segment('packages/api-client/src/stream-idle.ts')).toBe(
-      segment('packages/shared/src/utils/stream-idle.ts'),
-    )
+  it('包导出映射覆盖共享兼容出口的公开子路径', () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(REPO, 'packages/api-client/package.json'), 'utf8'),
+    ) as { exports?: Record<string, unknown> }
+    expect(pkg.exports?.['./stream-idle']).toBeTruthy()
   })
 
   it('通路锁:executeAgentStream 的读环真走唯一出口,且不再留裸 reader.read()', () => {
-    const src = readFileSync(resolve(REPO, 'packages/api-client/src/endpoints/agent-runtime.ts'), 'utf8')
+    const src = readFileSync(
+      resolve(REPO, 'packages/api-client/src/endpoints/agent-runtime.ts'),
+      'utf8',
+    )
     expect(src).toContain("from '../stream-idle.js'")
     // 只裁 executeAgentStream 这一段(同文件另一条流 executeAgentRuntimeStream 未在本票射程)
     const start = src.indexOf('export async function executeAgentStream(')
@@ -234,7 +235,10 @@ describe('G-693 executeAgentStream 读环装车', () => {
   })
 
   it('死流在 idleMs 内以 MODEL_STREAM_IDLE 收口,且不得伪装成 done', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => hangingAfterFirstChunkResponse()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => hangingAfterFirstChunkResponse()),
+    )
     const onError = vi.fn()
     const onDone = vi.fn()
     const t0 = Date.now()
@@ -253,31 +257,45 @@ describe('G-693 executeAgentStream 读环装车', () => {
   })
 
   it('同一条死流但先取消 ⇒ 走 onDone 且不得带空闲码(两案互斥)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => hangingAfterFirstChunkResponse()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => hangingAfterFirstChunkResponse()),
+    )
     const onError = vi.fn()
     const onDone = vi.fn()
     const controller = new AbortController()
     // 用字符串 reason:旧写法(isAbortError)会把这种取消读成"网络异常"
     controller.abort('用户切换会话')
 
-    await executeAgentStream(PARAMS, { onError, onDone }, {
-      baseUrl: 'http://127.0.0.1:1',
-      streamIdleMs: 40,
-      signal: controller.signal,
-    })
+    await executeAgentStream(
+      PARAMS,
+      { onError, onDone },
+      {
+        baseUrl: 'http://127.0.0.1:1',
+        streamIdleMs: 40,
+        signal: controller.signal,
+      },
+    )
 
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(onError).not.toHaveBeenCalled()
   })
 
   it('反向对照:streamIdleMs=0 时同一条死流不得被递出空闲码(红必须来自判据本身)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => hangingAfterFirstChunkResponse()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => hangingAfterFirstChunkResponse()),
+    )
     const onError = vi.fn()
     const settled = await Promise.race([
-      executeAgentStream(PARAMS, { onError }, {
-        baseUrl: 'http://127.0.0.1:1',
-        streamIdleMs: 0,
-      }).then(() => true),
+      executeAgentStream(
+        PARAMS,
+        { onError },
+        {
+          baseUrl: 'http://127.0.0.1:1',
+          streamIdleMs: 0,
+        },
+      ).then(() => true),
       new Promise<false>((r) => {
         setTimeout(() => r(false), 300)
       }),
@@ -310,18 +328,28 @@ describe('G-693 executeAgentStream 读环装车', () => {
     const onError = vi.fn()
     const onDone = vi.fn()
 
-    await executeAgentStream(PARAMS, { onError, onDone }, {
-      baseUrl: 'http://127.0.0.1:1',
-      streamIdleMs: 5_000,
-    })
+    await executeAgentStream(
+      PARAMS,
+      { onError, onDone },
+      {
+        baseUrl: 'http://127.0.0.1:1',
+        streamIdleMs: 5_000,
+      },
+    )
 
     expect(onError).not.toHaveBeenCalled()
   })
 
   it('禁 any 面:移植与调用点不得引入 any(本仓 TS 零技术债约束)', () => {
     const texts: Array<[string, string]> = [
-      ['api-client/stream-idle.ts', readFileSync(resolve(REPO, 'packages/api-client/src/stream-idle.ts'), 'utf8')],
-      ['agent-runtime.ts', readFileSync(resolve(REPO, 'packages/api-client/src/endpoints/agent-runtime.ts'), 'utf8')],
+      [
+        'api-client/stream-idle.ts',
+        readFileSync(resolve(REPO, 'packages/api-client/src/stream-idle.ts'), 'utf8'),
+      ],
+      [
+        'agent-runtime.ts',
+        readFileSync(resolve(REPO, 'packages/api-client/src/endpoints/agent-runtime.ts'), 'utf8'),
+      ],
     ]
     for (const [name, text] of texts) {
       expect(text, `${name} 不得含 : any`).not.toMatch(/:\s*any\b/u)

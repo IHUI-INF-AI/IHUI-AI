@@ -39,6 +39,26 @@
       "import": "./dist/raw-error-body.js",
       "default": "./dist/raw-error-body.js"
     },
+    "./first-reported": {
+      "types": "./dist/first-reported.d.ts",
+      "import": "./dist/first-reported.js",
+      "default": "./dist/first-reported.js"
+    },
+    "./frame-ownership-barrier": {
+      "types": "./dist/frame-ownership-barrier.d.ts",
+      "import": "./dist/frame-ownership-barrier.js",
+      "default": "./dist/frame-ownership-barrier.js"
+    },
+    "./recovery-gate": {
+      "types": "./dist/recovery-gate.d.ts",
+      "import": "./dist/recovery-gate.js",
+      "default": "./dist/recovery-gate.js"
+    },
+    "./stream-idle": {
+      "types": "./dist/stream-idle.d.ts",
+      "import": "./dist/stream-idle.js",
+      "default": "./dist/stream-idle.js"
+    },
     "./endpoints/*": {
       "types": "./dist/endpoints/*.d.ts",
       "import": "./dist/endpoints/*.js",

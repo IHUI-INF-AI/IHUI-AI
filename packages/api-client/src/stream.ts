@@ -21,6 +21,7 @@ import type {
 import type { FrameWatermarkFacts } from './frame-watermark-producer.js'
 import type { RecoveryGateLedger } from './recovery-gate.js'
 import { type OpenAiToolCallDelta } from './openai-tool-stream.js'
+import { firstReportedNumber } from './first-reported.js'
 import { isAbortError, isStepUpRejection, isVerificationCodeFailure } from './client.js'
 
 // ==================== SSE 流式对话 ====================
@@ -349,30 +350,18 @@ export function parseUsageCacheTokens(usage: Record<string, unknown>): {
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
 } {
-  const toNumber = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-
   const details = usage['prompt_tokens_details']
   const nested = details && typeof details === 'object' ? (details as Record<string, unknown>) : {}
 
-  /** 按序取首个"真回报"的数字;全部缺位 ⇒ null(而不是 0)。 */
-  const firstReported = (candidates: unknown[]): number | null => {
-    for (const c of candidates) {
-      const n = toNumber(c)
-      if (n !== null) return n
-    }
-    return null
-  }
-
   return {
-    cacheReadTokens: firstReported([
+    cacheReadTokens: firstReportedNumber([
       usage['cacheReadTokens'],
       usage['cached_tokens'],
       nested['cached_tokens'],
       usage['cache_read_input_tokens'],
       usage['prompt_cache_hit_tokens'],
     ]),
-    cacheWriteTokens: firstReported([
+    cacheWriteTokens: firstReportedNumber([
       // G-403(2026-10-07):命名帧(llm.py _usage_frame)的线格式键,与 UsageEvent
       // 类型名对齐 —— 排在最前;snake_case 候选(relay verbatim 透传)在后,不变。
       usage['cacheWriteTokens'],
