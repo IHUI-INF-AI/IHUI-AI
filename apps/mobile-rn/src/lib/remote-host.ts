@@ -62,7 +62,9 @@ async function wsTicket(token: string): Promise<string | null> {
     const hostBody = await fetchApi<{ wsToken?: string }>('/api/remote/host-ticket', {
       method: 'POST',
     })
-    if (hostBody.success && hostBody.data?.wsToken) return hostBody.data.wsToken
+    // 旧版/脱敏异常的 host 票会变成三字符占位符，连 WS 必报 4003；不是三段式 JWT 就回退旧票。
+    const hostTicket = hostBody.success ? (hostBody.data?.wsToken ?? '') : ''
+    if (hostTicket.split('.').length === 3 && hostTicket.length > 80) return hostTicket
     const body = await fetchApi<{ wsToken?: string }>('/ws/ticket', { method: 'POST' })
     return body.success ? (body.data?.wsToken ?? null) : null
   } catch {
