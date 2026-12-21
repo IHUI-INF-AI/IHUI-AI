@@ -22,6 +22,7 @@ import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
 import { fetchApi } from '@ihui/api-client'
 import { WEB_BASE_URL } from '../lib/config'
+import { lockRemoteLandscape } from '../lib/remote-orientation'
 import {
   hostingStatus,
   openAccessibilitySettings,
@@ -186,6 +187,9 @@ export function RemoteScreen() {
   const open = useCallback(
     (device: OnlineDevice) => {
       const url = `${WEB_BASE_URL}/remote?device=${encodeURIComponent(device.deviceId)}`
+      // 进入远控画面即锁横屏（2026-12-21 李总定规：只要进入远控电脑就必须横屏，
+      // 不接受竖屏）；先锁向再导航，避免远控首帧先以竖屏出现。
+      lockRemoteLandscape()
       // immersive：远控画面要独占屏幕，不能留一层标题栏压着画面
       navigation.navigate('RemoteControl', { url, title: device.name, immersive: true })
     },
