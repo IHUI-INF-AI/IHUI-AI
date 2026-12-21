@@ -131,7 +131,7 @@ export function ChangePwdScreen({
         ) : null}
         <Button
           variant="default"
-          style={[styles.submitBtn, submitting && styles.submitDisabled]}
+          style={styles.submitBtn}
           disabled={submitting}
           onPress={() => {
             setSubmitAttempted(true)
@@ -238,8 +238,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.sm,
     },
-    submitDisabled: { opacity: 0.6 },
-    submitText: {
+        submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,

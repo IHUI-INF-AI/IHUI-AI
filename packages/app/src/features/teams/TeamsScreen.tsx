@@ -179,7 +179,7 @@ export function TeamsScreen({
             </Button>
             <Button
               variant="default"
-              style={[styles.submitBtn, creating ? styles.btnDisabled : null]}
+              style={styles.submitBtn}
               disabled={creating}
               onPress={onCreate}
             >
@@ -334,8 +334,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    btnDisabled: { opacity: 0.6 },
-    center: {
+        center: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],
       justifyContent: 'center',

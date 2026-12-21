@@ -211,7 +211,6 @@ export function ChatActionBar({
               size="touch"
               accessibilityRole="button"
               key={a.key}
-              style={a.disabled && styles.disabled}
               onPress={() => handleActionPress(a)}
               disabled={a.disabled === true}
               accessibilityLabel={a.label}

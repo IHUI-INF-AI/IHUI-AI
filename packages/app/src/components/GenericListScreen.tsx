@@ -376,7 +376,6 @@ export function GenericListScreen<T>({
             accessibilityLabel={t('common.prevPage')}
             disabled={page <= 1}
             onPress={() => onPageChange?.(page - 1)}
-            style={page <= 1 ? styles.pageBtnDisabled : null}
           >
             <Text style={styles.pageBtnText}>{t('common.prevPage')}</Text>
           </Button>
@@ -388,7 +387,6 @@ export function GenericListScreen<T>({
             accessibilityLabel={t('common.nextPage')}
             disabled={page >= totalPages}
             onPress={() => onPageChange?.(page + 1)}
-            style={page >= totalPages ? styles.pageBtnDisabled : null}
           >
             <Text style={styles.pageBtnText}>{t('common.nextPage')}</Text>
           </Button>
@@ -516,8 +514,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.lg,
     },
-
-    pageBtnDisabled: { opacity: 0.4 },
     pageBtnText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

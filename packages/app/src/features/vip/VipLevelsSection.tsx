@@ -101,7 +101,7 @@ export function VipLevelsSection({
                     variant="vip"
                     size="md"
                     accessibilityRole="button"
-                    style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
+                    style={styles.purchaseBtn}
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
                   >
@@ -113,7 +113,7 @@ export function VipLevelsSection({
                     variant="vip-outline"
                     size="md"
                     accessibilityRole="button"
-                    style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
+                    style={styles.balanceBtn}
                     onPress={() => onBalancePurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
                   >
@@ -188,8 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     purchaseBtn: {
       marginTop: rnSpacing.md,
     },
-    purchaseBtnDisabled: { opacity: 0.6 },
-    // VIP 余额购买钮:金描边底/边距走共享 Button vip-outline 变体,这里只留上距
+        // VIP 余额购买钮:金描边底/边距走共享 Button vip-outline 变体,这里只留上距
     balanceBtn: {
       marginTop: rnSpacing.sm,
     },

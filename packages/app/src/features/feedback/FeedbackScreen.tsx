@@ -255,7 +255,7 @@ export function FeedbackScreen({
             variant="default"
             onPress={handleSubmit}
             disabled={submitting}
-            style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+            style={styles.submitBtn}
           >
             <Text style={styles.submitText}>
               {submitting ? t('feedback.submitting') : t('feedback.submit')}
@@ -357,8 +357,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.md,
     },
-    submitBtnDisabled: { opacity: 0.6 },
-    submitText: {
+        submitText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
