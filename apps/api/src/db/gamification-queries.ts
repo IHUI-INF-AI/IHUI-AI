@@ -574,22 +574,68 @@ export interface CreateSignInInput {
  * 发积分失败则签到一并回滚，避免"已签到但永久丢积分"的状态不一致。
  * 并发双击时 (userId, signInDate) 唯一约束兜底，抛出 unique violation。
  */
+/**
+ * 签到等“当日有效”奖励入当日额度（dailyCents），不写永久余额、累计获得与经验。
+ * 次日由 ensureDailyCreditRow 重置，昨日剩余不结转。
+ */
+async function creditDailyExpiringPointsInTx(
+  tx: DbTx,
+  data: Omit<AdjustPointsInput, 'type'>,
+  amount: number,
+): Promise<{ points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+  const today = bizDayKey()
+  const updated = await tx
+    .update(zhihuiValueAccounts)
+    .set({
+      dailyCents: sql`CASE WHEN ${zhihuiValueAccounts.dailyDate} = ${today} THEN ${zhihuiValueAccounts.dailyCents} + ${amount} ELSE ${amount} END`,
+      dailyDate: today,
+      updatedAt: new Date(),
+    })
+    .where(eq(zhihuiValueAccounts.userId, data.userId))
+    .returning(userPointsFields)
+  const pointsRow = updated[0]
+  if (!pointsRow) throw new Error('用户智汇值记录不存在')
+
+  const transaction = await tx
+    .insert(zhihuiValueTransactions)
+    .values({
+      userId: data.userId,
+      type: 'earn',
+      source: data.source,
+      amountCents: amount,
+      balanceAfterCents:
+        pointsRow.points +
+        (pointsRow.dailyPointsDate === today ? pointsRow.dailyPoints : 0) -
+        pointsRow.reservedPoints,
+      description: data.description,
+      referenceId: data.referenceId,
+    })
+    .returning(transactionFields)
+  const txRow = transaction[0]
+  if (!txRow) throw new Error('创建智汇值流水失败')
+  return { points: pointsRow, transaction: txRow }
+}
+
 export async function signInWithPoints(
   data: CreateSignInInput,
   rewardDescription: string,
 ): Promise<{ record: SignInRecord; points: UserPointsRow; transaction: ZhihuiValueTransactionRow }> {
+  const amount = Math.abs(data.rewardPoints)
+  if (amount === 0) throw new Error('签到奖励数量不能为 0')
+  // 先对齐当日额度（含每日赠送），签到奖励在此基础上叠加到当日额度，次日随日切一起清零。
+  await ensureDailyCreditRow(data.userId)
   return db.transaction(async (tx) => {
     const record = await createSignInRecord(data, tx)
-    const { points, transaction } = await adjustPoints(
+    const { points, transaction } = await creditDailyExpiringPointsInTx(
+      tx,
       {
         userId: data.userId,
-        type: 'earn',
-        amount: data.rewardPoints,
+        amount,
         source: 'signin',
         description: rewardDescription,
         referenceId: record.id,
       },
-      tx,
+      amount,
     )
     return { record, points, transaction }
   })
