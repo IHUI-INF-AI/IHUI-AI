@@ -2,13 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { getServerRedis } from '../utils/server-redis.js'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import type { WebSocket } from '@fastify/websocket'
 import fp from 'fastify-plugin'
 import IORedis, { type Redis } from 'ioredis'
 import { z } from 'zod'
 import { authenticate } from './auth.js'
-import { wsAuth, WS_CLOSE, WsUserConnectionLimiter, WsRateLimiter } from './ws-helpers.js'
+import {
+  wsAuth,
+  WS_CLOSE,
+  WsUserConnectionLimiter,
+  WsRateLimiter,
+  isSocketClosedOrClosing as isSocketUnusable,
+} from './ws-helpers.js'
 import { success, error } from '../utils/response.js'
 import { config } from '../config/index.js'
 import { getWsAutoRecoveryManager } from './ws-auto-recovery.js'
@@ -78,12 +85,6 @@ const send = (socket: WebSocket, obj: unknown): void => {
     /* 连接已关闭 */
   }
 }
-
-/** ws readyState:0 CONNECTING / 1 OPEN / 2 CLOSING / 3 CLOSED(与 ws-auto-recovery 的僵尸判据同值) */
-const WS_READYSTATE_CLOSING = 2
-const WS_READYSTATE_CLOSED = 3
-const isSocketUnusable = (s: WebSocket): boolean =>
-  s.readyState === WS_READYSTATE_CLOSING || s.readyState === WS_READYSTATE_CLOSED
 
 /**
  * WebSocket 聊天室插件:房间维度实时消息广播.
@@ -289,7 +290,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
   }
 
   // Redis 客户端获取（HTTP 端点用）
-  const getRedis = (): Redis | null => (server as unknown as { redis?: Redis }).redis ?? null
+  const getRedis = (): Redis | null => getServerRedis(server)
 
   // P1 修复(2026-08-06):HTTP 读端点补房间归属校验(房主或已加入成员),
   // 防止任意登录用户按 roomId 枚举读取他人房间的详情/消息历史/成员列表(IDOR)。
