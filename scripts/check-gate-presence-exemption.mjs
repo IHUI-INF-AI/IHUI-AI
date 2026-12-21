@@ -94,7 +94,7 @@
  */
 
 import { dirname, resolve } from 'node:path'
-import { lineOf, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { lineOf, faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
@@ -480,9 +480,7 @@ function readFace(paths, face) {
 }
 
 /** 与守门 135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退全量,不判"无法判定"(否则恒挡)。 */
-export function shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount }) {
-  return face === 'staged' && !hasOnlyFiles && stagedInScopeCount === 0
-}
+export { shouldRetreatToHead }
 
 /* ------------------------------- 汇总判定 ------------------------------- */
 

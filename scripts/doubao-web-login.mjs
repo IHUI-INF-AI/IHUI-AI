@@ -29,6 +29,7 @@
  * 退出码:0 入池成功 / 1 未捕获到手机号或登录态 / 2 环境未判定(没浏览器/端口失败)。
  */
 import { spawn, spawnSync } from 'node:child_process'
+import { sleep } from './lib/script-utils.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -110,10 +111,6 @@ export function buildDoubaoPayload({ phone, cookies }) {
       },
     ],
   }
-}
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 function freePort() {

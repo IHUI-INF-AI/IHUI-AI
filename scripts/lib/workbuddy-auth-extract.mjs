@@ -16,6 +16,7 @@
  * - 国际版若令牌未带 domain 声明,realm 会落 CN(错域),这里显式拒绝而不是静默导入。
  */
 import fs from 'node:fs'
+import { sleep } from './script-utils.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -42,10 +43,6 @@ export class ExtractError extends Error {
     super(message)
     this.code = code
   }
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 async function withTimeout(promise, ms, label) {

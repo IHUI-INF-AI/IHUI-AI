@@ -8,7 +8,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -422,4 +422,14 @@ export function makeStateCounter(rows) {
 /** 是否命中测试文件路径行(tests / __tests__ / e2e / *.test.* / *.spec.*)。 */
 export function isTestSourcePathLine(l) {
   return /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(l) || /\.(test|spec)\./.test(l)
+}
+
+/** HMAC-SHA256 摘要(Buffer,调用方自行编码十六进制/Base64)。 */
+export function hmacSha256Digest(key, message) {
+  return createHmac('sha256', key).update(message, 'utf8').digest()
+}
+
+/** 构造统一分节标题渲染器(带 ANSI 颜色对象 C)。 */
+export function makeSectionHeader(C) {
+  return (label) => `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
 }

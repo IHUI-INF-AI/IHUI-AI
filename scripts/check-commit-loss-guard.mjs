@@ -89,6 +89,7 @@
  *   现由 `isDirectRun` 守卫执行,判定单元经 `export const __test__` 供测试取用。
  */
 import { spawnSync } from 'node:child_process'
+import { makeSectionHeader } from './lib/script-utils.mjs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -572,9 +573,7 @@ function healMissingRemoteTags(names) {
   }
 }
 
-function header(label) {
-  return `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
-}
+const header = makeSectionHeader(C)
 
 /** reflog 单行是否为"往回退的 reset"(判据见 RESET_LINE_RE)。 */
 function isResetReflogLine(line) {

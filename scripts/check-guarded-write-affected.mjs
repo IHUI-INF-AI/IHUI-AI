@@ -50,6 +50,7 @@
  * 退出码:0 无判红 / 1 判红 / 2 未判定(含"锚点取不到")
  */
 import {  readFileSync, existsSync } from 'node:fs'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { findWriteChains, findFunctionBodies, maskText, closeParen, closeBrace } from './lib/batch-write-lexer.mjs'
@@ -382,7 +383,7 @@ function anchorRev() {
 
 export function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
 
   const bad = `      await db
         .update(products)

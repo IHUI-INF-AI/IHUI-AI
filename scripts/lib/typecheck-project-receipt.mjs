@@ -23,7 +23,7 @@
  *   - 回执超 TTL(默认 7 天)/ 结构非法 / 显式 `IHUI_TYPECHECK_PROJECT_RECEIPT=0` ⇒ 不跳过。
  *   - 记录只在**本次全量跑通过**(rc=0)之后写:失败时宁可下次再跑,不留下"用失败结论当通过"的坑。
  */
-import { createHash } from 'node:crypto'
+import { sha256Hex as sha256 } from './script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -32,10 +32,6 @@ export const RECEIPT_REL = '.ihui-agent/state/typecheck-project-receipts.json'
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const isRel = (p) => p.startsWith('.ihui-agent/')
-
-function sha256(text) {
-  return createHash('sha256').update(text).digest('hex')
-}
 
 /** 回执开关(显式关闭 ⇒ 一律不跳过;取不到环境变量按开)。 */
 export function receiptEnabled(env = process.env) {

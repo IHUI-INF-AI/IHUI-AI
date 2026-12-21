@@ -70,7 +70,7 @@
 // 立项时那句话保留作存档:注册由主会话用 `scripts/gate-registry-insert.mjs` 统一接线,
 //   接线那一笔必须同把 `inbound-strict-exempt` 挂进守门 108 的豁免存活期表(否则豁免只有出生没有死亡)。
 
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
 import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -506,9 +506,7 @@ function readFace(paths, face) {
  * 暂存档的"无射程内文件 ⇒ 回退全量"判定(纯函数,四路各有正反例):
  * 一次只改文档/语言包的提交结构上不带 .ts,把它判成空扫就是替**每一次**无关提交挡路(§12e)。
  */
-export function shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount }) {
-  return face === 'staged' && !hasOnlyFiles && stagedInScopeCount === 0
-}
+export { shouldRetreatToHead }
 
 /** 退出码判序(纯函数,便于用构造面证明"空扫/取不到 ⇒ 2 优先于 1")。 */
 export function decideExit({

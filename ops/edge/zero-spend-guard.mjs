@@ -14,6 +14,7 @@
  * 真正的硬闸是：没有 COS/CVM/CBS 权限的子账号 + 主账号密钥禁用。
  */
 import crypto from 'node:crypto'
+import { sha256Hex as sha256, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -37,8 +38,6 @@ function loadCreds() {
   return { id, key }
 }
 
-const sha256 = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex')
-const hmac = (k, m) => crypto.createHmac('sha256', k).update(m, 'utf8').digest()
 
 async function call(host, service, action, version, payload = {}, region = '') {
   const cred = loadCreds()

@@ -42,6 +42,7 @@
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 import { readFileSync, existsSync } from 'node:fs'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 折叠判据只许有一份(§22c):住在 dedupe-live-doc.mjs,本门不复制形态算法
@@ -195,7 +196,7 @@ export function scanFaceDocs({ root = ROOT, face, docs = AUDITED_DOCS } = {}) {
 
 export function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
   const long = '对外关键数字声明(与本页生成块同源,均现算):606 张表 · 4557 API 路由 · 25 个 WebSocket 端点'
   const long2 = '对外关键数字声明(与本页生成块同源,均现算):608 张表 · 4558 API 路由 · 25 个 WebSocket 端点'
   ok('读数按行数而非形态组数', duplicateCount([long, long, long2].join('\n')) === 2)

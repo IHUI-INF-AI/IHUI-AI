@@ -33,7 +33,7 @@
  *   ⑦ rc !== 0 的记录可以命中,但 `green` 恒为 false —— rc=2(未判定)绝不被当成绿。
  */
 
-import { sha256Hex as sha256HexShared, sleepSync as sleepSyncShared } from './script-utils.mjs'
+import { sha256Hex as sha256HexShared, sleepSync as sleepSyncShared, sleep } from './script-utils.mjs'
 import { createHash, randomBytes } from 'node:crypto'
 import {
   closeSync,
@@ -72,10 +72,6 @@ const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4))
 
 const sleepSync = sleepSyncShared
 export { sleepSync }
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
 
 // ── 哈希与规范化 ────────────────────────────────────────────────────────────
 

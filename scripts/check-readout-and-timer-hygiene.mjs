@@ -49,6 +49,7 @@
  * 退出码:0 无判红 / 1 判红 / 2 未判定
  */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { makeRevExists } from './lib/git-raw-factory.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
@@ -266,7 +267,7 @@ const revExists = makeRevExists(gitRaw, ROOT)
 
 export function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
   const bad = `  const startPolling = () => {
     setPolling(true)
     pollRef.current = setInterval(async () => {}, 2000)
