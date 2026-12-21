@@ -652,6 +652,8 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
       'MAGPIE_PI_SESSIONS_DIR',
       'MAGPIE_OH_MY_PI_SESSIONS_DIR',
       'MAGPIE_GEMINI_SESSIONS_DIR',
+      'MAGPIE_OPENCODE_DB_PATH',
+      'MAGPIE_OPENCODE_LEGACY_DIR',
       'RELAY_MAGPIE_DIRECT_USAGE_FILE',
     ] as const
     const prev = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]))
@@ -660,6 +662,8 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
     process.env.MAGPIE_PI_SESSIONS_DIR = join(dir, 'empty-pi')
     process.env.MAGPIE_OH_MY_PI_SESSIONS_DIR = join(dir, 'empty-omp')
     process.env.MAGPIE_GEMINI_SESSIONS_DIR = join(dir, 'empty-gemini')
+    process.env.MAGPIE_OPENCODE_DB_PATH = join(dir, 'empty-opencode.db')
+    process.env.MAGPIE_OPENCODE_LEGACY_DIR = join(dir, 'empty-opencode-legacy')
     const directFile = join(dir, 'direct-usage.jsonl')
     process.env.RELAY_MAGPIE_DIRECT_USAGE_FILE = directFile
     try {

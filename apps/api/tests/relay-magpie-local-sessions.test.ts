@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -10,6 +11,8 @@ import {
   collectLocalSessionUsage,
   defaultLocalSessionRoots,
   parseLocalSessionText,
+  parseOpenCodeLegacyDir,
+  parseOpenCodeSqlite,
 } from '../src/services/relay-magpie-local-sessions.js'
 import { loadExtraUsageRows } from '../src/services/relay-magpie-usage-extras.js'
 
@@ -195,6 +198,22 @@ const GEMINI_JSON = JSON.stringify({
   ],
 })
 
+interface TestSqliteStatement {
+  run(...args: unknown[]): void
+}
+interface TestSqliteDb {
+  exec(sql: string): void
+  prepare(sql: string): TestSqliteStatement
+  close(): void
+}
+function openTestSqliteDb(dbPath: string): TestSqliteDb {
+  const require = createRequire(import.meta.url)
+  const mod = require('node:sqlite') as {
+    DatabaseSync: new (p: string, opts?: { readOnly?: boolean }) => TestSqliteDb
+  }
+  return new mod.DatabaseSync(dbPath)
+}
+
 describe('Magpie 本地 Agent 会话用量读取（第 201 批）', () => {
   it('Claude Code：读取 assistant usage、同消息去重、跳过 synthetic 与损坏行', () => {
     const parsed = parseLocalSessionText('claude-code', CLAUDE_LINES, 'claude-file')
@@ -309,6 +328,8 @@ describe('Magpie 本地 Agent 会话用量读取（第 201 批）', () => {
     const first = collectLocalSessionUsage({
       env,
       roots,
+      opencodeDbPaths: [],
+      opencodeLegacyDirs: [],
       ownerUserId: 'u1',
       ownerKeyId: 'k1',
     })
@@ -325,7 +346,14 @@ describe('Magpie 本地 Agent 会话用量读取（第 201 批）', () => {
       'gemini-cli': 2,
     })
     expect(readFileSync(directFile, 'utf8').trim().split('\n')).toHaveLength(9)
-    const second = collectLocalSessionUsage({ env, roots, ownerKeyId: 'k1', ownerUserId: 'u1' })
+    const second = collectLocalSessionUsage({
+      env,
+      roots,
+      opencodeDbPaths: [],
+      opencodeLegacyDirs: [],
+      ownerKeyId: 'k1',
+      ownerUserId: 'u1',
+    })
     expect(second.added).toBe(0)
     expect(second.skipped).toBe(9)
     expect(second.writtenTo).toBeNull()
@@ -354,12 +382,197 @@ describe('Magpie 本地 Agent 会话用量读取（第 201 批）', () => {
     const limited = collectLocalSessionUsage({
       env,
       roots: { 'claude-code': [root] },
+      opencodeDbPaths: [],
+      opencodeLegacyDirs: [],
       maxScanBytes: 1,
     })
     expect(limited.limited).toBe(true)
     expect(limited.scannedFiles).toBe(0)
     expect(limited.added).toBe(0)
     expect(limited.writtenTo).toBeNull()
+  })
+
+  it('OpenCode SQLite：只读读取 V1 message 与 V2 session_message，映射令牌/缓存/推理并跳过非 assistant 与坏行', () => {
+    const dir = tempDir()
+    const dbPath = join(dir, 'opencode.db')
+    const db = openTestSqliteDb(dbPath)
+    db.exec(
+      'CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)',
+    )
+    db.exec(
+      'CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, data TEXT)',
+    )
+    const t = Date.UTC(2026, 11, 22, 4, 0, 0)
+    const ins = db.prepare(
+      'INSERT INTO message (id, session_id, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?)',
+    )
+    ins.run(
+      'msg_a',
+      'oc-sess',
+      t,
+      t,
+      JSON.stringify({
+        id: 'msg_a',
+        sessionID: 'oc-sess',
+        role: 'assistant',
+        time: { created: t, completed: t + 1000 },
+        modelID: 'claude-sonnet-4-6',
+        providerID: 'anthropic',
+        tokens: { input: 120, output: 30, reasoning: 5, cache: { read: 40, write: 10 } },
+      }),
+    )
+    ins.run(
+      'msg_user',
+      'oc-sess',
+      t,
+      t,
+      JSON.stringify({
+        id: 'msg_user',
+        role: 'user',
+        modelID: 'x',
+        tokens: { input: 5, output: 1 },
+      }),
+    )
+    ins.run(
+      'msg_err',
+      'oc-sess',
+      t,
+      t,
+      JSON.stringify({
+        id: 'msg_err',
+        role: 'assistant',
+        time: { created: t },
+        modelID: 'claude-haiku-4-5',
+        providerID: 'anthropic',
+        error: { name: 'APIError' },
+        tokens: { input: 2, output: 0 },
+      }),
+    )
+    ins.run('msg_bad', 'oc-sess', t, t, '{not-json')
+    const ins2 = db.prepare(
+      'INSERT INTO session_message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)',
+    )
+    ins2.run(
+      'msg_v2',
+      'oc-sess-2',
+      t,
+      JSON.stringify({
+        id: 'msg_v2',
+        type: 'assistant',
+        model: 'gpt-5.1',
+        provider: 'openai',
+        time: { created: t + 5000 },
+        tokens: { input: 8, output: 2, cacheRead: 3 },
+      }),
+    )
+    db.close()
+    const parsed = parseOpenCodeSqlite(dbPath)
+    expect(parsed.error).toBeUndefined()
+    expect(parsed.entries).toHaveLength(3)
+    expect(parsed.entries.find((e) => e.model === 'claude-sonnet-4-6')).toMatchObject({
+      agent: 'opencode',
+      provider: 'anthropic',
+      in: 120,
+      out: 30,
+      reasoning: 5,
+      cache_read: 40,
+      cache_write: 10,
+      session: 'oc-sess',
+      status: 200,
+      t: new Date(t + 1000).toISOString(),
+    })
+    expect(parsed.entries.find((e) => e.model === 'claude-haiku-4-5')?.status).toBe(500)
+    expect(parsed.entries.find((e) => e.model === 'gpt-5.1')).toMatchObject({
+      provider: 'openai',
+      in: 8,
+      out: 2,
+      cache_read: 3,
+      session: 'oc-sess-2',
+    })
+  })
+
+  it('OpenCode legacy JSON 与 SQLite 一并采集：追加 direct-usage.jsonl，重复扫描去重', () => {
+    const dir = tempDir()
+    const dbPath = join(dir, 'opencode.db')
+    const db = openTestSqliteDb(dbPath)
+    db.exec(
+      'CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)',
+    )
+    const t = Date.UTC(2026, 11, 22, 5, 0, 0)
+    db.prepare(
+      'INSERT INTO message (id, session_id, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?)',
+    ).run(
+      'db-msg',
+      'oc-db-sess',
+      t,
+      t,
+      JSON.stringify({
+        id: 'db-msg',
+        role: 'assistant',
+        time: { created: t },
+        modelID: 'claude-sonnet-4-6',
+        providerID: 'anthropic',
+        tokens: { input: 10, output: 4 },
+      }),
+    )
+    db.close()
+    const legacyDir = join(dir, 'legacy')
+    mkdirSync(legacyDir, { recursive: true })
+    writeFileSync(
+      join(legacyDir, 'msg.json'),
+      JSON.stringify({
+        id: 'leg-1',
+        role: 'assistant',
+        time: { created: t + 1000 },
+        modelID: 'legacy-model',
+        providerID: 'anthropic',
+        tokens: { input: 2, output: 1 },
+      }),
+    )
+    const legacy = parseOpenCodeLegacyDir(legacyDir)
+    expect(legacy.entries).toHaveLength(1)
+    expect(legacy.entries[0]).toMatchObject({
+      agent: 'opencode',
+      model: 'legacy-model',
+      in: 2,
+      out: 1,
+    })
+    const directFile = join(dir, 'direct-usage.jsonl')
+    const env = { RELAY_MAGPIE_DIRECT_USAGE_FILE: directFile } as NodeJS.ProcessEnv
+    const first = collectLocalSessionUsage({
+      env,
+      roots: {
+        'claude-code': [],
+        codex: [],
+        pi: [],
+        'oh-my-pi': [],
+        'gemini-cli': [],
+      },
+      opencodeDbPaths: [dbPath],
+      opencodeLegacyDirs: [legacyDir],
+      ownerUserId: 'u1',
+      ownerKeyId: 'k1',
+    })
+    expect(first.byAgent).toEqual({ opencode: 2 })
+    expect(first.added).toBe(2)
+    expect(first.scannedFiles).toBe(1)
+    const second = collectLocalSessionUsage({
+      env,
+      roots: {
+        'claude-code': [],
+        codex: [],
+        pi: [],
+        'oh-my-pi': [],
+        'gemini-cli': [],
+      },
+      opencodeDbPaths: [dbPath],
+      opencodeLegacyDirs: [legacyDir],
+      ownerUserId: 'u1',
+      ownerKeyId: 'k1',
+    })
+    expect(second.added).toBe(0)
+    expect(second.skipped).toBe(2)
+    expect(second.writtenTo).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -11,19 +11,21 @@
  * - Codex JSONL rollouts（token_count / token_usage_record）；
  * - Pi 与 Oh My Pi 版本 3 JSONL（assistant message usage / model_usage）；
  * - Claude Code / Cowork `projects/**\/*.jsonl`（assistant message usage，含子代理目录）；
- * - Gemini CLI `tmp/*\/chats/session-*.json[l]`（消息 tokens 字段）。
- * OpenCode SQLite 需只读打开数据库并处理 WAL，当前运行面不读取（见台账边界说明）。
+ * - Gemini CLI `tmp/*\/chats/session-*.json[l]`（消息 tokens 字段）；
+ * - OpenCode SQLite V1/V2（`message` / `session_message` 的 assistant 行，只读打开含 WAL）与 legacy JSON 存储。
  *
  * 采集器每轮只取各存储最近 200 个文件、总读取量软上限 8 MiB，按稳定 rid 去重后
  * 追加到 direct-usage.jsonl（路径仍由 RELAY_MAGPIE_DIRECT_USAGE_FILE 决定）。
  */
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { magpieDirectUsageFilePaths } from './relay-magpie-usage-extras.js'
 
-export type LocalSessionAdapter = 'claude-code' | 'codex' | 'pi' | 'oh-my-pi' | 'gemini-cli'
+export type LocalSessionAdapter =
+  'claude-code' | 'codex' | 'pi' | 'oh-my-pi' | 'gemini-cli' | 'opencode'
 
 export interface LocalSessionUsageEntry {
   rid: string
@@ -446,6 +448,298 @@ function parseGeminiSession(textContent: string, sourceKey: string): ParsedLocal
   return { entries: [...entries.values()], skippedLines: bad }
 }
 
+interface SqliteStatement {
+  all(...params: unknown[]): Record<string, unknown>[]
+}
+
+interface SqliteDatabase {
+  prepare(sql: string): SqliteStatement
+  close(): void
+}
+
+interface SqliteModule {
+  DatabaseSync: new (path: string, options?: { readOnly?: boolean }) => SqliteDatabase
+}
+
+function loadNodeSqlite(): SqliteModule | null {
+  try {
+    const require = createRequire(import.meta.url)
+    return require('node:sqlite') as SqliteModule
+  } catch {
+    return null
+  }
+}
+
+function parseSqliteTimestamp(value: unknown): string | null {
+  if (typeof value === 'number') {
+    const ms = value < 1e12 ? value * 1000 : value
+    return isoTime(ms)
+  }
+  return isoTime(value)
+}
+
+function openCodeMessageEntry(
+  raw: unknown,
+  sourceKey: string,
+  fallbackKey: string,
+  fallbackSession = '',
+  fallbackTime?: unknown,
+): LocalSessionUsageEntry | null {
+  const data = asRecord(raw)
+  const info = asRecord(data.info)
+  const role = text(data.role ?? info.role).toLowerCase()
+  const type = text(data.type).toLowerCase()
+  const usage = asRecord(data.tokens ?? data.usage ?? info.tokens ?? info.usage)
+  if (Object.keys(usage).length === 0) return null
+  const acceptedRole =
+    role === 'assistant' ||
+    role === 'model' ||
+    type === 'assistant' ||
+    type === 'model' ||
+    (!role && !['user', 'tool', 'system'].includes(type))
+  if (!acceptedRole) return null
+  const cache = asRecord(usage.cache)
+  const input = firstNonNeg(usage.input, usage.input_tokens, usage.prompt_tokens)
+  const output = firstNonNeg(usage.output, usage.output_tokens, usage.completion_tokens)
+  const reasoning = firstNonNeg(usage.reasoning, usage.reasoning_tokens)
+  const cacheRead = firstNonNeg(usage.cache_read, usage.cacheRead, cache.read)
+  const cacheWrite = firstNonNeg(usage.cache_write, usage.cacheWrite, cache.write)
+  if (input + output + reasoning + cacheRead + cacheWrite === 0) return null
+  const timeObj = asRecord(data.time)
+  const time = parseSqliteTimestamp(
+    timeObj.completed ??
+      timeObj.created ??
+      timeObj.updated ??
+      data.createdAt ??
+      data.created_at ??
+      data.timestamp ??
+      data.t ??
+      fallbackTime,
+  )
+  if (!time) return null
+  const modelRaw = data.modelID ?? data.modelId ?? info.modelID ?? info.modelId
+  const modelObj = asRecord(data.model)
+  const model =
+    (typeof modelRaw === 'string' ? modelRaw.trim() : '') ||
+    text(modelObj.id ?? modelObj.model) ||
+    text(typeof data.model === 'string' ? data.model : '') ||
+    text(info.model)
+  if (!model) return null
+  const provider =
+    text(data.providerID ?? data.providerId ?? info.providerID ?? info.providerId) ||
+    text(data.provider ?? info.provider) ||
+    'opencode'
+  const session =
+    text(data.sessionID ?? data.sessionId ?? data.session_id ?? info.sessionID) || fallbackSession
+  const entryKey = text(data.id) || fallbackKey
+  const rid = localRid(sourceKey, entryKey)
+  return {
+    rid,
+    t: time,
+    agent: 'opencode',
+    provider,
+    model,
+    in: input,
+    out: output,
+    cache_read: cacheRead,
+    cache_write: cacheWrite,
+    ...(reasoning ? { reasoning } : {}),
+    ...(session ? { session } : {}),
+    status: data.error ? 500 : 200,
+  }
+}
+
+export interface ParsedOpenCodeDatabase extends ParsedLocalSession {
+  error?: string
+  unavailable?: boolean
+}
+
+/** 只读打开 OpenCode SQLite（V1 message / V2 session_message），自动容忍 WAL 与未知结构。 */
+export function parseOpenCodeSqlite(dbPath: string): ParsedOpenCodeDatabase {
+  if (!existsSync(dbPath)) return { entries: [], skippedLines: 0, unavailable: true }
+  const sqlite = loadNodeSqlite()
+  if (!sqlite) return { entries: [], skippedLines: 0, unavailable: true }
+  let db: SqliteDatabase
+  try {
+    db = new sqlite.DatabaseSync(dbPath, { readOnly: true })
+  } catch (err) {
+    return { entries: [], skippedLines: 0, error: (err as Error).message }
+  }
+  const entries = new Map<string, LocalSessionUsageEntry>()
+  let skipped = 0
+  try {
+    const tables = db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND lower(name) IN ('message', 'session_message')",
+      )
+      .all()
+    for (const tableRow of tables) {
+      const table = text(tableRow.name)
+      if (table !== 'message' && table !== 'session_message') continue
+      const columns = db
+        .prepare(`PRAGMA table_info("${table}")`)
+        .all()
+        .map((c) => text(c.name))
+      if (columns.length === 0) continue
+      const sessionCol = columns.find((c) =>
+        ['session_id', 'sessionid', 'session'].includes(c.toLowerCase()),
+      )
+      const timeCol = columns.find((c) =>
+        ['time_created', 'timecreated', 'created_at', 'timestamp'].includes(c.toLowerCase()),
+      )
+      const hasData = columns.includes('data')
+      let rows: Record<string, unknown>[] = []
+      try {
+        rows = db.prepare(`SELECT * FROM "${table}" ORDER BY rowid DESC LIMIT 5000`).all()
+      } catch {
+        try {
+          rows = db.prepare(`SELECT * FROM "${table}" LIMIT 5000`).all()
+        } catch {
+          rows = []
+        }
+      }
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]!
+        let payload: unknown = row
+        if (hasData) {
+          const rawData = row.data
+          if (typeof rawData === 'string') {
+            if (rawData.length > 8 * 1024 * 1024) {
+              skipped += 1
+              continue
+            }
+            try {
+              payload = JSON.parse(rawData) as unknown
+            } catch {
+              skipped += 1
+              continue
+            }
+          } else if (rawData && typeof rawData === 'object') {
+            payload = rawData
+          } else {
+            skipped += 1
+            continue
+          }
+        }
+        const fallbackId = text(row.id) || `${table}:${text(row.rowid, 40) || i}`
+        const entry = openCodeMessageEntry(
+          payload,
+          resolve(dbPath),
+          fallbackId,
+          sessionCol ? text(row[sessionCol]) : '',
+          timeCol ? row[timeCol] : undefined,
+        )
+        if (!entry) {
+          skipped += 1
+          continue
+        }
+        if (!entries.has(entry.rid)) entries.set(entry.rid, entry)
+      }
+    }
+  } catch (err) {
+    return { entries: [...entries.values()], skippedLines: skipped, error: (err as Error).message }
+  } finally {
+    try {
+      db.close()
+    } catch {}
+  }
+  return { entries: [...entries.values()], skippedLines: skipped }
+}
+
+function listJsonFilesRecursive(root: string, depth = 0): FoundFile[] {
+  if (depth > 8 || !existsSync(root)) return []
+  let dirents
+  try {
+    dirents = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  const found: FoundFile[] = []
+  for (const dirent of dirents) {
+    const full = join(root, dirent.name)
+    if (dirent.isDirectory()) {
+      found.push(...listJsonFilesRecursive(full, depth + 1))
+    } else if (dirent.isFile() && dirent.name.toLowerCase().endsWith('.json')) {
+      try {
+        const st = statSync(full)
+        if (st.size > 0 && st.size <= 8 * 1024 * 1024) {
+          found.push({ path: full, size: st.size, mtimeMs: st.mtimeMs })
+        }
+      } catch {}
+    }
+  }
+  return found
+}
+
+/** OpenCode legacy JSON 存储：`storage/message/**\/*.json`，每份文件是一条 message 记录。 */
+export function parseOpenCodeLegacyDir(
+  dir: string,
+  maxFiles = MAX_FILES_PER_STORE,
+): ParsedLocalSession {
+  const files = listJsonFilesRecursive(resolve(dir))
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+    .slice(0, maxFiles)
+  const entries = new Map<string, LocalSessionUsageEntry>()
+  let skipped = 0
+  for (const file of files) {
+    let raw: unknown
+    try {
+      raw = JSON.parse(readFileSync(file.path, 'utf8')) as unknown
+    } catch {
+      skipped += 1
+      continue
+    }
+    const entry = openCodeMessageEntry(raw, resolve(file.path), resolve(file.path))
+    if (!entry) {
+      skipped += 1
+      continue
+    }
+    if (!entries.has(entry.rid)) entries.set(entry.rid, entry)
+  }
+  return { entries: [...entries.values()], skippedLines: skipped }
+}
+
+export function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_OPENCODE_DB_PATH)
+  if (override.length) return override
+  const home = homedir()
+  const dataHome = env.XDG_DATA_HOME || join(home, '.local', 'share')
+  const candidates = [
+    env.OPENCODE_DATA_DIR ? join(env.OPENCODE_DATA_DIR, 'opencode.db') : '',
+    env.LOCALAPPDATA ? join(env.LOCALAPPDATA, 'opencode', 'opencode.db') : '',
+    env.APPDATA ? join(env.APPDATA, 'opencode', 'opencode.db') : '',
+    join(dataHome, 'opencode', 'opencode.db'),
+    join(home, 'Library', 'Application Support', 'opencode', 'opencode.db'),
+    join(home, '.opencode', 'opencode.db'),
+  ]
+  return [...new Set(candidates.filter(Boolean))]
+}
+
+export function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_OPENCODE_LEGACY_DIR)
+  if (override.length) return override
+  const home = homedir()
+  const dataHome = env.XDG_DATA_HOME || join(home, '.local', 'share')
+  const candidates = [
+    env.OPENCODE_DATA_DIR ? join(env.OPENCODE_DATA_DIR, 'storage', 'message') : '',
+    env.LOCALAPPDATA ? join(env.LOCALAPPDATA, 'opencode', 'storage', 'message') : '',
+    env.APPDATA ? join(env.APPDATA, 'opencode', 'storage', 'message') : '',
+    join(dataHome, 'opencode', 'storage', 'message'),
+    join(home, '.opencode', 'storage', 'message'),
+  ]
+  return [...new Set(candidates.filter((p) => p && existsSync(p)))]
+}
+
 export function parseLocalSessionText(
   adapter: LocalSessionAdapter,
   textContent: string,
@@ -462,6 +756,8 @@ export function parseLocalSessionText(
       return parsePiTranscript(textContent, sourceKey, 'oh-my-pi')
     case 'gemini-cli':
       return parseGeminiSession(textContent, sourceKey)
+    case 'opencode':
+      return { entries: [], skippedLines: 0 }
   }
 }
 
@@ -493,6 +789,7 @@ export function defaultLocalSessionRoots(
       ? ompOverride
       : [join(home, '.oh-my-pi', 'sessions'), join(home, '.omp', 'sessions')],
     'gemini-cli': geminiOverride.length ? geminiOverride : [join(home, '.gemini', 'tmp')],
+    opencode: [],
   }
 }
 
@@ -590,6 +887,8 @@ function buildDirectLine(
 export interface CollectLocalSessionsOptions {
   env?: NodeJS.ProcessEnv
   roots?: Partial<Record<LocalSessionAdapter, string[]>>
+  opencodeDbPaths?: string[]
+  opencodeLegacyDirs?: string[]
   ownerUserId?: string
   ownerKeyId?: string
   write?: boolean
@@ -635,7 +934,30 @@ export function collectLocalSessionUsage(
   let skipped = 0
   let skippedLines = 0
   let limited = false
-  const adapters: LocalSessionAdapter[] = ['claude-code', 'codex', 'pi', 'oh-my-pi', 'gemini-cli']
+  const adapters: Array<Exclude<LocalSessionAdapter, 'opencode'>> = [
+    'claude-code',
+    'codex',
+    'pi',
+    'oh-my-pi',
+    'gemini-cli',
+  ]
+  const consumeEntries = (agent: string, entries: LocalSessionUsageEntry[]) => {
+    for (const entry of entries) {
+      if (seen.has(entry.rid)) {
+        skipped += 1
+        continue
+      }
+      seen.add(entry.rid)
+      newLines.push(
+        buildDirectLine(entry, {
+          ownerUserId: options.ownerUserId,
+          ownerKeyId: options.ownerKeyId,
+        }),
+      )
+      added += 1
+      byAgent[agent] = (byAgent[agent] ?? 0) + 1
+    }
+  }
   for (const adapter of adapters) {
     const files: FoundFile[] = []
     for (const root of roots[adapter] ?? []) {
@@ -664,23 +986,34 @@ export function collectLocalSessionUsage(
       const result = parseLocalSessionText(adapter, content, resolve(file.path))
       parsed += result.entries.length
       skippedLines += result.skippedLines
-      for (const entry of result.entries) {
-        if (seen.has(entry.rid)) {
-          skipped += 1
-          continue
-        }
-        seen.add(entry.rid)
-        newLines.push(
-          buildDirectLine(entry, {
-            ownerUserId: options.ownerUserId,
-            ownerKeyId: options.ownerKeyId,
-          }),
-        )
-        added += 1
-        byAgent[adapter] = (byAgent[adapter] ?? 0) + 1
-      }
+      consumeEntries(adapter, result.entries)
     }
   }
+  // OpenCode：SQLite 只读打开（V1 message / V2 session_message，含 WAL）+ legacy JSON 存储。
+  const openCodeDbPaths =
+    options.opencodeDbPaths ?? defaultOpenCodeDbPaths(env).filter((p) => existsSync(p))
+  const openCodeEntries = new Map<string, LocalSessionUsageEntry>()
+  for (const dbPath of openCodeDbPaths) {
+    if (!existsSync(dbPath)) continue
+    const result = parseOpenCodeSqlite(dbPath)
+    scannedFiles += 1
+    parsed += result.entries.length
+    skippedLines += result.skippedLines
+    for (const entry of result.entries) {
+      if (!openCodeEntries.has(entry.rid)) openCodeEntries.set(entry.rid, entry)
+    }
+  }
+  const openCodeLegacyDirs = options.opencodeLegacyDirs ?? defaultOpenCodeLegacyDirs(env)
+  for (const legacyDir of openCodeLegacyDirs) {
+    if (!existsSync(legacyDir)) continue
+    const result = parseOpenCodeLegacyDir(legacyDir, maxFiles)
+    parsed += result.entries.length
+    skippedLines += result.skippedLines
+    for (const entry of result.entries) {
+      if (!openCodeEntries.has(entry.rid)) openCodeEntries.set(entry.rid, entry)
+    }
+  }
+  consumeEntries('opencode', [...openCodeEntries.values()])
   let writtenTo: string | null = null
   if (options.write !== false && directFile && newLines.length > 0) {
     mkdirSync(dirname(directFile), { recursive: true, mode: 0o700 })

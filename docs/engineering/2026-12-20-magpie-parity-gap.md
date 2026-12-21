@@ -504,3 +504,12 @@
 - **管理接口**：`v1-magpie-admin.ts` 新增 `POST /v1/magpie/admin/usage/collect-sessions`（管理 Key + 仅本机 + no-store），把当前管理账号作为 `ownerUserId/ownerKeyId` 归属写入会话行，响应只返回计数与 `wrote`，不泄露绝对路径或正文。
 - **验证读数**：新增 `relay-magpie-local-sessions.test.ts` 6 条（Claude 去重/跳过损坏与 synthetic、Codex 差值/兼容事件、Pi 与 Oh My Pi、Gemini tokens、端到端采集+重复扫描+账本读取、预算不足显式 limited）；`relay-magpie-admin.test.ts` 新增 HTTP 用例 1 条（扫描落盘、脱敏不含正文、归属管理账号、重复扫描 0 新增）。`local-sessions + admin` 2 文件 19 条通过；Prettier 4 文件、ESLint 4 文件 0 错 0 告警；新文件已注入溯源水印。
 - **边界说明**：OpenCode SQLite（V1/V2 只读连接与 WAL 增量）尚未实现；采集当前由管理接口手动触发，尚未加入每 2 秒常驻轮询；参考文档中的会话追踪（trace/span 去重、deleted 下发、请求/响应正文导出开关）仍未实现；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、Counting users（零付费不接外部遥测）、`update-push` 真实覆盖安装与重启。
+
+### 第 202 批（2026-12-22）：OpenCode SQLite V1/V2 与 legacy JSON 本地会话读取
+
+- **补齐最后一个参考支持的客户端存储**：参考文档 Supported clients 列出 OpenCode SQLite V1/V2（`message`/`part` 或 `session_message`）与 legacy JSON 存储。`relay-magpie-local-sessions.ts` 新增：
+  - `parseOpenCodeSqlite(dbPath)`：通过 Node 内置 `node:sqlite` 以 `{ readOnly: true }` 打开数据库（自动可见 WAL 已提交内容），从 `sqlite_master` 发现 `message` 与 `session_message` 表，`PRAGMA table_info` 读取列，按 rowid 倒序取最多 5000 行；解析 `data` JSON（>8 MiB 跳过）或行内字段，识别 assistant/model 角色，映射 `tokens.input/output/reasoning/cache.read/write`（兼容 `cacheRead/cacheWrite` 与 `input_tokens` 等别名），`time.completed/created/updated` 兼容秒/毫秒，`error` 存在时标 500，按消息 id 去重；SQLite 不可用、文件不存在或打开失败时显式返回 `unavailable/error`，不冒充成功。
+  - `parseOpenCodeLegacyDir(dir)`：读取 `storage/message/**/*.json`（最多最近 200 个、单文件 ≤8 MiB），逐文件映射为同一用量行。
+  - `defaultOpenCodeDbPaths` / `defaultOpenCodeLegacyDirs`：支持 `MAGPIE_OPENCODE_DB_PATH` / `MAGPIE_OPENCODE_LEGACY_DIR`、`OPENCODE_DATA_DIR`、`XDG_DATA_HOME`、Windows `LOCALAPPDATA/APPDATA`、macOS 应用支持目录与 `~/.opencode`；`collectLocalSessionUsage` 新增 `opencodeDbPaths/opencodeLegacyDirs` 选项，把 SQLite 与 legacy 行统一按稳定 rid 去重后追加 `direct-usage.jsonl`。
+- **验证读数**：`relay-magpie-local-sessions.test.ts` 新增 2 条（SQLite V1+V2 混合表、令牌/缓存/推理/错误状态/坏行跳过；legacy JSON 解析与 SQLite+legacy 采集去重），扩至 8 条；`relay-magpie-admin.test.ts` 管理采集用例补 OpenCode 环境隔离。`local-sessions + admin` 2 文件 21 条通过；Prettier 3 文件、ESLint 3 文件 0 错 0 告警。
+- **边界说明**：OpenCode V1 `part` 表仅用于正文/工具时间推导，本批只读取 assistant message 用量，不解析工具轮次与正文；采集仍由管理接口手动触发，每 2 秒常驻轮询、会话追踪 trace/span 去重与 `deleted` 下发仍未实现；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、Counting users（零付费不接外部遥测）、`update-push` 真实覆盖安装与重启。
