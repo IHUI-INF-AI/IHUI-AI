@@ -8,6 +8,7 @@ import { Link2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { RelayImportForm } from './relay-import-form'
 import { RelayImportGenerator } from './relay-import-generator'
+import { RelayImportProviders } from './relay-import-providers'
 
 type Tab = 'import' | 'generate'
 
@@ -64,6 +65,8 @@ export function RelayImportPanel() {
         ) : (
           <RelayImportGenerator onUseLink={useLink} />
         )}
+
+        <RelayImportProviders />
       </CardContent>
     </Card>
   )

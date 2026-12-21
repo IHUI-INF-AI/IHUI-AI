@@ -20,7 +20,9 @@ import {
   buildImportLinkRequest,
   commitImportLinkRequest,
   listImportPresetsRequest,
+  listImportedProviders,
   previewImportLinkRequest,
+  queryImportBalanceRequest,
 } from '../../services/relay-import-service.js'
 
 const linkBodySchema = z.object({
@@ -38,6 +40,10 @@ const buildLinkBodySchema = z.object({
   base: z.string().max(2048, 'base 过长').optional(),
 })
 
+const balanceBodySchema = z.object({
+  code: z.string().trim().min(1, 'code 不能为空').max(128, 'code 过长'),
+})
+
 const adminRelayImportRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
   server.addHook('onRequest', async (_request, reply) => {
@@ -51,6 +57,33 @@ const adminRelayImportRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '列出导入预设失败'))
+    }
+  })
+
+  server.post('/relay/import/balance', async (request, reply) => {
+    const parsed = balanceBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await queryImportBalanceRequest(parsed.data)
+      return reply.send(success(result))
+    } catch (e) {
+      if (e instanceof RelayImportError) {
+        return reply.status(e.statusCode).send(error(e.statusCode, e.message))
+      }
+      request.log.error(e)
+      return reply.status(500).send(error(500, '查询余额失败'))
+    }
+  })
+
+  server.get('/relay/import/providers', async (request, reply) => {
+    try {
+      const providers = await listImportedProviders()
+      return reply.send(success({ providers }))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '列出导入 provider 失败'))
     }
   })
 

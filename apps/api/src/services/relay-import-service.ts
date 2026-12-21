@@ -9,15 +9,15 @@
  * 本文件负责：预览（不回显密钥）、确认添加（写 ai_model_config +
  * ai_model_config_models + ai_relay_key_pool）与图标确认后的安全下载。
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiModelConfig, aiModelConfigModels, aiRelayKeyPool } from '@ihui/database'
-import { encryptJSON } from '../utils/crypto.js'
+import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
 import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
 
@@ -467,5 +467,263 @@ export async function commitImportLinkRequest(
     },
     ...(resolved.icon ? { icon: iconResult } : {}),
     warnings: resolved.warnings,
+  }
+}
+
+type ImportLinkMeta = {
+  website?: unknown
+  keys?: unknown
+  iconPath?: unknown
+  balance?: { url?: unknown; method?: unknown; path?: unknown } | null
+}
+
+function parseImportLinkMeta(extraConfig: string | null): ImportLinkMeta | null {
+  if (!extraConfig) return null
+  try {
+    const parsed = JSON.parse(extraConfig) as { importLink?: ImportLinkMeta }
+    return parsed.importLink && typeof parsed.importLink === 'object' ? parsed.importLink : null
+  } catch {
+    return null
+  }
+}
+
+function iconMimeOfExt(ext: string): string | null {
+  switch (ext.toLowerCase()) {
+    case '.png':
+      return 'image/png'
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg'
+    case '.gif':
+      return 'image/gif'
+    case '.webp':
+      return 'image/webp'
+    case '.ico':
+      return 'image/x-icon'
+    case '.svg':
+      return 'image/svg+xml'
+    default:
+      return null
+  }
+}
+
+export interface ImportedProviderView {
+  configId: number
+  code: string
+  name: string
+  baseUrl: string
+  apiFormat: string
+  website: string | null
+  keysUrl: string | null
+  iconDataUrl: string | null
+  balanceConfigured: boolean
+}
+
+/** 列出由导入链接添加的 provider，并把已确认下载的本地图标以 data URL 返回给管理页展示。 */
+export async function listImportedProviders(): Promise<ImportedProviderView[]> {
+  const rows = await dbRead
+    .select({
+      id: aiModelConfig.id,
+      name: aiModelConfig.name,
+      providerCode: aiModelConfig.providerCode,
+      baseUrl: aiModelConfig.baseUrl,
+      apiFormat: aiModelConfig.apiFormat,
+      extraConfig: aiModelConfig.extraConfig,
+    })
+    .from(aiModelConfig)
+    .where(and(eq(aiModelConfig.providerGroup, 'imported'), isNull(aiModelConfig.ownerUuid)))
+    .orderBy(desc(aiModelConfig.id))
+    .limit(100)
+  const iconDir = resolve(resolveIconDir())
+  return rows.map((row) => {
+    const meta = parseImportLinkMeta(row.extraConfig)
+    let iconDataUrl: string | null = null
+    if (typeof meta?.iconPath === 'string' && meta.iconPath) {
+      const full = resolve(meta.iconPath)
+      const mime = iconMimeOfExt(extname(full))
+      if (mime && full.startsWith(iconDir) && existsSync(full)) {
+        try {
+          const bytes = readFileSync(full)
+          if (bytes.byteLength > 0 && bytes.byteLength <= MAX_ICON_BYTES) {
+            iconDataUrl = `data:${mime};base64,${bytes.toString('base64')}`
+          }
+        } catch {
+          iconDataUrl = null
+        }
+      }
+    }
+    return {
+      configId: row.id,
+      code: row.providerCode,
+      name: row.name,
+      baseUrl: row.baseUrl,
+      apiFormat: row.apiFormat,
+      website: typeof meta?.website === 'string' ? meta.website : null,
+      keysUrl: typeof meta?.keys === 'string' ? meta.keys : null,
+      iconDataUrl,
+      balanceConfigured: Boolean(meta?.balance?.url),
+    }
+  })
+}
+
+function decryptStoredString(raw: string | null): string | null {
+  if (!raw) return null
+  try {
+    const value = decryptJSON(JSON.parse(raw) as EncryptedPayload)
+    return typeof value === 'string' ? value : String(value)
+  } catch {
+    return null
+  }
+}
+
+function tokenizeBalancePath(path: string): string[] {
+  return path
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+function readJsonPath(root: unknown, path: string): unknown {
+  let cur: unknown = root
+  for (const token of tokenizeBalancePath(path)) {
+    if (cur && typeof cur === 'object' && token in (cur as Record<string, unknown>)) {
+      cur = (cur as Record<string, unknown>)[token]
+    } else if (Array.isArray(cur) && /^\d+$/.test(token)) {
+      cur = cur[Number(token)]
+    } else {
+      return undefined
+    }
+  }
+  return cur
+}
+
+export interface ImportBalanceResult {
+  code: string
+  ok: boolean
+  status: number
+  value?: unknown
+  matches?: Array<{ path: string; value: unknown }>
+  error?: string
+}
+
+export interface ImportBalanceDeps {
+  loadSource?: (code: string) => Promise<{
+    url: string
+    method: 'GET' | 'POST'
+    path?: string
+    apiKey: string
+  }>
+  fetcher?: typeof safeFetch
+  ensureSafe?: typeof ensureSafeFetchUrl
+}
+
+async function loadBalanceSource(code: string): Promise<{
+  url: string
+  method: 'GET' | 'POST'
+  path?: string
+  apiKey: string
+}> {
+  const [config] = await dbRead
+    .select({ extraConfig: aiModelConfig.extraConfig, apiKeyEnc: aiModelConfig.apiKeyEnc })
+    .from(aiModelConfig)
+    .where(
+      and(
+        eq(aiModelConfig.providerCode, code),
+        eq(aiModelConfig.providerGroup, 'imported'),
+        isNull(aiModelConfig.ownerUuid),
+      ),
+    )
+    .limit(1)
+  const balance = parseImportLinkMeta(config?.extraConfig ?? null)?.balance
+  if (!config || !balance || typeof balance.url !== 'string' || !balance.url) {
+    throw new RelayImportError(
+      `provider「${code}」没有配置余额查询地址`,
+      404,
+      'BALANCE_NOT_CONFIGURED',
+    )
+  }
+  const [keyRow] = await dbRead
+    .select({ apiKeyEnc: aiRelayKeyPool.apiKeyEnc })
+    .from(aiRelayKeyPool)
+    .where(and(eq(aiRelayKeyPool.providerCode, code), eq(aiRelayKeyPool.isEnabled, true)))
+    .orderBy(aiRelayKeyPool.priority)
+    .limit(1)
+  const apiKey =
+    decryptStoredString(keyRow?.apiKeyEnc ?? null) ?? decryptStoredString(config.apiKeyEnc)
+  if (!apiKey) {
+    throw new RelayImportError(`provider「${code}」没有可用 Key，无法查询余额`, 400, 'KEY_REQUIRED')
+  }
+  return {
+    url: balance.url,
+    method: String(balance.method ?? 'GET').toUpperCase() === 'POST' ? 'POST' : 'GET',
+    path: typeof balance.path === 'string' && balance.path ? balance.path : undefined,
+    apiKey,
+  }
+}
+
+/** 按导入链接登记的余额地址实时查询一次（密钥只发给登记的同主机，不回显给前端）。 */
+export async function queryImportBalanceRequest(
+  input: { code?: unknown },
+  deps: ImportBalanceDeps = {},
+): Promise<ImportBalanceResult> {
+  const code = typeof input?.code === 'string' ? input.code.trim() : ''
+  if (!code) throw new RelayImportError('code 不能为空')
+  const source = await (deps.loadSource ?? loadBalanceSource)(code)
+  const ensureSafe = deps.ensureSafe ?? ensureSafeFetchUrl
+  const fetcher = deps.fetcher ?? safeFetch
+  const url = source.url.replaceAll('{key}', encodeURIComponent(source.apiKey))
+  try {
+    await ensureSafe(url, { allowCustomPort: false })
+    const response = await fetcher(
+      url,
+      {
+        method: source.method,
+        headers: {
+          accept: 'application/json, text/plain;q=0.9, */*;q=0.1',
+          authorization: `Bearer ${source.apiKey}`,
+          ...(source.method === 'POST' ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(source.method === 'POST' ? { body: '{}' } : {}),
+        signal: AbortSignal.timeout(8000),
+      },
+      { allowCustomPort: false },
+    )
+    const status = response.status
+    const text = (await response.text()).slice(0, 65536)
+    if (!response.ok) {
+      return { code, ok: false, status, error: `余额接口返回 HTTP ${status}` }
+    }
+    let parsed: unknown = text
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      parsed = text
+    }
+    if (!source.path) return { code, ok: true, status, value: parsed }
+    const segments = source.path
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const matches = segments
+      .map((p) => ({ path: p, value: readJsonPath(parsed, p) }))
+      .filter((m) => m.value !== undefined)
+    if (matches.length === 0) {
+      return { code, ok: false, status, error: `余额响应中没有找到路径：${source.path}` }
+    }
+    return {
+      code,
+      ok: true,
+      status,
+      value: matches.length === 1 ? matches[0]!.value : matches,
+      matches,
+    }
+  } catch (e) {
+    return {
+      code,
+      ok: false,
+      status: 0,
+      error: e instanceof Error ? e.message : String(e),
+    }
   }
 }
