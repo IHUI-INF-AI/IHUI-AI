@@ -31,7 +31,7 @@ import {
   type ModelCapabilityKey,
   type ModelUsageCategory,
 } from '@/components/chat/model-tier-utils'
-import { formatMediaUnitPrice } from '@/components/chat/model-price-display'
+import { formatMediaUnitPrice, formatMediaUnitPriceLabel } from '@/components/chat/model-price-display'
 
 export function isBlockingReason(reason: string): boolean {
   return reason === 'quota' || reason === 'auth' || reason === 'model_missing'
@@ -506,6 +506,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const value = opt.pointsMultiplier
   const mediaUnitPrice = formatMediaUnitPrice(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
+  const mediaUnitPriceLabel = formatMediaUnitPriceLabel(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {/* 正式版(灰色徽章) */}
@@ -533,10 +534,14 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           aria-label={t('modelLockedHint')}
         />
       )}
-      {/* 价格(右对齐灰色文本):按单位计费的媒体模型显示真实智汇值/张、/秒、/次;
-          其余模型显示倍率 */}
+      {/* 价格(右对齐灰色文本):按单位计费的媒体模型显示紧凑单位价 43.2/张、/秒、/次,
+          完整“智汇值”口径放在悬停提示里;其余模型显示倍率 */}
       {mediaUnitPrice ? (
-        <span className="shrink-0 text-body tabular-nums text-muted-foreground">
+        <span
+          className="shrink-0 text-body tabular-nums text-muted-foreground"
+          title={mediaUnitPriceLabel ?? undefined}
+          aria-label={mediaUnitPriceLabel ?? undefined}
+        >
           {mediaUnitPrice}
         </span>
       ) : value !== undefined ? (

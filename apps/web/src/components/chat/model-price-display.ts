@@ -13,23 +13,43 @@ export function formatPointsAmount(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/\.?0+$/, '')
 }
 
+function mediaUnitOf(billingMode: string | undefined, videoUnit?: string | null): string {
+  if (billingMode === 'per_image') return '张'
+  if (billingMode === 'per_video') return videoUnit === 'second' ? '秒' : '次'
+  if (billingMode === 'per_call') return '次'
+  return ''
+}
+
+function hasValidUnitPrice(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 /**
- * 媒体模型按单位计费文案。
- * 图片/视频/音频这些模型不按 points_multiplier 扣费,必须显示真实单位价:
- * 43.2 智汇值/张、X 智汇值/秒、X 智汇值/次。缺价返回 null(调用方回落倍率展示)。
+ * 媒体模型按单位计费的紧凑文案（选择器行内展示）:
+ * 43.2/张、12.96/秒、12.96/次。缺价返回 null(调用方回落倍率展示)。
  */
 export function formatMediaUnitPrice(
   perUnitPrice: number | undefined,
   billingMode: string | undefined,
   videoUnit?: string | null,
 ): string | null {
-  if (typeof perUnitPrice !== 'number' || !Number.isFinite(perUnitPrice) || perUnitPrice <= 0) {
-    return null
-  }
-  let unit = ''
-  if (billingMode === 'per_image') unit = '张'
-  else if (billingMode === 'per_video') unit = videoUnit === 'second' ? '秒' : '次'
-  else if (billingMode === 'per_call') unit = '次'
+  if (!hasValidUnitPrice(perUnitPrice)) return null
+  const unit = mediaUnitOf(billingMode, videoUnit)
+  if (!unit) return null
+  return `${formatPointsAmount(perUnitPrice)}/${unit}`
+}
+
+/**
+ * 媒体单位价完整说明（用于悬停提示与读屏）:
+ * 43.2 智汇值/张、12.96 智汇值/秒、12.96 智汇值/次。
+ */
+export function formatMediaUnitPriceLabel(
+  perUnitPrice: number | undefined,
+  billingMode: string | undefined,
+  videoUnit?: string | null,
+): string | null {
+  if (!hasValidUnitPrice(perUnitPrice)) return null
+  const unit = mediaUnitOf(billingMode, videoUnit)
   if (!unit) return null
   return `${formatPointsAmount(perUnitPrice)} 智汇值/${unit}`
 }
