@@ -17982,6 +17982,8 @@
       "sqlite": "亞馬遜雲"
     },
     "ecosystem": "生態合作",
+    "expandIcons": "展開 {count} 個平臺圖標",
+    "collapseIcons": "收起平臺圖標",
     "icp": "吉ICP備2025027274號",
     "internationalModels": "國際大模型",
     "modelItems": {

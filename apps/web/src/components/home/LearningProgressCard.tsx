@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, ChevronRight } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
 import { getAllStudyProgress } from '@ihui/api-client'
 import { HOME_PROGRESS_BAR_HEIGHT_PX } from '@ihui/shared/ui/home-layout-spec'
@@ -52,10 +52,7 @@ export function LearningProgressCard() {
       </header>
       <div className="px-5 pb-5">
         {isAuthenticated && isLoading ? (
-          <div
-            className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3"
-            aria-hidden="true"
-          >
+          <div className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
             {[0, 1, 2].map((i) => (
               <div key={i} className="space-y-2.5 rounded-lg bg-muted/30 p-3.5">
                 <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
@@ -67,10 +64,19 @@ export function LearningProgressCard() {
         ) : !isAuthenticated || items.length === 0 ? (
           <Link
             href="/learn"
-            className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-lg bg-muted/30 text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="group flex min-h-[104px] items-center gap-4 rounded-lg bg-muted/30 px-4 py-4 text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
-            <BookOpen className="h-5 w-5 opacity-60" aria-hidden="true" />
-            <span>{t('progressEmpty')}</span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-elevation-sm transition-transform duration-200 group-hover:scale-105">
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body font-medium text-foreground">
+                {t('progressEmpty')}
+              </span>
+            </span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-card/70 text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </span>
           </Link>
         ) : (
           <div className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">

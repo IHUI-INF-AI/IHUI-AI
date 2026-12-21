@@ -83,6 +83,43 @@ describe('完整工作台不再走 WebView', () => {
     expect(remote).toContain('/remote?device=${encodeURIComponent(device.deviceId)}')
     const screen = readFileSync(resolve(SRC, 'screens/RemoteControlScreen.tsx'), 'utf8')
     expect(screen).toContain('<WebViewScreen fixedUrl={url}')
+    expect(screen).toContain('fixedImmersive')
+  })
+
+  it('远控画面进入即强制横屏，离开才恢复竖屏', () => {
+    const webview = readFileSync(resolve(SRC, 'screens/WebViewScreen.tsx'), 'utf8')
+    expect(webview).toContain('useFocusEffect(')
+    expect(webview).toContain("AppState.addEventListener('change'")
+    expect(webview).toContain('windowWidth < windowHeight')
+    expect(webview).toContain('lockRemoteLandscape()')
+    const handleBack = webview.slice(
+      webview.indexOf('const handleBack ='),
+      webview.indexOf('const closeAfterPayment ='),
+    )
+    expect(handleBack).not.toContain('restorePortraitOrientation()')
+
+    const remote = readFileSync(resolve(SRC, 'screens/RemoteScreen.tsx'), 'utf8')
+    expect(remote.indexOf('lockRemoteLandscape()')).toBeGreaterThan(-1)
+    expect(remote.indexOf('lockRemoteLandscape()')).toBeLessThan(
+      remote.indexOf("navigation.navigate('RemoteControl'"),
+    )
+
+    const helper = readFileSync(resolve(SRC, 'lib/remote-orientation.ts'), 'utf8')
+    expect(helper).toContain('NativeModules.IHUIOrientation')
+    expect(helper).toContain('orientationBridge?.lockLandscape()')
+    expect(helper).toContain('orientationBridge.lockPortrait()')
+
+    const kotlin = readFileSync(
+      resolve(ROOT, 'plugins/templates/orientation/android/OrientationModule.kt'),
+      'utf8',
+    )
+    const lockBody = kotlin.slice(
+      kotlin.indexOf('fun lockLandscape()'),
+      kotlin.indexOf('fun lockPortrait()'),
+    )
+    expect(lockBody).toContain('SCREEN_ORIENTATION_SENSOR_LANDSCAPE')
+    expect(lockBody).not.toContain('SCREEN_ORIENTATION_PORTRAIT')
+    expect(lockBody).not.toContain('SCREEN_ORIENTATION_UNSPECIFIED')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

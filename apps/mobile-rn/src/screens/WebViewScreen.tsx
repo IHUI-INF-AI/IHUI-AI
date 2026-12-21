@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View } from 'react-native'
+import { AppState, BackHandler, Text, useWindowDimensions, View } from 'react-native'
 import { Button, Loading } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
-import { useNavigation } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { generateSsoCode } from '@ihui/api-client'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -23,6 +23,7 @@ import {
   parseWebviewBridgeEvent,
 } from '@ihui/shared'
 import { canStepBackInAdminHistory } from '../lib/webview-history'
+import { lockRemoteLandscape, restorePortraitOrientation } from '../lib/remote-orientation'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { BackChevron, PageShell } from '@ihui/rn-app'
@@ -39,49 +40,6 @@ type WebViewHandle = {
 const WebView = WebViewRN as any
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-/** 远控屏方向锁的代数：防止快速进出时上一屏的延时解锁把下一屏的横屏解掉。 */
-let immersiveLockGeneration = 0
-
-/**
- * 方向桥（Android 原生，见 android/.../orientation/OrientationModule.kt）。
- *
- * 不用 expo-screen-orientation：它的依赖声明被并发自愈回滚，Expo autolinking 没把它装进包，
- * 而 JS 侧 import 到缺失的原生模块会在启动即崩。原生桥只有三个动作，最稳。
- */
-type OrientationBridge = {
-  lockLandscape: () => void
-  lockPortrait: () => void
-  unlock: () => void
-}
-const orientationBridge: OrientationBridge | undefined =
-  Platform.OS === 'android'
-    ? (NativeModules.IHUIOrientation as OrientationBridge | undefined)
-    : undefined
-
-/** 远控画面锁横屏：Activity 级锁向，压过系统「自动旋转/方向锁定」开关。 */
-function lockImmersiveLandscape(): void {
-  immersiveLockGeneration += 1
-  orientationBridge?.lockLandscape()
-}
-
-/**
- * 退出远控后交还方向（2026-12-11 真机定谳）。
- *
- * 只把方向交还系统（unspecified）是不够的：系统「自动旋转」关着时会停在最后一次的
- * 横屏。所以先锁竖屏让用户立刻可用，再把方向交还系统；期间若又进了远控
- * （generation 变了）就不再解锁。
- */
-function restorePortraitOrientation(): void {
-  if (!orientationBridge) return
-  immersiveLockGeneration += 1
-  const generation = immersiveLockGeneration
-  orientationBridge.lockPortrait()
-  setTimeout(() => {
-    if (immersiveLockGeneration !== generation) return
-    orientationBridge.unlock()
-  }, 800)
-}
 
 /**
  * 一级入口固定 URL 屏的站内回退判据（2026-12-10 真机定谳）。
@@ -243,13 +201,14 @@ export function WebViewScreen({
   const webViewRef = useRef<WebViewHandle | null>(null)
   const navHistoryRef = useRef<string[]>([url])
   const hasLoadedRef = useRef(false)
+  const immersiveFocusedRef = useRef(false)
   const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // 2026-12-11 真机定谳:公司页等 tab 根屏的 WebView 在横屏(820dp 容器)下仍按
   // device-width(360dp)排版 —— 左侧手机图标条常驻、右侧整块黑边,页面只占左半屏。
   // 页面 viewport 声明 width=device-width,但 Android WebView 解析出的 device-width
   // 不随容器旋转更新 ⇒ 在文档创建前把 viewport 钉到容器实际逻辑宽度,桌面布局(≥640px)
   // 才会生效。immersive(远程控制)画面不注入,保持被控端原始比例。
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const viewportFixScript = immersive
     ? undefined
     : `(function(){try{var w=${Math.max(320, Math.round(windowWidth))};var m=document.querySelector('meta[name="viewport"]');if(!m){m=document.createElement('meta');m.setAttribute('name','viewport');document.head.appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');}catch(e){};try{localStorage.setItem('theme','${resolvedTheme}');}catch(e){}})();`
@@ -317,11 +276,11 @@ export function WebViewScreen({
       navigation.navigate('Main', { screen: fixedBackToTab } as never)
       return
     }
-    // 远控画面（immersive）：先交还竖屏再退出，且用 goBack 退回设备列表 ——
-    // goBack 一定会卸载本屏（停掉 H5 的拉流），而 navigate('Main') 会把本屏
-    // 留在栈里继续吃流量，方向锁的卸载清理也不会跑（2026-12-11 真机实测）。
+    // 远控画面（immersive）：用 goBack 退回设备列表 —— goBack 一定会卸载本屏
+    // （停掉 H5 的拉流），而 navigate('Main') 会把本屏留在栈里继续吃流量。
+    // 方向由下方 focus cleanup 在离开时恢复竖屏，不在退出动作一开始就转回竖屏，
+    // 避免远控画面还可见时被短暂切成竖屏（2026-12-21 李总定规：远控中永远横屏）。
     if (immersive) {
-      restorePortraitOrientation()
       if (navigation.canGoBack()) navigation.goBack()
       else navigation.navigate('Main', undefined as never)
       return
@@ -451,16 +410,38 @@ export function WebViewScreen({
   useWebviewLoadWatchdog(loading, handleLoadTimeout)
 
   /**
-   * 远控画面强制横屏（2026-12-11 机主定案）。
+   * 远控画面强制横屏（2026-12-11 机主定案，2026-12-21 李总强化）。
    *
-   * 日常页面跟随系统方向（竖屏可用）；只有 immersive 的远控观看屏必须横过来，
-   * 因为被控桌面是横向布局，竖屏里等于看一条缝。
+   * 只要进入远控电脑画面，全程必须横屏，不接受竖屏：
+   *  - 进入/重新获得焦点立刻锁横屏；
+   *  - App 从后台回到前台再次锁横屏，防止系统或电量策略清掉 Activity 方向请求；
+   *  - 若窗口意外变成竖屏尺寸（系统忽略方向请求等），立即重新锁回横屏；
+   *  - 只有离开远控屏（失焦/卸载）才恢复竖屏。
    */
+  useFocusEffect(
+    useCallback(() => {
+      if (!immersive) return
+      immersiveFocusedRef.current = true
+      lockRemoteLandscape()
+      return () => {
+        immersiveFocusedRef.current = false
+        restorePortraitOrientation()
+      }
+    }, [immersive]),
+  )
+
   useEffect(() => {
     if (!immersive) return
-    lockImmersiveLandscape()
-    return () => restorePortraitOrientation()
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && immersiveFocusedRef.current) lockRemoteLandscape()
+    })
+    return () => sub.remove()
   }, [immersive])
+
+  useEffect(() => {
+    if (!immersive || !immersiveFocusedRef.current) return
+    if (windowWidth < windowHeight) lockRemoteLandscape()
+  }, [immersive, windowWidth, windowHeight])
 
   const headerTitle =
     title ||

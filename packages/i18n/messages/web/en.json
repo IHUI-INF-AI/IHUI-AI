@@ -17987,6 +17987,8 @@
       "sqlite": "Amazon Web Services"
     },
     "ecosystem": "Ecosystem Partners",
+    "expandIcons": "Show {count} platform icons",
+    "collapseIcons": "Hide platform icons",
     "icp": "Ji ICP No. 2025027274",
     "internationalModels": "International Models",
     "modelItems": {

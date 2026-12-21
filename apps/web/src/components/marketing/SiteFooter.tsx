@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Clock, Copy, ExternalLink } from 'lucide-react'
+import { ChevronDown, Clock, Copy, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
@@ -71,6 +71,12 @@ const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] 
   { titleKey: 'cloudDatabases', items: DATABASES },
 ]
 
+// 可收起的平台/生态/推广图标总数(仅用于展开按钮文案;二维码不收起)
+const FOOTER_HIDDEN_ICON_COUNT =
+  SUPPORTED.length +
+  ECOSYSTEM_GROUPS.reduce((sum, g) => sum + g.items.length, 0) +
+  PROMOTIONS.length
+
 // 排版原子 — v10 拉高放宽
 // - footer padding py-2 min-[768px]:py-3(从 v9 py-0.5 min-[768px]:py-1 拉回,footer 整体从 95px → ~140px)
 // - section title: text-size-caption(从 v9 text-size-badge 放大 1px,可读性更佳)
@@ -92,6 +98,8 @@ const FOOTER_BTN = 'text-muted-foreground transition-colors hover:text-primary c
 // 其它(带颜色前景):不加任何 filter,保持原色
 const MONO_FILTER = 'invert dark:invert-0'
 const DARK_INVERT_FILTER = 'dark:invert'
+// 展开区图标在用户点击后才挂载，直接立即加载，避免内嵌浏览器里懒加载不触发
+const IMG_EAGER = { loading: 'eager' as const, decoding: 'async' as const }
 
 function PlatformIcon({
   name,
@@ -99,12 +107,14 @@ function PlatformIcon({
   href,
   mono,
   darkInvert,
+  eager,
 }: {
   name: string
   src: string
   href?: string
   mono?: boolean
   darkInvert?: boolean
+  eager?: boolean
 }) {
   const filter = mono ? ` ${MONO_FILTER}` : darkInvert ? ` ${DARK_INVERT_FILTER}` : ''
   const img = (
@@ -114,7 +124,7 @@ function PlatformIcon({
       width={14}
       height={14}
       className={`${ICON_IMG}${filter}`}
-      {...IMG_LAZY}
+      {...(eager ? IMG_EAGER : IMG_LAZY)}
     />
   )
   const className = ICON_BOX
@@ -233,6 +243,8 @@ export function SiteFooter({ className }: { className?: string }) {
   const tbl = useTranslations('businessLicense')
   const dlg = useDialogSwitch()
   const footerRef = React.useRef<HTMLElement>(null)
+  // 2026-12-21 李总反馈页脚图标墙占用高度太高：默认收起平台/生态/推广图标，保留公司信息、二维码与备案。
+  const [showIcons, setShowIcons] = React.useState(false)
 
   // 2026-12-21: 原生 loading="lazy" 在部分内嵌浏览器/后台标签中不会触发交叉观察,
   // 页脚 87 个图标会长期空白并把页脚撑高。保持 SSR 阶段 lazy(避免进入首屏 preload),
@@ -438,47 +450,70 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
           </div>
 
-          {/* 栏 2: 生态合作 — 支持平台整行网格 + 4 类分组(按容器宽度 2 列 / 4 列) */}
+          {/* 栏 2: 生态合作 — 默认收起图标墙，仅保留标题与展开按钮；展开后支持平台整行网格 + 4 类分组 */}
           <div className="site-footer-ecosystem space-y-2">
-            <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
-            <div className="space-y-1">
-              <h5 className="text-size-caption font-medium text-foreground/50">
-                {t('supportedPlatforms')}
-              </h5>
-              <div className="site-footer-platforms">
-                {SUPPORTED.map((p) => (
-                  <PlatformIcon
-                    key={p.nameKey}
-                    name={t(p.nameKey)}
-                    src={p.src}
-                    mono={p.mono}
-                    darkInvert={p.darkInvert}
-                    {...(p.href ? { href: p.href } : {})}
-                  />
-                ))}
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
+              <button
+                type="button"
+                aria-expanded={showIcons}
+                aria-controls="site-footer-ecosystem-panel"
+                onClick={() => setShowIcons((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+              >
+                {showIcons
+                  ? t('collapseIcons')
+                  : t('expandIcons', { count: FOOTER_HIDDEN_ICON_COUNT })}
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${showIcons ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
-            <div className="site-footer-groups">
-              {ECOSYSTEM_GROUPS.map((g) => (
-                <div key={g.titleKey} className="space-y-1">
+            {showIcons && (
+              <div id="site-footer-ecosystem-panel" className="space-y-2">
+                <div className="space-y-1">
                   <h5 className="text-size-caption font-medium text-foreground/50">
-                    {t(g.titleKey)}
+                    {t('supportedPlatforms')}
                   </h5>
-                  <div className="flex flex-wrap gap-1">
-                    {g.items.map((p) => (
+                  <div className="site-footer-platforms">
+                    {SUPPORTED.map((p) => (
                       <PlatformIcon
                         key={p.nameKey}
                         name={t(p.nameKey)}
                         src={p.src}
                         mono={p.mono}
                         darkInvert={p.darkInvert}
+                        eager
                         {...(p.href ? { href: p.href } : {})}
                       />
                     ))}
                   </div>
                 </div>
-              ))}
-            </div>
+                <div className="site-footer-groups">
+                  {ECOSYSTEM_GROUPS.map((g) => (
+                    <div key={g.titleKey} className="space-y-1">
+                      <h5 className="text-size-caption font-medium text-foreground/50">
+                        {t(g.titleKey)}
+                      </h5>
+                      <div className="flex flex-wrap gap-1">
+                        {g.items.map((p) => (
+                          <PlatformIcon
+                            key={p.nameKey}
+                            name={t(p.nameKey)}
+                            src={p.src}
+                            mono={p.mono}
+                            darkInvert={p.darkInvert}
+                            eager
+                            {...(p.href ? { href: p.href } : {})}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 栏 3: 官方推广 + QR(v10 配合 footer 拉高)
@@ -486,17 +521,20 @@ export function SiteFooter({ className }: { className?: string }) {
               - gap-2 + pt-1 */}
           <div className="site-footer-promo space-y-1">
             <h4 className={SECTION_TITLE}>{t('officialPromotion')}</h4>
-            <div className="flex flex-wrap gap-1">
-              {PROMOTIONS.map((p) => (
-                <PlatformIcon
-                  key={p.nameKey}
-                  name={t(p.nameKey)}
-                  src={p.src}
-                  mono={p.mono}
-                  {...(p.href ? { href: p.href } : {})}
-                />
-              ))}
-            </div>
+            {showIcons && (
+              <div className="flex flex-wrap gap-1">
+                {PROMOTIONS.map((p) => (
+                  <PlatformIcon
+                    key={p.nameKey}
+                    name={t(p.nameKey)}
+                    src={p.src}
+                    mono={p.mono}
+                    eager
+                    {...(p.href ? { href: p.href } : {})}
+                  />
+                ))}
+              </div>
+            )}
             <div className="flex gap-2 pt-1">
               {QRS.map((q) => (
                 <QrItem key={q.src} qr={q} t={t} />
