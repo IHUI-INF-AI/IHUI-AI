@@ -5,13 +5,22 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronDown, ChevronUp, ExternalLink, Flame, GitMerge } from 'lucide-react'
+import { ChevronDown, ChevronUp, ExternalLink, Flame, GitMerge, Sparkles } from 'lucide-react'
 import type { NewsEngineCluster } from '@ihui/shared/news'
 
 import { EngineHeatBadge, EngineTierBadge, formatEngineDate } from './NewsEngineBadges'
+import { NewsEngineEventDialog } from './NewsEngineEventDialog'
 import { cn } from '@/lib/utils'
 
-function ClusterCard({ cluster, rank }: { cluster: NewsEngineCluster; rank: number }) {
+function ClusterCard({
+  cluster,
+  rank,
+  onOpenEvent,
+}: {
+  cluster: NewsEngineCluster
+  rank: number
+  onOpenEvent: (cluster: NewsEngineCluster) => void
+}) {
   const [expanded, setExpanded] = React.useState(false)
   return (
     <article className="rounded-2xl bg-card p-4 shadow-sm">
@@ -72,6 +81,15 @@ function ClusterCard({ cluster, rank }: { cluster: NewsEngineCluster; rank: numb
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => onOpenEvent(cluster)}
+              aria-label={`打开情报室：${cluster.title}`}
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              打开情报室
+            </button>
             <button
               type="button"
               aria-expanded={expanded}
@@ -141,6 +159,7 @@ export function NewsEngineClusters({
   totalClusters?: number
 }) {
   const [showAll, setShowAll] = React.useState(false)
+  const [activeCluster, setActiveCluster] = React.useState<NewsEngineCluster | null>(null)
   const visible = showAll ? clusters : clusters.slice(0, 4)
 
   return (
@@ -165,7 +184,12 @@ export function NewsEngineClusters({
         <>
           <div className="space-y-2.5">
             {visible.map((cluster, index) => (
-              <ClusterCard key={cluster.id} cluster={cluster} rank={index + 1} />
+              <ClusterCard
+                key={cluster.id}
+                cluster={cluster}
+                rank={index + 1}
+                onOpenEvent={setActiveCluster}
+              />
             ))}
           </div>
           {clusters.length > 4 ? (
@@ -179,6 +203,12 @@ export function NewsEngineClusters({
           ) : null}
         </>
       )}
+      <NewsEngineEventDialog
+        cluster={activeCluster}
+        onOpenChange={(open) => {
+          if (!open) setActiveCluster(null)
+        }}
+      />
     </section>
   )
 }
