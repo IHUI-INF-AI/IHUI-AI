@@ -1452,6 +1452,10 @@ async def run_agent_messages(
     turn_timeout: float = 180.0,
 ) -> dict[str, Any]:
     """把多轮 user 消息依次喂给生产 AgentLoopV2,返回最终答复与全部调用。"""
+    from agentloop_multiturn_bench import (
+        reset_bench_affinity_session,
+        set_bench_affinity_session,
+    )
     from app.core.token_baseline import CHAIN_MAIN
     from app.services.agent_loop_v2 import AgentLoopV2
 
@@ -1475,35 +1479,41 @@ async def run_agent_messages(
     messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
     calls: list[dict[str, Any]] = []
     final_text = ""
-    for turn_messages in turns or []:
-        for message in turn_messages:
-            if not isinstance(message, dict):
-                continue
-            messages.append(
-                {
-                    "role": str(message.get("role") or "user"),
-                    "content": str(message.get("content") or ""),
-                }
-            )
-        result = await asyncio.wait_for(loop.run(messages), timeout=turn_timeout)
-        # AgentLoopV2 把网关/模型异常收口成 success=False + error，而不是抛异常；
-        # 旧实现只看 final_response，会把“主模型和 auto 兜底全部失败”记成空答复普通答错，
-        # 既触发不了供给熔断，还会让全 0 报告冒充真实分数。
-        if not bool(getattr(result, "success", True)):
-            reason = str(getattr(result, "stop_reason", "") or "unknown").strip()
-            detail = str(getattr(result, "error", "") or "").strip()
-            raise RuntimeError(
-                f"agent_loop_failed({reason}): {detail or '无有效回复'}"
-            )
-        # 2026-12-21:AgentLoopV2 在「已有成功工具回执后模型调用异常」时会收口成
-        # success=True 的回执占位答复(末轮模型总结不可用)。评测侧必须识别迭代里的
-        # 上游异常并按供给失败重试/中止,不能把占位回执当模型最终答案判错。
-        _supply_err = _result_iteration_supply_error(result)
-        if _supply_err:
-            raise RuntimeError(_supply_err)
-        calls.extend(_result_tool_calls(result))
-        final_text = str(getattr(result, "final_response", "") or "")
-    return {"final_text": final_text, "calls": calls}
+    # 2026-12-21:每个评测题一个独立亲和会话(user 字段),避免同 API Key 的
+    # 多题并行共用一个 Trae conversationId 被上游按并发拒绝。
+    affinity_token = set_bench_affinity_session(session_id)
+    try:
+        for turn_messages in turns or []:
+            for message in turn_messages:
+                if not isinstance(message, dict):
+                    continue
+                messages.append(
+                    {
+                        "role": str(message.get("role") or "user"),
+                        "content": str(message.get("content") or ""),
+                    }
+                )
+            result = await asyncio.wait_for(loop.run(messages), timeout=turn_timeout)
+            # AgentLoopV2 把网关/模型异常收口成 success=False + error，而不是抛异常；
+            # 旧实现只看 final_response，会把“主模型和 auto 兜底全部失败”记成空答复普通答错，
+            # 既触发不了供给熔断，还会让全 0 报告冒充真实分数。
+            if not bool(getattr(result, "success", True)):
+                reason = str(getattr(result, "stop_reason", "") or "unknown").strip()
+                detail = str(getattr(result, "error", "") or "").strip()
+                raise RuntimeError(
+                    f"agent_loop_failed({reason}): {detail or '无有效回复'}"
+                )
+            # 2026-12-21:AgentLoopV2 在「已有成功工具回执后模型调用异常」时会收口成
+            # success=True 的回执占位答复(末轮模型总结不可用)。评测侧必须识别迭代里的
+            # 上游异常并按供给失败重试/中止,不能把占位回执当模型最终答案判错。
+            _supply_err = _result_iteration_supply_error(result)
+            if _supply_err:
+                raise RuntimeError(_supply_err)
+            calls.extend(_result_tool_calls(result))
+            final_text = str(getattr(result, "final_response", "") or "")
+        return {"final_text": final_text, "calls": calls}
+    finally:
+        reset_bench_affinity_session(affinity_token)
 
 
 def _result_iteration_supply_error(result: Any) -> str:
@@ -2532,6 +2542,22 @@ def main() -> int:
                         existing_by_id[str(item.get("id"))] = item
             except (OSError, ValueError, TypeError):
                 existing_by_id = {}
+        # 2026-12-21：上一轮 resume 若被供给中断，成果落在 .resume.partial.json；
+        # 续跑必须先把它并入已完成集，否则每次中断都会重跑已答完的题。
+        partial_path = Path(f"{out_path}.resume.partial.json")
+        if args.resume and partial_path.exists():
+            try:
+                partial_prior = json.loads(partial_path.read_text(encoding="utf-8"))
+                for item in partial_prior.get("results") or []:
+                    if (
+                        isinstance(item, dict)
+                        and item.get("id")
+                        and not _supply_error_of_result(item)
+                        and not str(item.get("error") or "").strip()
+                    ):
+                        existing_by_id[str(item.get("id"))] = item
+            except (OSError, ValueError, TypeError):
+                pass
         cases_to_run = []
         for case in cases:
             prior_res = existing_by_id.get(str(case.get("id")))

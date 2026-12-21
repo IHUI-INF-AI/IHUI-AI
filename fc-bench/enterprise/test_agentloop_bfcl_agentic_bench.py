@@ -1055,4 +1055,83 @@ def test_build_live_llm_requires_model_and_builds_openai_compat(monkeypatch):
     assert getattr(llm, "base_url", "") == "http://127.0.0.1:9999/v1"
     assert getattr(llm, "api_key", "") == "test-key"
     assert getattr(llm, "timeout", 0) == 12.0
+
+
+def test_openai_compat_llm_sends_session_scoped_user_only_inside_context(monkeypatch):
+    import agentloop_multiturn_bench as mt
+
+    bodies: list[dict] = []
+
+    class _Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}}]}
+
+    class _Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json=None, headers=None):
+            bodies.append(dict(json or {}))
+            return _Resp()
+
+    monkeypatch.setattr(mt.httpx, "AsyncClient", _Client)
+    llm = mt.OpenAICompatLLM("m", "http://127.0.0.1:8815/v1", "k", timeout=5, attempts=1)
+    asyncio.run(llm([{"role": "user", "content": "hi"}], []))
+    assert "user" not in bodies[-1]
+
+    token = mt.set_bench_affinity_session("case-1")
+    try:
+        asyncio.run(llm([{"role": "user", "content": "hi"}], []))
+    finally:
+        mt.reset_bench_affinity_session(token)
+    assert bodies[-1].get("user") == "fc-bench:case-1"
+
+    asyncio.run(llm([{"role": "user", "content": "hi"}], []))
+    assert "user" not in bodies[-1]
+
+
+def test_run_agent_messages_binds_affinity_session_and_resets(monkeypatch):
+    from types import SimpleNamespace
+
+    import agentloop_multiturn_bench as mt
+    import app.services.agent_loop_v2 as alv2
+
+    seen: list[str] = []
+
+    class _CaptureLoop:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def run(self, messages):
+            seen.append(mt._BENCH_AFFINITY_SESSION.get())
+            return SimpleNamespace(
+                success=True,
+                stop_reason="done",
+                error="",
+                final_response="ok",
+                iterations=[],
+            )
+
+    monkeypatch.setattr(alv2, "AgentLoopV2", _CaptureLoop)
+    out = asyncio.run(
+        ab.run_agent_messages(
+            object(),
+            [],
+            [[{"role": "user", "content": "hello"}]],
+            session_id="bfcl-case-42",
+            turn_timeout=5.0,
+        )
+    )
+    assert out["final_text"] == "ok"
+    assert seen == ["bfcl-case-42"]
+    assert mt._BENCH_AFFINITY_SESSION.get() == ""
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
