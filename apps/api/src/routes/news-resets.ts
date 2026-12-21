@@ -78,6 +78,46 @@ function providerRouteParam(params: unknown): string {
   return firstQueryValue(rec.provider).trim().toLowerCase()
 }
 
+/** Agent 单服务重置详情:默认 Markdown,format=json 返回与公开详情一致的 { code, message, data } */
+async function sendAgentProviderDetail(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  provider: string,
+) {
+  if (!NEWS_RESET_PROVIDERS.some((item) => item.id === provider)) {
+    reply.code(404)
+    return error(404, '未找到该服务的重置监控，仅支持 codex / antigravity / claude / grok-bot / minimax')
+  }
+  try {
+    const detail = await getNewsResetDetail(provider)
+    if (!detail) {
+      reply.code(404)
+      return error(404, '该服务的重置快照尚未同步，请稍后再试')
+    }
+    const query = (request.query ?? {}) as Record<string, unknown>
+    const format = firstQueryValue(query.format).trim().toLowerCase()
+    if (format === 'json') {
+      return sendConditional({
+        request,
+        reply,
+        body: JSON.stringify(success(detail)),
+        contentType: 'application/json; charset=utf-8',
+      })
+    }
+    const normalized = normalizeNewsResetDetail(detail, detail.provider)
+    return sendConditional({
+      request,
+      reply,
+      body: renderNewsResetProviderMarkdown(normalized),
+      contentType: 'text/markdown; charset=utf-8',
+    })
+  } catch (err) {
+    request.log.error({ err, provider }, 'news-resets agent detail failed')
+    reply.code(500)
+    return error(500, '额度重置 Agent 接口暂时不可用，请稍后重试')
+  }
+}
+
 export const newsResetsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/news/resets', async (request, reply) => {
     try {
@@ -221,28 +261,13 @@ export const newsResetsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/news/agent/resets/:provider', async (request, reply) => {
-    const provider = providerRouteParam(request.params)
-    if (!NEWS_RESET_PROVIDERS.some((item) => item.id === provider)) {
-      reply.code(404)
-      return error(404, '未找到该服务的重置监控，仅支持 codex / antigravity / claude / grok-bot / minimax')
-    }
-    try {
-      const detail = await getNewsResetDetail(provider)
-      if (!detail) {
-        reply.code(404)
-        return error(404, '该服务的重置快照尚未同步，请稍后再试')
-      }
-      const normalized = normalizeNewsResetDetail(detail, detail.provider)
-      return sendConditional({
-        request,
-        reply,
-        body: renderNewsResetProviderMarkdown(normalized),
-        contentType: 'text/markdown; charset=utf-8',
-      })
-    } catch (err) {
-      request.log.error({ err, provider }, 'news-resets agent detail failed')
-      reply.code(500)
-      return error(500, '额度重置 Agent 接口暂时不可用，请稍后重试')
-    }
+    return sendAgentProviderDetail(request, reply, providerRouteParam(request.params))
   })
+
+  // 与 AIHOT 五家重置专用 Agent 路径兼容的别名,统一落到同一份详情归一与渲染实现
+  for (const item of NEWS_RESET_PROVIDERS) {
+    server.get(`/news/agent/${item.id}-resets`, async (request, reply) => {
+      return sendAgentProviderDetail(request, reply, item.id)
+    })
+  }
 }

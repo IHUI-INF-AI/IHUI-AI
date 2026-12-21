@@ -408,6 +408,44 @@ export function buildNewsAgentOpenApi(): Record<string, unknown> {
           '返回全部资讯主题分组、slug、名称与匹配关键词，供 latest/search/changes 等接口的 topic 参数直接使用。',
         parameters: [formatParameter],
       }),
+      '/api/news/agent/resets': agentAnswerPath({
+        operationId: 'getNewsResets',
+        summary: '五家 AI 服务额度重置监控总览',
+        description:
+          '返回 Codex / Antigravity / Claude / Grok Bot / MiniMax 五家服务的额度重置状态、最近重置事件、月历与预测统计。支持 format=json 直接取结构化数据；单服务详情同时提供 /api/news/agent/resets/{provider} 与 /api/news/agent/{provider}-resets 两种路径。',
+        parameters: [formatParameter],
+      }),
+      '/api/news/agent/resets/{provider}': agentAnswerPath({
+        operationId: 'getNewsResetProvider',
+        summary: '单个服务额度重置详情（通用路径）',
+        description:
+          '返回指定服务的重置快照、事件时间线、月历统计与预测。默认返回 Markdown；加 format=json 返回 { code, message, data } 结构化数据。',
+        parameters: [
+          {
+            name: 'provider',
+            in: 'path',
+            required: true,
+            description: '服务标识',
+            schema: {
+              type: 'string',
+              enum: ['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'],
+            },
+          },
+          formatParameter,
+        ],
+      }),
+      ...Object.fromEntries(
+        (['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'] as const).map((provider) => [
+          `/api/news/agent/${provider}-resets`,
+          agentAnswerPath({
+            operationId: `getNews${provider.replace(/(^|-)([a-z])/g, (_m, _d, ch: string) => ch.toUpperCase())}Resets`,
+            summary: `${provider} 额度重置监控详情`,
+            description:
+              '与 /api/news/agent/resets/{provider} 同源同数据的兼容别名路径。默认返回 Markdown；加 format=json 返回 { code, message, data } 结构化数据。',
+            parameters: [formatParameter],
+          }),
+        ]),
+      ),
       '/api/news/agent/snapshot': {
         get: {
           operationId: 'getNewsMirrorSnapshot',
