@@ -4,6 +4,7 @@
 
 import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { rnSpacing } from '@ihui/design-tokens'
@@ -73,10 +74,12 @@ export function ExamIntroScreen({
   return (
     <PageShell
       style={styles.scroll}
-      onBack={onBack}
-      backLabel={'返回'}
-      title={headerTitle}
-      colorScheme={colorScheme}
+      header={
+        <PageShell.Header colorScheme={colorScheme}>
+          <BackChevron onPress={onBack} label="返回" colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{headerTitle}</Text>
+        </PageShell.Header>
+      }
     >
       <BrandHero
         colorScheme={colorScheme}

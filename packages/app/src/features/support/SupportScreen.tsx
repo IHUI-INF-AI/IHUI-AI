@@ -7,6 +7,7 @@ import { Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
   createSupportStyles,
@@ -25,14 +26,9 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import {
-  CUSTOMER_SERVICE_PRIORITIES,
-  type CustomerServicePriority,
-  type CustomerServiceStatus,
-} from '@ihui/types'
-/** 工单状态/优先级(与后端 /api/customer-service 同域;取值统一来自 @ihui/types)。 */
-export type SupportTicketStatus = CustomerServiceStatus
-export type SupportTicketPriority = CustomerServicePriority
+/** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
+export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
+export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
 
 export interface SupportCategoryRow {
   id: string
@@ -145,7 +141,7 @@ const PRIORITY_KEYS: Record<
   urgent: 'supportPage.priorityUrgent',
 }
 
-const PRIORITY_OPTIONS: SupportTicketPriority[] = [...CUSTOMER_SERVICE_PRIORITIES]
+const PRIORITY_OPTIONS: SupportTicketPriority[] = ['low', 'medium', 'high', 'urgent']
 
 /**
  * 客服中心共享屏(Wave1 support 域,对齐 web /support 页三件套语义):
@@ -278,6 +274,17 @@ export function SupportScreen({
     }
   }
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron
+        onPress={selectedId ? closeDetail : onBack}
+        label={t('common.back')}
+        colorScheme={colorScheme}
+      />
+      <Text>{t('supportPage.title')}</Text>
+    </PageShell.Header>
+  )
+
   const statusBadge = (status: SupportTicketStatus) => {
     const palette = TICKET_STATUS_PALETTE[status]
     return (
@@ -307,11 +314,7 @@ export function SupportScreen({
     return (
       <PageShell
         style={[styles.container, hideBackground && styles.bgTransparent]}
-        onBack={selectedId ? closeDetail : onBack}
-        backLabel={t('common.back')}
-        title={t('supportPage.title')}
-        colorScheme={colorScheme}
-        hideHeader={hideHeader}
+        header={hideHeader ? null : header}
       >
         <ScrollView
           contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
@@ -458,11 +461,7 @@ export function SupportScreen({
   return (
     <PageShell
       style={[styles.container, hideBackground && styles.bgTransparent]}
-      onBack={selectedId ? closeDetail : onBack}
-      backLabel={t('common.back')}
-      title={t('supportPage.title')}
-      colorScheme={colorScheme}
-      hideHeader={hideHeader}
+      header={hideHeader ? null : header}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
