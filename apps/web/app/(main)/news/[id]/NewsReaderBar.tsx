@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   Download,
+  Highlighter,
   List,
   Maximize2,
   Minimize2,
@@ -34,6 +35,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ReaderOutlineDialog, ReaderSettingsDialog } from './NewsReaderDialogs'
 import { NewsPosterDialog } from './NewsPosterDialog'
+import { NewsReaderAnnotations } from './NewsReaderAnnotations'
 import {
   collectNewsReaderOutline,
   copyTextToClipboard,
@@ -45,8 +47,10 @@ import {
   useNewsReaderProgress,
   useNewsReaderSpeech,
 } from './use-news-reader-tools'
+import { useNewsReaderAnnotations } from './use-news-reader-annotations'
 
-const TOOL_CLASS = 'text-muted-foreground hover:text-foreground'
+const TOOL_COMPACT = 'gap-1 px-2'
+const TOOL_CLASS = `${TOOL_COMPACT} text-muted-foreground hover:text-foreground`
 
 export interface NewsReaderBarProps {
   article: NewsArticleDetail
@@ -83,6 +87,7 @@ export function NewsReaderBar({
   const stats = React.useMemo(() => countNewsReadingStats(readingHtml), [readingHtml])
   const progress = useNewsReaderProgress(article.id)
   const find = useNewsReaderFind(article.id)
+  const notes = useNewsReaderAnnotations(article)
   const speech = useNewsReaderSpeech(article)
 
   React.useEffect(
@@ -164,7 +169,9 @@ export function NewsReaderBar({
           {stats.readingMinutes > 0 ? `约 ${stats.readingMinutes} 分钟` : '暂无正文'}
           {stats.wordCount > 0 ? ` · ${stats.wordCount.toLocaleString('zh-CN')} 字` : ''}
         </span>
-        <span className="text-muted-foreground/80">支持目录跳转、文内查找、朗读与多端导出</span>
+        <span className="text-muted-foreground/80">
+          支持目录跳转、文内查找、朗读、批注与多端导出
+        </span>
       </div>
 
       <div className="news-reader-toolbar sticky top-0 z-20 -mx-3 mb-4 rounded-xl bg-card/95 px-3 py-2 shadow-elevation-sm backdrop-blur supports-[backdrop-filter]:bg-card/85">
@@ -224,6 +231,20 @@ export function NewsReaderBar({
             type="button"
             variant="ghost"
             size="xs"
+            aria-pressed={notes.panelOpen}
+            className={toolbarButtonClass(notes.panelOpen)}
+            onClick={() => {
+              if (notes.panelOpen) notes.setPanelOpen(false)
+              else notes.setPanelOpen(true)
+            }}
+          >
+            <Highlighter className="h-3.5 w-3.5" aria-hidden />
+            批注{notes.annotations.length > 0 ? ` ${notes.annotations.length}` : ''}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
             className={toolbarButtonClass()}
             onClick={() => setPosterOpen(true)}
           >
@@ -234,7 +255,7 @@ export function NewsReaderBar({
             type="button"
             variant={copyState === 'copied' ? 'secondary' : 'ghost'}
             size="xs"
-            className={copyState === 'copied' ? undefined : TOOL_CLASS}
+            className={copyState === 'copied' ? TOOL_COMPACT : TOOL_CLASS}
             onClick={() => void handleCopy()}
           >
             {copyState === 'copied' ? (
@@ -248,7 +269,7 @@ export function NewsReaderBar({
             asChild
             variant={downloadState === 'done' ? 'secondary' : 'ghost'}
             size="xs"
-            className={downloadState === 'done' ? undefined : TOOL_CLASS}
+            className={downloadState === 'done' ? TOOL_COMPACT : TOOL_CLASS}
           >
             <a
               href={exportHref ?? undefined}
@@ -404,6 +425,7 @@ export function NewsReaderBar({
         prefs={prefs}
         onChange={onPrefsChange}
       />
+      <NewsReaderAnnotations controller={notes} />
       <NewsPosterDialog open={posterOpen} onOpenChange={setPosterOpen} article={article} />
     </>
   )
