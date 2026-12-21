@@ -360,7 +360,7 @@ export default function AdminRelayKeyPoolPage() {
             setEnabled(v as 'all' | 'true' | 'false')
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="启用状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label="启用状态">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

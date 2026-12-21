@@ -361,7 +361,7 @@ export default function AdminRelayLogsPage() {
             setStatus(v as 'all' | 'success' | 'error')
           }}
         >
-          <SelectTrigger className={selectClass} aria-label={t('colStatus')}>
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('colStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -392,7 +392,7 @@ export default function AdminRelayLogsPage() {
             {t('aggregateStats')}
           </h3>
           <Select value={groupBy} onValueChange={(v) => setGroupBy(v as 'model' | 'day' | 'user')}>
-            <SelectTrigger className={selectClass} aria-label={t('colGroup')}>
+            <SelectTrigger className={selectClassCompactAuto} aria-label={t('colGroup')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

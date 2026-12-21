@@ -93,7 +93,7 @@ export function ArticleEditForm({
               value={form.categoryId}
               onValueChange={(v) => onFormChange({ ...form, categoryId: v })}
             >
-              <SelectTrigger className={selectClass} id="a-category">
+              <SelectTrigger className={selectClassNarrow} id="a-category">
                 <SelectValue placeholder={t('categoryPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
