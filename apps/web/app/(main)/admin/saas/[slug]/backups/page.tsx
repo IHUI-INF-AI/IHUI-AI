@@ -7,9 +7,9 @@
 import { AdminPageContainer } from '@/components/common'
 import PageClient from './PageClient'
 
-export function generateStaticParams() {
-  return [{ slug: '1' }]
-}
+import { singleSlugStaticParams } from '@/lib/static-params'
+
+export const generateStaticParams = singleSlugStaticParams
 
 export default function Page() {
   return (
