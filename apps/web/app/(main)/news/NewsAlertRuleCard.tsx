@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Pencil, Play, Send, Trash2 } from 'lucide-react'
 import {
-  describeNewsAlertChannels,
   maskNewsAlertWebhookUrl,
   newsTopicLabel,
   type NewsAlertRule,
@@ -36,13 +36,27 @@ export function NewsAlertRuleCard({
   onDelete,
 }: NewsAlertRuleCardProps) {
   const [confirming, setConfirming] = React.useState(false)
+  const t = useTranslations('newsAlert')
+  const locale = useLocale()
+  const channelLabels: Record<string, string> = {
+    in_app: t('channelInApp'),
+    feishu: t('channelFeishu'),
+    dingtalk: t('channelDingtalk'),
+  }
   const summaryParts: string[] = []
   if (rule.topics.length > 0) {
-    summaryParts.push(`主题：${rule.topics.map((slug) => newsTopicLabel(slug)).join(' / ')}`)
+    summaryParts.push(
+      t('topicsPrefix', { value: rule.topics.map((slug) => newsTopicLabel(slug)).join(' / ') }),
+    )
   }
-  if (rule.keywords.length > 0) summaryParts.push(`关键词：${rule.keywords.join('、')}`)
-  if (rule.onlySelected) summaryParts.push('仅精选')
-  if (rule.minScore > 0) summaryParts.push(`评分 ≥ ${rule.minScore}`)
+  if (rule.keywords.length > 0) {
+    summaryParts.push(t('keywordsPrefix', { value: rule.keywords.join(t('keywordSeparator')) }))
+  }
+  if (rule.onlySelected) summaryParts.push(t('onlySelected'))
+  if (rule.minScore > 0) summaryParts.push(t('scoreAtLeast', { score: rule.minScore }))
+  const channelsText =
+    rule.channels.map((channel) => channelLabels[channel] ?? channel).join(' + ') ||
+    t('noChannel')
 
   return (
     <div className="space-y-2.5 rounded-xl bg-muted/60 p-3.5">
@@ -58,45 +72,48 @@ export function NewsAlertRuleCard({
                   : 'bg-muted text-muted-foreground',
               )}
             >
-              {rule.enabled ? '运行中' : '已停用'}
+              {rule.enabled ? t('ruleRunning') : t('ruleDisabled')}
             </span>
           </div>
           <p className="text-caption text-muted-foreground">{summaryParts.join(' · ')}</p>
           <p className="text-caption text-muted-foreground">
-            {describeNewsAlertChannels(rule.channels)} · 上次扫描 {formatAlertTime(rule.lastRunAt)}{' '}
-            · 上次命中 {formatAlertTime(rule.lastMatchAt)}
+            {t('ruleMeta', {
+              channels: channelsText,
+              lastRun: formatAlertTime(rule.lastRunAt, locale, t('neverRun')),
+              lastMatch: formatAlertTime(rule.lastMatchAt, locale, t('neverRun')),
+            })}
           </p>
           {rule.channels.includes('feishu') && rule.feishuWebhookUrl ? (
             <p className="truncate text-caption text-muted-foreground">
-              飞书：{maskNewsAlertWebhookUrl(rule.feishuWebhookUrl)}
+              {t('feishuMask', { url: maskNewsAlertWebhookUrl(rule.feishuWebhookUrl) })}
             </p>
           ) : null}
           {rule.channels.includes('dingtalk') && rule.dingtalkWebhookUrl ? (
             <p className="truncate text-caption text-muted-foreground">
-              钉钉：{maskNewsAlertWebhookUrl(rule.dingtalkWebhookUrl)}
+              {t('dingtalkMask', { url: maskNewsAlertWebhookUrl(rule.dingtalkWebhookUrl) })}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <Button type="button" variant="secondary" size="sm" onClick={onToggle} disabled={busy}>
-            {rule.enabled ? '停用' : '启用'}
+            {rule.enabled ? t('disable') : t('enable')}
           </Button>
           <Button type="button" variant="secondary" size="sm" onClick={onScan} disabled={busy}>
             <Play className="h-3.5 w-3.5" aria-hidden />
-            立即扫描
+            {t('scanNow')}
           </Button>
           <Button type="button" variant="secondary" size="sm" onClick={onTest} disabled={busy}>
             <Send className="h-3.5 w-3.5" aria-hidden />
-            测试
+            {t('test')}
           </Button>
           <Button type="button" variant="secondary" size="sm" onClick={onEdit} disabled={busy}>
             <Pencil className="h-3.5 w-3.5" aria-hidden />
-            编辑
+            {t('edit')}
           </Button>
           {confirming ? (
             <>
               <Button type="button" size="sm" onClick={onDelete} disabled={busy}>
-                确认删除
+                {t('confirmDelete')}
               </Button>
               <Button
                 type="button"
@@ -105,7 +122,7 @@ export function NewsAlertRuleCard({
                 onClick={() => setConfirming(false)}
                 disabled={busy}
               >
-                取消
+                {t('cancel')}
               </Button>
             </>
           ) : (
@@ -115,7 +132,7 @@ export function NewsAlertRuleCard({
               size="sm"
               onClick={() => setConfirming(true)}
               disabled={busy}
-              aria-label={`删除规则 ${rule.name}`}
+              aria-label={t('deleteAria', { name: rule.name })}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
             </Button>

@@ -18,6 +18,13 @@ export const DELIVERY_STATUS_LABEL: Record<NewsAlertDelivery['status'], string> 
   pending: '处理中',
 }
 
+export const DELIVERY_STATUS_KEYS: Record<NewsAlertDelivery['status'], string> = {
+  sent: 'statusSent',
+  partial: 'statusPartial',
+  failed: 'statusFailed',
+  pending: 'statusPending',
+}
+
 export const DELIVERY_STATUS_STYLE: Record<NewsAlertDelivery['status'], string> = {
   sent: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   partial: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -33,17 +40,29 @@ export const CHANNEL_RESULT_LABEL: Record<string, string> = {
   unknown: '结果未知',
 }
 
-export function formatAlertTime(value: string | null): string {
-  if (!value) return '尚未运行'
+export const CHANNEL_RESULT_KEYS: Record<string, string> = {
+  sent: 'resultSent',
+  failed: 'resultFailed',
+  skipped: 'resultSkipped',
+  pending: 'resultPending',
+  unknown: 'resultUnknown',
+}
+
+export function formatAlertTime(value: string | null, locale = 'zh-CN', neverLabel = '尚未运行'): string {
+  if (!value) return neverLabel
   const date = new Date(value)
-  if (!Number.isFinite(date.getTime()) || date.getTime() === 0) return '尚未运行'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
+  if (!Number.isFinite(date.getTime()) || date.getTime() === 0) return neverLabel
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date)
+  } catch {
+    return date.toLocaleString()
+  }
 }
 
 export function parseAlertKeywordsText(text: string): string[] {

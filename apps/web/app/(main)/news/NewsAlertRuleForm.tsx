@@ -5,10 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
 import {
   NEWS_ALERT_CHANNELS,
-  NEWS_ALERT_CHANNEL_LABELS,
   NEWS_ALERT_KEYWORDS_MAX,
   NEWS_ALERT_NAME_MAX,
   NEWS_TOPIC_GROUPS,
@@ -39,6 +39,31 @@ export function NewsAlertRuleForm({
   onCancel,
   onSubmit,
 }: NewsAlertRuleFormProps) {
+  const t = useTranslations('newsAlert')
+  const channelLabels: Record<NewsAlertChannel, string> = {
+    in_app: t('channelInApp'),
+    feishu: t('channelFeishu'),
+    dingtalk: t('channelDingtalk'),
+  }
+  const localizeValidationError = (raw: string) => {
+    const map: Record<string, string> = {
+      ['请填写规则名称']: t('validationNameRequired'),
+      [`规则名称不能超过 ${NEWS_ALERT_NAME_MAX} 个字`]: t('validationNameTooLong', {
+        max: NEWS_ALERT_NAME_MAX,
+      }),
+      ['请至少添加一个关键词或选择一个主题']: t('validationTargetRequired'),
+      ['请至少选择一种提醒渠道']: t('validationChannelRequired'),
+      ['启用飞书机器人后请填写 Webhook 地址']: t('validationFeishuUrlRequired'),
+      ['启用钉钉机器人后请填写 Webhook 地址']: t('validationDingtalkUrlRequired'),
+      ['Webhook 地址格式不正确']: t('validationInvalidUrl'),
+      ['Webhook 地址必须使用 https']: t('validationHttpsRequired'),
+      ['飞书 Webhook 需为 open.feishu.cn/open-apis/bot/v2/hook/ 地址']: t('validationFeishuUrlRule'),
+      ['钉钉 Webhook 需为 oapi.dingtalk.com/robot/send?access_token=... 地址']: t(
+        'validationDingtalkUrlRule',
+      ),
+    }
+    return map[raw] ?? raw
+  }
   const [name, setName] = React.useState(initial.name)
   const [keywordsText, setKeywordsText] = React.useState(alertKeywordsToText(initial.keywords))
   const [topics, setTopics] = React.useState<string[]>(initial.topics)
@@ -82,7 +107,7 @@ export function NewsAlertRuleForm({
     })
     const invalid = validateNewsAlertRuleInput(input)
     if (invalid) {
-      setFormError(invalid)
+      setFormError(localizeValidationError(invalid))
       return
     }
     setFormError(null)
@@ -93,41 +118,41 @@ export function NewsAlertRuleForm({
     <form
       onSubmit={handleSubmit}
       className="space-y-4 rounded-xl bg-muted/60 p-4"
-      aria-label={editingId ? '编辑提醒规则' : '新建提醒规则'}
+      aria-label={editingId ? t('formEditTitle') : t('formNewTitle')}
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-title-sm font-semibold text-foreground">
-          {editingId ? '编辑提醒规则' : '新建提醒规则'}
+          {editingId ? t('formEditTitle') : t('formNewTitle')}
         </h3>
         <button
           type="button"
           onClick={onCancel}
           className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="关闭规则表单"
+          aria-label={t('closeFormAria')}
         >
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
 
       <label className="block space-y-1.5">
-        <span className="text-caption font-medium text-muted-foreground">规则名称</span>
+        <span className="text-caption font-medium text-muted-foreground">{t('nameLabel')}</span>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={NEWS_ALERT_NAME_MAX}
-          placeholder="例如：AI 编码动态"
+          placeholder={t('namePlaceholder')}
           className={FIELD_CLASS}
         />
       </label>
 
       <label className="block space-y-1.5">
         <span className="text-caption font-medium text-muted-foreground">
-          关键词（逗号或换行分隔，任意一个命中，最多 {NEWS_ALERT_KEYWORDS_MAX} 个）
+          {t('keywordsLabel', { max: NEWS_ALERT_KEYWORDS_MAX })}
         </span>
         <input
           value={keywordsText}
           onChange={(event) => setKeywordsText(event.target.value)}
-          placeholder="例如：Claude，编程，Codex"
+          placeholder={t('keywordsPlaceholder')}
           className={FIELD_CLASS}
         />
       </label>
@@ -135,7 +160,7 @@ export function NewsAlertRuleForm({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-caption font-medium text-muted-foreground">
-            主题范围（可多选，限定命中范围；与关键词同时设置时需同时满足）
+            {t('topicsLabel')}
           </span>
           <span className="text-caption tabular-nums text-muted-foreground">{topics.length}/6</span>
         </div>
@@ -177,27 +202,27 @@ export function NewsAlertRuleForm({
             onChange={(event) => setOnlySelected(event.target.checked)}
             className="h-4 w-4 accent-foreground"
           />
-          仅精选文章
+          {t('onlySelectedLabel')}
         </label>
         <label className="flex items-center gap-2 text-body-sm text-foreground">
-          AI 评分门槛
+          {t('scoreLabel')}
           <select
             value={minScore}
             onChange={(event) => setMinScore(event.target.value)}
             className="h-8 rounded-lg bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
           >
-            <option value="0">不限</option>
-            <option value="60">60 分以上</option>
-            <option value="70">70 分以上</option>
-            <option value="80">80 分以上</option>
-            <option value="85">85 分以上</option>
-            <option value="90">90 分以上</option>
+            <option value="0">{t('scoreAny')}</option>
+            <option value="60">{t('scoreAbove', { score: 60 })}</option>
+            <option value="70">{t('scoreAbove', { score: 70 })}</option>
+            <option value="80">{t('scoreAbove', { score: 80 })}</option>
+            <option value="85">{t('scoreAbove', { score: 85 })}</option>
+            <option value="90">{t('scoreAbove', { score: 90 })}</option>
           </select>
         </label>
       </div>
 
       <div className="space-y-2">
-        <span className="text-caption font-medium text-muted-foreground">提醒渠道</span>
+        <span className="text-caption font-medium text-muted-foreground">{t('channelsLabel')}</span>
         <div className="flex flex-wrap gap-2">
           {NEWS_ALERT_CHANNELS.map((channel) => {
             const active = channels.includes(channel)
@@ -216,7 +241,7 @@ export function NewsAlertRuleForm({
                 )}
               >
                 {active ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-                {NEWS_ALERT_CHANNEL_LABELS[channel]}
+                {channelLabels[channel]}
               </button>
             )
           })}
@@ -226,7 +251,7 @@ export function NewsAlertRuleForm({
       {channels.includes('feishu') ? (
         <label className="block space-y-1.5">
           <span className="text-caption font-medium text-muted-foreground">
-            飞书机器人 Webhook（仅接受 open.feishu.cn 官方地址）
+            {t('feishuWebhookLabel')}
           </span>
           <input
             value={feishuWebhookUrl}
@@ -241,7 +266,7 @@ export function NewsAlertRuleForm({
       {channels.includes('dingtalk') ? (
         <label className="block space-y-1.5">
           <span className="text-caption font-medium text-muted-foreground">
-            钉钉机器人 Webhook（仅接受 oapi.dingtalk.com 官方地址）
+            {t('dingtalkWebhookLabel')}
           </span>
           <input
             value={dingtalkWebhookUrl}
@@ -261,10 +286,10 @@ export function NewsAlertRuleForm({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={saving}>
-          {saving ? '保存中…' : editingId ? '保存修改' : '创建规则'}
+          {saving ? t('saving') : editingId ? t('save') : t('create')}
         </Button>
         <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={saving}>
-          取消
+          {t('cancel')}
         </Button>
       </div>
     </form>

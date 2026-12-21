@@ -5,16 +5,25 @@
 'use client'
 
 import Link from 'next/link'
-import { NEWS_ALERT_CHANNEL_LABELS, type NewsAlertDelivery } from '@ihui/shared/news'
+import { useLocale, useTranslations } from 'next-intl'
+import type { NewsAlertDelivery } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import {
-  CHANNEL_RESULT_LABEL,
-  DELIVERY_STATUS_LABEL,
+  CHANNEL_RESULT_KEYS,
+  DELIVERY_STATUS_KEYS,
   DELIVERY_STATUS_STYLE,
   formatAlertTime,
 } from './NewsAlertCenterModel'
 
+const CHANNEL_LABEL_KEYS: Record<string, string> = {
+  in_app: 'channelInApp',
+  feishu: 'channelFeishu',
+  dingtalk: 'channelDingtalk',
+}
+
 export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery }) {
+  const t = useTranslations('newsAlert')
+  const locale = useLocale()
   return (
     <div className="space-y-1 rounded-xl bg-muted/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -25,11 +34,11 @@ export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery
               DELIVERY_STATUS_STYLE[delivery.status],
             )}
           >
-            {DELIVERY_STATUS_LABEL[delivery.status]}
+            {t(DELIVERY_STATUS_KEYS[delivery.status])}
           </span>
           <span className="text-caption text-muted-foreground">{delivery.ruleName}</span>
           <span className="text-caption text-muted-foreground">
-            {formatAlertTime(delivery.createdAt)}
+            {formatAlertTime(delivery.createdAt, locale, t('neverRun'))}
           </span>
         </div>
         {typeof delivery.aiScore === 'number' ? (
@@ -53,7 +62,7 @@ export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery
       ) : null}
       {delivery.matchedReasons.length > 0 ? (
         <p className="text-caption text-muted-foreground">
-          命中原因：{delivery.matchedReasons.join('；')}
+          {t('matchedReasons', { reasons: delivery.matchedReasons.join(t('reasonSeparator')) })}
         </p>
       ) : null}
       {delivery.channelResults.length > 0 ? (
@@ -64,8 +73,12 @@ export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery
               className="rounded-lg bg-background px-1.5 py-0.5 text-caption text-muted-foreground"
               title={item.detail}
             >
-              {NEWS_ALERT_CHANNEL_LABELS[item.channel]}：
-              {CHANNEL_RESULT_LABEL[item.status] ?? item.status}
+              {t('channelResult', {
+                channel: t(CHANNEL_LABEL_KEYS[item.channel] ?? 'channelFallback'),
+                result: CHANNEL_RESULT_KEYS[item.status]
+                  ? t(CHANNEL_RESULT_KEYS[item.status]!)
+                  : item.status,
+              })}
             </span>
           ))}
         </div>

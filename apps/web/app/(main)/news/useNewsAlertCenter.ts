@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   createNewsAlertRule,
   deleteNewsAlertRule,
@@ -14,7 +15,6 @@ import {
   updateNewsAlertRule,
 } from '@ihui/api-client'
 import {
-  NEWS_ALERT_CHANNEL_LABELS,
   emptyNewsAlertInput,
   emptyNewsAlertOverview,
   type NewsAlertOverview,
@@ -33,6 +33,12 @@ export interface NewsAlertStatus {
 }
 
 export function useNewsAlertCenter() {
+  const t = useTranslations('newsAlert')
+  const channelLabels: Record<string, string> = {
+    in_app: t('channelInApp'),
+    feishu: t('channelFeishu'),
+    dingtalk: t('channelDingtalk'),
+  }
   const [open, setOpen] = React.useState(false)
   const [overview, setOverview] = React.useState<NewsAlertOverview>(emptyNewsAlertOverview)
   const [loading, setLoading] = React.useState(false)
@@ -47,15 +53,15 @@ export function useNewsAlertCenter() {
     try {
       const result = await getNewsAlerts()
       if (!result.success || !result.data) {
-        throw new Error(result.error || '加载情报提醒失败，请稍后重试')
+        throw new Error(result.error || t('loadError'))
       }
       setOverview(extractNewsAlertOverview(result.data) ?? emptyNewsAlertOverview())
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '加载情报提醒失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('loadError')) })
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
@@ -94,17 +100,17 @@ export function useNewsAlertCenter() {
         ? await updateNewsAlertRule(editingId, input)
         : await createNewsAlertRule(input)
       if (!result.success || !result.data) {
-        throw new Error(result.error || '保存规则失败，请稍后重试')
+        throw new Error(result.error || t('saveError'))
       }
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setFormOpen(false)
       setEditingId(null)
       setStatus({
         tone: 'success',
-        text: editingId ? '规则已更新' : '规则已创建，可点击「立即扫描」查看命中结果',
+        text: editingId ? t('ruleUpdated') : t('ruleCreated'),
       })
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '保存规则失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('saveError')) })
     } finally {
       setBusy(false)
     }
@@ -118,14 +124,16 @@ export function useNewsAlertCenter() {
         ...alertRuleToDraft(rule),
         enabled: !rule.enabled,
       })
-      if (!result.success || !result.data) throw new Error(result.error || '更新规则失败')
+      if (!result.success || !result.data) throw new Error(result.error || t('updateError'))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setStatus({
         tone: 'success',
-        text: rule.enabled ? `已停用「${rule.name}」` : `已启用「${rule.name}」`,
+        text: rule.enabled
+          ? t('ruleDisabledToast', { name: rule.name })
+          : t('ruleEnabledToast', { name: rule.name }),
       })
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '更新规则失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('updateError')) })
     } finally {
       setBusy(false)
     }
@@ -136,15 +144,15 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await deleteNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.error || '删除规则失败')
+      if (!result.success || !result.data) throw new Error(result.error || t('deleteError'))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       if (editingId === rule.id) {
         setFormOpen(false)
         setEditingId(null)
       }
-      setStatus({ tone: 'success', text: `已删除「${rule.name}」` })
+      setStatus({ tone: 'success', text: t('ruleDeletedToast', { name: rule.name }) })
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '删除规则失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('deleteError')) })
     } finally {
       setBusy(false)
     }
@@ -155,7 +163,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await runNewsAlerts(ruleId)
-      if (!result.success || !result.data) throw new Error(result.error || '扫描失败，请稍后重试')
+      if (!result.success || !result.data) throw new Error(result.error || t('scanError'))
       const data = result.data as Record<string, unknown>
       const summary =
         data.summary && typeof data.summary === 'object'
@@ -171,13 +179,20 @@ export function useNewsAlertCenter() {
         const pending = Number(summary.pending ?? 0)
         setStatus({
           tone: failed > 0 ? 'error' : 'success',
-          text: `扫描完成：扫描 ${Number(summary.scannedRules ?? 0)} 条规则，命中 ${matched} 条，新投递 ${delivered} 条${pending > 0 ? `，处理中 ${pending} 条` : ''}${failed > 0 ? `，失败 ${failed} 条` : ''}`,
+          text:
+            t('scanDone', {
+              rules: Number(summary.scannedRules ?? 0),
+              matched,
+              delivered,
+            }) +
+            (pending > 0 ? t('scanPending', { count: pending }) : '') +
+            (failed > 0 ? t('scanFailed', { count: failed }) : ''),
         })
       } else {
-        setStatus({ tone: 'success', text: '扫描完成' })
+        setStatus({ tone: 'success', text: t('scanComplete') })
       }
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '扫描失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('scanError')) })
     } finally {
       setBusy(false)
     }
@@ -188,7 +203,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await testNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.error || '测试发送失败')
+      if (!result.success || !result.data) throw new Error(result.error || t('testError'))
       const data = result.data as Record<string, unknown>
       const next = extractNewsAlertOverview(data)
       if (next) setOverview(next)
@@ -200,18 +215,24 @@ export function useNewsAlertCenter() {
           const record = item as Record<string, unknown>
           const channel = record.channel
           const label =
-            channel === 'in_app' || channel === 'feishu' || channel === 'dingtalk'
-              ? NEWS_ALERT_CHANNEL_LABELS[channel]
-              : String(channel ?? '渠道')
-          return `${label}：${typeof record.detail === 'string' ? record.detail : String(record.status ?? '')}`
+            typeof channel === 'string' && channelLabels[channel]
+              ? channelLabels[channel]
+              : String(channel ?? t('testChannelFallback'))
+          return t('testResultItem', {
+            label,
+            detail: typeof record.detail === 'string' ? record.detail : String(record.status ?? ''),
+          })
         })
         .filter(Boolean)
       setStatus({
         tone: ok ? 'success' : 'error',
-        text: `测试完成：${details.join('；') || (ok ? '提醒渠道可用' : '部分渠道发送失败')}`,
+        text: t('testDone', {
+          details:
+            details.join(t('listSeparator')) || (ok ? t('testChannelsOk') : t('testPartialFailed')),
+        }),
       })
     } catch (error) {
-      setStatus({ tone: 'error', text: newsAlertErrorText(error, '测试发送失败，请稍后重试') })
+      setStatus({ tone: 'error', text: newsAlertErrorText(error, t('testError')) })
     } finally {
       setBusy(false)
     }
