@@ -16,15 +16,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CalendarCheck, CheckCircle2, Clock, Gift, Loader2 } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
@@ -154,79 +146,93 @@ export function DailyCheckInPrompt() {
   const rewardCents = successInfo?.reward ?? today?.todayReward ?? 0
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) return
-        if (signMut.isPending) return
-        handleClose()
-      }}
-    >
-      <DialogContent className="max-w-sm" data-testid="daily-checkin-prompt">
+    <div className="pointer-events-none fixed inset-x-4 bottom-5 z-[80] flex justify-end sm:inset-x-auto sm:right-6">
+      <div
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="daily-checkin-title"
+        data-testid="daily-checkin-prompt"
+        className="pointer-events-auto flex w-full flex-col gap-3 rounded-2xl border border-line-container bg-card p-4 shadow-elevation-xl"
+        style={{ width: 'min(360px, calc(100vw - 2rem))' }}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className={
+              successInfo
+                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'
+            }
+            aria-hidden
+          >
+            {successInfo ? (
+              <CheckCircle2 className="h-5 w-5 shrink-0" />
+            ) : (
+              <CalendarCheck className="h-5 w-5 shrink-0" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2
+              id="daily-checkin-title"
+              className="text-sm font-semibold leading-5 text-foreground"
+            >
+              {successInfo ? t('successTitle') : t('title')}
+            </h2>
+            <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
+              {successInfo
+                ? t('successBody', {
+                    points: formatZhihui(successInfo.reward),
+                    days: successInfo.days,
+                  })
+                : t('subtitle')}
+            </p>
+          </div>
+          <CloseButton aria-label={t('later')} onClick={handleClose} disabled={signMut.isPending} />
+        </div>
+
         {successInfo ? (
           <>
-            <DialogHeader className="text-center min-[640px]:text-center">
-              <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="h-6 w-6 shrink-0" />
-              </div>
-              <DialogTitle className="text-center">{t('successTitle')}</DialogTitle>
-              <DialogDescription className="text-center">
-                {t('successBody', {
-                  points: formatZhihui(successInfo.reward),
-                  days: successInfo.days,
-                })}
-              </DialogDescription>
-            </DialogHeader>
             <div
-              className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-3"
+              className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5"
               data-testid="daily-checkin-success"
             >
-              <span className="flex items-center gap-2 text-body text-muted-foreground">
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
               </span>
-              <span className="text-h3 font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                 +{formatZhihui(rewardCents)}
               </span>
             </div>
-            <DialogFooter>
-              <Button className="w-full" onClick={handleClose}>
+            <div className="flex justify-end">
+              <Button size="sm" onClick={handleClose}>
                 {t('gotIt')}
               </Button>
-            </DialogFooter>
+            </div>
           </>
         ) : (
           <>
-            <DialogHeader className="text-center min-[640px]:text-center">
-              <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <CalendarCheck className="h-6 w-6 shrink-0" />
-              </div>
-              <DialogTitle className="text-center">{t('title')}</DialogTitle>
-              <DialogDescription className="text-center">{t('subtitle')}</DialogDescription>
-            </DialogHeader>
-
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-3">
-              <span className="flex items-center gap-2 text-body text-muted-foreground">
+            <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5">
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
               </span>
-              <span className="text-h3 font-bold tabular-nums text-foreground">
+              <span className="text-base font-semibold tabular-nums text-foreground">
                 +{formatZhihui(today?.todayReward ?? 0)}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-              <Flame className="h-4 w-4 shrink-0 text-orange-500" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
               {streakDays > 0 ? t('streak', { days: streakDays }) : t('streakStart')}
             </div>
 
             {showExpiry && dailyCredit && countdown && (
               <div
-                className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-300"
+                className="flex items-start gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700 dark:text-amber-300"
                 data-testid="daily-checkin-expiry"
               >
                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span className="whitespace-nowrap">
+                <span style={{ wordBreak: 'keep-all' }}>
                   {tPoints('dailyCreditHint', {
                     granted: formatZhihui(dailyCredit.granted),
                     remaining: formatZhihui(dailyCredit.remaining),
@@ -237,10 +243,10 @@ export function DailyCheckInPrompt() {
               </div>
             )}
 
-            <DialogFooter>
+            <div className="flex items-center justify-end gap-2">
               <Button
                 variant="tertiary"
-                className="w-full min-[640px]:w-auto"
+                size="sm"
                 onClick={handleClose}
                 disabled={signMut.isPending}
                 data-testid="daily-checkin-dismiss"
@@ -248,7 +254,7 @@ export function DailyCheckInPrompt() {
                 {t('later')}
               </Button>
               <Button
-                className="w-full min-[640px]:w-auto"
+                size="sm"
                 onClick={handleSignIn}
                 disabled={signMut.isPending}
                 data-testid="daily-checkin-submit"
@@ -260,11 +266,11 @@ export function DailyCheckInPrompt() {
                 )}
                 {signMut.isPending ? t('signing') : t('signInNow')}
               </Button>
-            </DialogFooter>
+            </div>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
