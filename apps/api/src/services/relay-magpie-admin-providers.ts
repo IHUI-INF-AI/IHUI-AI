@@ -13,6 +13,7 @@ import {
 import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
+import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
 
 type ConfigRow = typeof aiModelConfig.$inferSelect
 type ModelRow = typeof aiModelConfigModels.$inferSelect
@@ -674,9 +675,6 @@ function normalizeModelsInput(raw: unknown): ModelInput[] {
   }
   return out
 }
-
-/** 全收费闸门要求缺失价模型不可入库：找不到权威价时用最小正数兜底价（分/千 token）。 */
-const FALLBACK_MODEL_PRICE_PER_1K = 0.001
 
 async function resolveModelPrice(
   modelId: string,

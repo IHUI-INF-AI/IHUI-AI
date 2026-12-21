@@ -229,6 +229,8 @@ describe('Magpie 导入链接服务（预览 / 确认添加 / 图标下载）', 
       modelId: 'm1',
       enabled: true,
       isRelayPublic: false,
+      inputPricePer1k: 0.001,
+      outputPricePer1k: 0.001,
     })
     expect(inserted[2]!.values).toMatchObject({
       providerCode: 'acme',
