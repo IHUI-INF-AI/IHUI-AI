@@ -232,6 +232,21 @@ export function SiteFooter({ className }: { className?: string }) {
   const t = useTranslations('footer')
   const tbl = useTranslations('businessLicense')
   const dlg = useDialogSwitch()
+  const footerRef = React.useRef<HTMLElement>(null)
+
+  // 2026-12-21: 原生 loading="lazy" 在部分内嵌浏览器/后台标签中不会触发交叉观察,
+  // 页脚 87 个图标会长期空白并把页脚撑高。保持 SSR 阶段 lazy(避免进入首屏 preload),
+  // 水合完成后统一切为立即加载,确保各端都能稳定看到完整页脚。
+  React.useEffect(() => {
+    const footer = footerRef.current
+    if (!footer) return
+    const timer = window.setTimeout(() => {
+      footer.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
+        img.loading = 'eager'
+      })
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   // 2026-08-12 加:Row 1 第一栏底部"代码仓库"小节,平衡左右栏视觉对称
   // (用户反馈"左边底部有点空,跟右侧不太对称,可以再加点什么内容吗 比如仓库地址?一键跳转?")
@@ -292,6 +307,7 @@ export function SiteFooter({ className }: { className?: string }) {
     // 让 Row 2 容器底边 = footer 容器底边,Row 2 整体下沉贴合 footer 底(之前 footer pb-3=12px
     // 让 Row 2 距 footer 底 12px 间隙,现在消除);顶部 pt-2/pt-3 保留,Row 1 仍有呼吸空。
     <footer
+      ref={footerRef}
       className={`site-footer bg-card px-4 py-2 md:py-3 md:px-8${className ? ` ${className}` : ''}`}
     >
       <div className="flex w-full flex-col gap-0">
