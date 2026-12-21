@@ -17386,7 +17386,7 @@ _TOOLS: list[MCPTool] = [
             "highlight(在页面上做可视化高亮标注,operation=show|list|clear;show 按定位条件或 rect={x,y,w,h} 画高亮框,支持 annotation 标注文字、color=yellow|green|blue|red|purple|orange、padding、durationMs 定时消失、autoScroll 自动滚入视口;list 列出标注,clear 按 id 或全部清除);"
             "clipboard(读写系统剪贴板文本,operation=read|write|clear;write 传 text 写入剪贴板,clear 清空,read 读取剪贴板文本并受电脑控制安全闸保护)。"
             "inspect(检查目标元素的计算样式/盒模型/几何/祖先链/命中遮挡与颜色对比度;按定位条件传 ref/selector/xpath/textMatch 等,props 可指定 CSS 属性子集,ancestors 控制祖先层数(0-12),includeHitTest=false 跳过遮挡检测,autoScroll=false 不滚动);"
-            "emulate(模拟设备视口/媒体偏好/时区/语言,operation=get|set|reset;set 可传 viewport={width,height,deviceScaleFactor,mobile}、colorScheme=light|dark|no-preference、reducedMotion=reduce|no-preference、timezone=IANA 时区(如 Asia/Shanghai)、locale(如 zh-CN);viewport:null 或空字符串清除单项,reset=true 或 operation=reset 全部恢复;状态按标签保留到重置);"
+            "emulate(模拟设备视口/无障碍媒体偏好/定位/时区/语言,operation=get|set|reset;set 可传 viewport={width,height,deviceScaleFactor,mobile}、colorScheme=light|dark|no-preference、reducedMotion=reduce|no-preference、forcedColors=active|none、prefersContrast=more|less|no-preference、geolocation={latitude,longitude,accuracy}(纬度 -90~90、经度 -180~180、精度 1~100000 米,默认 20)、timezone=IANA 时区(如 Asia/Shanghai)、locale(如 zh-CN);任意字段传 null 或空字符串清除该项,reset=true 或 operation=reset 全部恢复;geolocation 只覆盖页面拿到的坐标,仍需 permissions 放行站点定位权限;状态按标签保留到重置);"
             "wait_for_download(等待下载达到目标状态;state=complete 完成(默认)|started 出现任务|finished 结束(完成或中断),按 id 或 fileNameContains/urlContains/pathContains 匹配(都不传时只匹配最近 2 分钟内创建的任务,不返回更早的历史记录),timeoutMs 默认 15000 最长 120000;超时返回 WAIT_TIMEOUT,下载中断折返 DOWNLOAD_INTERRUPTED);"
             "audit(整页质量体检,一次返回评分与问题清单:categories=[a11y,seo,performance] 可只查部分分类;a11y 查页面语言/图片 alt/控件可访问名称/表单标签/标题层级/重复 id/iframe 标题/正数 tabindex/文字对比度/触控目标/视频字幕,seo 查标题/描述/h1/viewport/canonical/Open Graph/结构化数据/noindex,performance 读取同步可得的 TTFB/FCP/加载耗时/DOM 数量/资源数量与体积/慢资源/头部阻塞脚本;includePassed=true 一并返回通过的检查项,maxExamples 控制每项问题示例数(0-5,默认 2)。只读操作,不改页面);"
             "navigate 只接受 http/https。"
@@ -17471,7 +17471,7 @@ _TOOLS: list[MCPTool] = [
                         "wait_for_download",
                         "audit",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备与环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备/无障碍媒体偏好/定位环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17671,6 +17671,18 @@ _TOOLS: list[MCPTool] = [
                 },
                 "colorScheme": {"type": ["string", "null"], "description": "emulate 偏好色:light / dark / no-preference(空字符串或 null 清除)"},
                 "reducedMotion": {"type": ["string", "null"], "description": "emulate 减弱动效偏好:reduce / no-preference(空字符串或 null 清除)"},
+                "forcedColors": {"type": ["string", "null"], "description": "emulate 强制配色媒体偏好:active 开启 / none 关闭(空字符串或 null 清除)"},
+                "prefersContrast": {"type": ["string", "null"], "description": "emulate 对比度偏好:more 更高对比 / less 更低对比 / no-preference(空字符串或 null 清除)"},
+                "geolocation": {
+                    "type": ["object", "null"],
+                    "description": "emulate 地理位置覆盖(只改页面读到的坐标,仍需 permissions 放行站点定位权限);传 null 清除覆盖",
+                    "properties": {
+                        "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+                        "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+                        "accuracy": {"type": "number", "minimum": 1, "maximum": 100000, "default": 20},
+                    },
+                    "required": ["latitude", "longitude"],
+                },
                 "timezone": {"type": ["string", "null"], "description": "emulate 时区覆盖:IANA 时区名(如 Asia/Shanghai、UTC);空字符串或 null 恢复系统时区"},
                 "locale": {"type": ["string", "null"], "description": "emulate 语言覆盖:语言标签(如 zh-CN、en-US);空字符串或 null 恢复系统语言"},
                 "fileNameContains": {"type": "string", "description": "wait_for_download 按文件名包含该子串匹配(大小写不敏感)"},

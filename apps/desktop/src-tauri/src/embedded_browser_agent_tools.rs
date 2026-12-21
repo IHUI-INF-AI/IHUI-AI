@@ -1348,9 +1348,18 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
             .unwrap_or_else(|| {
                 if obj.get("reset").and_then(Value::as_bool) == Some(true) {
                     "reset".to_string()
-                } else if ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"]
-                    .iter()
-                    .any(|k| obj.contains_key(*k))
+                } else if [
+                    "viewport",
+                    "colorScheme",
+                    "reducedMotion",
+                    "forcedColors",
+                    "prefersContrast",
+                    "timezone",
+                    "locale",
+                    "geolocation",
+                ]
+                .iter()
+                .any(|k| obj.contains_key(*k))
                 {
                     "set".to_string()
                 } else {
@@ -2654,6 +2663,18 @@ mod tests {
             Some("operation=set".to_string())
         );
         assert_eq!(safe_target("emulate", &json!({})), Some("operation=get".to_string()));
+        assert_eq!(
+            safe_target("emulate", &json!({ "geolocation": { "latitude": 39.9042, "longitude": 116.4074 } })),
+            Some("operation=set".to_string())
+        );
+        assert_eq!(
+            safe_target("emulate", &json!({ "forcedColors": "active" })),
+            Some("operation=set".to_string())
+        );
+        assert_eq!(
+            safe_target("emulate", &json!({ "prefersContrast": "more" })),
+            Some("operation=set".to_string())
+        );
         assert_eq!(
             safe_target("emulate", &json!({ "reset": true })),
             Some("operation=reset".to_string())

@@ -1506,6 +1506,9 @@ class TestDesktopBrowserTool:
             "viewport",
             "colorScheme",
             "reducedMotion",
+            "forcedColors",
+            "prefersContrast",
+            "geolocation",
             "timezone",
             "locale",
             "fileNameContains",
@@ -1517,6 +1520,13 @@ class TestDesktopBrowserTool:
         assert "audit" in props["action"]["description"]
         assert "audit" in props["frameId"]["description"]
         assert props["categories"]["items"]["enum"] == ["a11y", "seo", "performance"]
+        assert props["geolocation"]["properties"]["latitude"]["minimum"] == -90
+        assert props["geolocation"]["properties"]["longitude"]["maximum"] == 180
+        assert props["geolocation"]["properties"]["accuracy"]["default"] == 20
+        assert props["geolocation"]["required"] == ["latitude", "longitude"]
+        assert "active" in props["forcedColors"]["description"]
+        assert "more" in props["prefersContrast"]["description"]
+        assert "latitude" in props["geolocation"]["description"]
         assert "wait_for_download" in props["urlContains"]["description"]
         assert "complete" in props["state"]["enum"] and "finished" in props["state"]["enum"]
         assert props["color"]["enum"] == ["yellow", "green", "blue", "red", "purple", "orange"]
@@ -1791,6 +1801,9 @@ class TestDesktopBrowserTool:
                     "viewport": {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True},
                     "colorScheme": "dark",
                     "reducedMotion": "reduce",
+                    "forcedColors": "active",
+                    "prefersContrast": "more",
+                    "geolocation": {"latitude": 39.9042, "longitude": 116.4074, "accuracy": 30},
                     "timezone": "Asia/Shanghai",
                     "locale": "zh-CN",
                 }
@@ -1800,6 +1813,9 @@ class TestDesktopBrowserTool:
         assert calls[-1]["viewport"]["width"] == 390
         assert calls[-1]["colorScheme"] == "dark"
         assert calls[-1]["reducedMotion"] == "reduce"
+        assert calls[-1]["forcedColors"] == "active"
+        assert calls[-1]["prefersContrast"] == "more"
+        assert calls[-1]["geolocation"] == {"latitude": 39.9042, "longitude": 116.4074, "accuracy": 30}
         assert calls[-1]["timezone"] == "Asia/Shanghai"
         assert calls[-1]["locale"] == "zh-CN"
 

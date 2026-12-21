@@ -4819,6 +4819,15 @@ pub struct DockEmulationViewport {
     pub mobile: bool,
 }
 
+/// 页面模拟的地理位置覆盖（CDP Emulation.setGeolocationOverride）。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockEmulationGeolocation {
+    pub latitude: f64,
+    pub longitude: f64,
+    pub accuracy: f64,
+}
+
 /// 每个标签最近一次应用的设备/环境模拟状态（仅内存，不持久化）。
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -4830,9 +4839,15 @@ pub struct DockEmulationState {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reduced_motion: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub forced_colors: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefers_contrast: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub timezone: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub geolocation: Option<DockEmulationGeolocation>,
 }
 
 static DOCK_EMULATION: OnceLock<Mutex<HashMap<u64, DockEmulationState>>> = OnceLock::new();
@@ -4940,6 +4955,76 @@ fn emulation_reduced_motion(v: &Value) -> Result<Option<String>, String> {
     }
 }
 
+fn emulation_forced_colors(v: &Value) -> Result<Option<String>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let raw = v
+        .as_str()
+        .ok_or_else(|| "emulate 的 forcedColors 必须是字符串".to_string())?
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "" | "no-preference" | "auto" | "none" => Ok(None),
+        "active" => Ok(Some(raw)),
+        _ => Err("emulate 的 forcedColors 只支持 active / none".to_string()),
+    }
+}
+
+fn emulation_prefers_contrast(v: &Value) -> Result<Option<String>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let raw = v
+        .as_str()
+        .ok_or_else(|| "emulate 的 prefersContrast 必须是字符串".to_string())?
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "" | "no-preference" | "auto" | "none" => Ok(None),
+        "more" | "less" => Ok(Some(raw)),
+        _ => Err("emulate 的 prefersContrast 只支持 more / less / no-preference".to_string()),
+    }
+}
+
+fn emulation_geolocation(v: &Value) -> Result<Option<DockEmulationGeolocation>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let obj = v.as_object().ok_or_else(|| {
+        "emulate 的 geolocation 必须是对象或 null，例如 {latitude:39.9042,longitude:116.4074,accuracy:30}"
+            .to_string()
+    })?;
+    let lat = obj
+        .get("latitude")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| "geolocation 缺少数字 latitude".to_string())?;
+    let lon = obj
+        .get("longitude")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| "geolocation 缺少数字 longitude".to_string())?;
+    if !lat.is_finite() || !(-90.0..=90.0).contains(&lat) {
+        return Err("geolocation.latitude 允许范围是 -90 到 90".to_string());
+    }
+    if !lon.is_finite() || !(-180.0..=180.0).contains(&lon) {
+        return Err("geolocation.longitude 允许范围是 -180 到 180".to_string());
+    }
+    let accuracy = match obj.get("accuracy") {
+        None | Some(Value::Null) => 20.0,
+        Some(v) => v
+            .as_f64()
+            .ok_or_else(|| "geolocation.accuracy 必须是数字".to_string())?,
+    };
+    if !accuracy.is_finite() || !(1.0..=100_000.0).contains(&accuracy) {
+        return Err("geolocation.accuracy 允许范围是 1-100000 米".to_string());
+    }
+    Ok(Some(DockEmulationGeolocation {
+        latitude: (lat * 1_000_000.0).round() / 1_000_000.0,
+        longitude: (lon * 1_000_000.0).round() / 1_000_000.0,
+        accuracy: (accuracy * 100.0).round() / 100.0,
+    }))
+}
+
 fn emulation_timezone(v: &Value) -> Result<Option<String>, String> {
     let Some(s) = emulation_optional_string(v, "timezone")? else {
         return Ok(None);
@@ -4978,6 +5063,7 @@ async fn apply_emulation_fields(
     media: bool,
     timezone: bool,
     locale: bool,
+    geolocation: bool,
 ) -> Result<(), String> {
     if viewport {
         if let Some(vp) = &next.viewport {
@@ -5004,6 +5090,12 @@ async fn apply_emulation_fields(
         if let Some(motion) = &next.reduced_motion {
             features.push(json!({ "name": "prefers-reduced-motion", "value": motion }));
         }
+        if let Some(forced) = &next.forced_colors {
+            features.push(json!({ "name": "forced-colors", "value": forced }));
+        }
+        if let Some(contrast) = &next.prefers_contrast {
+            features.push(json!({ "name": "prefers-contrast", "value": contrast }));
+        }
         call_dock_cdp_method(
             wv,
             "Emulation.setEmulatedMedia",
@@ -5029,10 +5121,24 @@ async fn apply_emulation_fields(
         )
         .await?;
     }
+    if geolocation {
+        if let Some(geo) = &next.geolocation {
+            let params = json!({
+                "latitude": geo.latitude,
+                "longitude": geo.longitude,
+                "accuracy": geo.accuracy,
+            });
+            call_dock_cdp_method(wv, "Emulation.setGeolocationOverride", params.to_string())
+                .await?;
+        } else {
+            call_dock_cdp_method(wv, "Emulation.clearGeolocationOverride", "{}".to_string())
+                .await?;
+        }
+    }
     Ok(())
 }
 
-/// 模拟设备视口、深浅色/减弱动效偏好、时区与语言；reset=true 或 operation=reset 全部恢复。
+/// 模拟设备视口、深浅色/减弱动效/强制配色/高对比度偏好、时区、语言与地理位置；reset=true 或 operation=reset 全部恢复。
 pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Result<Value, String> {
     #[cfg(target_os = "windows")]
     {
@@ -5047,9 +5153,18 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
             .map(|s| s.trim().to_ascii_lowercase())
             .unwrap_or_default();
         let reset_flag = obj.get("reset").and_then(Value::as_bool).unwrap_or(false);
-        let has_fields = ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"]
-            .iter()
-            .any(|k| obj.contains_key(*k));
+        let has_fields = [
+            "viewport",
+            "colorScheme",
+            "reducedMotion",
+            "forcedColors",
+            "prefersContrast",
+            "timezone",
+            "locale",
+            "geolocation",
+        ]
+        .iter()
+        .any(|k| obj.contains_key(*k));
         if reset_flag && has_fields {
             return Err("emulate 的 reset=true 不能同时携带模拟参数；只清视口可用 viewport:null".to_string());
         }
@@ -5105,7 +5220,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
 
         if operation == "reset" {
             let next = DockEmulationState::default();
-            apply_emulation_fields(&wv, &next, true, true, true, true).await?;
+            apply_emulation_fields(&wv, &next, true, true, true, true, true).await?;
             emulation_store()
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -5118,7 +5233,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
                 "tabId": tab_id,
                 "reset": true,
                 "emulation": next,
-                "applied": ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"],
+                "applied": ["viewport", "colorScheme", "reducedMotion", "forcedColors", "prefersContrast", "timezone", "locale", "geolocation"],
             }));
         }
 
@@ -5144,6 +5259,16 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
             next.reduced_motion = emulation_reduced_motion(&obj["reducedMotion"])?;
             applied.push("reducedMotion");
         }
+        let forced_given = obj.contains_key("forcedColors");
+        if forced_given {
+            next.forced_colors = emulation_forced_colors(&obj["forcedColors"])?;
+            applied.push("forcedColors");
+        }
+        let contrast_given = obj.contains_key("prefersContrast");
+        if contrast_given {
+            next.prefers_contrast = emulation_prefers_contrast(&obj["prefersContrast"])?;
+            applied.push("prefersContrast");
+        }
         let tz_given = obj.contains_key("timezone");
         if tz_given {
             next.timezone = emulation_timezone(&obj["timezone"])?;
@@ -5154,15 +5279,27 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
             next.locale = emulation_locale(&obj["locale"])?;
             applied.push("locale");
         }
-        if applied.is_empty() {
-            return Err("emulate set 至少需要 viewport / colorScheme / reducedMotion / timezone / locale 之一".to_string());
+        let geo_given = obj.contains_key("geolocation");
+        if geo_given {
+            next.geolocation = emulation_geolocation(&obj["geolocation"])?;
+            applied.push("geolocation");
         }
-        let media_changed = color_given || motion_given;
-        if let Err(err) =
-            apply_emulation_fields(&wv, &next, viewport_given, media_changed, tz_given, locale_given)
-                .await
+        if applied.is_empty() {
+            return Err("emulate set 至少需要 viewport / colorScheme / reducedMotion / forcedColors / prefersContrast / timezone / locale / geolocation 之一".to_string());
+        }
+        let media_changed = color_given || motion_given || forced_given || contrast_given;
+        if let Err(err) = apply_emulation_fields(
+            &wv,
+            &next,
+            viewport_given,
+            media_changed,
+            tz_given,
+            locale_given,
+            geo_given,
+        )
+        .await
         {
-            let _ = apply_emulation_fields(&wv, &prev, true, true, true, true).await;
+            let _ = apply_emulation_fields(&wv, &prev, true, true, true, true, true).await;
             return Err(format!("页面环境模拟失败: {err}"));
         }
         {
@@ -9294,6 +9431,45 @@ mod tests {
         );
         assert!(emulation_reduced_motion(&json!("slow")).is_err());
         assert_eq!(
+            emulation_forced_colors(&json!("ACTIVE")).unwrap().as_deref(),
+            Some("active")
+        );
+        assert_eq!(emulation_forced_colors(&json!("none")).unwrap(), None);
+        assert_eq!(emulation_forced_colors(&json!(null)).unwrap(), None);
+        assert!(emulation_forced_colors(&json!("blue")).is_err());
+        assert_eq!(
+            emulation_prefers_contrast(&json!("MORE")).unwrap().as_deref(),
+            Some("more")
+        );
+        assert_eq!(
+            emulation_prefers_contrast(&json!("less")).unwrap().as_deref(),
+            Some("less")
+        );
+        assert_eq!(emulation_prefers_contrast(&json!("no-preference")).unwrap(), None);
+        assert_eq!(emulation_prefers_contrast(&json!(null)).unwrap(), None);
+        assert!(emulation_prefers_contrast(&json!("ultra")).is_err());
+        let geo = emulation_geolocation(
+            &json!({"latitude": 39.9042, "longitude": 116.4074, "accuracy": 30}),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(geo.latitude, 39.9042);
+        assert_eq!(geo.longitude, 116.4074);
+        assert_eq!(geo.accuracy, 30.0);
+        let geo_default = emulation_geolocation(&json!({"latitude": -33.8688197, "longitude": 151.2092955}))
+            .unwrap()
+            .unwrap();
+        assert_eq!(geo_default.accuracy, 20.0);
+        assert_eq!(geo_default.latitude, -33.86882);
+        assert_eq!(emulation_geolocation(&json!(null)).unwrap(), None);
+        assert!(emulation_geolocation(&json!({"latitude": 91, "longitude": 0})).is_err());
+        assert!(emulation_geolocation(&json!({"latitude": 0, "longitude": -181})).is_err());
+        assert!(
+            emulation_geolocation(&json!({"latitude": 0, "longitude": 0, "accuracy": 0})).is_err()
+        );
+        assert!(emulation_geolocation(&json!({"latitude": "39", "longitude": 116})).is_err());
+        assert!(emulation_geolocation(&json!("39,116")).is_err());
+        assert_eq!(
             emulation_timezone(&json!("Asia/Shanghai")).unwrap().as_deref(),
             Some("Asia/Shanghai")
         );
@@ -9308,13 +9484,21 @@ mod tests {
             viewport: Some(vp),
             color_scheme: Some("dark".to_string()),
             reduced_motion: None,
+            forced_colors: Some("active".to_string()),
+            prefers_contrast: Some("more".to_string()),
             timezone: Some("Asia/Shanghai".to_string()),
             locale: Some("zh-CN".to_string()),
+            geolocation: Some(geo),
         };
         let val = serde_json::to_value(&state).unwrap();
         assert_eq!(val["viewport"]["deviceScaleFactor"], 2.0);
         assert_eq!(val["colorScheme"], "dark");
+        assert_eq!(val["forcedColors"], "active");
+        assert_eq!(val["prefersContrast"], "more");
         assert_eq!(val["timezone"], "Asia/Shanghai");
+        assert_eq!(val["geolocation"]["latitude"], 39.9042);
+        assert_eq!(val["geolocation"]["longitude"], 116.4074);
+        assert_eq!(val["geolocation"]["accuracy"], 30.0);
         assert!(val.get("reducedMotion").is_none());
     }
 }
