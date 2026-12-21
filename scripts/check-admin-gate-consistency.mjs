@@ -46,21 +46,13 @@
  * 稳定后升 blocking。紧急跳过:HUSKY_SKIP_ADMIN_GATE_GUARD=1(不建议)。
  */
 import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
+import { makeSilentErrorFlagAssert } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、数字 timeout、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  listFacePathsFor,
-  readFaceMap,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
 import { __test__ as catalogParser } from './check-capability-catalog.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -540,12 +532,7 @@ if (isDirectRun) {
  */
 function runSelfTest(root = ROOT, face = 'head') {
   let ok = true
-  const assert = (cond, msg) => {
-    if (!cond) {
-      ok = false
-      console.error(`[self-test] ✗ ${msg}`)
-    }
-  }
+  const assert = makeSilentErrorFlagAssert(() => { ok = false })
   assert(
     detectRawRoleIdComparisons('if (request.jwtPayload?.roleId >= 1) return').length === 1,
     '裸 roleId>=1 被识别',

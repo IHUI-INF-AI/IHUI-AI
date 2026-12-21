@@ -32,19 +32,9 @@
  * mtime 在文件被挪走时会 `ENOENT`,恰好是"我已失去锁"的最硬证据。
  */
 
-import { isPidAlive as isPidAliveShared } from './script-utils.mjs'
+import { isPidAlive as isPidAliveShared, makeNonceGenerator } from './script-utils.mjs'
 import { execFileSync } from 'node:child_process'
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs'
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { hostname } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -79,11 +69,7 @@ const nodeFs = {
   writeFileSync,
 }
 
-let nonceSeq = 0
-function nonce() {
-  nonceSeq += 1
-  return `${process.pid}-${Date.now().toString(36)}-${nonceSeq}-${randomBytes(4).toString('hex')}`
-}
+const nonce = makeNonceGenerator()
 
 const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4))
 /** 同步短退避:守护轮内不能起定时器等异步窗口(等下去别的轮次就挤进来了)。 */
@@ -93,12 +79,8 @@ function sleepSync(ms) {
 }
 
 export function lockMode(env = process.env) {
-  const v = String(env?.[MODE_ENV] ?? '')
-    .trim()
-    .toLowerCase()
-  return v === 'off' || v === '0' || v === 'false' || v === 'disabled' || v === 'none'
-    ? 'off'
-    : 'on'
+  const v = String(env?.[MODE_ENV] ?? '').trim().toLowerCase()
+  return v === 'off' || v === '0' || v === 'false' || v === 'disabled' || v === 'none' ? 'off' : 'on'
 }
 
 /** 显式 path 优先于 env;env 优先于默认落点。相对路径按当前工作目录解析。 */
@@ -110,6 +92,7 @@ export function resolveLockPath({ path = null, env = process.env } = {}) {
 }
 
 /** EPERM 在 Windows 上也可能是"进程存在但拿不到句柄",按**活着**处理;ESRCH 才是死。 */
+
 
 /**
  * 读**当前**进程的真实启动时刻(epoch ms)。DG-07 的解药:机器重启后 pid 会被无关进程复用,
@@ -129,12 +112,7 @@ export function readPidStartTime(pid) {
           '-Command',
           `$ErrorActionPreference='Stop'; $p = Get-Process -Id ${n}; ([DateTimeOffset]$p.StartTime).ToUnixTimeMilliseconds()`,
         ],
-        {
-          encoding: 'utf8',
-          windowsHide: true,
-          timeout: 5_000,
-          stdio: ['ignore', 'pipe', 'ignore'],
-        },
+        { encoding: 'utf8', windowsHide: true, timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] },
       )
       const ms = Number(String(out).trim())
       return Number.isFinite(ms) && ms > 0 ? ms : 0
@@ -146,14 +124,8 @@ export function readPidStartTime(pid) {
       // 第 22 字段(starttime,单位 tick);comm 可能含空格/括号,所以从最后一个 ')' 之后切。
       const startTicks = Number(stat.slice(close + 2).split(/\s+/)[19])
       if (!Number.isFinite(startTicks) || startTicks < 0) return 0
-      const bootLine = readFileSync('/proc/stat', 'utf8')
-        .split('\n')
-        .find((l) => l.startsWith('btime '))
-      const btime = Number(
-        String(bootLine ?? '')
-          .trim()
-          .split(/\s+/)[1],
-      )
+      const bootLine = readFileSync('/proc/stat', 'utf8').split('\n').find((l) => l.startsWith('btime '))
+      const btime = Number(String(bootLine ?? '').trim().split(/\s+/)[1])
       if (!Number.isFinite(btime) || btime <= 0) return 0
       // CLK_TCK 按 100 约定换算:epoch ms = btime*1000 + starttime*10。
       return btime * 1000 + Math.round((startTicks / 100) * 1000)
@@ -184,8 +156,7 @@ export function isPidStartTimeMismatched(
   }
   if (!(current > 0)) return false
   const tolerance = Number(startTimeToleranceMs)
-  const limit =
-    Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_START_TIME_TOLERANCE_MS
+  const limit = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_START_TIME_TOLERANCE_MS
   return Math.abs(current - recorded) > limit
 }
 
@@ -259,18 +230,7 @@ function tryCreate(path, { now, role, fs, staleMs = null }) {
     writeAll(fd, content, fs)
     fs.closeSync(fd)
     fd = null
-    return {
-      ok: true,
-      handle: {
-        ok: true,
-        path,
-        token,
-        pid: process.pid,
-        createdAt,
-        role,
-        heartbeatSource: 'mtime',
-      },
-    }
+    return { ok: true, handle: { ok: true, path, token, pid: process.pid, createdAt, role, heartbeatSource: 'mtime' } }
   } catch (e) {
     try {
       if (fd !== null) fs.closeSync(fd)
@@ -347,11 +307,7 @@ export function reclaimDeadLock(
     try {
       const fd = fs.openSync(guardPath, 'wx')
       try {
-        writeAll(
-          fd,
-          `pid=${process.pid}\ntoken=${guardToken}\nat=${new Date(now()).toISOString()}\n`,
-          fs,
-        )
+        writeAll(fd, `pid=${process.pid}\ntoken=${guardToken}\nat=${new Date(now()).toISOString()}\n`, fs)
       } finally {
         fs.closeSync(fd)
       }
@@ -366,11 +322,7 @@ export function reclaimDeadLock(
         sleepSync(ioRetryDelayMs)
         continue
       }
-      return {
-        kind: 'io-error',
-        code: e?.code ?? 'unknown',
-        why: `建回收门失败:${e?.message ?? e}`,
-      }
+      return { kind: 'io-error', code: e?.code ?? 'unknown', why: `建回收门失败:${e?.message ?? e}` }
     }
   }
   if (!owned) return { kind: 'guard-busy' }
@@ -381,8 +333,7 @@ export function reclaimDeadLock(
     if (!fresh.ok) return { kind: fresh.missing ? 'vanished' : 'io-error', why: fresh.code }
     if (fresh.pid !== expected.pid || fresh.token !== expected.token) return { kind: 'changed' }
     // DG-07:与 acquire 同一判据 —— pid 活着**且**身份未被复用才算活锁。
-    if (lockHolderAlive(fresh, { readStartTime, startTimeToleranceMs }))
-      return { kind: 'alive-now' }
+    if (lockHolderAlive(fresh, { readStartTime, startTimeToleranceMs })) return { kind: 'alive-now' }
     const age = ageOf(fresh, now())
     // pid 读不出(半成品锁)时不能凭"没 pid"就秒回收:必须龄超 staleMs。
     if (!(fresh.pid > 0) && !(age !== null && age > staleMs)) return { kind: 'changed' }
@@ -392,11 +343,7 @@ export function reclaimDeadLock(
       fs.renameSync(path, tomb)
     } catch (e) {
       if (e?.code === 'ENOENT') return { kind: 'vanished' }
-      return {
-        kind: 'io-error',
-        code: e?.code ?? 'unknown',
-        why: `rename 墓碑失败:${e?.message ?? e}`,
-      }
+      return { kind: 'io-error', code: e?.code ?? 'unknown', why: `rename 墓碑失败:${e?.message ?? e}` }
     }
     // 墓碑身份回读:确认挪走的确实是刚判死的那一份,而不是别人刚建的新锁。
     const moved = readLockSnapshot(tomb, { fs })
@@ -574,40 +521,20 @@ export function acquireGuardianLock({
     })
     if (rec.kind === 'reclaimed' || rec.kind === 'vanished' || rec.kind === 'changed') continue
     if (rec.kind === 'alive-now') {
-      return {
-        ok: false,
-        kind: 'held',
-        path: lockPath,
-        pid: snap.pid,
-        ageMs: age,
-        why: '回收门内复核发现持有者仍存活 ⇒ 放弃接管',
-      }
+      return { ok: false, kind: 'held', path: lockPath, pid: snap.pid, ageMs: age, why: '回收门内复核发现持有者仍存活 ⇒ 放弃接管' }
     }
     if (rec.kind === 'guard-busy') {
       sleepSync(ioRetryDelayMs)
       continue
     }
-    return ioFailure({
-      path: lockPath,
-      code: rec.code,
-      error: new Error(rec.why ?? '回收失败'),
-      failOpenOnIoError,
-    })
+    return ioFailure({ path: lockPath, code: rec.code, error: new Error(rec.why ?? '回收失败'), failOpenOnIoError })
   }
-  return {
-    ok: false,
-    kind: 'race',
-    path: lockPath,
-    pid: 0,
-    ageMs: null,
-    why: '连续竞态未取得锁 ⇒ 本轮静默',
-  }
+  return { ok: false, kind: 'race', path: lockPath, pid: 0, ageMs: null, why: '连续竞态未取得锁 ⇒ 本轮静默' }
 }
 
 function ioFailure({ path, code, error, failOpenOnIoError }) {
   const why = `锁面故障(不是"锁被占"):${code ?? 'unknown'} ${error?.message ?? ''}`.trim()
-  if (failOpenOnIoError)
-    return { ok: true, degraded: why, path, token: null, pid: process.pid, role: 'degraded' }
+  if (failOpenOnIoError) return { ok: true, degraded: why, path, token: null, pid: process.pid, role: 'degraded' }
   return { ok: false, kind: 'io-error', path, code: code ?? 'unknown', pid: 0, ageMs: null, why }
 }
 
@@ -615,10 +542,7 @@ function ioFailure({ path, code, error, failOpenOnIoError }) {
  * 续 heartbeat(mtime)。返回 `{ok:true, at}`;锁被挪走/易主 ⇒ `{ok:false, lost:true}`。
  * **不重写内容**:见头注第 6 条下面那段。
  */
-export function heartbeatGuardianLock(
-  handle,
-  { env = process.env, now = Date.now, fs = nodeFs } = {},
-) {
+export function heartbeatGuardianLock(handle, { env = process.env, now = Date.now, fs = nodeFs } = {}) {
   if (!handle || handle.disabled) return { ok: true, disabled: true, at: null }
   if (lockMode(env) === 'off') return { ok: true, disabled: true, at: null }
   const lockPath = typeof handle === 'string' ? resolve(handle) : handle.path
@@ -634,11 +558,7 @@ export function heartbeatGuardianLock(
     fs.utimesSync(lockPath, at, at)
     return { ok: true, at: at.toISOString(), heartbeatSource: 'mtime' }
   } catch (e) {
-    return {
-      ok: false,
-      lost: e?.code === 'ENOENT',
-      why: `续 heartbeat 失败:${e?.code ?? ''} ${e?.message ?? e}`.trim(),
-    }
+    return { ok: false, lost: e?.code === 'ENOENT', why: `续 heartbeat 失败:${e?.code ?? ''} ${e?.message ?? e}`.trim() }
   }
 }
 
@@ -720,24 +640,13 @@ export function releaseGuardianLock(handle = null, { env = process.env, fs = nod
 }
 
 /** 只读体检(验收脚本用):不建文件、不续心跳、不删锁。 */
-export function inspectGuardianLock({
-  path = null,
-  env = process.env,
-  staleMs = DEFAULT_STALE_MS,
-  now = Date.now,
-} = {}) {
+export function inspectGuardianLock({ path = null, env = process.env, staleMs = DEFAULT_STALE_MS, now = Date.now } = {}) {
   const mode = lockMode(env)
   const lockPath = resolveLockPath({ path, env })
   if (mode === 'off') return { mode, path: lockPath, exists: false, state: 'disabled' }
   const snap = readLockSnapshot(lockPath)
   if (!snap.ok) {
-    return {
-      mode,
-      path: lockPath,
-      exists: false,
-      state: snap.missing ? 'absent' : 'unreadable',
-      code: snap.code,
-    }
+    return { mode, path: lockPath, exists: false, state: snap.missing ? 'absent' : 'unreadable', code: snap.code }
   }
   const ageMs = ageOf(snap, now())
   const alive = isPidAlive(snap.pid)

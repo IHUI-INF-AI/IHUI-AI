@@ -33,6 +33,7 @@
  *   node scripts/autonomy-candidates.mjs --self-test # 内置断言
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { makeCountingThrowAssert } from './lib/selftest-registrant.mjs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -621,10 +622,7 @@ export function toJsonDoc({ doc, decision, mode, written, duplicates }) {
 
 function selfTest() {
   let cases = 0
-  const assert = (ok, message) => {
-    cases += 1
-    if (!ok) throw new Error(`self-test 失败:${message}`)
-  }
+  const assert = makeCountingThrowAssert({ onCase: () => { cases += 1 } })
   const policy = loadPolicy(readFileSync(POLICY_PATH, 'utf8'))
   const max = policy.scales.levelMax
   const now = Date.parse('2026-11-01T12:00:00.000Z')

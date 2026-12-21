@@ -44,6 +44,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { makeSilentErrorFlagAssert } from './lib/selftest-registrant.mjs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -260,12 +261,7 @@ if (isDirectRun) {
 // ─── self-test(逻辑自检 + 真实文件冒烟,与 scripts/tests 单测互补) ───
 function runSelfTest() {
   let ok = true
-  const assert = (cond, msg) => {
-    if (!cond) {
-      ok = false
-      console.error(`[self-test] ✗ ${msg}`)
-    }
-  }
+  const assert = makeSilentErrorFlagAssert(() => { ok = false })
 
   const sampleCatalog = `/** 注释 */
 export const COMPUTE_ALLOWED_TABLES = [

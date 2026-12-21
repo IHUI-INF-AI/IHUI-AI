@@ -35,6 +35,7 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息(与 check-live-doc-merge-recall.mjs 同形) */
 import path from 'node:path'
+import { makeRevExists } from './lib/git-raw-factory.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -87,13 +88,7 @@ export function diffStock({ faceText, baseText, declared }) {
 }
 
 /** 固定 revision 是否存在 —— 只用于锚点 HEAD^;"没有上一枚提交"与"取不到锚点面"不是一回事。 */
-function revExists(rev) {
-  try {
-    return gitRaw(['rev-parse', '--verify', `${rev}^{commit}`], ROOT).trim() !== ''
-  } catch {
-    return false
-  }
-}
+const revExists = makeRevExists(gitRaw, ROOT)
 
 function selfTest() {
   let fails = 0

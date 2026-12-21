@@ -60,6 +60,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { makeSilentErrorFlagAssert } from './lib/selftest-registrant.mjs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -285,12 +286,7 @@ if (isDirectRun) {
 // ─── self-test(逻辑自检,不连库,与 scripts/tests 单测互补) ───
 function runSelfTest() {
   let ok = true
-  const assert = (cond, msg) => {
-    if (!cond) {
-      ok = false
-      console.error(`[self-test] ✗ ${msg}`)
-    }
-  }
+  const assert = makeSilentErrorFlagAssert(() => { ok = false })
 
   const sample = JSON.stringify({
     version: '7',

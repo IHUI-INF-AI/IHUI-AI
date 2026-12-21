@@ -73,6 +73,7 @@
  * 紧急跳过:HUSKY_SKIP_PROD_BUNDLE_SHADOW=1
  */
 import { execFileSync } from 'node:child_process'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -691,10 +692,7 @@ function selfTest() {
   gc('init')
   const pairs = [{ tracked: T, runner: R, why: 't' }]
   let fails = 0
-  const check = (name, cond) => {
-    console.log(`${cond ? '✅' : '❌'} ${name}`)
-    if (!cond) fails += 1
-  }
+  const check = makeSimpleCheckLogger(() => { fails += 1 })
   check('等值 ⇒ 通过', audit(root, pairs).ok === true)
   writeFileSync(join(root, R), "Write-Host 'two'\n")
   const drift = audit(root, pairs)

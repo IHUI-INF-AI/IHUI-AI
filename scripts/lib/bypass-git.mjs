@@ -68,6 +68,7 @@
 //  · GIT_BIN 取数改走层 gitBinary()(返回值恒等 `resolveGitBin() || 'git'`,同一兜底链)——本文件
 //    由此脱离型 B 判据(scripts/tests/face-reader.test.mjs 的 PATH_BOUND_GIT_BASELINE)。
 import { execFileSync } from 'node:child_process'
+import { sleepSync as sleepMs } from './script-utils.mjs'
 import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -492,9 +493,7 @@ export function sameLines(a, b) {
 }
 
 /** 同步等待(不派生控制台程序;reconcile-index 旧版用 cmd timeout 等待,在守门 52 的射程里)。 */
-export function sleepMs(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
+export { sleepMs }
 
 function indexLockPath({ root }) {
   const gd = git(['rev-parse', '--git-dir'], { root })

@@ -26,6 +26,7 @@
  */
 
 import { parseDashArgs } from '../../scripts/lib/dash-args.mjs'
+import { asTrimmedText as asText } from '../../scripts/lib/script-utils.mjs'
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +50,6 @@ export const EXIT_UNKNOWN = 2
 /** 动作闭集:调用方(PowerShell)只按这四个动作做事,不得自行解释判定。 */
 export const ACTIONS = Object.freeze(['init', 'advance', 'hold', 'rollback', 'promote'])
 
-const asText = (v) => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
 
 /**
  * 「这一轮判定之后该做什么」的决策(纯函数 —— 部署环的回滚判定就在这里)。

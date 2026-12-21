@@ -40,6 +40,7 @@
 // 紧急跳过:HUSKY_SKIP_AUTH_HANDLER_PARITY=1
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -417,10 +418,7 @@ notifyUnauthorized('/x')`,
 
 function runSelfTest() {
   let okAll = true
-  const ok = (name, pass) => {
-    console.log(`${pass ? '✅' : '❌'} ${name}`)
-    if (!pass) okAll = false
-  }
+  const ok = makeSimpleCheckLogger(() => { okAll = false })
   const today = '2026-10-01'
 
   ok('AP1 命中:直接 import fetchApi 的文件算消费端', classifyFile(FX.consumer).consumes === true)

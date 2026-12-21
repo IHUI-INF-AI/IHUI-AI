@@ -74,7 +74,7 @@
  * 一律落到对应维的 unjudged,不回落、不猜。
  */
 import { execFile } from 'node:child_process'
-import { makeThrowingTallyRunner } from './lib/selftest-registrant.mjs'
+import { makeThrowingTallyRunner, makeLooseEq } from './lib/selftest-registrant.mjs'
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
@@ -1019,9 +1019,7 @@ function selfTest() {
   let pass = 0
   let total = 0
   const t = makeThrowingTallyRunner({ onStart: () => total += 1, onPass: () => pass += 1 })
-  const eq = (a, b, msg) => {
-    if (a !== b) throw new Error(`${msg || ''} 期望 ${b} 实得 ${a}`)
-  }
+  const eq = makeLooseEq()
   // 报数格也必须答得出"收信人能干什么"(§5e-1),否则就是只会喊、不会指路的噪声。
   const assertWarnHasExit = (reason) => {
     const s = String(reason || '')

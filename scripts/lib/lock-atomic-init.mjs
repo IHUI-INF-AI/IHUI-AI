@@ -44,7 +44,7 @@
  * 本 lib 无任何 console 输出、不派生子进程、不碰 git。
  */
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { randomBytes } from 'node:crypto'
+import { makeNonceGenerator } from './script-utils.mjs'
 import { basename, dirname, join } from 'node:path'
 
 /** pending 目录名的固定后缀(`.stale-*` 那一族是抢占现场,两者不得混为一谈)。 */
@@ -58,17 +58,7 @@ export const PENDING_SUFFIX = '.pending'
  */
 export const BUSY_RENAME_CODES = Object.freeze(['EPERM', 'EEXIST', 'ENOTEMPTY', 'EISDIR', 'EBUSY'])
 
-let nonceSeq = 0
-
-/**
- * pending 目录的唯一名:pid + 时刻 + 本进程内递增序号 + 随机字节。
- * 序号那一维不是装饰 —— 同一毫秒内同一进程可以走两次创建(EXDEV 兜底重试、抢占后重试),
- * 只靠随机字节在 8 位 hex 上仍会同值;序号保证**同进程内永不重名**。
- */
-export function defaultNonce() {
-  nonceSeq += 1
-  return `${process.pid}-${Date.now().toString(36)}-${nonceSeq}-${randomBytes(4).toString('hex')}`
-}
+export const defaultNonce = makeNonceGenerator()
 
 /**
  * 算出本次要用哪个 pending 目录。单独导出是为了让镜像测试**问同一把尺子**它落在哪,

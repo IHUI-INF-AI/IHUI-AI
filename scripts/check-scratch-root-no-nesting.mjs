@@ -61,6 +61,7 @@
  * 紧急跳过:无需 —— 它由 guardian 以 warn 档调用,退出码 1/2 也不会阻断提交。
  */
 import { lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -363,10 +364,7 @@ function selfTest() {
   // 夹具一律走 mkScratch(§26 唯一落点):本门判的就是"绕过落点",自己更不能抄那条。
   const base = mkScratch('g286-self-')
   let fails = 0
-  const check = (name, cond) => {
-    console.log(`${cond ? '✅' : '❌'} ${name}`)
-    if (!cond) fails += 1
-  }
+  const check = makeSimpleCheckLogger(() => { fails += 1 })
   const nested = join(base, SECOND_ORDER_ROOT_NAME, 'Temp', SCRATCH_DIR_NAME, 'victim')
   try {
     // ① 空根 ⇒ ok,退出码 0

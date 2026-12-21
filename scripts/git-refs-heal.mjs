@@ -33,6 +33,7 @@
  * 退出码:0 = 清单内 ref 全部可解析;1 = 仍有缺失(需人工)
  */
 import { execFileSync } from 'node:child_process'
+import { isNestedRef } from './lib/git-paths.mjs'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -122,15 +123,6 @@ function git(args, allowFail = false) {
 }
 
 // GITDIR / REFS_MANIFEST 已在文件顶部由共享库解析(动态,不再硬编码 D: 盘,2026-09-15)
-
-/**
- * 是否需要"打包固化"的 ref:
- *   depth >= 2 的命名空间在 gitdir 下会被宿主清理(实测),必须固化进 packed-refs。
- *   refs/heads/main → 3 段;refs/tags/backup/x → 4 段;refs/remotes/origin/main → 4 段。
- */
-function isNestedRef(ref) {
-  return !ref.startsWith('refs/heads/') && ref.split('/').length >= 4
-}
 
 /**
  * 期望清单的读出口(2026-10-30 改为 export):`prune-redundant-lost-tags.mjs` 清仓时必须

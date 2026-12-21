@@ -22,6 +22,7 @@
  *   node scripts/autonomy-decision.mjs --self-test                  # 内置断言
  */
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
+import { makeCountingThrowAssert } from './lib/selftest-registrant.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -477,10 +478,7 @@ const USAGE = [
 
 function selfTest() {
   let cases = 0
-  const assert = (ok, message) => {
-    cases += 1
-    if (!ok) throw new Error(`self-test 失败:${message}`)
-  }
+  const assert = makeCountingThrowAssert({ onCase: () => { cases += 1 } })
   const policy = loadPolicy(readFileSync(POLICY_PATH, 'utf8'))
   const max = policy.scales.levelMax
   const mk = (id, benefit, risk, cost, urgency) => ({

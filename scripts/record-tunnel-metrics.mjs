@@ -36,7 +36,7 @@
  * 0 = 已落一行 / 2 = 用法错或本器自身异常 / 3 = 未取到(未判定)。
  */
 import { execFile } from 'node:child_process'
-import { makeThrowingTallyRunner } from './lib/selftest-registrant.mjs'
+import { makeThrowingTallyRunner, makeLooseEq } from './lib/selftest-registrant.mjs'
 import { mkdirSync, appendFileSync, readFileSync, existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -179,9 +179,7 @@ function selfTest() {
   let pass = 0
   let total = 0
   const t = makeThrowingTallyRunner({ onStart: () => total += 1, onPass: () => pass += 1 })
-  const eq = (a, b, msg) => {
-    if (a !== b) throw new Error(`${msg || ''} 期望 ${b} 实得 ${a}`)
-  }
+  const eq = makeLooseEq()
   const sample = [
     '# HELP x y',
     'cloudflared_tunnel_ha_connections 4',

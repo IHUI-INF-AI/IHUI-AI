@@ -6,6 +6,7 @@
 // (守门 102 的"预筛必须是判据字面量超集"同一条对账)。
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -508,10 +509,7 @@ const FIXTURES = {
 
 function runSelfTest() {
   let okAll = true
-  const ok = (name, pass) => {
-    console.log(`${pass ? '✅' : '❌'} ${name}`)
-    if (!pass) okAll = false
-  }
+  const ok = makeSimpleCheckLogger(() => { okAll = false })
   const n = (k) => findTextMatching(FIXTURES[k]).hits.length
   ok(`T1 命中:一跳别名 + includes('429')(本票立项那条原文的形状)`, n('statusText') === 1)
   ok('T1 命中:措辞当判据(rate limit / 限流)', n('wording') === 1)

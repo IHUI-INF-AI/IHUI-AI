@@ -33,6 +33,7 @@
 // 紧急跳过:HUSKY_SKIP_API_FAILURE_THROW=1
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -358,10 +359,7 @@ const FIXTURES = {
 
 function runSelfTest() {
   let okAll = true
-  const ok = (name, pass) => {
-    console.log(`${pass ? '✅' : '❌'} ${name}`)
-    if (!pass) okAll = false
-  }
+  const ok = makeSimpleCheckLogger(() => { okAll = false })
   ok('T1 命中:卫兵 + 裸 throw res.error', findBareApiThrows(FIXTURES.bare).hits.length === 1)
   ok(
     'T1 命中:大括号换行写法同样要判(否则迁移者一格式化就隐身)',

@@ -45,7 +45,7 @@
  * 退出码: 0 成功 / 1 git 拒绝或事后核验失败 / 2 脚本自身异常或用法错误。
  */
 
-import { isPidAlive as isPidAliveShared } from './lib/script-utils.mjs'
+import { isPidAlive as isPidAliveShared, sleepSync as sleepMs } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import {
@@ -221,6 +221,8 @@ export function indexPathFor(
   return join(gitDir, INDEX_DIR_NAME, `${pid}-${now}-${rand}.idx`).replace(/\\/g, '/')
 }
 
+
+
 /**
  * 清理本目录下「宿主已死 / 超龄」的私有索引。只认 INDEX_NAME_RE,
  * 目录里不可能有共享 `.git/index`(它在上一级),`index.lock` 也不会被本函数看到。
@@ -355,9 +357,6 @@ function isLockBusy(text) {
   return LOCK_BUSY_RE.test(String(text || ''))
 }
 
-function sleepMs(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /** `git ls-files -s -z` 的逐条解析:`<mode> <blob> <stage>\t<path>\0`。 */
 function lsEntries(ctx, paths) {

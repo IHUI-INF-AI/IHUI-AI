@@ -71,6 +71,7 @@
 //   接线那一笔必须同把 `inbound-strict-exempt` 挂进守门 108 的豁免存活期表(否则豁免只有出生没有死亡)。
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -770,10 +771,7 @@ const bodySchema = z.object({ name: z.string() })`,
 
 function runSelfTest() {
   let okAll = true
-  const ok = (name, pass) => {
-    console.log(`${pass ? '✅' : '❌'} ${name}`)
-    if (!pass) okAll = false
-  }
+  const ok = makeSimpleCheckLogger(() => { okAll = false })
   const c = (name) => judgeFile(FIXTURES[name]).counts
   ok(
     'S1 strict 在位 ⇒ 零违规(实得 bare ' + c('strictInbound').bareInbound + ')',

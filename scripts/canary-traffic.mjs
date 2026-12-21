@@ -35,6 +35,7 @@
  */
 
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
+import { asTrimmedText as asText } from './lib/script-utils.mjs'
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { createHash } from 'node:crypto'
@@ -55,8 +56,6 @@ export const VERDICTS = ['pass', 'fail', 'unknown']
 
 export class TrafficShapeError extends Error {}
 
-const asText = (v) =>
-  (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
 const isPosInt = (v) => Number.isInteger(v) && v > 0
 
 /**

@@ -8,10 +8,24 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+
+/** 任意值转字符串并去首尾空白(null/undefined 视为空串)。 */
+export function asTrimmedText(v) {
+  return (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
+}
+
+/** 构造进程内唯一 nonce 生成器(pid + 时间 + 序号 + 随机字节)。 */
+export function makeNonceGenerator() {
+  let nonceSeq = 0
+  return () => {
+    nonceSeq += 1
+    return `${process.pid}-${Date.now().toString(36)}-${nonceSeq}-${randomBytes(4).toString('hex')}`
+  }
+}
 
 /** 同步退避:非正数直接返回;执行环境不支持 Atomics.wait 时静默跳过,不阻断主流程。 */
 export function sleepSync(ms) {

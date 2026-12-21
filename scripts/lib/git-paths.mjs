@@ -36,6 +36,11 @@ const DEFAULT_TIMEOUT_MS = 60_000
 // "输出太大"误读成"git 出错/未判定" —— 与巡检那笔同一族病。
 const GIT_MAX_BUFFER = 256 << 20
 
+/** 嵌套 ref 判定:非 refs/heads/ 且 depth>=2(如 refs/tags/backup/x、refs/remotes/origin/main)。 */
+export function isNestedRef(ref) {
+  return !ref.startsWith('refs/heads/') && ref.split('/').length >= 4
+}
+
 /** `git -z` 输出(NUL 分帧)→ 路径数组(纯函数,可构造面证明)。 */
 export function splitNulPaths(raw) {
   return String(raw ?? '').split('\0').filter(Boolean)

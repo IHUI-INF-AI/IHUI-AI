@@ -6,6 +6,7 @@
 // 父进程仍是 spawnSync,所以必须用独立进程监控;父进程结束后 stop() 会杀掉看门狗自身。
 // 跑法:node scripts/lib/session-idle-watchdog.mjs --self-test
 import { execFileSync, spawn } from 'node:child_process'
+import { sleepSync as sleep } from './script-utils.mjs'
 import { makeFlagBoolLogger } from './selftest-registrant.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -87,9 +88,6 @@ function killTree(pids) {
   }
 }
 
-function sleep(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 function main() {
   const argv = process.argv.slice(2)

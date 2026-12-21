@@ -423,3 +423,36 @@ export function makeEmojiResultCollector(results) {
     results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
   }
 }
+
+/** 构造打印 ✅/❌ 并在失败时回调的轻量检查器。 */
+export function makeSimpleCheckLogger(onFail) {
+  return (name, pass) => {
+    console.log(`${pass ? '✅' : '❌'} ${name}`)
+    if (!pass) onFail()
+  }
+}
+
+/** 构造失败时回调并打印带前缀错误信息的断言器。 */
+export function makeSilentErrorFlagAssert(onFail, prefix = '[self-test] ✗ ') {
+  return (cond, msg) => {
+    if (!cond) {
+      onFail()
+      console.error(`${prefix}${msg}`)
+    }
+  }
+}
+
+/** 构造累计用例数、失败即抛错的自检断言器。 */
+export function makeCountingThrowAssert({ onCase = () => {}, prefix = 'self-test 失败:' } = {}) {
+  return (ok, message) => {
+    onCase()
+    if (!ok) throw new Error(`${prefix}${message}`)
+  }
+}
+
+/** 构造宽松等值断言(不一致时抛出带实得/期望的错)。 */
+export function makeLooseEq() {
+  return (a, b, msg) => {
+    if (a !== b) throw new Error(`${msg || ''} 期望 ${b} 实得 ${a}`)
+  }
+}

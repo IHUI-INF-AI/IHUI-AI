@@ -14,3 +14,14 @@ export function makeGitOrNull(root, opts = {}) {
     }
   }
 }
+
+/** 构造 revision 存在性判断器(仅认 commit 对象,取不到返回 false)。 */
+export function makeRevExists(gitRawFn, root) {
+  return (rev) => {
+    try {
+      return gitRawFn(['rev-parse', '--verify', `${rev}^{commit}`], root).trim() !== ''
+    } catch {
+      return false
+    }
+  }
+}

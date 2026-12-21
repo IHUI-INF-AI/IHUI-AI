@@ -46,6 +46,7 @@
 // 手动问责:pnpm check:readme-table-integrity(全量 HEAD 面;现读数一律看本命令末行,勿引文档旧数)
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -540,10 +541,7 @@ function gitIn(root, args) {
 
 function selfTest() {
   let okAll = true
-  const ok = (name, pass) => {
-    console.log(`${pass ? '✅' : '❌'} ${name}`)
-    if (!pass) okAll = false
-  }
+  const ok = makeSimpleCheckLogger(() => { okAll = false })
   // —— TI1 有牙(构造面)——
   const a = auditText(FIXTURES.taRun)
   ok(
