@@ -33,8 +33,10 @@ import {
 } from '../../services/points-multiplier-resolver.js'
 import {
   findPointsMultiplierGroupMembers,
+  fromDisplayPointsMultiplier,
   inferPointsMultiplier,
   parsePointsMultiplierOverride,
+  toDisplayPointsMultiplier,
 } from '../../services/points-multiplier.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 
@@ -181,7 +183,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           canonical ??
           parsePointsMultiplierOverride(row.pointsMultiplier) ??
           inferPointsMultiplier(row.modelId)
-        return { ...row, pointsMultiplier: value.toFixed(2) }
+        // 2026-12-21:列表与用户选择器同一展示刻度（扣费口径 ÷ 30），后台改价按同一刻度写回。
+        return { ...row, pointsMultiplier: toDisplayPointsMultiplier(value).toFixed(4) }
       })
       return reply.send(success({ list: hydrated, total: totalRows[0]?.c ?? 0, page, pageSize }))
     } catch (e) {
@@ -317,7 +320,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .where(eq(aiModelConfigModels.id, rowId))
           .limit(1)
         if (!target) return reply.status(404).send(error(404, '模型行不存在'))
-        setData.pointsMultiplier = d.pointsMultiplier.toFixed(2)
+        // 后台表单展示的是对外倍率（÷30），写入数据库前还原为实际扣费倍率（×30）。
+        setData.pointsMultiplier = fromDisplayPointsMultiplier(d.pointsMultiplier).toFixed(2)
 
         if (target.ownerUuid === null) {
           // 2026-12-21:一个模型全渠道统一——后台改某个渠道的倍率时，

@@ -195,12 +195,16 @@ export function ProviderHealthDot({ health, count }: { health: ProviderHealth; c
   )
 }
 
-/** 积分倍数显示格式化(2026-11-23:直接显示后端 DB 值,不再做展示刻度映射)
+/** 积分倍数显示格式化(2026-12-21:后端已按展示刻度下发，前端继续直显不再换算)
  *  - value === 0 → i18n "modelFree"
  *  - 整数 → "1x" / "3x" / "30x"
- *  - 小数 → "1.50x" / "0.50x"(最多两位) */
+ *  - 小数 → "1.50x" / "0.50x"(最多两位)
+ *  - 极小非零值(<0.01)→ 保留最多四位小数，避免被四舍五入成 "0.00x" 看着像免费 */
 export function formatMultiplier(value: number): string {
   if (value === 0) return 'free' // i18n key,渲染处走 t()
+  if (value > 0 && value < 0.01) {
+    return value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  }
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
 

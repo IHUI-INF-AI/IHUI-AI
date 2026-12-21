@@ -9,7 +9,10 @@ import { db } from '../db/index.js'
 import { zhsAiModelInfo } from '@ihui/database'
 import { checkAuth, authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
-import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
+import {
+  resolvePointsMultiplierWithOverride,
+  toDisplayPointsMultiplier,
+} from '../services/points-multiplier.js'
 import {
   getPointsMultiplier,
   loadPointsMultiplierOverrides,
@@ -113,8 +116,12 @@ export interface AiModelInfoItem {
   available?: boolean
 }
 
-/** 为 ai-service 返回的模型列表安全附加 points_multiplier(兼容数组 / {models|data|items: []}) */
-export async function attachPointsMultiplier(data: unknown): Promise<unknown> {
+/** 为 ai-service 返回的模型列表安全附加 points_multiplier(兼容数组 / {models|data|items: []})。
+ *  options.display=true 时输出对外展示倍率（实际扣费倍率 ÷ 30）；聊天目录内部取数保持实际口径。 */
+export async function attachPointsMultiplier(
+  data: unknown,
+  options?: { display?: boolean },
+): Promise<unknown> {
   const overrides = await loadPointsMultiplierOverrides()
   const withMultiplier = (m: unknown): unknown => {
     if (typeof m !== 'object' || m === null) return m
@@ -133,12 +140,13 @@ export async function attachPointsMultiplier(data: unknown): Promise<unknown> {
         : typeof obj.display_name === 'string'
           ? obj.display_name
           : undefined
+    const actual = resolvePointsMultiplierWithOverride(
+      id,
+      lookupPointsMultiplierOverride(overrides, id, displayName),
+    )
     return {
       ...obj,
-      points_multiplier: resolvePointsMultiplierWithOverride(
-        id,
-        lookupPointsMultiplierOverride(overrides, id, displayName),
-      ),
+      points_multiplier: options?.display ? toDisplayPointsMultiplier(actual) : actual,
     }
   }
   if (Array.isArray(data)) return data.map(withMultiplier)
@@ -331,7 +339,7 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         raw.models = raw.models.filter((m) => !m.id || !isRestrictedModel(m.id))
       }
     }
-    return reply.send(success(await attachPointsMultiplier(data)))
+    return reply.send(success(await attachPointsMultiplier(data, { display: true })))
   })
 
   /**
@@ -442,9 +450,11 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
           status: m.status,
           createdAt: m.createdAt ? m.createdAt.toISOString() : null,
           updatedAt: m.updatedAt ? m.updatedAt.toISOString() : null,
-          pointsMultiplier: resolvePointsMultiplierWithOverride(
-            m.modelCode ?? m.code ?? m.name,
-            lookupPointsMultiplierOverride(pointsOverrides, m.modelCode ?? m.code ?? m.name),
+          pointsMultiplier: toDisplayPointsMultiplier(
+            resolvePointsMultiplierWithOverride(
+              m.modelCode ?? m.code ?? m.name,
+              lookupPointsMultiplierOverride(pointsOverrides, m.modelCode ?? m.code ?? m.name),
+            ),
           ),
           ...(availability === 'unknown' ? {} : { available: availability === 'available' }),
         }
@@ -502,7 +512,9 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         status: m.status,
         createdAt: m.createdAt ? m.createdAt.toISOString() : null,
         updatedAt: m.updatedAt ? m.updatedAt.toISOString() : null,
-        pointsMultiplier: await getPointsMultiplier(m.modelCode ?? m.code ?? m.name),
+        pointsMultiplier: toDisplayPointsMultiplier(
+          await getPointsMultiplier(m.modelCode ?? m.code ?? m.name),
+        ),
       }
 
       return reply.send(success(item))

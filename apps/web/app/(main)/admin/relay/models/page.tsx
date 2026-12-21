@@ -372,7 +372,7 @@ export default function AdminRelayModelsPage() {
                 <Input
                   id="model-points"
                   type="number"
-                  step="0.01"
+                  step="0.0001"
                   min={0}
                   value={form.pointsMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
