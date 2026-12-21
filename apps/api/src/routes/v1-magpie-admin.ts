@@ -28,6 +28,11 @@ import {
   updateMagpieWarmupSettings,
 } from '../services/relay-magpie-daily-warmup.js'
 import {
+  MagpieUpdateVerifyError,
+  verifySignedRelease,
+  verifyUpdatePush,
+} from '../services/relay-magpie-update-verify.js'
+import {
   addMagpieGatewayKey,
   getMagpieGatewayKey,
   listMagpieGatewayKeys,
@@ -860,6 +865,39 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
       return updateMagpieWarmupSettings(body)
     } catch (err) {
       if (err instanceof MagpieWarmupError) {
+        return reply.code(err.statusCode).send({ error: err.message, code: err.code })
+      }
+      return sendError(reply, err)
+    }
+  })
+
+  // Magpie 签名更新包校验（第 197 批）：只验签与核对版本/清单/文件，不下载、不安装。
+  app.post(`${BASE}/update/verify-push`, { preHandler: preAdmin }, async (request, reply) => {
+    setNoStore(reply)
+    const body = bodyOf(request)
+    try {
+      request.skipResponseSanitization = true
+      const input = {
+        version: String(body.version ?? '').trim(),
+        checksums: String(body.checksums ?? ''),
+        signature: String(body.signature ?? ''),
+        publicKey: String(body.publicKey ?? process.env.MAGPIE_UPDATE_PUBLIC_KEY ?? '').trim(),
+        file: body.file === undefined ? undefined : String(body.file),
+        currentVersion: body.currentVersion === undefined ? undefined : String(body.currentVersion),
+      }
+      if (input.currentVersion !== undefined) {
+        return verifyUpdatePush({ ...input, currentVersion: input.currentVersion })
+      }
+      const verified = verifySignedRelease(input)
+      return {
+        ok: true,
+        version: verified.version,
+        files: verified.files,
+        entries: verified.entries,
+        ...(verified.selected ? { selected: verified.selected } : {}),
+      }
+    } catch (err) {
+      if (err instanceof MagpieUpdateVerifyError) {
         return reply.code(err.statusCode).send({ error: err.message, code: err.code })
       }
       return sendError(reply, err)

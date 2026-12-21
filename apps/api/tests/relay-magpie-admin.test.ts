@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify, { type FastifyRequest } from 'fastify'
+import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
 const spies = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -570,5 +571,56 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
     })
     expect(arranged.statusCode).toBe(200)
     expect(arranged.json().order).toEqual(['a', 'b'])
+  })
+
+  it('update/verify-push 真实验签签名清单并拦截旧版本，响应 no-store', async () => {
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+    const rawPublic = (publicKey.export({ format: 'der', type: 'spki' }) as Buffer)
+      .subarray(12)
+      .toString('base64')
+    const checksums = `${createHash('sha256').update('binary-v2').digest('hex')}  magpie-linux`
+    const message = `magpie release 0.1.4100\n${checksums}`
+    const signature = sign(null, Buffer.from(message, 'utf8'), privateKey).toString('base64')
+    const payload = {
+      version: '0.1.4100',
+      checksums,
+      signature,
+      publicKey: rawPublic,
+      file: 'magpie-linux',
+      currentVersion: '0.1.4099',
+    }
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/update/verify-push',
+      headers: { authorization: 'Bearer x' },
+      body: payload,
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json()).toMatchObject({
+      ok: true,
+      version: '0.1.4100',
+      file: 'magpie-linux',
+      files: 1,
+    })
+    expect(ok.json().sha256).toHaveLength(64)
+
+    const stale = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/update/verify-push',
+      headers: { authorization: 'Bearer x' },
+      body: { ...payload, currentVersion: '0.1.4100' },
+    })
+    expect(stale.statusCode).toBe(400)
+    expect(stale.json().code).toBe('update_version_not_newer')
+
+    const tampered = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/update/verify-push',
+      headers: { authorization: 'Bearer x' },
+      body: { ...payload, signature: Buffer.alloc(64).toString('base64') },
+    })
+    expect(tampered.statusCode).toBe(400)
+    expect(tampered.json().code).toBe('update_signature_invalid')
   })
 })

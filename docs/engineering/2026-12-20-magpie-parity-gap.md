@@ -459,3 +459,11 @@
 - **额度实现**：`codex-adapter.ts` 新增 `USAGE_URL=/wham/usage` 与 `parseCodexUsageQuota`，优先读取 primary 窗口的 `used_percent`（兼容对象/数组/多层包裹），返回 `used / total=100 / remaining / ratio / unit='%' / resetsAt / subscriptionName`；`resetsAt` 兼容 unix 秒/毫秒/ISO 与 `reset_after_seconds`。`quotaSupported` 改为 `true`，`getQuota` 使用 Bearer + `chatgpt-account-id` + `originator: codex_cli_rs` 真实请求；401/403 标 `authFailed`，网络异常、非 2xx、非 JSON、无可读窗口一律如实未判定，不拿 0 冒充额度。
 - **验证读数**：`apps/api/tests/relay-codex-adapter.test.ts` 单文件 15 条通过（含新增额度窗口解析与请求头用例）；Prettier/ESLint 2 文件 0 错 0 告警。
 - **边界说明**：形态依据 Codex reset/usage 公开接口约定实现并打桩验证，号池当前无真实 Codex OAuth 号可线上实弹；其余未落地项同第 195 批边界说明。
+
+### 第 197 批（2026-12-22）：Magpie 签名更新包校验（Ed25519 签名清单 + 版本/文件/哈希核对 + 管理 API）
+
+- **新服务**：新增 `apps/api/src/services/relay-magpie-update-verify.ts`，按参考文档「Signed releases」落地：签名文本 = `magpie release <version>\n` + 原始 `SHA256SUMS`；`SHA256SUMS.sig` 为 Ed25519 签名 base64，公钥支持 PEM 或 32 字节裸公钥 base64/base64url；`parseSha256Sums` 逐行解析 `<64位sha256>  <文件名>`，遇非法行、重复文件名、带目录/路径穿越的文件名一律拒绝。
+- **校验能力**：`verifySignedRelease` 验签并返回全部签名条目，指定文件时必须存在于签名清单；`compareReleaseVersions` 解析三段版本号（允许前导 `v` 与预发布后缀）；`verifyUpdatePush` 要求推送版本严格新于当前版本 + 签名有效 + 目标文件在清单内，返回该文件签名 sha256；`verifyDownloadedSha256` 对下载字节做 SHA-256 核对。任何失败抛 `MagpieUpdateVerifyError` 带具名错误码，绝不把未验过当通过。
+- **管理 API 装车**：`v1-magpie-admin.ts` 新增 `POST /v1/magpie/admin/update/verify-push`（管理 Key + 禁浏览器 + no-store），可只验签清单，也可传 `currentVersion + file` 按推送更新规则校验；公钥可传入或读取 `MAGPIE_UPDATE_PUBLIC_KEY`，失败返回 400 具名错误码。仅验签不下载、不安装、不重启，源码运行仍由 `/v1/magpie/update` 如实回答 `unsupported/source`。
+- **验证读数**：新增 `apps/api/tests/relay-magpie-update-verify.test.ts` 7 条（清单解析、公钥规范化、版本绑定验签、清单选择、版本比较、推送规则、下载哈希核对），`relay-magpie-admin.test.ts` 新增 HTTP 注入用例 1 条（真实验签成功 + 旧版本拒绝 + 篡改签名拒绝 + no-store），合计 2 文件 19 条通过；Prettier 5 文件；ESLint 5 文件 0 错 0 告警。
+- **边界说明**：本批把 `update-push` 的签名/版本/文件/哈希校验内核真实落地并暴露为管理校验接口；真正覆盖安装目录与空闲后重启仍依赖打包安装形态（当前为源码运行，按参考文档必须拒绝推送）；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。
