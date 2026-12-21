@@ -26,7 +26,7 @@
 import { spawn } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { redactDiagnosticText } from './lib/diagnostic-redaction.mjs'
-import { readFileSync } from 'node:fs'
+import { makeRootUtf8Reader } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -174,7 +174,7 @@ export async function selfTest() {
 
 function sourceChecks() {
   const failures = []
-  const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+  const read = makeRootUtf8Reader(ROOT)
   const must = (rel, patterns) => {
     const src = read(rel)
     for (const [pat, why] of patterns) {

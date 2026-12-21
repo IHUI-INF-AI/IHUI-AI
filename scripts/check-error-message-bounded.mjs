@@ -52,6 +52,7 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { lineNumberAt } from './lib/script-utils.mjs'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -86,7 +87,6 @@ function scanStatements(src) {
   const out = []
   const n = src.length
   let i = 0
-  const lineOf = (idx) => src.slice(0, idx).split('\n').length
 
   /** 从 idx(指向 '(')配平到 ')';模板串内跳过字面量、收集内插;返回 {end, interps} */
   function balancedParen(start, collect) {
@@ -204,7 +204,7 @@ function scanStatements(src) {
       const parenIdx = src.indexOf('(', i + m[0].length - 1)
       if (parenIdx >= 0) {
         const { end, interps } = balancedParen(parenIdx, true)
-        out.push({ idx: i, line: lineOf(i), ctor: m[1], isThrow: !isNewErr, interps, end })
+        out.push({ idx: i, line: lineNumberAt(src, i), ctor: m[1], isThrow: !isNewErr, interps, end })
         i = end + 1
         continue
       }

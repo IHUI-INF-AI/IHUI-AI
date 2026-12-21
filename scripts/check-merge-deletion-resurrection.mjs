@@ -475,9 +475,7 @@ export { commitExists }
  *  残值一旦退化成"整条历史",本门就把已入库事故天天重判 ⇒ 恒红门;所以退路是"有界 + 去重",
  *  既不拿 fatal 当结论,也不干脆不判。
  */
-export function chooseRange(range) {
-  return chooseCommitRange(range)
-}
+export const chooseRange = chooseCommitRange
 
 /** 默认档口径:优先"未进 origin/main 的合并"。 */
 export function pendingScope(cwd = ROOT) {

@@ -88,6 +88,7 @@ import {
 } from './lib/box-geometry.mjs'
 import { RADIUS_EXEMPT_MARKER_RE } from './lib/radius-exempt-marker.mjs'
 import { maskComments } from './lib/design-token-blocks.mjs'
+import { makeRootUtf8Reader } from './lib/script-utils.mjs'
 // 2026-11-03:注册区标记 / 块头形态 / 顶层块配平 一律取自生成器那一份(§22c),
 // 本门不得再写一遍字面量 —— 生成器改标记的那一刻,门若另抄一份就会指向别的块。
 import { THEME_REGION_MARK, THEME_SELECTORS, topLevelRanges } from './sync-miniapp-tokens.mjs'
@@ -1911,7 +1912,7 @@ async function main() {
     return 2
   }
   const blobOf = makeBlobAccessor(headBlobs)
-  const readWorktree = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+  const readWorktree = makeRootUtf8Reader(ROOT)
   const headCounts = new Map()
   const headCountOf = (rel) => {
     if (headCounts.has(rel)) return headCounts.get(rel)

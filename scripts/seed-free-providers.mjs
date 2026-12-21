@@ -48,10 +48,9 @@ const dryRun = args.includes('--dry-run')
 const envPath = resolve('apps/api/.env')
 const envContent = readFileSync(envPath, 'utf-8')
 
-const readEnv = (key) => readEnvValue(envContent, key, envPath)
 
-const databaseUrl = readEnv('DATABASE_URL')
-const credentialsKey = readEnv('CREDENTIALS_ENCRYPTION_KEY')
+const databaseUrl = readEnvValue(envContent, 'DATABASE_URL', envPath)
+const credentialsKey = readEnvValue(envContent, 'CREDENTIALS_ENCRYPTION_KEY', envPath)
 
 const sql = postgres(databaseUrl, { max: 4, prepare: false })
 

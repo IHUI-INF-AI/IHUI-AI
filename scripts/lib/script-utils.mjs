@@ -466,6 +466,16 @@ export function getFlagValue(argv, flag) {
   return i >= 0 ? argv[i + 1] : undefined
 }
 
+/** 读 UTF-8 文本文件(读不到直接抛出,由调用方决定是否兜底)。 */
+export function readUtf8File(file) {
+  return readFileSync(file, 'utf8')
+}
+
+/** 构造「相对 root 读取 UTF-8 文本;失败直接抛出」读取器。 */
+export function makeRootUtf8Reader(root) {
+  return (rel) => readFileSync(join(root, rel), 'utf8')
+}
+
 /** 读取 JSON 文件;读不到或解析失败返回 null。 */
 export function readJsonFileOrNull(file) {
   try {
