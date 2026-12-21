@@ -10,6 +10,7 @@ import { RelayImportForm } from './relay-import-form'
 import { RelayImportGenerator } from './relay-import-generator'
 import { RelayImportProviders } from './relay-import-providers'
 import { RelayRemoteMagpiePanel } from './relay-remote-magpie-panel'
+import { RelaySignInPanel } from './relay-signin-panel'
 
 type Tab = 'import' | 'generate'
 
@@ -68,6 +69,7 @@ export function RelayImportPanel() {
         )}
 
         <RelayImportProviders />
+        <RelaySignInPanel />
         <RelayRemoteMagpiePanel />
       </CardContent>
     </Card>

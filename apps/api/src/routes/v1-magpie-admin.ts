@@ -605,7 +605,10 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.post(`${BASE}/signin`, { preHandler: preAdmin }, async (request, reply) => {
     try {
-      return await startMagpieSignIn(bodyOf(request))
+      const caller = (request as FastifyRequest & { magpieAdmin: MagpieAdminCaller }).magpieAdmin
+      const session = await startMagpieSignIn(bodyOf(request), caller.userId)
+      setNoStore(reply)
+      return session
     } catch (err) {
       return sendError(reply, err)
     }
@@ -613,8 +616,11 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.get(`${BASE}/signin/:id`, { preHandler: preAdmin }, async (request, reply) => {
     try {
+      const caller = (request as FastifyRequest & { magpieAdmin: MagpieAdminCaller }).magpieAdmin
       const id = String((request.params as { id?: string }).id ?? '')
-      return await getMagpieSignInStatus(id)
+      const session = await getMagpieSignInStatus(id, caller.userId)
+      setNoStore(reply)
+      return session
     } catch (err) {
       return sendError(reply, err)
     }
@@ -622,8 +628,9 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.post(`${BASE}/signin/:id/cancel`, { preHandler: preAdmin }, async (request, reply) => {
     try {
+      const caller = (request as FastifyRequest & { magpieAdmin: MagpieAdminCaller }).magpieAdmin
       const id = String((request.params as { id?: string }).id ?? '')
-      cancelMagpieSignIn(id)
+      cancelMagpieSignIn(id, caller.userId)
       setNoStore(reply)
       return reply.code(204).send()
     } catch (err) {
@@ -633,8 +640,9 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.post(`${BASE}/signin/:id/callback`, { preHandler: preAdmin }, async (request, reply) => {
     try {
+      const caller = (request as FastifyRequest & { magpieAdmin: MagpieAdminCaller }).magpieAdmin
       const id = String((request.params as { id?: string }).id ?? '')
-      await submitMagpieSignInCallback(id, bodyOf(request))
+      await submitMagpieSignInCallback(id, bodyOf(request), caller.userId)
       setNoStore(reply)
       return reply.code(204).send()
     } catch (err) {

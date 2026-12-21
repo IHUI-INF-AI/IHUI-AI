@@ -193,6 +193,7 @@ describe('Magpie Management API 供应商/Key/登录路由与掩码', () => {
     expect(start.statusCode).toBe(400)
     expect(start.json().code).toBe('signin_not_supported')
     expect(start.headers['cache-control']).toBe('no-store')
+    expect(spies.startSignIn).toHaveBeenCalledWith({ agent: 'claude' }, 'u')
 
     spies.getSignIn.mockRejectedValue(
       new MagpieAdminError('登录会话不存在', 404, 'signin_not_found'),
@@ -204,6 +205,7 @@ describe('Magpie Management API 供应商/Key/登录路由与掩码', () => {
     })
     expect(status.statusCode).toBe(404)
     expect(status.json().code).toBe('signin_not_found')
+    expect(spies.getSignIn).toHaveBeenCalledWith('abc', 'u')
 
     const cancel = await server.inject({
       method: 'POST',
@@ -211,17 +213,19 @@ describe('Magpie Management API 供应商/Key/登录路由与掩码', () => {
       headers: authHeaders,
     })
     expect(cancel.statusCode).toBe(204)
-    expect(spies.cancelSignIn).toHaveBeenCalledWith('abc')
+    expect(spies.cancelSignIn).toHaveBeenCalledWith('abc', 'u')
 
     spies.callbackSignIn.mockRejectedValue(
       new MagpieAdminError('登录会话不存在', 404, 'signin_not_found'),
     )
+    const callbackBody = { url: 'http://localhost/callback?code=1' }
     const callback = await server.inject({
       method: 'POST',
       url: '/v1/magpie/admin/signin/abc/callback',
       headers: authHeaders,
-      body: { url: 'http://localhost/callback?code=1' },
+      body: callbackBody,
     })
     expect(callback.statusCode).toBe(404)
+    expect(spies.callbackSignIn).toHaveBeenCalledWith('abc', callbackBody, 'u')
   })
 })
