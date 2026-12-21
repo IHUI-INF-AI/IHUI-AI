@@ -16,10 +16,10 @@ import {
 } from '../src/utils/news-mcp.js'
 
 describe('news-mcp 工具目录', () => {
-  it('提供 16 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更/订阅工具', () => {
+  it('提供 18 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更/订阅/自动成刊工具', () => {
     const names = NEWS_MCP_TOOLS.map((tool) => tool.name)
-    expect(names).toHaveLength(16)
-    expect(new Set(names).size).toBe(16)
+    expect(names).toHaveLength(18)
+    expect(new Set(names).size).toBe(18)
     expect(names).toEqual(
       expect.arrayContaining([
         'news_latest',
@@ -36,6 +36,8 @@ describe('news-mcp 工具目录', () => {
         'news_snapshot',
         'news_ledger',
         'news_feeds',
+        'news_issues',
+        'news_issue',
       ]),
     )
     for (const tool of NEWS_MCP_TOOLS) {
@@ -152,6 +154,38 @@ describe('news-mcp 参数映射到站内 Agent 接口', () => {
     expect(() => buildNewsMcpToolRequest('news_feeds', { limit: 5 })).toThrow('不支持的参数')
   })
 
+  it('news_issues / news_issue 映射到公开自动成刊接口并严格校验期号', () => {
+    expect(buildNewsMcpToolRequest('news_issues', {})).toEqual({
+      tool: 'news_issues',
+      method: 'GET',
+      url: '/api/news/engine/issues?limit=10',
+    })
+    expect(buildNewsMcpToolRequest('news_issues', { kind: 'weekly', limit: 5 }).url).toBe(
+      '/api/news/engine/issues?kind=weekly&limit=5',
+    )
+    expect(
+      buildNewsMcpToolRequest('news_issue', { kind: 'daily', period: '2026-12-21' }).url,
+    ).toBe('/api/news/engine/issues/daily/2026-12-21')
+    expect(
+      buildNewsMcpToolRequest('news_issue', { kind: 'weekly', period: '2026-W51' }).url,
+    ).toBe('/api/news/engine/issues/weekly/2026-W51')
+    expect(() => buildNewsMcpToolRequest('news_issue', { period: '2026-W51' })).toThrow(
+      '参数 period 格式无效',
+    )
+    expect(() => buildNewsMcpToolRequest('news_issues', { kind: 'hourly' })).toThrow(
+      NewsMcpInvalidParamsError,
+    )
+    expect(() => buildNewsMcpToolRequest('news_issue', { kind: 'weekly', period: '2026-12-21' })).toThrow(
+      '参数 period 格式无效',
+    )
+    expect(() => buildNewsMcpToolRequest('news_issue', { kind: 'monthly' })).toThrow(
+      '缺少必填参数: period',
+    )
+    expect(() => buildNewsMcpToolRequest('news_issues', { period: '2026-12-21' })).toThrow(
+      '不支持的参数',
+    )
+  })
+
   it('拒绝未知工具、未知参数、越界数值与非法枚举', () => {
     expect(() => buildNewsMcpToolRequest('news_unknown', {})).toThrow('未知工具')
     expect(() => buildNewsMcpToolRequest('news_latest', { foo: 'bar' })).toThrow('不支持的参数')
@@ -217,7 +251,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
       { jsonrpc: '2.0', id: 3, method: 'tools/list' },
       okRunner,
     )
-    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(16)
+    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(18)
   })
 
   it('tools/call 调用 runner 并返回 content + structuredContent', async () => {
@@ -318,7 +352,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
 })
 
 describe('news-mcp 服务自描述卡片', () => {
-  it('暴露匿名只读端点、16 个工具与客户端接入示例', () => {
+  it('暴露匿名只读端点、18 个工具与客户端接入示例', () => {
     const card = buildNewsMcpServerCard()
     expect(card).toMatchObject({
       name: 'ihui-ai-news',
@@ -331,9 +365,9 @@ describe('news-mcp 服务自描述卡片', () => {
         readOnly: true,
       },
       capabilities: { tools: { listChanged: false } },
-      toolCount: 16,
+      toolCount: 18,
     })
-    expect((card.tools as unknown[]).length).toBe(16)
+    expect((card.tools as unknown[]).length).toBe(18)
     expect((card.quickstart as Array<{ client: string }>)[0]?.client).toBe('Claude Code')
     expect(card.notice).toContain('外部资讯内容仅作情报')
   })

@@ -8,7 +8,7 @@
  */
 
 export const NEWS_AGENT_SKILL_ID = 'ihui-ai-news'
-export const NEWS_AGENT_SKILL_VERSION = '1.0'
+export const NEWS_AGENT_SKILL_VERSION = '1.1'
 export const NEWS_AGENT_SKILL_DEFAULT_ORIGIN = 'https://www.aizhs.top'
 
 export interface NewsAgentSkillOptions {
@@ -70,6 +70,8 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 | 日报 / 周报 / 月报 | GET ${api}/agent/daily ・ /weekly ・ /monthly |
 | 指定期号报告 | GET ${api}/agent/daily/{YYYY-MM-DD} ・ /weekly/{YYYY-Www} ・ /monthly/{YYYY-MM} |
 | 报告归档目录 | GET ${api}/agent/reports |
+| 自有自动成刊列表 | GET ${api}/engine/issues?kind=daily&limit=10 |
+| 指定期号成刊全文 | GET ${api}/engine/issues/{daily\|weekly\|monthly}/{period}（可加 format=markdown） |
 | 全量快照 | GET ${api}/agent/snapshot?limit=100 |
 | 变更账本与增量游标 | GET ${api}/agent/ledger?since={cursor} |
 | 原子订阅流 | GET ${api}/feed.xml |
@@ -83,7 +85,8 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 2. **问某个主题**:先调 \`/agent/topics\` 确认主题 slug,再调 \`/topics/{slug}/chronicle?days=30\` 拿大事记;需要原文时打开 \`${origin}/news/{articleId}\`。
 3. **问某个事件**:从热点榜拿 \`storyId\`,调 \`/agent/stories/{storyId}\` 获取综述、报道时间线与相关文章。
 4. **做自动同步**:首次拉 \`/agent/snapshot\`,之后带上次游标轮询 \`/agent/ledger?since={cursor}\`,只处理后增量。
-5. **做订阅**:优先订阅 \`/feed.xml\` 或 \`/feeds\` 目录里的精炼流;条件请求可带 \`If-None-Match\`,命中返回 304。
+5. **读成刊版本**:先调 \`/engine/issues\` 查最近日报/周报/月报,再用 \`/engine/issues/{kind}/{period}?format=markdown\` 读含快讯的全文;也可通过 MCP 的 \`news_issues\` 与 \`news_issue\` 工具读取。
+6. **做订阅**:优先订阅 \`/feed.xml\` 或 \`/feeds\` 目录里的精炼流;条件请求可带 \`If-None-Match\`,命中返回 304。
 
 ## 请求与解析约定
 
