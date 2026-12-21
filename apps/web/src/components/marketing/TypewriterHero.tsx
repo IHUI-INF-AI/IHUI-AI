@@ -63,19 +63,24 @@ export function TypewriterHeroSection() {
   const handleStart = () => {
     openMaster()
     if (typeof window === 'undefined') return
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document
-          .querySelector('[data-testid="master-chat-panel"]')
-          ?.querySelector<HTMLTextAreaElement>('textarea')
-          ?.focus()
-      })
-    })
+    let tries = 0
+    const focusInput = () => {
+      const input = document.querySelector<HTMLTextAreaElement>(
+        '[data-testid="master-chat-panel"] textarea'
+      )
+      if (input) {
+        input.focus()
+        return
+      }
+      if (tries++ < 20) window.setTimeout(focusInput, 50)
+    }
+    window.setTimeout(focusInput, 0)
   }
-  // 次按钮不再跳去在线学习页，而是平滑滚到第 2 屏「能力全景」，
+  // 次按钮不再跳去在线学习页，而是直达第 2 屏「能力全景」，
   // 让第一次来的人先看清 10 大领域 96 项能力再决定用哪个。
+  // 注：内置 WebView 里 smooth 滚动会被 scroll-snap 吃掉，这里用即时定位保证必达。
   const handleExplore = () => {
-    document.getElementById('home-page-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('home-page-2')?.scrollIntoView({ block: 'start' })
   }
 
   return (
