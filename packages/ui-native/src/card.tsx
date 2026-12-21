@@ -5,6 +5,7 @@
 import type { ComponentProps } from 'react'
 import { Text, View } from './rn'
 import { cn } from '@ihui/design-tokens'
+import { makeCardSection } from '@ihui/shared/ui/card-parts'
 import {
   CARD_CONTENT_PADDING_PX,
   CARD_FOOTER_GAP_PX,
@@ -37,19 +38,13 @@ export function Card({ className, ...props }: CardProps) {
   return <View className={cn('bg-card', RADIUS_CLASS[CARD_RADIUS_TIER], className)} {...props} />
 }
 
-export function CardHeader({ className, ...props }: CardProps) {
-  return (
-    <View
-      className={cn(
-        PADDING_X_CLASS[CARD_PADDING_PX],
-        PADDING_T_CLASS[CARD_PADDING_PX],
-        HEADER_GAP_CLASS[CARD_HEADER_GAP_PX],
-        className,
-      )}
-      {...props}
-    />
-  )
-}
+const CARD_HEADER_CLASSES = [
+  PADDING_X_CLASS[CARD_PADDING_PX],
+  PADDING_T_CLASS[CARD_PADDING_PX],
+  HEADER_GAP_CLASS[CARD_HEADER_GAP_PX],
+]
+
+export const CardHeader = makeCardSection<CardProps>(View, CARD_HEADER_CLASSES)
 
 export function CardTitle({ className, ...props }: CardTitleProps) {
   return <Text className={cn('text-base font-semibold text-foreground', className)} {...props} />
@@ -59,21 +54,15 @@ export function CardDescription({ className, ...props }: CardDescriptionProps) {
   return <Text className={cn('text-sm text-muted-foreground', className)} {...props} />
 }
 
-export function CardContent({ className, ...props }: CardProps) {
-  return <View className={cn(PADDING_CLASS[CARD_CONTENT_PADDING_PX], className)} {...props} />
-}
+const CARD_CONTENT_CLASSES = [PADDING_CLASS[CARD_CONTENT_PADDING_PX]]
 
-export function CardFooter({ className, ...props }: CardProps) {
-  return (
-    <View
-      className={cn(
-        PADDING_X_CLASS[CARD_PADDING_PX],
-        PADDING_B_CLASS[CARD_PADDING_PX],
-        FOOTER_GAP_CLASS[CARD_FOOTER_GAP_PX],
-        className,
-      )}
-      {...props}
-    />
-  )
-}
+export const CardContent = makeCardSection<CardProps>(View, CARD_CONTENT_CLASSES)
+
+const CARD_FOOTER_CLASSES = [
+  PADDING_X_CLASS[CARD_PADDING_PX],
+  PADDING_B_CLASS[CARD_PADDING_PX],
+  FOOTER_GAP_CLASS[CARD_FOOTER_GAP_PX],
+]
+
+export const CardFooter = makeCardSection<CardProps>(View, CARD_FOOTER_CLASSES)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
