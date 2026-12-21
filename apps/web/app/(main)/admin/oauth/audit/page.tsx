@@ -133,7 +133,7 @@ export default function AdminOAuthAuditPage() {
             wrapperClassName="w-full max-w-xs"
           />
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className={selectClass} aria-label="状态">
+            <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
