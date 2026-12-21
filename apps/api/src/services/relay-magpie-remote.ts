@@ -9,6 +9,7 @@
  *  - 自动探测 `/v1/models`，把远端暴露的模型登记到本机；
  *  - 网关 Key 只发往远端，不回显、不落日志。
  */
+import os from 'node:os'
 import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
 
 export class RemoteMagpieError extends Error {
@@ -51,6 +52,8 @@ export interface RemoteMagpieDiscovery {
 export interface RemoteMagpieDiscoveryDeps {
   fetcher?: typeof safeFetch
   ensureSafe?: typeof ensureSafeFetchUrl
+  /** 单次探测超时（毫秒），默认 10 秒；局域网重连扫描用更短超时。 */
+  timeoutMs?: number
 }
 
 function isLocalOrPrivateHost(rawHost: string): boolean {
@@ -67,6 +70,8 @@ function isLocalOrPrivateHost(rawHost: string): boolean {
     if (a === 192 && b === 168) return true
     if (a === 172 && b >= 16 && b <= 31) return true
     if (a === 169 && b === 254) return true
+    // Tailscale 等点对点组网使用的共享地址段（100.64.0.0/10），与局域网同口径允许 http。
+    if (a === 100 && b >= 64 && b <= 127) return true
     return false
   }
   if (host.includes(':')) {
@@ -166,7 +171,7 @@ export async function discoverRemoteMagpieModels(
           accept: 'application/json',
           authorization: `Bearer ${apiKey}`,
         },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(deps.timeoutMs ?? 10000),
       },
       { allowPrivate: true, allowCustomPort: true },
     )
@@ -308,7 +313,7 @@ async function remoteJsonRequest(
           ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(deps.timeoutMs ?? 10000),
       },
       { allowPrivate: true, allowCustomPort: true },
     )
@@ -459,4 +464,108 @@ export async function refreshRemoteMagpieQuotas(
     deps,
   )
   return { rootUrl, cards: parseQuotaCards(payload) }
+}
+
+export interface RemoteMagpieRediscoverDeps extends RemoteMagpieDiscoveryDeps {
+  interfaces?: ReturnType<typeof os.networkInterfaces>
+  /** 并发探测数，默认 16。 */
+  concurrency?: number
+}
+
+/** 可被局域网重连扫描的 IPv4（仅 RFC1918 私网；Tailscale/域名不扫描，按原地址直连）。 */
+export function isLanScanPrivateIPv4(host: string): boolean {
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
+  if (!v4) return false
+  const octets = v4.slice(1).map(Number)
+  if (octets.some((n) => n > 255)) return false
+  const [a = -1, b = -1] = octets
+  if (a === 10) return true
+  if (a === 192 && b === 168) return true
+  if (a === 172 && b >= 16 && b <= 31) return true
+  return false
+}
+
+/**
+ * 生成局域网重连候选地址（2026-12-22，对标 Magpie Remote magpie 的 IP 漂移自动重连）。
+ * 只有当前保存的是私网 IPv4 时才扫描其所在各网卡的 /24；域名、.local、Tailscale 地址返回空数组按原样直连。
+ */
+export function buildLanRediscoveryCandidates(
+  rootUrl: string,
+  interfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces(),
+): string[] {
+  let normalized: string
+  try {
+    normalized = normalizeRemoteMagpieRoot(rootUrl)
+  } catch {
+    return []
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(normalized)
+  } catch {
+    return []
+  }
+  const currentHost = parsed.hostname.replace(/^\[|\]$/g, '')
+  if (!isLanScanPrivateIPv4(currentHost)) return []
+  const currentPrefix = currentHost.split('.').slice(0, 3).join('.')
+  const port = parsed.port || (parsed.protocol === 'https:' ? '443' : '80')
+  const rootPath = parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, '')
+  const prefixes: string[] = [currentPrefix]
+  const seen = new Set<string>([currentHost])
+  for (const list of Object.values(interfaces)) {
+    for (const info of list ?? []) {
+      if (info.family !== 'IPv4' || info.internal) continue
+      if (!isLanScanPrivateIPv4(info.address)) continue
+      // 本机自己的地址不扫（新 IP 不可能等于本机任意网卡地址）。
+      seen.add(info.address)
+      const prefix = info.address.split('.').slice(0, 3).join('.')
+      if (!prefixes.includes(prefix)) prefixes.push(prefix)
+    }
+  }
+  const out: string[] = []
+  for (const prefix of prefixes.slice(0, 4)) {
+    for (let n = 1; n <= 254; n++) {
+      const host = `${prefix}.${n}`
+      if (seen.has(host)) continue
+      seen.add(host)
+      out.push(`${parsed.protocol}//${host}:${port}${rootPath}`)
+    }
+  }
+  return out
+}
+
+/**
+ * 当保存的远程 Magpie 地址失联（常见于路由器重启后重新分配 IP）时，
+ * 扫描本机所在私网 /24，找到用同一把网关 Key 应答 `/v1/models` 的实例并返回新地址。
+ * 找不到或当前地址不是私网 IPv4 时返回 null，不抛错、不阻断主请求。
+ */
+export async function rediscoverRemoteMagpieOnLan(
+  input: { rootUrl: string; apiKey: string },
+  deps: RemoteMagpieRediscoverDeps = {},
+): Promise<RemoteMagpieDiscovery | null> {
+  const apiKey = requireRemoteApiKey(input.apiKey)
+  const candidates = buildLanRediscoveryCandidates(input.rootUrl, deps.interfaces)
+  if (candidates.length === 0) return null
+  const scanDeps: RemoteMagpieDiscoveryDeps = {
+    ...(deps.fetcher ? { fetcher: deps.fetcher } : {}),
+    ...(deps.ensureSafe ? { ensureSafe: deps.ensureSafe } : {}),
+    timeoutMs: deps.timeoutMs ?? 1200,
+  }
+  const queue = [...candidates]
+  let found: RemoteMagpieDiscovery | null = null
+  const workers = Math.max(1, Math.min(deps.concurrency ?? 16, queue.length))
+  async function worker(): Promise<void> {
+    while (!found) {
+      const candidate = queue.shift()
+      if (!candidate) return
+      try {
+        const result = await discoverRemoteMagpieModels({ rootUrl: candidate, apiKey }, scanDeps)
+        if (!found) found = result
+      } catch {
+        // 候选不响应、拒绝 Key 或不是 Magpie：继续扫下一个。
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+  return found
 }

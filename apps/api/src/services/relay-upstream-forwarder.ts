@@ -28,7 +28,6 @@
  * 加上 stats 层每 5 分钟按 provider 量容量归零(ihui_relay_account_pool_zero_capacity
  * + warn),不需要动它一根手指。
  */
-import { createIntervalController } from '@ihui/shared/utils/timer-slot'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 export type { SelectedChannelKey }
 import { selectChannelCandidates, recordChannelResult } from './relay-channel-router.js'
@@ -67,6 +66,8 @@ import {
   type ClassifierCallResult,
 } from './relay-routing-group.js'
 import { isAutoGroupHidden } from './relay-auto-group-prefs.js'
+// Remote magpie 局域网自愈（2026-12-22）：远程电脑换 IP 导致连接失败时扫本机私网找回并保存新地址。
+import { tryRediscoverRemoteMagpie } from './relay-magpie-admin-providers.js'
 // 插件 JS 中间件 onRequest（2026-12-20，对标 Magpie 网关中间件；总开关 RELAY_PLUGIN_MIDDLEWARE，默认关）
 import {
   isRelayPluginMiddlewareEnabled,
@@ -943,6 +944,7 @@ export async function forwardToChannel(
   // 不立刻换号;尝试用尽后才 continue 到下一候选。其它分支一律带标签跳候选。
   candidatesLoop: for (const channel of candidates) {
     let netRetries = 0
+    let lanRecovered = false
     while (true) {
       const started = startStopwatch()
       const headersTimeout = withHeadersTimeout(req.signal)
@@ -1218,6 +1220,18 @@ export async function forwardToChannel(
           : (e as Error)?.message || 'upstream network error'
         const errSample = started.stop()
         const errBreakerLatency = errSample.trustworthy ? errSample.elapsedMs : null
+        // Remote magpie 自愈：私网 IP 漂移时同地址重试必然继续失败，先扫局域网找回再重试一次。
+        if (!lanRecovered && !headersTimeout.timedOut() && !req.signal?.aborted) {
+          lanRecovered = true
+          const recoveredBase = await tryRediscoverRemoteMagpie(channel.providerCode).catch(
+            () => null,
+          )
+          if (recoveredBase && recoveredBase !== channel.baseUrl) {
+            channel.baseUrl = recoveredBase
+            netRetries = 0
+            continue
+          }
+        }
         // 连接层重试:只对**网络层抛错**退避重试;头阶段超时仍按 F-616 直接 failover
         // (上游已建连却不回头,再等一轮只会把用户等待拉长,换号才是正解)。
         // 客户端断开不在此列(上面已 break)。
@@ -1434,9 +1448,12 @@ export async function pipeChannelStream(
   let sawDoneFrame = false
   // 空闲心跳(见 DEFAULT_STREAM_HEARTBEAT_MS 头注):只对 verbatim 模式生效,writeLine 即写口。
   let lastWriteAt = startedAt
-  const heartbeat = createIntervalController()
+  let heartbeatTimer: ReturnType<typeof setInterval> | null = null
   const stopHeartbeat = () => {
-    heartbeat.stop()
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer)
+      heartbeatTimer = null
+    }
   }
   const abort = () => {
     stopHeartbeat()
@@ -1447,7 +1464,7 @@ export async function pipeChannelStream(
   const heartbeatMs = opts.heartbeatMs ?? streamHeartbeatMs()
   if (!textMode && typeof opts.writeLine === 'function' && heartbeatMs > 0) {
     const writeLine = opts.writeLine
-    heartbeat.start(() => {
+    heartbeatTimer = setInterval(() => {
       if (Date.now() - lastWriteAt < heartbeatMs) return
       try {
         writeLine(': ping\n\n')
@@ -1457,7 +1474,7 @@ export async function pipeChannelStream(
         stopHeartbeat()
       }
     }, heartbeatMs)
-    heartbeat.unref()
+    heartbeatTimer.unref?.()
   }
 
   const handleLine = async (line: string) => {

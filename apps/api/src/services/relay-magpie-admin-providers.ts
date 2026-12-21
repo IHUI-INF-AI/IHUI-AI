@@ -19,6 +19,8 @@ import {
   discoverRemoteMagpieModels,
   discoverRemoteMagpieRoutingGroups,
   namespacedRemoteModelId,
+  rediscoverRemoteMagpieOnLan,
+  type RemoteMagpieRediscoverDeps,
   type RemoteMagpieRoutingGroup,
 } from './relay-magpie-remote.js'
 import { readModelWireConfig, setProviderWire } from './relay-model-wire.js'
@@ -680,6 +682,101 @@ export async function getRemoteMagpieConnection(
     )
   }
   return { rootUrl, apiKey, providerId: snap.code }
+}
+
+export interface RemoteMagpieRediscoverResult {
+  provider: MagpieProviderView
+  state: MagpieProvidersState
+  rootUrl: string
+  changed: boolean
+}
+
+/** 手动触发局域网重连：扫描本机私网 /24，找到应答同一 Key 的实例后保存新地址。 */
+export async function rediscoverRemoteMagpieProvider(
+  idRaw: unknown,
+  deps: RemoteMagpieRediscoverDeps = {},
+): Promise<RemoteMagpieRediscoverResult> {
+  const conn = await getRemoteMagpieConnection(idRaw)
+  const found = await rediscoverRemoteMagpieOnLan(
+    { rootUrl: conn.rootUrl, apiKey: conn.apiKey },
+    deps,
+  )
+  if (!found) {
+    throw new MagpieAdminError(
+      '未在局域网找到应答该网关 Key 的远程 Magpie',
+      404,
+      'remote_magpie_not_found',
+    )
+  }
+  const changed = found.rootUrl !== conn.rootUrl
+  if (changed) {
+    await saveProvider({
+      id: conn.providerId,
+      baseUrl: found.baseUrl,
+      remoteMagpieRoot: found.rootUrl,
+    })
+  }
+  const state = await listMagpieProvidersState()
+  const provider = state.providers.find((p) => p.id === slugifyProviderId(conn.providerId))
+  if (!provider) {
+    throw new MagpieAdminError(
+      '重连远程 Magpie 后未找到对应 Provider',
+      500,
+      'remote_magpie_save_failed',
+    )
+  }
+  return { provider, state, rootUrl: found.rootUrl, changed }
+}
+
+const rediscoverCooldown = new Map<string, number>()
+const rediscoverInFlight = new Map<string, Promise<string | null>>()
+const REDISCOVER_COOLDOWN_MS = 60_000
+
+/** 测试复位：清空远端重连的冷却与在飞状态。 */
+export function resetRemoteMagpieRediscoverStateForTests(): void {
+  rediscoverCooldown.clear()
+  rediscoverInFlight.clear()
+}
+
+/**
+ * 转发失败时的自动重连（2026-12-22，对标 Magpie Remote magpie 的 IP 漂移自愈）：
+ * 仅当该 Provider 配置了 remoteMagpie 根地址且当前地址是私网 IPv4 时才扫描本机 /24，
+ * 60 秒冷却 + 同 Provider 单飞，找到新地址后更新 baseUrl / remoteMagpieRoot 并返回新 baseUrl；
+ * 非远端 Provider、扫描无结果或任何失败一律返回 null，不打断原有 failover。
+ */
+export async function tryRediscoverRemoteMagpie(
+  providerCode: string,
+  deps: RemoteMagpieRediscoverDeps = {},
+): Promise<string | null> {
+  const code = slugifyProviderId(providerCode)
+  if (!code) return null
+  const last = rediscoverCooldown.get(code) ?? 0
+  if (Date.now() - last < REDISCOVER_COOLDOWN_MS) return null
+  const pending = rediscoverInFlight.get(code)
+  if (pending) return pending
+  const task = (async (): Promise<string | null> => {
+    rediscoverCooldown.set(code, Date.now())
+    try {
+      const conn = await getRemoteMagpieConnection(code)
+      const found = await rediscoverRemoteMagpieOnLan(
+        { rootUrl: conn.rootUrl, apiKey: conn.apiKey },
+        deps,
+      )
+      if (!found || found.rootUrl === conn.rootUrl) return null
+      await saveProvider({
+        id: conn.providerId,
+        baseUrl: found.baseUrl,
+        remoteMagpieRoot: found.rootUrl,
+      })
+      return found.baseUrl
+    } catch {
+      return null
+    } finally {
+      rediscoverInFlight.delete(code)
+    }
+  })()
+  rediscoverInFlight.set(code, task)
+  return task
 }
 
 /** 读取 Provider 的 System One 决策接口地址（未配置返回空串，由调用方按 baseUrl 推导）。 */

@@ -10,6 +10,7 @@ const spies = vi.hoisted(() => ({
   fetchQuotas: vi.fn(),
   refreshQuotas: vi.fn(),
   refreshModels: vi.fn(),
+  rediscover: vi.fn(),
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -23,6 +24,7 @@ vi.mock('../src/services/relay-magpie-admin-providers.js', async (importOriginal
     connectRemoteMagpie: spies.connect,
     getRemoteMagpieConnection: spies.getConn,
     refreshRemoteMagpieModels: spies.refreshModels,
+    rediscoverRemoteMagpieProvider: spies.rediscover,
   }
 })
 vi.mock('../src/services/relay-magpie-remote.js', async (importOriginal) => {
@@ -54,6 +56,7 @@ describe('Remote magpie 管理接口（真实 Fastify 注入）', () => {
     spies.fetchQuotas.mockReset()
     spies.refreshQuotas.mockReset()
     spies.refreshModels.mockReset()
+    spies.rediscover.mockReset()
   })
 
   it('GET 列表只返回远程 Magpie 且 no-store，模型列表转为字符串数组', async () => {
@@ -198,6 +201,49 @@ describe('Remote magpie 管理接口（真实 Fastify 注入）', () => {
     })
     expect(notRemote.statusCode).toBe(400)
     expect(notRemote.json().errorCode).toBe('remote_magpie_not_configured')
+  })
+
+  it('POST 局域网重连：返回新地址与 changed，找不到映射 404', async () => {
+    spies.rediscover.mockResolvedValueOnce({
+      provider: {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.42:3425/v1',
+        remoteMagpie: { rootUrl: 'http://192.168.1.42:3425' },
+        off: false,
+        exposed: 2,
+        models: [{ id: 'office/gpt-5.5' }],
+      },
+      state: { providers: [] },
+      rootUrl: 'http://192.168.1.42:3425',
+      changed: true,
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/office/rediscover',
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json().data).toMatchObject({
+      rootUrl: 'http://192.168.1.42:3425',
+      changed: true,
+      provider: { id: 'office', baseUrl: 'http://192.168.1.42:3425/v1' },
+    })
+    expect(spies.rediscover).toHaveBeenCalledWith('office')
+
+    spies.rediscover.mockRejectedValueOnce(
+      new MagpieAdminError(
+        '未在局域网找到应答该网关 Key 的远程 Magpie',
+        404,
+        'remote_magpie_not_found',
+      ),
+    )
+    const missing = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/office/rediscover',
+    })
+    expect(missing.statusCode).toBe(404)
+    expect(missing.json().errorCode).toBe('remote_magpie_not_found')
   })
 
   it('GET/POST 配额：读取与刷新走连接凭据且不回显 Key，错误映射状态码', async () => {

@@ -3,11 +3,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   RemoteMagpieError,
+  buildLanRediscoveryCandidates,
   discoverRemoteMagpieModels,
   discoverRemoteMagpieRoutingGroups,
   fetchRemoteMagpieQuotas,
   namespacedRemoteModelId,
   normalizeRemoteMagpieRoot,
+  rediscoverRemoteMagpieOnLan,
   refreshRemoteMagpieQuotas,
 } from '../src/services/relay-magpie-remote.js'
 import type { ensureSafeFetchUrl, safeFetch } from '../src/utils/ssrf-guard.js'
@@ -294,5 +296,102 @@ describe('Remote magpie 地址规范化与模型探测', () => {
     await expect(
       fetchRemoteMagpieQuotas({ rootUrl: 'https://magpie.example.com', apiKey: ' ' }, deps),
     ).rejects.toMatchObject({ statusCode: 400, code: 'remote_magpie_key_required' })
+  })
+
+  it('局域网重连：私网 IPv4 生成同网段候选（排除旧 IP），域名/Tailscale 不扫描', () => {
+    const interfaces = {
+      eth0: [
+        {
+          address: '192.168.1.50',
+          netmask: '255.255.255.0',
+          family: 'IPv4',
+          mac: '00:00:00:00:00:00',
+          internal: false,
+          cidr: '192.168.1.50/24',
+        },
+      ],
+      eth1: [
+        {
+          address: '10.0.0.7',
+          netmask: '255.255.255.0',
+          family: 'IPv4',
+          mac: '00:00:00:00:00:01',
+          internal: false,
+          cidr: '10.0.0.7/24',
+        },
+      ],
+      tailscale0: [
+        {
+          address: '100.64.1.2',
+          netmask: '255.255.255.255',
+          family: 'IPv4',
+          mac: '00:00:00:00:00:02',
+          internal: false,
+          cidr: '100.64.1.2/32',
+        },
+      ],
+    } as unknown as ReturnType<typeof import('node:os').networkInterfaces>
+    const candidates = buildLanRediscoveryCandidates('http://192.168.1.20:3425', interfaces)
+    expect(candidates).toHaveLength(505)
+    expect(candidates).toContain('http://192.168.1.1:3425')
+    expect(candidates).toContain('http://192.168.1.254:3425')
+    expect(candidates).toContain('http://10.0.0.1:3425')
+    expect(candidates).not.toContain('http://192.168.1.20:3425')
+    expect(candidates).not.toContain('http://192.168.1.50:3425')
+    expect(candidates).not.toContain('http://10.0.0.7:3425')
+    expect(candidates.some((u) => u.includes('100.64.'))).toBe(false)
+    expect(buildLanRediscoveryCandidates('http://office.local:3425', interfaces)).toEqual([])
+    expect(buildLanRediscoveryCandidates('http://100.64.1.2:3425', interfaces)).toEqual([])
+  })
+
+  it('局域网重连：挑选唯一应答同一 Key 的新 IP，失败候选静默跳过', async () => {
+    const interfaces = {
+      eth0: [
+        {
+          address: '192.168.1.50',
+          netmask: '255.255.255.0',
+          family: 'IPv4',
+          mac: '00:00:00:00:00:00',
+          internal: false,
+          cidr: '192.168.1.50/24',
+        },
+      ],
+    } as unknown as ReturnType<typeof import('node:os').networkInterfaces>
+    const calls: string[] = []
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(url)
+      const auth = (init?.headers as Record<string, string> | undefined)?.authorization
+      if (url === 'http://192.168.1.42:3425/v1/models' && auth === 'Bearer sk-magpie-same') {
+        return new Response(JSON.stringify({ data: [{ id: 'office/gpt-5.5' }] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response('unauthorized', { status: 401 })
+    })
+    const ensureSafe = vi.fn(async () => undefined)
+    const result = await rediscoverRemoteMagpieOnLan(
+      { rootUrl: 'http://192.168.1.20:3425', apiKey: 'sk-magpie-same' },
+      {
+        interfaces,
+        concurrency: 8,
+        timeoutMs: 300,
+        fetcher: fetcher as unknown as typeof safeFetch,
+        ensureSafe: ensureSafe as unknown as typeof ensureSafeFetchUrl,
+      },
+    )
+    expect(result).toMatchObject({
+      rootUrl: 'http://192.168.1.42:3425',
+      baseUrl: 'http://192.168.1.42:3425/v1',
+      models: [{ id: 'office/gpt-5.5' }],
+    })
+    expect(calls).toContain('http://192.168.1.42:3425/v1/models')
+    expect(calls.length).toBeLessThan(253)
+
+    const none = await rediscoverRemoteMagpieOnLan(
+      { rootUrl: 'http://office.local:3425', apiKey: 'sk-magpie-same' },
+      { interfaces, fetcher: fetcher as unknown as typeof safeFetch },
+    )
+    expect(none).toBeNull()
   })
 })
