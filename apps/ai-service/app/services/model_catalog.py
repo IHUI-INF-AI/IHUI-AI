@@ -275,7 +275,8 @@ _CATEGORY_RULES: tuple[tuple[ModelCategory, str], ...] = (
     ),
     (
         ModelCategory.VIDEO,
-        r"sora|kling|wan2|wan-|text-to-video|video-gen|hunyuan-video|seedance|"
+        # 可灵必须整词匹配:早期裸 `kling` 会把 thinkingmachines 的 Inkling 系列误判成视频生成。
+        r"sora|(?<![a-z])kling|wan2|wan-|text-to-video|video-gen|hunyuan-video|seedance|"
         # `-video` / `-video-` 泛化(2026-11-21 立):Agnes 这类上游把视频档直接命名成
         # `agnes-video-2.5-flash`,既不含 video-gen 也不含 seedance ⇒ 原先落到兜底 chat,
         # 在选择器里被当成对话模型。图像侧早有同形规则(`-image(?:$|-)`),视频侧补齐。

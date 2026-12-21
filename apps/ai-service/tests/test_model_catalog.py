@@ -400,6 +400,11 @@ def test_experimental_demoted_even_if_curated() -> None:
         ("gpt-5-image", ModelCategory.IMAGE.value),
         ("gpt-4o", ModelCategory.VISION.value),
         ("deepseek-v4-pro", ModelCategory.CHAT.value),
+        # Inkling 含 "kling" 子串,不能被可灵规则误判成视频生成。
+        ("thinkingmachines/inkling-2-small", ModelCategory.CHAT.value),
+        ("thinkingmachines/inkling-small:batch", ModelCategory.CHAT.value),
+        ("kling-video-v3", ModelCategory.VIDEO.value),
+        ("kling-v3", ModelCategory.VIDEO.value),
     ],
 )
 def test_category_detection(model_id: str, expected: str) -> None:

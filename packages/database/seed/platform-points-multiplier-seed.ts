@@ -91,6 +91,18 @@ const ENTRIES: PlatformMultiplierEntry[] = [
     note: '免费档轻量模型，0.15x',
   },
   {
+    providerCode: 'cloudflare_workers_ai',
+    modelId: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
+    multiplier: 0.5,
+    note: 'CF 免费额度 27B 模型，0.50x',
+  },
+  {
+    providerCode: 'cloudflare_workers_ai',
+    modelId: '@cf/ibm-granite/granite-4.0-h-micro',
+    multiplier: 0.3,
+    note: 'CF 免费额度小模型，0.30x',
+  },
+  {
     providerCode: 'huggingface',
     modelId: 'thinkingmachines/inkling-2-small',
     multiplier: 1,
