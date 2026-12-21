@@ -24,6 +24,7 @@ import IORedis, { type Redis } from 'ioredis'
 import { randomUUID } from 'node:crypto'
 import { config } from '../config/index.js'
 import { logger } from './logger.js'
+import { quitRedisClient } from './redis-shutdown.js'
 import {
   getEventsAfter,
   pushEvent,
@@ -184,13 +185,8 @@ class RedisSseStateStore implements SseStateStore {
       client.on('error', (err) => {
         logger.error('[sse-state-store] redis error', { error: err })
       })
-      const quit = (): void => {
-        client.quit().catch(() => {
-          /* ignore */
-        })
-      }
-      process.once('SIGTERM', quit)
-      process.once('SIGINT', quit)
+      process.once('SIGTERM', () => quitRedisClient(client))
+      process.once('SIGINT', () => quitRedisClient(client))
       this.commandClient = client
     }
     return this.commandClient
@@ -213,13 +209,8 @@ class RedisSseStateStore implements SseStateStore {
           /* 损坏消息跳过 */
         }
       })
-      const quit = (): void => {
-        sub.quit().catch(() => {
-          /* ignore */
-        })
-      }
-      process.once('SIGTERM', quit)
-      process.once('SIGINT', quit)
+      process.once('SIGTERM', () => quitRedisClient(sub))
+      process.once('SIGINT', () => quitRedisClient(sub))
       this.subscriberClient = sub
     }
     return this.subscriberClient

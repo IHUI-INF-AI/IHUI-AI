@@ -20,6 +20,8 @@
  * 保持「dev 环境能一眼看出脏数据来源」这件旧能力。zod 因此退回表单打开才加载。
  */
 
+import { isBoolean } from '@ihui/shared/utils/is-boolean'
+
 export interface PendingQuestionOption {
   id: string
   label: string
@@ -58,7 +60,6 @@ export interface PendingQuestionFromSchema {
 }
 
 const isString = (v: unknown): v is string => typeof v === 'string'
-const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
 const isOptionalString = (v: unknown): v is string | undefined => v === undefined || isString(v)
 
 function parseOption(raw: unknown): PendingQuestionOption | null {

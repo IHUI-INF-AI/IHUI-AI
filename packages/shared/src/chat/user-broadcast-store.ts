@@ -279,6 +279,11 @@ export function subscribeMcpStatusLedger(listener: () => void): () => void {
   return mcpStatusLedger.subscribe(listener)
 }
 
+/** 读取 MCP 状态账本当前快照(两端组件共用)。 */
+export function getMcpStatusSnapshot(): readonly McpStatusRow[] {
+  return mcpStatusLedger.snapshot()
+}
+
 // ===================== 状态行取词(D154 第 5 栏)=====================
 
 /**

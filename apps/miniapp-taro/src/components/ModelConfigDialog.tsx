@@ -9,6 +9,7 @@ import { View, Text, Input, Textarea } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ModelConfigType } from '@ihui/types'
 import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
+import { isBoolean as isBool } from '@ihui/shared/utils/is-boolean'
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   SAMPLING_DIALOG_COPY,
@@ -140,7 +141,6 @@ const SYSTEM_VOICES = [
 ]
 const VIDEO_ASPECT_RATIOS = ['1:1', '3:4', '4:3', '16:9', '9:16', '21:9']
 
-const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 const isArray = (v: unknown): v is Array<unknown> => Array.isArray(v)
 const isSizeType = (arr: Array<unknown>): boolean => arr.length > 0 && typeof arr[0] === 'object'
 

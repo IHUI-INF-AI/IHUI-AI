@@ -24,6 +24,7 @@ import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { describeMasterError } from './master-error-text'
+import { masterAgentSourceLabel } from './master-agent-source'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { AgentAvatar } from './agent-avatar'
 import { masterApi } from './master-api'
@@ -51,14 +52,6 @@ export function MasterAgentBriefDrawer({
   const locale = useLocale()
   const label = unifiedRowLabel(item)
   // registry 项的 id 就是定义 id；工作台项的定义另挂在 definitionId 上。
-  const sourceLabel = (source: string) =>
-    source === 'registry'
-      ? tRow('sourceRegistry')
-      : source === 'workspace'
-        ? tRow('sourceWorkspace')
-        : source === 'subagent-role'
-          ? tRow('sourceRole')
-          : source
   // 状态码统一走共享映射（2026-12-16）：工作台 published 显示「已上架」，不把英文状态码露给用户。
   const statusText = (status?: string | null) => unifiedStatusText(status, tStatus)
   const definitionId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
@@ -156,7 +149,7 @@ export function MasterAgentBriefDrawer({
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              {sourceLabel(item.source)} · {statusText(item.status)}
+              {masterAgentSourceLabel(item.source, tRow)} · {statusText(item.status)}
               {stats?.lastRunAt ? t('lastRun', { time: whenText(stats.lastRunAt, locale) }) : ''}
             </p>
           </div>

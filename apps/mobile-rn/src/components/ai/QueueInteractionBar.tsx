@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import {
-  QUEUE_OPS_NAMESPACE,
+  queueOpsKey as qk,
   effectiveMode,
   interactionAllowed,
   interruptPlan,
@@ -89,7 +89,6 @@ export interface QueueInteractionBarProps {
 }
 
 /** 词包键拼接(queueOps 命名空间在 shared 五语言词包,mobile-rn 深合并后可直取) */
-const qk = (key: string): string => `${QUEUE_OPS_NAMESPACE}.${key}`
 
 export function QueueInteractionBar({
   items,

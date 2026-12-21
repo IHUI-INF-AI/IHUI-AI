@@ -50,6 +50,7 @@ import IORedis, { type Redis } from 'ioredis'
 
 import { config } from '../config/index.js'
 import { logger } from '../utils/logger.js'
+import { quitRedisClient } from '../utils/redis-shutdown.js'
 import type { MultimodalContentBlock } from '@ihui/types'
 
 /** Redis 客户端类型别名(对齐 ioredis Redis) */
@@ -443,13 +444,8 @@ function createStandaloneRedisClient(): RedisClient | null {
     client.on('error', (err) => {
       logger.warn('[relay-response-cache] redis error', { error: err.message })
     })
-    const quit = (): void => {
-      client.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    process.once('SIGTERM', () => quitRedisClient(client))
+    process.once('SIGINT', () => quitRedisClient(client))
     return client
   } catch (err) {
     logger.warn('[relay-response-cache] init redis failed', {

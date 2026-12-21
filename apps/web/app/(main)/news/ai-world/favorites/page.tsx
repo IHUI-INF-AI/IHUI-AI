@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { errorMessageWithFallback } from '@/lib/error-message'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -30,7 +30,6 @@ interface ListData {
   list: AiWorldItem[]
 }
 
-const messageOf = (e: unknown) => errorMessageOr(e, e ? String(e) : '')
 
 /** AI 世界「我的收藏」（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldFavoritesPage() {
@@ -74,7 +73,7 @@ export default function AiWorldFavoritesPage() {
           加载中...
         </div>
       ) : error ? (
-        <ErrorState message={messageOf(error)} onRetry={() => void refetch()} />
+        <ErrorState message={errorMessageWithFallback(error)} onRetry={() => void refetch()} />
       ) : items.length === 0 ? (
         <Empty
           icon={Sparkles}

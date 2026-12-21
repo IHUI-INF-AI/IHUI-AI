@@ -16,7 +16,7 @@ import { SafeHtml, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ImageViewer, CodeViewer } from '@/components/media'
 import { formatDateOnly } from '@/lib/date-utils'
-import { formatFileSize } from '@ihui/shared/utils/format'
+import { formatFileSizeOrDash } from '@/lib/file-size'
 
 const CODE_EXTENSIONS = [
   'js',
@@ -90,7 +90,6 @@ export default function ResourceDetailPage() {
 
   const fmtDate = (v?: string | null) => formatDateOnly(v)
 
-  const fmtSize = (bytes?: number | null) => (bytes ? formatFileSize(bytes) : '-')
 
   if (isLoading)
     return (
@@ -149,7 +148,7 @@ export default function ResourceDetailPage() {
             </span>
           )}
           {resource.fileType && <span>{resource.fileType}</span>}
-          {resource.fileSize !== null && <span>{fmtSize(resource.fileSize)}</span>}
+          {resource.fileSize !== null && <span>{formatFileSizeOrDash(resource.fileSize)}</span>}
           <span className="inline-flex items-center gap-1">
             <Eye className="h-4 w-4" />
             {t('viewCount', { count: resource.viewCount })}

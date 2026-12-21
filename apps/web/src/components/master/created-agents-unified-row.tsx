@@ -23,6 +23,7 @@ import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { UnifiedRowActions, buildUnifiedRowMoreItems } from './created-agents-unified-row-actions'
 import { judgeAgentHealth } from './master-agent-health'
 import { healthHintTextOf, healthLabelTextOf } from './master-health-text'
+import { masterAgentSourceLabel } from './master-agent-source'
 import type { UnifiedAgentItem } from './master-types'
 import { Checkbox, TapTarget } from '@ihui/ui-react'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -44,14 +45,6 @@ export function UnifiedAgentRow({
     healthLabelTextOf(tCard, h)
   const healthHintText = (h: NonNullable<ReturnType<typeof judgeAgentHealth>>) =>
     healthHintTextOf(tCard, h)
-  const sourceLabel = (source: string) =>
-    source === 'registry'
-      ? t('sourceRegistry')
-      : source === 'workspace'
-        ? t('sourceWorkspace')
-        : source === 'subagent-role'
-          ? t('sourceRole')
-          : source
   /** 点名字看履历（2026-12-14）：这只最近跑过什么、卡在哪。 */
   const [briefOpen, setBriefOpen] = useState(false)
   // 已接调度的工作台智能体，其定义详情会随统一清单一起补进来；
@@ -131,7 +124,7 @@ export function UnifiedAgentRow({
                 </TooltipProvider>
               )}
               <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-                {sourceLabel(item.source)}
+                {masterAgentSourceLabel(item.source, t)}
               </span>
             </div>
             <p className="mt-1 line-clamp-1 text-size-caption leading-5 text-master-ink-subtle">

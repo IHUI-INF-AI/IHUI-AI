@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { errorMessageWithFallback } from '@/lib/error-message'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -32,7 +32,6 @@ interface CategoriesData {
   list: Category[]
 }
 
-const messageOf = (e: unknown) => errorMessageOr(e, e ? String(e) : '')
 
 /** AI 世界条目编辑（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldEditPage() {
@@ -128,7 +127,7 @@ export default function AiWorldEditPage() {
           {t('back')}
         </Button>
         <ErrorState
-          message={messageOf(worldQ.error)}
+          message={errorMessageWithFallback(worldQ.error)}
           onRetry={() => void worldQ.refetch()}
           retryLabel={t('save')}
         />
@@ -197,7 +196,7 @@ export default function AiWorldEditPage() {
             </NativeSelect>
             {catsQ.error ? (
               <div className="flex flex-wrap items-center gap-2 text-label text-destructive">
-                <span>{messageOf(catsQ.error)}</span>
+                <span>{errorMessageWithFallback(catsQ.error)}</span>
                 <Button size="xs" variant="outline" onClick={() => void catsQ.refetch()}>
                   {t('save')}
                 </Button>

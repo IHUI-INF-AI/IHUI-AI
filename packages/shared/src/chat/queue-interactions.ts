@@ -31,6 +31,11 @@
  */
 export const QUEUE_OPS_NAMESPACE = 'ai.pane.queueOps' as const
 
+/** 拼 queueOps 词包键(各端共用唯一命名空间前缀)。 */
+export function queueOpsKey(key: string): string {
+  return `${QUEUE_OPS_NAMESPACE}.${key}`
+}
+
 import type { QueueInteractionPerms, QueueDeniedAction, QueueDenyReason } from './input-notices'
 import { deniedCauseNotice, deniedNotice, queueReasonKey } from './input-notices'
 

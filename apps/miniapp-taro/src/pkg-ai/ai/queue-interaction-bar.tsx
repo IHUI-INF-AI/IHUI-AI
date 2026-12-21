@@ -37,7 +37,7 @@ import {
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
 import {
-  QUEUE_OPS_NAMESPACE,
+  queueOpsKey as qk,
   effectiveMode,
   interactionAllowed,
   interruptPlan,
@@ -45,7 +45,6 @@ import {
 } from '@ihui/shared/chat/queue-interactions'
 
 /** 词包键拼接(queueOps 命名空间在 shared 五语言词包,深合并后可直取) */
-const qk = (key: string): string => `${QUEUE_OPS_NAMESPACE}.${key}`
 /** D69 拒绝文案本体住在 inputNotices 命名空间(2026-09-24 单点消费收口,不得在 queueOps 留副本) */
 const nk = (key: string): string => `${INPUT_NOTICES_NAMESPACE}.queue.${key}`
 
