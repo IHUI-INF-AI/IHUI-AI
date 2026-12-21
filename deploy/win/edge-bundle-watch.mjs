@@ -9,20 +9,11 @@
 // 只有真的漂移才重建一次单包并重启边缘；无漂移只写一行日志，不占 CPU。
 // 零弹窗：由 run-edge-bundle-watch.vbs 以隐藏窗口拉起。
 
-import { stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import net from 'node:net'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
-import {
-  readFileSync,
-  writeFileSync,
-  existsSync,
-  unlinkSync,
-  appendFileSync,
-  mkdirSync,
-  statSync,
-} from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
@@ -36,16 +27,12 @@ const BUILDER = join(HERE, 'build-edge-js-bundles.mjs')
 const CSS_DIR = join(HERE, 'public-edge', 'css-bundles')
 const CSS_MANIFEST = process.env.IHUI_EDGE_WATCH_CSS_MANIFEST || join(CSS_DIR, 'manifest.json')
 const CSS_BUILDER = join(HERE, 'build-edge-css-bundles.mjs')
-const ACTIVE_WEB_BG_FILE =
-  process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json')
+const ACTIVE_WEB_BG_FILE = process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json')
 const ACTIVE_WEB_DIR = process.env.IHUI_EDGE_WATCH_WEB_DIR || join(REPO_ROOT, 'apps', 'web')
 const EDGE_SCRIPT = process.env.IHUI_EDGE_WATCH_EDGE_SCRIPT || join(HERE, 'ihui-local-edge.mjs')
-const EDGE_HASH_STATE =
-  process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
+const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
 const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
-const LOCAL_EDGE_HASH_STATE =
-  process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE ||
-  join(HERE, 'public-edge', '.local-edge-script.sha')
+const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
 const DRY_RUN = process.env.IHUI_EDGE_WATCH_DRY_RUN === '1'
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
@@ -66,18 +53,8 @@ function log(msg) {
 function request(path) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      {
-        host: '127.0.0.1',
-        port: 8801,
-        path,
-        method: 'GET',
-        headers: {
-          host: HOST,
-          cookie: 'locale=zh-CN',
-          'accept-encoding': 'br',
-          accept: 'text/html',
-        },
-      },
+      { host: '127.0.0.1', port: 8801, path, method: 'GET',
+        headers: { host: HOST, cookie: 'locale=zh-CN', 'accept-encoding': 'br', accept: 'text/html' } },
       (res) => {
         const chunks = []
         res.on('data', (d) => chunks.push(d))
@@ -86,10 +63,7 @@ function request(path) {
           try {
             if (res.headers['content-encoding'] === 'br') buf = zlib.brotliDecompressSync(buf)
             else if (res.headers['content-encoding'] === 'gzip') buf = zlib.gunzipSync(buf)
-          } catch (err) {
-            reject(new Error('decompress: ' + err.message))
-            return
-          }
+          } catch (err) { reject(new Error('decompress: ' + err.message)); return }
           resolve({ status: res.statusCode, body: buf.toString('utf8') })
         })
       },
@@ -114,3 +88,265 @@ function chunkScripts(html) {
   }
   return [...new Set(out)].sort()
 }
+
+function stylesheetLinks(html) {
+  const out = []
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = m[0]
+    if (!/\brel=["']?stylesheet/i.test(tag)) continue
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
+    if (href && /^\/_next\/static\/(?:css|chunks)\/[^"']+\.css$/.test(href) && !out.includes(href)) out.push(href)
+  }
+  return out
+}
+
+function readActiveWebBuild() {
+  try {
+    const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    if (!color) return { mtimeMs: 0, label: '' }
+    const shaFile = join(ACTIVE_WEB_DIR, `.next-${color}`, 'IHUI_BUILD_SHA')
+    let sha = ''
+    let mtimeMs = 0
+    try { sha = readFileSync(shaFile, 'utf8').trim() } catch {}
+    try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch {}
+    return { mtimeMs, label: `${color}:${sha || 'nosha'}` }
+  } catch {
+    return { mtimeMs: 0, label: '' }
+  }
+}
+
+// 与 ihui-local-edge.mjs 的 edgeManifestIsFresh 保持同一口径：
+// 单包清单必须在当前活跃构建落盘后生成，否则边缘会因防 chunk 错配而禁用单包优化。
+function manifestIsFresh(manifest, activeBuildMtimeMs) {
+  if (!activeBuildMtimeMs) return true
+  const stamp = Date.parse(String(manifest?.builtAt || ''))
+  if (!Number.isFinite(stamp)) return false
+  return stamp >= activeBuildMtimeMs - 2000
+}
+
+function pidAlive(pid) {
+  try { process.kill(pid, 0); return true } catch { return false }
+}
+
+function takeLock() {
+  if (existsSync(LOCK)) {
+    const pid = Number(readFileSync(LOCK, 'utf8').trim())
+    if (pid && pidAlive(pid)) return false
+    try { unlinkSync(LOCK) } catch {}
+  }
+  writeFileSync(LOCK, String(process.pid))
+  return true
+}
+
+function releaseLock() {
+  try { if (Number(readFileSync(LOCK, 'utf8').trim()) === process.pid) unlinkSync(LOCK) } catch {}
+}
+
+function run(cmd, args, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { cwd: HERE, windowsHide: true })
+    let out = ''
+    const timer = setTimeout(() => { try { child.kill() } catch {} }, timeoutMs)
+    child.stdout?.on('data', (d) => { out += d.toString() })
+    child.stderr?.on('data', (d) => { out += d.toString() })
+    child.on('close', (code) => { clearTimeout(timer); resolve({ code, out: out.slice(-1500) }) })
+    child.on('error', (err) => { clearTimeout(timer); resolve({ code: -1, out: String(err && err.message) }) })
+  })
+}
+
+function edgeScriptHash() {
+  return createHash('sha256').update(readFileSync(EDGE_SCRIPT)).digest('hex')
+}
+
+// 边缘主程序不随蓝绿切流自动重启：记录上次已加载的脚本哈希，发现入口代码更新就重启一次，
+// 让边缘优化改动无需人工干预即可生效；首次无基线时只记录不重启，避免无谓抖动。
+// 2026-12-21：本机加速器 IHUI-LOCAL-EDGE 同样是本文件作为入口，按同一口径跟着重启；
+// 服务不存在时 PowerShell 直接 exit 0（不影响其它机器）。
+function portListening(port) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ host: '127.0.0.1', port })
+    let settled = false
+    const done = (ok) => {
+      if (settled) return
+      settled = true
+      try { sock.destroy() } catch {}
+      resolve(ok)
+    }
+    sock.setTimeout(1000, () => done(false))
+    sock.once('connect', () => done(true))
+    sock.once('error', () => done(false))
+  })
+}
+
+async function waitPortListening(port, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (await portListening(port)) return true
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  return false
+}
+
+async function restartEdgeService(serviceName) {
+  const isLocal = serviceName === LOCAL_EDGE_SERVICE
+  const cmd = `$ErrorActionPreference='Stop'; $svc=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $svc){exit 0}; if($svc.Status -ne 'Stopped'){ Stop-Service -Name '${serviceName}' -Force -ErrorAction Stop; $d=(Get-Date).AddSeconds(30); while((Get-Date) -lt $d){ if((Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue).Status -eq 'Stopped'){break}; Start-Sleep -Milliseconds 300 } }; Start-Sleep -Milliseconds 800; Start-Service -Name '${serviceName}' -ErrorAction Stop; Start-Sleep -Milliseconds 1500; $now=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($now -and $now.Status -eq 'Running'){exit 0}; Write-Output ('status=' + $now.Status); exit 1`
+  let last = { code: 1, out: '' }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    last = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 120000)
+    if (last.code === 0) {
+      if (!isLocal) return last
+      if (await waitPortListening(443, 10000)) return last
+      last = { code: 1, out: (last.out || '') + '\nport 443 not listening after restart' }
+    }
+    await new Promise((r) => setTimeout(r, 1200))
+  }
+  return last
+}
+
+async function serviceIsRunning(serviceName) {
+  const cmd = `$ErrorActionPreference='SilentlyContinue'; $s=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($s -and $s.Status -eq 'Running'){exit 0}; exit 1`
+  const r = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 20000)
+  return r.code === 0
+}
+
+async function syncEdgeScriptVersion() {
+  let current
+  try { current = edgeScriptHash() } catch (err) { log('edge code hash failed: ' + err.message); return }
+  for (const target of [
+    { service: 'IHUI-PUBLIC-EDGE', state: EDGE_HASH_STATE },
+    { service: LOCAL_EDGE_SERVICE, state: LOCAL_EDGE_HASH_STATE },
+  ]) {
+    let saved = ''
+    try { saved = readFileSync(target.state, 'utf8').trim() } catch {}
+    if (!saved) {
+      try {
+        mkdirSync(dirname(target.state), { recursive: true })
+        writeFileSync(target.state, current, 'utf8')
+      } catch {}
+      log(`edge code baseline recorded ${current.slice(0, 12)} for ${target.service}`)
+      continue
+    }
+    if (saved === current) {
+      if (!DRY_RUN && !(await serviceIsRunning(target.service))) {
+        log(`EDGE WATCH self-heal: ${target.service} not running -> restart`)
+        const healed = await restartEdgeService(target.service)
+        log(`${target.service} self-heal code=${healed.code} ${healed.code === 0 ? '' : healed.out}`)
+      }
+      continue
+    }
+    log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
+    if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
+    const restart = await restartEdgeService(target.service)
+    log(`${target.service} code restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    if (restart.code === 0) {
+      try { writeFileSync(target.state, current, 'utf8') } catch {}
+      log(`edge code synced ${current.slice(0, 12)} for ${target.service}`)
+    }
+  }
+}
+
+const LOCK_WAIT_MS = Math.max(0, Number(process.env.IHUI_EDGE_WATCH_LOCK_WAIT_MS ?? 180000) || 0)
+
+async function acquireLockWithWait() {
+  if (takeLock()) return true
+  const deadline = Date.now() + LOCK_WAIT_MS
+  log(`lock busy, waiting up to ${Math.round(LOCK_WAIT_MS / 1000)}s for another watch/build`)
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 3000))
+    if (takeLock()) return true
+  }
+  return false
+}
+
+async function main() {
+  if (!(await acquireLockWithWait())) { log('skip: another watch/build holds the lock'); return }
+  try {
+    await syncEdgeScriptVersion()
+    let manifest
+    try { manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')) } catch { log('skip: manifest unreadable'); return }
+    const route = manifest.routes && manifest.routes[ROUTE]
+    if (!route) { log('skip: manifest has no home route'); return }
+    const expected = [...new Set([...(manifest.coreChunks || []), ...(route.extraChunks || [])])].sort()
+
+    let html
+    try {
+      const res = await request(ROUTE)
+      if (res.status !== 200) { log(`skip: upstream ${res.status}`); return }
+      html = res.body
+    } catch (err) { log('skip: upstream unreachable ' + err.message); return }
+
+    const actual = chunkScripts(html)
+    const chunksSame = actual.length === expected.length && actual.every((u, i) => u === expected[i])
+    const activeBuild = readActiveWebBuild()
+    const jsStale = !manifestIsFresh(manifest, activeBuild.mtimeMs)
+
+    let cssDrift = false
+    let cssStale = false
+    let cssNote = ''
+    try {
+      const cssManifest = JSON.parse(readFileSync(CSS_MANIFEST, 'utf8'))
+      if (!manifestIsFresh(cssManifest, activeBuild.mtimeMs)) {
+        cssStale = true
+        cssNote = `CSS STALE: manifest builtAt=${cssManifest.builtAt || 'missing'} < active web build ${activeBuild.label}@${activeBuild.mtimeMs ? new Date(activeBuild.mtimeMs).toISOString() : 'unknown'}`
+      }
+      const cssMeta = cssManifest.routes && cssManifest.routes[ROUTE]
+      if (cssMeta && Array.isArray(cssMeta.links) && cssMeta.links.length) {
+        const htmlCss = stylesheetLinks(html)
+        const sameCss = htmlCss.length === cssMeta.links.length && htmlCss.every((u, i) => u === cssMeta.links[i])
+        if (!sameCss) {
+          cssDrift = true
+          if (!cssNote) cssNote = `CSS DRIFT: upstream ${htmlCss.length} links vs manifest ${cssMeta.links.length}`
+        }
+      }
+    } catch {}
+
+    if (chunksSame && !jsStale && !cssDrift && !cssStale) {
+      log(`ok: ${actual.length} chunks + css aligned (builtAt=${manifest.builtAt}, active=${activeBuild.label || 'unknown'})`)
+      return
+    }
+
+    const reasons = []
+    if (!chunksSame) {
+      const missing = expected.filter((u) => !actual.includes(u)).length
+      reasons.push(`JS DRIFT: upstream ${actual.length} chunks vs manifest ${expected.length} (mismatch ${missing})`)
+    }
+    if (jsStale) {
+      reasons.push(`JS STALE: manifest builtAt=${manifest.builtAt || 'missing'} < active web build ${activeBuild.label}@${activeBuild.mtimeMs ? new Date(activeBuild.mtimeMs).toISOString() : 'unknown'}`)
+    }
+    if (cssNote) reasons.push(cssNote)
+    log(reasons.join('; ') + (DRY_RUN ? ' [DRY_RUN]' : ''))
+
+    if (!chunksSame || jsStale) {
+      if (DRY_RUN) {
+        log('DRY_RUN would rebuild js')
+      } else {
+        const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
+        if (built.code !== 0) { log(`js rebuild FAILED code=${built.code} :: ${built.out}`); return }
+      }
+    }
+    if (cssDrift || cssStale) {
+      if (DRY_RUN) {
+        log('DRY_RUN would rebuild css')
+      } else {
+        const builtCss = await run(NODE, [CSS_BUILDER], 10 * 60 * 1000)
+        if (builtCss.code !== 0) { log(`css rebuild FAILED code=${builtCss.code} :: ${builtCss.out}`); return }
+      }
+    }
+    if (DRY_RUN) { log('DRY_RUN skipped restart IHUI-PUBLIC-EDGE'); return }
+    for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
+      log(`rebuild ok -> restart ${serviceName}`)
+      const restart = await restartEdgeService(serviceName)
+      log(`restart ${serviceName} code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    }
+    try {
+      const next = JSON.parse(readFileSync(MANIFEST, 'utf8'))
+      log(`new manifest builtAt=${next.builtAt} core=${next.core} homeHead=${next.routes['/']?.head} homeTail=${next.routes['/']?.tail} homeExtra=${next.routes['/']?.extra}`)
+    } catch {}
+  } finally {
+    releaseLock()
+  }
+}
+
+main().catch((err) => { log('fatal: ' + (err && err.stack ? err.stack : err)); process.exitCode = 0 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

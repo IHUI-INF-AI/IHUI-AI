@@ -98,6 +98,29 @@ async function request(client, path, headers) {
   throw lastErr
 }
 
+// 仅当文件全部内容都是 font-family:"HarmonyOS Sans SC"（不含 UI/Home 等变体）的 @font-face 时才可安全剔除。
+function isLegacyFontOnlyCss(css) {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').trim()
+  if (stripped) return false
+  const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim().replace(/^["']|["']$/g, ''))
+  return families.length > 0 && families.every((f) => f === 'HarmonyOS Sans SC')
+}
+
+/**
+ * 公开页字体已由 IHUI Public Sans 覆盖全局 --font-sans / --font-sans-sc；
+ * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC UI @font-face 不会被任何公开页正文命中
+ * （UI 变体只遗留在 EDIX 品牌字体的兜底栈里，EDIX 自带字体正常加载时不会回退），逐条剔除再省约 3.5KB Brotli；
+ * EDIX / Lexend / Public Sans Full 等其他字体族保持原样。
+ */
+function stripLegacyFontFaces(css) {
+  return css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => {
+    const m = /font-family:\s*([^;]+);/.exec(rule)
+    if (!m) return rule
+    const family = m[1].trim().replace(/^["']|["']$/g, '')
+    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC UI' ? '' : rule
+  })
+}
+
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const client = null
