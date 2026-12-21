@@ -1,0 +1,61 @@
+'use client'
+
+import { Pencil, Trash2 } from 'lucide-react'
+import { Button, Switch } from '@ihui/ui-react'
+import type { LibraryMcpServer } from './agent-library-types'
+
+export function AgentLibraryMcpRow({
+  server: s,
+  onToggle,
+  onEdit,
+  onRemove,
+}: {
+  server: LibraryMcpServer
+  onToggle: (server: LibraryMcpServer) => void
+  onEdit: (server: LibraryMcpServer) => void
+  onRemove: (name: string) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3">
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-body font-medium">{s.name}</span>
+          <span className="rounded bg-background px-2 py-0.5 text-label text-muted-foreground">
+            {(s.transport ?? (s.url ? 'http' : 'stdio')).toUpperCase()}
+          </span>
+          {s.enabled === false && (
+            <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
+              已停用
+            </span>
+          )}
+        </div>
+        <p className="truncate text-label text-muted-foreground">
+          {s.url || [s.command, ...(s.args ?? [])].filter(Boolean).join(' ')}
+        </p>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Switch
+          checked={s.enabled !== false}
+          onCheckedChange={() => onToggle(s)}
+          aria-label={`启用 MCP ${s.name}`}
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => onEdit(s)}
+          aria-label={`编辑 MCP ${s.name}`}
+        >
+          <Pencil className="h-4 w-4" aria-hidden />
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => onRemove(s.name)}
+          aria-label={`删除 MCP ${s.name}`}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+        </Button>
+      </div>
+    </div>
+  )
+}

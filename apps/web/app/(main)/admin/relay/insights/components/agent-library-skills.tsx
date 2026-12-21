@@ -1,0 +1,211 @@
+'use client'
+
+import * as React from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button, Input, Label, Switch } from '@ihui/ui-react'
+import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryStatus } from './agent-library-types'
+
+export function AgentLibrarySkills({
+  status,
+  onSaved,
+}: {
+  status: LibraryStatus
+  onSaved: () => void
+}) {
+  const qc = useQueryClient()
+  const [name, setName] = React.useState('')
+  const [description, setDescription] = React.useState('')
+  const [content, setContent] = React.useState('')
+  const [source, setSource] = React.useState('')
+
+  const refresh = () => {
+    onSaved()
+    void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
+  }
+
+  const createMut = useMutation({
+    mutationFn: async () =>
+      libraryRequest('/api/admin/relay/library/skills', {
+        method: 'POST',
+        body: JSON.stringify({ name: name.trim(), description: description.trim(), content }),
+      }),
+    onSuccess: () => {
+      toast.success('技能已保存到 Library')
+      setName('')
+      setDescription('')
+      setContent('')
+      refresh()
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+  })
+
+  const installMut = useMutation({
+    mutationFn: async () =>
+      libraryRequest('/api/admin/relay/library/skills/install', {
+        method: 'POST',
+        body: JSON.stringify({ source: source.trim() }),
+      }),
+    onSuccess: () => {
+      toast.success('技能已从来源安装到 Library')
+      setSource('')
+      refresh()
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : '安装失败'),
+  })
+
+  const toggleMut = useMutation({
+    mutationFn: async (skill: { name: string; enabled?: boolean }) =>
+      libraryRequest(`/api/admin/relay/library/skills/${encodeURIComponent(skill.name)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: skill.enabled === false }),
+      }),
+    onSuccess: refresh,
+    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+  })
+
+  const removeMut = useMutation({
+    mutationFn: async (skillName: string) =>
+      libraryRequest(`/api/admin/relay/library/skills/${encodeURIComponent(skillName)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      toast.success('技能已从 Library 删除')
+      refresh()
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+  })
+
+  return (
+    <section className="space-y-3" data-testid="agent-library-skills">
+      <div>
+        <h3 className="text-body font-medium">技能 Skills</h3>
+        <p className="text-label text-muted-foreground">
+          技能源统一存放在 Library，应用时复制到各 Agent 的 skills
+          目录；已存在的同名用户技能不会被覆盖。
+        </p>
+      </div>
+
+      {status.skills.length === 0 ? (
+        <p className="text-label text-muted-foreground">还没有技能。</p>
+      ) : (
+        <div className="space-y-2">
+          {status.skills.map((s) => (
+            <div
+              key={s.name}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body font-medium">{s.name}</span>
+                  {s.enabled === false && (
+                    <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
+                      已停用
+                    </span>
+                  )}
+                  {s.hasSource === false && (
+                    <span className="rounded bg-red-500/10 px-2 py-0.5 text-label text-red-600">
+                      源文件缺失
+                    </span>
+                  )}
+                </div>
+                <p className="text-label text-muted-foreground">{s.description || '（无描述）'}</p>
+                {s.source && (
+                  <p className="truncate text-label text-muted-foreground">来源：{s.source}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Switch
+                  checked={s.enabled !== false}
+                  onCheckedChange={() => toggleMut.mutate(s)}
+                  aria-label={`启用技能 ${s.name}`}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => removeMut.mutate(s.name)}
+                  aria-label={`删除技能 ${s.name}`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+        <p className="text-body font-medium">新建技能</p>
+        <div className="grid gap-2 min-[640px]:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="lib-skill-name">名称</Label>
+            <Input
+              id="lib-skill-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="例如 code-review"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="lib-skill-description">描述</Label>
+            <Input
+              id="lib-skill-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="一句话说明这个技能做什么"
+            />
+          </div>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="lib-skill-content">SKILL.md 正文</Label>
+          <textarea
+            id="lib-skill-content"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="写下技能步骤与注意事项（自动补 frontmatter）"
+            className="min-h-20 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label"
+          />
+        </div>
+        <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
+          {createMut.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <Plus className="h-4 w-4" aria-hidden />
+          )}
+          保存技能
+        </Button>
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+        <p className="text-body font-medium">从 GitHub 安装技能</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-60 flex-1 space-y-1">
+            <Label htmlFor="lib-skill-source">
+              仓库地址（owner/repo 或 https://github.com/...）
+            </Label>
+            <Input
+              id="lib-skill-source"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="owner/repo"
+            />
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => installMut.mutate()}
+            disabled={installMut.isPending}
+          >
+            {installMut.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Download className="h-4 w-4" aria-hidden />
+            )}
+            安装技能
+          </Button>
+        </div>
+      </div>
+    </section>
+  )
+}
