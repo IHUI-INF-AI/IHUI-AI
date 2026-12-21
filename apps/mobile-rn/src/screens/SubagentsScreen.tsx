@@ -15,7 +15,7 @@
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { BrandHero, SegmentedTabs } from '@ihui/rn-app'
+import { SegmentedTabs } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
@@ -231,13 +231,6 @@ export function SubagentsScreen() {
           }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={t('subagents.title')}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
-
           <Button
             variant="outline"
             className="mb-3"

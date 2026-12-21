@@ -39,7 +39,6 @@ import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-ve
 import {
   AgentScreen as SharedAgentScreen,
   BarHaloBlurTarget,
-  BrandHero,
   type AgentScreenItem,
 } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -70,22 +69,12 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { FREE_RESOURCE_URL } from '../constants/links'
-import {
-  type LucideIcon,
-  Bot,
-  Film,
-  LayoutGrid,
-  Palette,
-  Search,
-  Sparkles,
-} from 'lucide-react-native'
+import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
 
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnCssLight,
-  rnCssDark,
   rnType,
   rnSpacing,
   rnSpacingFor,
@@ -700,22 +689,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               cssInterop 接管后函数形态被展开成 `{}`,整份样式静默消失,真机上呈现为
               图标在上/标题在下/chevron 更下/左缘贴屏的竖排全宽裸块(四次打包+探针实测)。
               改用 Tappable:内部持 pressed、以数组形态交给原生 Pressable。 */}
-          <BrandHero
-            eyebrow="IHUI AI"
-            title={t('nav.master')}
-            subtitle={t('nav.masterHint')}
-            icon={
-              <Sparkles
-                size={ICON_SIZES['2xl']}
-                color={resolvedTheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
-              />
-            }
-            onPress={() => navigation.navigate('Master')}
-            colorScheme={resolvedTheme}
-            accessibilityLabel={t('nav.master')}
-            style={styles.masterEntry}
-            testID="master-entry"
-          />
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>
               <Carousel
@@ -950,13 +923,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rnSpacing.sm },
-  // 总管入口卡(2026-12-17):共享 BrandHero 承接暖金纸感 / 墨色双主题品牌锚点,
-  // 只保留页面级外边距;卡内排版、图标槽、星芒纹理统一由组件单一源维护。
-  masterEntry: {
-    // 顶部呼吸统一由外层 NAV_CHROME_OVERLAY_HEIGHT 里的 pagePadTop 承担,
-    // 这里不再叠自己的 marginTop(2026-12-19 顶部间距全页统一)。
-    marginHorizontal: rnSpacingFor.pagePadX,
-  },
   viewSwitch: {
     marginHorizontal: rnSpacingFor.pagePadX,
     marginTop: rnSpacing['sm-loose'],

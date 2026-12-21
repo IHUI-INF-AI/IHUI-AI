@@ -16,7 +16,6 @@ import {
 } from '../../components/ScreenStates'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 /** 工作流运行状态(对齐 @ihui/api-client AutomationStatus;徽章配色由共享层按状态计算) */
 export type WorkflowStatus = 'active' | 'paused'
 
@@ -111,12 +110,6 @@ export function WorkflowsScreen({
         onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('workflows.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {items.map((item) => (
         <PressableCard
           accessibilityRole="button"

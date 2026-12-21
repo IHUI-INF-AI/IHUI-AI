@@ -13,7 +13,6 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { ProgressBar, Tappable } from '@ihui/ui-native'
@@ -213,15 +212,6 @@ export function PlanListScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('planPage.title')}
-          subtitle={t('planPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="plan-list-hero"
-        />
-
         {filtered.length > 0 ? (
           filtered.map(({ plan, stats }) => (
             <Tappable

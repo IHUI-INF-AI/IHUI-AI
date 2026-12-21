@@ -4,9 +4,7 @@
 
 import type { MessageGroupItem, MessageGroupScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ConversationListBody } from '../messages/ConversationListBody'
-import { rnSpacing } from '@ihui/design-tokens'
 
 /** 群聊列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageGroupItem, MessageGroupScreenProps }
@@ -31,13 +29,6 @@ export function MessageGroupScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('messageGroup.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="message-group-hero"
-      />
       <ConversationListBody
         {...body}
         t={t}

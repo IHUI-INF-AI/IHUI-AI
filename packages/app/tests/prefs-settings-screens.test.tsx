@@ -145,7 +145,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 afterEach(cleanup)
 
 describe('开关偏好与接口设置两屏品牌化精修', () => {
-  it('开关偏好展示品牌主卡、设置计数、补齐内边距的卡片与行锚点', () => {
+  it('开关偏好展示设置卡片与行锚点', () => {
     const { getByTestId, getByText } = render(
       <SwitchPrefsScreen
         t={t}
@@ -160,14 +160,11 @@ describe('开关偏好与接口设置两屏品牌化精修', () => {
         onRetry={() => undefined}
       />,
     )
-    expect(getByTestId('switch-prefs-hero')).toBeTruthy()
-    expect(getByText('IHUI PREFERENCES')).toBeTruthy()
-    expect(getByText('switchPrefs.heroCountLabel')).toBeTruthy()
     expect(getByTestId('switch-prefs-card')).toBeTruthy()
     expect(getByTestId('switch-pref-row-notify')).toBeTruthy()
   })
 
-  it('接口设置展示品牌主卡与配置卡片锚点', () => {
+  it('接口设置展示配置卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <ApiSettingsScreen
         t={t}
@@ -194,8 +191,6 @@ describe('开关偏好与接口设置两屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('api-settings-hero')).toBeTruthy()
-    expect(getByText('IHUI API')).toBeTruthy()
     expect(getByTestId('api-settings-card')).toBeTruthy()
   })
 })

@@ -30,7 +30,6 @@ import { getTokens } from '../../theme/tokens'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
@@ -165,15 +164,6 @@ export function StudentCenterScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('studentPage.title')}
-          subtitle={t('studentPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="student-center-hero"
-        />
-
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Text style={styles.sectionTitle}>{t('studentPage.exportReport')}</Text>

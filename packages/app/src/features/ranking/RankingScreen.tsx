@@ -4,21 +4,18 @@
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
-import { Trophy } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
-  ICON_SIZES,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -74,8 +71,6 @@ export function RankingScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
   const formatAmount = amountFormatter ?? ((value: number) => formatZhihui(value))
-  const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
-  const masterGold = tk.vip.goldText
 
   const rankColor = (rank: number) => {
     if (rank === 1) return tk.warning.amberText
@@ -114,23 +109,6 @@ export function RankingScreen({
           onRetry={onRetry}
           retryLabel={t('ranking.retry')}
           colorScheme={colorScheme}
-        />
-      ) : null}
-
-      {/* 2026-12-17 品牌化:当前用户存在于榜单时,在页头下方先给一张 BrandHero「我的排名」主卡,
-          名次与积分一眼可见;未上榜或未登录时不占位。 */}
-      {me ? (
-        <BrandHero
-          eyebrow="IHUI RANKING"
-          title={t('ranking.myRank')}
-          subtitle={me.nickname || t('ranking.anonymous')}
-          metric={{
-            value: String(me.rank),
-            label: `${formatAmount(me.points)} ${t('ranking.pointsUnit')}`,
-          }}
-          icon={<Trophy size={ICON_SIZES['2xl']} color={masterGold} />}
-          colorScheme={colorScheme}
-          testID="ranking-my-rank"
         />
       ) : null}
 

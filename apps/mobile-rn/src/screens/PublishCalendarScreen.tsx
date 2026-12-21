@@ -32,7 +32,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, TextField } from '@ihui/rn-app'
+import { ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -223,13 +223,6 @@ export default function PublishCalendarScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('publishCalendar.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('publishCalendar.subtitle')}</Text>
 
         {loading ? (

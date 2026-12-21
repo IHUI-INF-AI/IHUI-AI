@@ -27,7 +27,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { readList } from './read-list'
 import { FieldError } from '../../components/FieldError'
 
@@ -124,16 +123,6 @@ export function NewsletterScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('newsletter.hero.title')}
-          subtitle={t('newsletter.hero.subtitle')}
-          icon={<Mail size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="newsletter-hero"
-        />
-
         {status === 'success' ? (
           <View style={styles.successCard}>
             <CheckCircle2 size={ICON_SIZES['4xl']} color={tk.success.deepText} />
@@ -259,11 +248,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
 
-    hero: {
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-    },
     subtitle: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.size * 1.6,

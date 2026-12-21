@@ -23,7 +23,6 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { QuickNoteEditor } from './QuickNoteEditor'
@@ -102,17 +101,6 @@ export function QuickNotesScreen({
       }
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI QUICK NOTES"
-          title={t('quickNotes.title')}
-          subtitle={t('quickNotes.heroSubtitle')}
-          metric={{ value: String(notes.length), label: t('quickNotes.heroCountLabel') }}
-          icon={<StickyNote size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="quick-notes-hero"
-        />
-      </View>
       <View style={styles.searchRow}>
         <View style={styles.searchGrow}>
           <SearchInput

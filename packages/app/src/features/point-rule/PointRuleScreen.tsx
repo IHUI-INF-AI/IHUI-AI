@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
@@ -11,8 +11,6 @@ import type { PointRuleItem, PointRuleScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { ListChecks } from 'lucide-react-native'
 
 import { Refreshable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -48,17 +46,6 @@ export function PointRuleScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI POINTS"
-          title={t('pointRule.title')}
-          subtitle={t('pointRule.heroSubtitle')}
-          metric={{ value: String(items.length), label: t('pointRule.heroCountLabel') }}
-          icon={<ListChecks size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="point-rule-hero"
-        />
-      </View>
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
@@ -108,7 +95,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: rnSpacingFor.cardGap },
-    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

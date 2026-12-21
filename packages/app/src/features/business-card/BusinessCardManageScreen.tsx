@@ -11,7 +11,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, ShareButton } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
@@ -73,13 +72,6 @@ export function BusinessCardManageScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('businessCardManage.screenTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="business-card-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       ) : error ? (

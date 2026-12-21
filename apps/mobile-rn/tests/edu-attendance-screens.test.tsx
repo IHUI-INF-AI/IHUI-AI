@@ -336,9 +336,6 @@ vi.mock('@ihui/rn-app', () => ({
   // 少这枚整屏 render 就抛 "No EmptyState export is defined on the mock"。
   EmptyState: ({ title }: { title?: string }) =>
     createElement('div', { 'data-testid': 'empty-state' }, title ?? ''),
-  // 2026-12-17:出码屏接入统一品牌主卡 BrandHero,内联工厂同步补齐。
-  BrandHero: ({ title }: { title?: string }) =>
-    createElement('div', { 'data-testid': 'brand-hero' }, title ?? ''),
   ConsoleTableScreen: (props: Record<string, unknown>) => {
     h.tables.push(props)
     const rows = (props.rows as LocalRowView[] | undefined) ?? []
@@ -397,7 +394,7 @@ vi.mock('../src/stores/auth-store', () => ({
 
 // 真词包取词;t 必须引用稳定(屏内 load=useCallback([t]),每渲染换新对象会重复取列表 ⇒ 假失败)
 vi.mock('../src/i18n', async (importOriginal) => {
-  const mod = await importOriginal<typeof I18nModule>()
+  const mod = (await importOriginal()) as typeof I18nModule
   const { translate: tr } = await import('@ihui/i18n/loader')
   const zh = mod.messages['zh-CN']
   const t = (key: string, params?: Record<string, string | number>) =>

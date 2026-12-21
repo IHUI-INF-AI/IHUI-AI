@@ -25,7 +25,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BrandHero, ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -136,14 +136,6 @@ export function ExamSignUpScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
 
-          ListHeaderComponent={
-            <BrandHero
-              colorScheme={resolvedTheme}
-              eyebrow="IHUI AI"
-              title={t('examRegistration.title')}
-              style={{ marginBottom: rnSpacing.sm }}
-            />
-          }
           ListEmptyComponent={
             error ? (
               <ErrorState

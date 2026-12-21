@@ -17,9 +17,6 @@ export type { SectionHeaderProps } from './SectionHeader'
 export { Section } from './Section'
 export type { SectionProps } from './Section'
 
-export { BrandHero } from './BrandHero'
-export type { BrandHeroMetric, BrandHeroProps } from './BrandHero'
-
 export { BackChevron } from './BackChevron'
 export type { BackChevronProps } from './BackChevron'
 

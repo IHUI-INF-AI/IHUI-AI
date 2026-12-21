@@ -17,7 +17,14 @@ import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } fro
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { ICON_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -33,7 +40,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BrandHero, HeaderIconButton, PageShell, InlineAiAsk } from '@ihui/rn-app'
+import { HeaderIconButton, PageShell, InlineAiAsk } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -111,7 +118,7 @@ export function RemoteScreen() {
         setError('设备列表读取失败，稍后自动重试')
       }
     } catch {
-      if (aliveRef.current) setError('网络异常，稍后自动重试')
+      if (aliveRef.current) setError('网络不通，检查手机与电脑是否在同一网络')
     } finally {
       if (aliveRef.current) setKnown(true)
     }
@@ -287,12 +294,6 @@ export function RemoteScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="远程控制"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text className="text-xs" style={faint}>
           电脑开机后会在后台自动待命（不用打开桌面端窗口），同一账号的在线电脑都会出现在下面；点一下即可接管键鼠。
         </Text>

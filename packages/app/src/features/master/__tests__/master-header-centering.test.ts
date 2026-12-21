@@ -70,7 +70,7 @@ describe('总管状态行文案', () => {
 })
 
 describe('总管页头标题居中', () => {
-  it('状态移出页头、不占 BrandHero 副标题，改由卡片下方独立状态行承载', () => {
+  it('状态移出页头，改由卡片下方独立状态行承载', () => {
     const src = readFileSync(join(__dirname, '..', 'MasterScreen.tsx'), 'utf8')
     const start = src.indexOf('<PageShell')
     const end = src.indexOf('</PageShell>')
@@ -81,10 +81,6 @@ describe('总管页头标题居中', () => {
     expect(header).not.toContain('masterPulseSummary')
     expect(header).toContain('title={masterName}')
     expect(header).not.toContain('PageShell.Header')
-    const heroStart = src.indexOf('<BrandHero')
-    const heroEnd = src.indexOf('/>', heroStart)
-    expect(heroStart).toBeGreaterThan(-1)
-    expect(src.slice(heroStart, heroEnd)).not.toContain('subtitle=')
     expect(src).toContain('<MasterPulseStatusRow')
   })
 })

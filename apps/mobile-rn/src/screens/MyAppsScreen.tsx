@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, BackChevron, ErrorState, HeaderIconButton, PageShell } from '@ihui/rn-app'
+import { BackChevron, ErrorState, HeaderIconButton, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -151,12 +151,6 @@ export function MyAppsScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <>
-              <BrandHero
-                colorScheme={resolvedTheme}
-                eyebrow="IHUI AI"
-                title={t('apps.myApps')}
-                style={{ marginBottom: rnSpacing.sm }}
-              />
               {capItems.length > 0 ? (
                 <View style={styles.capSection}>
                   <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>

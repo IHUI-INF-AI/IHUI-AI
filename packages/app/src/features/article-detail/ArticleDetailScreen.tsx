@@ -18,7 +18,6 @@ import {
 } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface } from '@ihui/ui-native'
@@ -65,13 +64,6 @@ export function ArticleDetailScreen({
       title={item.title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('articleDetail.loadFailed')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="article-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.metaRow}>
           <Text style={styles.author}>{item.author}</Text>

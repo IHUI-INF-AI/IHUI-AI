@@ -25,7 +25,6 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
 import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 /**
  * 课程详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -87,13 +86,6 @@ export function CourseDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={item.title}
-        subtitle={`${item.categoryName} · ${item.level}`}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.header}>
         <View style={styles.tagRow}>
           <View style={styles.tag}>

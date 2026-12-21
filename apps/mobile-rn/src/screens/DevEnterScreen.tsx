@@ -32,7 +32,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { NavBar } from '../components/NavBar'
 import Empty from '../components/common/Empty'
-import { BrandHero, SearchInput, SegmentedTabs } from '@ihui/rn-app'
+import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -318,15 +318,6 @@ export default function DevEnterScreen() {
           ) : null
         }
       />
-      ListHeaderComponent=
-      {
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('devEnter.myAgents')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-      }
       {/* 下架确认弹窗(对齐 Uniapp prompt_dialog:是否确定下架此智能体) */}
       <AppModal
         visible={offlineTarget !== null}

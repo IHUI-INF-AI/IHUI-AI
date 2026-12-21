@@ -24,7 +24,7 @@ import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
-import { BrandHero, CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
@@ -328,13 +328,6 @@ export function WorkspaceScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('workspace.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         {tab === 'projects' ? (
           <>
             <View className="mb-3 rounded-lg bg-card p-3">

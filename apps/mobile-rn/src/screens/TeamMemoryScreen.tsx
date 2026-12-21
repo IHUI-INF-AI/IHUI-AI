@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
-import { BrandHero, CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -243,13 +243,6 @@ export function TeamMemoryScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('teamMemory.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <View className="pt-1">
           <Text className="text-xs text-muted-foreground">{t('teamMemory.description')}</Text>
           <TextField

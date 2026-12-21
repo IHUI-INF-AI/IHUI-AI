@@ -17,7 +17,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -99,13 +98,6 @@ export function LiveChatScreen({
       title={t('liveChat.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('liveChat.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-chat-hero"
-      />
       <FlatList
         ref={(r) => {
           listRef.current = r

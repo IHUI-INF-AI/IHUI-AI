@@ -13,7 +13,6 @@
  * - 浅色优雅风,圆角守门(无 rounded-full);无分割线(gap 间距)
  */
 import { useMemo, useEffect, useRef } from 'react'
-import { BrandHero } from '../../components/BrandHero'
 import {
   Animated,
   Easing,
@@ -302,12 +301,6 @@ export function StudyIndexScreen({
           contentContainerStyle={styles.indexContent}
           showsVerticalScrollIndicator={false}
         >
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={'AI 视频'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           <TipBanner onPressMyModel={onViewMoreModels} />
 
           {/* 推荐课程合集预览 */}
@@ -408,14 +401,6 @@ export function StudyIndexScreen({
         <FlatList
           data={items}
           keyExtractor={(item) => String(item.id)}
-          ListHeaderComponent={
-            <BrandHero
-              colorScheme={colorScheme}
-              eyebrow="IHUI AI"
-              title={'AI 视频'}
-              style={{ marginBottom: rnSpacing.sm }}
-            />
-          }
           renderItem={(info) => renderVideoItem(info)}
           numColumns={2}
           columnWrapperStyle={styles.gridRow}

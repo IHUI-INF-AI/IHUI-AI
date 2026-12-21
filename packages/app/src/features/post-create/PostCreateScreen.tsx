@@ -19,7 +19,6 @@ import {
 } from '@ihui/design-tokens'
 import { useUiField } from '@ihui/shared/ui-control/field-registry'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -97,13 +96,6 @@ export function PostCreateScreen({
       title={t('postCreate.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('postCreate.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="post-create-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
         <TextField

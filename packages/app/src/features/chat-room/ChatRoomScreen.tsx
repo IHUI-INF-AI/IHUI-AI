@@ -18,7 +18,6 @@ import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { PageHeader } from '../../components/PageHeader'
 import { BackChevron } from '../../components/BackChevron'
-import { BrandHero } from '../../components/BrandHero'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
@@ -302,13 +301,6 @@ export function ChatRoomScreen({
       title="消息"
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="消息"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="chat-room-hero"
-      />
       <View style={styles.searchBar}>
         <SearchInput
           value={searchKeyword}

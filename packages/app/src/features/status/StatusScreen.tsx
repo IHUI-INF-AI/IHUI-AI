@@ -10,11 +10,10 @@ import { getTokens } from '../../theme/tokens'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -226,15 +225,6 @@ export function StatusScreen({
           onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('statusPage.title')}
-          subtitle={`${overview.platform}${overview.version ? ` · v${overview.version}` : ''} · ${t('statusPage.autoRefreshHint')}`}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="status-hero"
-        />
-
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <StatusBadge status={overall} label={overallLabel} styles={styles} />

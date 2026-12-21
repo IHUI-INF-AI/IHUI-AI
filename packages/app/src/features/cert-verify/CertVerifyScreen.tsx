@@ -19,7 +19,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -50,13 +49,6 @@ export function CertVerifyScreen({
       title={t('certVerify.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('certVerify.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="cert-verify-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('certVerify.certNo')}</Text>
         <TextField

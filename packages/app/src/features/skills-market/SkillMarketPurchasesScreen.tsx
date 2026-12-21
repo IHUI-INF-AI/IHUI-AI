@@ -25,9 +25,15 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Button, buttonForeground, badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonForeground,
+  badgeTextStyle,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -103,13 +109,6 @@ export function SkillMarketPurchasesScreen({
   if (loading && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.myPurchasesTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -118,13 +117,6 @@ export function SkillMarketPurchasesScreen({
   if (error && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.myPurchasesTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -137,13 +129,6 @@ export function SkillMarketPurchasesScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('skillsMarket.myPurchasesTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="skills-market-hero"
-      />
       <ErrorToast message={noticeTone === 'error' ? notice : null} />
       {notice && noticeTone !== 'error' ? (
         <View style={[styles.notice, noticeTone === 'success' ? styles.noticeSuccess : null]}>

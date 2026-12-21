@@ -152,8 +152,6 @@
     "grantRuleConfirmContent": "命令「{prefix}…」命中高風險操作。放行後 90 天內同類命令將不再詢問,使用風險需自行承擔。"
   },
   "nav": {
-    "master": "AI 總管",
-    "masterHint": "一句話交代，自己拆解並派給智慧體",
     "profile": "我的",
     "agents": "智慧體",
     "courses": "課程"
@@ -362,8 +360,7 @@
       "n4t": "4. 隱私保護 ",
       "n4b": "開發者應當嚴格保護用戶隱私,不得洩露、出售或非法使用用戶個人資訊。",
       "n5t": "5. 技術標準 ",
-      "n5b": "開發者應當提供符合行業標準的技術服務,確保技術方案的可行性和可靠性。",
-      "heroSubtitle": "發布需求，讓 AI 與開發者為你實現"
+      "n5b": "開發者應當提供符合行業標準的技術服務,確保技術方案的可行性和可靠性。"
     }
   },
   "login": {
@@ -1785,9 +1782,6 @@
     "payFailed": "支付失敗"
   },
   "about": {
-    "heroBadge": "關於智匯 AI",
-    "heroTitle": "一碼六端,一站 AI",
-    "heroSubtitle": "智匯 AI(IHUI AI)是開源的全棧 AI 操作系統,把 Agent 設計、知識庫、多模型調度、跨端協作和團隊運營裝進同一個平臺。",
     "storyBadge": "我們的故事",
     "storyTitle": "為什麼做智匯 AI?",
     "storyP1": "2024 年,我們發現企業在落地 AI 時普遍面臨\"四件套難題\":選模型難、接知識庫難、跨端分發難、協作計費難。市面上的產品要麼只解決一件,要麼閉源鎖死,要麼貴到用不起。",
@@ -1910,8 +1904,7 @@
     "resetDone": "已重設",
     "saveFailed": "儲存失敗",
     "saved": "儲存成功",
-    "tokenRequired": "請填寫權杖",
-    "heroSubtitle": "設定模型介面與金鑰，接入你自己的 AI 能力"
+    "tokenRequired": "請填寫權杖"
   },
   "appPermission": {
     "intro": "本 APP 嚴格遵循最小必要原則申請系統權限,所有權限均由您主動授權,您可隨時在手機系統「設定 - 權限管理」中查看、調整或撤回授權。撤回非必要權限不影響 APP 其他功能的正常使用。"
@@ -1991,9 +1984,7 @@
     "title": "我的優惠券",
     "validUntil": "有效期至",
     "use": "立即使用",
-    "couponCenter": "領券中心",
-    "heroSubtitle": "領好券再下單，每一筆都更划算",
-    "heroCountLabel": "張優惠券"
+    "couponCenter": "領券中心"
   },
   "courseAnnex": {
     "title": "課程附件",
@@ -2259,9 +2250,7 @@
     "empty": "暫無收藏",
     "loadFailed": "載入收藏失敗",
     "deleteTitle": "刪除收藏",
-    "deleteFailed": "刪除失敗",
-    "heroSubtitle": "收藏的內容隨時回來查看",
-    "heroCountLabel": "項已收藏"
+    "deleteFailed": "刪除失敗"
   },
   "follow": {
     "title": "關注與粉絲",
@@ -2322,9 +2311,7 @@
     "statusCompleted": "已完成",
     "statusPending": "待完成",
     "loadFailed": "載入邀請失敗",
-    "shareText": "加入智匯 AI,一起學習進步",
-    "heroSubtitle": "邀請好友加入，雙方都能獲得獎勵",
-    "heroCountLabel": "人已邀請"
+    "shareText": "加入智匯 AI,一起學習進步"
   },
   "learnDevelop": {
     "title": "學習開發",
@@ -2475,9 +2462,7 @@
     "balance": "目前餘額",
     "empty": "暫無明細記錄",
     "balanceAfter": "變動後餘額",
-    "loadFailed": "載入智匯值紀錄失敗",
-    "heroSubtitle": "收入與支出明細一目瞭然，智匯值去向清清楚楚",
-    "heroCountLabel": "筆記錄"
+    "loadFailed": "載入智匯值紀錄失敗"
   },
   "postCreate": {
     "title": "發布貼文",
@@ -2555,12 +2540,10 @@
     "title": "排行榜",
     "attention": "關注度",
     "wanSuffix": "{v}萬",
-    "pointsUnit": "分",
     "anonShort": "匿名",
     "histFallback": "歷史會話",
     "historyBoard": "歷史榜單",
-    "visitorName": "排行榜訪客",
-    "myRank": "我的排名"
+    "visitorName": "排行榜訪客"
   },
   "rankingDetail": {
     "rank": "排名",
@@ -2666,7 +2649,6 @@
       "note": "筆記",
       "agent": "智慧體"
     },
-    "scope": "搜尋課程、文章、動態、筆記、智慧體",
     "startTyping": "輸入關鍵字開始搜尋"
   },
   "mcpProjects": {
@@ -3046,9 +3028,7 @@
   },
   "points": {
     "title": "智匯值中心",
-    "subtitle": "查看智匯值、等級與簽到",
     "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；今晚 24:00 失效，還剩 {hours} 小時 {minutes} 分鐘",
-    "current": "目前智匯值",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
     "nextLevel": "距離 {name} 尚需 {points} 智匯值",
@@ -3788,7 +3768,6 @@
   },
   "taskCenter": {
     "title": "任務中心",
-    "subtitle": "做任務,拿獎勵",
     "retry": "重試",
     "empty": "暫無可做的任務",
     "claimed": "已領取",
@@ -3850,11 +3829,9 @@
     "retry": "重試",
     "empty": "暫無會員等級資訊",
     "currentLevel": "目前等級",
-    "expireAt": "到期時間",
     "levelsTitle": "會員等級",
     "duration": "{days} 天",
     "benefitsCount": "{count} 項專屬權益",
-    "daysRemaining": "剩餘 {count} 天",
     "loadFailed": "載入會員失敗",
     "orderCreated": "訂單已建立:{orderNo}",
     "purchase": "開通會員",
@@ -4002,8 +3979,6 @@
     "searchPlaceholder": "搜尋智慧體",
     "title": "智慧體市場",
     "uses": "使用次數",
-    "heroSubtitle": "探索並呼叫可重用的智慧體能力",
-    "heroCountLabel": "個智慧體",
     "listTitle": "全部智慧體"
   },
   "agentReviewList": {
@@ -4086,9 +4061,7 @@
     "empty": "暫無提問",
     "loadFailed": "載入失敗",
     "title": "問答",
-    "views": "瀏覽量",
-    "heroSubtitle": "看看大家正在問什麼，也把你的問題提出來",
-    "heroCountLabel": "個問題"
+    "views": "瀏覽量"
   },
   "auth": {
     "account": "帳號",
@@ -4202,8 +4175,6 @@
     "retry": "重試",
     "signFailed": "簽到失敗",
     "signSuccess": "簽到成功",
-    "streak": "連續簽到",
-    "subtitle": "每日簽到領取獎勵",
     "title": "每日簽到",
     "totalDays": "累計簽到"
   },
@@ -4305,8 +4276,7 @@
     "imagesLabel": "請在此上傳你所遇到問題的截圖（最多9張）",
     "imagePickFailed": "圖片選擇失敗,請重試",
     "pickImages": "選擇圖片",
-    "field_contact": "聯絡方式",
-    "heroSubtitle": "把遇到的問題或建議告訴我們，一起把產品做得更好"
+    "field_contact": "聯絡方式"
   },
   "feedbackDetail": {
     "content": "反饋內容",
@@ -4319,16 +4289,12 @@
     "createdAt": "提交時間",
     "empty": "暫無反饋紀錄",
     "loadFailed": "載入失敗",
-    "title": "反饋紀錄",
-    "heroSubtitle": "查看你提交過的意見與處理進度",
-    "heroCountLabel": "條意見"
+    "title": "反饋紀錄"
   },
   "help": {
     "empty": "暫無幫助",
     "loadFailed": "載入說明失敗",
-    "title": "說明中心",
-    "heroSubtitle": "隨時查閱常見問題與使用指南，遇到問題也能直接回饋",
-    "heroCountLabel": "條指南"
+    "title": "說明中心"
   },
   "history": {
     "empty": "暫無紀錄",
@@ -4341,9 +4307,7 @@
       "live": "直播",
       "note": "筆記",
       "post": "貼文"
-    },
-    "heroSubtitle": "最近瀏覽過的內容都在這裡",
-    "heroCountLabel": "筆紀錄"
+    }
   },
   "legalDoc": {
     "updatedAt": "更新時間"
@@ -4446,9 +4410,7 @@
   "noteList": {
     "empty": "暫無筆記",
     "loadFailed": "載入失敗",
-    "title": "筆記",
-    "heroSubtitle": "記錄靈感與知識片段，隨時回來翻看",
-    "heroCountLabel": "篇筆記"
+    "title": "筆記"
   },
   "notificationList": {
     "viewActive": "返回動態",
@@ -4470,9 +4432,7 @@
       "order": "訂單",
       "social": "互動",
       "system": "系統"
-    },
-    "heroSubtitle": "重要通知、互動與訂單進度都集中在這裡",
-    "heroCountLabel": "則通知"
+    }
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",
@@ -4501,16 +4461,12 @@
     "empty": "暫無智匯值紀錄",
     "loadFailed": "載入智匯值失敗",
     "title": "智匯值紀錄",
-    "dailyGrantNote": "每日贈送的智匯值不進明細，僅當日有效，每晚 24:00 自動清零",
-    "heroSubtitle": "每一筆智匯值增減都記錄在這裡，隨時對帳",
-    "heroCountLabel": "筆流水"
+    "dailyGrantNote": "每日贈送的智匯值不進明細，僅當日有效，每晚 24:00 自動清零"
   },
   "pointRule": {
     "empty": "暫無智匯值規則",
     "loadFailed": "載入規則失敗",
-    "title": "智匯值規則",
-    "heroSubtitle": "瞭解智匯值怎麼賺、怎麼用，規則都在這裡",
-    "heroCountLabel": "條規則"
+    "title": "智匯值規則"
   },
   "pointsMall": {
     "balance": "目前智匯值",
@@ -5505,7 +5461,6 @@
   },
   "conversationImport": {
     "pageTitle": "外部會話導入",
-    "desc": "將 Claude Code / Codex / Cursor / Aider / 微信等外部工具的會話記錄導入為平臺會話,導入後可在歷史對話列表查看",
     "sourcesTitle": "選擇會話來源",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "典型路徑:~/.claude/projects/**/*.jsonl",
@@ -5844,9 +5799,7 @@
     "cannotInstall": "無法安裝",
     "loadFailed": "載入 MCP 商店失敗",
     "actionFailed": "操作失敗,請重試",
-    "empty": "暫無 MCP Server",
-    "heroSubtitle": "發現、安裝並管理可擴充 AI 能力的 MCP 服務",
-    "heroInstalledLabel": "個已安裝"
+    "empty": "暫無 MCP Server"
   },
   "connectors": {
     "title": "連接器",
@@ -6036,7 +5989,6 @@
   },
   "teamKnowledge": {
     "title": "團隊知識引擎",
-    "description": "團隊級共享知識:空間協作、成員修正、全程可審計",
     "teamPlaceholder": "輸入團隊 teamId",
     "searchBtn": "查詢",
     "newSpaceBtn": "新建空間",
@@ -7032,7 +6984,6 @@
   },
   "statusPage": {
     "title": "系統狀態",
-    "autoRefreshHint": "每 60 秒自動刷新",
     "overallOperational": "所有系統運行正常",
     "overallDegraded": "部分服務效能降級",
     "overallOutage": "部分服務中斷",
@@ -7060,7 +7011,6 @@
   },
   "supportPage": {
     "title": "客服中心",
-    "subtitle": "提交工單、查看進度與服務評價",
     "tabList": "我的工單",
     "tabNew": "提交工單",
     "fetchFailed": "工單載入失敗,請稍後重試",
@@ -7116,7 +7066,6 @@
     "refresh": "刷新",
     "notFound": "標簽不存在",
     "backToList": "返回標簽中心",
-    "resourceCount": "{count} 個資源",
     "resourcesTitle": "相關資源",
     "emptyResources": "暫無相關資源",
     "groupProject": "項目",
@@ -7188,7 +7137,6 @@
   },
   "workflowsPage": {
     "title": "工作流",
-    "subtitle": "管理自動化工作流",
     "create": "新建",
     "createTitle": "新建工作流",
     "createDesc": "建立一個自動化工作流",
@@ -7385,7 +7333,6 @@
     "videoPromptLabel": "視頻創意",
     "videoPromptPlaceholder": "輸入視頻創意，例如：製作一條 30 秒的 AI 科普短視頻，介紹大模型如何工作",
     "videoRegenerate": "重新生成",
-    "videoSubtitle": "一句話生成腳本、素材、合成與字幕，全流程 AI 自動完成",
     "videoTaskId": "任務 ID",
     "videoTitle": "AI 視頻編排",
     "viewDetail": "查看詳情",
@@ -7412,7 +7359,6 @@
   },
   "planPage": {
     "title": "計劃",
-    "subtitle": "以目標驅動的計劃,資料儲存於本機",
     "create": "新建計劃",
     "filterAll": "全部",
     "filterDraft": "草稿",
@@ -7522,7 +7468,6 @@
   },
   "studentPage": {
     "title": "學習中心",
-    "subtitle": "學習報告統計與快捷入口",
     "fetchFailed": "資料載入失敗,請稍後重試",
     "retry": "重試",
     "exportReport": "匯出報告",
@@ -7561,7 +7506,6 @@
   },
   "myCommentsPage": {
     "title": "我的評論",
-    "subtitle": "我發表的評論與目標對象",
     "targetLabel": "對象",
     "typeArticle": "文章",
     "typeNews": "資訊",
@@ -7578,7 +7522,6 @@
   },
   "myResourcesPage": {
     "title": "我的資源",
-    "subtitle": "我上傳的資源",
     "statusPending": "待審核",
     "statusPublished": "已發布",
     "statusOffline": "已下架",
@@ -7586,7 +7529,6 @@
   },
   "offlineRecordsPage": {
     "title": "線下學習記錄",
-    "subtitle": "線下學習時長與資料記錄",
     "create": "新增記錄",
     "createTitle": "新建線下學習記錄",
     "editTitle": "編輯線下學習記錄",
@@ -7606,15 +7548,13 @@
   },
   "toolsPage": {
     "title": "工具中心",
-    "subtitle": "瀏覽並使用平臺提供的各類工具",
     "empty": "暫無工具",
     "categoryAi": "AI 工具",
     "categoryDev": "開發工具",
     "categoryEfficiency": "效率工具",
     "fetchFailed": "工具列表載入失敗,請稍後重試",
     "refresh": "重新整理",
-    "openFailed": "無法開啟此連結",
-    "heroCountLabel": "個工具"
+    "openFailed": "無法開啟此連結"
   },
   "pdfToolsPage": {
     "title": "PDF 工具",
@@ -7956,9 +7896,7 @@
     "empty": "暫無筆記",
     "titlePlaceholder": "標題",
     "contentPlaceholder": "內文",
-    "groupPlaceholder": "分組(可選)",
-    "heroSubtitle": "隨手記下靈感，一鍵插入對話繼續聊",
-    "heroCountLabel": "條筆記"
+    "groupPlaceholder": "分組(可選)"
   },
   "scanLogin": {
     "menuTitle": "掃一掃",
@@ -8018,7 +7956,6 @@
     "title": "私信",
     "subtitle": "與平臺用戶一對一的私密溝通",
     "searchPlaceholder": "搜索聯系人...",
-    "loading": "加載中...",
     "empty": "暫無會話",
     "error": "加載失敗",
     "you": "我",
@@ -8142,7 +8079,6 @@
       "nextPage": "下一頁"
     },
     "profile": {
-      "changePhoneTitle": "修改手機號",
       "newPhonePlaceholder": "請輸入新手機號",
       "codePlaceholder": "請輸入 6 位驗證碼",
       "sendNewCode": "獲取新驗證碼",
@@ -8605,7 +8541,6 @@
   },
   "eduMarking": {
     "title": "AI 作業批改",
-    "subtitle": "拍一張作業照片,AI 逐題批改並給分",
     "subject": "學科",
     "subjectPlaceholder": "如:數學",
     "maxScore": "滿分",
@@ -8911,7 +8846,6 @@
   "comparePage": {
     "title": "產品對比",
     "intro": "與其他 AI 平臺逐維度對比，全部依據公開資料整理（2026-12）。",
-    "deepCompare": "深度對比",
     "supported": "支援",
     "unsupported": "不支援",
     "covered": "{count}/{total} 項覆蓋",
@@ -8927,17 +8861,14 @@
     "howItWorks": "實施步驟",
     "benefits": "核心收益",
     "allUseCases": "查看全部用例",
-    "subtitle": "基於 IHUI AI 全棧 AI 作業系統搭建,30 分鐘上線,6 端分發,Apache 2.0 開源,支援私有化。",
     "capabilities": "大核心能力",
     "steps": "步落地",
     "cases": "客戶案例",
     "toolchain": "技術棧"
   },
   "company": {
-    "title": "我的公司",
     "capabilities": "全公司能力庫",
     "department": "部門",
-    "heroMeta": "{d} 大部門 · {c} 項能力 · {p} 個已登記入口",
     "searchPlaceholder": "搜能力、摘要、頁面名或路徑",
     "allDepartments": "全部部門",
     "capabilityCount": "{n} 項",
@@ -9150,10 +9081,6 @@
   },
   "masterArtifacts": {
     "openFailed": "這個產物暫時打不開，請重試或下載後查看。"
-  },
-  "switchPrefs": {
-    "heroSubtitle": "依你的習慣開關各項能力，設定即時生效",
-    "heroCountLabel": "項設定"
   },
   "mobileDashboardPage": {
     "devices": {

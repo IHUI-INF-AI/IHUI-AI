@@ -22,7 +22,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   STROKE_WIDTH,
@@ -328,13 +327,6 @@ export function Sag2Screen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('sag2Lexical.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="sag2-hero"
-      />
       {/* 2026-11-19:错误面补真 onRetry(守门 296 报的「该屏 ErrorState 无 onRetry」)——
           本屏唯一的失败来源是检索本身,重试 = 重跑一次检索。 */}
       {error ? <ErrorState message={error} onRetry={onSearch} colorScheme={colorScheme} /> : null}

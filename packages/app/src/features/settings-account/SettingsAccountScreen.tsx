@@ -19,7 +19,6 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
@@ -59,13 +58,6 @@ export function SettingsAccountScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('settingsAccount.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="settings-account-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('settingsAccount.name')}</Text>
         <TextField

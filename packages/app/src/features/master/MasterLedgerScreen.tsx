@@ -12,7 +12,7 @@
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   buildWakeIdlePrompt,
@@ -27,7 +27,6 @@ import {
   type MasterLedger,
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
@@ -89,13 +88,6 @@ export function MasterLedgerScreen({
         ) : undefined
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="经营账本"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-ledger-hero"
-      />
       <View style={styles.body} testID={testID}>
         <ScrollView
           style={styles.scroll}

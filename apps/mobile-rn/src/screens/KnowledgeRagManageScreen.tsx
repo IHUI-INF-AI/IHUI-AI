@@ -41,7 +41,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, ErrorToast, SearchInput } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -272,13 +272,6 @@ export default function KnowledgeRagManageScreen() {
         onEndReachedThreshold={0.3}
         ListHeaderComponent={
           <View style={styles.header}>
-            <BrandHero
-              colorScheme={resolvedTheme}
-              eyebrow="IHUI AI"
-              title={t('knowledgeRagManage.title')}
-              style={{ marginBottom: rnSpacing.sm }}
-            />
-
             <Text style={styles.subtitle}>{t('knowledgeRagManage.subtitle')}</Text>
             <SearchInput
               colorScheme={resolvedTheme}

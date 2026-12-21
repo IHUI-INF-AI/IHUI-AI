@@ -18,7 +18,6 @@ import {
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -96,13 +95,6 @@ export function ExamResultScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={item.examTitle ?? t('examHistory.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="exam-result-hero"
-      />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View
           style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardDanger]}

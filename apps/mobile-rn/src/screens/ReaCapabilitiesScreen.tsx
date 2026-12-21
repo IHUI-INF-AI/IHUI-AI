@@ -42,7 +42,6 @@ export function ReaCapabilitiesScreen() {
         categoryLabel={CATEGORY_LABEL}
         sourceLabel={SOURCE_LABEL}
         lead="逆向能力对照清单:A 可直接移植 / B 需适配 / C 仅借鉴。"
-        heroTitle="REA 能力清单"
       />
     </PageShell>
   )

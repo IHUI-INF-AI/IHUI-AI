@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
 export type { ActivityDetailItem, ActivityDetailScreenProps }
@@ -39,13 +38,6 @@ export function ActivityDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('activityDetail.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="activity-detail-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -62,13 +54,6 @@ export function ActivityDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('activityDetail.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="activity-detail-hero"
-        />
         <ErrorState
           message={error || t('activities.notFound')}
           onRetry={onRetry}
@@ -85,13 +70,6 @@ export function ActivityDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('activityDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="activity-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <Text style={styles.itemTitle}>{item.title}</Text>

@@ -20,16 +20,6 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
 
-    hero: {
-      ...cardSurface(tk),
-      padding: rnSpacing.lg,
-      gap: rnSpacing['xs-loose'],
-    },
-    heroTitle: {
-      fontSize: rnType.headline.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     heroMeta: {
       fontSize: rnType.label.size,
       color: tk.text.medium,

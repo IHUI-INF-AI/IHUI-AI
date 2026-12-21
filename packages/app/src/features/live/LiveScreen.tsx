@@ -23,7 +23,6 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, Loading, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
@@ -79,13 +78,6 @@ export function LiveScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('live.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-hero"
-      />
       {showError ? (
         <ErrorState
           message={error}

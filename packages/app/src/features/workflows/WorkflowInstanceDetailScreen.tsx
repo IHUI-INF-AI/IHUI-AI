@@ -25,7 +25,6 @@ import {
   type WfInstanceStatus,
 } from './instance-status'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -149,13 +148,6 @@ export function WorkflowInstanceDetailScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('workflowsPage.instanceTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="workflow-instance-detail-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -189,13 +181,6 @@ export function WorkflowInstanceDetailScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('workflowsPage.instanceTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="workflow-instance-detail-hero"
-        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
@@ -228,13 +213,6 @@ export function WorkflowInstanceDetailScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('workflowsPage.instanceTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="workflow-instance-detail-hero"
-      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<Refreshable refreshing={loading} onRefresh={onRefresh} />}

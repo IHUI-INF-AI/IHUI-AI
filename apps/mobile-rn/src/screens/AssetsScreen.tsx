@@ -22,7 +22,7 @@ import {
 } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -173,12 +173,6 @@ export function AssetsScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={'我的资产'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {cards.map((card) => (
             <Tappable
               key={card.key}

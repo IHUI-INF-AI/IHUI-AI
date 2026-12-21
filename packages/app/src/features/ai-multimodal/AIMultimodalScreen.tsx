@@ -19,7 +19,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Loading, OptionChip, Button } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -73,13 +72,6 @@ export function AIMultimodalScreen({
       ]}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aiMultimodal.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-multimodal-hero"
-      />
       <View style={styles.modeRow}>
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)

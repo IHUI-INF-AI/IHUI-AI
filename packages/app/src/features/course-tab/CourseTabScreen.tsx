@@ -39,7 +39,6 @@ import type {
 } from '@ihui/types'
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 /** 课程分类(对齐 Uniapp learn.vue) */
 export interface CourseCategory {
   id: string
@@ -119,13 +118,6 @@ export function CourseTabScreen({
         contentContainerStyle={[styles.scrollContent, { paddingBottom: contentBottomPadding }]}
         showsVerticalScrollIndicator={false}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title="课程"
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="course-tab-hero"
-        />
         {/* 学习进度概览 */}
         <View style={styles.progressOverview}>
           <View style={styles.progressItem}>

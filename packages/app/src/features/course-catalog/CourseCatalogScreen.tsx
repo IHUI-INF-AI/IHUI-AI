@@ -11,7 +11,6 @@ import type { CourseCatalogItem, CourseCatalogScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
@@ -44,13 +43,6 @@ export function CourseCatalogScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('courseCatalog.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-catalog-hero"
-      />
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (

@@ -199,7 +199,7 @@ const PLAZA_ITEMS: PlazaItem[] = [
 afterEach(cleanup)
 
 describe('通知列表与需求广场品牌化精修', () => {
-  it('原生通知页展示品牌主卡与未读分区头,宿主自绘页头时不重复渲染', () => {
+  it('通知页原生与宿主自绘页头均展示未读分区头', () => {
     const base = {
       t,
       items: NOTICES,
@@ -213,18 +213,14 @@ describe('通知列表与需求广场品牌化精修', () => {
       colorScheme: 'light' as const,
     }
     const native = render(<NotificationListScreen {...base} />)
-    expect(native.getByTestId('notification-hero')).toBeTruthy()
-    expect(native.getByText('IHUI NOTIFICATIONS')).toBeTruthy()
-    expect(native.getByText('notificationList.heroSubtitle')).toBeTruthy()
     expect(native.getByTestId('notification-unread-header')).toBeTruthy()
     cleanup()
 
     const web = render(<NotificationListScreen {...base} hideHeader />)
-    expect(web.queryByTestId('notification-hero')).toBeNull()
     expect(web.getByTestId('notification-unread-header')).toBeTruthy()
   })
 
-  it('需求广场展示品牌主卡并给双列卡片稳定测试锚点', () => {
+  it('需求广场给双列卡片稳定测试锚点', () => {
     const { getByTestId, getByText } = render(
       <PlazaScreen
         t={t}
@@ -246,9 +242,6 @@ describe('通知列表与需求广场品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('plaza-hero')).toBeTruthy()
-    expect(getByText('IHUI PLAZA')).toBeTruthy()
-    expect(getByText('plaza.index.heroSubtitle')).toBeTruthy()
     expect(getByTestId('plaza-card-p1')).toBeTruthy()
   })
 })

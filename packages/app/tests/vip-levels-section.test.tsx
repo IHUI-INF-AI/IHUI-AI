@@ -236,7 +236,7 @@ describe('VipLevelsSection(从 VipScreen 抽出的单源档位段)', () => {
     expect(screen.getByText('¥ 39.90')).toBeTruthy()
   })
 
-  it('VipScreen 当前会员卡走 BrandHero:等级名、到期与剩余天数全部保留', () => {
+  it('VipScreen 渲染档位列表并给当前档位挂徽标', () => {
     const onNavigate = (route: string) => route
     const onToast = (message: string) => message
     render(
@@ -259,9 +259,9 @@ describe('VipLevelsSection(从 VipScreen 抽出的单源档位段)', () => {
         } as unknown as VipScreenProps)}
       />,
     )
-    expect(screen.getByText('当前会员专属')).toBeTruthy()
-    expect(screen.getByText(/vip\.expireAt.*2026-12-31/)).toBeTruthy()
-    expect(screen.getByText(/vip\.daysRemaining\[count=14\]/)).toBeTruthy()
+    expect(screen.getByText('vip.levelsTitle')).toBeTruthy()
+    expect(screen.getByText('vip.currentLevel')).toBeTruthy()
+    expect(screen.getByText('月度会员')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

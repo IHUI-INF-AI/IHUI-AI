@@ -23,7 +23,6 @@ import {
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
@@ -119,13 +118,6 @@ export function DistributionOrderListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="分销订单列表"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="distribution-order-list-hero"
-      />
       <View style={styles.searchWrap}>
         <SearchInput
           value={keyword}

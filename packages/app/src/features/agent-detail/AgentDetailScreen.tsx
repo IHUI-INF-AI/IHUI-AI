@@ -19,7 +19,6 @@ import {
 } from '@ihui/design-tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -79,13 +78,6 @@ export function AgentDetailScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={item.name}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.card}>
           <Text style={styles.label}>{t('agentDetail.description')}</Text>

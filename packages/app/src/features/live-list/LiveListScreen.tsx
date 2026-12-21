@@ -19,7 +19,6 @@ import {
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
@@ -93,13 +92,6 @@ export function LiveListScreen({
       subtitle={t('liveList.subtitle')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('liveList.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-list-hero"
-      />
       {quickActions ? <LiveQuickActions colorScheme={colorScheme} {...quickActions} /> : null}
 
       {/* 直播状态切换走全仓唯一分段页签 */}

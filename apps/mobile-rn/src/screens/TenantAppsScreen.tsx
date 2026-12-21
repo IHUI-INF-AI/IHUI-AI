@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -264,12 +264,6 @@ export function TenantAppsScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('tenantApps.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>{t('tenantApps.subtitle')}</Text>
 
         <View style={[styles.card, cardSurface(tk)]}>

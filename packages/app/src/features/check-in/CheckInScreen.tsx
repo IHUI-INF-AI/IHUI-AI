@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
-import { Check, Flame } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 
@@ -19,7 +19,6 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
-import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
@@ -51,7 +50,6 @@ export function CheckInScreen({
 }: CheckInScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const masterGold = tk.vip.goldText
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -83,18 +81,6 @@ export function CheckInScreen({
       >
         {info ? (
           <>
-            {/* 2026-12-17 品牌化:连续签到作为 BrandHero 唯一主指标,月度/累计退居次级指标条;
-                签到按钮与日历区段继续沿用页面唯一主操作与强调区段头。 */}
-            <BrandHero
-              eyebrow="IHUI CHECK-IN"
-              title={t('checkIn.title')}
-              subtitle={t('checkIn.subtitle')}
-              metric={{ value: String(info.streak), label: t('checkIn.streak') }}
-              icon={<Flame size={ICON_SIZES['2xl']} color={masterGold} />}
-              colorScheme={colorScheme}
-              testID="checkin-hero"
-            />
-
             <View style={styles.secondaryRow}>
               <View style={styles.secondaryCard}>
                 <Text style={styles.secondaryValue}>{info.monthlyDays}</Text>
@@ -208,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     signBtn: {},
-        signBtnText: {
+    signBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),

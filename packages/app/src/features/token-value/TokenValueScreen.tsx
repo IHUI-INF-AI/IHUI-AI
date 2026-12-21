@@ -26,7 +26,6 @@ import {
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -88,13 +87,6 @@ export function TokenValueScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('tokenValue.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="token-value-hero"
-      />
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}

@@ -34,7 +34,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
+import { CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -248,13 +248,6 @@ export default function PublishNewScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('publishNew.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('publishNew.subtitle')}</Text>
 
         {loading ? (

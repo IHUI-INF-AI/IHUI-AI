@@ -95,7 +95,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 afterEach(cleanup)
 
 describe('成长激励页品牌化精修', () => {
-  it('积分中心用 BrandHero 展示可用积分,等级卡提供进度反馈,区段头带品牌强调条', () => {
+  it('积分中心展示可用积分,等级卡提供进度反馈,区段头带品牌强调条', () => {
     const { getByTestId, getAllByTestId, getByText } = render(
       <PointsScreen
         t={t}
@@ -140,9 +140,6 @@ describe('成长激励页品牌化精修', () => {
       />,
     )
 
-    expect(getByTestId('points-hero')).toBeTruthy()
-    expect(getByText('IHUI POINTS')).toBeTruthy()
-    expect(getByText('125')).toBeTruthy()
     expect(getByTestId('points-level-progress')).toBeTruthy()
     expect(getByText('35%')).toBeTruthy()
     expect(getByTestId('points-signin-cycle')).toBeTruthy()
@@ -151,7 +148,7 @@ describe('成长激励页品牌化精修', () => {
     expect(getAllByTestId('section-header-accent').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('签到页用 BrandHero 展示连续签到天数,月度/累计退居次级指标', () => {
+  it('签到页展示月度/累计指标、签到按钮与签到周期条', () => {
     const { getByTestId, getByText, getAllByText } = render(
       <CheckInScreen
         t={t}
@@ -177,9 +174,6 @@ describe('成长激励页品牌化精修', () => {
       />,
     )
 
-    expect(getByTestId('checkin-hero')).toBeTruthy()
-    expect(getByText('IHUI CHECK-IN')).toBeTruthy()
-    expect(getByTestId('checkin-hero').textContent).toContain('5')
     expect(getAllByText('4').length).toBeGreaterThan(0)
     expect(getByText('12')).toBeTruthy()
     expect(getByTestId('checkin-cycle')).toBeTruthy()
@@ -188,7 +182,7 @@ describe('成长激励页品牌化精修', () => {
     expect(getByTestId('section-header-accent')).toBeTruthy()
   })
 
-  it('任务中心用 BrandHero 展示周期完成进度,任务卡保留奖励与进度条', () => {
+  it('任务中心展示任务卡、奖励与进度条', () => {
     const tasks: TaskCenterItem[] = [
       {
         id: 't1',
@@ -232,9 +226,6 @@ describe('成长激励页品牌化精修', () => {
       />,
     )
 
-    expect(getByTestId('task-center-hero')).toBeTruthy()
-    expect(getByText('IHUI TASKS')).toBeTruthy()
-    expect(getByText('1/2')).toBeTruthy()
     expect(getByTestId('task-card-t1')).toBeTruthy()
     expect(getByTestId('task-card-t2')).toBeTruthy()
     expect(getByTestId('task-progress-t1')).toBeTruthy()

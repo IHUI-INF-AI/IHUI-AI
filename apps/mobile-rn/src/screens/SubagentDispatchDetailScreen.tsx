@@ -17,7 +17,6 @@
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
-import { BrandHero } from '@ihui/rn-app'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -35,11 +34,10 @@ import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
-import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { statusBadgeClass, statusLabel } from './subagents-status'
 import Loading from '../components/common/Loading'
-import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 
 /** 轮询间隔(毫秒):只给未终态派单,终态不再打后端 */
 const POLL_MS = 3000
@@ -55,7 +53,6 @@ function formatTime(iso: string | undefined): string {
 }
 
 export function SubagentDispatchDetailScreen() {
-  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<RootStackParamList, 'SubagentDispatchDetail'>>()
   // 深链 subagents/detail 不带 :id 参数时 route.params 为空;缺参不能直接解构崩掉整棵导航树,
@@ -184,13 +181,6 @@ export function SubagentDispatchDetailScreen() {
           }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={t('subagents.detailTitle')}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
-
           {/* 状态 + 目标 */}
           <View className={`rounded-lg p-4 ${cardClass}`}>
             <View className="mb-2 flex-row items-center">

@@ -44,17 +44,6 @@ export function createStatusStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,

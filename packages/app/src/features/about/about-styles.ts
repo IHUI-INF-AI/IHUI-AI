@@ -29,13 +29,6 @@ export function createAboutStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
-    hero: { alignItems: 'center', gap: rnSpacing.sm, paddingTop: rnSpacing.sm },
-    heroTitle: {
-      fontSize: rnType.displayLg.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      textAlign: 'center',
-      color: tk.text.primary,
-    },
     bodyText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,

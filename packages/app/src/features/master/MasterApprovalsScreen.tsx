@@ -14,7 +14,6 @@
  */
 
 import { useMemo, useState } from 'react'
-import { BrandHero } from '../../components/BrandHero'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
@@ -24,7 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { MasterApprovalItemCard } from './master-approvals-card'
 import { createApprovalStyles } from './master-approvals-styles'
 import type { MasterApprovalSummary } from './master-approvals-meta'
-import { rnSpacing, ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export type { MasterApprovalFinding, MasterApprovalSummary } from './master-approvals-meta'
 
@@ -146,13 +145,6 @@ export function MasterApprovalsScreen({
             onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
           }
         >
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={title ?? t('masterApprovals.title')}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
-
           {pending.map((item) => (
             <MasterApprovalItemCard
               key={item.id}

@@ -19,7 +19,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 export type { ReferrerInfo, ReferrerScreenProps }
@@ -64,13 +63,6 @@ export function ReferrerScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('referrer.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="referrer-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           {!info && error ? (

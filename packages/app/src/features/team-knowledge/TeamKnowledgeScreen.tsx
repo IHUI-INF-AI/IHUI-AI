@@ -45,7 +45,6 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -306,14 +305,6 @@ export function TeamKnowledgeScreen({
           ) : undefined
         }
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teamKnowledge.title')}
-          subtitle={t('teamKnowledge.description')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <View style={styles.searchRow}>
           <TextField
             colorScheme={mode}

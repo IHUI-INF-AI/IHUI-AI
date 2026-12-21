@@ -16,7 +16,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 设置中心入口图标名(屏内映射到 lucide-react-native,端侧只传名字) */
@@ -113,13 +112,6 @@ export function SettingsHubScreen({
       title={t('settingsHub.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('settingsHub.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="settings-hub-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.row}>
           {entries.map((e) => {

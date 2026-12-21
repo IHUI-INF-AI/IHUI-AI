@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Check, Heart } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 
 import {
@@ -17,10 +17,9 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface SponsorScreenProps {
   t: TFunction
@@ -50,15 +49,6 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('sponsor.heroTitle')}
-          subtitle={t('sponsor.heroSubtitle')}
-          icon={<Heart size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="sponsor-hero"
-        />
         <Button
           variant="default"
           size="md"

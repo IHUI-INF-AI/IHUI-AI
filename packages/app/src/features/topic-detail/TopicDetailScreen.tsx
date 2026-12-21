@@ -17,12 +17,11 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate, formatRelativeTime } from '@ihui/shared/utils/date-utils'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
 import { Avatar, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface TopicDetailPostView {
   id: string | number
@@ -158,13 +157,6 @@ export function TopicDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('topic.detail.pageTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="topic-detail-hero"
-      />
       {topic.name ? (
         <View style={styles.header}>
           <View style={styles.headerInfo}>

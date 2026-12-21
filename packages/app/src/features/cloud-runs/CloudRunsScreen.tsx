@@ -20,13 +20,12 @@ import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 
 import { Loading, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -95,13 +94,6 @@ export function CloudRunsScreen({
         title={t('cloudRuns.detailTitle')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('cloudRuns.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="cloud-runs-hero"
-        />
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.cardRow}>
@@ -180,13 +172,6 @@ export function CloudRunsScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('cloudRuns.detailTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="cloud-runs-hero"
-      />
       <ErrorToast message={error} />
 
       {loading && runs.length === 0 ? (

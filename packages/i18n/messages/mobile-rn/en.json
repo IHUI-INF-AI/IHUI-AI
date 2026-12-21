@@ -152,8 +152,6 @@
     "grantRuleConfirmContent": "The command \"{prefix}…\" matches a high-risk operation. Once allowed, similar commands will skip approval for 90 days — you assume the risk of use."
   },
   "nav": {
-    "master": "AI Master",
-    "masterHint": "Say it once — it plans and dispatches to agents",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"
@@ -362,8 +360,7 @@
       "n4t": "4. Privacy protection ",
       "n4b": "Developers must strictly protect user privacy and must not disclose, sell or unlawfully use personal information.",
       "n5t": "5. Technical standards ",
-      "n5b": "Developers shall provide services meeting industry standards, ensuring feasibility and reliability of technical solutions.",
-      "heroSubtitle": "Post a need and let AI and developers build it for you"
+      "n5b": "Developers shall provide services meeting industry standards, ensuring feasibility and reliability of technical solutions."
     }
   },
   "login": {
@@ -1785,9 +1782,6 @@
     "payFailed": "Payment failed"
   },
   "about": {
-    "heroBadge": "About IHUI AI",
-    "heroTitle": "One codebase, six clients, one AI",
-    "heroSubtitle": "IHUI AI is an open-source full-stack AI operating system that brings Agent design, knowledge base, multi-model dispatch, cross-platform collaboration and team operations into a single platform.",
     "storyBadge": "Our Story",
     "storyTitle": "Why we built IHUI AI?",
     "storyP1": "In 2024, we discovered that companies adopting AI universally face a 'four-piece problem': choosing models is hard, integrating a knowledge base is hard, cross-platform distribution is hard, and team collaboration & billing is hard. Existing products either solve just one, are closed-source and locked-in, or cost too much to use.",
@@ -1910,8 +1904,7 @@
     "resetDone": "Reset",
     "saveFailed": "Failed to save",
     "saved": "Saved successfully",
-    "tokenRequired": "Token is required",
-    "heroSubtitle": "Configure model endpoints and keys to connect your own AI"
+    "tokenRequired": "Token is required"
   },
   "appPermission": {
     "intro": "This app follows the minimum-necessary principle when requesting system permissions. All permissions are granted by you and can be viewed, adjusted or revoked anytime in system \"Settings - Permission Management\". Revoking optional permissions does not affect other features."
@@ -1991,9 +1984,7 @@
     "title": "My Coupons",
     "validUntil": "Valid until",
     "use": "Use now",
-    "couponCenter": "Coupon Center",
-    "heroSubtitle": "Grab a coupon before checkout and save on every order",
-    "heroCountLabel": "coupons"
+    "couponCenter": "Coupon Center"
   },
   "courseAnnex": {
     "title": "Course Attachments",
@@ -2259,9 +2250,7 @@
     "empty": "No favorites yet",
     "loadFailed": "Failed to load favorites",
     "deleteTitle": "Remove favorite",
-    "deleteFailed": "Delete failed",
-    "heroSubtitle": "Keep what you love and come back anytime",
-    "heroCountLabel": "saved items"
+    "deleteFailed": "Delete failed"
   },
   "follow": {
     "title": "Following & Followers",
@@ -2322,9 +2311,7 @@
     "statusCompleted": "Completed",
     "statusPending": "Pending",
     "loadFailed": "Failed to load invitation",
-    "shareText": "Join ZHIHUI AI and let's learn together!",
-    "heroSubtitle": "Invite friends to join and you both earn rewards",
-    "heroCountLabel": "invited"
+    "shareText": "Join ZHIHUI AI and let's learn together!"
   },
   "learnDevelop": {
     "title": "Learning & Development",
@@ -2475,9 +2462,7 @@
     "balance": "Current Balance",
     "empty": "No records yet",
     "balanceAfter": "Balance After",
-    "loadFailed": "Failed to load records",
-    "heroSubtitle": "See points earned and spent at a glance",
-    "heroCountLabel": "records"
+    "loadFailed": "Failed to load records"
   },
   "postCreate": {
     "title": "New Post",
@@ -2555,12 +2540,10 @@
     "title": "Ranking",
     "attention": "Attention",
     "wanSuffix": "{v}k",
-    "pointsUnit": "pts",
     "anonShort": "Anon",
     "histFallback": "History chat",
     "historyBoard": "Past charts",
-    "visitorName": "Chart visitor",
-    "myRank": "My Rank"
+    "visitorName": "Chart visitor"
   },
   "rankingDetail": {
     "rank": "Rank",
@@ -2666,7 +2649,6 @@
       "note": "Note",
       "agent": "Agent"
     },
-    "scope": "Courses, articles, posts, notes and agents",
     "startTyping": "Type a keyword to start searching"
   },
   "mcpProjects": {
@@ -3046,9 +3028,7 @@
   },
   "points": {
     "title": "Points center",
-    "subtitle": "Points, level and daily check-in",
     "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; expires tonight at 24:00, {hours}h {minutes}m remaining",
-    "current": "Current points",
     "totalEarned": "Total earned",
     "totalSpent": "Total spent",
     "nextLevel": "{points} points to {name}",
@@ -3788,7 +3768,6 @@
   },
   "taskCenter": {
     "title": "Task Center",
-    "subtitle": "Complete tasks, earn rewards",
     "retry": "Retry",
     "empty": "No tasks available",
     "claimed": "Claimed",
@@ -3850,11 +3829,9 @@
     "retry": "Retry",
     "empty": "No membership levels available",
     "currentLevel": "Current Level",
-    "expireAt": "Expires",
     "levelsTitle": "Membership Levels",
     "duration": "{days} days",
     "benefitsCount": "{count} exclusive benefits",
-    "daysRemaining": "{count} days remaining",
     "loadFailed": "Failed to load VIP",
     "orderCreated": "Order created: {orderNo}",
     "purchase": "Become VIP",
@@ -4002,8 +3979,6 @@
     "searchPlaceholder": "Search agents",
     "title": "Agent Market",
     "uses": "Uses",
-    "heroSubtitle": "Discover reusable agents and put them to work",
-    "heroCountLabel": "agents available",
     "listTitle": "All agents"
   },
   "agentReviewList": {
@@ -4086,9 +4061,7 @@
     "empty": "No questions",
     "loadFailed": "Failed to load",
     "title": "Q&A",
-    "views": "Views",
-    "heroSubtitle": "See what people are asking and share your own question",
-    "heroCountLabel": "questions"
+    "views": "Views"
   },
   "auth": {
     "account": "Account",
@@ -4202,8 +4175,6 @@
     "retry": "Retry",
     "signFailed": "Check-in failed",
     "signSuccess": "Check-in successful",
-    "streak": "Streak",
-    "subtitle": "Daily check-in to claim rewards",
     "title": "Daily Check-in",
     "totalDays": "Total days"
   },
@@ -4305,8 +4276,7 @@
     "imagesLabel": "Upload screenshots of the issue (max 9)",
     "imagePickFailed": "Failed to pick images, please retry",
     "pickImages": "Pick images",
-    "field_contact": "Contact",
-    "heroSubtitle": "Tell us about issues or ideas so we can make the product better"
+    "field_contact": "Contact"
   },
   "feedbackDetail": {
     "content": "Content",
@@ -4319,16 +4289,12 @@
     "createdAt": "Created at",
     "empty": "No history",
     "loadFailed": "Failed to load",
-    "title": "Feedback History",
-    "heroSubtitle": "Track the feedback you sent and how it is being handled",
-    "heroCountLabel": "feedback items"
+    "title": "Feedback History"
   },
   "help": {
     "empty": "No help articles",
     "loadFailed": "Failed to load help",
-    "title": "Help Center",
-    "heroSubtitle": "Browse FAQs and guides anytime, or send us feedback directly",
-    "heroCountLabel": "guides"
+    "title": "Help Center"
   },
   "history": {
     "empty": "No history",
@@ -4341,9 +4307,7 @@
       "live": "Live",
       "note": "Note",
       "post": "Post"
-    },
-    "heroSubtitle": "Pick up where you left off",
-    "heroCountLabel": "records"
+    }
   },
   "legalDoc": {
     "updatedAt": "Last updated"
@@ -4446,9 +4410,7 @@
   "noteList": {
     "empty": "No notes",
     "loadFailed": "Failed to load",
-    "title": "Notes",
-    "heroSubtitle": "Capture ideas and knowledge snippets to revisit anytime",
-    "heroCountLabel": "notes"
+    "title": "Notes"
   },
   "notificationList": {
     "viewActive": "Active",
@@ -4470,9 +4432,7 @@
       "order": "Order",
       "social": "Social",
       "system": "System"
-    },
-    "heroSubtitle": "Important updates, interactions and order progress in one place",
-    "heroCountLabel": "notifications"
+    }
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",
@@ -4501,16 +4461,12 @@
     "empty": "No points history",
     "loadFailed": "Failed to load points",
     "title": "Points History",
-    "dailyGrantNote": "Daily grant points are not listed here; valid today only and reset automatically at 24:00 tonight",
-    "heroSubtitle": "Every point change is recorded here for easy checking",
-    "heroCountLabel": "records"
+    "dailyGrantNote": "Daily grant points are not listed here; valid today only and reset automatically at 24:00 tonight"
   },
   "pointRule": {
     "empty": "No points rules",
     "loadFailed": "Failed to load rules",
-    "title": "Points Rules",
-    "heroSubtitle": "Learn how to earn and use points",
-    "heroCountLabel": "rules"
+    "title": "Points Rules"
   },
   "pointsMall": {
     "balance": "Points balance",
@@ -5505,7 +5461,6 @@
   },
   "conversationImport": {
     "pageTitle": "External Conversation Import",
-    "desc": "Import conversation transcripts from external tools such as Claude Code / Codex / Cursor / Aider / WeChat, then find them in your conversation history",
     "sourcesTitle": "Choose a conversation source",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "Typical path: ~/.claude/projects/**/*.jsonl",
@@ -5844,9 +5799,7 @@
     "cannotInstall": "Cannot install",
     "loadFailed": "Failed to load MCP store",
     "actionFailed": "Action failed, please retry",
-    "empty": "No MCP servers",
-    "heroSubtitle": "Discover, install and manage MCP services that extend AI capabilities",
-    "heroInstalledLabel": "installed"
+    "empty": "No MCP servers"
   },
   "connectors": {
     "title": "Connectors",
@@ -6036,7 +5989,6 @@
   },
   "teamKnowledge": {
     "title": "Team Knowledge Engine",
-    "description": "Shared team knowledge: collaborative spaces, member revisions, full audit trail",
     "teamPlaceholder": "Enter team ID",
     "searchBtn": "Search",
     "newSpaceBtn": "New Space",
@@ -7032,7 +6984,6 @@
   },
   "statusPage": {
     "title": "System Status",
-    "autoRefreshHint": "Auto-refresh every 60s",
     "overallOperational": "All systems operational",
     "overallDegraded": "Partial degradation",
     "overallOutage": "Partial outage",
@@ -7060,7 +7011,6 @@
   },
   "supportPage": {
     "title": "Support Center",
-    "subtitle": "Submit tickets, track progress and rate service",
     "tabList": "My Tickets",
     "tabNew": "New Ticket",
     "fetchFailed": "Failed to load tickets, please retry later",
@@ -7116,7 +7066,6 @@
     "refresh": "Refresh",
     "notFound": "Tag not found",
     "backToList": "Back to tags",
-    "resourceCount": "{count} resources",
     "resourcesTitle": "Related resources",
     "emptyResources": "No related resources",
     "groupProject": "Projects",
@@ -7188,7 +7137,6 @@
   },
   "workflowsPage": {
     "title": "Workflows",
-    "subtitle": "Manage automated workflows",
     "create": "New",
     "createTitle": "New Workflow",
     "createDesc": "Create an automated workflow",
@@ -7385,7 +7333,6 @@
     "videoPromptLabel": "Prompt",
     "videoPromptPlaceholder": "Enter your video idea, e.g. a 30s AI science short video about how LLMs work",
     "videoRegenerate": "Regenerate",
-    "videoSubtitle": "Generate script, materials, video and subtitles from one prompt",
     "videoTaskId": "Task ID",
     "videoTitle": "AI Video Compose",
     "viewDetail": "View detail",
@@ -7412,7 +7359,6 @@
   },
   "planPage": {
     "title": "Plans",
-    "subtitle": "Goal-driven plans, stored on this device",
     "create": "New plan",
     "filterAll": "All",
     "filterDraft": "Draft",
@@ -7522,7 +7468,6 @@
   },
   "studentPage": {
     "title": "Learning Center",
-    "subtitle": "Learning report statistics and quick access",
     "fetchFailed": "Failed to load, please retry later",
     "retry": "Retry",
     "exportReport": "Export Report",
@@ -7561,7 +7506,6 @@
   },
   "myCommentsPage": {
     "title": "My Comments",
-    "subtitle": "Comments you posted and their targets",
     "targetLabel": "Target",
     "typeArticle": "Article",
     "typeNews": "News",
@@ -7578,7 +7522,6 @@
   },
   "myResourcesPage": {
     "title": "My Resources",
-    "subtitle": "Resources you uploaded",
     "statusPending": "Pending Review",
     "statusPublished": "Published",
     "statusOffline": "Offline",
@@ -7586,7 +7529,6 @@
   },
   "offlineRecordsPage": {
     "title": "Offline Learning Records",
-    "subtitle": "Records of offline study hours and materials",
     "create": "Add Record",
     "createTitle": "New Offline Record",
     "editTitle": "Edit Offline Record",
@@ -7606,15 +7548,13 @@
   },
   "toolsPage": {
     "title": "Tools Center",
-    "subtitle": "Browse and use the tools provided by the platform",
     "empty": "No tools yet",
     "categoryAi": "AI Tools",
     "categoryDev": "Developer Tools",
     "categoryEfficiency": "Efficiency Tools",
     "fetchFailed": "Failed to load the tools list. Please try again later",
     "refresh": "Refresh",
-    "openFailed": "Unable to open this link",
-    "heroCountLabel": "tools"
+    "openFailed": "Unable to open this link"
   },
   "pdfToolsPage": {
     "title": "PDF Tools",
@@ -7956,9 +7896,7 @@
     "empty": "No notes yet",
     "titlePlaceholder": "Title",
     "contentPlaceholder": "Body",
-    "groupPlaceholder": "Group (optional)",
-    "heroSubtitle": "Jot down ideas and insert them into chat in one tap",
-    "heroCountLabel": "notes"
+    "groupPlaceholder": "Group (optional)"
   },
   "scanLogin": {
     "menuTitle": "Scan",
@@ -8018,7 +7956,6 @@
     "title": "Private Messages",
     "subtitle": "One-on-one private chat with platform users",
     "searchPlaceholder": "Search contacts...",
-    "loading": "Loading...",
     "empty": "No conversations",
     "error": "Failed to load",
     "you": "Me",
@@ -8142,7 +8079,6 @@
       "nextPage": "Next"
     },
     "profile": {
-      "changePhoneTitle": "Change Phone Number",
       "newPhonePlaceholder": "Enter new phone number",
       "codePlaceholder": "Enter 6-digit code",
       "sendNewCode": "Get New Code",
@@ -8605,7 +8541,6 @@
   },
   "eduMarking": {
     "title": "AI Homework Grading",
-    "subtitle": "Snap a photo of the homework and get per-question grading and scores",
     "subject": "Subject",
     "subjectPlaceholder": "e.g. Math",
     "maxScore": "Full score",
@@ -8911,7 +8846,6 @@
   "comparePage": {
     "title": "Product comparison",
     "intro": "Compare with other AI platforms dimension by dimension, based on public sources (2026-12).",
-    "deepCompare": "In-depth comparison",
     "supported": "Supported",
     "unsupported": "Not supported",
     "covered": "{count}/{total} covered",
@@ -8927,17 +8861,14 @@
     "howItWorks": "How it works",
     "benefits": "Key benefits",
     "allUseCases": "View all use cases",
-    "subtitle": "Built on the IHUI AI full-stack AI OS: live in 30 minutes, delivered on 6 ends, Apache 2.0, self-hostable.",
     "capabilities": "core capabilities",
     "steps": "rollout steps",
     "cases": "Customer cases",
     "toolchain": "Tech stack"
   },
   "company": {
-    "title": "My Company",
     "capabilities": "Capability library",
     "department": "Department",
-    "heroMeta": "{d} departments · {c} capabilities · {p} registered entries",
     "searchPlaceholder": "Search capability, summary, page name or path",
     "allDepartments": "All departments",
     "capabilityCount": "{n} items",
@@ -9150,10 +9081,6 @@
   },
   "masterArtifacts": {
     "openFailed": "This artifact cannot be opened right now. Retry or download it to view."
-  },
-  "switchPrefs": {
-    "heroSubtitle": "Toggle capabilities to match your habits, changes apply instantly",
-    "heroCountLabel": "settings"
   },
   "mobileDashboardPage": {
     "devices": {

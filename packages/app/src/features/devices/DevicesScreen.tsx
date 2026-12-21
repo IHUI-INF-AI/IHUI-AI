@@ -47,7 +47,6 @@ import {
   type DeviceTaskRow,
 } from '@ihui/api-client'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
@@ -55,7 +54,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
 import { Button, Checkbox, Input, Loading, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
@@ -356,13 +355,6 @@ export function DevicesScreen({
       title={t('devices.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('devices.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="devices-hero"
-      />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* 无在线设备:说清"为什么派不出去",并给出可执行的那一步 */}
         {noOnlineDevice ? <Text style={styles.hint}>{t('devices.noOnlineHint')}</Text> : null}

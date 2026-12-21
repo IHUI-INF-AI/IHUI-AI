@@ -25,9 +25,16 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
-import { Avatar, cardSurface, Button, Loading, OptionChip, Tappable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  Avatar,
+  cardSurface,
+  Button,
+  Loading,
+  OptionChip,
+  Tappable,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -279,13 +286,6 @@ export function ProfileEditScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('profileEdit.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="profile-edit-hero"
-      />
       <ScrollView
         style={styles.container}
         contentContainerStyle={{

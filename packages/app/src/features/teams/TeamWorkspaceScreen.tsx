@@ -23,7 +23,6 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 
@@ -194,13 +193,6 @@ export function TeamWorkspaceScreen({
   if (loading && !team) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teamsPage.loading')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="teams-hero"
-        />
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
@@ -212,13 +204,6 @@ export function TeamWorkspaceScreen({
   if (error && !team) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teamsPage.loading')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="teams-hero"
-        />
         <View style={styles.center}>
           <ErrorState
             dense
@@ -236,13 +221,6 @@ export function TeamWorkspaceScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('teamsPage.loading')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="teams-hero"
-      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}

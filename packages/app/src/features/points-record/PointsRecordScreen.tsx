@@ -7,12 +7,11 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from '@ihui/types'
 
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { Coins } from 'lucide-react-native'
+
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
@@ -67,17 +66,6 @@ export function PointsRecordScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI POINTS"
-          title={t('pointsRecord.title')}
-          subtitle={t('pointsRecord.heroSubtitle')}
-          metric={{ value: String(items.length), label: t('pointsRecord.heroCountLabel') }}
-          icon={<Coins size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="points-record-hero"
-        />
-      </View>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsRecord.balance')}</Text>
         <Text style={styles.balanceValue}>{formatZhihui(balance)}</Text>
@@ -140,7 +128,6 @@ export function PointsRecordScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    heroWrap: { marginBottom: rnSpacing.sm },
     balanceCard: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

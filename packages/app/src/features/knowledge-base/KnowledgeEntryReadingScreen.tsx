@@ -23,7 +23,6 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
@@ -95,13 +94,6 @@ export function KnowledgeEntryReadingScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('knowledgeBase.readTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="knowledge-base-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -117,13 +109,6 @@ export function KnowledgeEntryReadingScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('knowledgeBase.readTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="knowledge-base-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -144,13 +129,6 @@ export function KnowledgeEntryReadingScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('knowledgeBase.readTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="knowledge-base-hero"
-        />
         <ErrorState
           message={t('knowledgeBase.readingNotFound')}
           onRetry={onRetry}
@@ -172,13 +150,6 @@ export function KnowledgeEntryReadingScreen({
       actions={<View style={styles.headerSpacer} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('knowledgeBase.readTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="knowledge-base-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}

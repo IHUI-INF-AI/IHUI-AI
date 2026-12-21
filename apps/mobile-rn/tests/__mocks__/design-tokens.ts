@@ -349,7 +349,7 @@ export function extractCssVars(_content: string): Map<string, string> {
   return new Map()
 }
 
-// ── 品牌主卡色板(BrandHero 等共享组件直接读 rnCssLight / rnCssDark)──
+// ── 品牌暖金色板(空态/区段头/总管等共享组件直接读 rnCssLight / rnCssDark)──
 // 值镜像 packages/design-tokens/src/rn-tokens.ts 的暖金纸感/墨色两套主色,只补齐组件真实用到的键。
 const masterLight = {
   masterCanvas: '#fbfaf7',

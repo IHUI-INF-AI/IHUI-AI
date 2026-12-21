@@ -3,8 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useState } from 'react'
-import { useTheme } from '../context/ThemeContext'
-import { BrandHero } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Button, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -52,7 +50,6 @@ function stateText(state: string): string {
 }
 
 export default function OnDeviceModelScreen() {
-  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<Nav>()
   const [present, setPresent] = useState(false)
   const [bytes, setBytes] = useState<number | null>(null)
@@ -152,13 +149,6 @@ export default function OnDeviceModelScreen() {
         <NavBar title="端侧模型" onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={'端侧模型'}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <View style={styles.card}>
           <Text style={styles.modelName}>{DEFAULT_ON_DEVICE_MODEL.displayName}</Text>
           <Text style={styles.meta}>
@@ -203,12 +193,7 @@ export default function OnDeviceModelScreen() {
           {present ? '模型已下载' : '下载模型（约 1.06GB）'}
         </Button>
 
-        <Button
-          variant="secondary"
-          size="touch"
-          disabled={busy}
-          onPress={() => void startImport()}
-        >
+        <Button variant="secondary" size="touch" disabled={busy} onPress={() => void startImport()}>
           <Text style={styles.secondaryText}>从手机导入 .gguf 文件</Text>
         </Button>
 
@@ -229,12 +214,7 @@ export default function OnDeviceModelScreen() {
           <Text style={styles.secondaryText}>重新加载模型</Text>
         </Button>
 
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={busy || !present}
-          onPress={removeModel}
-        >
+        <Button variant="ghost" size="md" disabled={busy || !present} onPress={removeModel}>
           <Text style={styles.deleteText}>删除模型文件</Text>
         </Button>
 

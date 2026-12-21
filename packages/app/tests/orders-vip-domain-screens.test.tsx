@@ -146,7 +146,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 afterEach(cleanup)
 
 describe('订单日志、会员等级与域入口三屏品牌化精修', () => {
-  it('订单日志展示品牌主卡与卡片锚点', () => {
+  it('订单日志展示卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <OrderLogScreen
         t={t}
@@ -159,12 +159,10 @@ describe('订单日志、会员等级与域入口三屏品牌化精修', () => {
         items={[{ id: 'o1', action: '创建订单', operator: '系统', time: '12:00', note: '备注' }]}
       />,
     )
-    expect(getByTestId('order-log-hero')).toBeTruthy()
-    expect(getByText('IHUI ORDER')).toBeTruthy()
     expect(getByTestId('order-log-card-o1')).toBeTruthy()
   })
 
-  it('会员等级展示品牌主卡、时长指标与权益卡片', () => {
+  it('会员等级展示时长指标与权益卡片', () => {
     const { getByTestId, getByText } = render(
       <VipLevelScreen
         t={t}
@@ -175,14 +173,12 @@ describe('订单日志、会员等级与域入口三屏品牌化精修', () => {
         item={{ levelName: '黄金会员', price: 99, durationDays: 30, benefits: '专属权益' }}
       />,
     )
-    expect(getByTestId('vip-level-hero')).toBeTruthy()
-    expect(getByText('IHUI VIP')).toBeTruthy()
-    expect(getByText('30')).toBeTruthy()
     expect(getByTestId('vip-level-card')).toBeTruthy()
+    expect(getByText('30 vipLevel.days')).toBeTruthy()
   })
 
-  it('域入口展示品牌主卡与条目锚点，空标题不展示主卡', () => {
-    const { getByTestId, getByText, rerender, queryByTestId } = render(
+  it('域入口展示条目锚点，空标题不渲染标题', () => {
+    const { getByTestId, getByText, queryByText, rerender } = render(
       <DomainHubScreen
         t={t}
         colorScheme="dark"
@@ -192,9 +188,8 @@ describe('订单日志、会员等级与域入口三屏品牌化精修', () => {
         onBack={() => undefined}
       />,
     )
-    expect(getByTestId('domain-hub-hero')).toBeTruthy()
-    expect(getByText('IHUI HUB')).toBeTruthy()
     expect(getByTestId('domain-hub-row-writing')).toBeTruthy()
+    expect(getByText('创作工具')).toBeTruthy()
     rerender(
       <DomainHubScreen
         t={t}
@@ -205,6 +200,6 @@ describe('订单日志、会员等级与域入口三屏品牌化精修', () => {
         onBack={() => undefined}
       />,
     )
-    expect(queryByTestId('domain-hub-hero')).toBeNull()
+    expect(queryByText('创作工具')).toBeNull()
   })
 })

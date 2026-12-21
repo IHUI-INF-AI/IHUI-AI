@@ -18,7 +18,6 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { buttonForeground, cardSurface, Button, ShareButton } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
@@ -66,13 +65,6 @@ export function QrCodeScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={titleText ?? t('qrCode.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="qr-code-hero"
-        />
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -87,13 +79,6 @@ export function QrCodeScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={titleText ?? t('qrCode.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="qr-code-hero"
-        />
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
         ) : (
@@ -111,13 +96,6 @@ export function QrCodeScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={titleText ?? t('qrCode.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="qr-code-hero"
-      />
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>

@@ -11,8 +11,6 @@ import type { PointHistoryItem, PointHistoryScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { History } from 'lucide-react-native'
 
 import { Loading, Refreshable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -50,17 +48,6 @@ export function PointHistoryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI POINTS"
-          title={t('pointHistory.title')}
-          subtitle={t('pointHistory.heroSubtitle')}
-          metric={{ value: String(items.length), label: t('pointHistory.heroCountLabel') }}
-          icon={<History size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="point-history-hero"
-        />
-      </View>
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
@@ -134,7 +121,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     separator: { height: rnSpacingFor.cardGap },
-    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

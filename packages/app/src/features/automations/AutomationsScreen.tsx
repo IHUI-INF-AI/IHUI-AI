@@ -29,7 +29,6 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
@@ -174,7 +173,6 @@ export interface AutomationsScreenProps {
 export function AutomationsScreen({
   t,
   tk,
-  colorScheme = 'light',
   items,
   detail,
   loading,
@@ -258,12 +256,6 @@ export function AutomationsScreen({
         contentContainerStyle={styles.body}
         refreshControl={refreshControl}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('automations.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <View style={styles.card}>
           {titleRow(detail)}
           {rowOf(t('automations.schedule'), detail.scheduleText)}
@@ -301,12 +293,6 @@ export function AutomationsScreen({
       contentContainerStyle={styles.body}
       refreshControl={refreshControl}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('automations.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {items.map((item) => {
         const lastSummary = summarizeLastResult(item.lastResultSummary)
         return (

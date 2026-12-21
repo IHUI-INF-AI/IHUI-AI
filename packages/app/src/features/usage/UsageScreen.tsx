@@ -11,7 +11,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 /**
@@ -115,13 +114,6 @@ export function UsageScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('usage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="usage-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

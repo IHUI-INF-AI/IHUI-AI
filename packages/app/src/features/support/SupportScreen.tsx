@@ -15,7 +15,6 @@ import {
   TICKET_STATUS_PALETTE,
 } from './support-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -25,7 +24,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -469,16 +468,6 @@ export function SupportScreen({
         refreshControl={<Refreshable refreshing={loading && !error} onRefresh={onRefresh} />}
       >
         <ErrorToast message={actionToast} />
-        {hideHeader ? null : (
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={t('supportPage.title')}
-            subtitle={t('supportPage.subtitle')}
-            style={{ marginBottom: rnSpacing.sm }}
-            testID="support-hero"
-          />
-        )}
 
         <SegmentedTabs
           items={[

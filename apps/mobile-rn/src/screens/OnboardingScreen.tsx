@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
@@ -104,12 +104,6 @@ export function OnboardingScreen() {
       subtitle={`五步跑通从模型到 Agent 的完整链路（已完成 ${completed}/${STEPS.length}）`}
     >
       <ScrollView contentContainerStyle={styles.list}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={'新手指引'}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {STEPS.map((step, index) => {
           const isDone = done[step.id] === true
           return (

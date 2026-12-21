@@ -14,8 +14,8 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
-import { BrandHero, getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
+import { ICON_SIZES, FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import {
   aggregateParentBills,
@@ -136,12 +136,6 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
       contentContainerStyle={styles.body}
       refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('eduParent.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.card}>
         <View style={styles.row}>
           <Text style={styles.rowLabel}>{t('eduChildBills.arrears')}</Text>

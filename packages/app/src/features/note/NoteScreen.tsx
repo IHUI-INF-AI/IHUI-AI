@@ -18,7 +18,6 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Dialog, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -86,13 +85,6 @@ export function NoteScreen({
       ]}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('note.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="note-hero"
-      />
       <View style={styles.actionRow}>
         <Button onPress={onOpenCreate} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
           {t('note.add')}

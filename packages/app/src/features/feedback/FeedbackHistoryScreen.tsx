@@ -2,14 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  FONT_WEIGHTS,
-  ICON_SIZES,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
@@ -18,10 +11,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
-import { MessageSquareHeart } from 'lucide-react-native'
+
 export function FeedbackHistoryScreen({
   t,
   items,
@@ -58,19 +50,6 @@ export function FeedbackHistoryScreen({
       hideHeader={hideHeader}
       colorScheme={colorScheme}
     >
-      {!hideHeader ? (
-        <View style={styles.heroWrap}>
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI FEEDBACK LOG"
-            title={titleText ?? t('feedbackHistory.title')}
-            subtitle={t('feedbackHistory.heroSubtitle')}
-            metric={{ value: String(items.length), label: t('feedbackHistory.heroCountLabel') }}
-            icon={<MessageSquareHeart size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-            testID="feedback-history-hero"
-          />
-        </View>
-      ) : null}
       {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
       <ErrorToast message={error} />
 
@@ -132,7 +111,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     topSlot: { paddingTop: rnSpacing.sm },
-    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

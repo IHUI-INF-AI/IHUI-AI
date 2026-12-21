@@ -152,8 +152,6 @@
     "grantRuleConfirmContent": "コマンド「{prefix}…」は高リスク操作に該当します。許可すると 90 日間は類似コマンドで再度確認されません。使用に伴うリスクはご自身の責任となります。"
   },
   "nav": {
-    "master": "AI 総管",
-    "masterHint": "ひとことで伝えるだけ。自分で分解して各エージェントに割り振ります",
     "profile": "マイページ",
     "agents": "エージェント",
     "courses": "コース"
@@ -362,8 +360,7 @@
       "n4t": "4. プライバシー保護 ",
       "n4b": "開発者はユーザーのプライバシーを厳格に保護し、個人情報を漏えい・販売・違法利用してはなりません。",
       "n5t": "5. 技術基準 ",
-      "n5b": "開発者は業界基準に適合した技術サービスを提供し、技術方針の実現可能性と信頼性を確保するものとします。",
-      "heroSubtitle": "ニーズを投稿して、AI と開発者に実現してもらいましょう"
+      "n5b": "開発者は業界基準に適合した技術サービスを提供し、技術方針の実現可能性と信頼性を確保するものとします。"
     }
   },
   "login": {
@@ -1785,9 +1782,6 @@
     "payFailed": "支払いに失敗しました"
   },
   "about": {
-    "heroBadge": "智匯 AI について",
-    "heroTitle": "1コード6クライアント、1つの AI",
-    "heroSubtitle": "IHUI AI はオープンソースのフルスタック AI オペレーティングシステムで、Agent 設計、ナレッジベース、マルチモデルスケジューリング、クロスプラットフォーム協業とチーム運営を1つのプラットフォームに統合します。",
     "storyBadge": "私たちのストーリー",
     "storyTitle": "なぜ智匯 AI を作ったのか?",
     "storyP1": "2024年、私たちは企業が AI を導入する際に普遍的に直面する「4つの難題」を発見しました: モデル選定の難しさ、ナレッジベース連携の難しさ、クロスプラットフォーム配信の難しさ、チーム協業と課金の難しさ。市販の製品は1つだけ解決するか、クローズドソースでロックインされるか、高すぎて使えないかのいずれかです。",
@@ -1910,8 +1904,7 @@
     "resetDone": "リセット済み",
     "saveFailed": "保存に失敗",
     "saved": "保存しました",
-    "tokenRequired": "トークンを入力してください",
-    "heroSubtitle": "モデルの接続先とキーを設定して自分の AI を接続"
+    "tokenRequired": "トークンを入力してください"
   },
   "appPermission": {
     "intro": "本アプリは最小必要の原則に従ってシステム権限を申請し、すべての権限はお客様の明示的な許可によって付与されます。いつでもお使いの端末の「設定 - 権限管理」で確認・調整・撤回できます。非必要な権限の撤回は、その他の機能の利用に影響しません。"
@@ -1991,9 +1984,7 @@
     "title": "マイクーポン",
     "validUntil": "有効期限",
     "use": "今すぐ使う",
-    "couponCenter": "クーポン受付",
-    "heroSubtitle": "注文前にクーポンを取得して、毎回お得に",
-    "heroCountLabel": "枚のクーポン"
+    "couponCenter": "クーポン受付"
   },
   "courseAnnex": {
     "title": "コース添付資料",
@@ -2259,9 +2250,7 @@
     "empty": "お気に入りはありません",
     "loadFailed": "お気に入り読込失敗",
     "deleteTitle": "お気に入り削除",
-    "deleteFailed": "削除失敗",
-    "heroSubtitle": "お気に入りをいつでも見返せます",
-    "heroCountLabel": "件のお気に入り"
+    "deleteFailed": "削除失敗"
   },
   "follow": {
     "title": "フォローとフォロワー",
@@ -2322,9 +2311,7 @@
     "statusCompleted": "完了",
     "statusPending": "待機中",
     "loadFailed": "招待の読み込みに失敗",
-    "shareText": "生慧 AI 一緒に学びましょう!",
-    "heroSubtitle": "友だちを招待すると、双方に特典がもらえます",
-    "heroCountLabel": "人招待済み"
+    "shareText": "生慧 AI 一緒に学びましょう!"
   },
   "learnDevelop": {
     "title": "学習開発",
@@ -2475,9 +2462,7 @@
     "balance": "現在の残高",
     "empty": "明細記録はありません",
     "balanceAfter": "変更後の残高",
-    "loadFailed": "記録の読み込みに失敗",
-    "heroSubtitle": "獲得と利用の内訳をひと目で確認",
-    "heroCountLabel": "件の記録"
+    "loadFailed": "記録の読み込みに失敗"
   },
   "postCreate": {
     "title": "投稿を公開",
@@ -2555,12 +2540,10 @@
     "title": "ランキング",
     "attention": "注目度",
     "wanSuffix": "{v}万",
-    "pointsUnit": "ポイント",
     "anonShort": "匿名",
     "histFallback": "履歴会話",
     "historyBoard": "過去ランキング",
-    "visitorName": "ランキングのゲスト",
-    "myRank": "私の順位"
+    "visitorName": "ランキングのゲスト"
   },
   "rankingDetail": {
     "rank": "ランキング",
@@ -2666,7 +2649,6 @@
       "note": "ノート",
       "agent": "エージェント"
     },
-    "scope": "コース、記事、投稿、ノート、エージェントを検索",
     "startTyping": "キーワードを入力して検索"
   },
   "mcpProjects": {
@@ -3046,9 +3028,7 @@
   },
   "points": {
     "title": "ポイントセンター",
-    "subtitle": "ポイント、レベル、チェックインを確認",
     "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。今夜24:00に失効、残り{hours}時間{minutes}分",
-    "current": "現在のポイント",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
     "nextLevel": "{name} まであと {points} ポイント",
@@ -3788,7 +3768,6 @@
   },
   "taskCenter": {
     "title": "タスクセンター",
-    "subtitle": "タスクを達成して報酬を獲得",
     "retry": "再試行",
     "empty": "実行可能なタスクはありません",
     "claimed": "受け取り済み",
@@ -3850,11 +3829,9 @@
     "retry": "再試行",
     "empty": "会員レベル情報はありません",
     "currentLevel": "現在のレベル",
-    "expireAt": "有効期限",
     "levelsTitle": "会員レベル",
     "duration": "{days} 日",
     "benefitsCount": "{count} 個の専用権益",
-    "daysRemaining": "残り {count} 日",
     "loadFailed": "会員の読み込みに失敗",
     "orderCreated": "注文作成:{orderNo}",
     "purchase": "会員になる",
@@ -4002,8 +3979,6 @@
     "searchPlaceholder": "エージェントを検索",
     "title": "エージェント市場",
     "uses": "利用回数",
-    "heroSubtitle": "再利用可能なエージェントを見つけて活用",
-    "heroCountLabel": "個のエージェント",
     "listTitle": "すべてのエージェント"
   },
   "agentReviewList": {
@@ -4086,9 +4061,7 @@
     "empty": "質問がありません",
     "loadFailed": "読み込みに失敗",
     "title": "Q&A",
-    "views": "閲覧数",
-    "heroSubtitle": "みんなの質問を見て、自分の質問も投稿しましょう",
-    "heroCountLabel": "件の質問"
+    "views": "閲覧数"
   },
   "auth": {
     "account": "アカウント",
@@ -4202,8 +4175,6 @@
     "retry": "再試行",
     "signFailed": "チェックイン失敗",
     "signSuccess": "チェックイン成功",
-    "streak": "連続日数",
-    "subtitle": "毎日チェックインで報酬を受け取る",
     "title": "毎日チェックイン",
     "totalDays": "累計日数"
   },
@@ -4305,8 +4276,7 @@
     "imagesLabel": "問題のスクリーンショットをアップロード(最大9枚)",
     "imagePickFailed": "画像の選択に失敗しました",
     "pickImages": "画像を選択",
-    "field_contact": "連絡先",
-    "heroSubtitle": "気づいた問題やご意見をお聞かせください。より良い製品に活かします"
+    "field_contact": "連絡先"
   },
   "feedbackDetail": {
     "content": "内容",
@@ -4319,16 +4289,12 @@
     "createdAt": "作成日時",
     "empty": "履歴がありません",
     "loadFailed": "読み込みに失敗",
-    "title": "フィードバック履歴",
-    "heroSubtitle": "送信したフィードバックと対応状況を確認",
-    "heroCountLabel": "件のフィードバック"
+    "title": "フィードバック履歴"
   },
   "help": {
     "empty": "ヘルプがありません",
     "loadFailed": "ヘルプの読み込みに失敗",
-    "title": "ヘルプセンター",
-    "heroSubtitle": "よくある質問や使い方ガイドをいつでも確認、問題は直接フィードバック",
-    "heroCountLabel": "件のガイド"
+    "title": "ヘルプセンター"
   },
   "history": {
     "empty": "履歴がありません",
@@ -4341,9 +4307,7 @@
       "live": "ライブ",
       "note": "ノート",
       "post": "投稿"
-    },
-    "heroSubtitle": "最近見たコンテンツをここで確認",
-    "heroCountLabel": "件の履歴"
+    }
   },
   "legalDoc": {
     "updatedAt": "最終更新"
@@ -4446,9 +4410,7 @@
   "noteList": {
     "empty": "ノートがありません",
     "loadFailed": "読み込みに失敗",
-    "title": "ノート",
-    "heroSubtitle": "ひらめきや知識を記録して、いつでも見返せます",
-    "heroCountLabel": "件のメモ"
+    "title": "ノート"
   },
   "notificationList": {
     "viewActive": "アクティブ",
@@ -4470,9 +4432,7 @@
       "order": "注文",
       "social": "ソーシャル",
       "system": "システム"
-    },
-    "heroSubtitle": "重要なお知らせ、交流、注文の進捗をまとめて確認",
-    "heroCountLabel": "件のお知らせ"
+    }
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",
@@ -4501,16 +4461,12 @@
     "empty": "ポイント履歴なし",
     "loadFailed": "ポイントの読み込みに失敗",
     "title": "ポイント履歴",
-    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効で、今夜24:00に自動リセットされます",
-    "heroSubtitle": "ポイントの増減をすべて記録、いつでも確認",
-    "heroCountLabel": "件の履歴"
+    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効で、今夜24:00に自動リセットされます"
   },
   "pointRule": {
     "empty": "ポイントルールなし",
     "loadFailed": "ルールの読み込みに失敗",
-    "title": "ポイントルール",
-    "heroSubtitle": "ポイントの貯め方と使い方のルールを確認",
-    "heroCountLabel": "件のルール"
+    "title": "ポイントルール"
   },
   "pointsMall": {
     "balance": "ポイント残高",
@@ -5505,7 +5461,6 @@
   },
   "conversationImport": {
     "pageTitle": "外部会話インポート",
-    "desc": "Claude Code / Codex / Cursor / Aider / WeChat などの外部ツールの会話履歴をプラットフォームの会話としてインポートします。インポート後は会話履歴一覧から確認できます",
     "sourcesTitle": "会話ソースを選択",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "よくあるパス: ~/.claude/projects/**/*.jsonl",
@@ -5844,9 +5799,7 @@
     "cannotInstall": "インストールできません",
     "loadFailed": "MCPストアの読み込みに失敗",
     "actionFailed": "操作に失敗しました。再試行してください",
-    "empty": "MCPサーバーはありません",
-    "heroSubtitle": "AI の能力を拡張する MCP サービスを探して、インストール・管理",
-    "heroInstalledLabel": "件インストール済み"
+    "empty": "MCPサーバーはありません"
   },
   "connectors": {
     "title": "コネクター",
@@ -6036,7 +5989,6 @@
   },
   "teamKnowledge": {
     "title": "チームナレッジエンジン",
-    "description": "チーム共有のナレッジ:スペース連携・メンバー修正・全過程監査",
     "teamPlaceholder": "チーム ID を入力",
     "searchBtn": "検索",
     "newSpaceBtn": "新規スペース",
@@ -7032,7 +6984,6 @@
   },
   "statusPage": {
     "title": "システムステータス",
-    "autoRefreshHint": "60秒ごとに自動更新",
     "overallOperational": "全システム正常稼働",
     "overallDegraded": "一部サービスが低下",
     "overallOutage": "一部サービスが停止",
@@ -7060,7 +7011,6 @@
   },
   "supportPage": {
     "title": "サポートセンター",
-    "subtitle": "チケット送信、進捗確認、サービス評価",
     "tabList": "マイチケット",
     "tabNew": "チケット送信",
     "fetchFailed": "チケットの読み込みに失敗しました。後でもう一度お試しください",
@@ -7116,7 +7066,6 @@
     "refresh": "更新",
     "notFound": "タグが見つかりません",
     "backToList": "タグ一覧に戻る",
-    "resourceCount": "{count} 件のリソース",
     "resourcesTitle": "関連リソース",
     "emptyResources": "関連リソースがありません",
     "groupProject": "プロジェクト",
@@ -7188,7 +7137,6 @@
   },
   "workflowsPage": {
     "title": "ワークフロー",
-    "subtitle": "自動化ワークフローを管理",
     "create": "新規",
     "createTitle": "新規ワークフロー",
     "createDesc": "自動化ワークフローを作成",
@@ -7385,7 +7333,6 @@
     "videoPromptLabel": "プロンプト",
     "videoPromptPlaceholder": "動画アイデアを入力（例：LLM の仕組みを紹介する 30 秒の AI 科学解説動画）",
     "videoRegenerate": "再生成",
-    "videoSubtitle": "プロンプトから脚本・素材・合成・字幕を全自動生成",
     "videoTaskId": "タスク ID",
     "videoTitle": "AI 動画編成",
     "viewDetail": "詳細を表示",
@@ -7412,7 +7359,6 @@
   },
   "planPage": {
     "title": "プラン",
-    "subtitle": "目標主導のプラン(この端末に保存)",
     "create": "新規プラン",
     "filterAll": "すべて",
     "filterDraft": "下書き",
@@ -7522,7 +7468,6 @@
   },
   "studentPage": {
     "title": "学習センター",
-    "subtitle": "学習レポートの統計とクイックアクセス",
     "fetchFailed": "読み込みに失敗しました。後でもう一度お試しください",
     "retry": "再試行",
     "exportReport": "レポートをエクスポート",
@@ -7561,7 +7506,6 @@
   },
   "myCommentsPage": {
     "title": "マイコメント",
-    "subtitle": "投稿したコメントとその対象",
     "targetLabel": "対象",
     "typeArticle": "記事",
     "typeNews": "ニュース",
@@ -7578,7 +7522,6 @@
   },
   "myResourcesPage": {
     "title": "マイリソース",
-    "subtitle": "アップロードしたリソース",
     "statusPending": "審査待ち",
     "statusPublished": "公開済み",
     "statusOffline": "非公開",
@@ -7586,7 +7529,6 @@
   },
   "offlineRecordsPage": {
     "title": "オフライン学習記録",
-    "subtitle": "オフライン学習時間と資料の記録",
     "create": "記録を追加",
     "createTitle": "オフライン学習記録を作成",
     "editTitle": "オフライン学習記録を編集",
@@ -7606,15 +7548,13 @@
   },
   "toolsPage": {
     "title": "ツールセンター",
-    "subtitle": "プラットフォームが提供する各種ツールを利用できます",
     "empty": "ツールはまだありません",
     "categoryAi": "AI ツール",
     "categoryDev": "開発ツール",
     "categoryEfficiency": "効率化ツール",
     "fetchFailed": "ツール一覧の読み込みに失敗しました。後でもう一度お試しください",
     "refresh": "更新",
-    "openFailed": "このリンクを開けません",
-    "heroCountLabel": "個のツール"
+    "openFailed": "このリンクを開けません"
   },
   "pdfToolsPage": {
     "title": "PDF ツール",
@@ -7956,9 +7896,7 @@
     "empty": "ノートはまだありません",
     "titlePlaceholder": "タイトル",
     "contentPlaceholder": "本文",
-    "groupPlaceholder": "グループ(任意)",
-    "heroSubtitle": "思いついたことをメモして、ワンタップで会話に挿入",
-    "heroCountLabel": "件のメモ"
+    "groupPlaceholder": "グループ(任意)"
   },
   "scanLogin": {
     "menuTitle": "スキャン",
@@ -8018,7 +7956,6 @@
     "title": "プライベートメッセージ",
     "subtitle": "プラットフォームユーザーとの1対1のプライベートチャット",
     "searchPlaceholder": "連絡先を検索...",
-    "loading": "読み込み中...",
     "empty": "会話なし",
     "error": "読み込み失敗",
     "you": "私",
@@ -8142,7 +8079,6 @@
       "nextPage": "次へ"
     },
     "profile": {
-      "changePhoneTitle": "電話番号変更",
       "newPhonePlaceholder": "新しい電話番号を入力",
       "codePlaceholder": "6桁の認証コードを入力",
       "sendNewCode": "新コード取得",
@@ -8605,7 +8541,6 @@
   },
   "eduMarking": {
     "title": "AI 宿題採点",
-    "subtitle": "宿題を撮影すると、AI が設問ごとに採点します",
     "subject": "教科",
     "subjectPlaceholder": "例:数学",
     "maxScore": "満点",
@@ -8911,7 +8846,6 @@
   "comparePage": {
     "title": "製品比較",
     "intro": "他の AI プラットフォームと項目ごとに比較します（公開情報に基づく、2026-12）。",
-    "deepCompare": "詳細比較",
     "supported": "対応",
     "unsupported": "非対応",
     "covered": "{count}/{total} 項目対応",
@@ -8927,17 +8861,14 @@
     "howItWorks": "導入ステップ",
     "benefits": "主な効果",
     "allUseCases": "すべてのユースケース",
-    "subtitle": "IHUI AI フルスタック AI OS 上に構築:30分で稼働、6端末配信、Apache 2.0、プライベート運用対応。",
     "capabilities": "つの主要機能",
     "steps": "ステップ導入",
     "cases": "導入事例",
     "toolchain": "技術スタック"
   },
   "company": {
-    "title": "マイカンパニー",
     "capabilities": "全社ケイパビリティ",
     "department": "部門",
-    "heroMeta": "{d} 部門 · {c} ケイパビリティ · {p} 登録エントリ",
     "searchPlaceholder": "ケイパビリティ・概要・ページ名・パスで検索",
     "allDepartments": "すべての部門",
     "capabilityCount": "{n} 件",
@@ -9150,10 +9081,6 @@
   },
   "masterArtifacts": {
     "openFailed": "この成果物は現在開けません。再試行するか、ダウンロードして確認してください。"
-  },
-  "switchPrefs": {
-    "heroSubtitle": "自分の習慣に合わせて機能を切り替え、即時反映",
-    "heroCountLabel": "件の設定"
   },
   "mobileDashboardPage": {
     "devices": {

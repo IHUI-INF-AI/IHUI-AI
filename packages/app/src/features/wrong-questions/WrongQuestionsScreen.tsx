@@ -31,7 +31,6 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /**
@@ -187,13 +186,6 @@ export function WrongQuestionsScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('student.wrongBookTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="wrong-questions-hero"
-      />
       <View style={styles.filterZone}>
         <View style={styles.statRow}>
           {statCards.map((c) => (

@@ -19,7 +19,6 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { BrandHero } from '../../components/BrandHero'
 import {
   EmptyState,
   ErrorState,
@@ -49,20 +48,6 @@ export function AskListScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const hero = (
-    <View style={styles.heroWrap}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI Q&A"
-        title={t('askList.title')}
-        subtitle={t('askList.heroSubtitle')}
-        metric={{ value: String(items.length), label: t('askList.heroCountLabel') }}
-        icon={<MessagesSquare size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-        testID="ask-hero"
-      />
-    </View>
-  )
-
   if (loading && items.length === 0) {
     return <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
   }
@@ -75,7 +60,6 @@ export function AskListScreen({
         title={t('askList.title')}
         colorScheme={colorScheme}
       >
-        {hero}
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -102,7 +86,6 @@ export function AskListScreen({
       }
       colorScheme={colorScheme}
     >
-      {hero}
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -177,7 +160,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     cardMain: { flex: 1, minWidth: 0 },
-    heroWrap: { marginBottom: rnSpacing.sm },
     cardTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

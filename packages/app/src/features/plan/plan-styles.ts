@@ -84,17 +84,6 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
 
     card: {
       ...cardSurface(tk),

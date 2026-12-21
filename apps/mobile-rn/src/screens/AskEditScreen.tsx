@@ -21,7 +21,7 @@ import {
   rnControlHeight,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
-import { BrandHero, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -189,12 +189,6 @@ export default function AskEditScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={editingId ? t('askEdit.titleEdit') : t('askEdit.titleCreate')}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           <ErrorToast message={toastError} />
 
           <Text style={styles.subtitle}>{t('askEdit.subtitle')}</Text>

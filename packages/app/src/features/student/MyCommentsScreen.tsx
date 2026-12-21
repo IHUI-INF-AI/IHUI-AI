@@ -19,7 +19,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
@@ -111,15 +110,6 @@ export function MyCommentsScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('myCommentsPage.title')}
-          subtitle={t('myCommentsPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="my-comments-hero"
-        />
-
         {loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (

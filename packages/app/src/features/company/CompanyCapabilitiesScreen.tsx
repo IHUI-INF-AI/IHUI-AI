@@ -8,8 +8,6 @@ import { ScrollView, Text, View } from 'react-native'
 
 import {
   COMPANY_PLAN_DEPARTMENTS,
-  COMPANY_PLAN_REGISTERED_PAGES,
-  COMPANY_PLAN_TOTAL_CAPABILITIES,
   companyPlanCapabilityCount,
   type CompanyCapability,
   type CompanyPlanDepartment,
@@ -20,7 +18,6 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SearchInput } from '../../components/SearchInput'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
@@ -120,18 +117,6 @@ export function CompanyCapabilitiesScreen({
       }
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('company.title')}
-          subtitle={t('company.heroMeta')
-            .replace('{d}', String(COMPANY_PLAN_DEPARTMENTS.length))
-            .replace('{c}', String(COMPANY_PLAN_TOTAL_CAPABILITIES))
-            .replace('{p}', String(COMPANY_PLAN_REGISTERED_PAGES))}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="company-capabilities-hero"
-        />
-
         <SearchInput
           placeholder={t('company.searchPlaceholder')}
           accessibilityLabel={t('company.searchPlaceholder')}

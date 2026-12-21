@@ -19,7 +19,6 @@ import { PasswordField } from '../../components/PasswordField'
 import { FieldError } from '../../components/FieldError'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
@@ -78,13 +77,6 @@ export function ChangePwdScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('settings.changePassword') || '修改密码'}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="change-pwd-hero"
-      />
       <View style={styles.body}>
         <PwdInput
           label={t('settings.oldPassword') || '旧密码'}
@@ -238,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.sm,
     },
-        submitText: {
+    submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,

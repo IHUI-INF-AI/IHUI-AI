@@ -18,7 +18,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -56,13 +55,6 @@ export function CircleCreateScreen({
       title={t('circleCreate.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('circleCreate.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="circle-create-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('circleCreate.name')}</Text>
         <TextField

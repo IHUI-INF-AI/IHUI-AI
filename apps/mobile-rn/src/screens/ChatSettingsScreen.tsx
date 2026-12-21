@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -141,12 +141,6 @@ export function ChatSettingsScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={'聊天参数'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           <ErrorToast message={toastError} />
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
           <Input

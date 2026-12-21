@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, LabeledField, PageShell, ErrorToast } from '@ihui/rn-app'
+import { getTokens, LabeledField, PageShell, ErrorToast } from '@ihui/rn-app'
 import { rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
@@ -65,12 +65,6 @@ export function DramaScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('webViewPortal.dramaStudio')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <LabeledField
           label={t('dramaScreen.scriptId')}
           value={scriptId}

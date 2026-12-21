@@ -10,7 +10,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** Agent 统计共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentStatScreenProps }
@@ -73,13 +72,6 @@ export function AgentStatScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agentStat.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-stat-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           {metrics.map(([label, value]) => (

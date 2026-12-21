@@ -9,7 +9,6 @@ import type { CourseChapterItem, CourseChapterScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   EmptyState,
@@ -58,13 +57,6 @@ export function CourseChapterScreen({
       title={t('courseChapter.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('courseChapter.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-chapter-hero"
-      />
       <FlatList<CourseChapterItem>
         data={items}
         keyExtractor={(item) => item.id}

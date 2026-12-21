@@ -7,14 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  BrandHero,
-  ErrorState,
-  getTokens,
-  PageShell,
-  SearchInput,
-  SegmentedTabs,
-} from '@ihui/rn-app'
+import { ErrorState, getTokens, PageShell, SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, openExternal } from '@ihui/ui-native'
 
@@ -113,12 +106,6 @@ export function PluginMarketScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('webViewPortal.pluginMarket')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <SegmentedTabs
           items={[
             { id: 'project', label: t('pluginMarketTab.project') },

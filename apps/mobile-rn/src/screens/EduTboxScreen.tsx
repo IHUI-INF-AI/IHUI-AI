@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -152,12 +152,6 @@ export function EduTboxScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('tboxScreen.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('tboxScreen.register')}

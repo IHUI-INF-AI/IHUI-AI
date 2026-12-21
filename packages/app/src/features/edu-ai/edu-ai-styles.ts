@@ -63,18 +63,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
@@ -144,7 +132,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-        /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
+    /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
     detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     detailTitle: {
       fontSize: rnType.subtitle.size,
@@ -228,7 +216,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     ctaBtn: {
       gap: rnSpacing['xs-loose'],
     },
-        ctaText: {
+    ctaText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

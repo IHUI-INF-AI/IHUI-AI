@@ -21,7 +21,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -70,13 +69,6 @@ export function AiCareerScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={titleText ?? 'AI生涯指导'}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-career-hero"
-      />
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
@@ -161,10 +153,7 @@ export function AiCareerScreen({
             <View style={styles.reportHeader}>
               <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
               {onExport ? (
-                <Button
-                  onPress={onExport}
-                  disabled={!result || exporting}
-                >
+                <Button onPress={onExport} disabled={!result || exporting}>
                   <Text
                     style={[
                       styles.exportBtnText,
@@ -304,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       width: '100%',
     },
-        submitBtnText: {
+    submitBtnText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,

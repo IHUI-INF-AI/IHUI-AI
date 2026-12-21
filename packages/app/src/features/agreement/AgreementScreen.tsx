@@ -11,9 +11,8 @@ import type { AgreementScreenProps, LegalDocSection } from '../../types'
 import { createAgreementStyles } from './agreement-styles'
 import { htmlToBlocks } from './agreement-type'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /** 按类型取当前协议时注入的视图模型(字段对齐 web agreement/[type] 渲染的 Agreement)。 */
 export interface AgreementContentView {
@@ -110,13 +109,6 @@ export function AgreementScreen({
       titleProps={headingA11y(1)}
       colorScheme={scheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agreement.subtitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agreement-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>

@@ -17,7 +17,6 @@ import {
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Avatar, Button, ShareButton } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
@@ -59,13 +58,6 @@ export function BusinessCardScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('businesscard.screenTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="business-card-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       ) : error ? (

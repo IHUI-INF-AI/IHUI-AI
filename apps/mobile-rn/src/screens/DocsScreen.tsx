@@ -20,7 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
-import { BrandHero, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
+import { PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -206,12 +206,6 @@ export function DocsScreen() {
         colorScheme={resolvedTheme}
       >
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={post?.title ?? '博客'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {post ? (
             <>
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>

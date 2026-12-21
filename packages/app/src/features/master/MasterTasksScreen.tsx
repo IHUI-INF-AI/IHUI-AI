@@ -20,9 +20,8 @@
  */
 
 import { useMemo, useState } from 'react'
-import { BrandHero } from '../../components/BrandHero'
 import { ScrollView, Text, View } from 'react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+
 import {
   type MasterHierarchyView,
   type MasterRunStep,
@@ -249,19 +248,14 @@ export function MasterTasksScreen({
         />
       ) : (
         <ScrollView
-          contentContainerStyle={hasTopMeta ? styles.listContent : [styles.listContent, styles.listContentTop]}
+          contentContainerStyle={
+            hasTopMeta ? styles.listContent : [styles.listContent, styles.listContentTop]
+          }
           style={styles.list}
           refreshControl={
             onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
           }
         >
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={title ?? t('masterTasks.title')}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
-
           {hierarchy ? (
             <MasterTaskHierarchy
               hierarchy={hierarchy}

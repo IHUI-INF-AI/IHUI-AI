@@ -27,7 +27,6 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
@@ -85,13 +84,6 @@ export function LearnScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="学习"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="learn-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       ) : error && !progress ? (

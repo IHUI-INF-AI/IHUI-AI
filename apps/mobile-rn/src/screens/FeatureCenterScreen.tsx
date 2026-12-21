@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
+import { ErrorState, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -130,12 +130,6 @@ export function FeatureCenterScreen() {
         <ErrorState message={error} onRetry={() => void load()} colorScheme={resolvedTheme} />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={'功能中心'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {ENTRIES.map((entry) => {
             const Icon = entry.Icon
             const count = stats?.[entry.countKey] ?? 0

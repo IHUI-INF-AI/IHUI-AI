@@ -44,7 +44,6 @@ import {
   Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -210,14 +209,6 @@ export function ApiKeysScreen({
       contentContainerStyle={styles.body}
       keyboardShouldPersistTaps="handled"
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('apiKeys.title')}
-        subtitle={t('apiKeys.subtitle')}
-        icon={<KeyRound size={ICON_SIZES['2xl']} color={tk.brand.cta} />}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <ErrorToast message={createError || usageToast} />
 
       {secret ? (

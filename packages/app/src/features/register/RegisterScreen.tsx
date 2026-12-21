@@ -23,7 +23,6 @@ import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Checkbox, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
@@ -133,13 +132,6 @@ export function RegisterScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('register.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="register-hero"
-      />
       <View style={styles.container}>
         <ErrorToast message={codeSendErrorProp || codeSendError} />
         <View style={styles.card}>

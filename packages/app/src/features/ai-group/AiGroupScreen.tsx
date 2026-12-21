@@ -15,7 +15,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
@@ -87,13 +86,6 @@ export function AiGroupScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={selectedItem.name}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="ai-group-hero"
-        />
         <ScrollView
           style={styles.detailBody}
           contentContainerStyle={{

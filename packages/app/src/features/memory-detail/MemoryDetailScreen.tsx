@@ -18,12 +18,17 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurface, Button, badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  badgeTextStyle,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -142,13 +147,6 @@ export function MemoryDetailScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('memoryDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="memory-detail-hero"
-      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.contentWrap}

@@ -16,7 +16,7 @@
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero, ErrorState } from '@ihui/rn-app'
+import { ErrorState } from '@ihui/rn-app'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -141,13 +141,6 @@ export default function AgentCategoriesScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('agentCategories.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('agentCategories.subtitle')}</Text>
 
         {loading ? (

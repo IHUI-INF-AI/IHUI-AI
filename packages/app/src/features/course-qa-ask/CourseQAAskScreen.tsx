@@ -18,7 +18,6 @@ import {
 import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
@@ -46,13 +45,6 @@ export function CourseQAAskScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('courseQAAsk.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-qa-ask-hero"
-      />
       <View style={styles.body}>
         <Text style={styles.label}>{t('courseQAAsk.question')}</Text>
         <TextField

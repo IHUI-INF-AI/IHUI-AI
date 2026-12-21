@@ -33,7 +33,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BrandHero } from '../../components/BrandHero'
 import { Avatar, cardSurface, AppImage, Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
@@ -261,17 +260,7 @@ export function PlazaScreen({
     <View style={styles.container}>
       {/* NavChrome 是浮层（overlay）：搜索框和状态 chips 一起让出导航栏高度，
           否则展开搜索时会贴着/钻到标题栏下面（2026-12-06 用户实报）。 */}
-      <View style={contentTopPadding > 0 ? { paddingTop: contentTopPadding } : undefined}>
-        <View style={styles.heroWrap}>
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI PLAZA"
-            title={t('plaza.index.title')}
-            subtitle={t('plaza.index.heroSubtitle')}
-            icon={<Globe size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-            testID="plaza-hero"
-          />
-        </View>
+      <View style={{ paddingTop: contentTopPadding + rnSpacingFor.pagePadTop }}>
         {showSearch ? (
           <View style={styles.searchBar}>
             <SearchInput
@@ -381,13 +370,9 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
-    heroWrap: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingTop: rnSpacingFor.pagePadTop,
-    } as ViewStyle,
     searchBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rnSpacing.md,
+      paddingBottom: rnSpacing.md,
     } as ViewStyle,
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,

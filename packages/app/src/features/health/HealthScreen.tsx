@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { OptionChip } from '@ihui/ui-native'
-import { rnSpacing } from '@ihui/design-tokens'
+
 import { getHealthOverview, healthChat, type HealthOverviewResult } from '@ihui/api-client'
 import {
   buildHealthFallbackReply,
@@ -18,7 +18,6 @@ import {
 } from '@ihui/shared/health'
 import type { OnToast } from '@ihui/types'
 import { BackChevron } from '../../components/BackChevron'
-import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState } from '../../components/ScreenStates'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -147,13 +146,6 @@ export function HealthScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('health.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="health-hero"
-      />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.wrap}>
           <OptionChip

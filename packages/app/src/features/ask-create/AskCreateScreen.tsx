@@ -18,7 +18,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -139,13 +138,6 @@ export function AskCreateScreen({
       title={t('askCreate.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('askCreate.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ask-create-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>
         <TextField

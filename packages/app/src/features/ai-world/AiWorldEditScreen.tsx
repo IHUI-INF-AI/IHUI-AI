@@ -26,10 +26,15 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, buttonForeground, Loading, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -103,13 +108,6 @@ export function AiWorldEditScreen({
   if (loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('aiWorldEditPage.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="ai-world-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -118,13 +116,6 @@ export function AiWorldEditScreen({
   if (error && !form.name) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('aiWorldEditPage.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="ai-world-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -137,13 +128,6 @@ export function AiWorldEditScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aiWorldEditPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-world-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aiWorldEditPage.subtitle')}</Text>
 

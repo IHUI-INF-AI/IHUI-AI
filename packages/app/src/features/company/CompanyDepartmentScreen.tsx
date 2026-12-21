@@ -18,10 +18,8 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
-import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
 
 export interface CompanyDepartmentScreenProps {
@@ -92,7 +90,6 @@ export function CompanyDepartmentScreen({
     )
   }
 
-  const DeptIcon = iconOfCompany(dept.iconName)
   const capabilityCount = companyPlanCapabilityCount(dept)
   const pageCount = companyPlanPageCount(dept)
 
@@ -116,14 +113,6 @@ export function CompanyDepartmentScreen({
       }
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow={dept.codename}
-          title={dept.name}
-          subtitle={dept.summary}
-          icon={<DeptIcon size={ICON_SIZES.lg} color={tk.text.secondary} />}
-          testID="company-department-hero"
-        />
         <View style={styles.card}>
           <Text style={styles.heroMeta}>
             {t('company.lead')}

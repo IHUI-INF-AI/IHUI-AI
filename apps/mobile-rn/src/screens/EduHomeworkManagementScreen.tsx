@@ -31,7 +31,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -210,12 +210,6 @@ export function EduHomeworkManagementScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <>
-              <BrandHero
-                colorScheme={resolvedTheme}
-                eyebrow="IHUI AI"
-                title={t('eduHomework.pageTitle')}
-                style={{ marginBottom: rnSpacing.sm }}
-              />
               <View style={styles.summaryRow}>
                 {[
                   { label: '提交总数', value: stats.totalSubmissions ?? 0 },

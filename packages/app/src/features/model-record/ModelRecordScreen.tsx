@@ -40,7 +40,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ErrorState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
@@ -206,13 +205,6 @@ export function ModelRecordScreen({
       subtitle={<Text numberOfLines={1}>{subtitle ?? t('modelRecord.desc')}</Text>}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('modelRecord.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="model-record-hero"
-      />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

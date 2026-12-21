@@ -17,7 +17,6 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
@@ -84,13 +83,6 @@ export function LetterChatScreen({
       titleLeading={<Avatar size={'sm'} name={memberName} backgroundColor={tk.surface.card} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('lettersPage.loading')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="community-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (

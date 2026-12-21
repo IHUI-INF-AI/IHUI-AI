@@ -11,7 +11,6 @@ import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '..
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   Avatar,
@@ -104,13 +103,6 @@ export function ModelIncomeScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('modelIncome.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="model-income-hero"
-      />
       <View style={styles.summaryCard}>
         <View style={styles.sumTop}>
           <Text style={styles.sumLabel}>

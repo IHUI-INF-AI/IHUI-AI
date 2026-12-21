@@ -26,7 +26,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
+import { ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -124,12 +124,6 @@ export function WithdrawalRecordsScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <>
-              <BrandHero
-                colorScheme={resolvedTheme}
-                eyebrow="IHUI AI"
-                title={title}
-                style={{ marginBottom: rnSpacing.sm }}
-              />
               <View style={styles.summaryRow}>
                 <View
                   style={[

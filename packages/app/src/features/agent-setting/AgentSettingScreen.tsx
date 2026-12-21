@@ -19,7 +19,6 @@ import { TextField } from '../../components/TextField'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, buttonForeground, Switch } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
@@ -40,15 +39,6 @@ export function AgentSettingScreen({
 }: AgentSettingScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const hero = (
-    <BrandHero
-      colorScheme={colorScheme}
-      eyebrow="IHUI AI"
-      title={t('agentSetting.title')}
-      style={{ marginBottom: rnSpacing.sm }}
-      testID="agent-setting-hero"
-    />
-  )
 
   if (loading) {
     return (
@@ -66,7 +56,6 @@ export function AgentSettingScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        {hero}
         <View style={styles.body}>
           <ErrorState
             message={error || t('agentSetting.loadFailed')}
@@ -87,7 +76,6 @@ export function AgentSettingScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {hero}
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <Text style={styles.label}>{t('agentSetting.name')}</Text>
@@ -123,12 +111,7 @@ export function AgentSettingScreen({
           </View>
           <ErrorToast message={error} />
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-          <Button
-            variant="default"
-            style={styles.saveBtn}
-            onPress={onSave}
-            disabled={saving}
-          >
+          <Button variant="default" style={styles.saveBtn} onPress={onSave} disabled={saving}>
             <Text style={styles.saveBtnText}>
               {saving ? t('common.loading') : t('agentSetting.save')}
             </Text>

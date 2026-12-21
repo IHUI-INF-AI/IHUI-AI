@@ -16,7 +16,6 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -49,7 +48,6 @@ const TABS: FavoriteFilterTab[] = [
 export function FavoriteScreen({
   t,
   items,
-  total,
   activeTab,
   onSelectTab,
   loading,
@@ -138,18 +136,6 @@ export function FavoriteScreen({
       }
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI FAVORITES"
-          title={t('favorite.title')}
-          subtitle={t('favorite.heroSubtitle')}
-          metric={{ value: String(total ?? items.length), label: t('favorite.heroCountLabel') }}
-          icon={<Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="favorite-hero"
-        />
-      </View>
-
       {error ? (
         <ErrorState
           message={error}
@@ -253,9 +239,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    heroWrap: {
-      marginBottom: rnSpacing.sm,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,

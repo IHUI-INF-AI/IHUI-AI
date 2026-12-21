@@ -16,7 +16,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -123,13 +122,6 @@ export function StudyRecordScreen({
       subtitle={t('studyRecord.subtitle', { name: userNickname })}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('studyRecord.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="study-record-hero"
-      />
       {error ? <ErrorToast message={error} /> : null}
 
       {loading ? (

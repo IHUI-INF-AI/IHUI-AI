@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet, type TextStyle, type ViewStyle } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
-import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
+import { Banknote, Shield, Target, Zap } from 'lucide-react-native'
 
 import {
   ICON_SIZES,
@@ -18,7 +18,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -56,16 +55,6 @@ export function PlazaCoverScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title="AI 需求广场"
-          subtitle="一站式 AI 需求发布与对接平台,连接企业与开发者,让创意快速落地"
-          icon={<Globe size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="plaza-cover-hero"
-        />
-
         <View style={styles.featureGrid}>
           {FEATURES.map((feature) => (
             <View key={feature.label} style={styles.featureCard}>

@@ -11,12 +11,16 @@ import type { AgentEditScreenProps } from '../../types'
 
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, buttonForeground, Switch } from '@ihui/ui-native'
+import {
+  Button,
+  BUTTON_DISABLED_OPACITY as DISABLED_OPACITY,
+  buttonForeground,
+  Switch,
+} from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -69,13 +73,6 @@ export function AgentEditScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('agentEdit.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="agent-edit-hero"
-        />
         <View style={styles.center}>
           <ErrorState
             message={loadError}
@@ -96,13 +93,6 @@ export function AgentEditScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agentEdit.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-edit-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>{t('agentEdit.subtitle')}</Text>
 
@@ -218,12 +208,7 @@ export function AgentEditScreen({
           textAlignVertical="top"
         />
 
-        <Button
-          variant="default"
-          style={styles.submitBtn}
-          onPress={onSubmit}
-          disabled={saving}
-        >
+        <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={saving}>
           <Text style={styles.submitBtnText}>
             {saving ? t('agentEdit.saving') : t('common.save')}
           </Text>

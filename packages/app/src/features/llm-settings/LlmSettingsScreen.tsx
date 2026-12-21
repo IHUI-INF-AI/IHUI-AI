@@ -67,7 +67,6 @@ import {
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -327,13 +326,6 @@ export function LlmSettingsScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('llmSettings.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="llm-settings-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         {renderHeaderActions ? <View style={styles.toolbar}>{renderHeaderActions()}</View> : null}
 

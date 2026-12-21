@@ -34,7 +34,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
+import { TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -237,13 +237,6 @@ export default function AddressesScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('addresses.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('addresses.subtitle')}</Text>
 
         {form ? (
@@ -273,11 +266,7 @@ export default function AddressesScreen() {
               <Checkbox checked={form.isDefault} />
               <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
             </Tappable>
-            <Button
-              variant="default"
-              onPress={onSave}
-              disabled={saving}
-            >
+            <Button variant="default" onPress={onSave} disabled={saving}>
               <Text style={styles.buttonText}>
                 {saving ? t('addresses.saving') : t('common.save')}
               </Text>

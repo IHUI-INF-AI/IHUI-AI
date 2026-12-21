@@ -20,7 +20,6 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
@@ -77,13 +76,6 @@ export function CircleChatScreen({
       title={title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('circleChat.empty')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="circle-chat-hero"
-      />
       <FlatList
         ref={(r) => {
           listRef.current = r

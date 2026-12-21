@@ -18,7 +18,6 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -69,13 +68,6 @@ export function TopupSuccessScreen({
       colorScheme={colorScheme}
       hideHeader={!showBack}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('wallet.rechargeSuccess')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="topup-success-hero"
-      />
       <View style={styles.body}>
         <CheckCircle2 size={DISPLAY_GLYPH_SIZES.lg} color={tk.success.deep} />
         <Text style={styles.titleText}>{title ?? t('wallet.rechargeSuccess')}</Text>

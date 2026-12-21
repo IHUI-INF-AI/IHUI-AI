@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 
 import { useTheme } from '../context/ThemeContext'
@@ -68,12 +68,6 @@ export function EnterpriseScreen() {
   return (
     <PageShell title="企业服务" onBack={() => navigation.goBack()} colorScheme={resolvedTheme}>
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="企业服务"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <View style={[styles.card, card]}>
           <Text style={{ ...caption, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.medium }}>
             企业服务 · 私有化与定制

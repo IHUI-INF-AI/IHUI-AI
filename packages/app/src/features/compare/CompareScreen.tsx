@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Rocket, Sparkles } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Rocket } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 
 import {
@@ -18,7 +18,6 @@ import type { TFunction } from '../../types'
 import { useDetailBack } from '../../hooks/use-detail-back'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -73,7 +72,6 @@ export function CompareScreen({ t, colorScheme, onBack, competitor }: CompareScr
             styles={styles}
             tk={tk}
             t={t}
-            colorScheme={colorScheme}
             onPickOther={() => setActiveId(null)}
           />
         ) : (
@@ -89,14 +87,12 @@ function CompareDetail({
   styles,
   tk,
   t,
-  colorScheme,
   onPickOther,
 }: {
   config: CompetitorConfig
   styles: ReturnType<typeof createCompareStyles>
   tk: AppThemeTokens
   t: TFunction
-  colorScheme?: 'light' | 'dark'
   onPickOther: () => void
 }) {
   const yesCount = countIhuiCovered(config.rows)
@@ -112,15 +108,6 @@ function CompareDetail({
 
   return (
     <>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow={t('comparePage.deepCompare')}
-        title={`IHUI AI vs ${config.name}`}
-        subtitle={config.tagline}
-        icon={<Sparkles size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="compare-hero"
-      />
       <View style={styles.statRow}>
         <Text style={styles.statText}>
           <Text style={styles.statStrong}>IHUI AI：</Text>

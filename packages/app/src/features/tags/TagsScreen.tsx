@@ -17,7 +17,6 @@ import {
   tagFontTierAt,
 } from './tags-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 export interface TagCloudItem {
@@ -136,15 +135,6 @@ export function TagsScreen({
           onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={L.title}
-          subtitle={L.subtitle}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="tags-hero"
-        />
-
         {list.length === 0 ? (
           <View style={styles.card}>
             <EmptyState colorScheme={colorScheme} icon={Tag} title={L.empty} />

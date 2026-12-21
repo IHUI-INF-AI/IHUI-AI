@@ -10,7 +10,6 @@ import type { IdentityVerifyStatus, IdentityVerifyScreenProps } from '../../type
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
@@ -43,15 +42,6 @@ export function IdentityVerifyScreen({
 }: IdentityVerifyScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const hero = (
-    <BrandHero
-      colorScheme={colorScheme}
-      eyebrow="IHUI AI"
-      title={t('identityVerify.title')}
-      style={{ marginBottom: rnSpacing.sm }}
-      testID="identity-verify-hero"
-    />
-  )
 
   if (loading) {
     return (
@@ -69,7 +59,6 @@ export function IdentityVerifyScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        {hero}
         <View style={styles.body}>
           <ErrorState
             message={error}
@@ -97,7 +86,6 @@ export function IdentityVerifyScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {hero}
       <ScrollView
         style={styles.body}
         contentContainerStyle={{

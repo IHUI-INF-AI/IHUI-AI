@@ -21,7 +21,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { BrandHero, CategoryMenu, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu, ErrorToast } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -144,13 +144,6 @@ export default function VoiceSttScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('voiceStt.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('voiceStt.subtitle')}</Text>
 
         <View style={styles.card}>

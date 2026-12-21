@@ -181,7 +181,7 @@ const MESSAGE_ITEMS: MessageCenterItem[] = [
 afterEach(cleanup)
 
 describe('社区互动三屏品牌化精修', () => {
-  it('排行榜在存在当前用户时展示我的排名 BrandHero 主卡与榜单卡片', () => {
+  it('排行榜展示前三甲与当前用户所在榜单卡片', () => {
     const { getByTestId, getByText, getAllByText } = render(
       <RankingScreen
         t={t}
@@ -199,11 +199,6 @@ describe('社区互动三屏品牌化精修', () => {
       />,
     )
 
-    expect(getByTestId('ranking-my-rank')).toBeTruthy()
-    expect(getByText('IHUI RANKING')).toBeTruthy()
-    expect(getAllByText('4').length).toBeGreaterThan(0)
-    expect(getByText('520 ranking.pointsUnit')).toBeTruthy()
-    expect(getByText('ranking.myRank')).toBeTruthy()
     expect(getByTestId('ranking-podium-1')).toBeTruthy()
     expect(getByTestId('ranking-row-4')).toBeTruthy()
   })

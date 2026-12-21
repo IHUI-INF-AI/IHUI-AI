@@ -23,7 +23,7 @@ import {
   Sparkles,
   Store,
 } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import {
   applyListingMetric,
@@ -47,7 +47,6 @@ import {
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
@@ -291,13 +290,6 @@ export function MasterMonetizeScreen({
         ) : undefined
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="变现路径"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-monetize-hero"
-      />
       <View style={styles.body} testID={testID}>
         <ScrollView
           style={styles.scroll}

@@ -26,7 +26,6 @@ import { BackChevron } from '../../components/BackChevron'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -34,7 +33,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -507,8 +506,6 @@ export function EduAiHubScreen({
   const listShell = <T extends { id: string }>(
     tab: EduAiTab,
     s: EduAiListState<T>,
-    heroTitle: string,
-    heroSubtitle: string,
     searchPlaceholder: string,
     emptyText: string,
     EmptyIcon: typeof Wrench,
@@ -518,14 +515,6 @@ export function EduAiHubScreen({
       contentContainerStyle={styles.scroll}
       refreshControl={<Refreshable refreshing={s.loading} onRefresh={() => onRefresh(tab)} />}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={heroTitle}
-        subtitle={heroSubtitle}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="edu-ai-hero"
-      />
       {searchBox(tab, searchPlaceholder, s.keyword)}
       {s.loading && s.rows.length === 0 ? (
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
@@ -671,8 +660,6 @@ export function EduAiHubScreen({
     return listShell(
       'aigc',
       s,
-      t('eduAiPage.aigcTitle'),
-      t('eduAiPage.aigcSubtitle'),
       t('eduAiPage.aigcSearch'),
       t('eduAiPage.aigcEmpty'),
       Sparkles,
@@ -799,8 +786,6 @@ export function EduAiHubScreen({
     return listShell(
       'cert',
       s,
-      t('eduAiPage.certTitle'),
-      t('eduAiPage.certSubtitle'),
       t('eduAiPage.certSearch'),
       t('eduAiPage.certEmpty'),
       BadgeCheck,
@@ -1026,8 +1011,6 @@ export function EduAiHubScreen({
     return listShell(
       'courses',
       s,
-      t('eduAiPage.coursesTitle'),
-      t('eduAiPage.coursesSubtitle'),
       t('eduAiPage.coursesSearch'),
       t('eduAiPage.coursesEmpty'),
       BookOpen,
@@ -1205,8 +1188,6 @@ export function EduAiHubScreen({
     return listShell(
       'policy',
       s,
-      t('eduAiPage.policyTitle'),
-      t('eduAiPage.policySubtitle'),
       t('eduAiPage.policySearch'),
       t('eduAiPage.policyEmpty'),
       ScrollText,

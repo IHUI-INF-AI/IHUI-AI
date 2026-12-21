@@ -28,7 +28,6 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -130,13 +129,6 @@ export function CircleIndexScreen({
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('circle.index.followed')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="circle-index-hero"
-      />
       {showSkeleton ? (
         <ScreenSkeleton variant="grid" count={6} colorScheme={colorScheme} />
       ) : showError ? (

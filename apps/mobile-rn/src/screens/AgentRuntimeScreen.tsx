@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
-import { BrandHero, TextField } from '@ihui/rn-app'
+import { TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -229,13 +229,6 @@ export function AgentRuntimeScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('agentRuntime.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <View className="mb-3 rounded-lg bg-card p-3">
           <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}

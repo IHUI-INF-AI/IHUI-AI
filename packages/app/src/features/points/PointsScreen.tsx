@@ -4,13 +4,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
+import { Award, Gift, ListChecks, Stamp } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
@@ -175,10 +174,6 @@ export function PointsScreen({
   }, [])
 
   const remaining = pointsExpToNext(level)
-  // 当前积分 = 永久余额 + 今日赠送剩余：后者当天可花、次日清零，只显示 points 会像“账上没钱”。
-  const availablePoints = account
-    ? account.points + (account.dailyCredit?.remaining ?? account.dailyPoints ?? 0)
-    : undefined
   const dailyCountdown = account?.dailyCredit?.expiresAt
     ? dailyCreditCountdown(account.dailyCredit.expiresAt, now)
     : null
@@ -204,7 +199,6 @@ export function PointsScreen({
     },
   ]
   const levelProgress = Math.min(100, Math.max(0, Math.round((level?.progress ?? 0) * 100)))
-  const masterGold = tk.vip.goldText
   const cycleRewards = today?.cycleRewards ?? []
 
   return (
@@ -227,21 +221,6 @@ export function PointsScreen({
           />
         ) : (
           <>
-            {/* 2026-12-17 品牌化:可用积分收进共享 BrandHero(暖金纸感/墨色,亮暗同源),
-                累计获得/累计消费/等级退居次级指标条,等级卡补进度条让成长反馈一眼可见。 */}
-            <BrandHero
-              eyebrow="IHUI POINTS"
-              title={t('points.title')}
-              subtitle={t('points.subtitle')}
-              metric={{
-                value: availablePoints !== undefined ? formatZhihui(availablePoints) : '—',
-                label: t('points.current'),
-              }}
-              icon={<Coins size={ICON_SIZES['2xl']} color={masterGold} />}
-              colorScheme={colorScheme}
-              testID="points-hero"
-            />
-
             {showDailyHint && account?.dailyCredit ? (
               <Text style={styles.cardMuted} testID="points-daily-credit-hint">
                 {t('points.dailyCreditHint', {

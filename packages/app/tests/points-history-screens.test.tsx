@@ -162,16 +162,13 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
         colorScheme="light"
       />,
     )
-    expect(getByTestId('point-history-hero')).toBeTruthy()
-    expect(getByText('IHUI POINTS')).toBeTruthy()
-    expect(getByText('pointHistory.heroCountLabel')).toBeTruthy()
     expect(getByTestId('point-history-card-p1')).toBeTruthy()
     // 金额统一按“分 → 元两位小数”展示，变动后余额不能裸露原始分
     expect(getByText('+0.10')).toBeTruthy()
     expect(getByText('pointHistory.balance: 1.10')).toBeTruthy()
   })
 
-  it('积分记录展示品牌主卡、记录计数与余额卡片锚点', () => {
+  it('积分记录展示余额与记录卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <PointsRecordScreen
         t={t}
@@ -196,14 +193,12 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
         colorScheme="light"
       />,
     )
-    expect(getByTestId('points-record-hero')).toBeTruthy()
-    expect(getByText('pointsRecord.heroCountLabel')).toBeTruthy()
     expect(getByTestId('points-record-card-pr1')).toBeTruthy()
     expect(getByText('+0.20')).toBeTruthy()
     expect(getByText('pointsRecord.balanceAfter: 1.20')).toBeTruthy()
   })
 
-  it('积分规则展示品牌主卡、规则计数与卡片锚点', () => {
+  it('积分规则展示规则卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <PointRuleScreen
         t={t}
@@ -216,8 +211,6 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
         colorScheme="light"
       />,
     )
-    expect(getByTestId('point-rule-hero')).toBeTruthy()
-    expect(getByText('pointRule.heroCountLabel')).toBeTruthy()
     expect(getByTestId('point-rule-card-rule1')).toBeTruthy()
   })
 
@@ -226,9 +219,7 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
       <TokenValueScreen
         t={t}
         balance={{ balance: 500981, frozen: 1200, totalUsed: 100 }}
-        records={[
-          { id: 'tv1', type: 'cost', title: 'AI 对话', amount: -120, time: '2026-12-21' },
-        ]}
+        records={[{ id: 'tv1', type: 'cost', title: 'AI 对话', amount: -120, time: '2026-12-21' }]}
         loading={false}
         refreshing={false}
         error=""

@@ -11,7 +11,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
@@ -94,13 +93,6 @@ export function IncomeScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('income.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="income-hero"
-        />
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -115,13 +107,6 @@ export function IncomeScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('income.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="income-hero"
-        />
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -135,13 +120,6 @@ export function IncomeScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('income.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="income-hero"
-      />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.summaryCard}>
           <View style={styles.summaryRow}>

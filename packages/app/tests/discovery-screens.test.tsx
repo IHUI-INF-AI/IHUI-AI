@@ -171,7 +171,7 @@ const TOOLS = [
 afterEach(cleanup)
 
 describe('发现与工具三屏品牌化精修', () => {
-  it('智能体市场用 BrandHero 展示库存主指标,列表区段带品牌竖条与结构化卡片', () => {
+  it('智能体市场列表区段带品牌竖条与结构化卡片', () => {
     const { getByTestId, getByText, getAllByTestId } = render(
       <AgentMarketScreen
         t={t}
@@ -205,10 +205,6 @@ describe('发现与工具三屏品牌化精修', () => {
       />,
     )
 
-    expect(getByTestId('agent-market-hero')).toBeTruthy()
-    expect(getByText('IHUI AGENT MARKET')).toBeTruthy()
-    expect(getByText('2')).toBeTruthy()
-    expect(getByText('agentMarket.heroCountLabel')).toBeTruthy()
     expect(getByTestId('agent-market-list-header')).toBeTruthy()
     expect(getAllByTestId('section-header-accent').length).toBeGreaterThan(0)
     expect(getByTestId('agent-market-card-agent-1')).toBeTruthy()
@@ -276,7 +272,7 @@ describe('发现与工具三屏品牌化精修', () => {
     expect(getAllByText('modelPlaza.allTotal[count=2]').length).toBeGreaterThan(0)
   })
 
-  it('工具中心移动端展示 BrandHero 与三分类品牌区段,Web 隐藏页头路径不出现品牌主卡', () => {
+  it('工具中心展示三分类品牌区段与工具卡片', () => {
     const first = render(
       <ToolsScreen
         t={t}
@@ -286,8 +282,6 @@ describe('发现与工具三屏品牌化精修', () => {
         onOpenTool={() => undefined}
       />,
     )
-    expect(first.getByTestId('tools-hero')).toBeTruthy()
-    expect(first.getByText('IHUI TOOLS')).toBeTruthy()
     expect(first.getByTestId('tools-section-ai')).toBeTruthy()
     expect(first.getByTestId('tools-section-dev')).toBeTruthy()
     expect(first.getByTestId('tools-section-efficiency')).toBeTruthy()
@@ -306,7 +300,6 @@ describe('发现与工具三屏品牌化精修', () => {
         hideBackground
       />,
     )
-    expect(web.queryByTestId('tools-hero')).toBeNull()
     expect(web.getByTestId('tool-card-dev-1')).toBeTruthy()
   })
 })

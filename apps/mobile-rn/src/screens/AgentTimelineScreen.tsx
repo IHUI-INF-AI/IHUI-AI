@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -110,12 +110,6 @@ export function AgentTimelineScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="活动时间线"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           填会话 ID 拉取整条活动链：步骤、上下文压缩、检查点、成本与注入。
         </Text>

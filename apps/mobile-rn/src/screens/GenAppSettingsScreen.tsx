@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -117,12 +117,6 @@ export function GenAppSettingsScreen() {
         </View>
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={app?.name || route.params?.title || '应用设置'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           <View
             style={[
               styles.card,

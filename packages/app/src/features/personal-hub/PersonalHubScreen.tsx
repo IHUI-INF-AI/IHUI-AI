@@ -31,7 +31,6 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
@@ -126,13 +125,6 @@ export function PersonalHubScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('hub.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="personal-hub-hero"
-      />
       <ScrollView
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         keyboardShouldPersistTaps="handled"

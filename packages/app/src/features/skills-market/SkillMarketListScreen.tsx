@@ -19,7 +19,6 @@ import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/typ
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { SearchInput } from '../../components/SearchInput'
@@ -136,13 +135,6 @@ export function SkillMarketListScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -187,13 +179,6 @@ export function SkillMarketListScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -242,13 +227,6 @@ export function SkillMarketListScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('skillsMarket.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="skills-market-hero"
-      />
       {filters}
       <FlatList
         data={items}

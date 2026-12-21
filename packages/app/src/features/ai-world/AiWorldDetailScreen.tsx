@@ -12,11 +12,10 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
@@ -101,13 +100,6 @@ export function AiWorldDetailScreen({
         title={t('aiWorldDetailPage.title')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('aiWorldDetailPage.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="ai-world-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -122,13 +114,6 @@ export function AiWorldDetailScreen({
         title={t('aiWorldDetailPage.title')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('aiWorldDetailPage.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="ai-world-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -149,13 +134,6 @@ export function AiWorldDetailScreen({
       title={t('aiWorldDetailPage.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aiWorldDetailPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-world-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
           {world.coverImage ? (

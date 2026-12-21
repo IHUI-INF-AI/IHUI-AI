@@ -36,7 +36,7 @@ const PADDING_X_CLASS: Record<number, string> = { 10: 'px-sm-loose' }
 const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-2xs' }
 const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-label' }
 
-/** 等宽数字:徽标里装未读数/余额等会变的数字时,宽度不随位数跳动(与 BrandHero/统计卡同款 tabular-nums)。 */
+/** 等宽数字:徽标里装未读数/余额等会变的数字时,宽度不随位数跳动(与统计卡同款 tabular-nums)。 */
 const TABULAR_NUMS: TextStyle = { fontVariant: ['tabular-nums'] }
 
 /** 档名集合的消费形态:**类型级**键约束 —— spec 增档而本端没给类名 ⇒ tsc 直接红。 */

@@ -24,7 +24,6 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS, PROVIDER_ICON_FOREGROUND } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -199,13 +198,6 @@ export function ModelPlazaScreen({
       ]}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('modelPlaza.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="model-plaza-hero"
-      />
       {/* 搜索:与 Web /models 同一语义(搜模型名/简介),语音入口不启用(本屏无 STT 后端) */}
       <View style={styles.searchWrap}>
         <SearchInput

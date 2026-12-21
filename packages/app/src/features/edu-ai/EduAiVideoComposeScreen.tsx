@@ -25,12 +25,11 @@ import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = EduVideoComposeStep
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -132,7 +131,6 @@ const STATUS_ICON: Record<EduAiVideoStepStatus, typeof Clock> = {
 
 type Styles = ReturnType<typeof createEduAiStyles>
 
-
 /** web video-compose/page.tsx:95 extractText 逐函数移植(脚本/字幕 chat 补全结果取文本)。 */
 function extractText(result: unknown): string | null {
   if (typeof result === 'string') return result
@@ -147,7 +145,6 @@ function extractText(result: unknown): string | null {
   }
   return null
 }
-
 
 /** 步骤耗时(秒);startedAt/finishedAt 齐全时才返回(web page.tsx:143 同口径)。 */
 function stepElapsedSeconds(step: EduAiVideoStepRow): number | null {
@@ -292,15 +289,6 @@ export function EduAiVideoComposeScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('eduAiPage.videoTitle')}
-          subtitle={t('eduAiPage.videoSubtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="edu-ai-video-compose-hero"
-        />
-
         {/* 创建区 */}
         <View style={styles.card}>
           <Text style={styles.fieldLabel}>{t('eduAiPage.videoPromptLabel')}</Text>

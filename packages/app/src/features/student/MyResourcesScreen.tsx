@@ -18,12 +18,11 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MyResourceItem {
   id: string
   title: string
@@ -118,15 +117,6 @@ export function MyResourcesScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('myResourcesPage.title')}
-          subtitle={t('myResourcesPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="my-resources-hero"
-        />
-
         {loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (

@@ -195,9 +195,6 @@ describe('MCP 商店与问答两屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('mcp-hero')).toBeTruthy()
-    expect(getByText('IHUI MCP STORE')).toBeTruthy()
-    expect(getByText('mcpStore.heroInstalledLabel')).toBeTruthy()
     expect(getByTestId('mcp-filter-bar')).toBeTruthy()
     expect(getByTestId('mcp-card-mcp-1')).toBeTruthy()
     expect(getByTestId('mcp-card-mcp-2')).toBeTruthy()
@@ -228,9 +225,6 @@ describe('MCP 商店与问答两屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('ask-hero')).toBeTruthy()
-    expect(getByText('IHUI Q&A')).toBeTruthy()
-    expect(getByText('askList.heroSubtitle')).toBeTruthy()
     expect(getByTestId('ask-card-a1')).toBeTruthy()
   })
 })

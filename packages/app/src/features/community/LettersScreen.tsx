@@ -10,7 +10,6 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Avatar, Tappable } from '@ihui/ui-native'
@@ -66,13 +65,6 @@ export function LettersScreen({
       title={t('lettersPage.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('lettersPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="community-hero"
-      />
       <View style={styles.container}>
         <Text style={styles.subtitle}>{t('lettersPage.subtitle')}</Text>
 

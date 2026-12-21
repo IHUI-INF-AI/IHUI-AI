@@ -10,18 +10,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import {
   FONT_WEIGHTS,
-  ICON_SIZES,
-  rnCssDark,
-  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { BrandHero, PageShell, SectionHeader } from '@ihui/rn-app'
+import { PageShell, SectionHeader } from '@ihui/rn-app'
 import { Button, Tappable } from '@ihui/ui-native'
-import { Building2 } from 'lucide-react-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -88,21 +84,6 @@ export function CompanyMainScreen(): React.JSX.Element {
           showsVerticalScrollIndicator={false}
           overScrollMode="never"
         >
-          <BrandHero
-            eyebrow="IHUI AI · COMPANY"
-            metric={{ value: String(COMPANY_DEPARTMENT_META.length), label: '大部门' }}
-            title="一条链路一个部门"
-            subtitle="从经营决策到交付售后，每个部门各管一段业务，结果统一汇总到总经办。"
-            icon={
-              <Building2
-                size={ICON_SIZES['2xl']}
-                color={resolvedTheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
-              />
-            }
-            colorScheme={resolvedTheme}
-            testID="company-hero"
-          />
-
           <SectionHeader
             accent
             title="部门目录"

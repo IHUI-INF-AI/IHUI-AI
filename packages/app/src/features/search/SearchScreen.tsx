@@ -16,7 +16,6 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -176,15 +175,6 @@ export function SearchScreen({
               },
             ]}
           >
-            <BrandHero
-              colorScheme={colorScheme}
-              eyebrow="IHUI SEARCH"
-              title={t('search.title')}
-              subtitle={t('search.scope')}
-              icon={<Search size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-              style={styles.discoverHero}
-              testID="search-hero"
-            />
             {searchOpened ? (
               <Text style={styles.discoverHint}>{t('search.startTyping')}</Text>
             ) : null}

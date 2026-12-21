@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
 export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
@@ -35,13 +34,6 @@ export function AgentReviewDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('agentReviewDetail.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="agent-review-detail-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -56,13 +48,6 @@ export function AgentReviewDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('agentReviewDetail.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="agent-review-detail-hero"
-        />
         <ErrorState
           message={error || t('agentReviewDetail.empty')}
           onRetry={onRetry}
@@ -82,13 +67,6 @@ export function AgentReviewDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agentReviewDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-review-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <Text style={styles.agentName}>{item.agentName}</Text>

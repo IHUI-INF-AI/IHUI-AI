@@ -21,7 +21,6 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -145,15 +144,6 @@ export function OfflineRecordsScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('offlineRecordsPage.title')}
-          subtitle={t('offlineRecordsPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="offline-records-hero"
-        />
-
         {formOpen && form ? (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>

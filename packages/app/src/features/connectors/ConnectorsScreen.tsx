@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Refreshable, badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 /**
@@ -135,13 +134,6 @@ export function ConnectorsScreen({
       title={t('connectors.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('connectors.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="connectors-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (

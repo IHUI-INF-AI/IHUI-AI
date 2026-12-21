@@ -16,7 +16,6 @@ import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Refreshable, ShareButton } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
@@ -79,13 +78,6 @@ export function PromoteScreen({
       subtitle={t('promote.subtitle')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('promote.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="promote-hero"
-      />
       <ScrollView
         style={styles.container}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}

@@ -19,7 +19,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -115,17 +114,6 @@ export function HistoryScreen({
           contentContainerStyle={styles.listBody}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <View style={styles.heroWrap}>
-            <BrandHero
-              colorScheme={colorScheme}
-              eyebrow="IHUI HISTORY"
-              title={t('history.title')}
-              subtitle={t('history.heroSubtitle')}
-              metric={{ value: String(items.length), label: t('history.heroCountLabel') }}
-              icon={<History size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-              testID="history-hero"
-            />
-          </View>
           {items.length === 0 ? (
             <EmptyState
               icon={<History size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -211,7 +199,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     clearTextDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    heroWrap: { marginBottom: rnSpacing.md },
     subtitle: {
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,

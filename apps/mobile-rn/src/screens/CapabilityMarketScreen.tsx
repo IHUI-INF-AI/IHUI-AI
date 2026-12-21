@@ -23,7 +23,6 @@ import {
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
 import {
-  BrandHero,
   BackChevron,
   CategoryMenu,
   ErrorState,
@@ -190,12 +189,6 @@ export function CapabilityMarketScreen() {
             </View>
           ) : (
             <ScrollView contentContainerStyle={styles.list}>
-              <BrandHero
-                colorScheme={resolvedTheme}
-                eyebrow="IHUI AI"
-                title={t('capabilityMarket.title')}
-                style={{ marginBottom: rnSpacing.sm }}
-              />
               {items.map((cap) => (
                 <View
                   key={cap.id}

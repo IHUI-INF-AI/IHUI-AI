@@ -28,7 +28,6 @@ import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } fr
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -223,13 +222,6 @@ export function AigcListScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aigcList.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="aigc-list-hero"
-      />
       {carousel && carousel.items.length > 0 ? (
         <ScrollView
           horizontal

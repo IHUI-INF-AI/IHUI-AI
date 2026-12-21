@@ -33,7 +33,6 @@ import { fetchApi } from '@ihui/api-client'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -295,13 +294,6 @@ export function ResourceEditScreen({
       backLabel={t('resourceEdit.backToList')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={id ? t('resourceEdit.editTitle') : t('resourceEdit.createTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="resources-hero"
-      />
       <ErrorToast message={toastError} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {loading ? <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} /> : null}

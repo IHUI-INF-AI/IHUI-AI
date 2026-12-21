@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -119,12 +119,6 @@ export function CapabilityAppViewScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={app?.title || route.params?.title || '能力应用'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {blocks.length === 0 ? (
             <Text style={[styles.hint, { color: tk.text.secondary }]}>这个应用还没有配置区块</Text>
           ) : (

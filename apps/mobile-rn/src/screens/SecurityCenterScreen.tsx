@@ -45,7 +45,7 @@ import {
   rnRadiusFor,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
-import { BrandHero, PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
+import { PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -318,13 +318,6 @@ export default function SecurityCenterScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('securityCenter.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         {/* 安全评分 — GET /api/user/security-score */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('securityCenter.score.title')}</Text>

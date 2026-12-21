@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
 import { cardSurface, Button, Tappable, openExternal } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 export type { IcpRecordScreenProps }
 
@@ -55,13 +54,6 @@ export function IcpRecordScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('icpRecord.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="icp-record-hero"
-      />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {onCopy ? (
           <View style={styles.card}>

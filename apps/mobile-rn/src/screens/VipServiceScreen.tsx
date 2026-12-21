@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
 
@@ -74,12 +74,6 @@ export function VipCreditsScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('vipService.creditsTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (

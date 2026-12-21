@@ -187,7 +187,7 @@ const SEARCH_RESULTS: SearchScreenItem[] = [
 afterEach(cleanup)
 
 describe('搜索、历史与收藏三屏品牌化精修', () => {
-  it('搜索页发现态展示品牌主卡与搜索范围,结果态仍渲染结果卡', () => {
+  it('搜索页展示页头标题,结果态渲染结果卡', () => {
     const baseProps = {
       t,
       keyword: '',
@@ -201,19 +201,16 @@ describe('搜索、历史与收藏三屏品牌化精修', () => {
       colorScheme: 'light' as const,
     }
     const discover = render(<SearchScreen {...baseProps} results={[]} />)
-    expect(discover.getByTestId('search-hero')).toBeTruthy()
-    expect(discover.getByText('IHUI SEARCH')).toBeTruthy()
-    expect(discover.getByText('search.scope')).toBeTruthy()
+    expect(discover.getByText('common.search')).toBeTruthy()
     cleanup()
 
     const results = render(
       <SearchScreen {...baseProps} keyword="文章" searched results={SEARCH_RESULTS} />,
     )
-    expect(results.queryByTestId('search-hero')).toBeNull()
     expect(results.getByText('搜索结果')).toBeTruthy()
   })
 
-  it('历史页展示 BrandHero 主卡与带测试锚点的历史卡片', () => {
+  it('历史页展示带测试锚点的历史卡片', () => {
     const { getByTestId, getByText } = render(
       <HistoryScreen
         t={t}
@@ -228,14 +225,11 @@ describe('搜索、历史与收藏三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('history-hero')).toBeTruthy()
-    expect(getByText('IHUI HISTORY')).toBeTruthy()
-    expect(getByText('history.heroSubtitle')).toBeTruthy()
     expect(getByTestId('history-card-h1')).toBeTruthy()
     expect(getByTestId('history-delete-h1')).toBeTruthy()
   })
 
-  it('收藏页展示 BrandHero 主卡、类型页签与收藏卡片', () => {
+  it('收藏页展示类型页签与收藏卡片', () => {
     const { getByTestId, getByText } = render(
       <FavoriteScreen
         t={t}
@@ -253,9 +247,6 @@ describe('搜索、历史与收藏三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('favorite-hero')).toBeTruthy()
-    expect(getByText('IHUI FAVORITES')).toBeTruthy()
-    expect(getByText('favorite.heroSubtitle')).toBeTruthy()
     expect(getByTestId('favorite-tab-switch')).toBeTruthy()
     expect(getByTestId('favorite-card-f1')).toBeTruthy()
     expect(getByTestId('favorite-delete-f1')).toBeTruthy()

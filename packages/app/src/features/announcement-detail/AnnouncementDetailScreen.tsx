@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
 
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -59,13 +58,6 @@ export function AnnouncementDetailScreen({
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('announcementDetail.empty')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="announcement-detail-hero"
-      />
       <ScrollView style={styles.container} contentContainerStyle={styles.contentWrap}>
         {headerExtra || actions ? (
           <View style={styles.badgeRow}>

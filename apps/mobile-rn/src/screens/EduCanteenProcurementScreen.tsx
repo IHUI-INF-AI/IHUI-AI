@@ -17,7 +17,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
-  BrandHero,
   EmptyState,
   LabeledField,
   PageShell,
@@ -273,12 +272,6 @@ function AiTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={t('eduProcurement.pageTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
       <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -419,12 +412,6 @@ function LedgerTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={t('eduProcurement.pageTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {total} 单</Text>
       {loading ? (
@@ -590,12 +577,6 @@ function SupplierTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={t('eduProcurement.pageTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       <View style={[styles.card, cardSurface(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
@@ -676,7 +657,6 @@ function StatsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [stats, setStats] = useState<StatsResp | null>(null)
   const [loading, setLoading] = useState(true)
@@ -703,12 +683,6 @@ function StatsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={t('eduProcurement.pageTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>

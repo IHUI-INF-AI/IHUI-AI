@@ -24,7 +24,6 @@ import { FieldError } from '../../components/FieldError'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   Button,
@@ -170,14 +169,6 @@ export function WorkflowListScreen({
         contentContainerStyle={styles.scroll}
         refreshControl={<Refreshable refreshing={loading && !error} onRefresh={onRefresh} />}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('workflowsPage.title')}
-          subtitle={t('workflowsPage.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="workflow-list-hero"
-        />
         <ErrorToast message={toastError} />
 
         {createOpen ? (

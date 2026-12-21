@@ -40,7 +40,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -112,13 +111,6 @@ export function PostDetailScreen({
       title={item.title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('postDetail.loadFailed')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="post-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.metaRow}>
           <Text style={styles.author}>{item.author}</Text>

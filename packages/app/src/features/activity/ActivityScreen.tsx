@@ -18,7 +18,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityItem, ActivityScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 活动屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ActivityItem, ActivityScreenProps }
@@ -71,13 +70,6 @@ export function ActivityScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('activity.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="activity-hero"
-      />
       {error ? (
         <ErrorState
           message={error}

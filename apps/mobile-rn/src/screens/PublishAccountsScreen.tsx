@@ -19,7 +19,7 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { BrandHero, ErrorState, ErrorToast } from '@ihui/rn-app'
+import { ErrorState, ErrorToast } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -327,13 +327,6 @@ export default function PublishAccountsScreen() {
       <ErrorToast message={scanError} />
 
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('publishAccounts.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (

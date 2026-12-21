@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, ErrorState, PageShell, SearchInput } from '@ihui/rn-app'
+import { BackChevron, ErrorState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -122,12 +122,6 @@ export function ModelsPricingScreen() {
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'模型价目表'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.head}>
         <SearchInput
           colorScheme={resolvedTheme}

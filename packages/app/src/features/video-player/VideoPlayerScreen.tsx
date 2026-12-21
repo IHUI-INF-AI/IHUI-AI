@@ -22,7 +22,6 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -206,13 +205,6 @@ export function VideoPlayerScreen({
       colorScheme={colorScheme}
       hideHeader={!showHeader}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('player.noUrl')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="video-player-hero"
-      />
       {showPlayerSlot ? (
         (playerContent ?? (
           <View style={styles.noUrlBox}>

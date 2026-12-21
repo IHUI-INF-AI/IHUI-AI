@@ -4,19 +4,10 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Layers } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  rnType,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -131,7 +122,6 @@ export function McpStoreScreen({
     () => (filter === 'installed' ? items.filter((i) => i.installed) : items),
     [filter, items],
   )
-  const installedCount = useMemo(() => items.filter((i) => i.installed).length, [items])
 
   return (
     <PageShell
@@ -153,18 +143,6 @@ export function McpStoreScreen({
       }
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI MCP STORE"
-          title={t('mcpStore.title')}
-          subtitle={t('mcpStore.heroSubtitle')}
-          metric={{ value: String(installedCount), label: t('mcpStore.heroInstalledLabel') }}
-          icon={<Layers size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="mcp-hero"
-        />
-      </View>
-
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
@@ -278,9 +256,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    heroWrap: {
-      marginBottom: rnSpacing.sm,
     },
 
     body: { flex: 1 },

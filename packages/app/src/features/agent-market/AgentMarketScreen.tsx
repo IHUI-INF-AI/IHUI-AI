@@ -3,21 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Bot } from 'lucide-react-native'
 import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
-import {
-  ICON_SIZES,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  FONT_WEIGHTS,
-} from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
+import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 import {
   EmptyState,
@@ -76,20 +67,6 @@ export function AgentMarketScreen({
       colorScheme={colorScheme}
     >
       <View style={styles.container}>
-        {/* 2026-12-17 品牌化:市场首屏用共享 BrandHero 建立暖金纸感品牌语言,
-          数量主指标一眼可见;列表前用 SectionHeader 品牌竖条收束检索区。 */}
-        <View style={styles.heroWrap}>
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AGENT MARKET"
-            title={t('agentMarket.title')}
-            subtitle={t('agentMarket.heroSubtitle')}
-            metric={{ value: String(items.length), label: t('agentMarket.heroCountLabel') }}
-            icon={<Bot size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-            testID="agent-market-hero"
-          />
-        </View>
-
         <View style={styles.searchRow}>
           <View style={styles.searchGrow}>
             <SearchInput
@@ -185,9 +162,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    heroWrap: {
-      marginBottom: rnSpacing.lg,
     },
     searchRow: {
       flexDirection: 'row',

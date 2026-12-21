@@ -29,12 +29,18 @@ import {
 import { TextField } from '../../components/TextField'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { cardSurface, Avatar, Button, buttonForeground, OptionChip, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Avatar,
+  Button,
+  buttonForeground,
+  OptionChip,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -111,13 +117,6 @@ export function ModelEditScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('modelEdit.headerTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="model-edit-hero"
-      />
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}

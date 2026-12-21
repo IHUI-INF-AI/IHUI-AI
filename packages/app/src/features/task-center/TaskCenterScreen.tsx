@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { Coins, ListTodo } from 'lucide-react-native'
+import { Coins } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { POINTS_TASK_TYPES } from '@ihui/types'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
@@ -19,7 +19,6 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
-import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -69,8 +68,6 @@ export function TaskCenterScreen({
   }
 
   const filtered = tasks.filter((task) => task.type === activeTab)
-  const doneCount = filtered.filter((task) => task.completed || task.claimed).length
-  const masterGold = tk.vip.goldText
 
   return (
     <PageShell
@@ -84,16 +81,6 @@ export function TaskCenterScreen({
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* 2026-12-17 品牌化:当前周期完成进度收进共享 BrandHero,任务卡片强化奖励徽章与进度条层次 */}
-        <BrandHero
-          eyebrow="IHUI TASKS"
-          title={t('taskCenter.subtitle')}
-          metric={{ value: `${doneCount}/${filtered.length}`, label: t(TAB_KEYS[activeTab]) }}
-          icon={<ListTodo size={ICON_SIZES['2xl']} color={masterGold} />}
-          colorScheme={colorScheme}
-          testID="task-center-hero"
-        />
-
         {/* 任务周期切换走全仓唯一分段页签 */}
         <SegmentedTabs
           testID="task-center-tab-switch"

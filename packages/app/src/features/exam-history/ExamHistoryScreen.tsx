@@ -10,7 +10,6 @@ import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   EmptyState,
@@ -72,13 +71,6 @@ export function ExamHistoryScreen({
       title={titleText ?? t('examHistory.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('examHistory.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="exam-history-hero"
-      />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

@@ -17,7 +17,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
@@ -98,13 +97,6 @@ export function InvitationsScreen({
       title={t('invitationsPage.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('invitationsPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="community-hero"
-      />
       <Text style={styles.subtitle}>{t('invitationsPage.subtitle')}</Text>
 
       {loginRequiredText ? (

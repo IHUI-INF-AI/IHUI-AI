@@ -19,7 +19,6 @@ import type { LivePlaybackItem, LivePlaybackListScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
 /** 直播回放/Props 类型 re-export(单一来源 @ihui/types) */
@@ -59,13 +58,6 @@ export function LivePlaybackListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('livePlaybackList.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-playback-hero"
-      />
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (

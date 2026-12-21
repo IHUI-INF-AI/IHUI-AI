@@ -6,8 +6,6 @@ import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { rnSpacing } from '@ihui/design-tokens'
 
 import { createExamIntroStyles } from './exam-intro-styles'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -81,13 +79,6 @@ export function ExamIntroScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={headerTitle}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="exam-intro-hero"
-      />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {state === 'loading' ? (
           <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />

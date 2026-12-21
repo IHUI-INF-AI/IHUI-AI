@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, EmptyState, PageShell, getTokens } from '@ihui/rn-app'
+import { EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -142,12 +142,6 @@ export function AiOrchestrationScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="AI 编排监控"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           看编排中心是否在跑、最近处理了多少事件与决策，以及各支柱的健康度。
         </Text>

@@ -7,7 +7,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 
@@ -98,13 +97,6 @@ export function AigcPublishScreen({
       title={t('aigcPublish.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aigcPublish.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="aigc-publish-hero"
-      />
       <ErrorToast message={toastError} />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>

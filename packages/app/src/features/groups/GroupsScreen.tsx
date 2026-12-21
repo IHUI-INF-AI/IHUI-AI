@@ -47,7 +47,6 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, cardSurface, Avatar, Button, buttonForeground, Loading } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -231,12 +230,6 @@ export function GroupsScreen({
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <ErrorToast message={toastError} />
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('groups.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{t('eduAi.groups.createGroup')}</Text>
         <TextField

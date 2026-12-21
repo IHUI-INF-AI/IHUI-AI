@@ -23,7 +23,6 @@ import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { createMasterStyles } from './master-styles'
 import { DEFAULT_WELCOME } from './master-screen-chrome'
 import { MasterPulseStatusRow } from './master-pulse-status-row'
@@ -122,13 +121,6 @@ export function MasterScreen(props: SharedMasterScreenProps) {
       ]}
       colorScheme={mode}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={masterName}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-hero"
-      />
       {pulse ? (
         <MasterPulseStatusRow
           tk={tk}

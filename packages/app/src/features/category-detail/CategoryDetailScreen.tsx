@@ -18,7 +18,6 @@ import {
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { cardSurface } from '@ihui/ui-native'
 
@@ -78,13 +77,6 @@ export function CategoryDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={title ?? '分类详情'}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="category-detail-hero"
-      />
       {header ? (
         <View style={styles.headerSection}>
           <CategoryHeader {...header} colorScheme={colorScheme} />

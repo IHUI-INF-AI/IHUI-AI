@@ -7,7 +7,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
 
@@ -108,12 +108,6 @@ export function HrSelfServiceScreen() {
       />
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('hrSelf.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {loading ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('hrSelf.loading')}</Text>
         ) : error ? (

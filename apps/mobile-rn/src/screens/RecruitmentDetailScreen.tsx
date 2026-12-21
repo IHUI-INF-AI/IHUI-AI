@@ -16,7 +16,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -97,12 +97,6 @@ export function RecruitmentDetailScreen() {
         </View>
       ) : !plan ? null : (
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={route.params?.title || plan?.title || '招聘详情'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           <Text style={[styles.title, { color: tk.text.primary }]}>{plan.title}</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{plan.subtitle}</Text>
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{plan.description}</Text>

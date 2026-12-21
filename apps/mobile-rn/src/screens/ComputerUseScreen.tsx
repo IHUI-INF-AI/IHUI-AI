@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -165,12 +165,6 @@ export function ComputerUseScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="云端浏览器"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           服务端开一个无头浏览器替你跑：打开网页、看截图、点元素、抓正文。手上没有电脑时也能查页面。
         </Text>

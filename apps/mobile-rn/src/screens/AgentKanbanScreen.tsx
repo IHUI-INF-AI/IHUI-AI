@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -145,12 +145,6 @@ export function AgentKanbanScreen() {
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title="Agent 看板"
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           按状态浏览 Agent 任务。点「流转」选目标状态,合法性由服务端判定。
         </Text>

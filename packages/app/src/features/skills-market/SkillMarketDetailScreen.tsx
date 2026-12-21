@@ -20,7 +20,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { RatingStars } from '../../components/RatingStars'
-import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
 
@@ -79,13 +78,6 @@ export function SkillMarketDetailScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -101,13 +93,6 @@ export function SkillMarketDetailScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -128,13 +113,6 @@ export function SkillMarketDetailScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('skillsMarket.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="skills-market-hero"
-        />
         <EmptyState
           glyph="◍"
           title={t('skillsMarket.notFoundTitle')}
@@ -158,13 +136,6 @@ export function SkillMarketDetailScreen({
       actions={<View style={styles.headerSpacer} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('skillsMarket.detailTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="skills-market-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.titleRow}>
           <View style={styles.iconBox}>

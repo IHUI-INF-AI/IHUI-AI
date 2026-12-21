@@ -28,7 +28,6 @@ import {
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -62,12 +61,10 @@ const FEATURE_ICONS: Record<string, AppIcon> = {
 /** VIP/Props 类型 re-export(单一来源 @ihui/types) */
 export type { VipLevelItem2, VipMembershipInfo, VipScreenProps }
 
-/** VIP 页头当前会员卡已迁 BrandHero(暖金纸感/墨色),弹层与档位继续沿用 vip.gold 品类色 */
-
 /**
  * VIP 共享屏 — props 注入式跨端组件
  *
- * 平台无关:负责渲染 header + 当前会员卡(emerald bg) + VIP 等级列表(购买按钮 loading/disabled 状态)
+ * 平台无关:负责渲染 header + VIP 等级列表(购买按钮 loading/disabled 状态)
  * + 下拉刷新。
  * 平台特定(导航 / API 调用 / 日期格式化 / toast 提示)由 wrapper 通过 props 注入。
  */
@@ -151,14 +148,6 @@ export function VipScreen({
 
         {membership && membership.isActive ? (
           <View style={styles.membershipWrap}>
-            <BrandHero
-              eyebrow={t('vip.currentLevel')}
-              title={membership.levelName}
-              subtitle={`${t('vip.expireAt')}:${membership.expireTime} · ${t('vip.daysRemaining', { count: membership.daysRemaining })}`}
-              icon={<Crown size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
-              colorScheme={colorScheme}
-              testID="vip-membership-hero"
-            />
             {introduce ? (
               <Tappable
                 accessibilityRole="button"

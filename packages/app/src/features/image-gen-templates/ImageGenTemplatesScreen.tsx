@@ -20,7 +20,6 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -163,13 +162,6 @@ export function ImageGenTemplatesScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('imageGenTemplates.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="image-gen-templates-hero"
-      />
       <FlatList
         data={errorText ? [] : items}
         keyExtractor={(item) => item.id}

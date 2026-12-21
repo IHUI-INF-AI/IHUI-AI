@@ -11,7 +11,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 import { cardSurface, Avatar, Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
@@ -68,13 +67,6 @@ export function TeamDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teamDetail.title') || '团队成员详情'}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="team-detail-hero"
-        />
         {loading ? (
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         ) : error ? (
@@ -104,13 +96,6 @@ export function TeamDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('teamDetail.title') || '团队成员详情'}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="team-detail-hero"
-      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <Avatar

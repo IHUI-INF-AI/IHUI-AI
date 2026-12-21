@@ -7,12 +7,10 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { Ticket } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
@@ -64,17 +62,6 @@ export function CouponScreen({
       title={t('coupon.title')}
       colorScheme={colorScheme}
     >
-      <View style={styles.heroWrap}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI COUPONS"
-          title={t('coupon.title')}
-          subtitle={t('coupon.heroSubtitle')}
-          metric={{ value: String(items.length), label: t('coupon.heroCountLabel') }}
-          icon={<Ticket size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="coupon-hero"
-        />
-      </View>
       {/* 券状态切换走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="coupon-tab-switch"
@@ -154,7 +141,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    heroWrap: { marginBottom: rnSpacing.sm },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
     },

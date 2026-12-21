@@ -27,7 +27,6 @@ import {
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   badgeTextStyle,
@@ -144,13 +143,6 @@ export function LecturerListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('teacher.list.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="lecturer-list-hero"
-      />
       <FlatList
         keyboardShouldPersistTaps="handled"
         data={items}

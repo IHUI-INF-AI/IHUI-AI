@@ -4,13 +4,12 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { Coins, Wallet as WalletIcon } from 'lucide-react-native'
+import { Coins } from 'lucide-react-native'
 import { formatPrice, formatZhihui } from '@ihui/shared/utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { BrandHero } from '../../components/BrandHero'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -108,24 +107,7 @@ export function WalletScreen({
             onRetry={onRefresh}
           />
         ) : (
-          // 2026-12-17 品牌化:余额主卡改用共享 BrandHero(暖金纸感/墨色,亮暗同源),
-          // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
           <>
-            <BrandHero
-              eyebrow="IHUI 智汇值"
-              title={t('wallet.title')}
-              metric={{
-                value:
-                  primaryCard.value !== null && primaryCard.value !== undefined
-                    ? `${fenToYuan(primaryCard.value)} 智汇值`
-                    : '—',
-                label: primaryCard.label,
-              }}
-              icon={<WalletIcon size={ICON_SIZES['2xl']} color={tk.vip.goldText} />}
-              colorScheme={colorScheme}
-              testID="wallet-hero"
-              style={styles.heroCard}
-            />
             <View style={styles.overviewSection}>
               <View style={styles.secondaryGrid}>
                 {secondaryCards.map((c) => (
@@ -308,7 +290,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    heroCard: { marginBottom: rnSpacing.md },
     overviewSection: {
       ...cardSurface(tk),
       marginBottom: rnSpacingFor.cardGap,

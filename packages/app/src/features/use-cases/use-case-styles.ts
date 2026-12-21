@@ -43,9 +43,12 @@ export function createUseCaseStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    listBadge: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    listBadge: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
 
-    hero: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.md },
     badge: {
       ...badgeBox,
       flexDirection: 'row',

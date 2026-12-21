@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BrandHero, EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
+import { EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -128,12 +128,6 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('profile.allFunctions')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {/* 搜索框走全仓唯一出口 SearchInput(与资讯/文章列表同形同高同描边);
             此前这里是第二套:44 高 + line.containerStrong 描边 + 绝对定位图标手搓。 */}
         <SearchInput

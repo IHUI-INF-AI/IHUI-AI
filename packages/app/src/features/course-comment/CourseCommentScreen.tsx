@@ -10,7 +10,6 @@ import type { CourseCommentScreenProps } from '../../types'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -59,13 +58,6 @@ export function CourseCommentScreen({
       title={t('courseComment.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('courseComment.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-comment-hero"
-      />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

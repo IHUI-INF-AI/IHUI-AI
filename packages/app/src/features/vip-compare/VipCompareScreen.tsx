@@ -15,7 +15,6 @@ import type { VipCompareScreenProps } from '../../types'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** VIP 对比共享屏 — props 注入式跨端组件 */
@@ -80,13 +79,6 @@ export function VipCompareScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('vipCompare.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="vip-compare-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.tableWrap}>
           <VipMatrix

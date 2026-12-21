@@ -23,11 +23,10 @@ import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, OptionChip } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
  *
@@ -153,13 +152,6 @@ export function FinanceAiHubScreen({
       title={t(k('title'))}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t(k('title'))}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="finance-ai-hero"
-      />
       {/* keyboardShouldPersistTaps="handled":本屏滚动区内有代账/问答两类输入框,
           缺省 'never' 会让键盘弹起后的第一下点击只收键盘(不触发按钮),用户要点两次。 */}
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

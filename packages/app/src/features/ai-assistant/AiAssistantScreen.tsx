@@ -9,7 +9,6 @@ import type { AiAssistantScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -62,13 +61,6 @@ export function AiAssistantScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aiAssistant.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-assistant-hero"
-      />
       <View style={styles.searchRow}>
         <SearchInput
           colorScheme={colorScheme}

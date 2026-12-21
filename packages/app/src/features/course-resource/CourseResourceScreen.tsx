@@ -5,9 +5,7 @@
 import type { CourseResourceItem, CourseResourceScreenProps } from '../../types'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CourseFileListBody } from '../course-files/CourseFileListBody'
-import { rnSpacing } from '@ihui/design-tokens'
 
 /** 课程资源共享屏 — props 注入式跨端组件 */
 export type { CourseResourceItem, CourseResourceScreenProps }
@@ -33,13 +31,6 @@ export function CourseResourceScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('courseResource.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-resource-hero"
-      />
       <CourseFileListBody
         t={t}
         items={items}

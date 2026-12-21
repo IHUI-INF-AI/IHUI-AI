@@ -23,7 +23,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { BrandHero, EmptyState, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { EmptyState, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -262,12 +262,6 @@ function OverviewTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.grid}>
         {[
           { label: '学生', value: String(overview.students) },
@@ -396,7 +390,6 @@ function StudentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<StudentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -436,12 +429,6 @@ function StudentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -480,7 +467,6 @@ function PaymentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<PaymentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -524,12 +510,6 @@ function PaymentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
         已确认缴费合计 {money(sumAmount)}
@@ -565,7 +545,6 @@ function AttendanceTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<AttendanceRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -605,12 +584,6 @@ function AttendanceTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -642,7 +615,6 @@ function MealsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const [weeks, setWeeks] = useState<MealWeek[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -666,12 +638,6 @@ function MealsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -711,7 +677,6 @@ function IssuesTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
-  const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [list, setList] = useState<IssueRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -750,12 +715,6 @@ function IssuesTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={'飞书历史数据'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>

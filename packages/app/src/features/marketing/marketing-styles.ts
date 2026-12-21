@@ -18,7 +18,6 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
 
-    hero: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.sm },
     badge: {
       ...badgeBox,
       flexDirection: 'row',

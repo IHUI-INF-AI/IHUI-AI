@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, CategoryMenu, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -473,12 +473,6 @@ export function AdminConsoleScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('admin.wallboard.scopeAdmin')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {active === 'directory' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>

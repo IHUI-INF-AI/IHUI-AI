@@ -17,10 +17,9 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -101,14 +100,6 @@ export function MyLessonsScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('myLessonsPage.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="my-lessons-hero"
-        />
-
         {loading && items.length === 0 ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         ) : items.length === 0 ? (

@@ -30,7 +30,6 @@ import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
 export type { MoreCourseScreenProps }
@@ -163,13 +162,6 @@ export function MoreCourseScreen({
       subtitle={total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="更多课程"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="more-course-hero"
-      />
       {initialLoading ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       ) : (

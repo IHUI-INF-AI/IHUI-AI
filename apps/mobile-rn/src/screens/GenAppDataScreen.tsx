@@ -16,7 +16,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading } from '@ihui/ui-native'
-import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -156,12 +156,6 @@ export function GenAppDataScreen() {
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={params.collectionName || params.title || '数据管理'}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {loading && items.length === 0 ? (
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.text.primary} />

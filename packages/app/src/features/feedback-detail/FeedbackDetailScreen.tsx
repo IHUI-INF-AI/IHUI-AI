@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FeedbackDetailItem, FeedbackDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { badgeBox } from '@ihui/ui-native'
 
 /** 反馈详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -61,13 +60,6 @@ export function FeedbackDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('feedbackDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="feedback-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <View style={styles.badgeRow}>

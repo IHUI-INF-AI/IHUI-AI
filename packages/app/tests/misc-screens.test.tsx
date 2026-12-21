@@ -164,15 +164,10 @@ describe('反馈历史、随手记与下载中心三屏品牌化精修', () => {
       onBack: () => undefined,
       colorScheme: 'light' as const,
     }
-    const { getByTestId, getByText, queryByTestId, rerender } = render(
-      <FeedbackHistoryScreen {...props} />,
-    )
-    expect(getByTestId('feedback-history-hero')).toBeTruthy()
-    expect(getByText('IHUI FEEDBACK LOG')).toBeTruthy()
-    expect(getByText('feedbackHistory.heroCountLabel')).toBeTruthy()
+    const { getByTestId, getByText, rerender } = render(<FeedbackHistoryScreen {...props} />)
     expect(getByTestId('feedback-history-card-f1')).toBeTruthy()
     rerender(<FeedbackHistoryScreen {...props} hideHeader />)
-    expect(queryByTestId('feedback-history-hero')).toBeNull()
+    expect(getByTestId('feedback-history-card-f1')).toBeTruthy()
   })
 
   it('随手记展示品牌主卡、笔记计数与卡片锚点', () => {
@@ -207,9 +202,6 @@ describe('反馈历史、随手记与下载中心三屏品牌化精修', () => {
         onBack={() => undefined}
       />,
     )
-    expect(getByTestId('quick-notes-hero')).toBeTruthy()
-    expect(getByText('IHUI QUICK NOTES')).toBeTruthy()
-    expect(getByText('quickNotes.heroCountLabel')).toBeTruthy()
     expect(getByTestId('quick-note-card-q1')).toBeTruthy()
   })
 
@@ -233,9 +225,6 @@ describe('反馈历史、随手记与下载中心三屏品牌化精修', () => {
         onOpenUrl={() => undefined}
       />,
     )
-    expect(getByTestId('download-hero')).toBeTruthy()
-    expect(getByText('IHUI DOWNLOAD')).toBeTruthy()
-    expect(getByText('downloadHub.heroPlatformsLabel')).toBeTruthy()
     expect(getByTestId('download-card-desktop')).toBeTruthy()
     expect(getByTestId('download-asset-desktop-0')).toBeTruthy()
   })

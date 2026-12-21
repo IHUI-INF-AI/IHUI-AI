@@ -46,7 +46,6 @@ export function createCompareStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    hero: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.md },
     badge: {
       ...badgeBox,
       flexDirection: 'row',

@@ -23,7 +23,6 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { NewsCover } from './NewsCover'
 
@@ -120,13 +119,6 @@ export function NewsCategoryScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={categoryName || t('news.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="news-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -142,13 +134,6 @@ export function NewsCategoryScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={categoryName || t('news.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="news-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -169,13 +154,6 @@ export function NewsCategoryScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={categoryName || t('news.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="news-hero"
-        />
         <EmptyState
           glyph="◍"
           title={t('news.categoryNotFound')}
@@ -196,13 +174,6 @@ export function NewsCategoryScreen({
       actions={<View style={styles.headerSpacer} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={categoryName || t('news.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="news-hero"
-      />
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}

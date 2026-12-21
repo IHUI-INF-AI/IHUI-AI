@@ -22,7 +22,6 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
@@ -225,15 +224,6 @@ export function EduAiMarkingScreen({
         contentContainerStyle={[styles.scroll, { paddingBottom: rnSpacing['3xl'] + bottomInset }]}
         keyboardShouldPersistTaps="handled"
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('eduMarking.title')}
-          subtitle={t('eduMarking.subtitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="edu-ai-marking-hero"
-        />
-
         {/* 批改口径:学科 + 满分(没有手工打分入口) */}
         <View style={styles.card}>
           <View style={styles.fieldRow}>

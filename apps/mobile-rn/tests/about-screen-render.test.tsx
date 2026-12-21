@@ -140,9 +140,6 @@ describe('AboutScreen 渲染与跳转', () => {
   it('六段内容逐段在屏(取的是词包里的真文案,不是键名)', () => {
     renderScreen()
     for (const k of [
-      'about.heroBadge',
-      'about.heroTitle',
-      'about.heroSubtitle',
       'about.storyBadge',
       'about.storyTitle',
       'about.storyP1',
@@ -181,7 +178,7 @@ describe('AboutScreen 渲染与跳转', () => {
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/\b(?:about|menu)\.[A-Za-z][\w.]*/)
     // 阳性对照:同一把尺子喂一个真键名必须判红(否则这条断言是恒真的)
-    const probe = createElement('span', null, 'about.heroTitle')
+    const probe = createElement('span', null, 'about.storyTitle')
     const r2 = render(probe, { container: document.createElement('div') })
     expect(r2.container.textContent).toMatch(/\b(?:about|menu)\.[A-Za-z][\w.]*/)
   })
@@ -218,9 +215,6 @@ describe('AboutScreen 渲染与跳转', () => {
 
 describe('about.* 五语言齐备(渲染之外最容易坏的一格)', () => {
   const USED = [
-    'heroBadge',
-    'heroTitle',
-    'heroSubtitle',
     'storyBadge',
     'storyTitle',
     'storyP1',

@@ -16,7 +16,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
@@ -112,13 +111,6 @@ export function SignUpScreen({
       title={L.title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('signUpPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="sign-up-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         {loading ? (
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />

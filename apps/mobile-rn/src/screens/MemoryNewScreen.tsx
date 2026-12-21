@@ -98,13 +98,6 @@ export default function MemoryNewScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('memoryNew.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         <Text style={styles.subtitle}>{t('memoryNew.subtitle')}</Text>
 
         <View style={styles.card}>

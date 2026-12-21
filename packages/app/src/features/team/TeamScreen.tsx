@@ -48,7 +48,6 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export type {
@@ -196,13 +195,6 @@ export function TeamScreen({
       colorScheme={colorScheme}
       hideHeader={!showHeader}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('distribution.teamTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="team-hero"
-      />
       {stats ? (
         <View style={styles.statsCard}>
           {statsLayout === 'compact' ? (

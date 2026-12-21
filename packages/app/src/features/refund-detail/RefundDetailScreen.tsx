@@ -11,7 +11,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 退款详情共享屏 — 平台无关渲染层。
@@ -64,13 +63,6 @@ export function RefundDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('refundDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="refund-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <View style={styles.row}>

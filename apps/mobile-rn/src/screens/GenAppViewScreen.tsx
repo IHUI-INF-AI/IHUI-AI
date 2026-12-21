@@ -17,7 +17,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading, OptionChip } from '@ihui/ui-native'
-import { BrandHero, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -177,12 +177,6 @@ export function GenAppViewScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={payload?.name || params.title || '应用'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {pages.length > 1 ? (
             <ScrollView
               horizontal

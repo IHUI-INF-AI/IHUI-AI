@@ -13,7 +13,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export type { CoursePlanetScreenProps }
@@ -95,13 +94,6 @@ export function CoursePlanetScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="课程星球"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="course-planet-hero"
-      />
       {error ? (
         <ErrorState message={error} onRetry={onRetry} retryLabel="重试" colorScheme={colorScheme} />
       ) : (

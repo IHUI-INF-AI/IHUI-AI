@@ -20,7 +20,6 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
@@ -132,13 +131,6 @@ export function KnowledgeBaseListScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('knowledgeBase.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="knowledge-base-hero"
-      />
       {/* header 常驻:加载/错误也不连导航一起消失 */}
 
       {showSkeleton ? (

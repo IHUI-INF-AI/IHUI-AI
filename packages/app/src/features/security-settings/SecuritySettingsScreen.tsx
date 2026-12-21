@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SecuritySettingsScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Switch, Tappable } from '@ihui/ui-native'
 /** 安全设置共享屏 — props 注入式跨端组件 */
@@ -35,20 +34,12 @@ export function SecuritySettingsScreen(
     return (
       <PageShell
         style={styles.container}
+        title={t('securitySettings.title')}
         hideHeader={!showHeader}
         onBack={onBack}
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        {showHeader ? (
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={t('securitySettings.title')}
-            style={{ marginBottom: rnSpacing.sm }}
-            testID="security-settings-hero"
-          />
-        ) : null}
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -58,20 +49,12 @@ export function SecuritySettingsScreen(
     return (
       <PageShell
         style={styles.container}
+        title={t('securitySettings.title')}
         hideHeader={!showHeader}
         onBack={onBack}
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        {showHeader ? (
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI AI"
-            title={t('securitySettings.title')}
-            style={{ marginBottom: rnSpacing.sm }}
-            testID="security-settings-hero"
-          />
-        ) : null}
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
@@ -84,20 +67,12 @@ export function SecuritySettingsScreen(
   return (
     <PageShell
       style={styles.container}
+      title={t('securitySettings.title')}
       hideHeader={!showHeader}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {showHeader ? (
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('securitySettings.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="security-settings-hero"
-        />
-      ) : null}
       <View style={styles.body}>
         {sections.map((section) => (
           <View key={section.key}>

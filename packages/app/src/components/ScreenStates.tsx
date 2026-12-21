@@ -294,7 +294,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  // 2026-12-17 美化细化:空态图标砖改「暖纸底 + 细金线 + 金图标」,与 BrandHero 同一套品牌语言
+  // 2026-12-17 美化细化:空态图标砖改「暖纸底 + 细金线 + 金图标」,统一暖金品牌语言
   // (明暗两档走 masterSoft / masterGoldLine / masterGold 三槽,暗档自动提亮)
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }

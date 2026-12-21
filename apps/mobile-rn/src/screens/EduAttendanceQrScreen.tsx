@@ -29,7 +29,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { BrandHero, getTokens, CategoryMenu, EmptyState, ErrorState, PageShell } from '@ihui/rn-app'
+import { getTokens, CategoryMenu, EmptyState, ErrorState, PageShell } from '@ihui/rn-app'
 import { Button, Loading, openAppSettings } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
@@ -190,12 +190,6 @@ export function EduAttendanceQrScreen() {
       title={t('eduAttendanceQr.title')}
       titleIcon={QrCode}
     >
-      <BrandHero
-        colorScheme={resolvedTheme}
-        eyebrow="IHUI AI"
-        title={t('eduAttendanceQr.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {loadingClasses ? (
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />

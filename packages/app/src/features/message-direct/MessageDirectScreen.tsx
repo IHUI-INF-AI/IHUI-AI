@@ -4,9 +4,7 @@
 
 import type { MessageDirectItem, MessageDirectScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ConversationListBody } from '../messages/ConversationListBody'
-import { rnSpacing } from '@ihui/design-tokens'
 
 /** 私信列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDirectItem, MessageDirectScreenProps }
@@ -31,13 +29,6 @@ export function MessageDirectScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('messageDirect.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="message-direct-hero"
-      />
       <ConversationListBody
         {...body}
         t={t}

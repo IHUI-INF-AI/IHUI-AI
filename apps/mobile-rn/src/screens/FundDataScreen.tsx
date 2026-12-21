@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, SearchInput } from '@ihui/rn-app'
+import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 
@@ -107,12 +107,6 @@ export function FundDataScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('webViewPortal.fundData')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <SearchInput
           value={search}
           onChangeText={setSearch}

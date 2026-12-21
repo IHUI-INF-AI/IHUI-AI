@@ -15,11 +15,9 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Network, RefreshCw } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { RefreshCw } from 'lucide-react-native'
 import { Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
@@ -259,20 +257,6 @@ export function MasterOrgScreen({
               onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
             }
           >
-            <BrandHero
-              colorScheme={colorScheme}
-              eyebrow={t('masterOrg.unified')}
-              title={t('masterOrg.masterName')}
-              subtitle={t('masterOrg.summary', {
-                total: tree.total,
-                active: tree.activeCount,
-                ran: tree.ranCount,
-              })}
-              icon={<Network size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-              style={{ marginBottom: rnSpacing.sm }}
-              testID="master-org-hero"
-            />
-
             {tree.groups.map((group) => (
               <View key={group.source} style={styles.sourceCard}>
                 <View style={styles.sourceTop}>

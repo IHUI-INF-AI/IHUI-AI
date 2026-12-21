@@ -10,7 +10,6 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 
 /**
@@ -169,13 +168,6 @@ export function PublishScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('publish.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="publish-hero"
-        />
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -189,13 +181,6 @@ export function PublishScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('publish.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="publish-hero"
-      />
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>

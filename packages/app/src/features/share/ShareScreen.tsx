@@ -18,7 +18,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -59,13 +58,6 @@ export function ShareScreen({
       title={t('share.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('share.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="share-hero"
-      />
       <Text style={styles.targetTitle}>{targetTitle}</Text>
       {renderContent ? (
         renderContent()

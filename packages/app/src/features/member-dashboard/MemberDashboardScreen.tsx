@@ -11,7 +11,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable, cardSurface } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 会员中心首页共享屏(2026-10-29 立)。
@@ -85,13 +84,6 @@ export function MemberDashboardScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('memberDashboard.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="member-dashboard-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.grid}>
           {cards.map((c) => (

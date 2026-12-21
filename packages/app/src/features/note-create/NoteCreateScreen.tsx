@@ -19,7 +19,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -61,13 +60,6 @@ export function NoteCreateScreen({
       title={t('noteCreate.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('noteCreate.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="note-create-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('noteCreate.titleLabel')}</Text>
         <TextField

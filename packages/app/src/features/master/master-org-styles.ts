@@ -29,11 +29,6 @@ export function createOrgStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    hero: {
-      ...cardSurface(tk),
-      padding: rnSpacing['sm-loose'],
-      gap: rnSpacing.xs,
-    },
     heroTitle: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

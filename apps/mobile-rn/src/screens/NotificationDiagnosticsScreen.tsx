@@ -6,8 +6,6 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
-import { useTheme } from '../context/ThemeContext'
-import { BrandHero } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -42,7 +40,6 @@ function statusText(ok: boolean | null, okText: string, badText: string): string
 }
 
 export function NotificationDiagnosticsScreen() {
-  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [status, setStatus] = useState<NotificationDiagnosticsStatus | null>(null)
   const [provider, setProvider] = useState<ProviderInfo | null>(null)
@@ -110,13 +107,6 @@ export function NotificationDiagnosticsScreen() {
         <NavBar title="通知可达性自检" onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={'通知可达性自检'}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         {loading ? (
           <View style={styles.centerBox}>
             <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
@@ -282,7 +272,12 @@ const styles = StyleSheet.create({
   },
   rowLabel: { ...rnType.body, color: tokens.text.secondary, flexShrink: 0 },
   rowValue: { ...rnType.body, flex: 1, textAlign: 'right' },
-  hint: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.xs, lineHeight: rnType.body.lineHeight },
+  hint: {
+    ...rnType.bodySm,
+    color: tokens.text.medium,
+    marginTop: rnSpacing.xs,
+    lineHeight: rnType.body.lineHeight,
+  },
   message: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.sm },
   footer: { ...rnType.caption, color: tokens.text.medium, paddingHorizontal: rnSpacing.sm },
 })

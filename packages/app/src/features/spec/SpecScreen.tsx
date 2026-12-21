@@ -20,7 +20,6 @@ import {
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 
@@ -93,13 +92,6 @@ export function SpecScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('spec.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="spec-hero"
-      />
       {/* 说明条:生成已原生接入;onGenerate 仅给需要独立入口的宿主 */}
       <View style={styles.hintBar}>
         <Text style={styles.hintText}>{t('spec.desktopHint')}</Text>

@@ -4,14 +4,13 @@
 
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ChevronRight, Compass } from 'lucide-react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /**
@@ -70,17 +69,6 @@ export function DomainHubScreen({
       colorScheme={colorScheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        {title ? (
-          <View style={styles.heroWrap}>
-            <BrandHero
-              colorScheme={colorScheme}
-              eyebrow="IHUI HUB"
-              title={title}
-              icon={<Compass size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-              testID="domain-hub-hero"
-            />
-          </View>
-        ) : null}
         {items.map((item) => (
           <Tappable
             key={item.key}
@@ -112,7 +100,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    heroWrap: { marginBottom: rnSpacing.sm },
     body: { flex: 1 },
     bodyContent: {
       paddingTop: rnSpacingFor.pagePadTop,

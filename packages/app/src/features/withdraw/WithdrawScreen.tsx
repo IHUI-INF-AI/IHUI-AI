@@ -18,7 +18,6 @@ import {
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -94,13 +93,6 @@ export function WithdrawScreen({
       backLabel={tx.back ?? t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={tx.title ?? t('withdraw.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="withdraw-hero"
-      />
       <View style={styles.body}>
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>

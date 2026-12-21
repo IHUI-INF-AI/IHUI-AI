@@ -299,16 +299,15 @@ export type TypeRole = keyof typeof TYPE_ROLES
 /**
  * 字距档位唯一真相源(2026-12-17 美化细化第一批,RN 共享组件先消费)。
  *
- * 立因:此前字距只散落在 25 处 `letterSpacing:` 裸数字(BrandHero 眉题 0.8、二维码页 2……),
+ * 立因:此前字距只散落在 25 处 `letterSpacing:` 裸数字(大写眉题 0.8、二维码页 2……),
  * 同一类语义(大字标题 / 品牌眉题)各处取值不一,是「同一层级文字气质不齐」的直接来源。
  * 中文大字号不需要西文式的负字距,但 0.2~0.3px 的轻微收紧能让 18~24px 标题的视觉重心更稳;
  * 全大写/数字眉题则要字距外放,行距才读得出「品牌印章感」。
  *
  * 取值(2026-12-17 第 5 批补档:把散落全仓的 22 处裸数字收编为同一把尺,数值原样保留、零观感变化):
  *  - 负值:大字标题轻收(display -0.3 / title -0.2),越大越收,单位 px(与 RN letterSpacing 同单位);
- *  - 正值(小字外放):group 0.3 → label 0.5 → tagline 0.6 → eyebrow 0.8 → stamp 1
- *    → wordmark 1.2 → signatureMeta 1.4 → signature 1.8 → code 2 → codeWide 8;
- *  - eyebrow 0.8:沿用 BrandHero 眉题既有定稿值,不发明新观感。
+ *  - 正值(小字外放):group 0.3 → label 0.5 → tagline 0.6 → stamp 1
+ *    → wordmark 1.2 → signatureMeta 1.4 → signature 1.8 → code 2 → codeWide 8。
  *
  * 消费:RN Text style 里写 `letterSpacing: TYPE_TRACKING.title`;禁再写裸数字。
  */
@@ -325,8 +324,6 @@ export const TYPE_TRACKING = {
   label: 0.5,
   /** 标语类短句:启动屏 tagline */
   tagline: 0.6,
-  /** 品牌眉题(全大写英文/短标签):外放字距 */
-  eyebrow: 0.8,
   /** 印章感短标签:强调提示 / 编号 / 星级 / 悬浮按钮文字 */
   stamp: 1,
   /** 品牌字标:衬线字标外放 */

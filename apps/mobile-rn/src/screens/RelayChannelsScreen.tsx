@@ -28,7 +28,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
-import { BrandHero, ErrorState, PageShell } from '@ihui/rn-app'
+import { ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -132,12 +132,6 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
         <ErrorState message={error} onRetry={() => void load()} colorScheme={resolvedTheme} />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
-          <BrandHero
-            colorScheme={resolvedTheme}
-            eyebrow="IHUI AI"
-            title={mode === 'available' ? '可用渠道公示' : '渠道状态'}
-            style={{ marginBottom: rnSpacing.sm }}
-          />
           {mode === 'available'
             ? available.map((row) => (
                 <View

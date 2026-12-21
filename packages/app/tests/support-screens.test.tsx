@@ -149,7 +149,7 @@ const t = (key: string, vars?: Record<string, string | number>) => {
 afterEach(cleanup)
 
 describe('帮助、反馈与笔记列表三屏品牌化精修', () => {
-  it('帮助页展示品牌主卡、指南计数与卡片锚点', () => {
+  it('帮助页展示指南卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <HelpScreen
         t={t}
@@ -165,14 +165,11 @@ describe('帮助、反馈与笔记列表三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('help-hero')).toBeTruthy()
-    expect(getByText('IHUI HELP')).toBeTruthy()
-    expect(getByText('help.heroCountLabel')).toBeTruthy()
     expect(getByTestId('help-card-h1')).toBeTruthy()
   })
 
-  it('反馈页原生页头模式展示品牌主卡，嵌入模式(hideHeader)不显示避免重复', () => {
-    const { getByTestId, queryByTestId, rerender } = render(
+  it('反馈页原生与嵌入模式(hideHeader)均正常渲染表单', () => {
+    const { getByText, rerender } = render(
       <FeedbackScreen
         t={t}
         onSubmit={async () => true}
@@ -180,7 +177,7 @@ describe('帮助、反馈与笔记列表三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('feedback-hero')).toBeTruthy()
+    expect(getByText('feedback.type')).toBeTruthy()
     rerender(
       <FeedbackScreen
         t={t}
@@ -190,10 +187,10 @@ describe('帮助、反馈与笔记列表三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(queryByTestId('feedback-hero')).toBeNull()
+    expect(getByText('feedback.type')).toBeTruthy()
   })
 
-  it('笔记列表展示品牌主卡、笔记计数与卡片锚点', () => {
+  it('笔记列表展示卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <NoteListScreen
         t={t}
@@ -216,9 +213,6 @@ describe('帮助、反馈与笔记列表三屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('note-hero')).toBeTruthy()
-    expect(getByText('IHUI NOTES')).toBeTruthy()
-    expect(getByText('noteList.heroCountLabel')).toBeTruthy()
     expect(getByTestId('note-card-n1')).toBeTruthy()
   })
 })

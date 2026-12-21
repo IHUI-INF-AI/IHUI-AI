@@ -30,7 +30,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import {
   badgeBox,
@@ -198,13 +197,6 @@ export function EduTeacherStudyPlanScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('eduTeacherStudyPlan.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="edu-teacher-study-plan-hero"
-        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -220,13 +212,6 @@ export function EduTeacherStudyPlanScreen({
         actions={<View style={styles.headerSpacer} />}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('eduTeacherStudyPlan.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="edu-teacher-study-plan-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -248,13 +233,6 @@ export function EduTeacherStudyPlanScreen({
       actions={<View style={styles.headerSpacer} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('eduTeacherStudyPlan.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="edu-teacher-study-plan-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 

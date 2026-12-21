@@ -9,7 +9,6 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 export type { UsageRulesScreenProps }
@@ -300,13 +299,6 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('settings.usageRules', { fallback: '使用规范' })}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="usage-rules-hero"
-      />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.introCard}>
           {INTRO_PARAGRAPHS.map((p, i) => (

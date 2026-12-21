@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 export type { DevEnterCoverScreenProps }
@@ -34,13 +33,6 @@ export function DevEnterCoverScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="开发者入驻"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="dev-enter-cover-hero"
-      />
       <View style={styles.content}>
         <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>
         <View style={styles.planSection}>
@@ -72,11 +64,7 @@ export function DevEnterCoverScreen({
             </Tappable>
           </View>
         </View>
-        <Button
-          variant="default"
-          onPress={onNavigate}
-          disabled={loading}
-        >
+        <Button variant="default" onPress={onNavigate} disabled={loading}>
           <Text style={styles.submitBtnText}>{loading ? '加载中...' : '下一步'}</Text>
         </Button>
       </View>
@@ -138,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
     planPriceActive: {
       color: tk.brand.DEFAULT,
     },
-        submitBtnText: {
+    submitBtnText: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

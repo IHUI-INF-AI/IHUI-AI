@@ -27,7 +27,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
@@ -158,13 +157,6 @@ export function SubscriptionsScreen({
       colorScheme={colorScheme}
       hideHeader={!onBack}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('subscriptions.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="subscriptions-hero"
-      />
       {error ? <ErrorToast message={error} /> : null}
 
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

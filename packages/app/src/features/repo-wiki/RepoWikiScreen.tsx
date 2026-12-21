@@ -41,7 +41,6 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -214,12 +213,6 @@ export function RepoWikiScreen({
           )
         }
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('repoWiki.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {viewingId ? (
           <>
             <View style={styles.detailHead}>

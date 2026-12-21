@@ -20,7 +20,6 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -62,13 +61,6 @@ export function AskDetailScreen({
       title={item.title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('askDetail.empty')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ask-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.metaRow}>
           <Text style={styles.author}>{item.author}</Text>

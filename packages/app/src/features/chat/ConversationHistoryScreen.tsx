@@ -37,7 +37,6 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
-import { BrandHero } from '../../components/BrandHero'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -144,12 +143,6 @@ export function ConversationHistoryScreen({
 
   return (
     <View style={styles.container}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={tt('ai.historyPage.title', '会话历史')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       <View style={styles.searchRow}>
         <View style={styles.searchGrow}>
           <SearchInput

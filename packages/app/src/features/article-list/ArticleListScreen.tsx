@@ -36,7 +36,6 @@ import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { NewsCover } from '../news/NewsCover'
 import { StoryInlineCoverage } from '../news/StoryInlineCoverage'
 
@@ -247,15 +246,6 @@ export function ArticleListScreen({
     >
       {/* hideHeader = 宿主自带悬浮顶栏(如资讯 Tab),品牌主卡不渲染:
           否则卡身会被绝对定位的顶栏整块压住、只露一截金色下边框(同 FeedbackScreen 口径)。 */}
-      {!hideHeader ? (
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('articleList.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="article-list-hero"
-        />
-      ) : null}
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
 
       {/**
@@ -381,8 +371,7 @@ export function ArticleListScreen({
               const articleCount = item.storyArticleCount ?? 0
               const sourceCount = item.storySourceCount ?? 0
               const hasStory =
-                Boolean(storyId) &&
-                (developmentCount > 0 || sourceCount > 1 || articleCount > 1)
+                Boolean(storyId) && (developmentCount > 0 || sourceCount > 1 || articleCount > 1)
               const isStoryExpanded = Boolean(storyId) && expandedStoryId === storyId
               const developmentChip = developmentCount
                 ? feedText(
@@ -478,9 +467,7 @@ export function ArticleListScreen({
                         </View>
                       ) : null}
                       <Tappable
-                        onPress={() =>
-                          setExpandedStoryId(isStoryExpanded ? null : storyId)
-                        }
+                        onPress={() => setExpandedStoryId(isStoryExpanded ? null : storyId)}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: isStoryExpanded }}
                         style={styles.storyToggle}

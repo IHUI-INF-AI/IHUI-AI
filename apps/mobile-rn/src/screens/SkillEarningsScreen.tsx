@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -86,12 +86,6 @@ export function SkillEarningsScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('earningsScreen.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={2} />
         ) : error ? (

@@ -35,7 +35,6 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 与 web `/downloads.json` 出口同形的三态（live 取到真值 / snapshot 构建期底稿 / unavailable 该端无货） */
 export type DownloadSourceKind = 'live' | 'snapshot' | 'unavailable'
@@ -109,19 +108,6 @@ export function DownloadHubScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI DOWNLOAD"
-          title={t('nav.downloadTitle')}
-          subtitle={t('downloadHub.heroSubtitle')}
-          metric={{
-            value: String(DOWNLOAD_PLATFORMS.length),
-            label: t('downloadHub.heroPlatformsLabel'),
-          }}
-          icon={<Monitor size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-          testID="download-hero"
-        />
-
         {state === 'loading' ? (
           <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         ) : null}

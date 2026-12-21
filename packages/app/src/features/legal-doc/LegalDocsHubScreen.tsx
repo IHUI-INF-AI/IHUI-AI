@@ -10,7 +10,6 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
@@ -144,13 +143,6 @@ export function LegalDocsHubScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('legal.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="legal-doc-hero"
-      />
       {/* 三类文书切换走全仓唯一分段页签(原横滑条 2026-12-09 归一) */}
       <SegmentedTabs
         testID="legal-docs-switch"

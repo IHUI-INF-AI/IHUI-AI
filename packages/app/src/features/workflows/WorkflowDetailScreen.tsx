@@ -34,7 +34,6 @@ import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import {
@@ -156,13 +155,6 @@ export function WorkflowDetailScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('workflowsPage.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="workflows-hero"
-        />
         <ErrorState
           message={error}
           onRetry={onRefresh}
@@ -176,13 +168,6 @@ export function WorkflowDetailScreen({
   if (loading && !workflow) {
     return (
       <PageShell style={styles.container} header={header}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('workflowsPage.detailTitle')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="workflows-hero"
-        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
         </ScrollView>
@@ -242,13 +227,6 @@ export function WorkflowDetailScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('workflowsPage.detailTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="workflows-hero"
-      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}

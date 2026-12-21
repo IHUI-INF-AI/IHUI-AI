@@ -31,7 +31,6 @@ import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
 import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
@@ -305,13 +304,6 @@ export function ConversationImportScreen({
     <>
       <ErrorToast message={toastError} />
       <ScrollView style={styles.container} contentContainerStyle={styles.body}>
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('conversationImport.pageTitle')}
-          subtitle={t('conversationImport.desc')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         {/* Step 1:来源 */}
         <Text style={styles.sectionTitle}>{t('conversationImport.sourcesTitle')}</Text>
         <View style={styles.sourceGrid}>

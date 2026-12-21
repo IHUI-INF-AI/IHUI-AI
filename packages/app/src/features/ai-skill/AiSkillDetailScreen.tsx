@@ -29,7 +29,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
@@ -176,13 +175,6 @@ export function AiSkillDetailScreen({
       actions={<View style={styles.headerSidePlaceholder} />}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('aiSkillDetail.prompt')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="ai-skill-hero"
-      />
       <ErrorToast message={invokeError || ratingError} />
       {/* 顶部导航行:返回 / 标题(路由参数 name)/ 占位 */}
 

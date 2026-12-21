@@ -34,7 +34,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BrandHero, TextField, ErrorToast } from '@ihui/rn-app'
+import { TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -242,13 +242,6 @@ export default function DataRightsScreen() {
         <NavBar title={t('dataRights.title')} onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('dataRights.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-
         {erased ? (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('dataRights.eraseSuccess')}</Text>

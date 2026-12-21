@@ -153,7 +153,6 @@
       "apps/mobile-rn/src/screens/VipScreen.tsx": 2,
       "apps/mobile-rn/src/screens/VipServiceScreen.tsx": 1,
       "packages/app/src/components/BarHaloMask.tsx": 3,
-      "packages/app/src/components/BrandHero.tsx": 11,
       "packages/app/src/components/GenericListScreen.tsx": 7,
       "packages/app/src/components/LabeledField.tsx": 1,
       "packages/app/src/components/MoneyCtaButton.tsx": 14,

@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -65,13 +64,6 @@ export function MyAgentsScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('myAgentsPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="my-agents-hero"
-      />
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}

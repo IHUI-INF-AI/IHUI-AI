@@ -43,7 +43,6 @@ import {
 } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 export type {
@@ -113,13 +112,6 @@ export function LecturerDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teacher.list.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="lecturer-detail-hero"
-        />
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -134,13 +126,6 @@ export function LecturerDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('teacher.list.title')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="lecturer-detail-hero"
-        />
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -154,13 +139,6 @@ export function LecturerDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={info?.nickname ?? t('teacher.list.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="lecturer-detail-hero"
-      />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
         <View style={styles.header}>

@@ -23,7 +23,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import {
   CloseButton,
   badgeTextStyle,
@@ -94,13 +93,6 @@ export function VipBenefitScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={header?.title ?? t('vipBenefit.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="vip-benefit-hero"
-      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
         {header ? (
           <View style={styles.levelHeader}>

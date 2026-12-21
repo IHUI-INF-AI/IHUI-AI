@@ -10,7 +10,6 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
@@ -135,13 +134,6 @@ export function ImageGenGalleryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('imageGenGallery.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="image-gen-gallery-hero"
-      />
       <FlatList
         data={error ? [] : items}
         keyExtractor={(item) => item.id}

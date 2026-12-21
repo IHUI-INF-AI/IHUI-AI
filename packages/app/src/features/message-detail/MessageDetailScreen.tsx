@@ -12,7 +12,6 @@ import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDetailData, MessageDetailScreenProps }
@@ -56,13 +55,6 @@ export function MessageDetailScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('messageDetail.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="message-detail-hero"
-      />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error || !message ? (

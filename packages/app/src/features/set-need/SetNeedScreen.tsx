@@ -27,7 +27,6 @@ import {
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { AppImage, Button } from '@ihui/ui-native'
 export interface SetNeedScreenProps {
@@ -110,13 +109,6 @@ export function SetNeedScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="设置需求"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="set-need-hero"
-      />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

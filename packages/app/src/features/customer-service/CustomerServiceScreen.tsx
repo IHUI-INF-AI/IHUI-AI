@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 客服共享屏 — props 注入式跨端组件 */
@@ -58,13 +57,6 @@ export function CustomerServiceScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('customerService.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="customer-service-hero"
-      />
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.row}>

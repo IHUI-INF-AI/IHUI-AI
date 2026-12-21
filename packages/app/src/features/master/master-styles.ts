@@ -165,7 +165,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         backgroundColor: tk.surface.bg,
       },
       // 接入统一输入卡（2026-12-17）：PageFrame 给整块非滚动正文加了 pagePadX，
-      // 而 InputArea 自身已按 pagePadX 内缩；槽位反向抵消一层，卡片才和页头/BrandHero
+      // 而 InputArea 自身已按 pagePadX 内缩；槽位反向抵消一层，卡片才和页头
       // 落在同一条 16dp 对齐线上，而不是缩成 32dp。
       // 顶部留出 12dp 呼吸：滚动区内容在槽位之前被裁切，没有这道缝，卡片会和「连续对话」贴在一起。
       composerSlot: {
@@ -192,7 +192,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderColor: tk.line.selected,
       },
       sendButton: { width: rnControlHeight.medium },
-            sendButtonText: {
+      sendButtonText: {
         fontSize: rnType.bodySm.size,
         lineHeight: rnType.bodySm.lineHeight,
         fontWeight: FONT_WEIGHTS.bold,

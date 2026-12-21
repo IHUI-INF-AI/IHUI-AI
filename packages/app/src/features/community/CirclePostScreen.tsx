@@ -19,7 +19,6 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, Button, Loading } from '@ihui/ui-native'
@@ -94,13 +93,6 @@ export function CirclePostScreen({
       title={t('circlePostPage.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('circlePostPage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="community-hero"
-      />
       <Text style={styles.cardTitle}>{t('circlePostPage.cardTitle')}</Text>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

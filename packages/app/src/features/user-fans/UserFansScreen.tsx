@@ -10,8 +10,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createUserFansStyles } from './user-fans-styles'
 import { Avatar, Button } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * 粉丝列表跨端共享屏 —— RN 端(及后续任何承载端)的唯一渲染真相源。
@@ -84,13 +83,6 @@ export function UserFansScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('userFans.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="user-fans-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

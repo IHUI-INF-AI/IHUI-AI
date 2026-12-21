@@ -12,10 +12,9 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+
 import { Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -102,13 +101,6 @@ export function MasterHealthScreen({
         </View>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('masterHealth.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-hero"
-      />
       <View style={styles.body} testID={testID}>
         {showSkeleton ? (
           <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />

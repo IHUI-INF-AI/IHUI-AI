@@ -16,7 +16,13 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { BUTTON_DISABLED_OPACITY, badgeBox, buttonForeground, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import {
+  BUTTON_DISABLED_OPACITY,
+  badgeBox,
+  buttonForeground,
+  cardSurface,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -63,17 +69,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾);块间距取 web 的 space-y-4(16) */
     scrollFlush: { padding: 0, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.lg },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     /* 页签外观由共享组件 SegmentedTabs 自带(与分类菜单同一套令牌),这里只留外层间距,
        不再各自写一套容器/胶囊/文字样式 */
     tabRowSpacing: {

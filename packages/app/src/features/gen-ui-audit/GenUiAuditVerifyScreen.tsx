@@ -32,7 +32,6 @@ import { fetchApi } from '@ihui/api-client'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { ErrorState } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 
@@ -177,13 +176,6 @@ export function GenUiAuditVerifyScreen({
       backLabel={t('genUiVerify.title')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('genUiVerify.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="gen-ui-audit-hero"
-      />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.kicker}>{t('genUiVerify.kicker')}</Text>
         <Text style={styles.subtitle}>{t('genUiVerify.subtitle')}</Text>

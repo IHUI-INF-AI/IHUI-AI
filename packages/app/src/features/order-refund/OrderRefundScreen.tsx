@@ -23,7 +23,6 @@ import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Refreshable, OptionChip } from '@ihui/ui-native'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
@@ -115,13 +114,6 @@ export function OrderRefundScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('orderRefund.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="order-refund-hero"
-      />
       <ErrorToast message={error && orders.length > 0 ? error : null} />
 
       {submitSuccess ? (

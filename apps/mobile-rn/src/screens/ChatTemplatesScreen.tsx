@@ -34,7 +34,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
+import { CategoryMenu, ErrorState, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -239,13 +239,6 @@ export default function ChatTemplatesScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <BrandHero
-              colorScheme={resolvedTheme}
-              eyebrow="IHUI AI"
-              title={t('chatTemplates.title')}
-              style={{ marginBottom: rnSpacing.sm }}
-            />
-
             <Text style={styles.subtitle}>{t('chatTemplates.subtitle')}</Text>
             <SearchInput
               colorScheme={resolvedTheme}

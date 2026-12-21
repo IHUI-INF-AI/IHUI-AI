@@ -19,7 +19,6 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
@@ -86,13 +85,6 @@ export function KnowledgeCreateScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('knowledgeCreate.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="knowledge-base-hero"
-      />
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
 
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">

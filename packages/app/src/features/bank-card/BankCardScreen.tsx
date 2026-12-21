@@ -24,7 +24,6 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Checkbox, Refreshable, Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -160,13 +159,6 @@ export function BankCardScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('bankCard.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="bank-card-hero"
-      />
       {error ? <ErrorToast message={error} /> : null}
       {actionError ? <ErrorToast message={actionError} /> : null}
       {formToastError ? <ErrorToast message={formToastError} /> : null}

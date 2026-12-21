@@ -168,14 +168,11 @@ describe('邀请记录与优惠券两屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('invite-hero')).toBeTruthy()
-    expect(getByText('IHUI INVITE')).toBeTruthy()
-    expect(getByText('invite.heroCountLabel')).toBeTruthy()
     expect(getByText('IHUI2026')).toBeTruthy()
     expect(getByTestId('invite-card-r1')).toBeTruthy()
   })
 
-  it('优惠券页展示品牌主卡、当前券数量、状态页签与券卡片锚点', () => {
+  it('优惠券页展示状态页签与券卡片锚点', () => {
     const { getByTestId, getByText } = render(
       <CouponScreen
         t={t}
@@ -199,9 +196,6 @@ describe('邀请记录与优惠券两屏品牌化精修', () => {
         colorScheme="light"
       />,
     )
-    expect(getByTestId('coupon-hero')).toBeTruthy()
-    expect(getByText('IHUI COUPONS')).toBeTruthy()
-    expect(getByText('coupon.heroCountLabel')).toBeTruthy()
     expect(getByTestId('coupon-tab-switch')).toBeTruthy()
     expect(getByTestId('coupon-card-c1')).toBeTruthy()
   })

@@ -17,7 +17,6 @@ import { Switch } from '@ihui/ui-native'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -96,13 +95,6 @@ export function MemberSettingsScreen({
       subtitle={saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('memberSettings.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="member-settings-hero"
-      />
       <ScrollView contentContainerStyle={styles.body}>
         {renderGroup(t('memberSettings.notification'), 'notifications', NOTIF_KEYS, notifications)}
         {renderGroup(t('memberSettings.privacy'), 'privacy', PRIVACY_KEYS, privacy)}

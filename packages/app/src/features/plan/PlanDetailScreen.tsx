@@ -34,7 +34,6 @@ import {
   type PlanVersionSnapshot,
 } from './plan-version-core'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, OptionChip, Tappable } from '@ihui/ui-native'
 export interface PlanDetailScreenProps {
@@ -171,13 +170,6 @@ export function PlanDetailScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('planPage.edit')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="plan-hero"
-        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         </ScrollView>
@@ -212,13 +204,6 @@ export function PlanDetailScreen({
         }
         colorScheme={colorScheme}
       >
-        <BrandHero
-          colorScheme={colorScheme}
-          eyebrow="IHUI AI"
-          title={t('planPage.edit')}
-          style={{ marginBottom: rnSpacing.sm }}
-          testID="plan-hero"
-        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <EmptyState
@@ -312,13 +297,6 @@ export function PlanDetailScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('planPage.edit')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="plan-hero"
-      />
       <ScrollView contentContainerStyle={styles.scroll}>
         {confirmOpen ? (
           <View style={styles.confirmBox}>

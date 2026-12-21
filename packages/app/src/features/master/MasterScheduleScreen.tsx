@@ -15,11 +15,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
-import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
 import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { TextField } from '../../components/TextField'
@@ -522,13 +521,6 @@ export function MasterScheduleScreen({
         </View>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="定时任务"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-schedule-hero"
-      />
       <View style={styles.body} testID={testID}>
         {loading && items.length === 0 ? (
           <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />

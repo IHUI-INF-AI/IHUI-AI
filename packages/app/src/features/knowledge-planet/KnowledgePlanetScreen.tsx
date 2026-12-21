@@ -26,7 +26,6 @@ import {
 } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -56,13 +55,6 @@ export function KnowledgePlanetScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('knowledgePlanet.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="knowledge-planet-hero"
-      />
       {planet ? (
         <View style={styles.planetCard}>
           <View style={styles.planetIcon}>

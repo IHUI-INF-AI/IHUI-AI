@@ -12,13 +12,12 @@ import { TextField } from '../../components/TextField'
 import { createAccountPoolStyles } from './account-pool-styles'
 import { AccountPoolRowCard } from './account-pool-row'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, Refreshable } from '@ihui/ui-native'
 import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
 export { ACCOUNT_POOL_PROVIDERS }
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface AccountPoolRow {
   id: string
@@ -99,13 +98,6 @@ export function AccountPoolScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('accountPool.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="account-pool-hero"
-      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}

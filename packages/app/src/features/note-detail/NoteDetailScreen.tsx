@@ -17,7 +17,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -71,13 +70,6 @@ export function NoteDetailScreen({
       title={item.title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('noteDetail.loadFailed')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="note-detail-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.metaRow}>
           <Text style={styles.author}>{item.author}</Text>

@@ -11,7 +11,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 退款历史/Props 类型 re-export(单一来源 @ihui/types) */
@@ -47,13 +46,6 @@ export function RefundHistoryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('refundHistory.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="refund-history-hero"
-      />
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (

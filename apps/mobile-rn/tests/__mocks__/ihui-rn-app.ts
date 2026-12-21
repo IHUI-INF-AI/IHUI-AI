@@ -146,13 +146,8 @@ export { MoreLink } from '../../../../packages/app/src/components/MoreLink'
 // 替身必须镜像真实导出面,否则渲染到即 "Element type is invalid: got: undefined"。
 export { SectionHeader } from '../../../../packages/app/src/components/SectionHeader'
 export type { SectionHeaderProps } from '../../../../packages/app/src/components/SectionHeader'
-// 2026-12-17:品牌首屏主卡与屏幕空态四件套已从共享包公开导出,替身必须镜像真实导出面,
-// 否则走别名的套件在取 BrandHero/EmptyState 时会抛 "No ... export is defined on the mock"。
-export { BrandHero } from '../../../../packages/app/src/components/BrandHero'
-export type {
-  BrandHeroMetric,
-  BrandHeroProps,
-} from '../../../../packages/app/src/components/BrandHero'
+// 2026-12-17:屏幕空态四件套已从共享包公开导出,替身必须镜像真实导出面,
+// 否则走别名的套件在取 EmptyState 时会抛 "No ... export is defined on the mock"。
 export { EmptyState } from '../../../../packages/app/src/components/ScreenStates'
 export type { EmptyStateProps } from '../../../../packages/app/src/components/ScreenStates'
 // 2026-10-30(票 L30756):回屏/回前台重取收口到共享层后,`useRefreshOnFocus` 薄壳从本包入口取

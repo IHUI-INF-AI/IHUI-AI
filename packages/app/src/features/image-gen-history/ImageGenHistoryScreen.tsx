@@ -20,7 +20,6 @@ import type { TFunction } from '../../types'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
@@ -165,13 +164,6 @@ export function ImageGenHistoryScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('imageGen.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="image-gen-history-hero"
-      />
       {/* 顶部导航行:返回 / 标题 / 生成入口(跳转由 wrapper 的 onCreate 决定) */}
 
       {/* 历史/收藏双 Tab */}

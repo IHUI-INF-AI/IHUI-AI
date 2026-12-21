@@ -18,7 +18,6 @@ import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { CreditCard } from 'lucide-react-native'
 
@@ -109,13 +108,6 @@ export function PaymentScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('payment.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="payment-hero"
-      />
       {onChannelChange ? (
         <View style={styles.channelRow}>
           {(['wechat', 'alipay'] as const).map((key) => (

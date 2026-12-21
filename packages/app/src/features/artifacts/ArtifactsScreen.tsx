@@ -35,7 +35,6 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /**
@@ -344,13 +343,6 @@ export function ArtifactsScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('artifacts.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="artifacts-hero"
-      />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>

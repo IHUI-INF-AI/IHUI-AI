@@ -20,7 +20,6 @@ import {
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Button, Tappable } from '@ihui/ui-native'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 换绑手机共享屏 — props 注入式跨端组件(wrapper 负责 fetchApi + setInterval 倒计时)。
  *  用户可见文案一律走注入的 t(),键与 web 同源(门 291)。 */
@@ -62,13 +61,6 @@ export function ChangePhoneScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('user.profile.changePhoneTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-      />
-
       {oldPhone ? (
         <>
           <View style={styles.fieldGroup}>
@@ -327,7 +319,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.sm,
     },
-        submitText: {
+    submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,

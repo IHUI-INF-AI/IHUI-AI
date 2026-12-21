@@ -21,7 +21,6 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -117,13 +116,6 @@ export function MessageChatScreen({
       title={title}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('messageChat.send')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="message-chat-hero"
-      />
       <FlatList
         ref={(r) => {
           listRef.current = r

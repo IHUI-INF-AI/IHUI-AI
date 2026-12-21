@@ -21,10 +21,9 @@ import type { TFunction } from '../../types'
 import { useDetailBack } from '../../hooks/use-detail-back'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { iconOfUseCase } from './use-case-icons'
 import { createUseCaseStyles } from './use-case-styles'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface UseCaseScreenProps {
   t: TFunction
@@ -64,9 +63,7 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
             <SimpleCaseDetail
               item={active}
               styles={styles}
-              tk={tk}
               t={t}
-              colorScheme={colorScheme}
               onPickAll={() => setActiveId(null)}
             />
           ) : active.kind === 'extended' ? (
@@ -75,7 +72,6 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
               styles={styles}
               tk={tk}
               t={t}
-              colorScheme={colorScheme}
               onPickAll={() => setActiveId(null)}
             />
           ) : (
@@ -84,7 +80,6 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
               styles={styles}
               tk={tk}
               t={t}
-              colorScheme={colorScheme}
               onPickAll={() => setActiveId(null)}
             />
           )
@@ -142,31 +137,19 @@ function RichCaseDetail({
   styles,
   tk,
   t,
-  colorScheme,
   onPickAll,
 }: {
   item: UseCaseIndexItem
   styles: Styles
   tk: AppThemeTokens
   t: TFunction
-  colorScheme?: 'light' | 'dark'
   onPickAll: () => void
 }) {
   const useCase: UseCase | undefined = USE_CASES[item.id as UseCase['id']]
-  const Icon = iconOfUseCase(item.iconName)
   if (!useCase) return null
 
   return (
     <>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow={item.badge}
-        title={item.title}
-        subtitle="基于 IHUI AI 全栈 AI 操作系统搭建,Apache 2.0 开源,支持私有化。"
-        icon={<Icon size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="use-case-hero"
-      />
       <View style={styles.metricRow}>
         {useCase.metrics.map((m) => (
           <View key={m.label} style={styles.metricItem}>
@@ -237,33 +220,19 @@ function RichCaseDetail({
 function SimpleCaseDetail({
   item,
   styles,
-  tk,
   t,
-  colorScheme,
   onPickAll,
 }: {
   item: UseCaseIndexItem
   styles: Styles
-  tk: AppThemeTokens
   t: TFunction
-  colorScheme?: 'light' | 'dark'
   onPickAll: () => void
 }) {
   const config = SIMPLE_USE_CASES[item.id]
-  const Icon = iconOfUseCase(item.iconName)
   if (!config) return null
 
   return (
     <>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow={config.scenario}
-        title={config.title}
-        subtitle={t('useCase.subtitle')}
-        icon={<Icon size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="use-case-hero"
-      />
       <View style={styles.metricRow}>
         {config.metrics.map((m) => (
           <View key={m.label} style={styles.metricItem}>
@@ -317,31 +286,19 @@ function ExtendedCaseDetail({
   styles,
   tk,
   t,
-  colorScheme,
   onPickAll,
 }: {
   item: UseCaseIndexItem
   styles: Styles
   tk: AppThemeTokens
   t: TFunction
-  colorScheme?: 'light' | 'dark'
   onPickAll: () => void
 }) {
   const config = RICH_USE_CASES[item.id]
-  const Icon = iconOfUseCase(item.iconName)
   if (!config) return null
 
   return (
     <>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow={config.heroBadge}
-        title={config.title}
-        subtitle={config.subtitle}
-        icon={<Icon size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="use-case-hero"
-      />
       <View style={styles.metricRow}>
         {config.metrics.map((m) => (
           <View key={m.label} style={styles.metricItem}>

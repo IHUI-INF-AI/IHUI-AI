@@ -13,9 +13,15 @@ import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Checkbox, Tappable, Refreshable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  Checkbox,
+  Tappable,
+  Refreshable,
+  BUTTON_DISABLED_OPACITY,
+} from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -166,13 +172,6 @@ export function KnowledgeBaseScreen({
         </PageShell.Header>
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('knowledgeBase.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="knowledge-base-hero"
-      />
       {/* 顶部导航行:返回 / 标题 / 新建入口(跳转由 wrapper 的 onCreate 决定) */}
 
       {onToggleSelectionMode ? (

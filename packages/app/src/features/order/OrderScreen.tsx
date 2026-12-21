@@ -21,7 +21,6 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -129,13 +128,6 @@ export function OrderScreen({
         />
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('order.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="order-hero"
-      />
       <SearchInput
         colorScheme={colorScheme}
         containerStyle={styles.searchInput}

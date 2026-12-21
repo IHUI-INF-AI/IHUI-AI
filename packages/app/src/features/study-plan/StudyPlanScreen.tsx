@@ -20,7 +20,6 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -89,13 +88,6 @@ export function StudyPlanScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('studyPlan.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="study-plan-hero"
-      />
       <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (

@@ -23,7 +23,6 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 export interface SiteCoverageScreenProps {
   t: TFunction
@@ -58,13 +57,6 @@ export function SiteCoverageScreen({ t, colorScheme = 'light', onBack }: SiteCov
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('siteCoverage.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="site-coverage-hero"
-      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.intro}>{t('siteCoverage.intro')}</Text>
 

@@ -23,7 +23,6 @@ import {
 import { LabeledField } from '../../components/LabeledField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
-import { BrandHero } from '../../components/BrandHero'
 export type { StageOption, StudyCategory, StudyPublishScreenProps }
 
 /** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
@@ -464,12 +463,6 @@ export function StudyPublishScreen({
 
   return (
     <View style={styles.root}>
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="发布作品"
-        style={{ marginBottom: rnSpacing.sm }}
-      />
       {/* 合集/视频发布形态切换走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="study-publish-mode-switch"

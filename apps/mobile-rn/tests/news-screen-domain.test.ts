@@ -187,12 +187,14 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(categoryScreen).not.toContain('useCallback(() => {},')
   })
 
-  it('共享分类屏 hero 标题用分类名而不是分页文案「上一页」', () => {
+  it('共享分类屏标题用分类名而不是分页文案「上一页」', () => {
     const sharedCategory = read('packages/app/src/features/news/NewsCategoryScreen.tsx')
-    expect(sharedCategory, 'BrandHero 不得再误用 news.prev(上一页)').not.toContain(
+    expect(sharedCategory, '共享分类页不得再误用 news.prev(上一页)').not.toContain(
       "title={t('news.prev')}",
     )
-    expect(sharedCategory).toContain("title={categoryName || t('news.title')}")
+    expect(sharedCategory).toMatch(
+      /(?:title=\{categoryName \|\| t\('news\.title'\)\}|<Text[^>]*>\{categoryName \|\| t\('news\.title'\)\}<\/Text>)/,
+    )
   })
 
   it('资讯详情页与 Web 共用 getNewsById + 共享归一,不各自定义裸行与标签拆分', () => {

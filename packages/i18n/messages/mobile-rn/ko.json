@@ -152,8 +152,6 @@
     "grantRuleConfirmContent": "명령 \"{prefix}…\"은(는) 고위험 작업에 해당합니다. 허용하면 90일 동안 유사한 명령은 다시 묻지 않으며, 사용에 따른 위험은 본인이 부담합니다."
   },
   "nav": {
-    "master": "AI 총괄",
-    "masterHint": "한마디로 맡기면 스스로 나눠 각 에이전트에 배분합니다",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"
@@ -362,8 +360,7 @@
       "n4t": "4. 개인정보 보호 ",
       "n4b": "개발자는 사용자 개인정보를 엄격히 보호하며 유출·판매·부당 사용을 해서는 안 됩니다.",
       "n5t": "5. 기술 표준 ",
-      "n5b": "개발자는 산업 표준에 부합하는 기술 서비스를 제공하여 기술 방안의 실현 가능성과 신뢰성을 확보해야 합니다.",
-      "heroSubtitle": "요구사항을 올리면 AI와 개발자가 직접 구현해 드립니다"
+      "n5b": "개발자는 산업 표준에 부합하는 기술 서비스를 제공하여 기술 방안의 실현 가능성과 신뢰성을 확보해야 합니다."
     }
   },
   "login": {
@@ -1785,9 +1782,6 @@
     "payFailed": "결제 실패"
   },
   "about": {
-    "heroBadge": "지후이 AI 소개",
-    "heroTitle": "하나의 코드, 6개 클라이언트, 하나의 AI",
-    "heroSubtitle": "IHUI AI는 오픈 소스 풀스택 AI 운영 체제로, Agent 설계, 지식 베이스, 다중 모델 스케줄링, 크로스 플랫폼 협업 및 팀 운영을 하나의 플랫폼에 통합합니다.",
     "storyBadge": "우리의 이야기",
     "storyTitle": "왜 IHUI AI를 만들었나요?",
     "storyP1": "2024년, 우리는 기업이 AI를 도입할 때 보편적으로 직면하는 '4대 난제'를 발견했습니다: 모델 선택의 어려움, 지식 베이스 연동의 어려움, 크로스 플랫폼 배포의 어려움, 팀 협업 및 과금의 어려움. 시중의 제품들은 하나만 해결하거나, 클로즈드 소스로 종속되거나, 너무 비싸서 사용하기 어렵습니다.",
@@ -1910,8 +1904,7 @@
     "resetDone": "초기화됨",
     "saveFailed": "저장 실패",
     "saved": "저장되었습니다",
-    "tokenRequired": "토큰을 입력하세요",
-    "heroSubtitle": "모델 엔드포인트와 키를 설정해 나만의 AI를 연결하세요"
+    "tokenRequired": "토큰을 입력하세요"
   },
   "appPermission": {
     "intro": "이 앱은 최소 필요 원칙에 따라 시스템 권한을 요청합니다. 모든 권한은 사용자의 동의를 받아 사용되며, 언제든지 기기의 「설정 - 권한 관리」에서 권한을 확인, 변경 또는 회수할 수 있습니다. 필수적인 권한을 회수하더라도 앱의 다른 기능은 정상적으로 사용할 수 있습니다."
@@ -1991,9 +1984,7 @@
     "title": "내 쿠폰",
     "validUntil": "유효기간",
     "use": "지금 사용",
-    "couponCenter": "쿠폰센터",
-    "heroSubtitle": "결제 전에 쿠폰을 챙겨 매번 더 알뜰하게",
-    "heroCountLabel": "장 쿠폰"
+    "couponCenter": "쿠폰센터"
   },
   "courseAnnex": {
     "title": "강좌 첨부 자료",
@@ -2259,9 +2250,7 @@
     "empty": "즐겨찾기가 없습니다",
     "loadFailed": "즐겨찾기 실패",
     "deleteTitle": "즐겨찾기 삭제",
-    "deleteFailed": "삭제 실패",
-    "heroSubtitle": "저장한 콘텐츠를 언제든 다시 확인하세요",
-    "heroCountLabel": "개 저장됨"
+    "deleteFailed": "삭제 실패"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -2322,9 +2311,7 @@
     "statusCompleted": "완료",
     "statusPending": "대기 중",
     "loadFailed": "초대 불러오기 실패",
-    "shareText": "지혜 AI 함께 배워요!",
-    "heroSubtitle": "친구를 초대하면 둘 다 보상을 받아요",
-    "heroCountLabel": "명 초대됨"
+    "shareText": "지혜 AI 함께 배워요!"
   },
   "learnDevelop": {
     "title": "학습 개발",
@@ -2475,9 +2462,7 @@
     "balance": "현재 잔액",
     "empty": "내역이 없습니다",
     "balanceAfter": "변동 후 잔액",
-    "loadFailed": "기록 불러오기 실패",
-    "heroSubtitle": "적립과 사용 내역을 한눈에 확인하세요",
-    "heroCountLabel": "개 기록"
+    "loadFailed": "기록 불러오기 실패"
   },
   "postCreate": {
     "title": "게시글 작성",
@@ -2555,12 +2540,10 @@
     "title": "순위",
     "attention": "관심도",
     "wanSuffix": "{v}만",
-    "pointsUnit": "점",
     "anonShort": "익명",
     "histFallback": "기록 대화",
     "historyBoard": "과거 랭킹",
-    "visitorName": "랭킹 게스트",
-    "myRank": "내 순위"
+    "visitorName": "랭킹 게스트"
   },
   "rankingDetail": {
     "rank": "순위",
@@ -2666,7 +2649,6 @@
       "note": "노트",
       "agent": "에이전트"
     },
-    "scope": "강좌, 게시글, 게시물, 노트, 에이전트 검색",
     "startTyping": "검색어를 입력하세요"
   },
   "mcpProjects": {
@@ -3046,9 +3028,7 @@
   },
   "points": {
     "title": "포인트 센터",
-    "subtitle": "포인트, 레벨, 출석을 확인하세요",
     "dailyCreditHint": "매일 {granted} 포인트 증정, 오늘 남은 {remaining}. 오늘 자정 24:00에 만료, {hours}시간 {minutes}분 남음",
-    "current": "현재 포인트",
     "totalEarned": "누적 획득",
     "totalSpent": "누적 사용",
     "nextLevel": "{name}까지 {points} 포인트 남음",
@@ -3788,7 +3768,6 @@
   },
   "taskCenter": {
     "title": "작업 센터",
-    "subtitle": "작업을 완료하고 보상을 받으세요",
     "retry": "재시도",
     "empty": "수행 가능한 작업이 없습니다",
     "claimed": "수령 완료",
@@ -3850,11 +3829,9 @@
     "retry": "재시도",
     "empty": "멤버십 등급 정보가 없습니다",
     "currentLevel": "현재 등급",
-    "expireAt": "만료 시간",
     "levelsTitle": "멤버십 등급",
     "duration": "{days}일",
     "benefitsCount": "{count}개 전용 혜택",
-    "daysRemaining": "{count}일 남음",
     "loadFailed": "회원 불러오기 실패",
     "orderCreated": "주문 생성: {orderNo}",
     "purchase": "회원 가입",
@@ -4002,8 +3979,6 @@
     "searchPlaceholder": "에이전트 검색",
     "title": "에이전트 마켓",
     "uses": "사용 횟수",
-    "heroSubtitle": "재사용 가능한 에이전트를 찾아 활용하세요",
-    "heroCountLabel": "개 에이전트",
     "listTitle": "전체 에이전트"
   },
   "agentReviewList": {
@@ -4086,9 +4061,7 @@
     "empty": "질문이 없습니다",
     "loadFailed": "불러오기 실패",
     "title": "Q&A",
-    "views": "조회수",
-    "heroSubtitle": "다른 사람들의 질문을 보고 내 질문도 올려 보세요",
-    "heroCountLabel": "개 질문"
+    "views": "조회수"
   },
   "auth": {
     "account": "계정",
@@ -4202,8 +4175,6 @@
     "retry": "재시도",
     "signFailed": "출석 실패",
     "signSuccess": "출석 완료",
-    "streak": "연속 일수",
-    "subtitle": "매일 출석하고 보상 받기",
     "title": "매일 출석",
     "totalDays": "누적 일수"
   },
@@ -4305,8 +4276,7 @@
     "imagesLabel": "문제 스크린샷 업로드(최대 9장)",
     "imagePickFailed": "이미지 선택 실패, 다시 시도해주세요",
     "pickImages": "이미지 선택",
-    "field_contact": "연락처",
-    "heroSubtitle": "겪은 문제나 아이디어를 알려 주시면 더 나은 제품을 만듭니다"
+    "field_contact": "연락처"
   },
   "feedbackDetail": {
     "content": "내용",
@@ -4319,16 +4289,12 @@
     "createdAt": "작성 시간",
     "empty": "기록 없음",
     "loadFailed": "불러오기 실패",
-    "title": "피드백 기록",
-    "heroSubtitle": "보낸 피드백과 처리 진행 상황을 확인하세요",
-    "heroCountLabel": "개 피드백"
+    "title": "피드백 기록"
   },
   "help": {
     "empty": "도움말이 없습니다",
     "loadFailed": "도움말 불러오기 실패",
-    "title": "도움말 센터",
-    "heroSubtitle": "자주 묻는 질문과 사용 가이드를 언제든 확인하고 문제를 직접 알려 주세요",
-    "heroCountLabel": "개 가이드"
+    "title": "도움말 센터"
   },
   "history": {
     "empty": "기록 없음",
@@ -4341,9 +4307,7 @@
       "live": "라이브",
       "note": "노트",
       "post": "게시물"
-    },
-    "heroSubtitle": "최근 본 콘텐츠를 여기서 다시 확인하세요",
-    "heroCountLabel": "개 기록"
+    }
   },
   "legalDoc": {
     "updatedAt": "최종 업데이트"
@@ -4446,9 +4410,7 @@
   "noteList": {
     "empty": "노트가 없습니다",
     "loadFailed": "불러오기 실패",
-    "title": "노트",
-    "heroSubtitle": "영감과 지식 조각을 기록하고 언제든 다시 확인하세요",
-    "heroCountLabel": "개 노트"
+    "title": "노트"
   },
   "notificationList": {
     "viewActive": "활성",
@@ -4470,9 +4432,7 @@
       "order": "주문",
       "social": "소셜",
       "system": "시스템"
-    },
-    "heroSubtitle": "중요 알림, 소통, 주문 진행 상황을 한곳에서 확인하세요",
-    "heroCountLabel": "개 알림"
+    }
   },
   "orderDetail": {
     "actionFailed": "작업이 실패했습니다. 다시 시도해 주세요",
@@ -4501,16 +4461,12 @@
     "empty": "포인트 기록 없음",
     "loadFailed": "포인트 불러오기 실패",
     "title": "포인트 기록",
-    "dailyGrantNote": "일일 증정 포인트는 내역에 표시되지 않습니다. 당일만 유효하며 오늘 자정 24:00에 자동 초기화됩니다",
-    "heroSubtitle": "포인트 증감 내역을 모두 기록해 언제든 확인하세요",
-    "heroCountLabel": "개 내역"
+    "dailyGrantNote": "일일 증정 포인트는 내역에 표시되지 않습니다. 당일만 유효하며 오늘 자정 24:00에 자동 초기화됩니다"
   },
   "pointRule": {
     "empty": "포인트 규칙 없음",
     "loadFailed": "규칙 불러오기 실패",
-    "title": "포인트 규칙",
-    "heroSubtitle": "포인트 적립과 사용 규칙을 확인하세요",
-    "heroCountLabel": "개 규칙"
+    "title": "포인트 규칙"
   },
   "pointsMall": {
     "balance": "포인트 잔액",
@@ -5505,7 +5461,6 @@
   },
   "conversationImport": {
     "pageTitle": "외부 대화 가져오기",
-    "desc": "Claude Code / Codex / Cursor / Aider / WeChat 등 외부 도구의 대화 기록을 플랫폼 대화로 가져옵니다. 가져온 후에는 대화 기록 목록에서 확인할 수 있습니다",
     "sourcesTitle": "대화 소스 선택",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "일반적인 경로: ~/.claude/projects/**/*.jsonl",
@@ -5844,9 +5799,7 @@
     "cannotInstall": "설치할 수 없음",
     "loadFailed": "MCP 스토어 불러오기 실패",
     "actionFailed": "작업 실패, 다시 시도",
-    "empty": "MCP 서버 없음",
-    "heroSubtitle": "AI 기능을 확장하는 MCP 서비스를 찾고 설치하고 관리하세요",
-    "heroInstalledLabel": "개 설치됨"
+    "empty": "MCP 서버 없음"
   },
   "connectors": {
     "title": "커넥터",
@@ -6036,7 +5989,6 @@
   },
   "teamKnowledge": {
     "title": "팀 지식 엔진",
-    "description": "팀 공유 지식: 공간 협업, 구성원 수정, 전 과정 감사",
     "teamPlaceholder": "팀 ID 입력",
     "searchBtn": "조회",
     "newSpaceBtn": "새 공간",
@@ -7032,7 +6984,6 @@
   },
   "statusPage": {
     "title": "시스템 상태",
-    "autoRefreshHint": "60초마다 자동 새로고침",
     "overallOperational": "모든 시스템 정상 작동",
     "overallDegraded": "일부 서비스 성능 저하",
     "overallOutage": "일부 서비스 중단",
@@ -7060,7 +7011,6 @@
   },
   "supportPage": {
     "title": "고객센터",
-    "subtitle": "티켓 제출, 진행 상황 확인, 서비스 평가",
     "tabList": "내 티켓",
     "tabNew": "티켓 제출",
     "fetchFailed": "티켓을 불러오지 못했습니다. 나중에 다시 시도해 주세요",
@@ -7116,7 +7066,6 @@
     "refresh": "새로고침",
     "notFound": "태그를 찾을 수 없음",
     "backToList": "태그 목록으로 돌아가기",
-    "resourceCount": "{count}개 리소스",
     "resourcesTitle": "관련 리소스",
     "emptyResources": "관련 리소스 없음",
     "groupProject": "프로젝트",
@@ -7188,7 +7137,6 @@
   },
   "workflowsPage": {
     "title": "워크플로",
-    "subtitle": "자동화 워크플로 관리",
     "create": "새로 만들기",
     "createTitle": "새 워크플로",
     "createDesc": "자동화 워크플로 생성",
@@ -7385,7 +7333,6 @@
     "videoPromptLabel": "프롬프트",
     "videoPromptPlaceholder": "영상 아이디어를 입력하세요 (예: LLM 작동 원리를 소개하는 30초 AI 과학 영상)",
     "videoRegenerate": "재생성",
-    "videoSubtitle": "프롬프트 하나로 대본·소재·합성·자막 전 과정 자동화",
     "videoTaskId": "작업 ID",
     "videoTitle": "AI 영상 편성",
     "viewDetail": "자세히 보기",
@@ -7412,7 +7359,6 @@
   },
   "planPage": {
     "title": "계획",
-    "subtitle": "목표 지향 계획(이 기기에 저장됨)",
     "create": "새 계획",
     "filterAll": "전체",
     "filterDraft": "초안",
@@ -7522,7 +7468,6 @@
   },
   "studentPage": {
     "title": "학습 센터",
-    "subtitle": "학습 리포트 통계와 빠른 이동",
     "fetchFailed": "불러오지 못했습니다. 나중에 다시 시도해 주세요",
     "retry": "재시도",
     "exportReport": "리포트 내보내기",
@@ -7561,7 +7506,6 @@
   },
   "myCommentsPage": {
     "title": "내 댓글",
-    "subtitle": "내가 작성한 댓글과 대상",
     "targetLabel": "대상",
     "typeArticle": "기사",
     "typeNews": "뉴스",
@@ -7578,7 +7522,6 @@
   },
   "myResourcesPage": {
     "title": "내 리소스",
-    "subtitle": "내가 업로드한 리소스",
     "statusPending": "심사 대기",
     "statusPublished": "게시됨",
     "statusOffline": "내려됨",
@@ -7586,7 +7529,6 @@
   },
   "offlineRecordsPage": {
     "title": "오프라인 학습 기록",
-    "subtitle": "오프라인 학습 시간과 자료 기록",
     "create": "기록 추가",
     "createTitle": "오프라인 학습 기록 새로 만들기",
     "editTitle": "오프라인 학습 기록 편집",
@@ -7606,15 +7548,13 @@
   },
   "toolsPage": {
     "title": "도구 센터",
-    "subtitle": "플랫폼이 제공하는 다양한 도구를 이용해 보세요",
     "empty": "도구가 없습니다",
     "categoryAi": "AI 도구",
     "categoryDev": "개발 도구",
     "categoryEfficiency": "효율 도구",
     "fetchFailed": "도구 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
     "refresh": "새로고침",
-    "openFailed": "이 링크를 열 수 없습니다",
-    "heroCountLabel": "개 도구"
+    "openFailed": "이 링크를 열 수 없습니다"
   },
   "pdfToolsPage": {
     "title": "PDF 도구",
@@ -7956,9 +7896,7 @@
     "empty": "메모가 없습니다",
     "titlePlaceholder": "제목",
     "contentPlaceholder": "본문",
-    "groupPlaceholder": "그룹(선택)",
-    "heroSubtitle": "떠오른 생각을 메모하고 한 번에 대화에 삽입하세요",
-    "heroCountLabel": "개 노트"
+    "groupPlaceholder": "그룹(선택)"
   },
   "scanLogin": {
     "menuTitle": "스캔",
@@ -8018,7 +7956,6 @@
     "title": "쪽지",
     "subtitle": "플랫폼 사용자와 1:1 비공개 대화",
     "searchPlaceholder": "연락처 검색...",
-    "loading": "로딩 중...",
     "empty": "대화 없음",
     "error": "로드 실패",
     "you": "나",
@@ -8142,7 +8079,6 @@
       "nextPage": "다음"
     },
     "profile": {
-      "changePhoneTitle": "전화번호 변경",
       "newPhonePlaceholder": "새 전화번호 입력",
       "codePlaceholder": "6자리 인증코드 입력",
       "sendNewCode": "새 코드 받기",
@@ -8605,7 +8541,6 @@
   },
   "eduMarking": {
     "title": "AI 과제 채점",
-    "subtitle": "과제 사진 한 장이면 AI가 문항별로 채점합니다",
     "subject": "과목",
     "subjectPlaceholder": "예: 수학",
     "maxScore": "만점",
@@ -8911,7 +8846,6 @@
   "comparePage": {
     "title": "제품 비교",
     "intro": "다른 AI 플랫폼과 항목별로 비교합니다(공개 자료 기준, 2026-12).",
-    "deepCompare": "심층 비교",
     "supported": "지원",
     "unsupported": "미지원",
     "covered": "{count}/{total}개 항목 지원",
@@ -8927,17 +8861,14 @@
     "howItWorks": "도입 단계",
     "benefits": "핵심 효과",
     "allUseCases": "모든 사례 보기",
-    "subtitle": "IHUI AI 풀스택 AI OS 기반: 30분 내 가동, 6개 단말 배포, Apache 2.0, 프라이빗 배포 지원.",
     "capabilities": "개 핵심 기능",
     "steps": "단계 도입",
     "cases": "고객 사례",
     "toolchain": "기술 스택"
   },
   "company": {
-    "title": "내 회사",
     "capabilities": "전사 역량 라이브러리",
     "department": "부서",
-    "heroMeta": "{d}개 부서 · {c}개 역량 · {p}개 등록 진입점",
     "searchPlaceholder": "역량, 요약, 페이지 이름 또는 경로 검색",
     "allDepartments": "전체 부서",
     "capabilityCount": "{n}개",
@@ -9150,10 +9081,6 @@
   },
   "masterArtifacts": {
     "openFailed": "이 산출물을 지금 열 수 없습니다. 다시 시도하거나 다운로드해서 확인하세요."
-  },
-  "switchPrefs": {
-    "heroSubtitle": "사용 습관에 맞춰 기능을 켜고 끄면 즉시 적용됩니다",
-    "heroCountLabel": "개 설정"
   },
   "mobileDashboardPage": {
     "devices": {

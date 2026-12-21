@@ -13,10 +13,9 @@ import { loadAboutContent } from './about-content'
 import type { AboutFeatureEntry } from '@ihui/shared/constants'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /**
  * 「关于我们」跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
  *
@@ -134,14 +133,6 @@ export function AboutScreen({
     >
       <ScrollView contentContainerStyle={styles.scroll}>
         <>
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow={t('about.heroBadge')}
-            title={t('about.heroTitle')}
-            subtitle={t('about.heroSubtitle')}
-            style={{ marginBottom: rnSpacing.sm }}
-            testID="about-hero"
-          />
           {appVersion ? (
             <Text style={styles.versionText}>{t('about.version', { version: appVersion })}</Text>
           ) : null}

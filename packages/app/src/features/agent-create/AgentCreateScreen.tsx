@@ -21,7 +21,6 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -69,13 +68,6 @@ export function AgentCreateScreen({
       title={t('agent.createTitle')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agent.createTitle')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-create-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {notice ? (
           <View style={styles.noticeBox} testID="agent-create-prefill-notice">
@@ -152,12 +144,7 @@ export function AgentCreateScreen({
             </Button>
           </View>
         ) : null}
-        <Button
-          variant="default"
-          style={styles.submitBtn}
-          onPress={onSubmit}
-          disabled={saving}
-        >
+        <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={saving}>
           <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
         </Button>
       </ScrollView>

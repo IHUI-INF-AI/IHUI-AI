@@ -7,7 +7,6 @@ import { ArrowRight, Code, Wrench, Zap } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BrandHero } from '../../components/BrandHero'
 import { SectionHeader } from '../../components/SectionHeader'
 import { createToolsStyles } from './tools-styles'
 import { PageShell } from '../../components/PageShell'
@@ -144,18 +143,6 @@ export function ToolsScreen({
           onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
-        {hideHeader ? null : (
-          <BrandHero
-            colorScheme={colorScheme}
-            eyebrow="IHUI TOOLS"
-            title={t('toolsPage.title')}
-            subtitle={t('toolsPage.subtitle')}
-            metric={{ value: String(list.length), label: t('toolsPage.heroCountLabel') }}
-            icon={<Wrench size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
-            testID="tools-hero"
-          />
-        )}
-
         {CATEGORIES.map(({ key, labelKey, Icon }) => {
           const items = list.filter((item) => item.category === key)
           return (

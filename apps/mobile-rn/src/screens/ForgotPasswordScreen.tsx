@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
@@ -93,12 +93,6 @@ export function ForgotPasswordScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('auth.forgotPassword')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
         <Text style={[styles.hint, { color: tk.text.secondary }]}>
           {t('forgotPassword.description')}
         </Text>

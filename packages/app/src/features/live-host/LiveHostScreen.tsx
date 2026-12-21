@@ -27,7 +27,6 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, Button, Tappable } from '@ihui/ui-native'
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
@@ -105,13 +104,6 @@ export function LiveHostScreen({
       }
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('liveHost.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-host-hero"
-      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <ErrorToast message={error} />
 

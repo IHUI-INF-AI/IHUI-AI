@@ -11,7 +11,6 @@ import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../type
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { RatingStars } from '../../components/RatingStars'
 
 import { cardSurface, Refreshable, Tappable } from '@ihui/ui-native'
@@ -73,13 +72,6 @@ export function AgentReviewListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('agentReviewList.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="agent-review-list-hero"
-      />
       <ErrorToast message={error} />
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

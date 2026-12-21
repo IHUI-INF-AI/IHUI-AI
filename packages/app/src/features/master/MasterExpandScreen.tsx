@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   ALWAYS_ON_INTERVAL_MINUTES,
@@ -35,7 +35,6 @@ import {
   type TeamProposal,
 } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -247,13 +246,6 @@ export function MasterExpandScreen({
         ) : undefined
       }
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="扩编"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="master-expand-hero"
-      />
       <View style={styles.body} testID={testID}>
         <ScrollView
           style={styles.scroll}

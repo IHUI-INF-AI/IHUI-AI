@@ -10,7 +10,6 @@ import type { LivePreviewItem, LivePreviewScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
@@ -68,13 +67,6 @@ export function LivePreviewScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title={t('livePreview.title')}
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="live-preview-hero"
-      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <Text style={styles.liveTitle}>{item.title}</Text>
@@ -85,11 +77,7 @@ export function LivePreviewScreen({
             {t('livePreview.startAt')}: {item.startAt}
           </Text>
           <Text style={styles.intro}>{item.intro}</Text>
-          <Button
-            style={styles.btn}
-            onPress={onSubscribe}
-            disabled={btnDisabled}
-          >
+          <Button style={styles.btn} onPress={onSubscribe} disabled={btnDisabled}>
             <Text style={styles.btnText}>
               {item.subscribed
                 ? t('livePreview.subscribed')
@@ -129,7 +117,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
     },
     btn: { marginTop: rnSpacing.xl },
-        btnText: {
+    btnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

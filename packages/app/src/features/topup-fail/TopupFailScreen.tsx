@@ -17,7 +17,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -48,13 +47,6 @@ export function TopupFailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <BrandHero
-        colorScheme={colorScheme}
-        eyebrow="IHUI AI"
-        title="充值结果"
-        style={{ marginBottom: rnSpacing.sm }}
-        testID="topup-fail-hero"
-      />
       <View style={styles.body}>
         <XCircle size={DISPLAY_GLYPH_SIZES.lg} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>
