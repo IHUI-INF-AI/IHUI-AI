@@ -62,7 +62,6 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
           displayName: aiModelConfigModels.displayName,
           providerCode: aiModelConfig.providerCode,
           pointsMultiplier: aiModelConfigModels.pointsMultiplier,
-          updatedAt: aiModelConfigModels.updatedAt,
         })
         .from(aiModelConfigModels)
         .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))

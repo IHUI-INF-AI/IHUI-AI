@@ -101,28 +101,25 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'fast-model', '快速')).toBe(0.15)
   })
 
-  it('WorkBuddy 同组多行时按更新时间倒序、模型名升序稳定选一个基准', () => {
+  it('WorkBuddy 同组多行时取较低倍率、模型名升序稳定选一个基准', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'default',
         displayName: 'Default',
         providerCode: 'workbuddy',
         pointsMultiplier: '2.20',
-        updatedAt: '2026-12-21T06:01:30.966Z',
       },
       {
         modelId: 'auto',
         displayName: 'Auto',
         providerCode: 'workbuddy',
         pointsMultiplier: '1.00',
-        updatedAt: '2026-12-21T06:01:30.966Z',
       },
       {
         modelId: 'default',
         displayName: 'Auto',
         providerCode: 'cursor',
         pointsMultiplier: '1.00',
-        updatedAt: '2026-12-21T06:01:30.966Z',
       },
     ])
     expect(lookupPointsMultiplierOverride(map, 'default')).toBe(1)

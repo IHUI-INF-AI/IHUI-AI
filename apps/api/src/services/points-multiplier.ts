@@ -46,7 +46,6 @@ export interface PointsMultiplierOverrideRow {
   displayName?: string | null
   providerCode?: string | null
   pointsMultiplier: string | number | null
-  updatedAt?: Date | string | null
 }
 
 /** 逻辑模型归一:忽略大小写、空格、连字符与点号,保留中文,便于跨通道对齐同一模型。 */
@@ -56,12 +55,6 @@ function compactPointsModelKey(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
-}
-
-function pointsRowTimeMs(value: Date | string | null | undefined): number {
-  if (value === null || value === undefined) return 0
-  const t = value instanceof Date ? value.getTime() : Date.parse(String(value))
-  return Number.isFinite(t) ? t : 0
 }
 
 /**
@@ -137,9 +130,7 @@ export function buildPointsMultiplierOverrideMap(
     const chosen =
       workbuddy.length > 0
         ? [...workbuddy].sort((a, b) => {
-            const ta = pointsRowTimeMs(a.row.updatedAt)
-            const tb = pointsRowTimeMs(b.row.updatedAt)
-            if (tb !== ta) return tb - ta
+            if (a.value !== b.value) return a.value - b.value
             return normalizePointsModelId(a.row.modelId).localeCompare(
               normalizePointsModelId(b.row.modelId),
             )
