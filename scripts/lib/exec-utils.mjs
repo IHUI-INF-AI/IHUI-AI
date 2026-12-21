@@ -55,3 +55,8 @@ export function runNodeArgs(args, { cwd, timeoutMs = 120000 } = {}) {
 export function makeRootCapturedRunner(root) {
   return (file, args, timeoutMs) => runCapturedCommand(file, args, { cwd: root, timeoutMs })
 }
+
+/** 构造绑定仓库根目录的 Node 参数运行器(一次性 QA 脚本共用)。 */
+export function makeRootNodeArgsRunner(root) {
+  return (args) => runNodeArgs(args, { cwd: root })
+}
