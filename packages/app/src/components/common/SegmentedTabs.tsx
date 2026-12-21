@@ -12,7 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { badgeTextStyle, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
       // 2026-12-17 去描边:实底已与卡面分层,不再叠一条 hairline 描边。
       backgroundColor: tk.surface.muted,
     },
-    trackDisabled: { opacity: 0.5 },
+    trackDisabled: { opacity: DISABLED_OPACITY },
     segment: {
       flex: 1,
       alignItems: 'center',

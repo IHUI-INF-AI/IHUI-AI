@@ -16,7 +16,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, Switch } from '@ihui/ui-native'
+import { Button, BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, buttonForeground, Switch } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -267,7 +267,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 72, maxHeight: 160 },
-    inputDisabled: { opacity: 0.5 },
+    inputDisabled: { opacity: DISABLED_OPACITY },
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1, minWidth: 140 },
     toggleRow: {

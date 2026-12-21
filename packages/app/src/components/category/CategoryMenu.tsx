@@ -26,7 +26,13 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
-import { AppModal, OptionChip, Tappable, useReduceMotionEnabled } from '@ihui/ui-native'
+import {
+  AppModal,
+  BUTTON_DISABLED_OPACITY as DISABLED_OPACITY,
+  OptionChip,
+  Tappable,
+  useReduceMotionEnabled,
+} from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
 import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
@@ -485,7 +491,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     triggerActivated: { borderColor: tk.line.selected },
-    triggerDisabled: { opacity: 0.5 },
+    triggerDisabled: { opacity: DISABLED_OPACITY },
     triggerText: {
       flexShrink: 1,
       fontSize: rnType.bodySm.size,
