@@ -13,6 +13,7 @@ import {
   type TaroUiRouteEntry,
 } from '@/constants/ui-routes.generated'
 import { setThemePreference } from '@/lib/theme'
+import { SUPPORTED_LOCALES } from '@ihui/types'
 import { requestLocaleChange } from '@/i18n'
 import { pressField, setFieldValue, snapshotUiFields, submitForm } from '@/lib/ui-field-registry'
 
@@ -233,7 +234,7 @@ const PAGE_COMMANDS: readonly TaroInvokeCommand[] = [
 ]
 
 /** 与 `src/i18n` 里 `LOCALES` 同一套码值(i18n/index.tsx 硬校验这五个,写错就是静默不切)。 */
-const LOCALE_IDS = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const
+const LOCALE_IDS = SUPPORTED_LOCALES
 const LOCALE_LABELS: Record<(typeof LOCALE_IDS)[number], string> = {
   'zh-CN': '简体中文',
   en: '英文',

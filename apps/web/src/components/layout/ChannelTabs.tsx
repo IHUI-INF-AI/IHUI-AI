@@ -4,6 +4,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { UI_LOCALES } from '@ihui/types'
 
 import { CategoryTabBar } from './CategoryTabBar'
 import { useTranslations } from 'next-intl'
@@ -21,7 +22,7 @@ interface ChannelTabsProps {
   fallbackPath: string
 }
 
-const LOCALE_PREFIXES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+const LOCALE_PREFIXES: readonly string[] = UI_LOCALES
 
 /**
  * 频道统一页签条唯一实现（2026-12-19；2026-12-20 改版）。

@@ -6,6 +6,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { UI_LOCALES } from '@ihui/types'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { getNavVisibilityTier } from '@/components/sidebar/nav-data'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
@@ -176,7 +177,7 @@ const FAMILIES: Family[] = [
 ]
 
 /** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */
-const LOCALE_PREFIXES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+const LOCALE_PREFIXES: readonly string[] = UI_LOCALES
 
 function stripLocale(pathname: string): string {
   const segments = pathname.split('/').filter(Boolean)

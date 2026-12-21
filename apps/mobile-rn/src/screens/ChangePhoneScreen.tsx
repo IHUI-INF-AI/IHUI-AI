@@ -11,7 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ChangePhoneScreen as SharedChangePhoneScreen } from '@ihui/rn-app'
-import type { NationOption } from '@ihui/types'
+import { PHONE_AREA_CODES, type NationOption } from '@ihui/types'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
@@ -20,13 +20,13 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 // 国家区号表:title 存 loginCountry.* i18n 键,消费处(SharedChangePhoneScreen nations)前 t 解析
-const NATIONS: NationOption[] = [
-  { title: 'loginCountry.us', content: '+1', id: 1 },
-  { title: 'loginCountry.tw', content: '+886', id: 2 },
-  { title: 'loginCountry.hk', content: '+852', id: 3 },
-  { title: 'loginCountry.kr', content: '+82', id: 4 },
-  { title: 'loginCountry.jp', content: '+81', id: 5 },
-]
+const NATIONS: NationOption[] = PHONE_AREA_CODES.filter(
+  (item) => item.key !== 'cn' && item.key !== 'mo',
+).map((item, index) => ({
+  title: `loginCountry.${item.key}`,
+  content: item.dialCode,
+  id: index + 1,
+}))
 
 /**
  * mobile-rn 换绑手机号

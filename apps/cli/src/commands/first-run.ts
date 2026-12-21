@@ -16,6 +16,7 @@ import inquirer from 'inquirer';
 import chalk from 'chalk';
 import { getSettingsPath, type Settings } from './settings.js';
 import { writePrivateFile } from '../lib/private-file.js';
+import { SUPPORTED_LOCALES } from '@ihui/types'
 import { DEFAULT_POLICY_OPTIONS } from '../config/defaults.js';
 import { DEFAULT_SANDBOX_PROFILE } from '../config/sandbox-profile.js';
 
@@ -84,7 +85,7 @@ export async function runFirstRunSetup(stat: SettingsStat = (p) => fs.statSync(p
       type: 'select',
       name: 'locale',
       message: '界面语言:',
-      choices: ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'],
+      choices: [...SUPPORTED_LOCALES],
       default: 'zh-CN',
     },
   ]);

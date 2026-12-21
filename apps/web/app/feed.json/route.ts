@@ -19,6 +19,7 @@
  */
 import { getAllRoutesForFeed } from '../rss.xml/feed-source'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
+import { UI_LOCALES, type Locale } from '@ihui/types'
 
 // 2026-07-26:Next.js output:'export' 静态导出模式要求所有 Route Handler
 // 必须显式声明 force-static,否则构建报错。
@@ -26,8 +27,8 @@ export const dynamic = 'force-static'
 
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 
-export const SUPPORTED_LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
-export type Lang = (typeof SUPPORTED_LANGS)[number]
+export const SUPPORTED_LANGS = UI_LOCALES
+export type Lang = Locale
 
 const LANGUAGE_MAP: Record<Lang, string> = {
   'zh-CN': 'zh-cn',

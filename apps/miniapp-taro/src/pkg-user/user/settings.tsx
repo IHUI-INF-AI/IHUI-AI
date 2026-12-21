@@ -8,7 +8,7 @@
 // ④ 修改密码 API;⑤ 退出登录(登出接口 + clearAuth + goToLogin);⑥ 菜单行跳转。
 // 分组标题按共享屏口径拍平为菜单行(RN 同款);手机号尾值并入行文案,不新增 prop。
 import Taro, { useDidShow } from '@tarojs/taro'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useI18n, useTt, type Locale } from '@/i18n'
 import {
   changePassword,
@@ -27,14 +27,10 @@ import { logger } from '@/utils/logger'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { onToast } from '@/host/on-toast'
 import ThemeRoot from '@/components/ThemeRoot'
+import { buildLocaleOptions, buildThemeOptions } from '@/lib/settings-options'
 import { useTheme } from '@/rn-compat/theme'
 import { SettingsScreen as SharedSettingsScreen } from '@ihui/rn-app/features/settings/SettingsScreen'
-import type {
-  SharedLocaleOption,
-  SharedMenuItem,
-  SharedNotificationToggles,
-  SharedThemeOption,
-} from '@ihui/rn-app'
+import type { SharedMenuItem, SharedNotificationToggles } from '@ihui/rn-app'
 
 type NotifKey = keyof SharedNotificationToggles
 
@@ -193,19 +189,8 @@ export default function Settings() {
     goToLogin()
   }, [])
 
-  const localeOptions: SharedLocaleOption[] = [
-    { value: 'zh-CN', label: tt('legal.supportedRegions.languageZhCN', '简体中文') },
-    { value: 'zh-TW', label: tt('legal.supportedRegions.languageZhTW', '繁體中文') },
-    { value: 'en', label: tt('legal.supportedRegions.languageEN', 'English') },
-    { value: 'ko', label: tt('legal.supportedRegions.languageKO', '한국어') },
-    { value: 'ja', label: tt('legal.supportedRegions.languageJA', '日本語') },
-  ]
-
-  const themeOptions: SharedThemeOption[] = [
-    { value: 'light', label: tt('themeToggle.lightMode', '浅色模式') },
-    { value: 'dark', label: tt('themeToggle.darkMode', '深色模式') },
-    { value: 'system', label: tt('settings.themeSystem', '跟随系统') },
-  ]
+  const localeOptions = useMemo(() => buildLocaleOptions(tt), [tt])
+  const themeOptions = useMemo(() => buildThemeOptions(tt), [tt])
 
   const menuItems: SharedMenuItem[] = [
     {

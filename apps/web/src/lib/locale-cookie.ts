@@ -15,18 +15,19 @@
  */
 
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
+import { DEFAULT_LOCALE, isLocale, UI_LOCALES, type Locale } from '@ihui/types'
 
-export type LocaleCode = 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko'
+export type LocaleCode = Locale
 
 export const LOCALE_COOKIE = 'locale'
 
-export const SUPPORTED_LOCALES: readonly LocaleCode[] = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+export const SUPPORTED_LOCALES: readonly LocaleCode[] = UI_LOCALES
 
-export const DEFAULT_LOCALE: LocaleCode = 'zh-CN'
+export { DEFAULT_LOCALE }
 
 /** 校验任意来源(RSC cookie 值)的字符串是否为受支持语言 */
 export function isSupportedLocale(value: unknown): value is LocaleCode {
-  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+  return isLocale(value)
 }
 
 /**

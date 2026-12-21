@@ -25,6 +25,7 @@
  * 不逐嵌套字段校验;若某嵌套字段将来变成安全面,在本表扩列,不得在别处抄第二份表。
  */
 
+import { SUPPORTED_LOCALES } from '@ihui/types'
 import type { Settings } from '../commands/settings.js';
 import { resolveProductForm, type ResolvedProductForm } from '../lib/product-form.js';
 import {
@@ -112,9 +113,6 @@ const enumOf =
 const isNativeFunctionCalling: ProjectKeyValidator = (v) =>
   typeof v === 'boolean' || v === 'auto' ? null : `期望 boolean | 'auto'`;
 
-/** Settings 声明的五种界面语言(locale 的枚举域,与 packages/i18n 的语种集合同口径)。 */
-const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const;
-
 /**
  * 每个允许键一条校验器。测试锁"PROJECT_ALLOWED_SETTINGS_KEYS 与本表键集逐字等值"——
  * 表与校验器不同步,就等于白名单里有键没人管(静默接受)或校验器管着没入口的键(死表)。
@@ -127,7 +125,7 @@ export const PROJECT_KEY_VALIDATORS: Readonly<Record<string, ProjectKeyValidator
   defaultModel: isNonEmptyString,
   fsWatcher: isPlainObject,
   localQwen: isPlainObject,
-  locale: enumOf(LOCALES),
+  locale: enumOf(SUPPORTED_LOCALES),
   maxIterations: isPositiveInteger,
   mermaid: isPlainObject,
   nativeFunctionCalling: isNativeFunctionCalling,

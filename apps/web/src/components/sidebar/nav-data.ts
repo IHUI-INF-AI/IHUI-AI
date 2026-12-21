@@ -101,6 +101,7 @@ import {
   Send,
 } from 'lucide-react'
 import { ADMIN_NAV_GROUPS, type AdminNavGroup } from '@/components/layout/admin-nav-groups'
+import { LOCALE_BADGES, LOCALE_NATIVE_NAMES, UI_LOCALES } from '@ihui/types'
 import type { Language } from '@/stores/language'
 import type { NavAdvancedTier, NavItem } from './types'
 
@@ -844,8 +845,8 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     items: [{ href: '/hospital', labelKey: 'healthGroup', icon: HeartPulse }],
   },
   // 热门分组不再由 NAV_GROUPS 承载(2026-12-18 李总定稿):侧栏按「热门 → 自定义 → 菜单栏」渲染,
-// 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
-// 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
+  // 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
+  // 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
   // 侧边栏只留一枚「人事部」(/domains/hr),点击后右侧工作区页展示员工自助三页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。
@@ -1083,11 +1084,7 @@ export function isHrefActive(href: string, pathname: string): boolean {
 }
 
 /** 侧边栏语言切换菜单数据(8 端语言)。SidebarUserRow 用户菜单"语言"子菜单使用。 */
-export const LANGUAGES: { code: Language; name: string; badge: string }[] = [
-  { code: 'zh-CN', name: '简体中文', badge: 'ZH' },
-  { code: 'zh-TW', name: '繁體中文', badge: 'TW' },
-  { code: 'en', name: 'English', badge: 'EN' },
-  { code: 'ja', name: '日本語', badge: 'JA' },
-  { code: 'ko', name: '한국어', badge: 'KO' },
-]
+export const LANGUAGES: { code: Language; name: string; badge: string }[] = UI_LOCALES.map(
+  (code) => ({ code, name: LOCALE_NATIVE_NAMES[code], badge: LOCALE_BADGES[code] }),
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

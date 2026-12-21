@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt, type TtFn } from '@/i18n'
+import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { useState, type ReactElement } from 'react'
 
@@ -28,14 +29,21 @@ interface NationItem {
   id: number
 }
 
-const NATION_DATA = (tt: TtFn): NationItem[] => [
-  { title: tt('PhoneAreaCodePicker.d1', '中国'), content: '+86', id: 1 },
-  { title: tt('legal.supportedRegions.regionUS', '美国'), content: '+1', id: 2 },
-  { title: tt('legal.supportedRegions.regionTaiwan', '台湾'), content: '+886', id: 3 },
-  { title: tt('legal.supportedRegions.regionHongKong', '香港'), content: '+852', id: 4 },
-  { title: tt('legal.supportedRegions.regionKorea', '韩国'), content: '+82', id: 5 },
-  { title: tt('legal.supportedRegions.regionJapan', '日本'), content: '+81', id: 6 },
-]
+const NATION_META: Record<PhoneAreaCodeKey, { titleKey: string; fallback: string }> = {
+  cn: { titleKey: 'PhoneAreaCodePicker.d1', fallback: '中国' },
+  us: { titleKey: 'legal.supportedRegions.regionUS', fallback: '美国' },
+  tw: { titleKey: 'legal.supportedRegions.regionTaiwan', fallback: '台湾' },
+  hk: { titleKey: 'legal.supportedRegions.regionHongKong', fallback: '香港' },
+  mo: { titleKey: 'loginCountry.mo', fallback: '中国澳门' },
+  kr: { titleKey: 'legal.supportedRegions.regionKorea', fallback: '韩国' },
+  jp: { titleKey: 'legal.supportedRegions.regionJapan', fallback: '日本' },
+}
+
+const NATION_DATA = (tt: TtFn): NationItem[] =>
+  PHONE_AREA_CODES.filter((item) => item.key !== 'mo').map((item) => {
+    const meta = NATION_META[item.key]
+    return { title: tt(meta.titleKey, meta.fallback), content: item.dialCode, id: item.id }
+  })
 
 export default function PhoneAreaCodePicker({
   value,

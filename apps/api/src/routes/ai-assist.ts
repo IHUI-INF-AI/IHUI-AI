@@ -22,6 +22,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
+import { LOCALE_NATIVE_NAMES, UI_LOCALES } from '@ihui/types'
 import { success, error } from '../utils/response.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 
@@ -36,16 +37,8 @@ export const AI_ASSIST_CHANNELS = [
 ] as const
 export type AiAssistChannel = (typeof AI_ASSIST_CHANNELS)[number]
 
-const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+const LOCALES = UI_LOCALES
 type AiAssistLocale = (typeof LOCALES)[number]
-
-const LOCALE_LANGUAGE_NAMES: Record<AiAssistLocale, string> = {
-  'zh-CN': '简体中文',
-  'zh-TW': '繁體中文',
-  en: 'English',
-  ja: '日本語',
-  ko: '한국어',
-}
 
 const diagnoseBodySchema = z.object({
   channel: z.enum(AI_ASSIST_CHANNELS),
@@ -238,7 +231,7 @@ export const aiAssistRoutes: FastifyPluginAsync = async (server) => {
                   ].join('\n'),
                 },
               ],
-              system_prompt: buildSystemPrompt(LOCALE_LANGUAGE_NAMES[locale ?? 'zh-CN']),
+              system_prompt: buildSystemPrompt(LOCALE_NATIVE_NAMES[locale ?? 'zh-CN']),
               max_tokens: 300,
             }),
           },

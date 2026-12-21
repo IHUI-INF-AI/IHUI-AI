@@ -50,6 +50,7 @@ export type {
 } from '@ihui/types/ai-assist'
 export { AI_ASSIST_CHANNELS, PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
 
+import { isLocale } from '@ihui/types'
 import { PENDING_ASSIST_KEY, parseAiAssistContext, runAiAssistPlan } from '@ihui/types/ai-assist'
 import type {
   AiAssistAction,
@@ -290,9 +291,8 @@ export function AiDiagnosisCard({
 
   const run = React.useCallback(async () => {
     setState({ kind: 'loading' })
-    const locales = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
     const htmlLang = typeof document !== 'undefined' ? document.documentElement.lang : ''
-    const locale = (locales as readonly string[]).includes(htmlLang) ? htmlLang : undefined
+    const locale = isLocale(htmlLang) ? htmlLang : undefined
     try {
       const res = await fetchApi<{ diagnosis: AiAssistDiagnosis }>('/api/ai-assist/diagnose', {
         method: 'POST',

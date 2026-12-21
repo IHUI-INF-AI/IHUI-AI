@@ -10,6 +10,8 @@
 // 缺键或无 t 时回退英文,绝不回退中文直贴、绝不回显 raw key 给用户。
 // 键模式:waiting.<象限>.<阶段>.<下标> + waiting.vividTail,清单见 waitingI18nKeyList()。
 
+import { UI_LOCALES } from '@ihui/types'
+
 export const WAITING_QUADRANTS = ['agent', 'computer', 'context', 'plan', 'detail'] as const
 
 /** 等待对象象限:智能体/计算机/上下文/计划/详情 */
@@ -20,7 +22,7 @@ export const WAITING_PHASES = ['first', 'middle', 'followup'] as const
 /** 等待阶段:首轮/中途/追问 */
 export type WaitingPhase = (typeof WAITING_PHASES)[number]
 
-export const WAITING_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+export const WAITING_LOCALES = UI_LOCALES
 
 /** 覆盖五语言,与 packages/i18n 现有语言包对齐 */
 export type WaitingLocale = (typeof WAITING_LOCALES)[number]
@@ -44,13 +46,7 @@ export function resolveWaitingPersonaSetting(raw: unknown): WaitingPersonaSettin
 }
 
 function isWaitingLocale(locale: unknown): locale is WaitingLocale {
-  return (
-    locale === 'zh-CN' ||
-    locale === 'zh-TW' ||
-    locale === 'en' ||
-    locale === 'ja' ||
-    locale === 'ko'
-  )
+  return typeof locale === 'string' && (WAITING_LOCALES as readonly string[]).includes(locale)
 }
 
 type WaitingFallbackPoolTable = Record<WaitingQuadrant, Record<WaitingPhase, readonly string[]>>

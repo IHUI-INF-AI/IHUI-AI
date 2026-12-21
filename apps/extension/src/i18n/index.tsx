@@ -2,9 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { createContext, useContext, useEffect, useMemo, useState, useCallback, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+  type ReactNode,
+} from 'react'
 import { mergeMessages, translate } from '@ihui/i18n/loader'
 import type { Locale, Messages } from '@ihui/i18n/types'
+import { DEFAULT_LOCALE, isLocale, SUPPORTED_LOCALES } from '@ihui/types'
 // 2026-07-25 i18n 单一来源:翻译文件迁移到 @ihui/i18n/messages/extension/
 // 2026-07-26 改用 @ihui/i18n/loader 的 mergeMessages + translate,加载 shared + extension 合并集
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
@@ -21,8 +30,6 @@ import extZhTW from '@ihui/i18n/messages/extension/zh-TW.json'
 export type { Locale }
 
 const LOCALE_STORAGE_KEY = 'ihui_locale'
-const DEFAULT_LOCALE: Locale = 'zh-CN'
-const SUPPORTED_LOCALES: Locale[] = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
 
 const messages: Record<Locale, Messages> = {
   'zh-CN': mergeMessages(sharedZhCN, extZhCN),
@@ -39,10 +46,6 @@ interface I18nContextValue {
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null)
-
-function isLocale(value: string): value is Locale {
-  return SUPPORTED_LOCALES.includes(value as Locale)
-}
 
 async function readLocale(): Promise<Locale> {
   try {
@@ -124,10 +127,7 @@ export function I18nProvider({ children }: I18nProviderProps) {
   // 渲染都新建 ⇒ 依赖 value/t 的 effect 全部跟着重跑;依赖只放会改变行为的量(locale 决定
   // 词典,t/setLocale 由 [locale] 派生且 useCallback 恒定)。回归锁
   // tests/i18n-provider-value-identity.test.tsx(改前后红绿成对钉死)。
-  const value = useMemo<I18nContextValue>(
-    () => ({ locale, setLocale, t }),
-    [locale, setLocale, t],
-  )
+  const value = useMemo<I18nContextValue>(() => ({ locale, setLocale, t }), [locale, setLocale, t])
 
   // 2026-07-23 修复:原代码 !ready 时 return null → popup 整个空白(用户反馈"啥也没出来")
   // 改为渲染 children + 默认 locale 的 t,确保 popup/sidepanel 始终有内容
