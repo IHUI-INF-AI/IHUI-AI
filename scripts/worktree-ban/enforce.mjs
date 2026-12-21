@@ -28,7 +28,7 @@ import { existsSync, appendFileSync, mkdirSync, writeFileSync, readFileSync, unl
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
-import { formatGiB as fmtGB } from '../lib/script-utils.mjs'
+import { formatGiB as fmtGB, makeArgHas } from '../lib/script-utils.mjs'
 
 const pexec = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -43,7 +43,7 @@ const PIDFILE = join(STATE_DIR, 'watch.pid')
 const IS_WIN = process.platform === 'win32'
 
 const argv = process.argv.slice(2)
-const has = (f) => argv.includes(f)
+const has = makeArgHas(argv)
 const JSON_OUT = has('--json')
 const FORCE = has('--force')
 const APPLY = has('--apply')

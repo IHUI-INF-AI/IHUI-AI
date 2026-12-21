@@ -35,10 +35,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 壳导出形态判据单源(门 251 C5 / 还原度尺 / 造页器共用这一份,§0.6)
 import { shellExportShapeOf } from './lib/rn-shell-refs.mjs'
-import { makeGitRunner } from './lib/script-utils.mjs'
+import { makeGitRunner, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 const MP_SRC = 'apps/miniapp-taro/src'
 const REGISTRY = 'scripts/data/cross-end-screen-registry.json'
 const MARK_RE = /^\/\/ ?镜像 (packages\/app\/src\/\S+Screen\.tsx)/m

@@ -79,7 +79,7 @@
  * 默认 dry-run 只报数,`--apply` 才写盘;写盘走临时件 + rename,回读再断言
  * 「退场行数 + 剩余行数 == 退场前总行数」,不成立 ⇒ `state=refused` 并 exit 2。
  */
-import { makeNamedCheckPusher } from './lib/script-utils.mjs'
+import { makeNamedCheckPusher, makeArgHas } from './lib/script-utils.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1719,7 +1719,7 @@ export function applyReclassify(records, items, nowIso = new Date().toISOString(
 
 function main() {
   const argv = process.argv.slice(2)
-  const has = (f) => argv.includes(f)
+  const has = makeArgHas(argv)
   if (has('--self-test')) return selfTest()
   // 退场声明是 `--retire-orphans` 的前置,单独给等于让声明悬空(它到底对哪一档生效说不清)⇒ 用法错。
   if (has('--retire-intent') && !has('--retire-orphans')) {

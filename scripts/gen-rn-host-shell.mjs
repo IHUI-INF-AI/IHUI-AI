@@ -53,10 +53,10 @@ import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from '.
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
-import { makeOrderSorter } from './lib/script-utils.mjs'
+import { makeOrderSorter, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 const REGISTRY = 'scripts/data/cross-end-screen-registry.json'
 const RN_DIR = 'apps/mobile-rn/src/screens'
 const MARK = '@gen-rn-host-shell'

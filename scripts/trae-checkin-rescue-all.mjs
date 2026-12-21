@@ -21,7 +21,7 @@
  * 退出码:0 已处理(含无需处理)/ 1 有单号失败 / 2 未判定(tsx/库/状态取不到)。
  */
 import fs from 'node:fs'
-import { removeFileQuiet } from './lib/script-utils.mjs'
+import { removeFileQuiet, makeArgHas } from './lib/script-utils.mjs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -38,7 +38,7 @@ const LOCK_FILE = path.join(STATE_DIR, 'trae-checkin-rescue.lock')
 const JOURNAL = path.join(STATE_DIR, 'trae-checkin-rescue.jsonl')
 
 const argv = process.argv.slice(2)
-const has = (n) => argv.includes(n)
+const has = makeArgHas(argv)
 const arg = flagLookupNoDash(argv)
 const asJson = has('--json')
 const dryRun = has('--dry-run')

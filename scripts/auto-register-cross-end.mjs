@@ -59,10 +59,10 @@ import { appendLanding, isRowComplete, readLanding, crossEndLandingFor, makeStil
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
-import { makeRootTextReader } from './lib/script-utils.mjs'
+import { makeRootTextReader, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 const safeRead = makeRootTextReader(ROOT)
 const MAP_PATH = 'scripts/data/web-rn-screen-map.jsonl'
 const REGISTRY_PATH = 'scripts/data/cross-end-screen-registry.json'

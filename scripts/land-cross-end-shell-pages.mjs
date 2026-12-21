@@ -50,10 +50,10 @@ import {
 import { CAPACITY_REL, parseCapacity, routePlanned } from './lib/cross-end-subpackage-capacity.mjs'
 // 声明件派生口径取生成器那一份(§0.6:本器不另写"引用→declare"的第二套算式)
 import { __test__ as shellTypes } from './gen-rn-shell-types.mjs'
-import { makeGitRunner } from './lib/script-utils.mjs'
+import { makeGitRunner, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 const TMP = join(ROOT, '.ihui-agent', 'tmp', 'land-cross-end-shell-pages')
 const MP_CONFIG = 'apps/miniapp-taro/src/app.config.ts'
 const REGISTRY = 'scripts/data/cross-end-screen-registry.json'

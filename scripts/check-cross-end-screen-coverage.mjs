@@ -46,7 +46,7 @@
  *   node scripts/check-cross-end-screen-coverage.mjs --self-test
  */
 
-import { makeQuietLogger } from './lib/script-utils.mjs'
+import { makeQuietLogger, makeRootJoiner } from './lib/script-utils.mjs'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -56,7 +56,7 @@ import { indexVerdicts, readVerdicts } from './lib/cross-end-verdicts.mjs'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const ROOT = join(HERE, '..')
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 
 const SHARED_DIR = 'packages/app/src/features'
 const RN_SCREENS = 'apps/mobile-rn/src/screens'

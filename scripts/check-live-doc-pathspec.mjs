@@ -70,7 +70,7 @@
  * 这道门会以"脚本找不到"失败并挡住整批门。这是 README 表格门立项当夜撞到的事故,照它的前车办。
  */
 import { dirname, resolve } from 'node:path'
-import { makeErrorFirstLine, trimmedString as trim } from './lib/script-utils.mjs'
+import { makeErrorFirstLine, trimmedString as trim, makeArgHas } from './lib/script-utils.mjs'
 import { makeSimpleTester } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -654,7 +654,7 @@ export function selfTest() {
 }
 
 function main(argv) {
-  const has = (f) => argv.includes(f)
+  const has = makeArgHas(argv)
   if (has('--self-test')) return selfTest()
   const picked = selectFace({ staged: has('--staged'), worktree: has('--worktree'), def: 'head' })
   if (picked.error) {
