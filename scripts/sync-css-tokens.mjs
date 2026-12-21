@@ -77,6 +77,7 @@
  *   (仓库内没有 @tailwindcss/cli,故用官方 postcss 插件跑同一条编译链,产出等价。)
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { maskCssComments } from './lib/css-text.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -351,9 +352,6 @@ export function matchBrace(css, openIdx) {
 }
 
 /** 注释置空(**等长替换**,下标不变):定位 @theme 时不会被注释里的 `@theme {` 骗到。 */
-function maskCssComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, (s) => ' '.repeat(s.length))
-}
 
 /** 定位落点 @theme 块(取第一个**无条件**的 @theme,即 `@theme {`;`@theme inline` 等不作为落点)。 */
 export function findThemeBlock(css) {

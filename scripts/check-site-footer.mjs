@@ -38,7 +38,7 @@
  */
 import { makeErrorCheck } from './lib/verdict-check.mjs'
 import { readFileSync, existsSync } from 'node:fs'
-import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList as resolveRootArg, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -46,9 +46,6 @@ import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './li
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 /** `--root <dir>` / `--root=<dir>` 两种形态都必须认(只认一种会让假根被静默忽略 ⇒ 扫真仓假绿)。 */
-function resolveRootArg(list) {
-  return resolveRootArgFromList(list)
-}
 const argv = process.argv.slice(2)
 const rootArg = resolveRootArg(argv)
 if (rootArg.error) {

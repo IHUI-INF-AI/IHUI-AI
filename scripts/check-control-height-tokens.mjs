@@ -13,6 +13,7 @@
  * `--staged` 判索引(提交门),`--worktree` 仅人工排查。取不到被审面 ⇒ exit 2。
  */
 import { resolve } from 'node:path'
+import { hasFlag } from './lib/cli-args.mjs'
 import { pathToFileURL } from 'node:url'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 
@@ -88,9 +89,6 @@ function scanText(rel, text) {
 }
 
 /** 一次批量读一组规格(同面同轮),取不到由调用方折「未判定」。 */
-function hasFlag(name) {
-  return process.argv.includes(name)
-}
 
 function main() {
   const picked = selectFace({

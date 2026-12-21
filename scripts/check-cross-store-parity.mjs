@@ -35,7 +35,7 @@
  *   退出码:0 通过 / 1 契约漂移 / 2 无法判定(未判定)。
  */
 import { readFileSync, existsSync } from 'node:fs'
-import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList as resolveRootArg, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -44,9 +44,6 @@ import { analyzePersistSurface } from './lib/persist-surface.mjs'
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 /** `--root <dir>` / `--root=<dir>` 都认:只认一种会让假根被静默忽略 ⇒ 扫真仓假绿。 */
-function resolveRootArg(list) {
-  return resolveRootArgFromList(list)
-}
 const argv = process.argv.slice(2)
 const STRICT = argv.includes('--strict')
 const SELF_TEST = argv.includes('--self-test')

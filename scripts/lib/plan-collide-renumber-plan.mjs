@@ -37,13 +37,13 @@ import {
   titleOf,
   usedIdsOfPrefix,
 } from './plan-task-index.mjs'
+import { utcDayKey as today } from './today.mjs'
 import { archivedCopy } from '../check-plan-line-loss.mjs'
 import { applyReplacements } from '../live-doc-edit.mjs'
 import { liveDocExpectedCounts } from '../union-converge.mjs'
 
 // 跳距不是常数(并发取号器就从 max+1 往上走),但缺省值要有出处;CLI 的 parseArgs 也引这一个名。
 export const DEFAULT_JUMP = 20000
-const today = () => new Date().toISOString().slice(0, 10)
 
 /** 一个面上按编号聚合的「标题 → 该行原文集合」。标题与编号一律走台账那两份出口。 */
 export function rowsByKeyTitle(text) {

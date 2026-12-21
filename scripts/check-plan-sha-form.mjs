@@ -53,6 +53,7 @@
  */
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
+import { utcDayKey as utcToday } from './lib/today.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -211,7 +212,6 @@ export function decide({ mode, violations, ledgerProblems, undetermined, faceCan
   return 0
 }
 
-const utcToday = () => new Date().toISOString().slice(0, 10)
 
 /** 各面取材:面 = PROJECT_PLAN.md 的 blob(head/索引);台账 = 工作树数据文件(门自己的输入)。 */
 export function analyze(root, face, { today = utcToday() } = {}) {

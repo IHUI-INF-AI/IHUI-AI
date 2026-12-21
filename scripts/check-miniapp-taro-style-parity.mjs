@@ -47,7 +47,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { resolveRootArgFromList, faceFromArgvOf, stripBlockComments as stripCssComments, stripTsComments } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList as resolveRootArg, faceFromArgvOf, stripBlockComments as stripCssComments, stripTsComments } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -62,9 +62,6 @@ const showHelp = argv.includes('--help') || argv.includes('-h')
  * `--root=<不存在的目录>` 被静默忽略 ⇒ 夹具扫的是真仓,红绿都不作数(守门 70 那一型)。
  * @returns {{root:string|null, error:string|null}}
  */
-function resolveRootArg(list) {
-  return resolveRootArgFromList(list)
-}
 const rootArg = resolveRootArg(argv)
 if (rootArg.error) {
   console.error(`[check-miniapp-taro-style-parity] 无法判定(exit 2,未判定): ${rootArg.error}`)
