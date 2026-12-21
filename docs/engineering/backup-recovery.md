@@ -29,7 +29,7 @@
 - 每日全量 / 配置小包 / PITR 基础备份 / WAL 归档都走同一把钥匙、同一种 `IHUIBAK1` 密文格式；
   `prod-wal`、`prod-base` 同样只增不删（网盘 10T）。查当前 WAL 守护状态看 `C:\DevEnv\logs\pg-wal-guard.state.json`
   与 `C:\DevEnv\logs\pg-wal-guard.log`、`C:\DevEnv\logs\pg-wal-receiver.log`；看调度日志看 `C:\DevEnv\logs\pg-backup-scheduler.log`。
-- 任何一步失败（库导出、本地清理、云同步、配置小包、WAL 同步、基础备份）都会让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次），并同时尝试两条到人通道：① 经 Resend（已验证域名 `aizhs.top`，现有密钥在网盘 `密钥\resend apikey.txt`）发到企业邮箱 `lizong@aizhs.top`（中文模板）；② 推到 admin 账号的微信智联 ClawBot（总管收件会话，脚本 `scripts/notify-admin-clawbot.mjs`，用共享 `JWT_SECRET` 现签 60 秒 `master-notify` 内部票调本机 `/api/im-gateway/send`）。同一 `alert-id` 4 小时内两条通道各自只发一次，避免重试刷屏；只有**两条通道都失败**才留下 `pg-backup-alert-UNDELIVERED.json` 未送达标记（巡检 P8 能看到）并写 `[ERROR]`。邮件发送配置在 `apps/api/.env`：`MAIL_PROVIDER=resend`、`RESEND_API_KEY`（来自网盘密钥文件）、`RESEND_FROM=lizong@aizhs.top`、`ALERT_EMAIL_TO=lizong@aizhs.top,502319984@qq.com`（企业邮箱与 QQ 邮箱同时收）；改完 `.env` 后全站事务邮件需重启 API 生效，备份告警脚本每次启动都会现读 `.env`，不依赖重启。
+- 任何一步失败（库导出、本地清理、云同步、配置小包、WAL 同步、基础备份）都会让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次），并同时尝试两条到人通道：① 经 Resend（已验证域名 `aizhs.top`，现有密钥在网盘 `密钥\resend apikey.txt`）发到企业邮箱 `lizong@aizhs.top`（中文模板）；② 推到 admin 账号的微信智联 ClawBot（总管收件会话，脚本 `scripts/notify-admin-clawbot.mjs`，用共享 `JWT_SECRET` 现签 60 秒 `master-notify` 内部票调本机 `/api/im-gateway/send`）。同一 `alert-id` 4 小时内两条通道各自只发一次，避免重试刷屏；只有**两条通道都失败**才留下 `pg-backup-alert-UNDELIVERED.json` 未送达标记（巡检 P8 能看到）并写 `[ERROR]`。邮件发送配置在 `apps/api/.env`：`MAIL_PROVIDER=resend`、`RESEND_API_KEY`（来自网盘密钥文件）、`RESEND_FROM=lizong@aizhs.top`、`ALERT_EMAIL_TO=lizong@aizhs.top`（仅企业邮箱接收）；改完 `.env` 后全站事务邮件需重启 API 生效，备份告警脚本每次启动都会现读 `.env`，不依赖重启。
 
 ## 2. 加密与钥匙（最重要）
 
