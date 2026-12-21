@@ -54,6 +54,7 @@
 // `FAMILY_LIFETIME_DAYS`**(30 天,与 `glyph-arrow-exempt` 同档:豁免不得只出生不死亡)——
 // 本文件不碰那张表,由主会话接线时补。
 
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1416,9 +1417,6 @@ export function judgeOutlet(unit, fileText) {
   return { state: 'no-outlet', why: '调用点邻域内既无落盘/出网出口,也未存进承诺名槽位' }
 }
 
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /* ------------------------------ 单文件判定 ------------------------------ */
 

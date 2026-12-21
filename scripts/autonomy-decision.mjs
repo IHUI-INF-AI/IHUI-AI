@@ -21,6 +21,7 @@
  *   node scripts/autonomy-decision.mjs --input <候选 JSON> --json   # 机器可读(逐项贡献明细)
  *   node scripts/autonomy-decision.mjs --self-test                  # 内置断言
  */
+import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -58,7 +59,6 @@ const FACTOR_LABELS = {
 }
 
 const r6 = (n) => Math.round(n * 1e6) / 1e6
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 /** 键集必须逐字相等(排序后比对,不受书写顺序影响)。 */
 function assertKeySet(obj, keys, where) {

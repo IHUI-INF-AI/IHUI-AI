@@ -35,6 +35,7 @@
  * 退出码:0 通过 / 1 违规 / 2 无法判定 / 129 用法错(未知开关不得静默掉进默认档)。
  */
 
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, extname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -169,9 +170,6 @@ function parseSpdxTokens(text) {
   return [...tokens]
 }
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * R2 判据:标识是否呈导入 / 依赖 / 调用形态。

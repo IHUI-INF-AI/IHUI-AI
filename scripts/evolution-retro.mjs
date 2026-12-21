@@ -33,7 +33,7 @@
  *    目标越出 `.ihui-agent` 沙箱根也当场 exit 2(§0.3:未判定不冒充通过)。
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import {
   appendFileSync,
   existsSync,
@@ -594,7 +594,6 @@ export function applyLessonWriteback({
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function positiveInt(v, fallback, name) {
   if (v === undefined || v === true) return fallback

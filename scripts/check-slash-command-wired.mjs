@@ -43,6 +43,7 @@
  * (--root 是镜像/换仓的测试通道,只换根不换判据;生产调用不带。)
  */
 
+import { escapeRegExp as reEsc } from './lib/escape-regex.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -165,7 +166,6 @@ function keyTails(p, key, from, to) {
   return out
 }
 
-const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // ────────────────────────────────────────────────────────────────────────
 // W1/W2 的输入:注册表 token(名字 + 别名),从数组字面量里现读

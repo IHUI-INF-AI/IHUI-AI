@@ -76,6 +76,7 @@
  * 退出码:0 通过(或只报数) / 1 有新增 / 2 未判定(取不到输入,绝不冒绿)
  * 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据确有误报时用,须在提交信息里写定向说明)
  */
+import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
 import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -1177,7 +1178,6 @@ function styleBlockExistsIn(mask, key) {
 function buildStyleModuleBindings(source, rel) {
   const bindings = {}
   const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)]
-  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   for (const [, namesRaw, spec] of imports) {
     const base = posix.normalize(posix.join(posix.dirname(rel), spec)).replace(/\.(?:ts|tsx)$/, '')
     for (const item of namesRaw.split(',')) {

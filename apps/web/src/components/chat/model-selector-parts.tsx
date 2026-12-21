@@ -11,11 +11,7 @@ import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import {
-  MODEL_CATEGORY_META,
-  inferPointsMultiplierFromRules,
-  normalizeCategory,
-} from '@ihui/shared'
+import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import { Tooltip } from '@/components/feedback'
 import { type ProviderHealth } from '@/lib/models-api'
 import type { BrandIconProps } from '@/components/ai/brand-icon'
@@ -29,7 +25,6 @@ import {
   sortByCategoryOrder,
   type ModelOption,
   type ModelCapabilityKey,
-  type ModelUsageCategory,
 } from '@/components/chat/model-tier-utils'
 import { formatMediaUnitPrice, formatMediaUnitPriceLabel } from '@/components/chat/model-price-display'
 
@@ -244,17 +239,12 @@ export function ModelOptionRow({
   opt,
   active,
   warning,
-  showCategory,
   platformIconFallback = false,
   onSelect,
 }: {
   opt: ModelOption
   active: boolean
   warning: boolean
-  /** 历史模型区需要显示用途分类(嵌入/语音/图像…);
-   *  2026-11-21 起默认区也传 true —— 平台组内已按用途排序,
-   *  非对话类模型(图像/视频/语音/OCR)要能一眼认出模态。 */
-  showCategory?: boolean
   /** 仅管理员平台视图:模型品牌认不出时,允许回落到平台图标;普通用户回落统一纯图标。 */
   platformIconFallback?: boolean
   onSelect: () => void
@@ -329,7 +319,6 @@ export function ModelOptionRow({
               aria-label={t('modelNotConfigured')}
             />
           )}
-          {showCategory && <ModelCategoryBadge category={opt.category} />}
         </div>
         {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
         <ModelTierTags opt={opt} />
@@ -440,19 +429,6 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
         <div className="break-words text-label text-destructive">{opt.healthError}</div>
       ) : null}
     </div>
-  )
-}
-
-/** 用途分类徽章(对话类不显示,避免"对话"标签满屏刷屏;
- *  2026-11-21 起默认区也用它标注图像/视频/语音/OCR 等非对话用途) */
-export function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
-  const t = useTranslations('chat')
-  const cat = normalizeCategory(category)
-  if (cat === 'chat') return null
-  return (
-    <ModelRowBadge className="bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
-      {t(MODEL_CATEGORY_META[cat].labelKey)}
-    </ModelRowBadge>
   )
 }
 

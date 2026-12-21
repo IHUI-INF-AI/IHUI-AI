@@ -35,7 +35,7 @@
  * 基线只能由人看读数后 `--write-baseline` 显式认账(不自动追认,否则新增腐烂第一次就被吞掉)。
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -244,7 +244,6 @@ export function writeBaseline(file, keys, { now = new Date() } = {}) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
   const { checks, t } = makeThrowingCaseCollector()

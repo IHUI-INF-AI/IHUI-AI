@@ -38,6 +38,7 @@
  *   node scripts/check-cross-end-component-props-parity.mjs --self-test       # 纯函数正反例
  * 应急: HUSKY_SKIP_CROSS_END_PROPS_PARITY=1 git commit ...(跳门必须留痕,守门 89 同款纪律)
  */
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -71,7 +72,6 @@ const EQUIV_KINDS = new Set(['event', 'content', 'style'])
  */
 const EVIDENCE_SPEC_RE = /^([^\s:#]+)(?:#([A-Za-z_$][\w$]*)|:(\d+))$/
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** 逐行剥注释(保留行结构与字符串内的 `//`);块注释状态跨行推进。 */
 export function stripComments(lines) {

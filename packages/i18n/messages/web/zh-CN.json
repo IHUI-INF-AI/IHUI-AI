@@ -17992,6 +17992,8 @@
       "sqlite": "亚马逊云"
     },
     "ecosystem": "生态合作",
+    "expandIcons": "展开 {count} 个平台图标",
+    "collapseIcons": "收起平台图标",
     "icp": "吉ICP备2025027274号",
     "internationalModels": "国际大模型",
     "modelItems": {

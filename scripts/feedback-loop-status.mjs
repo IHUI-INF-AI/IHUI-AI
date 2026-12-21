@@ -50,8 +50,9 @@
  * 退出码:0 = 已产出判定报告(含 open/undetermined 条目);2 = 上游必需输入全缺或参数形状坏;
  *         3 = 写盘失败(本器只读,不应发生)。
  */
+import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -124,7 +125,6 @@ const FULL_SHA_RE = /^[0-9a-f]{7,40}$/
 
 export class InputError extends Error {}
 
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 
 /** 语义槽取值:按候选键优先级取第一个非空值(空串/null/空数组都算没取到)。 */
@@ -1106,7 +1106,6 @@ export function renderHuman(report) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function positiveInt(raw, flag, { allowZero = false } = {}) {
   const s = String(raw ?? '').trim()

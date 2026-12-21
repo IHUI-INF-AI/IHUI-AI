@@ -46,7 +46,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
     <Link
       href={`/news/${item.id}`}
       prefetch={false}
-      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
+      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5 min-[768px]:min-h-[300px]"
     >
       <div className="absolute inset-0">
         {item.coverImage ? (
@@ -96,7 +96,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
       prefetch={false}
       className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
-      <div className="relative h-24 w-full overflow-hidden bg-muted">
+      <div className="relative h-24 w-full overflow-hidden bg-muted min-[768px]:h-40">
         {item.coverImage ? (
           <Image
             src={toMediaImageUrl(item.coverImage)}
@@ -388,7 +388,7 @@ export function HomePage3Magazine() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-1 flex-col justify-center gap-4">
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1.6fr_1fr]">
             {hero && <HeroCard item={hero} tag={t('tagHot')} />}
             <div className="flex flex-col gap-4">

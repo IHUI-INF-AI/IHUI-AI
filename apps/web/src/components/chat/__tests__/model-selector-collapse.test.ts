@@ -115,8 +115,15 @@ describe('反代平台折叠态·接线锁', () => {
   })
 
   it('模型行真的被 collapsed 门住(收起后不再铺出来)', () => {
-    // `{!collapsed &&` 后面紧跟的必须是模型行渲染,不接受"箭头改了但行还照旧铺"
-    expect(SELECTOR_SRC).toMatch(/\{!collapsed &&\s*items\.map\(\(opt\) => \(/)
+    // `{!collapsed &&` 后面必须紧跟分组内容渲染;管理员平台子组与普通用户分类行都走同一条门。
+    expect(SELECTOR_SRC).toMatch(/\{!collapsed &&\s*\(isAdmin/)
+    expect(SELECTOR_SRC).toContain('platformGroup.items.map((opt) => renderModelRow(opt))')
+    expect(SELECTOR_SRC).toContain('items.map((opt) => renderModelRow(opt))')
+  })
+
+  it('一级按用途大分类分组,不再给每行挂用途徽章', () => {
+    expect(SELECTOR_SRC).toContain('return groupByCategory(all).map(([category, items]) => ({')
+    expect(SELECTOR_SRC).not.toContain('showCategory')
   })
 
   it('默认全展开:初始集合为空,且从本机存储读回折叠态', () => {

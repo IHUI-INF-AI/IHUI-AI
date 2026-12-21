@@ -45,7 +45,7 @@
  *   (可选 --root <path> 指向夹具仓,只影响读取/写入落点)
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import {
   copyFileSync,
   existsSync,
@@ -525,8 +525,7 @@ export function applyLibs({ root = ROOT, libs, io = {} }) {
   return { changed: true, added, file, backupFile }
 }
 
-export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
+export { parseArgs }
 
 const STATUS_LABEL = { covered: '已有', missing: '缺失', undetermined: '未判定' }
 const STATUS_ICON = { covered: '✅', missing: '⚠️', undetermined: '❓' }

@@ -34,8 +34,9 @@
  *   2 — 未判定(形状坏 / 参数非法)
  */
 
+import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -56,7 +57,6 @@ export class TrafficShapeError extends Error {}
 
 const asText = (v) =>
   (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isPosInt = (v) => Number.isInteger(v) && v > 0
 
 /**
@@ -298,7 +298,6 @@ export function buildRampContract({ policy, stage, sha = '', now } = {}) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
   const { checks, t } = makeThrowingCaseCollector()

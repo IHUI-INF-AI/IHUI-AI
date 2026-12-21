@@ -9,6 +9,8 @@
  * 缺段落追加到文件末尾。其余行一个字节不动。
  */
 
+import { escapeRegExp as escapeRe } from '../escape-regex.mjs'
+
 function splitText(text) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = String(text ?? '').split(/\r?\n/)
@@ -70,9 +72,6 @@ function locateSections(lines) {
   return { sections: byName, topEnd }
 }
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 function findKeyLine(lines, from, to, key) {
   const re = new RegExp(`^(\\s*)(?:${escapeRe(key)}|"${escapeRe(key)}"|'${escapeRe(key)}')\\s*=`)

@@ -64,6 +64,7 @@
  * 取材面:默认工作树(本地自检);`--staged` 判索引面(提交链);`--self-test` 内置正反样本。
  * 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
  */
+import { escapeRegExp as escapeRegex } from './lib/escape-regex.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -641,9 +642,6 @@ export function designTokensDistParityViolations(srcSpacing, distSpacing) {
   ]
 }
 
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 function tryReadRel(relPath) {
   if (!relPath || relPath.startsWith('..')) return null

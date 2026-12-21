@@ -44,6 +44,7 @@
  *   dry-run / 预演档零登记。结论行机读键:landing=<登记枚数> landingPath=<账本相对路径>
  *   skipLanded=<跳过数>[ledger=unjudged][landingError=<原因>]。CSS 面与字号/内联面共用同一腿名。
  */
+import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { execFileSync } from 'node:child_process'
 import { makeLandingKeys } from './lib/landing-keys.mjs'
 import { writeFileSync } from 'node:fs'
@@ -158,7 +159,6 @@ export function buildReverse(spacingPx, typeSizes) {
   return { spacing, type, weight }
 }
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * 纯函数:改写一段 CSS 正文。返回 { out, changes, samples }。

@@ -18021,6 +18021,8 @@
       "sqlite": "아마존 웹 서비스"
     },
     "ecosystem": "생태계 파트너",
+    "expandIcons": "플랫폼 아이콘 {count}개 펼치기",
+    "collapseIcons": "플랫폼 아이콘 접기",
     "icp": "Ji ICP 2025027274호",
     "internationalModels": "해외 대형 모델",
     "modelItems": {

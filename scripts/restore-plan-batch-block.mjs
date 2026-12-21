@@ -16,6 +16,7 @@
 //   node scripts/restore-plan-batch-block.mjs --check 第二十三批      # 只报数,缺则 exit 1
 //   node scripts/restore-plan-batch-block.mjs --from <sha> 第N批     # 换内容来源(默认 HEAD)
 //   node scripts/restore-plan-batch-block.mjs --self-test            # 逻辑自检,零副作用
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -54,7 +55,6 @@ export function extractBlock(srcLines, headingRe) {
   return start < 0 ? null : extractBlockAt(srcLines, start)
 }
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * 把操作员给的批次名解析成命中列表:标题必须以 `### <name>` 开头(前缀匹配,

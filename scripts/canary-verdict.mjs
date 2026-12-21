@@ -37,8 +37,9 @@
  *        [--defer-fail-record:判红不写台账,记录时机交回调用方处置分支(pass/unknown 照旧)]
  *   node scripts/canary-verdict.mjs --self-test
  */
+import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { nearestRankPercentile } from './lib/percentile.mjs'
 import { lookup } from 'node:dns/promises'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -62,7 +63,6 @@ export class CanaryShapeError extends Error {}
 
 const asText = (v) =>
   (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isPosInt = (v) => Number.isInteger(v) && v > 0
 const pct = (n) => `${(n * 100).toFixed(1)}%`
 
@@ -547,7 +547,6 @@ function readIfExists(p) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 /** 决策出口:复用 deploy-decision 的唯一构造/追加实现,本文件不另拼一份台账格式。 */
 export function recordCanaryDecision({ verdict, dims, reasons, sha, ledger, now }) {

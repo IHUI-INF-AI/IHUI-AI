@@ -18021,6 +18021,8 @@
       "sqlite": "アマゾン ウェブ サービス"
     },
     "ecosystem": "エコシステムパートナー",
+    "expandIcons": "プラットフォームアイコン {count} 個を表示",
+    "collapseIcons": "プラットフォームアイコンを閉じる",
     "icp": "吉ICP備2025027274号",
     "internationalModels": "海外大型モデル",
     "modelItems": {

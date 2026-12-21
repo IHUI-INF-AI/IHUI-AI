@@ -6,25 +6,28 @@
 
 import * as React from 'react'
 import { Eye } from 'lucide-react'
+import { FloatingBanner } from '@/components/layout/FloatingBanner'
 import { useIsPreviewDraft } from '@/hooks/use-home-schema'
 
 /**
  * 草稿预览模式提示条(P3-4.6)。
  *
- * 当 URL 含 ?preview=draft 时,在页面顶部(GlobalTopBar 下方)显示琥珀色提示条,
- * 让 admin 一眼看出当前为草稿预览,生产环境未变化。
+ * 当 URL 含 ?preview=draft 时,用全站统一悬浮提示条(FloatingBanner)固定在顶部居中显示,
+ * 让 admin 一眼看出当前为草稿预览,生产环境未变化;不占文档流,不推挤首页内容。
  * 非预览模式时不渲染任何内容。
- *
- * 固定定位(top-9 = GlobalTopBar 高度 h-9=36px),z-sticky 与 AISidePanel 同级。
  */
 export function PreviewBanner(): React.ReactElement | null {
   const isPreviewDraft = useIsPreviewDraft()
   if (!isPreviewDraft) return null
   return (
-    <div className="fixed left-0 right-0 top-9 z-sticky flex items-center justify-center gap-1.5 bg-warning/15 px-4 py-1.5 text-center text-label font-medium text-warning-text shadow-elevation-sm">
-      <Eye className="h-3.5 w-3.5" />
-      草稿预览模式 — 此为 admin 草稿预览,生产环境未变化
-    </div>
+    <FloatingBanner role="status" aria-live="polite" data-testid="preview-draft-banner">
+      <Eye
+        className="h-[18px] w-[18px] shrink-0"
+        style={{ color: 'var(--color-warning-text)' }}
+        aria-hidden
+      />
+      <span className="flex-1">草稿预览模式 — 此为 admin 草稿预览,生产环境未变化</span>
+    </FloatingBanner>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

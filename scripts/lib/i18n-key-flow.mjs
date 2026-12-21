@@ -29,6 +29,7 @@
  *     所以定不出作用域就是未判定,不猜。
  */
 
+import { escapeRegExp as escapeRe } from './escape-regex.mjs'
 import { lineNumberAt as lineOf } from './script-utils.mjs'
 import { maskComments, blankStrings } from './code-mask.mjs'
 
@@ -36,7 +37,6 @@ import { maskComments, blankStrings } from './code-mask.mjs'
 const T_MEMBERS = 'rich|raw|format|has'
 const IDENT_SRC = '[A-Za-z_$][\\w$]*'
 const IDENT_ONLY = new RegExp(`^${IDENT_SRC}$`)
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * useState 解构的**唯一**一条形态判据(2026-10-09 从 traceKeyFlow 体内提出)。
