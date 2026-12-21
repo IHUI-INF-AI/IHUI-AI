@@ -22,7 +22,7 @@ import { db } from '../../db/index.js'
 import { dbRead } from '../../db/index.js'
 import { aiModelConfigModels, aiModelConfig, llmCallLogs } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
-import { requireAdmin } from '../../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { paginationSchema, idParamSchema } from './_shared.js'
 import { isRelayProviderCode } from '../../services/relay-account-format.js'
 import { ensureProviderConfigRow } from '../../jobs/relay-models-sync.js'
@@ -98,7 +98,7 @@ async function publishPriceError(modelRowId: number): Promise<string | null> {
 }
 
 const relayModelsRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   // ===== 1. GET /admin/relay/models — 网关模型列表 =====
   server.get('/admin/relay/models', async (request, reply) => {

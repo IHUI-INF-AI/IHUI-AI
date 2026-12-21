@@ -22,7 +22,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
 import { booleanStringSchemaOptional } from '../../utils/parse-boolean.js'
-import { requireAdmin } from '../../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { idParamSchema } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
 import {
@@ -99,7 +99,7 @@ const updateDiscountBodySchema = z.object({
 // =============================================================================
 
 const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   // ===== 1. GET /admin/relay/pricing/history — 价格历史 =====
   server.get('/relay/pricing/history', async (request, reply) => {

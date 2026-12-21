@@ -318,20 +318,40 @@ async function checkAdminTotpGate(request: FastifyRequest, reply: FastifyReply):
  * `ADMIN_TOTP_MODE` 控制(默认 `enforce`:未绑 TOTP 一律 403;`warn` 仅作过渡档)。
  */
 export const requireAdmin = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  if (!(await authenticateAdmin(request, reply))) return
+  // 管理员 TOTP 闸:enforce 档未绑 TOTP → 403(warn 档仅告警放行;off 档不查库)
+  await checkAdminTotpGate(request, reply)
+}
+
+/**
+ * 仅门禁「人用 JWT + 系统管理员」,不叠加管理员 TOTP 闸。
+ *
+ * 2026-12-22 机主决定:平台运维的模型与定价/活动管理属于日常运营面,不再强制
+ * 管理员绑定两步验证;其余管理后台仍走 requireAdmin 的 TOTP 闸,不得扩大本出口。
+ */
+export const requireAdminWithoutTotp = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> => {
+  await authenticateAdmin(request, reply)
+}
+
+async function authenticateAdmin(request: FastifyRequest, reply: FastifyReply): Promise<boolean> {
   try {
     await authenticate(request)
   } catch (e) {
     const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-    return reply
+    reply
       .status(statusCode)
       .send({ code: statusCode, message: toUserFriendlyMessage(e) || 'Authentication required' })
+    return false
   }
   const roleId = resolveAdminRoleId(request, { includeInternalChannel: false })
   if (roleId < ADMIN_ROLE_ID) {
-    return reply.status(403).send({ code: 403, message: '需要管理员权限' })
+    reply.status(403).send({ code: 403, message: '需要管理员权限' })
+    return false
   }
-  // 管理员 TOTP 闸:enforce 档未绑 TOTP → 403(warn 档仅告警放行;off 档不查库)
-  await checkAdminTotpGate(request, reply)
+  return true
 }
 
 /**
