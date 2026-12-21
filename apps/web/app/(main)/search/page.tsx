@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { SearchBar } from '@/components/business'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { PageLoadingSuspense } from '@/components/common/PageSuspense'
+import { withPageLoadingSuspense } from '@/components/common/PageSuspense'
 import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -189,11 +189,6 @@ function SearchContent() {
   )
 }
 
-export default function SearchPage() {
-  return (
-    <PageLoadingSuspense>
-      <SearchContent />
-    </PageLoadingSuspense>
-  )
-}
+const SearchPage = withPageLoadingSuspense(SearchContent)
+export default SearchPage
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
