@@ -89,23 +89,38 @@ function cardLinkClass(interactive: boolean): string {
   }`
 }
 
+/** 外部封面图可能因防盗链/源站失效加载失败;失败时降级为中性图标卡,不露出破图与 alt 文本。 */
+function useImageFallback(src?: string | null) {
+  const key = src ?? ''
+  const [failedKey, setFailedKey] = React.useState<string | null>(null)
+  const ok = Boolean(key) && failedKey !== key
+  const onError = React.useCallback(() => setFailedKey(key), [key])
+  return { ok, onError }
+}
+
 function CardCover({
   item,
   sizes,
   iconClass,
+  hasImage = true,
+  onImageError,
 }: {
   item: CardItem
   sizes: string
   iconClass: string
+  hasImage?: boolean
+  onImageError?: () => void
 }) {
-  if (item.coverImage) {
+  if (item.coverImage && hasImage) {
     return (
       <Image
         src={toMediaImageUrl(item.coverImage)}
-        alt={item.title}
+        alt=""
         fill
         unoptimized
         loading="eager"
+        referrerPolicy="no-referrer"
+        onError={onImageError}
         className="object-cover transition-transform duration-500 group-hover:scale-105"
         sizes={sizes}
       />
@@ -121,10 +136,17 @@ function CardCover({
 
 function HeroCard({ item }: { item: CardItem }) {
   const Icon = item.icon
-  const body = item.coverImage ? (
+  const image = useImageFallback(item.coverImage)
+  const body = image.ok ? (
     <>
       <div className="absolute inset-0">
-        <CardCover item={item} sizes="(min-width: 1024px) 60vw, 100vw" iconClass="h-12 w-12" />
+        <CardCover
+          item={item}
+          sizes="(min-width: 1024px) 60vw, 100vw"
+          iconClass="h-12 w-12"
+          hasImage={image.ok}
+          onImageError={image.onError}
+        />
         <div className="absolute inset-0 bg-black/50 transition-colors group-hover:bg-black/60" />
       </div>
       <div className="relative z-10 mt-auto flex flex-col gap-1.5 p-3">
@@ -184,10 +206,17 @@ function HeroCard({ item }: { item: CardItem }) {
 }
 
 function SideCard({ item }: { item: CardItem }) {
+  const image = useImageFallback(item.coverImage)
   const body = (
     <>
       <div className="relative h-24 w-full overflow-hidden bg-muted">
-        <CardCover item={item} sizes="(min-width: 1024px) 40vw, 100vw" iconClass="h-8 w-8" />
+        <CardCover
+          item={item}
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          iconClass="h-8 w-8"
+          hasImage={image.ok}
+          onImageError={image.onError}
+        />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-2.5">
         <span className="inline-flex w-fit items-center rounded bg-muted px-1.5 py-px text-label font-semibold uppercase tracking-wider text-foreground/80">
@@ -216,10 +245,17 @@ function SideCard({ item }: { item: CardItem }) {
 }
 
 function MiniCard({ item }: { item: CardItem }) {
+  const image = useImageFallback(item.coverImage)
   const body = (
     <>
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-        <CardCover item={item} sizes="(min-width: 1024px) 25vw, 50vw" iconClass="h-6 w-6" />
+        <CardCover
+          item={item}
+          sizes="(min-width: 1024px) 25vw, 50vw"
+          iconClass="h-6 w-6"
+          hasImage={image.ok}
+          onImageError={image.onError}
+        />
         {item.showTagOnCover && (
           <span className="absolute left-1.5 top-1.5 rounded bg-card/90 px-1.5 py-px text-label font-semibold tracking-wider text-foreground/80">
             {item.tag}
