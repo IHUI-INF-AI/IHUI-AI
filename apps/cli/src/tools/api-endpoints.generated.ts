@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
 // sourceCommit: unknown
-// inputsSha256: e3d4647e9d2717dcbfe36c8164d5bab515df3a516fa2599ccd75920ae58a0be5
+// inputsSha256: 1fd0d860e5728bae48f9a6f8e7b0f03e3b4042b99a28c488bcadc8a1217aa480
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -118,7 +118,7 @@
 // input: apps/api/src/routes/admin/relay-key-pool.ts 15b6ba6b15534399b4ffac5adcef8a148701ba23fbabfffe1ffcb4a083a0ac5c
 // input: apps/api/src/routes/admin/relay-key-scheduling.ts 9e046ae2f2a0eadb0f0af9af1a4bfe1bc3f8f4e07674eb45693695d5a8e7f477
 // input: apps/api/src/routes/admin/relay-logs.ts fc8226f5703ba5d24b92c1259c636ce09b7922c8ad39b9cdd873006e9a1c9207
-// input: apps/api/src/routes/admin/relay-models.ts ce7e663989bf9d6f7895e094403f360fe399231e6e1975bc16cdd7e236ced1eb
+// input: apps/api/src/routes/admin/relay-models.ts 46611cb73b6f369c04d4b45abc6ec233f436dc94403c7615f529d90330258974
 // input: apps/api/src/routes/admin/relay-param-ops.ts 1a341cc3a44f730fd6ae222dc1f35b0a658f5092b1d67ad151ae167b395270b2
 // input: apps/api/src/routes/admin/relay-peak-pricing.ts d9badaaf24c3906d8e7dba20e7c00210b395d7ad558260eee6654916175e2d78
 // input: apps/api/src/routes/admin/relay-plugins.ts dfa6575856a892617a545fa1755bde8bdf1f7c7991fb651ebbcf8ee0b2de3151
@@ -593,7 +593,7 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts 381ea46bc6c5ab32b1880ea858af774a1860ad2e0b387087390f2d89226dc6a5
 // files: 582
-// endpoints: 6179
+// endpoints: 6177
 // generatedAt: 2026-12-18T23:29:34.410Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
@@ -2026,8 +2026,6 @@ DELETE	/api/admin/relay/channels/groups/:id/members/:memberId	admin	apps/api/src
 GET	/api/admin/relay/channels/groups/:id/stats	admin	apps/api/src/routes/admin/relay-channels.ts	exact
 POST	/api/admin/relay/channels/test/:keyPoolId	admin	apps/api/src/routes/admin/relay-channels.ts	exact
 POST	/api/admin/relay/channels/test/:keyPoolId/reset-circuit	admin	apps/api/src/routes/admin/relay-channels.ts	exact
-GET	/api/admin/relay/commission	admin	apps/api/src/routes/admin/relay-models.ts	exact
-PATCH	/api/admin/relay/commission/:providerCode	admin	apps/api/src/routes/admin/relay-models.ts	exact
 POST	/api/admin/relay/data-management/cleanup	admin	apps/api/src/routes/admin/relay-data-management.ts	exact
 GET	/api/admin/relay/data-management/stats	admin	apps/api/src/routes/admin/relay-data-management.ts	exact
 POST	/api/admin/relay/desktop-shortcut/install	admin	apps/api/src/routes/admin/relay-account-pool.ts	exact
@@ -6777,4 +6775,4 @@ POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
 export const API_ENDPOINTS_GENERATED_AT = '2026-12-18T23:29:34.410Z'
-export const API_ENDPOINT_LINE_COUNT = 6179
+export const API_ENDPOINT_LINE_COUNT = 6177

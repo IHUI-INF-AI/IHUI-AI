@@ -6420,7 +6420,7 @@
     "verifySuccess": "Verified",
     "verifyFailed": "Verification failed",
     "doneTitle": "All set",
-    "doneDesc": "Provider created and revenue share activated"
+    "doneDesc": "Provider created — your key is ready to use (no platform fee)."
   },
   "pay": {
     "alipayNotOpen": "Alipay is not available yet. Please use WeChat Pay."

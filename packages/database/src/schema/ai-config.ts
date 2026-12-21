@@ -89,9 +89,8 @@ export const aiModelConfig = pgTable(
       mode: 'number',
     }).default(0),
     /**
-     * BYOK 平台服务费抽成率(2026-07-30 立,numeric(5,4),默认 0.1000=10%)。
-     * 用户用自己的 API Key 调用大厂模型时,平台只收抽成(上游原价 × 抽成率),不碰大厂成本。
-     * 仅 owner_uuid IS NULL 的全局配置行生效(admin 配置的平台默认抽成率)。
+     * 历史 BYOK 平台服务费抽成率(2026-07-30 立,numeric(5,4),默认 0.1000=10%)。
+     * 2026-12-21 起自带密钥调用永久免手续费:计费链路与后台界面均不再读取本字段,仅保留列用于历史数据兼容。
      */
     byokCommissionRate: numeric('byok_commission_rate', { precision: 5, scale: 4 }).default(
       '0.1000',

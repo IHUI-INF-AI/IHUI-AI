@@ -3654,7 +3654,7 @@
     "verifying": "検証中…",
     "verifySuccess": "検証成功",
     "verifyFailed": "検証失敗",
-    "doneDesc": "プロバイダーを作成し、収益分配を有効化しました"
+    "doneDesc": "プロバイダーを作成しました。キーですぐにモデルを呼び出せます（プラットフォーム手数料無料）。"
   },
   "eduParent": {
     "title": "保護者センター",

@@ -3654,7 +3654,7 @@
     "verifying": "正在驗證…",
     "verifySuccess": "驗證通過",
     "verifyFailed": "驗證未通過",
-    "doneDesc": "服務商已建立,平臺分潤已啟用"
+    "doneDesc": "服務商已建立，金鑰可立即用於呼叫模型（平臺不收手續費）"
   },
   "eduParent": {
     "title": "家長端",
