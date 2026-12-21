@@ -20036,7 +20036,8 @@
         "advancedSettings": "詳細設定（任意）",
         "createdNextHint": "次へ：「上流モデルを取得」を押して接続テスト",
         "balanceInline": "残高",
-        "autoModelsAdded": "{count} 個のモデルを追加しました"
+        "autoModelsAdded": "{count} 個のモデルを追加しました",
+        "autoUpstreamFallback": "上流のモデル一覧を取得できなかったため、プラットフォームの既定モデルを使用しました"
       },
       "quickStartTitle": "プラットフォームを選んで開始。キーは公式サイトでワンクリックでコピーできます：",
       "quickRecommend": "おすすめ",
@@ -20107,7 +20108,14 @@
       "balanceLabel": "残高",
       "balanceUnavailable": "残高を取得できません",
       "showAllModels": "全 {count} モデルを表示",
-      "collapseModels": "モデルを折りたたむ"
+      "collapseModels": "モデルを折りたたむ",
+      "refreshBalance": "残高を更新",
+      "syncModels": "モデルを同期",
+      "syncModelsTooltip": "上流の利用可能な全モデルを取得し、接続テストを再実行します",
+      "syncModelsAdded": "{added} 個の新しいモデルを同期しました（合計 {total} 個）",
+      "syncModelsNone": "最新です（合計 {total} 個のモデル）",
+      "syncModelsFailed": "モデルの同期に失敗しました",
+      "syncTestFailedDesc": "モデルは同期されましたが、接続テストに失敗しました：{error}"
     }
   },
   "market": {
@@ -38404,7 +38412,7 @@
     "mcpCliLabel": "Claude Code ワンライナー",
     "mcpCliHint": "上の JSON をクライアント設定の mcpServers に貼っても使えます。",
     "mcpToolsTitle": "利用可能なツール {count} 件",
-    "mcpToolsDesc": "最新厳選、ホット榜、事件の経緯、トピック年表、検索、日次・週次・月次ブリーフ、成刊、スナップショットと差分台帳、購読ディレクトリ、トレンド、直答をカバーします。",
+    "mcpToolsDesc": "最新厳選、ホット榜、事件の経緯、トピック年表、検索、日次・週次・月次ブリーフ、成刊、スナップショットと差分台帳、購読ディレクトリ、トレンド、直答、5社の利用枠リセット監視をカバーします。",
     "mcpCurlLabel": "curl で確認（JSON-RPC 2.0）",
     "rssTitle": "URL をリーダーに貼るだけ",
     "rssDesc": "コンテンツ 6 本 + トピック 44 本、Atom 1.0・RSS 2.0・JSON Feed 1.1 に対応。Reeder、Folo、Inoreader、n8n などで購読できます。",

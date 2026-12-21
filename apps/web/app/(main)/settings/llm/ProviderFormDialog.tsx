@@ -125,6 +125,7 @@ export function ProviderFormDialog({
         testOk: boolean | null
         testError: string | null
         modelError: string | null
+        upstreamError: string | null
         balance: ProviderBalanceInfo | null
       }
 
@@ -149,6 +150,7 @@ export function ProviderFormDialog({
           testOk: auto.testOk,
           testError: auto.testError,
           modelError: auto.modelError,
+          upstreamError: auto.upstreamError ?? null,
           balance: auto.balance ?? null,
         }
       } catch (e) {
@@ -161,6 +163,7 @@ export function ProviderFormDialog({
           testOk: false,
           testError: null,
           modelError: (e as Error).message,
+          upstreamError: null,
           balance: null,
         }
       }
@@ -181,17 +184,27 @@ export function ProviderFormDialog({
             count: res.modelsTotal,
             model: res.testedModelId ?? '',
           })
-          toast.success(t('autoConfigured', { name }), {
-            description: balanceText ? `${baseDesc} · ${t('balanceInline')} ${balanceText}` : baseDesc,
-          })
+          const description = [
+            baseDesc,
+            balanceText ? `${t('balanceInline')} ${balanceText}` : '',
+            res.upstreamError ? t('autoUpstreamFallback') : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+          toast.success(t('autoConfigured', { name }), { description })
         } else {
           const countText = t('autoModelsAdded', { count: res.modelsTotal })
           const failedText = res.testError
             ? t('autoTestFailedDesc', { error: res.testError })
             : t('autoTestFailedNoDetail')
-          toast.warning(t('autoSavedTestFailed', { name }), {
-            description: `${countText} · ${failedText}`,
-          })
+          const description = [
+            countText,
+            failedText,
+            res.upstreamError ? t('autoUpstreamFallback') : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+          toast.warning(t('autoSavedTestFailed', { name }), { description })
         }
       }
       onSaved()

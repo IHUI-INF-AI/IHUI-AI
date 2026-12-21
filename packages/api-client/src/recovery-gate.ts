@@ -1,18 +1,9 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ============================================================================
-// G-816031:恢复闸门的 api-client 侧同形移植件(判据源在 @ihui/shared)
-// ============================================================================
-//
-// 本包是零依赖包(package.json 无 dependencies),不得 import @ihui/shared
-// (shared 的 agent-events 反向依赖本包,会成环)。唯一语义出口在
-// packages/shared/src/sse/recovery-gate.ts,本文件是它的逐字同形移植;
-// 漂移由 recovery-gate-parity-g816031 测试两侧同表对账钉住,
-// 与 frame-watermark / frame-ownership-barrier 同一先例。
-//
-// 生产消费点:client.ts 的 streamChat 经 stream-authority.ts 逐帧观察权威
-// 信封(仅当生产端下发 deliveryKind/reasonCode 时生效;旧生产端零行为变化)。
+import { isRecord } from '@ihui/types'
+
 // i18n-content-exempt-file: SSE 恢复闸门诊断日志与判据注释,非界面 chrome 文案,按门规声明豁免
 // ============================================================================
 // G-816031:解 fail-closed 闸门的「权威信封」层
@@ -69,11 +60,13 @@
 //  · **未判定** = 通道/码缺席、非字符串、或**不在封闭集内** ⇒ 逐条报名,
 //    既不计入 hold(那是"确信不用"的肯定结论),也绝不解门、不动水位。
 //
-// 接线现状(本移植件,2026-10-20):判据源已由本票接线 ——
-//  ① `packages/shared/src/sse/index.ts` 已 re-export 本层(包外可经 barrel 拿到);
-//  ② api-client 的 `stream-authority.ts` 是帧路由层的生产消费点:它逐帧调用
-//     `applyAuthority()` / `decideSubscription()` / `acceptChunk()`,并按 `ledger()` 报名。
-// 本文件仍只放判据,不放任何流策略;策略在 stream-authority.ts。
+// 接线现状(2026-10-20;单一真相源收口后更新):判据源已接进生产帧路由 ——
+//  ① 本文件是唯一实现;`packages/shared/src/sse/index.ts` 经兼容出口 re-export
+//     (包外经 barrel 可达);
+//  ② api-client 的 `stream-authority.ts` 是生产消费点:
+//     逐帧调用 `applyAuthority()` / `decideSubscription()` / `acceptChunk()`,
+//     并按 `ledger()` 报名(StreamChatOptions.onRecoveryGateLedger)。
+// 本文件仍只放判据,不放流策略;策略与 fail-closed 时序在 api-client 侧。
 
 // ----------------------------------------------------------------------------
 // 封闭集一:交付通道(deliveryKind)
@@ -84,8 +77,6 @@
  * 这不是优先级排序,而是票面①的判据本身:其余四条都只说明"这条流还在正常走",
  * 它们先到/后到都不构成"服务端重新承认了权威"。
  */
-import { isRecord } from '@ihui/types'
-
 export const RECOVERY_DELIVERY_KINDS = {
   /** 恢复通道:服务端显式以恢复流重新授予权威 —— 唯一可解门 */
   RECOVERY: 'recovery',
@@ -103,7 +94,7 @@ export type RecoveryDeliveryKind =
   (typeof RECOVERY_DELIVERY_KINDS)[keyof typeof RECOVERY_DELIVERY_KINDS]
 
 /** 通道清单(封闭集的唯一派生,供测试逐条遍历与接线方校验)。 */
-const RECOVERY_DELIVERY_KIND_LIST: readonly RecoveryDeliveryKind[] =
+export const RECOVERY_DELIVERY_KIND_LIST: readonly RecoveryDeliveryKind[] =
   Object.values(RECOVERY_DELIVERY_KINDS)
 
 // ----------------------------------------------------------------------------
@@ -139,7 +130,7 @@ export type RecoveryReasonCode = keyof typeof RECOVERY_REASON_CODE_DECISIONS
  * 封闭集的成员清单。守门 120「名单类判据必须有正向证明」要求每条成员都被测试拿当
  * 输入 —— 导出它就是为了那份遍历断言,不是给消费方当类型兜底。
  */
-const RECOVERY_REASON_CODES: readonly RecoveryReasonCode[] = Object.keys(
+export const RECOVERY_REASON_CODES: readonly RecoveryReasonCode[] = Object.keys(
   RECOVERY_REASON_CODE_DECISIONS,
 ) as readonly RecoveryReasonCode[]
 
@@ -331,7 +322,7 @@ export type DeliveryKindRead =
  * 缺席 / 非字符串 / 空串 / **不在封闭集** ⇒ 一律 undetermined(不猜、不折成 hold)。
  * 纯函数,导出是为了接线方能在不动状态的前提下先问一句"这帧够格吗"。
  */
-function readDeliveryKind(envelope: unknown): DeliveryKindRead {
+export function readDeliveryKind(envelope: unknown): DeliveryKindRead {
   if (!isRecord(envelope)) {
     return { verdict: 'undetermined', reason: 'envelope-unreadable', raw: describeRaw(envelope) }
   }
@@ -353,7 +344,7 @@ function readDeliveryKind(envelope: unknown): DeliveryKindRead {
  * 重订阅判定的纯函数出口(同 `readDeliveryKind`:不持状态,接线方可先行问询)。
  * 只读 reasonCode,**不读** deliveryKind —— 用通道定码是票面②的反例。
  */
-function decideSubscriptionFromEnvelope(envelope: unknown): SubscriptionDecisionOutcome {
+export function decideSubscriptionFromEnvelope(envelope: unknown): SubscriptionDecisionOutcome {
   if (!isRecord(envelope)) {
     return {
       verdict: 'undetermined',
@@ -402,7 +393,7 @@ export type ChunkOrdinalRead =
  * 读装配器自己的序号字段 `ordinal`(单一键名,不做同义键并桶)。
  * **不读 `seq`** —— 理由见文件头第 3 条;把 seq 收编成判据属那六个消费端同批改的一票。
  */
-function readChunkOrdinal(input: unknown): ChunkOrdinalRead {
+export function readChunkOrdinal(input: unknown): ChunkOrdinalRead {
   if (!isRecord(input)) {
     return { verdict: 'undetermined', reason: 'input-unreadable', raw: describeRaw(input) }
   }

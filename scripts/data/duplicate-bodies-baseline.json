@@ -1,6 +1,6 @@
 {
   "minChars": 40,
-  "groups": 20,
+  "groups": 14,
   "keys": [
     "apps/api/src/services/wechat-hub/export-formats.ts::pick | packages/shared/src/capabilities/start-automation.ts::read",
     "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
@@ -15,13 +15,7 @@
     "benchmarks/tasks/30-multi-fix-api-error-map/solved/handler.mjs::shouldRetry | benchmarks/tasks/30-multi-fix-api-error-map/workspace/handler.mjs::shouldRetry",
     "benchmarks/tasks/32-multi-fix-cache-ttl/solved/service.mjs::getCached | benchmarks/tasks/32-multi-fix-cache-ttl/workspace/service.mjs::getCached",
     "benchmarks/tasks/32-multi-fix-cache-ttl/solved/service.mjs::setCached | benchmarks/tasks/32-multi-fix-cache-ttl/workspace/service.mjs::setCached",
-    "docs/benchmark-evidence/2026-09/diff-matrix.mjs::catOf | scripts/benchmark-diff-matrix.mjs::catOf",
-    "packages/api-client/src/frame-ownership-barrier.ts::byteSizeOf | packages/shared/src/sse/frame-ownership-barrier.ts::byteSizeOf",
-    "packages/api-client/src/frame-ownership-barrier.ts::clearStagedFor | packages/shared/src/sse/frame-ownership-barrier.ts::clearStagedFor",
-    "packages/api-client/src/recovery-gate.ts::reportUndetermined | packages/shared/src/sse/recovery-gate.ts::reportUndetermined",
-    "packages/api-client/src/stream-idle.ts::cleanup | packages/shared/src/utils/stream-idle.ts::cleanup",
-    "packages/api-client/src/stream-idle.ts::finish | packages/shared/src/utils/stream-idle.ts::finish",
-    "packages/api-client/src/stream.ts::firstReported | packages/shared/src/utils/sse-parse.ts::firstReported"
+    "docs/benchmark-evidence/2026-09/diff-matrix.mjs::catOf | scripts/benchmark-diff-matrix.mjs::catOf"
   ],
-  "updatedAt": "2026-12-21"
+  "updatedAt": "2026-12-22"
 }

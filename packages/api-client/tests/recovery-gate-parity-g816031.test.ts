@@ -4,8 +4,8 @@
 
 // G-816031:api-client 侧恢复闸门 + 流级路由的三轴验收,以及与判据源的同形对账。
 //
-// 判据源 = packages/shared/src/sse/recovery-gate.ts(本包零依赖,不能 import;
-// 同形移植件 = src/recovery-gate.ts)。本测试**不复制判据实现**,只跑生产出口:
+// 单一真相源 = packages/api-client/src/recovery-gate.ts(shared 通过
+// @ihui/api-client/recovery-gate 兼容转出)。本测试**不复制判据实现**,只跑生产出口:
 //  · 解门只认 deliveryKind === 'recovery'(RPC 先到不得解);
 //  · reasonCode 只认封闭集;未知码只记未判定,不默认任何一档;
 //  · 迟到片丢弃不得重置 assembler 既有序号。
@@ -176,7 +176,7 @@ describe('G-816031 gap / 重连:关闸后必须等 recovery,不能静默沿用�
 })
 
 describe('G-816031 两侧同形与装车锁', () => {
-  it('移植件与判据源的关键判据标记逐字同族(漂移即红)', () => {
+  it('唯一实现在 api-client,shared 直接转出且关键判据标记齐全', () => {
     const local = readFileSync(resolve(REPO, 'packages/api-client/src/recovery-gate.ts'), 'utf8')
     const shared = readFileSync(resolve(REPO, 'packages/shared/src/sse/recovery-gate.ts'), 'utf8')
     for (const marker of [
@@ -190,8 +190,13 @@ describe('G-816031 两侧同形与装车锁', () => {
       'resetForNewGeneration(reason)',
     ]) {
       expect(local.includes(marker), `local 缺 ${marker}`).toBe(true)
-      expect(shared.includes(marker), `shared 缺 ${marker}`).toBe(true)
     }
+    expect(shared).toContain("from '@ihui/api-client/recovery-gate'")
+    expect(shared).not.toContain('export function createRecoveryGate')
+    const pkg = JSON.parse(
+      readFileSync(resolve(REPO, 'packages/api-client/package.json'), 'utf8'),
+    ) as { exports?: Record<string, unknown> }
+    expect(pkg.exports?.['./recovery-gate']).toBeTruthy()
   })
 
   it('判据源已进 shared barrel(包外可达)', () => {

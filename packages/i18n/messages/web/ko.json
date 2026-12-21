@@ -20036,7 +20036,8 @@
         "advancedSettings": "고급 설정(선택)",
         "createdNextHint": "다음: ‘업스트림 모델 가져오기’를 누르고 연결 테스트",
         "balanceInline": "잔액",
-        "autoModelsAdded": "모델 {count}개를 추가했습니다"
+        "autoModelsAdded": "모델 {count}개를 추가했습니다",
+        "autoUpstreamFallback": "업스트림 모델 목록을 가져오지 못해 플랫폼 기본 모델을 사용했습니다"
       },
       "quickStartTitle": "플랫폼을 선택해 시작하세요. 키는 공식 사이트에서 한 번에 복사할 수 있습니다:",
       "quickRecommend": "추천",
@@ -20107,7 +20108,14 @@
       "balanceLabel": "잔액",
       "balanceUnavailable": "잔액 조회 불가",
       "showAllModels": "전체 모델 {count}개 보기",
-      "collapseModels": "모델 접기"
+      "collapseModels": "모델 접기",
+      "refreshBalance": "잔액 새로고침",
+      "syncModels": "모델 동기화",
+      "syncModelsTooltip": "업스트림의 사용 가능한 모든 모델을 가져와 연결 테스트를 다시 실행합니다",
+      "syncModelsAdded": "새 모델 {added}개 동기화 · 총 {total}개",
+      "syncModelsNone": "최신 상태 · 총 {total}개 모델",
+      "syncModelsFailed": "모델 동기화 실패",
+      "syncTestFailedDesc": "모델은 동기화되었지만 연결 테스트에 실패했습니다: {error}"
     }
   },
   "market": {
@@ -38404,7 +38412,7 @@
     "mcpCliLabel": "Claude Code 한 줄 연결",
     "mcpCliHint": "위 JSON을 클라이언트 설정의 mcpServers에 붙여 넣어도 됩니다.",
     "mcpToolsTitle": "사용 가능한 도구 {count}개",
-    "mcpToolsDesc": "최신 엄선, 핫 이슈 순위, 사건 타임라인, 토픽 연대기, 검색, 일간·주간·월간 브리핑, 자동 간행물, 스냅샷과 증분 원장, 구독 디렉터리, 트렌드, 직답을 포함합니다.",
+    "mcpToolsDesc": "최신 엄선, 핫 이슈 순위, 사건 타임라인, 토픽 연대기, 검색, 일간·주간·월간 브리핑, 자동 간행물, 스냅샷과 증분 원장, 구독 디렉터리, 트렌드, 직답, 5개 서비스 사용량 리셋 모니터링을 포함합니다.",
     "mcpCurlLabel": "curl로 확인(JSON-RPC 2.0)",
     "rssTitle": "주소를 복사해 리더에 구독",
     "rssDesc": "콘텐츠 스트림 6개와 토픽 스트림 44개를 Atom 1.0, RSS 2.0, JSON Feed 1.1로 제공합니다. Reeder, Folo, Inoreader, n8n 등에서 구독할 수 있습니다.",

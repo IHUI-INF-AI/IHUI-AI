@@ -130,7 +130,7 @@ describe('G-816030 api-client 侧帧归属屏障 = 判据源同形(判例表)', 
     expect(barrier.stagedCount()).toBe(0)
   })
 
-  it('结构同形:判据源与本移植的上限常量/类型/错误构造/越界判定标记逐字同族(漂移即红)', () => {
+  it('单一真相源:实现只住在 api-client,shared 直接转出且四臂 API 完整保留', () => {
     const local = readFileSync(
       resolve(REPO, 'packages/api-client/src/frame-ownership-barrier.ts'),
       'utf8',
@@ -153,7 +153,6 @@ describe('G-816030 api-client 侧帧归属屏障 = 判据源同形(判例表)', 
       'unsubscribe?.()',
     ]) {
       expect(local.includes(marker), `local 缺 ${marker}`).toBe(true)
-      expect(shared.includes(marker), `shared 缺 ${marker}`).toBe(true)
     }
     /**
      * 投递形态那一行**两端本就不同,原先把它列进"逐字同族"是错判据**:
@@ -165,8 +164,13 @@ describe('G-816030 api-client 侧帧归属屏障 = 判据源同形(判例表)', 
      * 这里改为**逐字钉住两侧各自的现实**(任何一方增删臂都红),而不是假装同形。
      */
     const armsOf = (src: string) => /type FrameBarrierDeliveryKind = ([^\n]+)\n/.exec(src)?.[1]
-    expect(armsOf(local)).toBe("'pass' | 'staged' | 'overflow'")
-    expect(armsOf(shared)).toBe("'pass' | 'staged' | 'overflow' | 'stale'")
+    expect(armsOf(local)).toBe("'pass' | 'staged' | 'overflow' | 'stale'")
+    expect(shared).toContain("from '@ihui/api-client/frame-ownership-barrier'")
+    expect(shared).not.toContain('export function createFrameOwnershipBarrier')
+    const pkg = JSON.parse(
+      readFileSync(resolve(REPO, 'packages/api-client/package.json'), 'utf8'),
+    ) as { exports?: Record<string, unknown> }
+    expect(pkg.exports?.['./frame-ownership-barrier']).toBeTruthy()
   })
 
   it('通路锁:client.ts 的水位闸真接帧归属屏障(暂存/ACK/复位三路都在,读环仍走 processLine)', () => {

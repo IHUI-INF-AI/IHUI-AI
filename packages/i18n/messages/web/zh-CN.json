@@ -20018,7 +20018,8 @@
         "advancedSettings": "高级设置（可选）",
         "createdNextHint": "下一步：点「拉取上游模型」并测试连通",
         "balanceInline": "余额",
-        "autoModelsAdded": "已添加 {count} 个模型"
+        "autoModelsAdded": "已添加 {count} 个模型",
+        "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型"
       },
       "quickStartTitle": "选个平台开始，密钥在官网一键复制：",
       "quickRecommend": "推荐",
@@ -20083,7 +20084,14 @@
       "balanceLabel": "余额",
       "balanceUnavailable": "余额暂不可查",
       "showAllModels": "展开全部 {count} 个模型",
-      "collapseModels": "收起模型"
+      "collapseModels": "收起模型",
+      "refreshBalance": "刷新余额",
+      "syncModels": "同步模型",
+      "syncModelsTooltip": "拉取上游全部可用模型并重新测试连通性",
+      "syncModelsAdded": "已同步 {added} 个新模型，共 {total} 个模型",
+      "syncModelsNone": "已是最新，共 {total} 个模型",
+      "syncModelsFailed": "同步模型失败",
+      "syncTestFailedDesc": "模型已同步，但连通测试未通过：{error}"
     }
   },
   "market": {
@@ -38415,7 +38423,7 @@
     "mcpCliLabel": "Claude Code 一行接入",
     "mcpCliHint": "也可以把上面的 JSON 粘到客户端配置的 mcpServers 中。",
     "mcpToolsTitle": "{count} 个可用工具",
-    "mcpToolsDesc": "覆盖最新精选、热点榜、事件脉络、主题大事记、搜索、日报/周报/月报、成刊、快照与增量账本、订阅目录、趋势与直答。",
+    "mcpToolsDesc": "覆盖最新精选、热点榜、事件脉络、主题大事记、搜索、日报/周报/月报、成刊、快照与增量账本、订阅目录、趋势、直答与五家额度重置监控。",
     "mcpCurlLabel": "命令行验证（JSON-RPC 2.0）",
     "rssTitle": "复制地址，用阅读器订阅",
     "rssDesc": "6 路内容流 + 44 路主题流，支持 Atom 1.0、RSS 2.0 与 JSON Feed 1.1；可导入 Reeder、Folo、Inoreader、n8n 等。",

@@ -10,7 +10,8 @@ import { createFrameOwnershipBarrier } from '../../src/sse/frame-ownership-barri
  *
  * 上游锚:上游仓 replaceableConversationTransport.ts:84-99 的单向代际守卫 ——
  * 代际递增后,旧代际的迟到帧只丢弃、不投递、不回写任何代际状态。本仓所有权映射
- * (activeByTopic)的判据源是 packages/shared/src/sse/frame-ownership-barrier.ts:
+ * (activeByTopic)的唯一实现是 packages/api-client/src/frame-ownership-barrier.ts
+ * (本包 sse/frame-ownership-barrier.ts 仅兼容转出):
  * activate(ACK)是唯一回写映射的路径,也是唯一推进当前代际的出口。
  *
  * 落点说明(2026-10-19):本组用例原先躺在

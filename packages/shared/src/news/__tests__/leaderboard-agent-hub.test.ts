@@ -53,6 +53,10 @@ describe('模型榜共享模型', () => {
 describe('Agent 接入共享目录', () => {
   it('MCP 工具计数与接口一致', () => {
     expect(NEWS_AGENT_MCP_TOOL_COUNT).toBe(NEWS_AGENT_MCP_TOOLS.length)
+    expect(NEWS_AGENT_MCP_TOOL_COUNT).toBe(20)
+    expect(NEWS_AGENT_MCP_TOOLS).toContain('news_resets')
+    expect(NEWS_AGENT_MCP_TOOLS).toContain('news_reset')
+    expect(NEWS_AGENT_API_ROWS.some((row) => row.key === 'resets')).toBe(true)
     expect(NEWS_AGENT_API_ROWS.length).toBeGreaterThanOrEqual(10)
     expect(newsAgentSiteUrl('/api/news/mcp')).toBe('https://www.aizhs.top/api/news/mcp')
     expect(buildNewsAgentMcpConfig('https://aizhs.top')).toContain('aizhs.top/api/news/mcp')

@@ -4,7 +4,8 @@
 
 /**
  * G-693(2026-10-01)验收尺子 —— 流式「空闲超时」与「总超时」分离的唯一出口
- * `packages/shared/src/utils/stream-idle.ts`,以及它在 `provider/local.ts` 读环的装车证明。
+ * (实现位于 `packages/api-client/src/stream-idle.ts`,shared 兼容转出),以及它在
+ * `provider/local.ts` 读环的装车证明。
  *
  * 三条硬断言(缺一条就不算"加了守卫"):
  *  1. 假流「发一块后永挂」⇒ 在 idleMs 内 reject 且 `code === 'MODEL_STREAM_IDLE'`;

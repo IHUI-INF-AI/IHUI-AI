@@ -556,7 +556,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           </span>
           {hasMediaPromo && mediaBasePrice ? (
             <span className="text-body tabular-nums text-muted-foreground line-through">
-              日常{mediaBasePrice}
+              {mediaBasePrice}
             </span>
           ) : null}
         </span>
@@ -576,7 +576,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           </span>
           {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
             <span className="text-body tabular-nums text-muted-foreground line-through">
-              日常{formatMultiplier(opt.basePointsMultiplier)}x
+              {formatMultiplier(opt.basePointsMultiplier)}x
             </span>
           ) : null}
         </span>

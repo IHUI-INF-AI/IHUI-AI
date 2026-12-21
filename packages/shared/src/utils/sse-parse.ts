@@ -25,9 +25,10 @@ import type {
   /** D77(2026-09-25 立,本解析器 2026-10-18 接上):对话流业务表单请求帧 */
   FormRequestEvent,
 } from '@ihui/api-client'
+import { firstReportedNumber } from '@ihui/api-client/first-reported'
 import type { PlanUpdateEvent, TerminalStartEvent, TerminalEndEvent } from '@ihui/types'
 import { normalizeToolCallArgs } from './tool-call-args'
-import { finiteNumberOrNull as toNumber, finiteNumberOrUndefined as optNum } from './number-guard'
+import { finiteNumberOrUndefined as optNum } from './number-guard'
 // 预算档位合法值的唯一判据(单源 = @ihui/types/orchestration.ts 的 BUDGET_LEVELS):
 // 本解析器不再自持一份 `=== 'warning' || === 'critical' || === 'stopped'` 字面量副本
 // (§0.6 第二份必然漂移;漂开的表现是终态帧被静默丢弃)。表外档位整帧不产出,不猜档。
@@ -1067,21 +1068,21 @@ function parseLineEvent(line: string): SSEEvent | null {
        * 若这里一律折成 0,界面会把"后端没发"显示成"没碰目录/没编辑"——那正是
        * AGENTS §0.3 禁止的「没判写成判过」。
        */
-            const toolsByCategory = json.toolsByCategory ?? json.tools_by_category
+      const toolsByCategory = json.toolsByCategory ?? json.tools_by_category
       const totalDurationMs = json.totalDurationMs ?? json.total_duration_ms
       return {
         type: 'tool-summary',
         toolSummary: {
-          filesSearched: (optNum(json.filesSearched ?? json.files_searched) ?? 0),
-          webSearched: (optNum(json.webSearched ?? json.web_searched) ?? 0),
-          filesModified: (optNum(json.filesModified ?? json.files_modified) ?? 0),
-          linesAdded: (optNum(json.linesAdded ?? json.lines_added) ?? 0),
-          linesDeleted: (optNum(json.linesDeleted ?? json.lines_deleted) ?? 0),
+          filesSearched: optNum(json.filesSearched ?? json.files_searched) ?? 0,
+          webSearched: optNum(json.webSearched ?? json.web_searched) ?? 0,
+          filesModified: optNum(json.filesModified ?? json.files_modified) ?? 0,
+          linesAdded: optNum(json.linesAdded ?? json.lines_added) ?? 0,
+          linesDeleted: optNum(json.linesDeleted ?? json.lines_deleted) ?? 0,
           toolsByCategory:
             toolsByCategory && typeof toolsByCategory === 'object'
               ? (toolsByCategory as Record<string, number>)
               : {},
-          totalCalls: (optNum(json.totalCalls ?? json.total_calls) ?? 0),
+          totalCalls: optNum(json.totalCalls ?? json.total_calls) ?? 0,
           totalDurationMs:
             typeof totalDurationMs === 'number' && Number.isFinite(totalDurationMs)
               ? totalDurationMs
@@ -1215,24 +1216,17 @@ function parseCacheTokensShared(usage: Record<string, unknown>): {
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
 } {
-    const details = usage['prompt_tokens_details']
+  const details = usage['prompt_tokens_details']
   const nested = details && typeof details === 'object' ? (details as Record<string, unknown>) : {}
-  const firstReported = (candidates: unknown[]): number | null => {
-    for (const c of candidates) {
-      const n = toNumber(c)
-      if (n !== null) return n
-    }
-    return null
-  }
   return {
-    cacheReadTokens: firstReported([
+    cacheReadTokens: firstReportedNumber([
       usage['cacheReadTokens'],
       usage['cached_tokens'],
       nested['cached_tokens'],
       usage['cache_read_input_tokens'],
       usage['prompt_cache_hit_tokens'],
     ]),
-    cacheWriteTokens: firstReported([
+    cacheWriteTokens: firstReportedNumber([
       usage['cacheWriteTokens'],
       usage['cacheCreationTokens'],
       usage['cache_creation_tokens'],
