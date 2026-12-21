@@ -26,7 +26,6 @@ import {
   MAX_CACHED_APK_ENTRIES,
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
-import { upstreamTimeoutMsFor } from './lib/upstream-timeout.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
@@ -1696,10 +1695,6 @@ function isDirectLlmRequest(req) {
 }
 
 function proxyToUpstream(req, res, started, port, opts = {}) {
-  const timeoutMs = upstreamTimeoutMsFor(req.url, {
-    defaultTimeoutMs: 120000,
-    longTimeoutMs: Number(process.env.IHUI_LONG_RUNNING_UPSTREAM_TIMEOUT_MS || 180000),
-  })
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
@@ -1707,7 +1702,7 @@ function proxyToUpstream(req, res, started, port, opts = {}) {
       method: req.method,
       path: req.url,
       headers: upstreamHeaders(req),
-      timeout: timeoutMs,
+      timeout: 120000,
     },
     (up) => proxyResponse(req, res, up, started),
   )
@@ -4384,12 +4379,13 @@ let warmAllPromise = null
 function warmAll() {
   if (warmAllPromise) return warmAllPromise
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
-  // R39：首页/登录/公开页/词库并行预热，首页与登录先完成即启动静态资源预热；
-  // 旧版串行链（登录→首页→公开页→静态）在重启后 30 秒内首访仍会吃冷回源。
+  // R62：先集中预热首页与登录页这两个首访主力桶，再启动公开页/词库预热与静态资源预热。
+  // 旧版把上百个公开页/词库预热请求和首页同时打向刚启动的 Next，冷启动瞬间首访首页会被挤到 1~2 秒；
+  // 把核心桶提前独占上游后，首页默认变体先落缓存，切版/重启窗口的首访直接命中。
   warmAllPromise = (async () => {
     const coreWarm = Promise.all([prewarmLogin(), prewarmHome()])
-    const publics = Promise.all([prewarmPublicPages(), prewarmI18n()])
     await coreWarm
+    const publics = Promise.all([prewarmPublicPages(), prewarmI18n()])
     await prewarmStatic().catch(() => {})
     await publics
     await prewarmStatic().catch(() => {})
