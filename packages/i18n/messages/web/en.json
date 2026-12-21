@@ -38400,7 +38400,7 @@
     "mcpCliLabel": "Claude Code one-liner",
     "mcpCliHint": "Or paste the JSON above into the mcpServers section of your client config.",
     "mcpToolsTitle": "{count} available tools",
-    "mcpToolsDesc": "Covers latest selected stories, hot topics, story timelines, topic chronicles, search, daily/weekly/monthly briefs, issues, snapshots and delta ledgers, feed directory, trends and direct answers.",
+    "mcpToolsDesc": "Covers latest selected stories, hot topics, story timelines, topic chronicles, search, daily/weekly/monthly briefs, issues, snapshots and delta ledgers, feed directory, trends, direct answers and quota-reset monitoring for five AI services.",
     "mcpCurlLabel": "Verify with curl (JSON-RPC 2.0)",
     "rssTitle": "Copy a URL into your reader",
     "rssDesc": "6 content streams and 44 topic streams in Atom 1.0, RSS 2.0 and JSON Feed 1.1; works with Reeder, Folo, Inoreader, n8n and more.",

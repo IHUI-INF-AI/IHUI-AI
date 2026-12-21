@@ -38415,7 +38415,7 @@
     "mcpCliLabel": "Claude Code 一行接入",
     "mcpCliHint": "也可以把上面的 JSON 貼到用戶端設定的 mcpServers 中。",
     "mcpToolsTitle": "{count} 个可用工具",
-    "mcpToolsDesc": "涵蓋最新精選、熱點榜、事件脈絡、主題大事記、搜尋、日報/週報/月報、成刊、快照與增量帳本、訂閱目錄、趨勢與直答。",
+    "mcpToolsDesc": "涵蓋最新精選、熱點榜、事件脈絡、主題大事記、搜尋、日報/週報/月報、成刊、快照與增量帳本、訂閱目錄、趨勢、直答與五家額度重置監控。",
     "mcpCurlLabel": "命令列驗證（JSON-RPC 2.0）",
     "rssTitle": "複製位址，用閱讀器訂閱",
     "rssDesc": "6 路內容流 + 44 路主題流，支援 Atom 1.0、RSS 2.0 與 JSON Feed 1.1；可匯入 Reeder、Folo、Inoreader、n8n 等。",

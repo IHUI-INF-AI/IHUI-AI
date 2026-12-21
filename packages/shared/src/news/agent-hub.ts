@@ -32,6 +32,8 @@ export const NEWS_AGENT_MCP_TOOLS = [
   'news_changes',
   'news_feeds',
   'news_overview',
+  'news_resets',
+  'news_reset',
 ] as const
 
 export const NEWS_AGENT_MCP_TOOL_COUNT = NEWS_AGENT_MCP_TOOLS.length
@@ -45,6 +47,7 @@ export const NEWS_AGENT_API_ROWS: readonly { path: string; key: string; label: s
   { path: '/api/news/agent/daily · /weekly · /monthly', key: 'reports', label: '日报 / 周报 / 月报' },
   { path: '/api/news/agent/topics', key: 'topics', label: '主题目录' },
   { path: '/api/news/agent/reports', key: 'archive', label: '报告归档目录' },
+  { path: '/api/news/agent/resets · /resets/{provider}', key: 'resets', label: '五家额度重置监控（含 format=json）' },
   { path: '/api/news/agent/snapshot · /ledger', key: 'sync', label: '镜像同步与变更账本' },
   { path: '/api/news/engine/issues', key: 'issues', label: '自有引擎自动成刊' },
 ]
@@ -64,7 +67,7 @@ export type NewsAgentTab = 'skill' | 'mcp' | 'rss' | 'api'
 
 export const NEWS_AGENT_TABS: readonly { id: NewsAgentTab; label: string; desc: string }[] = [
   { id: 'skill', label: 'Agent Skill', desc: '一条命令安装标准 SKILL.md' },
-  { id: 'mcp', label: 'MCP 服务', desc: `18 个只读工具，当前 ${NEWS_AGENT_MCP_TOOL_COUNT} 个` },
+  { id: 'mcp', label: 'MCP 服务', desc: `${NEWS_AGENT_MCP_TOOL_COUNT} 个只读工具，含额度重置监控` },
   { id: 'rss', label: 'RSS / Atom', desc: '多流订阅与 OPML 一键导入' },
   { id: 'api', label: 'REST API', desc: '匿名只读接口与 Markdown 短地址' },
 ]

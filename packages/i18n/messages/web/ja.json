@@ -38404,7 +38404,7 @@
     "mcpCliLabel": "Claude Code ワンライナー",
     "mcpCliHint": "上の JSON をクライアント設定の mcpServers に貼っても使えます。",
     "mcpToolsTitle": "利用可能なツール {count} 件",
-    "mcpToolsDesc": "最新厳選、ホット榜、事件の経緯、トピック年表、検索、日次・週次・月次ブリーフ、成刊、スナップショットと差分台帳、購読ディレクトリ、トレンド、直答をカバーします。",
+    "mcpToolsDesc": "最新厳選、ホット榜、事件の経緯、トピック年表、検索、日次・週次・月次ブリーフ、成刊、スナップショットと差分台帳、購読ディレクトリ、トレンド、直答、5社の利用枠リセット監視をカバーします。",
     "mcpCurlLabel": "curl で確認（JSON-RPC 2.0）",
     "rssTitle": "URL をリーダーに貼るだけ",
     "rssDesc": "コンテンツ 6 本 + トピック 44 本、Atom 1.0・RSS 2.0・JSON Feed 1.1 に対応。Reeder、Folo、Inoreader、n8n などで購読できます。",
