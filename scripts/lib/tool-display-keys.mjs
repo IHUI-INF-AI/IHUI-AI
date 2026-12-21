@@ -14,3 +14,8 @@ export function extractToolDisplayKeyMap(tsText) {
     entries.push([m[1], m[2]])
   return new Map(entries)
 }
+
+/** 从词表源码提取全部 display key（去重排序），供可解析性门复用。 */
+export function extractToolDisplayKeys(tsText) {
+  return [...new Set([...extractToolDisplayKeyMap(tsText).values()])].sort()
+}

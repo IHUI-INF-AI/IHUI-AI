@@ -40,6 +40,8 @@
  * **尚未接线**(不在 `scripts/guardian-runner.mjs`,也不在 pre-commit 链)—— 接线与定级由主会话单写者裁。
  */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { decideGateExit, isPolicySourcePath } from './lib/policy-literal-gate.mjs'
+import { makeStrictCondRecorder } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -483,19 +485,12 @@ export function aggregate(
 }
 
 /** 退出码三态:全量档红只报数;--staged 拦新增;--strict 逐格问责且有未判定 ⇒ 2。 */
-export function decideExit({ reds, undetermined, strict, mode }) {
-  if (strict && undetermined.length) return 2
-  const judging = mode === 'staged' || strict
-  if (judging && reds.length) return 1
-  return 0
-}
+export const decideExit = decideGateExit
 
 /* ------------------------------------------------------------------ 取材 */
 
-export function isSourcePath(p) {
-  const n = p.replace(/\\/g, '/')
-  return SRC_EXT.test(n) && !EXCLUDE.test(n) && SCAN_DIRS.some((d) => n.startsWith(d + '/'))
-}
+export const isSourcePath = (p) =>
+  isPolicySourcePath(p, SRC_EXT, EXCLUDE, SCAN_DIRS)
 
 /** 清单与内容**同面同轮**:head=ls-tree、staged=索引全量 ls-files、worktree=ls-files + 磁盘读。 */
 export function listFace(root, face) {
@@ -607,18 +602,14 @@ function render(res) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const t = (name, cond) => {
-    ran++
-    if (typeof cond === 'function') {
+  const t = makeStrictCondRecorder({
+    onRan: () => {
+      ran++
+    },
+    onFail: () => {
       fail++
-      console.log(`  ❌ ${name}:cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
-      return
-    }
-    if (cond !== true) {
-      fail++
-      console.log(`  ❌ ${name}`)
-    } else console.log(`  ✅ ${name}`)
-  }
+    },
+  })
 
   // TB-1 恒 false 那一型:clamp 到 limit 后判 > limit ⇒ neverFires
   const BAD = [

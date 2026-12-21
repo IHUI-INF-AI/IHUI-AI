@@ -76,6 +76,7 @@
  */
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -277,15 +278,14 @@ function printJson(view) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
+  const t = makePassFailReporter({
+    onPass: () => {
       pass += 1
-      console.log(`✅ ${name}`)
-    } else {
+    },
+    onFail: () => {
       fail += 1
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+    },
+  })
   const EMPTY = '- [ ]（认领已释放@2026-10-23/stale-claim-strip#fixture-27）'
   const HEALTHY_LEAD_ANNOTATION =
     '- [ ]（认领已释放@2026-10-23/x） **本项遗留的待拍板事项**(已量化):① 补 SMTP'
