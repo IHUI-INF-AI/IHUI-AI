@@ -42,6 +42,7 @@ import { join, relative, sep } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { acquireSessionLock, SESSION_STORE_LOCK_NAME } from './relay-session-lock.js'
 import {
+  collectFilesUnder,
   relToSourceAbs,
   type BackupFileEntry,
   type BackupManifest,
@@ -110,32 +111,6 @@ export interface RestorePlan {
   manifest: BackupManifest
 }
 
-/** 收集一个目录树下的全部文件(绝对路径);目录不存在返回空 */
-function collectFilesUnder(root: string): string[] {
-  if (!existsSync(root)) return []
-  const out: string[] = []
-  const walk = (dir: string): void => {
-    let names: string[]
-    try {
-      names = readdirSync(dir)
-    } catch {
-      return
-    }
-    for (const name of names) {
-      const p = join(dir, name)
-      let st
-      try {
-        st = statSync(p)
-      } catch {
-        continue
-      }
-      if (st.isDirectory()) walk(p)
-      else if (st.isFile()) out.push(p)
-    }
-  }
-  walk(root)
-  return out
-}
 
 /** 目标侧 rel(与备份腿 relToSourceAbs 的前缀约定一致,反向映射到目标根) */
 function relToDestAbs(rel: string, destSessions: string, destProjects: string): string {

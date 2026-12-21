@@ -15,6 +15,7 @@
  * 业务实现仍只有 `routes/mcp-extended.ts` 一份,Host 只做传输面与 token 闸。
  */
 
+import { isEnvTruthy } from '../utils/parse-boolean.js'
 import type { FastifyBaseLogger } from 'fastify'
 
 import type { McpBusinessInject, RegisteredMcpBusinessRoute } from './mcp-business-routes.js'
@@ -29,10 +30,9 @@ export interface McpLoopbackHandle {
   businessRoutes: RegisteredMcpBusinessRoute[]
 }
 
-const truthy = (v: string | undefined): boolean => v === '1' || v?.toLowerCase() === 'true'
 
 export function isMcpLoopbackEnabled(env: Record<string, string | undefined>): boolean {
-  return truthy(env.IHUI_MCP_LOOPBACK)
+  return isEnvTruthy(env.IHUI_MCP_LOOPBACK)
 }
 
 export async function startMcpLoopbackBootstrap(

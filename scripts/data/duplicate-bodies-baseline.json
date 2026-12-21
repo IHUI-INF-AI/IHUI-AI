@@ -1,10 +1,7 @@
 {
   "minChars": 40,
-  "groups": 48,
+  "groups": 44,
   "keys": [
-    "apps/api/scripts/relay-account-switch.ts::sha256 | apps/api/scripts/relay-ide-switch.ts::sha256 | apps/api/src/services/relay-switch/core.ts::sha256",
-    "apps/api/scripts/relay-session-backup.ts::walk | apps/api/scripts/relay-session-restore.ts::walk",
-    "apps/api/src/config/listen-surface-policy.ts::truthy | apps/api/src/services/mcp-loopback-bootstrap.ts::truthy",
     "apps/api/src/plugins/ws-ai.ts::send | apps/api/src/plugins/ws-chat.ts::send",
     "apps/api/src/plugins/ws-ai.ts::touchActivity | apps/api/src/plugins/ws-chat.ts::touchActivity",
     "apps/api/src/plugins/ws-chat.ts::getRedis | apps/api/src/routes/auth-extended.ts::getRedis | apps/api/src/routes/auth.ts::getRedis",
@@ -48,8 +45,7 @@
     "packages/api-client/src/recovery-gate.ts::reportUndetermined | packages/shared/src/sse/recovery-gate.ts::reportUndetermined",
     "packages/api-client/src/stream-idle.ts::cleanup | packages/shared/src/utils/stream-idle.ts::cleanup",
     "packages/api-client/src/stream-idle.ts::finish | packages/shared/src/utils/stream-idle.ts::finish",
-    "packages/api-client/src/stream.ts::firstReported | packages/shared/src/utils/sse-parse.ts::firstReported",
-    "packages/types/src/capability-app.ts::isRecord | packages/types/src/capability-extensions.ts::isRecord"
+    "packages/api-client/src/stream.ts::firstReported | packages/shared/src/utils/sse-parse.ts::firstReported"
   ],
   "updatedAt": "2026-12-21"
 }

@@ -14,9 +14,9 @@
  *
  * 零上游请求:只动本地文件。恢复路径 = 再切回旧快照(备份本身就在快照库里)。
  */
+import { sha256FileHex as sha256 } from '../src/utils/sha256.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
@@ -109,7 +109,6 @@ export interface SwitchPlan {
   warnings: string[]
 }
 
-const sha256 = (p: string): string => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 export const maskPhone = (raw: unknown): string | undefined => {
   const s = typeof raw === 'string' ? raw : ''
