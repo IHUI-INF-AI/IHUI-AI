@@ -100,6 +100,7 @@ import {
 // `auditPlan(content, { fields })` 里那一把 `dispositionOfV2` 就是派单面/门 130/兜底清扫器
 // (`strip-banned-buckets.mjs`)共用的那一把;少传 fields ⇒ 静默回落散文尺,读出的桶就不是同一个桶。
 import { loadFields, FIELDS_REL } from './lib/plan-fields.mjs'
+import { padRightVisual as LP } from './lib/script-utils.mjs'
 
 /** 装载状态:mod 为 null 时 error 必为非空一句话 ⇒ 调用方不得把它读成"闸门通过"。 */
 const unionGate = { mod: null, error: '' }
@@ -1858,7 +1859,6 @@ function selfTest() {
     tgit(repo, ['checkout', '-q', 'main'])
     tgit(repo, ['checkout', '-qb', 'ps-debt', base])
     if (unionGate.mod) {
-      const LP = (s) => s + '　'.repeat(Math.max(0, 46 - [...s].length))
       const BLK = [
         LP('- 块行一:整块登记被并发并集留下两份,行级四条看不见'),
         LP('- 块行二:第二行,过块级阈值才计入'),

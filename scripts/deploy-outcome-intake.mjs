@@ -53,7 +53,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { appendJsonLines } from './lib/jsonl-append.mjs'
+import { appendJsonLines as appendSignals } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
@@ -334,9 +334,7 @@ export function planIntake({ decisions, contract, minutes, existing = [] }) {
 }
 
 /** 追加写(仅追加不改写,与既有台账同形)。0 条时不建目录、不落空文件。 */
-export function appendSignals(outPath, signals) {
-  return appendJsonLines(outPath, signals)
-}
+export { appendSignals }
 
 const KNOWN_FLAGS = new Set(['--in', '--out', '--minutes', '--json', '--self-test'])
 

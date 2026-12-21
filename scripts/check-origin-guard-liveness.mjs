@@ -34,6 +34,7 @@ import { existsSync, openSync, readSync, closeSync, statSync, readdirSync, write
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeHoursAgoIso } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -314,7 +315,7 @@ function runSelfTest() {
   ok('E7 档位认不出 ⇒ 未判定', judgeGuardLiveness([started('weird')]).state === 'unjudged')
 
   const now = Date.parse('2026-10-30T12:00:00Z')
-  const win = (h) => new Date(now - h * 3600_000).toISOString()
+  const win = makeHoursAgoIso(now)
   const s = summarizeProbeEvents(
     [
       probe(win(2), '8.8.8.8'),

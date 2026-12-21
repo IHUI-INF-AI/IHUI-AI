@@ -477,20 +477,20 @@ test('D4 形状锁:不得有第二台解析器 / 不得新增磁盘读 / 只报�
   assert.ok(body, 'auditShadowJs 必须仍是顶层导出的那一块(拆进别处就要重新配对账)')
   assert.ok(!/parseImports\(/.test(body[0]), 'D4 里又开了一遍 import 解析 ⇒ 两遍解析必然口径分叉')
   // 磁盘读白名单**逐处具名**（只数个数会让"多一处台账读"与"多一处源码取材读"同形——
-  // 后者才是守门 118 判红的那种）。台账 = 配置面，不参与取材；第二处必须在 --files 逃生舱里。
+  // 后者才是守门 118 判红的那种）。台账 = 配置面，不参与取材；逃生舱读统一走共享 makeRootTextReader。
   const diskReads = [...src.matchAll(/readFileSync\(([^\n]*)/g)].map((m) => m[1].trim())
   assert.equal(
     diskReads.length,
-    2,
-    `磁盘读只允许两处(影子豁免台账 + --files 逃生舱)，实得 ${diskReads.length} 处:${JSON.stringify(diskReads)}`,
+    1,
+    `磁盘读只允许一处(影子豁免台账)，实得 ${diskReads.length} 处:${JSON.stringify(diskReads)}`,
   )
-  assert.match(diskReads[0], /SHADOW_EXEMPTION_LEDGER/, '第一处必须是影子豁免台账读(配置面,不判源码)')
-  assert.match(diskReads[1], /join\(ROOT, p\)/, '第二处必须在 --files 逃生舱里取单个工作区文件')
+  assert.match(diskReads[0], /SHADOW_EXEMPTION_LEDGER/, '唯一磁盘读必须是影子豁免台账读(配置面,不判源码)')
   assert.match(
     src,
-    /const wread = \(p\) => \{[\s\S]{0,300}?readFileSync\(join\(ROOT, p\)/,
+    /const wread = makeRootTextReader\(ROOT\)/,
     '逃生舱读必须只出现在 wread 一处(--files 之外任何一处取源码都是按磁盘判)',
   )
+  assert.match(src, /makeRootTextReader/, '逃生舱读必须走共享根目录文本读取器')
   assert.match(src, /jsSink\.push\(/, '落点必须由 auditFile 在同一遍解析里递出')
   assert.match(src, /mergeShadow\(byPending, shadowPending\)/, 'D4 必须并进同一张违规表(锚点/打印/退出码只一套)')
   // ③ 构造面:只报数的那一族进 deadPairs、不进 byShadow

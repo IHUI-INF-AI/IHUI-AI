@@ -58,6 +58,7 @@ import {
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { blankStrings, maskComments, scanSpans } from './lib/code-mask.mjs'
+import { skipWhitespace as skipWs } from './lib/script-utils.mjs'
 
 let ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
@@ -108,10 +109,6 @@ export function readFaceInputs(repoRoot, face) {
 // 位置小工具(masked 与 struct 等长 ⇒ 下标可互换、行号可直接算)
 // ────────────────────────────────────────────────────────────────────────
 
-function skipWs(text, i) {
-  while (i < text.length && /\s/.test(text[i])) i += 1
-  return i
-}
 
 /** 一遍词法,两份投影:masked 面上字符串 span 的索引 + struct 面的花括号深度表。 */
 function prepare(text) {

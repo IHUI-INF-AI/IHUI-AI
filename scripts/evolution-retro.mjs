@@ -49,6 +49,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readDecisions } from './deploy-decision.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import { mergeDecisionFaces } from './deploy-outcome-intake.mjs'
+import { makeHoursAgoIso } from './lib/script-utils.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_DECISIONS = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
@@ -605,7 +606,7 @@ function positiveInt(v, fallback, name) {
 function selfTest() {
   const { checks, t } = makeThrowingCaseCollector()
   const now = Date.parse('2026-10-25T12:00:00.000Z')
-  const at = (h) => new Date(now - h * 3600_000).toISOString()
+  const at = makeHoursAgoIso(now)
   const row = (extra) => ({
     v: 1,
     ts: at(1),

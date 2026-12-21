@@ -69,6 +69,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // §15b:临时夹具唯一批准落点(mkScratch/rmScratch),不得用 os.tmpdir()、不得落仓库树内
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { makePosixRelTo } from './lib/script-utils.mjs'
 
 const C = {
   red: '\x1b[31m',
@@ -81,6 +82,7 @@ const C = {
 }
 
 const ROOT = resolve(process.cwd())
+const toRel = makePosixRelTo(ROOT)
 // 只扫描源码区,跳过产物/依赖/审计
 const SCAN_ROOTS = ['apps']
 // 排除目录(产物/依赖/版本控制/审计)
@@ -218,9 +220,6 @@ function findTmpFiles(root) {
   return collectStrayFiles(root, TMP_FILE_RE, { descendScriptDirs: true })
 }
 
-function toRel(absPath) {
-  return relative(ROOT, absPath).split(sep).join('/')
-}
 
 /**
  * --self-test(2026-11-06 补):门体判据的进程内自证,夹具落 §15b 唯一批准落点。

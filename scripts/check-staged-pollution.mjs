@@ -29,8 +29,8 @@
  */
 import { gitRaw } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
-import { stagedNameList } from './lib/staged-files.mjs'
-const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACDMR', normalizeSlash: true })
+import { makeStagedFilesReader, stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = makeStagedFilesReader(() => ROOT, { diffFilter: 'ACDMR', normalizeSlash: true })
 
 const ROOT = process.cwd()
 

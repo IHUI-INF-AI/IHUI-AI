@@ -53,6 +53,7 @@ import {
   writeConclusion,
 } from './lib/gate-conclusion-cache.mjs'
 import { COLORS as C } from './lib/logger.mjs'
+import { makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -419,13 +420,7 @@ if (isStaged) {
  */
 const facePrefix = isStaged ? ':' : 'HEAD:'
 const isWorktree = process.argv.includes('--worktree')
-const safeRead = (p) => {
-  try {
-    return readFileSync(join(ROOT, p), 'utf8')
-  } catch {
-    return null
-  }
-}
+const safeRead = makeRootTextReader(ROOT)
 /**
  * `--worktree` 只是**人工逃生舱**(与守门 77 / 83 / 118 同一约定):要证明"刚写下去的标记真被
  * 读到"而没有别的通道 —— 全量档判 HEAD、暂存档只看新增行,两者都看不见"未提交但对已有行的

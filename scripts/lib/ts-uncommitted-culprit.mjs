@@ -29,6 +29,8 @@
 //      范围(不是我们自己改的)。任一不成立 ⇒ 不归因。
 
 /** 只有这些码是"引用不到 / 对方没导出"这一族,即错误落在**被引用模块**身上 */
+import { toPosixPath as norm } from './script-utils.mjs'
+
 export const MODULE_BREAK_CODES = new Set([
   'TS2303', // 循环推断(常由被引用类型消失引发)
   'TS2305', // Module has no exported member
@@ -46,9 +48,7 @@ export const MODULE_BREAK_CODES = new Set([
 export const SOURCE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
 
 /** 统一斜杠(Windows tsc 会输出反斜杠绝对路径) */
-export function norm(p) {
-  return String(p).replace(/\\/g, '/')
-}
+export { norm }
 
 /**
  * 双向后缀匹配:tsc 输出 package 相对路径(src/index.ts),范围清单是 repo 相对路径

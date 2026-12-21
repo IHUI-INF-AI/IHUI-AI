@@ -51,6 +51,7 @@ import { gitRaw, Undetermined } from './lib/face-reader.mjs'
 import { resolveGitdir, resolveWorktree } from './lib/gitdir.mjs'
 import { scratchRoot } from './lib/scratch-dir.mjs'
 import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
+import { sameNormalizedPath as samePath } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -72,9 +73,6 @@ const HOUR_MS = 3_600_000
 
 /** 路径归一(与 scratch-dir / check-disk-root-hygiene 的 normPath 同形:反斜杠→斜杠 + 去尾分隔符)。 */
 
-function samePath(a, b) {
-  return normPath(a).toLowerCase() === normPath(b).toLowerCase()
-}
 
 /** p 是否严格落在 dir 之下(路径分段判定,防 `G:\IHUI-AI-wt-sibling` 这类前缀误判)。 */
 function isUnderDir(p, dir) {

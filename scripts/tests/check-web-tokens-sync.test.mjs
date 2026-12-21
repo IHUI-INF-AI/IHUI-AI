@@ -349,7 +349,16 @@ test('F7 形状锁:被审内容与清单都不得再摸盘,清单出口只能是
     /catBatch\s*\(/,
     '内容必须走层的读取入口(守门 118 只认 catBatch / readWorktreeFile)',
   )
-  assert.match(src, /def: 'head'/, '默认面必须钉在 head')
+  const usesHeadHelper = /faceFromArgvHead\s+as\s+faceFromArgv/.test(src)
+  assert.ok(usesHeadHelper || /def:\s*'head'/.test(src), '默认面必须钉在 head(共享 faceFromArgvHead 或本地 def head)')
+  if (usesHeadHelper) {
+    const scanUtils = readFileSync(join(SCRIPTS_DIR, 'lib/scan-utils.mjs'), 'utf8')
+    assert.match(
+      scanUtils,
+      /export function faceFromArgvHead\(argv\)\s*\{\s*return faceFromArgvOf\(argv, \{ def: 'head' \}\)\s*\}/,
+      '共享 faceFromArgvHead 必须把默认面钉在 head',
+    )
+  }
   assert.match(src, /ls-tree/, 'head 面的清单出口必须是 ls-tree')
   assert.match(src, /ls-files/, '索引/工作树面的清单出口必须是 ls-files')
   // 枚举与内容必须在同一个出口函数里(拆成两处就会有一处悄悄换面)

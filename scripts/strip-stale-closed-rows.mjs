@@ -115,6 +115,7 @@ import {
   missingFrom,
 } from './check-plan-line-loss.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { countMapOf as multiset } from './lib/script-utils.mjs'
 // 落地器 exit≠0 的归因**不另写一份判据**:落地前预探与落地后复跑都走 lib 的同一个出口
 // (`rerunAffectedGates`:选门 = 注册表 stagedTriggers 现读,判据 = 各门自己的全量档)。
 // 本器只做"两面的判红证据逐行比对",不解析任何门的业务语义(§0.6/§22c)。
@@ -354,11 +355,6 @@ export function removedRowsBetween(parentText, landedText) {
     const arr = String(text).split('\n').map(normEol)
     while (arr.length > 0 && arr[arr.length - 1] === '') arr.pop()
     return arr
-  }
-  const multiset = (lines) => {
-    const m = new Map()
-    for (const l of lines) m.set(l, (m.get(l) || 0) + 1)
-    return m
   }
   const before = multiset(toLines(parentText))
   const after = multiset(toLines(landedText))

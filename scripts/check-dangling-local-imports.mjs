@@ -146,6 +146,7 @@ import { createExclusionPredicate, LEDGER_DIR as THIRD_PARTY_LEDGER_DIR } from '
 // 解释文字"咬过多次(守门 70/131/135),而遮噪器只许有一台 —— 用 lib/code-mask 那份等长实现,
 // 行号不漂(D4 要报出命中行)。
 import { maskComments, maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
+import { makeRootTextReader } from './lib/script-utils.mjs'
 
 // G-929 同型票(2026-10-23,参照门 231 已定型的正解):`--root <dir>` 显式指定**被审仓根**,
 // 缺省仍按本脚本位置自推导 ⇒ 生产行为一字不变。
@@ -2176,13 +2177,7 @@ async function main() {
     mergeWrongName(byPending, wnPending)
   } else if (FILES_MODE) {
     contentMode = `工作区内容(--files ${FILES_MODE.length} 个,仅供自验,不作结论)`
-    const wread = (p) => {
-      try {
-        return readFileSync(join(ROOT, p), 'utf8')
-      } catch {
-        return null
-      }
-    }
+    const wread = makeRootTextReader(ROOT)
     const jsSitesFiles = []
     const d5Unfiles = []
     const cjsUnfiles = []

@@ -24,6 +24,7 @@ import {
 } from './plan-task-index.mjs'
 import { headIdOf, lostMarkers, markerOf, loopBreakerDecision } from '../check-plan-line-loss.mjs'
 import { forkPreserved } from './plan-merge-annotation.mjs'
+import { padRightVisual as LP } from './script-utils.mjs'
 export function runSelfTest(deps) {
   // 注入即同名绑定:名字一个一个列出来,方便下一个读的人核对"到底注入了什么"
   const {
@@ -231,7 +232,6 @@ export function runSelfTest(deps) {
      * F6 块级收口:四条各钉一个方向。缺任何一条,这一型就会退化成
      * "要么删不掉,要么把唯一份删掉"—— 后者比前者贵得多(§1 禁止无声删除)。
      */
-    const LP = (s) => s + '　'.repeat(Math.max(0, 46 - [...s].length))
     // 块首行必须带复选框:drifted 候选资格按"首行是登记行"判(bodyOfRow 非空,剔切分产物,
     // 见 findDupBlocks 头注①)——无复选框的块在该判据下结构性进不了 drifted,用例必须跟判据同形。
     const BLK = [

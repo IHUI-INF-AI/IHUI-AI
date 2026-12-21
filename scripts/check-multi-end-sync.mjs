@@ -41,8 +41,8 @@ import { join } from 'node:path'
 // AGENTS.md §22d: Windows 反斜杠路径须经 pathToFileURL 归一化后才能与 import.meta.url 比对
 import { pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
-import { stagedNameList } from './lib/staged-files.mjs'
-const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACDMR', normalizeSlash: true })
+import { makeStagedFilesReader, stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = makeStagedFilesReader(() => ROOT, { diffFilter: 'ACDMR', normalizeSlash: true })
 
 const ROOT = process.cwd()
 

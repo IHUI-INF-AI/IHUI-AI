@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** 同步退避:非正数直接返回;执行环境不支持 Atomics.wait 时静默跳过,不阻断主流程。 */
@@ -250,4 +250,76 @@ export function mtimeMsOrNull(file) {
 /** 去除 ANSI 控制序列(含颜色与终端控制码)。 */
 export function stripAnsiCodes(s) {
   return String(s ?? '').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
+}
+
+/** 数组/可迭代键列表 → Map<键, 出现次数>(空值按空集合处理)。 */
+export function countMapOf(keys) {
+  const m = new Map()
+  for (const k of keys || []) m.set(k, (m.get(k) || 0) + 1)
+  return m
+}
+
+/** 构造「相对仓库根读取文本;读不到返回 null」读取器。 */
+export function makeRootTextReader(root) {
+  return (p) => {
+    try {
+      return readFileSync(join(root, p), 'utf8')
+    } catch {
+      return null
+    }
+  }
+}
+
+/** 从候选键中找第一个已存在于 Map 的键;都不在返回 null。 */
+export function pickExistingKey(map, candidates) {
+  for (const c of candidates) if (map.has(c)) return c
+  return null
+}
+
+/** Windows 大小写不敏感口径的归一化路径相等判定。 */
+export function sameNormalizedPath(a, b) {
+  return normalizeSlashPath(a).toLowerCase() === normalizeSlashPath(b).toLowerCase()
+}
+
+/** 从下标 i 起跳过空白字符,返回新的下标。 */
+export function skipWhitespace(text, i) {
+  while (i < text.length && /\s/.test(text[i])) i += 1
+  return i
+}
+
+/** 绝对路径相对 root 的 POSIX 相对路径。 */
+export function relativePosix(root, absPath) {
+  return relative(root, absPath).split(sep).join('/')
+}
+
+/** 固定 root 的 POSIX 相对路径转换器。 */
+export function makePosixRelTo(root) {
+  return (absPath) => relativePosix(root, absPath)
+}
+
+/** 全角空格右补齐到指定显示宽度(按码点计长)。 */
+export function padRightVisual(s, width = 46) {
+  return s + '　'.repeat(Math.max(0, width - [...s].length))
+}
+
+/** 构造「距今 h 小时的 ISO 时间戳」函数(闭包固定 now)。 */
+export function makeHoursAgoIso(now) {
+  return (h) => new Date(now - h * 3600_000).toISOString()
+}
+
+/** 只把反斜杠替换为 POSIX 斜杠(不裁剪、不改大小写)。 */
+export function toPosixPath(p) {
+  return String(p).replace(/\\/g, '/')
+}
+
+/** 构造按 keyFn 统计对象频次的计数函数(返回普通对象)。 */
+export function makeCountByKey(keyFn) {
+  return (items) => {
+    const m = {}
+    for (const item of items) {
+      const k = keyFn(item)
+      m[k] = (m[k] || 0) + 1
+    }
+    return m
+  }
 }

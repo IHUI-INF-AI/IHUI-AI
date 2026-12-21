@@ -81,7 +81,7 @@
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
 import { readMarkerFile } from './lib/merge-marker.mjs'
-import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
+import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -661,9 +661,7 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
 
 /** 面旗(纯函数,构造面可证)。接 selectFace 只办两件必要的事:① `--staged` 不被静默忽略
  *  (它改台账取面);② 两面旗同给 = 自相矛盾 ⇒ 判死,绝不挑一面做出"看起来判过了"的绿。 */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv, { def: 'head' })
-}
+export { faceFromArgv }
 
 /**
  * 自检登记出口 —— **唯一**允许写"这条算不算过"的地方。

@@ -95,6 +95,7 @@ import {
   serializeIndexPendingLedger,
   writeIndexPendingLedger,
 } from './lib/index-pending-ledger.mjs'
+import { toPosixPath as normalizePath } from './lib/script-utils.mjs'
 
 export {
   INDEX_PENDING_LEDGER_REL,
@@ -166,9 +167,7 @@ function runGitResult(args) {
 // ─── 纯函数(§22c:测试直接 import,不复制实现) ────────────────────
 
 /** 反斜杠归一为 POSIX 分隔符(git 本身输出 /,防御式归一) */
-export function normalizePath(p) {
-  return String(p).replace(/\\/g, '/')
-}
+export { normalizePath }
 
 /**
  * 解析 `git status --porcelain -z` 输出。

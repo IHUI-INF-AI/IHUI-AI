@@ -31,6 +31,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { gitBinary } from './lib/face-reader.mjs'
 import { alignSharedIndex } from './lib/bypass-git.mjs'
+import { countMapOf as count } from './lib/script-utils.mjs'
 
 export const LEDGER_ROW_RE = /^- \[[ x]\] /
 
@@ -40,11 +41,6 @@ export const LEDGER_ROW_RE = /^- \[[ x]\] /
  * 纯函数,不碰磁盘与 git ⇒ 可被镜像用例直接钉住(§22c:判据只许住在这里)。
  */
 export function capMergedLines({ merged, ours, theirs, anchorLedgerRows = true }) {
-  const count = (lines) => {
-    const m = new Map()
-    for (const l of lines) m.set(l, (m.get(l) || 0) + 1)
-    return m
-  }
   const co = count(ours)
   const ct = count(theirs)
   const want = new Map()

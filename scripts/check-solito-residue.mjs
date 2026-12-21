@@ -40,8 +40,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
-import { stagedNameList } from './lib/staged-files.mjs'
-const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACM', normalizeSlash: false })
+import { makeStagedFilesReader, stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = makeStagedFilesReader(() => ROOT, { diffFilter: 'ACM', normalizeSlash: false })
 
 const C = {
   red: '\x1b[31m',

@@ -79,7 +79,7 @@
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
 import { readMarkerFile } from './lib/merge-marker.mjs'
-import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
+import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1183,9 +1183,7 @@ function selfTest() {
  *  ① `--staged` 不再被**静默忽略**（此前 runner 下发它等于什么都没发生，而账面读起来像"已按档判"）；
  *  ② 两面旗同给 = 自相矛盾 ⇒ 判死 exit 2，绝不挑一面的绿（口径与 113/118 同形）。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv, { def: 'head' })
-}
+export { faceFromArgv }
 
 /**
  * 未知旗标 ⇒ 未判定(§0.3「取不到输入不得冒充判过」)。

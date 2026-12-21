@@ -49,6 +49,8 @@
  */
 
 /** 规则 JSON 从哪个环境变量读(与上游同名,便于同一套 env 模板复用) */
+import { toPosixPath as normalizeFaultPath } from './script-utils.mjs'
+
 export const FAULTS_ENV = 'ZCODE_E2E_FS_FAULTS'
 /** 逃生阀:显式声明"我知道我在非 test 环境开故障注入" */
 export const FAULTS_ALLOW_ENV = 'ZCODE_E2E_FS_FAULTS_ALLOW'
@@ -78,9 +80,7 @@ export const FAULT_OPERATIONS = Object.freeze([
 export const FAULT_ERROR_FIELDS = Object.freeze(['code', 'path', 'syscall', 'zcodeFsFaultId'])
 
 /** 路径比较前统一分隔符(Windows 面:调用方给的可能是 `C:\a\b`,规则里可能是 `C:/a/b`) */
-export function normalizeFaultPath(p) {
-  return String(p).replace(/\\/g, '/')
-}
+export { normalizeFaultPath }
 
 function requireNonEmptyString(value, field, index) {
   if (typeof value !== 'string' || value.trim().length === 0) {

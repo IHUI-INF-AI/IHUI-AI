@@ -77,7 +77,7 @@
 //
 // @ts-check
 
-import { faceFromArgvOf, faceFromArgvOrUndetermined } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, faceFromArgvOrUndetermined, faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -94,6 +94,7 @@ import { scanJsx, hasJsxShape } from './lib/jsx-scope.mjs'
 import { maskFaces } from './lib/radius-roles.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
 import { parseAnchorsBaseline } from './lib/json-baseline.mjs'
+import { makeCountByKey } from './lib/script-utils.mjs'
 export const parseBaseline = (x) => parseAnchorsBaseline(x)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -507,14 +508,7 @@ export function anchorKey(v) {
   return `${v.file}|${v.family}`
 }
 
-export function countByKey(violations) {
-  const m = {}
-  for (const v of violations) {
-    const k = anchorKey(v)
-    m[k] = (m[k] || 0) + 1
-  }
-  return m
-}
+export const countByKey = makeCountByKey(anchorKey)
 
 /** 棘轮:本次计数 > 该键锚点 才算红;台账缺键 ⇒ 视作 0(新增即拦)。 */
 /**
@@ -548,9 +542,7 @@ export function isInScope(rel) {
   return !OUT_OF_SCOPE.slice(0, -1).some((o) => o.re.test(rel))
 }
 
-export function faceFromArgv(argv) {
-  return faceFromArgvOrUndetermined(argv, Undetermined)
-}
+export { faceFromArgv }
 
 /** 台账读工作树磁盘(门 299 同例):它是门的判据输入,不是被判面内容。 */
 function readLedger(repoRoot) {

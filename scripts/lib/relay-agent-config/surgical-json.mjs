@@ -9,10 +9,8 @@
  * 字节区间并原地替换;缺键时按现有缩进风格插入,其余字节一个不动。
  */
 
-function skipWs(text, i) {
-  while (i < text.length && /\s/.test(text[i])) i += 1
-  return i
-}
+import { skipWhitespace as skipWs } from '../script-utils.mjs'
+
 
 function scanString(text, i) {
   // text[i] === '"'

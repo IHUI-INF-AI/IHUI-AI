@@ -70,6 +70,7 @@ import {
   scanWorktree,
 } from './check-worktree-link-integrity.mjs'
 import { isSymlinkPath as isLinkAt } from './lib/script-utils.mjs'
+import { toPosixPath as toDisplayPath } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const EXIT_OK = 0
@@ -84,9 +85,6 @@ export const DEFAULT_PROTECTED = [
 /** 会被认作"正在使用某 worktree"的进程名;其余进程即使 cwd 命中也不算占用。 */
 const BUSY_PROCESS_RE = /^(node|pnpm|tsc|tsx|vite|next|jest|vitest|esbuild)(\.exe|\.cmd)?$/i
 
-function toDisplayPath(p) {
-  return String(p).replace(/\\/g, '/')
-}
 
 /** 建立 worktree 内的包名 → 包目录索引(packages/* 与 apps/*)。 */
 export function indexLocalPackages(worktreeRoot) {

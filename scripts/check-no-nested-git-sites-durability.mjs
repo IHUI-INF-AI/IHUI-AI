@@ -32,7 +32,7 @@
  *
  * 退出码:0 绿 / 1 红 / 2 未判定。
  */
-import { pickFaceFlags } from './lib/scan-utils.mjs'
+import { pickFaceFlags as pickFace } from './lib/scan-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -54,9 +54,7 @@ export function isoToday() {
 }
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(main 落 exit 2,§0.4)。 */
-export function pickFace(staged, worktree) {
-  return pickFaceFlags(staged, worktree)
-}
+export { pickFace }
 
 /**
  * 把某一面上两把台账的 blob 文本解析成统一登记行(纯逻辑 + scratch 临时文件,不碰 git)。

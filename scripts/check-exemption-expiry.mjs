@@ -83,6 +83,7 @@ import {
   newOccurrences,
   readParentTexts,
 } from './lib/merge-delta.mjs'
+import { countMapOf as multiplicityOf } from './lib/script-utils.mjs'
 
 const GIT_BIN = gitBinary()
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -464,12 +465,6 @@ export function undatedCountsOf(entries) {
   return out
 }
 
-/** 多重集计数(键数组 → Map<键,枚数>)。 */
-function multiplicityOf(keys) {
-  const m = new Map()
-  for (const k of keys || []) m.set(k, (m.get(k) || 0) + 1)
-  return m
-}
 
 /**
  * 多父锚点:每个键的有效锚点 = `结果读数 − 本次真正新增数`(merge-delta 的计数型出口)。

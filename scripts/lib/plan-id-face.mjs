@@ -60,6 +60,7 @@ import { usedIdsOfPrefix } from './plan-task-index.mjs'
 // 池上限只许有一个来源(§22c):这里原先自带一份 `poolMax = 999` 的字面量,而裁决住在
 // plan-id-lease.mjs —— 两处各写一遍,改一处漏一处(2026-10-15 独立评审抓到)。
 import { LEASE_POOL_MAX } from './plan-id-lease.mjs'
+import { toPosixPath as normPath } from './script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
@@ -87,9 +88,6 @@ const LS_TREE_TIMEOUT_MS = 60_000
 const SHOW_TIMEOUT_MS = 60_000
 
 /** 归一分隔符并剥掉仓库相对前缀用不到的一切 —— `git ls-tree` 恒给正斜杠,但调用方可能传反斜杠。 */
-function normPath(p) {
-  return String(p).replace(/\\/g, '/')
-}
 
 /** 路径的最后一段(两种分隔符都拆)。 */
 export function baseNameOf(p) {

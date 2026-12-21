@@ -81,7 +81,7 @@
 //
 // @ts-check
 
-import { faceFromArgvOf, faceFromArgvOrUndetermined } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, faceFromArgvOrUndetermined, faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -89,6 +89,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
 import { radiusLookup, blockOwnerOf, constantMapOf } from './lib/radius-tokens.mjs'
+import { makeCountByKey } from './lib/script-utils.mjs'
 /**
  * 单位换算系数(`TARO_RPX_PER_PX`)与长度折算**共用 `lib/length-units.mjs` 那一份**:
  * 本门要把系数喂进具名档表,让"边长写成 `toUnit(SPEC_X_PX)`"的盒量得出来 —— 倍率必须由
@@ -712,14 +713,7 @@ export function anchorKey(v) {
   return `${v.file}|${v.role}`
 }
 
-export function countByKey(violations) {
-  const m = {}
-  for (const v of violations) {
-    const k = anchorKey(v)
-    m[k] = (m[k] || 0) + 1
-  }
-  return m
-}
+export const countByKey = makeCountByKey(anchorKey)
 
 /**
  * 棘轮:`本次计数 > 该键锚点` 才算红。锚点取**被审面的 HEAD/索引台账**,所以
@@ -1155,9 +1149,7 @@ export function runAudit(repoRoot, face, { only } = {}) {
   }
 }
 
-export function faceFromArgv(argv) {
-  return faceFromArgvOrUndetermined(argv, Undetermined)
-}
+export { faceFromArgv }
 
 /** 工作树档:只供人工排查,大声喊,不作为结论(两面旗同给已在 selectFace 里判死)。 */
 function runAuditWorktree(repoRoot, only) {

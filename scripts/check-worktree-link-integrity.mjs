@@ -56,6 +56,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { gitRaw } from './lib/face-reader.mjs'
+import { toPosixPath as toDisplayPath } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -326,9 +327,6 @@ function findOwner(target, knownRoots) {
   return owner ? toDisplayPath(owner) : null
 }
 
-function toDisplayPath(p) {
-  return String(p).replace(/\\/g, '/')
-}
 
 /** 构建扫描计划(roots → 每个 root 的扫描结果)。 */
 export function scanAll({

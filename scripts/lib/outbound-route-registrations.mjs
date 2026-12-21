@@ -47,6 +47,7 @@ import {
   scanFactoryCalls,
   splitTopLevelArgs,
 } from './route-registration-extract.mjs'
+import { pickExistingKey as pickExisting } from './script-utils.mjs'
 
 /** 本层认得的实例接收者集合(与 `TS_ROUTE_RE` 的 `INSTANCE` 同源,不另列清单) */
 const OUTBOUND_INSTANCE = new Set(INSTANCE.split('|'))
@@ -343,10 +344,7 @@ export function buildFastifyRegistrations(files) {
   }
 }
 
-export function pickExisting(map, candidates) {
-  for (const c of candidates) if (map.has(c)) return c
-  return null
-}
+export { pickExisting }
 
 /* ---------------- helper 注册形态:工厂调用点 / 模板 / 裸标识符 ---------------- */
 

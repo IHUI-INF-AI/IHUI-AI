@@ -43,8 +43,10 @@ import { pathToFileURL } from 'node:url'
 import { withExcludes, isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { readWorktreeFile } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
+import { makePosixRelTo } from './lib/script-utils.mjs'
 
 const ROOT = resolve(process.cwd())
+const toRel = makePosixRelTo(ROOT)
 // 只扫描 Web 系三端(web + extension + desktop),P3-2 阶段 2 范围
 const SCAN_ROOTS = ['apps/web', 'apps/extension', 'apps/desktop']
 // 排除目录:构建产物 / 依赖 / 测试 / 脚本子目录
@@ -107,9 +109,6 @@ function findTsxFiles(root) {
   return results
 }
 
-function toRel(absPath) {
-  return relative(ROOT, absPath).split(sep).join('/')
-}
 
 function main() {
   const isStrict = process.argv.includes('--strict')

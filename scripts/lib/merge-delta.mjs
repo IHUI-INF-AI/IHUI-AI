@@ -46,6 +46,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { Undetermined, catBatch, gitRaw } from './face-reader.mjs'
+import { countMapOf as countMap } from './script-utils.mjs'
 
 export const DELTA_FACES = ['head', 'staged', 'worktree']
 
@@ -145,11 +146,6 @@ export function readParentOne({ root, rel, parents }) {
   return null
 }
 
-const countMap = (keys) => {
-  const m = new Map()
-  for (const k of keys || []) m.set(k, (m.get(k) || 0) + 1)
-  return m
-}
 
 /**
  * 多重集意义下的「本次真正新增」:结果面每个 key 的计数,只超出**任一单父**已有计数的部分

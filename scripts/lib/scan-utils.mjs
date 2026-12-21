@@ -16,7 +16,7 @@
 
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { gitRaw, selectFace } from './face-reader.mjs'
+import { Undetermined, gitRaw, selectFace } from './face-reader.mjs'
 
 /**
  * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
@@ -403,4 +403,14 @@ export function chooseCommitRange({ remote, exists }) {
   if (!remote) return 'HEAD'
   if (!exists) return null
   return `${remote}..HEAD`
+}
+
+/** 面旗解析:默认 head 面(统一导出,避免各门重复包装 faceFromArgvOf)。 */
+export function faceFromArgvHead(argv) {
+  return faceFromArgvOf(argv, { def: 'head' })
+}
+
+/** 面旗解析:非法组合抛入调用方给定的 Undetermined 构造器。 */
+export function faceFromArgvUndetermined(argv, UndeterminedCtor = Undetermined) {
+  return faceFromArgvOrUndetermined(argv, UndeterminedCtor)
 }

@@ -37,6 +37,7 @@
 import { dirname } from 'node:path'
 import { joinPrefix, maskComments, normalizePosix } from './outbound-route-facts.mjs'
 import { regexLiteralEnd } from './js-regex.mjs'
+import { pickExistingKey as pickExisting } from './script-utils.mjs'
 
 /** Fastify/FastAPI 动词面;刻意不含 head/options —— 实测 HEAD 面 0 处 `.head(`/`.options(` 注册 */
 export const VERBS = ['get', 'post', 'put', 'patch', 'delete']
@@ -976,10 +977,7 @@ export function instantiateFactoryReg(factoryReg, paramName, basePath) {
   return { ok: false, reason: '路径不是该工厂形参的代入结果' }
 }
 
-export function pickExisting(map, candidates) {
-  for (const c of candidates) if (map.has(c)) return c
-  return null
-}
+export { pickExisting }
 
 /** 全局面收集工厂名(由实现体推导,不写死清单) */
 export function collectFactoryNames(tsInfos) {
