@@ -14,7 +14,7 @@
  * 读取面只认全局配置(owner_uuid IS NULL):BYOK 个人配置不应影响平台公共定价。
  * 缓存 30s,后台保存后主动失效;查询失败时回空表(继续走推断),不把定价链路拖死。
  */
-import { desc, eq, isNull } from 'drizzle-orm'
+import { asc, desc, eq, isNull } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import {
@@ -59,13 +59,20 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
       const rows = await dbRead
         .select({
           modelId: aiModelConfigModels.modelId,
+          displayName: aiModelConfigModels.displayName,
           providerCode: aiModelConfig.providerCode,
           pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+          updatedAt: aiModelConfigModels.updatedAt,
         })
         .from(aiModelConfigModels)
         .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
         .where(isNull(aiModelConfig.ownerUuid))
-        .orderBy(desc(aiModelConfigModels.isRelayPublic), desc(aiModelConfigModels.updatedAt))
+        .orderBy(
+          desc(aiModelConfigModels.isRelayPublic),
+          desc(aiModelConfigModels.updatedAt),
+          asc(aiModelConfig.providerCode),
+          asc(aiModelConfigModels.modelId),
+        )
       return buildPointsMultiplierOverrideMap(rows)
     } catch {
       return new Map<string, number>()
@@ -82,8 +89,14 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
 }
 
 /** 运行时倍率:DB 覆盖优先,否则关键词推断。 */
-export async function getPointsMultiplier(modelId: string): Promise<number> {
+export async function getPointsMultiplier(
+  modelId: string,
+  displayName?: string | null,
+): Promise<number> {
   const map = await loadPointsMultiplierOverrides()
-  return resolvePointsMultiplierWithOverride(modelId, lookupPointsMultiplierOverride(map, modelId))
+  return resolvePointsMultiplierWithOverride(
+    modelId,
+    lookupPointsMultiplierOverride(map, modelId, displayName),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

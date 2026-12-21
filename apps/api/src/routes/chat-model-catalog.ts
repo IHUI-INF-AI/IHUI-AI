@@ -35,6 +35,10 @@ import {
 } from '@ihui/api-client/model-context-capacity'
 import { loadModelContextIndex } from '../services/model-context-index.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
+import {
+  loadPointsMultiplierOverrides,
+  lookupPointsMultiplierOverride,
+} from '../services/points-multiplier-resolver.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
 export type ChatModelPoolScope = 'personal' | 'ops'
@@ -571,6 +575,26 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         chatCatalogPoolCooldownUntil = Date.now() + CHAT_CATALOG_POOL_COOLDOWN_MS
       }
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
+    }
+
+    // 2026-12-21:同一个逻辑模型跨平台通道、号池通道与不同上游端口必须展示并扣除同一倍率;
+    // 以全局模型配置组算出的唯一基准覆盖每条 route,平台行/号池行同源,不再各取适配器原值。
+    try {
+      const multiplierOverrides = await withDeadline(
+        loadPointsMultiplierOverrides(),
+        1_500,
+        '统一模型倍率',
+      )
+      for (const route of rawRoutes) {
+        const canonical = lookupPointsMultiplierOverride(
+          multiplierOverrides,
+          route.id,
+          route.name ?? route.bare_model,
+        )
+        if (canonical !== undefined) route.points_multiplier = canonical
+      }
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 统一模型倍率读取超时,本次保留各通道原倍率')
     }
 
     let maxContextByKey = new Map<string, number>()

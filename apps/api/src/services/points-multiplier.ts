@@ -43,48 +43,140 @@ export function normalizePointsModelId(modelId: string): string {
 
 export interface PointsMultiplierOverrideRow {
   modelId: string
+  displayName?: string | null
   providerCode?: string | null
   pointsMultiplier: string | number | null
+  updatedAt?: Date | string | null
+}
+
+/** 逻辑模型归一:忽略大小写、空格、连字符与点号,保留中文,便于跨通道对齐同一模型。 */
+function compactPointsModelKey(value: string): string {
+  return (value || '')
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
+}
+
+function pointsRowTimeMs(value: Date | string | null | undefined): number {
+  if (value === null || value === undefined) return 0
+  const t = value instanceof Date ? value.getTime() : Date.parse(String(value))
+  return Number.isFinite(t) ? t : 0
 }
 
 /**
- * 由 DB 行构造覆盖表。同一模型多条行时先到先得(调用方按公开优先/更新时间倒序传入),
- * 同时登记裸 model_id 与 `provider/model_id`,兼容公共目录与号池两种命名。
+ * 由 DB 行构造覆盖表。
+ *
+ * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
+ * 做法是先按模型 id、去前缀裸名与展示名把同一模型的行并成一组,再为整组选唯一基准:
+ *   · 有 WorkBuddy 行 → 以 WorkBuddy 为统一基准(它按上游 credits 给出精确倍率);
+ *   · 没有 WorkBuddy 行 → 沿用调用方给出的优先顺序第一条(公开优先、最近更新)。
+ * 组内所有别名都写同一个基准值,展示与扣费自然同源。
  */
 export function buildPointsMultiplierOverrideMap(
   rows: readonly PointsMultiplierOverrideRow[],
 ): Map<string, number> {
-  const map = new Map<string, number>()
+  const validRows: Array<{ row: PointsMultiplierOverrideRow; value: number; keys: string[] }> = []
   for (const row of rows) {
-    const raw = normalizePointsModelId(row.modelId)
-    if (!raw) continue
     const value = parsePointsMultiplierOverride(row.pointsMultiplier)
     if (value === null) continue
-    const keys = [raw]
+    const raw = normalizePointsModelId(row.modelId)
+    if (!raw) continue
+    const keys: string[] = [`raw:${raw}`]
     const provider = (row.providerCode || '').trim().toLowerCase()
-    if (provider) keys.push(`${provider}/${raw}`)
+    if (provider) keys.push(`provider:${provider}/${raw}`)
     const lastSegment = raw.split('/').pop()
-    if (lastSegment && lastSegment !== raw) keys.push(lastSegment)
-    for (const key of keys) {
-      if (!map.has(key)) map.set(key, value)
+    if (lastSegment) keys.push(`last:${lastSegment}`)
+    const compactId = compactPointsModelKey(raw)
+    if (compactId) keys.push(`cid:${compactId}`)
+    const compactName = compactPointsModelKey(row.displayName || '')
+    if (compactName) keys.push(`dn:${compactName}`)
+    validRows.push({ row, value, keys: [...new Set(keys)] })
+  }
+
+  const parent = new Map<string, string>()
+  const find = (key: string): string => {
+    let root = key
+    while (parent.has(root) && parent.get(root) !== root) root = parent.get(root)!
+    let cur = key
+    while (parent.has(cur) && parent.get(cur) !== root) {
+      const next = parent.get(cur)!
+      parent.set(cur, root)
+      cur = next
+    }
+    return root
+  }
+  const union = (a: string, b: string): void => {
+    const ra = find(a)
+    const rb = find(b)
+    if (ra !== rb) parent.set(ra, rb)
+  }
+  for (const item of validRows) {
+    for (const key of item.keys) {
+      if (!parent.has(key)) parent.set(key, key)
+    }
+    for (let i = 1; i < item.keys.length; i++) union(item.keys[0]!, item.keys[i]!)
+  }
+
+  const componentRows = new Map<
+    string,
+    Array<{ row: PointsMultiplierOverrideRow; value: number }>
+  >()
+  for (const item of validRows) {
+    const root = find(item.keys[0]!)
+    const list = componentRows.get(root) ?? []
+    list.push({ row: item.row, value: item.value })
+    componentRows.set(root, list)
+  }
+
+  const canonicalByRoot = new Map<string, number>()
+  for (const [root, list] of componentRows) {
+    const workbuddy = list.filter(
+      (item) => (item.row.providerCode || '').trim().toLowerCase() === 'workbuddy',
+    )
+    const chosen =
+      workbuddy.length > 0
+        ? [...workbuddy].sort((a, b) => {
+            const ta = pointsRowTimeMs(a.row.updatedAt)
+            const tb = pointsRowTimeMs(b.row.updatedAt)
+            if (tb !== ta) return tb - ta
+            return normalizePointsModelId(a.row.modelId).localeCompare(
+              normalizePointsModelId(b.row.modelId),
+            )
+          })[0]!
+        : list[0]!
+    canonicalByRoot.set(root, chosen.value)
+  }
+
+  const map = new Map<string, number>()
+  for (const item of validRows) {
+    const canonical = canonicalByRoot.get(find(item.keys[0]!))
+    if (canonical === undefined) continue
+    for (const key of item.keys) {
+      if (!map.has(key)) map.set(key, canonical)
     }
   }
   return map
 }
 
-/** 按模型名查覆盖值;依次试完整名、去号池后缀名、最后一段。 */
+/** 按模型名查覆盖值;依次试完整名、最后一段、紧凑逻辑模型名与展示名。 */
 export function lookupPointsMultiplierOverride(
   map: ReadonlyMap<string, number>,
   modelId: string,
+  displayName?: string | null,
 ): number | undefined {
   const normalized = normalizePointsModelId(modelId)
   if (!normalized) return undefined
-  const direct = map.get(normalized)
-  if (direct !== undefined) return direct
+  const candidates = [`raw:${normalized}`]
   const lastSegment = normalized.split('/').pop()
-  if (lastSegment) {
-    const byLast = map.get(lastSegment)
-    if (byLast !== undefined) return byLast
+  if (lastSegment) candidates.push(`last:${lastSegment}`)
+  const compactId = compactPointsModelKey(normalized)
+  if (compactId) candidates.push(`cid:${compactId}`)
+  const compactName = compactPointsModelKey(displayName || '')
+  if (compactName) candidates.push(`dn:${compactName}`)
+  for (const key of candidates) {
+    const hit = map.get(key)
+    if (hit !== undefined) return hit
   }
   return undefined
 }

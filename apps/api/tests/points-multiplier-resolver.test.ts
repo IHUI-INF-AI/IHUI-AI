@@ -64,6 +64,71 @@ describe('points multiplier override', () => {
       'opencode/claude-opus-5-5',
     )
   })
+
+  it('同一逻辑模型跨平台/号池/端口统一倍率:有 WorkBuddy 行时以 WorkBuddy 为基准', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'sn-kimi-k3-1-pro',
+        displayName: 'Kimi-K3.1-Pro',
+        providerCode: 'raccoon',
+        pointsMultiplier: '1.00',
+      },
+      {
+        modelId: 'kimi-k3.1-pro',
+        displayName: 'Kimi-K3.1-Pro',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '0.97',
+      },
+      {
+        modelId: '0',
+        displayName: '快速',
+        providerCode: 'doubao',
+        pointsMultiplier: '1.00',
+      },
+      {
+        modelId: 'fast-model',
+        displayName: '快速',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '0.15',
+      },
+    ])
+    expect(lookupPointsMultiplierOverride(map, 'sn-kimi-k3-1-pro')).toBe(0.97)
+    expect(lookupPointsMultiplierOverride(map, 'kimi-k3.1-pro')).toBe(0.97)
+    expect(
+      lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-261111', 'Kimi K3.1 Pro'),
+    ).toBe(0.97)
+    expect(lookupPointsMultiplierOverride(map, '0', '快速')).toBe(0.15)
+    expect(lookupPointsMultiplierOverride(map, 'fast-model', '快速')).toBe(0.15)
+  })
+
+  it('WorkBuddy 同组多行时按更新时间倒序、模型名升序稳定选一个基准', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'default',
+        displayName: 'Default',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '2.20',
+        updatedAt: '2026-12-21T06:01:30.966Z',
+      },
+      {
+        modelId: 'auto',
+        displayName: 'Auto',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '1.00',
+        updatedAt: '2026-12-21T06:01:30.966Z',
+      },
+      {
+        modelId: 'default',
+        displayName: 'Auto',
+        providerCode: 'cursor',
+        pointsMultiplier: '1.00',
+        updatedAt: '2026-12-21T06:01:30.966Z',
+      },
+    ])
+    expect(lookupPointsMultiplierOverride(map, 'default')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(1)
+  })
 })
 
 describe('points multiplier keyword inference (2026-11-23 cost anomalies)', () => {
