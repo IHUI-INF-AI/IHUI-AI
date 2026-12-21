@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatLocalYmd } from '@ihui/shared/utils/date-utils'
+import { formatLocalYmd as localDateStr } from '@ihui/shared/utils/date-utils'
 
 // 签到助手(Phase1b,2026-10-03 立):账号服务端化管理页面。
 // 后端:apps/ai-service /api/checkin/*(经 next.config.ts rewrites 同形转发到 8803);
@@ -437,7 +437,6 @@ export default function CheckinPage() {
   }
 
   // 本地时区的 YYYY-MM-DD(后端 created_at 是 UTC ISO,签到「今天」按本地日历日算)
-  const localDateStr = (d: Date) => formatLocalYmd(d)
 
   // 一键全部签到:对 enabled 账号顺序执行(不并发轰炸),账号间随机错峰;
   // 跳过今日已签 / JWT 过期 / 冷却中账号,命中全局限流(429)立即中止整批,

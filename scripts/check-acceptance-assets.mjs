@@ -29,7 +29,7 @@ import './lib/face-reader.mjs'
  *   node scripts/check-acceptance-assets.mjs --worktree   # 人工：判磁盘
  *   node scripts/check-acceptance-assets.mjs --json
  */
-import { gitText } from './lib/script-utils.mjs'
+import { gitText, makeGitRunner } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { selectFace } from './lib/face-reader.mjs'
@@ -74,7 +74,7 @@ export function judgeReports(reports, hasAsset) {
   return { refCount, missing }
 }
 
-const git = (args) => gitText(args, ROOT)
+const git = makeGitRunner(gitText, ROOT)
 
 /** @param {Face} face */
 function readFace(face) {

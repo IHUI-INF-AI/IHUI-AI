@@ -70,8 +70,8 @@ import { identityOf } from './lib/incident-cluster.mjs'
 import { keyOfRow } from './lib/plan-task-index.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { textSummary } from './lib/text-summary.mjs'
+export const textOf = textSummary
 import { writeJsonLines as writeLines } from './lib/json-file.mjs'
-export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -121,7 +121,6 @@ export const NON_DISPATCH_ACTIONS = Object.freeze([
   'decision-undetermined',
 ])
 
-const MAX_TEXT = 400
 const FULL_SHA_RE = /^[0-9a-f]{7,40}$/
 
 export class InputError extends Error {}

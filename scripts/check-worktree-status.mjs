@@ -24,8 +24,7 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { gitBinary } from './lib/face-reader.mjs'
-import { sanitizedGitEnv } from './lib/git-clean-env.mjs'
-const gitEnv = () => sanitizedGitEnv()
+import { sanitizedGitEnv as gitEnv } from './lib/git-clean-env.mjs'
 
 const UNMERGED = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
 /** 红消息里最多点名几枚未跟踪路径(有界,不把整片在飞现场灌进日志)。 */

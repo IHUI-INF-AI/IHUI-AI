@@ -8,7 +8,7 @@
 
 'use client'
 
-import { formatLocalYmd } from '@ihui/shared/utils/date-utils'
+import { formatLocalYmd as fmt } from '@ihui/shared/utils/date-utils'
 import { formatNumber } from '@/lib/format'
 
 import { unwrapApiResult } from '@/lib/api-result'
@@ -69,7 +69,6 @@ export default function PricingConsolePage() {
   const profitRange = React.useCallback((days: number) => {
     const to = new Date()
     const from = new Date(to.getTime() - (days - 1) * 86400_000)
-    const fmt = (d: Date) => formatLocalYmd(d)
     return `from=${fmt(from)}&to=${fmt(to)}`
   }, [])
 

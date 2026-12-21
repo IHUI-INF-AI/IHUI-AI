@@ -25,7 +25,7 @@
  * 退出码:0 判定完成 / 2 未判定(形状坏、参数非法)。
  */
 
-import { parseDashArgs } from '../../scripts/lib/dash-args.mjs'
+import { parseDashArgs as parseArgs } from '../../scripts/lib/dash-args.mjs'
 import { asTrimmedText as asText } from '../../scripts/lib/script-utils.mjs'
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -154,7 +154,6 @@ export function graySamplingPolicy(policy, stage) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv)
 
 function main() {
   const args = parseArgs(process.argv.slice(2))
