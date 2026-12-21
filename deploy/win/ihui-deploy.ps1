@@ -7147,10 +7147,17 @@ if (-not (Test-HealthGate)) {
         if (-not $vfyPs) {
             Log "WARN  [VERIFY] 找不到带 cmdlet 的解释器 ⇒ 部署后验收未判定"
         } else {
-            $vfySince = if ($script:AiRestartIso) { $script:AiRestartIso } else { $ScriptStartIso }
+            $aiRestartedThisRound = -not [string]::IsNullOrWhiteSpace([string]$script:AiRestartIso)
+            $vfySince = if ($aiRestartedThisRound) { $script:AiRestartIso } else { $ScriptStartIso }
             try {
-                $vfyRaw = @(& $vfyPs -NoProfile -ExecutionPolicy Bypass -File $verifyPs `
-                    -ProdRoot $Root -SinceIso $vfySince -WritebackCycleMinutes 15 -WritebackWindowMinutes 20 2>&1)
+                $vfyArgs = @(
+                    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $verifyPs,
+                    '-ProdRoot', $Root, '-SinceIso', $vfySince,
+                    '-WritebackCycleMinutes', '15', '-WritebackWindowMinutes', '20'
+                )
+                # AI 源码未变跳过重启时,日志里不会有新的签到注册行 ⇒ 明确告知验收脚本按「不适用」记未判定,不误报 fail
+                if (-not $aiRestartedThisRound) { $vfyArgs += '-SkipCheckinMidnight' }
+                $vfyRaw = @(& $vfyPs @vfyArgs 2>&1)
                 $vfyRc = $LASTEXITCODE
                 foreach ($vl in $vfyRaw) {
                     if (("$vl") -match 'VERIFY\|') { Log "  [verify] $vl" }
