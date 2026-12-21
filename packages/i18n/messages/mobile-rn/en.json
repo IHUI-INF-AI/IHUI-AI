@@ -4193,14 +4193,14 @@
     "checkedIn": "Checked in",
     "empty": "No check-in records",
     "loadFailed": "Failed to load",
-    "monthlyDays": "Checked in {count} days this month",
+    "monthlyDays": "This month",
     "retry": "Retry",
     "signFailed": "Check-in failed",
     "signSuccess": "Check-in successful",
-    "streak": "Checked in {count} days in a row",
+    "streak": "Streak",
     "subtitle": "Daily check-in to claim rewards",
     "title": "Daily Check-in",
-    "totalDays": "Total {count} check-in days"
+    "totalDays": "Total days"
   },
   "circleChat": {
     "empty": "No messages",

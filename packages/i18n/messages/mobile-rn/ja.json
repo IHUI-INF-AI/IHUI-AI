@@ -4193,14 +4193,14 @@
     "checkedIn": "チェックイン済み",
     "empty": "チェックイン記録なし",
     "loadFailed": "読み込みに失敗",
-    "monthlyDays": "今月{count}日チェックイン",
+    "monthlyDays": "今月",
     "retry": "再試行",
     "signFailed": "チェックイン失敗",
     "signSuccess": "チェックイン成功",
-    "streak": "{count}日連続チェックイン",
+    "streak": "連続日数",
     "subtitle": "毎日チェックインで報酬を受け取る",
     "title": "毎日チェックイン",
-    "totalDays": "累計{count}日チェックイン"
+    "totalDays": "累計日数"
   },
   "circleChat": {
     "empty": "メッセージがありません",

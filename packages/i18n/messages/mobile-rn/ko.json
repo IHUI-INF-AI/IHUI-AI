@@ -4193,14 +4193,14 @@
     "checkedIn": "출석 완료",
     "empty": "출석 기록 없음",
     "loadFailed": "불러오기 실패",
-    "monthlyDays": "이번 달 {count}일 출석",
+    "monthlyDays": "이번 달",
     "retry": "재시도",
     "signFailed": "출석 실패",
     "signSuccess": "출석 완료",
-    "streak": "{count}일 연속 출석",
+    "streak": "연속 일수",
     "subtitle": "매일 출석하고 보상 받기",
     "title": "매일 출석",
-    "totalDays": "누적 {count}일 출석"
+    "totalDays": "누적 일수"
   },
   "circleChat": {
     "empty": "메시지 없음",

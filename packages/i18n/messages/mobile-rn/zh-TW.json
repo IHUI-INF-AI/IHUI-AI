@@ -4198,14 +4198,14 @@
     "checkedIn": "已簽到",
     "empty": "暫無簽到紀錄",
     "loadFailed": "載入失敗",
-    "monthlyDays": "本月簽到 {count} 天",
+    "monthlyDays": "本月簽到",
     "retry": "重試",
     "signFailed": "簽到失敗",
     "signSuccess": "簽到成功",
-    "streak": "連續簽到 {count} 天",
+    "streak": "連續簽到",
     "subtitle": "每日簽到領取獎勵",
     "title": "每日簽到",
-    "totalDays": "累計簽到 {count} 天"
+    "totalDays": "累計簽到"
   },
   "circleChat": {
     "empty": "暫無訊息",
