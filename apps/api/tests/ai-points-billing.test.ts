@@ -11,7 +11,11 @@
  * - 有 token 且倍率 > 0 最少 1 智汇值,零 token 或 0 倍率(免费)为 0。
  */
 import { describe, expect, it } from 'vitest'
-import { computeLlmPoints, readMaxCompletionTokens } from '../src/services/ai-points-billing.js'
+import {
+  computeLlmPoints,
+  isSplitTokenBillingModel,
+  readMaxCompletionTokens,
+} from '../src/services/ai-points-billing.js'
 
 describe('computeLlmPoints', () => {
   it('输入/输出分开计价并向上取整', () => {
@@ -134,6 +138,22 @@ describe('computeLlmPoints', () => {
         outputPointsPer1k: -3,
       }),
     ).toBe(0)
+  })
+})
+
+describe('isSplitTokenBillingModel', () => {
+  it('TTS 与 :batch 走输入输出分项计价', () => {
+    expect(isSplitTokenBillingModel('gemini-3.8-flash-tts')).toBe(true)
+    expect(isSplitTokenBillingModel('gemini-3.8-flash-lite-tts')).toBe(true)
+    expect(isSplitTokenBillingModel('openrouter/gemini/tts-preview')).toBe(true)
+    expect(isSplitTokenBillingModel('thinkingmachines/inkling-small:batch')).toBe(true)
+  })
+
+  it('普通对话模型继续走统一倍率', () => {
+    expect(isSplitTokenBillingModel('glm-5.4')).toBe(false)
+    expect(isSplitTokenBillingModel('openai/gpt-5.4')).toBe(false)
+    expect(isSplitTokenBillingModel('deepseek-v4.1-flash')).toBe(false)
+    expect(isSplitTokenBillingModel('')).toBe(false)
   })
 })
 

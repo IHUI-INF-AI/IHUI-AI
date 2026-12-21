@@ -37,6 +37,9 @@ function routeOf(opt: ModelOption): ModelRouteOption {
     ...(opt.outputPricePerMillion !== undefined
       ? { outputPricePerMillion: opt.outputPricePerMillion }
       : {}),
+    ...(opt.billingMode ? { billingMode: opt.billingMode } : {}),
+    ...(opt.perUnitPrice !== undefined ? { perUnitPrice: opt.perUnitPrice } : {}),
+    ...(opt.videoUnit !== undefined ? { videoUnit: opt.videoUnit } : {}),
   }
 }
 
