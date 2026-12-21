@@ -57,7 +57,7 @@ import { __test__ as claimMarks } from './strip-stale-claim-marks.mjs'
 import { staleClosedVerdict } from './check-plan-closed-stock.mjs'
 // TTL 与代摘器 run() 同一条解析路(§0.6):不另立阈值,env 覆盖也走同一个口。
 import { __test__ as claims } from './check-task-claims.mjs'
-import { mtimeMsOrNull as statSyncSafe } from './lib/script-utils.mjs'
+import { mtimeMsOrNull as statSyncSafe, makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FILE = 'PROJECT_PLAN.md'
@@ -71,7 +71,7 @@ const SILENT_HOURS = 2
 
 const STATE_DIR = path.join(ROOT, '.ihui-agent', 'state')
 
-const g = (a) => gitRaw(a, ROOT)
+const g = makeGitRunner(gitRaw, ROOT)
 
 /**
  * closed-stock 族存量:门 229 的跨枚滞留集,过清扫器的 H4 分档后取**可摘集**。
