@@ -31,6 +31,7 @@ export const PUSH_STATE_STALE_MS = 5 * 60 * 1000
 
 /** pid 存活探测(signal 0)。EPERM = 活着但不属于本会话。空 pid 一律判死(旧实现返回 true = fail-open)。 */
 
+
 /**
  * 写侧身份凭据:记「判活所问那个 pid」的启动时刻 + 主机名(不是当前进程)。
  * `pidStart` 量不到 ⇒ 该键不写(JSON.stringify 会整键丢掉),判读侧按"旧档"处理 ——
@@ -41,9 +42,7 @@ export function identityFieldsForPid(pid, { run, host = hostname(), highPrecisio
   return {
     host,
     ...(Number.isFinite(res.epoch) && res.epoch > 0 ? { pidStart: res.epoch } : {}),
-    ...(typeof res.precise === 'string' && res.precise !== ''
-      ? { pidStartPrecise: res.precise }
-      : {}),
+    ...(typeof res.precise === 'string' && res.precise !== '' ? { pidStartPrecise: res.precise } : {}),
   }
 }
 
@@ -59,11 +58,7 @@ export function judgeRunningState(
   { headSha = null, now = Date.now(), isAlive = isPidAlive, identity = verifyHolder } = {},
 ) {
   if (!st || typeof st !== 'object' || st.status !== 'running') {
-    return {
-      active: false,
-      kind: 'not-running',
-      why: `状态不是 running(status=${st?.status ?? '无'})`,
-    }
+    return { active: false, kind: 'not-running', why: `状态不是 running(status=${st?.status ?? '无'})` }
   }
   if (headSha && st.headSha !== headSha) {
     return {
@@ -96,11 +91,7 @@ export function judgeRunningState(
     return { active: true, kind: 'match', why: `pid ${st.pid} 存活且启动时刻一致` }
   }
   if (verdict.kind === 'mismatch') {
-    return {
-      active: false,
-      kind: 'reused',
-      why: `pid ${st.pid} 已被复用(${verdict.why ?? '启动时刻不符'})`,
-    }
+    return { active: false, kind: 'reused', why: `pid ${st.pid} 已被复用(${verdict.why ?? '启动时刻不符'})` }
   }
   return {
     active: false,
@@ -109,7 +100,8 @@ export function judgeRunningState(
   }
 }
 
+export const isPidAlive = isPidAliveShared
+
 export const __test__ = { isPidAlive, identityFieldsForPid, judgeRunningState }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export const isPidAlive = isPidAliveShared
