@@ -20,6 +20,7 @@ import {
   updateAccountPool,
 } from '@ihui/api-client'
 import { Button, Card, CardContent, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,7 @@ interface PoolRow {
   checkinSyncedAt: string | null
 }
 
-const PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
+const PROVIDERS = ACCOUNT_POOL_PROVIDERS
 const EMPTY_FORM = { providerCode: 'trae', name: '', token: '', refreshToken: '' }
 
 /**

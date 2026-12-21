@@ -5,6 +5,7 @@
 'use client'
 
 import { formatLocalYm } from '@ihui/shared/utils/date-utils'
+import { FIN_TAX_TYPES, TAX_FILING_CYCLES } from '@ihui/types'
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -35,20 +36,8 @@ interface FinTaxProfile {
 }
 
 /** 税种代码 → 展示名(键值同后端枚举,不翻译代码本身) */
-const TAX_TYPES = [
-  'VAT',
-  'CIT',
-  'IIT',
-  'SURTAX',
-  'STAMP',
-  'CONSUMPTION',
-  'PROPERTY',
-  'LAND_USE',
-  'VEHICLE_VESSEL',
-  'CULTURE',
-  'OTHER',
-] as const
-const CYCLES = ['monthly', 'quarterly', 'annual'] as const
+const TAX_TYPES = FIN_TAX_TYPES
+const CYCLES = TAX_FILING_CYCLES
 const METHODS = ['audit', 'deemed'] as const
 
 /** 枚举 → 文案键(const 字面量映射,禁渲染侧内联拼接) */

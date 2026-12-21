@@ -18,25 +18,10 @@ import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import { createHash } from 'node:crypto'
+import { RELAY_PROVIDERS, type RelayProviderCode } from '@ihui/types'
 
-/** 支持反代的第三方 AI IDE 平台(2026-10-27 扩容:8 平台五件套,提取器 raw 直通;2026-11-14 收录 cursor) */
-export const RELAY_PROVIDERS = [
-  'trae',
-  'workbuddy',
-  'codearts',
-  'qoder',
-  'codex',
-  'opencode',
-  'minimax',
-  'zcode',
-  'loomy',
-  'doubao',
-  'lingma',
-  'grokbot',
-  'raccoon',
-  'cursor',
-] as const
-export type RelayProviderCode = (typeof RELAY_PROVIDERS)[number]
+/** 支持反代的第三方 AI IDE 平台词表已收口到 @ihui/types(本文件保留原导出名兼容调用方)。 */
+export { RELAY_PROVIDERS, type RelayProviderCode }
 
 export function isRelayProviderCode(v: string): v is RelayProviderCode {
   return (RELAY_PROVIDERS as readonly string[]).includes(v)

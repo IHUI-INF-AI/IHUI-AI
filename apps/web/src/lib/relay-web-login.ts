@@ -27,6 +27,7 @@
  * 任何一格取证到落点后,把该项 kind 从 'none' 换成对应链并登记 URL/桥接即完成接入。
  */
 
+import { ACCOUNT_POOL_PROVIDERS, type AccountPoolProviderCode } from '@ihui/types'
 import {
   TRAE_WEB_LOGIN_URL,
   checkinTraeWebLoginProbe,
@@ -35,9 +36,9 @@ import {
   type WorkbuddyWebLoginProbe,
 } from '@/lib/tauri-bridge'
 
-/** 号池认的平台(与 api RELAY_PROVIDERS 同集;web 无 api 依赖,此处登记并锁形状) */
-export const RELAY_WEB_LOGIN_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
-export type RelayWebLoginProvider = (typeof RELAY_WEB_LOGIN_PROVIDERS)[number]
+/** 号池认的平台统一取自 @ihui/types 的 ACCOUNT_POOL_PROVIDERS(保留原导出名兼容调用方)。 */
+export const RELAY_WEB_LOGIN_PROVIDERS = ACCOUNT_POOL_PROVIDERS
+export type RelayWebLoginProvider = AccountPoolProviderCode
 
 /** 归一后的探测结果(号池页只认这三态,不直接吃各平台 probe 形状) */
 export type RelayWebLoginProbe =

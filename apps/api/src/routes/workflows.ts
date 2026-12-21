@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
+import { WORKFLOW_TRIGGER_TYPES } from '@ihui/types'
 import { authenticate } from '../plugins/auth.js'
 import {
   createWorkflow,
@@ -49,7 +50,7 @@ import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas
 // Zod schemas
 // =============================================================================
 
-const TRIGGER_TYPES = ['manual', 'schedule', 'event', 'webhook'] as const
+const TRIGGER_TYPES = WORKFLOW_TRIGGER_TYPES
 const STEP_TYPES = [
   'echo',
   'skill',
@@ -126,7 +127,10 @@ async function loadOwnedWorkflow(id: string, userId: string): Promise<Workflow |
 }
 
 /** 取本人实例：先按 id 取实例，再经其 workflow 的 createdBy 判归属。 */
-async function loadOwnedInstance(id: string, userId: string): Promise<WorkflowInstance | undefined> {
+async function loadOwnedInstance(
+  id: string,
+  userId: string,
+): Promise<WorkflowInstance | undefined> {
   const instance = await findInstanceById(id)
   if (!instance) return undefined
   const workflow = await findWorkflowById(instance.workflowId)

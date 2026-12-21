@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { listWorkflows } from '@ihui/api-client'
+import { WORKFLOW_TRIGGER_TYPES } from '@ihui/types'
 import type { TriggerType, WfStatus, WorkflowItem, WorkflowForm } from './types'
 
 export async function fetchWorkflows(): Promise<WorkflowItem[]> {
@@ -27,7 +28,7 @@ export const TRIGGER_BADGE: Record<TriggerType, string> = {
   webhook: 'bg-primary/10 text-primary',
 }
 
-export const TRIGGER_OPTIONS: TriggerType[] = ['manual', 'schedule', 'event', 'webhook']
+export const TRIGGER_OPTIONS: TriggerType[] = [...WORKFLOW_TRIGGER_TYPES]
 
 /** i18n 静态映射表 — 用于消除 `t(`trigger_${var}`)` / `t(`status_${var}`)` 动态拼接 */
 export const TRIGGER_KEY: Record<TriggerType, string> = {

@@ -16,12 +16,13 @@
  *   annual    → YYYY
  */
 
+import { TAX_FILING_CYCLES, type TaxFilingCycle } from '@ihui/types'
 import { postponeToWorkday } from './filing-holidays.js'
 import { assertPeriod, lastDayOf, nextPeriod } from './period.js'
 
-export type FilingCycle = 'monthly' | 'quarterly' | 'annual'
+export type FilingCycle = TaxFilingCycle
 
-export const FILING_CYCLES: FilingCycle[] = ['monthly', 'quarterly', 'annual']
+export const FILING_CYCLES: FilingCycle[] = [...TAX_FILING_CYCLES]
 
 /** 月粒度区间 → 该周期下的期间列表(升序);to < from 返回空 */
 export function periodsBetween(cycle: FilingCycle, fromMonth: string, toMonth: string): string[] {

@@ -25,7 +25,13 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingTask, finLedger, finTaxProfile } from '@ihui/database'
-import { FILING_CYCLES, dueDateOfPostponed, periodsBetween, type FilingCycle } from './tax-period.js'
+import { FIN_TAX_TYPES, type FinTaxType } from '@ihui/types'
+import {
+  FILING_CYCLES,
+  dueDateOfPostponed,
+  periodsBetween,
+  type FilingCycle,
+} from './tax-period.js'
 import { getClient } from './ledger-service.js'
 import { fromCents, toCents } from './money.js'
 
@@ -56,33 +62,10 @@ function periodBounds(period: string): { start: string; end: string } {
 
 export { dueDateOf, periodsBetween } from './tax-period.js'
 
-export type TaxType =
-  | 'VAT'
-  | 'CIT'
-  | 'IIT'
-  | 'SURTAX'
-  | 'STAMP'
-  | 'CONSUMPTION'
-  | 'PROPERTY'
-  | 'LAND_USE'
-  | 'VEHICLE_VESSEL'
-  | 'CULTURE'
-  | 'OTHER'
+export type TaxType = FinTaxType
 export type FilingStatus = 'pending' | 'computed' | 'drafted' | 'submitted' | 'accepted' | 'failed'
 
-const TAX_TYPES: TaxType[] = [
-  'VAT',
-  'CIT',
-  'IIT',
-  'SURTAX',
-  'STAMP',
-  'CONSUMPTION',
-  'PROPERTY',
-  'LAND_USE',
-  'VEHICLE_VESSEL',
-  'CULTURE',
-  'OTHER',
-]
+const TAX_TYPES: TaxType[] = [...FIN_TAX_TYPES]
 const CYCLES: FilingCycle[] = FILING_CYCLES
 const STATUSES: FilingStatus[] = [
   'pending',
@@ -292,7 +275,9 @@ export async function ensureFilingCalendar(
     )
     for (const period of periods) {
       const bounds = periodBounds(period)
-      const effectiveFrom = profile.effectiveFrom ? String(profile.effectiveFrom).slice(0, 10) : null
+      const effectiveFrom = profile.effectiveFrom
+        ? String(profile.effectiveFrom).slice(0, 10)
+        : null
       const effectiveTo = profile.effectiveTo ? String(profile.effectiveTo).slice(0, 10) : null
       if (effectiveFrom && bounds.end < effectiveFrom) continue
       if (effectiveTo && bounds.start > effectiveTo) continue
@@ -346,7 +331,10 @@ export async function listFilingTasks(params: {
     where.push(
       inArray(
         finFilingTask.clientId,
-        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(eq(finClient.createdBy, params.ownerUserId)),
       ),
     )
   }
@@ -473,7 +461,10 @@ export async function filingDeadlines(params?: {
     where.push(
       inArray(
         finFilingTask.clientId,
-        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(eq(finClient.createdBy, params.ownerUserId)),
       ),
     )
   }
@@ -504,7 +495,10 @@ export async function filingSummary(params?: {
     where.push(
       inArray(
         finFilingTask.clientId,
-        db.select({ id: finClient.id }).from(finClient).where(eq(finClient.createdBy, params.ownerUserId)),
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(eq(finClient.createdBy, params.ownerUserId)),
       ),
     )
   }

@@ -12,6 +12,7 @@ import { getMembershipInfo, type MembershipInfo } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDateOnly } from '../../../lib/date-utils'
+import { MEMBER_BENEFIT_KEYS } from '../../../lib/member-benefits'
 import { openInWeb } from '../../../lib/open-in-web'
 
 export default function VipPage() {
@@ -31,13 +32,7 @@ export default function VipPage() {
     }
   }, [])
 
-  const benefits = [
-    'page.benefit1',
-    'page.benefit2',
-    'page.benefit3',
-    'page.benefit4',
-    'page.benefit5',
-  ]
+  const benefits = MEMBER_BENEFIT_KEYS
 
   return (
     <div className="p-3 md:p-4 flex flex-col gap-2.5">

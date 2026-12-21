@@ -5,6 +5,7 @@
 'use client'
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { TASK_EXECUTION_STATUSES, type TaskExecutionStatus } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -37,7 +38,7 @@ import { PageShell } from '@/components/common'
 
 type TabKey = 'agents' | 'register' | 'tasks'
 
-type TaskStatus = 'pending' | 'running' | 'completed' | 'failed'
+type TaskStatus = TaskExecutionStatus
 
 /** 后端 /api/a2a/agents 返回的智能体 */
 interface Agent {
@@ -86,7 +87,7 @@ interface Task {
   updated_at?: string
 }
 
-const TASK_STATUSES: readonly TaskStatus[] = ['pending', 'running', 'completed', 'failed']
+const TASK_STATUSES: readonly TaskStatus[] = TASK_EXECUTION_STATUSES
 
 function isTaskStatus(value: unknown): value is TaskStatus {
   return typeof value === 'string' && (TASK_STATUSES as readonly string[]).includes(value)

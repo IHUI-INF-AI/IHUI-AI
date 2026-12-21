@@ -18,6 +18,7 @@
  */
 
 import { and, desc, eq, isNull, lte, sql } from 'drizzle-orm'
+import { HR_CONTRACT_TYPES } from '@ihui/types'
 
 import { db } from '../db/index.js'
 import { AppError } from '../errors/AppError.js'
@@ -66,7 +67,7 @@ export interface CreateContractInput {
   createdBy?: string | null
 }
 
-const CONTRACT_TYPES = ['fixed', 'indefinite', 'internship', 'parttime', 'labor']
+const CONTRACT_TYPES: readonly string[] = HR_CONTRACT_TYPES
 
 function assertContractInput(input: {
   contractType: string

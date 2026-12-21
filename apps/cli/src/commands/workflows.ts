@@ -17,6 +17,7 @@
  */
 
 import { asString } from '@ihui/shared/utils/trim-string'
+import { WORKFLOW_TASK_STATUSES, WORKFLOW_TRIGGER_TYPES } from '@ihui/types'
 import type { Command } from 'commander';
 import chalk from 'chalk';
 
@@ -30,7 +31,7 @@ const apiRequest = createApiRequest(API_PREFIX, DEFAULT_TIMEOUT_MS);
 // ==================== 类型定义 ====================
 
 /** 触发类型 */
-const TRIGGER_TYPES = ['manual', 'schedule', 'event', 'webhook'] as const;
+const TRIGGER_TYPES = WORKFLOW_TRIGGER_TYPES;
 type TriggerType = (typeof TRIGGER_TYPES)[number];
 
 /** 实例状态 */
@@ -49,7 +50,7 @@ const TASK_TYPES = ['action', 'loop', 'condition', 'delay', 'parallel'] as const
 type TaskType = (typeof TASK_TYPES)[number];
 
 /** 任务状态 */
-const TASK_STATUSES = ['pending', 'running', 'completed', 'failed'] as const;
+const TASK_STATUSES = WORKFLOW_TASK_STATUSES;
 type TaskStatus = (typeof TASK_STATUSES)[number];
 
 /** 工作流定义 */

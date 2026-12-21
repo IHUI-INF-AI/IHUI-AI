@@ -356,27 +356,63 @@ export class CdpSession {
     })
   }
 
-  /** 在页面里求值,返回值而非 RemoteObject */
-  async evaluate<T = unknown>(expression: string, timeoutMs = 15000): Promise<T> {
-    const result = await Promise.race([
-      this.send<{
-        result?: { value?: unknown }
-        exceptionDetails?: { text?: string; exception?: { description?: string } }
-      }>('Runtime.evaluate', {
-        expression,
-        returnByValue: true,
-        awaitPromise: true,
-        userGesture: true,
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('页面执行超时')), timeoutMs),
-      ),
-    ])
-    const details = result.exceptionDetails
-    if (details) {
-      throw new Error(details.exception?.description ?? details.text ?? '页面执行失败')
+  /**
+   * 唤醒被停靠浏览器隐藏的后台标签页。
+   *
+   * 停靠浏览器每个标签是一个独立 WebView2;切到别的标签后,后台 WebView 会被系统
+   * 休眠,CDP Runtime.evaluate 随之超时(之前表现成“医保/人社页面明明已登录,接口
+   * 却报未登录”或状态接口卡 40 秒)。这里用 CDP 把生命周期拉回 active 并标记到
+   * 前台;只改页面可见状态,不会切换停靠标签条上的当前标签,也不抢用户焦点。
+   */
+  async wakePage(): Promise<void> {
+    const bestEffort = async (method: string, params: Record<string, unknown> = {}) => {
+      await Promise.race([
+        this.send(method, params).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ])
     }
-    return (result.result?.value ?? null) as T
+    await bestEffort('Page.setWebLifecycleState', { state: 'active' })
+    await bestEffort('Page.bringToFront')
+  }
+
+  /** 在页面里求值,返回值而非 RemoteObject;后台标签超时自动唤醒后重试一次 */
+  async evaluate<T = unknown>(expression: string, timeoutMs = 15000): Promise<T> {
+    const deadline = Date.now() + timeoutMs
+    let lastError: Error = new Error('页面执行超时')
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const remaining = Math.max(300, deadline - Date.now())
+      // 先给活跃页一个较短窗口:正常页面毫秒级返回;超时多半是后台标签休眠,
+      // 立刻唤醒再用剩余预算重试,避免每个后台页白等满 15 秒。
+      const budget = attempt === 0 && timeoutMs > 4000 ? Math.min(remaining, 2500) : remaining
+      try {
+        const result = await Promise.race([
+          this.send<{
+            result?: { value?: unknown }
+            exceptionDetails?: { text?: string; exception?: { description?: string } }
+          }>('Runtime.evaluate', {
+            expression,
+            returnByValue: true,
+            awaitPromise: true,
+            userGesture: true,
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('页面执行超时')), budget),
+          ),
+        ])
+        const details = result.exceptionDetails
+        if (details) {
+          throw new Error(details.exception?.description ?? details.text ?? '页面执行失败')
+        }
+        return (result.result?.value ?? null) as T
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error))
+        const isTimeout = /页面执行超时/.test(lastError.message)
+        if (!isTimeout || attempt > 0 || deadline - Date.now() <= 300) throw lastError
+        await this.wakePage()
+        await new Promise((resolve) => setTimeout(resolve, 120))
+      }
+    }
+    throw lastError
   }
 
   /** 在页面里求值并保留对象引用(供文件上传等需要 DOM 句柄的 CDP 调用) */

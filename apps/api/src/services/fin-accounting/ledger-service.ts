@@ -19,12 +19,13 @@ import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finAccount, finClient, finLedger, finOpeningBalance, finPeriodClose } from '@ihui/database'
 import { fromCents, sumCents, toCents } from './money.js'
+import { FIN_ACCOUNT_CATEGORIES } from '@ihui/types'
 import { DEFAULT_CHART, resolveChart, type AccountCategory } from './chart-of-accounts.js'
 import { assertPeriod } from './period.js'
 
 const STANDARDS = ['small_business', 'general'] as const
 const DIRECTIONS = ['debit', 'credit'] as const
-const CATEGORIES: AccountCategory[] = ['asset', 'liability', 'equity', 'revenue', 'expense', 'cost']
+const CATEGORIES: AccountCategory[] = [...FIN_ACCOUNT_CATEGORIES]
 
 export interface ClientInput {
   name: string
