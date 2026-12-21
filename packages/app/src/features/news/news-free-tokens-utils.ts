@@ -2,7 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-free-tokens-utils-20261222
 
-import type { FreeTokenCadence, FreeTokenCardLevel, FreeTokenOffer } from '@ihui/api-client'
+import type {
+  FreeTokenCadence,
+  FreeTokenCard,
+  FreeTokenCardLevel,
+  FreeTokenOffer,
+} from '@ihui/api-client'
 
 export type FreeTokenFilter = 'all' | FreeTokenCadence
 
@@ -66,6 +71,25 @@ export function formatFreeTokenUntil(iso: string | null | undefined, now = Date.
   const h = Math.floor(mins / 60)
   const m = mins % 60
   return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`
+}
+
+export interface FreeTokenCardStats {
+  total: number
+  rainbow: number
+  gold: number
+  blue: number
+  ended: number
+}
+
+/** 卡册统计：口径与 Web `FreeTokenCards` 相同，只数真实卡片列表。 */
+export function summarizeFreeTokenCards(cards: readonly FreeTokenCard[]): FreeTokenCardStats {
+  return {
+    total: cards.length,
+    rainbow: cards.filter((card) => card.level === 'rainbow').length,
+    gold: cards.filter((card) => card.level === 'gold').length,
+    blue: cards.filter((card) => card.level === 'blue').length,
+    ended: cards.filter((card) => card.ended).length,
+  }
 }
 
 export interface FreeTokenOfferGroup {

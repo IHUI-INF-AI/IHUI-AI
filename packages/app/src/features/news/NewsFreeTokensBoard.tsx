@@ -8,8 +8,10 @@ import {
   claimFreeTokenOffer,
   createFreeTokenReport,
   getFreeTokenSummary,
+  listFreeTokenCards,
   listFreeTokenOffers,
   revokeFreeTokenClaim,
+  type FreeTokenCard,
   type FreeTokenCardLevel,
   type FreeTokenOffer,
   type FreeTokenOffersResponse,
@@ -23,6 +25,7 @@ import {
   openExternal,
 } from '@ihui/ui-native'
 import { getTokens } from '../../theme/tokens'
+import { NewsFreeTokenCardsPanel } from './NewsFreeTokenCardsPanel'
 import { NewsFreeTokenClaimModal } from './NewsFreeTokenClaimModal'
 import { NewsFreeTokenOfferCard } from './NewsFreeTokenOfferCard'
 import { createNewsFreeTokensStyles } from './news-free-tokens-styles'
@@ -73,6 +76,8 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
   const [reportBusy, setReportBusy] = useState(false)
   const [reportMsg, setReportMsg] = useState('')
   const [agentOffer, setAgentOffer] = useState<FreeTokenOffer | null>(null)
+  const [cards, setCards] = useState<FreeTokenCard[] | null>(null)
+  const [cardsLoading, setCardsLoading] = useState(false)
 
   const openUrl = useCallback(
     (url: string) => {
@@ -82,6 +87,13 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     },
     [onOpenLink],
   )
+
+  const loadCards = useCallback(async (quiet = false) => {
+    if (!quiet) setCardsLoading(true)
+    const res = await listFreeTokenCards()
+    if (res && res.success && res.data) setCards(res.data.cards)
+    setCardsLoading(false)
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -97,7 +109,8 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     setNeedLogin(false)
     setData(res.data)
     setLoading(false)
-  }, [])
+    void loadCards()
+  }, [loadCards])
 
   useEffect(() => {
     void load()
@@ -163,19 +176,21 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
           patchOffer(offer.id, true, res.data.cardLevel, res.data.streakCount)
         }
         await refreshSummary()
+        await loadCards(true)
       } finally {
         setBusyId(null)
       }
     },
-    [patchOffer, refreshSummary],
+    [loadCards, patchOffer, refreshSummary],
   )
 
   const handleAgentClaimed = useCallback(
     (offerId: string, cardLevel: FreeTokenCardLevel, streakCount: number) => {
       patchOffer(offerId, true, cardLevel, streakCount)
       void refreshSummary()
+      void loadCards(true)
     },
-    [patchOffer, refreshSummary],
+    [loadCards, patchOffer, refreshSummary],
   )
 
   const submitReport = useCallback(async () => {
@@ -267,6 +282,10 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
             <Text style={styles.meta}>下次刷新：{formatFreeTokenUntil(summary.nextRefreshAt)}</Text>
           ) : null}
         </View>
+      ) : null}
+
+      {data ? (
+        <NewsFreeTokenCardsPanel cards={cards} loading={cardsLoading} colorScheme={colorScheme} />
       ) : null}
 
       {reportOpen ? (

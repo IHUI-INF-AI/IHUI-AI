@@ -17,6 +17,7 @@ const apiMocks = vi.hoisted(() => ({
   claimFreeTokenOffer: vi.fn(),
   revokeFreeTokenClaim: vi.fn(),
   getFreeTokenSummary: vi.fn(),
+  listFreeTokenCards: vi.fn(),
   createFreeTokenReport: vi.fn(),
   startFreeTokenAgentClaim: vi.fn(),
   getFreeTokenAgentClaimRun: vi.fn(),
@@ -56,6 +57,13 @@ vi.mock('react-native', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  apiMocks.listFreeTokenCards.mockResolvedValue({
+    success: true,
+    data: {
+      cards: [],
+      stats: { total: 0, rainbow: 0, gold: 0, blue: 0, lit: 0, ended: 0 },
+    },
+  })
 })
 
 const offer: FreeTokenOffer = {
@@ -138,6 +146,50 @@ describe('RN Token 羊毛：分组与展示', () => {
         createdAt: '2026-12-22T00:00:00Z',
       },
     })
+    apiMocks.listFreeTokenCards.mockResolvedValue({
+      success: true,
+      data: {
+        cards: [
+          {
+            id: 'card-1',
+            offerId: 'offer-1',
+            provider: '硅基流动',
+            title: '新用户送 20 元额度',
+            cadence: 'daily',
+            amountCents: 2000,
+            amountText: null,
+            claimUrl: null,
+            level: 'rainbow',
+            streakCount: 3,
+            firstLitAt: '2026-12-01T00:00:00Z',
+            lastLitAt: '2026-12-22T00:00:00Z',
+            ended: false,
+            endedAt: null,
+            endLabel: null,
+            sortKey: 1,
+          },
+          {
+            id: 'card-2',
+            offerId: 'offer-old',
+            provider: '旧厂商',
+            title: '已结束的月度额度',
+            cadence: 'monthly',
+            amountCents: 0,
+            amountText: '每月 100 万 tokens',
+            claimUrl: null,
+            level: 'paper',
+            streakCount: 1,
+            firstLitAt: '2026-11-01T00:00:00Z',
+            lastLitAt: '2026-11-01T00:00:00Z',
+            ended: true,
+            endedAt: '2026-12-01T00:00:00Z',
+            endLabel: '已结束',
+            sortKey: 2,
+          },
+        ],
+        stats: { total: 2, rainbow: 1, gold: 0, blue: 0, lit: 0, ended: 1 },
+      },
+    })
 
     const { container, getByPlaceholderText } = render(createElement(NewsFreeTokensBoard))
     await waitFor(() => expect(container.textContent || '').toContain('新用户送 20 元额度'))
@@ -148,6 +200,15 @@ describe('RN Token 羊毛：分组与展示', () => {
     expect(text).toContain('已核实')
     expect(text).toContain('领取方式：注册并完成实名认证')
 
+    await waitFor(() => expect(container.textContent || '').toContain('我的额度卡册'))
+    expect(container.textContent || '').toContain('共 2 张')
+    expect(container.textContent || '').toContain('闪 1')
+    expect(container.textContent || '').toContain('绝版 1')
+    expect(container.textContent || '').toContain('已领 3 次')
+    expect(container.textContent || '').toContain('每月 100 万 tokens')
+    expect(container.textContent || '').toContain('闪卡')
+    expect(apiMocks.listFreeTokenCards).toHaveBeenCalledTimes(1)
+
     const claimBtn = Array.from(container.querySelectorAll('button')).find(
       (btn) => btn.textContent === '标记为已领',
     )
@@ -155,6 +216,9 @@ describe('RN Token 羊毛：分组与展示', () => {
     fireEvent.click(claimBtn as Element)
     await waitFor(() => expect(apiMocks.claimFreeTokenOffer).toHaveBeenCalledWith('offer-1'))
     await waitFor(() => expect(container.textContent || '').toContain('撤销已领'))
+    await waitFor(() =>
+      expect(apiMocks.listFreeTokenCards.mock.calls.length).toBeGreaterThanOrEqual(2),
+    )
 
     const reportBtn = Array.from(container.querySelectorAll('button')).find(
       (btn) => btn.textContent === '提报羊毛',
