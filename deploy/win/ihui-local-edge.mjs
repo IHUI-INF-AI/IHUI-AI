@@ -4611,6 +4611,11 @@ function createServer(host) {
         maxSessionMemory: 64,
       }, handle)
     : https.createServer(tls, handle)
+  // 会话级（连接级）流控窗口默认同样只有 64KB，且被所有并发流共享：
+  // 高延迟链路上单个大资源就能把整条连接卡在 64KB/RTT。放大到 4MB 与流窗口对齐。
+  server.on('session', (session) => {
+    try { session.setLocalWindowSize(4 * 1024 * 1024) } catch {}
+  })
   attachServerGuards(server)
   server.on('secureConnection', (socket) => { try { socket.setNoDelay(true) } catch {} })
   server.listen(LISTEN_PORT, host, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
