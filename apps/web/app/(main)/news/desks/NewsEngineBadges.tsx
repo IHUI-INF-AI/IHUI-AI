@@ -14,12 +14,6 @@ const TIER_STYLE: Record<NewsEngineSourceTier, string> = {
   T2: 'bg-muted text-muted-foreground',
 }
 
-const TIER_LABEL_KEYS: Record<NewsEngineSourceTier, string> = {
-  T1: 'badgeT1',
-  T1_5: 'badgeT15',
-  T2: 'badgeT2',
-}
-
 export function EngineTierBadge({
   tier,
   className,
@@ -36,7 +30,11 @@ export function EngineTierBadge({
         className,
       )}
     >
-      {t(`newsEngine.${TIER_LABEL_KEYS[tier]}`)}
+      {tier === 'T1'
+        ? t('newsEngine.badgeT1')
+        : tier === 'T1_5'
+          ? t('newsEngine.badgeT15')
+          : t('newsEngine.badgeT2')}
     </span>
   )
 }
@@ -46,13 +44,6 @@ const HEAT_STYLE: Record<NewsEngineCluster['heatLabel'], string> = {
   升温: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
   新晋: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
   平稳: 'bg-muted text-muted-foreground',
-}
-
-const HEAT_LABEL_KEYS: Record<NewsEngineCluster['heatLabel'], string> = {
-  爆发: 'badgeHeatBurst',
-  升温: 'badgeHeatRising',
-  新晋: 'badgeHeatNew',
-  平稳: 'badgeHeatSteady',
 }
 
 export function EngineHeatBadge({
@@ -70,10 +61,16 @@ export function EngineHeatBadge({
         HEAT_STYLE[label],
       )}
     >
-      <span>{t(`newsEngine.${HEAT_LABEL_KEYS[label]}`)}</span>
-      <span className="opacity-70">
-        {t('newsEngine.badgeHeatValue', { value: hotness })}
+      <span>
+        {label === '爆发'
+          ? t('newsEngine.badgeHeatBurst')
+          : label === '升温'
+            ? t('newsEngine.badgeHeatRising')
+            : label === '新晋'
+              ? t('newsEngine.badgeHeatNew')
+              : t('newsEngine.badgeHeatSteady')}
       </span>
+      <span className="opacity-70">{t('newsEngine.badgeHeatValue', { value: hotness })}</span>
     </span>
   )
 }
@@ -106,10 +103,7 @@ export function useEngineTime() {
   return { time, date }
 }
 
-export function formatEngineTime(
-  value: string | null | undefined,
-  locale = 'zh-CN',
-): string {
+export function formatEngineTime(value: string | null | undefined, locale = 'zh-CN'): string {
   if (!value) return '尚未采集'
   const ms = Date.parse(value)
   if (!Number.isFinite(ms)) return value

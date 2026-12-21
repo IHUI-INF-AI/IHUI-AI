@@ -57,6 +57,19 @@ export function HealthViewer({
   onSelect,
 }: HealthViewerProps) {
   const t = useTranslations('healthPage')
+  const layerLabels: Record<string, string> = {
+    body: t('layers.body'),
+    organs: t('layers.organs'),
+    heart: t('layers.heart'),
+    skeleton: t('layers.skeleton'),
+    muscles: t('layers.muscles'),
+    nerves: t('layers.nerves'),
+    lymph: t('layers.lymph'),
+    endocrine: t('layers.endocrine'),
+    reproductive: t('layers.reproductive'),
+    meridians: t('layers.meridians'),
+    fascia: t('layers.fascia'),
+  }
   const [viewCommand, setViewCommand] = React.useState<ViewCommand>({ dir: 'home', seq: 0 })
   const [autoRotate, setAutoRotate] = React.useState(false)
   const [fasciaCategory, setFasciaCategory] = React.useState<'all' | FasciaCategory>('all')
@@ -143,7 +156,7 @@ export function HealthViewer({
                   style={{ backgroundColor: layer.color }}
                   aria-hidden
                 />
-                {t(`layers.${layer.id}`)}
+                {layerLabels[layer.id] ?? layer.zhName}
               </button>
             )
           })}

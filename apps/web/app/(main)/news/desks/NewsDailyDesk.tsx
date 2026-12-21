@@ -19,12 +19,6 @@ import { createDateFormatter } from '@/lib/date-format'
 
 const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
 
-const KIND_LABEL_KEYS: Record<NewsReportKind, string> = {
-  daily: 'kindDaily',
-  weekly: 'kindWeekly',
-  monthly: 'kindMonthly',
-}
-
 function formatDate(iso: string | null | undefined, locale: string): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -56,7 +50,12 @@ export function NewsDailyDesk({
   const t = useTranslations('aiNews')
   const dialogT = useTranslations('newsDialog')
   const locale = useLocale()
-  const kindLabel = (kind: NewsReportKind) => t(`newsDaily.${KIND_LABEL_KEYS[kind]}`)
+  const kindLabel = (kind: NewsReportKind) =>
+    kind === 'daily'
+      ? t('newsDaily.kindDaily')
+      : kind === 'weekly'
+        ? t('newsDaily.kindWeekly')
+        : t('newsDaily.kindMonthly')
   const [kind, setKind] = React.useState<NewsReportKind>(initialKind)
   const [period, setPeriod] = React.useState<string | undefined>(undefined)
   const [copied, setCopied] = React.useState(false)
@@ -75,10 +74,8 @@ export function NewsDailyDesk({
     }
     return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
   }, [archive, data.kind])
-  const reportIndex = report
-    ? archive.findIndex((entry) => entry.period === report.period)
-    : -1
-  const olderEntry = reportIndex >= 0 ? archive[reportIndex + 1] ?? null : null
+  const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
+  const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
 
   const renderArchiveEntry = (entry: (typeof archive)[number]) => {
@@ -212,9 +209,7 @@ export function NewsDailyDesk({
                     {kindLabel(report.kind)} · {report.period}
                   </span>
                   {report.generatedAt && (
-                    <span suppressHydrationWarning>
-                      {formatDate(report.generatedAt, locale)}
-                    </span>
+                    <span suppressHydrationWarning>{formatDate(report.generatedAt, locale)}</span>
                   )}
                 </div>
                 {report.stats && (

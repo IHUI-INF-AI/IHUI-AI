@@ -22,7 +22,6 @@ import {
 import { cn } from '@/lib/utils'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
 
-
 function PanelHeader({
   icon,
   title,
@@ -76,9 +75,7 @@ export function NewsAgentMcpPanel() {
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-2">
-          <p className="text-caption font-semibold text-muted-foreground">
-            {t('mcpConfigLabel')}
-          </p>
+          <p className="text-caption font-semibold text-muted-foreground">{t('mcpConfigLabel')}</p>
           <NewsAgentCopyBlock value={config} dense />
         </div>
         <div className="space-y-2">
@@ -162,9 +159,7 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
             return (
               <div key={stream.id} className="rounded-xl bg-muted/35 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-body-sm font-semibold text-foreground">
-                    {stream.label}
-                  </span>
+                  <span className="text-body-sm font-semibold text-foreground">{stream.label}</span>
                   <span className="text-badge text-muted-foreground">{stream.cadence}</span>
                 </div>
                 <p className="mt-0.5 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
@@ -199,6 +194,32 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
 export function NewsAgentApiPanel() {
   const t = useTranslations('newsAgentHub')
   const origin = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
+  const apiRowLabel = (rowKey: string) => {
+    switch (rowKey) {
+      case 'overview':
+        return t('apiRow_overview')
+      case 'latest':
+        return t('apiRow_latest')
+      case 'hot':
+        return t('apiRow_hot')
+      case 'search':
+        return t('apiRow_search')
+      case 'story':
+        return t('apiRow_story')
+      case 'reports':
+        return t('apiRow_reports')
+      case 'topics':
+        return t('apiRow_topics')
+      case 'archive':
+        return t('apiRow_archive')
+      case 'sync':
+        return t('apiRow_sync')
+      case 'issues':
+        return t('apiRow_issues')
+      default:
+        return rowKey
+    }
+  }
   return (
     <section className="space-y-4 rounded-2xl bg-card p-5 shadow-elevation-sm">
       <PanelHeader
@@ -219,7 +240,7 @@ export function NewsAgentApiPanel() {
               {row.path}
             </code>
             <span className="shrink-0 text-caption text-muted-foreground">
-              {t(`apiRow_${row.key}`)}
+              {apiRowLabel(row.key)}
             </span>
           </div>
         ))}

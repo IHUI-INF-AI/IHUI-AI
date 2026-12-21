@@ -13,14 +13,24 @@ import { useEngineTime } from './NewsEngineBadges'
 const CAPABILITY_KEYS = ['statsCap1', 'statsCap2', 'statsCap3', 'statsCap4', 'statsCap5'] as const
 
 const STAT_ITEMS = [
-  { key: 'sources', labelKey: 'statsSources', icon: RadioTower, tone: 'text-sky-600 dark:text-sky-300' },
+  {
+    key: 'sources',
+    labelKey: 'statsSources',
+    icon: RadioTower,
+    tone: 'text-sky-600 dark:text-sky-300',
+  },
   {
     key: 'items',
     labelKey: 'statsItems',
     icon: Newspaper,
     tone: 'text-violet-600 dark:text-violet-300',
   },
-  { key: 'clusters', labelKey: 'statsClusters', icon: Layers, tone: 'text-amber-600 dark:text-amber-300' },
+  {
+    key: 'clusters',
+    labelKey: 'statsClusters',
+    icon: Layers,
+    tone: 'text-amber-600 dark:text-amber-300',
+  },
   {
     key: 'selectedItems',
     labelKey: 'statsSelected',
@@ -38,6 +48,20 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
     items: String(stats.items),
     clusters: String(stats.clusters),
     selectedItems: `${stats.selectedItems}/${stats.editorialItems}`,
+  }
+  const statLabel = (labelKey: string) => {
+    switch (labelKey) {
+      case 'statsSources':
+        return t('newsEngine.statsSources')
+      case 'statsItems':
+        return t('newsEngine.statsItems')
+      case 'statsClusters':
+        return t('newsEngine.statsClusters')
+      case 'statsSelected':
+        return t('newsEngine.statsSelected')
+      default:
+        return labelKey
+    }
   }
 
   return (
@@ -66,7 +90,15 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
                 className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-badge font-medium text-muted-foreground"
               >
                 <Activity className="h-2.5 w-2.5" aria-hidden />
-                {t(`newsEngine.${item}`)}
+                {item === 'statsCap1'
+                  ? t('newsEngine.statsCap1')
+                  : item === 'statsCap2'
+                    ? t('newsEngine.statsCap2')
+                    : item === 'statsCap3'
+                      ? t('newsEngine.statsCap3')
+                      : item === 'statsCap4'
+                        ? t('newsEngine.statsCap4')
+                        : t('newsEngine.statsCap5')}
               </span>
             ))}
           </div>
@@ -78,7 +110,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
               <div key={item.key} className="rounded-xl bg-muted/50 px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
                   <Icon className={`h-3.5 w-3.5 ${item.tone}`} aria-hidden />
-                  {t(`newsEngine.${item.labelKey}`)}
+                  {statLabel(item.labelKey)}
                 </div>
                 <p className="mt-1 text-title font-semibold tabular-nums tracking-tight text-foreground">
                   {values[item.key]}

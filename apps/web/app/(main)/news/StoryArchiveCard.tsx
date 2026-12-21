@@ -8,10 +8,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Radio } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
-import {
-  type NewsStoryArchiveEntry,
-  type NewsStoryStatus,
-} from '@ihui/shared/news'
+import { type NewsStoryArchiveEntry, type NewsStoryStatus } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from './helpers'
 
@@ -20,13 +17,6 @@ const STATUS_TONE: Record<NewsStoryStatus, string> = {
   watching: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
   settled: 'bg-muted text-muted-foreground',
   unknown: 'bg-muted text-muted-foreground',
-}
-
-const STATUS_KEYS: Record<NewsStoryStatus, string> = {
-  active: 'statusActive',
-  watching: 'statusWatching',
-  settled: 'statusSettled',
-  unknown: 'statusUnknown',
 }
 
 const STATUS_DOT: Record<NewsStoryStatus, string> = {
@@ -56,7 +46,13 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
                 className={cn('h-1.5 w-1.5 rounded-full', STATUS_DOT[entry.status])}
                 aria-hidden
               />
-              {t(`newsStories.${STATUS_KEYS[entry.status] ?? 'statusUnknown'}`)}
+              {entry.status === 'active'
+                ? t('newsStories.statusActive')
+                : entry.status === 'watching'
+                  ? t('newsStories.statusWatching')
+                  : entry.status === 'settled'
+                    ? t('newsStories.statusSettled')
+                    : t('newsStories.statusUnknown')}
             </span>
             <h3 className="min-w-0 flex-1 text-body font-semibold leading-snug tracking-tight">
               <Link href={storyHref} className="hover:text-primary">

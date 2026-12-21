@@ -54,7 +54,8 @@ export function buildAlert({ name, summary, description, severity, component, la
   const alert = {
     labels: labelMap,
     annotations: { summary },
-    generatorURL: 'scripts/autonomy-cycle.mjs',
+    // Alertmanager v2 的 generatorURL 按 URI 校验：相对路径会被 422 拒绝（"must be of type uri"）。
+    generatorURL: 'https://www.aizhs.top/',
   }
   if (description) alert.annotations.description = description
   return alert
@@ -116,6 +117,7 @@ function selfTest() {
   assert('自定义 label 透传', a.labels.code === 'origin-behind')
   assert('空值 label 被丢弃', !('empty' in a.labels))
   assert('summary 在 annotations', a.annotations.summary === 's')
+  assert('generatorURL 是绝对 URI（否则 Alertmanager 422）', /^https?:\/\/\S+$/.test(a.generatorURL))
   assert('缺 name 抛错', (() => { try { buildAlert({ summary: 's' }); return false } catch { return true } })())
   assert('缺 summary 抛错', (() => { try { buildAlert({ name: 'X' }); return false } catch { return true } })())
   assert('默认地址读 env', resolveAlertmanagerUrl({ ALERTMANAGER_URL: 'http://127.0.0.1:9999/' }, ROOT) === 'http://127.0.0.1:9999')

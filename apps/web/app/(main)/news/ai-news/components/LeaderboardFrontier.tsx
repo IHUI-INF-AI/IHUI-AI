@@ -23,11 +23,6 @@ const PLOT_W = VIEW_W - PAD_L - PAD_R
 const PLOT_H = VIEW_H - PAD_T - PAD_B
 
 const METRICS: readonly LeaderboardPriceMetric[] = ['input', 'output', 'blend']
-const METRIC_KEYS: Record<LeaderboardPriceMetric, string> = {
-  input: 'frontierMetricInput',
-  output: 'frontierMetricOutput',
-  blend: 'frontierMetricBlend',
-}
 
 function formatPrice(value: number): string {
   if (value >= 100) return `$${Math.round(value)}`
@@ -47,6 +42,11 @@ interface Props {
  */
 export function LeaderboardFrontier({ entries, onSelect }: Props) {
   const t = useTranslations('aiNews')
+  const metricLabels: Record<string, string> = {
+    input: t('leaderboard.frontierMetricInput'),
+    output: t('leaderboard.frontierMetricOutput'),
+    blend: t('leaderboard.frontierMetricBlend'),
+  }
   const [metric, setMetric] = React.useState<LeaderboardPriceMetric>('input')
   const result = React.useMemo(() => buildLeaderboardFrontier(entries, metric), [entries, metric])
 
@@ -107,7 +107,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
                   : 'rounded-md px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground'
               }
             >
-              {t(`leaderboard.${METRIC_KEYS[item]}`)}
+              {metricLabels[item] ?? item}
             </TapTarget>
           ))}
         </div>

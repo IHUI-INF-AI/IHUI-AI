@@ -16,16 +16,6 @@ import {
 } from '@ihui/shared/news'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 
-const SLICE_MSG_KEYS: Record<LeaderboardSliceKey, { label: string; desc: string }> = {
-  all: { label: 'sliceAll', desc: 'sliceAllDesc' },
-  'open-source': { label: 'sliceOpen', desc: 'sliceOpenDesc' },
-  domestic: { label: 'sliceDomestic', desc: 'sliceDomesticDesc' },
-  'low-cost': { label: 'sliceLowCost', desc: 'sliceLowCostDesc' },
-  value: { label: 'sliceValue', desc: 'sliceValueDesc' },
-}
-
-const RULE_KEYS = ['rule1', 'rule2', 'rule3', 'rule4', 'rule5', 'rule6'] as const
-
 interface Props {
   /** 全量模型榜条目（用于厂商索引与口径统计） */
   entries: LeaderboardEntry[]
@@ -49,6 +39,20 @@ export function LeaderboardSliceBar({
   visibleCount,
 }: Props) {
   const t = useTranslations('aiNews')
+  const sliceLabels: Record<string, string> = {
+    all: t('leaderboardInsights.sliceAll'),
+    'open-source': t('leaderboardInsights.sliceOpen'),
+    domestic: t('leaderboardInsights.sliceDomestic'),
+    'low-cost': t('leaderboardInsights.sliceLowCost'),
+    value: t('leaderboardInsights.sliceValue'),
+  }
+  const sliceDescriptions: Record<string, string> = {
+    all: t('leaderboardInsights.sliceAllDesc'),
+    'open-source': t('leaderboardInsights.sliceOpenDesc'),
+    domestic: t('leaderboardInsights.sliceDomesticDesc'),
+    'low-cost': t('leaderboardInsights.sliceLowCostDesc'),
+    value: t('leaderboardInsights.sliceValueDesc'),
+  }
   const sliceCounts = React.useMemo(() => {
     const map = new Map<LeaderboardSliceKey, number>()
     for (const slice of LEADERBOARD_SLICES) {
@@ -75,9 +79,9 @@ export function LeaderboardSliceBar({
             selected={activeSlice === slice.key}
             onClick={() => onSliceChange(slice.key)}
             className="gap-1 px-2 py-0.5 text-size-badge"
-            title={t(`leaderboardInsights.${SLICE_MSG_KEYS[slice.key].desc}`)}
+            title={sliceDescriptions[slice.key] ?? ''}
           >
-            {t(`leaderboardInsights.${SLICE_MSG_KEYS[slice.key].label}`)}
+            {sliceLabels[slice.key] ?? slice.key}
             <span className="tabular-nums opacity-70">{sliceCounts.get(slice.key) ?? 0}</span>
           </SelectableChip>
         ))}
@@ -87,8 +91,7 @@ export function LeaderboardSliceBar({
       </div>
       {activeDef && activeSlice !== 'all' ? (
         <p className="text-size-badge leading-relaxed text-muted-foreground">
-          {t(`leaderboardInsights.${SLICE_MSG_KEYS[activeDef.key].label}`)}:{' '}
-          {t(`leaderboardInsights.${SLICE_MSG_KEYS[activeDef.key].desc}`)}
+          {sliceLabels[activeDef.key] ?? activeDef.key}: {sliceDescriptions[activeDef.key] ?? ''}
           {activeSlice === 'value' ? t('leaderboardInsights.valueSorted') : ''}
         </p>
       ) : null}
@@ -140,8 +143,15 @@ export function LeaderboardSliceBar({
         </summary>
         <div className="mt-2 space-y-2">
           <ul className="list-disc space-y-1 pl-4 text-size-badge leading-relaxed text-muted-foreground">
-            {RULE_KEYS.map((key) => (
-              <li key={key}>{t(`leaderboardInsights.${key}`)}</li>
+            {[
+              t('leaderboardInsights.rule1'),
+              t('leaderboardInsights.rule2'),
+              t('leaderboardInsights.rule3'),
+              t('leaderboardInsights.rule4'),
+              t('leaderboardInsights.rule5'),
+              t('leaderboardInsights.rule6'),
+            ].map((rule, index) => (
+              <li key={index}>{rule}</li>
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2">

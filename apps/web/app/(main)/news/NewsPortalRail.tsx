@@ -21,8 +21,13 @@ export function NewsPortalRail() {
   const t = useTranslations('newsDesk')
 
   return (
-    <section aria-label={t('home.quickTitle')} className="rounded-2xl bg-card p-3.5 shadow-elevation-sm">
-      <h3 className="px-0.5 text-caption font-medium text-muted-foreground">{t('home.quickTitle')}</h3>
+    <section
+      aria-label={t('home.quickTitle')}
+      className="rounded-2xl bg-card p-3.5 shadow-elevation-sm"
+    >
+      <h3 className="px-0.5 text-caption font-medium text-muted-foreground">
+        {t('home.quickTitle')}
+      </h3>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {LINKS.map(({ href, labelKey, hintKey, Icon }) => (
           <Link
@@ -43,7 +48,13 @@ export function NewsPortalRail() {
               {navT(labelKey)}
             </span>
             <span className="line-clamp-2 text-badge leading-snug text-muted-foreground">
-              {t(`home.${hintKey}`)}
+              {hintKey === 'leaderboardHint'
+                ? t('home.leaderboardHint')
+                : hintKey === 'resetHint'
+                  ? t('home.resetHint')
+                  : hintKey === 'freeTokensHint'
+                    ? t('home.freeTokensHint')
+                    : t('home.agentHint')}
             </span>
           </Link>
         ))}

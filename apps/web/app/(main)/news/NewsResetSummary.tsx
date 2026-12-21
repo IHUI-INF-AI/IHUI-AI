@@ -16,12 +16,6 @@ import {
 } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'
 
-const CONFIDENCE_KEYS: Record<NewsResetPrediction['confidence'], string> = {
-  high: 'confidenceHigh',
-  medium: 'confidenceMedium',
-  low: 'confidenceLow',
-}
-
 function formatDayLabel(day: string, locale: string): string {
   const [y, m, d] = day.split('-').map((part) => Number(part))
   return new Date(Date.UTC(y ?? 1970, (m || 1) - 1, d || 1)).toLocaleDateString(locale, {
@@ -68,7 +62,12 @@ function PredictionCard({ prediction }: { prediction: NewsResetPrediction | null
         </div>
         <span className="rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
           {t('resetMonitor.predictionBadge', {
-            confidence: t(`resetMonitor.${CONFIDENCE_KEYS[prediction.confidence]}`),
+            confidence:
+              prediction.confidence === 'high'
+                ? t('resetMonitor.confidenceHigh')
+                : prediction.confidence === 'medium'
+                  ? t('resetMonitor.confidenceMedium')
+                  : t('resetMonitor.confidenceLow'),
             samples: prediction.sampleSize,
           })}
         </span>
@@ -191,7 +190,9 @@ export function NewsResetSummary({ detail }: { detail: NewsResetProviderDetail }
   const nowMs = Date.now()
   const upcoming = detail.snapshot.events
     .filter((event) => isNewsResetEventPending(event, nowMs))
-    .sort((a, b) => (a.schedule?.from ?? a.day ?? '').localeCompare(b.schedule?.from ?? b.day ?? ''))
+    .sort((a, b) =>
+      (a.schedule?.from ?? a.day ?? '').localeCompare(b.schedule?.from ?? b.day ?? ''),
+    )
   return (
     <section className="space-y-2.5" aria-label={t('resetMonitor.summaryAria')}>
       <SyncStatus detail={detail} />
