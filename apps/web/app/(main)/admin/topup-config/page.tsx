@@ -27,6 +27,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { createSecureClientId } from '@/lib/client-id'
+import { parseNonNegativeNumberInput as parseNum } from '@/lib/parse-number-input'
 
 /**
  * 前端 UI 层 tier(带 id 用于 React key),保存时剥离 id 字段以对齐后端 TopupTier schema。
@@ -57,13 +58,6 @@ interface PreviewResult {
 }
 
 const uid = (): string => createSecureClientId()
-
-/** 将字符串解析为有限非负数;非法返回 null。 */
-const parseNum = (value: string): number | null => {
-  if (value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) && n >= 0 ? n : null
-}
 
 export default function AdminTopupConfigPage() {
   const qc = useQueryClient()

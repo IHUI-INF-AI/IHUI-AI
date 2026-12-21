@@ -1,6 +1,6 @@
 {
   "minChars": 40,
-  "groups": 42,
+  "groups": 38,
   "keys": [
     "apps/api/src/plugins/ws-ai.ts::send | apps/api/src/plugins/ws-chat.ts::send",
     "apps/api/src/plugins/ws-ai.ts::touchActivity | apps/api/src/plugins/ws-chat.ts::touchActivity",
@@ -17,12 +17,8 @@
     "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/index.tsx::settle | apps/mobile-rn/src/screens/EduAttendanceScreen.tsx::settle",
     "apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx::parseAttendanceToken | apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx::parseAttendancePayload",
     "apps/miniapp-taro/src/utils/taro-websocket-adapter.ts::clearTimer | apps/mobile-rn/src/lib/direct-ws.ts::clearTimer",
-    "apps/web/app/(main)/admin/ai-cost/page.tsx::hitRate | apps/web/app/(main)/admin/ai-metrics/page.tsx::hitRate",
-    "apps/web/app/(main)/admin/channel-quota/page.tsx::parseLimitInput | apps/web/app/(main)/admin/topup-config/page.tsx::parseNum",
     "apps/web/app/(main)/edu-ai/video-compose/page.tsx::push | packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx::push",
     "apps/web/app/(main)/edu-ai/video-compose/page.tsx::walk | packages/app/src/features/edu-ai/EduAiVideoComposeScreen.tsx::walk",
-    "apps/web/app/(main)/edu/edu-management/attendance/PageClient.tsx::leaveTypeLabel | apps/web/app/(main)/edu/edu-management/attendance/attendance-dialog-panels.tsx::leaveTypeLabel",
-    "apps/web/src/hooks/use-chat/send-answer.ts::flushAdmission | apps/web/src/hooks/use-chat/send-message.ts::flushAdmission",
     "apps/web/src/lib/snapshot-store.ts::publish | packages/shared/src/stores/update-mini-store.ts::emit",
     "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
     "benchmarks/tasks/17-multi-extract/solved/shared.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/a.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/b.mjs::slugify",
