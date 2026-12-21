@@ -14,13 +14,12 @@
  */
 'use client'
 
+import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Lock,
@@ -103,7 +102,7 @@ export default function CertificatesPage() {
   if (error) {
     return (
       <AdminPageContainer>
-        <BackBar />
+        <SaasBackBar href="/admin/saas" label={t('back')} />
         <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {error.message}
         </div>
@@ -114,7 +113,7 @@ export default function CertificatesPage() {
   if (isLoading || !data) {
     return (
       <AdminPageContainer>
-        <BackBar />
+        <SaasBackBar href="/admin/saas" label={t('back')} />
         <Skeleton variant="card" count={2} />
       </AdminPageContainer>
     )
@@ -134,7 +133,7 @@ export default function CertificatesPage() {
 
   return (
     <AdminPageContainer>
-      <BackBar />
+      <SaasBackBar href="/admin/saas" label={t('back')} />
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -309,18 +308,4 @@ function StatCard({
   )
 }
 
-function BackBar() {
-  const t = useTranslations('admin.saas.certificates')
-  return (
-    <div>
-      {/* back-label-exempt: 箭头位已是矢量 ArrowLeft,文字是标签 until 2026-12-31 */}
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href="/admin/saas">
-          <ArrowLeft className="h-4 w-4" />
-          <CenteredText>{t('back')}</CenteredText>
-        </Link>
-      </Button>
-    </div>
-  )
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

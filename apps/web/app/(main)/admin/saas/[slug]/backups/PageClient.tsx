@@ -8,12 +8,12 @@
  */
 'use client'
 
+import { SaasBackBar } from '../../BackBar'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Database, Download, History, RefreshCw } from 'lucide-react'
+import { Database, Download, History, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CenteredText } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -187,7 +187,7 @@ export default function TenantBackupsPage() {
   return (
     <>
       <div className="space-y-4">
-        <BackBar />
+        <SaasBackBar href={`/admin/saas/${encodeURIComponent(slug)}`} label={t('detail.back')} />
 
         {/* 顶部标题 + 创建按钮 */}
         <header className="flex flex-wrap items-start justify-between gap-4">
@@ -274,23 +274,6 @@ export default function TenantBackupsPage() {
         />
       ) : null}
     </>
-  )
-}
-
-function BackBar() {
-  const t = useTranslations('admin.saas')
-  const params = useParams<{ slug: string }>()
-  const slug = params?.slug ?? ''
-  return (
-    <div>
-      {/* back-label-exempt: 箭头位已是矢量 ArrowLeft,文字是标签 until 2026-12-31 */}
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href={`/admin/saas/${encodeURIComponent(slug)}`}>
-          <ArrowLeft className="h-4 w-4" />
-          <CenteredText>{t('detail.back')}</CenteredText>
-        </Link>
-      </Button>
-    </div>
   )
 }
 

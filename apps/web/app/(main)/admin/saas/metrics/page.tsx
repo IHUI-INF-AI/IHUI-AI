@@ -14,12 +14,12 @@
  */
 'use client'
 
+import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   Activity,
-  ArrowLeft,
   ChevronUp,
   Cpu,
   Database as DatabaseIcon,
@@ -47,7 +47,7 @@ export default function MetricsComparisonPage() {
 
   return (
     <AdminPageContainer>
-      <BackBar />
+      <SaasBackBar href="/admin/saas" label={t('back')} />
 
       {/* 标题 + 刷新 */}
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -245,21 +245,6 @@ function BarRow({
           aria-label={t('usageBarLabel', { label })}
         />
       </div>
-    </div>
-  )
-}
-
-function BackBar() {
-  const t = useTranslations('admin.saas.metrics')
-  return (
-    <div>
-      {/* back-label-exempt: 箭头位已是矢量 ArrowLeft,文字是标签 until 2026-12-31 */}
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link href="/admin/saas">
-          <ArrowLeft className="h-4 w-4" />
-          <CenteredText>{t('back')}</CenteredText>
-        </Link>
-      </Button>
     </div>
   )
 }
