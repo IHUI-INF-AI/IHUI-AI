@@ -16,6 +16,7 @@ import crypto from 'node:crypto'
 import {
   mkdirSync,
   readFileSync,
+  appendFileSync,
   writeFileSync,
   existsSync,
   readdirSync,
@@ -28,6 +29,14 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = join(HERE, '..', '..')
+const BUILD_LOG = process.env.IHUI_EDGE_BUILD_LOG || join(REPO_ROOT, 'logs', 'edge-bundle-build.log')
+const BUILD_STARTED_AT = Date.now()
+function mark(msg) {
+  const line = `${new Date().toISOString()} +${Date.now() - BUILD_STARTED_AT}ms ${msg}`
+  console.log(line)
+  try { appendFileSync(BUILD_LOG, line + '\n', 'utf8') } catch {}
+}
 const OUT_DIR = process.env.IHUI_EDGE_JS_OUT_DIR || join(HERE, 'public-edge', 'js-bundles')
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
@@ -139,14 +148,33 @@ const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE)
 const TURBO_RUNTIME_RE = /\/turbopack-[^/]+\.js$/
 const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
+const httpKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 32, keepAliveMsecs: 10000 })
+const ROUTE_FETCH_CONCURRENCY = Math.max(1, Number(process.env.IHUI_EDGE_BUNDLE_FETCH_CONCURRENCY || 8) || 8)
+
+async function mapConcurrent(items, limit, fn) {
+  const results = new Array(items.length)
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++
+      results[index] = await fn(items[index], index)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
+// 默认走上游路由 8801；离线路径已识别活跃配色后改为直连该色端口（8851/8852），
+// 避开蓝绿切流瞬间 8801 路由连接挂起造成的 45s×N 超时。
+let buildBase = BASE
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
-    const u = new URL(BASE)
+    const u = new URL(buildBase)
     const h = { host: HOST, ...headers }
     delete h[':method']
     delete h[':path']
     const req = http.request(
-      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h },
+      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h, agent: httpKeepAliveAgent },
       (res) => {
         const chunks = []
         res.on('data', (d) => chunks.push(d))
@@ -163,7 +191,7 @@ function requestOnce(_client, path, headers) {
         })
       },
     )
-    req.setTimeout(45000, () => req.destroy(new Error('timeout ' + path)))
+    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)))
     req.on('error', reject)
     req.end()
   })
@@ -172,12 +200,12 @@ function requestOnce(_client, path, headers) {
 // 构建器要顺序扫描数百条路由两遍，偶发单条连接重置/超时不应让整轮重建作废；GET 幂等，失败短暂退避后重试。
 async function request(client, path, headers) {
   let lastErr
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       return await requestOnce(client, path, headers)
     } catch (err) {
       lastErr = err
-      if (attempt < 2) await new Promise((r) => setTimeout(r, 500))
+      if (attempt < 1) await new Promise((r) => setTimeout(r, 500))
     }
   }
   throw lastErr
@@ -346,43 +374,194 @@ function makeCoreStubRegistrar(urls) {
   return Buffer.from(code, 'utf8')
 }
 
+// 2026-12-21（重建提速根治）：直接从活跃构建产物里读取每条路由的首屏脚本清单，不再逐条 HTTP 抓 370+ 页面。
+// Next 每个 page_client-reference-manifest.js 末尾的 entryJSFiles 就是该页所有入口 chunk 的集合，
+// 与匿名访问 HTML 里的 <script src="/_next/static/chunks/*.js"> 集合逐项一致（构建时抽 4 条路由实测校验），
+// 读取只需定位末尾字段做 JSON 解析，不做整份 JS 求值，435 条路由约 1 秒内完成。
+function entryJsFilesOf(file) {
+  const s = readFileSync(file, 'utf8')
+  const idx = s.indexOf('"entryJSFiles":')
+  if (idx < 0) return null
+  const start = s.indexOf('{', idx + 15)
+  if (start < 0) return null
+  let depth = 0
+  let inStr = false
+  let esc = false
+  for (let i = start; i < s.length; i++) {
+    const c = s[i]
+    if (inStr) {
+      if (esc) esc = false
+      else if (c === '\\') esc = true
+      else if (c === '"') inStr = false
+      continue
+    }
+    if (c === '"') { inStr = true; continue }
+    if (c === '{') depth++
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return JSON.parse(s.slice(start, i + 1))
+    }
+  }
+  return null
+}
+
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
-  const client = null
   const manifestPath = join(OUT_DIR, 'manifest.json')
+  // 2026-12-21：记录本轮扫描开始时的活跃构建（配色+构建 SHA）。收尾时直接比对它变化，拒绝写出给旧构建的清单。
+  const readActiveBuildInfo = () => {
+    try {
+      const state = JSON.parse(readFileSync(join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
+      const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+      if (!color) return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
+      const dir = join(REPO_ROOT, 'apps', 'web', `.next-${color}`)
+      const sha = readFileSync(join(dir, 'IHUI_BUILD_SHA'), 'utf8').trim()
+      const port = Number(state[color]) > 0 ? Number(state[color]) : 0
+      return { color, sha, snapshot: `${color}:${sha}`, dir, port }
+    } catch { return { color: '', sha: '', snapshot: '', dir: '', port: 0 } }
+  }
+  const startBuild = readActiveBuildInfo()
+  const startBuildSnapshot = startBuild.snapshot
+  if (startBuild.port) buildBase = `http://127.0.0.1:${startBuild.port}`
+  mark(`start build snapshot=${startBuildSnapshot || 'unknown'} base=${buildBase}`)
   // 第四轮：产物名是内容哈希，同名即同内容；已压好的旧 bundle 直接复用，只压本轮新增包，
   // 否则每次扩路由都要把全部 bundle 重新 q11，构建时间从半分钟涨到近十分钟。
   const prevFiles = new Set(readdirSync(OUT_DIR))
   const htmlByRoute = new Map()
   const scriptsByRoute = new Map()
   const builtRoutes = []
-  for (const route of ROUTES) {
-    const res = await request(null, route, {
-      cookie: 'locale=zh-CN',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'accept-encoding': 'br',
-      accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-    })
-    if (res.status === 404) {
-      console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
-      continue
+  const routeFetchHeaders = {
+    cookie: 'locale=zh-CN',
+    'accept-language': 'zh-CN,zh;q=0.9',
+    'accept-encoding': 'br',
+    accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+  }
+  let resolveOfflineScripts = null
+  let offlineUsed = false
+  if (
+    startBuild.dir &&
+    existsSync(join(startBuild.dir, 'app-path-routes-manifest.json')) &&
+    existsSync(join(startBuild.dir, 'build-manifest.json'))
+  ) {
+    try {
+      const appPaths = JSON.parse(readFileSync(join(startBuild.dir, 'app-path-routes-manifest.json'), 'utf8'))
+      const buildManifest = JSON.parse(readFileSync(join(startBuild.dir, 'build-manifest.json'), 'utf8'))
+      const rootMainFiles = Array.isArray(buildManifest.rootMainFiles) ? buildManifest.rootMainFiles : []
+      if (!rootMainFiles.length || !appPaths || typeof appPaths !== 'object') {
+        throw new Error('missing rootMainFiles/appPaths in build output')
+      }
+      const entries = Object.entries(appPaths).filter(([k]) => k.endsWith('/page'))
+      const exactPathKeys = new Map()
+      for (const [k, v] of entries) {
+        if (!exactPathKeys.has(v)) exactPathKeys.set(v, [])
+        exactPathKeys.get(v).push(k)
+      }
+      const entryCache = new Map()
+      const resolveKeys = (route) => {
+        const exact = exactPathKeys.get(route)
+        if (exact && exact.length) return exact
+        const segs = String(route).split('/').filter(Boolean)
+        const out = []
+        for (const [k] of entries) {
+          const ks = k.replace(/\/page$/, '').split('/').filter(Boolean).filter((s) => !/^\(.+\)$/.test(s))
+          let i = 0
+          let j = 0
+          let ok = true
+          while (i < ks.length && j < segs.length) {
+            const a = ks[i]
+            const b = segs[j]
+            if (/^\[\.\.\..+\]$/.test(a)) { i++; j = segs.length; break }
+            if (/^\[.+\]$/.test(a) || a === b) { i++; j++; continue }
+            ok = false
+            break
+          }
+          if (ok && i === ks.length && j === segs.length) out.push(k)
+        }
+        return out
+      }
+      const offlineScripts = (route) => {
+        const keys = resolveKeys(route)
+        if (!keys.length) return null
+        const out = new Set()
+        for (const rel of rootMainFiles) out.add('/_next/' + rel)
+        let found = false
+        for (const k of keys) {
+          const dirKey = k.replace(/\/page$/, '')
+          const f = join(startBuild.dir, 'server', 'app', dirKey, 'page_client-reference-manifest.js')
+          if (!existsSync(f)) continue
+          let entry = entryCache.get(f)
+          if (entry === undefined) {
+            try { entry = entryJsFilesOf(f) } catch { entry = null }
+            entryCache.set(f, entry)
+          }
+          if (!entry) continue
+          found = true
+          for (const arr of Object.values(entry)) {
+            if (!Array.isArray(arr)) continue
+            for (const rel of arr) out.add('/_next/' + rel)
+          }
+        }
+        return found ? [...out].sort() : null
+      }
+      // 抽 4 条公开页用真实 HTML 复核离线清单的集合完全一致；不一致则整轮回退旧的逐页 HTTP 扫描。
+      const verifySamples = ['/', '/pricing', '/about', '/agents']
+      for (const sample of verifySamples) {
+        const res = await request(null, sample, routeFetchHeaders)
+        if (res.status !== 200) throw new Error(`verify sample ${sample} status ${res.status}`)
+        const actual = [...new Set(externalChunkScripts(res.body.toString('utf8')))].sort()
+        const off = offlineScripts(sample) || []
+        if (actual.length !== off.length || actual.some((u, i) => u !== off[i])) {
+          throw new Error(`offline scripts mismatch at ${sample} (http ${actual.length} vs offline ${off.length})`)
+        }
+      }
+      let skipped = 0
+      for (const route of ROUTES) {
+        const scripts = offlineScripts(route)
+        if (!scripts || scripts.length === 0) {
+          skipped++
+          console.log(`SKIP ${route} (no page manifest in active build, edge falls back raw upstream)`)
+          continue
+        }
+        scriptsByRoute.set(route, scripts)
+        builtRoutes.push(route)
+      }
+      resolveOfflineScripts = offlineScripts
+      offlineUsed = true
+      mark(`routes resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${skipped}`)
+    } catch (err) {
+      console.log(`offline route extraction unavailable -> fallback HTTP scan: ${err.message}`)
+      scriptsByRoute.clear()
+      builtRoutes.length = 0
+      resolveOfflineScripts = null
+      offlineUsed = false
     }
-    // 裸 /chat 已被产品定规为服务端 307 回项目首页(见 next.config.ts / ihui-local-edge.mjs),
-    // 重定向路由没有 HTML 脚本可合并,不能当 200 页面要求;边缘会把 307 原样回给浏览器。
-    if (res.status >= 300 && res.status < 400) {
-      console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
-      continue
+  }
+  if (!offlineUsed) {
+    // 旧路径：离线产物不可用（例如未来切回 webpack 构建）时逐条 HTTP 抓 HTML，慢但可用。
+    for (const route of ROUTES) {
+      const res = await request(null, route, routeFetchHeaders)
+      if (res.status === 404) {
+        console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
+        continue
+      }
+      // 裸 /chat 已被产品定规为服务端 307 回项目首页(见 next.config.ts / ihui-local-edge.mjs),
+      // 重定向路由没有 HTML 脚本可合并,不能当 200 页面要求;边缘会把 307 原样回给浏览器。
+      if (res.status >= 300 && res.status < 400) {
+        console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
+        continue
+      }
+      if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
+      const html = res.body.toString('utf8')
+      htmlByRoute.set(route, html)
+      const scripts = externalChunkScripts(html)
+      if (scripts.length === 0)
+        throw new Error(
+          `route ${route}: no external chunk scripts found (raw upstream expected; refusing stale manifest fallback)`,
+        )
+      scriptsByRoute.set(route, scripts)
+      builtRoutes.push(route)
     }
-    if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
-    const html = res.body.toString('utf8')
-    htmlByRoute.set(route, html)
-    const scripts = externalChunkScripts(html)
-    if (scripts.length === 0)
-      throw new Error(
-        `route ${route}: no external chunk scripts found (raw upstream expected; refusing stale manifest fallback)`,
-      )
-    scriptsByRoute.set(route, scripts)
-    builtRoutes.push(route)
+    mark(`routes scanned over HTTP count=${builtRoutes.length}/${ROUTES.length}`)
   }
 
   const sets = builtRoutes.map((r) => new Set(scriptsByRoute.get(r)))
@@ -409,17 +588,19 @@ async function main() {
       continue
     try {
       new RegExp(spec.regex)
-      const res = await request(null, spec.sample, {
-        cookie: 'locale=zh-CN',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'accept-encoding': 'br',
-        accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-      })
-      if (res.status !== 200) {
-        console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
-        continue
+      let scripts = null
+      if (offlineUsed && resolveOfflineScripts) {
+        const off = resolveOfflineScripts(spec.sample)
+        if (off && off.length) scripts = off
       }
-      const scripts = externalChunkScripts(res.body.toString('utf8'))
+      if (!scripts) {
+        const res = await request(null, spec.sample, routeFetchHeaders)
+        if (res.status !== 200) {
+          console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
+          continue
+        }
+        scripts = externalChunkScripts(res.body.toString('utf8'))
+      }
       const set = new Set(scripts)
       const missing = core.filter((u) => !set.has(u))
       if (scripts.length === 0 || missing.length > 0) {
@@ -438,11 +619,21 @@ async function main() {
       console.log(`SKIP pattern ${spec.key} (${err.message})`)
     }
   }
+  mark(`patterns done count=${patternMeta.length}/${PATTERN_SPECS.length}`)
 
   const chunkCache = new Map()
   async function rawChunk(url) {
     if (chunkCache.has(url)) return chunkCache.get(url)
-    const res = await request(client, url, { 'accept-encoding': 'identity', accept: '*/*' })
+    // 离线路径直接从活跃构建目录读静态 chunk（省掉 56+ 次 HTTP 往返）；
+    // 离线不可用时仍走上游拉取。
+    if (offlineUsed && startBuild.dir) {
+      const rel = url.replace(/^\/_next\//, '')
+      const file = join(startBuild.dir, rel)
+      const body = readFileSync(file)
+      chunkCache.set(url, body)
+      return body
+    }
+    const res = await request(null, url, { 'accept-encoding': 'identity', accept: '*/*' })
     if (res.status !== 200) throw new Error(`chunk ${url} status ${res.status}`)
     chunkCache.set(url, res.body)
     return res.body
@@ -534,9 +725,11 @@ async function main() {
     return emitBundle('route', parts)
   }
 
-  for (const url of [...core, ...builtRoutes.flatMap((r) => scriptsByRoute.get(r))]) {
+  const chunkUrls = [...new Set([...core, ...builtRoutes.flatMap((r) => scriptsByRoute.get(r))])]
+  await mapConcurrent(chunkUrls, ROUTE_FETCH_CONCURRENCY, async (url) => {
     if (!chunkCache.has(url)) await rawChunk(url)
-  }
+  })
+  mark(`chunks fetched count=${chunkUrls.length}`)
 
   // R24-fix：多 id 共享工厂 + 动态 import 闭包分析未完全覆盖时禁止拆 idle 包，先保证所有模块核心包全量可用。
   const deferred = []
@@ -619,19 +812,23 @@ async function main() {
     }
     next()
   })
-  // R26h：构建期间若生产 Next 被并发重建/切蓝绿，chunk 清单会漂移，manifest 会立刻过期；
-  // 写 manifest 前逐路由现读一次，发现与本次扫描不一致直接放弃发布（保留旧 manifest 与 Edge 现役包）。
-  for (const route of builtRoutes) {
-    const chk = await request(null, route, {
-      cookie: 'locale=zh-CN',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'accept-encoding': 'br',
-      accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-    })
-    const nowScripts = externalChunkScripts(chk.body.toString('utf8'))
-    const before = scriptsByRoute.get(route)
+  // 2026-12-21：构建期间若生产 Next 被并发重建/切蓝绿，chunk 清单会漂移，manifest 会立刻过期；
+  // 写 manifest 前核对活跃构建快照 + 首页脚本清单（不再全量复扫 370 条路由，那一步占了重建总时长大半，
+  // 切版后首页在这段时间只能退回原始 56 分片）。构建切换时全部 chunk URL 整体换新，快照+首页复核已足够拦住旧清单。
+  mark(`compress done bundles=${outputs.size}`)
+  const endBuildSnapshot = readActiveBuildInfo().snapshot
+  if (!startBuildSnapshot || !endBuildSnapshot || endBuildSnapshot !== startBuildSnapshot) {
+    throw new Error(`upstream build changed during bundle build (${startBuildSnapshot || 'unknown'} -> ${endBuildSnapshot || 'unknown'}), refusing stale manifest`)
+  }
+  {
+    const route = '/'
+    const chk = await request(null, route, routeFetchHeaders)
+    const nowScripts = [...new Set(externalChunkScripts(chk.body.toString('utf8')))].sort()
+    const beforeRaw = scriptsByRoute.get(route)
+    const before = beforeRaw ? [...new Set(beforeRaw)].sort() : []
     if (
       chk.status !== 200 ||
+      !before.length ||
       nowScripts.length !== before.length ||
       nowScripts.some((u, i) => u !== before[i])
     ) {
@@ -644,6 +841,7 @@ async function main() {
   // 期间若蓝绿部署重写活跃构建标记（即使页面 chunk 没有变化），旧时间戳会让边缘把刚生成的清单又判过期。
   manifest.builtAt = new Date().toISOString()
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1))
+  mark(`manifest written builtAt=${manifest.builtAt}`)
 
   const keep = new Set(outputs.keys())
   for (const file of readdirSync(OUT_DIR)) {
@@ -697,6 +895,7 @@ async function main() {
       `ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${headBr + tailBr + extraBr}`,
     )
   }
+  try { httpKeepAliveAgent.destroy() } catch {}
 }
 
 if (!isMainThread && workerData && workerData.__ihuiCompress) {

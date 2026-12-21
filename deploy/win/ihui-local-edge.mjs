@@ -1936,7 +1936,30 @@ function reloadEdgeManifestsForBuild() {
   } catch {}
 }
 
+// 2026-12-21（李总“优化到极致”）：合并包重建后不再重启边缘服务（原流程重启两个服务约 9 秒中断）。
+// 边缘进程内热切换：检测到 JS/CSS 合并包 manifest 落盘更新后，立即重载新包并清空所有引用旧包哈希的 HTML/飞行脚本缓存，
+// 再立刻重新预热首页/登录页；watcher 侧检测到 EDGE_HOT_BUNDLE_RELOAD_V1 标记后只重建不重启，首访全程不断流。
+const EDGE_HOT_BUNDLE_RELOAD_V1 = true
 let edgeManifestFileStamp = ''
+function flushHtmlCachesForManifestReload(reason) {
+  try { loginCacheEpoch += 1 } catch {}
+  try { loginCache.clear() } catch {}
+  try { loginInflight.clear() } catch {}
+  try { rscPrefetchCache.clear() } catch {}
+  try { dynamicHtmlCache.clear() } catch {}
+  try { flightCache.clear() } catch {}
+  try { flightLiveCache.clear() } catch {}
+  try { i18nCache.clear() } catch {}
+  try { i18nInflight.clear() } catch {}
+  try { publicPrewarmPromise = null; lastPublicPrewarmAt = 0 } catch {}
+  try { i18nPrewarmPromise = null } catch {}
+  console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
+  try {
+    const kick = () => { warmAll().catch(() => {}) }
+    if (warmAllPromise) warmAllPromise.then(kick, kick)
+    else setImmediate(kick)
+  } catch {}
+}
 function syncEdgeManifestFiles() {
   let stamp = ''
   try {
@@ -1949,6 +1972,7 @@ function syncEdgeManifestFiles() {
   }
   edgeManifestFileStamp = stamp
   reloadEdgeManifestsForBuild()
+  flushHtmlCachesForManifestReload(stamp)
   return true
 }
 
@@ -4626,4 +4650,7 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
 }
+// 2026-12-21：每 2 秒主动探测一次活跃构建与合并包 manifest（含无请求的空闲时段），
+// 合并包重建落盘后 2 秒内完成进程内热切换与重新预热，无需重启服务。
+setInterval(() => { try { syncActiveWebBuild(true) } catch {} }, 2000).unref?.()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

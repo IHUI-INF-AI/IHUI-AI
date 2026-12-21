@@ -204,10 +204,26 @@ async function restartEdgeService(serviceName) {
   return last
 }
 
-async function serviceIsRunning(serviceName) {
-  const cmd = `$ErrorActionPreference='SilentlyContinue'; $s=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($s -and $s.Status -eq 'Running'){exit 0}; exit 1`
-  const r = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 20000)
-  return r.code === 0
+// 2026-12-21（稳定性修复）：原来把“查询超时/失败”也当成“服务没在跑”，
+// 高负载下 PowerShell 启动超过 20s 被超时杀掉 → 误判 Stopped → 主动重启正在服务的边缘，
+// 造成数秒到数分钟中断。现在只有连续两次明确读到 Stopped 才自愈；超时/异常一律记为未知不动作。
+// 自动部署循环正在收尾时会主动重启 IHUI-LOCAL-EDGE 等入口服务；此期间任何“服务暂未 Running”都属预期，
+// 守望绝不介入重启，避免与部署互相抢服务控制权造成长时间中断。
+const DEPLOY_LOCK_FILE = join(REPO_ROOT, 'deploy', 'run', 'deploy-locks', '.deploy.lock')
+function isDeployInProgress() {
+  try {
+    const st = statSync(DEPLOY_LOCK_FILE)
+    return Date.now() - st.mtimeMs < 10 * 60 * 1000
+  } catch { return false }
+}
+
+async function serviceState(serviceName) {
+  const cmd = `$ErrorActionPreference='SilentlyContinue'; $s=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $s){Write-Output 'Missing'; exit 2}; Write-Output $s.Status; if($s.Status -eq 'Running'){exit 0}; exit 1`
+  const r = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 45000)
+  if (r.code === 0) return 'running'
+  if (r.code === 1) return 'stopped'
+  if (/Missing/.test(r.out || '')) return 'missing'
+  return 'unknown'
 }
 
 async function syncEdgeScriptVersion() {
@@ -228,10 +244,23 @@ async function syncEdgeScriptVersion() {
       continue
     }
     if (saved === current) {
-      if (!DRY_RUN && !(await serviceIsRunning(target.service))) {
-        log(`EDGE WATCH self-heal: ${target.service} not running -> restart`)
-        const healed = await restartEdgeService(target.service)
-        log(`${target.service} self-heal code=${healed.code} ${healed.code === 0 ? '' : healed.out}`)
+      if (!DRY_RUN) {
+        if (isDeployInProgress()) {
+          log(`deploy in progress -> skip ${target.service} state self-heal`)
+          continue
+        }
+        let st = await serviceState(target.service)
+        if (st === 'stopped') {
+          await new Promise((r) => setTimeout(r, 1500))
+          st = await serviceState(target.service)
+        }
+        if (st === 'stopped') {
+          log(`EDGE WATCH self-heal: ${target.service} confirmed stopped -> restart`)
+          const healed = await restartEdgeService(target.service)
+          log(`${target.service} self-heal code=${healed.code} ${healed.code === 0 ? '' : healed.out}`)
+        } else if (st === 'unknown') {
+          log(`${target.service} state query timed out -> skip self-heal (not treating unknown as stopped)`)
+        }
       }
       continue
     }
@@ -334,10 +363,18 @@ async function main() {
       }
     }
     if (DRY_RUN) { log('DRY_RUN skipped restart IHUI-PUBLIC-EDGE'); return }
-    for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
-      log(`rebuild ok -> restart ${serviceName}`)
-      const restart = await restartEdgeService(serviceName)
-      log(`restart ${serviceName} code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+    // 2026-12-21：边缘主程序支持进程内合并包热切换（manifest 落盘后自动清缓存并重新预热），
+    // 重建成功后不再重启两个服务，消除原流程约 9 秒的中断窗口；旧版脚本无此标记时仍走重启兜底。
+    let hotReloadCapable = false
+    try { hotReloadCapable = readFileSync(EDGE_SCRIPT, 'utf8').includes('EDGE_HOT_BUNDLE_RELOAD_V1') } catch {}
+    if (hotReloadCapable) {
+      log('rebuild ok -> edge hot reload picks up new manifest (no restart)')
+    } else {
+      for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
+        log(`rebuild ok -> restart ${serviceName}`)
+        const restart = await restartEdgeService(serviceName)
+        log(`restart ${serviceName} code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
+      }
     }
     try {
       const next = JSON.parse(readFileSync(MANIFEST, 'utf8'))

@@ -25,9 +25,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = join(HERE, '..', '..')
+// 与 JS 合并包构建器同口径：优先直连当前活跃蓝绿端口（8851/8852），避开切流瞬间 8801 路由挂起。
+function activeBuildBase() {
+  try {
+    const state = JSON.parse(readFileSync(join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    const port = color ? Number(state[color]) : 0
+    if (port > 0) return `http://127.0.0.1:${port}`
+  } catch {}
+  return 'http://127.0.0.1:8801'
+}
 const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', 'css-bundles')
-const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
+const BASE = process.env.IHUI_EDGE_BUILD_BASE || activeBuildBase()
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
+const cssKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 8, keepAliveMsecs: 10000 })
 const ROUTES = [
   '/',
   '/pricing',
@@ -61,7 +73,7 @@ function requestOnce(_client, path, headers) {
     delete h[':method']
     delete h[':path']
     const req = http.request(
-      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h },
+      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h, agent: cssKeepAliveAgent },
       (res) => {
         const chunks = []
         res.on('data', (d) => chunks.push(d))
@@ -78,7 +90,7 @@ function requestOnce(_client, path, headers) {
         })
       },
     )
-    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)))
+    req.setTimeout(12000, () => req.destroy(new Error('timeout ' + path)))
     req.on('error', reject)
     req.end()
   })
@@ -87,12 +99,12 @@ function requestOnce(_client, path, headers) {
 // 部署切流瞬间上游偶发单路由超时/连接重置：逐路由重试，避免整轮 CSS 合并包重建白跑并长时间占锁。
 async function request(client, path, headers) {
   let lastErr
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       return await requestOnce(client, path, headers)
     } catch (err) {
       lastErr = err
-      if (attempt < 3) await new Promise((r) => setTimeout(r, 800 * attempt))
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 600 * attempt))
     }
   }
   throw lastErr
@@ -236,8 +248,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})
+main()
+  .then(() => { try { cssKeepAliveAgent.destroy() } catch {} })
+  .catch((err) => {
+    try { cssKeepAliveAgent.destroy() } catch {}
+    console.error(err)
+    process.exit(1)
+  })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
