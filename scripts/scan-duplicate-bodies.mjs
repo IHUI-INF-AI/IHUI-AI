@@ -27,6 +27,7 @@
  * 它**不是** blocking 门:存量是真实存在的重复,一次性清零不现实(很多是合法的端内投影),
  * 所以本脚本只出报告,由人判断哪一组该合并(判据见各组附带的 `apps` 字段)。
  */
+import { stripJsCommentsKeepUrl } from './lib/scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -80,9 +81,7 @@ function listFiles(dir, out = []) {
 
 /** 去掉注释(行注释 + 块注释),保留字符串内容。 */
 function stripComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+  return stripJsCommentsKeepUrl(src)
 }
 
 const NORMALIZE = (text) => stripComments(text).replace(/\s+/g, ' ').trim()
@@ -394,18 +393,18 @@ function runRatchet(root, { update = false } = {}) {
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   if (argv.includes('--gate-boilerplate')) {
-  const rows = scanGateBoilerplate(ROOT)
-  const own = rows.filter((r) => !r.shell)
-  console.log(
-    `门样板函数：共 ${rows.length} 处，薄壳委托 ${rows.length - own.length} 处，仍独立实现 ${own.length} 处`,
-  )
-  for (const r of own) console.log(`  独立 ${r.file} :: ${r.fn}`)
-  process.exit(0)
-}
+    const rows = scanGateBoilerplate(ROOT)
+    const own = rows.filter((r) => !r.shell)
+    console.log(
+      `门样板函数：共 ${rows.length} 处，薄壳委托 ${rows.length - own.length} 处，仍独立实现 ${own.length} 处`,
+    )
+    for (const r of own) console.log(`  独立 ${r.file} :: ${r.fn}`)
+    process.exit(0)
+  }
 
-if (argv.includes('--ratchet')) {
-  process.exitCode = runRatchet(ROOT, { update: argv.includes('--update') })
-} else if (argv.includes('--self-test')) {
+  if (argv.includes('--ratchet')) {
+    process.exitCode = runRatchet(ROOT, { update: argv.includes('--update') })
+  } else if (argv.includes('--self-test')) {
     process.exitCode = selfTest()
   } else {
     const minIdx = argv.indexOf('--min')

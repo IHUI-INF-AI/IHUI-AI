@@ -29,6 +29,7 @@ import {
   FieldError,
   TextField,
 } from '@ihui/rn-app'
+import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -124,7 +125,7 @@ interface CardFieldDef {
   autoCapitalize?: 'none'
 }
 
-const TEMPLATE_VALUES = ['minimal', 'business', 'creative'] as const
+const TEMPLATE_VALUES = BUSINESS_CARD_TEMPLATES
 
 /** 单行文本字段与后端 `businessCardCreateSchema` 一一对应(顺序即渲染顺序) */
 const CARD_FIELDS: CardFieldDef[] = [

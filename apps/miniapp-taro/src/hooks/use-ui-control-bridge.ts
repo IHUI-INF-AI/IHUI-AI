@@ -18,13 +18,14 @@ import {
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope'
-import type {
-  AgentActionAssignment,
-  AgentActionRequest,
-  AgentActionResponse,
-  AgentControlCapability,
-  TaroUiActionType,
-  WSNotification,
+import {
+  APP_UI_ACTION_TYPES,
+  type AgentActionAssignment,
+  type AgentActionRequest,
+  type AgentActionResponse,
+  type AgentControlCapability,
+  type TaroUiActionType,
+  type WSNotification,
 } from '@ihui/types'
 
 import {
@@ -69,16 +70,6 @@ const CAPABILITY_INTERVAL_MS = 60_000
 /** 启动时静默登录是异步的,冷启后再各补一次(避免最长等 60s 才上报能力) */
 const AUTH_CATCHUP_DELAYS_MS: readonly number[] = [5_000, 20_000]
 const PROCESSED_IDS_MAX = 100
-
-const TARO_UI_ACTIONS: readonly TaroUiActionType[] = [
-  'describe',
-  'navigate',
-  'read',
-  'invoke',
-  'click',
-  'fill',
-  'submit',
-]
 
 /**
  * 实例 ID:每次冷启一个新值,故意不做 storage 持久化 ——
@@ -140,7 +131,7 @@ function rememberRequestId(requestId: string): void {
 }
 
 function isTaroUiAction(action: unknown): action is TaroUiActionType {
-  return typeof action === 'string' && (TARO_UI_ACTIONS as readonly string[]).includes(action)
+  return typeof action === 'string' && (APP_UI_ACTION_TYPES as readonly string[]).includes(action)
 }
 
 /* ────────────────────────── HTTP 上报 ────────────────────────── */

@@ -463,6 +463,10 @@ export interface ContextLedger {
   capturedAt: string
 }
 
+/** 压缩边界保留段槽位(固定顺序 head → anchor → tail)。 */
+export const COMPACT_BOUNDARY_SLOTS = ['head', 'anchor', 'tail'] as const
+export type CompactBoundarySlot = (typeof COMPACT_BOUNDARY_SLOTS)[number]
+
 /** 保留段锚点:压缩边界上被保留/被替代的关键消息。`index` 为压缩前消息下标(0 起)。 */
 export interface PreservedSegmentAnchor {
   index: number

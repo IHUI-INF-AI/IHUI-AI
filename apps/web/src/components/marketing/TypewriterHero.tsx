@@ -5,15 +5,13 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, GraduationCap } from 'lucide-react'
+import { Sparkles, ArrowDown } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
 import { DOWNLOADS } from '@/lib/downloads'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { useChatStore } from '@/stores/chat'
 
 /**
  * 第 1 页：品牌主标 + 副标 + 一句价值句 + 2 个 CTA
@@ -58,35 +56,52 @@ function TypewriterHero() {
 
 export function TypewriterHeroSection() {
   const t = useTranslations('marketing')
-  const router = useRouter()
-  const openPanel = useAiPanelStore((s) => s.openPanel)
+  const openMaster = useAiPanelStore((s) => s.openMaster)
 
-  // 2026-09-08 改:不再跳转 /ask(问答社区),改为拉起 AI 侧边面板 + 预填「你是什么模型？」
-  // 并自动发送(draftInput + draftAutoSend 由 MessageInput 消费),直接发起对话
-  const handleOpenChat = () => {
-    useChatStore.setState({ draftInput: '你是什么模型？', draftAutoSend: true })
-    openPanel()
+  // 2026-12-21 首屏 CTA 重做：不再发「你是什么模型？」这种无意义问题，
+  // 主按钮直接唤起 AI 总管并把焦点送到输入框，用户开口就能派活。
+  const handleStart = () => {
+    openMaster()
+    if (typeof window === 'undefined') return
+    let tries = 0
+    const focusInput = () => {
+      const inputs = Array.from(
+        document.querySelectorAll<HTMLTextAreaElement>('[data-testid="master-assistant-panel"] textarea')
+      )
+      const input = inputs.find((el) => el.offsetWidth > 0 || el.offsetHeight > 0) ?? inputs[0]
+      if (input) {
+        input.focus()
+        return
+      }
+      if (tries++ < 80) window.setTimeout(focusInput, 50)
+    }
+    window.setTimeout(focusInput, 0)
   }
-  const handleLearnMore = () => router.push('/learn')
+  // 次按钮不再跳去在线学习页，而是直达第 2 屏「能力全景」，
+  // 让第一次来的人先看清 10 大领域 96 项能力再决定用哪个。
+  // 注：内置 WebView 里 smooth 滚动会被 scroll-snap 吃掉，这里用即时定位保证必达。
+  const handleExplore = () => {
+    document.getElementById('home-page-2')?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     // 2026-07-20 改:去掉 py-8 min-[768px]:py-12(父容器已用 pt-8 min-[768px]:pt-12 留顶间距,
     // 内部再叠加 48px 顶部 padding 会导致内容"悬空居中",hero 视觉不主导)
-    <div className="flex w-full flex-col items-center gap-6">
+    <div className="flex w-full flex-col items-center gap-10 min-[768px]:gap-12">
       <TypewriterHero />
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button size="lg" onClick={handleOpenChat} aria-label={t('typewriter.ctaPrimary')}>
-          <MessageSquare className="mr-1.5 h-4 w-4" />
+        <Button size="lg" onClick={handleStart} aria-label={t('typewriter.ctaPrimary')}>
+          <Sparkles className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaPrimary')}
         </Button>
         <Button
           size="lg"
           variant="outline"
-          onClick={handleLearnMore}
+          onClick={handleExplore}
           aria-label={t('typewriter.ctaSecondary')}
         >
-          <GraduationCap className="mr-1.5 h-4 w-4" />
+          <ArrowDown className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaSecondary')}
         </Button>
       </div>

@@ -1,5 +1,53 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-/** 按 id 切换集合成员，返回新集合（供多选清单共用，避免各页手抄同一段逻辑）。 */
-export { toggleAllIndices, toggleSetValue } from '@ihui/shared/utils/toggle-set'
+
+/**
+ * 门禁/运维脚本通用小函数(唯一出口)。
+ * 只放跨脚本逐字重复、无语义分歧的基础原语;业务判据留在各自脚本。
+ */
+
+import { createHash } from 'node:crypto'
+
+/** 同步退避:非正数直接返回;执行环境不支持 Atomics.wait 时静默跳过,不阻断主流程。 */
+export function sleepSync(ms) {
+  const wait = Number(ms)
+  if (!(wait > 0)) return
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait)
+  } catch {
+    /* 退避失败不阻断重试语义 */
+  }
+}
+
+/** 字符下标 → 1 起始行号(越界下标按文本长度截断)。 */
+export function lineNumberAt(text, index) {
+  const src = String(text ?? '')
+  const upto = Math.max(0, Math.min(Number(index) || 0, src.length))
+  let line = 1
+  for (let i = 0; i < upto; i += 1) if (src.charCodeAt(i) === 10) line += 1
+  return line
+}
+
+/** 进程是否存活:非法 pid 判死;本进程判活;EPERM 说明存在但无权发信号,判活。 */
+export function isPidAlive(pid) {
+  const n = Number(pid)
+  if (!Number.isInteger(n) || n <= 0) return false
+  if (n === process.pid) return true
+  try {
+    process.kill(n, 0)
+    return true
+  } catch (e) {
+    return e?.code === 'EPERM'
+  }
+}
+
+/** 计算 sha256 十六进制摘要(字符串按 UTF-8,Buffer 原样)。 */
+export function sha256Hex(data) {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+/** 断言为真,否则抛出带说明的错误。 */
+export function assertOk(cond, msg) {
+  if (!cond) throw new Error(msg || '断言不成立')
+}

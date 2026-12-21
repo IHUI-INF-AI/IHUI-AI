@@ -39,7 +39,7 @@ import {
   isScanLoginBlocked,
   sortPlatformIdsByTier,
 } from '@/lib/publish/platform-schemas'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface Account {
   id?: number

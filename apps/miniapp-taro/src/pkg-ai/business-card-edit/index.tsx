@@ -7,6 +7,7 @@
  * name/title/company/phone/email/wechat/address/avatar/intro/template。
  * 写入口与 Web 相同:`POST /api/business-card/me`(按登录用户 upsert)。
  */
+import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { useEffect, useState } from 'react'
 import { View, Text, Input, Textarea, Picker, Button } from '@tarojs/components'
@@ -43,7 +44,7 @@ const EMPTY_FORM: FormState = {
   template: 'minimal',
 }
 
-const TEMPLATE_VALUES = ['minimal', 'business', 'creative'] as const
+const TEMPLATE_VALUES = BUSINESS_CARD_TEMPLATES
 
 export default function BusinessCardEditPage() {
   const { t } = useI18n()

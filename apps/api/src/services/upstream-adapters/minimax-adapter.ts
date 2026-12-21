@@ -57,6 +57,7 @@ import type {
 } from '../relay-upstream-adapters.js'
 import { translateOpenAiStreamFrame } from './openai-stream-frames.js'
 import { isCreditFailure } from './failure-classify.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;双域名常量都是公开文档口径,未本机实弹)
@@ -277,7 +278,11 @@ function translateNonStream(
 // =============================================================================
 
 /** 常见认证失效文案(HTTP 直连错误体/SSE 中途帧都可能出现) */
-const AUTH_BODY_MARKERS = ['invalid api key', 'authentication failed', 'unauthorized']
+const AUTH_BODY_MARKERS = [
+  AUTH_BODY_TEXT.invalidApiKey,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.unauthorized,
+]
 
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
   if (statusCode === 401 || statusCode === 403) return true

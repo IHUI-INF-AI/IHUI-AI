@@ -17,7 +17,7 @@ import { get } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
 import { LiveListScreen } from '@ihui/rn-app/features/live-list/LiveListScreen'
-import type { LiveListItem, LiveListTab } from '@ihui/types'
+import { LIVE_LIST_PUBLISHED_TABS, type LiveListItem, type LiveListTab } from '@ihui/types'
 
 /**
  * `GET /live/channels`(apps/api/src/routes/live.ts)的 live_channels 行。
@@ -34,7 +34,7 @@ interface LiveChannelRow {
 }
 
 /** 状态档与后端 deriveLiveStatus 同判据;该端点恒 publishedOnly=true ⇒ upcoming 打不到 ⇒ 本端只给三档 */
-const TABS: LiveListTab[] = ['all', 'ongoing', 'ended']
+const TABS: LiveListTab[] = [...LIVE_LIST_PUBLISHED_TABS]
 
 /** 开始时间:与错题本同法(Intl),取不到时刻一律空串(空串再落 '—') */
 function formatStart(iso: string | null): string {

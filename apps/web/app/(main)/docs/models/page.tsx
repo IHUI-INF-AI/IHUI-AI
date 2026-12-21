@@ -470,8 +470,8 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
             不用每个厂商单独充值,智汇 AI 统一智汇值池,一套账单全模型通用:
           </p>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
-            <li>1 智汇值 = 1 元（100 分）</li>
-            <li>每 1000 Token 消耗 0.01 智汇值 × 模型倍率</li>
+            <li>1 元 = 100 智汇值</li>
+            <li>每 1000 Token 消耗 1 智汇值 × 模型倍率（输入/输出同价）</li>
             <li>贵模型(GPT-4o / Claude Opus)按更高倍率消耗智汇值</li>
             <li>经济模型(DeepSeek / Qwen-Turbo)倍率更低</li>
             <li>本地模型(Ollama)不消耗智汇值</li>
@@ -479,13 +479,13 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
           </ul>
           <CodeBlock
             language="json"
-            code={`# 模型智汇值费率示例（智汇值/千 token，输入/输出分开）
+            code={`# 模型倍率示例（1x = 1 智汇值/千 token，输入/输出同价）
 {
-  "gpt-4o":          { "input": 0.03, "output": 0.03 },
-  "claude-opus-4":   { "input": 0.10, "output": 0.10 },
-  "qwen3-plus":      { "input": 0.01, "output": 0.01 },
-  "deepseek-v3.2":   { "input": 0.01, "output": 0.01 },
-  "ollama:llama3.3": { "input": 0, "output": 0 }
+  "gpt-4o":          "3x",
+  "claude-opus-4":   "10x",
+  "qwen3-plus":      "1x",
+  "deepseek-v3.2":   "0.2x",
+  "ollama:llama3.3": "0x（免费）"
 }`}
           />
         </div>

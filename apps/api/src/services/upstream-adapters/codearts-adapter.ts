@@ -22,6 +22,7 @@
 import { createOpenAiStreamChunkTranslator } from './openai-stream-frames.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import type {
@@ -569,15 +570,15 @@ async function listModelsDetailed(
 
 /** 常见认证失效文案标记(JSON error 体 / SSE 中途断流帧都可能出现) */
 const CA_AUTH_BODY_MARKERS = [
-  'unauthorized',
-  'authentication failed',
-  'invalid token',
-  'token has expired',
-  'token expired',
-  'security token has expired',
-  'security token is expired',
-  '重新登录',
-  '登录已过期',
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.invalidToken,
+  AUTH_BODY_TEXT.tokenHasExpired,
+  AUTH_BODY_TEXT.tokenExpired,
+  AUTH_BODY_TEXT.securityTokenHasExpired,
+  AUTH_BODY_TEXT.securityTokenIsExpired,
+  AUTH_BODY_TEXT.zhRelogin,
+  AUTH_BODY_TEXT.zhLoginExpired,
 ]
 /** token 失效类短语("The security token is invalid" 等) */
 const CA_TOKEN_BAD_RE = /token.{0,40}(expired|invalid)/i

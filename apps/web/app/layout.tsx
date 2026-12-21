@@ -755,7 +755,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator){var skipSW=new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname);if(skipSW){if(navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}if(window.caches&&window.caches.keys){window.caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})}).catch(function(){})}}else{var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}}}`,
+            __html: `if('serviceWorker' in navigator){var skipSW=new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname);if(skipSW){if(navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}if(window.caches&&window.caches.keys){window.caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})}).catch(function(){})}}else{var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}}`,
           }}
         />
       </body>

@@ -63,11 +63,19 @@
  * 手动问责:pnpm check:rn-double-header(带 --strict,存量也判红)
  * 紧急跳过:HUSKY_SKIP_RN_DOUBLE_HEADER=1
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -110,11 +118,6 @@ const GUARD_WINDOW = 6000
 const GUARD_TOKEN = /&&|\|\||[^=!<>?\w]\?(?![.?])/
 
 /** 行号线索只用于**报告**;判据与台账一律按内容锚点(AGENTS §1 禁止证据指针写行号)。 */
-function lineOf(text, pos) {
-  let n = 1
-  for (let i = 0; i < pos && i < text.length; i++) if (text[i] === '\n') n++
-  return n
-}
 
 function tagRe(name) {
   return new RegExp('<' + name + '(?![A-Za-z0-9_$])', 'g')

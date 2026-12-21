@@ -19,6 +19,39 @@ import { eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing, chatConversations } from '@ihui/database'
 import { success, error, emptyToUndefined, paginatedSuccess } from '../utils/response.js'
+import {
+  loadPointsMultiplierOverrides,
+  lookupPointsMultiplierOverride,
+} from '../services/points-multiplier-resolver.js'
+import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
+
+/**
+ * 2026-12-21:公开模型定价与用户实际扣费同源。
+ * 用户侧已恢复 WorkBuddy 倍率计费(每千 token 扣 1 智汇值 × 模型倍率,输入/输出同价),
+ * 本接口的 inputPrice/outputPrice 单位是「分/千 token」,而 1 智汇值 = 1 分,
+ * 所以 token 计费行直接按模型倍率覆盖价格( currencies 统一 CNY),
+ * 图片/视频/按次调用保持各自报价不动。
+ */
+async function withMultiplierPricing<
+  T extends {
+    modelId: string
+    billingMode?: string | null
+    inputPrice: number
+    outputPrice: number
+    currency: string
+  },
+>(items: T[]): Promise<T[]> {
+  if (items.length === 0) return items
+  const overrides = await loadPointsMultiplierOverrides()
+  return items.map((item) => {
+    if (item.billingMode && item.billingMode !== 'token') return item
+    const multiplier = resolvePointsMultiplierWithOverride(
+      item.modelId,
+      lookupPointsMultiplierOverride(overrides, item.modelId),
+    )
+    return { ...item, inputPrice: multiplier, outputPrice: multiplier, currency: 'CNY' }
+  })
+}
 
 // =============================================================================
 // Zod schemas
@@ -426,11 +459,14 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
         }
         const seen = new Set(priority.map((it) => it.modelId))
         const merged = [...priority, ...items.filter((it) => !seen.has(it.modelId))]
-        return reply.send(paginatedSuccess(merged.slice(0, pageSize), total, { page, pageSize }))
+        const priced = await withMultiplierPricing(merged.slice(0, pageSize))
+        return reply.send(paginatedSuccess(priced, total, { page, pageSize }))
       }
     }
 
-    return reply.send(paginatedSuccess(items, total, { page, pageSize }))
+    return reply.send(
+      paginatedSuccess(await withMultiplierPricing(items), total, { page, pageSize }),
+    )
   })
 
   // GET /api/ai-pricing/stats — 厂商分组统计(用于前端分组 Tab)
@@ -495,8 +531,8 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success(null))
     }
     const { vendor, label } = detectVendor(row.modelId)
-    return reply.send(
-      success({
+    const [priced] = await withMultiplierPricing([
+      {
         id: row.id,
         modelId: row.modelId,
         inputPrice: Number(row.inputTokenPrice),
@@ -508,8 +544,9 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
         expiresAt: row.expiresAt,
         vendor,
         vendorLabel: label,
-      }),
-    )
+      },
+    ])
+    return reply.send(success(priced))
   })
 
   // GET /api/ai-pricing/:modelId — 单个模型定价详情
@@ -526,8 +563,8 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
     const row = pickCurrentPricingRow(rows, parsed.data.modelId, parsed.data.modelId)
     if (!row) return reply.status(404).send(error(404, '模型定价不存在'))
     const { vendor, label } = detectVendor(row.modelId)
-    return reply.send(
-      success({
+    const [priced] = await withMultiplierPricing([
+      {
         id: row.id,
         modelId: row.modelId,
         inputPrice: Number(row.inputTokenPrice),
@@ -543,8 +580,9 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
         expiresAt: row.expiresAt,
         vendor,
         vendorLabel: label,
-      }),
-    )
+      },
+    ])
+    return reply.send(success(priced))
   })
 }
 

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
 import { useMemo } from 'react'
 import {
   ChevronDown,
@@ -30,7 +31,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
-export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
+export type EduAiVideoStepName = EduVideoComposeStep
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 export interface EduAiVideoStepRow {
@@ -74,7 +75,7 @@ export interface EduAiVideoComposeScreenProps {
   regenerateError: string | null
 }
 
-const STEP_KEYS: readonly EduAiVideoStepName[] = ['script', 'material', 'compose', 'subtitle']
+const STEP_KEYS: readonly EduAiVideoStepName[] = EDU_VIDEO_COMPOSE_STEPS
 
 const STATUS_LABEL_KEY: Record<EduAiVideoStepStatus, string> = {
   pending: 'eduAiPage.videoStatusPending',

@@ -48,7 +48,7 @@ import type {
 } from './types'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 

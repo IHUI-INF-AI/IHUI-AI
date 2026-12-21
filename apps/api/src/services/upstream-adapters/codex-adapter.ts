@@ -37,6 +37,7 @@ import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isCreditFailure } from './failure-classify.js'
 import { isAuthFailureBy } from './auth-failure.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -383,13 +384,13 @@ async function getQuota(
 
 /** 常见认证失效文案标记(Bearer 过期/被吊销的典型响应;大小写不敏感子串) */
 const AUTH_BODY_MARKERS = [
-  'unauthorized',
-  'invalid_token',
-  'invalid token',
-  'token expired',
-  'token has expired',
-  'session expired',
-  'please sign in',
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.invalidTokenField,
+  AUTH_BODY_TEXT.invalidToken,
+  AUTH_BODY_TEXT.tokenExpired,
+  AUTH_BODY_TEXT.tokenHasExpired,
+  AUTH_BODY_TEXT.sessionExpired,
+  AUTH_BODY_TEXT.pleaseSignIn,
 ]
 
 /** 非 200 HTML 登录墙(上游风控跳转登录页):识别为认证失效形态 */

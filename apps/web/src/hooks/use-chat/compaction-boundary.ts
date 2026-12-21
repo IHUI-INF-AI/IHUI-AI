@@ -13,6 +13,7 @@
 
 import * as React from 'react'
 
+import { COMPACT_BOUNDARY_SLOTS, type CompactBoundarySlot } from '@ihui/shared'
 import { fetchApi } from '@/lib/api'
 
 /** 保留段锚点（与 shared `PreservedSegmentAnchor` 同形）。 */
@@ -53,7 +54,7 @@ interface CompactionBoundaryApiResponse {
 
 /** 回看弹层的一行：三条锚点的固定顺序 head → anchor → tail。 */
 export interface BoundarySummaryRow {
-  key: 'head' | 'anchor' | 'tail'
+  key: CompactBoundarySlot
   labelKey: string
   role: string
   excerpt: string
@@ -79,7 +80,7 @@ export const BOUNDARY_ANCHOR_LABEL_KEYS: Record<BoundarySummaryRow['key'], strin
  */
 export function summarizeCompactBoundary(boundary: BoundaryShape): BoundarySummary {
   const rows: BoundarySummaryRow[] = []
-  for (const key of ['head', 'anchor', 'tail'] as const) {
+  for (const key of COMPACT_BOUNDARY_SLOTS) {
     const anchor = boundary.preservedSegment[key]
     if (!anchor) continue
     rows.push({

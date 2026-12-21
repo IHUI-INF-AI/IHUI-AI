@@ -45,6 +45,7 @@ import {
   type NationOption,
 } from '@ihui/rn-app'
 import {
+  MOBILE_LOGIN_TABS,
   PHONE_AREA_CODES,
   type LoginTab,
   type ThirdPartyLoginOption,
@@ -293,7 +294,7 @@ function buildThirdPartyOptions(
 // 2026-08-04 移除 qr 扫码登录 tab:App 端自己就是手机,无法扫自己,
 // 扫码登录只适用于 PC web 端(用手机扫电脑屏幕上的二维码)。
 // App 端第三方登录走原生 SDK 一键授权(微信/苹果/Google 等,见 handleThirdPartyLogin)。
-const TABS: readonly LoginTab[] = ['email', 'phone', 'password']
+const TABS: readonly LoginTab[] = MOBILE_LOGIN_TABS
 
 // 验证码倒计时秒数(对齐 web 60s)
 const CODE_COUNTDOWN_SECONDS = 60

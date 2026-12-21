@@ -22,6 +22,7 @@
  *
  * 退出码:0 写入成功 / 1 写入失败 / 2 参数·输入·环境未判定(本机没有 Trae 等)。
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -98,7 +99,8 @@ export function normalizePayload(raw) {
       'no-template',
     )
   }
-  const tplUid = template.userId === undefined || template.userId === null ? '' : String(template.userId)
+  const tplUid =
+    template.userId === undefined || template.userId === null ? '' : String(template.userId)
   if (tplUid && tplUid !== uid) {
     throw new WriteError(
       `会话模板的 userId(${tplUid})与目标 uid(${uid})不一致 ⇒ 拒绝写入(模板与账号错配)`,
@@ -256,9 +258,6 @@ export function initialSessionFormat(product) {
 }
 
 /** 同步等待(不 fork 子进程 —— 旧实现每轮 fork 一个 node,长轮询能起上千个) */
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /**
  * 原子写:临时文件写完再 rename(VSCode 自身也是这种写法,避免半截 JSON 被读)。
@@ -400,7 +399,8 @@ export function applyLogin(extract, payload, opts = {}) {
         publicKeyPEM: payload.devicePubPem,
       })
       // 设备档跟会话档同一代际:明文客户端的设备档也是明文(实测国际版整库无信封)
-      store[deviceKey] = sessionFormat === 'plaintext' ? deviceJson : extract.encryptEnvelope(deviceJson)
+      store[deviceKey] =
+        sessionFormat === 'plaintext' ? deviceJson : extract.encryptEnvelope(deviceJson)
       deviceEnvelopeWritten = true
     }
 
@@ -507,7 +507,9 @@ export async function main(argv) {
   try {
     payloadText = await readStdin()
   } catch (e) {
-    process.stderr.write(`❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(
+      `❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+    )
     return 2
   }
   if (!payloadText.trim()) {

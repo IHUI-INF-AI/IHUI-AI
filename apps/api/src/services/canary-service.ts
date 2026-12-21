@@ -6,8 +6,13 @@ import { sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { AppError } from '../errors/AppError.js'
 import { logger } from '../utils/logger.js'
+import {
+  CANARY_STAGE_ORDER as STAGE_ORDER,
+  CANARY_STAGE_PERCENT as STAGE_PERCENT,
+  type CanaryStage as SharedCanaryStage,
+} from './canary-stages.js'
 
-export type CanaryStage = 'off' | 'canary_1pct' | 'canary_5pct' | 'canary_25pct' | 'full'
+export type CanaryStage = SharedCanaryStage
 
 export interface CanaryConfig {
   name: string
@@ -29,15 +34,6 @@ export interface CanaryAuditEntry {
   toStage: CanaryStage
   timestamp: Date
   reason: string
-}
-
-const STAGE_ORDER: CanaryStage[] = ['off', 'canary_1pct', 'canary_5pct', 'canary_25pct', 'full']
-const STAGE_PERCENT: Record<CanaryStage, number> = {
-  off: 0,
-  canary_1pct: 1,
-  canary_5pct: 5,
-  canary_25pct: 25,
-  full: 100,
 }
 
 interface CanaryConfigRow extends CanaryConfig {

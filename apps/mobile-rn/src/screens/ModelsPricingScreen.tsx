@@ -60,7 +60,9 @@ function priceText(row: PricingRow): string {
     return `${money(row.perUnitPrice, row.currency)} / 张`
   if (row.billingMode === 'per_video' && row.perUnitPrice)
     return `${money(row.perUnitPrice, row.currency)} / ${row.videoUnit === 'second' ? '秒' : '次'}`
-  return `输入 ${money(row.inputPrice * 10, row.currency)} / 输出 ${money(row.outputPrice * 10, row.currency)}（每百万 token）`
+  // API 的 inputPrice/outputPrice 单位是「分/千 token」，1 倍率 = 1 智汇值/千 token = 1 分/千 token；
+  // 展示为元/百万 token：分/千 × 1000 = 分/百万，再交给 money(cents) 转元。与 Web 同口径。
+  return `输入 ${money(row.inputPrice * 1000, row.currency)} / 输出 ${money(row.outputPrice * 1000, row.currency)}（每百万 token）`
 }
 
 export function ModelsPricingScreen() {

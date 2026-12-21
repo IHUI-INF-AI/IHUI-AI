@@ -30,7 +30,12 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
 import { createRequire } from 'node:module'
 
-import type { CliApiFormat, CliAppType, ImportedProvider } from '@ihui/types'
+import {
+  CLI_APP_TYPES,
+  type CliApiFormat,
+  type CliAppType,
+  type ImportedProvider,
+} from '@ihui/types'
 
 import {
   deduplicateName,
@@ -57,14 +62,7 @@ async function getSqlJs(): Promise<SqlJsStatic> {
   return sqlPromise
 }
 
-const VALID_APP_TYPES: CliAppType[] = [
-  'claude',
-  'claude-desktop',
-  'codex',
-  'gemini',
-  'opencode',
-  'hermes',
-]
+const VALID_APP_TYPES: readonly CliAppType[] = CLI_APP_TYPES
 
 interface CcSwitchSettingsConfig {
   apiBaseUrl?: string

@@ -52,6 +52,7 @@
  * 用法: node scripts/check-statusbar-single-source.mjs [--all|--staged|--self-test|--json|--root <dir>]
  * 退出码: 0=通过; 1=有违规; 2=脚本自身异常(git 不可用 / 机制文件读不到)
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -109,7 +110,10 @@ const TOP_FAMILY = 'paddingTop|paddingVertical|marginTop|top'
  * 刻意不含声明形态(`statusBarHeight?: number` / 解构默认 `statusBarHeight = 0`)——
  * 那是跨端共享层"由调用方注入"的合法设计，判红即假红。
  */
-const SBAR_LAYOUT_USE_RE = new RegExp(`(?:${TOP_FAMILY})\\s*:[^,}\\n]*\\bstatusBarHeight\\b|=[^,;\\n]*\\bstatusBarHeight\\b`, 'g')
+const SBAR_LAYOUT_USE_RE = new RegExp(
+  `(?:${TOP_FAMILY})\\s*:[^,}\\n]*\\bstatusBarHeight\\b|=[^,;\\n]*\\bstatusBarHeight\\b`,
+  'g',
+)
 /** RN Modal 渲染在本树之外，必须自带 inset —— 命中即豁免 S2/S3(只报数) */
 const MODAL_RE = /<Modal[\s/>]|\bModal\./
 /** 行内豁免必须带原因:裸 `statusbar-exempt:` 不生效(与 §4 radius-exempt 同口径) */
@@ -172,7 +176,10 @@ function listFiles(root, face) {
 const PREFILTER_PATTERN = 'paddingTop|statusBarHeight|StatusBar\\.currentHeight|<Modal|Modal\\.'
 function candidateSet(root, face) {
   if (face === 'worktree') return null
-  const args = face === 'index' ? ['grep', '--cached', '-l', '-I', '-E', PREFILTER_PATTERN, '--', ...SCAN_DIRS] : ['grep', '-l', '-I', '-E', PREFILTER_PATTERN, 'HEAD', '--', ...SCAN_DIRS]
+  const args =
+    face === 'index'
+      ? ['grep', '--cached', '-l', '-I', '-E', PREFILTER_PATTERN, '--', ...SCAN_DIRS]
+      : ['grep', '-l', '-I', '-E', PREFILTER_PATTERN, 'HEAD', '--', ...SCAN_DIRS]
   let out
   try {
     out = git(args, root)
@@ -246,11 +253,6 @@ function stripComments(src) {
 }
 
 /** 字符偏移 → 1-based 行号 */
-function lineOf(text, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < text.length; i++) if (text[i] === '\n') line++
-  return line
-}
 
 /** 收集带原因的行内豁免行号(逐行生效，不是整文件免检) */
 function collectExemptLines(raw) {
@@ -306,7 +308,14 @@ function findMagicPads(code) {
  */
 export function scan(root = ROOT, face = 'head') {
   const v = { s1: [], s2: [], s3: [] }
-  const notes = { unreadable: 0, exempt: 0, modalFiles: 0, modalSuppressed: [], totalFiles: 0, prefiltered: 0 }
+  const notes = {
+    unreadable: 0,
+    exempt: 0,
+    modalFiles: 0,
+    modalSuppressed: [],
+    totalFiles: 0,
+    prefiltered: 0,
+  }
 
   // 机制文件必须与屏文件走**同一个取材面** —— 否则 --root/工作树通道下发的是 worktree,
   // 而 S1 偷偷读 HEAD,结论会自相矛盾(第一版就踩在这里)。
@@ -324,7 +333,8 @@ export function scan(root = ROOT, face = 'head') {
   const files = cand ? allFiles.filter((f) => cand.has(f)) : [...allFiles]
   // 机制文件永远实读:它被筛掉虽然不会漏判(没命中词=没有 S2/S3)，但"App.tsx 自己也射程内"
   // 这条不变量就得能被观察 —— 多读 1 个文件换一句能证明的话，值。
-  if (allFiles.includes(MECHANISM_FILE) && !files.includes(MECHANISM_FILE)) files.push(MECHANISM_FILE)
+  if (allFiles.includes(MECHANISM_FILE) && !files.includes(MECHANISM_FILE))
+    files.push(MECHANISM_FILE)
   notes.totalFiles = allFiles.length
   notes.prefiltered = cand ? allFiles.length - files.length : 0
   for (const rel of files) {
@@ -339,7 +349,8 @@ export function scan(root = ROOT, face = 'head') {
     //     不判红，但命中必须如实计数 —— 静默放过等于豁免面无人看得见。
     const isModal = MODAL_RE.test(code)
     if (isModal) notes.modalFiles++
-    const sink = (arr, msg) => (isModal ? notes.modalSuppressed.push(`${rel}:${msg}`) : arr.push(`${rel}:${msg}`))
+    const sink = (arr, msg) =>
+      isModal ? notes.modalSuppressed.push(`${rel}:${msg}`) : arr.push(`${rel}:${msg}`)
 
     for (const m of code.matchAll(CURRENT_HEIGHT_SCAN)) {
       const line = lineOf(code, m.index)
@@ -373,7 +384,9 @@ function report(res) {
   const total = v.s1.length + v.s2.length + v.s3.length
   const lines = [
     `顶部状态栏避让单一源头对账:实读 ${fileCount} 个源文件 + 1 个机制文件` +
-      (notes.prefiltered ? `(候选面 ${notes.totalFiles}，${notes.prefiltered} 个经一次 git grep 筛除:不含任何判据所需字面量)` : ''),
+      (notes.prefiltered
+        ? `(候选面 ${notes.totalFiles}，${notes.prefiltered} 个经一次 git grep 筛除:不含任何判据所需字面量)`
+        : ''),
     `  S1 单点在位    ${v.s1.length ? '❌ ' + v.s1.length : '✅ 0'}`,
     `  S2 第二取值口  ${v.s2.length ? '❌ ' + v.s2.length : '✅ 0'}`,
     `  S3 魔法顶距    ${v.s3.length ? '❌ ' + v.s3.length : '✅ 0'}`,
@@ -397,10 +410,10 @@ export default function App() {
   )
 }
 `
-const BAD_MECH = GOOD_MECH.replace("<SafeAreaView edges={['top']} style={{ flex: 1 }}>", '<View style={{ flex: 1 }}>').replace(
-  /<\/SafeAreaView>/,
-  '</View>',
-)
+const BAD_MECH = GOOD_MECH.replace(
+  "<SafeAreaView edges={['top']} style={{ flex: 1 }}>",
+  '<View style={{ flex: 1 }}>',
+).replace(/<\/SafeAreaView>/, '</View>')
 const SCREEN_WITH_MAGIC = `import { StyleSheet } from 'react-native'
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', paddingTop: 48, height: 44 },
@@ -468,10 +481,22 @@ function selfTest() {
     }
 
     // 单元语义:探针自身必须能看见已知目标(阳性对照),否则"扫到 0"毫无意义
-    t('S2 阳性对照:currentHeight 看得见', CURRENT_HEIGHT_RE.test('const h = StatusBar.currentHeight ?? 0'))
-    t('S2 阳性对照:statusBarHeight 作布局取值看得见', matchAll('paddingTop: statusBarHeight,', SBAR_LAYOUT_USE_RE).length === 1)
-    t('S2 阳性对照:statusBarHeight 参与算术仍看得见', matchAll('top: statusBarHeight + 8', SBAR_LAYOUT_USE_RE).length > 0)
-    t('S2 阳性对照:const h = statusBarHeight 赋值看得见', matchAll('const h = statusBarHeight', SBAR_LAYOUT_USE_RE).length > 0)
+    t(
+      'S2 阳性对照:currentHeight 看得见',
+      CURRENT_HEIGHT_RE.test('const h = StatusBar.currentHeight ?? 0'),
+    )
+    t(
+      'S2 阳性对照:statusBarHeight 作布局取值看得见',
+      matchAll('paddingTop: statusBarHeight,', SBAR_LAYOUT_USE_RE).length === 1,
+    )
+    t(
+      'S2 阳性对照:statusBarHeight 参与算术仍看得见',
+      matchAll('top: statusBarHeight + 8', SBAR_LAYOUT_USE_RE).length > 0,
+    )
+    t(
+      'S2 阳性对照:const h = statusBarHeight 赋值看得见',
+      matchAll('const h = statusBarHeight', SBAR_LAYOUT_USE_RE).length > 0,
+    )
     t(
       'S2 反向:共享层"调用方注入、默认 0"的 prop 声明不算第二源(类型字段 / 解构默认 / 形参)',
       matchAll('statusBarHeight?: number', SBAR_LAYOUT_USE_RE).length === 0 &&
@@ -482,7 +507,9 @@ function selfTest() {
     t(
       'S2 反向:多行块注释中间的裸说明行不判红',
       CURRENT_HEIGHT_RE.test(
-        stripComments('/**\n * 说明\n       再加一次 StatusBar.currentHeight 会推歪浮窗 */\nconst a = 1'),
+        stripComments(
+          '/**\n * 说明\n       再加一次 StatusBar.currentHeight 会推歪浮窗 */\nconst a = 1',
+        ),
       ) === false,
     )
     t(
@@ -492,7 +519,8 @@ function selfTest() {
     t('剥注释保行数(行号仍对得上)', stripComments('a\n// b\nc').split('\n').length === 3)
     t(
       'S2 反向:字符串字面量里的 StatusBar.currentHeight 不算使用点',
-      CURRENT_HEIGHT_RE.test(stripComments("const doc = '改用 StatusBar.currentHeight 是错的'")) === false,
+      CURRENT_HEIGHT_RE.test(stripComments("const doc = '改用 StatusBar.currentHeight 是错的'")) ===
+        false,
     )
     t(
       'S2 反向:串内的 // 不得把同行后续真代码吞成注释(旧行级实现在这里假绿)',
@@ -500,21 +528,42 @@ function selfTest() {
     )
     t(
       'S3 反向:多行模板字符串里的 CSS 文本不算 RN 样式(串内容抹除且行号不漂移)',
-      findMagicPads(stripComments('const css = `\n  .header{paddingTop:48}\n`\nconst b = 1')).length === 0 &&
+      findMagicPads(stripComments('const css = `\n  .header{paddingTop:48}\n`\nconst b = 1'))
+        .length === 0 &&
         stripComments('const css = `\nabc\n`\nconst b = 1').split('\n').length === 4,
     )
-    t('S3 阳性对照:header 上 48 看得见', findMagicPads('  header: { paddingTop: 48, height: 44 },').length === 1)
+    t(
+      'S3 阳性对照:header 上 48 看得见',
+      findMagicPads('  header: { paddingTop: 48, height: 44 },').length === 1,
+    )
     t('S3 反向:12px 普通间距不计', findMagicPads('  card: { paddingTop: 12 }').length === 0)
-    t('S3 反向:insets.top 表达式不计', findMagicPads('  header: { paddingTop: insets.top }').length === 0)
-    t('S3 边界:24 计红 / 23 不计', findMagicPads('header:{paddingTop:24}').length === 1 && findMagicPads('header:{paddingTop:23}').length === 0)
-    t('S3 边界:60 计红 / 61 不计', findMagicPads('header:{paddingTop:60}').length === 1 && findMagicPads('header:{paddingTop:61}').length === 0)
+    t(
+      'S3 反向:insets.top 表达式不计',
+      findMagicPads('  header: { paddingTop: insets.top }').length === 0,
+    )
+    t(
+      'S3 边界:24 计红 / 23 不计',
+      findMagicPads('header:{paddingTop:24}').length === 1 &&
+        findMagicPads('header:{paddingTop:23}').length === 0,
+    )
+    t(
+      'S3 边界:60 计红 / 61 不计',
+      findMagicPads('header:{paddingTop:60}').length === 1 &&
+        findMagicPads('header:{paddingTop:61}').length === 0,
+    )
     t('S3 非页头键不判(content)', findMagicPads('  heroCard: { paddingTop: 40 }').length === 0)
-    t('花括号配平:嵌套对象不越界吞并', findMagicPads('container: { inner: { a: 1 }, paddingTop: 30 }').length === 1)
+    t(
+      '花括号配平:嵌套对象不越界吞并',
+      findMagicPads('container: { inner: { a: 1 }, paddingTop: 30 }').length === 1,
+    )
     t(
       'S3 同对象多处顶距必须逐处报(只报第一处会让豁免顺带洗掉另一处)',
       findMagicPads('container: { paddingTop: 48, inner: { paddingTop: 30 } }').length === 2,
     )
-    t('S3 命中带准确行号', findMagicPads('const s = {\n  header: { paddingTop: 48 },\n}').some((h) => h.line === 2))
+    t(
+      'S3 命中带准确行号',
+      findMagicPads('const s = {\n  header: { paddingTop: 48 },\n}').some((h) => h.line === 2),
+    )
     t(
       'S3 行号精确到键名行(不被上一行行尾锚点带偏 —— exempt 串行的入口)',
       (() => {
@@ -523,19 +572,40 @@ function selfTest() {
       })(),
     )
     t('M1 Modal 判据:JSX 形态看得见', MODAL_RE.test('  return (\n    <Modal visible={v}>'))
-    t('M1 Modal 判据:注释里的 <Modal 不算(剥注释后才判，注释不是逃生舱)', MODAL_RE.test(stripComments('// <Modal')) === false)
-    t('M2 行内豁免:必须带原因，裸标记不生效', collectExemptLines('a // statusbar-exempt:').size === 0 && collectExemptLines('a // statusbar-exempt: 与封面同高').size === 1)
-    t('M2 行内豁免:逐行生效，不是整文件免检', collectExemptLines('a\nb // statusbar-exempt: 原因\nc').size === 1)
-    t('路径分隔符归一(Windows 反斜杠不影响)', !SCAN_DIRS.some((d) => d.includes(sep)) && !MECHANISM_FILE.includes(sep))
+    t(
+      'M1 Modal 判据:注释里的 <Modal 不算(剥注释后才判，注释不是逃生舱)',
+      MODAL_RE.test(stripComments('// <Modal')) === false,
+    )
+    t(
+      'M2 行内豁免:必须带原因，裸标记不生效',
+      collectExemptLines('a // statusbar-exempt:').size === 0 &&
+        collectExemptLines('a // statusbar-exempt: 与封面同高').size === 1,
+    )
+    t(
+      'M2 行内豁免:逐行生效，不是整文件免检',
+      collectExemptLines('a\nb // statusbar-exempt: 原因\nc').size === 1,
+    )
+    t(
+      '路径分隔符归一(Windows 反斜杠不影响)',
+      !SCAN_DIRS.some((d) => d.includes(sep)) && !MECHANISM_FILE.includes(sep),
+    )
 
     // 端到端 1:全净 → 绿
     put(MECHANISM_FILE, GOOD_MECH)
     put('packages/app/src/features/x/XScreen.tsx', SCREEN_CLEAN)
     commitAll()
     let r = scan(GITROOT, 'head')
-    t('E2E 净仓 exit 语义:三类全 0', r.violations.s1.length + r.violations.s2.length + r.violations.s3.length === 0, `fileCount=${r.fileCount}`)
+    t(
+      'E2E 净仓 exit 语义:三类全 0',
+      r.violations.s1.length + r.violations.s2.length + r.violations.s3.length === 0,
+      `fileCount=${r.fileCount}`,
+    )
     // 2 = 夹具屏 + 机制文件本身(App.tsx 也在 S2/S3 射程内，它自己偷加顶距同样算第二源)
-    t('E2E 取材面确实收到了屏文件与机制文件(否则判据是空转)', r.fileCount === 2, `fileCount=${r.fileCount}`)
+    t(
+      'E2E 取材面确实收到了屏文件与机制文件(否则判据是空转)',
+      r.fileCount === 2,
+      `fileCount=${r.fileCount}`,
+    )
 
     // 端到端 2:写死 48 → S3 必红
     put('packages/app/src/features/x/XScreen.tsx', SCREEN_WITH_MAGIC)
@@ -573,9 +643,20 @@ function selfTest() {
     put('packages/app/src/features/x/XScreen.tsx', PLAIN_SCREEN_WITH_SNIPPET)
     commitAll()
     r = scan(GITROOT, 'head')
-    t('E2E 非 Modal 文件 paddingTop: StatusBar.currentHeight ?? 0 必红', r.violations.s2.length >= 1, JSON.stringify(r.violations.s2))
-    t('E2E 非 Modal 文件不得被误记为 Modal 豁免', r.notes.modalFiles === 0 && r.notes.modalSuppressed.length === 0)
-    t('E2E 预筛只筛掉无命中的文件(脏文件不得被筛走)', r.notes.prefiltered === 1 && r.fileCount === 2, `prefiltered=${r.notes.prefiltered} fileCount=${r.fileCount}`)
+    t(
+      'E2E 非 Modal 文件 paddingTop: StatusBar.currentHeight ?? 0 必红',
+      r.violations.s2.length >= 1,
+      JSON.stringify(r.violations.s2),
+    )
+    t(
+      'E2E 非 Modal 文件不得被误记为 Modal 豁免',
+      r.notes.modalFiles === 0 && r.notes.modalSuppressed.length === 0,
+    )
+    t(
+      'E2E 预筛只筛掉无命中的文件(脏文件不得被筛走)',
+      r.notes.prefiltered === 1 && r.fileCount === 2,
+      `prefiltered=${r.notes.prefiltered} fileCount=${r.fileCount}`,
+    )
 
     // 先把上一个非 Modal 夹具清空，否则"放过"的结论会被它自己的红混淆(阳性残留)
     put('packages/app/src/features/x/XScreen.tsx', SCREEN_CLEAN)
@@ -584,7 +665,9 @@ function selfTest() {
     r = scan(GITROOT, 'head')
     t(
       'E2E 同一段代码放进含 <Modal 的文件 → 放过且如实报数',
-      r.violations.s2.length === 0 && r.notes.modalFiles === 1 && r.notes.modalSuppressed.length >= 1,
+      r.violations.s2.length === 0 &&
+        r.notes.modalFiles === 1 &&
+        r.notes.modalSuppressed.length >= 1,
       JSON.stringify(r.notes.modalSuppressed),
     )
 
@@ -593,7 +676,11 @@ function selfTest() {
     put('packages/app/src/features/x/XScreen.tsx', FAKE_MODAL_SCREEN)
     commitAll()
     r = scan(GITROOT, 'head')
-    t('E2E 只在注释里出现 <Modal 的文件仍须判红', r.violations.s2.length >= 1 && r.notes.modalFiles === 0, JSON.stringify(r.violations.s2))
+    t(
+      'E2E 只在注释里出现 <Modal 的文件仍须判红',
+      r.violations.s2.length >= 1 && r.notes.modalFiles === 0,
+      JSON.stringify(r.violations.s2),
+    )
 
     // 端到端 9:一行豁免救不了同文件另一处(整文件免检就是原来的洞)
     // 两处都用**受管键**(header/page)；写成 footer 之类不在本门视野内，测不出东西
@@ -603,12 +690,19 @@ function selfTest() {
     )
     commitAll()
     r = scan(GITROOT, 'head')
-    t('E2E 逐行豁免:被标那行放过、同文件另一处仍红', r.violations.s3.length === 1 && /L3 page/.test(r.violations.s3[0]), JSON.stringify(r.violations.s3))
+    t(
+      'E2E 逐行豁免:被标那行放过、同文件另一处仍红',
+      r.violations.s3.length === 1 && /L3 page/.test(r.violations.s3[0]),
+      JSON.stringify(r.violations.s3),
+    )
     t('E2E 无 Modal 文件时不吞顶距:modalSuppressed 归零', r.notes.modalSuppressed.length === 0)
 
     // 消费点:求值只发生在这里(共用出口的报告函数,仍在 finally 清理之前、临时仓在世时)。
     const { fail, cases } = report()
-    for (const c of cases) console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ' — ' + c.got : ''}`)
+    for (const c of cases)
+      console.log(
+        `${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ' — ' + c.got : ''}`,
+      )
     console.log(`${cases.length - fail}/${cases.length} 通过`)
     return fail ? 1 : 0
   } finally {
@@ -649,8 +743,12 @@ function main(argv) {
     for (const m of res.notes.modalSuppressed) console.log(`  · ${m}`)
   }
   if (total > 0) {
-    console.log(`\n共 ${total} 处违规。顶距唯一源 = ${MECHANISM_FILE} 的 <SafeAreaView edges={['top']}>。`)
-    console.log("改法:删掉本文件里的状态栏顶距(取值一律交给单点);确属例外写 `statusbar-exempt: <一句话原因>`。")
+    console.log(
+      `\n共 ${total} 处违规。顶距唯一源 = ${MECHANISM_FILE} 的 <SafeAreaView edges={['top']}>。`,
+    )
+    console.log(
+      '改法:删掉本文件里的状态栏顶距(取值一律交给单点);确属例外写 `statusbar-exempt: <一句话原因>`。',
+    )
     return 1
   }
   console.log('✅ 顶距单一源头成立')

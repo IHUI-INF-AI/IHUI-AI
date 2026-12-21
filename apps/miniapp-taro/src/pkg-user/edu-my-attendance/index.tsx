@@ -17,7 +17,7 @@ import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { get, post } from '@/api'
 import { nowDate } from '@/utils/time'
 import { isLoggedIn } from '@/utils/auth'
-import { actionAvailability } from '../edu-mgmt-attendance/contract'
+import { actionAvailability, statusLabelOf } from '../edu-mgmt-attendance/contract'
 import { SelfCheckOutAction } from './checkout-action'
 
 /**
@@ -52,11 +52,6 @@ interface SelfCheckInResult {
 export default function Page() {
   const { t } = useI18n()
   const today = nowDate()
-  const st = (s: string) => {
-    const k = `eduAttendance.status.${s}`
-    const v = t(k)
-    return v === k ? s : v
-  }
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -181,7 +176,7 @@ export default function Page() {
         <View className="pb-md space-y-sm">
           <Text className="text-label text-muted-foreground">
             {t('eduMyAttendance.classByBackendHint')}
-            {echo?.status ? ` (${st(echo.status)})` : ''}
+            {echo?.status ? ` (${statusLabelOf(echo.status, t)})` : ''}
           </Text>
           <Input
             className="rounded-md border border-line-container bg-card px-md py-sm text-body text-foreground"
@@ -217,7 +212,9 @@ export default function Page() {
                   <Text className="text-label text-muted-foreground shrink-0">
                     {t('eduAttendance.statusTitle')}
                   </Text>
-                  <Text className="text-body text-right text-emerald-600">{st(r.status)}</Text>
+                  <Text className="text-body text-right text-emerald-600">
+                    {statusLabelOf(r.status, t)}
+                  </Text>
                 </View>
                 <View className="flex items-center justify-between gap-sm">
                   <Text className="text-label text-muted-foreground shrink-0">

@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable, cardSurface } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -20,12 +20,12 @@ import { BrandHero } from '../../components/BrandHero'
  * —— web 页读的 points/couponCount/orderCount **该端点不给**(web 全靠 `?? 0` 静默回退);
  * 本屏的数据由宿主组合:积分取 `getUserStatistics().points`、券数取 `/api/coupons` 的 total、
  * 订单数取 `getOrders().total`、最近订单取 `getOrders({pageSize:5})`。金额一律走 shared 的
- * `formatPrice`(分→元唯一出口)。
+ * `formatZhihui`(分→元唯一出口)。
  */
 export interface MemberOrderRow {
   orderNo: string
   title: string
-  /** 已格式化的金额文本(宿主用 formatPrice 生成,端内不再二次换算) */
+  /** 已格式化的金额文本(宿主用 formatZhihui 生成,端内不再二次换算) */
   amountText: string
   statusText: string
   createdAt: string
@@ -72,7 +72,7 @@ export function MemberDashboardScreen({
 
   const cards: Array<{ key: MemberCardKey; label: string; value: string }> = [
     { key: 'level', label: t('memberDashboard.level'), value: levelName },
-    { key: 'points', label: t('memberDashboard.points'), value: formatPrice(points) },
+    { key: 'points', label: t('memberDashboard.points'), value: formatZhihui(points) },
     { key: 'coupons', label: t('memberDashboard.coupons'), value: String(couponCount) },
     { key: 'orders', label: t('memberDashboard.orders'), value: String(orderCount) },
   ]

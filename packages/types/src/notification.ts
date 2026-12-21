@@ -144,6 +144,23 @@ export interface NotificationListFilters {
   sinceId?: string
 }
 
+/** 通知偏好默认类型（历史口径刻意不含 follow）。 */
+export const DEFAULT_NOTIFICATION_PREFERENCE_TYPES = [
+  'system',
+  'order',
+  'project',
+  'comment',
+  'mention',
+] as const
+export type NotificationPreferenceType = (typeof DEFAULT_NOTIFICATION_PREFERENCE_TYPES)[number]
+
+/** 通知消息类型（筛选 / 广播 / 定向发送共用）。 */
+export const NOTIFICATION_MESSAGE_TYPES = [
+  ...DEFAULT_NOTIFICATION_PREFERENCE_TYPES,
+  'follow',
+] as const
+export type NotificationMessageType = (typeof NOTIFICATION_MESSAGE_TYPES)[number]
+
 /** 通知列表项 */
 export interface NotificationItem {
   id: string
@@ -202,6 +219,12 @@ export const CUSTOMER_SERVICE_STATUSES = [
 ] as const
 
 export type CustomerServiceStatus = (typeof CUSTOMER_SERVICE_STATUSES)[number]
+
+/**
+ * 客服工单优先级(唯一真相源):与工单创建/更新 z.enum、Web 支持页与 App 共享屏一致。
+ */
+export const CUSTOMER_SERVICE_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const
+export type CustomerServicePriority = (typeof CUSTOMER_SERVICE_PRIORITIES)[number]
 
 /** 客服会话 */
 export interface CustomerServiceSession {

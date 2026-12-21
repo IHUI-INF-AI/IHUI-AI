@@ -67,6 +67,7 @@
  *   - .husky/pre-commit → guardian-runner.mjs 第 29 项 blocking 检查
  *   - 手动收尾验证
  */
+import { isPidAlive } from './lib/script-utils.mjs'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -161,7 +162,9 @@ if (process.argv.includes('--self-test')) {
     console.error(`❌ self-test 失败 ${failed}/${cases.length}`)
     process.exit(1)
   }
-  console.log(`✅ self-test 通过 ${cases.length}/${cases.length}(synced / ahead / behind / diverged)`)
+  console.log(
+    `✅ self-test 通过 ${cases.length}/${cases.length}(synced / ahead / behind / diverged)`,
+  )
   process.exit(0)
 }
 
@@ -193,7 +196,9 @@ function explainCountFailure(e, remoteSha) {
       '(未 fetch / 浅克隆 / 过期引用)⇒ 无法计算 ahead/behind'
     )
   }
-  const line = String(e?.stderr ?? '').split(/\r?\n/).find((l) => l.trim())
+  const line = String(e?.stderr ?? '')
+    .split(/\r?\n/)
+    .find((l) => l.trim())
   return `git rev-list 失败(exit ${status ?? '无'}):${line ? line.trim() : '无回显'}`
 }
 
@@ -210,7 +215,9 @@ function readAheadCommits(remoteSha, localSha) {
     return { judged: true, text: out }
   } catch (e) {
     const sig = e?.signal ? `,信号 ${e.signal}` : ''
-    const line = String(e?.stderr ?? '').split(/\r?\n/).find((l) => l.trim())
+    const line = String(e?.stderr ?? '')
+      .split(/\r?\n/)
+      .find((l) => l.trim())
     return {
       judged: false,
       why:
@@ -340,14 +347,18 @@ if (!localHead) {
 const remoteResolution = resolveRemoteHead(currentBranch, { root: repoRoot })
 const remoteHead = remoteResolution.sha
 if (!remoteHead) {
-  console.error(`?  未判定:远端不可读 —— 无法取到 origin/${currentBranch} 的当次位置 ⇒ 本次不参与判定(§0.3,exit 2)`)
+  console.error(
+    `?  未判定:远端不可读 —— 无法取到 origin/${currentBranch} 的当次位置 ⇒ 本次不参与判定(§0.3,exit 2)`,
+  )
   console.error(`   依据:${remoteResolution.reason}`)
   if (remoteResolution.stale) {
     console.error(
       `   仅有跟踪 ref 残值 ${String(remoteResolution.stale).slice(0, 11)} —— §5b 规定它不足以判定收敛,不拿它算"未 push"数量`,
     )
   }
-  console.error('   出路:恢复 origin 可达后重跑 node scripts/check-push-sync.mjs;双远端收尾用 node scripts/git-push-converge.mjs --branch main;确需跳过本次检查用 HUSKY_SKIP_PUSH_SYNC=1(不推荐)')
+  console.error(
+    '   出路:恢复 origin 可达后重跑 node scripts/check-push-sync.mjs;双远端收尾用 node scripts/git-push-converge.mjs --branch main;确需跳过本次检查用 HUSKY_SKIP_PUSH_SYNC=1(不推荐)',
+  )
   process.exit(2)
 }
 
@@ -364,7 +375,9 @@ if (!counts.judged) {
   console.error(`?  未判定:${counts.why}`)
   console.error('   ⇒ 不折算成 ahead=0 / behind=0,本次不给「通过 / 阻塞」结论(§0.3,exit 2)')
   console.error(`   取证:git rev-list --left-right --count ${remoteHead}...${localHead}`)
-  console.error('   出路:先 git fetch origin 补齐远端对象后重跑本门;确需跳过本次检查用 HUSKY_SKIP_PUSH_SYNC=1(不推荐)')
+  console.error(
+    '   出路:先 git fetch origin 补齐远端对象后重跑本门;确需跳过本次检查用 HUSKY_SKIP_PUSH_SYNC=1(不推荐)',
+  )
   process.exit(2)
 }
 const { ahead, behind } = counts
@@ -415,15 +428,6 @@ function readPushState() {
 }
 
 /** pid 存活探测(signal 0)。`isPidAlive` 与 worker 侧同一语义:EPERM = 活着但不属于我。 */
-function isPidAlive(pid) {
-  if (!pid || Number(pid) === process.pid) return true
-  try {
-    process.kill(Number(pid), 0)
-    return true
-  } catch (e) {
-    return e.code === 'EPERM'
-  }
-}
 
 /** `headSha` 是否是本地 HEAD 的祖先(含自身)。**三态**:true=明确是,false=明确不是,
  *  judged:false=调用失败/形状不可判(§0.3 未判定,由调用方 exit 2)。
@@ -449,7 +453,9 @@ function isAncestorOfHead(sha, head) {
     // merge-base --is-ancestor:0=是祖先,1=明确不是,其余=调用失败(不得当"不是")
     if (typeof e?.status === 'number' && e.status === 1) return { judged: true, ancestor: false }
     const sig = e?.signal ? `,信号 ${e.signal}` : ''
-    const line = String(e?.stderr ?? '').split(/\r?\n/).find((l) => l.trim())
+    const line = String(e?.stderr ?? '')
+      .split(/\r?\n/)
+      .find((l) => l.trim())
     return {
       judged: false,
       why: `git merge-base --is-ancestor 失败(exit ${e?.status ?? '无'}${sig})${
@@ -665,9 +671,7 @@ console.error(
 console.error(
   `  ${C.green}② 复核两边逐 sha 相等:${C.reset} ${C.cyan}node scripts/check-remote-parity.mjs --branch ${currentBranch}${C.reset}`,
 )
-console.error(
-  `  ${C.dim}禁止只推 origin 或只推 gitee 后宣称完成(2026-11-27 机主令)。${C.reset}`,
-)
+console.error(`  ${C.dim}禁止只推 origin 或只推 gitee 后宣称完成(2026-11-27 机主令)。${C.reset}`)
 console.error(
   `  ${C.green}③ 紧急跳过(不推荐):${C.reset} ${C.cyan}HUSKY_SKIP_PUSH_SYNC=1 git commit ...${C.reset}`,
 )

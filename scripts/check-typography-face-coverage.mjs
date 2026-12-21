@@ -33,6 +33,7 @@
  *   node scripts/check-typography-face-coverage.mjs --update-baseline   # 唯一写基线出口
  * 应急: HUSKY_SKIP_TYPOGRAPHY_FACE_COVERAGE=1(须人工确认并附定向说明)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -196,11 +197,7 @@ export function referencedFontPaths(faces) {
 }
 
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 export function readFaceInputs(repoRoot, face) {

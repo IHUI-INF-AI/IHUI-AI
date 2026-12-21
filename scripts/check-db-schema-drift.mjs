@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * packages/database schema drift 检测脚本。
@@ -36,6 +35,7 @@
  *   --staged: pre-commit 模式(同上,因为 schema drift 是全局问题)
  *   --self-test: 内存断言(不落盘不连网),校验列解析函数本身
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -191,7 +191,8 @@ function scanMigrations() {
   // 2026-09-06 修复:支持无引号表名(如 20260801010050 的 CREATE TABLE ai_relay_channel_daily_usage,
   // 旧正则要求闭合引号导致整批无引号表被系统性遗漏)
   // 捕获组:1/2=CREATE 表名 / 3/4=DROP 表名 / 5,6=RENAME 旧名 / 7=RENAME 新名
-  const combinedRe = /(?:CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))|(?:DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))|(?:ALTER\s+TABLE\s+(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*))\s+RENAME\s+TO\s+(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))/gi
+  const combinedRe =
+    /(?:CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))|(?:DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))|(?:ALTER\s+TABLE\s+(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*))\s+RENAME\s+TO\s+(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*)))/gi
 
   for (const file of files) {
     let src
@@ -219,7 +220,12 @@ function scanMigrations() {
         finalTables.delete(dropName)
         if (!droppedTables.has(dropName)) droppedTables.set(dropName, [])
         droppedTables.get(dropName).push(file)
-      } else if (renameOld !== undefined && renameOld !== '' && renameNew !== undefined && renameNew !== '') {
+      } else if (
+        renameOld !== undefined &&
+        renameOld !== '' &&
+        renameNew !== undefined &&
+        renameNew !== ''
+      ) {
         // ALTER TABLE RENAME TO
         finalTables.delete(renameOld)
         finalTables.add(renameNew)
@@ -247,8 +253,7 @@ async function main() {
     tsTables = parsed.tables
     schemaFiles = parsed.files
   }
-  const { finalTables: migTables, createdTables, droppedTables, files: migFiles } =
-    scanMigrations()
+  const { finalTables: migTables, createdTables, droppedTables, files: migFiles } = scanMigrations()
 
   // ── 字段级尺子:TS schema 列 vs migration 链列出处 ──
   // TS 侧列集合(rt 模式下仍从文本解析列——运行时符号不含列名级别信息,文本解析与
@@ -344,8 +349,7 @@ async function main() {
   const fkMig = collectMigrationForeignKeys()
   const fkDecl = fkMig.skipped || fkMig.unjudged ? null : loadDeclarationForeignKeys(fkMig.journal)
   const fkUnjudged = fkMig.unjudged ?? fkDecl?.unjudged ?? null
-  const fkDiff =
-    fkMig.skipped || fkUnjudged ? null : diffForeignKeys(fkMig.fks, fkDecl.fks)
+  const fkDiff = fkMig.skipped || fkUnjudged ? null : diffForeignKeys(fkMig.fks, fkDecl.fks)
 
   // ============ 输出报告 ============
   console.log(`${C.bold}=== schema drift check report ===${C.reset}`)
@@ -381,7 +385,9 @@ async function main() {
       `  FK name-level:       ${C.dim}未纳入(${fkMig.skipped};夹具/无 journal 仓不判绿也不判红)${C.reset}`,
     )
   } else if (fkUnjudged) {
-    console.log(`  FK name-level:       ${C.yellow}未判定${C.reset} ${C.dim}(${fkUnjudged})${C.reset}`)
+    console.log(
+      `  FK name-level:       ${C.yellow}未判定${C.reset} ${C.dim}(${fkUnjudged})${C.reset}`,
+    )
   } else {
     const snapName = fkDecl.snapshotPath.split(/[\\/]/).pop()
     console.log(
@@ -542,12 +548,19 @@ const DRIZZLE_COLUMN_TYPES = String.raw`(?:bigserial|serial|smallserial|varchar|
 
 // 列定义:tsName: type('db_field', { ... }) — 捕获 db 名(第 3 组),仅认已知列类型防误抓
 const COLUMN_RE_SRC =
-  String.raw`(\w+):\s*(` + DRIZZLE_COLUMN_TYPES +
+  String.raw`(\w+):\s*(` +
+  DRIZZLE_COLUMN_TYPES +
   String.raw`)\(\s*['"\`]([^'"\`]+)['"\`]\s*(?:,[^)]*)?\)(\s*\.array\(\))?`
 
 /** CREATE TABLE 体内不该当列名的引导词(约束/索引子句)。 */
 const NON_COLUMN_LEADS = new Set([
-  'constraint', 'primary', 'foreign', 'unique', 'check', 'exclude', 'like',
+  'constraint',
+  'primary',
+  'foreign',
+  'unique',
+  'check',
+  'exclude',
+  'like',
 ])
 
 /**
@@ -556,9 +569,7 @@ const NON_COLUMN_LEADS = new Set([
  * 扫描,跳过字符串/注释),再在表体内跑列定义正则。
  */
 export function extractTsColumnsFromSource(src, table) {
-  const pgRe = new RegExp(
-    String.raw`pgTable\(\s*['"\`]` + table + String.raw`['"\`]\s*,\s*\{`,
-  )
+  const pgRe = new RegExp(String.raw`pgTable\(\s*['"\`]` + table + String.raw`['"\`]\s*,\s*\{`)
   const m = pgRe.exec(src)
   if (!m) return null
   const body = src.slice(m.index + m[0].length, findCallEnd(src, m.index + m[0].length))
@@ -588,19 +599,38 @@ export function findCallEnd(content, start) {
       continue
     }
     if (inBlock) {
-      if (ch === '*' && nx === '/') { inBlock = false; i += 2; continue }
+      if (ch === '*' && nx === '/') {
+        inBlock = false
+        i += 2
+        continue
+      }
       i++
       continue
     }
     if (inStr) {
-      if (ch === '\\' && nx) { i += 2; continue }
+      if (ch === '\\' && nx) {
+        i += 2
+        continue
+      }
       if (ch === inStr) inStr = null
       i++
       continue
     }
-    if (ch === '/' && nx === '/') { inLine = true; i += 2; continue }
-    if (ch === '/' && nx === '*') { inBlock = true; i += 2; continue }
-    if (ch === '"' || ch === "'" || ch === '`') { inStr = ch; i++; continue }
+    if (ch === '/' && nx === '/') {
+      inLine = true
+      i += 2
+      continue
+    }
+    if (ch === '/' && nx === '*') {
+      inBlock = true
+      i += 2
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      inStr = ch
+      i++
+      continue
+    }
     if (ch === '(') depth++
     else if (ch === ')') {
       depth--
@@ -624,12 +654,16 @@ export function extractColumnProvenanceFromSql(sql) {
   const out = new Map()
   const tbl = (name) => {
     let t = out.get(name)
-    if (!t) { t = new Set(); out.set(name, t) }
+    if (!t) {
+      t = new Set()
+      out.set(name, t)
+    }
     return t
   }
 
   // CREATE TABLE body
-  const createRe = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*))\s*\(/gi
+  const createRe =
+    /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]([^"'`]+)["'`]|([a-zA-Z_][a-zA-Z_0-9]*))\s*\(/gi
   let m
   while ((m = createRe.exec(src)) !== null) {
     const table = (m[1] ?? m[2]).toLowerCase()
@@ -658,11 +692,22 @@ export function extractColumnProvenanceFromSql(sql) {
     let inS = false
     for (let j = 0; j < bodyClean.length; j++) {
       const ch = bodyClean[j]
-      if (inS) { cur += ch; if (ch === "'") inS = false; continue }
-      if (ch === "'") { inS = true; cur += ch; continue }
+      if (inS) {
+        cur += ch
+        if (ch === "'") inS = false
+        continue
+      }
+      if (ch === "'") {
+        inS = true
+        cur += ch
+        continue
+      }
       if (ch === '(') d++
       if (ch === ')') d--
-      if (ch === ',' && d === 0) { items.push(cur); cur = '' } else cur += ch
+      if (ch === ',' && d === 0) {
+        items.push(cur)
+        cur = ''
+      } else cur += ch
     }
     if (cur.trim()) items.push(cur)
     const tcols = tbl(table)
@@ -677,10 +722,13 @@ export function extractColumnProvenanceFromSql(sql) {
 
   // ALTER TABLE 语句体(到分号):ADD/DROP/RENAME COLUMN
   const stmtRe = /ALTER\s+TABLE[^;]*;/gi
-  const alterHeadRe = /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/i
-  const addColRe = /ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/gi
+  const alterHeadRe =
+    /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/i
+  const addColRe =
+    /ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/gi
   const dropColRe = /DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/gi
-  const renColRe = /RENAME\s+COLUMN\s+(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)\s+TO\s+(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/gi
+  const renColRe =
+    /RENAME\s+COLUMN\s+(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)\s+TO\s+(?:["'`]?([a-zA-Z_][a-zA-Z_0-9]*)["'`]?)/gi
   while ((m = stmtRe.exec(src)) !== null) {
     // 语句体内同样先剥行尾注释,防注释里的 ADD/DROP/RENAME 字样误触发
     const stmt = m[0].replace(/--[^\n]*/g, '')
@@ -743,12 +791,6 @@ function normColumns(text) {
 
 function escapeRe(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function lineOf(text, index) {
-  let line = 1
-  for (let i = 0; i < index && i < text.length; i++) if (text[i] === '\n') line++
-  return line
 }
 
 /** 从 `FOREIGN KEY (...)` 子句起解析列序与引用表列(入参 start 指向子句前的空白)。 */
@@ -876,10 +918,7 @@ export function extractForeignKeyEventsFromSql(sqlText) {
 
   // ③ DROP / RENAME CONSTRAINT(按出现顺序扣减或改名)
   for (const seg of alterTableSegments(masked)) {
-    const dropRe = new RegExp(
-      `\\bDROP\\s+CONSTRAINT\\s+(?:IF\\s+EXISTS\\s+)?${FK_IDENT}`,
-      'gi',
-    )
+    const dropRe = new RegExp(`\\bDROP\\s+CONSTRAINT\\s+(?:IF\\s+EXISTS\\s+)?${FK_IDENT}`, 'gi')
     let m
     while ((m = dropRe.exec(seg.text)) !== null) {
       events.push({
@@ -890,10 +929,7 @@ export function extractForeignKeyEventsFromSql(sqlText) {
         index: seg.start + m.index,
       })
     }
-    const renRe = new RegExp(
-      `\\bRENAME\\s+CONSTRAINT\\s+${FK_IDENT}\\s+TO\\s+${FK_IDENT}`,
-      'gi',
-    )
+    const renRe = new RegExp(`\\bRENAME\\s+CONSTRAINT\\s+${FK_IDENT}\\s+TO\\s+${FK_IDENT}`, 'gi')
     while ((m = renRe.exec(seg.text)) !== null) {
       events.push({
         type: 'rename',
@@ -1105,9 +1141,11 @@ function selfTest() {
       (t) => ({ idx: index('ix_foo').on(t.id) }),
     )
   `
-  assertEq('TS 列解析(多行写法/显式 db 名/array)',
+  assertEq(
+    'TS 列解析(多行写法/显式 db 名/array)',
     extractTsColumnsFromSource(tsSample, 'foo_bar') ?? new Set(),
-    ['id', 'scheduled_run_count', 'tags'])
+    ['id', 'scheduled_run_count', 'tags'],
+  )
   if (extractTsColumnsFromSource(tsSample, 'no_such_table') !== null) {
     cases.push(['TS 侧不存在的表应返回 null', false, '期望 null'])
   }
@@ -1127,9 +1165,12 @@ function selfTest() {
     ALTER TABLE "foo_bar" RENAME COLUMN "added_later" TO "renamed_col";
   `
   const prov = extractColumnProvenanceFromSql(sqlSample)
-  assertEq('SQL 列出处(CREATE+ADD+DROP+RENAME 终名)',
-    prov.get('foo_bar') ?? new Set(),
-    ['id', 'scheduled_run_count', 'renamed_col', 'second_add'])
+  assertEq('SQL 列出处(CREATE+ADD+DROP+RENAME 终名)', prov.get('foo_bar') ?? new Set(), [
+    'id',
+    'scheduled_run_count',
+    'renamed_col',
+    'second_add',
+  ])
 
   // ── 外键名称级维度纯函数自测(2026-11-07) ──
   // 夹具覆盖:ALTER ADD(含 DO $$ 体) / CREATE TABLE 体内 CONSTRAINT / DROP / RENAME /
@@ -1153,15 +1194,11 @@ function selfTest() {
       CONSTRAINT "fk_pair_owner_pair" FOREIGN KEY ("a", "b") REFERENCES "pair"("x", "y"));
   `
   const fkState = applyForeignKeyEvents(new Map(), extractForeignKeyEventsFromSql(fkSample))
-  assertEq(
-    'FK 迁移侧抽取(ALTER/CREATE/DROP/RENAME + 折小写)',
-    new Set(fkState.keys()),
-    [
-      'webhook_subscriptions|fk_webhook_subscriptions_user_id_users',
-      'unquoted|fk_up_renamed',
-      'pair_owner|fk_pair_owner_pair',
-    ],
-  )
+  assertEq('FK 迁移侧抽取(ALTER/CREATE/DROP/RENAME + 折小写)', new Set(fkState.keys()), [
+    'webhook_subscriptions|fk_webhook_subscriptions_user_id_users',
+    'unquoted|fk_up_renamed',
+    'pair_owner|fk_pair_owner_pair',
+  ])
   cases.push([
     'FK DROP CONSTRAINT 按序扣减',
     ![...fkState.values()].some((f) => f.name === 'fk_agent_examines_user_id_users'),
@@ -1173,7 +1210,10 @@ function selfTest() {
     { ...fkBase, name: 'fk_a' },
     { ...fkBase, name: 'fk_b', columnsFrom: ['y', 'z'], tableTo: 't3', columnsTo: ['p', 'q'] },
   ]
-  const fkSame = diffForeignKeys(fkMig, fkMig.map((f) => ({ ...f })))
+  const fkSame = diffForeignKeys(
+    fkMig,
+    fkMig.map((f) => ({ ...f })),
+  )
   cases.push([
     'FK 合法情形不红(两侧同形)',
     fkSame.missing.length === 0 && fkSame.extra.length === 0,
@@ -1191,17 +1231,19 @@ function selfTest() {
     fkRenamed.missing.some((f) => f.name === 'fk_a'),
     '名字不一致时 fk_a 也必须出现在 missing',
   ])
-  const fkReorder = diffForeignKeys(
-    fkMig,
-    [{ ...fkBase, name: 'fk_b', columnsFrom: ['z', 'y'], tableTo: 't3', columnsTo: ['p', 'q'] }],
-  )
+  const fkReorder = diffForeignKeys(fkMig, [
+    { ...fkBase, name: 'fk_b', columnsFrom: ['z', 'y'], tableTo: 't3', columnsTo: ['p', 'q'] },
+  ])
   cases.push([
     'FK 复合列序变化 → 身份键不一致',
     fkReorder.missing.some((f) => f.name === 'fk_b'),
     '列序变化必须判为不同身份',
   ])
   // 阴性对照:把声明侧(等价于 snapshot)里某条 FK 删掉,必须报出该条
-  const fkNegative = diffForeignKeys(fkMig, fkMig.filter((f) => f.name !== 'fk_a'))
+  const fkNegative = diffForeignKeys(
+    fkMig,
+    fkMig.filter((f) => f.name !== 'fk_a'),
+  )
   cases.push([
     'FK 阴性对照:snapshot 删掉 fk_a 必须报出 fk_a',
     fkNegative.missing.some((f) => f.name === 'fk_a'),

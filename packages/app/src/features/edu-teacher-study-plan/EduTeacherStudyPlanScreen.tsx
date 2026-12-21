@@ -15,13 +15,14 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
-import type {
-  EduTeacherClass,
-  EduTeacherPlanForm,
-  EduTeacherPlanItem,
-  EduTeacherStudyPlan,
-  EduTeacherStudyPlanScreenProps,
-  EduTeacherTerm,
+import {
+  EDU_TEACHER_PLAN_STATUSES,
+  type EduTeacherClass,
+  type EduTeacherPlanForm,
+  type EduTeacherPlanItem,
+  type EduTeacherStudyPlan,
+  type EduTeacherStudyPlanScreenProps,
+  type EduTeacherTerm,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -71,7 +72,7 @@ const PLAN_STATUS_KEY: Record<string, string> = {
 }
 
 /** 状态切换候选(与 web `STATUS_ORDER` 同序) */
-const PLAN_STATUS_ORDER = ['draft', 'active', 'completed', 'archived'] as const
+const PLAN_STATUS_ORDER = EDU_TEACHER_PLAN_STATUSES
 
 /** 计划类型候选(后端 `z.enum(['monthly','weekly'])`) */
 const PLAN_TYPE_ORDER = ['monthly', 'weekly'] as const

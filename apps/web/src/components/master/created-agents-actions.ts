@@ -4,7 +4,7 @@
 /** 「我的智能体」的启停/复制/批量动作：只依赖取数层 ctx，不自己持有状态。 */
 'use client'
 
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { logMasterOperation } from './master-audit-log'

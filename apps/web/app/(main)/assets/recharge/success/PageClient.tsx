@@ -138,7 +138,7 @@ function SuccessContent() {
               <h1 className="page-title">{isFiat ? '真钱账户充值成功' : t('rechargeSuccess')}</h1>
               <p className="text-body text-muted-foreground">
                 {isFiat
-                  ? '充值金额已进入真钱账户本金，可前往「真钱账户」查看，或手动 1:1 兑换智汇值。'
+                  ? '充值金额已进入真钱账户本金，可前往「真钱账户」查看，或手动按 1 元 = 100 智汇值兑换。'
                   : t('rechargeSuccessDesc')}
               </p>
             </div>
@@ -160,7 +160,10 @@ function SuccessContent() {
                 )}
               </div>
             )}
-            <Link href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'} className="w-full">
+            <Link
+              href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'}
+              className="w-full"
+            >
               <Button className="w-full">{isFiat ? '查看真钱账户' : t('viewRecords')}</Button>
             </Link>
           </CardContent>
@@ -185,7 +188,7 @@ function SuccessContent() {
                   ? t('rechargeSuccessTimeoutHelp')
                   : orderNo
                     ? t('rechargeSuccessQrExpired')
-                     : t('rechargeSuccessGoWallet')}
+                    : t('rechargeSuccessGoWallet')}
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
@@ -205,7 +208,9 @@ function SuccessContent() {
       <Card>
         <CardContent className="flex flex-col items-center gap-5 px-4 py-6 text-center">
           <h1 className="text-heading font-bold tracking-tight">
-            {method === 'alipay' ? t('rechargeSuccessAlipayTitle') : t('rechargeSuccessWechatTitle')}
+            {method === 'alipay'
+              ? t('rechargeSuccessAlipayTitle')
+              : t('rechargeSuccessWechatTitle')}
           </h1>
           {amountText && (
             <p className="text-body text-muted-foreground">
@@ -219,9 +224,7 @@ function SuccessContent() {
             <QRCodeCanvas value={qrValue} size={240} level="M" />
           </div>
           <p className="text-label text-muted-foreground">
-            {method === 'alipay'
-              ? t('rechargeSuccessAlipayScan')
-              : t('rechargeSuccessWechatScan')}
+            {method === 'alipay' ? t('rechargeSuccessAlipayScan') : t('rechargeSuccessWechatScan')}
           </p>
           <p className="flex items-center gap-1 text-label text-muted-foreground">
             {status === 'timeout' ? (
@@ -259,9 +262,7 @@ function RechargeSuccessFallback() {
 
 export default function RechargeSuccessPage() {
   return (
-    <Suspense
-      fallback={<RechargeSuccessFallback />}
-    >
+    <Suspense fallback={<RechargeSuccessFallback />}>
       <SuccessContent />
     </Suspense>
   )

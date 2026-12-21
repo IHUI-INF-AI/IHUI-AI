@@ -15,6 +15,7 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
+import { POINTS_TASK_TYPES } from '@ihui/types'
 import { success, error } from '../utils/response.js'
 import { todayString, shiftDate } from '../utils/checkin-helpers.js'
 import { bizDayStartUtc } from '../utils/biz-day.js'
@@ -39,7 +40,7 @@ import { earnPoints } from '../services/points-service.js'
  * (earnPoints),领取查重用 point_transactions.source='task' + description 周期键。
  */
 
-const TASK_TYPE = ['daily', 'weekly', 'newbie'] as const
+const TASK_TYPE = POINTS_TASK_TYPES
 type TaskType = (typeof TASK_TYPE)[number]
 
 interface TaskDef {

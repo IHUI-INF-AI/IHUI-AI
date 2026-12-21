@@ -45,6 +45,7 @@ import { useNewsFavorites, useNewsFavoritesFeed } from '@ihui/shared/hooks/use-n
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import {
   buildNewsCategoryOptions,
+  NEWS_DESK_VIEWS,
   NEWS_PAGE_SIZE,
   normalizeNewsArticleList,
   normalizeNewsCategories,
@@ -88,13 +89,9 @@ interface FloatBoxState {
 
 const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message: '' }
 
-const NEWS_DESK_VIEWS: readonly NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites']
-
 /** 深链/通知可带 `?desk=daily|hot|feed|favorites` 直达情报台视图，非法值回落默认资讯流。 */
 function normalizeDeskView(value: unknown): NewsDeskView {
-  return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
-    ? (value as NewsDeskView)
-    : 'feed'
+  return NEWS_DESK_VIEWS.find((view) => view === value) ?? 'feed'
 }
 
 /**

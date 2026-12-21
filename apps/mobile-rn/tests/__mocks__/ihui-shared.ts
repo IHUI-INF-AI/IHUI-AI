@@ -33,6 +33,9 @@ export {
   REFRESH_TOKEN_STORAGE_KEY,
 } from '../../../../packages/shared/src/constants/storage-keys'
 
+// 压缩边界槽位词表(唯一源在 shared sse/contract):纯常量,直连真实源码转发。
+export { COMPACT_BOUNDARY_SLOTS } from '../../../../packages/shared/src/sse/contract'
+
 export type ChatMessage = Record<string, unknown>
 
 // ─── @ihui/shared/utils/avatar-initial ────────────────────────────────────────

@@ -16,7 +16,7 @@ import { Coins } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 /** 积分记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType }
 
@@ -80,7 +80,7 @@ export function PointsRecordScreen({
       </View>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsRecord.balance')}</Text>
-        <Text style={styles.balanceValue}>{formatPrice(balance)}</Text>
+        <Text style={styles.balanceValue}>{formatZhihui(balance)}</Text>
       </View>
 
       {/* 收支类型切换走全仓唯一分段页签 */}
@@ -120,12 +120,12 @@ export function PointsRecordScreen({
                   ]}
                 >
                   {item.type === 'earn' ? '+' : '-'}
-                  {formatPrice(Math.abs(item.amount))}
+                  {formatZhihui(Math.abs(item.amount))}
                 </Text>
               </View>
               <View style={styles.metaRow}>
                 <Text style={styles.cardMeta}>
-                  {t('pointsRecord.balanceAfter')}: {formatPrice(item.balanceAfter)}
+                  {t('pointsRecord.balanceAfter')}: {formatZhihui(item.balanceAfter)}
                 </Text>
                 <Text style={styles.cardTime}>{item.createdAt}</Text>
               </View>

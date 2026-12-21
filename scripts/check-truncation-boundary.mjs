@@ -39,11 +39,20 @@
  * 手动: `node scripts/check-truncation-boundary.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * **尚未接线**(不在 `scripts/guardian-runner.mjs`,也不在 pre-commit 链)—— 接线与定级由主会话单写者裁。
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings, maskComments } from './lib/code-mask.mjs'
-import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, FACE_LABEL, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  FACE_LABEL,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -76,7 +85,9 @@ const CALL_RE = /\.(?:slice|limit)\(\s*([^)]*)\)/g
  */
 const RHS_CAP = 1200
 
-/** 从实参文本里量出 { limitVar, probe }:最后一个标识符是限流变量;出现 `+ 1` 就是探针。 */export function clampInfo(argsText) {
+/** 从实参文本里量出 { limitVar, probe }:最后一个标识符是限流变量;出现 `+ 1` 就是探针。 */ export function clampInfo(
+  argsText,
+) {
   const probe = /\+\s*1\b/.test(argsText)
   const ids = argsText.match(/[A-Za-z_][A-Za-z0-9_.]*/g) || []
   const nums = argsText.match(/\b\d+(?:\.\d+)?\b/g) || []
@@ -169,12 +180,19 @@ export function statementRhs(view, eqIdx) {
  * (本门第一次跑真仓就是这样撞上 `packages/types/src/api-contracts.ts` 的 projectBoundedList,
  *  假阳的代价是让人去"修"一个本来就对的实现,并把口径说歪成"问题很多")。
  */
-export function classifyDecision({ operandClamped, probePresent, operator, readsPageOperand, limitVarMatches = true }) {
+export function classifyDecision({
+  operandClamped,
+  probePresent,
+  operator,
+  readsPageOperand,
+  limitVarMatches = true,
+}) {
   if (!readsPageOperand) return 'sourceScoped'
   if (probePresent) return 'probeBacked'
   if (!operandClamped) return 'undetermined'
   if (operator === '>') return limitVarMatches ? 'neverFires' : 'totalCountScoped'
-  if (operator === '>=' || operator === '===') return limitVarMatches ? 'pageFull' : 'totalCountScoped'
+  if (operator === '>=' || operator === '===')
+    return limitVarMatches ? 'pageFull' : 'totalCountScoped'
   return 'undetermined'
 }
 
@@ -212,7 +230,9 @@ export function flagTarget(view, cmpIdx) {
 /** 截断标志的词汇(只作用在 flagTarget 取出的那一个名字上)。 */
 export function isTruncationFlag(name) {
   if (!name) return false
-  return /(truncat|has[-_]?more|hasmore|more$|omitted$|dropped$|has[-_]?next|next[-_]?cursor)/i.test(name)
+  return /(truncat|has[-_]?more|hasmore|more$|omitted$|dropped$|has[-_]?next|next[-_]?cursor)/i.test(
+    name,
+  )
 }
 
 /** 归一注释块文本(去空白、去注释符、小写);水印横幅行整体跳过。 */
@@ -226,7 +246,11 @@ export function argumentBlocks(code) {
       // 注释符号(/* // * 与收尾的 */)一律剥掉再比 —— 否则块注释与行注释两条同义措辞
       // 会因为多出一个 `/` 而配不上,门就对自己立项那一型失明。
       const text = cur.join('').replace(/[*/]/g, '').replace(/\s+/g, '').toLowerCase()
-      if (text.length >= ARG_MIN_CHARS && ARG_LIMIT_TOKEN.test(text) && ARG_TRUNC_TOKEN.test(text)) {
+      if (
+        text.length >= ARG_MIN_CHARS &&
+        ARG_LIMIT_TOKEN.test(text) &&
+        ARG_TRUNC_TOKEN.test(text)
+      ) {
         out.push({ norm: text, line: startLine })
       }
     }
@@ -234,14 +258,20 @@ export function argumentBlocks(code) {
   }
   lines.forEach((raw, i) => {
     const l = raw.trim()
-    const isComment = l.startsWith('//') || l.startsWith('*') || l.startsWith('/*') || l.startsWith(' *')
+    const isComment =
+      l.startsWith('//') || l.startsWith('*') || l.startsWith('/*') || l.startsWith(' *')
     if (BANNER_RE.test(l)) {
       flush(i)
       return
     }
     if (isComment) {
       if (!cur.length) startLine = i + 1
-      cur.push(l.replace(/^\/\/?/, '').replace(/^\/?\*+/, '').replace(/-\s*$/, ''))
+      cur.push(
+        l
+          .replace(/^\/\/?/, '')
+          .replace(/^\/?\*+/, '')
+          .replace(/-\s*$/, ''),
+      )
     } else flush(i)
   })
   flush(lines.length)
@@ -319,7 +349,13 @@ export function scanFile(code) {
           limitVarMatches: pv.limitVar === limitVar,
         })
       : otherIncludesLimitVar(limitVar, clamps, m.index, operand)
-    decisions.push({ line: lineOf(codeFace, m.index), operand, operator: op, verdict, expr: m[0].trim().slice(0, 90) })
+    decisions.push({
+      line: lineOf(codeFace, m.index),
+      operand,
+      operator: op,
+      verdict,
+      expr: m[0].trim().slice(0, 90),
+    })
   }
   return { home, decisions, blocks }
 }
@@ -337,12 +373,6 @@ function otherIncludesLimitVar(limitVar, clamps, idx, operand) {
   return near.some((c) => c.limitVar === limitVar) ? 'sourceScoped' : 'undetermined'
 }
 
-function lineOf(view, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < view.length; i++) if (view[i] === '\n') line++
-  return line
-}
-
 /* ------------------------------------------------------------------ 汇总判定 */
 
 /**
@@ -350,26 +380,51 @@ function lineOf(view, idx) {
  * `anchors` = 同一批文件在**锚点面(HEAD)**的存量:`{ tb: Map<file, 恒false站点数>, norms: Map<file, Set<论证归一文本>> }`。
  * 返回 { reds, undetermined, counts } —— reds 分 HB / TB / TA 三类,各自点名。
  */
-export function aggregate(perFile, { anchors = { tb: new Map(), norms: new Map(), unreadable: new Set() }, strict = false, stagedMode = false } = {}) {
+export function aggregate(
+  perFile,
+  {
+    anchors = { tb: new Map(), norms: new Map(), unreadable: new Set() },
+    strict = false,
+    stagedMode = false,
+  } = {},
+) {
   const tbCount = (f) => anchors.tb.get(f) || 0
   const anchorsNorms = anchors.norms
   const reds = []
   const undetermined = []
-  const counts = { files: perFile.size, homes: 0, probeBacked: 0, pageFull: 0, sourceScoped: 0, totalCountScoped: 0, neverFires: 0 }
+  const counts = {
+    files: perFile.size,
+    homes: 0,
+    probeBacked: 0,
+    pageFull: 0,
+    sourceScoped: 0,
+    totalCountScoped: 0,
+    neverFires: 0,
+  }
 
   // HB:档名表的声明处
   const homes = []
   for (const [file, r] of perFile) if (r.home > 0) homes.push({ file, n: r.home })
   counts.homes = homes.length
-  if (homes.length === 0) undetermined.push('HB 判死:被审面找不到 `export type HasMoreRule` 的声明 —— 语义唯一落点不在这一面(空扫不记绿)')
-  else if (homes.length > 1) reds.push({ kind: 'HB', where: homes.map((h) => `${h.file}(×${h.n})`), why: '分页判据的档名表出现第二份声明 ⇒ 两份必漂移,提到一处' })
+  if (homes.length === 0)
+    undetermined.push(
+      'HB 判死:被审面找不到 `export type HasMoreRule` 的声明 —— 语义唯一落点不在这一面(空扫不记绿)',
+    )
+  else if (homes.length > 1)
+    reds.push({
+      kind: 'HB',
+      where: homes.map((h) => `${h.file}(×${h.n})`),
+      why: '分页判据的档名表出现第二份声明 ⇒ 两份必漂移,提到一处',
+    })
 
   // TB + 计数
   for (const [file, r] of perFile) {
     for (const d of r.decisions) {
       if (d.verdict === 'neverFires') {
         if (stagedMode && !strict && anchors.unreadable && anchors.unreadable.has(file)) {
-          undetermined.push(`TB 未判定:${file}:${d.line} —— 锚点面(HEAD)取不到该文件,存量无从对账,既不冒红也不记绿`)
+          undetermined.push(
+            `TB 未判定:${file}:${d.line} —— 锚点面(HEAD)取不到该文件,存量无从对账,既不冒红也不记绿`,
+          )
           continue
         }
         const anchor = tbCount(file)
@@ -387,16 +442,20 @@ export function aggregate(perFile, { anchors = { tb: new Map(), norms: new Map()
       else if (d.verdict === 'pageFull') counts.pageFull++
       else if (d.verdict === 'sourceScoped') counts.sourceScoped++
       else if (d.verdict === 'totalCountScoped') counts.totalCountScoped++
-      else undetermined.push(`TB 未判定:${file}:${d.line} —— 取数上限与判定读的是哪个集合解析不到("${d.expr}")`)
+      else
+        undetermined.push(
+          `TB 未判定:${file}:${d.line} —— 取数上限与判定读的是哪个集合解析不到("${d.expr}")`,
+        )
     }
   }
 
   // TA:论证措辞的跨文件重复
   const byText = new Map()
-  for (const [file, r] of perFile) for (const b of r.blocks) {
-    if (!byText.has(b.norm)) byText.set(b.norm, [])
-    byText.get(b.norm).push({ file, line: b.line })
-  }
+  for (const [file, r] of perFile)
+    for (const b of r.blocks) {
+      if (!byText.has(b.norm)) byText.set(b.norm, [])
+      byText.get(b.norm).push({ file, line: b.line })
+    }
   for (const [norm, sites] of byText) {
     const files = [...new Set(sites.map((s) => s.file))]
     if (files.length < 2) continue
@@ -404,7 +463,9 @@ export function aggregate(perFile, { anchors = { tb: new Map(), norms: new Map()
     // 只要有一个文件是这次带上台的(HEAD 那份没有这段),就是"论证的第二份真相"被新增。
     const sets = files.map((f) => anchorsNorms.get(f))
     if (stagedMode && sets.some((s) => !s)) {
-      undetermined.push(`TA 未判定:${norm.slice(0, 40)}… 的锚点面(HEAD)取不到其中 ${sets.filter((s) => !s).length} 个文件 —— 存量无从对账,既不冒红也不记绿`)
+      undetermined.push(
+        `TA 未判定:${norm.slice(0, 40)}… 的锚点面(HEAD)取不到其中 ${sets.filter((s) => !s).length} 个文件 —— 存量无从对账,既不冒红也不记绿`,
+      )
       continue
     }
     const allLegacy = files.every((f, i) => (stagedMode ? sets[i].has(norm) : false))
@@ -439,14 +500,22 @@ export function isSourcePath(p) {
 /** 清单与内容**同面同轮**:head=ls-tree、staged=索引全量 ls-files、worktree=ls-files + 磁盘读。 */
 export function listFace(root, face) {
   if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', ...SCAN_DIRS], root, { timeout: GIT_TIMEOUT })
+    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', ...SCAN_DIRS], root, {
+      timeout: GIT_TIMEOUT,
+    })
       .split('\0')
       .filter(isSourcePath)
-  return gitRaw(['ls-files', '-z', '--', ...SCAN_DIRS], root, { timeout: GIT_TIMEOUT }).split('\0').filter(isSourcePath)
+  return gitRaw(['ls-files', '-z', '--', ...SCAN_DIRS], root, { timeout: GIT_TIMEOUT })
+    .split('\0')
+    .filter(isSourcePath)
 }
 
 export function changedInIndex(root) {
-  return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...SCAN_DIRS], root, { timeout: GIT_TIMEOUT })
+  return gitRaw(
+    ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...SCAN_DIRS],
+    root,
+    { timeout: GIT_TIMEOUT },
+  )
     .split('\0')
     .filter(isSourcePath)
 }
@@ -457,12 +526,18 @@ export function readFace(root, face, paths) {
 
 export function analyze(root, face, opts = {}) {
   const all = listFace(root, face)
-  if (all.length === 0) throw new Undetermined(`${FACE_LABEL[face]}: 枚举到 0 个受审源文件 —— 空扫不记绿`)
+  if (all.length === 0)
+    throw new Undetermined(`${FACE_LABEL[face]}: 枚举到 0 个受审源文件 —— 空扫不记绿`)
   const focus = face === 'staged' && !opts.fullFace ? changedInIndex(root) : []
   const effectiveMode = face === 'staged' && !opts.fullFace && focus.length === 0 ? 'full' : face
   // HB/TA 是**跨文件**判据:必须有全局面;TB 在提交链档只看本次改动过的文件(其余是别人的在飞现场)。
-  const targetPaths = effectiveMode === 'staged' ? [...new Set([...focus, ...all.filter((p) => false)])] : all
-  const sources = readFace(root, face === 'staged' && effectiveMode === 'staged' ? 'staged' : face, targetPaths)
+  const targetPaths =
+    effectiveMode === 'staged' ? [...new Set([...focus, ...all.filter((p) => false)])] : all
+  const sources = readFace(
+    root,
+    face === 'staged' && effectiveMode === 'staged' ? 'staged' : face,
+    targetPaths,
+  )
   const perFile = new Map()
   const undetermined = []
   for (const [file, code] of sources) {
@@ -487,7 +562,11 @@ export function analyze(root, face, opts = {}) {
       anchors.norms.set(f, new Set(r.blocks.map((b) => b.norm)))
     }
   }
-  const agg = aggregate(perFile, { anchors, strict: !!opts.strict, stagedMode: effectiveMode === 'staged' })
+  const agg = aggregate(perFile, {
+    anchors,
+    strict: !!opts.strict,
+    stagedMode: effectiveMode === 'staged',
+  })
   agg.undetermined.push(...undetermined)
   agg.face = face
   agg.mode = effectiveMode
@@ -507,13 +586,16 @@ function render(res) {
   )
   if (res.reds.length) {
     const judging = res.mode === 'staged'
-    lines.push(`  ${judging ? '❌ 判红' : '⚠️ 红(全量档只报数;问责跑 --strict)'} ${res.reds.length} 条:`)
+    lines.push(
+      `  ${judging ? '❌ 判红' : '⚠️ 红(全量档只报数;问责跑 --strict)'} ${res.reds.length} 条:`,
+    )
     for (const r of res.reds) lines.push(`    [${r.kind}] ${r.where.join(' , ')}\n        ${r.why}`)
   }
   if (res.undetermined.length) {
     lines.push(`  ⚠️ 未判定 ${res.undetermined.length} 条(逐条点名,绝不静默成"看起来全绿"):`)
     for (const u of res.undetermined.slice(0, 30)) lines.push(`    · ${u}`)
-    if (res.undetermined.length > 30) lines.push(`    · …其余 ${res.undetermined.length - 30} 条(--json 面全量)`)
+    if (res.undetermined.length > 30)
+      lines.push(`    · …其余 ${res.undetermined.length - 30} 条(--json 面全量)`)
   }
   if (!res.reds.length && !res.undetermined.length) lines.push('  ✅ 边界处判据可得且论证无第二份')
   lines.push('  射程外(登记,不等于"已确认没有"):Python 侧 ai-service 的截断判定未纳入本判据。')
@@ -548,7 +630,10 @@ function selfTest() {
     '',
   ].join('\n')
   const s1 = scanFile(BAD)
-  t('TB-1 clamp 到 limit 后按 > limit 判 ⇒ neverFires(截断标志结构恒 false)', s1.decisions.some((d) => d.verdict === 'neverFires'))
+  t(
+    'TB-1 clamp 到 limit 后按 > limit 判 ⇒ neverFires(截断标志结构恒 false)',
+    s1.decisions.some((d) => d.verdict === 'neverFires'),
+  )
 
   // TB-2 探针在位:取 limit+1 再判 > limit ⇒ 放过(边界处 false 是正当结论)
   const PROBE = [
@@ -560,7 +645,10 @@ function selfTest() {
     '',
   ].join('\n')
   const s2 = scanFile(PROBE)
-  t('TB-2 limit+1 探针在位 ⇒ probeBacked(不得判红)', s2.decisions.length > 0 && s2.decisions.every((d) => d.verdict === 'probeBacked'))
+  t(
+    'TB-2 limit+1 探针在位 ⇒ probeBacked(不得判红)',
+    s2.decisions.length > 0 && s2.decisions.every((d) => d.verdict === 'probeBacked'),
+  )
 
   // TB-3 填满即报:>= limit ⇒ pageFull(边界处会报)
   const FULL = [
@@ -571,7 +659,10 @@ function selfTest() {
     '}',
     '',
   ].join('\n')
-  t('TB-3 >= limit ⇒ pageFull 放过', scanFile(FULL).decisions.every((d) => d.verdict === 'pageFull'))
+  t(
+    'TB-3 >= limit ⇒ pageFull 放过',
+    scanFile(FULL).decisions.every((d) => d.verdict === 'pageFull'),
+  )
 
   // TB-4 真形态对照(与 cursor-page.ts 同构):按源集合判 ⇒ 不判红
   const SOURCE = [
@@ -587,19 +678,40 @@ function selfTest() {
     '',
   ].join('\n')
   const s4 = scanFile(SOURCE)
-  t('TB-4 判定读的是源集合(items.length)⇒ 不得算恒 false', !s4.decisions.some((d) => d.verdict === 'neverFires'))
+  t(
+    'TB-4 判定读的是源集合(items.length)⇒ 不得算恒 false',
+    !s4.decisions.some((d) => d.verdict === 'neverFires'),
+  )
 
   // TB-5 判不出 ⇒ 未判定,不得读成通过
-  const UNKNOWN = ['export function f(rows: Row[], limit: number) {', '  const truncated = rows.length > limit', '  return { rows, truncated }', '}', ''].join('\n')
+  const UNKNOWN = [
+    'export function f(rows: Row[], limit: number) {',
+    '  const truncated = rows.length > limit',
+    '  return { rows, truncated }',
+    '}',
+    '',
+  ].join('\n')
   const s5 = scanFile(UNKNOWN)
-  t('TB-5 取数上限解析不到 ⇒ undetermined(不是"没违规")', s5.decisions.every((d) => d.verdict === 'undetermined'))
+  t(
+    'TB-5 取数上限解析不到 ⇒ undetermined(不是"没违规")',
+    s5.decisions.every((d) => d.verdict === 'undetermined'),
+  )
 
   // TB-6 注释里的该形态不计(判据面先遮注释)
-  const COMMENTED = ['// const truncated = data.length > limit', 'export const z = 1', ''].join('\n')
+  const COMMENTED = ['// const truncated = data.length > limit', 'export const z = 1', ''].join(
+    '\n',
+  )
   t('TB-6 注释里的判定形态不得计成站点', scanFile(COMMENTED).decisions.length === 0)
 
   // TB-7 与截断词汇无关的比较不进射程
-  const UNRELATED = ['export function f(rows: Row[], limit: number) {', '  const data = rows.slice(0, limit)', '  const empty = data.length === 0', '  return { data, empty }', '}', ''].join('\n')
+  const UNRELATED = [
+    'export function f(rows: Row[], limit: number) {',
+    '  const data = rows.slice(0, limit)',
+    '  const empty = data.length === 0',
+    '  return { data, empty }',
+    '}',
+    '',
+  ].join('\n')
   t('TB-7 非截断语义的比较(空集判定)不计', scanFile(UNRELATED).decisions.length === 0)
 
   // MT 跨行链式(drizzle 的本仓主流写法):探针在位必须被看见,否则整型只落"未判定"
@@ -615,10 +727,19 @@ function selfTest() {
     '',
   ].join('\n')
   const sm = scanFile(CHAIN)
-  t('MT-1 跨行链式取数 + limit+1 ⇒ probeBacked(不得退化成未判定)', sm.decisions.length > 0 && sm.decisions.every((d) => d.verdict === 'probeBacked'))
+  t(
+    'MT-1 跨行链式取数 + limit+1 ⇒ probeBacked(不得退化成未判定)',
+    sm.decisions.length > 0 && sm.decisions.every((d) => d.verdict === 'probeBacked'),
+  )
   const CHAIN_BAD = CHAIN.replace('.limit(limit + 1)', '.limit(limit)')
-  t('MT-2 同一形状去掉探针 ⇒ neverFires(判据的牙齿在探针这一维,不是行数)', scanFile(CHAIN_BAD).decisions.some((d) => d.verdict === 'neverFires'))
-  t('MT-3 statementRhs 在分号处断,不吃下一条语句', statementRhs('const a = x.limit(n);\nconst b = y.slice(0, m);\n', 9).includes('limit') === true)
+  t(
+    'MT-2 同一形状去掉探针 ⇒ neverFires(判据的牙齿在探针这一维,不是行数)',
+    scanFile(CHAIN_BAD).decisions.some((d) => d.verdict === 'neverFires'),
+  )
+  t(
+    'MT-3 statementRhs 在分号处断,不吃下一条语句',
+    statementRhs('const a = x.limit(n);\nconst b = y.slice(0, m);\n', 9).includes('limit') === true,
+  )
   // MT-4 链里嵌多行 select 对象(drizzle 本仓主流写法):深度未归零不得断句,否则探针整型隐身
   const CHAIN_OBJ = [
     'export async function page(limit: number) {',
@@ -634,8 +755,17 @@ function selfTest() {
     '}',
     '',
   ].join('\n')
-  t('MT-4 多行 select 后的 limit+1 仍读得到 ⇒ probeBacked(不落在未判定)', scanFile(CHAIN_OBJ).decisions.every((d) => d.verdict === 'probeBacked') && scanFile(CHAIN_OBJ).decisions.length > 0)
-  t('MT-4b 同形去掉探针 ⇒ neverFires(深度修好了也不能把判据钝化)', scanFile(CHAIN_OBJ.replace('.limit(limit + 1)', '.limit(limit)')).decisions.some((d) => d.verdict === 'neverFires'))
+  t(
+    'MT-4 多行 select 后的 limit+1 仍读得到 ⇒ probeBacked(不落在未判定)',
+    scanFile(CHAIN_OBJ).decisions.every((d) => d.verdict === 'probeBacked') &&
+      scanFile(CHAIN_OBJ).decisions.length > 0,
+  )
+  t(
+    'MT-4b 同形去掉探针 ⇒ neverFires(深度修好了也不能把判据钝化)',
+    scanFile(CHAIN_OBJ.replace('.limit(limit + 1)', '.limit(limit)')).decisions.some(
+      (d) => d.verdict === 'neverFires',
+    ),
+  )
   // MT-5 同名多次赋值:判定必须绑到**它之前最近**的那次取数(chat-queries 的 rows 有四处)
   const SHADOWED = [
     'export async function twoBranches(limit: number) {',
@@ -647,7 +777,10 @@ function selfTest() {
     '',
   ].join('\n')
   const sh = scanFile(SHADOWED)
-  t('MT-5 判定绑到最近的前序赋值(不拿后面那条的形状替它脱责)', sh.decisions.some((d) => d.verdict === 'neverFires'))
+  t(
+    'MT-5 判定绑到最近的前序赋值(不拿后面那条的形状替它脱责)',
+    sh.decisions.some((d) => d.verdict === 'neverFires'),
+  )
   const SHADOWED2 = [
     'export async function probeFirst(limit: number) {',
     '  const rows = await db.select().from(t).limit(limit + 1)',
@@ -657,7 +790,10 @@ function selfTest() {
     '}',
     '',
   ].join('\n')
-  t('MT-5b 前序是探针 ⇒ probeBacked(顺序反了不得变成红)', scanFile(SHADOWED2).decisions.every((d) => d.verdict === 'probeBacked'))
+  t(
+    'MT-5b 前序是探针 ⇒ probeBacked(顺序反了不得变成红)',
+    scanFile(SHADOWED2).decisions.every((d) => d.verdict === 'probeBacked'),
+  )
 
   // TC 假阳陷阱:比较的另一侧是**另一个量**(服务端总条数),不是限流变量本身 ⇒ 正解,不得判恒 false
   const TOTAL = [
@@ -670,63 +806,183 @@ function selfTest() {
     '',
   ].join('\n')
   const sTc = scanFile(TOTAL)
-  t('TC-1 确数对照(total > 页长)⇒ 不判 neverFires(这是不需要探针的正解)', !sTc.decisions.some((d) => d.verdict === 'neverFires'))
-  t('TC-2 且它被归到可数的档里(而不是静默消失)', sTc.decisions.some((d) => d.verdict === 'totalCountScoped'))
+  t(
+    'TC-1 确数对照(total > 页长)⇒ 不判 neverFires(这是不需要探针的正解)',
+    !sTc.decisions.some((d) => d.verdict === 'neverFires'),
+  )
+  t(
+    'TC-2 且它被归到可数的档里(而不是静默消失)',
+    sTc.decisions.some((d) => d.verdict === 'totalCountScoped'),
+  )
 
   // 边界三值:两种实现的差别必须被固定住(票面要求)
   const probe = boundaryVerdicts({ operator: '>', probePresent: true })
   const clamped = boundaryVerdicts({ operator: '>', probePresent: false })
   const full = boundaryVerdicts({ operator: '>=', probePresent: false })
   t('V-1 探针实现:limit-1 ⇒ false', probe.minus1 === false)
-  t('V-2 探针实现:恰好 limit ⇒ false(那一行探针行真的不存在,是正当结论而非缺席)', probe.atLimit === false)
+  t(
+    'V-2 探针实现:恰好 limit ⇒ false(那一行探针行真的不存在,是正当结论而非缺席)',
+    probe.atLimit === false,
+  )
   t('V-3 探针实现:limit+1 ⇒ true', probe.plus1 === true)
-  t('V-4 clamp 实现:三个边界全 false ⇒ 这就是"truncated 永久缺席"的机器形态', clamped.minus1 === false && clamped.atLimit === false && clamped.plus1 === false)
+  t(
+    'V-4 clamp 实现:三个边界全 false ⇒ 这就是"truncated 永久缺席"的机器形态',
+    clamped.minus1 === false && clamped.atLimit === false && clamped.plus1 === false,
+  )
   t('V-5 填满即报实现:limit-1 ⇒ false', full.minus1 === false)
   t('V-6 填满即报实现:恰好 limit ⇒ true(保守档在边界处会报)', full.atLimit === true)
-  t('V-7 两档在恰好 limit 处结论相反 ⇒ 判据必须让它们各自可见而非合并成一个数', probe.atLimit !== full.atLimit)
+  t(
+    'V-7 两档在恰好 limit 处结论相反 ⇒ 判据必须让它们各自可见而非合并成一个数',
+    probe.atLimit !== full.atLimit,
+  )
 
   // HB:档名表 0 / 1 / 2 处
-  const oneHome = new Map([['a.ts', { home: 1, decisions: [], blocks: [] }], ['b.ts', { home: 0, decisions: [], blocks: [] }]])
-  const twoHomes = new Map([['a.ts', { home: 1, decisions: [], blocks: [] }], ['b.ts', { home: 1, decisions: [], blocks: [] }]])
+  const oneHome = new Map([
+    ['a.ts', { home: 1, decisions: [], blocks: [] }],
+    ['b.ts', { home: 0, decisions: [], blocks: [] }],
+  ])
+  const twoHomes = new Map([
+    ['a.ts', { home: 1, decisions: [], blocks: [] }],
+    ['b.ts', { home: 1, decisions: [], blocks: [] }],
+  ])
   const noHome = new Map([['b.ts', { home: 0, decisions: [], blocks: [] }]])
-  t('HB-1 恰一处声明 ⇒ 不判死也不判红', aggregate(oneHome, {}).counts.homes === 1 && aggregate(oneHome, {}).reds.length === 0)
-  t('HB-2 两处声明 ⇒ HB 红(同义表第二份)', aggregate(twoHomes, {}).reds.some((r) => r.kind === 'HB'))
-  t('HB-3 找不到声明 ⇒ 判死走未判定,不得记绿', aggregate(noHome, {}).reds.length === 0 && aggregate(noHome, {}).undetermined.some((u) => u.startsWith('HB 判死')))
+  t(
+    'HB-1 恰一处声明 ⇒ 不判死也不判红',
+    aggregate(oneHome, {}).counts.homes === 1 && aggregate(oneHome, {}).reds.length === 0,
+  )
+  t(
+    'HB-2 两处声明 ⇒ HB 红(同义表第二份)',
+    aggregate(twoHomes, {}).reds.some((r) => r.kind === 'HB'),
+  )
+  t(
+    'HB-3 找不到声明 ⇒ 判死走未判定,不得记绿',
+    aggregate(noHome, {}).reds.length === 0 &&
+      aggregate(noHome, {}).undetermined.some((u) => u.startsWith('HB 判死')),
+  )
 
   // TA:论证措辞的第二份
-  const A1 = ['/**', ' * 别在这里加自己的天花板:取数已经多要了一条做探针,', ' * 中间层再 clamp 一次就把探针剪掉,truncated 在恰好 limit 时永久缺席。', ' */', 'export const x = 1', ''].join('\n')
-  const A2 = ['// 别在这里加自己的天花板:取数已经多要了一条做探针,', '// 中间层再 clamp 一次就把探针剪掉,truncated 在恰好 limit 时永久缺席。', 'export const y = 2', ''].join('\n')
-  const tas = new Map([['p.ts', scanFile(A1)], ['q.ts', scanFile(A2)]])
+  const A1 = [
+    '/**',
+    ' * 别在这里加自己的天花板:取数已经多要了一条做探针,',
+    ' * 中间层再 clamp 一次就把探针剪掉,truncated 在恰好 limit 时永久缺席。',
+    ' */',
+    'export const x = 1',
+    '',
+  ].join('\n')
+  const A2 = [
+    '// 别在这里加自己的天花板:取数已经多要了一条做探针,',
+    '// 中间层再 clamp 一次就把探针剪掉,truncated 在恰好 limit 时永久缺席。',
+    'export const y = 2',
+    '',
+  ].join('\n')
+  const tas = new Map([
+    ['p.ts', scanFile(A1)],
+    ['q.ts', scanFile(A2)],
+  ])
   const taAgg = aggregate(tas, {})
-  t('TA-1 同一段论证出现在第二个文件 ⇒ 红并点名两处', taAgg.reds.filter((r) => r.kind === 'TA').length === 1 && taAgg.reds.find((r) => r.kind === 'TA').where.length === 2)
-  const single = new Map([['p.ts', scanFile(A1)], ['q.ts', scanFile('export const y = 2\n')]])
+  t(
+    'TA-1 同一段论证出现在第二个文件 ⇒ 红并点名两处',
+    taAgg.reds.filter((r) => r.kind === 'TA').length === 1 &&
+      taAgg.reds.find((r) => r.kind === 'TA').where.length === 2,
+  )
+  const single = new Map([
+    ['p.ts', scanFile(A1)],
+    ['q.ts', scanFile('export const y = 2\n')],
+  ])
   t('TA-2 只有一份论证 ⇒ 不判红(提到一处即合规)', aggregate(single, {}).reds.length === 0)
   const banner = new Map([
-    ['p.ts', scanFile('// © 2026 IHUI AI · truncated 在恰好 limit 时永久缺席,别在这里加自己的天花板和上限限制')],
-    ['q.ts', scanFile('// © 2026 IHUI AI · truncated 在恰好 limit 时永久缺席,别在这里加自己的天花板和上限限制')],
+    [
+      'p.ts',
+      scanFile(
+        '// © 2026 IHUI AI · truncated 在恰好 limit 时永久缺席,别在这里加自己的天花板和上限限制',
+      ),
+    ],
+    [
+      'q.ts',
+      scanFile(
+        '// © 2026 IHUI AI · truncated 在恰好 limit 时永久缺席,别在这里加自己的天花板和上限限制',
+      ),
+    ],
   ])
-  t('TA-3 水印横幅/版权行不参与论证比对(否则每个文件都一样 = 恒红门)', aggregate(banner, {}).reds.length === 0)
-  t('TA-4 只谈截断不提 limit(或反之)的注释不进射程', argumentBlocks('// 这里只是把日志截断显示,与分页无关\n').length === 0)
+  t(
+    'TA-3 水印横幅/版权行不参与论证比对(否则每个文件都一样 = 恒红门)',
+    aggregate(banner, {}).reds.length === 0,
+  )
+  t(
+    'TA-4 只谈截断不提 limit(或反之)的注释不进射程',
+    argumentBlocks('// 这里只是把日志截断显示,与分页无关\n').length === 0,
+  )
 
   // 棘轮:提交链档放过 HEAD 已有存量,但 --strict 仍问责
   const badMap = new Map([['a.ts', scanFile(BAD)]])
   const normOfBad = scanFile(BAD).blocks
   void normOfBad
   const noAnchor = aggregate(badMap, { stagedMode: true })
-  const withAnchor = aggregate(badMap, { stagedMode: true, anchors: { tb: new Map([['a.ts', 1]]), norms: new Map([['a.ts', new Set()]]) } })
-  const strictAnchor = aggregate(badMap, { stagedMode: true, strict: true, anchors: { tb: new Map([['a.ts', 1]]), norms: new Map([['a.ts', new Set()]]) } })
-  const brokenAnchor = aggregate(badMap, { stagedMode: true, anchors: { tb: new Map(), norms: new Map([['a.ts', new Set()]]), unreadable: new Set(['a.ts']) } })
-  t('RJ-0 锚点面整体缺席(非 staged)⇒ 不因棘轮而免检', aggregate(badMap, {}).reds.some((r) => r.kind === 'TB'))
-  t('RJ-1 无锚点(本次新增)⇒ 提交链档判红', noAnchor.reds.some((r) => r.kind === 'TB'))
-  t('RJ-2 锚点在位(HEAD 已有)⇒ 存量只报数,不变成人人跳门(§12e)', withAnchor.reds.filter((r) => r.kind === 'TB').length === 0 && withAnchor.counts.legacyKept === 1)
-  t('RJ-3 --strict 下存量照样点名(问责档不被棘轮钝化)', strictAnchor.reds.some((r) => r.kind === 'TB'))
-  t('RJ-4 锚点取不到 ⇒ TA/TB 落未判定并点名,不得读成通过', brokenAnchor.undetermined.some((u) => u.includes('锚点面')) && !brokenAnchor.reds.some((r) => r.kind === 'TB'))
+  const withAnchor = aggregate(badMap, {
+    stagedMode: true,
+    anchors: { tb: new Map([['a.ts', 1]]), norms: new Map([['a.ts', new Set()]]) },
+  })
+  const strictAnchor = aggregate(badMap, {
+    stagedMode: true,
+    strict: true,
+    anchors: { tb: new Map([['a.ts', 1]]), norms: new Map([['a.ts', new Set()]]) },
+  })
+  const brokenAnchor = aggregate(badMap, {
+    stagedMode: true,
+    anchors: {
+      tb: new Map(),
+      norms: new Map([['a.ts', new Set()]]),
+      unreadable: new Set(['a.ts']),
+    },
+  })
+  t(
+    'RJ-0 锚点面整体缺席(非 staged)⇒ 不因棘轮而免检',
+    aggregate(badMap, {}).reds.some((r) => r.kind === 'TB'),
+  )
+  t(
+    'RJ-1 无锚点(本次新增)⇒ 提交链档判红',
+    noAnchor.reds.some((r) => r.kind === 'TB'),
+  )
+  t(
+    'RJ-2 锚点在位(HEAD 已有)⇒ 存量只报数,不变成人人跳门(§12e)',
+    withAnchor.reds.filter((r) => r.kind === 'TB').length === 0 &&
+      withAnchor.counts.legacyKept === 1,
+  )
+  t(
+    'RJ-3 --strict 下存量照样点名(问责档不被棘轮钝化)',
+    strictAnchor.reds.some((r) => r.kind === 'TB'),
+  )
+  t(
+    'RJ-4 锚点取不到 ⇒ TA/TB 落未判定并点名,不得读成通过',
+    brokenAnchor.undetermined.some((u) => u.includes('锚点面')) &&
+      !brokenAnchor.reds.some((r) => r.kind === 'TB'),
+  )
 
   // 退出码三态
-  t('EX-1 全量档红只报数 ⇒ 0', decideExit({ reds: [{ kind: 'TB' }], undetermined: [], strict: false, mode: 'head' }) === 0)
-  t('EX-2 提交链档有红 ⇒ 1', decideExit({ reds: [{ kind: 'TB' }], undetermined: [], strict: false, mode: 'staged' }) === 1)
-  t('EX-3 --strict 有未判定 ⇒ 2 拒绝出合格证', decideExit({ reds: [], undetermined: ['u'], strict: true, mode: 'head' }) === 2)
-  t('EX-4 默认档有未判定 ⇒ 0 但必须打印(render 逐条报名)', decideExit({ reds: [], undetermined: ['u'], strict: false, mode: 'staged' }) === 0 && render({ reds: [], undetermined: ['u'], counts: { homes: 1, probeBacked: 0, pageFull: 0, sourceScoped: 0, neverFires: 0 }, mode: 'staged', face: 'staged', filesRequested: 1 }).includes('未判定 1 条'))
+  t(
+    'EX-1 全量档红只报数 ⇒ 0',
+    decideExit({ reds: [{ kind: 'TB' }], undetermined: [], strict: false, mode: 'head' }) === 0,
+  )
+  t(
+    'EX-2 提交链档有红 ⇒ 1',
+    decideExit({ reds: [{ kind: 'TB' }], undetermined: [], strict: false, mode: 'staged' }) === 1,
+  )
+  t(
+    'EX-3 --strict 有未判定 ⇒ 2 拒绝出合格证',
+    decideExit({ reds: [], undetermined: ['u'], strict: true, mode: 'head' }) === 2,
+  )
+  t(
+    'EX-4 默认档有未判定 ⇒ 0 但必须打印(render 逐条报名)',
+    decideExit({ reds: [], undetermined: ['u'], strict: false, mode: 'staged' }) === 0 &&
+      render({
+        reds: [],
+        undetermined: ['u'],
+        counts: { homes: 1, probeBacked: 0, pageFull: 0, sourceScoped: 0, neverFires: 0 },
+        mode: 'staged',
+        face: 'staged',
+        filesRequested: 1,
+      }).includes('未判定 1 条'),
+  )
 
   console.log(`\n自检:${ran - fail}/${ran} 通过${fail ? ` — 失败 ${fail} 条` : ''}`)
   return fail === 0 ? 0 : 1
@@ -765,7 +1021,8 @@ function main() {
   if (json) process.stdout.write(JSON.stringify({ ...res, rc, skip: SELF_SKIP }, null, 2) + '\n')
   else {
     console.log(render(res))
-    if (strict && res.undetermined.length) console.log('  (--strict:有未判定 ⇒ 拒绝出具合格证,exit 2)')
+    if (strict && res.undetermined.length)
+      console.log('  (--strict:有未判定 ⇒ 拒绝出具合格证,exit 2)')
   }
   process.exit(rc)
 }

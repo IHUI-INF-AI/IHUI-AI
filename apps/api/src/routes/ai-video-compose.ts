@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
 /**
  * 一键视频编排路由(迁移自 agent_zhs_py/api/one_click_video.py)。
  *
@@ -19,7 +20,7 @@ import { success, error } from '../utils/response.js'
 import { requireAuth, callVendor, recordUsage, genId } from './ai-vendors/_shared.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
 
-type StepName = 'script' | 'material' | 'compose' | 'subtitle'
+type StepName = EduVideoComposeStep
 type StepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 interface ChatChoiceMessage {
@@ -73,7 +74,7 @@ export function pruneTaskStore(now = Date.now()): void {
   for (const [id] of victims) taskStore.delete(id)
 }
 
-const STEP_ORDER: StepName[] = ['script', 'material', 'compose', 'subtitle']
+const STEP_ORDER: StepName[] = [...EDU_VIDEO_COMPOSE_STEPS]
 
 function newSteps(): Record<StepName, ComposeStep> {
   return {

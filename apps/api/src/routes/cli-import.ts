@@ -29,6 +29,7 @@ import { z } from 'zod'
 
 import { aiModelConfig, aiModelConfigModels, cliProviderImports } from '@ihui/database'
 import {
+  CLI_CONFIG_SOURCES,
   type CliConfigSource,
   type ImportCommitResponse,
   type ImportHistoryItem,
@@ -56,34 +57,8 @@ import { createClientId } from '@ihui/shared/utils/client-id'
 // Schemas
 // =============================================================================
 
-/**
- * 24 源 zod enum,严格对齐 packages/types/src/cli-config.ts 的 CliConfigSource。
- * 顺序与 CliConfigSource 定义保持一致,新增源时同步更新。
- */
-const sourceSchema = z.enum([
-  'cc-switch',
-  'codex++',
-  'claude-cli',
-  'codex-cli',
-  'gemini-cli',
-  'hermes',
-  'cursor',
-  'windsurf',
-  'cline',
-  'aider',
-  'env-file',
-  'qoder',
-  'qoder-work',
-  'codex-desktop',
-  'claude-code-desktop',
-  'github-copilot',
-  'amazon-q',
-  'continue',
-  'tabnine',
-  'cody',
-  'zed',
-  'antigravity',
-])
+/** 导入来源 zod enum 直接复用共享词表，新增来源只改 packages/types。 */
+const sourceSchema = z.enum(CLI_CONFIG_SOURCES)
 
 const parsePayloadSchema = z.object({
   source: sourceSchema,

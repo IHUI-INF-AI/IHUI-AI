@@ -11,6 +11,7 @@ import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type { AdapterAccountContext } from '../relay-upstream-adapters.js'
 import type { TranslatedChunk } from '../relay-upstream-adapters.js'
 import { createOpenAiBearerAdapter, openAiErrorFrame } from './openai-bearer-adapter.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 /** DashScope OpenAI 兼容模式,国内(aliyun.com) */
 const DASHSCOPE_CN_BASE = 'https://dashscope.aliyuncs.com'
@@ -42,12 +43,12 @@ function extractErrorFrame(rec: Record<string, unknown>): TranslatedChunk | null
 
 /** 常见鉴权失效文案/错误码标记(小写比对;InvalidApiKey/AccessDenied 为 DashScope 公开错误码) */
 const AUTH_BODY_MARKERS = [
-  'invalidapikey',
-  'invalid_api_key',
-  'accessdenied',
-  'unauthorized',
-  'authentication failed',
-  'token expired',
+  AUTH_BODY_TEXT.invalidApiKeyCompact,
+  AUTH_BODY_TEXT.invalidApiKeySnake,
+  AUTH_BODY_TEXT.accessDeniedCompact,
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.tokenExpired,
 ]
 
 export const lingmaAdapter = createOpenAiBearerAdapter({

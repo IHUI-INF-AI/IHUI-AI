@@ -4,6 +4,7 @@
 
 'use client'
 
+import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 /**
  * 空间条目列表 + 修订历史入口(G-35,2026-09-26)
  * kind/status/keyword 过滤;行操作:编辑(乐观并发修订)/ 发布 / 归档 / 历史。
@@ -27,7 +28,7 @@ import { ItemEditDialog } from './ItemEditDialog'
 import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
 import { RevisionHistoryDialog } from './RevisionHistoryDialog'
 
-const KINDS: TeamKnowledgeKind[] = ['memory', 'wiki', 'card']
+const KINDS: TeamKnowledgeKind[] = [...TEAM_KNOWLEDGE_KINDS]
 const STATUSES: TeamKnowledgeStatus[] = ['draft', 'published', 'archived']
 
 /** 状态徽章:draft 灰 / published 绿(§4);archived 用中性深色区分 */

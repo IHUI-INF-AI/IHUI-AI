@@ -40,8 +40,17 @@ export interface SettingsAccountScreenProps {
 
 /** 批次 13(2026-07-29):登录/注册/资料编辑/换绑手机 */
 
-/** 登录 tab key(对齐 web ui-react LoginFormProps.tabs,默认顺序 email/phone/password/qr) */
-export type LoginTab = 'email' | 'phone' | 'password' | 'qr'
+/** 登录 tab 全集(对齐 web ui-react LoginFormProps.tabs,默认顺序 email/phone/password/qr) */
+export const LOGIN_TAB_KEYS = ['email', 'phone', 'password', 'qr'] as const
+export type LoginTab = (typeof LOGIN_TAB_KEYS)[number]
+
+/** 手机端(小程序 / RN)登录页签:无扫码入口,只保留邮箱验证码 / 手机验证码 / 密码 */
+export const MOBILE_LOGIN_TABS = ['email', 'phone', 'password'] as const
+export type MobileLoginTab = (typeof MOBILE_LOGIN_TABS)[number]
+
+/** 电子名片模板(API 校验 / Web / 小程序 / RN 共用) */
+export const BUSINESS_CARD_TEMPLATES = ['minimal', 'business', 'creative'] as const
+export type BusinessCardTemplate = (typeof BUSINESS_CARD_TEMPLATES)[number]
 
 /** 第三方登录平台 key(对齐 web ui-react ThirdPartyPlatform) */
 export type ThirdPartyPlatform =

@@ -61,6 +61,7 @@
  *   node scripts/check-staged-typecheck-mirror-sync.mjs --json    # 输出 JSON 报告
  *   node scripts/check-staged-typecheck-mirror-sync.mjs --help
  */
+import { stripJsCommentsLoose } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { readFileSync, existsSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -100,7 +101,6 @@ const SHOW_HELP = argv.includes('--help') || argv.includes('-h')
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun && SHOW_HELP) {
   console.log(`
@@ -154,9 +154,7 @@ function reportToJson(report) {
 }
 
 function stripComments(text) {
-  let s = text.replace(/\/\/[^\n]*/g, '')
-  s = s.replace(/\/\*[\s\S]*?\*\//g, '')
-  return s
+  return stripJsCommentsLoose(text)
 }
 
 /**

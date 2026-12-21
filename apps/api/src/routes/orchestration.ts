@@ -41,6 +41,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
+import { PILLARS, PILLAR_EVENT_TYPES, SEVERITIES } from '@ihui/types'
 import { success, error } from '../utils/response.js'
 import {
   getHubStatus,
@@ -66,46 +67,9 @@ import {
   getTraceDetail,
 } from '../services/orchestration-service.js'
 
-const PILLAR_VALUES = [
-  'rules',
-  'hook',
-  'spec',
-  'context',
-  'subagent',
-  'terminal',
-  'budget',
-] as const
-
-const SEVERITY_VALUES = ['info', 'warning', 'critical'] as const
-
-const PILLAR_EVENT_TYPE_VALUES = [
-  'rules.matched',
-  'rules.violated',
-  'rules.conflict_resolved',
-  'rules.auto_generated',
-  'hook.emitted',
-  'hook.failed',
-  'hook.health_degraded',
-  'hook.ab_test_completed',
-  'spec.generated',
-  'spec.approved',
-  'spec.rejected',
-  'spec.task_split',
-  'spec.patch_applied',
-  'context.compressed',
-  'context.enriched',
-  'context.behavior_recorded',
-  'subagent.dispatched',
-  'subagent.completed',
-  'subagent.failed',
-  'subagent.evolved',
-  'terminal.command_failed',
-  'terminal.command_succeeded',
-  'terminal.ai_diagnosed',
-  'terminal.recording_completed',
-  'budget.exceeded',
-  'budget.warning',
-] as const
+const PILLAR_VALUES = PILLARS
+const SEVERITY_VALUES = SEVERITIES
+const PILLAR_EVENT_TYPE_VALUES = PILLAR_EVENT_TYPES
 
 const emitEventSchema = z.object({
   event_type: z.enum(PILLAR_EVENT_TYPE_VALUES),

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { users, notificationPreferences } from '@ihui/database'
-import { notificationStateEvent, type UnreadCount } from '@ihui/types'
+import { notificationStateEvent, NOTIFICATION_MESSAGE_TYPES, type UnreadCount } from '@ihui/types'
 import { authenticate } from '../plugins/auth.js'
 import { db } from '../db/index.js'
 import {
@@ -38,7 +38,7 @@ import { success, error, emptyToUndefined } from '../utils/response.js'
 
 const ADMIN_ROLE_ID = 1
 
-const NOTIFICATION_TYPES = ['system', 'order', 'project', 'comment', 'mention', 'follow'] as const
+const NOTIFICATION_TYPES = NOTIFICATION_MESSAGE_TYPES
 
 /**
  * BUG-78:后端未读数响应与 @ihui/types 的 UnreadCount 契约对齐(单一真相源)。
@@ -174,7 +174,7 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
             ...paginationQuerySchema,
             type: {
               type: 'string',
-              enum: ['system', 'order', 'project', 'comment', 'mention', 'follow'],
+              enum: [...NOTIFICATION_TYPES],
               description: '通知类型筛选(可选)',
             },
             unread: { type: 'boolean', description: '仅查看未读(可选)' },
@@ -485,7 +485,7 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
           properties: {
             type: {
               type: 'string',
-              enum: ['system', 'order', 'project', 'comment', 'mention', 'follow'],
+              enum: [...NOTIFICATION_TYPES],
               default: 'system',
               description: '通知类型(默认 system)',
             },

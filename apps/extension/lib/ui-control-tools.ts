@@ -4,6 +4,7 @@
 
 // 端内只负责注入本端族名:判断逻辑与关键词表在 @ihui/shared/utils/app-control-intent
 import {
+  API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
   createAppControlToolSelector,
   lastUserContent,
 } from '@ihui/shared/utils/app-control-intent'
@@ -39,8 +40,8 @@ export const EXT_UI_CONTROL_TOOLS = [
   'ext_ui_submit',
 ] as const
 
-/** 后端能力入口工具(服务端执行,与端无关,故与 web / RN / 小程序端同名) */
-export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
+/** 后端能力入口工具(服务端执行,与端无关,故与 web / RN / 小程序端同名;词表唯一源在 shared) */
+export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
 
 /**
  * 「操控本站」意图 → 本次请求要带的工具名。

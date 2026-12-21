@@ -48,6 +48,7 @@
  * 用法:node scripts/check-readout-and-timer-hygiene.mjs [--staged|--worktree] [--self-test]
  * 退出码:0 无判红 / 1 判红 / 2 未判定
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
@@ -125,7 +126,7 @@ function findStoppersFor(code, holder) {
     if (!body.test(code.slice(open, end))) continue
     let last = null
     const declRe = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g
-    for (let g; (g = declRe.exec(code.slice(0, open))); ) last = g[1]
+    for (let g; (g = declRe.exec(code.slice(0, open)));) last = g[1]
     if (last) names.add(last)
   }
   for (const m of code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{/g)) {
@@ -175,7 +176,11 @@ const NON_EMPTY_LITERAL_START_RE = /^\[\s*[^\]]/
 function collectBindings(code) {
   const out = []
   for (const m of code.matchAll(BINDING_RE))
-    out.push({ name: m[1], at: m.index, literal: NON_EMPTY_LITERAL_START_RE.test(code.slice(m.index + m[0].length)) })
+    out.push({
+      name: m[1],
+      at: m.index,
+      literal: NON_EMPTY_LITERAL_START_RE.test(code.slice(m.index + m[0].length)),
+    })
   return out
 }
 
@@ -214,7 +219,8 @@ export function findUnguardedLengthDivisors(code) {
     const base = m[1]
     const range = enclosingBlockRange(code, m.index)
     const nearest = bindings.filter((b) => b.name === base && b.at < m.index).at(-1)
-    if (nearest && nearest.literal && (nearest.at >= range.start || depth[nearest.at] === 0)) continue
+    if (nearest && nearest.literal && (nearest.at >= range.start || depth[nearest.at] === 0))
+      continue
     const body = code.slice(range.start, range.end)
     const esc = base.replace(/\./g, '\\.')
     if (loopHeaderBounds(code, range.start, esc)) continue
@@ -266,10 +272,6 @@ function revExists(rev) {
   }
 }
 
-function lineOf(src, idx) {
-  return src.slice(0, idx).split('\n').length
-}
-
 export function selfTest() {
   const cases = []
   const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
@@ -295,7 +297,10 @@ export function selfTest() {
   // 本仓真实写法:停止函数被 React.useCallback 包一层也必须被认出来(少认一种=假红=逼人绕门)
   const viaCallback = `  const clearTimers = React.useCallback(() => { if (tRef.current) clearInterval(tRef.current) }, [])
   const start = () => { clearTimers(); tRef.current = setInterval(() => {}, 1000) }`
-  ok('D1 认 React.useCallback 包的停止函数', findOverwrittenIntervalHandles(viaCallback).length === 0)
+  ok(
+    'D1 认 React.useCallback 包的停止函数',
+    findOverwrittenIntervalHandles(viaCallback).length === 0,
+  )
   const viaFnDecl = `  function stopAll() { clearInterval(tRef.current) }
   const start = () => { stopAll(); tRef.current = setInterval(() => {}, 1000) }`
   ok('D1 认 function 声明式停止函数', findOverwrittenIntervalHandles(viaFnDecl).length === 0)
@@ -318,8 +323,14 @@ export function selfTest() {
     '  }, [steps])',
   ].join('\n')
   ok('D2 认得出对象字面量外一层的早退守卫', findUnguardedLengthDivisors(objLiteral).length === 0)
-  const objLiteralUnguarded = objLiteral.replace('if (steps.length === 0) return { pct: 0 }', 'const zero = 0')
-  ok('D2 去掉那层守卫后确实翻红(锁住的是可达性,不是巧合)', findUnguardedLengthDivisors(objLiteralUnguarded).length === 1)
+  const objLiteralUnguarded = objLiteral.replace(
+    'if (steps.length === 0) return { pct: 0 }',
+    'const zero = 0',
+  )
+  ok(
+    'D2 去掉那层守卫后确实翻红(锁住的是可达性,不是巧合)',
+    findUnguardedLengthDivisors(objLiteralUnguarded).length === 1,
+  )
   // 常量数组豁免的三条成对锁:带类型标注的顶格非空字面量恒 ≥1(实测两处假阳即此型);
   // 空字面量、函数内的局部同名数组都不得享受豁免,否则豁免会变成白名单。
   const typedConstArray = [
@@ -329,9 +340,15 @@ export function selfTest() {
     '  return angleStep',
     '}',
   ].join('\n')
-  ok('D2 放过顶格带类型标注的非空常量数组', findUnguardedLengthDivisors(typedConstArray).length === 0)
+  ok(
+    'D2 放过顶格带类型标注的非空常量数组',
+    findUnguardedLengthDivisors(typedConstArray).length === 0,
+  )
   const emptyConstArray = typedConstArray.replace('= [{ key: "a", label: "A" }]', '= []')
-  ok('D2 不放过空字面量常量数组(摘掉元素即翻红)', findUnguardedLengthDivisors(emptyConstArray).length === 1)
+  ok(
+    'D2 不放过空字面量常量数组(摘掉元素即翻红)',
+    findUnguardedLengthDivisors(emptyConstArray).length === 1,
+  )
   const localArray = [
     'function Chart() {',
     '  const data = [1, 2]',
@@ -392,7 +409,8 @@ function main() {
     console.error('❌ 两面旗同给(§0.4)⇒ 未判定')
     return 2
   }
-  const face = faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
+  const face =
+    faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
   let files
   try {
     files = faceFiles(face)
@@ -414,7 +432,8 @@ function main() {
       console.error('❌ 锚点面 HEAD^ 取不到 ⇒ 未判定')
       return 2
     }
-    anchorTexts = aRev === 'HEAD^' ? readFixedRev('HEAD^', files) : readFaceBatch(ROOT, 'head', files)
+    anchorTexts =
+      aRev === 'HEAD^' ? readFixedRev('HEAD^', files) : readFaceBatch(ROOT, 'head', files)
   } catch (e) {
     console.error(`❌ 被审面(${face})正文取不到:${e?.message ?? e} ⇒ 未判定`)
     return 2
@@ -430,7 +449,12 @@ function main() {
     }
     const code = maskCommentsAndStrings(src)
     for (const h of findOverwrittenIntervalHandles(code))
-      findings.push({ dim: 'D1', file, line: lineOf(src, h.at), what: `${h.holder}.current 被覆盖,同一函数体内未见先停旧` })
+      findings.push({
+        dim: 'D1',
+        file,
+        line: lineOf(src, h.at),
+        what: `${h.holder}.current 被覆盖,同一函数体内未见先停旧`,
+      })
     // 测试面不判 D2:断言里出现 sum / edges.length 是在算期望值,不是给用户看的读数
     if (/__tests__/.test(file) || /\.test\.tsx?$/.test(file)) continue
     const curD2 = findUnguardedLengthDivisors(code)
@@ -475,8 +499,7 @@ function main() {
   return 0
 }
 
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   process.exit(main())
 }

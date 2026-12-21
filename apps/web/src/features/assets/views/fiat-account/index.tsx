@@ -5,6 +5,7 @@
 'use client'
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
@@ -233,7 +234,6 @@ export default function FiatAccountView() {
   React.useEffect(() => {
     if (!usdtOrderId) return
     let cancelled = false
-    let timer: number | undefined
     const check = async () => {
       try {
         const r = await fetchApi<{ status: string }>(
@@ -255,7 +255,7 @@ export default function FiatAccountView() {
       }
     }
     void check()
-    timer = window.setInterval(() => void check(), 5000)
+    const timer = window.setInterval(() => void check(), 5000)
     return () => {
       cancelled = true
       if (timer) window.clearInterval(timer)
@@ -336,7 +336,7 @@ export default function FiatAccountView() {
         toast.error(errorText(r, '兑换失败'))
         return
       }
-      toast.success(`已按 1:1 兑换 ${fmt(r.data.amountCents)} 智汇值`)
+      toast.success(`已按 1 元 = 100 智汇值兑换 ${formatZhihui(r.data.amountCents)} 智汇值`)
       setExchangeYuan('')
       await refresh()
     } catch (e) {
@@ -408,7 +408,7 @@ export default function FiatAccountView() {
         <div>
           <h2 className="text-heading font-semibold">真钱账户</h2>
           <p className="text-body text-muted-foreground mt-1">
-            先储值真钱，再按 1:1 自己手动兑换成智汇值；充值本金可按原路退回，赠送金额不可提现。
+            先储值真钱，再按 1 元 = 100 智汇值自己手动兑换；充值本金可按原路退回，赠送金额不可提现。
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void refresh()}>
@@ -419,19 +419,20 @@ export default function FiatAccountView() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
-          ['可用真钱', acc.availableCents],
-          ['充值本金（可原路退回）', acc.principalCents],
-          ['收益（可提现）', acc.profitCents],
-          ['赠金（不可提现）', acc.giftCents],
-          ['提现冻结', acc.frozenCents],
-          ['可用智汇值', availableZhihuiCents(summary.zhihuiValue)],
-        ].map(([label, cents]) => (
-          <Card key={String(label)}>
+          { label: '可用真钱', value: fmt(acc.availableCents) },
+          { label: '充值本金（可原路退回）', value: fmt(acc.principalCents) },
+          { label: '收益（可提现）', value: fmt(acc.profitCents) },
+          { label: '赠金（不可提现）', value: fmt(acc.giftCents) },
+          { label: '提现冻结', value: fmt(acc.frozenCents) },
+          {
+            label: '可用智汇值',
+            value: formatZhihui(availableZhihuiCents(summary.zhihuiValue)),
+          },
+        ].map((item) => (
+          <Card key={item.label}>
             <CardContent className="p-4">
-              <div className="text-label text-muted-foreground">{label}</div>
-              <div className="mt-1.5 text-display font-semibold tabular-nums">
-                {fmt(Number(cents))}
-              </div>
+              <div className="text-label text-muted-foreground">{item.label}</div>
+              <div className="mt-1.5 text-display font-semibold tabular-nums">{item.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -557,7 +558,7 @@ export default function FiatAccountView() {
 
         <Card>
           <CardContent className="space-y-3 p-4">
-            <div className="font-semibold">手动兑换智汇值（1 元 = 1 智汇值）</div>
+            <div className="font-semibold">手动兑换智汇值（1 元 = 100 智汇值）</div>
             <div className="text-label text-muted-foreground">
               可用真钱 {fmt(acc.availableCents)}；兑换后不可撤回，按「赠金 → 收益 → 本金」扣减。
             </div>

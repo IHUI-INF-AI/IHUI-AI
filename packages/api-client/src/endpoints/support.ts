@@ -18,15 +18,15 @@
  * 注:notification.ts 既有 customer-service 封装(createCustomerServiceSession 等)
  * 是 IM 会话形态(topic/category + PageData),与工单中心字段契约不同,故本文件另立。
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult, CustomerServicePriority, CustomerServiceStatus } from '@ihui/types'
 
 import { fetchApi } from '../client.js'
 
-/** 工单状态(对齐 web apps/web/app/(main)/support/types.ts TicketStatus)。 */
-export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
+/** 工单状态(取值词表唯一来源:@ihui/types CUSTOMER_SERVICE_STATUSES)。 */
+export type SupportTicketStatus = CustomerServiceStatus
 
-/** 工单优先级(对齐 web types.ts TicketPriority)。 */
-export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
+/** 工单优先级(取值词表唯一来源:@ihui/types CUSTOMER_SERVICE_PRIORITIES)。 */
+export type SupportTicketPriority = CustomerServicePriority
 
 /** 工单分类(对齐 web types.ts Category)。 */
 export interface SupportCategory {

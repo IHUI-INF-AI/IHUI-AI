@@ -19,67 +19,25 @@ import type {
 } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import {
-  CONVERSATION_IMPORT_EXTENSIONS,
   CONVERSATION_IMPORT_MAX_FILE_SIZE,
+  CONVERSATION_IMPORT_PANEL_SOURCES,
+  type ConversationImportPanelSourceSpec,
+  formatConversationImportDateLabel,
+  toConversationImportHistoryStatus,
+  toConversationImportPanelSource,
 } from '@ihui/shared/import-analysis/source-catalog'
 
 /** 客户端预校验上限:与 api 侧 PARSE_UPLOAD_MAX_BYTES / ai-service 上传上限同值(20MiB) */
 export const MAX_IMPORT_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 
-/** 来源目录:label/hint 走 i18n,extensions 是**客户端预校验**用的后缀白名单 */
-export interface ImportSourceSpec {
-  value: ConversationImportSource
-  labelKey: string
-  hintKey: string
-  extensions: readonly string[]
-}
+/** 来源目录条目(= 共享面板来源规格;保留本端导出名兼容既有调用方) */
+export type ImportSourceSpec = ConversationImportPanelSourceSpec
 
-export const IMPORT_SOURCES: readonly ImportSourceSpec[] = [
-  {
-    value: 'claude_code',
-    labelKey: 'conversationImport.sourceClaudeCode',
-    hintKey: 'conversationImport.sourceClaudeCodeHint',
-    extensions: CONVERSATION_IMPORT_EXTENSIONS.claude_code,
-  },
-  {
-    value: 'codex',
-    labelKey: 'conversationImport.sourceCodex',
-    hintKey: 'conversationImport.sourceCodexHint',
-    extensions: CONVERSATION_IMPORT_EXTENSIONS.codex,
-  },
-  {
-    value: 'cursor',
-    labelKey: 'conversationImport.sourceCursor',
-    hintKey: 'conversationImport.sourceCursorHint',
-    extensions: CONVERSATION_IMPORT_EXTENSIONS.cursor,
-  },
-  {
-    value: 'aider',
-    labelKey: 'conversationImport.sourceAider',
-    hintKey: 'conversationImport.sourceAiderHint',
-    extensions: CONVERSATION_IMPORT_EXTENSIONS.aider,
-  },
-  {
-    // 微信导出物是归档包/纯文本,与其余四源的 jsonl/sqlite 家族完全不同(与 web/RN 同口径)
-    value: 'wechat',
-    labelKey: 'conversationImport.sourceWechat',
-    hintKey: 'conversationImport.sourceWechatHint',
-    extensions: CONVERSATION_IMPORT_EXTENSIONS.wechat,
-  },
-]
+export const IMPORT_SOURCES: readonly ImportSourceSpec[] = CONVERSATION_IMPORT_PANEL_SOURCES
 
-/** 字符串 → 后端来源枚举(穷举收窄,无 cast / 无 any);未知值一律 undefined */
+/** 字符串 → 后端来源枚举(面板五源内穷举收窄,未知值一律 undefined) */
 export function toImportSource(value: string): ConversationImportSource | undefined {
-  switch (value) {
-    case 'claude_code':
-    case 'codex':
-    case 'cursor':
-    case 'aider':
-    case 'wechat':
-      return value
-    default:
-      return undefined
-  }
+  return toConversationImportPanelSource(value)
 }
 
 export function findImportSource(value: string): ImportSourceSpec | undefined {
@@ -103,9 +61,7 @@ export function hasAllowedExtension(
 
 /** ISO 时间 → YYYY-MM-DD(不可解析时退化为原串前 10 位,避免抛 Invalid Date) */
 export function toDateLabel(value?: string | null): string {
-  if (!value) return ''
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? value.slice(0, 10) : parsed.toISOString().slice(0, 10)
+  return formatConversationImportDateLabel(value)
 }
 
 /** 预览行:id 即 /parse 响应数组下标,提交时按它取回原始会话 */
@@ -315,13 +271,6 @@ export function summarizeFailureReasons(
 export type ImportHistoryStatus = 'success' | 'partial' | 'failed' | 'unknown'
 
 export function toHistoryStatus(status: string): ImportHistoryStatus {
-  switch (status) {
-    case 'success':
-    case 'partial':
-    case 'failed':
-      return status
-    default:
-      return 'unknown'
-  }
+  return toConversationImportHistoryStatus(status)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

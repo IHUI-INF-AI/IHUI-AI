@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 端口注册表守门脚本(2026-07-22 立)
  *
@@ -37,6 +36,7 @@
  *   取材面旗(仅作用于 P0/P1 的两份输入):默认 HEAD blob / --staged 索引 blob / --worktree 人工逃生舱,
  *   两面旗同给 ⇒ exit 2。扫描 corpus 的口径一字未动(仍按 cwd 的工作树读,见下方"为什么扫描面不迁")。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 // 两份登记表输入走统一取材层(守门 118:改了判据面不许散写 git / 不许按磁盘判被审内容)。
@@ -82,7 +82,11 @@ export function deriveRegisteredPorts(reg) {
     return { ports, problems: ['注册表缺 registered_ports 数组(不回落任何手抄清单)'], entries: 0 }
   }
   if (list.length === 0) {
-    return { ports, problems: ['registered_ports 为空数组(空扫不派生,拒绝当作"无认领端口"继续判)'], entries: 0 }
+    return {
+      ports,
+      problems: ['registered_ports 为空数组(空扫不派生,拒绝当作"无认领端口"继续判)'],
+      entries: 0,
+    }
   }
   list.forEach((entry, i) => {
     const got = expandRegisteredEntry(entry)
@@ -167,19 +171,30 @@ export function comparePortSets(docPorts, derivedPorts) {
   return { onlyDoc, onlyDerived }
 }
 
-
 // 豁免的非 88xx 端口(容器内部 / CI / 第三方)
 const EXEMPT_PORTS = new Set([
   // Docker 容器内部端口
-  5432, 6379, 4317, 4318, 16686, 9090, 9100, 3100,
+  5432,
+  6379,
+  4317,
+  4318,
+  16686,
+  9090,
+  9100,
+  3100,
   // CI/测试默认端口(GitHub Actions service containers)
   9091, // Prometheus 旧映射(CI 兼容)
   // 第三方服务端口
-  587, 465, 25, // SMTP
-  443, 80, // HTTP/HTTPS
+  587,
+  465,
+  25, // SMTP
+  443,
+  80, // HTTP/HTTPS
   22, // SSH
   8888, // OTel Collector 自身 metrics(容器内部)
-  14250, 14268, 14269, // Jaeger 内部
+  14250,
+  14268,
+  14269, // Jaeger 内部
   13133, // OTel Collector 内部健康检查
   9080, // Promtail 内部健康检查
   1025, // mock SMTP(开发工具)
@@ -328,10 +343,16 @@ export function checkPort(port, registered) {
   }
   // 88xx 范围但未注册
   if (port >= 8800 && port <= 8899) {
-    return { compliant: false, reason: `88xx 端口 ${port} 未在注册表中注册(见 docs/port-management.md §2)` }
+    return {
+      compliant: false,
+      reason: `88xx 端口 ${port} 未在注册表中注册(见 docs/port-management.md §2)`,
+    }
   }
   // 非 88xx 端口
-  return { compliant: false, reason: `非 88xx 端口 ${port}(dev/宿主端口必须以 88 开头,见 docs/port-management.md §3)` }
+  return {
+    compliant: false,
+    reason: `非 88xx 端口 ${port}(dev/宿主端口必须以 88 开头,见 docs/port-management.md §3)`,
+  }
 }
 
 // ============================================================
@@ -346,11 +367,7 @@ export const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '�
  * 默认档判 HEAD,与 36/124/93/98 一致(共享工作树常年滞后 HEAD,按磁盘判会在恒红/假绿之间跳)。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /**
@@ -371,11 +388,21 @@ export function readRegistryInputs(root, face) {
     }
   } catch (e) {
     const known = e instanceof Undetermined
-    return { ok: false, reason: `${FACE_TXT[face]} 取材失败${known ? '' : '(未预期异常)'}:${String(e && e.message ? e.message : e).split('\n')[0].slice(0, 200)}` }
+    return {
+      ok: false,
+      reason: `${FACE_TXT[face]} 取材失败${known ? '' : '(未预期异常)'}:${String(
+        e && e.message ? e.message : e,
+      )
+        .split('\n')[0]
+        .slice(0, 200)}`,
+    }
   }
   const missing = rels.filter((_, i) => texts[i] === null || texts[i] === undefined)
   if (missing.length > 0) {
-    return { ok: false, reason: `${FACE_TXT[face]} 取不到 ${missing.join(' / ')}(该面上没有这份登记表)` }
+    return {
+      ok: false,
+      reason: `${FACE_TXT[face]} 取不到 ${missing.join(' / ')}(该面上没有这份登记表)`,
+    }
   }
   return { ok: true, registryText: texts[0], docText: texts[1] }
 }
@@ -392,7 +419,9 @@ export function evaluateRegistryParity({ registryText, docText }) {
     reg = JSON.parse(String(registryText))
   } catch (e) {
     out.status = 'derivedFail'
-    out.lines.push(`❌ P0 无法判定:注册表 ${REGISTRY_REL} JSON 解析失败(${String(e.message).slice(0, 120)})`)
+    out.lines.push(
+      `❌ P0 无法判定:注册表 ${REGISTRY_REL} JSON 解析失败(${String(e.message).slice(0, 120)})`,
+    )
     return out
   }
   const derived = deriveRegisteredPorts(reg)
@@ -403,13 +432,13 @@ export function evaluateRegistryParity({ registryText, docText }) {
   }
   out.registered = derived.ports
   out.lines.push(
-    `   🧮 P0 派生认领清单:${REGISTRY_REL}.registered_ports → ${derived.ports.size} 个端口(${derived.entries} 条认领项),代码侧零手抄`
+    `   🧮 P0 派生认领清单:${REGISTRY_REL}.registered_ports → ${derived.ports.size} 个端口(${derived.entries} 条认领项),代码侧零手抄`,
   )
   const doc = parseDocPortTable(docText)
   if (doc.rows === 0 || doc.ports.size === 0) {
     out.status = 'undetermined'
     out.lines.push(
-      `⚠️ P1 未判定:${DOC_REL} §2 表格里枚举到 ${doc.rows} 行端口(0 行 ⇒ 判据看不见文档侧,不得记为"一致")`
+      `⚠️ P1 未判定:${DOC_REL} §2 表格里枚举到 ${doc.rows} 行端口(0 行 ⇒ 判据看不见文档侧,不得记为"一致")`,
     )
     return out
   }
@@ -420,20 +449,22 @@ export function evaluateRegistryParity({ registryText, docText }) {
   out.derivedCount = derived.ports.size
   if (onlyDoc.length === 0 && onlyDerived.length === 0) {
     out.lines.push(
-      `   ✅ P1 双向对账:${DOC_REL} §2 ${doc.ports.size} 槽 ≡ 派生集 ${derived.ports.size} 槽(文档多报 0 / 注册表多认领 0)`
+      `   ✅ P1 双向对账:${DOC_REL} §2 ${doc.ports.size} 槽 ≡ 派生集 ${derived.ports.size} 槽(文档多报 0 / 注册表多认领 0)`,
     )
     return out
   }
   out.parityRed = true
-  out.lines.push(`   ⚠️ P1 双向对账不一致(文档侧 ${doc.ports.size} 槽 / 派生集 ${derived.ports.size} 槽):`)
+  out.lines.push(
+    `   ⚠️ P1 双向对账不一致(文档侧 ${doc.ports.size} 槽 / 派生集 ${derived.ports.size} 槽):`,
+  )
   if (onlyDoc.length > 0) {
     out.lines.push(
-      `      文档多报(§2 写了而 ${REGISTRY_REL} 没认领):${onlyDoc.join(', ')} —— 出路:在 registered_ports 认领它,或把 §2 那一行改成不占口的叙述`
+      `      文档多报(§2 写了而 ${REGISTRY_REL} 没认领):${onlyDoc.join(', ')} —— 出路:在 registered_ports 认领它,或把 §2 那一行改成不占口的叙述`,
     )
   }
   if (onlyDerived.length > 0) {
     out.lines.push(
-      `      注册表多认领(派生集有而 §2 没写):${onlyDerived.join(', ')} —— 出路:按 §3.1 在 §2 补一行(端口 + 服务名 + 配置文件),不得只改代码`
+      `      注册表多认领(派生集有而 §2 没写):${onlyDerived.join(', ')} —— 出路:按 §3.1 在 §2 补一行(端口 + 服务名 + 配置文件),不得只改代码`,
     )
   }
   return out
@@ -501,7 +532,7 @@ function main() {
   if (!parity.registered) {
     for (const l of parity.lines) console.error(l)
     console.error(
-      `   ⇒ 无法判定:${parity.status === 'derivedFail' ? 'P0 派生不出来' : 'P0/P1 的输入在该面上取不到'} —— 没有认领清单时端口合规性无从判(exit 2)`
+      `   ⇒ 无法判定:${parity.status === 'derivedFail' ? 'P0 派生不出来' : 'P0/P1 的输入在该面上取不到'} —— 没有认领清单时端口合规性无从判(exit 2)`,
     )
     return 2
   }
@@ -579,7 +610,9 @@ function main() {
   }
 
   console.log('⚠️  端口注册表守门提醒(warn-only,不阻塞 commit;exit 0,违规只提醒)')
-  console.log(`   扫描 ${scannedCount} 个文件,发现 ${warnings.length} 处端口引用需确认:${skippedNote}`)
+  console.log(
+    `   扫描 ${scannedCount} 个文件,发现 ${warnings.length} 处端口引用需确认:${skippedNote}`,
+  )
   console.log()
 
   for (const w of warnings) {
@@ -591,7 +624,7 @@ function main() {
   console.log()
   console.log('   📋 规则参考:docs/port-management.md')
   console.log(
-    `   📋 已注册端口:派生自 ${REGISTRY_REL}.registered_ports(${registered.size} 槽;段位语义见 §3.3,认领清单见 §2)`
+    `   📋 已注册端口:派生自 ${REGISTRY_REL}.registered_ports(${registered.size} 槽;段位语义见 §3.3,认领清单见 §2)`,
   )
   console.log('   💡 如确需使用非 88xx 端口(如 CI/容器内部),请确认属于豁免场景')
   console.log()

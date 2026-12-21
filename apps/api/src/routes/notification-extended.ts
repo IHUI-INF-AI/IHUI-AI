@@ -6,6 +6,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
+import { DEFAULT_NOTIFICATION_PREFERENCE_TYPES } from '@ihui/types'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { authenticate } from '../plugins/auth.js'
 import { requireAdminRouteGuard } from '../plugins/require-permission.js'
@@ -147,9 +148,7 @@ function serializeNotificationPreferences(row: Record<string, unknown>) {
     smsEnabled: row.sms_enabled === true,
     pushEnabled: row.push_enabled === true,
     inAppEnabled: row.in_app_enabled === true,
-    types: Array.isArray(row.types)
-      ? row.types
-      : ['system', 'order', 'project', 'comment', 'mention'],
+    types: Array.isArray(row.types) ? row.types : [...DEFAULT_NOTIFICATION_PREFERENCE_TYPES],
     quietHoursEnabled: row.quiet_hours_enabled === true,
     quietHoursStart: row.quiet_hours_start ?? null,
     quietHoursEnd: row.quiet_hours_end ?? null,
@@ -179,147 +178,163 @@ export const notificationExtendedRoutes: FastifyPluginAsync = async (server) => 
   // -------------------------------------------------------------------------
   // GET /notifications/channels - 通知渠道列表
   // -------------------------------------------------------------------------
-  server.get('/notifications/channels', { preHandler: requireAdminRouteGuard }, async (request, reply) => {
-    const q = z
-      .object({
-        page: z.string().optional(),
-        pageSize: z.string().optional(),
-        type: z.string().optional(),
-        isActive: z.string().optional(),
-      })
-      .parse(request.query)
-    const { page, pageSize } = parsePaging(q)
-    const offset = (page - 1) * pageSize
-    const conds: SQL[] = []
-    if (q.type) conds.push(sql`"type" = ${q.type}`)
-    if (q.isActive !== undefined) {
-      conds.push(sql`"is_active" = ${q.isActive === 'true'}`)
-    }
-    const where = conds.length > 0 ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``
-    try {
-      const rows = await db.execute(
-        sql`SELECT id, name, type, config, is_active, remark, created_at, updated_at
+  server.get(
+    '/notifications/channels',
+    { preHandler: requireAdminRouteGuard },
+    async (request, reply) => {
+      const q = z
+        .object({
+          page: z.string().optional(),
+          pageSize: z.string().optional(),
+          type: z.string().optional(),
+          isActive: z.string().optional(),
+        })
+        .parse(request.query)
+      const { page, pageSize } = parsePaging(q)
+      const offset = (page - 1) * pageSize
+      const conds: SQL[] = []
+      if (q.type) conds.push(sql`"type" = ${q.type}`)
+      if (q.isActive !== undefined) {
+        conds.push(sql`"is_active" = ${q.isActive === 'true'}`)
+      }
+      const where = conds.length > 0 ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``
+      try {
+        const rows = await db.execute(
+          sql`SELECT id, name, type, config, is_active, remark, created_at, updated_at
             FROM notification_channels
             ${where}
             ORDER BY created_at DESC
             LIMIT ${pageSize} OFFSET ${offset}`,
-      )
-      const countRows = await db.execute(
-        sql`SELECT count(*)::int AS count FROM notification_channels ${where}`,
-      )
-      const total = (countRows[0] as { count?: number } | undefined)?.count ?? 0
-      return reply.send(
-        success({
-          list: (rows as Record<string, unknown>[]).map(maskChannelRow),
-          total,
-          page,
-          pageSize,
-        }),
-      )
-    } catch (e) {
-      request.log.error(e)
-      return reply.status(500).send(error(500, '查询通知渠道列表失败'))
-    }
-  })
+        )
+        const countRows = await db.execute(
+          sql`SELECT count(*)::int AS count FROM notification_channels ${where}`,
+        )
+        const total = (countRows[0] as { count?: number } | undefined)?.count ?? 0
+        return reply.send(
+          success({
+            list: (rows as Record<string, unknown>[]).map(maskChannelRow),
+            total,
+            page,
+            pageSize,
+          }),
+        )
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '查询通知渠道列表失败'))
+      }
+    },
+  )
 
   // -------------------------------------------------------------------------
   // POST /notifications/channels - 新增渠道
   // -------------------------------------------------------------------------
-  server.post('/notifications/channels', { preHandler: requireAdminRouteGuard }, async (request, reply) => {
-    const parsed = createChannelSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    const { name, type, config, isActive, remark } = parsed.data
-    try {
-      const rows = await db.execute(
-        sql`INSERT INTO notification_channels (name, type, config, is_active, remark, created_at, updated_at)
+  server.post(
+    '/notifications/channels',
+    { preHandler: requireAdminRouteGuard },
+    async (request, reply) => {
+      const parsed = createChannelSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { name, type, config, isActive, remark } = parsed.data
+      try {
+        const rows = await db.execute(
+          sql`INSERT INTO notification_channels (name, type, config, is_active, remark, created_at, updated_at)
             VALUES (${name}, ${type}, ${config ? JSON.stringify(config) : null}, ${isActive ?? true},
                     ${remark ?? null}, NOW(), NOW())
             RETURNING id, name, type, config, is_active, remark, created_at, updated_at`,
-      )
-      const row = (rows as Record<string, unknown>[])[0]
-      return reply.status(201).send(success(row ? maskChannelRow(row) : row))
-    } catch (e) {
-      request.log.error(e)
-      return reply.status(500).send(error(500, '创建通知渠道失败'))
-    }
-  })
+        )
+        const row = (rows as Record<string, unknown>[])[0]
+        return reply.status(201).send(success(row ? maskChannelRow(row) : row))
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '创建通知渠道失败'))
+      }
+    },
+  )
 
   // -------------------------------------------------------------------------
   // PUT /notifications/channels/:id - 修改渠道
   // -------------------------------------------------------------------------
-  server.put('/notifications/channels/:id', { preHandler: requireAdminRouteGuard }, async (request, reply) => {
-    const paramParsed = idParamSchema.safeParse(request.params)
-    if (!paramParsed.success) {
-      return reply.status(400).send(error(400, '无效的 ID'))
-    }
-    const parsed = updateChannelSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    const { id } = paramParsed.data
-    const body = parsed.data
-    const sets: SQL[] = []
-    if (body.name !== undefined) sets.push(sql`"name" = ${body.name}`)
-    if (body.type !== undefined) sets.push(sql`"type" = ${body.type}`)
-    if (body.isActive !== undefined) sets.push(sql`"is_active" = ${body.isActive}`)
-    if (body.remark !== undefined) sets.push(sql`"remark" = ${body.remark}`)
-    if (sets.length === 0 && body.config === undefined) {
-      return reply.status(400).send(error(400, '无更新字段'))
-    }
-    sets.push(sql`"updated_at" = NOW()`)
-    try {
-      if (body.config !== undefined) {
-        // 掩码更新语义:config 中值为 '***' 的键保持库中原值不变
-        const existingRows = await db.execute(
-          sql`SELECT config FROM notification_channels WHERE id = ${id} LIMIT 1`,
-        )
-        const existingRow = (existingRows as Record<string, unknown>[])[0]
-        if (!existingRow) return reply.status(404).send(error(404, '通知渠道不存在'))
-        const mergedConfig = mergeMaskedConfig(
-          body.config,
-          parseChannelConfig(existingRow.config),
-        )
-        sets.push(sql`"config" = ${JSON.stringify(mergedConfig)}`)
+  server.put(
+    '/notifications/channels/:id',
+    { preHandler: requireAdminRouteGuard },
+    async (request, reply) => {
+      const paramParsed = idParamSchema.safeParse(request.params)
+      if (!paramParsed.success) {
+        return reply.status(400).send(error(400, '无效的 ID'))
       }
-      const rows = await db.execute(
-        sql`UPDATE notification_channels
+      const parsed = updateChannelSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { id } = paramParsed.data
+      const body = parsed.data
+      const sets: SQL[] = []
+      if (body.name !== undefined) sets.push(sql`"name" = ${body.name}`)
+      if (body.type !== undefined) sets.push(sql`"type" = ${body.type}`)
+      if (body.isActive !== undefined) sets.push(sql`"is_active" = ${body.isActive}`)
+      if (body.remark !== undefined) sets.push(sql`"remark" = ${body.remark}`)
+      if (sets.length === 0 && body.config === undefined) {
+        return reply.status(400).send(error(400, '无更新字段'))
+      }
+      sets.push(sql`"updated_at" = NOW()`)
+      try {
+        if (body.config !== undefined) {
+          // 掩码更新语义:config 中值为 '***' 的键保持库中原值不变
+          const existingRows = await db.execute(
+            sql`SELECT config FROM notification_channels WHERE id = ${id} LIMIT 1`,
+          )
+          const existingRow = (existingRows as Record<string, unknown>[])[0]
+          if (!existingRow) return reply.status(404).send(error(404, '通知渠道不存在'))
+          const mergedConfig = mergeMaskedConfig(
+            body.config,
+            parseChannelConfig(existingRow.config),
+          )
+          sets.push(sql`"config" = ${JSON.stringify(mergedConfig)}`)
+        }
+        const rows = await db.execute(
+          sql`UPDATE notification_channels
             SET ${sql.join(sets, sql`, `)}
             WHERE id = ${id}
             RETURNING id, name, type, config, is_active, remark, created_at, updated_at`,
-      )
-      const row = (rows as Record<string, unknown>[])[0]
-      if (!row) return reply.status(404).send(error(404, '通知渠道不存在'))
-      return reply.send(success(maskChannelRow(row)))
-    } catch (e) {
-      request.log.error(e)
-      return reply.status(500).send(error(500, '更新通知渠道失败'))
-    }
-  })
+        )
+        const row = (rows as Record<string, unknown>[])[0]
+        if (!row) return reply.status(404).send(error(404, '通知渠道不存在'))
+        return reply.send(success(maskChannelRow(row)))
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '更新通知渠道失败'))
+      }
+    },
+  )
 
   // -------------------------------------------------------------------------
   // DELETE /notifications/channels/:id - 删除渠道
   // -------------------------------------------------------------------------
-  server.delete('/notifications/channels/:id', { preHandler: requireAdminRouteGuard }, async (request, reply) => {
-    const parsed = idParamSchema.safeParse(request.params)
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, '无效的 ID'))
-    }
-    const { id } = parsed.data
-    try {
-      const rows = await db.execute(
-        sql`DELETE FROM notification_channels WHERE id = ${id} RETURNING id`,
-      )
-      if ((rows as Record<string, unknown>[]).length === 0) {
-        return reply.status(404).send(error(404, '通知渠道不存在'))
+  server.delete(
+    '/notifications/channels/:id',
+    { preHandler: requireAdminRouteGuard },
+    async (request, reply) => {
+      const parsed = idParamSchema.safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, '无效的 ID'))
       }
-      return reply.send(success({ id, deleted: (rows as Record<string, unknown>[]).length > 0 }))
-    } catch (e) {
-      request.log.error(e)
-      return reply.status(500).send(error(500, '删除通知渠道失败'))
-    }
-  })
+      const { id } = parsed.data
+      try {
+        const rows = await db.execute(
+          sql`DELETE FROM notification_channels WHERE id = ${id} RETURNING id`,
+        )
+        if ((rows as Record<string, unknown>[]).length === 0) {
+          return reply.status(404).send(error(404, '通知渠道不存在'))
+        }
+        return reply.send(success({ id, deleted: (rows as Record<string, unknown>[]).length > 0 }))
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '删除通知渠道失败'))
+      }
+    },
+  )
 
   // -------------------------------------------------------------------------
   // GET /notifications/preferences - 用户通知偏好
@@ -346,7 +361,7 @@ export const notificationExtendedRoutes: FastifyPluginAsync = async (server) => 
             smsEnabled: false,
             pushEnabled: true,
             inAppEnabled: true,
-            types: ['system', 'order', 'project', 'comment', 'mention'],
+            types: [...DEFAULT_NOTIFICATION_PREFERENCE_TYPES],
             quietHoursEnabled: false,
             quietHoursStart: null,
             quietHoursEnd: null,
@@ -409,7 +424,7 @@ export const notificationExtendedRoutes: FastifyPluginAsync = async (server) => 
                     ${smsEnabled ?? false},
                     ${pushEnabled ?? true},
                     ${inAppEnabled ?? true},
-                    ${JSON.stringify(types ?? ['system', 'order', 'project', 'comment', 'mention'])},
+                    ${JSON.stringify(types ?? DEFAULT_NOTIFICATION_PREFERENCE_TYPES)},
                     ${quietHoursEnabled ?? false},
                     ${quietHoursStart ?? null},
                     ${quietHoursEnd ?? null},

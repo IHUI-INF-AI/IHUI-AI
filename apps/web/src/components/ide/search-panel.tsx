@@ -28,7 +28,7 @@ import {
   History,
   X,
 } from 'lucide-react'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface SearchResult {
   filename: string

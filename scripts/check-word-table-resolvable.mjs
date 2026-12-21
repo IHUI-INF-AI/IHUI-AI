@@ -73,6 +73,7 @@
  *   node scripts/check-word-table-resolvable.mjs --self-test   # 注入违规 + 反例自证
  * 紧急跳过:HUSKY_SKIP_WORD_TABLE_RESOLVABLE=1 git commit ...
  */
+import { blankJsComments } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -388,8 +389,7 @@ function matchBrace(s, open) {
 /** 剥注释:块注释与整行行注释(判据不得被注释里的示例骗到)。
  *  用**空格填充**而非删除 —— 行列偏移必须与原文件一致,报错才指得到真行号。 */
 export function stripComments(src) {
-  const blank = (s) => s.replace(/[^\n]/g, ' ')
-  return src.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank)
+  return blankJsComments(src)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1630,9 +1630,7 @@ function selfTest() {
   // 锚定成立靠的是**别的端**那份顶层同名绝对键(真实事故里就是 mobile-rn);消费端视图里只有 chat.<键>
   const nsCorpus = new Set(NS_KEYS)
   const nsLeafMap = (missing = []) =>
-    new Map(
-      NS_KEYS.filter((k) => !missing.includes(k)).map((k) => [`chat.${k}`, `V:chat.${k}`]),
-    )
+    new Map(NS_KEYS.filter((k) => !missing.includes(k)).map((k) => [`chat.${k}`, `V:chat.${k}`]))
   const nsViews = Object.fromEntries(LANGS.map((l) => [`web/${l}`, nsLeafMap()]))
   t(
     'W3 相对取词:键只在 <ns>.<键> 下存在且五语言齐 ⇒ 不判红(2026-10-19 三面同红的那型)',
@@ -1682,10 +1680,7 @@ function selfTest() {
     '反证:后缀命中但值等于叶子名(静默回显)⇒ 不算命中,照红',
     (() => {
       const echoViews = Object.fromEntries(
-        LANGS.map((l) => [
-          `web/${l}`,
-          new Map(NS_KEYS.map((k) => [`chat.${k}`, `chat.${k}`])),
-        ]),
+        LANGS.map((l) => [`web/${l}`, new Map(NS_KEYS.map((k) => [`chat.${k}`, `chat.${k}`]))]),
       )
       const r = evaluateWordTables({
         tables: nsTable,
@@ -1939,7 +1934,9 @@ function selfTest() {
   // ── W6 散落取词(2026-09-25 补):形状 / 后缀吸收 / 棘轮 / 真实事故文件 ──
   // 宇宙按 buildKeyUniverse 同一套后缀构造铺(自检不得另立第二份真相)
   const w6universe = new Set(
-    ['footer.platforms.retiredWorkflow', 'search.title', 'history.title'].flatMap((p) => keySuffixes(p)),
+    ['footer.platforms.retiredWorkflow', 'search.title', 'history.title'].flatMap((p) =>
+      keySuffixes(p),
+    ),
   )
   const w6src = [
     'const MENU_ITEMS: HomeMenuItem[] = [',

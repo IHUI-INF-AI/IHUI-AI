@@ -7,6 +7,7 @@ import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
 import { View, Text, Input, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState, useMemo, useRef, useEffect, useCallback, type ReactNode } from 'react'
+import { MOBILE_LOGIN_TABS, type MobileLoginTab } from '@ihui/types'
 import { useUserStore } from '@/stores/user'
 import { sendSmsCode, loginBySms, loginByPassword, sendEmailCode, loginByEmailCode } from '@/api'
 import { useLoginForm, type LoginApiResult, type LoginUser } from '@ihui/shared/hooks'
@@ -27,9 +28,9 @@ import {
   resolveProviderConfig,
 } from '@/lib/tenant-providers'
 
-/** 登录 tab(对齐 mobile-rn LoginScreen TABS:邮箱验证码/手机验证码/密码) */
-type LoginTab = 'email' | 'phone' | 'password'
-const LOGIN_TABS: readonly LoginTab[] = ['email', 'phone', 'password']
+/** 登录 tab(与 mobile-rn 共用 @ihui/types 的移动端页签词表:邮箱验证码/手机验证码/密码) */
+type LoginTab = MobileLoginTab
+const LOGIN_TABS: readonly LoginTab[] = MOBILE_LOGIN_TABS
 
 export default function Login() {
   const { t } = useI18n()
@@ -291,7 +292,9 @@ export default function Login() {
 
   function openAgreement(type: 'user' | 'privacy') {
     const url =
-      type === 'user' ? '/pkg-about/about/agreement/index?type=user-agreement' : '/pkg-about/about/privacy'
+      type === 'user'
+        ? '/pkg-about/about/agreement/index?type=user-agreement'
+        : '/pkg-about/about/privacy'
     Taro.navigateTo({ url })
   }
 

@@ -23,7 +23,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMinuteNow } from '@/hooks/use-minute-now'
 import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
-import { formatPrice as formatZhihui } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 
 const SKIP_PATHS = [
   '/login',

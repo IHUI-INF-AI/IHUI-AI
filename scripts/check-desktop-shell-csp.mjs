@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 守门:桌面壳的 CSP 默认拒绝与命令面棘轮（Round 10 遵循统一工程规范）。
  *
@@ -49,7 +48,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 
-import { catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile, selectFace, readFaceMap } from './lib/face-reader.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = process.env.IHUI_GUARDIAN_ROOT || path.resolve(HERE, '..')
@@ -145,9 +144,7 @@ export function countRegisteredCommands(source) {
  * 派生失败由 main 的外层 catch 折成 exit 2,绝不回落工作树。
  */
 function readFace(face, rel) {
-  if (face === 'worktree') return readWorktreeFile(ROOT, rel)
-  const spec = face === 'head' ? `HEAD:${rel}` : `:${rel}`
-  return catBatch(ROOT, [spec]).get(spec) ?? null
+  return readFaceMap(ROOT, face, [rel]).get(rel) ?? null
 }
 
 function readBaseline() {
@@ -323,16 +320,16 @@ function selfTest() {
   check('countRegisteredCommands 单行 3', countRegisteredCommands(src2) === 3)
   // 注释干扰（本判据曾因此少算 14 个）：块注释跨行且含逗号时,
   // 若不剥注释, split(",") 会把注释文字切成 fragment, 命令数被低估。
-  const CLOSE = "*" + "/"
+  const CLOSE = '*' + '/'
   const withComments = [
     'tauri::generate_handler![',
-    "  // 2026-10-09 签到捕获(WP-C):7 条命令,  逗号在注释里",
-    "  checkin::detect,",
-    "  /* 块注释跨行",
-    "     其间含逗号, 与标识符 fake_cmd " + CLOSE,
-    "  checkin::probe,",
-    "  operator::decide,",
-    "]",
+    '  // 2026-10-09 签到捕获(WP-C):7 条命令,  逗号在注释里',
+    '  checkin::detect,',
+    '  /* 块注释跨行',
+    '     其间含逗号, 与标识符 fake_cmd ' + CLOSE,
+    '  checkin::probe,',
+    '  operator::decide,',
+    ']',
   ].join(String.fromCharCode(10))
   check('countRegisteredCommands 剥行注释', countRegisteredCommands(withComments) === 3)
   check(
@@ -344,7 +341,8 @@ function selfTest() {
   return pass === total ? 0 : 1
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+const isMain =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
 if (isMain) {
   try {
     process.exit(main(process.argv.slice(2)))

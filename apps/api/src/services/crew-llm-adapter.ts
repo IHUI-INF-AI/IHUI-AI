@@ -128,7 +128,7 @@ export async function callRealLlm(opts: LlmCallOptions): Promise<LlmCallResult> 
   if (opts.tools && opts.tools.length > 0) body.tools = opts.tools
   if (opts.toolChoice) body.tool_choice = opts.toolChoice
 
-  // 2026-11-26: AI 调用只预检 AI 积分,不再看钱包余额;按 prompt + maxTokens 冻结。
+  // 2026-12-21:按后台模型倍率计费,0 倍率免费模型允许零冻结放行。
   const billingReferenceId = `crew:${opts.sessionId ?? 'adhoc'}:${randomUUID()}`
   if (opts.userId) {
     const promptEstimate = estimateTokens(opts.messages.map((m) => m.content).join('\n'))
@@ -141,9 +141,6 @@ export async function callRealLlm(opts: LlmCallOptions): Promise<LlmCallResult> 
       promptTokens: promptEstimate,
       completionTokens: maxCompletion,
     })
-    if (quote.pricingSource !== 'ai_pricing') {
-      throw new AppError(`模型 ${model} 未配置成本定价,暂不可售`, 503, 'MODEL_PRICING_MISSING')
-    }
     const reservation = await reservePointsUsage({
       userId: opts.userId,
       amount: quote.points,

@@ -175,6 +175,25 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       }
     }
     const tree = g2(['write-tree'])
+    // 2026-12-21 立(李总定规):官网营销页视觉语言红线是**无条件硬门**——land-file 不跑 git 钩子,
+    // 此前能力全景彩色极光版就是走这里 `--no-guard` 零守门直接上线的。本门放在 `if (!noGuard)`
+    // 之前,即使带 `--no-guard` 也绕不过;且不设应急放行变量(视觉风格调整须先获李总同意并改规则)。
+    try {
+      execFileSync(process.execPath, ['scripts/check-marketing-visual-language.mjs', '--staged'], {
+        cwd: CWD,
+        env,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        maxBuffer: 32 * 1024 * 1024,
+        windowsHide: true,
+      })
+    } catch (e) {
+      console.error('❌ 官网营销页视觉语言守门拦下本次入库(无条件硬门,--no-guard 不可绕过):')
+      console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
+      console.error(String(e.stderr ?? '').trim())
+      console.error('处置:把新增的彩色渐变/极光/渐变文字改回语义令牌与品牌黑白语言;风格方向调整须先获李总明确同意。')
+      process.exit(1)
+    }
     // 2026-12-14 立(实证):commit-tree 不跑 git 钩子 —— 这条「写即入库」的捷径此前是
     // **闸门盲区**。当日两枚实证:①`WebPortalScreen.tsx` 裸 `Linking.openURL` 被并发腿的
     // 陈旧树写回 HEAD,单源守门 R18 判 1 却没人拦;②根目录错拼目录 `.iihui-agent/` 进树后
@@ -205,7 +224,7 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         }
       }
     } else {
-      console.error('⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(审计可见)')
+      console.error('⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(官网营销页视觉语言硬门仍已执行,审计可见)')
     }
     const commit = g2(['commit-tree', tree, '-p', parent, '-m', message])
     // CAS:确认 HEAD 还是 we 读到的父提交,否则重来(并发腿推进了)

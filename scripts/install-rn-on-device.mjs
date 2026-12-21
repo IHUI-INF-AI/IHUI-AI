@@ -27,12 +27,17 @@
  *   node scripts/install-rn-on-device.mjs --self-test             # 纯判据夹具(不碰真机)
  * 退出码:0 ok / 1 refused / 2 unjudged 或用法错
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { apkCert, expectedReleaseCert, DEBUG_CERT_SHA256 } from './mobile-release-artifact-check.mjs'
+import {
+  apkCert,
+  expectedReleaseCert,
+  DEBUG_CERT_SHA256,
+} from './mobile-release-artifact-check.mjs'
 import { normalizeCertDigest } from './lib/mobile-download-leg.mjs'
 import { resolveAdb, resolveAndroidPackage, runAdb, listSerials } from './lib/android-toolchain.mjs'
 
@@ -53,7 +58,13 @@ export function judgeInstall({
   const reasons = []
   if (!deviceDigest) reasons.push('取不到机上现装包证书 ⇒ 无法判定一致性(未判定,不代你放行)')
   if (!incomingDigest) reasons.push('取不到待装 APK 证书 ⇒ 无法判定一致性(未判定)')
-  if (reasons.length) return { state: 'unjudged', reasons, onDevice: deviceDigest ? { digest: deviceDigest } : null, incoming: incomingDigest ? { digest: incomingDigest } : null }
+  if (reasons.length)
+    return {
+      state: 'unjudged',
+      reasons,
+      onDevice: deviceDigest ? { digest: deviceDigest } : null,
+      incoming: incomingDigest ? { digest: incomingDigest } : null,
+    }
 
   const same = normalizeCertDigest(deviceDigest) === normalizeCertDigest(incomingDigest)
   const isDebug = normalizeCertDigest(incomingDigest) === normalizeCertDigest(DEBUG_CERT_SHA256)
@@ -93,17 +104,24 @@ export function judgeInstall({
       incoming: { digest: incomingDigest, dn: incomingDn },
     }
   }
-  if (releaseBaseline && normalizeCertDigest(incomingDigest) !== normalizeCertDigest(releaseBaseline)) {
+  if (
+    releaseBaseline &&
+    normalizeCertDigest(incomingDigest) !== normalizeCertDigest(releaseBaseline)
+  ) {
     return {
       state: 'refused',
-      reasons: [`待装包与机上同签名,但都不等于本机正式 keystore 基线 ${normalizeCertDigest(releaseBaseline).slice(0, 16)}… ⇒ 存在第三把签名,请查 keystore 是否被换过。`],
+      reasons: [
+        `待装包与机上同签名,但都不等于本机正式 keystore 基线 ${normalizeCertDigest(releaseBaseline).slice(0, 16)}… ⇒ 存在第三把签名,请查 keystore 是否被换过。`,
+      ],
       onDevice: { digest: deviceDigest, dn: deviceDn },
       incoming: { digest: incomingDigest, dn: incomingDn },
     }
   }
   return {
     state: 'ok',
-    reasons: [`签名一致:${normalizeCertDigest(incomingDigest).slice(0, 16)}…(${incomingDn ?? '?'})`],
+    reasons: [
+      `签名一致:${normalizeCertDigest(incomingDigest).slice(0, 16)}…(${incomingDn ?? '?'})`,
+    ],
     onDevice: { digest: deviceDigest, dn: deviceDn },
     incoming: { digest: incomingDigest, dn: incomingDn },
   }
@@ -113,8 +131,13 @@ export function judgeInstall({
 export function readDeviceCert({ adb, serial, pkg, scratch, pull = runAdb, certifier = apkCert }) {
   const p = pull(adb, ['-s', serial, 'shell', 'pm', 'path', pkg])
   if (!p.ok) return { error: `pm path ${pkg} 失败:${p.error}` }
-  const line = String(p.stdout).split(/\r?\n/).find((l) => l.trim().startsWith('package:') && l.includes('base.apk'))
-  if (!line) return { error: `pm path 输出里没有 base.apk(该包可能是 split apk 或未安装):${String(p.stdout).slice(0, 160)}` }
+  const line = String(p.stdout)
+    .split(/\r?\n/)
+    .find((l) => l.trim().startsWith('package:') && l.includes('base.apk'))
+  if (!line)
+    return {
+      error: `pm path 输出里没有 base.apk(该包可能是 split apk 或未安装):${String(p.stdout).slice(0, 160)}`,
+    }
   const remote = line.trim().slice('package:'.length)
   const local = join(scratch, `${serial}-base.apk`)
   const g = pull(adb, ['-s', serial, 'pull', remote, local])
@@ -141,11 +164,19 @@ export const A11Y_SERVICE_CLASS = 'A11yAutoInstallService'
 export function judgeInstallerSource(dumpsysStdout) {
   const m = /installerPackageName=(\S+)/.exec(String(dumpsysStdout ?? ''))
   if (!m) {
-    return { state: 'unjudged', installer: null, reason: 'dumpsys 里没有 installerPackageName 字段 ⇒ 来源未判定' }
+    return {
+      state: 'unjudged',
+      installer: null,
+      reason: 'dumpsys 里没有 installerPackageName 字段 ⇒ 来源未判定',
+    }
   }
   const installer = m[1].trim()
   if (installer === 'null' || installer === '') {
-    return { state: 'unrestricted', installer: null, reason: 'installer=null(adb/shell 装机) ⇒ 不触发 Android 13+ 受限设置' }
+    return {
+      state: 'unrestricted',
+      installer: null,
+      reason: 'installer=null(adb/shell 装机) ⇒ 不触发 Android 13+ 受限设置',
+    }
   }
   if (installer === 'com.android.vending') {
     return { state: 'unrestricted', installer, reason: 'installer=Play 商店 ⇒ 不受限' }
@@ -164,11 +195,16 @@ export function judgeInstallerSource(dumpsysStdout) {
 export function judgeA11y({ settingsStdout = '', dumpStdout = '', pkg }) {
   const component = `${pkg}/${pkg}.${A11Y_SERVICE_CLASS}`
   if (!String(settingsStdout).trim() && !String(dumpStdout).trim()) {
-    return { state: 'unjudged', component, reason: '取不到 enabled_accessibility_services 与 dumpsys 输出 ⇒ 未判定' }
+    return {
+      state: 'unjudged',
+      component,
+      reason: '取不到 enabled_accessibility_services 与 dumpsys 输出 ⇒ 未判定',
+    }
   }
   const inSettings = String(settingsStdout).includes(component)
   const inDump = String(dumpStdout).includes(component)
-  if (inSettings && inDump) return { state: 'ok', component, reason: 'secure 设置与 AMS 双面都在位' }
+  if (inSettings && inDump)
+    return { state: 'ok', component, reason: 'secure 设置与 AMS 双面都在位' }
   if (inSettings || inDump) {
     return {
       state: 'partial',
@@ -182,10 +218,6 @@ export function judgeA11y({ settingsStdout = '', dumpStdout = '', pkg }) {
 /**
  * 同步等待(脚本是同步执行模型,不引 async 改造)。仅用于 adb 写后/写前的沉降窗口。
  */
-function sleepSync(ms) {
-  if (!Number.isFinite(ms) || ms <= 0) return
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /**
  * 在 adb 通道上启用本应用的无障碍服务并回读。仅由装机脚本调用(设备已授权、作用面只有本包服务)。
@@ -198,14 +230,40 @@ function sleepSync(ms) {
 export function enableAutoInstallA11y({ adb, serial, pkg, runner = runAdb, settleMs = 3000 }) {
   const component = `${pkg}/${pkg}.${A11Y_SERVICE_CLASS}`
   const write = () => {
-    const put = runner(adb, ['-s', serial, 'shell', 'settings', 'put', 'secure', 'enabled_accessibility_services', component])
+    const put = runner(adb, [
+      '-s',
+      serial,
+      'shell',
+      'settings',
+      'put',
+      'secure',
+      'enabled_accessibility_services',
+      component,
+    ])
     if (!put.ok) return `写 enabled_accessibility_services 失败:${put.error}`
-    const on = runner(adb, ['-s', serial, 'shell', 'settings', 'put', 'secure', 'accessibility_enabled', '1'])
+    const on = runner(adb, [
+      '-s',
+      serial,
+      'shell',
+      'settings',
+      'put',
+      'secure',
+      'accessibility_enabled',
+      '1',
+    ])
     if (!on.ok) return `写 accessibility_enabled 失败:${on.error}`
     return null
   }
   const read = () => {
-    const got = runner(adb, ['-s', serial, 'shell', 'settings', 'get', 'secure', 'enabled_accessibility_services'])
+    const got = runner(adb, [
+      '-s',
+      serial,
+      'shell',
+      'settings',
+      'get',
+      'secure',
+      'enabled_accessibility_services',
+    ])
     const dump = runner(adb, ['-s', serial, 'shell', 'dumpsys', 'accessibility'])
     return judgeA11y({
       settingsStdout: got.ok ? got.stdout : '',
@@ -229,34 +287,65 @@ export function enableAutoInstallA11y({ adb, serial, pkg, runner = runAdb, settl
 
 function selfTest() {
   const rows = []
-  const t = (name, cond, got = '') => rows.push(`${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : ` :: ${got}`}`)
+  const t = (name, cond, got = '') =>
+    rows.push(`${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : ` :: ${got}`}`)
   const DEV = '62b0ff0e950125230683aacfb5d0b110d93d30a229ca5df1950a572255b82514'
   const DBG = normalizeCertDigest(DEBUG_CERT_SHA256)
 
   const a = judgeInstall({ deviceDigest: DEV, incomingDigest: DEV, releaseBaseline: DEV })
   t('S1 同签名且等于正式基线 ⇒ ok', a.state === 'ok', a.state)
 
-  const b = judgeInstall({ deviceDigest: DEV, incomingDigest: 'e3'.repeat(32), releaseBaseline: DEV })
+  const b = judgeInstall({
+    deviceDigest: DEV,
+    incomingDigest: 'e3'.repeat(32),
+    releaseBaseline: DEV,
+  })
   t('S2 机上与待装不等 ⇒ refused', b.state === 'refused', b.state)
-  t('S3 拒绝文案点名"禁止 uninstall"', /禁止用 adb uninstall/.test(b.reasons.join(' ')), b.reasons.join(' '))
+  t(
+    'S3 拒绝文案点名"禁止 uninstall"',
+    /禁止用 adb uninstall/.test(b.reasons.join(' ')),
+    b.reasons.join(' '),
+  )
 
   const c = judgeInstall({ deviceDigest: DEV, incomingDigest: DBG, releaseBaseline: DEV })
   t('S4 待装是 debug 证书 ⇒ refused(即便机上不是 debug)', c.state === 'refused', c.state)
-  t('S5 debug 臂文案指向"重出"而不是"卸载"', /重出正式签名包/.test(c.reasons.join(' ')), c.reasons.join(' '))
+  t(
+    'S5 debug 臂文案指向"重出"而不是"卸载"',
+    /重出正式签名包/.test(c.reasons.join(' ')),
+    c.reasons.join(' '),
+  )
 
-  const d = judgeInstall({ deviceDigest: DBG, incomingDigest: DBG, releaseBaseline: null, allowDebugSigning: true })
-  t('S6 显式授权的 debug↔debug 自装 ⇒ ok 且留痕', d.state === 'ok' && /显式授权/.test(d.reasons.join(' ')), d.state + d.reasons.join(' '))
+  const d = judgeInstall({
+    deviceDigest: DBG,
+    incomingDigest: DBG,
+    releaseBaseline: null,
+    allowDebugSigning: true,
+  })
+  t(
+    'S6 显式授权的 debug↔debug 自装 ⇒ ok 且留痕',
+    d.state === 'ok' && /显式授权/.test(d.reasons.join(' ')),
+    d.state + d.reasons.join(' '),
+  )
 
   const e = judgeInstall({ deviceDigest: '', incomingDigest: DEV, releaseBaseline: DEV })
   t('S7 取不到机上指纹 ⇒ unjudged(绝不冒绿)', e.state === 'unjudged', e.state)
   const f = judgeInstall({ deviceDigest: DEV, incomingDigest: '', releaseBaseline: DEV })
   t('S8 取不到待装指纹 ⇒ unjudged', f.state === 'unjudged', f.state)
 
-  const g = judgeInstall({ deviceDigest: 'aa'.repeat(32), incomingDigest: 'aa'.repeat(32), releaseBaseline: DEV })
+  const g = judgeInstall({
+    deviceDigest: 'aa'.repeat(32),
+    incomingDigest: 'aa'.repeat(32),
+    releaseBaseline: DEV,
+  })
   t('S9 同签名但都不等于本机正式基线 ⇒ refused(第三把签名)', g.state === 'refused', g.state)
 
   // 反向对照:归一化差异不得影响判等(大写/冒号)
-  const h = judgeInstall({ deviceDigest: '62:B0:FF:0E:95:01:25:23:06:83:AA:CF:B5:D0:B1:10:D9:3D:30:A2:29:CA:5D:F1:95:0A:57:22:55:B8:25:14', incomingDigest: DEV, releaseBaseline: DEV })
+  const h = judgeInstall({
+    deviceDigest:
+      '62:B0:FF:0E:95:01:25:23:06:83:AA:CF:B5:D0:B1:10:D9:3D:30:A2:29:CA:5D:F1:95:0A:57:22:55:B8:25:14',
+    incomingDigest: DEV,
+    releaseBaseline: DEV,
+  })
   t('S10 指纹带冒号/大写仍判等(阳性对照)', h.state === 'ok', h.state)
 
   const s = listSerials('List of devices attached\nabc123 device\nxyz offline\n\n')
@@ -291,7 +380,11 @@ function selfTest() {
     pkg: 'zh.ai.sq',
   })
   t('S19 只有 settings 命中 ⇒ partial(不冒绿)', a2.state === 'partial', a2.state)
-  const a3 = judgeA11y({ settingsStdout: 'null\n', dumpStdout: 'Enabled services:{}', pkg: 'zh.ai.sq' })
+  const a3 = judgeA11y({
+    settingsStdout: 'null\n',
+    dumpStdout: 'Enabled services:{}',
+    pkg: 'zh.ai.sq',
+  })
   t('S20 两面都不含 ⇒ not-enabled', a3.state === 'not-enabled', a3.state)
   const a4 = judgeA11y({ settingsStdout: '', dumpStdout: '', pkg: 'zh.ai.sq' })
   t('S21 两面都取不到 ⇒ unjudged', a4.state === 'unjudged', a4.state)
@@ -310,7 +403,9 @@ function main(argv = process.argv.slice(2)) {
   }
   const apk = argValue('--apk')
   if (!apk) {
-    console.error('用法: --apk <path> [--serial <s>] [--dry-run] [--json] [--allow-debug-signing] [--skip-a11y] [--self-test]')
+    console.error(
+      '用法: --apk <path> [--serial <s>] [--dry-run] [--json] [--allow-debug-signing] [--skip-a11y] [--self-test]',
+    )
     return EXIT.UNJUDGED
   }
   if (!existsSync(apk)) {
@@ -358,7 +453,14 @@ function main(argv = process.argv.slice(2)) {
         releaseBaseline: baseline,
         allowDebugSigning: argv.includes('--allow-debug-signing'),
       })
-      const rec = { serial, pkg: pkg.pkg, state: v.state, reasons: v.reasons, onDevice: v.onDevice, incoming: { digest: v.incoming?.digest, dn: v.incoming?.dn } }
+      const rec = {
+        serial,
+        pkg: pkg.pkg,
+        state: v.state,
+        reasons: v.reasons,
+        onDevice: v.onDevice,
+        incoming: { digest: v.incoming?.digest, dn: v.incoming?.dn },
+      }
       results.push(rec)
       if (v.state === 'unjudged') worst = Math.max(worst, EXIT.UNJUDGED)
       else if (v.state === 'refused') worst = Math.max(worst, EXIT.REFUSED)
@@ -395,16 +497,31 @@ function main(argv = process.argv.slice(2)) {
   }
 
   if (argv.includes('--json')) {
-    console.log(JSON.stringify({ apk: resolve(apk), pkg: pkg.pkg, baseline, adbSource: adbInfo.source, results }, null, 2))
+    console.log(
+      JSON.stringify(
+        { apk: resolve(apk), pkg: pkg.pkg, baseline, adbSource: adbInfo.source, results },
+        null,
+        2,
+      ),
+    )
   } else {
     for (const r of results) {
       console.log(`[${r.state.toUpperCase()}] ${r.serial} ${r.pkg}`)
       for (const line of r.reasons) console.log(`   · ${line}`)
-      if (r.install) console.log(`   · install=${r.install.ok ? 'ok' : 'FAILED'} versionCode=${r.install.versionCodeReadback ?? '-'}${r.install.error ? ` err=${r.install.error}` : ''}`)
-      if (r.installer) console.log(`   · installer=${r.installer.state}${r.installer.installer ? ` (${r.installer.installer})` : ''} — ${r.installer.reason}`)
-      if (r.a11y) console.log(`   · a11y=${r.a11y.state} ${r.a11y.component ?? ''} — ${r.a11y.reason ?? ''}`)
+      if (r.install)
+        console.log(
+          `   · install=${r.install.ok ? 'ok' : 'FAILED'} versionCode=${r.install.versionCodeReadback ?? '-'}${r.install.error ? ` err=${r.install.error}` : ''}`,
+        )
+      if (r.installer)
+        console.log(
+          `   · installer=${r.installer.state}${r.installer.installer ? ` (${r.installer.installer})` : ''} — ${r.installer.reason}`,
+        )
+      if (r.a11y)
+        console.log(`   · a11y=${r.a11y.state} ${r.a11y.component ?? ''} — ${r.a11y.reason ?? ''}`)
     }
-    console.log(`INSTALL-RESULT state=${results.every((r) => r.state === 'ok') ? 'ok' : results.some((r) => r.state === 'refused') ? 'refused' : 'unjudged'} exit=${worst} 设备数=${results.length}`)
+    console.log(
+      `INSTALL-RESULT state=${results.every((r) => r.state === 'ok') ? 'ok' : results.some((r) => r.state === 'refused') ? 'refused' : 'unjudged'} exit=${worst} 设备数=${results.length}`,
+    )
   }
   return worst
 }

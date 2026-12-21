@@ -58,6 +58,7 @@
  *   - .husky/post-commit:IHUI_GIT_LOCK_UNIT 未设置时(直接 git commit 场景)acquire
  *   - scripts/safe-gc.mjs:手动 gc 前必须 acquire(杜绝 gc 与写操作并发)
  */
+import { isPidAlive as isPidAliveShared } from './lib/script-utils.mjs'
 import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import {
@@ -144,7 +145,8 @@ function lockDir() {
   // 2026-12-03:多 worktree 共用一把写锁。repoRoot() 是当前 worktree,各 worktree 的
   // .ihui-agent/state 各锁一把 => 并发 push 仍能同时进 5 分钟门。优先用显式共享根,
   // 其次读仓库级 ihui.lockRoot(由 bare 配置统一下发),最后才退回当前 worktree。
-  const sharedRoot = process.env.IHUI_GIT_LOCK_ROOT || run('git config --get ihui.lockRoot', true) || ''
+  const sharedRoot =
+    process.env.IHUI_GIT_LOCK_ROOT || run('git config --get ihui.lockRoot', true) || ''
   const root = sharedRoot || repoRoot()
   const dir = resolveWriteLockDir(root)
   assertLockDirInsideRepoTree(dir, { repoRoot: root })
@@ -238,7 +240,8 @@ function writeMeta(dir, unitId, opts = {}) {
     pid: process.pid,
     ts: Date.now(),
     ...identityFields(opts.run ? { run: opts.run } : {}),
-    leaseToken: cleanToken(opts.token) || cleanToken(process.env[LEASE_TOKEN_ENV]) || newLeaseToken(),
+    leaseToken:
+      cleanToken(opts.token) || cleanToken(process.env[LEASE_TOKEN_ENV]) || newLeaseToken(),
   }
   atomicWriteFileSync(metaFile(dir), JSON.stringify(meta))
   return meta
@@ -408,15 +411,6 @@ function fmtLock(meta) {
  *  ⚠️ 2026-11-06 起 export:落地器等待路径要按"持有者活着但不做事"分型(见
  *  `lib/landing-lock-stall.mjs`),而**判活只能有一份实现** —— 别处再写一遍 signal-0 探测就会
  *  在 EPERM 那一格分叉(这里刻意把 EPERM 算"存在":无权限 ≠ 不存在,算成不存在就是替别人拆锁)。 */
-export function isPidAlive(pid) {
-  if (!pid || Number(pid) === process.pid) return true
-  try {
-    process.kill(Number(pid), 0)
-    return true
-  } catch (e) {
-    return e.code === 'EPERM'
-  }
-}
 
 /**
  * 身份三元组的**取用闸门**(2026-09-27 接线,机制见 scripts/lib/proc-identity.mjs)。
@@ -764,7 +758,14 @@ function readWaitQueue({ now = Date.now(), alive = isPidAlive, dir = waitQueueDi
   const target = dir
   let files = null
   if (!target) {
-    return { dir: null, present: false, readable: false, entries: [], droppedDead: 0, droppedStale: 0 }
+    return {
+      dir: null,
+      present: false,
+      readable: false,
+      entries: [],
+      droppedDead: 0,
+      droppedStale: 0,
+    }
   }
   try {
     files = readdirSync(target)
@@ -959,7 +960,6 @@ function statusCommand({ json = false } = {}) {
   console.log(L.join('\n'))
   return 0
 }
-
 
 /**
  * `scan` 子命令(G-262 判据的取数口):
@@ -1295,7 +1295,8 @@ async function acquire({
       // meta 是同一轮里已经读到的读数,这里**不重复现读**;判活仍走唯一实现 isPidAlive。
       if (polls > 0) {
         if (observeWaitDir) {
-          if (!waitEntry) waitEntry = registerWait({ unitId, tag: newWaitTag(), dir: observeWaitDir })
+          if (!waitEntry)
+            waitEntry = registerWait({ unitId, tag: newWaitTag(), dir: observeWaitDir })
           if (waitTouchAt === 0 || Date.now() - waitTouchAt >= WAIT_PROGRESS_DEFAULT_MS) {
             waitTouchAt = Date.now()
             touchWait(waitEntry)
@@ -1361,7 +1362,13 @@ async function acquire({
 let compatReleaseNoted = false
 let legacyLockNoted = false
 
-function release({ unitId, dir = lockDir(), token, identityOpts, log = (m) => console.log(m) } = {}) {
+function release({
+  unitId,
+  dir = lockDir(),
+  token,
+  identityOpts,
+  log = (m) => console.log(m),
+} = {}) {
   if (!existsSync(dir)) return { released: false, why: '无锁目录' }
   const meta = readMeta(dir)
   if (!meta) {
@@ -1410,7 +1417,12 @@ function release({ unitId, dir = lockDir(), token, identityOpts, log = (m) => co
   }
 
   // ── ② 租约凭据档 ────────────────────────────────────────────────────────────
-  if (releaseWhy === null && leaseToken !== '' && callerToken !== '' && callerToken === leaseToken) {
+  if (
+    releaseWhy === null &&
+    leaseToken !== '' &&
+    callerToken !== '' &&
+    callerToken === leaseToken
+  ) {
     releaseWhy = identityUnverifiable
       ? `lease token 匹配(凭租约凭据放行;${identityUnverifiable})`
       : 'lease token 匹配'
@@ -1488,9 +1500,7 @@ function check() {
   const holdMs = meta ? now - Number(holdStartOf(meta) ?? meta.ts ?? now) : 0
   const hbAgeMs = meta ? now - Number(meta.ts ?? now) : 0
   const queue = readWaitQueue({ now })
-  const queueDesc = queue.readable
-    ? `${queue.entries.length} 人`
-    : '不可读(未判定,不报 0)'
+  const queueDesc = queue.readable ? `${queue.entries.length} 人` : '不可读(未判定,不报 0)'
   console.log(
     `locked: unit=${meta?.unitId ?? ''} pid=${meta?.pid ?? ''} ts=${meta ? new Date(meta.ts).toISOString() : ''}${id}(check 只读,未现测启动时间)` +
       ` | 已持 ${fmtSec(holdMs)} 最近心跳 ${fmtSec(hbAgeMs)}前 | 排队 ${queueDesc}` +
@@ -1751,7 +1761,10 @@ async function main() {
       // G-262:只检不删的原生锁读数 + git 进程数 + 锁等待 P95(账本累积)
       scanCommand()
     } else if (cmd === 'release') {
-      const r = release({ unitId: getOpt('--unit', '写操作单元 id') ?? '', token: getOpt('--token', '租约凭据') })
+      const r = release({
+        unitId: getOpt('--unit', '写操作单元 id') ?? '',
+        token: getOpt('--token', '租约凭据'),
+      })
       console.log(r.released ? 'released' : `未释放:${r.why}`)
       if (!r.released && r.why !== '无锁目录') process.exit(1)
     } else if (cmd === 'check') {
@@ -1916,3 +1929,7 @@ export const __test__ = {
 // 取用;各消费方自己的 finally 接线归 F5 改造,不得由本票顺手改。
 export { runWithRelease, throwTwoCauseChain } from './lib/two-cause-chain.mjs'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function isPidAlive(pid) {
+  return isPidAliveShared(pid)
+}

@@ -44,7 +44,13 @@
  */
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { catBatch, gitRaw, readWorktreeFile, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  readFace as readFaceShared,
+  listFaceFiles,
+} from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -80,8 +86,7 @@ const SET_KEYS = /\b(paidAmount|nextDueDate)\s*:/
  *
  * 字符类里刻意不含斜杠:正则字面量内一个裸斜杠会被当除号,整段词法从此漂走。
  */
-const ARITH_RE =
-  /\.totalFee\b[^\n]{0,60}?[-+*<>]|[-+*<>][^\n]{0,60}?\.paidAmount\b/
+const ARITH_RE = /\.totalFee\b[^\n]{0,60}?[-+*<>]|[-+*<>][^\n]{0,60}?\.paidAmount\b/
 /** 同行必须两列同时出现,才算"在这一行重写了欠费" */
 const BOTH_ON_LINE = /\.totalFee\b[\s\S]*?\.paidAmount\b|\.paidAmount\b[\s\S]*?\.totalFee\b/
 
@@ -143,11 +148,7 @@ export function scanSource(text) {
     let hit = null
     if (BOTH_ON_LINE.test(line) && ARITH_RE.test(line)) hit = 'AR1'
     else if (/\.insert\(\s*edu(?:Payment|Refund)Record\s*\)/.test(line)) hit = 'AR3'
-    else if (
-      line.includes('eduEnrollment') &&
-      /\.\s*set\s*\(/.test(line) &&
-      SET_KEYS.test(line)
-    ) {
+    else if (line.includes('eduEnrollment') && /\.\s*set\s*\(/.test(line) && SET_KEYS.test(line)) {
       hit = 'AR2'
     }
     if (!hit) continue
@@ -204,10 +205,11 @@ function git(args) {
 }
 
 function listFacePaths(face) {
-  const args = face === 'staged' ? ['ls-files', '--cached'] : ['ls-tree', '-r', '--name-only', 'HEAD']
-  const got = git(args)
-  if (got.err) return { err: got.err }
-  return { paths: String(got.text).split('\n').filter(Boolean) }
+  try {
+    return { paths: listFaceFiles(ROOT, face) }
+  } catch (e) {
+    return { err: e?.message ?? String(e) }
+  }
 }
 
 function readFace(paths, face) {
@@ -229,7 +231,13 @@ export function runCheck({ face, onlyFiles = null }) {
   const candidates = listed.paths.filter(isScanTarget)
   let effFace = face
   let retreated = null
-  if (shouldRetreatToHead({ face, hasExplicitFiles: !!onlyFiles, stagedInScopeCount: candidates.length })) {
+  if (
+    shouldRetreatToHead({
+      face,
+      hasExplicitFiles: !!onlyFiles,
+      stagedInScopeCount: candidates.length,
+    })
+  ) {
     effFace = 'head'
     retreated = '暂存集里没有射程内文件 ⇒ 回退 HEAD 全量(不判"无法判定")'
     const again = listFacePaths('head')
@@ -270,7 +278,15 @@ export function runCheck({ face, onlyFiles = null }) {
       red,
     })
   }
-  return { status: 'ok', perFile, unreadable, undetermined, scanned: candidates.length, effFace, retreated }
+  return {
+    status: 'ok',
+    perFile,
+    unreadable,
+    undetermined,
+    scanned: candidates.length,
+    effFace,
+    retreated,
+  }
 }
 
 /**
@@ -284,7 +300,11 @@ export function selfTest() {
   const A = scanSource
 
   const a1 = A('const x = sql`' + '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' + '`')
-  t('AR1 正例:同行减法重写欠费必红', a1.violations.length === 1 && a1.violations[0].kind === 'AR1', JSON.stringify(a1.violations))
+  t(
+    'AR1 正例:同行减法重写欠费必红',
+    a1.violations.length === 1 && a1.violations[0].kind === 'AR1',
+    JSON.stringify(a1.violations),
+  )
 
   const a2 = A('if (eduEnrollment.totalFee > eduEnrollment.paidAmount) q.push(x)')
   t('AR1 正例:同行比较也算重写必红', a2.violations.length === 1, a2.violations.length)
@@ -292,60 +312,135 @@ export function selfTest() {
   const a3 = A('db.select({ a: eduEnrollment.totalFee, b: otherCol })')
   t('AR1 反例:只取列不相运算符不得红', a3.violations.length === 0, JSON.stringify(a3.violations))
 
-  const a4 = A('db.select({\n totalFee: eduEnrollment.totalFee,\n paidAmount: eduEnrollment.paidAmount,\n})')
+  const a4 = A(
+    'db.select({\n totalFee: eduEnrollment.totalFee,\n paidAmount: eduEnrollment.paidAmount,\n})',
+  )
   t('AR1 反例:两列分行各自取用不得红', a4.violations.length === 0, a4.violations.length)
 
   const a5 = A('// 旧写法 totalFee 减 paidAmount 已废弃\nconst ok = 1')
   t('AR1 反例:注释里的同类描述不得红', a5.violations.length === 0, a5.violations.length)
 
   const a6 = A('const dueAmount = Math.max(enrollment.totalFee - enrollment.paidAmount, 0)')
-  t('AR1 正例:对象属性形态的减法同样必须被看见(门第一版只认列引用形态,对这两处全盲)', a6.violations.length === 1 && a6.violations[0].kind === 'AR1', JSON.stringify(a6.violations))
+  t(
+    'AR1 正例:对象属性形态的减法同样必须被看见(门第一版只认列引用形态,对这两处全盲)',
+    a6.violations.length === 1 && a6.violations[0].kind === 'AR1',
+    JSON.stringify(a6.violations),
+  )
 
   const a7 = A('  totalFee: eduEnrollment.totalFee, paidAmount: eduEnrollment.paidAmount,')
-  t('AR1 反例:同一行只取两列、无运算符相连不得红(否则名单查询全被误伤)', a7.violations.length === 0, JSON.stringify(a7.violations))
+  t(
+    'AR1 反例:同一行只取两列、无运算符相连不得红(否则名单查询全被误伤)',
+    a7.violations.length === 0,
+    JSON.stringify(a7.violations),
+  )
 
   const a8 = A('const r = Math.max(row.totalFee - row.paidAmount, 0) // 与上面同型,只是变量名不同')
-  t('AR1 正例:换变量名不构成逃逸(row.totalFee - row.paidAmount 也红)', a8.violations.length === 1, a8.violations.length)
+  t(
+    'AR1 正例:换变量名不构成逃逸(row.totalFee - row.paidAmount 也红)',
+    a8.violations.length === 1,
+    a8.violations.length,
+  )
 
   const b0 = A('await db.insert(eduRefundRecord).values({ studentId, amount: 300 }).returning()')
-  t('AR3 正例:账目出口之外直接写流水/退费表必红(钱动了账没动那一型)', b0.violations.some((v) => v.kind === 'AR3'), JSON.stringify(b0.violations))
+  t(
+    'AR3 正例:账目出口之外直接写流水/退费表必红(钱动了账没动那一型)',
+    b0.violations.some((v) => v.kind === 'AR3'),
+    JSON.stringify(b0.violations),
+  )
 
   const b0b = A('await db.insert(eduRefundRecordX).values({ a: 1 })')
-  t('AR3 反例:别名的表不得误伤(只认这两张账目表)', b0b.violations.length === 0, b0b.violations.length)
+  t(
+    'AR3 反例:别名的表不得误伤(只认这两张账目表)',
+    b0b.violations.length === 0,
+    b0b.violations.length,
+  )
 
   const b1 = A('await db.update( eduEnrollment ).set({ paidAmount: 3 })')
-  t('AR2 正例:set 内含派生列必红', b1.violations.some((v) => v.kind === 'AR2'), JSON.stringify(b1.violations))
+  t(
+    'AR2 正例:set 内含派生列必红',
+    b1.violations.some((v) => v.kind === 'AR2'),
+    JSON.stringify(b1.violations),
+  )
 
   const b2 = A('await db.update( eduEnrollment ).set({ nextDueDate: null })')
-  t('AR2 正例:nextDueDate 同为派生列(不能只钉 paidAmount)', b2.violations.some((v) => v.kind === 'AR2'), b2.violations.length)
+  t(
+    'AR2 正例:nextDueDate 同为派生列(不能只钉 paidAmount)',
+    b2.violations.some((v) => v.kind === 'AR2'),
+    b2.violations.length,
+  )
 
   const b3 = A('await db.update( eduEnrollment ).set({ status: "enrolled" })')
   t('AR2 反例:set 只动其它列不得红', b3.violations.length === 0, JSON.stringify(b3.violations))
 
-  const b4 = A('const r = await db.update( eduEnrollment )\n  .set({\n    paidAmount: ledger.paidAmount,\n    updatedAt: new Date(),\n  })\n  .where(x)')
-  t('AR2 正例:多行 set 形态也必须被看见', b4.violations.some((v) => v.kind === 'AR2'), JSON.stringify(b4.violations))
+  const b4 = A(
+    'const r = await db.update( eduEnrollment )\n  .set({\n    paidAmount: ledger.paidAmount,\n    updatedAt: new Date(),\n  })\n  .where(x)',
+  )
+  t(
+    'AR2 正例:多行 set 形态也必须被看见',
+    b4.violations.some((v) => v.kind === 'AR2'),
+    JSON.stringify(b4.violations),
+  )
 
   const b5 = A('await db.update( eduPaymentRecord ).set({ paidAmount: 3 })')
   t('AR2 反例:其它表的同名列不在本门射程(不误伤)', b5.violations.length === 0, b5.violations.length)
 
-  const c1 = A('const x = sql`' + '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' + '` // arrears-single-source-exempt: 预筛粗条件,金额走出口')
-  t('豁免正例:带原因的同行标记生效', c1.violations.length === 0 && c1.exempted.length === 1, JSON.stringify(c1))
+  const c1 = A(
+    'const x = sql`' +
+      '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' +
+      '` // arrears-single-source-exempt: 预筛粗条件,金额走出口',
+  )
+  t(
+    '豁免正例:带原因的同行标记生效',
+    c1.violations.length === 0 && c1.exempted.length === 1,
+    JSON.stringify(c1),
+  )
 
-  const c2 = A('const x = sql`' + '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' + '` // arrears-single-source-exempt:')
+  const c2 = A(
+    'const x = sql`' +
+      '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' +
+      '` // arrears-single-source-exempt:',
+  )
   t('豁免反例:裸标记(无原因)不得放行', c2.violations.length === 1, c2.violations.length)
 
-  const c3 = A('const arrears = 1\nconst x = sql`' + '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' + '`')
+  const c3 = A(
+    'const arrears = 1\nconst x = sql`' +
+      '${eduEnrollment.totalFee} - ${eduEnrollment.paidAmount}' +
+      '`',
+  )
   t('豁免反例:非纯注释行不得当标记生效', c3.violations.length === 1, c3.violations.length)
 
   const d1 = scanSource(null)
-  t('取不到内容必须显式未判定,不得静默 0 违规', d1.unreadable === true && d1.violations.length === 0, JSON.stringify(d1))
+  t(
+    '取不到内容必须显式未判定,不得静默 0 违规',
+    d1.unreadable === true && d1.violations.length === 0,
+    JSON.stringify(d1),
+  )
 
   const d2 = A('await db.update( eduEnrollment )')
   t('找不到 set 时计未判定,不得当成"没有违规"', d2.undetermined >= 1, d2.undetermined)
 
-  t('射程:出口文件本身不在射程(否则门替自己的定义判红)', !isScanTarget(LEDGER_FILE) && isScanTarget('apps/api/src/routes/x.ts'), 'ledger 排除? ' + isScanTarget(LEDGER_FILE))
-  t('射程:测试面不得进射程(门不得被自己的夹具判红)', !isScanTarget('apps/api/tests/edu-ledger.test.ts') && !isScanTarget('apps/api/src/x.spec.ts'), 'test 排除?')
-  t('回退判定只认"无射程内文件"这一种', shouldRetreatToHead({ face: 'staged', hasExplicitFiles: false, stagedInScopeCount: 0 }) === true && shouldRetreatToHead({ face: 'staged', hasExplicitFiles: false, stagedInScopeCount: 1 }) === false && shouldRetreatToHead({ face: 'staged', hasExplicitFiles: true, stagedInScopeCount: 0 }) === false && shouldRetreatToHead({ face: 'head', hasExplicitFiles: false, stagedInScopeCount: 0 }) === false, '四路')
+  t(
+    '射程:出口文件本身不在射程(否则门替自己的定义判红)',
+    !isScanTarget(LEDGER_FILE) && isScanTarget('apps/api/src/routes/x.ts'),
+    'ledger 排除? ' + isScanTarget(LEDGER_FILE),
+  )
+  t(
+    '射程:测试面不得进射程(门不得被自己的夹具判红)',
+    !isScanTarget('apps/api/tests/edu-ledger.test.ts') && !isScanTarget('apps/api/src/x.spec.ts'),
+    'test 排除?',
+  )
+  t(
+    '回退判定只认"无射程内文件"这一种',
+    shouldRetreatToHead({ face: 'staged', hasExplicitFiles: false, stagedInScopeCount: 0 }) ===
+      true &&
+      shouldRetreatToHead({ face: 'staged', hasExplicitFiles: false, stagedInScopeCount: 1 }) ===
+        false &&
+      shouldRetreatToHead({ face: 'staged', hasExplicitFiles: true, stagedInScopeCount: 0 }) ===
+        false &&
+      shouldRetreatToHead({ face: 'head', hasExplicitFiles: false, stagedInScopeCount: 0 }) ===
+        false,
+    '四路',
+  )
 
   let fail = 0
   for (const c of cases) {
@@ -379,14 +474,14 @@ function main(argv) {
   const exemptTotal = r.perFile.reduce((s, f) => s + f.exempted, 0)
 
   /** 存量(未超本次锚点)也必须逐条点名 —— 只给"共 N 处"的话,下一个人既找不到站点,
- *  也无法证明这一格真被看过(本仓把"报数不报名"记过多次:射程边界必须跟读数一起说) */
-for (const f of r.perFile) {
-  if (f.found === 0 || f.red.length > 0) continue
-  console.log(`ℹ 存量 ${f.path}: ${f.found} 处(锚点 ${f.cap},未超)`)
-  for (const v of f.violations || []) console.log(`    L${v.line} ${v.kind}: ${v.text}`)
-}
+   *  也无法证明这一格真被看过(本仓把"报数不报名"记过多次:射程边界必须跟读数一起说) */
+  for (const f of r.perFile) {
+    if (f.found === 0 || f.red.length > 0) continue
+    console.log(`ℹ 存量 ${f.path}: ${f.found} 处(锚点 ${f.cap},未超)`)
+    for (const v of f.violations || []) console.log(`    L${v.line} ${v.kind}: ${v.text}`)
+  }
 
-if (argv.includes('--json')) {
+  if (argv.includes('--json')) {
     console.log(
       JSON.stringify(
         {

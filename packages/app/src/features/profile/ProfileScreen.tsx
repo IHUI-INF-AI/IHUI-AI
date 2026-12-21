@@ -26,16 +26,9 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 
-import {
-  badgeBox,
-  cardSurface,
-  Avatar,
-  Button,
-  Tappable,
-  badgeTextStyle,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Avatar, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
  *
@@ -331,7 +324,7 @@ function realnameBadgeTone(tk: AppThemeTokens, status: RealnameStatus) {
 
 /** 智汇值统一按分入参 → 两位小数元展示；未取到仍渲染 '--'。 */
 function zhihuiText(v: number | null | undefined): string {
-  return v === null || v === undefined || !Number.isFinite(v) ? '--' : formatPrice(v)
+  return v === null || v === undefined || !Number.isFinite(v) ? '--' : formatZhihui(v)
 }
 
 /** 一格读数:未取到渲染 '--',不把「请求失败/没取到」压成 0 */

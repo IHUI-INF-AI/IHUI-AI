@@ -127,6 +127,7 @@
  *
  * 用法见 --help。镜像测试:node --test scripts/tests/check-miniapp-css-landing.test.mjs
  */
+import { stripBlockComments } from './lib/scan-utils.mjs'
 import {
   existsSync,
   mkdirSync,
@@ -282,7 +283,7 @@ function unescapeClassName(s) {
 }
 /** 注释里的假规则不得参与判定(建门时同类假阳记过多次) */
 function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '')
+  return stripBlockComments(text)
 }
 
 /* ─────────── weapp-tailwindcss 类名转写:源名 → 产物名的唯一正向表 ─────────── */

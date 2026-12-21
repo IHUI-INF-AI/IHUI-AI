@@ -24,6 +24,8 @@
  * 91 要 `.tsx` 枚举)—— 强行统一对外形状会让三门的镜像测试一起改语义,那是重构事故不是收口。
  */
 
+import { sleepSync } from './script-utils.mjs'
+export { sleepSync }
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -313,7 +315,10 @@ export const EGRESS_LEDGER_KEEP_DAYS = 30
  * @param {{nowMs?:number, keepDays?:number}} [opts]
  * @returns {{text:string, kept:number, dropped:number}}
  */
-export function pruneEgressLedger(text, { nowMs = Date.now(), keepDays = EGRESS_LEDGER_KEEP_DAYS } = {}) {
+export function pruneEgressLedger(
+  text,
+  { nowMs = Date.now(), keepDays = EGRESS_LEDGER_KEEP_DAYS } = {},
+) {
   const cutoff = nowMs - keepDays * 86400_000
   const lines = String(text ?? '').split('\n')
   const kept = []
@@ -401,13 +406,6 @@ export const GIT_RETRY_MAX_ATTEMPTS = 2
 export const GIT_RETRY_BACKOFF_MS = Object.freeze([150, 450])
 
 /** 同步退避(取材面全是 sync 派生,不能用 await)。写不动/不支持则立即返回,不因此改判定。 */
-export function sleepSync(ms) {
-  try {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-  } catch {
-    /* 退避失败不阻断重试语义 */
-  }
-}
 
 /**
  * 纯判据(零 IO,便于镜像测试逐格钉):这一趟失败该不该**串行退避重跑**。
@@ -611,14 +609,18 @@ export function catBatchCheck(root, oids) {
   if (list.length === 0) return { missing: new Set(), total: 0 }
   let out
   try {
-    out = batchExecFileSync(GIT, ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'], {
-      input: Buffer.from(list.join('\n') + '\n', 'utf8'),
-      encoding: 'utf8',
-      windowsHide: true,
-      maxBuffer: GIT_MAX_BUFFER,
-      timeout: BATCH_TIMEOUT,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
+    out = batchExecFileSync(
+      GIT,
+      ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'],
+      {
+        input: Buffer.from(list.join('\n') + '\n', 'utf8'),
+        encoding: 'utf8',
+        windowsHide: true,
+        maxBuffer: GIT_MAX_BUFFER,
+        timeout: BATCH_TIMEOUT,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    )
   } catch (e) {
     throw new Undetermined(
       `git cat-file --batch-check 失败(${list.length} 个对象): ${gitErrText(e)}`,
@@ -654,16 +656,20 @@ export function catBatchOids(root, specs, opts = {}) {
   if (list.length === 0) return map
   let out
   try {
-    out = batchExecFileSync(GIT, ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'], {
-      cwd: root,
-      input: Buffer.from(list.join('\n') + '\n', 'utf8'),
-      encoding: 'utf8',
-      windowsHide: true,
-      maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
-      timeout: opts.timeout ?? BATCH_TIMEOUT,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      ...(opts.env ? { env: opts.env } : {}),
-    })
+    out = batchExecFileSync(
+      GIT,
+      ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'],
+      {
+        cwd: root,
+        input: Buffer.from(list.join('\n') + '\n', 'utf8'),
+        encoding: 'utf8',
+        windowsHide: true,
+        maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
+        timeout: opts.timeout ?? BATCH_TIMEOUT,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        ...(opts.env ? { env: opts.env } : {}),
+      },
+    )
   } catch (e) {
     throw new Undetermined(
       `git cat-file --batch-check 失败(${list.length} 个规格),${root} 的判定面无法取材: ${gitErrText(e)}`,
@@ -789,9 +795,13 @@ export function spawnViaTempStdinFile(file, args, opts) {
     return spawnSync(file, args, { ...rest, stdio: [fd, 'pipe', 'pipe'] })
   } finally {
     if (fd >= 0) {
-      try { closeSync(fd) } catch {}
+      try {
+        closeSync(fd)
+      } catch {}
     }
-    try { unlinkSync(tmp) } catch {}
+    try {
+      unlinkSync(tmp)
+    } catch {}
   }
 }
 
@@ -822,11 +832,15 @@ function killOrphanDescendantsWindows(rootPid) {
     'while($q.Count -gt 0){ $id=[int]$q.Dequeue(); if($seen.ContainsKey($id)){continue}; $seen[$id]=1; if($by.ContainsKey($id)){ foreach($c in $by[$id]){ $q.Enqueue([int]$c.ProcessId); Stop-Process -Id $c.ProcessId -Force -ErrorAction SilentlyContinue } } }',
   ].join('\n')
   try {
-    execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
-      stdio: 'ignore',
-      timeout: 20000,
-      windowsHide: true,
-    })
+    execFileSync(
+      psExe,
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      {
+        stdio: 'ignore',
+        timeout: 20000,
+        windowsHide: true,
+      },
+    )
   } catch {}
 }
 
@@ -910,7 +924,8 @@ export function batchExecFileAsync(file, args, opts = {}) {
     ...opts,
     env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', ...(opts.env ?? {}) },
   }
-  const maxBuffer = typeof opts2.maxBuffer === 'number' && opts2.maxBuffer > 0 ? opts2.maxBuffer : 1 << 30
+  const maxBuffer =
+    typeof opts2.maxBuffer === 'number' && opts2.maxBuffer > 0 ? opts2.maxBuffer : 1 << 30
   return new Promise((resolve) => {
     let child = null
     let timer = null
@@ -1054,7 +1069,16 @@ function runBatchCheck(root, input, opts = {}) {
   try {
     return batchExecFileSync(
       GIT,
-      ['-c', 'safe.directory=*', '-c', 'core.quotepath=false', '-C', root, 'cat-file', '--batch-check'],
+      [
+        '-c',
+        'safe.directory=*',
+        '-c',
+        'core.quotepath=false',
+        '-C',
+        root,
+        'cat-file',
+        '--batch-check',
+      ],
       {
         cwd: root,
         input: Buffer.from(input, 'utf8'),
@@ -1137,8 +1161,10 @@ export function spawnCauseText(e, maxBuffer, chunkLabel) {
 export function packByBytes(specs, sizeOf, opts = {}) {
   const maxBytes = opts.maxBytes ?? BATCH_BLOCK_BYTES
   const maxCount = opts.maxCount ?? CAT_BATCH_CHUNK
-  if (!Number.isFinite(maxBytes) || maxBytes < 1) throw new Undetermined(`maxBytes 必须是 ≥1 的整数,实得 ${String(opts.maxBytes)}`)
-  if (!Number.isFinite(maxCount) || maxCount < 1) throw new Undetermined(`maxCount 必须是 ≥1 的整数,实得 ${String(opts.maxCount)}`)
+  if (!Number.isFinite(maxBytes) || maxBytes < 1)
+    throw new Undetermined(`maxBytes 必须是 ≥1 的整数,实得 ${String(opts.maxBytes)}`)
+  if (!Number.isFinite(maxCount) || maxCount < 1)
+    throw new Undetermined(`maxCount 必须是 ≥1 的整数,实得 ${String(opts.maxCount)}`)
   const blocks = []
   let cur = []
   let curBytes = 0
@@ -1315,7 +1341,10 @@ function headTableOf(root, timeout) {
     return parseZPathOidTable(gitRaw(['ls-tree', '-r', '-z', 'HEAD'], root, { timeout }))
   }
   if (!headTreeSnapshot.has(root)) {
-    headTreeSnapshot.set(root, parseZPathOidTable(gitRaw(['ls-tree', '-r', '-z', 'HEAD'], root, { timeout })))
+    headTreeSnapshot.set(
+      root,
+      parseZPathOidTable(gitRaw(['ls-tree', '-r', '-z', 'HEAD'], root, { timeout })),
+    )
   }
   return headTreeSnapshot.get(root)
 }
@@ -1366,7 +1395,9 @@ export function resolveSpecOids(root, specs, opts = {}) {
   } catch (e) {
     // 取不到树/索引 ⇒ 退回改造前的形态,并如实点名(不静默、不折成"没有文件")
     process.stderr.write(
-      `⚠ face-reader: 规格预解析失败,回退逐条 derive(${String((e && e.message) || e).split('\n')[0].slice(0, 160)})\n`,
+      `⚠ face-reader: 规格预解析失败,回退逐条 derive(${String((e && e.message) || e)
+        .split('\n')[0]
+        .slice(0, 160)})\n`,
     )
     for (const [s] of headPaths) result.set(s, s)
     for (const [s] of indexPaths) result.set(s, s)
@@ -1421,15 +1452,19 @@ export function catBatchSizes(root, specs, opts = {}) {
 function catBatchSizesByOid(root, oids, opts = {}, specCount = null) {
   let out
   try {
-    out = batchExecFileSync(GIT, ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'], {
-      cwd: root,
-      input: Buffer.from(oids.join('\n') + '\n', 'utf8'),
-      encoding: 'utf8',
-      windowsHide: true,
-      maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
-      timeout: opts.timeout ?? BATCH_TIMEOUT,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
+    out = batchExecFileSync(
+      GIT,
+      ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch-check'],
+      {
+        cwd: root,
+        input: Buffer.from(oids.join('\n') + '\n', 'utf8'),
+        encoding: 'utf8',
+        windowsHide: true,
+        maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
+        timeout: opts.timeout ?? BATCH_TIMEOUT,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    )
   } catch (e) {
     // 报原始规格数(调用方关心的是"多少个文件没取到",不是折成多少个 oid)
     throw new Undetermined(
@@ -1476,7 +1511,14 @@ export function probeFaceSpec(root, spec) {
   const argv = ['cat-file', '-t', String(spec)]
   try {
     const type = gitRaw(argv, root, { retryMax: 1 })
-    return { ok: true, spec: String(spec), argv, rc: 0, type: String(type ?? '').trim(), stderr: '' }
+    return {
+      ok: true,
+      spec: String(spec),
+      argv,
+      rc: 0,
+      type: String(type ?? '').trim(),
+      stderr: '',
+    }
   } catch (e) {
     return {
       ok: false,
@@ -1496,7 +1538,6 @@ export function describeProbe(p) {
   const argv = Array.isArray(p?.argv) ? p.argv.join(' ') : '(取不到 argv)'
   return `git ${argv} ⇒ rc=${p?.rc ?? 'null'} stderr="${p?.stderr || '(空)'}"`
 }
-
 
 /**
  * **二进制安全的批量读取出口**(G-467,2026-10-01 落地):与 `catBatch` 同档同轮同装箱
@@ -1549,7 +1590,16 @@ export function worktreeHashObjectBatch(root, rels, opts = {}) {
       GIT,
       // 注意:`hash-object --stdin-paths` **不支持 `-z`**(2026-11-15 实测 error: unknown switch `z`);
       // 路径以 LF 分隔喂入,git 按行回显 oid 且与输入同序 —— 这就是为何 present 顺序必须与 rels 一致。
-      ['-c', 'safe.directory=*', '-C', root, '-c', 'core.autocrlf=false', 'hash-object', '--stdin-paths'],
+      [
+        '-c',
+        'safe.directory=*',
+        '-C',
+        root,
+        '-c',
+        'core.autocrlf=false',
+        'hash-object',
+        '--stdin-paths',
+      ],
       {
         cwd: root,
         // LF 分隔路径(--stdin-paths 唯一接受的分隔);路径含空格安全,含换行的文件名本仓不存在。
@@ -1568,7 +1618,10 @@ export function worktreeHashObjectBatch(root, rels, opts = {}) {
   }
   // 无 `-z` 输出形态:每个 oid 独占一行,与输入路径同序(不回显路径)。
   // 因此不能用「oid↔path 配对」,只能按行号对齐 present[i] ⇔ oid 行 i。
-  const lines = String(out).split('\n').map((l) => l.trim()).filter((l) => l !== '')
+  const lines = String(out)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '')
   const oidByPath = new Map()
   for (let i = 0; i < present.length && i < lines.length; i += 1) {
     const oid = lines[i].split(/\s+/)[0]
@@ -1657,17 +1710,25 @@ function catBatchRaw(root, revs, opts = {}) {
   // 抛 Undetermined 都与原链同源),成功 ⇒ 返回值与原链逐字节等价;任何异常(截断、巨型 blob
   // 顶爆 maxBuffer、派生失败)⇒ 吞掉并落回下面**一字未动的老路**,字节预算、切块与错误文案
   // 全部保持原样。因此这条快路最坏只是白跑一趟派生,不可能让任何一道门变差。
-  if (list.length >= 1 && list.length <= SMALL_DIRECT_SPECS && process.env.IHUI_FACE_SMALL_DIRECT !== '0') {
+  if (
+    list.length >= 1 &&
+    list.length <= SMALL_DIRECT_SPECS &&
+    process.env.IHUI_FACE_SMALL_DIRECT !== '0'
+  ) {
     try {
-      const out = batchExecFileSync(GIT, ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch'], {
-        cwd: root,
-        input: Buffer.from(list.join('\n') + '\n', 'utf8'),
-        windowsHide: true,
-        // 与本函数开头的 `maxBuffer` 同一个下限;此处写全形态是层内 fence 认的样子(§5b 镜像判据)
-        maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
-        timeout: opts.timeout ?? BATCH_TIMEOUT,
-        stdio: ['pipe', 'pipe', 'pipe'],
-      })
+      const out = batchExecFileSync(
+        GIT,
+        ['-c', 'safe.directory=*', '-C', root, 'cat-file', '--batch'],
+        {
+          cwd: root,
+          input: Buffer.from(list.join('\n') + '\n', 'utf8'),
+          windowsHide: true,
+          // 与本函数开头的 `maxBuffer` 同一个下限;此处写全形态是层内 fence 认的样子(§5b 镜像判据)
+          maxBuffer: opts.maxBuffer ?? GIT_MAX_BUFFER,
+          timeout: opts.timeout ?? BATCH_TIMEOUT,
+          stdio: ['pipe', 'pipe', 'pipe'],
+        },
+      )
       return parseBatchBuffers(out, list)
     } catch {
       // 落回原链:直取没成不是取材失败,原链才是本体(它的预算与切块语义未动)
@@ -1939,7 +2000,11 @@ export function readFaceInputsOf(repoRoot, face, { rels, requiredRels, faceText 
 export function readFacePairs(root, face, files, timeout) {
   if (face === 'worktree') return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel) }))
   const pre = face === 'staged' ? ':' : 'HEAD:'
-  const got = catBatch(root, files.map((p) => `${pre}${p}`), { timeout, maxBuffer: 1 << 28 })
+  const got = catBatch(
+    root,
+    files.map((p) => `${pre}${p}`),
+    { timeout, maxBuffer: 1 << 28 },
+  )
   return files.map((rel) => ({ rel, src: got.get(`${pre}${rel}`) ?? null }))
 }
 
@@ -2111,7 +2176,6 @@ export function readFaceStrict(root, face, rels, opts = {}) {
   return out
 }
 
-
 /**
  * 按判定面枚举**全部跟踪文件**(2026-10-23 立,G-880)。
  *
@@ -2185,7 +2249,8 @@ export function makePrefixFace(root, face, git) {
         const walk = (d) => {
           for (const e of readdirSync(d, { withFileTypes: true })) {
             if (e.isDirectory()) {
-              if (/(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)/.test(e.name)) continue
+              if (/(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)/.test(e.name))
+                continue
               walk(path.join(d, e.name))
             } else out.push(path.relative(root, path.join(d, e.name)).split(path.sep).join('/'))
           }
@@ -2205,7 +2270,10 @@ export function makePrefixFace(root, face, git) {
   }
   return {
     list(prefix) {
-      const args = face === 'staged' ? ['ls-files', '--', prefix] : ['ls-tree', '-r', '--name-only', 'HEAD', '--', prefix]
+      const args =
+        face === 'staged'
+          ? ['ls-files', '--', prefix]
+          : ['ls-tree', '-r', '--name-only', 'HEAD', '--', prefix]
       const out = run(args)
       if (out === null) return null
       return out
@@ -2284,10 +2352,9 @@ export function resolveRemoteHead(branch, { root, fetchedNow = false, run } = {}
  *    —— 后者 `git` 后面跟的是空格而不是引号,只匹配 `['"]git['"]` 会把它整类漏掉(实测本仓有大量这种写法)。
  * 判据要覆盖自己想拦的那一种形态,否则分母骗人。
  */
-export const BARE_GIT_RE = /(execFileSync|execSync|spawnSync|spawn)\(\s*['"]git(?:\.exe)?(?=['"\s])/g
+export const BARE_GIT_RE =
+  /(execFileSync|execSync|spawnSync|spawn)\(\s*['"]git(?:\.exe)?(?=['"\s])/g
 export const bareGitCountOf = (text) => (text.match(BARE_GIT_RE) || []).length
-
-
 
 /**
  * 只抹注释(整行行注释与成对斜杠星…星斜杠包围的块注释),**不抹字符串** ——
@@ -2386,30 +2453,19 @@ export function readFace(root, paths, face, { timeout = 120000 } = {}) {
  * 按被审面列出文件清单。必须与 readFace 同源同面：清单取自 A 面、内容读自 B 面，
  * 就是拿旧清单查新内容（AGENTS.md 守门取材面纪律）。
  */
-export function listFacePathsFor(root, face, {
-  timeout = 120000,
-  paths,
-  diffFilter = 'ACMR',
-} = {}) {
+export function listFacePathsFor(
+  root,
+  face,
+  { timeout = 120000, paths, diffFilter = 'ACMR' } = {},
+) {
   const pathspec = Array.isArray(paths) && paths.length ? ['--', ...paths] : []
   if (face === 'head')
-    return gitRaw(
-      ['ls-tree', '-r', '--name-only', 'HEAD', '-z', ...pathspec],
-      root,
-      { timeout },
-    )
+    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', ...pathspec], root, { timeout })
       .split('\0')
       .filter(Boolean)
   if (face === 'staged')
     return gitRaw(
-      [
-        'diff',
-        '--cached',
-        '--name-only',
-        `--diff-filter=${diffFilter}`,
-        '-z',
-        ...pathspec,
-      ],
+      ['diff', '--cached', '--name-only', `--diff-filter=${diffFilter}`, '-z', ...pathspec],
       root,
       { timeout },
     )

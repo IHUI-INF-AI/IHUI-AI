@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 import { toRows as historyRows } from '../utils/sql-rows.js'
 import { randomBytes } from 'node:crypto'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
@@ -264,25 +265,25 @@ const requireEduView: (request: FastifyRequest, reply: FastifyReply) => Promise<
 // 只是位置不动，判据与文案逐字照旧。
 
 /**
- * 考勤 status 筛选闸的合法值(2026-11-04 收口,本文件唯一一份取值表,§0.6)。
+ * 考勤 status 筛选闸的合法值(2026-11-04 收口;2026-12-21 起取值单一源 = @ihui/types 的
+ * EDU_ATTENDANCE_STATUS_CODES,Web/RN/小程序同读一份,§0.6)。
  *
  * 立因:`GET /attendance` 的 status 此前是 `z.string().max(20)` ⇒ 任意字符串都被当成一个
  * 合法筛选值,后端按 `eq(status, 'all')` **精确匹配**,于是 web「全部状态」档直传
  * `status=all` 时恒查空列表、且不报错(用户看到的是"今天没人考勤")。前端已于 41d5da91ec8
  * 归一成"不传";本票补后端那一半 —— 非法枚举值必须是可整改的 400,不能静默放行。
  *
- * 值集来源(现读,不另立共享档位常量文件):`edu_attendance_record.status` 的词表
- * = present/late/early/absent/leave,见 packages/database/src/schema/edu-ai-management.ts
- * 的列注释;其中前四档由 services/edu-attendance-rule.ts 的 `judgeStatus` 现算,
- * leave 由请假审批流写入(本文件 `eq(eduAttendanceRecord.status, 'leave')`)。
+ * 值集来源:`edu_attendance_record.status` 的词表 = present/late/early/absent/leave,
+ * 见 packages/database/src/schema/edu-ai-management.ts 的列注释;其中前四档由
+ * services/edu-attendance-rule.ts 的 `judgeStatus` 现算,leave 由请假审批流写入
+ * (本文件 `eq(eduAttendanceRecord.status, 'leave')`)。
  *
- * 写法照同文件 `attendanceStatsQuerySchema.period` 的既有形态(就地写 z.enum);
  * 一枚实例被三处考勤读端点共用(GET /attendance、GET /parent/child/:id/attendance、
  * GET /parent/children/:childId/attendance),免得同一取值表在同文件抄两份必然漂移。
  * 错误文案点名合法值,让"该改成什么"当场可知(§0.10:失效方向恒为多要一次定向说明)。
  */
 const attendanceStatusFilter = z.enum(
-  ['present', 'late', 'early', 'absent', 'leave'],
+  EDU_ATTENDANCE_STATUS_CODES,
   'status 仅支持 present/late/early/absent/leave',
 )
 

@@ -109,11 +109,20 @@
 //   T10 钉住(表住在 108,此处不得复制天数表);"被真用上而未登记"那一格自 2026-09-28 起是 108 的
 //   判据 E4(提交链档、HEAD 锚点棘轮,存量只报数)。
 
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { flagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -207,11 +216,6 @@ function hasWord(text, word) {
 }
 
 /** 偏移 → 1 起算行号(遮罩等长 ⇒ 同一套行号对原文同样成立)。 */
-export function lineOf(text, offset) {
-  let line = 1
-  for (let i = 0; i < offset && i < text.length; i++) if (text[i] === '\n') line += 1
-  return line
-}
 
 /** 对象字面量文本 → 顶层条目 [{key, expr}];含 `...` 展开 ⇒ null(键名看不见)。 */
 export function objectEntries(objText) {
@@ -247,10 +251,7 @@ function bareComparisonOfParams(expr, valueParam, allParams) {
   const sideIsBare = (s) =>
     /^(true|false|[A-Za-z_$][\w$]*)$/.test(s.trim()) || /^!{1,2}[A-Za-z_$][\w$]*$/.test(s.trim())
   if (!sideIsBare(m[1]) || !sideIsBare(m[2])) return false
-  const words = [
-    m[1].replace(/^!+/, '').trim(),
-    m[2].replace(/^!+/, '').trim(),
-  ]
+  const words = [m[1].replace(/^!+/, '').trim(), m[2].replace(/^!+/, '').trim()]
   if (!words.includes(valueParam)) return false
   // 另一侧必须是**另一个形参**或 true/false —— 这才是"两个值比一比"的 eq 族
   const other = words.find((w) => w !== valueParam)
@@ -273,13 +274,17 @@ export function classifyRegistrar({ name, valueParam, allParams, body, whole }) 
     const openAt = body.indexOf('(', m.index + m[1].length)
     if (openAt < 0) continue
     const end = matchDelim(body, openAt)
-    if (end < 0) return { kind: 'undetermined', why: `${name}:push(...) 括号配不平,读不到被登记的对象` }
+    if (end < 0)
+      return { kind: 'undetermined', why: `${name}:push(...) 括号配不平,读不到被登记的对象` }
     const args = splitTop(body.slice(openAt + 1, end - 1))
     const first = (args[0] || '').trim()
     if (!first.startsWith('{')) continue // 存数组/其它 ⇒ 不是本族(先算再存的那些按定义已求值)
     const entries = objectEntries(first)
     if (entries === null)
-      return { kind: 'undetermined', why: `${name}:push({...展开}) 看不见键名,判不出存的是不是结论` }
+      return {
+        kind: 'undetermined',
+        why: `${name}:push({...展开}) 看不见键名,判不出存的是不是结论`,
+      }
     pushes.push({ target: m[1], entries })
   }
   if (pushes.length === 0) return null
@@ -302,7 +307,10 @@ export function classifyRegistrar({ name, valueParam, allParams, body, whole }) 
     )
     if (viaKey.test(whole))
       return { kind: 'evaluates', why: `裸存,但全文有 .${raw.key}() 形态的求值点(thunk 族)` }
-    return { kind: 'latent', why: `${name} 把 ${valueParam} 裸存进 { ${raw.key} } 而全文无人调用 .${raw.key}()` }
+    return {
+      kind: 'latent',
+      why: `${name} 把 ${valueParam} 裸存进 { ${raw.key} } 而全文无人调用 .${raw.key}()`,
+    }
   }
   const bang = hits.find((h) => new RegExp(`^!{1,}${escIdent(valueParam)}$`).test(h.expr))
   if (bang) return { kind: 'latent', why: `${name} 存的是 !${valueParam}(布尔强制,函数恒为真)` }
@@ -445,7 +453,8 @@ export function secondArgForm(rawArg) {
   if (/^(?:async\s+)?function\b/.test(s)) return { form: 'fn-literal', why: '裸 function 表达式' }
   if (/^(?:async\s+)?(?:[A-Za-z_$][\w$]*|\([\s\S]*\))\s*=>/.test(s))
     return { form: 'fn-literal', why: '裸箭头函数' }
-  if (/^[A-Za-z_$][\w$]*$/.test(s)) return { form: 'identifier', why: '单个标识符(不是函数面字面量)' }
+  if (/^[A-Za-z_$][\w$]*$/.test(s))
+    return { form: 'identifier', why: '单个标识符(不是函数面字面量)' }
   return { form: 'expr', why: '表达式/现算结果' }
 }
 
@@ -483,7 +492,12 @@ export function findCaseCalls(code, name, rawLines, from = 0, to = code.length) 
     const at = lineOf(code, m.index)
     const exempt = exemptOnLine(rawLines[at - 1] || '')
     if (end < 0) {
-      out.push({ line: at, form: 'undetermined', why: '调用括号配不平(跨行未闭合或被遮罩切断)', exempt })
+      out.push({
+        line: at,
+        form: 'undetermined',
+        why: '调用括号配不平(跨行未闭合或被遮罩切断)',
+        exempt,
+      })
       continue
     }
     const args = splitTop(code.slice(openAt + 1, end - 1))
@@ -549,8 +563,10 @@ export function analyzeSource({ rel, raw }) {
       why: `${r.name}(name, ${r.valueParam}) 在自检宿主 ${host.name} 内本地自造;出口只有 ${SELF_ROUTE}`,
     })
     if (c.kind === 'evaluates') res.evaluates += 1
-    else if (c.kind === 'strict-compare') res.strictCompare.push({ name: r.name, line: r.declLine, why: c.why })
-    else if (c.kind === 'undetermined') res.undetermined.push({ name: r.name, line: r.declLine, why: c.why })
+    else if (c.kind === 'strict-compare')
+      res.strictCompare.push({ name: r.name, line: r.declLine, why: c.why })
+    else if (c.kind === 'undetermined')
+      res.undetermined.push({ name: r.name, line: r.declLine, why: c.why })
     else {
       const ex = exemptOnLine(rawLines[r.declLine - 1] || '')
       if (ex.exempt) {
@@ -623,7 +639,8 @@ export function decide({ verdicts, enumerated, strict = false }) {
     counts.exempted += v.exempted.length
     if (v.unreadable) counts.unreadable += 1
     for (const u of v.undetermined) undetermined.push({ file: v.file, ...u })
-    for (const l of v.latent) latent.push({ file: v.file, name: l.name, line: l.declLine, why: l.why })
+    for (const l of v.latent)
+      latent.push({ file: v.file, name: l.name, line: l.declLine, why: l.why })
     for (const r of v.red) red.push(r)
     for (const s of v.selfMade || []) selfMade.push({ file: v.file, ...s })
   }
@@ -653,7 +670,10 @@ export function decide({ verdicts, enumerated, strict = false }) {
 export function listScopeFiles(root, face) {
   const args = face === 'head' ? ['ls-tree', '-r', '--name-only', 'HEAD', '-z'] : ['ls-files', '-z']
   const out = gitRaw(args, root, { timeout: GIT_TIMEOUT })
-  return out.split('\0').filter(Boolean).filter((p) => SCOPE_RE.test(p))
+  return out
+    .split('\0')
+    .filter(Boolean)
+    .filter((p) => SCOPE_RE.test(p))
 }
 
 /** 取材:全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 仅人工(经 face-reader,不散写 git)。 */
@@ -765,7 +785,9 @@ function main(argv) {
         '当场判红就是一台与任何提交都无关的恒红门(§12f)。它们掩盖的是下一个用 `() =>` 写用例的人。',
     )
   for (const u of out.undetermined)
-    console.log(`ℹ️ 未判定 ${u.file}:${u.line} ${u.name} —— ${u.why}(不猜也不记绿;--strict 拒绝出合格证)`)
+    console.log(
+      `ℹ️ 未判定 ${u.file}:${u.line} ${u.name} —— ${u.why}(不猜也不记绿;--strict 拒绝出合格证)`,
+    )
   if (out.exit === 2) console.log(`❌ 无法判定:${out.why}`)
   else if (out.exit === 1) console.log(`❌ ${out.why}`)
   else console.log('✅ 配对红 0 处(潜伏档只报数,见上一行)')
@@ -812,10 +834,9 @@ function selfTest() {
   })
 
   t('b) 潜伏裸存 + 布尔表达式用例 ⇒ 不判红,只计潜伏(今天 41 道的处境;判红=恒红门)', () => {
-    const src = [
-      'const t = (name, ok) => cases.push({ name, ok })',
-      't(PROPER, a === b)',
-    ].join('\n')
+    const src = ['const t = (name, ok) => cases.push({ name, ok })', 't(PROPER, a === b)'].join(
+      '\n',
+    )
     const r = probeSelf('scripts/check-b.mjs', src)
     if (r.red.length) return `不该判红:${JSON.stringify(r.red)}`
     if (r.latent.length !== 1) return `潜伏应计 1,实得 ${r.latent.length}`
@@ -886,10 +907,9 @@ function selfTest() {
   })
 
   t('e2) 遮罩方向反向锁:同一形状写在真代码里必须命中(证明 e 不是恒绿)', () => {
-    const src = [
-      'const t = (name, ok) => cases.push({ name, ok })',
-      't(PROPER, () => true)',
-    ].join('\n')
+    const src = ['const t = (name, ok) => cases.push({ name, ok })', 't(PROPER, () => true)'].join(
+      '\n',
+    )
     const r = probeSelf('scripts/check-e2.mjs', src)
     if (r.red.length !== 1) return `真代码未命中:red=${r.red.length}`
     return true
@@ -1302,3 +1322,7 @@ export const __test__ = {
   SELF_ROUTE,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function lineOf(text, offset) {
+  return lineNumberAt(text, offset)
+}

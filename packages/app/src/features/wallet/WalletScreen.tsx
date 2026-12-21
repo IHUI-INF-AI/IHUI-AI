@@ -5,17 +5,11 @@
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins, Wallet as WalletIcon } from 'lucide-react-native'
-import { formatPrice } from '@ihui/shared/utils'
+import { formatPrice, formatZhihui } from '@ihui/shared/utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BrandHero } from '../../components/BrandHero'
 import { MoneyCtaButton } from '../../components/MoneyCtaButton'
 import { SectionHeader } from '../../components/SectionHeader'
@@ -30,9 +24,14 @@ export type { WalletBalance, WalletOverview, WalletScreenProps }
 /** onFlowsPageChange 契约别名换算页码时的回落页大小(与 web / RN 宿主 PAGE_SIZE 一致) */
 const FALLBACK_FLOWS_PAGE_SIZE = 20
 
-/** 分 → 元文本,保留 2 位小数(展示格式化委托到唯一出口 @ihui/shared/utils 的 formatPrice,本处只兜非有限值) */
-function fenToYuan(fen: number): string {
-  return Number.isFinite(fen) ? formatPrice(fen) : '—'
+/** 智汇值文本(1 元 = 100 智汇值,账内 1 单位即 1 智汇值;直接两位小数展示) */
+function fenToYuan(points: number): string {
+  return Number.isFinite(points) ? formatZhihui(points) : '—'
+}
+
+/** 真钱金额文本(分 → 元,提现/佣金口径仍按人民币展示) */
+function yuanText(cents: number): string {
+  return Number.isFinite(cents) ? formatPrice(cents) : '—'
 }
 
 /**
@@ -168,7 +167,7 @@ export function WalletScreen({
                   <Text
                     style={[styles.overviewValue, row.primary ? styles.overviewValuePrimary : null]}
                   >
-                    {fenToYuan(row.value)} 智汇值
+                    ¥{yuanText(row.value)}
                   </Text>
                 </View>
               ))}

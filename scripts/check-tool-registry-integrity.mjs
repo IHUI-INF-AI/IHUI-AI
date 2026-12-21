@@ -106,6 +106,7 @@
  */
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -127,7 +128,9 @@ const rootFlagIdx = args.indexOf('--root')
   const v = rootFlagIdx >= 0 ? args[rootFlagIdx + 1] : undefined
   if (rootFlagIdx >= 0 && !isFlagValueToken(v)) {
     const got = v === undefined ? '(其后没有任何参数)' : JSON.stringify(v)
-    console.error(`❌ 无法判定:--root 需要一个目录参数 —— 紧邻的 token 实得:${got}(不得静默退回默认根)`)
+    console.error(
+      `❌ 无法判定:--root 需要一个目录参数 —— 紧邻的 token 实得:${got}(不得静默退回默认根)`,
+    )
     process.exit(2)
   }
 }
@@ -144,11 +147,7 @@ const ROOT = HAS_ROOT_FLAG ? resolvePath(args[rootFlagIdx + 1]) : ROOT_DEFAULT
  * 面取不到 ⇒ exit 2「无法判定」,不冒红也不记绿;而"面里真没有那个字面量"仍是判据红(exit 1)。
  */
 export function pickFace(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /** 必需输入(委托面实现搬家后,J1/J5/J6 只认共享层那一份)。 */
@@ -415,7 +414,8 @@ function scanAliasDefinitions(root, face) {
   if (face === 'worktree') {
     for (const rel of rels) {
       const text = readWorktreeFile(root, rel)
-      if (text === null || text === undefined) throw new Undetermined(`${rel} 磁盘读取失败(工作树档)`)
+      if (text === null || text === undefined)
+        throw new Undetermined(`${rel} 磁盘读取失败(工作树档)`)
       contents.set(rel, text)
     }
   } else {
@@ -975,7 +975,10 @@ function check(d, aliasDefs) {
     const nm = s.nameLit
     const builder = s.owner
     const derived =
-      builder !== null && builder !== undefined && builder.startsWith('_') && builder.endsWith('_tool')
+      builder !== null &&
+      builder !== undefined &&
+      builder.startsWith('_') &&
+      builder.endsWith('_tool')
         ? builder.slice(1, -'_tool'.length)
         : null
     if (derived === null) {
@@ -1086,7 +1089,11 @@ const RESOLVER_WIRING =
   'from .engine_tool_bridge import resolve_engine_tool\n' +
   '    resolved = resolve_engine_tool(name)\n'
 
-const fixHandlers = (names, aliasBody = CLEAN_ALIAS_BODY, extra = RESOLVER_WIRING) => `# -*- coding: utf-8 -*-
+const fixHandlers = (
+  names,
+  aliasBody = CLEAN_ALIAS_BODY,
+  extra = RESOLVER_WIRING,
+) => `# -*- coding: utf-8 -*-
 ${extra}_TOOL_HANDLERS: dict[str, object] = {
 ${names.map((n) => `    "${n}": _tool_${n},`).join('\n')}
 }
@@ -1108,7 +1115,11 @@ const fixShell = () => `export * from '@ihui/shared/chat/workspace-tool-executor
 // portNames 里的名字走 port_tool_definition 出口,其余内联 ToolDefinition 构造。
 // 默认 portNames=['view_image'] 与 CLEAN_BRIDGE 里 view_image 的 'port' 处置对齐;
 // 自定义桥面把 view_image 改判 map 的用例要显式传 [] ,否则夹具自己就不自洽。
-const fixEngine = (names, withBuilders = false, portNames = ['view_image']) => `# -*- coding: utf-8 -*-
+const fixEngine = (
+  names,
+  withBuilders = false,
+  portNames = ['view_image'],
+) => `# -*- coding: utf-8 -*-
 BUILTIN_ENGINE_TOOLS: tuple[str, ...] = (
 ${names.map((n) => `    "${n}",`).join('\n')}
 )
@@ -1177,7 +1188,11 @@ function runSelfTest() {
       'J1 真幽灵名必红',
       {
         ...cleanFiles,
-        [PY_LLM]: fixPy('    "ghost_tool",', '    "apply_patch",', '    "apply_patch": "用 file_edit",'),
+        [PY_LLM]: fixPy(
+          '    "ghost_tool",',
+          '    "apply_patch",',
+          '    "apply_patch": "用 file_edit",',
+        ),
       },
       'J1 真幽灵工具名',
     ],
@@ -1272,11 +1287,7 @@ function runSelfTest() {
       'J7 提示表缺项必红',
       {
         ...cleanFiles,
-        [PY_LLM]: fixPy(
-          '    "read_file",\n    "apply_patch",',
-          '    "apply_patch",',
-          '',
-        ),
+        [PY_LLM]: fixPy('    "read_file",\n    "apply_patch",', '    "apply_patch",', ''),
       },
       'J7',
     ],
@@ -1405,7 +1416,7 @@ function runSelfTest() {
             '    "update_plan": (None, "协议对位件", "local"),\n',
         ),
       },
-      "却登记了等价物",
+      '却登记了等价物',
     ],
     [
       'J14 桥表值被改成裸字符串(非元组)必红 —— 读空不得表现为零违规',
@@ -1485,8 +1496,7 @@ function runSelfTest() {
             '    "read_file",\n    "apply_patch",',
             '    "apply_patch",',
             '    "apply_patch": "用 file_edit",',
-          ) +
-          '_TOOL_ALIASES: dict[str, str] = {\n    "list_directory": "list_files",\n}\n',
+          ) + '_TOOL_ALIASES: dict[str, str] = {\n    "list_directory": "list_files",\n}\n',
       },
       ['J11', PY_LLM, PY_MCP],
     ],
@@ -1663,66 +1673,67 @@ function runSelfTest() {
  * (§22c —— 镜像测试不得再抄一份判据,而判据全部是本文件的模块级私有函数)。
  * 没有这层守卫,测试一 import 就会跑完整实跑并 process.exit,把测试进程带走。
  */
-const isDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun && selfTest) runSelfTest()
 
 // --- 实跑(只在直接执行时) -------------------------------------------------
 if (isDirectRun) {
-const FACE_SEL = pickFace(args)
-if (FACE_SEL.error) {
-  console.log(`${C.red}${C.bold}❌ 判定面自相矛盾${C.reset} — ${FACE_SEL.error}`)
-  process.exit(2)
-}
-if (HAS_ROOT_FLAG && FACE_SEL.face !== 'worktree') {
-  console.log(
-    `${C.red}${C.bold}❌ --root 只在 --worktree 档有效${C.reset} — 换根却按 HEAD/索引读 = 双根分裂`,
-  )
-  process.exit(2)
-}
-const FACE_TXT = {
-  head: 'HEAD blob(全量审计)',
-  staged: '索引 blob(本次提交会带走的那一份)',
-  worktree: '工作树(人工逃生舱,提交链不走这档)',
-}
-let texts
-let failures
-try {
-  texts = readInputs(ROOT, FACE_SEL.face)
-  failures = check(collect(texts), scanAliasDefinitions(ROOT, FACE_SEL.face))
-} catch (e) {
-  if (e instanceof Undetermined) {
-    // "面取不到"与"面里没有那个字面量"是两件事:前者无法判定,后者是判据红。
+  const FACE_SEL = pickFace(args)
+  if (FACE_SEL.error) {
+    console.log(`${C.red}${C.bold}❌ 判定面自相矛盾${C.reset} — ${FACE_SEL.error}`)
+    process.exit(2)
+  }
+  if (HAS_ROOT_FLAG && FACE_SEL.face !== 'worktree') {
     console.log(
-      `${C.red}${C.bold}❌ 工具注册表完整性无法判定(不冒红也不记绿)${C.reset} — ${e.message}`,
+      `${C.red}${C.bold}❌ --root 只在 --worktree 档有效${C.reset} — 换根却按 HEAD/索引读 = 双根分裂`,
     )
     process.exit(2)
   }
-  console.log(`${C.red}${C.bold}❌ 工具注册表完整性无法判定${C.reset} — ${e.message}`)
-  process.exit(1)
-}
-
-if (failures.length === 0) {
-  if (!quiet) {
-    const d = collect(texts)
-    const j15n = definitionSites(stripPyDocstrings(d.engineSrc)).sites.length
-    const j15literal = definitionSites(stripPyDocstrings(d.engineSrc)).sites.filter(
-      (s) => s.nameLit !== null,
-    ).length
-    console.log(
-      `${C.green}✅ 工具注册表完整性通过${C.reset} — 判定面 ${FACE_TXT[FACE_SEL.face]} / fs 委托集 ${d.fs.size} / 委托专有 ${d.delegateOnly.size} / 别名 ${Object.keys(d.aliases).length} 条 / 本地注册 ${d.local.size} / 前端实现 ${d.frontend.size} / RPC 面定义构造 ${j15literal} 处(应 = 内置名数 − port 数)/ 宿主适配构造 ${j15n - j15literal} 处(只报数不计红)`,
-    )
+  const FACE_TXT = {
+    head: 'HEAD blob(全量审计)',
+    staged: '索引 blob(本次提交会带走的那一份)',
+    worktree: '工作树(人工逃生舱,提交链不走这档)',
   }
-  process.exit(0)
-}
+  let texts
+  let failures
+  try {
+    texts = readInputs(ROOT, FACE_SEL.face)
+    failures = check(collect(texts), scanAliasDefinitions(ROOT, FACE_SEL.face))
+  } catch (e) {
+    if (e instanceof Undetermined) {
+      // "面取不到"与"面里没有那个字面量"是两件事:前者无法判定,后者是判据红。
+      console.log(
+        `${C.red}${C.bold}❌ 工具注册表完整性无法判定(不冒红也不记绿)${C.reset} — ${e.message}`,
+      )
+      process.exit(2)
+    }
+    console.log(`${C.red}${C.bold}❌ 工具注册表完整性无法判定${C.reset} — ${e.message}`)
+    process.exit(1)
+  }
 
-console.log(`${C.red}${C.bold}❌ 工具注册表完整性失败 — ${failures.length} 项${C.reset}`)
-for (const f of failures) console.log(`  • ${f}`)
-console.log('')
-console.log(
-  `${C.dim}修复:对齐落点 —— ${PY_MCP} 的 _TOOL_ALIASES(全仓唯一一份模块级定义)/ _TOOL_HANDLERS ↔ ${PY_LLM} 的 _FS_DEPENDENT_TOOLS / _DELEGATE_ONLY_TOOLS / _DELEGATE_ONLY_HINTS ↔ ${TS_EXEC_SHARED} 的 case(委托面唯一实现;${TS_EXEC} 只是 re-export 薄壳,不得再放 case);llm.py 只 import,不得再抄第二份${C.reset}`,
-)
-process.exit(1)
+  if (failures.length === 0) {
+    if (!quiet) {
+      const d = collect(texts)
+      const j15n = definitionSites(stripPyDocstrings(d.engineSrc)).sites.length
+      const j15literal = definitionSites(stripPyDocstrings(d.engineSrc)).sites.filter(
+        (s) => s.nameLit !== null,
+      ).length
+      console.log(
+        `${C.green}✅ 工具注册表完整性通过${C.reset} — 判定面 ${FACE_TXT[FACE_SEL.face]} / fs 委托集 ${d.fs.size} / 委托专有 ${d.delegateOnly.size} / 别名 ${Object.keys(d.aliases).length} 条 / 本地注册 ${d.local.size} / 前端实现 ${d.frontend.size} / RPC 面定义构造 ${j15literal} 处(应 = 内置名数 − port 数)/ 宿主适配构造 ${j15n - j15literal} 处(只报数不计红)`,
+      )
+    }
+    process.exit(0)
+  }
+
+  console.log(`${C.red}${C.bold}❌ 工具注册表完整性失败 — ${failures.length} 项${C.reset}`)
+  for (const f of failures) console.log(`  • ${f}`)
+  console.log('')
+  console.log(
+    `${C.dim}修复:对齐落点 —— ${PY_MCP} 的 _TOOL_ALIASES(全仓唯一一份模块级定义)/ _TOOL_HANDLERS ↔ ${PY_LLM} 的 _FS_DEPENDENT_TOOLS / _DELEGATE_ONLY_TOOLS / _DELEGATE_ONLY_HINTS ↔ ${TS_EXEC_SHARED} 的 case(委托面唯一实现;${TS_EXEC} 只是 re-export 薄壳,不得再放 case);llm.py 只 import,不得再抄第二份${C.reset}`,
+  )
+  process.exit(1)
 }
 
 // §22c:暴露判据本体给镜像测试(必须放在 isDirectRun 守卫之后)。
@@ -1754,6 +1765,15 @@ export const __test__ = {
   scanAliasDefinitions,
   buildFixture,
   rmScratch,
-  fixtures: { fixPy, fixHandlers, fixTs, fixShell, fixEngine, fixBridge, CLEAN_BRIDGE, RESOLVER_WIRING },
+  fixtures: {
+    fixPy,
+    fixHandlers,
+    fixTs,
+    fixShell,
+    fixEngine,
+    fixBridge,
+    CLEAN_BRIDGE,
+    RESOLVER_WIRING,
+  },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

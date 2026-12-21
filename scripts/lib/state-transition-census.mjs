@@ -22,6 +22,7 @@
  * 零副作用:本模块没有 CLI 入口。直跑只喊一行并 exit 2 —— 判据不会自己跑,普查必须经门体(取材面住在那里)。
  */
 
+import { lineNumberAt } from './script-utils.mjs'
 import { pathToFileURL } from 'node:url'
 
 import { scanSpans } from './code-mask.mjs'
@@ -146,7 +147,9 @@ export function normalizeTableName(name) {
 export function selectsSameTable(bodyA, bodyB, tableName) {
   const want = normalizeTableName(tableName)
   if (!want) return null
-  for (const m of bodyA.matchAll(/\.from\s*\(\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)?([A-Za-z_$][\w$]*)\s*\)/g)) {
+  for (const m of bodyA.matchAll(
+    /\.from\s*\(\s*(?:[A-Za-z_$][\w$]*\s*\.\s*)?([A-Za-z_$][\w$]*)\s*\)/g,
+  )) {
     if (normalizeTableName(m[1]) === want) return { kind: 'select-same-table', table: m[1] }
   }
   for (const m of bodyB.matchAll(/\bSELECT\b[\s\S]{0,400}?\bFROM\s+["'`]?([A-Za-z_][\w$]*)/gi)) {
@@ -173,17 +176,13 @@ export function maskCommentsKeepStrings(src) {
 }
 
 /** 行号(1 起)。两视图与原文等长 ⇒ 直通原文件行号。 */
-export function lineOf(view, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < view.length; i++) if (view[i] === '\n') line++
-  return line
-}
 
 /** 包含 idx 的**最小**函数体;解析不出 ⇒ null(调用方落 no-body 未判定,不猜)。 */
 export function smallestBody(bodies, idx) {
   let best = null
   for (const b of bodies) {
-    if (b.start <= idx && idx < b.end && (!best || b.end - b.start < best.end - best.start)) best = b
+    if (b.start <= idx && idx < b.end && (!best || b.end - b.start < best.end - best.start))
+      best = b
   }
   return best
 }
@@ -231,7 +230,13 @@ export function finishAggregate({
 // 直跑没有任何被审面可判 ⇒ 打印一行并 exit 2(不猜、不静默成功、不读盘、不派生 git)。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
-  process.stderr.write('state-transition-census.mjs 是纯判据库(无 CLI 入口) —— 请跑 scripts/check-state-transition-guard.mjs\n')
+  process.stderr.write(
+    'state-transition-census.mjs 是纯判据库(无 CLI 入口) —— 请跑 scripts/check-state-transition-guard.mjs\n',
+  )
   process.exit(2)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function lineOf(view, idx) {
+  return lineNumberAt(view, idx)
+}

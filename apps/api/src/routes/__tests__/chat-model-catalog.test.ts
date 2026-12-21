@@ -187,8 +187,8 @@ describe('GET /api/chat/models', () => {
     expect(hy4.channel).toBe('pool')
     expect(hy4.account_count).toBe(1)
     expect(hy4.context_length).toBe(1_048_576)
-    expect(hy4.inputPricePerMillion).toBe(3.5)
-    expect(hy4.outputPricePerMillion).toBe(7)
+    expect(hy4.inputPricePerMillion).toBe(10)
+    expect(hy4.outputPricePerMillion).toBe(10)
     expect(hy4.health_status).toBe('healthy')
   })
 
@@ -495,7 +495,7 @@ describe('GET /api/chat/models', () => {
     const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
     expect(res.statusCode).toBe(200)
     const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
-    expect(body.data.models.map((m) => m.name)).toEqual(['Auto', 'Default Model', 'Legacy Alias'])
+    expect(body.data.models.map((m) => m.name)).toEqual(['自动', 'Default Model', 'Legacy Alias'])
     expect(body.data.models.every((m) => m.provider === 'zhihui')).toBe(true)
   })
 })

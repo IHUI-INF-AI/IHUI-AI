@@ -5,6 +5,8 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
+import { sleepSync } from './lib/script-utils.mjs'
+export { sleepSync }
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -246,7 +248,9 @@ export function assessWorktreeAge(entry = {}, now = Date.now()) {
   const mtime = Number(entry.mtimeMs)
   const silentMs = Number.isFinite(mtime) ? now - mtime : NaN
   // 账龄取 birthtime 与 git 元数据里**较新**的那个,不冤枉刚复用的在飞检出
-  const bases = [Number(entry.birthtimeMs), Number(entry.gitAgeMs)].filter((v) => Number.isFinite(v))
+  const bases = [Number(entry.birthtimeMs), Number(entry.gitAgeMs)].filter((v) =>
+    Number.isFinite(v),
+  )
   const ageMs = bases.length ? now - Math.max(...bases) : NaN
   return {
     staleBySilent: Number.isFinite(silentMs) && silentMs >= WORKTREE_STALE_SILENT_MS,
@@ -291,7 +295,8 @@ export function parseWorktreeListPorcelain(text, fsProbe = null) {
     const probe = typeof fsProbe === 'function' ? fsProbe(row.path) : null
     row.exists = probe && probe.exists === false ? false : true
     if (probe && Number.isFinite(Number(probe.mtimeMs))) row.mtimeMs = Number(probe.mtimeMs)
-    if (probe && Number.isFinite(Number(probe.birthtimeMs))) row.birthtimeMs = Number(probe.birthtimeMs)
+    if (probe && Number.isFinite(Number(probe.birthtimeMs)))
+      row.birthtimeMs = Number(probe.birthtimeMs)
     rows.push(row)
   }
   return rows
@@ -574,15 +579,21 @@ function initRoundShardResume() {
     const done = planRoundResume(cur, ROUND_STARTED_MS)
     if (done.length > 0) {
       roundSegmentsDone = new Set(done)
-      log(`⏩ 断点续跑:上一轮停在 ${cur.stage} ⇒ 本轮跳过 ${done.length} 个已完成段(${done.join(', ')}),余段按单片预算 ≤${Math.round(ROUND_SHARD_BUDGET_MS / 1000)}s 继续`)
+      log(
+        `⏩ 断点续跑:上一轮停在 ${cur.stage} ⇒ 本轮跳过 ${done.length} 个已完成段(${done.join(', ')}),余段按单片预算 ≤${Math.round(ROUND_SHARD_BUDGET_MS / 1000)}s 继续`,
+      )
     }
-  } catch { /* 无游标/坏形态 ⇒ 从零开 */ }
+  } catch {
+    /* 无游标/坏形态 ⇒ 从零开 */
+  }
 }
 /** 分片让出点:预算到 ⇒ 记一行日志并在段界让出余轮(游标已由 markRoundStage 落好)。 */
 function roundShardYield(lastStage) {
   if (CHECK_ONLY || STATUS_ONLY) return false
   if (!shardBudgetExceeded(Date.now(), ROUND_STARTED_MS)) return false
-  log(`⏳ 分片预算到(${Math.round((Date.now() - ROUND_STARTED_MS) / 1000)}s ≥ ${Math.round(ROUND_SHARD_BUDGET_MS / 1000)}s)⇒ ${lastStage} 后让出余轮,下一轮从断点段续跑(游标 .ihui-agent/state/guardian-round-cursor.json)`)
+  log(
+    `⏳ 分片预算到(${Math.round((Date.now() - ROUND_STARTED_MS) / 1000)}s ≥ ${Math.round(ROUND_SHARD_BUDGET_MS / 1000)}s)⇒ ${lastStage} 后让出余轮,下一轮从断点段续跑(游标 .ihui-agent/state/guardian-round-cursor.json)`,
+  )
   return true
 }
 
@@ -663,7 +674,12 @@ function git(args, allowFail = false) {
       // 〈原 5 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l331(门 103 C1 收口)〉首意: 2026-10-16 立:缺省 maxBuffer = 1MiB,而 `for-each-ref refs/heads refs/tags refs/remotes`
       maxBuffer: GIT_ENUM_MAX_BUFFER,
       // 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l337(门 103 C1 收口)〉首意: 2026-10-22 立:**守护的 git 派生一律不抢"可选锁"**。
-      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' },
+      env: {
+        ...process.env,
+        GIT_OPTIONAL_LOCKS: '0',
+        GIT_TERMINAL_PROMPT: '0',
+        GCM_INTERACTIVE: 'never',
+      },
     }).trim()
   } catch (e) {
     if (allowFail) return null
@@ -2144,8 +2160,7 @@ function healWorktreeTracked() {
   // 祖先版本,下一次 `git add <file>` 就交旧基线(实测 503 文件落后 486 提交)。
   if (process.env.IHUI_SKIP_DRIFT_ALIGN === '1') return
   const { r: d, err: derr } = run(['--align-drift', '--json'], {
-    IHUI_DRIFT_ANALYZE_MAX:
-      process.env.IHUI_DRIFT_ANALYZE_MAX || String(DRIFT_ANALYZE_MAX_DEFAULT),
+    IHUI_DRIFT_ANALYZE_MAX: process.env.IHUI_DRIFT_ANALYZE_MAX || String(DRIFT_ANALYZE_MAX_DEFAULT),
   })
   if (derr) log('幻影漂移对齐失败(不阻断其余守护): ' + derr)
   else {
@@ -3261,7 +3276,8 @@ function trySelfHeal({
   try {
     // ① 两级查表:族 id 优先 → name 回退 → 都没有就 return false(行为与扩容前完全一致)。
     const route = (familyId && routes[familyId]) || routes[name] || null
-    if (!route || typeof route.healer !== 'function' || typeof route.recheck !== 'function') return false
+    if (!route || typeof route.healer !== 'function' || typeof route.recheck !== 'function')
+      return false
     const key = familyId || name
 
     // ② 三态护栏:读状态(失败按空表)/熔断/节流/在途占位。
@@ -3405,14 +3421,16 @@ export function notifyGuardRed(name, detail, opts = {}) {
         : 0
     const standingHold = Boolean(
       standingMs > 0 &&
-        familyMark &&
-        Number.isFinite(Number(familyMark.ts)) &&
-        familyMark.delivered !== false &&
-        now - Number(familyMark.ts) < standingMs,
+      familyMark &&
+      Number.isFinite(Number(familyMark.ts)) &&
+      familyMark.delivered !== false &&
+      now - Number(familyMark.ts) < standingMs,
     )
     if (
       !force &&
-      (standingHold || policyHold || !shouldAlert(state, name, fp, now, { windowMs, failCooldownMs }))
+      (standingHold ||
+        policyHold ||
+        !shouldAlert(state, name, fp, now, { windowMs, failCooldownMs }))
     ) {
       // 压住不是丢弃:同一窗口内每次重报都计数落盘,下一封正文给"已压住 N 次"的汇总读数。
       const counter = standingHold || policyHold ? familyMark : prevEntry
@@ -4492,7 +4510,9 @@ function healRootSeal() {
     )
       log(
         `⚠️ 盘根封口仍有未处置项(exit ${after.code}):不是"再跑一次就会好",逐条原因见下` +
-          (why.length ? `\n     ${why.join('\n     ')}` : '(子进程未给出行级原因,手动:node scripts/seal-c-root-stray.mjs --check)')
+          (why.length
+            ? `\n     ${why.join('\n     ')}`
+            : '(子进程未给出行级原因,手动:node scripts/seal-c-root-stray.mjs --check)'),
       )
   }
 }
@@ -4710,10 +4730,6 @@ const SERVICE_HEAL_TIMEOUT_MS = Number(process.env.IHUI_SERVICE_HEAL_TIMEOUT_MS 
 export const GUARD_SERVICE_NAME = 'IHUI-GIT-GUARD'
 const SC_EXE = process.env.IHUI_SC_EXE || 'C:\\Windows\\System32\\sc.exe'
 /** 同步小睡(不派生进程):sc start 是异步的,复验要等,见 ensureGuardDaemonAlive 的轮询段。 */
-export function sleepSync(ms) {
-  if (!(ms > 0)) return
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /**
  * 纯判据:SCM 两段文本 → 该不该代拉。零 IO、零副作用。
@@ -5880,7 +5896,9 @@ export function sweepGiteeAssetBackfill(opts = {}) {
   } = opts
   const script = join(dirname(fileURLToPath(import.meta.url)), 'gitee-release-backfill.mjs')
   if (!existsSync(script)) {
-    logger('ℹ️ Gitee 资产补齐:器物不在位(scripts/gitee-release-backfill.mjs)⇒ 本轮跳过,不记为已探测')
+    logger(
+      'ℹ️ Gitee 资产补齐:器物不在位(scripts/gitee-release-backfill.mjs)⇒ 本轮跳过,不记为已探测',
+    )
     return { ran: false, why: '补齐器不在位' }
   }
   let last = NaN
@@ -5894,7 +5912,9 @@ export function sweepGiteeAssetBackfill(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ Gitee 资产补齐:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ Gitee 资产补齐:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -5946,9 +5966,7 @@ export function sweepGiteeAssetBackfill(opts = {}) {
     logger(`ℹ️ Gitee 资产补齐:未判定(${kv('reason') || '-'})—— 不记绿`)
     return { ran: true, judged: false, state }
   }
-  logger(
-    `⚠️ Gitee 资产补齐:器物未给出结论行 ⇒ 本轮未判定(${String(r.err ?? '').slice(0, 110)})`,
-  )
+  logger(`⚠️ Gitee 资产补齐:器物未给出结论行 ⇒ 本轮未判定(${String(r.err ?? '').slice(0, 110)})`)
   return { ran: true, judged: false, state: null }
 }
 
@@ -6911,7 +6929,8 @@ export async function sweepIpAttributionTrust(opts = {}) {
     /* 没跑过 */
   }
   const lastAt = tick ? Date.parse(String(tick.attemptAt ?? '').trim()) : NaN
-  if (Number.isFinite(lastAt) && now - lastAt < intervalMs) return { ran: false, why: '未到节流窗口' }
+  if (Number.isFinite(lastAt) && now - lastAt < intervalMs)
+    return { ran: false, why: '未到节流窗口' }
   try {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
@@ -6978,7 +6997,9 @@ export function dispatchUserFeedbackIntake(opts = {}) {
     return { ran: false, why: 'kill-switch(IHUI_GUARDIAN_DISABLE_USER_FEEDBACK_INTAKE=1)' }
   const script = scriptFile ?? join(WORKTREE, 'scripts', 'user-feedback-intake.mjs')
   if (!exists(script)) {
-    logger('ℹ️ user_feedback 入库:器物不在位(scripts/user-feedback-intake.mjs)⇒ 本轮跳过,不记为已探测')
+    logger(
+      'ℹ️ user_feedback 入库:器物不在位(scripts/user-feedback-intake.mjs)⇒ 本轮跳过,不记为已探测',
+    )
     return { ran: false, why: '器物缺席' }
   }
   let last = NaN
@@ -7011,7 +7032,9 @@ export function dispatchUserFeedbackIntake(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ user_feedback 入库:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ user_feedback 入库:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7028,24 +7051,32 @@ export function dispatchUserFeedbackIntake(opts = {}) {
             })
             return { ok: true, out: String(out ?? '') }
           } catch (e) {
-            return { ok: false, out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`, err: String(e?.message ?? e) }
+            return {
+              ok: false,
+              out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`,
+              err: String(e?.message ?? e),
+            }
           }
         }
   const r = run()
   const out = String(r?.out ?? '')
   const rows = out.split(/\r?\n/)
-  const resultLine = rows.map((l) => l.match(/USER-FEEDBACK-INTAKE(?:[^\r\n]*)/) ?? null).find(Boolean)
+  const resultLine = rows
+    .map((l) => l.match(/USER-FEEDBACK-INTAKE(?:[^\r\n]*)/) ?? null)
+    .find(Boolean)
   if (!resultLine) {
-    logger(`⚠️ user_feedback 入库:无结论行(${String(r?.err ?? out).slice(0, 120) || '静默'})⇒ 未判定,不记绿`)
+    logger(
+      `⚠️ user_feedback 入库:无结论行(${String(r?.err ?? out).slice(0, 120) || '静默'})⇒ 未判定,不记绿`,
+    )
     return { ran: true, ok: false }
   }
   const line = String(resultLine[0])
   const undetermined = /judged=0|undetermined=[1-9]/.test(line)
-  if (undetermined) logger(`⚠️ user_feedback 入库:未判定 —— ${line.slice(0, 160)}(导出件缺失/陈旧或契约坏,不记绿)`)
+  if (undetermined)
+    logger(`⚠️ user_feedback 入库:未判定 —— ${line.slice(0, 160)}(导出件缺失/陈旧或契约坏,不记绿)`)
   else logger(`🧾 user_feedback 入库:${line.slice(0, 160)}`)
   return { ran: true, ok: !undetermined }
 }
-
 
 /**
  * 本机 dev 库口令轮换窗口巡检(第 81 项,2026-11-21)。
@@ -7077,7 +7108,9 @@ export async function sweepDevDbRotationWindow(opts = {}) {
   const script =
     scriptFile ?? join(dirname(fileURLToPath(import.meta.url)), 'check-dev-db-rotation-window.mjs')
   if (!existsSync(script)) {
-    logger('ℹ️ dev 库轮换窗口:尺子不在位(scripts/check-dev-db-rotation-window.mjs)⇒ 本轮跳过,不记为已探测')
+    logger(
+      'ℹ️ dev 库轮换窗口:尺子不在位(scripts/check-dev-db-rotation-window.mjs)⇒ 本轮跳过,不记为已探测',
+    )
     return { ran: false, why: '尺子不在位' }
   }
   let tick = null
@@ -7087,27 +7120,33 @@ export async function sweepDevDbRotationWindow(opts = {}) {
     /* 没跑过 */
   }
   const lastAt = tick ? Date.parse(String(tick.attemptAt ?? '').trim()) : NaN
-  if (Number.isFinite(lastAt) && now - lastAt < intervalMs) return { ran: false, why: '未到节流窗口' }
+  if (Number.isFinite(lastAt) && now - lastAt < intervalMs)
+    return { ran: false, why: '未到节流窗口' }
   try {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ dev 库轮换窗口:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧重判`)
+    logger(
+      `⚠️ dev 库轮换窗口:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧重判`,
+    )
   }
-  const raw =
-    typeof runner === 'function' ? runner() : await runLegChild(script, [], 5 * 60 * 1000)
+  const raw = typeof runner === 'function' ? runner() : await runLegChild(script, [], 5 * 60 * 1000)
   beatRoundLock()
   const r = typeof raw === 'string' ? { status: 0, stdout: raw, stderr: '' } : raw
   const stdout = String(r?.stdout ?? '')
   const m = stdout.match(/\[dev-db-rotation-window\] state=(\w+) —— ([^\r\n]*)/)
   if (!m) {
-    logger(`⚠️ dev 库轮换窗口:无结论行(exit=${r?.status ?? '?'};stdout 末尾=${stdout.trim().slice(-80) || '(空)'})⇒ 未判定,不记绿`)
+    logger(
+      `⚠️ dev 库轮换窗口:无结论行(exit=${r?.status ?? '?'};stdout 末尾=${stdout.trim().slice(-80) || '(空)'})⇒ 未判定,不记绿`,
+    )
     return { ran: true, state: 'unjudged' }
   }
   const state = m[1]
   if (state === 'due') {
     logger(`⚠️ dev 库轮换窗口:due —— ${String(m[2]).slice(0, 160)}`)
-    logger('   出路: node scripts/rotate-local-dev-db-password.mjs --apply(仅在 8801/8802/8803 全空时执行;本巡检不代做)')
+    logger(
+      '   出路: node scripts/rotate-local-dev-db-password.mjs --apply(仅在 8801/8802/8803 全空时执行;本巡检不代做)',
+    )
     return { ran: true, state: 'due' }
   }
   if (state === 'undetermined') {
@@ -7177,15 +7216,23 @@ export function dispatchMonitorSignalIntake(opts = {}) {
             })
             return { ok: true, out: String(out ?? '') }
           } catch (e) {
-            return { ok: false, out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`, err: String(e?.message ?? e) }
+            return {
+              ok: false,
+              out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`,
+              err: String(e?.message ?? e),
+            }
           }
         }
   const r = run()
   const out = String(r?.out ?? '')
   const rows = out.split(/\r?\n/)
   const resultLine = rows.map((l) => l.match(/MONITOR-INTAKE(?:[^\r\n]*)/) ?? null).find(Boolean)
-  const tail = rows.filter((l) => /未判定|MONITOR-INTAKE|❌|拒绝/.test(l)).slice(-2).join(' / ')
-  if (!resultLine) logger(`⚠️ 监控入库:无结论行(${String(r?.err ?? out).slice(0, 120) || '静默'})⇒ 未判定,不记绿`)
+  const tail = rows
+    .filter((l) => /未判定|MONITOR-INTAKE|❌|拒绝/.test(l))
+    .slice(-2)
+    .join(' / ')
+  if (!resultLine)
+    logger(`⚠️ 监控入库:无结论行(${String(r?.err ?? out).slice(0, 120) || '静默'})⇒ 未判定,不记绿`)
   else logger(`🧾 监控入库:${String(resultLine[0]).slice(0, 160)}`)
   if (tail && !resultLine) logger(`   ${tail.slice(0, 160)}`)
   return { ran: true, ok: !!r?.ok }
@@ -7246,7 +7293,11 @@ export function pruneLostCommitTags(opts = {}) {
             })
             return { ok: true, out: String(out ?? '') }
           } catch (e) {
-            return { ok: false, out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`, err: String(e?.message ?? e) }
+            return {
+              ok: false,
+              out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`,
+              err: String(e?.message ?? e),
+            }
           }
         }
   const r = run()
@@ -7264,7 +7315,8 @@ export function pruneLostCommitTags(opts = {}) {
   if (state === 'clean') reading = 'lost-commit 0 枚(账面干净,读数来自器物)'
   else if (state === 'pruned')
     reading = `已删 ${kv('dropped') ?? '?'} 枚(存量 ${kv('stale') ?? '?'},保留 ${kv('kept') ?? '?'},bundle ${kv('bundled') ?? '?'})`
-  else if (state === 'preflight') reading = `预演档(不应出现在 --apply 派发里):存量 ${kv('stale') ?? '?'}`
+  else if (state === 'preflight')
+    reading = `预演档(不应出现在 --apply 派发里):存量 ${kv('stale') ?? '?'}`
   logger(
     reading !== null
       ? `${state === 'clean' || state === 'pruned' ? '✅' : '⚠️'} lost-commit 体量闸轮:${reading}`
@@ -7310,7 +7362,9 @@ export function pruneRepoBloat(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ 对象库体积护栏:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ 对象库体积护栏:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7327,7 +7381,11 @@ export function pruneRepoBloat(opts = {}) {
             })
             return { ok: true, out: String(out ?? '') }
           } catch (e) {
-            return { ok: false, out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`, err: String(e?.message ?? e) }
+            return {
+              ok: false,
+              out: `${e?.stdout ?? ''}${e?.stderr ?? ''}`,
+              err: String(e?.message ?? e),
+            }
           }
         }
   const r = run()
@@ -7345,9 +7403,12 @@ export function pruneRepoBloat(opts = {}) {
   if (state === 'clean') reading = `size-pack ${kv('sizeMb') ?? '?'}MB 在预算内(读数来自器物)`
   else if (state === 'pruned')
     reading = `已回收 ⇒ 现 ${kv('sizeMb') ?? '?'}MB(扫到非主线 ref ${kv('orphans') ?? '?'} 条,删 ${kv('dropped') ?? '?'} 枚,bundle ${kv('bundled') ?? '?'})`
-  else if (state === 'over-budget') reading = `⚠️ 超预算但无旧历史孤 ref ⇒ 主线真内容偏大,需人裁(未自动删)`
-  else if (state === 'preflight') reading = `预演档(不应出现在 --apply 派发里):size-pack ${kv('sizeMb') ?? '?'}MB`
-  else if (state === 'undetermined' || state === 'refused') reading = `器物判「未判定/拒绝」⇒ 本轮没判,不等于账面干净`
+  else if (state === 'over-budget')
+    reading = `⚠️ 超预算但无旧历史孤 ref ⇒ 主线真内容偏大,需人裁(未自动删)`
+  else if (state === 'preflight')
+    reading = `预演档(不应出现在 --apply 派发里):size-pack ${kv('sizeMb') ?? '?'}MB`
+  else if (state === 'undetermined' || state === 'refused')
+    reading = `器物判「未判定/拒绝」⇒ 本轮没判,不等于账面干净`
   logger(
     reading !== null
       ? `${state === 'clean' || state === 'pruned' ? '✅' : '⚠️'} 对象库体积护栏轮:${reading}`
@@ -7483,7 +7544,9 @@ export function sweepApiLiveness(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ api 活体体检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ api 活体体检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7570,7 +7633,9 @@ export function auditTmpBloat(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ tmp 体积哨兵:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ tmp 体积哨兵:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7602,7 +7667,12 @@ export function auditTmpBloat(opts = {}) {
   // 多一维就**整行匹配不上** ⇒ 派发腿永远读到"未取到结论行",而器物那边明明已判定 ——
   // 这是"契约加了字段、消费者没跟上"的老型。这里把 kept 设为可选捕获,state 取最后一维。
   const resultLine = rows
-    .map((l) => l.match(/TMP-BLOAT\s+files=(\d+)\s+total=([\d.]+)\s+MB\s+max=([\d.]+)\s+MB\s+over50=(\d+)\s+over20=(\d+)(?:\s+kept=(\d+))?\s+state=([A-Za-z]+)/) ?? null)
+    .map(
+      (l) =>
+        l.match(
+          /TMP-BLOAT\s+files=(\d+)\s+total=([\d.]+)\s+MB\s+max=([\d.]+)\s+MB\s+over50=(\d+)\s+over20=(\d+)(?:\s+kept=(\d+))?\s+state=([A-Za-z]+)/,
+        ) ?? null,
+    )
     .find(Boolean)
   const state = resultLine ? resultLine[7] : null
   const kv = (i) => (resultLine ? resultLine[i] : null)
@@ -7658,7 +7728,9 @@ export function pruneTmpScratch(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ tmp 累积清扫:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ tmp 累积清扫:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7690,7 +7762,12 @@ export function pruneTmpScratch(opts = {}) {
   const rows = String(r.out ?? '').split(/\r?\n/)
   // archive= 在行尾取到行末(路径含空格时不截断);其余各维定长数字,与器件结论行逐字对齐
   const resultLine = rows
-    .map((l) => l.match(/SCRATCH-PRUNE\s+state=([A-Za-z]+)\s+ageDays=(\d+)\s+familyDays=(\d+)\s+candidates=(\d+)\s+moved=(\d+)\s+mb=([\d.]+)\s+failed=(\d+)\s+archive=(\S.*)$/) ?? null)
+    .map(
+      (l) =>
+        l.match(
+          /SCRATCH-PRUNE\s+state=([A-Za-z]+)\s+ageDays=(\d+)\s+familyDays=(\d+)\s+candidates=(\d+)\s+moved=(\d+)\s+mb=([\d.]+)\s+failed=(\d+)\s+archive=(\S.*)$/,
+        ) ?? null,
+    )
     .find(Boolean)
   const state = resultLine ? resultLine[1] : null
   const kv = (i) => (resultLine ? resultLine[i] : null)
@@ -7730,7 +7807,9 @@ export function auditBloatGuardsAlive(opts = {}) {
   } = opts
   const script = join(dirname(fileURLToPath(import.meta.url)), 'check-bloat-guards-alive.mjs')
   if (!existsSync(script)) {
-    logger('ℹ️ 器物存活守门:器物不在位(scripts/check-bloat-guards-alive.mjs)⇒ 本轮跳过,不记为已探测')
+    logger(
+      'ℹ️ 器物存活守门:器物不在位(scripts/check-bloat-guards-alive.mjs)⇒ 本轮跳过,不记为已探测',
+    )
     return { ran: false, why: '守门不在位' }
   }
   let last = NaN
@@ -7744,7 +7823,9 @@ export function auditBloatGuardsAlive(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ 器物存活守门:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ 器物存活守门:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -7773,7 +7854,14 @@ export function auditBloatGuardsAlive(opts = {}) {
         }
   const r = run()
   const rows = String(r.out ?? '').split(/\r?\n/)
-  const resultLine = rows.map((l) => l.match(/BLOAT-GUARDS\s+state=([A-Za-z]+)\s+face=(\S+)\s+checked=(\d+)\s+missing=(\d+)\s+unaccounted=(\d+)/) ?? null).find(Boolean)
+  const resultLine = rows
+    .map(
+      (l) =>
+        l.match(
+          /BLOAT-GUARDS\s+state=([A-Za-z]+)\s+face=(\S+)\s+checked=(\d+)\s+missing=(\d+)\s+unaccounted=(\d+)/,
+        ) ?? null,
+    )
+    .find(Boolean)
   const state = resultLine ? resultLine[1] : null
   const kv = (i) => (resultLine ? resultLine[i] : null)
   const line = resultLine ? resultLine[0].trim() : ''
@@ -12154,7 +12242,9 @@ export function auditMergeDrop(opts = {}) {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')
   } catch (e) {
-    logger(`⚠️ 合并丢弃巡检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`)
+    logger(
+      `⚠️ 合并丢弃巡检:节流台账写入失败(${String(e?.message ?? e).slice(0, 90)})——下轮照旧派发`,
+    )
   }
   const run =
     typeof runner === 'function'
@@ -14756,9 +14846,16 @@ export async function sweepCrossEndLandingLeg(opts = {}) {
     // 最多每 6 小时留一行（不写节流戳、不参与任何告警计数）。
     const stamp = join(dirname(LOG), 'cross-end-landing-retired-last.json')
     let last = 0
-    try { last = Number(JSON.parse(readFileSync(stamp, 'utf8')).at) || 0 } catch { }
+    try {
+      last = Number(JSON.parse(readFileSync(stamp, 'utf8')).at) || 0
+    } catch {}
     if (now - last > 6 * 3600 * 1000) {
-      try { writeFileSync(stamp, JSON.stringify({ at: now, reason: 'auto-commit-quiet 已退役(4072445f68)' })) } catch { }
+      try {
+        writeFileSync(
+          stamp,
+          JSON.stringify({ at: now, reason: 'auto-commit-quiet 已退役(4072445f68)' }),
+        )
+      } catch {}
       logger('ℹ️ 跨端落库腿已退役(auto-commit-quiet 于 4072445f68 移除)⇒ 不再探测,不再记未判定')
     }
     return { ran: false, retired: true }
@@ -16131,10 +16228,7 @@ async function main() {
     // 此前 main 面调 `dispatchMonitorSignalIntake()` 不带 tickFile,戳路径只藏在该函数默认值里 ⇒
     // 结构锁(scripts/tests/git-guardian-daemon-audit-fanout.test.mjs T8)在 main 段读不到这枚戳名,
     // 键连"两条腿是否共用同一 tick 文件"这一条都判不出。现把戳名在 main 侧也显式点名。
-    const MAIN_MONITOR_INTAKE_TICK = join(
-      dirname(LOG),
-      'monitor-signal-intake-dispatch-last.json',
-    )
+    const MAIN_MONITOR_INTAKE_TICK = join(dirname(LOG), 'monitor-signal-intake-dispatch-last.json')
     if (!CHECK_ONLY) dispatchMonitorSignalIntake({ tickFile: MAIN_MONITOR_INTAKE_TICK })
     // 第 78 项:IP 归属可信度尺自述"调度面 = 本守护巡检轮",同族同因,双挂点。
     sweepIpAttributionTrust().catch((e) => log(`⚠️ IP 归属巡检轮失败:${e?.message || e}`))

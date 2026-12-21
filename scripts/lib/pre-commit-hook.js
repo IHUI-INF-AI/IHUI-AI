@@ -496,6 +496,23 @@ if (!process.env.HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE) {
   }
 }
 
+// 0e1d. 官网营销页视觉语言红线(2026-12-21 李总定规)───────────────────
+// 立因:能力全景「美化」擅自引入彩色极光/渐变标题/领域彩色渐变卡片,被李总否决。
+// 官网营销页只许语义令牌与品牌黑白语言;禁止名色调色板/任意色值/彩色渐变/极光光晕/渐变文字。
+// 判据单源 scripts/check-marketing-visual-language.mjs(--staged 判新增/改动行,不设任何放行变量)。
+try {
+  execSync('node scripts/check-marketing-visual-language.mjs --staged', {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+    windowsHide: true,
+  })
+} catch {
+  console.error(
+    '❌ Pre-commit 官网营销页视觉语言守门失败:营销页不得自创彩色渐变、极光光晕、渐变文字或任意色值,请改回语义令牌/品牌黑白语言。',
+  )
+  process.exit(1)
+}
+
 // 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
 // 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
 // 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。

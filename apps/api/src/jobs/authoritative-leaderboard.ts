@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs'
 import cron, { type ScheduledTask } from 'node-cron'
 import type { FastifyBaseLogger } from 'fastify'
 import type { Redis } from 'ioredis'
-import type {
-  AiWorldAuthoritativeLeaderboard,
-  AiWorldLeaderboardRefresh,
-  AiWorldLeaderboardSourceId,
+import {
+  AI_WORLD_LEADERBOARD_SOURCE_IDS,
+  type AiWorldAuthoritativeLeaderboard,
+  type AiWorldLeaderboardRefresh,
+  type AiWorldLeaderboardSourceId,
 } from '@ihui/types'
 import { DistributedLock } from '../utils/distributed-lock.js'
 import { logger } from '../utils/logger.js'
@@ -54,17 +55,9 @@ const IDLE_STATE: AuthoritativeRefreshState = {
   durationMs: null,
   lastSuccessAt: null,
   lastError: null,
-  sources: {
-    aa: 'unknown',
-    lmarena: 'unknown',
-    openrouter: 'unknown',
-    helm: 'unknown',
-    opencompass: 'unknown',
-    superclue: 'unknown',
-    livebench: 'unknown',
-    swebench: 'unknown',
-    epoch: 'unknown',
-  },
+  sources: Object.fromEntries(
+    AI_WORLD_LEADERBOARD_SOURCE_IDS.map((id) => [id, 'unknown']),
+  ) as Record<AiWorldLeaderboardSourceId, 'unknown'>,
 }
 
 let scheduledTask: ScheduledTask | null = null
@@ -178,7 +171,7 @@ export async function getAuthoritativeLeaderboard(
           if (
             !parsed.boards?.length ||
             !Array.isArray(parsed.sources) ||
-            parsed.sources.length < 9
+            parsed.sources.length < AI_WORLD_LEADERBOARD_SOURCE_IDS.length
           ) {
             const fallback = readFallback()
             if (fallback?.boards?.length) parsed.boards = fallback.boards

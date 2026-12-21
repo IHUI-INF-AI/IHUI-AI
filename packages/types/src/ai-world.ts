@@ -39,17 +39,19 @@ export interface AiWorldCategory {
   sort: number
 }
 
-/** 权威榜单来源 ID。 */
-export type AiWorldLeaderboardSourceId =
-  | 'aa'
-  | 'lmarena'
-  | 'openrouter'
-  | 'helm'
-  | 'opencompass'
-  | 'superclue'
-  | 'livebench'
-  | 'swebench'
-  | 'epoch'
+/** 权威榜单来源 ID 顺序（唯一真相源）。 */
+export const AI_WORLD_LEADERBOARD_SOURCE_IDS = [
+  'aa',
+  'lmarena',
+  'openrouter',
+  'helm',
+  'opencompass',
+  'superclue',
+  'livebench',
+  'swebench',
+  'epoch',
+] as const
+export type AiWorldLeaderboardSourceId = (typeof AI_WORLD_LEADERBOARD_SOURCE_IDS)[number]
 
 /** 通用榜单列定义；用于承载不同平台的异构字段。 */
 export interface AiWorldLeaderboardBoardColumn {

@@ -26,6 +26,7 @@ import { eq, and, sql, desc, isNull, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { captureRelayOtelCall } from './relay-otel-export-service.js'
+import { isFreeProviderModel } from './free-provider-prefixes.js'
 import {
   developerApiKeys,
   llmCallLogs,
@@ -1154,38 +1155,11 @@ export async function calculateCost(
 // =============================================================================
 
 /**
- * 免费 provider 前缀清单(平台对 BYOK 调用不抽成)。
- * 来源:ai-service 侧 llm_gateway.py 中标注为免费/无需 API Key 的 provider。
- */
-const FREE_PROVIDER_PREFIXES = [
-  'cloudflare/',
-  '@cf/',
-  'github/',
-  'huggingface/',
-  'pollinations/',
-  'llm7/',
-  'ovh/',
-  'aihorde/',
-  'reka/',
-  'routeway/',
-  'bazaarlink/',
-  'ainative/',
-  'opencode/',
-  'vercel/',
-  'modal/',
-  'inferencenet/',
-  'nlpcloud/',
-  'scaleway/',
-  'alibaba-intl/',
-]
-
-/**
  * 判断模型是否属于免费 provider(平台对 BYOK 调用不抽成)。
- * 匹配规则:model 名前缀命中 FREE_PROVIDER_PREFIXES 任一项。
+ * 前缀清单单源见 free-provider-prefixes。
  */
 export function isFreeProvider(model: string): boolean {
-  const m = model.toLowerCase()
-  return FREE_PROVIDER_PREFIXES.some((p) => m.startsWith(p))
+  return isFreeProviderModel(model)
 }
 
 /**

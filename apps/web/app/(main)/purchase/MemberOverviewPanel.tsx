@@ -16,7 +16,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Crown, Coins, Loader2, ShoppingBag, Ticket } from 'lucide-react'
 import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPrice, formatZhihui } from '@ihui/shared/utils/format'
 
 import { Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
@@ -85,7 +85,7 @@ export function MemberOverviewPanel() {
     {
       key: 'points',
       label: t('memberPoints'),
-      value: formatPrice(statsQ.data?.points ?? summary.points ?? 0),
+      value: formatZhihui(statsQ.data?.points ?? summary.points ?? 0),
       icon: Coins,
       href: '/assets?tab=zhihui-value',
     },

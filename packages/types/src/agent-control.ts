@@ -266,8 +266,17 @@ export interface ComputerClipboardSetParams {
  * 单独占一个 category('app_ui')而非复用 'ui',是因为 api 侧 category→endpoint 是一对一,
  * 同一用户 web 与 RN 同时在线时必须各投各的端(否则指令会被随机一端吃掉)。
  */
-export type AppUiActionType =
-  'describe' | 'navigate' | 'read' | 'invoke' | 'click' | 'fill' | 'submit'
+/** RN / 小程序 / 扩展自有界面共用的七动词词表（服务端能力上报与端侧动作校验同源）。 */
+export const APP_UI_ACTION_TYPES = [
+  'describe',
+  'navigate',
+  'read',
+  'invoke',
+  'click',
+  'fill',
+  'submit',
+] as const
+export type AppUiActionType = (typeof APP_UI_ACTION_TYPES)[number]
 
 /** 小程序端(Taro)可控动作:与 RN 同七项,但单独占 category='miniapp_ui'(见上段注释的 1:1 择端约束) */
 export type TaroUiActionType = AppUiActionType

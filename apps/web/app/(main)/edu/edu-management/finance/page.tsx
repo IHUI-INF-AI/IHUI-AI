@@ -81,7 +81,7 @@ import type {
   ReminderStats,
 } from './finance-shared'
 import { BILLING_CYCLE_KEYS, TUITION_STATUS_KEYS, TUITION_STATUS_COLOR_MAP } from './finance-shared'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export default function FinancePage() {
   const t = useTranslations('eduFinance')

@@ -4,6 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  PROGRESS_TICKER_CEILING,
+  PROGRESS_TICKER_STEP,
+  startProgressTicker,
+} from '@ihui/shared/utils/progress-ticker'
+import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
@@ -209,29 +214,33 @@ export function PdfToolsHubScreen({
     watermark: IDLE,
   })
 
-  // useProcessApi 进度模拟计时器(web 同源:150ms +5%,封顶 90)
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  // useProcessApi 进度模拟计时器(共用 startProgressTicker:150ms +5%,封顶 90)
+  const stopTimerRef = useRef<(() => void) | null>(null)
   const clearTimer = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current)
-      timerRef.current = null
-    }
+    stopTimerRef.current?.()
+    stopTimerRef.current = null
   }
   useEffect(() => clearTimer, [])
 
   const run = async (which: PdfToolTab, payload: PdfProcessPayload) => {
     clearTimer()
     setProc((p) => ({ ...p, [which]: { loading: true, progress: 5, taskId: null, error: false } }))
-    timerRef.current = setInterval(() => {
+    stopTimerRef.current = startProgressTicker(() => {
       setProc((p) => {
         const cur = p[which]
         if (!cur.loading) return p
         return {
           ...p,
-          [which]: { ...cur, progress: cur.progress < 90 ? cur.progress + 5 : cur.progress },
+          [which]: {
+            ...cur,
+            progress:
+              cur.progress < PROGRESS_TICKER_CEILING
+                ? cur.progress + PROGRESS_TICKER_STEP
+                : cur.progress,
+          },
         }
       })
-    }, 150)
+    })
     let outcome: PdfProcessOutcome
     try {
       outcome = await onProcess(which, payload)

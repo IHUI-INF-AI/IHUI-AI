@@ -26,6 +26,7 @@
  *   node scripts/security/check-scheduler-health.mjs --alert    # 失效时发信(stderr 出投递回执)
  *   node scripts/security/check-scheduler-health.mjs --paths    # 列受管任务
  */
+import { sleepSync } from '../lib/script-utils.mjs'
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -66,8 +67,12 @@ function readBootAt() {
   try {
     const out = run(
       resolvePowerShell(),
-      ['-NoProfile', '-NonInteractive', '-Command',
-        "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('o')"],
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('o')",
+      ],
       60_000,
     )
     const t = Date.parse(out.trim())
@@ -79,7 +84,9 @@ function readBootAt() {
 
 /** 把 "PT6H" / "PT15M" / "P1D" 解析成分钟;认不出返回 null。 */
 function parseIsoDurationMin(v) {
-  const m = String(v || '').trim().match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/)
+  const m = String(v || '')
+    .trim()
+    .match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/)
   if (!m) return null
   const days = Number(m[1] || 0)
   const hours = Number(m[2] || 0)
@@ -131,8 +138,12 @@ function parseCsvLine(line) {
 function enumerateTasks() {
   const text = run(
     resolvePowerShell(),
-    ['-NoProfile', '-NonInteractive', '-Command',
-      'chcp 65001 >$null; schtasks /query /fo CSV /v /NH'],
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      'chcp 65001 >$null; schtasks /query /fo CSV /v /NH',
+    ],
     180_000,
   )
   const out = []
@@ -241,8 +252,8 @@ function readStartFailures(windowMin = START_FAILURE_WINDOW_MIN) {
     'chcp 65001 >$null',
     `$since=(Get-Date).AddMinutes(-${windowMin})`,
     '$out=@{}',
-    "$ids=@(104,101)",
-    "foreach($id in $ids){",
+    '$ids=@(104,101)',
+    'foreach($id in $ids){',
     "  $ev=Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-TaskScheduler/Operational'; Id=$id; StartTime=$since} -ErrorAction SilentlyContinue",
     '  foreach($e in $ev){',
     '    try{ $x=[xml]$e.ToXml() } catch { continue }',
@@ -256,7 +267,11 @@ function readStartFailures(windowMin = START_FAILURE_WINDOW_MIN) {
     'if($out.Count -gt 0){ $out | ConvertTo-Json -Compress }',
   ].join('\n')
   try {
-    const raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
+    const raw = run(
+      resolvePowerShell(),
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      120_000,
+    )
     const txt = String(raw || '').trim()
     if (!txt) return new Map()
     const j = JSON.parse(txt.split(/\r?\n/).slice(-1)[0])
@@ -296,7 +311,8 @@ function enrich(task, now) {
      * 失败时曾把 scheduler-health 判成 breach 并触发告警 —— 纯假报警。
      * 一次性任务失败由它自己的构建/部署日志承担,这里只跳过,不静默周期故障。
      */
-    const oneTime = trigger === 'TimeTrigger' && !/<Repetition>/.test(xml) && !/<ScheduleBy/.test(xml)
+    const oneTime =
+      trigger === 'TimeTrigger' && !/<Repetition>/.test(xml) && !/<ScheduleBy/.test(xml)
     return {
       ...task,
       intervalMin: ivM ? parseIsoDurationMin(ivM[1]) : null,
@@ -392,14 +408,30 @@ function sendAlert(result, remediation) {
   try {
     const out = execFileSync(
       process.execPath,
-      [tsx, NOTIFY, '--title', `[IHUI 调度] ${result.state} — ${result.breaches.length} 条失效`,
-        '--message', body,
-        '--alert-id', `scheduler-health-${result.state}`,
-        '--source', 'ihui/scheduler-health',
-        '--environment', 'production',
-        '--dedupe-hours', '24'],
-      { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
-        windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
+      [
+        tsx,
+        NOTIFY,
+        '--title',
+        `[IHUI 调度] ${result.state} — ${result.breaches.length} 条失效`,
+        '--message',
+        body,
+        '--alert-id',
+        `scheduler-health-${result.state}`,
+        '--source',
+        'ihui/scheduler-health',
+        '--environment',
+        'production',
+        '--dedupe-hours',
+        '24',
+      ],
+      {
+        cwd: join(ROOT, 'apps', 'api'),
+        encoding: 'utf8',
+        timeout: 120_000,
+        windowsHide: true,
+        maxBuffer: 8 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
     )
     console.error(`   --alert:已投递 ${String(out).trim().split(/\r?\n/).slice(-1)[0] || ''}`)
   } catch (e) {
@@ -463,9 +495,6 @@ function buildEntries(base, roster, bootAt, now) {
 }
 
 /** 同步等待:告警腿串行跑,不跟并发腿抢 CPU。 */
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /**
  * 先治后报(2026-12-13 立):breach 里有一型是「该跑没跑/已过点」—— 这型补跑一次就能好,
@@ -489,11 +518,20 @@ function tryRepairBreaches(result, roster, bootAt) {
     const name = r.name
     try {
       execFileSync('schtasks', ['/run', '/tn', '\\' + name], {
-        encoding: 'utf8', timeout: 30_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+        encoding: 'utf8',
+        timeout: 30_000,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
       })
       attempted.push({ name, run: 'ok' })
     } catch (e) {
-      attempted.push({ name, run: 'fail', error: String(e?.message || e).split(/\r?\n/)[0].slice(0, 160) })
+      attempted.push({
+        name,
+        run: 'fail',
+        error: String(e?.message || e)
+          .split(/\r?\n/)[0]
+          .slice(0, 160),
+      })
     }
   }
   const ran = attempted.filter((a) => a.run === 'ok').map((a) => a.name)
@@ -543,20 +581,29 @@ function main() {
 
   /* 枚举到 0 个候选判「未判定」,不记绿(§0.3)。 */
   if (base.length === 0) {
-    const out = { state: SCHEDULER_STATE.UNDETERMINED, reason: '枚举到 0 个 \\IHUI* 任务', total: 0, rows: [] }
+    const out = {
+      state: SCHEDULER_STATE.UNDETERMINED,
+      reason: '枚举到 0 个 \\IHUI* 任务',
+      total: 0,
+      rows: [],
+    }
     if (json) console.log(JSON.stringify(out))
     else console.log('? 未判定 — 枚举到 0 个任务')
     return 2
   }
 
   if (pathsOnly) {
-    for (const t of base) console.log(`  ${t.name}  result=${t.lastResult}  status=${t.status}  last=${t.lastRun}`)
+    for (const t of base)
+      console.log(`  ${t.name}  result=${t.lastResult}  status=${t.status}  last=${t.lastRun}`)
     return 0
   }
 
   const entries = buildEntries(base, roster, bootAt, now)
 
-  let result = judgeSchedulerHealth(entries, { now, startFailureWindowMin: START_FAILURE_WINDOW_MIN })
+  let result = judgeSchedulerHealth(entries, {
+    now,
+    startFailureWindowMin: START_FAILURE_WINDOW_MIN,
+  })
   let remediation = remediationForScheduler(result)
 
   /* 先治后报(2026-12-13):可补跑型的 breach 先动一次手、再复判;治好了不该有一封信飞出去。 */
@@ -566,9 +613,17 @@ function main() {
     if (repair.cured.length > 0) {
       result = repair.result
       remediation = remediationForScheduler(result)
-      console.error('   先治后报:补跑后已恢复 ' + repair.cured.length + ' 条(' + repair.cured.join('、') + '),按复判结果继续')
+      console.error(
+        '   先治后报:补跑后已恢复 ' +
+          repair.cured.length +
+          ' 条(' +
+          repair.cured.join('、') +
+          '),按复判结果继续',
+      )
     } else if (repair.attempted.length > 0) {
-      console.error('   先治后报:已尝试补跑 ' + repair.attempted.length + ' 条,复判仍未恢复,按原结论上报')
+      console.error(
+        '   先治后报:已尝试补跑 ' + repair.attempted.length + ' 条,复判仍未恢复,按原结论上报',
+      )
     }
   }
 
@@ -588,18 +643,22 @@ function main() {
   })
 
   if (json) {
-    console.log(JSON.stringify({
-      state: result.state,
-      reason: result.reason,
-      total: result.total,
-      breaches: result.breaches,
-      warns: result.warns,
-      undetermined: result.undetermined,
-      rows: result.rows,
-      remediation,
-    }))
+    console.log(
+      JSON.stringify({
+        state: result.state,
+        reason: result.reason,
+        total: result.total,
+        breaches: result.breaches,
+        warns: result.warns,
+        undetermined: result.undetermined,
+        rows: result.rows,
+        remediation,
+      }),
+    )
   } else {
-    console.log(`${result.state === 'ok' ? '✓' : result.state === 'breach' ? '✗' : '?'} ${result.state} — ${result.reason}`)
+    console.log(
+      `${result.state === 'ok' ? '✓' : result.state === 'breach' ? '✗' : '?'} ${result.state} — ${result.reason}`,
+    )
     for (const r of result.rows.filter((x) => x.verdict !== 'ok')) {
       console.log(`   [${r.verdict}] ${r.name} — ${r.reason}`)
     }
@@ -640,6 +699,7 @@ function main() {
   return 2
 }
 
-const IS_MAIN = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('check-scheduler-health.mjs')
+const IS_MAIN =
+  process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('check-scheduler-health.mjs')
 if (IS_MAIN) process.exit(main())
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

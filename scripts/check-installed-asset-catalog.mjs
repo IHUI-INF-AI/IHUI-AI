@@ -40,6 +40,7 @@
  *   node scripts/check-installed-asset-catalog.mjs --self-test # 判据自检(不读真仓)
  */
 
+import { sha256Hex } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -72,10 +73,6 @@ export const DEFAULT_LIMITS = Object.freeze({
 })
 
 export const EXIT = Object.freeze({ OK: 0, DRIFT: 1, UNDETERMINED: 2 })
-
-function sha256Hex(buf) {
-  return createHash('sha256').update(buf).digest('hex')
-}
 
 /** 解析 `git ls-tree -r -z` 输出(Buffer),返回 [{path, oid, bytes, type}]。 */
 export function parseLsTree(buf) {

@@ -93,7 +93,7 @@ export interface WalletBalance {
 /**
  * 统一账户总览：把钱包余额之外的佣金/提现口径并入同一视图。
  *
- * 金额单位与后端一致，全部为「分」；共享屏统一用 formatPrice 转元展示。
+ * 金额单位与后端一致，全部为「分」；共享屏佣金/提现仍按人民币（formatPrice 分转元）展示。
  * - commissionTotalCents：历史已发放佣金总额（status=1）
  * - withdrawableCents：当前可提现佣金（佣金总额 - 在途/已完成提现毛额）
  * - withdrawalPendingCents：审核中 + 处理中的提现金额

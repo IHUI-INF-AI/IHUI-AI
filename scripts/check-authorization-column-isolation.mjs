@@ -61,10 +61,17 @@
  * 退出码:0 = 无判红(含未判定,末行如实区分);1 = 判红;2 = 面旗矛盾 / 取材不到 / 枚举 0 个候选。
  * 环境变量:HUSKY_SKIP_AUTHZ_COLUMN_ISOLATION=1 应急跳过。
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
@@ -275,7 +282,8 @@ export function isDisplayColumn(colText) {
   const fnMatch = raw.match(/^([A-Za-z_][\w]*)\s*\(/)
   if (fnMatch) {
     const fn = fnMatch[1].toUpperCase()
-    if (['COUNT', 'MAX', 'MIN', 'SUM', 'AVG', 'COALESCE', 'LENGTH', 'TOTAL'].includes(fn)) return null
+    if (['COUNT', 'MAX', 'MIN', 'SUM', 'AVG', 'COALESCE', 'LENGTH', 'TOTAL'].includes(fn))
+      return null
     return null
   }
   if (raw === '*') return 'STAR'
@@ -378,12 +386,6 @@ export function scanFile(rel, text) {
   return { findings, considered, ownerAxisQueries, verdictQueries, starQueries, whereExempt }
 }
 
-function lineOf(text, offset) {
-  let n = 1
-  for (let i = 0; i < offset && i < text.length; i++) if (text[i] === '\n') n++
-  return n
-}
-
 // ---------------------------------------------------------------------------
 // 取面
 // ---------------------------------------------------------------------------
@@ -459,7 +461,10 @@ function selfTest() {
   )
   // A4:正面 —— 纯展示查询(无归属轴)用 SELECT * 不判红，且明确不计入判红面
   {
-    const r = scanFile('x.py', 'rows = conn.execute("SELECT * FROM memories WHERE swept = 1").fetchall()\n')
+    const r = scanFile(
+      'x.py',
+      'rows = conn.execute("SELECT * FROM memories WHERE swept = 1").fetchall()\n',
+    )
     eq('A4 纯展示 SELECT * 不判红', r.findings, [])
     eq('A4b 纯展示查询不进授权判据计数', r.ownerAxisQueries, 0)
   }
@@ -531,7 +536,11 @@ function selfTest() {
   eq('A10c 表前缀+别名形态', isDisplayColumn('m.content AS body_text'), 'content')
   // A11:归属轴识别 —— 覆盖本仓真实形态
   eq('A11 user_id 命中归属轴', hasOwnerAxis('SELECT 1 FROM t WHERE user_id = ?'), true)
-  eq('A11b cache_key 命中归属轴', hasOwnerAxis("SELECT 1 FROM t WHERE cache_key=? AND kind=?"), true)
+  eq(
+    'A11b cache_key 命中归属轴',
+    hasOwnerAxis('SELECT 1 FROM t WHERE cache_key=? AND kind=?'),
+    true,
+  )
   eq('A11c workspace_key 命中归属轴', hasOwnerAxis('SELECT 1 FROM t WHERE workspace_key = ?'), true)
   eq('A11d 无归属轴不命中', hasOwnerAxis('SELECT * FROM t WHERE swept = 1'), false)
   // A12:WHERE 截断 —— GROUP BY / ORDER BY 之后的列不得被当成 WHERE
@@ -559,15 +568,27 @@ function selfTest() {
     1,
   )
   // A16:载荷列白名单反向钉(checkin_store / multimodal_memory 两条误报的收窄依据)
-  eq('A16 name 是业务键不判红(checkin_accounts UNIQUE(owner_user_id,name))', isDisplayColumn('name'), null)
+  eq(
+    'A16 name 是业务键不判红(checkin_accounts UNIQUE(owner_user_id,name))',
+    isDisplayColumn('name'),
+    null,
+  )
   eq('A16b metadata 是 jsonb 缓存镜像列不判红', isDisplayColumn('metadata'), null)
   eq('A16c 白名单不得放宽到相邻列(title 仍判红)', isDisplayColumn('title'), 'title')
   // A15:判决分支识别的正反成对 —— 业务分支不算判决
   eq('A15 if not row 是判决', hasExistenceVerdict('if not row:\n    return None'), true)
   eq('A15b if row is None 是判决', hasExistenceVerdict('if row is None:\n    pass'), true)
-  eq('A15c 403 HTTPException 是判决', hasExistenceVerdict('raise HTTPException(status_code=403)'), true)
+  eq(
+    'A15c 403 HTTPException 是判决',
+    hasExistenceVerdict('raise HTTPException(status_code=403)'),
+    true,
+  )
   eq('A15d for 循环不是判决', hasExistenceVerdict('for r in rows:\n    use(r)'), false)
-  eq('A15e 业务状态分支不是判决', hasExistenceVerdict('if r["status"] == "active":\n    pass'), false)
+  eq(
+    'A15e 业务状态分支不是判决',
+    hasExistenceVerdict('if r["status"] == "active":\n    pass'),
+    false,
+  )
 
   console.log(`authorization-column-isolation 自检: pass ${pass} / fail ${fail}`)
   return fail === 0
@@ -600,7 +621,16 @@ function collect(root, face) {
     whereExempt += r.whereExempt ?? 0
     files++
   }
-  return { findings, considered, ownerAxisQueries, verdictQueries, starQueries, whereExempt, files, enumerated: rels.length }
+  return {
+    findings,
+    considered,
+    ownerAxisQueries,
+    verdictQueries,
+    starQueries,
+    whereExempt,
+    files,
+    enumerated: rels.length,
+  }
 }
 
 const FIX_HINT =
@@ -669,7 +699,15 @@ function main() {
   } catch (e) {
     // 锚点面取不到不阻断:本档退化为"只报存量、不做增量裁决",并如实说明。
     console.log(`⚠ 锚点面(${anchorFace})取材失败(${e?.message ?? e}) —— 本次只报存量,不做增量裁决`)
-    anchor = { findings: [], enumerated: 0, ownerAxisQueries: 0, verdictQueries: 0, starQueries: 0, whereExempt: 0, files: 0 }
+    anchor = {
+      findings: [],
+      enumerated: 0,
+      ownerAxisQueries: 0,
+      verdictQueries: 0,
+      starQueries: 0,
+      whereExempt: 0,
+      files: 0,
+    }
   }
 
   const anchorKeys = new Set(anchor.findings.map(key))

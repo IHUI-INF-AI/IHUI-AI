@@ -55,12 +55,20 @@
  * stagedTriggers = 射程 10 文档;注册落地后本行随注册表现状维护,镜像测试 T1 双向锁死)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { normalizeInputBytes } from './lib/generated-input-pin.mjs'
-import { FACE_LABEL, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  FACE_LABEL,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 /** 紧急跳过变量(注册块 skipEnv 与本常量必须同值,镜像测试 T10 锁死)。 */
@@ -85,7 +93,11 @@ export const SCOPE_FILES = [
 
 /** 行级单模判据(M1/M2):一行命中即违规。 */
 export const LINE_CRITERIA = [
-  { code: 'M1', re: /gitcode\.com\/IHUI-AI/i, note: 'GitCode 死仓 URL(该仓 2026-10-23 已删,指向它的链接都是死的)' },
+  {
+    code: 'M1',
+    re: /gitcode\.com\/IHUI-AI/i,
+    note: 'GitCode 死仓 URL(该仓 2026-10-23 已删,指向它的链接都是死的)',
+  },
   {
     code: 'M2',
     re: /gitee\.com\/JLSLSSZWHYXGS_0\/IHUI-AI(?!\/releases)/i,
@@ -140,7 +152,7 @@ export function faceSpec(face, rel) {
 
 /** CLI 旗标 → 判定面;两面旗同给由 selectFace 报错(face=null)。 */
 export function faceFromArgv(argv) {
-  return selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+  return faceFromArgvOf(argv)
 }
 
 /**
@@ -216,7 +228,8 @@ export function report(r, { json = false } = {}) {
   console.log(
     `[mirror-purge-intact] 面=${r.face} · 射程 ${r.scope} · 缺 ${r.absent.length} · 判红 ${r.violations.length}${codeStr ? ` (${codeStr})` : ''}`,
   )
-  for (const v of r.violations) console.log(`  ${v.rel}:${v.line} [${v.code}] ${v.note} | ${v.excerpt}`)
+  for (const v of r.violations)
+    console.log(`  ${v.rel}:${v.line} [${v.code}] ${v.note} | ${v.excerpt}`)
   for (const rel of r.absent) console.log(`  (缺) ${rel}`)
   if (r.undetermined) console.log(`[mirror-purge-intact] 未判定:${r.undetermined}`)
   console.log(
@@ -275,9 +288,11 @@ export function stripViolatingLines(text) {
  * @returns {{action:'clean'|'skip'|'refuse'|'fix', why:string, removed?:number, fixedText?:string, violations?:object[]}}
  */
 export function decideFix({ faceText, diskText, maxRemoved = MAX_FIX_REMOVED_LINES }) {
-  if (diskText === null) return { action: 'skip', why: '磁盘上没有该文档(别人在删/尚未落地)⇒ 写回出口不造文件' }
+  if (diskText === null)
+    return { action: 'skip', why: '磁盘上没有该文档(别人在删/尚未落地)⇒ 写回出口不造文件' }
   const info = stripViolatingLines(diskText)
-  if (info.violations.length === 0) return { action: 'clean', why: '磁盘副本无禁止行 ⇒ 零改动(幂等)', removed: 0 }
+  if (info.violations.length === 0)
+    return { action: 'clean', why: '磁盘副本无禁止行 ⇒ 零改动(幂等)', removed: 0 }
   if (faceText === null)
     return {
       action: 'refuse',
@@ -296,14 +311,21 @@ export function decideFix({ faceText, diskText, maxRemoved = MAX_FIX_REMOVED_LIN
       why: `本次将摘 ${info.removed} 行 > 上限 ${maxRemoved} ⇒ 不是回潮量级(疑似整份文档被换),拒绝改写、磁盘一字节未动`,
       violations: info.violations,
     }
-  return { action: 'fix', why: `摘除 ${info.removed} 行`, fixedText: info.fixedText, removed: info.removed, violations: info.violations }
+  return {
+    action: 'fix',
+    why: `摘除 ${info.removed} 行`,
+    fixedText: info.fixedText,
+    removed: info.removed,
+    violations: info.violations,
+  }
 }
 
 /** --fix 旗标互斥校验(纯函数):返回冲突说明;null = 无冲突。 */
 export function fixArgConflict(argv) {
   if (!argv.includes('--fix')) return null
   if (argv.includes('--json')) return '--fix 是写回出口(不判定),不得与 --json 同给'
-  if (argv.includes('--worktree')) return '--fix 的在飞副本闸要对照被审面;--worktree 面下面副本≡磁盘、闸失明 ⇒ 不得同用'
+  if (argv.includes('--worktree'))
+    return '--fix 的在飞副本闸要对照被审面;--worktree 面下面副本≡磁盘、闸失明 ⇒ 不得同用'
   return null
 }
 
@@ -322,7 +344,13 @@ function codesSummary(violations) {
  * @returns {{rows:object[], state:string, fixed:number, refused:number, clean:number, skipped:number}}
  *   取不到被审面 ⇒ catBatch 抛 Undetermined,由 main 落 exit 2(未判定 ≠ 已写回)。
  */
-export function fixDocuments({ root, face = 'head', dryRun = false, log = (s) => console.log(s), maxRemoved = MAX_FIX_REMOVED_LINES }) {
+export function fixDocuments({
+  root,
+  face = 'head',
+  dryRun = false,
+  log = (s) => console.log(s),
+  maxRemoved = MAX_FIX_REMOVED_LINES,
+}) {
   if (face === 'worktree') throw new Error('fixDocuments 不接受 worktree 面(在飞副本闸会失明)')
   const specs = SCOPE_FILES.map((rel) => faceSpec(face, rel))
   const m = catBatch(root, specs)
@@ -336,7 +364,13 @@ export function fixDocuments({ root, face = 'head', dryRun = false, log = (s) =>
     const faceText = m.get(specs[i]) ?? null
     const diskText = readWorktreeFile(root, rel)
     const d = decideFix({ faceText, diskText, maxRemoved })
-    const row = { rel, action: d.action, removed: d.removed ?? 0, codes: codesSummary(d.violations), why: d.why }
+    const row = {
+      rel,
+      action: d.action,
+      removed: d.removed ?? 0,
+      codes: codesSummary(d.violations),
+      why: d.why,
+    }
     if (d.action === 'fix') {
       // 纪律④:落盘前对产物再验一次同一把尺 —— 理论上删行不造新命中,验不过说明判据本身坏了,当场拒绝。
       if (scanText(d.fixedText).length > 0) {
@@ -362,8 +396,12 @@ export function fixDocuments({ root, face = 'head', dryRun = false, log = (s) =>
     const icon = r.action === 'fix' ? (dryRun ? '🔍' : '✍️') : r.action === 'refuse' ? '⛔' : '⏭️'
     log(`  ${icon} ${r.rel} —— [${r.action}]${r.codes ? ` (${r.codes})` : ''} ${r.why}`)
   }
-  log('  ℹ️ 本档只写回、不判定:红/绿仍由同面的判定轮说;面未被触动,复检请再跑不带 --fix 的本脚本(改动留给人 git add)。')
-  log(`MIRROR-PURGE-FIX-RESULT state=${state} dryRun=${dryRun} fixed=${fixed} refused=${refused} clean=${clean} skipped=${skipped}`)
+  log(
+    '  ℹ️ 本档只写回、不判定:红/绿仍由同面的判定轮说;面未被触动,复检请再跑不带 --fix 的本脚本(改动留给人 git add)。',
+  )
+  log(
+    `MIRROR-PURGE-FIX-RESULT state=${state} dryRun=${dryRun} fixed=${fixed} refused=${refused} clean=${clean} skipped=${skipped}`,
+  )
   return { rows, state, fixed, refused, clean, skipped }
 }
 
@@ -420,35 +458,86 @@ function selfTest() {
 
     // ── ① 端到端 HEAD 面 ──
     const head = runCheck(dir, 'head')
-    ok('① AGENTS.md 旧断言 M4 命中并点名行号', head.violations.some((v) => v.rel === 'AGENTS.md' && v.code === 'M4' && v.line === 1), JSON.stringify(head.violations))
-    ok('① README.md 徽章 M1/M2 各命中一次', ['M1', 'M2'].every((c) => head.violations.filter((v) => v.rel === 'README.md' && v.code === c).length === 1), JSON.stringify(head.violations.filter((v) => v.rel === 'README.md')))
-    ok('① README.md 第三行 M3 独立射程命中(有厂牌名、无仓库根 URL)', head.violations.some((v) => v.rel === 'README.md' && v.code === 'M3' && v.line === 3), JSON.stringify(head.violations.filter((v) => v.rel === 'README.md')))
-    ok('① README.en.md 三条豁免行零命中', !head.violations.some((v) => v.rel === 'README.en.md'), JSON.stringify(head.violations.filter((v) => v.rel === 'README.en.md')))
+    ok(
+      '① AGENTS.md 旧断言 M4 命中并点名行号',
+      head.violations.some((v) => v.rel === 'AGENTS.md' && v.code === 'M4' && v.line === 1),
+      JSON.stringify(head.violations),
+    )
+    ok(
+      '① README.md 徽章 M1/M2 各命中一次',
+      ['M1', 'M2'].every(
+        (c) => head.violations.filter((v) => v.rel === 'README.md' && v.code === c).length === 1,
+      ),
+      JSON.stringify(head.violations.filter((v) => v.rel === 'README.md')),
+    )
+    ok(
+      '① README.md 第三行 M3 独立射程命中(有厂牌名、无仓库根 URL)',
+      head.violations.some((v) => v.rel === 'README.md' && v.code === 'M3' && v.line === 3),
+      JSON.stringify(head.violations.filter((v) => v.rel === 'README.md')),
+    )
+    ok(
+      '① README.en.md 三条豁免行零命中',
+      !head.violations.some((v) => v.rel === 'README.en.md'),
+      JSON.stringify(head.violations.filter((v) => v.rel === 'README.en.md')),
+    )
     ok('① 端到端退出码 = 1', head.exit === 1, String(head.exit))
     ok('① state = violation', head.state === 'violation', head.state)
-    ok('① 未入夹具的射程文件按 absent 报数(不静默少扫)', head.absent.length === SCOPE_FILES.length - 3, JSON.stringify(head.absent))
+    ok(
+      '① 未入夹具的射程文件按 absent 报数(不静默少扫)',
+      head.absent.length === SCOPE_FILES.length - 3,
+      JSON.stringify(head.absent),
+    )
 
     // ── ② 一行多命中只计一条(徽章行同时含 M2 与 M3) ──
-    const badge = '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI)'
-    ok('② 一行多命中只计一条(M2 抢先,不出 M3)', scanText(`${badge}\n`).length === 1 && scanText(`${badge}\n`)[0].code === 'M2', JSON.stringify(scanText(`${badge}\n`)))
+    const badge =
+      '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI)'
+    ok(
+      '② 一行多命中只计一条(M2 抢先,不出 M3)',
+      scanText(`${badge}\n`).length === 1 && scanText(`${badge}\n`)[0].code === 'M2',
+      JSON.stringify(scanText(`${badge}\n`)),
+    )
 
     // ── ③ staged 面 ──
-    writeFileSync(join(dir, 'README.ja.md'), '国内镜像: https://gitcode.com/IHUI-AI/IHUI-AI\n', 'utf8')
+    writeFileSync(
+      join(dir, 'README.ja.md'),
+      '国内镜像: https://gitcode.com/IHUI-AI/IHUI-AI\n',
+      'utf8',
+    )
     g('add', 'README.ja.md')
     const staged = runCheck(dir, 'staged')
-    ok('③ staged 面抓到索引里的新违规(M1)', staged.violations.some((v) => v.rel === 'README.ja.md' && v.code === 'M1'), JSON.stringify(staged.violations.filter((v) => v.rel === 'README.ja.md')))
-    ok('③ staged 面新入库文件不算 absent', !staged.absent.includes('README.ja.md'), JSON.stringify(staged.absent))
+    ok(
+      '③ staged 面抓到索引里的新违规(M1)',
+      staged.violations.some((v) => v.rel === 'README.ja.md' && v.code === 'M1'),
+      JSON.stringify(staged.violations.filter((v) => v.rel === 'README.ja.md')),
+    )
+    ok(
+      '③ staged 面新入库文件不算 absent',
+      !staged.absent.includes('README.ja.md'),
+      JSON.stringify(staged.absent),
+    )
 
     // ── ④ worktree 面(人工逃生舱):与 HEAD 面同结论 ──
     g('reset', '-q', '--hard', 'HEAD')
     const wt = runCheck(dir, 'worktree')
-    ok('④ worktree 面与 HEAD 面违规数一致', wt.exit === 1 && wt.violations.length === head.violations.length, `${wt.violations.length} vs ${head.violations.length}`)
+    ok(
+      '④ worktree 面与 HEAD 面违规数一致',
+      wt.exit === 1 && wt.violations.length === head.violations.length,
+      `${wt.violations.length} vs ${head.violations.length}`,
+    )
 
     // ── ⑤ 面选择 ──
     const both = faceFromArgv(['--staged', '--worktree'])
-    ok('⑤ 两面旗同给 ⇒ 面选择报错(face=null)', Boolean(both.error) && both.face === null, JSON.stringify(both))
+    ok(
+      '⑤ 两面旗同给 ⇒ 面选择报错(face=null)',
+      Boolean(both.error) && both.face === null,
+      JSON.stringify(both),
+    )
     ok('⑤ 默认面 = head', faceFromArgv([]).face === 'head', faceFromArgv([]).face)
-    ok('⑤ --staged → staged 面', faceFromArgv(['--staged']).face === 'staged', faceFromArgv(['--staged']).face)
+    ok(
+      '⑤ --staged → staged 面',
+      faceFromArgv(['--staged']).face === 'staged',
+      faceFromArgv(['--staged']).face,
+    )
 
     // ── ⑥ 射程全缺 ⇒ 未判定 exit 2 ──
     const empty = mkScratch('ihui-mirror-purge-empty-')
@@ -460,7 +549,11 @@ function selfTest() {
       gitRaw(['add', '-A'], empty)
       gitRaw(['commit', '-qm', 'fixture: 无射程文件'], empty)
       const e = runCheck(empty, 'head')
-      ok('⑥ 射程全缺 ⇒ 未判定 exit 2(不是"干净")', e.state === 'undetermined' && e.exit === 2 && e.absent.length === SCOPE_FILES.length, `${e.state}/${e.exit} ${e.undetermined || ''}`)
+      ok(
+        '⑥ 射程全缺 ⇒ 未判定 exit 2(不是"干净")',
+        e.state === 'undetermined' && e.exit === 2 && e.absent.length === SCOPE_FILES.length,
+        `${e.state}/${e.exit} ${e.undetermined || ''}`,
+      )
     } finally {
       rmScratch(empty)
     }
@@ -468,32 +561,79 @@ function selfTest() {
     // ── ⑦ makeAssert 行为锁 ──
     const probe = makeAssert(() => {})
     probe.ok('函数 cond 必须记红', () => {})
-    ok('⑦ makeAssert 对函数 cond 记红(§22c)', probe.state.fails.length === 1 && probe.state.pass === 0, JSON.stringify(probe.state))
+    ok(
+      '⑦ makeAssert 对函数 cond 记红(§22c)',
+      probe.state.fails.length === 1 && probe.state.pass === 0,
+      JSON.stringify(probe.state),
+    )
 
     // ── ⑧ 射程形状 ──
-    ok('⑧ 射程含 4 版 README + AGENTS.md,共 10 个', SCOPE_FILES.length === 10 && SCOPE_FILES.includes('README.en.md') && SCOPE_FILES.includes('AGENTS.md'), String(SCOPE_FILES.length))
-    ok('⑧ PROJECT_PLAN.md 不在射程(历史台账叙事不拦)', !SCOPE_FILES.includes('PROJECT_PLAN.md'), JSON.stringify(SCOPE_FILES))
-    ok('⑧ 射程全是文档(无代码路径)', SCOPE_FILES.every((f) => f.endsWith('.md')), JSON.stringify(SCOPE_FILES))
+    ok(
+      '⑧ 射程含 4 版 README + AGENTS.md,共 10 个',
+      SCOPE_FILES.length === 10 &&
+        SCOPE_FILES.includes('README.en.md') &&
+        SCOPE_FILES.includes('AGENTS.md'),
+      String(SCOPE_FILES.length),
+    )
+    ok(
+      '⑧ PROJECT_PLAN.md 不在射程(历史台账叙事不拦)',
+      !SCOPE_FILES.includes('PROJECT_PLAN.md'),
+      JSON.stringify(SCOPE_FILES),
+    )
+    ok(
+      '⑧ 射程全是文档(无代码路径)',
+      SCOPE_FILES.every((f) => f.endsWith('.md')),
+      JSON.stringify(SCOPE_FILES),
+    )
 
     // ── ⑨ 写回出口(--fix):真能修自己判的事 + 幂等 + 面不受触动 + 在飞/超限拒改 ──
     // 此刻磁盘 == HEAD 面(reset --hard 后),HEAD 面含 4 处命中(AGENTS.md×1 + README.md×3)。
     const fix1 = fixDocuments({ root: dir, face: 'head', log: () => {} })
-    ok('⑨ 第一轮写回改写 2 份(README.md+AGENTS.md),拒绝 0', fix1.fixed === 2 && fix1.refused === 0, JSON.stringify(fix1.rows.filter((r) => r.action !== 'clean' && r.action !== 'skip')))
-    ok('⑨ 写回后 worktree 面零命中(阳性对照:器物真能修它判的事)', runCheck(dir, 'worktree').violations.length === 0, JSON.stringify(runCheck(dir, 'worktree').violations))
-    ok('⑨ 写回不触动面:HEAD 面照旧判红(写档不冒判)', runCheck(dir, 'head').state === 'violation', runCheck(dir, 'head').state)
-    const bytesAfter1 = { agents: readWorktreeFile(dir, 'AGENTS.md'), readme: readWorktreeFile(dir, 'README.md') }
+    ok(
+      '⑨ 第一轮写回改写 2 份(README.md+AGENTS.md),拒绝 0',
+      fix1.fixed === 2 && fix1.refused === 0,
+      JSON.stringify(fix1.rows.filter((r) => r.action !== 'clean' && r.action !== 'skip')),
+    )
+    ok(
+      '⑨ 写回后 worktree 面零命中(阳性对照:器物真能修它判的事)',
+      runCheck(dir, 'worktree').violations.length === 0,
+      JSON.stringify(runCheck(dir, 'worktree').violations),
+    )
+    ok(
+      '⑨ 写回不触动面:HEAD 面照旧判红(写档不冒判)',
+      runCheck(dir, 'head').state === 'violation',
+      runCheck(dir, 'head').state,
+    )
+    const bytesAfter1 = {
+      agents: readWorktreeFile(dir, 'AGENTS.md'),
+      readme: readWorktreeFile(dir, 'README.md'),
+    }
     const fix2 = fixDocuments({ root: dir, face: 'head', log: () => {} })
-    ok('⑨ 幂等:第二轮 0 改写且磁盘逐字节同形(在飞闸不误伤自己的写回)', fix2.fixed === 0 && readWorktreeFile(dir, 'AGENTS.md') === bytesAfter1.agents && readWorktreeFile(dir, 'README.md') === bytesAfter1.readme, JSON.stringify(fix2.rows.filter((r) => r.action === 'fix')))
+    ok(
+      '⑨ 幂等:第二轮 0 改写且磁盘逐字节同形(在飞闸不误伤自己的写回)',
+      fix2.fixed === 0 &&
+        readWorktreeFile(dir, 'AGENTS.md') === bytesAfter1.agents &&
+        readWorktreeFile(dir, 'README.md') === bytesAfter1.readme,
+      JSON.stringify(fix2.rows.filter((r) => r.action === 'fix')),
+    )
 
     // 超限:造一份 151 行命中的射程文档入库(磁盘==面),写回必须拒绝且一字节不动
-    const over = Array.from({ length: MAX_FIX_REMOVED_LINES + 1 }, (_, i) => `- 镜像仓库地址:https://gitcode.com/IHUI-AI/IHUI-AI#${i}`).join('\n') + '\n'
+    const over =
+      Array.from(
+        { length: MAX_FIX_REMOVED_LINES + 1 },
+        (_, i) => `- 镜像仓库地址:https://gitcode.com/IHUI-AI/IHUI-AI#${i}`,
+      ).join('\n') + '\n'
     mkdirSync(join(dir, 'docs'), { recursive: true })
     writeFileSync(join(dir, 'docs', 'RELEASE.md'), over, 'utf8')
     g('add', 'docs/RELEASE.md')
     g('commit', '-qm', 'fixture: 超限回潮')
     const fix3 = fixDocuments({ root: dir, face: 'head', log: () => {} })
     const overRow = fix3.rows.find((r) => r.rel === 'docs/RELEASE.md')
-    ok('⑨ 超限拒改:摘除量 > 上限 ⇒ refuse 且磁盘未动', overRow?.action === 'refuse' && readWorktreeFile(dir, 'docs/RELEASE.md') === over, JSON.stringify(overRow))
+    ok(
+      '⑨ 超限拒改:摘除量 > 上限 ⇒ refuse 且磁盘未动',
+      overRow?.action === 'refuse' && readWorktreeFile(dir, 'docs/RELEASE.md') === over,
+      JSON.stringify(overRow),
+    )
     ok('⑨ 超限轮其余各份保持 0 改写(fixed=0)', fix3.fixed === 0, String(fix3.fixed))
   } finally {
     rmScratch(dir)
@@ -506,8 +646,12 @@ function selfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--help') || argv.includes('-h')) {
-    console.log('用法:node scripts/check-mirror-purge-intact.mjs [--staged|--worktree] [--json] [--self-test]')
-    console.log('     node scripts/check-mirror-purge-intact.mjs --fix [--staged] [--dry-run]  # 写回出口(不判定)')
+    console.log(
+      '用法:node scripts/check-mirror-purge-intact.mjs [--staged|--worktree] [--json] [--self-test]',
+    )
+    console.log(
+      '     node scripts/check-mirror-purge-intact.mjs --fix [--staged] [--dry-run]  # 写回出口(不判定)',
+    )
     console.log('退出码:判定档 0 干净 / 1 判红 / 2 未判定或用法错;--fix 档只出 0 或 2,永不产出 1。')
     process.exit(0)
   }
@@ -531,7 +675,9 @@ function main() {
     try {
       fixDocuments({ root, face, dryRun: argv.includes('--dry-run') })
     } catch (e) {
-      console.error(`[mirror-purge-intact --fix] 未判定:${e?.message ?? e}(写回出口坏了不冒充写回成功)`)
+      console.error(
+        `[mirror-purge-intact --fix] 未判定:${e?.message ?? e}(写回出口坏了不冒充写回成功)`,
+      )
       process.exit(2)
     }
     process.exit(0)

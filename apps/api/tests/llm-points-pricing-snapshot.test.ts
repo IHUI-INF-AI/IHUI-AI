@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   settlePointsUsage: vi.fn(),
   getPointsHoldPricingSnapshot: vi.fn(),
   getLlmPointsRates: vi.fn(),
+  getPointsMultiplier: vi.fn(),
   recordAiCost: vi.fn(),
 }))
 
@@ -25,6 +26,10 @@ vi.mock('../src/services/llm-points-pricing.js', () => ({
   LLM_COST_MARKUP: 3,
   LLM_UNKNOWN_POINTS_PER_1K: 30,
   getLlmPointsRates: mocks.getLlmPointsRates,
+}))
+
+vi.mock('../src/services/points-multiplier-resolver.js', () => ({
+  getPointsMultiplier: mocks.getPointsMultiplier,
 }))
 
 vi.mock('../src/plugins/ai-cost.js', () => ({
@@ -42,6 +47,7 @@ describe('settleLlmPointsUsage 定价快照', () => {
       alreadySettled: false,
     })
     mocks.getPointsHoldPricingSnapshot.mockReset().mockResolvedValue(null)
+    mocks.getPointsMultiplier.mockReset().mockResolvedValue(1)
     mocks.recordAiCost.mockReset().mockResolvedValue({ cost: 0, currency: 'CNY' })
     mocks.getLlmPointsRates.mockReset().mockResolvedValue({
       inputPointsPer1k: 999,
@@ -83,7 +89,8 @@ describe('settleLlmPointsUsage 定价快照', () => {
     )
   })
 
-  it('无快照时回退当前费率', async () => {
+  it('无快照时按当前模型倍率结算(WorkBuddy 倍率口径)', async () => {
+    mocks.getPointsMultiplier.mockResolvedValueOnce(3)
     const result = await settleLlmPointsUsage({
       userId: 'u-1',
       modelId: 'test/model',
@@ -93,7 +100,24 @@ describe('settleLlmPointsUsage 定价快照', () => {
       referenceId: 'conv:msg-2',
     })
 
-    expect(result.quote.points).toBe(999)
+    // 3x: 1000 token / 1000 × 3 = 3 智汇值
+    expect(result.quote.points).toBe(3)
+    expect(result.quote.pricingSource).toBe('points_multiplier')
+  })
+
+  it('0 倍率模型按 0 智汇值免费结算', async () => {
+    mocks.getPointsMultiplier.mockResolvedValueOnce(0)
+    const result = await settleLlmPointsUsage({
+      userId: 'u-1',
+      modelId: 'free/model',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      source: 'llm_chat',
+      referenceId: 'conv:msg-free',
+    })
+
+    expect(result.quote.points).toBe(0)
+    expect(result.quote.pricingSource).toBe('points_multiplier')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

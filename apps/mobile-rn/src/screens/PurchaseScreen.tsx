@@ -24,6 +24,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi, getTokenBalance } from '@ihui/api-client'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -422,7 +423,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
             <View style={styles.balanceRow}>
               <Text style={styles.fieldLabel}>{t('tokenValue.balanceLabel')}</Text>
               <Text style={styles.balanceValue}>
-                {balanceCents === null ? '--' : fmtCents(balanceCents)}
+                {balanceCents === null ? '--' : formatZhihui(balanceCents)}
               </Text>
             </View>
             <Text style={styles.fieldLabel}>{t('purchase.amountLabel')}</Text>

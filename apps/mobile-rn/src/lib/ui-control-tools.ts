@@ -3,7 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 端内只负责注入本端族名:判断逻辑与关键词表在 @ihui/shared/utils/app-control-intent
-import { createAppControlToolSelector } from '@ihui/shared/utils/app-control-intent'
+import {
+  API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
+  createAppControlToolSelector,
+} from '@ihui/shared/utils/app-control-intent'
 
 /**
  * RN 端的 UI 操控工具族(2026-09-21 立)。
@@ -23,8 +26,8 @@ export const MOBILE_UI_CONTROL_TOOLS = [
   'mobile_ui_submit',
 ] as const
 
-/** 后端能力入口工具(服务端执行,与端无关,故与 web / 小程序端同名) */
-export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
+/** 后端能力入口工具(服务端执行,与端无关,故与 web / 小程序端同名;词表唯一源在 shared) */
+export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
 
 /**
  * 「操控本站」意图 → 本次请求要带的工具名。

@@ -47,7 +47,7 @@ import { HunkHeader, HunkToolbar } from './diff-hunk-controls'
 import { buildFilePatch, buildGitApplyCommand } from './diff-hunk-controls'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 // ============================================================================
 // D98①:单卡已审阅态(组件 localStorage 持久化,键含内容 hash —— 同一文件的

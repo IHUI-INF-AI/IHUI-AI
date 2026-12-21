@@ -16,7 +16,7 @@
 
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { gitRaw } from './face-reader.mjs'
+import { gitRaw, selectFace } from './face-reader.mjs'
 
 /**
  * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
@@ -310,7 +310,10 @@ export function importedNames(clause) {
       if (name) out.push(name)
     }
   }
-  const head = raw.replace(/\{[\s\S]*\}/, '').replace(/,/g, ' ').trim()
+  const head = raw
+    .replace(/\{[\s\S]*\}/, '')
+    .replace(/,/g, ' ')
+    .trim()
   for (const seg of head.split(/\s+/)) {
     const name = seg.split(/\s+as\s+/).pop()
     if (name && name !== '' && !name.startsWith('*')) out.push(name)
@@ -349,3 +352,34 @@ export function lineOf(idx, lineStarts) {
   return lo
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 命令行面旗标解析唯一出口:--staged / --worktree 互斥,缺省 head。 */
+export function faceFromArgvOf(argv, { def = 'head' } = {}) {
+  return selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def,
+  })
+}
+
+/** 剥块注释与行注释(保留非行首双斜杠,如 URL),源码预处理共用。 */
+export function stripJsCommentsKeepUrl(src) {
+  return String(src)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+}
+
+/** 把块注释与整行行注释替换成空格,保留行列位置。 */
+export function blankJsComments(src) {
+  const blank = (s) => s.replace(/[^\n]/g, ' ')
+  return String(src)
+    .replace(/\/\*[\s\S]*?\*\//g, blank)
+    .replace(/^[ \t]*\/\/[^\n]*$/gm, blank)
+}
+
+/** 简易剥注释(先去行注释再去块注释),供只需粗略纯代码视图的场景。 */
+export function stripJsCommentsLoose(text) {
+  return String(text)
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+}

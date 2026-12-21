@@ -3,12 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 对齐目标(RN 共享屏): apps/mobile-rn/src/screens/EduChildScheduleScreen.tsx
+import { EDU_WEEKDAY_KEYS } from '@ihui/types'
 import { useI18n } from '@/i18n'
 import ThemeRoot from '@/components/ThemeRoot'
 import { ChildRecordsView, childIdOf, type ChildRecordRow } from '../records-page'
 
 import { get } from '@/api'
-const WKD = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 interface Row {
   id: string
   courseName: string
@@ -21,7 +21,7 @@ interface Row {
 export default function Page() {
   const { t } = useI18n()
   const wk = (n: number) => {
-    const k = `eduSchedule.weekday.${WKD[n - 1] ?? ''}`
+    const k = `eduSchedule.weekday.${EDU_WEEKDAY_KEYS[n - 1] ?? ''}`
     const v = t(k)
     return v === k ? String(n) : v
   }

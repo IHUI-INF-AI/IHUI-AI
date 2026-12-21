@@ -39,6 +39,7 @@
  *   铺开表达式(`...prev`)是代码 ⇒ 用"注释与字符串一起抹"的等长面,行号与原文按行为规格。
  */
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -130,12 +131,6 @@ function findAnchors(src) {
   return out
 }
 
-function lineOf(src, offset) {
-  let n = 1
-  for (let i = 0; i < offset && i < src.length; i++) if (src[i] === '\n') n++
-  return n
-}
-
 function bracesIn(line) {
   let open = 0
   let close = 0
@@ -220,7 +215,8 @@ function classifySpread(expr) {
   if (/^[A-Za-z_$][\w$]*\s*\(/.test(trimmed)) return { cls: 'undetermined', why: 'spread-of-call' }
   if (/^[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*$/.test(trimmed)) {
     const [head, key] = trimmed.split('.')
-    if (isPriorName(head) || isPriorName(key)) return { cls: 'undetermined', why: 'spread-of-member-on-prior-name' }
+    if (isPriorName(head) || isPriorName(key))
+      return { cls: 'undetermined', why: 'spread-of-member-on-prior-name' }
     return { cls: 'pass' }
   }
   const head = /^([A-Za-z_$][\w$]*)/.exec(trimmed)
@@ -258,7 +254,8 @@ export function analyzeSource(rel, src) {
         spreads += 1
         const cls = classifySpread(m[1])
         if (cls.cls === 'hit') localHits.push({ line: i + 1, label: a.label, name: cls.name })
-        else if (cls.cls === 'undetermined') localUndet.push({ line: i + 1, label: a.label, why: cls.why })
+        else if (cls.cls === 'undetermined')
+          localUndet.push({ line: i + 1, label: a.label, why: cls.why })
       }
     }
     // 一条锚点分支只给一个结论,优先级:命中 > 未判定 > 放过。
@@ -277,7 +274,9 @@ function listCandidates(face) {
     face === 'head'
       ? gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], ROOT, {})
       : gitRaw(['ls-files', '-z'], ROOT, {})
-  const all = String(raw ?? '').split(nul).filter(Boolean)
+  const all = String(raw ?? '')
+    .split(nul)
+    .filter(Boolean)
   return all.filter((p) => {
     if (!/\.tsx?$/.test(p)) return false
     if (!/^(apps|packages)\//.test(p)) return false
@@ -316,7 +315,8 @@ function readFace(face, rels) {
     if (text === null || text === undefined) missing.push(rels[i])
     else out[rels[i]] = text
   }
-  if (missing.length > 0) throw new Error(`${face} 面取不到 ${missing.length} 个:${missing.slice(0, 5).join(' / ')}`)
+  if (missing.length > 0)
+    throw new Error(`${face} 面取不到 ${missing.length} 个:${missing.slice(0, 5).join(' / ')}`)
   return out
 }
 
@@ -338,7 +338,13 @@ export function run({ staged = false, worktree = false, strict = false, json = f
   try {
     rels = listCandidates(face)
     if (rels.length === 0) {
-      return { rc: 2, face, enumerated: 0, findings: [], error: '候选枚举到 0 个文件 ⇒ 判死,不记绿' }
+      return {
+        rc: 2,
+        face,
+        enumerated: 0,
+        findings: [],
+        error: '候选枚举到 0 个文件 ⇒ 判死,不记绿',
+      }
     }
     texts = readFace(face, rels)
   } catch (e) {
@@ -361,18 +367,32 @@ export function run({ staged = false, worktree = false, strict = false, json = f
   const undetermined = findings.reduce((n, f) => n + f.undetermined.length, 0)
   const passed = findings.reduce((n, f) => n + f.passed.length, 0)
   const rc = decideExit({ enumerated: rels.length, hits, undetermined, strict })
-  const report = { rc, face, enumerated: rels.length, scanned, prefiltered, hits, passed, undetermined, findings }
+  const report = {
+    rc,
+    face,
+    enumerated: rels.length,
+    scanned,
+    prefiltered,
+    hits,
+    passed,
+    undetermined,
+    findings,
+  }
   if (json) console.info(JSON.stringify(report, null, 2))
   else {
     for (const f of findings) {
-      for (const h of f.hits) console.info(`❌ ${f.file}:${h.line} 全量帧(${h.label})分支里铺开本地旧状态 \`...${h.name}\``)
+      for (const h of f.hits)
+        console.info(
+          `❌ ${f.file}:${h.line} 全量帧(${h.label})分支里铺开本地旧状态 \`...${h.name}\``,
+        )
       for (const u of f.undetermined) console.info(`⚠️ 未判定 ${f.file}:${u.line} ${u.why}`)
     }
     console.info(
       `判定面=${report.face} · 候选 ${report.enumerated} · 实判 ${report.scanned}(预筛剔除 ${report.prefiltered})· 命中 ${hits} · 放过 ${passed} · 未判定 ${undetermined}`,
     )
     if (rc === 2 && report.enumerated === 0) console.info('空枚举 ⇒ 无法判定(不得读成"没有违规")')
-    if (rc === 0 && undetermined > 0) console.info('注:默认档有未判定不判红;问责跑 --strict,它会拒绝出具合格证。')
+    if (rc === 0 && undetermined > 0)
+      console.info('注:默认档有未判定不判红;问责跑 --strict,它会拒绝出具合格证。')
   }
   return report
 }
@@ -458,7 +478,10 @@ export function selfTest() {
   t(
     'P2 注释里提及 ...prev ⇒ 一条 finding 都不建',
     (() => {
-      const f = analyzeSource('d.ts', `// 以前这里写成 if (x === 'snapshot') { ...prev }\nexport const n = 1\n`)
+      const f = analyzeSource(
+        'd.ts',
+        `// 以前这里写成 if (x === 'snapshot') { ...prev }\nexport const n = 1\n`,
+      )
       return f.hits.length === 0 && f.undetermined.length === 0 && f.passed.length === 0
     })(),
   )
@@ -478,26 +501,39 @@ export function selfTest() {
       return f.hits.length === 0 && f.undetermined.some((u) => u.why === 'spread-of-call')
     })(),
   )
-  t(
-    'U3 内容取不到 ⇒ 未判定',
-    (() => analyzeSource('g.ts', '').undetermined.length === 1)(),
-  )
+  t('U3 内容取不到 ⇒ 未判定', (() => analyzeSource('g.ts', '').undetermined.length === 1)())
   // 退出码三态
-  t('X1 空枚举 ⇒ rc 2', decideExit({ enumerated: 0, hits: 0, undetermined: 0, strict: false }) === 2)
-  t('X2 有命中 ⇒ rc 1', decideExit({ enumerated: 10, hits: 1, undetermined: 0, strict: false }) === 1)
-  t('X3 默认档有未判定 ⇒ rc 0 并报名', decideExit({ enumerated: 10, hits: 0, undetermined: 3, strict: false }) === 0)
-  t('X4 --strict 有未判定 ⇒ rc 2 拒绝出合格证', decideExit({ enumerated: 10, hits: 0, undetermined: 3, strict: true }) === 2)
+  t(
+    'X1 空枚举 ⇒ rc 2',
+    decideExit({ enumerated: 0, hits: 0, undetermined: 0, strict: false }) === 2,
+  )
+  t(
+    'X2 有命中 ⇒ rc 1',
+    decideExit({ enumerated: 10, hits: 1, undetermined: 0, strict: false }) === 1,
+  )
+  t(
+    'X3 默认档有未判定 ⇒ rc 0 并报名',
+    decideExit({ enumerated: 10, hits: 0, undetermined: 3, strict: false }) === 0,
+  )
+  t(
+    'X4 --strict 有未判定 ⇒ rc 2 拒绝出合格证',
+    decideExit({ enumerated: 10, hits: 0, undetermined: 3, strict: true }) === 2,
+  )
   // 预筛必须是判据字面量的超集
   t(
     'S1 预筛覆盖 BASELINE_LABELS 与 PRIOR_STATE_NAMES',
     (() => {
       const tokens = PREFILTER_TOKENS.map((x) => String(x).toLowerCase())
       return (
-        BASELINE_LABELS.every((x) => tokens.includes(x)) && PRIOR_STATE_NAMES.every((x) => tokens.includes(x))
+        BASELINE_LABELS.every((x) => tokens.includes(x)) &&
+        PRIOR_STATE_NAMES.every((x) => tokens.includes(x))
       )
     })(),
   )
-  t('S2 反向对照:同一 ...prev 只写进注释必须落 0 命中', (() => analyzeSource('h.ts', `/* ...prev */\n`).hits.length === 0)())
+  t(
+    'S2 反向对照:同一 ...prev 只写进注释必须落 0 命中',
+    (() => analyzeSource('h.ts', `/* ...prev */\n`).hits.length === 0)(),
+  )
   // 取材面互斥:两面旗同给必须判死,且**不得**因此回落成另一个面的结论(假绿比红难查)
   t(
     'F1 --staged 与 --worktree 同给 ⇒ rc 2 且没有产出任何面结论',

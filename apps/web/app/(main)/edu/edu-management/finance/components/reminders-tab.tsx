@@ -6,6 +6,7 @@
 
 import { formatDate } from '@/lib/date-utils'
 import { Bell, Loader2 } from 'lucide-react'
+import { BUSINESS_LINES, BUSINESS_LINE_MAP } from '../../enrollment/enrollment-shared'
 
 import {
   Badge,
@@ -59,15 +60,6 @@ interface ClassOption {
   id: string
   name: string
 }
-
-const BUSINESS_LINES = [
-  { value: 'after_school_care', label: '托管' },
-  { value: 'kindergarten', label: '幼儿园' },
-  { value: 'academic', label: '文化课' },
-  { value: 'ai_course', label: 'AI课' },
-  { value: 'other', label: '其他' },
-]
-const BUSINESS_LINE_MAP = new Map(BUSINESS_LINES.map((b) => [b.value, b.label]))
 
 const REMINDER_CHANNELS = [
   { value: 'in_app', label: '站内信' },

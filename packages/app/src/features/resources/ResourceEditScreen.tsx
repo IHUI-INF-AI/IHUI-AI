@@ -26,6 +26,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
+import { RESOURCE_TYPE_OPTIONS } from '@ihui/types'
 import { Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -59,17 +60,8 @@ export interface ResourceEditScreenProps {
   pickFile?: () => Promise<PickedResourceFile | null>
 }
 
-/** 资源类型档位：与 web `resources/edit/helpers.ts` 的 RESOURCE_TYPES 逐项同源（8 档，中文名一致） */
-export const RESOURCE_TYPE_OPTIONS = [
-  { value: 'other', label: '其他' },
-  { value: 'word', label: 'Word' },
-  { value: 'excel', label: 'Excel' },
-  { value: 'ppt', label: 'PPT' },
-  { value: 'pdf', label: 'PDF' },
-  { value: 'image', label: '图片' },
-  { value: 'txt', label: 'TXT' },
-  { value: 'file', label: '文件' },
-] as const
+/** 资源类型档位：与 web `resources/edit/helpers.ts` 同源（定义在 @ihui/types 唯一词表） */
+export { RESOURCE_TYPE_OPTIONS }
 
 interface Category {
   id: string

@@ -5,11 +5,17 @@
 import type { ComponentType } from 'react'
 import { Bug, Lightbulb, Wrench, HelpCircle } from 'lucide-react'
 
+import {
+  FEEDBACK_TICKET_PRIORITIES,
+  FEEDBACK_TICKET_STATUSES,
+  FEEDBACK_TICKET_TYPES,
+} from '@ihui/types'
+
 import { apiOrThrow } from '@/lib/api'
 
-export type FeedbackType = 'bug' | 'feature' | 'improvement' | 'other'
-export type FeedbackStatus = 'pending' | 'reviewing' | 'resolved' | 'closed'
-export type Priority = 'low' | 'medium' | 'high'
+export type FeedbackType = (typeof FEEDBACK_TICKET_TYPES)[number]
+export type FeedbackStatus = (typeof FEEDBACK_TICKET_STATUSES)[number]
+export type Priority = (typeof FEEDBACK_TICKET_PRIORITIES)[number]
 
 export interface FeedbackItem {
   id: string

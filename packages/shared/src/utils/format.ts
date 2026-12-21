@@ -35,6 +35,23 @@ export function formatPrice(cents: number): string {
 }
 
 /**
+ * 格式化智汇值（1 元 = 100 智汇值，账内 1 单位整数即 1 智汇值）。
+ * 智汇值账户字段名虽沿用 cents，但自 2026-12-21 起账内 1 分即 1 智汇值，展示不再除以 100。
+ */
+export function formatZhihui(points: number | null | undefined): string {
+  const v = Number(points ?? 0)
+  if (!Number.isFinite(v)) return '0.00'
+  return v.toFixed(2)
+}
+
+/** 带正负号的智汇值（流水用，1 元 = 100 智汇值）。 */
+export function formatZhihuiSigned(points: number | null | undefined): string {
+  const v = Number(points ?? 0)
+  if (!Number.isFinite(v)) return '0.00'
+  return `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(2)}`
+}
+
+/**
  * 格式化金额（千分位 + 2 位小数）。
  */
 export function formatMoney(amount: number): string {

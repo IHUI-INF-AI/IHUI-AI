@@ -44,6 +44,15 @@ export * from '../../../../packages/types/src/chat-sync-contract.js'
 // "xxx is not a function"(与上一条同型的第二格,同 enum-coerce 那次的形态)。
 // 本模块只 import ./chat-sync-contract.js,零平台依赖。
 export * from '../../../../packages/types/src/user-broadcast.js'
+// 2026-12-21:跨端业务词表(教学/直播/团队与账号池/签到平台)按值从 @ihui/types 取,
+// 同条纪律转传真源;漏转发会让消费测试在模块求值期拿到 undefined。
+export * from '../../../../packages/types/src/edu-team-live.js'
+export * from '../../../../packages/types/src/relay-providers.js'
+export * from '../../../../packages/types/src/form-vocabularies.js'
+export * from '../../../../packages/types/src/notification.js'
+// 2026-12-21:跨端动作/登录页签/名片模板词表按值从 @ihui/types 取,同样转传真源。
+export * from '../../../../packages/types/src/agent-control.js'
+export * from '../../../../packages/types/src/app-account.js'
 export const API_KEY_PERMISSIONS = {} as const
 export const PILLARS = [] as const
 export const PILLAR_EVENT_TYPES = [] as const

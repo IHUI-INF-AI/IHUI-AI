@@ -20,7 +20,7 @@ import { users } from './users.js'
  * 智汇值统一账户（2026-12-18 立）。
  *
  * 唯一真相源：取代历史遗留的 user_points（AI 积分）与 user_margins（钱包余额）两本账。
- * 单位：对外 1 智汇值 = 1 元（两位小数），账内一律用整数“分”记账（balanceCents）。
+ * 单位：2026-12-21 起对外 1 元 = 100 智汇值；账内 1 单位整数即 1 智汇值（balanceCents 沿用旧列名，不再按人民币“分”/100 换算）。
  * 口径：1 元 = 100 分 = 100 智汇值分；旧积分 1 积分 = 1 分，旧钱包余额 1 = 1 分，合并即相加。
  */
 export const zhihuiValueAccounts = pgTable('zhihui_value_accounts', {
@@ -71,10 +71,15 @@ export const zhihuiValueTransactions = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => ({
-    userCreatedAtIdx: index('ix_zhihui_value_transactions_user_created_at').on(t.userId, t.createdAt),
+    userCreatedAtIdx: index('ix_zhihui_value_transactions_user_created_at').on(
+      t.userId,
+      t.createdAt,
+    ),
     // 同一订单同一来源只允许一条流水：拦截重复支付回调、重复入账。
-    orderSourceUnique: uniqueIndex('ux_zhihui_value_transactions_order_source')
-      .on(t.relatedOrderNo, t.source),
+    orderSourceUnique: uniqueIndex('ux_zhihui_value_transactions_order_source').on(
+      t.relatedOrderNo,
+      t.source,
+    ),
     // 商城兑换并发兜底：同一用户同一兑换商品只允许一条兑换流水。
     redeemUserRefUnique: uniqueIndex('ux_zhihui_value_transactions_redeem_user_ref')
       .on(t.userId, t.referenceId)

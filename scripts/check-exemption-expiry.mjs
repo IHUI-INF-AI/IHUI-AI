@@ -72,6 +72,7 @@ import {
   gitRaw,
   readWorktreeFile,
   selectFace,
+  readFaceMap,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -820,16 +821,7 @@ function grepList(root, face) {
 
 /** 同一面同轮读全部内容:清单与内容必须同面(否则"glob 读盘 + 内容读 git"造出自洽的假绿)。 */
 function readFace(root, face, rels) {
-  const out = new Map()
-  if (face === 'worktree') {
-    for (const rel of rels) out.set(rel, readWorktreeFile(root, rel))
-    return out
-  }
-  const ref = face === 'head' ? 'HEAD' : ''
-  const revs = rels.map((r) => `${ref}:${r}`)
-  const map = catBatch(root, revs, { maxBuffer: 256 << 20, timeout: 180000 })
-  rels.forEach((rel, i) => out.set(rel, map.get(revs[i]) ?? null))
-  return out
+  return readFaceMap(root, face, rels, { maxBuffer: 256 << 20, timeout: 180000 })
 }
 
 export function loadBaseline(root) {

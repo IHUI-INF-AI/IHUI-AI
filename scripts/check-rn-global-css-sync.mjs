@@ -35,6 +35,7 @@
  *   node scripts/check-rn-global-css-sync.mjs --quiet     只出错才说话
  * 退出码:0 = 一致;1 = 漂移/缺档;2 = 无法判定(两个面旗同给 / 任一面取不到,绝不冒绿也绝不冒红)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
@@ -55,11 +56,7 @@ const quiet = args.includes('--quiet')
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。口径与守门 36/124/93 逐字同形。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_SEL = faceFromArgv(args)
@@ -116,7 +113,8 @@ export function compare({ tokensCss, globalCss }) {
   const extras = [
     ...collectVars(globalCss, [':root']).keys(),
     ...collectVars(globalCss, ['.dark']).keys(),
-  ].filter((n) => !deriveRnDecls(tokensCss, 'light').some((d) => d.name === n))
+  ]
+    .filter((n) => !deriveRnDecls(tokensCss, 'light').some((d) => d.name === n))
     .filter((n) => !deriveRnDecls(tokensCss, 'dark').some((d) => d.name === n)).length
   return { mismatches, missing, extras }
 }
@@ -129,7 +127,7 @@ function main() {
   const face = FACE_SEL.face
   if (!quiet)
     console.log(
-      `[check-rn-global-css-sync] Checking mobile-rn/global.css vs design-tokens/tokens.css(取材面:${FACE_TXT[face]})...`
+      `[check-rn-global-css-sync] Checking mobile-rn/global.css vs design-tokens/tokens.css(取材面:${FACE_TXT[face]})...`,
     )
   let inputs
   try {
@@ -141,7 +139,7 @@ function main() {
     console.error(
       `[check-rn-global-css-sync] 取不到输入(${FACE_TXT[face]})⇒ 无法判定(不记为通过):${
         known ? e.message : (e?.stack ?? e)
-      }`
+      }`,
     )
     process.exit(2)
   }
@@ -154,20 +152,18 @@ function main() {
       console.log(
         `[check-rn-global-css-sync] All ${
           deriveRnDecls(tokensCss, 'light').length + deriveRnDecls(tokensCss, 'dark').length
-        } 个受管档逐位同值且无缺档(另有 ${extras} 个端内自立 --color-* 档,只报数不判红)(取材面:${FACE_TXT[face]})`
+        } 个受管档逐位同值且无缺档(另有 ${extras} 个端内自立 --color-* 档,只报数不判红)(取材面:${FACE_TXT[face]})`,
       )
     process.exit(0)
   }
   for (const m of mismatches)
-    console.error(
-      `  ${m.block} ${m.name}: mobile-rn='${m.rn}' vs tokens='${m.tok}' —— 值漂移`
-    )
+    console.error(`  ${m.block} ${m.name}: mobile-rn='${m.rn}' vs tokens='${m.tok}' —— 值漂移`)
   for (const m of missing)
     console.error(`  ${m.block} ${m.name}: 副本里没有(源头值 '${m.want}')—— 缺档`)
   console.error('  修复:node scripts/sync-rn-global-css.mjs(原位写回,幂等,不动 --rn-* 端内档)')
   // 结论行必须落在**末行**:镜像测试按末行断言"这句话是关于哪个取材面的"(守门 36 同型)。
   console.error(
-    `[check-rn-global-css-sync] Found ${mismatches.length} 处值漂移 / ${missing.length} 处缺档(取材面:${FACE_TXT[face]})`
+    `[check-rn-global-css-sync] Found ${mismatches.length} 处值漂移 / ${missing.length} 处缺档(取材面:${FACE_TXT[face]})`,
   )
   process.exit(1)
 }

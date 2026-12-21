@@ -111,10 +111,18 @@
  *   node scripts/check-skip-env-promise.mjs --self-test     # 构造面成对正反例
  * 退出码:0 = 无新增假承诺;1 = 判红;2 = **无法判定**(含"枚举到 0 个承诺")。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { maskComments, maskScriptComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -152,9 +160,11 @@ const CLAUSE_SEP_RE = /[。．.！!？?；;，,|]/
 export const EXEMPT_RE = /skip-env-promise-exempt:[ \t]*([^\r\n]*)/
 
 /** 出路式措辞(承诺)。 */
-const PROMISE_RE = /紧急跳过|应急跳过|紧急放行|应急放行|应急开关|临时跳过|跳过|绕过|应急|可用|临时|\bskip(?:s|ped|ping)?\b|\bbypass(?:es|ed)?\b|\bemergency\b|\bworkaround\b/i
+const PROMISE_RE =
+  /紧急跳过|应急跳过|紧急放行|应急放行|应急开关|临时跳过|跳过|绕过|应急|可用|临时|\bskip(?:s|ped|ping)?\b|\bbypass(?:es|ed)?\b|\bemergency\b|\bworkaround\b/i
 /** 否定措辞(禁令)。 */
-const DENIED_RE = /禁止|不得|不可|不要|无需|不必|不需要|从未|没有|无真实|无应急|均不读|不读|尚未接线|未接线|未接|不在提交链|形同虚设|不存在|失效|\bnever\b|\bdo not\b|\bnot wired\b|\bno real\b/i
+const DENIED_RE =
+  /禁止|不得|不可|不要|无需|不必|不需要|从未|没有|无真实|无应急|均不读|不读|尚未接线|未接线|未接|不在提交链|形同虚设|不存在|失效|\bnever\b|\bdo not\b|\bnot wired\b|\bno real\b/i
 
 /**
  * 读点语法表。`src` 里的 `%NAME%` 由**逐字转义后的名字**替换 —— 所以每条语法都必然要求
@@ -190,7 +200,9 @@ export function grammarRe(g, name) {
  */
 export function sentenceWindow(line, index) {
   const s = String(line ?? '')
-  const i = Number.isFinite(index) ? Math.max(0, Math.min(Math.trunc(index), Math.max(0, s.length - 1))) : 0
+  const i = Number.isFinite(index)
+    ? Math.max(0, Math.min(Math.trunc(index), Math.max(0, s.length - 1)))
+    : 0
   let start = 0
   for (let k = i - 1; k >= 0; k--) {
     if (CLAUSE_SEP_RE.test(s[k])) {
@@ -243,7 +255,16 @@ export function extractOccurrences(text, file) {
     while ((m = NAME_RE.exec(line)) !== null) {
       const w = sentenceWindow(line, m.index)
       const ex = hasExemption(line)
-      out.push({ name: m[0], file, line: li + 1, col: m.index, clause: w.text, role: roleOfClause(w.text), exempt: ex.exempt, reason: ex.reason })
+      out.push({
+        name: m[0],
+        file,
+        line: li + 1,
+        col: m.index,
+        clause: w.text,
+        role: roleOfClause(w.text),
+        exempt: ex.exempt,
+        reason: ex.reason,
+      })
       if (m[0].length === 0) NAME_RE.lastIndex++
     }
   }
@@ -259,7 +280,9 @@ export function classifyName(name, occs) {
   const kept = (occs || []).filter((o) => o.name === name && !o.exempt)
   const exempted = (occs || []).filter((o) => o.name === name && o.exempt)
   if (kept.length === 0) {
-    return exempted.length ? { role: 'exempt', ambiguous: false, occs: exempted } : { role: 'undetermined', ambiguous: false, occs: [] }
+    return exempted.length
+      ? { role: 'exempt', ambiguous: false, occs: exempted }
+      : { role: 'undetermined', ambiguous: false, occs: [] }
   }
   const roles = new Set(kept.map((o) => o.role))
   let role = 'undetermined'
@@ -287,7 +310,8 @@ export function dialectOf(rel) {
   const p = String(rel || '')
   const base = p.slice(p.lastIndexOf('/') + 1)
   const dot = base.lastIndexOf('.')
-  if (dot < 0) return p.startsWith(HOOK_DIR) && !p.slice(HOOK_DIR.length).includes('/') ? 'sh' : null
+  if (dot < 0)
+    return p.startsWith(HOOK_DIR) && !p.slice(HOOK_DIR.length).includes('/') ? 'sh' : null
   return EXT_DIALECT.get(base.slice(dot + 1).toLowerCase()) || null
 }
 
@@ -384,7 +408,8 @@ export function findReads(name, faces) {
     // 两者齐备才算(缺一不可:只有绑定没有读,仍是 fake);仅 js 方言(sh 无此形态)。
     if (d === 'js') {
       const bindings = []
-      const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['\"])(HUSKY_SKIP_[A-Z0-9_]+)\2/g
+      const bindRe =
+        /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['\"])(HUSKY_SKIP_[A-Z0-9_]+)\2/g
       let bm
       while ((bm = bindRe.exec(code)) !== null) {
         if (bm[3] === n) bindings.push(bm[1])
@@ -454,7 +479,12 @@ export function evaluate(o) {
     const cls = classifyName(name, occs)
     const where = cls.occs.map((x) => ({ file: x.file, line: x.line, clause: x.clause }))
     if (cls.role === 'exempt') {
-      exempt.push({ name, where: occs.filter((x) => x.name === name).map((x) => ({ file: x.file, line: x.line, reason: x.reason })) })
+      exempt.push({
+        name,
+        where: occs
+          .filter((x) => x.name === name)
+          .map((x) => ({ file: x.file, line: x.line, reason: x.reason })),
+      })
       continue
     }
     if (cls.role === 'denied') {
@@ -482,14 +512,19 @@ export function evaluate(o) {
       continue
     }
     promiseNames++
-    if (cls.ambiguous) ambiguous.push({ name, why: '另有子句把承诺与禁令写在一起(承诺仍以兑现论)', where })
+    if (cls.ambiguous)
+      ambiguous.push({ name, why: '另有子句把承诺与禁令写在一起(承诺仍以兑现论)', where })
     const reads = findReads(name, faces)
     if (reads.length > 0) {
       wired.push({ name, reads })
       continue
     }
     if (readFaceBroken) {
-      undetermined.push({ name, why: enumFailed ? '候选枚举失败,读点面未知' : '读点面不完整,不能把"没看见"当"没有"', where })
+      undetermined.push({
+        name,
+        why: enumFailed ? '候选枚举失败,读点面未知' : '读点面不完整,不能把"没看见"当"没有"',
+        where,
+      })
       continue
     }
     fake.push({ name, where })
@@ -562,7 +597,7 @@ export function evaluate(o) {
 
 /** 从 argv 选面(交给层的 selectFace,三面口径三门共用)。 */
 export function faceFromArgv(argv) {
-  return selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  return faceFromArgvOf(argv)
 }
 
 /** 某面下的候选清单(只出路径,**不出正文** —— 正文一律走 catBatch / readWorktreeFile)。 */
@@ -580,7 +615,8 @@ export function listCandidates(face, root = ROOT) {
     raw = gitRaw(args, root, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
   } catch (e) {
     // rc=1 是 git 正常结论"零命中"(候选集为空);其余 rc 是"没跑成" ⇒ 未判定,绝不冒"没有读点"。
-    if (e instanceof Undetermined && e.status === 1) return { files: [], enumeration: 'ok', error: null }
+    if (e instanceof Undetermined && e.status === 1)
+      return { files: [], enumeration: 'ok', error: null }
     return { files: [], enumeration: 'failed', error: e && e.message }
   }
   const files = String(raw || '')
@@ -616,16 +652,25 @@ export function readFaces(face, files, root = ROOT) {
 /** 一轮完整快照:同一面的清单 + 同一面的正文 + 同一面的文档。 */
 export function snapshot(face, root = ROOT) {
   const cand = listCandidates(face, root)
-  const { faces, unresolved } = cand.enumeration === 'ok' ? readFaces(face, cand.files, root) : { faces: [], unresolved: [] }
+  const { faces, unresolved } =
+    cand.enumeration === 'ok' ? readFaces(face, cand.files, root) : { faces: [], unresolved: [] }
   const specs = DOC_FILES.map((f) => `${face === 'head' ? 'HEAD:' : ':'}${f}`)
   const docs = []
   if (face === 'worktree') {
     for (const rel of DOC_FILES) docs.push({ rel, text: readWorktreeFile(root, rel) })
   } else {
     const map = catBatch(root, specs, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
-    for (const rel of DOC_FILES) docs.push({ rel, text: map.get(`${face === 'head' ? 'HEAD:' : ':'}${rel}`) })
+    for (const rel of DOC_FILES)
+      docs.push({ rel, text: map.get(`${face === 'head' ? 'HEAD:' : ':'}${rel}`) })
   }
-  return { docs, faces, unresolved, enumeration: cand.enumeration, enumError: cand.error, candidateCount: cand.files.length }
+  return {
+    docs,
+    faces,
+    unresolved,
+    enumeration: cand.enumeration,
+    enumError: cand.error,
+    candidateCount: cand.files.length,
+  }
 }
 
 /**
@@ -639,126 +684,499 @@ export { makeAssert }
 
 const js = (rel, text) => ({ rel, text })
 const DOC = (body) => [{ rel: 'AGENTS.md', text: body }]
-function runCase({ doc, faces = [], strict = false, face = 'head', baseline = null, enumeration = 'ok', enumError = null, unresolved = [] }) {
-  return evaluate({ docs: DOC(doc), faces, strict, face, baselineFake: baseline, enumeration, enumError, unresolved })
+function runCase({
+  doc,
+  faces = [],
+  strict = false,
+  face = 'head',
+  baseline = null,
+  enumeration = 'ok',
+  enumError = null,
+  unresolved = [],
+}) {
+  return evaluate({
+    docs: DOC(doc),
+    faces,
+    strict,
+    face,
+    baselineFake: baseline,
+    enumeration,
+    enumError,
+    unresolved,
+  })
 }
 
 function selfTest() {
   const { ok, state } = makeAssert()
 
   // ── 窗口与角色 ──────────────────────────────────────────────
-  const long = '前文一大段——**禁止**把嵌套 ref 寄托在松散文件上;**禁止**用 HUSKY_SKIP_A=1 绕过 30a —— 先跑 healing。'
+  const long =
+    '前文一大段——**禁止**把嵌套 ref 寄托在松散文件上;**禁止**用 HUSKY_SKIP_A=1 绕过 30a —— 先跑 healing。'
   const w = sentenceWindow(long, long.indexOf('HUSKY_SKIP_A'))
-  ok('W1 窗口不是整行(长行里的子句必须被切出来)', w.text.length < long.length && w.text.includes('HUSKY_SKIP_A') && !w.text.startsWith('前文'), JSON.stringify(w.text))
-  ok('W2 逗号/分号/顿号之外都算界:README 表格单元必须切开', sentenceWindow('| 甲 | 紧急跳过 HUSKY_SKIP_B=1 | 乙 |', 20).text === '紧急跳过 HUSKY_SKIP_B=1')
-  ok('W3 冒号刻意不切:「紧急跳过：X=1」仍是承诺', roleOfClause(sentenceWindow('紧急跳过：HUSKY_SKIP_C=1', 6).text) === 'promise')
-  ok('W4 顿号刻意不切:「紧急跳过 X、Y」共用出路词', sentenceWindow('紧急跳过 HUSKY_SKIP_D、HUSKY_SKIP_E', 5).text.includes('HUSKY_SKIP_E'))
-  ok('W5 index 越界不抛错(抛错的门会把取不到列变成整门不判)', sentenceWindow('abc', 999).text === 'abc' && sentenceWindow('abc', -3).text === 'abc' && sentenceWindow('', 0).text === '')
-  ok('W6 promise 措辞族', ['紧急跳过 HUSKY_SKIP_X=1', '跳过 HUSKY_SKIP_X=1 git commit', '可用 HUSKY_SKIP_X=1 应急', 'skip the gate with HUSKY_SKIP_X=1'].every((s) => roleOfClause(s) === 'promise'), '')
-  ok('W7 denied 措辞族(纯否定,不含出路词)', ['禁止设置 HUSKY_SKIP_X=1', '不得再提 HUSKY_SKIP_X=1', '均不读 HUSKY_SKIP_X', 'no code reads it, do not set HUSKY_SKIP_X'].every((s) => roleOfClause(s) === 'denied'), '')
-  ok('W7b 出路词与否定词同时出现 ⇒ 不得静默算承诺', roleOfClause('禁止用 HUSKY_SKIP_X=1 绕过') === 'ambiguous')
+  ok(
+    'W1 窗口不是整行(长行里的子句必须被切出来)',
+    w.text.length < long.length && w.text.includes('HUSKY_SKIP_A') && !w.text.startsWith('前文'),
+    JSON.stringify(w.text),
+  )
+  ok(
+    'W2 逗号/分号/顿号之外都算界:README 表格单元必须切开',
+    sentenceWindow('| 甲 | 紧急跳过 HUSKY_SKIP_B=1 | 乙 |', 20).text === '紧急跳过 HUSKY_SKIP_B=1',
+  )
+  ok(
+    'W3 冒号刻意不切:「紧急跳过：X=1」仍是承诺',
+    roleOfClause(sentenceWindow('紧急跳过：HUSKY_SKIP_C=1', 6).text) === 'promise',
+  )
+  ok(
+    'W4 顿号刻意不切:「紧急跳过 X、Y」共用出路词',
+    sentenceWindow('紧急跳过 HUSKY_SKIP_D、HUSKY_SKIP_E', 5).text.includes('HUSKY_SKIP_E'),
+  )
+  ok(
+    'W5 index 越界不抛错(抛错的门会把取不到列变成整门不判)',
+    sentenceWindow('abc', 999).text === 'abc' &&
+      sentenceWindow('abc', -3).text === 'abc' &&
+      sentenceWindow('', 0).text === '',
+  )
+  ok(
+    'W6 promise 措辞族',
+    [
+      '紧急跳过 HUSKY_SKIP_X=1',
+      '跳过 HUSKY_SKIP_X=1 git commit',
+      '可用 HUSKY_SKIP_X=1 应急',
+      'skip the gate with HUSKY_SKIP_X=1',
+    ].every((s) => roleOfClause(s) === 'promise'),
+    '',
+  )
+  ok(
+    'W7 denied 措辞族(纯否定,不含出路词)',
+    [
+      '禁止设置 HUSKY_SKIP_X=1',
+      '不得再提 HUSKY_SKIP_X=1',
+      '均不读 HUSKY_SKIP_X',
+      'no code reads it, do not set HUSKY_SKIP_X',
+    ].every((s) => roleOfClause(s) === 'denied'),
+    '',
+  )
+  ok(
+    'W7b 出路词与否定词同时出现 ⇒ 不得静默算承诺',
+    roleOfClause('禁止用 HUSKY_SKIP_X=1 绕过') === 'ambiguous',
+  )
 
-  ok('W8 同窗两反 ⇒ ambiguous(不得并桶,也不判红)', roleOfClause('禁止用 HUSKY_SKIP_X=1 绕过,它不是出路') === 'ambiguous' && roleOfClause('无真实跳门通道 HUSKY_SKIP_X,也不要设') === 'denied')
+  ok(
+    'W8 同窗两反 ⇒ ambiguous(不得并桶,也不判红)',
+    roleOfClause('禁止用 HUSKY_SKIP_X=1 绕过,它不是出路') === 'ambiguous' &&
+      roleOfClause('无真实跳门通道 HUSKY_SKIP_X,也不要设') === 'denied',
+  )
   ok('W9 两者都没有 ⇒ none(名字角色判不出)', roleOfClause('HUSKY_SKIP_X 关的是整块') === 'none')
 
   // ── 读点语法 ────────────────────────────────────────────────
-  ok('R1 process.env.NAME 是读点', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'if (process.env.HUSKY_SKIP_X === "1") x()')]).length === 1)
-  ok('R2 process.env["NAME"] / [\'NAME\'] 都是读点', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', "a=process.env['HUSKY_SKIP_X'];b=process.env[\"HUSKY_SKIP_X\"];")]).length === 2)
-  ok('R3 env.NAME 与 env["NAME"] 包装层写法是读点', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const v = env.HUSKY_SKIP_X')]).length === 1 && findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const v = env["HUSKY_SKIP_X"]')]).length === 1)
-  ok('R4 shell $NAME / ${NAME} 是读点(.sh 与 .husky 钩子同方言)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.sh', text: 'if [ "${HUSKY_SKIP_X}" = "1" ]; then true; fi' }]).length === 1 && findReads('HUSKY_SKIP_X', [{ rel: '.husky/post-commit', text: 'test -n "$HUSKY_SKIP_X"' }]).length === 1)
-  ok('R5 PowerShell $env:NAME 是读点(大小写都算)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.ps1', text: 'if ($Env:HUSKY_SKIP_X -eq "1") { exit 0 }' }]).length === 1)
-  ok("R6 runner 注册块 skipEnv: 'NAME' 是读点(依据=分发循环原文,见头注)", findReads('HUSKY_SKIP_X', [js('scripts/guardian-runner.mjs', "  skipEnv: 'HUSKY_SKIP_X',")]).length === 1 && findReads('HUSKY_SKIP_X', [js('scripts/guardian-runner.mjs', 'if (check.skipEnv && process.env[check.skipEnv] === "1") y()')]).length === 0, '通用分发那行不含 per-name 名字 ⇒ 单靠它不算')
-  ok('R7 同一行多条语法只记一条(具体在前,不虚增)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X')]).length === 1)
-  ok('R8 shell 的 $NAME 在 JS 面不算读点(那是给子进程**设置**,不是读)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const cmd = "HUSKY_SKIP_X=$HUSKY_SKIP_X git commit"')]).length === 0)
-  ok('R9 遮罩反向锁 A:JS 注释里的裸名字提到不是读点', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 紧急跳过 HUSKY_SKIP_X=1 即可')]).length === 0)
-  ok('R10 遮罩反向锁 B:注释里**照抄读点语法**也不算读点(变异自证打的就是这一条)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 只要写 process.env.HUSKY_SKIP_X 就能跳过\nblock();\n/* skipEnv: "HUSKY_SKIP_X" 从未注册 */')]).length === 0)
-  ok('R11 遮罩反向锁 C:剥注释后**同行代码**照样看得见(遮罩不是把整行抹掉)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X // 因为要跳过')]).length === 1)
-  ok('R12 脚本方言的行尾注释不是读点(.sh)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.sh', text: 'echo hi # 例如 $HUSKY_SKIP_X 可以跳过' }]).length === 0)
-  ok('R13 注释里写 $env: 同样不算(.ps1)', findReads('HUSKY_SKIP_X', [{ rel: 'deploy/a.ps1', text: '# 用 $env:HUSKY_SKIP_X=1 跳过\nWrite-Host 1' }]).length === 0)
-  ok('R14 行号按原文对齐(遮罩等长,行号不漂)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '/* 说明\n   多行\n */\nprocess.env.HUSKY_SKIP_X')])[0].line === 4)
+  ok(
+    'R1 process.env.NAME 是读点',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'if (process.env.HUSKY_SKIP_X === "1") x()')])
+      .length === 1,
+  )
+  ok(
+    'R2 process.env["NAME"] / [\'NAME\'] 都是读点',
+    findReads('HUSKY_SKIP_X', [
+      js('scripts/a.mjs', 'a=process.env[\'HUSKY_SKIP_X\'];b=process.env["HUSKY_SKIP_X"];'),
+    ]).length === 2,
+  )
+  ok(
+    'R3 env.NAME 与 env["NAME"] 包装层写法是读点',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const v = env.HUSKY_SKIP_X')]).length === 1 &&
+      findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'const v = env["HUSKY_SKIP_X"]')]).length ===
+        1,
+  )
+  ok(
+    'R4 shell $NAME / ${NAME} 是读点(.sh 与 .husky 钩子同方言)',
+    findReads('HUSKY_SKIP_X', [
+      { rel: 'deploy/a.sh', text: 'if [ "${HUSKY_SKIP_X}" = "1" ]; then true; fi' },
+    ]).length === 1 &&
+      findReads('HUSKY_SKIP_X', [{ rel: '.husky/post-commit', text: 'test -n "$HUSKY_SKIP_X"' }])
+        .length === 1,
+  )
+  ok(
+    'R5 PowerShell $env:NAME 是读点(大小写都算)',
+    findReads('HUSKY_SKIP_X', [
+      { rel: 'deploy/a.ps1', text: 'if ($Env:HUSKY_SKIP_X -eq "1") { exit 0 }' },
+    ]).length === 1,
+  )
+  ok(
+    "R6 runner 注册块 skipEnv: 'NAME' 是读点(依据=分发循环原文,见头注)",
+    findReads('HUSKY_SKIP_X', [js('scripts/guardian-runner.mjs', "  skipEnv: 'HUSKY_SKIP_X',")])
+      .length === 1 &&
+      findReads('HUSKY_SKIP_X', [
+        js(
+          'scripts/guardian-runner.mjs',
+          'if (check.skipEnv && process.env[check.skipEnv] === "1") y()',
+        ),
+      ]).length === 0,
+    '通用分发那行不含 per-name 名字 ⇒ 单靠它不算',
+  )
+  ok(
+    'R7 同一行多条语法只记一条(具体在前,不虚增)',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X')]).length === 1,
+  )
+  ok(
+    'R8 shell 的 $NAME 在 JS 面不算读点(那是给子进程**设置**,不是读)',
+    findReads('HUSKY_SKIP_X', [
+      js('scripts/a.mjs', 'const cmd = "HUSKY_SKIP_X=$HUSKY_SKIP_X git commit"'),
+    ]).length === 0,
+  )
+  ok(
+    'R9 遮罩反向锁 A:JS 注释里的裸名字提到不是读点',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', '// 紧急跳过 HUSKY_SKIP_X=1 即可')]).length ===
+      0,
+  )
+  ok(
+    'R10 遮罩反向锁 B:注释里**照抄读点语法**也不算读点(变异自证打的就是这一条)',
+    findReads('HUSKY_SKIP_X', [
+      js(
+        'scripts/a.mjs',
+        '// 只要写 process.env.HUSKY_SKIP_X 就能跳过\nblock();\n/* skipEnv: "HUSKY_SKIP_X" 从未注册 */',
+      ),
+    ]).length === 0,
+  )
+  ok(
+    'R11 遮罩反向锁 C:剥注释后**同行代码**照样看得见(遮罩不是把整行抹掉)',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', 'process.env.HUSKY_SKIP_X // 因为要跳过')])
+      .length === 1,
+  )
+  ok(
+    'R12 脚本方言的行尾注释不是读点(.sh)',
+    findReads('HUSKY_SKIP_X', [
+      { rel: 'deploy/a.sh', text: 'echo hi # 例如 $HUSKY_SKIP_X 可以跳过' },
+    ]).length === 0,
+  )
+  ok(
+    'R13 注释里写 $env: 同样不算(.ps1)',
+    findReads('HUSKY_SKIP_X', [
+      { rel: 'deploy/a.ps1', text: '# 用 $env:HUSKY_SKIP_X=1 跳过\nWrite-Host 1' },
+    ]).length === 0,
+  )
+  ok(
+    'R14 行号按原文对齐(遮罩等长,行号不漂)',
+    findReads('HUSKY_SKIP_X', [
+      js('scripts/a.mjs', '/* 说明\n   多行\n */\nprocess.env.HUSKY_SKIP_X'),
+    ])[0].line === 4,
+  )
   // ── v2 漏认形态三钉(2026-09-30 全仓普查实证,见落地枚正文)──────────────
-  ok('R15 间接常量读:const SKIP_ENV=NAME + process.env[SKIP_ENV] ⇒ wired', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', "const SKIP_ENV = 'HUSKY_SKIP_X'\nif (process.env[SKIP_ENV] === '1') x()")]).length === 1)
-  ok('R15b 只有常量绑定、没有下标读 ⇒ 仍算零读点(两者缺一不可)', findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', "const SKIP_ENV = 'HUSKY_SKIP_X'")]).length === 0)
-  ok('R16 Node 钩子(#!node + process.env 读法)按内容嗅探判 js ⇒ wired', findReads('HUSKY_SKIP_X', [{ rel: '.husky/post-commit', text: '#!/usr/bin/env node\nif (process.env.HUSKY_SKIP_X !== "1") x()' }]).length === 1)
-  ok('R16b 真 sh 钩子($NAME 读法)不受嗅探影响', findReads('HUSKY_SKIP_X', [{ rel: '.husky/pre-commit', text: '#!/bin/sh\ntest -n "$HUSKY_SKIP_X"' }]).length === 1)
-  ok('E5d undetermined + 兑现面有真读点 ⇒ wired(出路问题 moot,不再落未判定)', (() => {
-    const r = runCase({ doc: '- `HUSKY_SKIP_U=1` 关的是整块', faces: [js('scripts/u.mjs', 'process.env.HUSKY_SKIP_U')] })
-    return r.counts.wired === 1 && r.counts.undetermined === 0 && r.exit === 0
-  })())
+  ok(
+    'R15 间接常量读:const SKIP_ENV=NAME + process.env[SKIP_ENV] ⇒ wired',
+    findReads('HUSKY_SKIP_X', [
+      js(
+        'scripts/a.mjs',
+        "const SKIP_ENV = 'HUSKY_SKIP_X'\nif (process.env[SKIP_ENV] === '1') x()",
+      ),
+    ]).length === 1,
+  )
+  ok(
+    'R15b 只有常量绑定、没有下标读 ⇒ 仍算零读点(两者缺一不可)',
+    findReads('HUSKY_SKIP_X', [js('scripts/a.mjs', "const SKIP_ENV = 'HUSKY_SKIP_X'")]).length ===
+      0,
+  )
+  ok(
+    'R16 Node 钩子(#!node + process.env 读法)按内容嗅探判 js ⇒ wired',
+    findReads('HUSKY_SKIP_X', [
+      {
+        rel: '.husky/post-commit',
+        text: '#!/usr/bin/env node\nif (process.env.HUSKY_SKIP_X !== "1") x()',
+      },
+    ]).length === 1,
+  )
+  ok(
+    'R16b 真 sh 钩子($NAME 读法)不受嗅探影响',
+    findReads('HUSKY_SKIP_X', [
+      { rel: '.husky/pre-commit', text: '#!/bin/sh\ntest -n "$HUSKY_SKIP_X"' },
+    ]).length === 1,
+  )
+  ok(
+    'E5d undetermined + 兑现面有真读点 ⇒ wired(出路问题 moot,不再落未判定)',
+    (() => {
+      const r = runCase({
+        doc: '- `HUSKY_SKIP_U=1` 关的是整块',
+        faces: [js('scripts/u.mjs', 'process.env.HUSKY_SKIP_U')],
+      })
+      return r.counts.wired === 1 && r.counts.undetermined === 0 && r.exit === 0
+    })(),
+  )
 
   // ── 预筛超集 + 消费者范围 ───────────────────────────────────
-  ok('F-PRE 每条读点语法都要求名字逐字出现 ⇒ HUSKY_ 预筛是超集(少扫一个文件在结构上不可能)', READ_GRAMMARS.every((g) => g.src.includes('%NAME%')) && READ_GRAMMARS.every((g) => grammarRe(g, 'HUSKY_SKIP_X').source.includes('HUSKY_SKIP_X')))
+  ok(
+    'F-PRE 每条读点语法都要求名字逐字出现 ⇒ HUSKY_ 预筛是超集(少扫一个文件在结构上不可能)',
+    READ_GRAMMARS.every((g) => g.src.includes('%NAME%')) &&
+      READ_GRAMMARS.every((g) => grammarRe(g, 'HUSKY_SKIP_X').source.includes('HUSKY_SKIP_X')),
+  )
   ok('F1 tests/ 面排除', isConsumerFile('scripts/tests/x.mjs') === false)
-  ok('F2 *.test.* / *.spec.* 排除', isConsumerFile('packages/ui-react/a.test.tsx') === false && isConsumerFile('apps/web/a.spec.ts') === false)
-  ok('F3 __tests__/ 与归档面排除', isConsumerFile('apps/web/__tests__/a.js') === false && isConsumerFile('.ihui-agent/archive/a.mjs') === false)
-  ok('F4 非代码扩展名排除(.md/.json 的散文不算兑现)', isConsumerFile('scripts/README.md') === false && isConsumerFile('scripts/data/a.json') === false)
-  ok('F5 六目录之外排除', isConsumerFile('docs/a.ts') === false && isConsumerFile('deploy/win/a.ps1') === true && isConsumerFile('monitoring/a.sh') === true)
-  ok('F6 .husky/ 根下无扩展名钩子计入(真仓里它是若干名字的唯一兑现点)', isConsumerFile('.husky/post-commit') === true && dialectOf('.husky/post-commit') === 'sh')
-  ok('F7 但 .husky 的子目录里仍按扩展名判,.husky/README.md 不算', isConsumerFile('.husky/README.md') === false)
+  ok(
+    'F2 *.test.* / *.spec.* 排除',
+    isConsumerFile('packages/ui-react/a.test.tsx') === false &&
+      isConsumerFile('apps/web/a.spec.ts') === false,
+  )
+  ok(
+    'F3 __tests__/ 与归档面排除',
+    isConsumerFile('apps/web/__tests__/a.js') === false &&
+      isConsumerFile('.ihui-agent/archive/a.mjs') === false,
+  )
+  ok(
+    'F4 非代码扩展名排除(.md/.json 的散文不算兑现)',
+    isConsumerFile('scripts/README.md') === false &&
+      isConsumerFile('scripts/data/a.json') === false,
+  )
+  ok(
+    'F5 六目录之外排除',
+    isConsumerFile('docs/a.ts') === false &&
+      isConsumerFile('deploy/win/a.ps1') === true &&
+      isConsumerFile('monitoring/a.sh') === true,
+  )
+  ok(
+    'F6 .husky/ 根下无扩展名钩子计入(真仓里它是若干名字的唯一兑现点)',
+    isConsumerFile('.husky/post-commit') === true && dialectOf('.husky/post-commit') === 'sh',
+  )
+  ok(
+    'F7 但 .husky 的子目录里仍按扩展名判,.husky/README.md 不算',
+    isConsumerFile('.husky/README.md') === false,
+  )
 
   // ── 三态 + 退出码(端到端构造面)────────────────────────────
-  const e1 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1` 即可', faces: [js('scripts/w.mjs', 'if (process.env.HUSKY_SKIP_W === "1") skip()')] })
-  ok('E1 承诺 + JS 读点 ⇒ wired,exit 0', e1.counts.wired === 1 && e1.counts.fake === 0 && e1.exit === 0, JSON.stringify(e1.counts))
+  const e1 = runCase({
+    doc: '- 紧急跳过 `HUSKY_SKIP_W=1` 即可',
+    faces: [js('scripts/w.mjs', 'if (process.env.HUSKY_SKIP_W === "1") skip()')],
+  })
+  ok(
+    'E1 承诺 + JS 读点 ⇒ wired,exit 0',
+    e1.counts.wired === 1 && e1.counts.fake === 0 && e1.exit === 0,
+    JSON.stringify(e1.counts),
+  )
   const e2 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_F=1` 即可' })
   ok('E2 承诺、零读点 ⇒ fake', e2.counts.fake === 1 && e2.counts.wired === 0)
   const e2s = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_F=1` 即可', strict: true })
-  ok('E2b --strict 下存量假承诺逐条点名并 exit 1', e2s.exit === 1 && e2s.fake[0].name === 'HUSKY_SKIP_F' && e2s.fake[0].where[0].line === 1)
-  const e3 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**设置 `HUSKY_SKIP_N=1`', faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')] })
-  ok('E3 禁令句 ⇒ denied,不需要读点,与承诺同篇时 --strict 也不判红', e3.counts.denied === 1 && e3.counts.fake === 0 && e3.exit === 0, JSON.stringify(e3.counts))
-  ok('E3c 纯禁令文档 0 个出路式承诺 ⇒ 判死 exit 2(spec 拍板:绝不记绿)', runCase({ doc: '- **禁止**设置 `HUSKY_SKIP_N=1`' }).exit === 2)
-  const e4 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**用 `HUSKY_SKIP_B=1` 绕过它', faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')] })
-  ok('E4 同窗出路+禁令 ⇒ ambiguous 只报不判红(文档措辞问题不是提交者的错)', e4.counts.ambiguous === 1 && e4.counts.denied === 1 && e4.counts.fake === 0 && e4.exit === 0, JSON.stringify(e4.counts))
+  ok(
+    'E2b --strict 下存量假承诺逐条点名并 exit 1',
+    e2s.exit === 1 && e2s.fake[0].name === 'HUSKY_SKIP_F' && e2s.fake[0].where[0].line === 1,
+  )
+  const e3 = runCase({
+    doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**设置 `HUSKY_SKIP_N=1`',
+    faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')],
+  })
+  ok(
+    'E3 禁令句 ⇒ denied,不需要读点,与承诺同篇时 --strict 也不判红',
+    e3.counts.denied === 1 && e3.counts.fake === 0 && e3.exit === 0,
+    JSON.stringify(e3.counts),
+  )
+  ok(
+    'E3c 纯禁令文档 0 个出路式承诺 ⇒ 判死 exit 2(spec 拍板:绝不记绿)',
+    runCase({ doc: '- **禁止**设置 `HUSKY_SKIP_N=1`' }).exit === 2,
+  )
+  const e4 = runCase({
+    doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**用 `HUSKY_SKIP_B=1` 绕过它',
+    faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')],
+  })
+  ok(
+    'E4 同窗出路+禁令 ⇒ ambiguous 只报不判红(文档措辞问题不是提交者的错)',
+    e4.counts.ambiguous === 1 && e4.counts.denied === 1 && e4.counts.fake === 0 && e4.exit === 0,
+    JSON.stringify(e4.counts),
+  )
   const e5 = runCase({ doc: '- `HUSKY_SKIP_U=1` 关的是整块', strict: true })
-  ok('E5 角色判不出 ⇒ undetermined(不并 fake 也不并 wired)', e5.counts.undetermined === 1 && e5.counts.fake === 0 && e5.counts.wired === 0)
-  ok('E5b undetermined 默认档不拦(与真承诺同篇时 exit 0)、--strict 判死 exit 2', runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- `HUSKY_SKIP_U=1` 关的是整块', faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')] }).exit === 0 && e5.exit === 2)
-  ok('E5c wired/denied/undetermined 三桶不得互相顶账', e1.counts.wired + e3.counts.denied + e5.counts.undetermined === 3 && [e1, e3, e5].every((r) => r.counts.fake === 0))
+  ok(
+    'E5 角色判不出 ⇒ undetermined(不并 fake 也不并 wired)',
+    e5.counts.undetermined === 1 && e5.counts.fake === 0 && e5.counts.wired === 0,
+  )
+  ok(
+    'E5b undetermined 默认档不拦(与真承诺同篇时 exit 0)、--strict 判死 exit 2',
+    runCase({
+      doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- `HUSKY_SKIP_U=1` 关的是整块',
+      faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')],
+    }).exit === 0 && e5.exit === 2,
+  )
+  ok(
+    'E5c wired/denied/undetermined 三桶不得互相顶账',
+    e1.counts.wired + e3.counts.denied + e5.counts.undetermined === 3 &&
+      [e1, e3, e5].every((r) => r.counts.fake === 0),
+  )
   const e6 = runCase({ doc: '# 本文件不写任何跳门变量' })
-  ok('E6 枚举到 0 个承诺 ⇒ 判死 exit 2(绝不记绿)', e6.counts.promises === 0 && e6.exit === 2 && /枚举到 0/.test(String(e6.fatal)))
-  ok('E6b 0 承诺时 --strict 也是 2(不是 1,不是 0)', runCase({ doc: '# 没有承诺', strict: true }).exit === 2)
+  ok(
+    'E6 枚举到 0 个承诺 ⇒ 判死 exit 2(绝不记绿)',
+    e6.counts.promises === 0 && e6.exit === 2 && /枚举到 0/.test(String(e6.fatal)),
+  )
+  ok(
+    'E6b 0 承诺时 --strict 也是 2(不是 1,不是 0)',
+    runCase({ doc: '# 没有承诺', strict: true }).exit === 2,
+  )
   const e7 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_K=1`', unresolved: ['scripts/boom.mjs'] })
-  ok('E7 读点面不完整 ⇒ "零读点"落 undetermined,不落 fake(少扫不是"没有")', e7.counts.fake === 0 && e7.counts.undetermined === 1)
-  ok('E7b 读点面不完整时带读点的名字仍算 wired(正面证据不受影响)', runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_K=1`', faces: [js('scripts/k.mjs', 'process.env.HUSKY_SKIP_K')], unresolved: ['scripts/boom.mjs'] }).counts.wired === 1)
-  const e8 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- 紧急跳过 `HUSKY_SKIP_E=1` skip-env-promise-exempt: 该出路已由 187 号 runner 注册项兑现', faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')] })
-  ok('E8 带原因的行内豁免 ⇒ 只救那一行,计入 exempt 并点名(与真承诺同篇时 exit 0)', e8.counts.exempt === 1 && e8.counts.fake === 0 && e8.exit === 0 && e8.exempt[0].where[0].reason.includes('runner'), JSON.stringify(e8.counts))
-  const e9 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_E=1` skip-env-promise-exempt:', strict: true, faces: [] })
-  ok('E9 裸标记(无原因)不算通过 ⇒ 仍判 fake(严格档 exit 1)', e9.counts.exempt === 0 && e9.counts.fake === 1 && e9.exit === 1)
-  ok('E10 豁免只救本行:同行另一处仍判 fake', runCase({ doc: '紧急跳过 HUSKY_SKIP_T=1\n紧急跳过 HUSKY_SKIP_T=1 skip-env-promise-exempt: 逐条读过注册表', strict: true }).counts.ambiguous === 0 && runCase({ doc: '紧急跳过 HUSKY_SKIP_T=1\n紧急跳过 HUSKY_SKIP_T=1 skip-env-promise-exempt: 逐条读过注册表', strict: true, faces: [] }).counts.fake === 1)
+  ok(
+    'E7 读点面不完整 ⇒ "零读点"落 undetermined,不落 fake(少扫不是"没有")',
+    e7.counts.fake === 0 && e7.counts.undetermined === 1,
+  )
+  ok(
+    'E7b 读点面不完整时带读点的名字仍算 wired(正面证据不受影响)',
+    runCase({
+      doc: '- 紧急跳过 `HUSKY_SKIP_K=1`',
+      faces: [js('scripts/k.mjs', 'process.env.HUSKY_SKIP_K')],
+      unresolved: ['scripts/boom.mjs'],
+    }).counts.wired === 1,
+  )
+  const e8 = runCase({
+    doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- 紧急跳过 `HUSKY_SKIP_E=1` skip-env-promise-exempt: 该出路已由 187 号 runner 注册项兑现',
+    faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')],
+  })
+  ok(
+    'E8 带原因的行内豁免 ⇒ 只救那一行,计入 exempt 并点名(与真承诺同篇时 exit 0)',
+    e8.counts.exempt === 1 &&
+      e8.counts.fake === 0 &&
+      e8.exit === 0 &&
+      e8.exempt[0].where[0].reason.includes('runner'),
+    JSON.stringify(e8.counts),
+  )
+  const e9 = runCase({
+    doc: '- 紧急跳过 `HUSKY_SKIP_E=1` skip-env-promise-exempt:',
+    strict: true,
+    faces: [],
+  })
+  ok(
+    'E9 裸标记(无原因)不算通过 ⇒ 仍判 fake(严格档 exit 1)',
+    e9.counts.exempt === 0 && e9.counts.fake === 1 && e9.exit === 1,
+  )
+  ok(
+    'E10 豁免只救本行:同行另一处仍判 fake',
+    runCase({
+      doc: '紧急跳过 HUSKY_SKIP_T=1\n紧急跳过 HUSKY_SKIP_T=1 skip-env-promise-exempt: 逐条读过注册表',
+      strict: true,
+    }).counts.ambiguous === 0 &&
+      runCase({
+        doc: '紧急跳过 HUSKY_SKIP_T=1\n紧急跳过 HUSKY_SKIP_T=1 skip-env-promise-exempt: 逐条读过注册表',
+        strict: true,
+        faces: [],
+      }).counts.fake === 1,
+  )
   const e11 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_R=1`', baseline: new Set(['HUSKY_SKIP_OLD']) })
   const e12 = runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_R=1`', baseline: new Set(['HUSKY_SKIP_R']) })
   ok('E11 差值棘轮:基线里没有的假承诺 ⇒ 判红 exit 1', e11.newlyFake.length === 1 && e11.exit === 1)
-  ok('E12 基线(HEAD 面)已有的存量 ⇒ 只点名不判红 exit 0(否则就是恒红门)', e12.newlyFake.length === 0 && e12.counts.fake === 1 && e12.exit === 0)
-  ok('E12b 存量减少不拦(承诺撤回改禁令 ⇒ 新承诺可核且 exit 0)', runCase({ doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**提 `HUSKY_SKIP_R`', faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')], baseline: new Set(['HUSKY_SKIP_R']) }).exit === 0)
-  ok('E13 strict 优先级:有 undetermined 时 exit 2(不冒 1)', runCase({ doc: '紧急跳过 HUSKY_SKIP_Z=1\n`HUSKY_SKIP_Q=1` 关的是整块', strict: true, faces: [js('scripts/z.mjs', 'process.env.HUSKY_SKIP_Z')] }).exit === 2)
-  ok('E14 枚举失败 ⇒ 任何档 exit 2,绝不冒"没有读点"', runCase({ doc: '紧急跳过 HUSKY_SKIP_Y=1', enumeration: 'failed', enumError: 'git grep died' }).exit === 2 && runCase({ doc: '紧急跳过 HUSKY_SKIP_Y=1', enumeration: 'failed', enumError: 'x', strict: true }).exit === 2)
-  const e15 = evaluate({ docs: [{ rel: 'AGENTS.md', text: '紧急跳过 HUSKY_SKIP_G=1' }, { rel: 'README.md', text: null }], faces: [], face: 'staged', strict: false, enumeration: 'ok' })
-  ok('E15 被审文档面取不到 ⇒ exit 2,且不退回另一面(退回=把"没判"写成"判了")', e15.exit === 2 && e15.docErrors.length === 1 && e15.counts.fake === 0)
-  const e16 = runCase({ doc: '紧急跳过 HUSKY_SKIP_DUP=1', faces: [{ rel: 'scripts/tests/fixture.mjs', text: 'process.env.HUSKY_SKIP_DUP' }] })
-  ok('E16 夹具面的读点对本门不可见 ⇒ 判 fake(宁漏不误报,此档不得改成判红之外的处置)', e16.counts.fake === 1)
-  const e17 = runCase({ doc: '紧急跳过 HUSKY_SKIP_A=1', faces: [{ rel: '.husky/post-commit', text: 'if [ -n "$HUSKY_SKIP_A" ]; then :; fi' }] })
+  ok(
+    'E12 基线(HEAD 面)已有的存量 ⇒ 只点名不判红 exit 0(否则就是恒红门)',
+    e12.newlyFake.length === 0 && e12.counts.fake === 1 && e12.exit === 0,
+  )
+  ok(
+    'E12b 存量减少不拦(承诺撤回改禁令 ⇒ 新承诺可核且 exit 0)',
+    runCase({
+      doc: '- 紧急跳过 `HUSKY_SKIP_W=1`\n- **禁止**提 `HUSKY_SKIP_R`',
+      faces: [js('scripts/w.mjs', 'process.env.HUSKY_SKIP_W')],
+      baseline: new Set(['HUSKY_SKIP_R']),
+    }).exit === 0,
+  )
+  ok(
+    'E13 strict 优先级:有 undetermined 时 exit 2(不冒 1)',
+    runCase({
+      doc: '紧急跳过 HUSKY_SKIP_Z=1\n`HUSKY_SKIP_Q=1` 关的是整块',
+      strict: true,
+      faces: [js('scripts/z.mjs', 'process.env.HUSKY_SKIP_Z')],
+    }).exit === 2,
+  )
+  ok(
+    'E14 枚举失败 ⇒ 任何档 exit 2,绝不冒"没有读点"',
+    runCase({ doc: '紧急跳过 HUSKY_SKIP_Y=1', enumeration: 'failed', enumError: 'git grep died' })
+      .exit === 2 &&
+      runCase({
+        doc: '紧急跳过 HUSKY_SKIP_Y=1',
+        enumeration: 'failed',
+        enumError: 'x',
+        strict: true,
+      }).exit === 2,
+  )
+  const e15 = evaluate({
+    docs: [
+      { rel: 'AGENTS.md', text: '紧急跳过 HUSKY_SKIP_G=1' },
+      { rel: 'README.md', text: null },
+    ],
+    faces: [],
+    face: 'staged',
+    strict: false,
+    enumeration: 'ok',
+  })
+  ok(
+    'E15 被审文档面取不到 ⇒ exit 2,且不退回另一面(退回=把"没判"写成"判了")',
+    e15.exit === 2 && e15.docErrors.length === 1 && e15.counts.fake === 0,
+  )
+  const e16 = runCase({
+    doc: '紧急跳过 HUSKY_SKIP_DUP=1',
+    faces: [{ rel: 'scripts/tests/fixture.mjs', text: 'process.env.HUSKY_SKIP_DUP' }],
+  })
+  ok(
+    'E16 夹具面的读点对本门不可见 ⇒ 判 fake(宁漏不误报,此档不得改成判红之外的处置)',
+    e16.counts.fake === 1,
+  )
+  const e17 = runCase({
+    doc: '紧急跳过 HUSKY_SKIP_A=1',
+    faces: [{ rel: '.husky/post-commit', text: 'if [ -n "$HUSKY_SKIP_A" ]; then :; fi' }],
+  })
   ok('E17 钩子文件(无扩展名)里的 $NAME 是真读点 ⇒ wired', e17.counts.wired === 1 && e17.exit === 0)
-  ok('E18 一名多处:任一处是承诺就必须兑现(别处的否定不替承诺背书)', runCase({ doc: '紧急跳过 HUSKY_SKIP_M=1\n禁止用 HUSKY_SKIP_M=1', faces: [], strict: true }).counts.fake === 1)
-  ok('E19 --json 的 exit 必须与实际退出码同形(evaluate 直接给 exit)', e12.exit === (e12.counts.newlyFake.length > 0 ? 1 : 0))
-  ok('E20 文档名去重后一名一条(wired/fake 计数不随出现次数虚增)', runCase({ doc: '紧急跳过 HUSKY_SKIP_P=1 与 紧急跳过 HUSKY_SKIP_P=1', faces: [js('scripts/p.mjs', 'process.env.HUSKY_SKIP_P')] }).counts.wired === 1)
-  ok('E21 名字面:非 HUSKY_SKIP_ 前缀不进承诺面', extractOccurrences('HUSKY_ARCHIVE=1 和 HUSKY_SKIP_= 和 HUSKY_SKIP_1A', 'AGENTS.md').map((x) => x.name).join(',') === 'HUSKY_SKIP_1A')
+  ok(
+    'E18 一名多处:任一处是承诺就必须兑现(别处的否定不替承诺背书)',
+    runCase({ doc: '紧急跳过 HUSKY_SKIP_M=1\n禁止用 HUSKY_SKIP_M=1', faces: [], strict: true })
+      .counts.fake === 1,
+  )
+  ok(
+    'E19 --json 的 exit 必须与实际退出码同形(evaluate 直接给 exit)',
+    e12.exit === (e12.counts.newlyFake.length > 0 ? 1 : 0),
+  )
+  ok(
+    'E20 文档名去重后一名一条(wired/fake 计数不随出现次数虚增)',
+    runCase({
+      doc: '紧急跳过 HUSKY_SKIP_P=1 与 紧急跳过 HUSKY_SKIP_P=1',
+      faces: [js('scripts/p.mjs', 'process.env.HUSKY_SKIP_P')],
+    }).counts.wired === 1,
+  )
+  ok(
+    'E21 名字面:非 HUSKY_SKIP_ 前缀不进承诺面',
+    extractOccurrences('HUSKY_ARCHIVE=1 和 HUSKY_SKIP_= 和 HUSKY_SKIP_1A', 'AGENTS.md')
+      .map((x) => x.name)
+      .join(',') === 'HUSKY_SKIP_1A',
+  )
 
   // ── 面选择 ─────────────────────────────────────────────────
-  ok('S1 两面旗同给 ⇒ 判死(不得挑一面的绿)', faceFromArgv(['--staged', '--worktree']).face === null && Boolean(faceFromArgv(['--staged', '--worktree']).error))
-  ok('S2 单面旗如实取档,无旗仍默认 head', faceFromArgv(['--staged']).face === 'staged' && faceFromArgv(['--worktree']).face === 'worktree' && faceFromArgv([]).face === 'head')
-  ok('S3 遮罩调用点纪律:findReads 内只经 maskFace 一处,maskFace 自身只引 code-mask 一层(maskComments ×1 + maskScriptComments ×2)', (String(maskFace('x.mjs', 'a\n')).length > 0) && String(findReads).split('maskFace(').length - 1 === 1 && ['maskComments(', 'maskScriptComments('].reduce((n, t) => n + String(maskFace).split(t).length - 1, 0) === 3)
-  ok('S4 自检 harness:传函数必须记红(§22c 恒绿断言)', (() => {
-    const probe = makeAssert(() => {})
-    probe.ok('一条恒真式', () => true)
-    return probe.state.fails.length === 1 && probe.state.pass === 0
-  })())
-  ok('S5 断言只认 cond === true(false 与非布尔都记红)', (() => {
-    const p = makeAssert(() => {})
-    p.ok('a', 'yes')
-    p.ok('b', 0)
-    p.ok('c', true)
-    return p.state.pass === 1 && p.state.fails.length === 2
-  })())
+  ok(
+    'S1 两面旗同给 ⇒ 判死(不得挑一面的绿)',
+    faceFromArgv(['--staged', '--worktree']).face === null &&
+      Boolean(faceFromArgv(['--staged', '--worktree']).error),
+  )
+  ok(
+    'S2 单面旗如实取档,无旗仍默认 head',
+    faceFromArgv(['--staged']).face === 'staged' &&
+      faceFromArgv(['--worktree']).face === 'worktree' &&
+      faceFromArgv([]).face === 'head',
+  )
+  ok(
+    'S3 遮罩调用点纪律:findReads 内只经 maskFace 一处,maskFace 自身只引 code-mask 一层(maskComments ×1 + maskScriptComments ×2)',
+    String(maskFace('x.mjs', 'a\n')).length > 0 &&
+      String(findReads).split('maskFace(').length - 1 === 1 &&
+      ['maskComments(', 'maskScriptComments('].reduce(
+        (n, t) => n + String(maskFace).split(t).length - 1,
+        0,
+      ) === 3,
+  )
+  ok(
+    'S4 自检 harness:传函数必须记红(§22c 恒绿断言)',
+    (() => {
+      const probe = makeAssert(() => {})
+      probe.ok('一条恒真式', () => true)
+      return probe.state.fails.length === 1 && probe.state.pass === 0
+    })(),
+  )
+  ok(
+    'S5 断言只认 cond === true(false 与非布尔都记红)',
+    (() => {
+      const p = makeAssert(() => {})
+      p.ok('a', 'yes')
+      p.ok('b', 0)
+      p.ok('c', true)
+      return p.state.pass === 1 && p.state.fails.length === 2
+    })(),
+  )
 
-  console.log(state.fails.length ? `\n❌ ${state.fails.length} 例失败(通过 ${state.pass})` : `\nskip-env-promise 自检通过:${state.pass} 例`)
+  console.log(
+    state.fails.length
+      ? `\n❌ ${state.fails.length} 例失败(通过 ${state.pass})`
+      : `\nskip-env-promise 自检通过:${state.pass} 例`,
+  )
   process.exit(state.fails.length ? 1 : 0)
 }
 
@@ -769,17 +1187,38 @@ function report(r) {
     `新增判红=${r.counts.newlyFake}${r.baselineUsed ? `(基线面=head,基线假承诺 ${r.baselineSize})` : '(未取基线)'} ` +
     `候选文件=${r.candidateFiles} 枚举=${r.enumeration}`
   const lines = [head]
-  for (const f of r.newlyFake) lines.push(`  ❌ 新增假承诺 ${f.name} —— 文档承诺了出路而兑现面零读点:${f.where.map((w) => `${w.file}:${w.line}`).join(' / ')}`)
-  for (const f of r.fake) if (!r.newlyFake.includes(f)) lines.push(`  ⚠️ 存量假承诺 ${f.name}(HEAD 面已有 ⇒ 只点名不判红):${f.where.map((w) => `${w.file}:${w.line}`).join(' / ')}`)
-  for (const u of r.undetermined) lines.push(`  ❔ 未判定 ${u.name}:${u.why}${u.where && u.where.length ? `(${u.where.map((w) => `${w.file}:${w.line}`).join(' / ')})` : ''}`)
+  for (const f of r.newlyFake)
+    lines.push(
+      `  ❌ 新增假承诺 ${f.name} —— 文档承诺了出路而兑现面零读点:${f.where.map((w) => `${w.file}:${w.line}`).join(' / ')}`,
+    )
+  for (const f of r.fake)
+    if (!r.newlyFake.includes(f))
+      lines.push(
+        `  ⚠️ 存量假承诺 ${f.name}(HEAD 面已有 ⇒ 只点名不判红):${f.where.map((w) => `${w.file}:${w.line}`).join(' / ')}`,
+      )
+  for (const u of r.undetermined)
+    lines.push(
+      `  ❔ 未判定 ${u.name}:${u.why}${u.where && u.where.length ? `(${u.where.map((w) => `${w.file}:${w.line}`).join(' / ')})` : ''}`,
+    )
   for (const a of r.ambiguous) lines.push(`  ❓ 措辞两可 ${a.name}:${a.why}(按 denied 处理,不判红)`)
-  for (const x of r.exempt) lines.push(`  ⚪ 已豁免 ${x.name}:${x.where.map((w) => `${w.file}:${w.line}「${w.reason}」`).join(' / ')}`)
+  for (const x of r.exempt)
+    lines.push(
+      `  ⚪ 已豁免 ${x.name}:${x.where.map((w) => `${w.file}:${w.line}「${w.reason}」`).join(' / ')}`,
+    )
   if (r.docErrors.length) for (const d of r.docErrors) lines.push(`  ❌ 被审面取不到:${d}`)
-  if (r.enumeration === 'failed') lines.push(`  ❌ 兑现面候选枚举失败:${r.enumError || ''} —— 这不是"没有读点"`)
+  if (r.enumeration === 'failed')
+    lines.push(`  ❌ 兑现面候选枚举失败:${r.enumError || ''} —— 这不是"没有读点"`)
   if (r.fatal) lines.push(`  ⚠️ ${r.fatal}`)
-  if (r.counts.denied) lines.push(`  ℹ️ 禁令档 ${r.counts.denied} 个名字逐条点名:${r.denied.map((d) => d.name).join(', ')}`)
-  if (r.counts.undetermined) lines.push('  ℹ️ 未判定与 wired/fake **不并桶**:本门没有对它们做出结论,--strict 会判死')
-  if (r.counts.fake && !r.newlyFake.length && !r.strict) lines.push('  ℹ️ 存量假承诺在默认(提交链)档只点名 —— 判红存量就是一台与任何提交都无关的恒红门,唯一结局是各会话 --no-verify 连带废掉全部守门(§12e/§12f);问责出口:--strict')
+  if (r.counts.denied)
+    lines.push(
+      `  ℹ️ 禁令档 ${r.counts.denied} 个名字逐条点名:${r.denied.map((d) => d.name).join(', ')}`,
+    )
+  if (r.counts.undetermined)
+    lines.push('  ℹ️ 未判定与 wired/fake **不并桶**:本门没有对它们做出结论,--strict 会判死')
+  if (r.counts.fake && !r.newlyFake.length && !r.strict)
+    lines.push(
+      '  ℹ️ 存量假承诺在默认(提交链)档只点名 —— 判红存量就是一台与任何提交都无关的恒红门,唯一结局是各会话 --no-verify 连带废掉全部守门(§12e/§12f);问责出口:--strict',
+    )
   return lines.join('\n')
 }
 
@@ -817,11 +1256,21 @@ function main(argv) {
   if (face !== 'head') {
     try {
       const bSnap = snapshot('head', ROOT)
-      const bRes = evaluate({ docs: bSnap.docs, faces: bSnap.faces, face: 'head', strict: false, unresolved: bSnap.unresolved, enumeration: bSnap.enumeration, enumError: bSnap.enumError })
+      const bRes = evaluate({
+        docs: bSnap.docs,
+        faces: bSnap.faces,
+        face: 'head',
+        strict: false,
+        unresolved: bSnap.unresolved,
+        enumeration: bSnap.enumeration,
+        enumError: bSnap.enumError,
+      })
       baselineSet = new Set(bRes.fake.map((f) => f.name))
     } catch (e) {
       const msg = e instanceof Undetermined ? e.message : (e?.message ?? e)
-      console.error(`❌ 无法判定(exit 2): 基线面(head)取不到 ⇒ 差值棘轮无法成立,不得退回"全判红"或"全放过":${msg}`)
+      console.error(
+        `❌ 无法判定(exit 2): 基线面(head)取不到 ⇒ 差值棘轮无法成立,不得退回"全判红"或"全放过":${msg}`,
+      )
       return 2
     }
   }

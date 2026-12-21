@@ -16,6 +16,7 @@ import {
   type CanaryConfig,
 } from '../services/canary-service.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
+import { canaryStageForPercentage } from '../services/canary-stages.js'
 
 const createSchema = z.object({
   name: z.string().min(1).max(100),
@@ -58,15 +59,8 @@ export const adminGrayReleaseRoutes: FastifyPluginAsync = async (server) => {
     }
     const { name, percentage, target } = parsed.data
     try {
-      const stage =
-        percentage >= 100
-          ? 'full'
-          : percentage >= 25
-            ? 'canary_25pct'
-            : percentage >= 5
-              ? 'canary_5pct'
-              : 'canary_1pct'
-      const config = await createCanary(name, stage as 'full', 5, 30)
+      const stage = canaryStageForPercentage(percentage)
+      const config = await createCanary(name, stage, 5, 30)
       if (target) {
         await db.update(canaryConfigs).set({ target }).where(eq(canaryConfigs.name, name))
       }

@@ -17,7 +17,7 @@ import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { getUserStatistics } from '@ihui/api-client'
 import { aggregateUsageFaces, toUsageFaceOutcome } from '@/lib/usage-face-semantics'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 
 /** 首页用量卡读到的最小字段面(聚合分区渲染用) */
 interface HomeUserStats {
@@ -25,7 +25,6 @@ interface HomeUserStats {
   followingCount: number
   fansCount: number
 }
-
 
 export function MemberCard() {
   const t = useTranslations('home.memberCard')
@@ -44,16 +43,12 @@ export function MemberCard() {
   })
 
   const usageAggregate = React.useMemo(
-    () =>
-      aggregateUsageFaces(
-        [{ id: 'user-stats', mandatory: true, outcome: statsOutcome }],
-        {},
-      ),
+    () => aggregateUsageFaces([{ id: 'user-stats', mandatory: true, outcome: statsOutcome }], {}),
     [statsOutcome],
   )
 
   // 签到统一走智汇值签到接口：与每日签到弹窗、智汇值中心共享同一查询缓存，
-// 既能正确发放每日签到奖励，也避免首页旧接口只写签到记录、不发智汇值。
+  // 既能正确发放每日签到奖励，也避免首页旧接口只写签到记录、不发智汇值。
   const { data: today } = useSignInToday(isAuthenticated)
   const checkedIn = today?.signedIn ?? false
   const checkInMut = useSignInMutation()
@@ -61,9 +56,7 @@ export function MemberCard() {
   const handleCheckIn = () => {
     checkInMut.mutate(undefined, {
       onSuccess: (data) => {
-        toast.success(
-          tSignIn('signInSuccess', { points: formatPrice(data.record.rewardPoints) }),
-        )
+        toast.success(tSignIn('signInSuccess', { points: formatZhihui(data.record.rewardPoints) }))
       },
       onError: (e: Error) => {
         const status = (e as { status?: number }).status
@@ -91,7 +84,7 @@ export function MemberCard() {
               key: 'points',
               label: t('points'),
               href: '/assets?tab=zhihui-value',
-              value: stats ? formatPrice(stats.points) : '—',
+              value: stats ? formatZhihui(stats.points) : '—',
               unavailable: false,
               droppedCount: 0,
             },

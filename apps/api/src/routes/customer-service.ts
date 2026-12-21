@@ -11,7 +11,7 @@ import {
   customerServiceAgents,
   customerServiceTickets,
 } from '@ihui/database'
-import { CUSTOMER_SERVICE_STATUSES } from '@ihui/types'
+import { CUSTOMER_SERVICE_PRIORITIES, CUSTOMER_SERVICE_STATUSES } from '@ihui/types'
 import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
@@ -66,7 +66,7 @@ const createTicketSchema = z.object({
   title: z.string().min(2, '标题至少 2 个字符').max(200),
   description: z.string().min(10, '描述至少 10 个字符').max(5000),
   categoryId: z.uuid().nullable().optional(),
-  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  priority: z.enum(CUSTOMER_SERVICE_PRIORITIES).optional(),
   source: z.string().max(16).optional(),
   attachments: z.array(z.unknown()).max(20).optional(),
 })
@@ -75,7 +75,7 @@ const updateTicketSchema = z.object({
   title: z.string().min(2).max(200).optional(),
   description: z.string().min(10).max(5000).optional(),
   categoryId: z.uuid().nullable().optional(),
-  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  priority: z.enum(CUSTOMER_SERVICE_PRIORITIES).optional(),
 })
 
 // BUG-81:成员清单派生自 @ihui/types 的 CUSTOMER_SERVICE_STATUSES(唯一真相源),不再抄字面量。

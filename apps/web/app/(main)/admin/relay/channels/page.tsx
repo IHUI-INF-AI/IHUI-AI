@@ -54,7 +54,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip, confirmDialog } from '@/components/feedback'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 type Strategy = 'weight' | 'round-robin' | 'least-latency'

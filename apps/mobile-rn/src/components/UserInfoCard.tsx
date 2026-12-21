@@ -32,7 +32,7 @@ import { Crown } from 'lucide-react-native'
 import { AppModal } from './common/AppModal'
 import { Avatar, badgeBox, cardSurface, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { getRoleLabel } from '@ihui/shared/utils'
 import type { UserInfo } from '@ihui/types'
 import {
@@ -156,7 +156,7 @@ function UserInfoCardNew({
   const isVip = userInfo.isVip === 1
   // 智汇值展示:数字优先;无数字时用调用方传入的 desc 文本兜底(与小程序端同一槽位)
   const tokenStr =
-    typeof userInfo.tokenQuantity === 'number' ? formatPrice(userInfo.tokenQuantity) : (desc ?? '')
+    typeof userInfo.tokenQuantity === 'number' ? formatZhihui(userInfo.tokenQuantity) : (desc ?? '')
   const avatar = userInfo.avatarUrl ?? ''
 
   // 成长值进度条(对齐 Uniapp growthValue/growthMax)

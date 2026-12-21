@@ -14,34 +14,51 @@
  * - CliApiFormat 是 ApiFormat 的超集(扩展 gemini_native)
  */
 
-/** 导入来源工具 */
-export type CliConfigSource =
-  | 'cc-switch'
-  | 'codex++'
-  | 'claude-cli'
-  | 'codex-cli'
-  | 'gemini-cli'
-  | 'hermes'
-  | 'cursor'
-  | 'windsurf'
-  | 'cline'
-  | 'aider'
-  | 'env-file'
-  | 'qoder'
-  | 'qoder-work'
-  | 'codex-desktop'
-  | 'claude-code-desktop'
-  | 'github-copilot'
-  | 'amazon-q'
-  | 'continue'
-  | 'tabnine'
-  | 'cody'
-  | 'zed'
-  | 'antigravity'
+/** 导入来源工具清单（唯一真相源）。 */
+export const CLI_CONFIG_SOURCES = [
+  'cc-switch',
+  'codex++',
+  'claude-cli',
+  'codex-cli',
+  'gemini-cli',
+  'hermes',
+  'cursor',
+  'windsurf',
+  'cline',
+  'aider',
+  'env-file',
+  'qoder',
+  'qoder-work',
+  'codex-desktop',
+  'claude-code-desktop',
+  'github-copilot',
+  'amazon-q',
+  'continue',
+  'tabnine',
+  'cody',
+  'zed',
+  'antigravity',
+] as const
+export type CliConfigSource = (typeof CLI_CONFIG_SOURCES)[number]
 
 /** cc-switch 的 app_type(严格对齐 cc-switch Rust AppType 枚举) */
-export type CliAppType =
-  'claude' | 'claude-desktop' | 'codex' | 'gemini' | 'opencode' | 'hermes'
+export const CLI_APP_TYPES = [
+  'claude',
+  'claude-desktop',
+  'codex',
+  'gemini',
+  'opencode',
+  'hermes',
+] as const
+export type CliAppType = (typeof CLI_APP_TYPES)[number]
+
+/** 多 app_type 并存时需要在名称后追加后缀的应用类型。 */
+export const CLI_MULTI_APP_TYPES = [
+  'claude',
+  'codex',
+  'gemini',
+  'hermes',
+] as const satisfies readonly CliAppType[]
 
 /** API 协议格式(扩展自 ApiFormat,加 gemini_native) */
 export type CliApiFormat =

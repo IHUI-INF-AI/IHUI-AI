@@ -24,6 +24,7 @@
 //   绝不回落另一个面;两面旗同给 exit 2。
 // 退出码:0 通过 / 1 发现违规 / 2 未判定或脚本自身异常
 // 紧急跳过:HUSKY_SKIP_BUTTON_HEIGHT_GUARD=1 git commit ...
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -89,7 +90,20 @@ const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档�
 // 兜底表必须与 button.tsx 的 size 表同名同数(2026-12-13 补 2xs):
 // 解析失败时才用它,缺项会让合法档位在兜底路径上被误报「不在档位表」。
 // 它只是"解析不到时的最后一道防线",不是第二真相源 —— 真源仍是 button.tsx。
-const FALLBACK_SIZES = ['2xs', 'xs', 'sm', 'default', 'lg', 'icon-2xs', 'icon-3xs', 'icon-xs', 'icon-sm', 'icon', 'icon-lg', 'icon-xl']
+const FALLBACK_SIZES = [
+  '2xs',
+  'xs',
+  'sm',
+  'default',
+  'lg',
+  'icon-2xs',
+  'icon-3xs',
+  'icon-xs',
+  'icon-sm',
+  'icon',
+  'icon-lg',
+  'icon-xl',
+]
 
 /**
  * 档位白名单:从 button.tsx 的 size 表动态解析(2026-09-21 起,此前为硬编码)。
@@ -217,11 +231,7 @@ function extractTag(src, start) {
   }
   return null
 }
-function lineOf(src, idx) {
-  let n = 1
-  for (let i = 0; i < idx; i++) if (src[i] === '\n') n++
-  return n
-}
+
 function extractClasses(tag) {
   const out = []
   for (const s of tag.match(/\bclassName\s*=\s*"([^"]*)"/g) || [])

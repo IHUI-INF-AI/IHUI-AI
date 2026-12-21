@@ -12,8 +12,10 @@
  *  · 百分比裁剪统一走 `@ihui/shared/utils/clamp-percent`,不内联手搓 Math.max/min。
  */
 import {
+  COMPACT_BOUNDARY_SLOTS,
   CONTEXT_LEDGER_CATEGORIES,
   type BudgetStopScope,
+  type CompactBoundarySlot,
   type CompactBoundary,
   type ContextLedger,
   type ContextLedgerCategory,
@@ -76,8 +78,8 @@ export function tokenizerText(tokenizer: ContextLedger['tokenizer']): string {
   return tokenizer === 'provider_usage' ? '上游 usage' : '本地估算'
 }
 
-/** 保留段展示槽位(顺序固定 head → anchor → tail)。 */
-export type BoundarySlot = 'head' | 'anchor' | 'tail'
+/** 保留段展示槽位(顺序固定 head → anchor → tail;词表唯一源在 @ihui/shared)。 */
+export type BoundarySlot = CompactBoundarySlot
 
 export interface BoundarySegmentView {
   slot: BoundarySlot
@@ -86,8 +88,7 @@ export interface BoundarySegmentView {
 
 /** 只保留存在的锚点;null 槽不占行(不造空摘录)。 */
 export function boundarySegmentViews(boundary: CompactBoundary): BoundarySegmentView[] {
-  const slots: BoundarySlot[] = ['head', 'anchor', 'tail']
-  return slots.flatMap((slot) => {
+  return COMPACT_BOUNDARY_SLOTS.flatMap((slot) => {
     const anchor = boundary.preservedSegment[slot]
     return anchor ? [{ slot, anchor }] : []
   })

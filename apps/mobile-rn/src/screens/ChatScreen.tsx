@@ -162,7 +162,7 @@ import { apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES } from '@
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 // D3(2026-11-12 修"RN 流式逐 token 全量 setState 卡顿"):打字机合帧泵三端同源(同一条子路径纪律)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
@@ -3075,7 +3075,7 @@ export function ChatScreen() {
       const res = await claimShareFirstReward()
       hideSharePoints()
       if (res.success) {
-        showToast('success', t('chat.shareClaimed', { points: formatPrice(res.data.points) }))
+        showToast('success', t('chat.shareClaimed', { points: formatZhihui(res.data.points) }))
       } else {
         showToast('info', res.error ?? t('chat.shareClaimedOnce'))
       }

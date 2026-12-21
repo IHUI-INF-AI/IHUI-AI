@@ -20,6 +20,7 @@
  * - 锁龄超过 staleMs ⇒ 兜底判残留(pid 复用 / 进程被挂起时仍能自愈);
  * - 读不出来(半截 JSON) ⇒ 按残留处理,但要求锁龄 > 30s,避免把刚建的一瞬当残留。
  */
+import { isPidAlive as isPidAliveShared } from './script-utils.mjs'
 import {
   closeSync,
   existsSync,
@@ -47,16 +48,6 @@ export function sessionSlotReleasedDir(root) {
 }
 
 /** 进程是否还活着。EPERM 说明进程在、只是没权限发信号 ⇒ 仍算活着。 */
-export function isPidAlive(pid) {
-  const n = Number(pid)
-  if (!Number.isInteger(n) || n <= 0) return false
-  try {
-    process.kill(n, 0)
-    return true
-  } catch (e) {
-    return e && e.code === 'EPERM'
-  }
-}
 
 /** 当前持有者(读不到 ⇒ null,不代表没锁)。 */
 export function readSessionSlot(root) {
@@ -181,3 +172,7 @@ export function releaseSessionSlot(handle) {
   return quarantine(handle.root, handle.path)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function isPidAlive(pid) {
+  return isPidAliveShared(pid)
+}

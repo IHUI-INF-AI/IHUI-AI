@@ -127,11 +127,17 @@ export async function attachPointsMultiplier(data: unknown): Promise<unknown> {
           : typeof obj.name === 'string'
             ? obj.name
             : ''
+    const displayName =
+      typeof obj.name === 'string'
+        ? obj.name
+        : typeof obj.display_name === 'string'
+          ? obj.display_name
+          : undefined
     return {
       ...obj,
       points_multiplier: resolvePointsMultiplierWithOverride(
         id,
-        lookupPointsMultiplierOverride(overrides, id),
+        lookupPointsMultiplierOverride(overrides, id, displayName),
       ),
     }
   }

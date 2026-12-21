@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 
 import type { AppIcon, TFunction } from './app-shared.js'
 import type { OnNavigate, OnToast } from './app-host-ports.js'
+import type { PointsTaskType } from './form-vocabularies.js'
 
 /** 学习计划状态 */
 export type PlanStatus = 'active' | 'paused' | 'completed' | 'overdue' | string
@@ -778,8 +779,8 @@ export interface TaskCenterItem {
   actionUrl: string | null
 }
 
-/** 任务中心 tab */
-export type TaskCenterTab = 'daily' | 'weekly' | 'newbie'
+/** 任务中心 tab(取值词表唯一来源:./form-vocabularies.ts) */
+export type TaskCenterTab = PointsTaskType
 
 /** TaskCenterScreen props */
 export interface TaskCenterScreenProps {

@@ -53,7 +53,11 @@ function toNumber(value: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 
-function userLabelOf(row: { email?: string | null; phone?: string | null; nickname?: string | null }) {
+function userLabelOf(row: {
+  email?: string | null
+  phone?: string | null
+  nickname?: string | null
+}) {
   return row.nickname || row.email || row.phone || '未命名用户'
 }
 
@@ -83,8 +87,10 @@ export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> 
   let alipayAvailable = false
   let wechatAvailable = false
   try {
-    const [{ isAlipayConfigured }, { isWechatPayConfigured, isCallbackSignatureVerificationReady }] =
-      await Promise.all([import('./alipay.js'), import('./wechat-pay.js')])
+    const [
+      { isAlipayConfigured },
+      { isWechatPayConfigured, isCallbackSignatureVerificationReady },
+    ] = await Promise.all([import('./alipay.js'), import('./wechat-pay.js')])
     alipayAvailable = isAlipayConfigured()
     wechatAvailable = isWechatPayConfigured() && isCallbackSignatureVerificationReady()
   } catch {
@@ -103,7 +109,9 @@ export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> 
       code: 'wechat',
       name: '微信支付',
       available: wechatAvailable,
-      note: wechatAvailable ? '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金' : '微信支付商户配置或证书未就绪，请检查商户密钥文件',
+      note: wechatAvailable
+        ? '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金'
+        : '微信支付商户配置或证书未就绪，请检查商户密钥文件',
     },
   ]
   try {
@@ -229,7 +237,11 @@ function publicAccount(row: FiatAccount) {
 }
 
 export async function getFiatAccountSummary(userId: string) {
-  const [account] = await db.select().from(fiatAccounts).where(eq(fiatAccounts.userId, userId)).limit(1)
+  const [account] = await db
+    .select()
+    .from(fiatAccounts)
+    .where(eq(fiatAccounts.userId, userId))
+    .limit(1)
   // 跨日首次读取也必须先对齐今日赠送，避免与 /account、统计页出现两套可用值。
   const credit = await ensureDailyCreditRow(userId)
   return {
@@ -336,10 +348,7 @@ export async function creditFiatRecharge(input: {
       .select({ id: fiatTransactions.id })
       .from(fiatTransactions)
       .where(
-        and(
-          eq(fiatTransactions.relatedOrderNo, orderNo),
-          eq(fiatTransactions.source, 'recharge'),
-        ),
+        and(eq(fiatTransactions.relatedOrderNo, orderNo), eq(fiatTransactions.source, 'recharge')),
       )
       .limit(1)
     if (existing) return { credited: false, account: locked }
@@ -532,7 +541,11 @@ async function creditFiatBalance(
     return await db.transaction(run)
   } catch (e) {
     if (isUniqueViolation(e)) {
-      const [account] = await db.select().from(fiatAccounts).where(eq(fiatAccounts.userId, userId)).limit(1)
+      const [account] = await db
+        .select()
+        .from(fiatAccounts)
+        .where(eq(fiatAccounts.userId, userId))
+        .limit(1)
       if (account) return { credited: false, account }
     }
     throw e
@@ -599,7 +612,11 @@ export async function adminAdjustFiatAccount(input: {
   return db.transaction(async (tx) => {
     const locked = await lockFiatAccount(tx, userId)
     const current =
-      bucket === 'principal' ? locked.principalCents : bucket === 'profit' ? locked.profitCents : locked.giftCents
+      bucket === 'principal'
+        ? locked.principalCents
+        : bucket === 'profit'
+          ? locked.profitCents
+          : locked.giftCents
     if (amountCents < 0) {
       const deduct = -amountCents
       if (current < deduct || locked.availableCents < deduct) {
@@ -656,7 +673,7 @@ export type FiatExchangeResult = {
 }
 
 /**
- * 用户主动把真钱账户余额按 1:1 手动兑换成智汇值。
+ * 用户主动把真钱账户余额按 1 元 = 100 智汇值手动兑换成智汇值（账内数值一一加总，展示直显）。
  * 按「赠金 → 收益 → 本金」顺序扣减；兑换不可撤回，两边各留一条流水。
  */
 /**
@@ -793,7 +810,7 @@ export async function exchangeFiatToZhihui(
     }
 
     const description =
-      `真钱账户兑换智汇值 1:1（赠金 ${giftUsedCents / 100} 元 / 收益 ${profitUsedCents / 100} 元 / 本金 ${principalUsedCents / 100} 元）`.slice(
+      `真钱账户兑换智汇值 1 元 = 100 智汇值（赠金 ${giftUsedCents / 100} 元 / 收益 ${profitUsedCents / 100} 元 / 本金 ${principalUsedCents / 100} 元）`.slice(
         0,
         255,
       )
@@ -817,7 +834,7 @@ export async function exchangeFiatToZhihui(
       source: 'fiat_exchange',
       amountCents,
       balanceAfterCents: zhihuiUpdated.balanceCents,
-      description: '真钱账户兑换智汇值（1:1）',
+      description: '真钱账户兑换智汇值（1 元 = 100 智汇值）',
       referenceId: exchangeNo,
       relatedOrderNo: exchangeNo,
     })
@@ -897,7 +914,8 @@ export async function listFiatRechargeOrders(userId: string) {
       exchangedPrincipalCents: exchanged,
       refundableCents: computeRechargeRefundable(o.amount, withdrawn, exchanged),
       paymentMethod: o.paymentMethod,
-      paymentMethodLabel: PAYMENT_METHOD_LABELS[o.paymentMethod ?? ''] ?? o.paymentMethod ?? '原支付渠道',
+      paymentMethodLabel:
+        PAYMENT_METHOD_LABELS[o.paymentMethod ?? ''] ?? o.paymentMethod ?? '原支付渠道',
       paidAt: o.paidAt,
       createdAt: o.createdAt,
     }
@@ -1005,7 +1023,9 @@ export async function createFiatWithdrawal(input: {
           ),
         )
       const [exchangeUsedRow] = await tx
-        .select({ used: sql<number>`coalesce(sum(${fiatOrderPrincipalUsages.amountCents}), 0)::bigint` })
+        .select({
+          used: sql<number>`coalesce(sum(${fiatOrderPrincipalUsages.amountCents}), 0)::bigint`,
+        })
         .from(fiatOrderPrincipalUsages)
         .where(
           and(
@@ -1144,74 +1164,80 @@ export async function listAdminFiatWithdrawals(input: {
 }
 
 export async function getAdminFiatOverview() {
-  const [[accountAgg], [pendingWd], [rechargeAgg], [todayRecharge], [todayWithdraw], [usdtPending]] =
-    await Promise.all([
-      db
-        .select({
-          accountCount: sql<number>`count(*)::int`,
-          availableCents: sql<number>`coalesce(sum(${fiatAccounts.availableCents}), 0)::bigint`,
-          frozenCents: sql<number>`coalesce(sum(${fiatAccounts.frozenCents}), 0)::bigint`,
-          principalCents: sql<number>`coalesce(sum(${fiatAccounts.principalCents}), 0)::bigint`,
-          profitCents: sql<number>`coalesce(sum(${fiatAccounts.profitCents}), 0)::bigint`,
-          giftCents: sql<number>`coalesce(sum(${fiatAccounts.giftCents}), 0)::bigint`,
-          totalRechargedCents: sql<number>`coalesce(sum(${fiatAccounts.totalRechargedCents}), 0)::bigint`,
-          totalWithdrawnCents: sql<number>`coalesce(sum(${fiatAccounts.totalWithdrawnCents}), 0)::bigint`,
-          totalExchangedCents: sql<number>`coalesce(sum(${fiatAccounts.totalExchangedCents}), 0)::bigint`,
-        })
-        .from(fiatAccounts),
-      db
-        .select({
-          count: sql<number>`count(*)::int`,
-          amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
-        })
-        .from(fiatWithdrawals)
-        .where(eq(fiatWithdrawals.status, 'pending')),
-      db
-        .select({
-          paidCount: sql<number>`count(*)::int`,
-          paidTotalCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
-        })
-        .from(orders)
-        .where(and(eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE), eq(orders.status, 'paid'))),
-      db
-        .select({
-          count: sql<number>`count(*)::int`,
-          amountCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
-        })
-        .from(orders)
-        .where(
-          and(
-            eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE),
-            eq(orders.status, 'paid'),
-            gte(
-              orders.paidAt,
-              sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
-            ),
+  const [
+    [accountAgg],
+    [pendingWd],
+    [rechargeAgg],
+    [todayRecharge],
+    [todayWithdraw],
+    [usdtPending],
+  ] = await Promise.all([
+    db
+      .select({
+        accountCount: sql<number>`count(*)::int`,
+        availableCents: sql<number>`coalesce(sum(${fiatAccounts.availableCents}), 0)::bigint`,
+        frozenCents: sql<number>`coalesce(sum(${fiatAccounts.frozenCents}), 0)::bigint`,
+        principalCents: sql<number>`coalesce(sum(${fiatAccounts.principalCents}), 0)::bigint`,
+        profitCents: sql<number>`coalesce(sum(${fiatAccounts.profitCents}), 0)::bigint`,
+        giftCents: sql<number>`coalesce(sum(${fiatAccounts.giftCents}), 0)::bigint`,
+        totalRechargedCents: sql<number>`coalesce(sum(${fiatAccounts.totalRechargedCents}), 0)::bigint`,
+        totalWithdrawnCents: sql<number>`coalesce(sum(${fiatAccounts.totalWithdrawnCents}), 0)::bigint`,
+        totalExchangedCents: sql<number>`coalesce(sum(${fiatAccounts.totalExchangedCents}), 0)::bigint`,
+      })
+      .from(fiatAccounts),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+      })
+      .from(fiatWithdrawals)
+      .where(eq(fiatWithdrawals.status, 'pending')),
+    db
+      .select({
+        paidCount: sql<number>`count(*)::int`,
+        paidTotalCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
+      })
+      .from(orders)
+      .where(and(eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE), eq(orders.status, 'paid'))),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        amountCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.orderType, FIAT_RECHARGE_ORDER_TYPE),
+          eq(orders.status, 'paid'),
+          gte(
+            orders.paidAt,
+            sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
           ),
         ),
-      db
-        .select({
-          count: sql<number>`count(*)::int`,
-          amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
-        })
-        .from(fiatWithdrawals)
-        .where(
-          and(
-            inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
-            gte(
-              fiatWithdrawals.createdAt,
-              sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
-            ),
+      ),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        amountCents: sql<number>`coalesce(sum(${fiatWithdrawals.amountCents}), 0)::bigint`,
+      })
+      .from(fiatWithdrawals)
+      .where(
+        and(
+          inArray(fiatWithdrawals.status, ['pending', 'approved', 'completed']),
+          gte(
+            fiatWithdrawals.createdAt,
+            sql`date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai'`,
           ),
         ),
-      db
-        .select({
-          count: sql<number>`count(*)::int`,
-          amountCents: sql<number>`coalesce(sum(${usdtPayments.amount} * 100), 0)::bigint`,
-        })
-        .from(usdtPayments)
-        .where(inArray(usdtPayments.status, ['pending', 'expired'])),
-    ])
+      ),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+        amountCents: sql<number>`coalesce(sum(${usdtPayments.amount} * 100), 0)::bigint`,
+      })
+      .from(usdtPayments)
+      .where(inArray(usdtPayments.status, ['pending', 'expired'])),
+  ])
   return {
     accounts: {
       count: toNumber(accountAgg?.accountCount),
@@ -1494,7 +1520,8 @@ export async function reviewFiatWithdrawal(input: {
       return updated
     }
 
-    if (row.status !== 'approved') throw new FiatAccountError('只有已审核通过的申请可以登记完成', 409)
+    if (row.status !== 'approved')
+      throw new FiatAccountError('只有已审核通过的申请可以登记完成', 409)
     const receiptNo = (input.receiptNo ?? '').trim()
     if (!receiptNo) throw new FiatAccountError('请填写打款或退款回单号')
     const voucherRaw = (input.receiptVoucherUrl ?? '').trim()
@@ -1541,4 +1568,3 @@ export async function reviewFiatWithdrawal(input: {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

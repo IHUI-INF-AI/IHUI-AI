@@ -55,7 +55,13 @@ import {
   maskComments,
   sourceTables,
 } from './lib/design-token-blocks.mjs'
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 // 复用而非重写:①色值等值判定(hsl/rgb/hex 归一 + 单通道 ±1 容差)只在守门 93 里有一份实现;
 // ②原位写回的实现只在 sync-rn-global-css 里有一份。两处各写一遍必然不同形 —— 那是本仓反复记录的成因。
 import { colorsAgree } from './check-cross-end-tokens.mjs'
@@ -74,8 +80,16 @@ export const COPY_FILES = [
 
 /** 影子重定义面:作用域内刻意覆盖全局档 ⇒ 只登记、不派生。 */
 export const SHADOW_BLOCKS = [
-  { rel: 'packages/ui-react/src/styles/auth-shell.css', selector: '.login-scope', profile: 'light' },
-  { rel: 'packages/ui-react/src/styles/auth-shell.css', selector: '.dark .login-scope', profile: 'dark' },
+  {
+    rel: 'packages/ui-react/src/styles/auth-shell.css',
+    selector: '.login-scope',
+    profile: 'light',
+  },
+  {
+    rel: 'packages/ui-react/src/styles/auth-shell.css',
+    selector: '.dark .login-scope',
+    profile: 'dark',
+  },
 ]
 
 /**
@@ -266,7 +280,9 @@ export function checkShadow({ texts, tables }) {
     // 必须判红并点名。只有"文件取不到"才是取材失败(见上一行)。抛在这里会让这种腐烂伪装成
     // 环境问题,而环境问题的默认处置是"重试/忽略",腐烂的默认处置是"删登记或补块"。
     const decls = []
-    for (const b of blocks) for (const d of collectDecls(maskComments(b))) if (d.name.startsWith('--color-')) decls.push(d)
+    for (const b of blocks)
+      for (const d of collectDecls(maskComments(b)))
+        if (d.name.startsWith('--color-')) decls.push(d)
     for (const d of decls) {
       const id = `${block.selector}|${d.name}`
       present.add(id) // 腐烂判据吃的是"这一轮真见过哪些档",所以必须在任何 continue 之前登记
@@ -291,7 +307,9 @@ export function checkShadow({ texts, tables }) {
       // 依据是"等于源头另一档"时,那一档一改本条立刻红 —— 登记不是免检,是换一根更准的尺子
       const expect = reg.deriveFrom ? src.get(reg.deriveFrom) : null
       if (reg.deriveFrom && expect === undefined)
-        throw new Undetermined(`${id} 的 deriveFrom 指向 ${reg.deriveFrom},但源头 ${block.profile} 档里取不到它`)
+        throw new Undetermined(
+          `${id} 的 deriveFrom 指向 ${reg.deriveFrom},但源头 ${block.profile} 档里取不到它`,
+        )
       if (reg.deriveFrom && !colorsAgree(reg.value, expect))
         failures.push({
           tag: `D3 登记依据已失效 ${id}`,
@@ -311,7 +329,10 @@ export function checkShadow({ texts, tables }) {
   }
   for (const id of Object.keys(SHADOW_DIVERGENCE))
     if (!id.includes('|'))
-      failures.push({ tag: '登记表形态错误', detail: `SHADOW_DIVERGENCE 的键必须是 "<选择器>|<变量名>",got ${id}` })
+      failures.push({
+        tag: '登记表形态错误',
+        detail: `SHADOW_DIVERGENCE 的键必须是 "<选择器>|<变量名>",got ${id}`,
+      })
   for (const id of Object.keys(SHADOW_DIVERGENCE))
     if (!present.has(id))
       failures.push({
@@ -332,7 +353,7 @@ export function checkShadow({ texts, tables }) {
 function punchOutColorDecls(text) {
   return RN_SYNC.mergeBlockBody(
     text,
-    colorDecls(text).map((d) => ({ name: d.name, value: '∅' }))
+    colorDecls(text).map((d) => ({ name: d.name, value: '∅' })),
   )
 }
 
@@ -382,14 +403,21 @@ export function planRewrites({ copyTexts, tables }) {
       byName.get(d.name).push(d.value)
     }
     const wanted = derivable.filter(
-      (d) => !byName.get(d.name).every((v) => colorsAgree(v, d.value))
+      (d) => !byName.get(d.name).every((v) => colorsAgree(v, d.value)),
     )
     const before = new Map(colorDecls(text).map((d) => [d.name, d.value]))
     const after = RN_SYNC.mergeBlockBody(text, wanted)
     const changes = wanted
       .map((d) => ({ name: d.name, from: before.get(d.name), to: d.value }))
       .filter((c) => !colorsAgree(c.from, c.to))
-    plan.push({ rel, before: text, after, changes, managed: derivable.length, written: wanted.length })
+    plan.push({
+      rel,
+      before: text,
+      after,
+      changes,
+      managed: derivable.length,
+      written: wanted.length,
+    })
   }
   return plan
 }
@@ -397,18 +425,14 @@ export function planRewrites({ copyTexts, tables }) {
 // ─────────────────────────── 取材 ───────────────────────────
 
 function readFace(paths, face) {
-  if (face === 'worktree') return new Map(paths.map((p) => [p, readWorktreeFile(ROOT, p)]))
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const revs = paths.map((p) => prefix + p)
-  const got = catBatch(ROOT, revs)
-  return new Map(paths.map((p, i) => [p, got.get(revs[i])]))
+  return readFaceMap(ROOT, face, paths)
 }
 
 function requireFace(texts, face) {
   const missing = [...texts].filter(([, t]) => t === null || t === undefined).map(([p]) => p)
   if (missing.length)
     throw new Undetermined(
-      `${face === 'staged' ? '索引' : 'HEAD'} 面取不到 ${missing.join(', ')} —— 判据不扫空气,也不猜另一面`
+      `${face === 'staged' ? '索引' : 'HEAD'} 面取不到 ${missing.join(', ')} —— 判据不扫空气,也不猜另一面`,
     )
 }
 
@@ -470,10 +494,12 @@ function selfTest() {
   const rotOf = (r) => r.failures.filter(isRot)
 
   // D1 有牙:落后的副本必须红(这正是本票立项的那个现实形态,不是编的)
-  const lag = C([
-    ['a.tsx', 'x { --color-card: #161616; --color-border: #262626; }'],
-  ])
-  ok('D1 副本落后于源头 → 必红且逐条点名', hard(lag).length === 2 && hard(lag).every((f) => f.tag.startsWith('D1')), `${hard(lag).length} 硬红`)
+  const lag = C([['a.tsx', 'x { --color-card: #161616; --color-border: #262626; }']])
+  ok(
+    'D1 副本落后于源头 → 必红且逐条点名',
+    hard(lag).length === 2 && hard(lag).every((f) => f.tag.startsWith('D1')),
+    `${hard(lag).length} 硬红`,
+  )
   // D1 反向:已派生态必须绿(恒红门 = 逼人 --no-verify = 全部守门作废)
   const aligned = C([['a.tsx', 'x { --color-card: hsl(0 0% 10%); }']])
   ok('D1 反向对照:与源头同值 → 零硬红', hard(aligned).length === 0, `${hard(aligned).length} 硬红`)
@@ -483,11 +509,14 @@ function selfTest() {
   ok(
     'D1 ±1 容差:源头 hsl(0 0% 10%) 与副本 #1a1a1a 是同一颜色,不得判漂移',
     hard(rounding2).length === 0 && rounding2.counts.derived === 1,
-    JSON.stringify(hard(rounding2).map((f) => f.tag))
+    JSON.stringify(hard(rounding2).map((f) => f.tag)),
   )
   // D2:源头没有、又没登记
   const rogue = C([['a.tsx', 'x { --color-toolbar-glow: #123456; }']])
-  ok('D2 源头无此档且未登记 → 必红', hard(rogue).length === 1 && hard(rogue)[0].tag.startsWith('D2'))
+  ok(
+    'D2 源头无此档且未登记 → 必红',
+    hard(rogue).length === 1 && hard(rogue)[0].tag.startsWith('D2'),
+  )
   // D2:登记过的扩展自有档 → 绿(accent-strong 就是这一型)
   const extOnly = C([['a.tsx', 'x { --color-accent-strong: #404040; }']])
   ok('D2 已登记的扩展自有档 → 零硬红', hard(extOnly).length === 0)
@@ -496,39 +525,46 @@ function selfTest() {
   ok(
     'D2 已登记分歧档按登记值写 → 零硬红(不得为了过门把 teal 刷成源头的蓝)',
     hard(tealOk).length === 0 && tealOk.counts.registered >= 1,
-    JSON.stringify(hard(tealOk).map((f) => f.tag))
+    JSON.stringify(hard(tealOk).map((f) => f.tag)),
   )
   // D2/D3:登记的 teal 分歧被改成源头蓝 → 既"改了没同步登记"又"该登记已腐烂"
   const quietlyAligned = C([['a.ts', 'x { --color-info: hsl(199 80% 55%); }']])
   ok(
     'D3 已登记分歧档被改成源头值 → 必红(改值未同步 + 该条登记腐烂)',
-    quietlyAligned.failures.filter((f) => f.tag.includes('被改成第三个值 --color-info')).length === 1 &&
+    quietlyAligned.failures.filter((f) => f.tag.includes('被改成第三个值 --color-info')).length ===
+      1 &&
       quietlyAligned.failures.filter((f) => f.tag === 'D3 登记表腐烂 --color-info').length === 1,
-    JSON.stringify(quietlyAligned.failures.map((f) => f.tag))
+    JSON.stringify(quietlyAligned.failures.map((f) => f.tag)),
   )
   const thirdValue = C([['a.ts', 'x { --color-info: #ff0000; }']])
   ok(
     'D3 已登记分歧档被改成第三个值 → 必红',
-    thirdValue.failures.filter((f) => f.tag.includes('被改成第三个值 --color-info')).length === 1
+    thirdValue.failures.filter((f) => f.tag.includes('被改成第三个值 --color-info')).length === 1,
   )
   // D3 腐烂:登记的键在副本里全部消失
   const allGone = C([['a.ts', 'x { }']])
   ok(
     'D3 登记项已不存在 → 判腐烂且条数 = 登记表条数(防清单只增不减)',
-    rotOf(allGone).length === Object.keys(EXTENSION_ONLY_KEYS).length + Object.keys(DECLARED_DIVERGENCE).length &&
+    rotOf(allGone).length ===
+      Object.keys(EXTENSION_ONLY_KEYS).length + Object.keys(DECLARED_DIVERGENCE).length &&
       hard(allGone).length === 0,
-    `${rotOf(allGone).length} 腐烂 / ${hard(allGone).length} 硬红`
+    `${rotOf(allGone).length} 腐烂 / ${hard(allGone).length} 硬红`,
   )
   // 散文不得当声明:注释里的 --color-x: 说明
-  const comment = C([['a.tsx', '/* 借名 --color-info,值保留 */\nx { --color-card: hsl(0 0% 10%); }']])
-  ok('注释里的 "--color-x: 散文" 不得被当声明', hard(comment).length === 0 && comment.counts.derived === 1)
+  const comment = C([
+    ['a.tsx', '/* 借名 --color-info,值保留 */\nx { --color-card: hsl(0 0% 10%); }'],
+  ])
+  ok(
+    '注释里的 "--color-x: 散文" 不得被当声明',
+    hard(comment).length === 0 && comment.counts.derived === 1,
+  )
   // 真仓形态:同名档出现多次时每一次都单独判(第一版夹具漏了 `;` —— 声明正则要求分号收尾,
   // 于是整个用例一条声明都没收到,判据"零红"是假的;这条教训与"扫到 0 先怀疑判据"同族)
   const dup = C([['a.tsx', 'x{--color-card:hsl(0 0% 10%);} y{--color-card:#161616;}']])
   ok(
     '同名档出现多次 → 每一次都单独判(否则第二处的漂移会隐身)',
     dup.counts.derived === 2 && dup.failures.filter((f) => f.tag.startsWith('D1')).length === 1,
-    `派生比对 ${dup.counts.derived} 次 / D1 ${dup.failures.filter((f) => f.tag.startsWith('D1')).length} 条`
+    `派生比对 ${dup.counts.derived} 次 / D1 ${dup.failures.filter((f) => f.tag.startsWith('D1')).length} 条`,
   )
 
   // ── 影子面 ──
@@ -543,7 +579,7 @@ function selfTest() {
   ok(
     '影子登记面按登记值写 → 零红且 5 条登记全部命中',
     shadowOk.failures.length === 0 && shadowOk.counts.hit === Object.keys(SHADOW_DIVERGENCE).length,
-    JSON.stringify(shadowOk.failures.map((f) => f.tag))
+    JSON.stringify(shadowOk.failures.map((f) => f.tag)),
   )
   const shadowRogue = S([[SH, `${fullShadow}\n${LIGHT} { --color-card: #123456; }`]])
   ok(
@@ -551,13 +587,13 @@ function selfTest() {
     hard(shadowRogue).length === 1 &&
       hard(shadowRogue)[0].tag.startsWith('D2') &&
       hard(shadowRogue)[0].tag.includes('--color-card'),
-    JSON.stringify(shadowRogue.failures.map((f) => f.tag))
+    JSON.stringify(shadowRogue.failures.map((f) => f.tag)),
   )
   const shadowRedundant = S([[SH, `${fullShadow}\n${LIGHT} { --color-card: hsl(0 0% 100%); }`]])
   ok(
     'D2 反向对照:与源头同值的冗余重声明不得判红(只登记真分歧)',
     shadowRedundant.failures.length === 0,
-    JSON.stringify(shadowRedundant.failures.map((f) => f.tag))
+    JSON.stringify(shadowRedundant.failures.map((f) => f.tag)),
   )
   // deriveFrom 是本票给影子面装上的唯一"自动跟上"通道:源头 anchor 档一改就红
   const src2 = { light: new Map(tables.light), dark: tables.dark }
@@ -567,21 +603,26 @@ function selfTest() {
     'D3 deriveFrom 有牙:源头 anchor 档一改,登记依据立刻红(同一夹具未改时必须零红)',
     shadowOk.failures.length === 0 &&
       afterMove.failures.some(
-        (f) => f.tag.includes('登记依据已失效') && f.tag.includes('--color-accent-foreground')
+        (f) => f.tag.includes('登记依据已失效') && f.tag.includes('--color-accent-foreground'),
       ),
-    JSON.stringify(afterMove.failures.map((f) => f.tag))
+    JSON.stringify(afterMove.failures.map((f) => f.tag)),
   )
   // 影子块整条不见 = 登记表腐烂(判红点名),**不是**"无法判定" —— 抛异常会把腐烂伪装成环境问题
-  const darkGone = S([[SH, `${LIGHT} { --color-accent: hsl(0 0% 100%); --color-accent-foreground: hsl(0 0% 3.9%); --color-muted: hsl(0 0% 100%); }`]])
+  const darkGone = S([
+    [
+      SH,
+      `${LIGHT} { --color-accent: hsl(0 0% 100%); --color-accent-foreground: hsl(0 0% 3.9%); --color-muted: hsl(0 0% 100%); }`,
+    ],
+  ])
   ok(
     'D3 影子块被整条删除 → 判该块下登记的腐烂,且不抛异常也不静默绿',
     hard(darkGone).length === 0 && rotOf(darkGone).length === 2,
-    `硬红 ${hard(darkGone).length} / 腐烂 ${rotOf(darkGone).length}`
+    `硬红 ${hard(darkGone).length} / 腐烂 ${rotOf(darkGone).length}`,
   )
   const shadowNewTier = S([[SH, `${fullShadow}\n${LIGHT} { --color-brand-new: #010101; }`]])
   ok(
     'D2 影子块里出现 tokens.css 没有的档 → 必红(新增档必须先落源头)',
-    hard(shadowNewTier).length === 1 && hard(shadowNewTier)[0].tag.startsWith('D2')
+    hard(shadowNewTier).length === 1 && hard(shadowNewTier)[0].tag.startsWith('D2'),
   )
   let threwFile = false
   try {
@@ -593,7 +634,7 @@ function selfTest() {
 
   // ── 写回层:不吞内容 + 幂等 ──
   const srcReal = sourceTables(
-    '@theme { --color-card: hsl(0 0% 10%); }\n:root { /* 说明 */ --color-border: hsl(0 0% 22%); }\n.dark { --color-card: hsl(0 0% 10%); }'
+    '@theme { --color-card: hsl(0 0% 10%); }\n:root { /* 说明 */ --color-border: hsl(0 0% 22%); }\n.dark { --color-card: hsl(0 0% 10%); }',
   )
   const before =
     'const s = `\n  /* design-tokens 无 teal,借名 --color-info */\n  #t { --color-card: #161616; --color-accent-strong: #404040; --shadow-toolbar: 0 4px 16px rgba(0,0,0,.18); }\n`\nexport const P = 1 // --color-info: 这句是散文'
@@ -601,11 +642,22 @@ function selfTest() {
   const after = plan[0].after
   ok('写回:落后的 --color-card 换成源头值', /--color-card: hsl\(0 0% 10%\);/.test(after))
   ok('写回:登记的扩展自有档逐字不动', after.includes('--color-accent-strong: #404040;'))
-  ok('写回:非 --color- 的 --shadow-* 逐字不动', after.includes('--shadow-toolbar: 0 4px 16px rgba(0,0,0,.18);'))
-  ok('写回:块注释与 JS 行注释逐字不动', after.includes('/* design-tokens 无 teal,借名 --color-info */') && after.includes('// --color-info: 这句是散文'))
+  ok(
+    '写回:非 --color- 的 --shadow-* 逐字不动',
+    after.includes('--shadow-toolbar: 0 4px 16px rgba(0,0,0,.18);'),
+  )
+  ok(
+    '写回:块注释与 JS 行注释逐字不动',
+    after.includes('/* design-tokens 无 teal,借名 --color-info */') &&
+      after.includes('// --color-info: 这句是散文'),
+  )
   ok('写回:JS 宿主代码逐字不动', after.includes('export const P = 1'))
   ok('写回:不补档(mergeBlockBody 的"块尾补入"分支不得触发)', !/自动补入/.test(after))
-  ok('安全断言:本轮改写判安全', assertSafeRewrite(before, after).length === 0, JSON.stringify(assertSafeRewrite(before, after)))
+  ok(
+    '安全断言:本轮改写判安全',
+    assertSafeRewrite(before, after).length === 0,
+    JSON.stringify(assertSafeRewrite(before, after)),
+  )
   const again = planRewrites({ copyTexts: [['x.tsx', after]], tables: srcReal })[0].after
   ok('幂等:第二次与第一次逐字节相同', again === after)
   // 「值已语义等价 ⇒ 保留原字节」成对证明。被复用的 mergeBlockBody 判的是**字符串全等**,
@@ -616,16 +668,19 @@ function selfTest() {
   ok(
     '写回:与源头同值但写法不同(#1a1a1a vs hsl(0 0% 10%))必须保留原字节',
     fmtPlan.after.includes('--color-card: #1a1a1a;') && fmtPlan.changes.length === 1,
-    `改动 ${fmtPlan.changes.length} 档(${fmtPlan.changes.map((c) => c.name).join(',')})`
+    `改动 ${fmtPlan.changes.length} 档(${fmtPlan.changes.map((c) => c.name).join(',')})`,
   )
   ok(
     '写回:反向对照 —— 真漂移的那一档(#262626 vs hsl(0 0% 22%))不得被同一条过滤器放过',
-    fmtPlan.after.includes('--color-border: hsl(0 0% 22%);')
+    fmtPlan.after.includes('--color-border: hsl(0 0% 22%);'),
   )
   // 反向对照:真吞内容必须被 assertSafeRewrite 抓到(四种各抓一次)
   const swallow = [
     ['删掉一个键', before.replace(/\s*--color-card:[^;]+;/, '')],
-    ['改动块外文本', before.replace('#161616', '#161616 ').replace('export const P = 1', 'export const P  = 1')],
+    [
+      '改动块外文本',
+      before.replace('#161616', '#161616 ').replace('export const P = 1', 'export const P  = 1'),
+    ],
     ['把注释挪位', before.replace('/* design-tokens', '\n  /* design-tokens')],
     ['多塞一条声明', after + '\nconst extra = `#z{--color-card: red;}`'],
   ]
@@ -640,10 +695,18 @@ function selfTest() {
     ok(
       '真仓(工作树):派生面全部已登记或已对齐 ⇒ 登记表与副本无缺口',
       real.failures.every((f) => !f.tag.startsWith('D2')),
-      JSON.stringify(real.failures.map((f) => f.tag))
+      JSON.stringify(real.failures.map((f) => f.tag)),
     )
-    ok('真仓:受管键数 > 0(扫到 0 一律不记绿)', real.counts.occurrences > 0, `${real.counts.occurrences} 键`)
-    ok('真仓:影子登记全部命中', real.counts.hit === Object.keys(SHADOW_DIVERGENCE).length, `命中 ${real.counts.hit}`)
+    ok(
+      '真仓:受管键数 > 0(扫到 0 一律不记绿)',
+      real.counts.occurrences > 0,
+      `${real.counts.occurrences} 键`,
+    )
+    ok(
+      '真仓:影子登记全部命中',
+      real.counts.hit === Object.keys(SHADOW_DIVERGENCE).length,
+      `命中 ${real.counts.hit}`,
+    )
     const p = planRewrites({
       copyTexts: COPY_FILES.map((r) => [r, readWorktreeFile(ROOT, r)]),
       tables: sourceTables(readWorktreeFile(ROOT, SOURCE_REL)),
@@ -651,13 +714,17 @@ function selfTest() {
     ok(
       '真仓:写回计划逐文件通过安全断言',
       p.every((x) => assertSafeRewrite(x.before, x.after).length === 0),
-      JSON.stringify(p.map((x) => `${x.rel}:${x.changes.length} 改`))
+      JSON.stringify(p.map((x) => `${x.rel}:${x.changes.length} 改`)),
     )
   }
 
   for (const r of results) console.log(r)
   const failed = results.filter((r) => r.startsWith('❌')).length
-  console.log(failed ? `❌ self-test 失败 ${failed}/${results.length}` : `✅ self-test 全通过(${results.length} 条)`)
+  console.log(
+    failed
+      ? `❌ self-test 失败 ${failed}/${results.length}`
+      : `✅ self-test 全通过(${results.length} 条)`,
+  )
   return failed ? 1 : 0
 }
 
@@ -676,7 +743,7 @@ function usage() {
   node scripts/sync-extension-tokens.mjs --self-test
 源: ${SOURCE_REL}
 影子面: ${SHADOW_BLOCKS.map((b) => `${b.rel}#${b.selector}`).join(' , ')}
-派生档案: ${COPY_PROFILE}(扩展注入面是固定深色 chrome,不随站点主题反转)`
+派生档案: ${COPY_PROFILE}(扩展注入面是固定深色 chrome,不随站点主题反转)`,
   )
 }
 
@@ -698,7 +765,7 @@ async function cli() {
     const r = runCheck({ face })
     if (!isQuiet)
       console.log(
-        `[sync-extension-tokens] 口径 ${face} · 派生面 ${r.counts.derived} 处已比对(漂移 ${r.counts.drifted})/ 登记面 ${r.counts.registered} 处 · 影子登记 ${r.counts.hit}/${Object.keys(SHADOW_DIVERGENCE).length} 命中 · 非色档 ${r.undeterminedNonColor} 处不管(如实报数)`
+        `[sync-extension-tokens] 口径 ${face} · 派生面 ${r.counts.derived} 处已比对(漂移 ${r.counts.drifted})/ 登记面 ${r.counts.registered} 处 · 影子登记 ${r.counts.hit}/${Object.keys(SHADOW_DIVERGENCE).length} 命中 · 非色档 ${r.undeterminedNonColor} 处不管(如实报数)`,
       )
     if (r.failures.length === 0) {
       if (!isQuiet) console.log('[sync-extension-tokens] ✅ 扩展注入样式与影子档均已收口')
@@ -719,7 +786,9 @@ async function cli() {
   for (const step of plan) {
     const problems = assertSafeRewrite(step.before, step.after)
     if (problems.length) {
-      console.error(`[sync-extension-tokens] ❌ 拒绝写回 ${step.rel}: ${problems.join(';')} —— 一条都没落盘`)
+      console.error(
+        `[sync-extension-tokens] ❌ 拒绝写回 ${step.rel}: ${problems.join(';')} —— 一条都没落盘`,
+      )
       return 2
     }
     if (step.after === step.before) {
@@ -731,12 +800,12 @@ async function cli() {
     if (!isQuiet)
       console.log(
         `  ✅ ${step.rel} 原位写回 ${step.changes.length} 档:` +
-          step.changes.map((c) => `${c.name} ${c.from}→${c.to}`).join(' / ')
+          step.changes.map((c) => `${c.name} ${c.from}→${c.to}`).join(' / '),
       )
   }
   if (!isQuiet)
     console.log(
-      `[sync-extension-tokens] ${touched ? `已写回 ${touched} 个文件` : '无改动(幂等)'};影子面 ${SHADOW_BLOCKS.length} 块不参与派生`
+      `[sync-extension-tokens] ${touched ? `已写回 ${touched} 个文件` : '无改动(幂等)'};影子面 ${SHADOW_BLOCKS.length} 块不参与派生`,
     )
   return 0
 }
@@ -751,7 +820,7 @@ if (isDirectRun) {
       if (e instanceof Undetermined) console.error(`❌ 无法判定:${e?.message ?? e}`)
       else console.error(`❌ 本脚本自身异常(非"无法判定"路径):\n${e?.stack ?? e}`)
       process.exit(2)
-    }
+    },
   )
 }
 

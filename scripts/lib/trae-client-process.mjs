@@ -16,6 +16,7 @@
  * 服务身份(LocalSystem)下:探测/关闭用 tasklist/taskkill(跨会话可用);
  * 重新拉起必须换桌面用户身份(CreateProcessAsUser),由 apps/api/scripts/run-as-user.ps1 执行。
  */
+import { sleepSync } from './script-utils.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -41,14 +42,12 @@ function processControlEnabled(env) {
 }
 
 /** 同步等待:Atomics.wait 阻塞当前线程但不 fork 子进程(旧实现每次都 fork 一个 node,15 秒能起上千个) */
-function sleepSync(ms) {
-  if (!(ms > 0)) return
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /** 数据目录名 → 已知产品名(大小写不敏感);不匹配 ⇒ '' */
 export function productOfDir(dirName) {
-  const lower = String(dirName ?? '').trim().toLowerCase()
+  const lower = String(dirName ?? '')
+    .trim()
+    .toLowerCase()
   return TRAE_PRODUCTS.find((p) => p.toLowerCase() === lower) ?? ''
 }
 
@@ -103,7 +102,13 @@ const HOST_PROCESS_IMAGES = new Set([
 
 /** 按路径关键字筛进程(纯函数,单测直打;规则见 listProcessesByPath 头注) */
 export function matchProcessesByPath(rows, hints) {
-  const list = (hints ?? []).map((h) => String(h ?? '').trim().toLowerCase()).filter(Boolean)
+  const list = (hints ?? [])
+    .map((h) =>
+      String(h ?? '')
+        .trim()
+        .toLowerCase(),
+    )
+    .filter(Boolean)
   if (list.length === 0) return []
   const out = []
   for (const r of rows ?? []) {
@@ -174,7 +179,13 @@ function powershellPath(env = process.env) {
     const candidate = path.join(pf, ...rel)
     if (fs.existsSync(candidate)) return candidate
   }
-  return path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  return path.join(
+    env.SystemRoot || 'C:\\Windows',
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  )
 }
 
 /**
@@ -218,7 +229,11 @@ function exePathsFromShortcuts(product, env) {
   const walk = (dir, depth) => {
     if (depth > 3) return
     let entries = []
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
     for (const e of entries) {
       const p = path.join(dir, e.name)
       if (e.isDirectory()) walk(p, depth + 1)
@@ -226,7 +241,11 @@ function exePathsFromShortcuts(product, env) {
         e.name.toLowerCase().endsWith('.lnk') &&
         names.some((n) => e.name.toLowerCase().includes(n.toLowerCase()))
       ) {
-        try { found.push(...extractExePathsFromLnk(fs.readFileSync(p))) } catch { /* 跳过 */ }
+        try {
+          found.push(...extractExePathsFromLnk(fs.readFileSync(p)))
+        } catch {
+          /* 跳过 */
+        }
       }
     }
   }
@@ -253,7 +272,10 @@ export function resolveProductExe(product, env = process.env) {
     const parsed = JSON.parse(String(out).trim() || 'null')
     const rows = Array.isArray(parsed) ? parsed : parsed ? [parsed] : []
     const main = rows.find(
-      (r) => typeof r?.ExecutablePath === 'string' && r.ExecutablePath && !/--type=/.test(String(r.CommandLine ?? '')),
+      (r) =>
+        typeof r?.ExecutablePath === 'string' &&
+        r.ExecutablePath &&
+        !/--type=/.test(String(r.CommandLine ?? '')),
     )
     if (main) return main.ExecutablePath
   } catch {
@@ -317,10 +339,19 @@ export function exePathsFromAppPathsRegistry(product, env = process.env, opts = 
     "'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths\\');",
     `$paths | ForEach-Object { $v=(Get-ItemProperty -Path (Join-Path $_ '${image}') -Name '(default)' -ErrorAction SilentlyContinue).'(default)'; if ($v) { $v } }`,
   ].join(' ')
-  const execFn = opts.execFn ?? ((cmd, args) =>
-    execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 12_000, env }))
+  const execFn =
+    opts.execFn ??
+    ((cmd, args) =>
+      execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 12_000, env }))
   try {
-    const out = execFn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script])
+    const out = execFn(ps, [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      script,
+    ])
     return String(out)
       .split(/\r?\n/)
       .map((s) => s.trim())
@@ -337,8 +368,14 @@ function listFixedDriveRoots(env = process.env) {
     const ps = powershellPath(env)
     const s = execFileSync(
       ps,
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command',
-       'Get-CimInstance Win32_LogicalDisk -Filter DriveType=3 | Select-Object -ExpandProperty DeviceID'],
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        'Get-CimInstance Win32_LogicalDisk -Filter DriveType=3 | Select-Object -ExpandProperty DeviceID',
+      ],
       { encoding: 'utf8', windowsHide: true, timeout: 8000, env },
     )
     for (const line of String(s).split(/\r?\n/)) {
@@ -349,7 +386,9 @@ function listFixedDriveRoots(env = process.env) {
     /* PS 不可用时落到 SystemDrive */
   }
   if (out.length === 0) {
-    const sys = String(env.SystemDrive || 'C:').replace(/[\\/]+$/, '').toUpperCase()
+    const sys = String(env.SystemDrive || 'C:')
+      .replace(/[\\/]+$/, '')
+      .toUpperCase()
     if (sys) out.push(sys + ':\\')
   }
   return out
@@ -476,7 +515,8 @@ export function closeProduct(product, opts = {}) {
       /* 同上 */
     }
   }
-  if (waitOnce(Math.min(8000, waitMs))) return { wasRunning: true, closed: true, pids, forced: false }
+  if (waitOnce(Math.min(8000, waitMs)))
+    return { wasRunning: true, closed: true, pids, forced: false }
   /**
    * 还不退:客户端被设成"关闭即最小化到托盘",或有确认弹窗没人点 —— 这时它永远不会自己退。
    * 用户已经点过「写入并替换」并在确认框里被告知先存盘,授权是明确的;不强杀等于这个功能
@@ -490,7 +530,8 @@ export function closeProduct(product, opts = {}) {
       /* 已退出或无权 —— 由下方轮询给出最终判定 */
     }
   }
-  if (waitOnce(Math.min(8000, waitMs))) return { wasRunning: true, closed: true, pids, forced: true }
+  if (waitOnce(Math.min(8000, waitMs)))
+    return { wasRunning: true, closed: true, pids, forced: true }
   /**
    * 第四腿(2026-11-15 立):强杀在当前上下文也清零不了 —— 典型是切号跑在服务/RDP 上下文,
    * taskkill 报「没有对此进程的操作权限」(Trae 活在桌面用户会话里)。自动升级到跨会话终止:
@@ -540,7 +581,8 @@ export function closeProduct(product, opts = {}) {
  */
 export function launchProduct(exePath, opts = {}) {
   const env = opts.env ?? process.env
-  if (!exePath || !fs.existsSync(exePath)) return { launched: false, error: '拿不到客户端可执行文件路径', via: '' }
+  if (!exePath || !fs.existsSync(exePath))
+    return { launched: false, error: '拿不到客户端可执行文件路径', via: '' }
   const helper = opts.helperPath ?? ''
   const run = opts.run ?? execFileSync
   const waitMs = Number(opts.verifyWaitMs ?? 6000)
@@ -563,8 +605,10 @@ export function launchProduct(exePath, opts = {}) {
     let streak = 0
     for (;;) {
       const pids = probe()
-      if (pids === null) { unreadable = true; streak = 0 }
-      else if (pids.length > 0) {
+      if (pids === null) {
+        unreadable = true
+        streak = 0
+      } else if (pids.length > 0) {
         streak += 1
         if (streak >= need) return { launched: true, error: '' }
       } else streak = 0
@@ -595,17 +639,28 @@ export function launchProduct(exePath, opts = {}) {
       // 没有产品名可验时,抛错只能按失败如实回报 —— 不许把"没验"写成"起好了"(§0.3)
       // 并且**不再试 shell**:验不到"到底起没起",再发起一次等于可能给用户多开一个实例
       return threw
-        ? { launched: false, stopFallback: true, error: `主通道(${kind})发起失败:${threw}`, via: kind }
+        ? {
+            launched: false,
+            stopFallback: true,
+            error: `主通道(${kind})发起失败:${threw}`,
+            via: kind,
+          }
         : { launched: true, error: '', via: kind }
     }
     const checked = verify()
     if (checked.launched) return { launched: true, error: '', via: kind }
-    return { launched: false, error: threw ? `主通道(${kind})发起失败:${threw}` : checked.error, via: kind }
+    return {
+      launched: false,
+      error: threw ? `主通道(${kind})发起失败:${threw}` : checked.error,
+      via: kind,
+    }
   }
   const serviceIdentity =
     /\\systemprofile(\\|$)/i.test(String(env.USERPROFILE ?? '')) ||
     /\\ServiceProfiles(\\|$)/i.test(String(env.USERPROFILE ?? '')) ||
-    /(\$|^system$|^local service$|^network service$)/i.test(String(env.USERNAME ?? '').toLowerCase())
+    /(\$|^system$|^local service$|^network service$)/i.test(
+      String(env.USERNAME ?? '').toLowerCase(),
+    )
   try {
     let first
     let primaryKind = ''

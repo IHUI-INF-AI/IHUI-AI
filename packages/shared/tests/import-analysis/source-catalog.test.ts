@@ -7,6 +7,10 @@ import {
   CONVERSATION_IMPORT_ACCEPT,
   CONVERSATION_IMPORT_EXTENSIONS,
   CONVERSATION_IMPORT_MAX_FILE_SIZE,
+  CONVERSATION_IMPORT_PANEL_SOURCES,
+  formatConversationImportDateLabel,
+  toConversationImportHistoryStatus,
+  toConversationImportPanelSource,
 } from '../../src/import-analysis/source-catalog'
 
 describe('import-analysis source-catalog', () => {
@@ -22,5 +26,31 @@ describe('import-analysis source-catalog', () => {
 
   it('文件上限固定 20MB', () => {
     expect(CONVERSATION_IMPORT_MAX_FILE_SIZE).toBe(20 * 1024 * 1024)
+  })
+
+  it('面板来源词表五源齐备且与后缀/accept 同源', () => {
+    expect(CONVERSATION_IMPORT_PANEL_SOURCES.map((s) => s.value)).toEqual([
+      'claude_code',
+      'codex',
+      'cursor',
+      'aider',
+      'wechat',
+    ])
+    for (const spec of CONVERSATION_IMPORT_PANEL_SOURCES) {
+      expect(spec.labelKey).toMatch(/^conversationImport\.source/)
+      expect(spec.hintKey).toMatch(/^conversationImport\.source/)
+      expect(spec.extensions).toEqual(CONVERSATION_IMPORT_EXTENSIONS[spec.value])
+      expect(spec.accept).toBe(spec.extensions.join(','))
+    }
+  })
+
+  it('来源收窄/状态归一/日期标签共用同一判据', () => {
+    expect(toConversationImportPanelSource('wechat')).toBe('wechat')
+    expect(toConversationImportPanelSource('chatgpt')).toBeUndefined()
+    expect(toConversationImportHistoryStatus('partial')).toBe('partial')
+    expect(toConversationImportHistoryStatus('weird')).toBe('unknown')
+    expect(formatConversationImportDateLabel('2026-09-20T10:00:00.000Z')).toBe('2026-09-20')
+    expect(formatConversationImportDateLabel('not-a-date-xxxxx')).toBe('not-a-date')
+    expect(formatConversationImportDateLabel(null)).toBe('')
   })
 })

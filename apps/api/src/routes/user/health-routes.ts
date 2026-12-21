@@ -721,7 +721,12 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         .send(error(quotaStatus, quota.message ?? 'AI 配额不足', quota.errorCode))
     }
 
-    const model = resolveDefaultChatModel()
+    // 2026-12-21: 实测默认末位链 mimo/glm/pollinations 在生产号池均 502/401，
+    // 直接落到本地结构知识兜底；健康问答显式走 ai-service 当前默认且实测可用的免费档。
+    // 需要换模型时用 HEALTH_CHAT_MODEL 覆盖，不依赖全局兜底链的保鲜状态。
+    const model = resolveDefaultChatModel(
+      process.env.HEALTH_CHAT_MODEL?.trim() || 'openrouter/nemotron-3.5-lightning:free',
+    )
     const promptForEstimate = [systemPrompt, ...history.map((h) => h.content), message].join('\n')
     if (
       !(await ensureLlmPointsBalance(
@@ -786,7 +791,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       const resp = await aiServiceFetch(request, '/api/llm/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        timeoutMs: 20_000,
+        // 健康回答最多 1200 tokens，免费档排队/冷启动可能超过 20s；响应头已提前
+        // 通过 reply.hijack() 发出，不受网关 8s 响应头超时约束，这里留足 60s。
+        timeoutMs: 60_000,
         body: JSON.stringify({
           messages: [
             { role: 'system', content: systemPrompt },

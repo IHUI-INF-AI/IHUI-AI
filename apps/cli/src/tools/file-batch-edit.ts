@@ -375,9 +375,14 @@ export function recycleDeleteSingleFile(workspacePath: string, abs: string): voi
  * 目录整体回收(worktree 兜底腿用):同盘 rename 可逆 ⇒ 现场可恢复。
  * Windows 句柄占用时 renameSync 会抛(EBUSY/EPERM),调用方据此回落 rmSync —— 该兜底腿不得摘除。
  */
+/** 回收站目录名清洗(唯一出口):仅保留字母数字点下划线短横,空名回落 dir,最长 60 字符。 */
+export function trashDirLabel(label: string): string {
+  return (label.replace(/[^A-Za-z0-9._-]/g, '_') || 'dir').slice(0, 60);
+}
+
 export function stashDirToTrash(workspacePath: string, absDir: string, label: string): string {
   const trashId = crypto.randomUUID();
-  const safeLabel = (label.replace(/[^A-Za-z0-9._-]/g, '_') || 'dir').slice(0, 60);
+  const safeLabel = trashDirLabel(label);
   const trashPath = path.join(getDeleteTrashDir(workspacePath), trashId, safeLabel);
   fs.mkdirSync(path.dirname(trashPath), { recursive: true });
   fs.renameSync(absDir, trashPath);

@@ -15,6 +15,7 @@ import {
 } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
+  NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
   newsReportToMarkdown,
   type NewsReportItem,
@@ -23,7 +24,7 @@ import {
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
+const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
 
 function ReportItemCard({
   item,

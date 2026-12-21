@@ -30,6 +30,10 @@ import { dbRead } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, parseOrThrow } from '../utils/response.js'
 import { relayCostCentsColumnSql } from '../services/relay-cost.js'
+import {
+  FREE_PROVIDER_PREFIXES,
+  isFreeProviderModel as sharedIsFreeProviderModel,
+} from '../services/free-provider-prefixes.js'
 
 // =============================================================================
 // 响应类型(精确,对齐前端 apps/web/src/hooks/use-earnings.ts)
@@ -69,39 +73,8 @@ export interface ConversionStageStat {
 // 常量
 // =============================================================================
 
-/**
- * 免费 provider 前缀(与 relay-billing-service.FREE_PROVIDER_PREFIXES 对齐)。
- * 命中即视为"免费模型引流"渠道(用户调用过免费 provider 的 LLM)。
- */
-const FREE_PROVIDER_PREFIXES = [
-  'cloudflare/',
-  '@cf/',
-  'github/',
-  'huggingface/',
-  'pollinations/',
-  'llm7/',
-  'ovh/',
-  'aihorde/',
-  'reka/',
-  'routeway/',
-  'bazaarlink/',
-  'ainative/',
-  'opencode/',
-  'vercel/',
-  'modal/',
-  'inferencenet/',
-  'nlpcloud/',
-  'scaleway/',
-  'alibaba-intl/',
-]
-
-/**
- * 判断 model 名是否属于免费 provider(引流渠道判定)。
- * 大小写不敏感(对齐 relay-billing-service.isFreeProvider)。
- */
 export function isFreeProviderModel(model: string): boolean {
-  const m = model.toLowerCase()
-  return FREE_PROVIDER_PREFIXES.some((p) => m.startsWith(p))
+  return sharedIsFreeProviderModel(model)
 }
 
 /**

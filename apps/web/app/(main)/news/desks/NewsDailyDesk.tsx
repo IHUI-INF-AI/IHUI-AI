@@ -10,6 +10,7 @@ import { Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
+  NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
   newsReportToMarkdown,
   type NewsReportKind,
@@ -20,7 +21,7 @@ import { NewsRichDigest } from '../NewsRichDigest'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
-const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
+const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return ''

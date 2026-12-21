@@ -35,6 +35,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_NATIVE_DIALOG=1 git commit ...
  */
+import { assertOk as ok } from './lib/script-utils.mjs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { COLORS as C } from './lib/logger.mjs'
@@ -152,7 +153,9 @@ export async function run({ staged, worktree }) {
     )
   }
   for (const r of reports) {
-    console.log(`${r.over > 0 ? C.red : C.yellow}${r.file}${C.reset}  ${r.over > 0 ? `超出 HEAD 基线 ${r.base}` : `存量 ${r.items.length}`}`)
+    console.log(
+      `${r.over > 0 ? C.red : C.yellow}${r.file}${C.reset}  ${r.over > 0 ? `超出 HEAD 基线 ${r.base}` : `存量 ${r.items.length}`}`,
+    )
     for (const h of r.items) {
       console.log(
         `  ${C.dim}行 ${h.line}:${h.col}${C.reset} ${h.level === 'blocking' ? C.red : C.dim}[${h.level === 'blocking' ? 'BLOCKING' : '存量'}] [${h.form}:${h.name}]${C.reset} ${h.snippet}`,
@@ -161,7 +164,9 @@ export async function run({ staged, worktree }) {
     console.log('')
   }
   console.log(`${C.dim}修复方法:${C.reset}`)
-  console.log(`  1. 确认框:web 用 useConfirm() 的 confirm({title, description, variant}) 或 confirmDialog();`)
+  console.log(
+    `  1. 确认框:web 用 useConfirm() 的 confirm({title, description, variant}) 或 confirmDialog();`,
+  )
   console.log(`     小程序/RN 用项目自有 Dialog 组件,不得引 window.confirm。`)
   console.log(`  2. 输入框:用自有 Dialog + TextField;提示用 Tooltip(§4 同时禁 title 原生提示)。`)
   console.log(`  3. 详细规则见 AGENTS.md 第 4 节"禁用原生提示窗(强制)"。`)
@@ -178,10 +183,6 @@ export async function run({ staged, worktree }) {
     )
   }
   return 0
-}
-
-function ok(cond, msg) {
-  if (!cond) throw new Error(msg || '断言不成立')
 }
 
 /**
@@ -271,5 +272,11 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { scanNativeCalls, countNativeCalls, hasLocalBinding, selfTest, PREFILTER_RE }
+export const __test__ = {
+  scanNativeCalls,
+  countNativeCalls,
+  hasLocalBinding,
+  selfTest,
+  PREFILTER_RE,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

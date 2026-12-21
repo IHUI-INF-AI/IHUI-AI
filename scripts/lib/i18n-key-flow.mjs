@@ -29,6 +29,7 @@
  *     所以定不出作用域就是未判定,不猜。
  */
 
+import { lineNumberAt as lineOf } from './script-utils.mjs'
 import { maskComments, blankStrings } from './code-mask.mjs'
 
 /** 翻译函数的成员调用形态 —— 与门里 extractKeysByVar 认的那一支逐字相同,不另立一套 */
@@ -78,12 +79,6 @@ export function translationConsumesReader(src, varName, reader) {
 }
 
 /** 行号(1 起)。遮噪两遍都不动换行 ⇒ 在 masked 上数换行就是原文件行号。 */
-function lineOf(text, index) {
-  let line = 1
-  const upto = Math.min(index, text.length)
-  for (let i = 0; i < upto; i++) if (text[i] === '\n') line += 1
-  return line
-}
 
 /** 片段的单行化摘要(报未判定时要点名形态,但不能把整段代码喷进日志) */
 function snippetOf(masked, start, end) {
@@ -408,7 +403,8 @@ export function traceKeyFlow(src, varNames = []) {
       .filter((f) => f.body && idx >= f.body.start && idx <= f.body.end)
       .sort((a, b) => b.body.start - a.body.start)
   /** 这条语句是不是某个具名函数的**定义头部**(定义行不像调用点) */
-  const inHeaderOf = (idx) => fns.some((f) => f.headerRange && idx >= f.headerRange[0] && idx < f.headerRange[1])
+  const inHeaderOf = (idx) =>
+    fns.some((f) => f.headerRange && idx >= f.headerRange[0] && idx < f.headerRange[1])
   /** 绑定名所在的作用域所有者:最近的具名函数,没有就是模块层(null) */
   const ownerOf = (idx) => ctxChainAt(idx)[0] || null
 
@@ -561,7 +557,13 @@ export function traceKeyFlow(src, varNames = []) {
           why: `${setter}(...) 的实参是动态值(${cls.text || cls.kind}),键名可能是拼接/模板 ⇒ 未判定`,
         })
       else
-        pending.push({ kind: 'body-unresolved', target: to, line, snippet, why: `${setter}(...) 括号配不平` })
+        pending.push({
+          kind: 'body-unresolved',
+          target: to,
+          line,
+          snippet,
+          why: `${setter}(...) 括号配不平`,
+        })
     }
   }
 
@@ -571,7 +573,8 @@ export function traceKeyFlow(src, varNames = []) {
     let k
     while ((k = re.exec(sk)) !== null) {
       if (!prefixOk(sk, k.index)) continue
-      if (fn.headerRange && k.index >= fn.headerRange[0] && k.index < fn.headerRange[1] + 1) continue
+      if (fn.headerRange && k.index >= fn.headerRange[0] && k.index < fn.headerRange[1] + 1)
+        continue
       const open = re.lastIndex - 1
       const { args, ok } = splitArgs(sk, open)
       if (!args.length) continue
@@ -646,7 +649,8 @@ export function traceKeyFlow(src, varNames = []) {
         why: `${s.varName}(...) 取自 ${locs.join(', ')},而它在本文件内没有任何赋值来源 ⇒ 未判定,不记为"该处无键"`,
       })
     }
-    for (const key of found) keys.push({ key, varName: s.varName, line: s.line, via: locs.join('|') || 'inline' })
+    for (const key of found)
+      keys.push({ key, varName: s.varName, line: s.line, via: locs.join('|') || 'inline' })
   }
 
   // ── 6. 只把"流得进汇点"的缺口升为未判定 ──────────────────────────────
@@ -672,7 +676,13 @@ export function traceKeyFlow(src, varNames = []) {
   for (const p of pending) {
     if (!reachesSink(p.target)) continue
     if (undetermined.some((u) => u.kind === p.kind && u.line === p.line)) continue
-    undetermined.push({ kind: p.kind, varName: varNames.join('/'), line: p.line, snippet: p.snippet, why: p.why })
+    undetermined.push({
+      kind: p.kind,
+      varName: varNames.join('/'),
+      line: p.line,
+      snippet: p.snippet,
+      why: p.why,
+    })
   }
   // 同名两处定义:只有在它确实接着某个汇点时才点名(否则两个无关组件重名也会刷未判定)。
   // 认不出哪一处被调用 = 不合并两处的键集 = 这一档没判完,如实报出而不是挑一个猜。
@@ -733,7 +743,8 @@ function exprExtent(sk, from) {
     else if (c === ')' || c === ']' || c === '}') {
       if (depth === 0) return { args: { start: from, end: i }, ok: true }
       depth -= 1
-    } else if (depth === 0 && (c === ',' || c === ';')) return { args: { start: from, end: i }, ok: true }
+    } else if (depth === 0 && (c === ',' || c === ';'))
+      return { args: { start: from, end: i }, ok: true }
   }
   return { args: { start: from, end: sk.length }, ok: false }
 }

@@ -39,6 +39,7 @@
  *
  * 退出码:0 通过 / 1 检查失败 / 2 脚本自身异常。
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -65,21 +66,47 @@ const GUARD_KINDS = {
 }
 /** 与 capability-catalog.ts 的 LEGACY_DATA_CLASS_ALIASES 保持一致。 */
 const DATA_CLASS_ALIASES = { 'self-metadata-implicit': 'compute' }
-const ARTIFACT_FIELDS = ['domain', 'dataClass', 'risk', 'billable', 'thirdPartyEligible', 'idempotencyRequired', 'description', 'routes', 'tools', 'rate']
+const ARTIFACT_FIELDS = [
+  'domain',
+  'dataClass',
+  'risk',
+  'billable',
+  'thirdPartyEligible',
+  'idempotencyRequired',
+  'description',
+  'routes',
+  'tools',
+  'rate',
+]
 
 // ═════════════════════════ 底层扫描器(纯函数,零依赖) ═════════════════════════
 const WS_CHARS = new Set([' ', '\t', '\n', '\r', '\f', '\v'])
-const REGEX_PREV = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}', ';', '+', '-', '*', '%', '~', '^', '<', '>'])
+const REGEX_PREV = new Set([
+  '(',
+  ',',
+  '=',
+  ':',
+  '[',
+  '!',
+  '&',
+  '|',
+  '?',
+  '{',
+  '}',
+  ';',
+  '+',
+  '-',
+  '*',
+  '%',
+  '~',
+  '^',
+  '<',
+  '>',
+])
 
 function skipWs(src, i) {
   while (i < src.length && WS_CHARS.has(src[i])) i += 1
   return i
-}
-
-function lineOf(src, index) {
-  let line = 1
-  for (let i = 0; i < index && i < src.length; i += 1) if (src.charCodeAt(i) === 10) line += 1
-  return line
 }
 
 function readString(src, i) {
@@ -108,7 +135,10 @@ function readRegex(src, i) {
   let inClass = false
   while (j < src.length) {
     const ch = src[j]
-    if (ch === '\\') { j += 2; continue }
+    if (ch === '\\') {
+      j += 2
+      continue
+    }
     if (ch === '\n') break
     if (ch === '[') inClass = true
     else if (ch === ']') inClass = false
@@ -139,7 +169,10 @@ function stripComments(src) {
   while (i < src.length) {
     const ch = src[i]
     if (ch === '/' && src[i + 1] === '/') {
-      while (i < src.length && src[i] !== '\n') { out[i] = ' '; i += 1 }
+      while (i < src.length && src[i] !== '\n') {
+        out[i] = ' '
+        i += 1
+      }
       continue
     }
     if (ch === '/' && src[i + 1] === '*') {
@@ -152,8 +185,14 @@ function stripComments(src) {
       i += 2
       continue
     }
-    if (ch === "'" || ch === '"' || ch === '`') { i = readString(src, i).end; continue }
-    if (ch === '/' && isRegexStart(src, i)) { i = readRegex(src, i).end; continue }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      i = readString(src, i).end
+      continue
+    }
+    if (ch === '/' && isRegexStart(src, i)) {
+      i = readRegex(src, i).end
+      continue
+    }
     i += 1
   }
   return out.join('')
@@ -166,9 +205,19 @@ function readExpression(src, i, stops) {
   let depth = 0
   while (j < src.length) {
     const ch = src[j]
-    if (ch === "'" || ch === '"' || ch === '`') { j = readString(src, j).end; continue }
-    if (ch === '/' && isRegexStart(src, j)) { j = readRegex(src, j).end; continue }
-    if (ch === '(' || ch === '[' || ch === '{') { depth += 1; j += 1; continue }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      j = readString(src, j).end
+      continue
+    }
+    if (ch === '/' && isRegexStart(src, j)) {
+      j = readRegex(src, j).end
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') {
+      depth += 1
+      j += 1
+      continue
+    }
     if (ch === ')' || ch === ']' || ch === '}') {
       if (depth === 0) break
       depth -= 1
@@ -187,26 +236,49 @@ function parseObject(src, i) {
   for (;;) {
     j = skipWs(src, j)
     if (j >= src.length) break
-    if (src[j] === '}') { j += 1; break }
-    const before = j
-    if (src.slice(j, j + 3) === '...') { j = readExpression(src, j + 3, ',}').end; continue }
-    let key = null
-    if (src[j] === "'" || src[j] === '"') { const r = readString(src, j); key = r.value; j = r.end }
-    else {
-      const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(j))
-      if (m) { key = m[0]; j += m[0].length }
+    if (src[j] === '}') {
+      j += 1
+      break
     }
-    if (key === null) { j = readExpression(src, j, ',}').end }
-    else {
+    const before = j
+    if (src.slice(j, j + 3) === '...') {
+      j = readExpression(src, j + 3, ',}').end
+      continue
+    }
+    let key = null
+    if (src[j] === "'" || src[j] === '"') {
+      const r = readString(src, j)
+      key = r.value
+      j = r.end
+    } else {
+      const m = /^[A-Za-z_$][\w$]*/.exec(src.slice(j))
+      if (m) {
+        key = m[0]
+        j += m[0].length
+      }
+    }
+    if (key === null) {
+      j = readExpression(src, j, ',}').end
+    } else {
       j = skipWs(src, j)
       if (src[j] === '?') j += 1
-      if (src[j] === ':') { const v = parseValue(src, j + 1, ',}'); obj[key] = v.value; j = v.end }
-      else if (src[j] === '(' || src[j] === '<') { j = readExpression(src, j, ',}').end }
-      else obj[key] = { __raw: key }
+      if (src[j] === ':') {
+        const v = parseValue(src, j + 1, ',}')
+        obj[key] = v.value
+        j = v.end
+      } else if (src[j] === '(' || src[j] === '<') {
+        j = readExpression(src, j, ',}').end
+      } else obj[key] = { __raw: key }
     }
     j = skipWs(src, j)
-    if (src[j] === ',') { j += 1; continue }
-    if (src[j] === '}') { j += 1; break }
+    if (src[j] === ',') {
+      j += 1
+      continue
+    }
+    if (src[j] === '}') {
+      j += 1
+      break
+    }
     if (j === before) j += 1
   }
   return { value: obj, end: j }
@@ -218,13 +290,22 @@ function parseList(src, i, open, close, stops) {
   for (;;) {
     j = skipWs(src, j)
     if (j >= src.length) break
-    if (src[j] === close) { j += 1; break }
+    if (src[j] === close) {
+      j += 1
+      break
+    }
     const before = j
     const v = parseValue(src, j, stops)
     items.push(v.value)
     j = skipWs(src, v.end)
-    if (src[j] === ',') { j += 1; continue }
-    if (src[j] === close) { j += 1; break }
+    if (src[j] === ',') {
+      j += 1
+      continue
+    }
+    if (src[j] === close) {
+      j += 1
+      break
+    }
     if (j === before) j += 1
   }
   return { items, end: j }
@@ -240,26 +321,48 @@ function parseValue(src, i, stops = ',)}]') {
   const start = skipWs(src, i)
   const ch = src[start]
   if (ch === undefined) return { value: undefined, end: start, text: '' }
-  if (ch === '{') { const r = parseObject(src, start); return { value: r.value, end: r.end, text: src.slice(start, r.end) } }
-  if (ch === '[') { const r = parseArray(src, start); return { value: r.value, end: r.end, text: src.slice(start, r.end) } }
+  if (ch === '{') {
+    const r = parseObject(src, start)
+    return { value: r.value, end: r.end, text: src.slice(start, r.end) }
+  }
+  if (ch === '[') {
+    const r = parseArray(src, start)
+    return { value: r.value, end: r.end, text: src.slice(start, r.end) }
+  }
   if (ch === "'" || ch === '"' || ch === '`') {
     const r = readString(src, start)
-    return { value: r.dynamic ? { __raw: src.slice(start, r.end) } : r.value, end: r.end, text: src.slice(start, r.end) }
+    return {
+      value: r.dynamic ? { __raw: src.slice(start, r.end) } : r.value,
+      end: r.end,
+      text: src.slice(start, r.end),
+    }
   }
   if (ch === '/' && isRegexStart(src, start)) {
     const r = readRegex(src, start)
-    return { value: { __regex: true, source: r.source, flags: r.flags }, end: r.end, text: src.slice(start, r.end) }
+    return {
+      value: { __regex: true, source: r.source, flags: r.flags },
+      end: r.end,
+      text: src.slice(start, r.end),
+    }
   }
   const num = /^-?[\d][\d_]*(?:\.[\d_]+)?(?:e[-+]?\d+)?/i.exec(src.slice(start))
-  if (num) return { value: Number(num[0].replace(/_/g, '')), end: start + num[0].length, text: num[0] }
+  if (num)
+    return { value: Number(num[0].replace(/_/g, '')), end: start + num[0].length, text: num[0] }
   const id = /^[A-Za-z_$][\w$]*/.exec(src.slice(start))
   if (id) {
     let k = start + id[0].length
-    if (src[k] === '<') { const gt = src.indexOf('>', k); if (gt > 0) k = gt + 1 }
+    if (src[k] === '<') {
+      const gt = src.indexOf('>', k)
+      if (gt > 0) k = gt + 1
+    }
     const after = skipWs(src, k)
     if (src[after] === '(') {
       const r = parseList(src, after, '(', ')', ',)')
-      return { value: { __call: true, name: id[0], args: r.items }, end: r.end, text: src.slice(start, r.end) }
+      return {
+        value: { __call: true, name: id[0], args: r.items },
+        end: r.end,
+        text: src.slice(start, r.end),
+      }
     }
     if (id[0] === 'true') return { value: true, end: after, text: 'true' }
     if (id[0] === 'false') return { value: false, end: after, text: 'false' }
@@ -285,7 +388,8 @@ function findExportInit(stripped, name) {
 function parseCatalogEntries(tsSource) {
   const code = stripComments(tsSource)
   const start = findExportInit(code, 'CAPABILITY_CATALOG')
-  if (start < 0 || code[start] !== '[') throw new Error(`未能定位 export const CAPABILITY_CATALOG = [ ... ](${CATALOG_TS_REL})`)
+  if (start < 0 || code[start] !== '[')
+    throw new Error(`未能定位 export const CAPABILITY_CATALOG = [ ... ](${CATALOG_TS_REL})`)
   const parsed = parseArray(code, start)
   const entries = []
   for (const item of parsed.value) {
@@ -321,14 +425,22 @@ function parseRateProfiles(tsSource) {
   const parsed = parseObject(code, start)
   const out = {}
   for (const [risk, v] of Object.entries(parsed.value ?? {})) {
-    if (v && !isRaw(v)) out[risk] = { rpm: v.rpm, burst: v.burst, dailyCalls: v.dailyCalls, concurrent: v.concurrent, maxDurationMs: v.maxDurationMs }
+    if (v && !isRaw(v))
+      out[risk] = {
+        rpm: v.rpm,
+        burst: v.burst,
+        dailyCalls: v.dailyCalls,
+        concurrent: v.concurrent,
+        maxDurationMs: v.maxDurationMs,
+      }
   }
   return Object.keys(out).length > 0 ? out : null
 }
 
 function parseArtifact(jsonText) {
   const raw = JSON.parse(jsonText)
-  if (!raw || !Array.isArray(raw.capabilities)) throw new Error(`${MANIFEST_JSON_REL} 缺少 capabilities 数组`)
+  if (!raw || !Array.isArray(raw.capabilities))
+    throw new Error(`${MANIFEST_JSON_REL} 缺少 capabilities 数组`)
   return raw
 }
 
@@ -358,13 +470,19 @@ function compareWithCatalog(entries, rateProfiles, manifest) {
   for (const entry of entries) {
     tsScopes.add(entry.scope)
     const cap = jsonIndex.get(entry.scope)
-    if (!cap) { result.missing.push(entry.scope); continue }
+    if (!cap) {
+      result.missing.push(entry.scope)
+      continue
+    }
     const expected = expectedArtifactEntry(entry, rateProfiles)
     for (const field of ARTIFACT_FIELDS) {
       if (field === 'rate' && !rateProfiles) continue
-      const a = JSON.stringify(expected[field] ?? (field === 'tools' || field === 'routes' ? [] : expected[field]))
+      const a = JSON.stringify(
+        expected[field] ?? (field === 'tools' || field === 'routes' ? [] : expected[field]),
+      )
       const b = JSON.stringify(cap[field])
-      if (a !== b) result.drift.push({ scope: entry.scope, field, ts: expected[field], artifact: cap[field] })
+      if (a !== b)
+        result.drift.push({ scope: entry.scope, field, ts: expected[field], artifact: cap[field] })
     }
   }
   for (const scope of jsonIndex.keys()) if (!tsScopes.has(scope)) result.extra.push(scope)
@@ -397,10 +515,23 @@ function collectGuardCalls(code) {
           const pattern = r.pattern && r.pattern.__regex ? r.pattern : null
           if (!scope) continue
           scopes.push(scope)
-          rules.push({ scope, patternSource: pattern ? pattern.source : null, flags: pattern ? pattern.flags : '', methods: Array.isArray(r.methods) ? r.methods.filter((x) => typeof x === 'string') : [] })
+          rules.push({
+            scope,
+            patternSource: pattern ? pattern.source : null,
+            flags: pattern ? pattern.flags : '',
+            methods: Array.isArray(r.methods) ? r.methods.filter((x) => typeof x === 'string') : [],
+          })
         }
       }
-      calls.push({ fn, kind, scopes, rules, index: nameStart, line: lineOf(code, nameStart), text: parsed.text })
+      calls.push({
+        fn,
+        kind,
+        scopes,
+        rules,
+        index: nameStart,
+        line: lineOf(code, nameStart),
+        text: parsed.text,
+      })
       const varRe = new RegExp(`(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*${fn}\\s*\\(`)
       const vm = varRe.exec(code.slice(0, nameStart + fn.length + 1))
       if (vm) localVars.set(vm[1], calls[calls.length - 1])
@@ -428,8 +559,10 @@ function collectPreHandlerHooks(code, localVars) {
     const text = parts[1] ?? ''
     if (!referencesGuard(text, localVars)) continue
     const kinds = new Set()
-    for (const [fn, kind] of Object.entries(GUARD_KINDS)) if (new RegExp(`\\b${fn}\\s*\\(`).test(text)) kinds.add(kind)
-    for (const [name, call] of localVars) if (new RegExp(`\\b${name}\\b`).test(text)) kinds.add(call.kind)
+    for (const [fn, kind] of Object.entries(GUARD_KINDS))
+      if (new RegExp(`\\b${fn}\\s*\\(`).test(text)) kinds.add(kind)
+    for (const [name, call] of localVars)
+      if (new RegExp(`\\b${name}\\b`).test(text)) kinds.add(call.kind)
     hooks.push({ index: m.index, line: lineOf(code, m.index), text, kinds: [...kinds] })
   }
   return hooks
@@ -437,7 +570,10 @@ function collectPreHandlerHooks(code, localVars) {
 
 function extractHandlers(code) {
   const handlers = []
-  const re = new RegExp(`(?:^|[^.\\w$])(?:server|app|fastify|instance)\\.(${HANDLER_METHODS.join('|')})\\s*\\(`, 'g')
+  const re = new RegExp(
+    `(?:^|[^.\\w$])(?:server|app|fastify|instance)\\.(${HANDLER_METHODS.join('|')})\\s*\\(`,
+    'g',
+  )
   let m
   while ((m = re.exec(code))) {
     const method = m[1].toUpperCase()
@@ -447,12 +583,24 @@ function extractHandlers(code) {
     if (method === 'ROUTE') {
       const opts = args[0] && !isRaw(args[0]) ? args[0] : {}
       const url = asString(opts.url) ?? firstString(argTexts[0], 'url')
-      const httpMethod = (asString(opts.method) ?? firstString(argTexts[0], 'method') ?? 'ANY').toUpperCase()
-      if (url) handlers.push({ method: httpMethod, path: url, optionsText: argTexts[0] ?? '', index: m.index, line: lineOf(code, m.index) })
+      const httpMethod = (
+        asString(opts.method) ??
+        firstString(argTexts[0], 'method') ??
+        'ANY'
+      ).toUpperCase()
+      if (url)
+        handlers.push({
+          method: httpMethod,
+          path: url,
+          optionsText: argTexts[0] ?? '',
+          index: m.index,
+          line: lineOf(code, m.index),
+        })
       continue
     }
     const path = typeof args[0] === 'string' ? args[0] : null
-    const optsText = argTexts.length > 1 && argTexts[1].trimStart().startsWith('{') ? argTexts[1] : ''
+    const optsText =
+      argTexts.length > 1 && argTexts[1].trimStart().startsWith('{') ? argTexts[1] : ''
     handlers.push({
       method,
       path,
@@ -474,11 +622,20 @@ function splitArgTexts(code, openParenIdx) {
   let segStart = j
   while (j < code.length) {
     const ch = code[j]
-    if (ch === "'" || ch === '"' || ch === '`') { j = readString(code, j).end; continue }
-    if (ch === '/' && isRegexStart(code, j)) { j = readRegex(code, j).end; continue }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      j = readString(code, j).end
+      continue
+    }
+    if (ch === '/' && isRegexStart(code, j)) {
+      j = readRegex(code, j).end
+      continue
+    }
     if (ch === '(' || ch === '[' || ch === '{') depth += 1
     else if (ch === ')' || ch === ']' || ch === '}') {
-      if (ch === ')' && depth === 0) { out.push(code.slice(segStart, j)); break }
+      if (ch === ')' && depth === 0) {
+        out.push(code.slice(segStart, j))
+        break
+      }
       depth -= 1
     } else if (ch === ',' && depth === 0) {
       out.push(code.slice(segStart, j))
@@ -512,8 +669,10 @@ function analyzeRouteFile({ relPath, source, prefixes = [''] }) {
     let covered = null
     if (h.optionsText && referencesGuard(h.optionsText, localVars)) {
       const kinds = new Set()
-      for (const [fn, kind] of Object.entries(GUARD_KINDS)) if (new RegExp(`\\b${fn}\\s*\\(`).test(h.optionsText)) kinds.add(kind)
-      for (const [name, call] of localVars) if (new RegExp(`\\b${name}\\b`).test(h.optionsText)) kinds.add(call.kind)
+      for (const [fn, kind] of Object.entries(GUARD_KINDS))
+        if (new RegExp(`\\b${fn}\\s*\\(`).test(h.optionsText)) kinds.add(kind)
+      for (const [name, call] of localVars)
+        if (new RegExp(`\\b${name}\\b`).test(h.optionsText)) kinds.add(call.kind)
       covered = { via: 'preHandler', kinds: [...kinds] }
     } else if (fileLevel) {
       covered = { via: 'plugin-addHook', kinds: [...new Set(hooks.flatMap((h) => h.kinds))] }
@@ -525,7 +684,8 @@ function analyzeRouteFile({ relPath, source, prefixes = [''] }) {
       line: h.line,
       candidates: prefixes.map((p) => joinPath(p, h.path ?? '')),
       covered,
-      guardedOnlyByDeclare: !!covered && covered.kinds.length > 0 && covered.kinds.every((k) => k === 'declare'),
+      guardedOnlyByDeclare:
+        !!covered && covered.kinds.length > 0 && covered.kinds.every((k) => k === 'declare'),
     }
   })
   return {
@@ -533,9 +693,15 @@ function analyzeRouteFile({ relPath, source, prefixes = [''] }) {
     handlers: analyzed,
     uncovered: analyzed.filter((h) => !h.covered),
     declareOnly: analyzed.filter((h) => h.guardedOnlyByDeclare),
-    guardScopes: calls.flatMap((c) => c.scopes.map((s) => ({ scope: s, kind: c.kind, line: c.line }))),
+    guardScopes: calls.flatMap((c) =>
+      c.scopes.map((s) => ({ scope: s, kind: c.kind, line: c.line })),
+    ),
     thirdPartyRules: allRules
-      .filter((r) => r.patternSource && /^\/v1(\/|$)/.test(r.patternSource.replace(/\\\//g, '/').replace(/^\^/, '')))
+      .filter(
+        (r) =>
+          r.patternSource &&
+          /^\/v1(\/|$)/.test(r.patternSource.replace(/\\\//g, '/').replace(/^\^/, '')),
+      )
       .map((r) => r.scope),
     localGuardVarCount: localVars.size,
     hookCount: hooks.length,
@@ -642,7 +808,9 @@ function buildPrefixMap(fileSources) {
 }
 
 function resolveModuleRel(importerRel, spec) {
-  const base = resolve(dirname(join(ROOT, importerRel)), spec).replace(/\\/g, '/').replace(/\.[cm]?[jt]sx?$/, '')
+  const base = resolve(dirname(join(ROOT, importerRel)), spec)
+    .replace(/\\/g, '/')
+    .replace(/\.[cm]?[jt]sx?$/, '')
   for (const cand of [`${base}.ts`, `${base}.mts`, `${base}/index.ts`]) {
     if (existsSync(cand)) return cand.slice(ROOT.replace(/\\/g, '/').length + 1)
   }
@@ -651,13 +819,22 @@ function resolveModuleRel(importerRel, spec) {
 
 function listTsFiles(dirAbs, out = []) {
   let entries = []
-  try { entries = readdirSync(dirAbs) } catch { return out }
+  try {
+    entries = readdirSync(dirAbs)
+  } catch {
+    return out
+  }
   for (const name of entries) {
     const abs = join(dirAbs, name)
     let st
-    try { st = statSync(abs) } catch { continue }
-    if (st.isDirectory()) { if (!isExcludedDirName(name)) listTsFiles(abs, out) }
-    else if (/\.m?ts$/.test(name) && !/\.d\.ts$/.test(name)) out.push(abs)
+    try {
+      st = statSync(abs)
+    } catch {
+      continue
+    }
+    if (st.isDirectory()) {
+      if (!isExcludedDirName(name)) listTsFiles(abs, out)
+    } else if (/\.m?ts$/.test(name) && !/\.d\.ts$/.test(name)) out.push(abs)
   }
   return out
 }
@@ -666,19 +843,63 @@ function listTsFiles(dirAbs, out = []) {
 function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, registry }) {
   const failures = []
   const warnings = []
-  const stats = { catalogScopes: entries.length, artifactScopes: artifact ? artifact.capabilities.length : 0, filesScanned: routeFiles.length, handlers: 0, covered: 0, declareOnly: 0, uncovered: 0, referencedScopes: 0, unknownScopes: 0, platformLeaks: 0, declaredRoutes: 0, staleDeclaredRoutes: 0 }
+  const stats = {
+    catalogScopes: entries.length,
+    artifactScopes: artifact ? artifact.capabilities.length : 0,
+    filesScanned: routeFiles.length,
+    handlers: 0,
+    covered: 0,
+    declareOnly: 0,
+    uncovered: 0,
+    referencedScopes: 0,
+    unknownScopes: 0,
+    platformLeaks: 0,
+    declaredRoutes: 0,
+    staleDeclaredRoutes: 0,
+  }
 
   // ── A 产物一致性 ──
-  if (artifactError) failures.push({ check: 'A', code: 'ARTIFACT_INVALID', message: `产物无法解析: ${artifactError}` })
-  else if (!artifact) failures.push({ check: 'A', code: 'ARTIFACT_MISSING', message: `产物缺失: ${MANIFEST_JSON_REL} —— 运行 pnpm capabilities:export 生成后提交` })
+  if (artifactError)
+    failures.push({
+      check: 'A',
+      code: 'ARTIFACT_INVALID',
+      message: `产物无法解析: ${artifactError}`,
+    })
+  else if (!artifact)
+    failures.push({
+      check: 'A',
+      code: 'ARTIFACT_MISSING',
+      message: `产物缺失: ${MANIFEST_JSON_REL} —— 运行 pnpm capabilities:export 生成后提交`,
+    })
   else {
     const cmp = compareWithCatalog(entries, rateProfiles, artifact)
-    if (cmp.missing.length) failures.push({ check: 'A', code: 'ARTIFACT_MISSING_SCOPES', message: `产物缺少 ${cmp.missing.length} 个 scope: ${cmp.missing.join(', ')}`, scopes: cmp.missing })
-    if (cmp.extra.length) failures.push({ check: 'A', code: 'ARTIFACT_EXTRA_SCOPES', message: `产物多出 ${cmp.extra.length} 个 scope(目录已删): ${cmp.extra.join(', ')}`, scopes: cmp.extra })
-    for (const d of cmp.drift) failures.push({ check: 'A', code: 'ARTIFACT_DRIFT', message: `字段漂移 ${d.scope}.${d.field}: 目录=${JSON.stringify(d.ts)} 产物=${JSON.stringify(d.artifact)}` })
+    if (cmp.missing.length)
+      failures.push({
+        check: 'A',
+        code: 'ARTIFACT_MISSING_SCOPES',
+        message: `产物缺少 ${cmp.missing.length} 个 scope: ${cmp.missing.join(', ')}`,
+        scopes: cmp.missing,
+      })
+    if (cmp.extra.length)
+      failures.push({
+        check: 'A',
+        code: 'ARTIFACT_EXTRA_SCOPES',
+        message: `产物多出 ${cmp.extra.length} 个 scope(目录已删): ${cmp.extra.join(', ')}`,
+        scopes: cmp.extra,
+      })
+    for (const d of cmp.drift)
+      failures.push({
+        check: 'A',
+        code: 'ARTIFACT_DRIFT',
+        message: `字段漂移 ${d.scope}.${d.field}: 目录=${JSON.stringify(d.ts)} 产物=${JSON.stringify(d.artifact)}`,
+      })
   }
   if (failures.some((f) => f.check === 'A' && f.code !== 'REGENERATE_HINT')) {
-    failures.push({ check: 'A', code: 'REGENERATE_HINT', message: `重新生成: pnpm capabilities:export  (校验: pnpm capabilities:check)` })
+    failures.push({
+      check: 'A',
+      code: 'REGENERATE_HINT',
+      message: `重新生成: pnpm capabilities:export  (校验: pnpm capabilities:check)`,
+    })
   }
 
   const catalogIndex = new Map(entries.map((e) => [e.scope, e]))
@@ -690,7 +911,11 @@ function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, 
     stats.declareOnly += file.analysis.declareOnly.length
     stats.uncovered += file.analysis.uncovered.length
     if (file.analysis.declareOnly.length > 0) {
-      warnings.push({ check: 'B', code: 'DECLARE_ONLY', message: `${file.relPath}: ${file.analysis.declareOnly.length} 个端点仅 declareCapability 登记(迁移期,未强制 scope): ${file.analysis.declareOnly.map((h) => `${h.method} ${h.fullPath}`).join(', ')}` })
+      warnings.push({
+        check: 'B',
+        code: 'DECLARE_ONLY',
+        message: `${file.relPath}: ${file.analysis.declareOnly.length} 个端点仅 declareCapability 登记(迁移期,未强制 scope): ${file.analysis.declareOnly.map((h) => `${h.method} ${h.fullPath}`).join(', ')}`,
+      })
     }
     if (file.analysis.uncovered.length > 0) {
       failures.push({
@@ -698,25 +923,35 @@ function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, 
         code: 'ENDPOINT_UNCOVERED',
         file: file.relPath,
         message: `${file.relPath}: ${file.analysis.uncovered.length} 个端点未接能力闸`,
-        endpoints: file.analysis.uncovered.map((h) => ({ method: h.method, path: h.fullPath, registeredAs: h.path, line: h.line })),
+        endpoints: file.analysis.uncovered.map((h) => ({
+          method: h.method,
+          path: h.fullPath,
+          registeredAs: h.path,
+          line: h.line,
+        })),
       })
     }
   }
 
   // ── C scope 语义合法 ──
   const referenced = new Map()
-  for (const file of routeFiles) for (const ref of file.analysis.guardScopes) {
-    const cur = referenced.get(ref.scope) ?? { kinds: new Set(), lines: [], files: new Set() }
-    cur.kinds.add(ref.kind)
-    cur.lines.push(ref.line)
-    cur.files.add(file.relPath)
-    referenced.set(ref.scope, cur)
-  }
+  for (const file of routeFiles)
+    for (const ref of file.analysis.guardScopes) {
+      const cur = referenced.get(ref.scope) ?? { kinds: new Set(), lines: [], files: new Set() }
+      cur.kinds.add(ref.kind)
+      cur.lines.push(ref.line)
+      cur.files.add(file.relPath)
+      referenced.set(ref.scope, cur)
+    }
   stats.referencedScopes = referenced.size
   for (const [scope, info] of referenced) {
     if (!catalogIndex.has(scope)) {
       stats.unknownScopes += 1
-      failures.push({ check: 'C', code: 'SCOPE_UNREGISTERED', message: `闸口引用了目录中不存在的 scope: ${scope}(${[...info.files].join(', ')})` })
+      failures.push({
+        check: 'C',
+        code: 'SCOPE_UNREGISTERED',
+        message: `闸口引用了目录中不存在的 scope: ${scope}(${[...info.files].join(', ')})`,
+      })
       continue
     }
     const entry = catalogIndex.get(scope)
@@ -726,9 +961,17 @@ function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, 
     const leaked = routeFiles.some((f) => f.analysis.thirdPartyRules.includes(scope))
     if (leaked) {
       stats.platformLeaks += 1
-      failures.push({ check: 'C', code: 'PLATFORM_IN_THIRD_PARTY_RULES', message: `scope ${scope} 属 ${dataClass === 'platform' ? "dataClass='platform'" : 'thirdPartyEligible=false'},不得出现在 /v1 对第三方开放的 requireCapabilityRules 表中` })
+      failures.push({
+        check: 'C',
+        code: 'PLATFORM_IN_THIRD_PARTY_RULES',
+        message: `scope ${scope} 属 ${dataClass === 'platform' ? "dataClass='platform'" : 'thirdPartyEligible=false'},不得出现在 /v1 对第三方开放的 requireCapabilityRules 表中`,
+      })
     } else {
-      warnings.push({ check: 'C', code: 'M2M_FORBIDDEN_GATE', message: `scope ${scope}(${dataClass === 'platform' ? 'platform' : 'thirdPartyEligible=false'})被闸口引用,机器凭据在该端点恒 403 M2M_FORBIDDEN —— 确认是"有意只给人 JWT"而非漏登记` })
+      warnings.push({
+        check: 'C',
+        code: 'M2M_FORBIDDEN_GATE',
+        message: `scope ${scope}(${dataClass === 'platform' ? 'platform' : 'thirdPartyEligible=false'})被闸口引用,机器凭据在该端点恒 403 M2M_FORBIDDEN —— 确认是"有意只给人 JWT"而非漏登记`,
+      })
     }
   }
 
@@ -744,12 +987,27 @@ function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, 
           continue
         }
         const parsed = parseDeclaredRoute(declared)
-        if (!parsed) { warnings.push({ check: 'D', code: 'ROUTE_FORMAT', message: `${entry.scope}: routes 字段格式应为 "METHOD /path",实际「${declared}」` }); continue }
+        if (!parsed) {
+          warnings.push({
+            check: 'D',
+            code: 'ROUTE_FORMAT',
+            message: `${entry.scope}: routes 字段格式应为 "METHOD /path",实际「${declared}」`,
+          })
+          continue
+        }
         stats.declaredRoutes += 1
-        const hit = registry.some((r) => methodMatch(parsed.method, r.method) && r.candidates.some((c) => routesMatch(parsed.path, c)))
+        const hit = registry.some(
+          (r) =>
+            methodMatch(parsed.method, r.method) &&
+            r.candidates.some((c) => routesMatch(parsed.path, c)),
+        )
         if (!hit) {
           stats.staleDeclaredRoutes += 1
-          warnings.push({ check: 'D', code: 'DECLARED_ROUTE_NOT_FOUND', message: `${entry.scope}: 目录声明「${declared}」,但代码里找不到对应注册点(文档腐化或路由改名/下线)` })
+          warnings.push({
+            check: 'D',
+            code: 'DECLARED_ROUTE_NOT_FOUND',
+            message: `${entry.scope}: 目录声明「${declared}」,但代码里找不到对应注册点(文档腐化或路由改名/下线)`,
+          })
         }
       }
     }
@@ -760,18 +1018,30 @@ function evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, 
 
 // ═════════════════════════ 文件 IO / git ═════════════════════════
 function readText(relPath) {
-  try { return readFileSync(join(ROOT, relPath), 'utf8') } catch { return null }
+  try {
+    return readFileSync(join(ROOT, relPath), 'utf8')
+  } catch {
+    return null
+  }
 }
 
 function getStagedFiles() {
-  const fromEnv = (process.env.CAPABILITY_CATALOG_FILES || '').split(/[,\n]/).map((s) => s.trim().replace(/\\/g, '/')).filter(Boolean)
+  const fromEnv = (process.env.CAPABILITY_CATALOG_FILES || '')
+    .split(/[,\n]/)
+    .map((s) => s.trim().replace(/\\/g, '/'))
+    .filter(Boolean)
   if (fromEnv.length > 0) return fromEnv
   try {
     // 派生统一走取材层(G-54):绝对 git / 显式 stdio / windowsHide 由 gitRaw 提供。
     const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], ROOT)
-    return out.split(/\r?\n/).map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean)
+    return out
+      .split(/\r?\n/)
+      .map((l) => l.trim().replace(/\\/g, '/'))
+      .filter(Boolean)
   } catch (e) {
-    console.warn(`${C.yellow}⚠️ 无法读取 git 暂存区(${e?.message ?? e}),B/C 端点覆盖检查本轮跳过${C.reset}`)
+    console.warn(
+      `${C.yellow}⚠️ 无法读取 git 暂存区(${e?.message ?? e}),B/C 端点覆盖检查本轮跳过${C.reset}`,
+    )
     return null
   }
 }
@@ -787,7 +1057,11 @@ function loadRouteSources(minimal = false) {
     const rel = abs.replace(/\\/g, '/').slice(ROOT.replace(/\\/g, '/').length + 1)
     if (minimal && !V1_ROUTE_FILE_RE.test(rel) && !/(^|\/)index\.ts$/.test(rel)) continue
     let text
-    try { text = readFileSync(abs, 'utf8') } catch { continue }
+    try {
+      text = readFileSync(abs, 'utf8')
+    } catch {
+      continue
+    }
     map.set(rel, text)
   }
   return map
@@ -803,7 +1077,11 @@ function collectRegistry(fileSources, prefixOf) {
     const prefixes = prefixOf(rel)
     for (const h of handlers) {
       if (h.path === null) continue
-      registry.push({ file: rel, method: h.method, candidates: prefixes.map((p) => joinPath(p, h.path)) })
+      registry.push({
+        file: rel,
+        method: h.method,
+        candidates: prefixes.map((p) => joinPath(p, h.path)),
+      })
     }
   }
   return registry
@@ -874,7 +1152,11 @@ function loadInputs() {
   let artifact = null
   let artifactError = null
   if (jsonText !== null) {
-    try { artifact = parseArtifact(jsonText) } catch (e) { artifactError = String(e?.message ?? e) }
+    try {
+      artifact = parseArtifact(jsonText)
+    } catch (e) {
+      artifactError = String(e?.message ?? e)
+    }
   }
   return { entries, rateProfiles, artifact, artifactError }
 }
@@ -889,7 +1171,10 @@ function selectRouteFiles(fileSources) {
 }
 
 async function main() {
-  if (OPTS.help) { console.log(HELP_TEXT); return 0 }
+  if (OPTS.help) {
+    console.log(HELP_TEXT)
+    return 0
+  }
   if (OPTS.selfTest) return runSelfTest()
   if (process.env.HUSKY_SKIP_CAPABILITY_CATALOG_GUARD === '1') {
     console.log(`${C.yellow}⏭  能力目录守门跳过(HUSKY_SKIP_CAPABILITY_CATALOG_GUARD=1)${C.reset}`)
@@ -902,36 +1187,60 @@ async function main() {
   const { files: selected, unavailable } = selectRouteFiles(routeSources)
   if (unavailable) {
     // 取不到暂存面 ≠ 没有待判路由;此前只 warn 后按 0 失败继续,会让 blocking 门空转绿灯。
-    console.error(`${C.red}❌ [check:capability-catalog] staged 面取不到(git diff --cached 失败)⇒ 未判定(exit 2)${C.reset}`)
+    console.error(
+      `${C.red}❌ [check:capability-catalog] staged 面取不到(git diff --cached 失败)⇒ 未判定(exit 2)${C.reset}`,
+    )
     return 2
   }
   const routeFiles = selected.map((rel) => {
     const raw = routeSources.get(rel) ?? readText(rel) ?? ''
-    return { relPath: rel, analysis: analyzeRouteFile({ relPath: rel, source: raw, prefixes: prefixOf(rel) }) }
+    return {
+      relPath: rel,
+      analysis: analyzeRouteFile({ relPath: rel, source: raw, prefixes: prefixOf(rel) }),
+    }
   })
   const registry = OPTS.staged ? null : collectRegistry(routeSources, prefixOf)
   const report = evaluate({ entries, rateProfiles, artifact, artifactError, routeFiles, registry })
   const failed = report.failures.length > 0
 
   if (OPTS.json) {
-    console.log(JSON.stringify({
-      mode: OPTS.staged ? 'staged' : 'full',
-      skippedStagedScan: !!unavailable,
-      filesScanned: routeFiles.map((f) => f.relPath),
-      stats: report.stats,
-      failures: report.failures,
-      warnings: report.warnings,
-    }, null, 2))
+    console.log(
+      JSON.stringify(
+        {
+          mode: OPTS.staged ? 'staged' : 'full',
+          skippedStagedScan: !!unavailable,
+          filesScanned: routeFiles.map((f) => f.relPath),
+          stats: report.stats,
+          failures: report.failures,
+          warnings: report.warnings,
+        },
+        null,
+        2,
+      ),
+    )
     return failed ? 1 : 0
   }
 
   const s = report.stats
-  const log = (...a) => { if (!OPTS.quiet) console.log(...a) }
-  log(`${C.cyan}${C.bold}📇 能力目录守门 check-capability-catalog${C.reset} ${C.dim}(${OPTS.staged ? 'staged 模式' : '全量模式'})${C.reset}`)
-  log(`  [A] 产物一致性: 目录 ${s.catalogScopes} 个 scope / 产物 ${s.artifactScopes} 个 → ${failedFor(report, 'A') ? `${C.red}失败${C.reset}` : `${C.green}一致${C.reset}`}`)
-  log(`  [B] 端点登记覆盖: ${s.filesScanned} 文件 / ${s.handlers} handler → 已覆盖 ${s.covered}(其中 declareCapability ${s.declareOnly})/ ${C.red}未覆盖 ${s.uncovered}${C.reset}`)
-  log(`  [C] scope 语义: 引用 ${s.referencedScopes} 个 scope → 未知 ${s.unknownScopes} / 第三方 rules 泄漏 ${s.platformLeaks}`)
-  if (registry) log(`  [D] 反向核对: 目录声明 ${s.declaredRoutes} 条路由 → ${C.yellow}代码中找不到注册点 ${s.staleDeclaredRoutes}${C.reset}`)
+  const log = (...a) => {
+    if (!OPTS.quiet) console.log(...a)
+  }
+  log(
+    `${C.cyan}${C.bold}📇 能力目录守门 check-capability-catalog${C.reset} ${C.dim}(${OPTS.staged ? 'staged 模式' : '全量模式'})${C.reset}`,
+  )
+  log(
+    `  [A] 产物一致性: 目录 ${s.catalogScopes} 个 scope / 产物 ${s.artifactScopes} 个 → ${failedFor(report, 'A') ? `${C.red}失败${C.reset}` : `${C.green}一致${C.reset}`}`,
+  )
+  log(
+    `  [B] 端点登记覆盖: ${s.filesScanned} 文件 / ${s.handlers} handler → 已覆盖 ${s.covered}(其中 declareCapability ${s.declareOnly})/ ${C.red}未覆盖 ${s.uncovered}${C.reset}`,
+  )
+  log(
+    `  [C] scope 语义: 引用 ${s.referencedScopes} 个 scope → 未知 ${s.unknownScopes} / 第三方 rules 泄漏 ${s.platformLeaks}`,
+  )
+  if (registry)
+    log(
+      `  [D] 反向核对: 目录声明 ${s.declaredRoutes} 条路由 → ${C.yellow}代码中找不到注册点 ${s.staleDeclaredRoutes}${C.reset}`,
+    )
   else log(`  [D] 反向核对: ${C.dim}staged 模式跳过(需全量路由树)${C.reset}`)
   if (unavailable) log(`  ${C.yellow}⚠️ 暂存区不可读,B/C 本轮未判定${C.reset}`)
 
@@ -943,16 +1252,26 @@ async function main() {
   if (uncoveredFailures.length > 0) {
     console.error(`${C.red}${C.bold}❌ [B] 未登记能力的对外端点(共 ${s.uncovered} 个):${C.reset}`)
     if (MAX_LIST !== 0) printUncovered(report.failures)
-    console.error(`${C.dim}  修复: 给这些 handler 接 preHandler: [requireApiKeyAuth, requireCapability('<scope>')],`)
-    console.error(`        或在路由族上用 addHook('preHandler', requireCapabilityRules([...])) 一次覆盖;`)
-    console.error(`        scope 必须先在 ${CATALOG_TS_REL} 登记并 pnpm capabilities:export。${C.reset}`)
+    console.error(
+      `${C.dim}  修复: 给这些 handler 接 preHandler: [requireApiKeyAuth, requireCapability('<scope>')],`,
+    )
+    console.error(
+      `        或在路由族上用 addHook('preHandler', requireCapabilityRules([...])) 一次覆盖;`,
+    )
+    console.error(
+      `        scope 必须先在 ${CATALOG_TS_REL} 登记并 pnpm capabilities:export。${C.reset}`,
+    )
   }
   for (const w of report.warnings) console.warn(`${C.yellow}⚠️ [${w.check}] ${w.message}${C.reset}`)
 
   if (!failed) log(`${C.green}${C.bold}✅ 能力目录与路由登记一致${C.reset}`)
   else {
-    console.error(`${C.red}${C.bold}❌ 能力目录守门未通过(${report.failures.filter((f) => f.code !== 'REGENERATE_HINT').length} 项)${C.reset}`)
-    console.error(`${C.dim}  紧急跳过: HUSKY_SKIP_CAPABILITY_CATALOG_GUARD=1 git commit ...${C.reset}`)
+    console.error(
+      `${C.red}${C.bold}❌ 能力目录守门未通过(${report.failures.filter((f) => f.code !== 'REGENERATE_HINT').length} 项)${C.reset}`,
+    )
+    console.error(
+      `${C.dim}  紧急跳过: HUSKY_SKIP_CAPABILITY_CATALOG_GUARD=1 git commit ...${C.reset}`,
+    )
   }
   return failed ? 1 : 0
 }
@@ -986,8 +1305,21 @@ function sampleArtifact(overrides = {}) {
   })
   return {
     capabilities: [
-      cap('chat:write', { description: '补全', routes: ['POST /v1/chat/completions'], ...overrides }),
-      cap('publish:operate', { domain: 'platform', dataClass: 'platform', billable: false, thirdPartyEligible: false, idempotencyRequired: true, description: '发布', routes: ['POST /api/publish/*'], tools: ['publish_article'] }),
+      cap('chat:write', {
+        description: '补全',
+        routes: ['POST /v1/chat/completions'],
+        ...overrides,
+      }),
+      cap('publish:operate', {
+        domain: 'platform',
+        dataClass: 'platform',
+        billable: false,
+        thirdPartyEligible: false,
+        idempotencyRequired: true,
+        description: '发布',
+        routes: ['POST /api/publish/*'],
+        tools: ['publish_article'],
+      }),
     ],
   }
 }
@@ -996,7 +1328,10 @@ function runSelfTest() {
   let failedCount = 0
   const assert = (cond, msg) => {
     if (cond) console.log(`[self-test]   ✅ ${msg}`)
-    else { failedCount += 1; console.error(`[self-test]   ❌ ${msg}`) }
+    else {
+      failedCount += 1
+      console.error(`[self-test]   ❌ ${msg}`)
+    }
   }
   const entries = parseCatalogEntries(SAMPLE_CATALOG)
   const rateProfiles = parseRateProfiles(SAMPLE_CATALOG)
@@ -1004,14 +1339,43 @@ function runSelfTest() {
   assert(entries[0].routes[0] === 'POST /v1/chat/completions', 'routes 数组解析正确')
   assert(rateProfiles?.low?.dailyCalls === 50000, 'RATE_PROFILES 数字下划线归一(50_000 → 50000)')
 
-  const ok = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [], registry: null })
+  const ok = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [],
+    registry: null,
+  })
   assert(ok.failures.length === 0, `产物一致时 A 无失败(实际 ${ok.failures.length})`)
 
-  const drifted = evaluate({ entries, rateProfiles, artifact: sampleArtifact({ billable: false }), artifactError: null, routeFiles: [], registry: null })
-  assert(drifted.failures.some((f) => f.code === 'ARTIFACT_DRIFT' && /chat:write\.billable/.test(f.message)), '产物字段漂移 → A 报 ARTIFACT_DRIFT')
+  const drifted = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact({ billable: false }),
+    artifactError: null,
+    routeFiles: [],
+    registry: null,
+  })
+  assert(
+    drifted.failures.some(
+      (f) => f.code === 'ARTIFACT_DRIFT' && /chat:write\.billable/.test(f.message),
+    ),
+    '产物字段漂移 → A 报 ARTIFACT_DRIFT',
+  )
 
-  const missingArtifact = evaluate({ entries, rateProfiles, artifact: null, artifactError: null, routeFiles: [], registry: null })
-  assert(missingArtifact.failures.some((f) => f.code === 'ARTIFACT_MISSING'), '产物缺失 → A 报 ARTIFACT_MISSING')
+  const missingArtifact = evaluate({
+    entries,
+    rateProfiles,
+    artifact: null,
+    artifactError: null,
+    routeFiles: [],
+    registry: null,
+  })
+  assert(
+    missingArtifact.failures.some((f) => f.code === 'ARTIFACT_MISSING'),
+    '产物缺失 → A 报 ARTIFACT_MISSING',
+  )
 
   const uncoveredSrc = `export default async (server) => { server.post('/chat/completions', async () => {}) }`
   const coveredSrc = `const gate = requireCapabilityRules([{ methods: ['POST'], pattern: /^\\/v1\\/chat\\/completions$/, scope: 'chat:write' }])
@@ -1027,41 +1391,134 @@ export default async (server) => {
   const unknownScope = `export default async (server) => { server.post('/z', { preHandler: [requireCapability('nope:read')] }, async () => {}) }`
   const declareSrc = `export default async (server) => { server.post('/d', { preHandler: [declareCapability('chat:write')] }, async () => {}) }`
 
-  const mk = (rel, src) => ({ relPath: rel, analysis: analyzeRouteFile({ relPath: rel, source: src, prefixes: ['/v1'] }) })
-  const uncov = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-a.ts', uncoveredSrc)], registry: null })
-  assert(uncov.failures.some((f) => f.code === 'ENDPOINT_UNCOVERED' && f.endpoints[0].path === '/v1/chat/completions' && f.endpoints[0].registeredAs === '/chat/completions'), '未接闸 handler → B 报 ENDPOINT_UNCOVERED 并带前缀展开路径')
+  const mk = (rel, src) => ({
+    relPath: rel,
+    analysis: analyzeRouteFile({ relPath: rel, source: src, prefixes: ['/v1'] }),
+  })
+  const uncov = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-a.ts', uncoveredSrc)],
+    registry: null,
+  })
+  assert(
+    uncov.failures.some(
+      (f) =>
+        f.code === 'ENDPOINT_UNCOVERED' &&
+        f.endpoints[0].path === '/v1/chat/completions' &&
+        f.endpoints[0].registeredAs === '/chat/completions',
+    ),
+    '未接闸 handler → B 报 ENDPOINT_UNCOVERED 并带前缀展开路径',
+  )
 
-  const cov = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-a.ts', coveredSrc)], registry: null })
-  assert(cov.stats.uncovered === 1 && cov.stats.covered === 2, `rules 变量/preHandler 内联算覆盖,裸 handler 不覆盖(covered=${cov.stats.covered} uncovered=${cov.stats.uncovered})`)
+  const cov = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-a.ts', coveredSrc)],
+    registry: null,
+  })
+  assert(
+    cov.stats.uncovered === 1 && cov.stats.covered === 2,
+    `rules 变量/preHandler 内联算覆盖,裸 handler 不覆盖(covered=${cov.stats.covered} uncovered=${cov.stats.uncovered})`,
+  )
 
-  const hook = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-h.ts', hookSrc)], registry: null })
-  assert(hook.stats.uncovered === 0 && hook.stats.covered === 1, '插件级 addHook(requireCapabilityRules) 覆盖全族 handler')
+  const hook = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-h.ts', hookSrc)],
+    registry: null,
+  })
+  assert(
+    hook.stats.uncovered === 0 && hook.stats.covered === 1,
+    '插件级 addHook(requireCapabilityRules) 覆盖全族 handler',
+  )
 
-  const leak = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-p.ts', platformLeak)], registry: null })
-  assert(leak.failures.some((f) => f.code === 'PLATFORM_IN_THIRD_PARTY_RULES'), 'platform scope 进入 /v1 对第三方 rules → C 失败')
+  const leak = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-p.ts', platformLeak)],
+    registry: null,
+  })
+  assert(
+    leak.failures.some((f) => f.code === 'PLATFORM_IN_THIRD_PARTY_RULES'),
+    'platform scope 进入 /v1 对第三方 rules → C 失败',
+  )
 
   // 回归(2026-09-20):箭头函数体内的 rules 变量引用必须被识别为插件级覆盖
   // (早期实现用 parseValue 取第二个实参,只会吃到 (req, reply) 参数列表 → 误报未覆盖)
   const dualChannel = [
     "const diffGate = requireCapabilityRules([{ methods: ['POST'], pattern: /^\\/api\\/v1\\/ai\\/apply-diff$/, scope: 'chat:write' }])",
     'export default async (server) => {',
-    '  server.addHook(\'preHandler\', async (request, reply) => { if (hasApiKeyCredential(request)) return diffGate.call(request.server, request, reply) })',
+    "  server.addHook('preHandler', async (request, reply) => { if (hasApiKeyCredential(request)) return diffGate.call(request.server, request, reply) })",
     "  server.post('/apply-diff', async () => {})",
     '}',
   ].join('\n')
-  const dual = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-dual.ts', dualChannel)], registry: null })
-  assert(dual.stats.uncovered === 0 && dual.stats.covered === 1, `双通道 addHook 引用 rules 变量算覆盖(uncovered=${dual.stats.uncovered})`)
+  const dual = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-dual.ts', dualChannel)],
+    registry: null,
+  })
+  assert(
+    dual.stats.uncovered === 0 && dual.stats.covered === 1,
+    `双通道 addHook 引用 rules 变量算覆盖(uncovered=${dual.stats.uncovered})`,
+  )
 
-  const unknown = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-u.ts', unknownScope)], registry: null })
-  assert(unknown.failures.some((f) => f.code === 'SCOPE_UNREGISTERED'), '闸口引用未登记 scope → C 失败')
+  const unknown = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-u.ts', unknownScope)],
+    registry: null,
+  })
+  assert(
+    unknown.failures.some((f) => f.code === 'SCOPE_UNREGISTERED'),
+    '闸口引用未登记 scope → C 失败',
+  )
 
-  const declared = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [mk('apps/api/src/routes/v1-d.ts', declareSrc)], registry: null })
-  assert(declared.stats.declareOnly === 1 && declared.stats.uncovered === 0, 'declareCapability 算覆盖但计入 warn 统计')
-  assert(declared.warnings.some((w) => w.code === 'DECLARE_ONLY'), 'declareCapability 产生 DECLARE_ONLY 警告')
+  const declared = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [mk('apps/api/src/routes/v1-d.ts', declareSrc)],
+    registry: null,
+  })
+  assert(
+    declared.stats.declareOnly === 1 && declared.stats.uncovered === 0,
+    'declareCapability 算覆盖但计入 warn 统计',
+  )
+  assert(
+    declared.warnings.some((w) => w.code === 'DECLARE_ONLY'),
+    'declareCapability 产生 DECLARE_ONLY 警告',
+  )
 
-  const registry = [{ file: 'apps/api/src/routes/v1-a.ts', method: 'POST', candidates: ['/v1/chat/completions'] }]
-  const stale = evaluate({ entries, rateProfiles, artifact: sampleArtifact(), artifactError: null, routeFiles: [], registry })
-  assert(stale.warnings.filter((w) => w.code === 'DECLARED_ROUTE_NOT_FOUND').length === 1, `目录声明无注册点 → D warn(实际 ${stale.warnings.filter((w) => w.code === 'DECLARED_ROUTE_NOT_FOUND').length})`)
+  const registry = [
+    { file: 'apps/api/src/routes/v1-a.ts', method: 'POST', candidates: ['/v1/chat/completions'] },
+  ]
+  const stale = evaluate({
+    entries,
+    rateProfiles,
+    artifact: sampleArtifact(),
+    artifactError: null,
+    routeFiles: [],
+    registry,
+  })
+  assert(
+    stale.warnings.filter((w) => w.code === 'DECLARED_ROUTE_NOT_FOUND').length === 1,
+    `目录声明无注册点 → D warn(实际 ${stale.warnings.filter((w) => w.code === 'DECLARED_ROUTE_NOT_FOUND').length})`,
+  )
   assert(routesMatch('/api/publish/*', '/api/publish/weibo'), '声明尾部通配匹配实际路径')
   assert(stripComments("// server.get('/x')\n").trim() === '', '注释内的注册点不计入')
 
@@ -1069,7 +1526,9 @@ export default async (server) => {
     console.error(`[self-test] ❌ ${failedCount} 个断言失败`)
     return 1
   }
-  console.log(`${C.green}[self-test] ✅ 全部断言通过(解析/覆盖判定/语义校验/产物比对逻辑正常)${C.reset}`)
+  console.log(
+    `${C.green}[self-test] ✅ 全部断言通过(解析/覆盖判定/语义校验/产物比对逻辑正常)${C.reset}`,
+  )
   return 0
 }
 
@@ -1096,9 +1555,13 @@ export const __test__ = {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   main()
-    .then((code) => { process.exit(code) })
+    .then((code) => {
+      process.exit(code)
+    })
     .catch((e) => {
-      console.error(`${C.red}❌ check-capability-catalog 脚本执行异常: ${e?.message ?? e}${C.reset}`)
+      console.error(
+        `${C.red}❌ check-capability-catalog 脚本执行异常: ${e?.message ?? e}${C.reset}`,
+      )
       console.error(e?.stack ?? '(no stack)')
       process.exit(2)
     })

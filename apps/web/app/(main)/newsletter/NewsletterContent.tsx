@@ -17,7 +17,7 @@ import {
 import { AnimatedNumber, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 

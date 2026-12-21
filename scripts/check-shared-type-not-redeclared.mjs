@@ -45,7 +45,7 @@
  */
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHARED_SRC = 'packages/types/src'
@@ -490,9 +490,14 @@ export function subpathsToFiles(pkgJsonText, srcDir) {
  */
 export function shapeKey(shape) {
   if (!shape || shape.kind === 'unknown') return null
-  if (shape.kind === 'union')
-    return 'union:' + [...shape.literals].sort().join('|')
-  return 'obj:' + [...shape.fields.entries()].sort().map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`).join(',')
+  if (shape.kind === 'union') return 'union:' + [...shape.literals].sort().join('|')
+  return (
+    'obj:' +
+    [...shape.fields.entries()]
+      .sort()
+      .map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`)
+      .join(',')
+  )
 }
 
 const END_OF_PATH = (p) => (p.startsWith('apps/') ? p.split('/')[1] : p.split('/')[0])
@@ -598,19 +603,9 @@ export function judge(files, shared, sharedShapes, sharedReach) {
 function readFace(face, paths) {
   const out = {}
   if (!paths.length) return out
-  if (face === 'worktree') {
-    for (const p of paths) {
-      const t = readWorktreeFile(ROOT, p)
-      if (typeof t === 'string') out[p] = t
-    }
-    return out
-  }
-  const map = catBatch(
-    ROOT,
-    paths.map((rel) => specOf(face, rel)),
-  )
+  const map = readFaceMap(ROOT, face, paths)
   for (const p of paths) {
-    const v = map.get(specOf(face, p))
+    const v = map.get(p)
     if (typeof v === 'string') out[p] = v
   }
   return out
@@ -1033,7 +1028,7 @@ function main() {
     )
     const sameNameGroups = queue.crossEnd.filter((g) => g.tier === 'sameName')
     console.log(
-      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${(queue.crossEnd.length - sameNameGroups.length)} 组(后者只是形状撞车,不得当"同一件事")`,
+      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${queue.crossEnd.length - sameNameGroups.length} 组(后者只是形状撞车,不得当"同一件事")`,
     )
     for (const q of sameNameGroups.slice(0, 6))
       console.log(

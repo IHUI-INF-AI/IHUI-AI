@@ -25,7 +25,12 @@
  *   ]
  * }
  */
-import type { CliApiFormat, CliAppType, ImportedProvider } from '@ihui/types'
+import {
+  CLI_APP_TYPES,
+  type CliApiFormat,
+  type CliAppType,
+  type ImportedProvider,
+} from '@ihui/types'
 
 import {
   deduplicateName,
@@ -36,14 +41,7 @@ import {
 import type { ParserInput, ParserResult } from './types.js'
 import { normalizeApiFormat } from './api-format.js'
 
-const VALID_APP_TYPES: CliAppType[] = [
-  'claude',
-  'claude-desktop',
-  'codex',
-  'gemini',
-  'opencode',
-  'hermes',
-]
+const VALID_APP_TYPES: readonly CliAppType[] = CLI_APP_TYPES
 
 interface SettingsConfig {
   apiBaseUrl?: string

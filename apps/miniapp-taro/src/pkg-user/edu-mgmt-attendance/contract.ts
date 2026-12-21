@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 // 考勤页的端侧契约:写接口入参 + 状态档词表/色档/取词的**唯一实现**(页面、统计面板与测试都从这里取,禁止在别处另算一遍)。
 //
 // 为什么存在:2026-11 后端收口后,POST .../attendance/check-in 与 .../batch-check-in 的入参
@@ -53,7 +54,7 @@ export function buildSelfCheckOutPayload(date: string): { date: string } {
  * `early` 这一档自此**真的会出现在列表里**:签退重判是它唯一的写入路径,此前它只存在于
  * 报表枚举、写不进库,所以端上的文案/色档一直没建这一格。
  */
-export const ATTENDANCE_STATUS_CODES = ['present', 'late', 'early', 'absent', 'leave'] as const
+export const ATTENDANCE_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
 export type AttendanceStatusCode = (typeof ATTENDANCE_STATUS_CODES)[number]
 
 /** 展示色档:与壳(ChildRecordsView)的 tone 词汇 + RN statusTone 同一套,不另立色。 */

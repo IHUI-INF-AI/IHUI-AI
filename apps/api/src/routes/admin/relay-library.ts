@@ -9,10 +9,9 @@
  * 仅撤销自己写入的内容）；接口只回掩码后的敏感环境变量/请求头。
  */
 import { execFile } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -20,24 +19,12 @@ import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { runLibrarySkillAutoUpdate } from '../../jobs/relay-library-skill-autoupdate.js'
 import { stopAllMcpHubConnections } from '../../services/relay-mcp-hub.js'
+import { resolveRelayLibraryCliPath } from '../../services/relay-library-paths.js'
 
 const execFileAsync = promisify(execFile)
-const HERE = dirname(fileURLToPath(import.meta.url))
-
-function resolveCliPath(): string {
-  const candidates = [
-    join(process.cwd(), 'scripts', 'relay-library-cli.mjs'),
-    resolve(HERE, '../../../../../scripts/relay-library-cli.mjs'),
-    resolve(HERE, '../../../../scripts/relay-library-cli.mjs'),
-    resolve(HERE, '../../../../../../scripts/relay-library-cli.mjs'),
-  ]
-  const found = candidates.find((p) => existsSync(p))
-  if (!found) throw new Error('找不到 scripts/relay-library-cli.mjs')
-  return found
-}
 
 async function runCli(args: string[], timeoutMs = 60000): Promise<unknown> {
-  const cli = resolveCliPath()
+  const cli = resolveRelayLibraryCliPath()
   try {
     const { stdout } = await execFileAsync(process.execPath, [cli, ...args], {
       cwd: dirname(dirname(cli)),
