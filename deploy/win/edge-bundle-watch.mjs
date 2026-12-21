@@ -10,6 +10,7 @@
 // 零弹窗：由 run-edge-bundle-watch.vbs 以隐藏窗口拉起。
 
 import http from 'node:http'
+import net from 'node:net'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
@@ -162,9 +163,51 @@ function edgeScriptHash() {
 // 让边缘优化改动无需人工干预即可生效；首次无基线时只记录不重启，避免无谓抖动。
 // 2026-12-21：本机加速器 IHUI-LOCAL-EDGE 同样是本文件作为入口，按同一口径跟着重启；
 // 服务不存在时 PowerShell 直接 exit 0（不影响其它机器）。
-function restartEdgeService(serviceName) {
-  const cmd = `$ErrorActionPreference='Stop'; if(-not (Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue)){exit 0}; Restart-Service -Name '${serviceName}' -ErrorAction Stop`
-  return run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 120000)
+function portListening(port) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ host: '127.0.0.1', port })
+    let settled = false
+    const done = (ok) => {
+      if (settled) return
+      settled = true
+      try { sock.destroy() } catch {}
+      resolve(ok)
+    }
+    sock.setTimeout(1000, () => done(false))
+    sock.once('connect', () => done(true))
+    sock.once('error', () => done(false))
+  })
+}
+
+async function waitPortListening(port, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (await portListening(port)) return true
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  return false
+}
+
+async function restartEdgeService(serviceName) {
+  const isLocal = serviceName === LOCAL_EDGE_SERVICE
+  const cmd = `$ErrorActionPreference='Stop'; $svc=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $svc){exit 0}; if($svc.Status -ne 'Stopped'){ Stop-Service -Name '${serviceName}' -Force -ErrorAction Stop; $d=(Get-Date).AddSeconds(30); while((Get-Date) -lt $d){ if((Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue).Status -eq 'Stopped'){break}; Start-Sleep -Milliseconds 300 } }; Start-Sleep -Milliseconds 800; Start-Service -Name '${serviceName}' -ErrorAction Stop; Start-Sleep -Milliseconds 1500; $now=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($now -and $now.Status -eq 'Running'){exit 0}; Write-Output ('status=' + $now.Status); exit 1`
+  let last = { code: 1, out: '' }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    last = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 120000)
+    if (last.code === 0) {
+      if (!isLocal) return last
+      if (await waitPortListening(443, 10000)) return last
+      last = { code: 1, out: (last.out || '') + '\nport 443 not listening after restart' }
+    }
+    await new Promise((r) => setTimeout(r, 1200))
+  }
+  return last
+}
+
+async function serviceIsRunning(serviceName) {
+  const cmd = `$ErrorActionPreference='SilentlyContinue'; $s=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($s -and $s.Status -eq 'Running'){exit 0}; exit 1`
+  const r = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 20000)
+  return r.code === 0
 }
 
 async function syncEdgeScriptVersion() {
@@ -184,7 +227,14 @@ async function syncEdgeScriptVersion() {
       log(`edge code baseline recorded ${current.slice(0, 12)} for ${target.service}`)
       continue
     }
-    if (saved === current) continue
+    if (saved === current) {
+      if (!DRY_RUN && !(await serviceIsRunning(target.service))) {
+        log(`EDGE WATCH self-heal: ${target.service} not running -> restart`)
+        const healed = await restartEdgeService(target.service)
+        log(`${target.service} self-heal code=${healed.code} ${healed.code === 0 ? '' : healed.out}`)
+      }
+      continue
+    }
     log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
     if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
     const restart = await restartEdgeService(target.service)

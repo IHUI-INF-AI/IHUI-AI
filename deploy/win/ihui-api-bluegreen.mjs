@@ -63,7 +63,7 @@
  *   recognized`、rc≠0、FAIL 未切流。参数化是唯一出路:服务控制只有 nssm 这条路通,
  *   不能靠换解释器绕过。
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -98,6 +98,11 @@ function parseArgs(argv) {
     // 2026-12-21 修:部署脚本一直传 --prewarm-only,但本解析器从未实现它 ⇒ 预热进程做了
     // 一次完整切流+20s 排空+重启旧色,随后正式 API 蓝绿又切回去,每轮白白多花约 35s 且两次扰动路由。
     prewarmOnly: false,
+    // 2026-12-21 提速:切流后旧色的排空与待命恢复交给后台子进程,不阻塞部署后续的健康校验/预热/灰度观察。
+    deferDrain: false,
+    // 内部子进程模式:只负责等待排空后恢复指定旧色为待命;deploy 调用方永不直接传。
+    finishOld: false,
+    oldColor: '',
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -121,8 +126,12 @@ function parseArgs(argv) {
     }
     else if (a === '--dry-run') out.dryRun = true
     else if (a === '--prewarm-only') out.prewarmOnly = true
+    else if (a === '--defer-drain') out.deferDrain = true
+    else if (a === '--finish-old') out.finishOld = true
+    else if (a === '--old-color') out.oldColor = String(next() || '').toLowerCase()
   }
   if (!['auto', 'blue', 'green'].includes(out.target)) out.target = 'auto'
+  if (!['blue', 'green'].includes(out.oldColor)) out.oldColor = ''
   return out
 }
 
@@ -510,6 +519,33 @@ function logGateOutput(tag, text) {
 
 async function main() {
   const ports = { blue: PORTS.blue, green: PORTS.green }
+
+  // 后台收尾进程:等旧色连接排空后把它恢复为待命热备。重启前复核状态,
+  // 若旧色已经重新变成活跃色则绝不重启(避免误杀正在服务的实例造成 502)。
+  if (args.finishOld) {
+    const oc = args.oldColor
+    if (!oc) {
+      log('ERROR', '[async-old] 缺 --old-color,放弃收尾')
+      return 2
+    }
+    if (args.drainSec > 0) {
+      log('INFO', `[async-old] 旧色 ${oc} 排空 ${args.drainSec}s(继续承接已建立连接)...`)
+      await new Promise((r) => setTimeout(r, args.drainSec * 1000))
+    }
+    if (readState().active === oc) {
+      log('WARN', `[async-old] 状态已变:${oc} 当前是活跃色 ⇒ 跳过待命重启,不中断线上服务`)
+      return 0
+    }
+    try {
+      startService(SERVICES[oc])
+      log('INFO', `[async-old] 旧色 ${oc} 已重启为待命热备(不跑进程内定时任务)`)
+    } catch (e) {
+      log('ERROR', `[async-old] 旧色 ${oc} 重启为待命失败(线上无损,交由上游守护环补齐):${e && e.message ? e.message : e}`)
+    }
+    setStartType(SERVICES[oc], 'SERVICE_AUTO_START')
+    return 0
+  }
+
   let state = readState()
 
   // ── 0. 状态自愈 ────────────────────────────────────────────────────────────
@@ -633,22 +669,46 @@ async function main() {
   // 因此**不需要改 API 代码、不需要重新部署 API**。
   // startService 自带「在跑则先停再起」语义,失败不阻塞部署(冗余恢复优先级低于本次切换收口)。
   if (target !== oldColor) {
-    if (args.drainSec > 0) {
-      log('INFO', `排空 ${args.drainSec}s(旧色继续承接已建立连接)...`)
-      await new Promise((r) => setTimeout(r, args.drainSec * 1000))
-    }
-    try {
-      startService(oldSvc)
-      log('INFO', `旧色 ${oldColor} 已重启为待命热备(不跑进程内定时任务)`)
-    } catch (e) {
-      // 待命位拉不起来不是本次切换的失败:线上流量已 100% 在 target 上,
-      // 但必须留明确日志,交给 api-upstream-guardian 每 2 分钟那一环去补。
-      log('ERROR', `旧色 ${oldColor} 重启为待命失败(线上无损,交由上游守护环补齐):${e && e.message ? e.message : e}`)
-    }
     setStartType(targetSvc, 'SERVICE_AUTO_START')
     setStartType(oldSvc, 'SERVICE_AUTO_START')
     log('INFO', `开机自启:${target} 与 ${oldColor} 均为自动(机器重启后双色齐起,状态文件决定谁跑 cron)`)
-    log('INFO', `切换完成:活跃=${target}(:${targetPort}) 备色=${oldColor}(:${ports[oldColor]}) 待命`)
+    if (args.deferDrain) {
+      const childArgs = [
+        fileURLToPath(import.meta.url),
+        '--finish-old',
+        '--old-color', oldColor,
+        '--drain', String(args.drainSec),
+        '--state-file', args.stateFile,
+        '--log-file', args.logFile,
+        '--svc-blue', args.svcBlue,
+        '--svc-green', args.svcGreen,
+        '--port-blue', String(args.portBlue),
+        '--port-green', String(args.portGreen),
+      ]
+      try {
+        const child = spawn(process.execPath, childArgs, { detached: true, stdio: 'ignore', windowsHide: true })
+        child.unref()
+        log('INFO', `旧色 ${oldColor} 排空 ${args.drainSec}s 与待命恢复已交给后台(pid=${child.pid}),不阻塞部署健康校验/预热/灰度`)
+      } catch (e) {
+        log('WARN', `后台排空进程拉起失败,回退本轮同步排空:${e && e.message ? e.message : e}`)
+        args.deferDrain = false
+      }
+    }
+    if (!args.deferDrain) {
+      if (args.drainSec > 0) {
+        log('INFO', `排空 ${args.drainSec}s(旧色继续承接已建立连接)...`)
+        await new Promise((r) => setTimeout(r, args.drainSec * 1000))
+      }
+      try {
+        startService(oldSvc)
+        log('INFO', `旧色 ${oldColor} 已重启为待命热备(不跑进程内定时任务)`)
+      } catch (e) {
+        // 待命位拉不起来不是本次切换的失败:线上流量已 100% 在 target 上,
+        // 但必须留明确日志,交给 api-upstream-guardian 每 2 分钟那一环去补。
+        log('ERROR', `旧色 ${oldColor} 重启为待命失败(线上无损,交由上游守护环补齐):${e && e.message ? e.message : e}`)
+      }
+    }
+    log('INFO', `切换完成:活跃=${target}(:${targetPort}) 备色=${oldColor}(:${ports[oldColor]}) ${args.deferDrain ? '排空/待命恢复后台进行中' : '待命'}`)
   } else {
     setStartType(targetSvc, 'SERVICE_AUTO_START')
     const otherColor = target === 'blue' ? 'green' : 'blue'

@@ -5590,6 +5590,56 @@ if ($rgRc -ne 0) {
 }
 Ok "根护栏通过(闸面=HEAD=$((& git -C $Root rev-parse --short HEAD 2>$null | Out-String).Trim()))"
 
+# ── 1a-post) 本机加速器自愈(2026-12-21 实测事故)──────────────────────────────
+# IHUI-LOCAL-EDGE 被边缘守护重启时,旧进程尚未释放 443/新进程竞态退出会把服务留在
+# SERVICE_STOPPED,之后所有本机公网域名(hosts 指到 127.0.0.1)连接被拒 ⇒ 健康门禁
+# web/api 未知、缓存预热全失败。部署进程以 SYSTEM 身份运行,每轮在健康门禁前检查并
+# 拉起停止的本机加速器,避免"部署显示成功但本机入口 443 已死"静默故障。
+$leSvcName = 'IHUI-LOCAL-EDGE'
+$leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue
+if ($leSvc -and $leSvc.Status -ne 'Running') {
+    Log "本机加速器 $leSvcName 当前状态=$($leSvc.Status) ⇒ 部署进程自愈拉起"
+    for ($leTry = 1; $leTry -le 2; $leTry++) {
+        try {
+            $leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue
+            if ($leSvc -and $leSvc.Status -ne 'Stopped') {
+                Stop-Service -Name $leSvcName -Force -ErrorAction Stop
+                $leStopDeadline = (Get-Date).AddSeconds(20)
+                while ((Get-Date) -lt $leStopDeadline -and (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status -ne 'Stopped') { Start-Sleep -Milliseconds 300 }
+            }
+            Start-Sleep -Milliseconds 700
+            Start-Service -Name $leSvcName -ErrorAction Stop
+            $leDeadline = (Get-Date).AddSeconds(15)
+            $leListen = $null
+            while ((Get-Date) -lt $leDeadline) {
+                Start-Sleep -Milliseconds 400
+                $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
+                if ($leNow -ne 'Running') { break }
+                $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($leListen) { break }
+            }
+            $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
+            $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($leNow -eq 'Running' -and $leListen) {
+                Ok "本机加速器 $leSvcName 已自愈(Running 且 443 已监听)"
+                break
+            }
+            Log "WARN 本机加速器自愈第 $leTry 次未就绪 status=$leNow listen=$([bool]$leListen)"
+        } catch { Log "WARN 本机加速器自愈第 $leTry 次异常:$($_.Exception.Message)" }
+        Start-Sleep -Seconds 1
+    }
+    $leFinal = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
+    if ($leFinal -ne 'Running') {
+        $leLog = Join-Path $PSScriptRoot 'local-edge\local-edge.log'
+        $leErr = Join-Path $PSScriptRoot 'local-edge\local-edge.log.err'
+        foreach ($lf in @($leLog, $leErr)) {
+            if (Test-Path -LiteralPath $lf) {
+                try { Get-Content -LiteralPath $lf -Tail 12 -ErrorAction Stop | ForEach-Object { if ($_ -and "$_".Trim()) { Log "  [local-edge] $_" } } } catch { Log "  [local-edge] 读日志失败($lf):$($_.Exception.Message)" }
+            }
+        }
+    }
+}
+
 # ── 后端-only 快路径判定(2026-11-22 立)──────────────────────────────────────────
 # 见函数区 Test-BackendOnlyChange 的长注释:白名单内改动不重建 web,只做服务重启 + 门禁。
 # 逃生舱:IHUI_DEPLOY_FORCE_WEB=1 强制走整包重建(怀疑 fast-path 判错时用)。
@@ -6147,7 +6197,7 @@ if ($webBg) {
     # 注意:本行必须保留 `--target $webTarget` 连续字面量 —— 灰度对照顺序判据 readContrastOrder 静态扫描非注释行定位换流点。
     # 记录本轮实际构建产物对应的 sha(不能用并行提交推进后的 HEAD,否则 runtime 会把旧产物标成新提交)。
     $webCodeShaArg = if ($buildSha -match '^[0-9a-f]{40,64}$') { " --code-sha $buildSha" } else { '' }
-    $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
+    $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --defer-drain --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
     if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 300" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
@@ -6706,7 +6756,7 @@ if (-not (Test-HealthGate)) {
             try {
                 $bgStateFile = Join-Path $Root 'deploy\run\api-bluegreen.json'
                 $bgLogFile = Join-Path $DevEnvRoot 'logs\api-bluegreen.log'
-                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 --state-file $bgStateFile --log-file $bgLogFile @apiPrewarmShaArgs 2>&1
+                $bgOut = & $bgNode $bgScript --target auto --health-timeout 240 --defer-drain --state-file $bgStateFile --log-file $bgLogFile @apiPrewarmShaArgs 2>&1
                 $bgRc = $LASTEXITCODE
                 $bgText = (@($bgOut) -join "`n")
                 foreach ($line in @($bgOut)) { Log "  [bg] $line" }
