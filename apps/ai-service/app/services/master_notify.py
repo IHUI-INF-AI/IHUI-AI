@@ -12,6 +12,7 @@ IM 推送失败不回滚会话消息，也不能把「没推出去」说成「�
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from typing import Any
 from urllib.parse import urlparse
@@ -154,9 +155,25 @@ async def _queue_pending_push(
     if redis is None:
         return False
     key = _pending_key(user_id, platform, chat_id)
+    pushed_text = text[:1200]
+    try:
+        existing_raw = await redis.lrange(key, 0, -1)
+    except Exception:  # noqa: BLE001 -- 查重失败按不存在处理，不能吞掉通知
+        existing_raw = []
+    for raw in existing_raw or []:
+        try:
+            existing = json.loads(raw.decode() if isinstance(raw, bytes) else str(raw))
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(existing, dict) and str(existing.get("text") or "") == pushed_text:
+            try:
+                await redis.expire(key, PENDING_PUSH_TTL_SECONDS)
+            except Exception:  # noqa: BLE001
+                pass
+            return True
     item = (
         '{"text":'
-        + _json_dumps(text[:1200])
+        + _json_dumps(pushed_text)
         + ',"error":'
         + _json_dumps(error[:200])
         + ',"at":'
@@ -550,6 +567,7 @@ async def notify_master(
         "imPushes": pushes,
         "imPushCount": len(pushes),
         "imPushOk": sum(1 for item in pushes if item.get("ok")),
+        "imQueuedCount": sum(1 for item in pushes if item.get("queued")),
     }
     if image_urls:
         result["imImages"] = image_pushes

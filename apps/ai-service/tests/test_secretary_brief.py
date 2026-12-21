@@ -132,8 +132,17 @@ async def test_run_daily_brief_settles_only_after_delivery(monkeypatch) -> None:
     await scheduler._run_daily_brief("2026-12-21")
     assert scheduler._last_brief_date is None
 
+    async def queued(label: str) -> dict[str, Any]:
+        return {"ok": True, "pushed": 0, "queued": 1, "suppressed": 0, "failed": 0}
+
+    monkeypatch.setattr(secretary_brief, "push_daily_secretary_brief", queued)
+    await scheduler._run_daily_brief("2026-12-21")
+    assert scheduler._last_brief_date == "2026-12-21"
+
+    scheduler._last_brief_date = None
+
     async def delivered(label: str) -> dict[str, Any]:
-        return {"ok": True, "pushed": 1, "suppressed": 0, "failed": 0}
+        return {"ok": True, "pushed": 1, "queued": 0, "suppressed": 0, "failed": 0}
 
     monkeypatch.setattr(secretary_brief, "push_daily_secretary_brief", delivered)
     await scheduler._run_daily_brief("2026-12-21")
@@ -249,6 +258,40 @@ async def test_push_daily_secretary_brief_releases_dedup_on_failure(monkeypatch)
     assert result["failed"] == 1
     assert result["ok"] is False
     assert "news:digest:sent:2026-12-20" not in redis.store
+
+
+@pytest.mark.asyncio
+async def test_push_daily_secretary_brief_queued_counts_as_settled(monkeypatch) -> None:
+    redis = FakeRedis(["im:master:bind:user-1:wechat_hub:acc-1:wxid_boss"])
+
+    async def fake_queued(**kwargs: Any) -> dict[str, Any]:
+        return {"ok": True, "imPushOk": 0, "imQueuedCount": 1}
+
+    async def fake_news(now: Any, limit: int = 5) -> list[dict[str, Any]]:
+        return [{"title": "模型 A 发布", "summary": "摘要"}]
+
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+    monkeypatch.setattr(master_notify, "notify_master", fake_queued)
+    monkeypatch.setattr(secretary_brief, "_load_news_items", fake_news)
+    monkeypatch.setattr(
+        secretary_brief,
+        "_load_notifications",
+        lambda *a, **k: _async_return({"total": 0, "unread": 0, "unread_titles": []}),
+    )
+    monkeypatch.setattr(secretary_brief, "_load_pending_approvals", lambda *a, **k: _async_return([]))
+    monkeypatch.setattr(
+        secretary_brief,
+        "_load_duty_activity",
+        lambda *a, **k: _async_return(
+            {"total": 0, "failures": 0, "latest_titles": [], "failure_titles": []}
+        ),
+    )
+
+    result = await secretary_brief.push_daily_secretary_brief("2026-12-20")
+    assert result["queued"] == 1
+    assert result["failed"] == 0
+    assert result["ok"] is True
+    assert "news:digest:sent:2026-12-20" in redis.store
 
 
 @pytest.mark.asyncio

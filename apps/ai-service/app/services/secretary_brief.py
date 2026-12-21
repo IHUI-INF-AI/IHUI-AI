@@ -350,6 +350,7 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
     news = await _load_news_items(now)
     since = datetime.now(UTC) - timedelta(hours=BRIEF_NOTIFY_WINDOW_HOURS)
     pushed = 0
+    queued = 0
     suppressed = 0
     failed = 0
     for user_id in user_ids:
@@ -375,6 +376,9 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
                 suppressed += 1
             elif int(result.get("imPushOk") or 0) > 0:
                 pushed += 1
+            elif int(result.get("imQueuedCount") or 0) > 0:
+                # 已安全留底待补发，等同当天已处理；不能再每轮重试堆出重复简报。
+                queued += 1
             else:
                 failed += 1
         except Exception as exc:  # noqa: BLE001 -- 单用户失败不影响其他用户
@@ -387,11 +391,12 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
         except Exception as exc:  # noqa: BLE001
             logger.warning("[secretary_brief] 释放简报去重键失败: %s", exc)
     logger.info(
-        "[secretary_brief] 每日秘书简报: date=%s news=%d users=%d pushed=%d suppressed=%d failed=%d",
+        "[secretary_brief] 每日秘书简报: date=%s news=%d users=%d pushed=%d queued=%d suppressed=%d failed=%d",
         label,
         len(news),
         len(user_ids),
         pushed,
+        queued,
         suppressed,
         failed,
     )
@@ -401,6 +406,7 @@ async def push_daily_secretary_brief(date_label: str | None = None) -> dict[str,
         "news": len(news),
         "users": len(user_ids),
         "pushed": pushed,
+        "queued": queued,
         "suppressed": suppressed,
         "failed": failed,
     }
