@@ -16,6 +16,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   ANATOMY_LAYERS,
+  FASCIA_CATEGORY_COLOR,
   FASCIA_LINES,
   FASCIA_STRUCTURES,
   FASCIA_STRUCTURE_BY_ID,
@@ -182,16 +183,6 @@ function GlbFileLayer({
       <primitive object={scene} />
     </group>
   )
-}
-
-/** 经络 / 筋膜与筋骨示意图层：世界坐标为米，Y 向上（0 脚底，约 1.72 头顶）。 */
-const FASCIA_CATEGORY_COLOR: Record<FasciaCategory, string> = {
-  chain: '#38bdf8',
-  fascia: '#22d3ee',
-  tendon: '#f97316',
-  ligament: '#a3e635',
-  aponeurosis: '#c084fc',
-  retinaculum: '#facc15',
 }
 
 function TubeOverlay({

@@ -4,6 +4,7 @@
 
 // 健康板块 · 共享类型、数据与纯函数（Web / RN / API 单一真相源）。
 export * from './anatomy-registry'
+export * from './anatomy-palette'
 export * from './knowledge'
 export * from './meridians'
 export * from './fascia'

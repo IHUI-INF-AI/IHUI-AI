@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { OptionChip } from '@ihui/ui-native'
+import { ErrorToast } from '../../components/ErrorToast'
 import {
   syncDeviceHealth,
   type DeviceHealthNative,
@@ -115,7 +116,7 @@ export function HealthDeviceSyncPanel({ t, styles, native, onReload }: HealthDev
       <Text style={styles.subtitle}>{t('health.deviceSyncTitle')}</Text>
       <Text style={styles.muted}>{t('health.deviceHint')}</Text>
       {message ? <Text style={styles.muted}>{message}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorToast message={error} /> : null}
       <View style={styles.wrap}>
         <OptionChip
           label={busy ? t('health.deviceSyncing') : t('health.deviceSyncButton')}

@@ -11,6 +11,14 @@ import Svg, { Circle, Ellipse, Path } from 'react-native-svg'
 import { OptionChip } from '@ihui/ui-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
+  ANATOMY_ACTIVE_COLOR,
+  ANATOMY_BOARD_BG,
+  ANATOMY_BODY_COLOR,
+  ANATOMY_MERIDIAN_COLOR,
+  ANATOMY_ORGAN_COLOR,
+  ANATOMY_SCHEMATIC_COLOR,
+  ANATOMY_WIRE_COLOR,
+  FASCIA_CATEGORY_COLOR,
   FASCIA_LINES,
   FASCIA_STRUCTURES,
   MERIDIANS,
@@ -60,14 +68,7 @@ function pathD(points: Vec3[], yaw: number, pitch: number): { d: string; z: numb
   }
 }
 
-export const FASCIA_CATEGORY_COLOR_RN: Record<FasciaCategory, string> = {
-  chain: '#38bdf8',
-  fascia: '#22d3ee',
-  tendon: '#f97316',
-  ligament: '#a3e635',
-  aponeurosis: '#c084fc',
-  retinaculum: '#facc15',
-}
+export const FASCIA_CATEGORY_COLOR_RN: Record<FasciaCategory, string> = FASCIA_CATEGORY_COLOR
 
 // 人体体块截面：沿高度方向用椭圆截面描述头颈、胸腹、骨盆与四肢，
 // 旋转后按投影轮廓拼成连续的人体剪影，比稀疏横环更接近真实体态。
@@ -193,25 +194,53 @@ const ORGAN_NODES: Array<{
   r: number
   color: string
 }> = [
-  { key: 'cerebrum', id: 'cerebrum', zh: '大脑', p: [0, 1.64, 0.01], r: 0.055, color: '#fda4af' },
+  {
+    key: 'cerebrum',
+    id: 'cerebrum',
+    zh: '大脑',
+    p: [0, 1.64, 0.01],
+    r: 0.055,
+    color: ANATOMY_ORGAN_COLOR.cerebrum,
+  },
   {
     key: 'cerebellum',
     id: 'cerebellum',
     zh: '小脑',
     p: [0, 1.57, -0.055],
     r: 0.03,
-    color: '#fbcfe8',
+    color: ANATOMY_ORGAN_COLOR.cerebellum,
   },
-  { key: 'brainstem', id: 'brainstem', zh: '脑干', p: [0, 1.5, -0.03], r: 0.018, color: '#e9d5ff' },
-  { key: 'trachea', id: 'trachea', zh: '气管', p: [0, 1.4, 0.035], r: 0.014, color: '#93c5fd' },
-  { key: 'heart', id: 'heart', zh: '心脏', p: [0.03, 1.26, 0.035], r: 0.05, color: '#ef4444' },
+  {
+    key: 'brainstem',
+    id: 'brainstem',
+    zh: '脑干',
+    p: [0, 1.5, -0.03],
+    r: 0.018,
+    color: ANATOMY_ORGAN_COLOR.brainstem,
+  },
+  {
+    key: 'trachea',
+    id: 'trachea',
+    zh: '气管',
+    p: [0, 1.4, 0.035],
+    r: 0.014,
+    color: ANATOMY_ORGAN_COLOR.trachea,
+  },
+  {
+    key: 'heart',
+    id: 'heart',
+    zh: '心脏',
+    p: [0.03, 1.26, 0.035],
+    r: 0.05,
+    color: ANATOMY_ORGAN_COLOR.heart,
+  },
   {
     key: 'lung-l',
     id: 'lungs',
     zh: '肺（左）',
     p: [-0.085, 1.29, 0.01],
     r: 0.065,
-    color: '#60a5fa',
+    color: ANATOMY_ORGAN_COLOR.lung,
   },
   {
     key: 'lung-r',
@@ -219,7 +248,7 @@ const ORGAN_NODES: Array<{
     zh: '肺（右）',
     p: [0.085, 1.29, 0.01],
     r: 0.065,
-    color: '#60a5fa',
+    color: ANATOMY_ORGAN_COLOR.lung,
   },
   {
     key: 'oesophagus',
@@ -227,27 +256,55 @@ const ORGAN_NODES: Array<{
     zh: '食管',
     p: [0.008, 1.34, -0.025],
     r: 0.012,
-    color: '#fca5a5',
+    color: ANATOMY_ORGAN_COLOR.oesophagus,
   },
-  { key: 'liver', id: 'liver', zh: '肝脏', p: [0.065, 1.16, 0.05], r: 0.062, color: '#b45309' },
+  {
+    key: 'liver',
+    id: 'liver',
+    zh: '肝脏',
+    p: [0.065, 1.16, 0.05],
+    r: 0.062,
+    color: ANATOMY_ORGAN_COLOR.liver,
+  },
   {
     key: 'gallbladder',
     id: 'gallbladder',
     zh: '胆囊',
     p: [0.05, 1.1, 0.07],
     r: 0.022,
-    color: '#65a30d',
+    color: ANATOMY_ORGAN_COLOR.gallbladder,
   },
-  { key: 'stomach', id: 'stomach', zh: '胃', p: [-0.055, 1.13, 0.055], r: 0.055, color: '#f59e0b' },
-  { key: 'spleen', id: 'spleen', zh: '脾脏', p: [-0.1, 1.2, -0.02], r: 0.032, color: '#7c3aed' },
-  { key: 'pancreas', id: 'pancreas', zh: '胰腺', p: [0, 1.09, -0.005], r: 0.028, color: '#fde047' },
+  {
+    key: 'stomach',
+    id: 'stomach',
+    zh: '胃',
+    p: [-0.055, 1.13, 0.055],
+    r: 0.055,
+    color: ANATOMY_ORGAN_COLOR.stomach,
+  },
+  {
+    key: 'spleen',
+    id: 'spleen',
+    zh: '脾脏',
+    p: [-0.1, 1.2, -0.02],
+    r: 0.032,
+    color: ANATOMY_ORGAN_COLOR.spleen,
+  },
+  {
+    key: 'pancreas',
+    id: 'pancreas',
+    zh: '胰腺',
+    p: [0, 1.09, -0.005],
+    r: 0.028,
+    color: ANATOMY_ORGAN_COLOR.pancreas,
+  },
   {
     key: 'kidney-l',
     id: 'kidneys',
     zh: '肾（左）',
     p: [-0.075, 1.04, -0.05],
     r: 0.032,
-    color: '#92400e',
+    color: ANATOMY_ORGAN_COLOR.kidney,
   },
   {
     key: 'kidney-r',
@@ -255,15 +312,22 @@ const ORGAN_NODES: Array<{
     zh: '肾（右）',
     p: [0.075, 1.04, -0.05],
     r: 0.032,
-    color: '#92400e',
+    color: ANATOMY_ORGAN_COLOR.kidney,
   },
-  { key: 'bladder', id: 'bladder', zh: '膀胱', p: [0, 0.92, 0.05], r: 0.032, color: '#fbbf24' },
+  {
+    key: 'bladder',
+    id: 'bladder',
+    zh: '膀胱',
+    p: [0, 0.92, 0.05],
+    r: 0.032,
+    color: ANATOMY_ORGAN_COLOR.bladder,
+  },
 ]
 
 const MERIDIAN_ITEMS = MERIDIANS.map((m) => ({
   id: m.id,
   paths: [m.path],
-  color: '#14b8a6',
+  color: ANATOMY_MERIDIAN_COLOR,
   category: undefined as FasciaCategory | undefined,
 }))
 
@@ -292,7 +356,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     key: 'skeletal',
     id: 'skeletal',
     label: '骨骼',
-    color: '#475569',
+    color: ANATOMY_SCHEMATIC_COLOR.skeletal,
     width: 3,
     paths: [
       [
@@ -356,7 +420,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     key: 'muscular',
     id: 'muscular',
     label: '肌肉',
-    color: '#ef4444',
+    color: ANATOMY_SCHEMATIC_COLOR.muscular,
     width: 6,
     paths: [
       [
@@ -415,7 +479,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     key: 'arterial',
     id: 'cardiovascular',
     label: '血管',
-    color: '#ef4444',
+    color: ANATOMY_SCHEMATIC_COLOR.arterial,
     width: 3,
     paths: [
       [
@@ -461,7 +525,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     key: 'nervous',
     id: 'nervous',
     label: '神经',
-    color: '#facc15',
+    color: ANATOMY_SCHEMATIC_COLOR.nervous,
     width: 2,
     paths: [
       [
@@ -503,7 +567,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     key: 'lymphatic',
     id: 'lymphatic',
     label: '淋巴',
-    color: '#10b981',
+    color: ANATOMY_SCHEMATIC_COLOR.lymphatic,
     width: 2,
     paths: [
       [
@@ -557,7 +621,7 @@ const local = StyleSheet.create({
   board: {
     height: 448,
     borderRadius: rnRadius.lg,
-    backgroundColor: 'rgba(148,163,184,0.09)',
+    backgroundColor: ANATOMY_BOARD_BG,
     overflow: 'hidden',
   },
   boardHeader: {
@@ -707,9 +771,9 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
             <Path
               key={`body-${idx}`}
               d={silhouettePath(rings, rotation.yaw, rotation.pitch)}
-              fill="#94a3b8"
+              fill={ANATOMY_BODY_COLOR}
               fillOpacity={idx === BODY_SILHOUETTES.length - 1 ? 0.17 : 0.12}
-              stroke="#94a3b8"
+              stroke={ANATOMY_BODY_COLOR}
               strokeWidth={idx === BODY_SILHOUETTES.length - 1 ? 1.35 : 1}
               strokeOpacity={0.68}
               strokeLinejoin="round"
@@ -723,7 +787,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                 key={`wire-${idx}-${mirror ? 'l' : 'r'}`}
                 d={wireRingPath(ring, rotation.yaw, rotation.pitch, mirror)}
                 fill="none"
-                stroke="#64748b"
+                stroke={ANATOMY_WIRE_COLOR}
                 strokeWidth={0.75}
                 strokeOpacity={0.42}
               />
@@ -740,7 +804,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                   key={`schematic-${layer.key}-${pIdx}`}
                   d={d}
                   fill="none"
-                  stroke={active ? '#f59e0b' : layer.color}
+                  stroke={active ? ANATOMY_ACTIVE_COLOR : layer.color}
                   strokeWidth={active ? layer.width + 1.4 : layer.width}
                   strokeOpacity={active ? 1 : z > 0 ? 0.72 : 0.32}
                   strokeLinecap="round"
@@ -761,7 +825,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                       key={`meridian-${item.id}-${pIdx}`}
                       d={d}
                       fill="none"
-                      stroke={active ? '#f59e0b' : item.color}
+                      stroke={active ? ANATOMY_ACTIVE_COLOR : item.color}
                       strokeWidth={active ? 3.2 : 2}
                       strokeOpacity={active ? 1 : z > 0 ? 0.9 : 0.42}
                       strokeLinecap="round"
@@ -783,7 +847,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                       key={`fascia-${item.id}-${pIdx}`}
                       d={d}
                       fill="none"
-                      stroke={active ? '#f59e0b' : item.color}
+                      stroke={active ? ANATOMY_ACTIVE_COLOR : item.color}
                       strokeWidth={active ? 3.4 : item.category === 'chain' ? 2.2 : 1.8}
                       strokeOpacity={active ? 1 : z > 0 ? 0.92 : 0.38}
                       strokeLinecap="round"
@@ -820,7 +884,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                       ry={ry}
                       fill={o.color}
                       fillOpacity={p.z > -0.02 ? 0.62 : 0.3}
-                      stroke={active ? '#f59e0b' : '#ffffff'}
+                      stroke={active ? ANATOMY_ACTIVE_COLOR : '#ffffff'}
                       strokeWidth={active ? 2.4 : 0.8}
                       strokeOpacity={0.92}
                       onPress={() => onSelect({ kind: 'anatomy', id: o.id })}
@@ -837,7 +901,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                     cx={p.x}
                     cy={p.y}
                     r={5}
-                    fill="#f59e0b"
+                    fill={ANATOMY_ACTIVE_COLOR}
                     stroke="#ffffff"
                     strokeWidth={1.5}
                   />
@@ -853,7 +917,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                     cy={p.y}
                     r={selectedOrgan.r * SCALE + 4}
                     fill="none"
-                    stroke="#f59e0b"
+                    stroke={ANATOMY_ACTIVE_COLOR}
                     strokeWidth={2}
                   />
                 )
