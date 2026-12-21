@@ -123,7 +123,7 @@ describe('resets 归一化', () => {
   it('解析 AIHOT 五家快照结构：事件/原帖/引用上下文/动态/监控状态', () => {
     const snapshot = normalizeNewsResetSnapshot(CODEX_RECENT)
     expect(snapshot.events).toHaveLength(1)
-    const event = snapshot.events[0]
+    const event = snapshot.events[0]!
     expect(event.id).toBe('reset-2127987172976529572-2-1')
     expect(event.kind).toBe('reset')
     expect(event.statusKey).toBe('confirmed')
@@ -131,13 +131,13 @@ describe('resets 归一化', () => {
     expect(event.day).toBe('2026-12-03')
     expect(event.schedule?.label).toContain('北京时间预计')
     expect(event.posts).toHaveLength(2)
-    expect(event.posts[1].context[0]).toMatchObject({
+    expect(event.posts[1]!.context[0]).toMatchObject({
       author: 'thsottiaux',
       relation: 'quote',
       text: '明天太平洋时间下午4点左右全球重置。',
     })
     expect(snapshot.activities).toHaveLength(1)
-    expect(snapshot.activities[0].action).toBe('confirm')
+    expect(snapshot.activities[0]!.action).toBe('confirm')
     expect(snapshot.monitor?.status).toBe('healthy')
     expect(snapshot.today).toBe('2026-12-10')
   })
@@ -214,18 +214,18 @@ describe('resets 统计与推算', () => {
       ],
     }).events
     const nowMs = Date.parse('2026-12-21T10:00:00.000+08:00')
-    expect(isNewsResetEventPending(pending, nowMs)).toBe(true)
-    expect(isNewsResetEventPending(expired, nowMs)).toBe(false)
+    expect(isNewsResetEventPending(pending!, nowMs)).toBe(true)
+    expect(isNewsResetEventPending(expired!, nowMs)).toBe(false)
   })
 })
 
 describe('resets 月历与总览', () => {
   it('月历周一开头：2026 年 12 月首格是 11-30，共 5 周', () => {
     const weeks = buildNewsResetCalendar(2026, 11, '2026-12-21')
-    expect(weeks[0][0].date).toBe('2026-11-30')
-    expect(weeks[0][0].inMonth).toBe(false)
-    expect(weeks[0][1].date).toBe('2026-12-01')
-    expect(weeks[0][1].inMonth).toBe(true)
+    expect(weeks[0]![0]!.date).toBe('2026-11-30')
+    expect(weeks[0]![0]!.inMonth).toBe(false)
+    expect(weeks[0]![1]!.date).toBe('2026-12-01')
+    expect(weeks[0]![1]!.inMonth).toBe(true)
     expect(weeks.length).toBe(5)
     const today = weeks.flat().find((cell) => cell.isToday)
     expect(today?.date).toBe('2026-12-21')

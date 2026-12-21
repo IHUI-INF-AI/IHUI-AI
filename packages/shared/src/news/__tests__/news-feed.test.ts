@@ -329,9 +329,9 @@ describe('事件聚合覆盖数归一(另外 N 家也报道了)', () => {
         storyDevelopmentCount: 2,
       },
     ])
-    expect(item.storyArticleCount).toBe(8)
-    expect(item.storySourceCount).toBe(5)
-    expect(item.storyDevelopmentCount).toBe(2)
+    expect(item!.storyArticleCount).toBe(8)
+    expect(item!.storySourceCount).toBe(5)
+    expect(item!.storyDevelopmentCount).toBe(2)
   })
 
   it('缺省/脏值归零,不产生 NaN', () => {
@@ -345,11 +345,11 @@ describe('事件聚合覆盖数归一(另外 N 家也报道了)', () => {
         storyDevelopmentCount: '3.7' as never,
       },
     ])
-    expect(a.storyArticleCount).toBe(0)
-    expect(a.storySourceCount).toBe(0)
-    expect(a.storyDevelopmentCount).toBe(0)
-    expect(b.storyArticleCount).toBe(2)
-    expect(b.storySourceCount).toBe(0)
-    expect(b.storyDevelopmentCount).toBe(3)
+    expect(a!.storyArticleCount).toBe(0)
+    expect(a!.storySourceCount).toBe(0)
+    expect(a!.storyDevelopmentCount).toBe(0)
+    expect(b!.storyArticleCount).toBe(2)
+    expect(b!.storySourceCount).toBe(0)
+    expect(b!.storyDevelopmentCount).toBe(3)
   })
 })
