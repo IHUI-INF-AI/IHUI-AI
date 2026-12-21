@@ -58,10 +58,10 @@ function formatScore(value: number): string {
 export function CapabilityMatrix({ series, size }: MatrixProps) {
   const t = useTranslations('aiNews.capabilityRadar')
   const items = series.filter((item) => item.capabilities)
-  if (items.length === 0) return null
+  const primary = items[0]
+  if (!primary) return null
 
   const isMulti = items.length > 1
-  const primary = items[0]
   const primaryScores = RADAR_LABELS.map((label) => clampScore(primary.capabilities[label.key]))
   const average =
     Math.round((primaryScores.reduce((sum, score) => sum + score, 0) / RADAR_LABELS.length) * 10) /
@@ -153,7 +153,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
             <div className="flex h-9 items-end gap-1" aria-hidden>
               {primaryScores.map((score, index) => (
                 <span
-                  key={RADAR_LABELS[index].key}
+                  key={RADAR_LABELS[index]?.key ?? index}
                   className="w-1 rounded-xs"
                   style={{
                     height: `${Math.max(6, (score / 100) * 36)}px`,
@@ -168,7 +168,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
 
           <div className="relative mt-3.5 space-y-3">
             {RADAR_LABELS.map((label, index) => {
-              const score = primaryScores[index]
+              const score = primaryScores[index] ?? 0
               const isPeak = score === maxScore
               return (
                 <div key={label.key}>

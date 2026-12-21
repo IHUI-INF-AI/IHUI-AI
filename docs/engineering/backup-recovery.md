@@ -17,7 +17,7 @@
 | 配置小包（`.env` + `secrets` + 上传文件 + 隧道配置/git 凭据/Redis 快照） | `C:\DevEnv\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` |
 
 - 每份数据库备份都是**独立的完整全量**：任意挑一份就能把整个库恢复到备份那一刻，不需要拼链条。
-- 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置 `ihui-prod.yml` 与凭据、git 推送凭据 `.git-credentials/.gitconfig`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径。
+- 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`、审计签名密钥 `apps\api\.audit-keys`、平台证书 `apps\api\cert`、`apps\ai-service\data` 运行密钥、Let's Encrypt 证书 `deploy\win\public-edge\lego`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置与凭据、git 推送凭据 `.git-credentials/.gitconfig`、PG 集群配置 `postgres\*`、监控配置 `monitor\*`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径；`apps\web\updates` 等构建产物可重建，不在包内。
 - 本机保留 7 天（自动轮转）；网盘**只增不删**（2026-12-21 机主定规，网盘 10T）。
 - 每天大约新增：数据库 ≈ 650 MB、配置小包 ≈ 0.6 MB。
 - 任何一步失败都会发告警邮件并让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次）。
@@ -85,6 +85,9 @@ Expand-Archive 'C:\DevEnv\backups\restore\config.zip' 'C:\DevEnv\backups\restore
 #    secrets\*                   → 拷回 C:\DevEnv\secrets\
 #    machine\cloudflared\*       → 拷回 C:\ProgramData\cloudflared\（公网隧道配置与凭据，丢了公网入口回不来）
 #    machine\home\<用户名>\*     → 拷回 C:\Users\<用户名>\（git 推送凭据）
+#    machine\postgres\*          → 拷回 C:\DevEnv\data\pgdata\（数据库集群配置）
+#    machine\monitor\<组件>\*    → 拷回 C:\DevEnv\monitor\<组件>\（监控配置）
+#    repo\apps\api\.audit-keys、apps\api\cert、apps\ai-service\data、deploy\win\public-edge\lego → 按原路径拷回仓库
 #    runtime\redis\dump.rdb      → 停 Redis 后拷回 C:\DevEnv\runtimes\redis-data\dump.rdb（不拷也可，Redis 只是缓存/队列）
 #    Caddy 配置在仓库里（deploy\win\Caddyfile-quic），随代码恢复，不在小包内
 Get-Content 'C:\DevEnv\backups\restore\config\MANIFEST.txt'

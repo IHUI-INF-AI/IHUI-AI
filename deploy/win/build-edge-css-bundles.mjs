@@ -9,7 +9,7 @@
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
-import { brotliQ11, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
+import { brotliQ11, mapLimit, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -20,24 +20,31 @@ import {
   existsSync,
   readdirSync,
   unlinkSync,
+  statSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
-// 与 JS 合并包构建器同口径：优先直连当前活跃蓝绿端口（8851/8852），避开切流瞬间 8801 路由挂起。
-function activeBuildBase() {
+function readActiveBuildInfo() {
   try {
     const state = JSON.parse(readFileSync(join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
     const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
-    const port = color ? Number(state[color]) : 0
-    if (port > 0) return `http://127.0.0.1:${port}`
-  } catch {}
-  return 'http://127.0.0.1:8801'
+    if (!color) return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
+    const dir = join(REPO_ROOT, 'apps', 'web', `.next-${color}`)
+    const sha = readFileSync(join(dir, 'IHUI_BUILD_SHA'), 'utf8').trim()
+    const port = Number(state[color]) > 0 ? Number(state[color]) : 0
+    return { color, sha, snapshot: `${color}:${sha}`, dir, port }
+  } catch {
+    return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
+  }
 }
+const startBuild = readActiveBuildInfo()
 const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', 'css-bundles')
-const BASE = process.env.IHUI_EDGE_BUILD_BASE || activeBuildBase()
+const BASE =
+  process.env.IHUI_EDGE_BUILD_BASE ||
+  (startBuild.port ? `http://127.0.0.1:${startBuild.port}` : 'http://127.0.0.1:8801')
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const cssKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 8, keepAliveMsecs: 10000 })
 const ROUTES = [
@@ -133,17 +140,119 @@ function stripLegacyFontFaces(css) {
   })
 }
 
-async function mapLimit(items, limit, fn) {
-  const results = new Array(items.length)
-  let cursor = 0
-  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
-    while (cursor < items.length) {
-      const index = cursor++
-      results[index] = await fn(items[index], index)
+// 2026-12-21：与 JS 合并包构建器同口径，直接从活跃构建产物的 page_client-reference-manifest.js
+// 读取 entryCSSFiles，不再逐条 HTTP 抓页面（切流后 /all 等重页偶发 10s+ 会拖慢整轮 CSS 重建，
+// 导致边缘 20 多秒用不上 CSS 合并包）。每份 CSS 同样直接读磁盘。
+function entryCssFilesOf(file) {
+  const s = readFileSync(file, 'utf8')
+  const idx = s.indexOf('"entryCSSFiles":')
+  if (idx < 0) return null
+  const start = s.indexOf('{', idx + 15)
+  if (start < 0) return null
+  let depth = 0
+  let inStr = false
+  let esc = false
+  for (let i = start; i < s.length; i++) {
+    const c = s[i]
+    if (inStr) {
+      if (esc) esc = false
+      else if (c === '\\') esc = true
+      else if (c === '"') inStr = false
+      continue
     }
-  })
-  await Promise.all(workers)
-  return results
+    if (c === '"') {
+      inStr = true
+      continue
+    }
+    if (c === '{') depth++
+    else if (c === '}') {
+      depth--
+      if (depth === 0) return JSON.parse(s.slice(start, i + 1))
+    }
+  }
+  return null
+}
+
+function buildOfflineCssResolver(buildDir) {
+  if (
+    !buildDir ||
+    !existsSync(join(buildDir, 'app-path-routes-manifest.json'))
+  )
+    return null
+  const appPaths = JSON.parse(readFileSync(join(buildDir, 'app-path-routes-manifest.json'), 'utf8'))
+  if (!appPaths || typeof appPaths !== 'object') return null
+  const entries = Object.entries(appPaths).filter(([k]) => k.endsWith('/page'))
+  const exactPathKeys = new Map()
+  for (const [k, v] of entries) {
+    if (!exactPathKeys.has(v)) exactPathKeys.set(v, [])
+    exactPathKeys.get(v).push(k)
+  }
+  const resolveKeys = (route) => {
+    const exact = exactPathKeys.get(route)
+    if (exact && exact.length) return exact
+    const segs = String(route).split('/').filter(Boolean)
+    const out = []
+    for (const [k] of entries) {
+      const ks = k
+        .replace(/\/page$/, '')
+        .split('/')
+        .filter(Boolean)
+        .filter((s) => !/^\(.+\)$/.test(s))
+      let i = 0
+      let j = 0
+      let ok = true
+      while (i < ks.length && j < segs.length) {
+        const a = ks[i]
+        const b = segs[j]
+        if (/^\[\.\.\..+\]$/.test(a)) {
+          i++
+          j = segs.length
+          break
+        }
+        if (/^\[.+\]$/.test(a) || a === b) {
+          i++
+          j++
+          continue
+        }
+        ok = false
+        break
+      }
+      if (ok && i === ks.length && j === segs.length) out.push(k)
+    }
+    return out
+  }
+  const cssCache = new Map()
+  return (route) => {
+    const keys = resolveKeys(route)
+    if (!keys.length) return null
+    for (const k of keys) {
+      const dirKey = k.replace(/\/page$/, '')
+      const f = join(buildDir, 'server', 'app', dirKey, 'page_client-reference-manifest.js')
+      if (!existsSync(f)) continue
+      let entry = cssCache.get(f)
+      if (entry === undefined) {
+        try {
+          entry = entryCssFilesOf(f)
+        } catch {
+          entry = null
+        }
+        cssCache.set(f, entry)
+      }
+      if (!entry) continue
+      const out = []
+      for (const arr of Object.values(entry)) {
+        if (!Array.isArray(arr)) continue
+        for (const item of arr) {
+          const p = item && item.path
+          if (typeof p !== 'string' || !p.endsWith('.css')) continue
+          const href = '/_next/' + p
+          if (!out.includes(href)) out.push(href)
+        }
+      }
+      if (out.length) return out
+    }
+    return null
+  }
 }
 
 async function main() {
@@ -155,48 +264,96 @@ async function main() {
     : { routes: {} }
   const linksByRoute = new Map()
   const builtRoutes = []
-  const routeResults = await mapLimit(ROUTES, 6, async (route) => {
-    const res = await request(client, route, {
-      cookie: 'locale=zh-CN',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'accept-encoding': 'br',
-      accept: 'text/html,*/*;q=0.8',
+  const routeFetchHeaders = {
+    cookie: 'locale=zh-CN',
+    'accept-language': 'zh-CN,zh;q=0.9',
+    'accept-encoding': 'br',
+    accept: 'text/html,*/*;q=0.8',
+  }
+  let offlineResolve = null
+  let offlineUsed = false
+  if (startBuild.dir) {
+    try {
+      const resolver = buildOfflineCssResolver(startBuild.dir)
+      if (!resolver) throw new Error('app-path-routes-manifest unavailable')
+      // 抽 2 条公开页用真实 HTML 复核离线链接清单逐项一致；不一致则整轮回退旧的 HTTP 逐页扫描。
+      for (const sample of ['/', '/pricing']) {
+        const res = await request(client, sample, routeFetchHeaders)
+        if (res.status !== 200) throw new Error(`verify sample ${sample} status ${res.status}`)
+        const actual = stylesheetLinks(res.body.toString('utf8'))
+        const off = resolver(sample) || []
+        if (actual.length !== off.length || actual.some((u, i) => u !== off[i])) {
+          throw new Error(`offline css mismatch at ${sample} (http ${actual.length} vs offline ${off.length})`)
+        }
+      }
+      offlineResolve = resolver
+      offlineUsed = true
+    } catch (err) {
+      console.log(`offline css extraction unavailable -> fallback HTTP scan: ${err.message}`)
+      offlineResolve = null
+      offlineUsed = false
+    }
+  }
+  if (offlineUsed) {
+    let skipped = 0
+    for (const route of ROUTES) {
+      const links = offlineResolve(route)
+      if (!links || !links.length) {
+        skipped++
+        console.log(`SKIP ${route} (no page manifest in active build, edge falls back to raw upstream)`)
+        continue
+      }
+      linksByRoute.set(route, links)
+      builtRoutes.push(route)
+    }
+    console.log(`css links resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${skipped}`)
+  } else {
+    const routeResults = await mapLimit(ROUTES, 6, async (route) => {
+      const res = await request(client, route, routeFetchHeaders)
+      if (res.status === 404) {
+        console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
+        return null
+      }
+      if (res.status >= 300 && res.status < 400) {
+        console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
+        return null
+      }
+      if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
+      const html = res.body.toString('utf8')
+      let links = stylesheetLinks(html)
+      // 边缘已把原 CSS 链接改写为合并包后，线上 HTML 不再含原始 /_next/static/css 链接；
+      // 重跑构建时沿用现有 manifest 的链接清单，保持产物幂等。
+      if (!links.length && html.includes('/__edge/css/')) {
+        const prev = existing.routes?.[route]
+        if (prev?.links?.length) links = prev.links
+      }
+      if (!links.length) throw new Error(`route ${route}: no css links`)
+      return { route, links }
     })
-    if (res.status === 404) {
-      console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
-      return null
+    for (const item of routeResults) {
+      if (!item) continue
+      linksByRoute.set(item.route, item.links)
+      builtRoutes.push(item.route)
     }
-    if (res.status >= 300 && res.status < 400) {
-      console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
-      return null
-    }
-    if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
-    const html = res.body.toString('utf8')
-    let links = stylesheetLinks(html)
-    // 边缘已把原 CSS 链接改写为合并包后，线上 HTML 不再含原始 /_next/static/css 链接；
-    // 重跑构建时沿用现有 manifest 的链接清单，保持产物幂等。
-    if (!links.length && html.includes('/__edge/css/')) {
-      const prev = existing.routes?.[route]
-      if (prev?.links?.length) links = prev.links
-    }
-    if (!links.length) throw new Error(`route ${route}: no css links`)
-    return { route, links }
-  })
-  for (const item of routeResults) {
-    if (!item) continue
-    linksByRoute.set(item.route, item.links)
-    builtRoutes.push(item.route)
   }
   const cssCache = new Map()
   async function cssBody(href) {
     if (cssCache.has(href)) return cssCache.get(href)
-    const res = await request(client, href, {
-      'accept-encoding': 'identity',
-      accept: 'text/css,*/*;q=0.1',
-    })
-    if (res.status !== 200) throw new Error(`css ${href} status ${res.status}`)
-    cssCache.set(href, res.body)
-    return res.body
+    let body = null
+    if (offlineUsed && startBuild.dir && href.startsWith('/_next/')) {
+      const f = join(startBuild.dir, href.slice('/_next/'.length))
+      if (existsSync(f)) body = readFileSync(f)
+    }
+    if (!body) {
+      const res = await request(client, href, {
+        'accept-encoding': 'identity',
+        accept: 'text/css,*/*;q=0.1',
+      })
+      if (res.status !== 200) throw new Error(`css ${href} status ${res.status}`)
+      body = res.body
+    }
+    cssCache.set(href, body)
+    return body
   }
   const hrefs = [...new Set([...linksByRoute.values()].flat())].filter((h) => !cssCache.has(h))
   await mapLimit(hrefs, 6, cssBody)
@@ -218,7 +375,27 @@ async function main() {
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
     const name = `css-${hash}.css`
     if (!outputs.has(name)) {
-      outputs.set(name, { raw, br: brotliQ11(raw), gz: zlib.gzipSync(raw, { level: 9 }) })
+      const baseFile = join(OUT_DIR, name)
+      if (existsSync(baseFile) && existsSync(baseFile + '.br') && existsSync(baseFile + '.gz')) {
+        outputs.set(name, {
+          reuse: true,
+          rawLen: statSync(baseFile).size,
+          brLen: statSync(baseFile + '.br').size,
+          gzLen: statSync(baseFile + '.gz').size,
+        })
+      } else {
+        const br = brotliQ11(raw)
+        const gz = zlib.gzipSync(raw, { level: 9 })
+        outputs.set(name, {
+          reuse: false,
+          raw,
+          br,
+          gz,
+          rawLen: raw.length,
+          brLen: br.length,
+          gzLen: gz.length,
+        })
+      }
     }
     bundleByKey.set(key, name)
     return { bundle: name, skipped }
@@ -230,12 +407,20 @@ async function main() {
     const { bundle, skipped } = bundleFor(links)
     routeMeta[route] = { links, skipped, bundle }
   }
-  const manifest = { version: 1, builtAt: new Date().toISOString(), routes: routeMeta }
   for (const [name, data] of outputs) {
+    if (data.reuse) continue
     writeFileSync(join(OUT_DIR, name), data.raw)
     writeFileSync(join(OUT_DIR, name + '.br'), data.br)
     writeFileSync(join(OUT_DIR, name + '.gz'), data.gz)
   }
+  // 构建期间若生产 Next 被并发重建/切蓝绿，拒绝把旧构建的 CSS 清单写出去。
+  const endBuild = readActiveBuildInfo()
+  if (!startBuild.snapshot || !endBuild.snapshot || endBuild.snapshot !== startBuild.snapshot) {
+    throw new Error(
+      `active web build changed during css bundle build (${startBuild.snapshot || 'unknown'} -> ${endBuild.snapshot || 'unknown'}), refusing stale manifest`,
+    )
+  }
+  const manifest = { version: 1, builtAt: new Date().toISOString(), routes: routeMeta }
   // R50：时间戳取实际写盘时刻，避免压缩/写文件期间活跃构建标记更新后清单被误判过期。
   manifest.builtAt = new Date().toISOString()
   writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 1))
@@ -252,9 +437,10 @@ async function main() {
     console.log(
       JSON.stringify({
         bundle: name,
-        raw: data.raw.length,
-        br: data.br.length,
-        gz: data.gz.length,
+        raw: data.rawLen,
+        br: data.brLen,
+        gz: data.gzLen,
+        reuse: Boolean(data.reuse),
       }),
     )
   }
