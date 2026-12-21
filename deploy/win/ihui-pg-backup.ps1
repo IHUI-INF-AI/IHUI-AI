@@ -881,7 +881,12 @@ if ($cloudDir) {
             Write-Host "[HOLD] 云侧仍保留 $(@(Get-BackupArtifacts $cloudDir).Count) 份" -ForegroundColor Yellow
         }
     } catch {
-        Write-Host "[WARN] 云备份同步失败(不影响本地备份): $_" -ForegroundColor Yellow
+        # 2026-12-21 补:云同步腿失败必须计入本轮失败 ⇒ 发告警 + exit 1。
+        # 旧写法只打一行 WARN 就完事,本地备份成功时整轮退出码仍是 0、也不发信 ⇒ 异地备份断链
+        # 没人知道(与文档"任何一步失败都会发告警邮件并让本轮退出码为 1"相矛盾,本轮实跑抓到)。
+        # 本地已成功的备份档不动、不删,这里只是让失败可见。
+        Write-Host "[ERROR] 云备份同步失败(已计入本轮失败;本地备份档不受影响): $_" -ForegroundColor Red
+        $failures += '云备份同步'
     }
 }
 

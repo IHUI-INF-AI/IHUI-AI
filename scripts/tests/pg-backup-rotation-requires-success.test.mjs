@@ -308,6 +308,15 @@ test('变异:摘掉轮转门 / 摘掉保留说明,同一把尺子必须翻假', 
   )
 })
 
+test('云同步腿失败必须计入本轮失败(不得静默退出 0)', () => {
+  const addAt = CODE.indexOf("$failures += '云备份同步'")
+  assert.ok(addAt > 0, '云同步 catch 必须把失败计入 $failures，否则异地备份断链无人知晓')
+  const alertAt = CODE.indexOf('Send-FailureAlert -Reason "本轮备份有')
+  assert.ok(alertAt > addAt, '计入失败必须在最终告警/退出判定之前')
+  assert.ok(CODE.indexOf('exit 1', alertAt) > alertAt)
+  assert.ok(!CODE.includes('云备份同步失败(不影响本地备份)'), '不得再保留“云同步失败不影响整轮”的旧口径')
+})
+
 test('脚本只做语法解析,不执行备份', () => {
   const ps1 = join(REPO, REL).replace(/'/g, "''")
   const script = [
