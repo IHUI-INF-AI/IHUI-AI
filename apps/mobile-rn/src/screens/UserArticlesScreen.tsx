@@ -14,6 +14,7 @@ import {
   Tappable,
   badgeTextStyle,
   Button,
+  BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -34,7 +35,6 @@ import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -77,7 +77,11 @@ export default function UserArticlesScreen() {
       if (!iso) return '—'
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return '—'
-      return createDateFormatter(locale, 'yearMonthDay').format(d)
+      return new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d)
     },
     [locale],
   )
@@ -291,7 +295,7 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['sm-loose'],
     },
-    pageBtnDisabled: { opacity: 0.4 },
+    pageBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })

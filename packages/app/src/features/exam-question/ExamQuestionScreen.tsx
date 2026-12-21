@@ -22,8 +22,9 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -112,22 +113,24 @@ export function ExamQuestionScreen({
 
   return (
     <PageShell
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={exam.title}
-      subtitle={
-        timerText ? (
-          <Text
-            style={[
-              styles.timer,
-              typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
-            ]}
-          >
-            {timerText}
+      header={
+        <PageShell.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title} numberOfLines={1}>
+            {exam.title}
           </Text>
-        ) : null
+          {timerText ? (
+            <Text
+              style={[
+                styles.timer,
+                typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
+              ]}
+            >
+              {timerText}
+            </Text>
+          ) : null}
+        </PageShell.Header>
       }
-      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -353,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     navBtn: {
       flex: 1,
     },
-    navDisabled: { opacity: 0.4 },
+    navDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     navText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -362,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       flex: 1,
     },
-    submitDisabled: { opacity: 0.5 },
+    submitDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     submitText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

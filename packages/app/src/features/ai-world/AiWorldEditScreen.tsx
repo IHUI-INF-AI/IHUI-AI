@@ -15,11 +15,13 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
+import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
@@ -27,7 +29,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -91,15 +93,16 @@ export function AiWorldEditScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createAiWorldEditStyles(tk), [tk])
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text>{t('aiWorldEditPage.title')}</Text>
+    </PageShell.Header>
+  )
+
   if (loading) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('aiWorldEditPage.title')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -114,13 +117,7 @@ export function AiWorldEditScreen({
 
   if (error && !form.name) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('aiWorldEditPage.title')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -139,13 +136,7 @@ export function AiWorldEditScreen({
   }
 
   return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('aiWorldEditPage.title')}
-      colorScheme={colorScheme}
-    >
+    <PageShell style={styles.container} header={header}>
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
@@ -306,7 +297,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       backgroundColor: tk.surface.inputBg,
     },
-    textarea: { minHeight: 120, lineHeight: 21 },
+    textarea: { minHeight: 120, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
@@ -316,7 +307,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    disabled: { opacity: 0.5 },
+    disabled: { opacity: BUTTON_DISABLED_OPACITY },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

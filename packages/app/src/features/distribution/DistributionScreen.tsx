@@ -30,6 +30,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
+import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
@@ -45,6 +46,7 @@ import {
   ShareButton,
   Tappable,
   Refreshable,
+  BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -116,12 +118,15 @@ export function DistributionScreen({
   return (
     <PageShell
       style={styles.screen}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('distribution.title')}
-      subtitle={t('distribution.subtitle')}
-      colorScheme={colorScheme}
-      hideHeader={(functionBlocks?.length ?? 0) > 0}
+      header={
+        functionBlocks?.length ? null : (
+          <PageShell.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('distribution.title')}</Text>
+            <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
+          </PageShell.Header>
+        )
+      }
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -541,7 +546,7 @@ function createStyles(tk: AppThemeTokens) {
       flexGrow: 1,
       paddingHorizontal: rnSpacing.md,
     },
-    qrActionDisabled: { opacity: 0.6 },
+    qrActionDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     qrActionText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

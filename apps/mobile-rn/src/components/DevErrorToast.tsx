@@ -18,7 +18,6 @@
  * 仅 __DEV__ 生效:release 包 LogBox 本就不渲染,本组件同样不挂载。
  * 堆栈面板为简版(纯文本可选中),完整符号化堆栈仍看 metro 终端输出。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../theme/active-tokens'
@@ -95,7 +94,7 @@ if (__DEV__ && !(globalThis as Record<string, unknown>)[HOOK_FLAG]) {
   console.error = (...args: unknown[]) => {
     try {
       const message = args
-        .map((a) => errorMessageOr(a, typeof a === 'string' ? a : ''))
+        .map((a) => (a instanceof Error ? a.message : typeof a === 'string' ? a : ''))
         .filter((s) => s.length > 0)
         .join(' ')
         .slice(0, MESSAGE_MAX_CHARS)
@@ -209,21 +208,21 @@ const styles = StyleSheet.create({
   },
   stackText: {
     fontSize: STACK_FONT_SIZE,
-    lineHeight: 15,
+    lineHeight: rnType.caption.lineHeight,
     color: TEXT_COLOR,
   },
   badge: {
     minWidth: BADGE_SIZE,
     height: BADGE_SIZE,
     borderRadius: rnRadiusFor.chip,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: rnCssLight.white30,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.xs,
   },
   badgeText: {
     ...badgeTextStyle,
-    lineHeight: 13,
+    lineHeight: rnType.badge.lineHeight,
     color: TEXT_COLOR,
   },
   closeBtn: {

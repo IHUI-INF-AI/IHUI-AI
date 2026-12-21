@@ -9,12 +9,13 @@ import { Plus } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Checkbox, Tappable, Refreshable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -152,18 +153,18 @@ export function KnowledgeBaseScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('knowledgeBase.title')}
-      actions={
-        <HeaderIconButton
-          icon={Plus}
-          onPress={onCreate}
-          accessibilityLabel={t('knowledgeBase.add')}
-          colorScheme={colorScheme}
-        />
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
+          <HeaderIconButton
+            icon={Plus}
+            onPress={onCreate}
+            accessibilityLabel={t('knowledgeBase.add')}
+            colorScheme={colorScheme}
+          />
+        </PageShell.Header>
       }
-      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -316,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
     batchBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    batchBtnDisabled: { opacity: 0.4 },
+    batchBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     batchText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

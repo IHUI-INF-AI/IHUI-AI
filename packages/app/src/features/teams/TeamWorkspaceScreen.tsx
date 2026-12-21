@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { badgeTextStyle } from '@ihui/ui-native'
+import { badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
@@ -19,6 +19,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
@@ -183,15 +184,16 @@ export function TeamWorkspaceScreen({
       expired: { bg: tk.surface.muted, fg: tk.text.secondary },
     }
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
+      <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
+    </PageShell.Header>
+  )
+
   if (loading && !team) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('teamsPage.backToList')}
-        title={t('teamsPage.title')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -209,13 +211,7 @@ export function TeamWorkspaceScreen({
 
   if (error && !team) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('teamsPage.backToList')}
-        title={t('teamsPage.title')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -239,13 +235,7 @@ export function TeamWorkspaceScreen({
   if (!team) return null
 
   return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('teamsPage.backToList')}
-      title={team ? team.name : t('teamsPage.title')}
-      colorScheme={colorScheme}
-    >
+    <PageShell style={styles.container} header={header}>
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
@@ -612,7 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     dangerCard: {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,

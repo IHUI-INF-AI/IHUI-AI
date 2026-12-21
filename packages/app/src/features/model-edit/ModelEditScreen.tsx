@@ -34,7 +34,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { cardSurface, Avatar, Button, buttonForeground, OptionChip } from '@ihui/ui-native'
+import { cardSurface, Avatar, Button, buttonForeground, OptionChip, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -94,20 +94,22 @@ export function ModelEditScreen({
   return (
     <PageShell
       style={styles.container}
-      leading={
-        showCancel ? (
-          <HeaderIconButton
-            icon={X}
-            onPress={onCancel}
-            accessibilityLabel={t('common.cancel')}
-            colorScheme={colorScheme}
-          />
-        ) : (
+      header={
+        <PageShell.Header>
+          {showCancel ? (
+            <HeaderIconButton
+              icon={X}
+              onPress={onCancel}
+              accessibilityLabel={t('common.cancel')}
+              colorScheme={colorScheme}
+            />
+          ) : (
+            <View style={styles.headerSpacer} />
+          )}
+          <Text>{t('modelEdit.headerTitle')}</Text>
           <View style={styles.headerSpacer} />
-        )
+        </PageShell.Header>
       }
-      title={t('modelEdit.headerTitle')}
-      actions={<View style={styles.headerSpacer} />}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -449,7 +451,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
     },
-    chipDisabled: { opacity: 0.55 },
+    chipDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     chipText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -484,7 +486,7 @@ function createStyles(tk: AppThemeTokens) {
     btn: {
       marginTop: rnSpacing['3xl'],
     },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     btnText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

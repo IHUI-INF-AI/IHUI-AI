@@ -16,6 +16,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { PasswordField } from '../../components/PasswordField'
@@ -24,7 +25,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { cardSurface, Button, Checkbox } from '@ihui/ui-native'
+import { cardSurface, Button, Checkbox, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -125,10 +126,12 @@ export function RegisterScreen({
 
   return (
     <PageShell
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('register.title')}
-      colorScheme={colorScheme}
+      header={
+        <PageShell.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('register.title')}</Text>
+        </PageShell.Header>
+      }
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -332,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       // 与登录页同族按钮两张脸);水平留白保留。
       paddingHorizontal: rnSpacing['md-loose'],
     },
-    codeBtnDisabled: { opacity: 0.5 },
+    codeBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     codeBtnText: {
       color: tk.brand.DEFAULT,
       fontSize: rnType.body.size,
@@ -355,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.lg,
     },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     submitText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

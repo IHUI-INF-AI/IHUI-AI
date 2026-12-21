@@ -17,13 +17,14 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { History, RefreshCw, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
+import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, AppImage, Refreshable } from '@ihui/ui-native'
+import { Button, AppImage, Refreshable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
  *
@@ -81,28 +82,28 @@ export function HistoryScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('history.title')}
-      actions={[
-        onClear ? (
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('history.title')}</Text>
+          {onClear ? (
+            <HeaderIconButton
+              icon={Trash2}
+              onPress={onClear}
+              disabled={clearing}
+              accessibilityLabel={t('history.clear')}
+              accessibilityState={{ disabled: clearing }}
+              colorScheme={colorScheme}
+            />
+          ) : null}
           <HeaderIconButton
-            icon={Trash2}
-            onPress={onClear}
-            disabled={clearing}
-            accessibilityLabel={t('history.clear')}
-            accessibilityState={{ disabled: clearing }}
+            icon={RefreshCw}
+            onPress={onRefresh}
+            accessibilityLabel={t('history.refresh')}
             colorScheme={colorScheme}
           />
-        ) : null,
-        <HeaderIconButton
-          icon={RefreshCw}
-          onPress={onRefresh}
-          accessibilityLabel={t('history.refresh')}
-          colorScheme={colorScheme}
-        />,
-      ]}
-      colorScheme={colorScheme}
+        </PageShell.Header>
+      }
     >
       <ErrorToast message={error} />
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -208,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
-    clearTextDisabled: { opacity: 0.45 },
+    clearTextDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     heroWrap: { marginBottom: rnSpacing.md },
     subtitle: {

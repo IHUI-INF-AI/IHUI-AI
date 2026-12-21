@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { badgeTextStyle } from '@ihui/ui-native'
+import { badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
@@ -19,6 +19,7 @@ import {
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -142,22 +143,22 @@ export function BankCardScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('bankCard.title')}
-      actions={
-        onAddCard ? (
-          <HeaderIconButton
-            icon={adding ? X : Plus}
-            onPress={() => (adding ? resetForm() : setAdding(true))}
-            disabled={formBusy}
-            accessibilityLabel={adding ? t('common.cancel') : t('bankCard.add')}
-            testID="bank-card-add"
-            colorScheme={colorScheme}
-          />
-        ) : null
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('bankCard.title')}</Text>
+          {onAddCard ? (
+            <HeaderIconButton
+              icon={adding ? X : Plus}
+              onPress={() => (adding ? resetForm() : setAdding(true))}
+              disabled={formBusy}
+              accessibilityLabel={adding ? t('common.cancel') : t('bankCard.add')}
+              testID="bank-card-add"
+              colorScheme={colorScheme}
+            />
+          ) : null}
+        </PageShell.Header>
       }
-      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -421,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    disabled: { opacity: 0.55 },
+    disabled: { opacity: BUTTON_DISABLED_OPACITY },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -446,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     badge: {
       ...badgeBox,
-      backgroundColor: 'rgba(255,255,255,0.25)',
+      backgroundColor: rnCssLight.white30,
     },
     readOnlyBadge: {
       ...badgeBox,
@@ -467,13 +468,13 @@ function createStyles(tk: AppThemeTokens) {
     holder: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
-      color: 'rgba(255,255,255,0.85)',
+      color: rnCssLight.white85,
     },
     readOnlyHint: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      color: 'rgba(255,255,255,0.65)',
+      color: rnCssLight.white70,
     },
     cardActions: {
       flexDirection: 'row',

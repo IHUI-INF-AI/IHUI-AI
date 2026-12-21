@@ -20,13 +20,14 @@ import type {
   SkillRefundRequestStatus,
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Button, buttonForeground, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -91,16 +92,17 @@ export function SkillMarketPurchasesScreen({
   const [openId, setOpenId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text numberOfLines={1}>{t('skillsMarket.myPurchasesTitle')}</Text>
+      <View style={styles.headerSpacer} />
+    </PageShell.Header>
+  )
+
   if (loading && items.length === 0) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('skillsMarket.myPurchasesTitle')}
-        actions={<View style={styles.headerSpacer} />}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -115,14 +117,7 @@ export function SkillMarketPurchasesScreen({
 
   if (error && items.length === 0) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('skillsMarket.myPurchasesTitle')}
-        actions={<View style={styles.headerSpacer} />}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -141,14 +136,7 @@ export function SkillMarketPurchasesScreen({
   }
 
   return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('skillsMarket.myPurchasesTitle')}
-      actions={<View style={styles.headerSpacer} />}
-      colorScheme={colorScheme}
-    >
+    <PageShell style={styles.container} header={header}>
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
@@ -485,7 +473,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    btnDisabled: { opacity: 0.4 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

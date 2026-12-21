@@ -9,6 +9,7 @@ import { StyleSheet } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
+  TYPE_TRACKING,
   rnControlHeight,
   rnSpacing,
   rnSpacingFor,
@@ -16,7 +17,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 
 export function createApprovalStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -24,16 +25,18 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.md,
-      // 本屏未走 PageShell(自带页头),水平边线同样吃 pagePadX 角色,与全站 16dp 竖线对齐。
+      minHeight: 56,
+      gap: rnSpacing.xs,
+      // 自带页头:水平边线与全站 pagePadX 对齐,行高 56 与 PageHeader 同档。
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rnSpacing.md,
     },
     headerTitle: {
       flex: 1,
+      textAlign: 'center',
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
+      fontWeight: FONT_WEIGHTS.semibold,
+      letterSpacing: TYPE_TRACKING.title,
       color: tk.text.primary,
     },
     headerAction: {
@@ -117,6 +120,6 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.surface.onBrand,
     },
-    disabled: { opacity: 0.45 },
+    disabled: { opacity: BUTTON_DISABLED_OPACITY },
   })
 }

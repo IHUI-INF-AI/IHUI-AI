@@ -16,13 +16,14 @@ import {
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
+import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurface, Button, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, badgeTextStyle, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -134,10 +135,12 @@ export function MemoryDetailScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('memoryDetail.title')}
-      colorScheme={colorScheme}
+      header={
+        <PageShell.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('memoryDetail.title')}</Text>
+        </PageShell.Header>
+      }
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -339,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     outlineBtnText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

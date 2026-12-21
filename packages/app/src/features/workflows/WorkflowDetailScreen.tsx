@@ -27,6 +27,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
+import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
@@ -43,6 +44,7 @@ import {
   Button,
   OptionChip,
   Refreshable,
+  BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -144,15 +146,16 @@ export function WorkflowDetailScreen({
     return err === null
   }
 
+  const header = (
+    <PageShell.Header>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text>{t('workflowsPage.detailTitle')}</Text>
+    </PageShell.Header>
+  )
+
   if (error && !loading) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('workflowsPage.detailTitle')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -172,13 +175,7 @@ export function WorkflowDetailScreen({
 
   if (loading && !workflow) {
     return (
-      <PageShell
-        style={styles.container}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        title={t('workflowsPage.detailTitle')}
-        colorScheme={colorScheme}
-      >
+      <PageShell style={styles.container} header={header}>
         <BrandHero
           colorScheme={colorScheme}
           eyebrow="IHUI AI"
@@ -244,13 +241,7 @@ export function WorkflowDetailScreen({
   }
 
   return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('workflowsPage.detailTitle')}
-      colorScheme={colorScheme}
-    >
+    <PageShell style={styles.container} header={header}>
       <BrandHero
         colorScheme={colorScheme}
         eyebrow="IHUI AI"
@@ -729,7 +720,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       height: rnSpacing['4xl'],
       paddingHorizontal: rnSpacing.none,
     },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     confirmBox: {
       gap: rnSpacing.sm,
       padding: rnSpacing['sm-loose'],

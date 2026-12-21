@@ -11,6 +11,7 @@ import {
   Loading,
   Button,
   OptionChip,
+  BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -35,8 +36,6 @@ import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
-import { createCurrencyFormatter } from '@ihui/shared/utils/number-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -90,8 +89,14 @@ export default function InvoicesScreen() {
   const [remark, setRemark] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const currencyFmt = createCurrencyFormatter(locale)
-  const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
+  const currencyFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CNY' })
+  const dateFmt = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
   const typeLabel = (type: string) =>
     type === 'company'
@@ -394,7 +399,7 @@ function makeStyles() {
     submitBtn: {
       marginTop: rnSpacing['xs-loose'],
     },
-    btnDisabled: { opacity: 0.5 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -431,7 +436,7 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['sm-loose'],
     },
-    pageBtnDisabled: { opacity: 0.4 },
+    pageBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })
