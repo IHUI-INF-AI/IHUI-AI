@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
  * 自有信源雷达（News Engine）服务端：采集、清洗、去重、入库与实时聚簇。
  *
@@ -914,6 +910,16 @@ function rowToRawItem(row: NewsCrawlerArticle, sourceRow: NewsCrawlerSource): Ne
     payloadMode === 'hot_signal' || payloadMode === 'isolated'
       ? payloadMode
       : resolveParticipationMode(kind, config)
+  const pipeline = asRecord(payload.pipeline)
+  const writing = asRecord(pipeline.writing)
+  const factCheck = asRecord(pipeline.factCheck)
+  const pipelineTitle = asString(writing.title)
+  const pipelineSummary = asString(writing.summary)
+  const pipelineUsable =
+    pipelineTitle.length > 0 && pipelineSummary.length > 0 && factCheck.passed !== false
+  const pipelineTags = Array.isArray(writing.tags)
+    ? writing.tags.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0)
+    : []
   return {
     id: row.id,
     sourceId: sourceRow.id,
@@ -921,12 +927,16 @@ function rowToRawItem(row: NewsCrawlerArticle, sourceRow: NewsCrawlerSource): Ne
     sourceKind: kind,
     sourceTier: tier,
     participationMode,
-    title: row.title,
-    summary: row.summary ?? '',
+    title: pipelineUsable ? pipelineTitle : row.title,
+    summary: pipelineUsable ? pipelineSummary : (row.summary ?? ''),
     url: row.originalUrl,
     author: row.author,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     fetchedAt: row.fetchedAt.toISOString(),
+    scoreOverride: typeof payload.score === 'number' ? payload.score : undefined,
+    selectedOverride: typeof payload.selected === 'boolean' ? payload.selected : undefined,
+    scoreReasonOverride: asString(payload.reason) || undefined,
+    keywordsOverride: pipelineTags.length > 0 ? pipelineTags : undefined,
   }
 }
 

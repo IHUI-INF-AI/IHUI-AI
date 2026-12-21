@@ -9,8 +9,6 @@
  * 本文件只放纯函数与类型，Web / RN / API 共用同一套口径。
  */
 
-import { decodeHtmlEntities } from '../utils/html-entities'
-
 export type NewsEngineSourceKind =
   'rss' | 'web_list' | 'json_list' | 'x_search' | 'mp_account' | 'external'
 
@@ -235,12 +233,16 @@ const STOPWORDS = new Set([
 ])
 
 export function stripNewsEngineHtml(input: string): string {
-  return decodeHtmlEntities(
-    input
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
+  return input
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -508,6 +510,11 @@ export interface NewsEngineRawItem {
   author: string | null
   publishedAt: string | null
   fetchedAt: string
+  /** 生产流水线写入的最终评分/入选/理由与关键词；存在时优先于规则重算。 */
+  scoreOverride?: number
+  selectedOverride?: boolean
+  scoreReasonOverride?: string
+  keywordsOverride?: string[]
 }
 
 function safeTimestamp(value: string | null): number {
@@ -606,13 +613,20 @@ export function buildNewsEngineItems(rawItems: NewsEngineRawItem[]): NewsEngineI
         sourceTier: item.sourceTier,
         participationMode: item.participationMode,
       })
+      const finalScore =
+        typeof item.scoreOverride === 'number' ? item.scoreOverride : score.score
+      const finalSelected =
+        typeof item.selectedOverride === 'boolean' ? item.selectedOverride : score.selected
       return {
         ...item,
         summary,
-        score: score.score,
-        selected: score.selected,
-        scoreReason: score.reason,
-        keywords: extractNewsEngineKeywords(`${item.title} ${summary}`, 3),
+        score: finalScore,
+        selected: finalSelected,
+        scoreReason: item.scoreReasonOverride || score.reason,
+        keywords:
+          item.keywordsOverride && item.keywordsOverride.length > 0
+            ? item.keywordsOverride.slice(0, 4)
+            : extractNewsEngineKeywords(`${item.title} ${summary}`, 3),
         clusterId: '',
       }
     })

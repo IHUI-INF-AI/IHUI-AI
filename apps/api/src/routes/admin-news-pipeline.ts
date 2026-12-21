@@ -1,0 +1,188 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 后台资讯生产流水线路由（仅管理员）。
+ *
+ * GET  /api/admin/news/pipeline/config        读取配置
+ * PUT  /api/admin/news/pipeline/config        保存配置（分步模型 / 开关 / 预算 / 批大小）
+ * POST /api/admin/news/pipeline/run           运行一轮流水线
+ * GET  /api/admin/news/pipeline/runs          最近运行记录
+ * GET  /api/admin/news/pipeline/articles      最近条目与诊断/人工评分
+ * POST /api/admin/news/pipeline/feedback      保存人工评分更正
+ * GET  /api/admin/news/pipeline/select-bench  SelectBench 人工反馈校准
+ */
+import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod'
+import { requireAdmin } from '../plugins/require-permission.js'
+import {
+  getNewsPipelineConfig,
+  listNewsPipelineArticles,
+  listNewsPipelineRuns,
+  runNewsPipeline,
+  runNewsSelectBench,
+  saveNewsPipelineConfig,
+  submitNewsArticleFeedback,
+} from '../services/news-pipeline.js'
+import { error, success } from '../utils/response.js'
+
+const configSchema = z.object({
+  enabled: z.boolean().optional(),
+  useModel: z.boolean().optional(),
+  models: z
+    .object({
+      prefilter: z.string().max(120).optional(),
+      scoreFirst: z.string().max(120).optional(),
+      scoreSecond: z.string().max(120).optional(),
+      write: z.string().max(120).optional(),
+      factCheck: z.string().max(120).optional(),
+    })
+    .optional(),
+  budgetLimit: z.coerce.number().int().min(0).max(200).optional(),
+  batchSize: z.coerce.number().int().min(1).max(30).optional(),
+})
+
+const runSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(30).optional(),
+  articleIds: z.array(z.string().uuid()).max(30).optional(),
+  force: z.boolean().optional(),
+})
+
+const feedbackSchema = z.object({
+  articleId: z.string().uuid(),
+  humanScore: z.number().int().min(0).max(100).nullable().optional(),
+  overrideSelected: z.boolean().nullable().optional(),
+  correctedFields: z
+    .object({
+      title: z.string().max(160).optional(),
+      summary: z.string().max(400).optional(),
+      reason: z.string().max(240).optional(),
+      category: z.string().max(24).optional(),
+    })
+    .optional(),
+  note: z.string().max(500).optional(),
+})
+
+const limitQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(80).optional(),
+})
+
+function currentAdminId(request: { user?: { id?: string; userId?: string } }): string {
+  return request.user?.id ?? request.user?.userId ?? 'admin'
+}
+
+export const adminNewsPipelineRoutes: FastifyPluginAsync = async (server) => {
+  server.get('/news/pipeline/config', { preHandler: [requireAdmin] }, async (_request, reply) => {
+    try {
+      const config = await getNewsPipelineConfig()
+      return success({ config, version: 2 })
+    } catch (err) {
+      server.log.error({ err }, 'read news pipeline config failed')
+      reply.code(500)
+      return error(500, '读取流水线配置失败')
+    }
+  })
+
+  server.put('/news/pipeline/config', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = configSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '配置参数无效')
+    }
+    try {
+      const existing = await getNewsPipelineConfig()
+      const merged = {
+        ...existing,
+        ...parsed.data,
+        models: { ...existing.models, ...(parsed.data.models ?? {}) },
+      }
+      const config = await saveNewsPipelineConfig(merged)
+      return success({ config })
+    } catch (err) {
+      server.log.error({ err }, 'save news pipeline config failed')
+      reply.code(500)
+      return error(500, '保存流水线配置失败')
+    }
+  })
+
+  server.post('/news/pipeline/run', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = runSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '运行参数无效')
+    }
+    try {
+      const config = await getNewsPipelineConfig()
+      const limit = parsed.data.limit ?? config.batchSize
+      const summary = await runNewsPipeline({
+        articleIds: parsed.data.articleIds,
+        limit,
+        force: parsed.data.force,
+        triggeredBy: currentAdminId(request),
+      })
+      return success(summary)
+    } catch (err) {
+      server.log.error({ err }, 'news pipeline run failed')
+      reply.code(500)
+      return error(500, '流水线运行失败')
+    }
+  })
+
+  server.get('/news/pipeline/runs', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = limitQuerySchema.safeParse(request.query ?? {})
+    try {
+      const runs = await listNewsPipelineRuns(parsed.success ? parsed.data.limit ?? 12 : 12)
+      return success({ runs })
+    } catch (err) {
+      server.log.error({ err }, 'list news pipeline runs failed')
+      reply.code(500)
+      return error(500, '读取运行记录失败')
+    }
+  })
+
+  server.get('/news/pipeline/articles', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = limitQuerySchema.safeParse(request.query ?? {})
+    try {
+      const articles = await listNewsPipelineArticles(
+        parsed.success ? parsed.data.limit ?? 30 : 30,
+      )
+      return success({ articles })
+    } catch (err) {
+      server.log.error({ err }, 'list news pipeline articles failed')
+      reply.code(500)
+      return error(500, '读取流水线条目失败')
+    }
+  })
+
+  server.post('/news/pipeline/feedback', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = feedbackSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '反馈参数无效')
+    }
+    try {
+      const feedback = await submitNewsArticleFeedback({
+        ...parsed.data,
+        judgedBy: currentAdminId(request),
+      })
+      return success({ feedback })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '保存人工反馈失败'
+      const status = message === '资讯条目不存在' ? 404 : 500
+      reply.code(status)
+      return error(status, message)
+    }
+  })
+
+  server.get('/news/pipeline/select-bench', { preHandler: [requireAdmin] }, async (_request, reply) => {
+    try {
+      const report = await runNewsSelectBench()
+      return success({ report })
+    } catch (err) {
+      server.log.error({ err }, 'news select bench failed')
+      reply.code(500)
+      return error(500, 'SelectBench 校准失败')
+    }
+  })
+}

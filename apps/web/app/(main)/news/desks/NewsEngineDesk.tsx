@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Radar, RefreshCw } from 'lucide-react'
+import * as React from 'react'
+import { Cpu, Radar, RefreshCw } from 'lucide-react'
 import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
@@ -12,12 +13,14 @@ import { cn } from '@/lib/utils'
 import { NewsEngineCapabilities } from './NewsEngineCapabilities'
 import { NewsEngineClusters } from './NewsEngineClusters'
 import { NewsEngineLatest } from './NewsEngineLatest'
+import { NewsEnginePipelineDialog } from './NewsEnginePipelineDialog'
 import { NewsEngineSources } from './NewsEngineSources'
 import { NewsEngineStats } from './NewsEngineStats'
 
 /** 自有信源雷达：公开信源直连采集、透明评分、事件聚簇与独立来源热度。 */
 export function NewsEngineDesk() {
   const { data, isLoading, error, refresh } = useNewsEngine()
+  const [pipelineOpen, setPipelineOpen] = React.useState(false)
 
   return (
     <PageShell
@@ -38,6 +41,15 @@ export function NewsEngineDesk() {
           </div>
         </div>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPipelineOpen(true)}
+            aria-label="打开资讯生产流水线"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-500/12 px-2.5 text-caption font-medium text-emerald-700 transition-colors hover:bg-emerald-500/18 dark:text-emerald-300"
+          >
+            <Cpu className="h-3.5 w-3.5" aria-hidden />
+            生产流水线
+          </button>
           <button
             type="button"
             onClick={refresh}
@@ -81,6 +93,11 @@ export function NewsEngineDesk() {
           <NewsEngineCapabilities sourceTypes={data.sourceTypes} />
         </>
       ) : null}
+      <NewsEnginePipelineDialog
+        open={pipelineOpen}
+        onOpenChange={setPipelineOpen}
+        onDone={refresh}
+      />
     </PageShell>
   )
 }

@@ -3833,6 +3833,13 @@
       "when": 1797816600000,
       "tag": "20261221093000_news_reset_snapshots",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 550,
+      "when": 1797825600000,
+      "tag": "20261221120000_news_engine_pipeline",
+      "breakpoints": true
     }
   ]
 }

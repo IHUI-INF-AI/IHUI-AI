@@ -86,4 +86,62 @@ export type NewsCrawlerSource = typeof newsCrawlerSources.$inferSelect
 export type NewNewsCrawlerSource = typeof newsCrawlerSources.$inferInsert
 export type NewsCrawlerArticle = typeof newsCrawlerArticles.$inferSelect
 export type NewNewsCrawlerArticle = typeof newsCrawlerArticles.$inferInsert
+
+/** 资讯生产流水线全局配置（单行 id=1）：分步模型、模型开关与调用预算。 */
+export const newsEnginePipelineSettings = pgTable('news_engine_pipeline_settings', {
+  id: integer('id').primaryKey().default(1),
+  config: jsonb('config').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+/** 资讯生产流水线运行记录：每轮预筛、双评、写作、模型调用与错误摘要。 */
+export const newsEnginePipelineRuns = pgTable(
+  'news_engine_pipeline_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    status: varchar('status', { length: 32 }).notNull().default('completed'),
+    mode: varchar('mode', { length: 16 }).notNull().default('heuristic'),
+    triggeredBy: varchar('triggered_by', { length: 100 }),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    candidates: integer('candidates').default(0).notNull(),
+    prefilterPassed: integer('prefilter_passed').default(0).notNull(),
+    selectedCount: integer('selected_count').default(0).notNull(),
+    processedCount: integer('processed_count').default(0).notNull(),
+    modelCalls: integer('model_calls').default(0).notNull(),
+    budgetLimit: integer('budget_limit').default(0).notNull(),
+    durationMs: integer('duration_ms'),
+    summary: jsonb('summary').notNull().default({}),
+    errors: jsonb('errors').notNull().default([]),
+  },
+  (t) => ({
+    startedIdx: index('news_engine_pipeline_runs_started_idx').on(t.startedAt),
+    statusIdx: index('news_engine_pipeline_runs_status_idx').on(t.status),
+  }),
+)
+
+/** 人工评分更正与归属覆盖：既是内容诊断输入，也是 SelectBench 的真实标注来源。 */
+export const newsEngineArticleFeedback = pgTable(
+  'news_engine_article_feedback',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    articleId: uuid('article_id')
+      .references(() => newsCrawlerArticles.id, { onDelete: 'cascade' })
+      .notNull(),
+    humanScore: integer('human_score'),
+    overrideSelected: boolean('override_selected'),
+    correctedFields: jsonb('corrected_fields').notNull().default({}),
+    note: text('note'),
+    judgedBy: varchar('judged_by', { length: 100 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    articleIdx: index('news_engine_article_feedback_article_idx').on(t.articleId),
+    createdIdx: index('news_engine_article_feedback_created_idx').on(t.createdAt),
+  }),
+)
+
+export type NewsEnginePipelineSetting = typeof newsEnginePipelineSettings.$inferSelect
+export type NewsEnginePipelineRun = typeof newsEnginePipelineRuns.$inferSelect
+export type NewsEngineArticleFeedback = typeof newsEngineArticleFeedback.$inferSelect
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
