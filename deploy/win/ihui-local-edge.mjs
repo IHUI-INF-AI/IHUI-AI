@@ -1214,11 +1214,22 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   const firstBody = pair[2]
   const secondBody = pair[4]
   if (secondBody.length < 5000 || !/^\s*self\.__next_f\.push\(\[1,/.test(secondBody)) return raw
+  // 合并包是否真正套用：只有套用后才把 flight 里的 chunk URL 改走 /__edge/chunks/ 并裁掉已合并记录。
+  // 未套用的页面（例如 chunk 集合与 manifest 不一致的回退页）仍走原始 /_next/static/chunks，原始分片由边缘按真实上游 JS 返回；
+  // 若这时仍改写 flight URL 或裁掉记录，Turbopack 运行时会去取 /__edge/chunks 核心桩，页面停在骨架屏或触发全局错误。
+  let bundleShell = false
+  try {
+    const routeKey = routePath && jsBundleManifest ? resolveBundleRouteKey(routePath) : null
+    bundleShell = Boolean(routeKey && jsBundleManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
+  } catch {}
   // R26b：flight 里记录的客户端 chunk URL 同步改走 /__edge/chunks/，与 Turbopack 运行时同前缀，
   // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
   // R26k：只改写 .js chunk 地址，CSS chunk 地址保持原样：flight 预载逻辑会等待 CSS 链接，改写后形成重复 CSS 请求并拖到流关闭之后（React #412）。
-  let scriptBody = `${firstBody}\n${secondBody}`.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
-  scriptBody = stripBundledFlightChunkScripts(scriptBody, routePath)
+  let scriptBody = `${firstBody}\n${secondBody}`
+  if (bundleShell) {
+    scriptBody = scriptBody.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
+    scriptBody = stripBundledFlightChunkScripts(scriptBody, routePath)
+  }
   const { name, prefix } = registerFlightAsset(scriptBody, live)
   const assetPath = `${prefix}${name}`
   // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
@@ -1229,11 +1240,6 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   // flight 也改为 defer：浏览器先解析并绘制服务端直出的 HTML/CSS，再按文档顺序执行
   // flight → head → route → tail，首屏可见时间不再被 100KB+ 的外置流式数据阻塞。
   // 单包未生效或回退原始 Next async 分片时仍保持同步阻塞，避免 React #412。
-  let bundleShell = false
-  try {
-    const routeKey = routePath && jsBundleManifest ? resolveBundleRouteKey(routePath) : null
-    bundleShell = Boolean(routeKey && jsBundleManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
-  } catch {}
   const tag = `<script src="${assetPath}" data-ihui-flight="1"${bundleShell ? ' defer' : ''}></script>`
   let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
   const preload = `<link rel="preload" href="${assetPath}" as="script"/>`
@@ -4473,10 +4479,9 @@ function handle(req, res) {
         return
       }
       req.url = mappedChunkPath + (qIdx >= 0 ? reqUrl.slice(qIdx) : '')
-    } else if (jsBundleCoreChunks && jsBundleCoreChunks.size > 0 && stubPath.startsWith('/_next/static/chunks/') && jsBundleCoreChunks.has(stubPath)) {
-      serveCoreChunkStub(req, res, started)
-      return
     }
+    // 只有合并包改写后的页面引用 /__edge/chunks/ 才发核心桩；原始 /_next/static/chunks/ 请求一律交给真实上游 JS。
+    // 这样 manifest 与实际 chunk 集合对不上而回退原始脚本的页面（如登录态/SSO 等动态页）仍能正常水合，不会再拿到空桩停住。
   }
   if (String(req.url || '').startsWith(FLIGHT_PREFIX) || String(req.url || '').startsWith(FLIGHT_LIVE_PREFIX)) {
     serveFlightAsset(req, res, started)
