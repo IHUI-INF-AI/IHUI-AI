@@ -666,10 +666,6 @@ import { v1RealtimeRoutes } from './v1-realtime.js'
 import v1McpGatewayRoutes from './v1-mcp-gateway.js'
 // Magpie 对齐的网关工具 MCP（/mcp/magpie/search 与 /mcp/magpie/image，2026-12-20）
 import magpieToolsMcpRoutes from './magpie-tools-mcp.js'
-// Library MCP router（/mcp/magpie/hub，2026-12-21）
-import magpieLibraryHubRoutes from './magpie-library-hub.js'
-// Library 专用 API（/v1/magpie/admin/library/*，2026-12-21）
-import v1MagpieLibraryRoutes from './v1-magpie-library.js'
 import v1MidjourneyRoutes from './v1-midjourney.js'
 import v1ResponsesRoutes from './v1-responses.js'
 import v1Assistants from './v1-assistants.js'
@@ -1713,8 +1709,6 @@ export function registerRoutes(server: FastifyInstance) {
   // /v1/mcp/tools + /v1/mcp/tools/call + /v1/mcp/resources/read(MCP 网关对外暴露,绝对路径字面量注册)
   server.register(v1McpGatewayRoutes)
   server.register(magpieToolsMcpRoutes)
-  server.register(magpieLibraryHubRoutes)
-  server.register(v1MagpieLibraryRoutes)
   // /v1/midjourney/*(Midjourney-Proxy 标准接口:imagine/tasks/:taskId/action/upscale,绝对路径字面量注册)
   server.register(v1MidjourneyRoutes)
   // ===== P0 第三批次对外端点(2026-07-31 立,3 个 OpenAI 协议兼容路由)=====
