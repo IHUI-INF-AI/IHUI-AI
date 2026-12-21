@@ -644,10 +644,31 @@ export async function forwardToChannel(
     session: req.affinityKey ?? '',
     phase: 'upstream',
   })
+  let outcomeStatus: number | null = null
+  let outcomeFailed = false
+  let outcomeDropped = false
   try {
-    return await forwardToChannelInner(req, routingGroupDepth)
+    const result = await forwardToChannelInner(req, routingGroupDepth)
+    if (result === null) {
+      outcomeFailed = true
+      outcomeDropped = true
+    } else if (result.ok) {
+      outcomeStatus = result.response.status
+      outcomeFailed = !result.response.ok
+    } else {
+      outcomeStatus = result.lastHttpStatus ?? null
+      outcomeFailed = true
+    }
+    return result
+  } catch (err) {
+    outcomeFailed = true
+    throw err
   } finally {
-    endGatewayRequest(trackingId)
+    endGatewayRequest(trackingId, {
+      status: outcomeStatus,
+      failed: outcomeFailed,
+      dropped: outcomeDropped,
+    })
   }
 }
 

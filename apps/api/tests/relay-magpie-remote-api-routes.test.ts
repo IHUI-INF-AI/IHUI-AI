@@ -65,6 +65,11 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
 })
 
 import v1MagpieRemoteRoutes from '../src/routes/v1-magpie-remote.js'
+import {
+  recordGatewayRouteEnd,
+  recordGatewayRouteStart,
+  resetMagpieRouteEventsForTest,
+} from '../src/services/relay-magpie-route-events.js'
 
 vi.mock('../src/services/relay-magpie-usage.js', () => ({
   getMagpieUsageSummaryForCaller: mocks.usageSummary,
@@ -706,6 +711,86 @@ describe('Magpie 远端只读接口 HTTP', () => {
       method: 'DELETE',
       url: '/v1/magpie/routing-groups/daily',
     })
+    expect(anon.statusCode).toBe(401)
+  })
+
+  it('route-events 快照/续读/409 snapshot_required 与 SSE route 事件流', async () => {
+    resetMagpieRouteEventsForTest()
+    const initial = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events/snapshot',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(initial.statusCode).toBe(200)
+    expect(initial.json()).toEqual({ cursor: 0, active: [], routes: [] })
+
+    recordGatewayRouteStart({
+      id: 'rt_route_1',
+      agent: 'codex',
+      model: 'gpt-5',
+      provider: 'openai',
+    })
+    const snap = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events/snapshot',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(snap.statusCode).toBe(200)
+    expect(snap.json()).toMatchObject({
+      cursor: 1,
+      active: [
+        { id: 'rt_route_1', agent: 'codex', model: 'gpt-5', provider: 'openai', phase: 'upstream' },
+      ],
+    })
+
+    const missing = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(missing.statusCode).toBe(409)
+    expect(missing.json()).toMatchObject({ error: 'snapshot_required' })
+    const invalid = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events?after=bad',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(invalid.statusCode).toBe(409)
+    const future = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events?after=99',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(future.statusCode).toBe(409)
+
+    recordGatewayRouteEnd('rt_route_1', { status: 200, failed: false, ttft_ms: 42 })
+    const stream = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events?after=0&once=1',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(stream.statusCode).toBe(200)
+    expect(stream.headers['content-type']).toContain('text/event-stream')
+    expect(stream.body).toContain('event: route')
+    expect(stream.body).toContain('id: 2')
+    expect(stream.body).toContain('"kind":"done"')
+    expect(stream.body).toContain('"phase":"done"')
+    expect(stream.body).toContain('"status":200')
+    expect(stream.body).toContain('"ttft_ms":42')
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.fullAccess.mockRejectedValueOnce(
+      new MagpieGatewayApiError('受限 Key', 403, 'gateway_key_held'),
+    )
+    const held = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/route-events/snapshot',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(held.statusCode).toBe(403)
+    expect(held.json()).toMatchObject({ error: 'gateway_key_held' })
+
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/route-events/snapshot' })
     expect(anon.statusCode).toBe(401)
   })
 })

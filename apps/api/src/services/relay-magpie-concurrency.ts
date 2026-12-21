@@ -8,6 +8,12 @@
  * 进程内轻量登记：转发入口开始时登记一条、结束时移除，快照只输出请求标识、agent、模型、
  * Provider、会话、开始时间、耗时与阶段；绝不含提示词、回复、Key、账号凭据或错误文本。
  */
+import {
+  recordGatewayRouteEnd,
+  recordGatewayRouteStart,
+  recordGatewayRouteUpdate,
+} from './relay-magpie-route-events.js'
+
 export interface GatewayActiveRequest {
   id: string
   agent: string
@@ -16,6 +22,15 @@ export interface GatewayActiveRequest {
   session: string
   started: number
   phase?: 'slot' | 'rpm' | 'upstream'
+}
+
+export interface GatewayRouteEndPatch {
+  status?: number | null
+  failed?: boolean
+  ttft_ms?: number | null
+  dropped?: boolean
+  attempt?: number
+  fallback?: boolean
 }
 
 export interface GatewayActiveView {
@@ -54,7 +69,7 @@ export function beginGatewayRequest(input: {
   phase?: 'slot' | 'rpm' | 'upstream'
 }): string {
   const id = input.id?.trim() || nextRequestId()
-  activeRequests.set(id, {
+  const row: GatewayActiveRequest = {
     id,
     agent: (input.agent ?? '').trim(),
     model: (input.model ?? '').trim(),
@@ -62,6 +77,14 @@ export function beginGatewayRequest(input: {
     session: (input.session ?? '').trim(),
     started: Date.now(),
     ...(input.phase ? { phase: input.phase } : {}),
+  }
+  activeRequests.set(id, row)
+  recordGatewayRouteStart({
+    id,
+    agent: row.agent,
+    model: row.model,
+    provider: row.provider,
+    ...(row.phase ? { phase: row.phase } : {}),
   })
   return id
 }
@@ -76,10 +99,23 @@ export function updateGatewayRequest(
   if (patch.model !== undefined) row.model = patch.model.trim()
   if (patch.session !== undefined) row.session = patch.session.trim()
   if (patch.phase !== undefined) row.phase = patch.phase
+  recordGatewayRouteUpdate(id, {
+    ...(patch.provider !== undefined ? { provider: row.provider } : {}),
+    ...(patch.model !== undefined ? { model: row.model } : {}),
+    ...(patch.phase !== undefined ? { phase: patch.phase } : {}),
+  })
 }
 
-export function endGatewayRequest(id: string): void {
+export function endGatewayRequest(id: string, patch: GatewayRouteEndPatch = {}): void {
   activeRequests.delete(id)
+  recordGatewayRouteEnd(id, {
+    ...(patch.status !== undefined ? { status: patch.status } : {}),
+    ...(patch.failed !== undefined ? { failed: patch.failed } : {}),
+    ...(patch.ttft_ms !== undefined ? { ttft_ms: patch.ttft_ms } : {}),
+    ...(patch.dropped !== undefined ? { dropped: patch.dropped } : {}),
+    ...(patch.attempt !== undefined ? { attempt: patch.attempt } : {}),
+    ...(patch.fallback !== undefined ? { fallback: patch.fallback } : {}),
+  })
 }
 
 /** 纯快照构造（给定当前时刻）：按开始时间从旧到新排序，字段缺省时不输出空串。 */

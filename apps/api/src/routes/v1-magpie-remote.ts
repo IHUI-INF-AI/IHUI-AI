@@ -39,6 +39,12 @@ import {
 } from '../services/relay-magpie-usage-extras.js'
 import { inspectMagpieUpdateInstall } from '../services/relay-magpie-update-verify.js'
 import { snapshotMagpieConcurrency } from '../services/relay-magpie-concurrency.js'
+import {
+  getMagpieRouteEventsAfter,
+  snapshotMagpieRouteEvents,
+  subscribeMagpieRouteEvents,
+  type MagpieRouteChange,
+} from '../services/relay-magpie-route-events.js'
 
 interface ApiKeyLike {
   id: string
@@ -347,6 +353,91 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
   }
   server.post('/v1/magpie/update', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
   server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
+
+  // 路由实时事件（第 203 批，对标 Magpie `/v1/magpie/route-events/snapshot` 与
+  // `/v1/magpie/route-events?after=<cursor>`）：只读、完整权限 Key；快照给出游标与
+  // 在途路由；SSE 每个变化一条 `route` 事件（id=游标，kind=变化类型，route=当前路由）。
+  const routeEventFrame = (change: MagpieRouteChange): string =>
+    `event: route\nid: ${change.cursor}\ndata: ${JSON.stringify(change)}\n\n`
+
+  server.get(
+    '/v1/magpie/route-events/snapshot',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        await assertMagpieFullAccess(caller)
+        return reply.send(snapshotMagpieRouteEvents())
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  server.get(
+    '/v1/magpie/route-events',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        await assertMagpieFullAccess(caller)
+      } catch (err) {
+        return sendError(reply, err)
+      }
+      const q = (request.query ?? {}) as Record<string, unknown>
+      const afterRaw = Array.isArray(q.after) ? q.after[0] : q.after
+      const initial = getMagpieRouteEventsAfter(afterRaw)
+      if (!initial.ok || !initial.events) {
+        return reply.code(409).send({
+          code: 409,
+          error: 'snapshot_required',
+          errorCode: 'snapshot_required',
+          message: '路由事件游标不可续读，请重新获取快照',
+        })
+      }
+      const once = String(q.once ?? '').trim() === '1'
+      reply.hijack()
+      reply.raw.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-store',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      })
+      let lastCursor = Number(afterRaw)
+      const writeChange = (change: MagpieRouteChange) => {
+        if (change.cursor <= lastCursor) return
+        lastCursor = change.cursor
+        try {
+          reply.raw.write(routeEventFrame(change))
+        } catch {}
+      }
+      for (const change of initial.events) writeChange(change)
+      if (!once && initial.cursor > lastCursor) lastCursor = initial.cursor
+      if (once) {
+        reply.raw.end()
+        return reply
+      }
+      let active = true
+      const unsubscribe = subscribeMagpieRouteEvents(writeChange)
+      const heartbeat = setInterval(() => {
+        if (!active) return
+        try {
+          reply.raw.write(`event: heartbeat\ndata: {"at":"${new Date().toISOString()}"}\n\n`)
+        } catch {}
+      }, 15_000)
+      const cleanup = () => {
+        if (!active) return
+        active = false
+        clearInterval(heartbeat)
+        unsubscribe()
+      }
+      request.raw.on('close', cleanup)
+      reply.raw.on('close', cleanup)
+      return reply
+    },
+  )
 
   // 网关用量汇总（对标 Magpie GET /v1/magpie/usage）：只读、脱敏、不含对话原文。
   server.get('/v1/magpie/usage', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
