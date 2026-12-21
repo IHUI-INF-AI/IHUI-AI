@@ -53,6 +53,7 @@ import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from '.
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
+import { sortByOrder } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const R = (...p) => join(ROOT, ...p)
@@ -137,13 +138,7 @@ function symbolOf(specRel) {
 
 /** 生成时的腿序:取词 → 主题 → 返回,与仓内手写壳的书写习惯一致(不是字母序) */
 const LEG_ORDER = ['t', 'colorScheme', 'onBack']
-const sortLegs = (legs) =>
-  [...legs].sort((a, b) => {
-    const ia = LEG_ORDER.indexOf(a)
-    const ib = LEG_ORDER.indexOf(b)
-    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
-    return a.localeCompare(b)
-  })
+const sortLegs = (legs) => sortByOrder(legs, LEG_ORDER)
 
 /** 档位:判据给 reusable/needs-data,本器再按"腿能否直接注入"细分为 seedable/needs-manual */
 function classify(specRel) {

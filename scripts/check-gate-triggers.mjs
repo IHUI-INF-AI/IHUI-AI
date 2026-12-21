@@ -69,6 +69,7 @@
  *       不写 stderr 的 exit 2 会被读成「判据判红(exit 2)」= 把"没判"说成"判过"(§0.3)。
  */
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeVerdictFilter } from './lib/script-utils.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -190,7 +191,7 @@ export function report(result, { json = false, strict = false, listExisting = fa
     ? judgeTriggers({ current: result, anchor: result, strict: false })
     : result
   const { rows, counts } = res
-  const by = (v) => rows.filter((r) => r.verdict === v)
+  const by = makeVerdictFilter(rows)
   const existing = by('existing')
   const added = by('new-no-trigger')
   const regressed = by('regressed')

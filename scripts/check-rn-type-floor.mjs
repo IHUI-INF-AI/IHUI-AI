@@ -43,6 +43,8 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
+import { makeFaceTextAccessor } from './lib/face-rel-paths.mjs'
+import { makeCountedAssert } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC_RELS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
@@ -104,11 +106,7 @@ const FIXTURE = `export const TYPE_STEPS = {
 
 function runSelfTest() {
   const fails = []
-  let asserted = 0
-  const ok = (c, m) => {
-    asserted += 1
-    if (!c) fails.push(m)
-  }
+  const ok = makeCountedAssert(fails)
   const steps = stepsFromSource(FIXTURE)
   ok(!!steps && steps.length === 4, '档位表解析失效(夹具应按四档解析)')
   ok(Math.min(...steps.map((s) => s.size)) === 10, '地板必须取表里最小档')
@@ -134,7 +132,7 @@ function runSelfTest() {
     for (const f of fails) console.error(`[SELF-TEST FAIL] ${f}`)
     return 1
   }
-  console.log(`[SELF-TEST OK] 字号地板判据自检 ${asserted} 组通过(地板取自档位表最小 size,夹具档 10)`)
+  console.log(`[SELF-TEST OK] 字号地板判据自检 ${ok.count} 组通过(地板取自档位表最小 size,夹具档 10)`)
   return 0
 }
 
@@ -154,7 +152,6 @@ function main() {
     return 2
   }
   const rev = face === 'staged' ? ':' : face === 'head' ? 'HEAD:' : ''
-  const keyOf = (rel) => (face === 'worktree' ? rel : rev + rel)
   let texts
   try {
     if (face === 'worktree') {
@@ -170,7 +167,7 @@ function main() {
     console.error(`❌ 无法判定:${e?.message ?? e}`)
     return 2
   }
-  const get = (rel) => texts.get(keyOf(rel)) ?? null
+  const { get } = makeFaceTextAccessor(face, texts)
   const steps = stepsFromSource(get(TYPE_REL))
   if (!steps) {
     console.error(

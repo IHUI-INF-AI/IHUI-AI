@@ -7,6 +7,7 @@
 // 让客户端自己的请求层补 msToken/a_bogus。输出单行 JSON 供 Python 腿解析。
 import { readFileSync } from 'node:fs'
 import { flagArgValueOr as argOf } from './lib/flag-value.mjs'
+import { openCdpSession } from './lib/doubao-cdp.mjs'
 
 const argv = process.argv.slice(2)
 const port = argOf('--port')
@@ -33,17 +34,6 @@ if (!page) {
 }
 
 const ws = new WebSocket(page.webSocketDebuggerUrl)
-let id = 0
-const pending = new Map()
-const send = (method, params) => new Promise((resolve) => {
-  const mid = ++id
-  pending.set(mid, resolve)
-  ws.send(JSON.stringify({ id: mid, method, params }))
-})
-ws.onmessage = (ev) => {
-  const m = JSON.parse(ev.data)
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id) }
-}
 
 const CALL = `(async () => {
   const key = Object.keys(window).find(k => /rspackChunk|webpackChunk/i.test(k))
@@ -90,9 +80,10 @@ async function main() {
   console.log(v && v.startsWith('{') ? v : JSON.stringify({ code: null, message: String(v || r.result?.exceptionDetails?.text || '') }))
 }
 
-ws.onopen = () => main().then(() => process.exit(0)).catch((e) => {
+setTimeout(() => { console.log(JSON.stringify({ code: null, message: 'cdp timeout' })); process.exit(0) }, 150000)
+const { send } = await openCdpSession(ws)
+main().then(() => process.exit(0)).catch((e) => {
   console.log(JSON.stringify({ code: null, message: 'ws error: ' + String(e).slice(0, 120) }))
   process.exit(0)
 })
-setTimeout(() => { console.log(JSON.stringify({ code: null, message: 'cdp timeout' })); process.exit(0) }, 150000)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

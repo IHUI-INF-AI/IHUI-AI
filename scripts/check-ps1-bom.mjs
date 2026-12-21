@@ -67,6 +67,7 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 裸 git 派生统一走 face-reader 的 gitRaw 出口(层内已带 -C root / cwd / stdio 两态 /
 // windowsHide / safe.directory,调用方不再自己拼 execFileSync)。
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeVerdictFilter } from './lib/script-utils.mjs'
 
 const BOM = Buffer.from([0xef, 0xbb, 0xbf])
 const ROOT = resolve(import.meta.dirname, '..')
@@ -237,7 +238,7 @@ function scan({ cwd = ROOT, surface = 'worktree' } = {}) {
 function report(result, { json = false, strict = false, listExisting = false, quiet = false } = {}) {
   // 兼容直接投喂行集(镜像测试的构造面):没有 face 输入 ⇒ 视为"面 ok,只是没带清单证据"。
   const { rows, face } = Array.isArray(result) ? { rows: result, face: null } : result
-  const by = (v) => rows.filter((r) => r.verdict === v)
+  const by = makeVerdictFilter(rows)
   const ok = by('ok')
   const existing = by('existing')
   const regressed = by('regressed')

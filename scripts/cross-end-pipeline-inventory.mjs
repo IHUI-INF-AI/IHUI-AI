@@ -39,14 +39,14 @@
  */
 
 import { posixDirname as posixDir } from './lib/script-utils.mjs'
-import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
+import { catBatch } from './lib/face-reader.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { __test__ as probe } from './probe-web-rn-gap.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
+import { makeFaceBatchReader, makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 import { isSharedAppSpec } from './lib/scan-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -94,7 +94,7 @@ const normalize = (p) => {
   return out.join('/')
 }
 const revOf = makeWorktreeHeadSpecResolver(FACE)
-const readBatch = (rels) => readBatchFiles(ROOT, FACE, rels, revOf)
+const readBatch = makeFaceBatchReader(ROOT, FACE, revOf)
 const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']
 function resolveLocal(fromRel, spec, fileSet) {
   let base = null

@@ -110,7 +110,7 @@
 //   判据 E4(提交链档、HEAD 锚点棘轮,存量只报数)。
 
 import { escapeRegExp as escIdent } from './lib/escape-regex.mjs'
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, makeFaceReader } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

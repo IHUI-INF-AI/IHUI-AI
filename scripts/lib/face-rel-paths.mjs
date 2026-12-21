@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-import { listFaceFiles } from './face-reader.mjs'
+import { listFaceFiles, readBatchFiles } from './face-reader.mjs'
 
 /** 路径是否属于测试文件(测试目录或 .test/.spec 扩展名)。 */
 export function isTestPath(p) {
@@ -61,4 +61,15 @@ export function makeStagedHeadSpecResolver(face) {
 /** 构造「工作树 rel / 其余 HEAD:rel」规格解析器(闭包捕获当前取材面)。 */
 export function makeWorktreeHeadSpecResolver(face) {
   return (rel) => (face === 'worktree' ? rel : `HEAD:${rel}`)
+}
+
+/** 构造按取材面批量读取仓库相对路径的读取器。 */
+export function makeFaceBatchReader(root, face, revOf) {
+  return (rels) => readBatchFiles(root, face, rels, revOf)
+}
+
+/** 构造带路径键映射与空值归零的取材读取器。 */
+export function makeFaceTextAccessor(face, texts) {
+  const keyOf = (rel) => faceSpecOf(face, rel)
+  return { keyOf, get: (rel) => texts.get(keyOf(rel)) ?? null }
 }

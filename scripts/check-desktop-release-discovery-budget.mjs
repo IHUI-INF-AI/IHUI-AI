@@ -35,15 +35,14 @@
  * 退出码:0 全绿 / 1 breach / 2 unjudged(取不到输入)
  */
 import { pathToFileURL } from 'node:url'
+import { makeJudgementItem } from './lib/script-utils.mjs'
 
 export const DEFAULT_BASE_URL = 'https://www.aizhs.top'
 export const ENDPOINT = '/downloads.json'
 const TIMEOUT_MS = 15000
 
 /** 单个读数:三态,不允许第四态 */
-export function item(id, state, detail) {
-  return { id, state, detail }
-}
+export const item = makeJudgementItem
 
 /**
  * 纯判据:桌面端 scan 预算。

@@ -662,3 +662,24 @@ export function printIndentedLine(line) {
 export function bindRepoGit(gitFn, repo) {
   return (args) => gitFn(['-C', repo, ...args])
 }
+
+/** 按给定优先序排序(不在序内的排最后，同档按本地化字典序)。 */
+export function sortByOrder(values, order) {
+  return [...values].sort((a, b) => {
+    const ia = order.indexOf(a)
+    const ib = order.indexOf(b)
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+    return a.localeCompare(b)
+  })
+}
+
+/** 构造按 verdict 字段过滤行的判定器。 */
+export function makeVerdictFilter(rows) {
+  return (verdict) => rows.filter((r) => r.verdict === verdict)
+}
+
+/** 构造三态检查结果项。 */
+export function makeJudgementItem(id, state, detail) {
+  return { id, state, detail }
+}
+

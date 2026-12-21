@@ -49,6 +49,7 @@ import {
   SITE_LEG_PUBLIC_BASE,
   SITE_LEG_URL_PREFIX,
 } from './lib/mobile-download-leg.mjs'
+import { makeJudgementItem } from './lib/script-utils.mjs'
 
 /** 站点腿基址与固定地址取自 `scripts/data/mobile-download-leg.json` 单源。 */
 export const DEFAULT_BASE_URL = SITE_LEG_PUBLIC_BASE
@@ -107,9 +108,7 @@ export const PINNED_DOWNLOAD_URL = PLATFORM_PROFILES.android.pinned
 // =============================================================================
 
 /** 结果项:pass / fail / undetermined 三元,不允许第四态。 */
-export function item(id, state, detail) {
-  return { id, state, detail }
-}
+export const item = makeJudgementItem
 
 /**
  * 解析 /latest 的响应体。

@@ -86,6 +86,8 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
+import { makeFaceTextAccessor } from './lib/face-rel-paths.mjs'
+import { makeCountedAssert } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC_RELS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
@@ -1012,11 +1014,7 @@ function scanFontLock(text) {
 
 function runSelfTest() {
   const fails = []
-  let asserted = 0
-  const ok = (c, m) => {
-    asserted += 1
-    if (!c) fails.push(m)
-  }
+  const ok = makeCountedAssert(fails)
   const T = 36
   const scan = (t) => scanText(t, T)
 
@@ -1428,12 +1426,12 @@ function runSelfTest() {
     for (const f of fails) console.error(`[SELF-TEST FAIL] ${f}`)
     return 1
   }
-  if (asserted === 0) {
+  if (ok.count === 0) {
     console.error('[SELF-TEST FAIL] 一条断言都没跑 ⇒ 自检本身失效,不得记绿')
     return 1
   }
   console.log(
-    `[SELF-TEST OK] 交互卫生判据自检 ${asserted} 组通过(命中尺寸/hitSlop 补足量/按压反馈四形态/StyleSheet 表/数组覆盖/嵌套对象/盲区类,档位现读 ${live})`,
+    `[SELF-TEST OK] 交互卫生判据自检 ${ok.count} 组通过(命中尺寸/hitSlop 补足量/按压反馈四形态/StyleSheet 表/数组覆盖/嵌套对象/盲区类,档位现读 ${live})`,
   )
   return 0
 }
@@ -1478,8 +1476,7 @@ function main() {
     console.error(`❌ 无法判定:${e?.message ?? e}`)
     return 2
   }
-  const keyOf = (rel) => (face === 'worktree' ? rel : rev + rel)
-  const get = (rel) => texts.get(keyOf(rel)) ?? null
+  const { keyOf, get } = makeFaceTextAccessor(face, texts)
 
   const minTap = tierFromSource(get(GEO_REL))
   if (minTap === null) {

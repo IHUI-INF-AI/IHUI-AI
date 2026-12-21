@@ -52,6 +52,7 @@ import { judgeCoverage } from './check-rn-host-shell-coverage.mjs'
 import { allPropsOf, isTypescriptAvailable, requiredPropsOf } from './lib/cross-end-screen-props.mjs'
 import { RN_DIR, targetPathOf } from './lib/rn-shell-target.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { sortByOrder } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const R = (...p) => join(ROOT, ...p)
@@ -96,13 +97,7 @@ const LEG_ORDER = [
   'onNavigate',
   'onToast',
 ]
-const sortLegs = (legs) =>
-  [...legs].sort((a, b) => {
-    const ia = LEG_ORDER.indexOf(a)
-    const ib = LEG_ORDER.indexOf(b)
-    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
-    return a.localeCompare(b)
-  })
+const sortLegs = (legs) => sortByOrder(legs, LEG_ORDER)
 
 const has = (argv, name) => argv.some((a) => a === `--${name}` || a.startsWith(`--${name}=`))
 const val = (argv, name, fallback = null) => {

@@ -523,3 +523,28 @@ export function makeOkCasePusher(cases) {
 export function makeShortCasePusher(cases) {
   return (n, c) => cases.push({ n, c: !!c })
 }
+
+/** 构造延迟求值的 { name, fn } 自检用例登记器。 */
+export function makeThunkCasePusher(cases) {
+  return (name, fn) => cases.push({ name, fn })
+}
+
+/** 构造原样保留 ok 值的 { name, ok } 自检用例登记器。 */
+export function makeRawOkCasePusher(cases) {
+  return (name, ok) => cases.push({ name, ok })
+}
+
+/** 构造元组形态的 [name, fn] 自检用例登记器。 */
+export function makeTupleCasePusher(cases) {
+  return (name, fn) => cases.push([name, fn])
+}
+/** 构造带调用计数的断言收集器(ok.count 取已判条数)。 */
+export function makeCountedAssert(fails) {
+  let count = 0
+  const ok = (cond, msg) => {
+    count += 1
+    if (!cond) fails.push(msg)
+  }
+  Object.defineProperty(ok, 'count', { get: () => count })
+  return ok
+}
