@@ -445,3 +445,11 @@
 - **管理 API**：`v1-magpie-admin.ts` 新增 `GET /v1/magpie/admin/warmup` 读取设置与上次结果；`POST` 更新 `enabled/hourUtc/minuteUtc`（类型或范围错误 400 具名错误码）或 `{runNow:true}` 立即执行并返回结果。
 - **验证读数**：新增 `tests/relay-magpie-daily-warmup.test.ts`（5 条：默认/损坏容错、四态判据、写入校验、执行器成功/失败/force、同日跳过），与 `relay-magpie-admin.test.ts` 合计 2 文件 16 条通过；Prettier 4 文件；ESLint 4 文件 0 错 0 告警。
 - **边界说明**：本预热复用平台既有号池巡检（换票/保活/健康检查），不向各厂商发送额外对话请求；其余未落地项：Codex 厂商真实重置额度调用、`update-push` 真正签名下载/验签/重启、Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。
+
+### 第 195 批（2026-12-22）：Codex 账号 reset credit 真实厂商调用（列表 → 选额度 → 幂等消费 → usage 窗口统计）
+
+- **新服务**：新增 `apps/api/src/services/relay-magpie-codex-reset.ts`。`extractCodexCredits` 容错解析顶层/`data` 包裹的 `credits`、`available_count` 与多种字段名；`pickCodexResetCredit` 指定 credit 必须精确命中且状态可用（未到期），未指定时最早到期优先，列表为空但 `available_count>0` 时允许不带 `credit_id` 消费，否则不消费。
+- **厂商调用**：`resetCodexAccountViaVendor` 先 `GET {backend}/wham/rate-limit-reset-credits`，再 `POST .../consume` 带 UUID `redeem_request_id` 与选中的 `credit_id`，请求头使用账号 Bearer token、`chatgpt-account-id` 与 `originator: codex_cli_rs`；consume 响应缺窗口数时 `GET /wham/usage` 统计实际窗口。`extractCodexConsumeOutcome` 识别 `reset / no_credit / nothing_to_reset(already_redeemed)`，未知结果抛 `codex_reset_unconfirmed`（502），401/403 抛 `codex_reset_upstream_unauthorized`，429 抛 `codex_reset_upstream_rate_limited`，绝不把结果不明报成成功。
+- **账号池接线**：`findCodexAccountPoolForEmail` 从 `ai_relay_account_pool` 读出 `provider_code='codex'` 行并解密 OAuth 凭据，按 `name/uid/extraMetadata(email,accountEmail,user,alias)` 匹配邮箱；`relay-magpie-remote-serving.ts` 的 `resetCodexQuotaForCaller` 优先走真实账号池与厂商接口，账号池无匹配时保留原 Magpie provider 视图回退（存在但无 OAuth 凭据回答 `no_credit`，不存在回答 `nothing_to_reset`）；并发 409 与完整权限闸保持。
+- **验证读数**：新增 `apps/api/tests/relay-magpie-codex-reset.test.ts`（7 条：credit 容错解析、选择规则、consume 结果与 usage 窗口计数、真实厂商调用头/幂等键/无额度不消费/usage 回查、未知结果与 401 报错），与 `relay-magpie-remote-api-routes.test.ts` 合计 2 文件 17 条通过；Prettier 3 文件；ESLint 3 文件 0 错 0 告警。
+- **边界说明**：当前平台号池没有可联网验证的真实 Codex OAuth 账号，未做线上实弹；数据库无匹配时仍不虚报。其余未落地项：`update-push` 真正签名下载/验签/重启、Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。

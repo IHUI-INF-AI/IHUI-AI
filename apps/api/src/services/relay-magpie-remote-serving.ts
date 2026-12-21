@@ -17,6 +17,11 @@ import { dbRead } from '../db/index.js'
 import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
 import { permissionsOf } from './relay-magpie-admin-auth.js'
 import {
+  MagpieCodexResetError,
+  findCodexAccountPoolForEmail,
+  resetCodexAccountViaVendor,
+} from './relay-magpie-codex-reset.js'
+import {
   createRoutingGroup,
   deleteRoutingGroup,
   isValidRoutingGroupSlug,
@@ -535,8 +540,8 @@ const codexResetInFlight = new Set<string>()
 /**
  * Codex 账号限流重置（对标 `POST /v1/magpie/quotas/codex-reset?user=<email>`）。
  * 完整权限闸与缺失账号参数先判；同一账号并发的第二次请求返回 409。
- * 当前平台尚未接入 Codex 厂商重置额度接口，因此绝不虚报成功：
- * 找不到匹配的 Codex 账号回答 `nothing_to_reset`，找到但不掌握可消费的重置额度回答 `no_credit`。
+ * 优先使用平台 Codex 账号池中的真实 OAuth 账号调用 OpenAI reset credit 接口；
+ * 找不到账号池账号时再按 Magpie provider 视图判断账号是否存在。绝不在无可用额度时消费。
  */
 export async function resetCodexQuotaForCaller(
   caller: MagpieGatewayCaller,
@@ -558,6 +563,18 @@ export async function resetCodexQuotaForCaller(
   }
   codexResetInFlight.add(flightKey)
   try {
+    const poolAccount = await findCodexAccountPoolForEmail(email)
+    if (poolAccount) {
+      try {
+        return await resetCodexAccountViaVendor(poolAccount, creditId)
+      } catch (err) {
+        if (err instanceof MagpieCodexResetError) {
+          throw new MagpieGatewayApiError(err.message, err.statusCode, err.code)
+        }
+        throw err
+      }
+    }
+    // 账号池无该 Codex 账号时，再核对 Magpie provider 视图：存在但拿不到 OAuth 凭据仍如实回答无额度可重置。
     const providers = await listMagpieProviders()
     const lowered = email.toLowerCase()
     const matched = providers.some(
@@ -573,7 +590,6 @@ export async function resetCodexQuotaForCaller(
         ),
     )
     if (!matched) return { code: 'nothing_to_reset' }
-    void creditId
     return { code: 'no_credit' }
   } finally {
     codexResetInFlight.delete(flightKey)
