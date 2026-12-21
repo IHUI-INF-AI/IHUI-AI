@@ -316,7 +316,7 @@ function buildCreatePayload(
     // 线上 `solo_chat_mode:(t=d.mode)?t:""` —— 跟随 code/work;chat 模式当前上游
     // 不接受 chat_sessions 两步会话(创建后事件流无字节,且会在账号上留 operation_in_progress)
     solo_chat_mode: isWork ? 'work' : 'code',
-    biz_session_id: deriveBizSessionId(accountId, model),
+    biz_session_id: deriveBizSessionId(accountId, model, req.conversationId || ''),
   }
   if (userId) {
     // 登录用户上下文(main bundle 890993):biz_user_id / user_unique_id 同源 userId
@@ -856,7 +856,10 @@ export const traeAdapter: RelayUpstreamAdapter = {
   providerCode: 'trae',
   // 2026-12-20 实测:Trae 每号并行硬限 2 路,第 3 路并发会被上游 429
   // solo_agent_parallel_limit 打回。默认 3 路会在并发跑评测时把号打进冷却。
-  maxInflightPerAccount: 2,
+  maxInflightPerAccount: (() => {
+    const n = Number(process.env.IHUI_TRAE_MAX_INFLIGHT_PER_ACCOUNT)
+    return Number.isFinite(n) && n >= 1 ? Math.min(2, Math.floor(n)) : 2
+  })(),
 
   buildChatRequest(_ctx: AdapterAccountContext, _req: NormalizedChatRequest): UpstreamHttpRequest {
     throw new Error(MULTI_PATH_MSG)

@@ -78,13 +78,20 @@ function getRedis(): Redis | null {
 // 键空间
 // =============================================================================
 
-const KEY_PREFIX_COOLDOWN = 'relay:pool:cooldown:'
-const KEY_PREFIX_AFFINITY = 'relay:pool:affinity:'
-const KEY_PREFIX_LOCK = 'relay:pool:lock:'
+/** 键空间前缀（默认 relay:pool:；独立评测/多实例隔离用 IHUI_RELAY_POOL_KEY_PREFIX，如 eval18815）。 */
+export function poolKeyPrefix(raw: string | undefined = process.env.IHUI_RELAY_POOL_KEY_PREFIX): string {
+  const value = (raw || '').trim()
+  if (!value) return 'relay:pool:'
+  return value.endsWith(':') ? value : `${value}:`
+}
+const POOL_KEY_PREFIX = poolKeyPrefix()
+const KEY_PREFIX_COOLDOWN = `${POOL_KEY_PREFIX}cooldown:`
+const KEY_PREFIX_AFFINITY = `${POOL_KEY_PREFIX}affinity:`
+const KEY_PREFIX_LOCK = `${POOL_KEY_PREFIX}lock:`
 /** 全局在途并发计数键(O93,遵循统一工程规范) */
-const KEY_GLOBAL_INFLIGHT = 'relay:pool:inflight:global'
+const KEY_GLOBAL_INFLIGHT = `${POOL_KEY_PREFIX}inflight:global`
 /** 单账号在途并发计数键前缀(2026-12-20 立:跨进程/多实例共享,防单号被并行打爆) */
-const KEY_PREFIX_ACCOUNT_INFLIGHT = 'relay:pool:inflight:account:'
+const KEY_PREFIX_ACCOUNT_INFLIGHT = `${POOL_KEY_PREFIX}inflight:account:`
 
 /** 仅当 token 匹配才删除(原子释放),防误删他人持有的锁。 */
 const LOCK_RELEASE_SCRIPT = `
@@ -602,7 +609,13 @@ export const __test__ = {
     let cursor = '0'
     try {
       do {
-        const [next, batch] = (await redis.scan(cursor, 'MATCH', 'relay:pool:*', 'COUNT', 200)) as [
+        const [next, batch] = (await redis.scan(
+          cursor,
+          'MATCH',
+          `${POOL_KEY_PREFIX}*`,
+          'COUNT',
+          200,
+        )) as [
           string,
           string[],
         ]

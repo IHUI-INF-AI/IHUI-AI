@@ -206,6 +206,15 @@ describe('deriveBizSessionId 稳定会话 id', () => {
     expect(deriveBizSessionId('acc-2', 'glm-5.3')).not.toBe(a)
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
+
+  it('带会话 scope 时同会话稳定、不同会话隔离，避免同账号并行撞 409', () => {
+    const scoped = deriveBizSessionId('acc-1', 'glm-5.3', 'api-key-userA')
+    expect(scoped).toBe(deriveBizSessionId('acc-1', 'glm-5.3', 'api-key-userA'))
+    expect(deriveBizSessionId('acc-1', 'glm-5.3', 'api-key-userB')).not.toBe(scoped)
+    // 未带 scope 保持旧派生结果，存量调用方零变化
+    expect(deriveBizSessionId('acc-1', 'glm-5.3', '')).toBe(deriveBizSessionId('acc-1', 'glm-5.3'))
+    expect(scoped).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  })
 })
 
 // ---------------------------------------------------------------------------
