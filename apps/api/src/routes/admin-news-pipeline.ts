@@ -13,6 +13,8 @@
  * POST /api/admin/news/pipeline/feedback      保存人工评分更正
  * GET  /api/admin/news/pipeline/select-bench  SelectBench 人工反馈校准（含门槛扫描）
  * POST /api/admin/news/pipeline/relation-bench 关系评测（JSONL 金标 / 结构化样本，输出混淆矩阵与门槛扫描）
+ * POST /api/admin/news/pipeline/prefilter-bench 预筛评测（pass/reject/either，准确率/覆盖率/F1）
+ * POST /api/admin/news/pipeline/writing-bench 写作质量评测（防编造核验/分类/必含事实/禁用词/翻译/长度）
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -27,6 +29,7 @@ import {
   submitNewsArticleFeedback,
 } from '../services/news-pipeline.js'
 import { runNewsRelationBench } from '../services/news-eval.js'
+import { runNewsPrefilterBench, runNewsWritingBench } from '../services/news-quality-eval.js'
 import { error, success } from '../utils/response.js'
 
 const configSchema = z.object({
@@ -110,6 +113,81 @@ const relationBenchSchema = z
   })
   .refine((value) => Boolean(value.goldJsonl?.trim()) || Boolean(value.cases?.length), {
     message: '请提供 goldJsonl 或 cases 标注样本',
+  })
+
+const benchInputSchema = z.object({
+  title: z.string().min(1).max(400),
+  summary: z.string().max(8000).default(''),
+  content: z.string().max(20_000).optional(),
+  sourceName: z.string().max(200).default('外部样本'),
+  sourceTier: z.enum(['T1', 'T1_5', 'T2']).default('T2'),
+  participationMode: z.enum(['editorial', 'hot_signal', 'isolated']).optional(),
+  url: z.string().max(1000).optional(),
+})
+
+const prefilterBenchCaseSchema = z.object({
+  caseId: z.string().min(1).max(120),
+  input: benchInputSchema,
+  gold: z.enum(['pass', 'reject', 'either']),
+  prediction: z
+    .object({
+      decision: z.enum(['pass', 'reject']).nullable().optional(),
+      error: z.string().max(300).nullable().optional(),
+    })
+    .optional(),
+})
+
+const prefilterBenchSchema = z
+  .object({
+    goldJsonl: z.string().max(500_000).optional(),
+    cases: z.array(prefilterBenchCaseSchema).max(300).optional(),
+  })
+  .refine((value) => Boolean(value.goldJsonl?.trim()) || Boolean(value.cases?.length), {
+    message: '请提供 goldJsonl 或 cases 预筛标注样本',
+  })
+
+const writingCategorySchema = z.enum([
+  '模型发布',
+  '产品应用',
+  '开源项目',
+  '融资并购',
+  '芯片算力',
+  '研究评测',
+  '政策安全',
+  '行业动态',
+])
+
+const writingBenchCaseSchema = z.object({
+  caseId: z.string().min(1).max(120),
+  input: benchInputSchema,
+  output: z
+    .object({
+      title: z.string().max(400),
+      summary: z.string().max(8000),
+      reason: z.string().max(1000).optional(),
+      category: z.string().max(40).optional(),
+      tags: z.array(z.string().max(40)).max(12).optional(),
+      translationExcerpt: z.string().max(4000).optional(),
+    })
+    .optional(),
+  error: z.string().max(300).nullable().optional(),
+  gold: z
+    .object({
+      category: writingCategorySchema.optional(),
+      requiredFacts: z.array(z.string().max(120)).max(40).optional(),
+      forbiddenTerms: z.array(z.string().max(120)).max(40).optional(),
+      translationNeeded: z.boolean().optional(),
+    })
+    .optional(),
+})
+
+const writingBenchSchema = z
+  .object({
+    goldJsonl: z.string().max(500_000).optional(),
+    cases: z.array(writingBenchCaseSchema).max(300).optional(),
+  })
+  .refine((value) => Boolean(value.goldJsonl?.trim()) || Boolean(value.cases?.length), {
+    message: '请提供 goldJsonl 或 cases 写作标注样本',
   })
 
 function currentAdminId(request: { user?: { id?: string; userId?: string } }): string {
@@ -241,6 +319,38 @@ export const adminNewsPipelineRoutes: FastifyPluginAsync = async (server) => {
       return success({ report })
     } catch (err) {
       const message = err instanceof Error ? err.message : '关系评测失败'
+      reply.code(400)
+      return error(400, message)
+    }
+  })
+
+  server.post('/news/pipeline/prefilter-bench', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = prefilterBenchSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '预筛评测参数无效')
+    }
+    try {
+      const report = runNewsPrefilterBench(parsed.data)
+      return success({ report })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '预筛评测失败'
+      reply.code(400)
+      return error(400, message)
+    }
+  })
+
+  server.post('/news/pipeline/writing-bench', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = writingBenchSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '写作评测参数无效')
+    }
+    try {
+      const report = runNewsWritingBench(parsed.data)
+      return success({ report })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '写作评测失败'
       reply.code(400)
       return error(400, message)
     }
