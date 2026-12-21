@@ -3340,7 +3340,9 @@ function Build-Web {
                     $tgProc = Start-Process -FilePath $nodeExe -ArgumentList 'node_modules/next/dist/bin/next', 'typegen' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tgOut -RedirectStandardError $tgErr
-                    if ($tgProc.WaitForExit(120000) -and $tgProc.ExitCode -eq 0) {
+                    $tgDeadline = [DateTime]::UtcNow.AddSeconds(120)
+                    while (-not $tgProc.HasExited -and [DateTime]::UtcNow -lt $tgDeadline) { Start-Sleep -Milliseconds 150 }
+                    if ($tgProc.HasExited -and $tgProc.ExitCode -eq 0) {
                         Log "[BUILD-TIME] typegen 完成 $([math]::Round($tgSw.Elapsed.TotalSeconds, 1))s"
                     } else {
                         Log "[BUILD-TIME] WARN typegen 未成功(exit=$(if ($tgProc.HasExited) { $tgProc.ExitCode } else { 'timeout' })),并行类型检查可能缺路由类型"
@@ -3485,7 +3487,15 @@ function Build-Web {
                     try { if (-not $tscProc.HasExited) { $tscProc.Kill($true) } } catch {}
                 } else {
                     $tscSw = [Diagnostics.Stopwatch]::StartNew()
-                    if (-not $tscProc.WaitForExit(20 * 60 * 1000)) {
+                    # 2026-12-21 根治等待挂死:与 next build 同样改为无阻塞 HasExited 轮询。
+                    # 实测 tsc 子进程早已退出(产物/缓存已更新),阻塞式 WaitForExit(20分钟) 仍把部署子脚本
+                    # 单核跑满、日志停更 20 分钟;改轮询后进程消失即取退出码,不再等满墙钟。
+                    $tscDeadline = [DateTime]::UtcNow.AddMinutes(20)
+                    while (-not $tscProc.HasExited -and [DateTime]::UtcNow -lt $tscDeadline) {
+                        Update-DeployLockHeartbeat
+                        Start-Sleep -Milliseconds 250
+                    }
+                    if (-not $tscProc.HasExited) {
                         $tscTimedOut = $true
                         try { $tscProc.Kill($true) } catch {}
                     } else {
@@ -3507,7 +3517,12 @@ function Build-Web {
                         $rProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                             -WorkingDirectory $bwd -NoNewWindow -PassThru `
                             -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
-                        if (-not $rProc.WaitForExit(20 * 60 * 1000)) {
+                        $rDeadline = [DateTime]::UtcNow.AddMinutes(20)
+                        while (-not $rProc.HasExited -and [DateTime]::UtcNow -lt $rDeadline) {
+                            Update-DeployLockHeartbeat
+                            Start-Sleep -Milliseconds 250
+                        }
+                        if (-not $rProc.HasExited) {
                             $tscTimedOut = $true
                             try { $rProc.Kill($true) } catch {}
                         } else {
@@ -3671,7 +3686,13 @@ function Build-Web {
                 }
                 if ($distBgProc) {
                     Log '[DIST-ASYNC] next build 已成功,回收后台 dist 重建结果...'
-                    if (-not $distBgProc.WaitForExit(15 * 60 * 1000)) {
+                    # 2026-12-21 根治等待挂死:后台 dist 重建同样用无阻塞轮询,不再用阻塞 WaitForExit。
+                    $distBgDeadline = [DateTime]::UtcNow.AddMinutes(15)
+                    while (-not $distBgProc.HasExited -and [DateTime]::UtcNow -lt $distBgDeadline) {
+                        Update-DeployLockHeartbeat
+                        Start-Sleep -Milliseconds 250
+                    }
+                    if (-not $distBgProc.HasExited) {
                         try { & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null } catch {}
                         throw '后台非阻塞 dist 重建超时(15分钟),拒绝交换'
                     }

@@ -1689,6 +1689,7 @@ fn build_tab_builder(
         })
         .on_page_load(move |wv, payload| {
             crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
+            crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             // 导航完成/开始时同步标签 URL 并刷新工具条(标题由注入脚本对活动标签
             // 直接用 document.title 呈现,见 BAR_JS),否则标签栏/地址栏停在建窗初值。
             let app = app_for_load.clone();

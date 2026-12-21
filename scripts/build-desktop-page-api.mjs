@@ -34,10 +34,10 @@ const expr = wrapInstallerSource(pageApiInstallerSource(), '__IHUI_OPTS__')
 const optsJson = JSON.stringify(opts).replace('"__IHUI_SCOPE__"', 'scope')
 const output = [
   '// GENERATED FILE — 由 scripts/build-desktop-page-api.mjs 从 @ihui/dom-actions 生成，禁止手改。',
-  '// 桌面端 WebView2 窗口初始化脚本：把共享页内核（语义快照 + 活句柄 API）装到每个顶层文档。',
+  '// 桌面端 WebView2 窗口初始化脚本：把共享页内核（语义快照 + 活句柄 API）装到每个文档（含跨域 iframe）。',
   '(function () {',
   '  try {',
-  '    if (window.top !== window) return;',
+  '    if (window.top !== window) window.__ihuiFrameAssist = true;',
   '    var scope = "";',
   '    try {',
   '      var pool = "abcdefghijklmnopqrstuvwxyz0123456789";',

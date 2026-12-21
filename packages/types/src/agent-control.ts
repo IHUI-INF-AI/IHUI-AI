@@ -59,6 +59,8 @@ export type DesktopBrowserActionType =
   | 'upload_file'
   | 'drag'
   | 'history'
+  // 2026-12-21 跨域 iframe:列出全部框架并在指定框架内操作
+  | 'frames'
 
 // ================== Browser Control(由 extension 执行)==================
 

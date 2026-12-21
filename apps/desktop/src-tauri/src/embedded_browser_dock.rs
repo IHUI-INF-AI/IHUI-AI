@@ -5809,6 +5809,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         })
         .on_page_load(move |wv, payload| {
             crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
+            crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             let url = payload.url().to_string();
             let app = app_load.clone();
             if url.contains("chinatax.gov.cn") {
@@ -6006,6 +6007,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     ) {
         Ok(wv) => {
             install_dock_accelerator(app, &wv, id);
+            crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",

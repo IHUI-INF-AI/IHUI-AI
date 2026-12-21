@@ -71,11 +71,8 @@ const ECOSYSTEM_GROUPS: readonly { titleKey: string; items: readonly Icon[] }[] 
   { titleKey: 'cloudDatabases', items: DATABASES },
 ]
 
-// 可收起的平台/生态/推广图标总数(仅用于展开按钮文案;二维码不收起)
-const FOOTER_HIDDEN_ICON_COUNT =
-  SUPPORTED.length +
-  ECOSYSTEM_GROUPS.reduce((sum, g) => sum + g.items.length, 0) +
-  PROMOTIONS.length
+// 二次分组(国际/国产大模型、支付平台、云数据库)默认折叠的图标数;支持平台与官方推广始终展示
+const FOLDED_ECOSYSTEM_ICON_COUNT = ECOSYSTEM_GROUPS.reduce((sum, g) => sum + g.items.length, 0)
 
 // 排版原子 — v10 拉高放宽
 // - footer padding py-2 min-[768px]:py-3(从 v9 py-0.5 min-[768px]:py-1 拉回,footer 整体从 95px → ~140px)
@@ -243,7 +240,7 @@ export function SiteFooter({ className }: { className?: string }) {
   const tbl = useTranslations('businessLicense')
   const dlg = useDialogSwitch()
   const footerRef = React.useRef<HTMLElement>(null)
-  // 2026-12-21 李总反馈页脚图标墙占用高度太高：默认收起平台/生态/推广图标，保留公司信息、二维码与备案。
+  // 2026-12-21: 保持原页脚布局，仅把生态合作的 4 个二级分组默认折叠，支持平台/官方推广/二维码始终展示。
   const [showIcons, setShowIcons] = React.useState(false)
 
   // 2026-12-21: 原生 loading="lazy" 在部分内嵌浏览器/后台标签中不会触发交叉观察,
@@ -450,7 +447,7 @@ export function SiteFooter({ className }: { className?: string }) {
             </div>
           </div>
 
-          {/* 栏 2: 生态合作 — 默认收起图标墙，仅保留标题与展开按钮；展开后支持平台整行网格 + 4 类分组 */}
+          {/* 栏 2: 生态合作 — 支持平台始终展示；国际/国产大模型、支付、数据库 4 类分组默认折叠 */}
           <div className="site-footer-ecosystem space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
@@ -463,55 +460,52 @@ export function SiteFooter({ className }: { className?: string }) {
               >
                 {showIcons
                   ? t('collapseIcons')
-                  : t('expandIcons', { count: FOOTER_HIDDEN_ICON_COUNT })}
+                  : t('expandIcons', { count: FOLDED_ECOSYSTEM_ICON_COUNT })}
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${showIcons ? 'rotate-180' : ''}`}
                   aria-hidden="true"
                 />
               </button>
             </div>
+            <div className="space-y-1">
+              <h5 className="text-size-caption font-medium text-foreground/50">
+                {t('supportedPlatforms')}
+              </h5>
+              <div className="site-footer-platforms">
+                {SUPPORTED.map((p) => (
+                  <PlatformIcon
+                    key={p.nameKey}
+                    name={t(p.nameKey)}
+                    src={p.src}
+                    mono={p.mono}
+                    darkInvert={p.darkInvert}
+                    {...(p.href ? { href: p.href } : {})}
+                  />
+                ))}
+              </div>
+            </div>
             {showIcons && (
-              <div id="site-footer-ecosystem-panel" className="space-y-2">
-                <div className="space-y-1">
-                  <h5 className="text-size-caption font-medium text-foreground/50">
-                    {t('supportedPlatforms')}
-                  </h5>
-                  <div className="site-footer-platforms">
-                    {SUPPORTED.map((p) => (
-                      <PlatformIcon
-                        key={p.nameKey}
-                        name={t(p.nameKey)}
-                        src={p.src}
-                        mono={p.mono}
-                        darkInvert={p.darkInvert}
-                        eager
-                        {...(p.href ? { href: p.href } : {})}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <div className="site-footer-groups">
-                  {ECOSYSTEM_GROUPS.map((g) => (
-                    <div key={g.titleKey} className="space-y-1">
-                      <h5 className="text-size-caption font-medium text-foreground/50">
-                        {t(g.titleKey)}
-                      </h5>
-                      <div className="flex flex-wrap gap-1">
-                        {g.items.map((p) => (
-                          <PlatformIcon
-                            key={p.nameKey}
-                            name={t(p.nameKey)}
-                            src={p.src}
-                            mono={p.mono}
-                            darkInvert={p.darkInvert}
-                            eager
-                            {...(p.href ? { href: p.href } : {})}
-                          />
-                        ))}
-                      </div>
+              <div id="site-footer-ecosystem-panel" className="site-footer-groups">
+                {ECOSYSTEM_GROUPS.map((g) => (
+                  <div key={g.titleKey} className="space-y-1">
+                    <h5 className="text-size-caption font-medium text-foreground/50">
+                      {t(g.titleKey)}
+                    </h5>
+                    <div className="flex flex-wrap gap-1">
+                      {g.items.map((p) => (
+                        <PlatformIcon
+                          key={p.nameKey}
+                          name={t(p.nameKey)}
+                          src={p.src}
+                          mono={p.mono}
+                          darkInvert={p.darkInvert}
+                          eager
+                          {...(p.href ? { href: p.href } : {})}
+                        />
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -521,20 +515,17 @@ export function SiteFooter({ className }: { className?: string }) {
               - gap-2 + pt-1 */}
           <div className="site-footer-promo space-y-1">
             <h4 className={SECTION_TITLE}>{t('officialPromotion')}</h4>
-            {showIcons && (
-              <div className="flex flex-wrap gap-1">
-                {PROMOTIONS.map((p) => (
-                  <PlatformIcon
-                    key={p.nameKey}
-                    name={t(p.nameKey)}
-                    src={p.src}
-                    mono={p.mono}
-                    eager
-                    {...(p.href ? { href: p.href } : {})}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="flex flex-wrap gap-1">
+              {PROMOTIONS.map((p) => (
+                <PlatformIcon
+                  key={p.nameKey}
+                  name={t(p.nameKey)}
+                  src={p.src}
+                  mono={p.mono}
+                  {...(p.href ? { href: p.href } : {})}
+                />
+              ))}
+            </div>
             <div className="flex gap-2 pt-1">
               {QRS.map((q) => (
                 <QrItem key={q.src} qr={q} t={t} />

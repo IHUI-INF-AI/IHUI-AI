@@ -89,6 +89,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "upload_file",
     "drag",
     "history",
+    // 跨域 iframe：列出页面所有框架（含 frameId）、在指定框架内操作。
+    "frames",
 ];
 
 fn action_enabled() -> bool {
@@ -1537,9 +1539,10 @@ async fn do_click(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
         "alt": p_bool(params, "alt", false),
         "meta": p_bool(params, "meta", false),
     });
-    let prep = agent_tools::call_tool(
+    let (prep, target, wv) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "prepare",
         vec![
             loc.clone(),
@@ -1551,43 +1554,65 @@ async fn do_click(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
     if prep.get("ok").and_then(Value::as_bool) != Some(true) {
         return Ok(prep);
     }
-    let x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
-    let y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+    let local_x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+    let local_y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+    let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+    let x = local_x + ox;
+    let y = local_y + oy;
     let use_cdp = !p_bool(params, "synthetic", false)
         && params.get("useCdp").and_then(Value::as_bool).unwrap_or(true);
     if use_cdp {
-        if let Some(wv) = agent_tools::active_agent_webview(app, dock_tabs) {
-            match agent_tools::cdp_mouse_click(&wv, x, y, &opts).await {
-                Ok(()) => {
-                    let mut out = prep;
-                    out["ok"] = json!(true);
-                    out["action"] = json!("click");
-                    out["method"] = json!("cdp");
-                    out["button"] = opts.get("button").cloned().unwrap_or(json!("left"));
-                    out["clickCount"] = opts.get("clickCount").cloned().unwrap_or(json!(1));
-                    return Ok(out);
+        match agent_tools::cdp_mouse_click(&wv, x, y, &opts).await {
+            Ok(()) => {
+                let mut out = prep;
+                out["ok"] = json!(true);
+                out["action"] = json!("click");
+                out["method"] = json!("cdp");
+                out["button"] = opts.get("button").cloned().unwrap_or(json!("left"));
+                out["clickCount"] = opts.get("clickCount").cloned().unwrap_or(json!(1));
+                if let Some(t) = &target {
+                    out["x"] = json!(x);
+                    out["y"] = json!(y);
+                    out["frameX"] = json!(local_x);
+                    out["frameY"] = json!(local_y);
+                    out["frameId"] = json!(t.frame_id);
+                    out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
                 }
-                Err(e) => {
-                    log::warn!("[embedded-browser-agent] CDP 点击失败，回落 JS 合成点击: {e}");
-                }
+                return Ok(out);
+            }
+            Err(e) => {
+                log::warn!("[embedded-browser-agent] CDP 点击失败，回落 JS 合成点击: {e}");
             }
         }
     }
     let mut synth_opts = opts;
     synth_opts["force"] = json!(p_bool(params, "force", false));
-    let mut out = agent_tools::call_tool(app, dock_tabs, "click", vec![loc, synth_opts], Duration::from_millis(8000)).await?;
+    let (mut out, target2, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "click",
+        vec![loc, synth_opts],
+        Duration::from_millis(8000),
+    )
+    .await?;
     if out.get("method").is_none() {
         out["method"] = json!("synthetic");
     }
     out["action"] = json!("click");
+    if let Some(t) = &target2 {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
     Ok(out)
 }
 
 async fn do_hover(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
     let loc = require_locator(params, "hover")?;
-    let prep = agent_tools::call_tool(
+    let (prep, target, wv) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "prepare",
         vec![
             loc.clone(),
@@ -1599,24 +1624,44 @@ async fn do_hover(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
     if prep.get("ok").and_then(Value::as_bool) != Some(true) {
         return Ok(prep);
     }
-    let x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
-    let y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
-    if let Some(wv) = agent_tools::active_agent_webview(app, dock_tabs) {
-        match agent_tools::cdp_mouse_move(&wv, x, y).await {
-            Ok(()) => {
-                let mut out = prep;
-                out["ok"] = json!(true);
-                out["action"] = json!("hover");
-                out["method"] = json!("cdp");
-                return Ok(out);
+    let local_x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+    let local_y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+    let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+    let x = local_x + ox;
+    let y = local_y + oy;
+    match agent_tools::cdp_mouse_move(&wv, x, y).await {
+        Ok(()) => {
+            let mut out = prep;
+            out["ok"] = json!(true);
+            out["action"] = json!("hover");
+            out["method"] = json!("cdp");
+            if let Some(t) = &target {
+                out["x"] = json!(x);
+                out["y"] = json!(y);
+                out["frameX"] = json!(local_x);
+                out["frameY"] = json!(local_y);
+                out["frameId"] = json!(t.frame_id);
+                out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
             }
-            Err(e) => {
-                log::warn!("[embedded-browser-agent] CDP 悬停失败，回落 JS 事件: {e}");
-            }
+            return Ok(out);
+        }
+        Err(e) => {
+            log::warn!("[embedded-browser-agent] CDP 悬停失败，回落 JS 事件: {e}");
         }
     }
-    let mut out = agent_tools::call_tool(app, dock_tabs, "hover", vec![loc], Duration::from_millis(6000)).await?;
+    let (mut out, target2, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "hover",
+        vec![loc],
+        Duration::from_millis(6000),
+    )
+    .await?;
     out["action"] = json!("hover");
+    if let Some(t) = &target2 {
+        out["frameId"] = json!(t.frame_id);
+    }
     Ok(out)
 }
 
@@ -1624,15 +1669,20 @@ async fn do_type(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
     let loc = require_locator(params, "type")?;
     let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
     let clear = p_bool(params, "clear", true);
-    let mut out = agent_tools::call_tool(
+    let (mut out, target, _) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "type",
         vec![loc, json!({ "text": text, "clear": clear })],
         Duration::from_millis(8000),
     )
     .await?;
     out["action"] = json!("type");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
     Ok(out)
 }
 
@@ -1659,15 +1709,20 @@ async fn do_select_option(app: &AppHandle, dock_tabs: bool, params: &Value) -> R
     if let Some(v) = option_label {
         opts.insert("label".to_string(), v.clone());
     }
-    let mut out = agent_tools::call_tool(
+    let (mut out, target, _) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "selectOption",
         vec![loc, Value::Object(opts)],
         Duration::from_millis(8000),
     )
     .await?;
     out["action"] = json!("select_option");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
     Ok(out)
 }
 
@@ -1699,15 +1754,20 @@ async fn do_get_attribute(app: &AppHandle, dock_tabs: bool, params: &Value) -> R
                 "checked".to_string(),
             ]
         });
-    let mut out = agent_tools::call_tool(
+    let (mut out, target, _) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "inspect",
         vec![loc, json!(attrs)],
         Duration::from_millis(8000),
     )
     .await?;
     out["action"] = json!("get_attribute");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
     Ok(out)
 }
 
@@ -1733,15 +1793,30 @@ async fn do_snapshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result
         "attrsChars": budget_field(params, &["attrsChars"], 90, 300),
         "labelChars": budget_field(params, &["labelChars"], 90, 300),
     });
-    let mut out = agent_tools::call_tool(
+    let (mut out, target, wv) = agent_tools::call_tool_for(
         app,
         dock_tabs,
+        params,
         "snapshot",
         vec![budget],
         Duration::from_millis(10000),
     )
     .await?;
     out["action"] = json!("snapshot");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+        agent_tools::remember_frame_refs(&wv, &t.frame_id, &out);
+    } else if out
+        .pointer("/counts/crossOriginFrames")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+        > 0
+    {
+        out["crossOriginFramesHint"] = json!(
+            "检测到跨域 iframe，其内部元素不在本表内；请调用 frames 动作获取 frameId，再在 snapshot/click/type 等动作里传 frameId 操作对应框架"
+        );
+    }
     Ok(out)
 }
 
@@ -1764,9 +1839,10 @@ async fn do_wait_for_element(app: &AppHandle, dock_tabs: bool, params: &Value) -
         .unwrap_or(10000)
         .clamp(500, 60000);
     let interval = p_u64(params, "intervalMs").unwrap_or(220).clamp(80, 2000);
-    let mut out = agent_tools::wait_until(
+    let mut out = agent_tools::wait_until_target(
         app,
         dock_tabs,
+        params,
         Value::Object(probe),
         timeout,
         interval,
@@ -1827,7 +1903,15 @@ async fn do_wait_for(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result
         .unwrap_or(10000)
         .clamp(500, 60000);
     let interval = p_u64(params, "intervalMs").unwrap_or(250).clamp(80, 2000);
-    let mut out = agent_tools::wait_until(app, dock_tabs, Value::Object(probe), timeout, interval).await?;
+    let mut out = agent_tools::wait_until_target(
+        app,
+        dock_tabs,
+        params,
+        Value::Object(probe),
+        timeout,
+        interval,
+    )
+    .await?;
     out["action"] = json!("wait_for");
     Ok(out)
 }
@@ -1946,11 +2030,14 @@ async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resul
     let parsed = agent_tools::parse_key_combo(&raw_key, agent_tools::modifiers_bits(params))?;
     let loc = locator_from_params(params);
     let has_loc = !loc.as_object().map(|o| o.is_empty()).unwrap_or(true);
-    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    let mut frame_id: Option<String> = None;
+    let mut wv = agent_tools::ensure_assets(app, dock_tabs).await?;
     let mut focused = Value::Null;
     if has_loc {
-        let focus = agent_tools::call_tool_on(
-            &wv,
+        let (focus, target, focused_wv) = agent_tools::call_tool_for(
+            app,
+            dock_tabs,
+            params,
             "focus",
             vec![loc.clone(), json!({})],
             Duration::from_millis(5000),
@@ -1960,11 +2047,15 @@ async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resul
             return Ok(focus);
         }
         focused = focus.get("meta").cloned().unwrap_or(Value::Null);
+        if let Some(t) = target {
+            frame_id = Some(t.frame_id);
+        }
+        wv = focused_wv;
     }
     if !p_bool(params, "synthetic", false) {
         match agent_tools::cdp_press_key(&wv, &parsed).await {
             Ok(()) => {
-                return Ok(json!({
+                let mut out = json!({
                     "ok": true,
                     "action": "press_key",
                     "method": "cdp",
@@ -1972,7 +2063,11 @@ async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resul
                     "code": parsed.code,
                     "modifiers": parsed.modifiers,
                     "focused": focused,
-                }));
+                });
+                if let Some(id) = &frame_id {
+                    out["frameId"] = json!(id);
+                }
+                return Ok(out);
             }
             Err(e) => {
                 log::warn!("[embedded-browser-agent] CDP 按键失败，回落 JS 合成键盘事件: {e}");
@@ -1988,14 +2083,19 @@ async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resul
         "meta": parsed.modifiers & 4 != 0,
     });
     let spec = if has_loc { loc } else { Value::Null };
-    let mut out = agent_tools::call_tool_on(
-        &wv,
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
         "key",
         vec![spec, synth_opts],
         Duration::from_millis(6000),
     )
     .await?;
     out["action"] = json!("press_key");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+    }
     if out.get("method").is_none() {
         out["method"] = json!("synthetic");
     }
@@ -2010,9 +2110,10 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
             return Ok(json!({ "ok": false, "code": code, "error": msg, "action": "upload_file" }));
         }
     };
-    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
-    let check = agent_tools::call_tool_on(
-        &wv,
+    let (check, target, wv) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
         "validateUpload",
         vec![loc.clone()],
         Duration::from_millis(6000),
@@ -2030,7 +2131,7 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
             "action": "upload_file",
         }));
     }
-    match agent_tools::set_file_input_files(&wv, &loc, &files).await {
+    match agent_tools::set_file_input_files_for(&wv, target.as_ref(), &loc, &files).await {
         Ok(()) => {}
         Err(e) if e == "NOT_AN_INPUT" => {
             return Ok(json!({
@@ -2042,8 +2143,10 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
         }
         Err(e) => return Err(format!("设置上传文件失败: {e}")),
     }
-    let done = agent_tools::call_tool_on(
-        &wv,
+    let (done, target2, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
         "afterUpload",
         vec![loc],
         Duration::from_millis(6000),
@@ -2052,7 +2155,7 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
     if done.get("ok").and_then(Value::as_bool) != Some(true) {
         return Ok(done);
     }
-    Ok(json!({
+    let mut out = json!({
         "ok": true,
         "action": "upload_file",
         "uploaded": files.len(),
@@ -2060,7 +2163,12 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
         "accept": check.get("accept").cloned().unwrap_or(json!("")),
         "files": done.get("files").cloned().unwrap_or(json!([])),
         "meta": done.get("meta").cloned().unwrap_or(Value::Null),
-    }))
+    });
+    if let Some(t) = target2.as_ref().or(target.as_ref()) {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
 }
 
 async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
@@ -2088,9 +2196,37 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
         "toY": params.get("toY").cloned().unwrap_or(Value::Null),
         "force": p_bool(params, "force", false),
     });
-    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
-    let prep = agent_tools::call_tool_on(
-        &wv,
+    // 目标框架：顶层 frameId / from.frameId / from.ref 归属 / 顶层 ref 归属
+    let mut hint = serde_json::Map::new();
+    for key in ["frameId", "frame", "ref", "handle"] {
+        if let Some(v) = params.get(key).filter(|v| !v.is_null()) {
+            hint.insert(key.to_string(), v.clone());
+        }
+    }
+    for key in ["frameId", "frame", "ref"] {
+        if !hint.contains_key(key) {
+            if let Some(v) = from_spec.get(key).filter(|v| !v.is_null()) {
+                hint.insert(key.to_string(), v.clone());
+            }
+        }
+    }
+    if let Some(to_fid) = to_spec.get("frameId").or_else(|| to_spec.get("frame")).and_then(Value::as_str) {
+        if let Some(from_fid) = hint.get("frameId").and_then(Value::as_str) {
+            if to_fid != from_fid {
+                return Ok(json!({
+                    "ok": false,
+                    "action": "drag",
+                    "code": "PARAM_INVALID",
+                    "error": "暂不支持跨框架拖拽：起点与终点需位于同一框架",
+                }));
+            }
+        }
+    }
+    let hint = Value::Object(hint);
+    let (prep, target, wv) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        &hint,
         "prepareDrag",
         vec![from_spec.clone(), to_spec.clone(), prep_opts],
         Duration::from_millis(10000),
@@ -2099,20 +2235,29 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
     if prep.get("ok").and_then(Value::as_bool) != Some(true) {
         return Ok(prep);
     }
-    let fx = prep.pointer("/from/x").and_then(Value::as_f64).unwrap_or(0.0);
-    let fy = prep.pointer("/from/y").and_then(Value::as_f64).unwrap_or(0.0);
-    let tx = prep.pointer("/to/x").and_then(Value::as_f64).unwrap_or(0.0);
-    let ty = prep.pointer("/to/y").and_then(Value::as_f64).unwrap_or(0.0);
+    let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+    let fx = prep.pointer("/from/x").and_then(Value::as_f64).unwrap_or(0.0) + ox;
+    let fy = prep.pointer("/from/y").and_then(Value::as_f64).unwrap_or(0.0) + oy;
+    let tx = prep.pointer("/to/x").and_then(Value::as_f64).unwrap_or(0.0) + ox;
+    let ty = prep.pointer("/to/y").and_then(Value::as_f64).unwrap_or(0.0) + oy;
     let steps = p_u64(params, "steps").unwrap_or(10).clamp(3, 24);
     match agent_tools::cdp_drag(&wv, fx, fy, tx, ty, steps).await {
-        Ok(()) => Ok(json!({
-            "ok": true,
-            "action": "drag",
-            "method": "cdp",
-            "from": prep.get("from").cloned().unwrap_or(json!({"x": fx, "y": fy})),
-            "to": prep.get("to").cloned().unwrap_or(json!({"x": tx, "y": ty})),
-            "steps": steps,
-        })),
+        Ok(()) => {
+            let mut out = json!({
+                "ok": true,
+                "action": "drag",
+                "method": "cdp",
+                "from": prep.get("from").cloned().unwrap_or(json!({"x": fx, "y": fy})),
+                "to": prep.get("to").cloned().unwrap_or(json!({"x": tx, "y": ty})),
+                "steps": steps,
+            });
+            if let Some(t) = &target {
+                out["frameId"] = json!(t.frame_id);
+                out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+                out["frameOffset"] = json!({"x": ox, "y": oy});
+            }
+            Ok(out)
+        }
         Err(e) => Ok(json!({
             "ok": false,
             "action": "drag",
@@ -2126,13 +2271,17 @@ async fn do_screenshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resu
     let wants_full = p_bool(params, "fullPage", false) || p_bool(params, "full", false);
     let loc = locator_from_params(params);
     let has_loc = !loc.as_object().map(|o| o.is_empty()).unwrap_or(true);
-    if !wants_full && !has_loc {
-        let mut out = capture_page(app, dock_tabs).await?;
-        out["action"] = json!("screenshot");
-        return Ok(out);
-    }
-    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    let (wv, target) = agent_tools::resolve_active_target(app, dock_tabs, params).await?;
     if wants_full {
+        if let Some(t) = &target {
+            return Ok(json!({
+                "ok": false,
+                "action": "screenshot",
+                "code": "PARAM_INVALID",
+                "error": "跨域 iframe 内暂不支持 fullPage 整页截图；可改为指定 selector/ref 截取框架内元素，或去掉 frameId 截取顶层整页",
+                "frameId": t.frame_id,
+            }));
+        }
         let mut out = agent_tools::capture_cdp_region(&wv, None)
             .await
             .map_err(|e| format!("整页截图失败: {e}"))?;
@@ -2140,8 +2289,50 @@ async fn do_screenshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resu
         out["fullPage"] = json!(true);
         return Ok(out);
     }
-    let prep = agent_tools::call_tool_on(
-        &wv,
+    if !has_loc {
+        if let Some(t) = &target {
+            let (info, _, _) = agent_tools::call_tool_for(
+                app,
+                dock_tabs,
+                params,
+                "pageInfo",
+                vec![],
+                Duration::from_millis(5000),
+            )
+            .await?;
+            let top_info = agent_tools::call_tool_on(
+                &wv,
+                "pageInfo",
+                vec![],
+                Duration::from_millis(5000),
+            )
+            .await
+            .unwrap_or(Value::Null);
+            let fw = info.pointer("/viewport/w").and_then(Value::as_f64).unwrap_or(0.0);
+            let fh = info.pointer("/viewport/h").and_then(Value::as_f64).unwrap_or(0.0);
+            if !(fw >= 1.0 && fh >= 1.0) {
+                return Err("目标框架视口尺寸无效，无法截图".to_string());
+            }
+            let sx = top_info.get("scrollX").and_then(Value::as_f64).unwrap_or(0.0);
+            let sy = top_info.get("scrollY").and_then(Value::as_f64).unwrap_or(0.0);
+            let clip = (t.offset.0 + sx, t.offset.1 + sy, fw, fh);
+            let mut out = agent_tools::capture_cdp_region(&wv, Some(clip))
+                .await
+                .map_err(|e| format!("框架截图失败: {e}"))?;
+            out["action"] = json!("screenshot");
+            out["frameId"] = json!(t.frame_id);
+            out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+            out["frameOffset"] = json!({"x": t.offset.0, "y": t.offset.1});
+            return Ok(out);
+        }
+        let mut out = capture_page(app, dock_tabs).await?;
+        out["action"] = json!("screenshot");
+        return Ok(out);
+    }
+    let (prep, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
         "prepare",
         vec![loc, json!({ "force": true })],
         Duration::from_millis(8000),
@@ -2154,6 +2345,42 @@ async fn do_screenshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resu
         .pointer("/meta/rect")
         .cloned()
         .unwrap_or(Value::Null);
+    if let Some(t) = &target {
+        let rx = rect.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+        let ry = rect.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+        let rw = rect.get("w").and_then(Value::as_f64).unwrap_or(0.0);
+        let rh = rect.get("h").and_then(Value::as_f64).unwrap_or(0.0);
+        if !(rw >= 1.0 && rh >= 1.0) {
+            return Err("目标元素没有可截图矩形".to_string());
+        }
+        let top_info = agent_tools::call_tool_on(
+            &wv,
+            "pageInfo",
+            vec![],
+            Duration::from_millis(5000),
+        )
+        .await
+        .unwrap_or(Value::Null);
+        let sx = top_info.get("scrollX").and_then(Value::as_f64).unwrap_or(0.0);
+        let sy = top_info.get("scrollY").and_then(Value::as_f64).unwrap_or(0.0);
+        let clip = (
+            rx + t.offset.0 + sx,
+            ry + t.offset.1 + sy,
+            rw,
+            rh,
+        );
+        let mut out = agent_tools::capture_cdp_region(&wv, Some(clip))
+            .await
+            .map_err(|e| format!("元素截图失败: {e}"))?;
+        out["action"] = json!("screenshot");
+        out["selector"] = params.get("selector").cloned().unwrap_or(Value::Null);
+        out["ref"] = params.get("ref").cloned().unwrap_or(Value::Null);
+        out["rect"] = rect;
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+        out["frameOffset"] = json!({"x": t.offset.0, "y": t.offset.1});
+        return Ok(out);
+    }
     let scroll = prep.get("scroll").and_then(|s| {
         Some((
             s.get("x").and_then(Value::as_f64)?,
@@ -2565,12 +2792,18 @@ async fn embedded_browser_agent_inner(
                 })
                 .unwrap_or_else(|| vec!["text".to_string(), "href".to_string()]);
             let max_nodes = p_u64(&params, "maxNodes").unwrap_or(60).clamp(1, 200) as usize;
-            let result = eval_json(
+            let (mut result, target, _) = agent_tools::eval_script_for(
                 &app,
+                dock_tabs,
+                &params,
                 &extract_dom_script(selector.as_deref(), &attrs, max_nodes),
                 Duration::from_millis(10000),
             )
             .await?;
+            if let Some(t) = &target {
+                result["frameId"] = json!(t.frame_id);
+                result["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+            }
             Ok(result)
         }
         "scroll" => {
@@ -2584,14 +2817,21 @@ async fn embedded_browser_agent_inner(
                 .unwrap_or(300)
                 .clamp(1, 5000);
             let selector = p_str(&params, "selector");
-            let result = eval_json(
+            let (mut result, target, _) = agent_tools::eval_script_for(
                 &app,
+                dock_tabs,
+                &params,
                 &scroll_script(&direction, amount, selector.as_deref()),
                 Duration::from_millis(8000),
             )
             .await?;
+            if let Some(t) = &target {
+                result["frameId"] = json!(t.frame_id);
+                result["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+            }
             Ok(result)
         }
+        "frames" => agent_tools::frames_action(&app, dock_tabs).await,
         "wait_for_element" => do_wait_for_element(&app, dock_tabs, &params).await,
         "wait_for" => do_wait_for(&app, dock_tabs, &params).await,
         "screenshot" => do_screenshot(&app, dock_tabs, &params).await,
