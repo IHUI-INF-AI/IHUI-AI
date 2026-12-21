@@ -94,6 +94,7 @@
  */
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeStrictCondCaseCollector } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { lineAt } from './lib/script-utils.mjs'
@@ -610,9 +611,7 @@ export function wiringState(runnerText, script = 'check-direct-run-guard.mjs') {
 /** 成对构造面:每条判据都同时给"必须命中"与"必须放过"两侧,放宽判据会当场红在一侧。 */
 export function selfTest() {
   const cases = []
-  const t = (name, cond, extra = '') => {
-    cases.push({ name, ok: cond === true, extra: cond === true ? '' : String(extra ?? '') })
-  }
+  const t = makeStrictCondCaseCollector(cases)
   const J = (rel, src) => judgeSource(rel, src)
 
   const BARE = `import { x } from 'y'\nfunction main(){ doThings() }\nmain().catch((e)=>{ console.error(e); process.exit(2) })\n`

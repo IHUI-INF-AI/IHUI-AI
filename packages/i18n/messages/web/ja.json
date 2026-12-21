@@ -19658,7 +19658,7 @@
         "hfDesc": "huggingface/ · 無料、HF トークン使用",
         "pollinationsDesc": "pollinations/ · 無料、API Key 不要",
         "llm7Desc": "llm7/ · 無料、API Key 不要",
-        "freeNote": "上記の無料 provider はプラットフォームの料金が一切かかりません(手数料 0)",
+        "freeNote": "上記はいずれも無料枠があります。「キー不要」のものはそのまま利用でき、それ以外は各ベンダーの公式サイトでキーの申請が必要です。いずれもプラットフォームの手数料はかかりません。",
         "stepsTitle": "操作手順",
         "step1": "左側の「Provider を追加」ボタンをクリック",
         "step2": "ベンダー(例:OpenAI / DeepSeek / Zhipu AI)または無料 provider(例:cloudflare)を選択",
@@ -19668,7 +19668,12 @@
         "gotIt": "了解",
         "modeLabel": "BYOK モード",
         "modeDesc": ":設定した API Key は暗号化保存(AES-256-GCM)され、呼び出し時はあなたの Key で直接各ベンダーにアクセスします。プラットフォームの手数料は 5-20% のみで、Cloudflare / GitHub Models / HuggingFace などの無料 provider は無料です。",
-        "viewGuide": "ガイドを見る"
+        "viewGuide": "ガイドを見る",
+        "freeProvidersCount": "全 {count} 件",
+        "noKeyBadge": "キー不要",
+        "freeQuotaBadge": "無料枠",
+        "freeProvidersLoading": "無料チャネルを読み込み中…",
+        "freeProvidersError": "完全な一覧を取得できません。よく使うチャネルを表示しています"
       },
       "health": {
         "degraded": "低下",

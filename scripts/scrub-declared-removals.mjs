@@ -78,6 +78,7 @@
  *   自证:`node scripts/scrub-declared-removals.mjs --self-test`
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
@@ -606,15 +607,7 @@ function main(argv, root = ROOT) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const t = makePassFailReporter({ onPass: () => pass++, onFail: () => fail++ })
   const row = '- [ ]（进行中@2026-10-18/甲） G-900 已摘除的登记行'
   const declared = new Set([row])
   const head = '- [ ] G-901 在册行\n- [ ] G-902 另一在册行'

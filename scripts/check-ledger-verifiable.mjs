@@ -28,6 +28,7 @@
  * 汇总行 `VERIFY-RESULT` 一定带 `undetermined=` 与 `skipped=`:把"没量到"写成"没有"是本仓最高频失效型。
  */
 import { execFile } from 'node:child_process'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseTaskRows } from './lib/plan-task-index.mjs'
@@ -135,15 +136,7 @@ async function main(argv) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const t = makePassFailReporter({ onPass: () => pass++, onFail: () => fail++ })
   const doc = [
     '- [ ] G-1 装门:判据 `node scripts/check-mypy.mjs --worktree` 跑绿即结',
     '- [ ] G-2 散文提及沿用 node scripts/run-evidence.mjs(#EVIDENCE-RC 才作结论)——不是命令',

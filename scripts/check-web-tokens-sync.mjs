@@ -23,6 +23,7 @@
  * Exit: 0=ok, 1=regression, 2=无法判定(两面旗同给 / 被审面取不到 / 枚举到 0 个被审文件)
  * Template: check-rn-global-css-sync.mjs */
 import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { faceFromArgvHead as faceFromArgv, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -298,8 +299,7 @@ export function judge({ webCss, tokensCss }) {
 /** 自检:纯内存夹具,成对正反(只证"会红"不证"不该红时不红"的判据等于没有)。 */
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const TOKENS = '@theme {\n  --color-x: #fff;\n  --color-y: #000;\n}\n'
   const GOOD =

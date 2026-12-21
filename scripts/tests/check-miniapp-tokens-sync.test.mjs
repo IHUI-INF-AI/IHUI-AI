@@ -207,16 +207,10 @@ function buildFaceFixture({ tokensCss, appCssHead, appCssIndex, appCssWorktree }
 /** 把生成器连同它的输入拷进演练仓(它的 REPO_ROOT 由自身位置推导,必须整棵树)。 */
 function buildGeneratorScratch({ appCss, styleTs = STYLE_TS, extraDeps = true }) {
   const dir = mkScratch('miniapp-tokens-gen')
-  const genDst = join(dir, GEN_REL)
-  mkdirSync(dirname(genDst), { recursive: true })
-  copyFileSync(join(REPO, GEN_REL), genDst)
-  if (extraDeps) {
-    // 取源实现与生成器同在工具层(`scripts/lib/design-token-blocks.mjs`),生成器按相对路径引它;
-    // 演练仓里不拷这一份就会 ERR_MODULE_NOT_FOUND —— 而"夹具跑不通"绝不能被读成"判据通过"。
-    const libDst = join(dir, 'scripts', 'lib', 'design-token-blocks.mjs')
-    mkdirSync(dirname(libDst), { recursive: true })
-    copyFileSync(join(SCRIPTS_DIR, 'lib', 'design-token-blocks.mjs'), libDst)
-  }
+  copyScriptWithClosure(SCRIPTS_DIR, 'sync-miniapp-tokens.mjs', join(dir, 'scripts'), [
+    'lib/design-token-blocks.mjs',
+    'lib/selftest-registrant.mjs',
+  ])
   for (const [rel, text] of [
     [gen.TOKENS_SOURCE_REL, TOKENS],
     [gen.BASE_CSS_REL, readFileSync(join(REPO, gen.BASE_CSS_REL), 'utf8')],

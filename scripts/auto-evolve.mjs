@@ -31,6 +31,7 @@
  *   node scripts/auto-evolve.mjs --self-test   # 内置断言
  */
 import { isPidAlive as isPidAliveShared } from './lib/script-utils.mjs'
+import { makeSpacedBooleanLogger } from './lib/selftest-registrant.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { gitRaw } from './lib/face-reader.mjs'
 import { localDayKey } from './lib/today.mjs'
@@ -62,11 +63,7 @@ import { loadPolicy, decide, POLICY_PATH } from './autonomy-decision.mjs'
 // 消息板只做"近窗摘要",不建游标:自治会话短命且没有稳定 actor id,存游标会读出"上次同票"的旧游标。
 import { readChannel, renderDigest } from './board.mjs'
 import { runCodeEval, compareCodeEval } from './private-code-eval.mjs'
-import {
-  runLayeredRulerSync,
-  writeRulerDownweight,
-  isRulerDownweighted,
-} from './autonomy-layered-ruler.mjs'
+import { runLayeredRulerSync, writeRulerDownweight, isRulerDownweighted } from './autonomy-layered-ruler.mjs'
 // 票键唯一实现(§0.6 单一真相源):本器不再自持一份,改从 lib 收口处取,转出保持既有导出面不变。
 import { ticketKeyOf } from './lib/ticket-key.mjs'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
@@ -74,7 +71,10 @@ import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 // 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
 import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
 import { startSessionWatchdog } from './lib/session-idle-watchdog.mjs'
-import { acquireWorktreeLease, releaseWorktreeLease } from './lib/worktree-write-lease.mjs'
+import {
+  acquireWorktreeLease,
+  releaseWorktreeLease,
+} from './lib/worktree-write-lease.mjs'
 // 自我面核验复用门 299 的清单解析器(§0.6:锚点表与"锚点怎么算命中"只有一份实现)
 import { __test__ as INV_SELF } from './check-autonomy-invariants.mjs'
 const invParse = INV_SELF.parseInvariants
@@ -219,11 +219,7 @@ function runSupplyLeg() {
   try {
     return { rc: r.status, ...(tail ? JSON.parse(tail) : {}) }
   } catch {
-    return {
-      rc: r.status,
-      action: 'unparsed',
-      tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-400),
-    }
+    return { rc: r.status, action: 'unparsed', tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-400) }
   }
 }
 
@@ -1349,6 +1345,8 @@ export function quarantinedUntilOf(ledger, key, now = Date.now()) {
   return null
 }
 
+
+
 /**
  * 手写 HS256 JWT(零依赖;与 packages/auth/src/jwt.ts 同形:sub=userId、iss/aud、HS256)。
  * 关键判据(实测 2026-10-25):verifyAccessToken 强制要求 **sub** claim(缺 ⇒ 401 且文案被
@@ -1933,11 +1931,7 @@ export function settlePriorDispatches({
  * 判据取"每票最近一条 dispatch 动作":只有它仍是落账失败/顺延才算待补;之后任何
  * `artifact-committed` 都会把它顶掉(不重复落同一份)。清单不在位的不算(无从重试)。
  */
-export function pendingLandingTickets({
-  ledger = [],
-  manifestExists = () => false,
-  limit = 2,
-} = {}) {
+export function pendingLandingTickets({ ledger = [], manifestExists = () => false, limit = 2 } = {}) {
   const RETRYABLE = new Set([
     'artifact-commit-failed',
     'artifact-commit-deferred',
@@ -1959,10 +1953,7 @@ export function pendingLandingTickets({
   return out.slice(-limit)
 }
 
-/** 派单前过滤 48h 降权票；纯函数，自检不读真账。 */ export function filterDownweightedRows(
-  rows = [],
-  { isDownweighted = isRulerDownweighted, keyOf = ticketKeyOf } = {},
-) {
+/** 派单前过滤 48h 降权票；纯函数，自检不读真账。 */export function filterDownweightedRows(rows = [], { isDownweighted = isRulerDownweighted, keyOf = ticketKeyOf } = {}) {
   const kept = []
   const skipped = []
   for (const row of rows) {
@@ -1981,8 +1972,7 @@ export function pendingLandingTickets({
 export function missingTicketTargets(text = '') {
   const t = String(text)
   if (!/(清理|修复|更新|迁移|删除|收口|改)/.test(t)) return []
-  const re =
-    /((?:apps|packages|scripts|docs|deploy|ops|\.ihui-agent)\/[A-Za-z0-9_@./()\-\[\]]+\.(?:tsx?|jsx?|mjs|cjs|json|md|css|scss|ya?ml|toml|ps1|py|go|rs|sql|html))/g
+  const re = /((?:apps|packages|scripts|docs|deploy|ops|\.ihui-agent)\/[A-Za-z0-9_@./()\-\[\]]+\.(?:tsx?|jsx?|mjs|cjs|json|md|css|scss|ya?ml|toml|ps1|py|go|rs|sql|html))/g
   const paths = [...new Set([...t.matchAll(re)].map((m) => m[1]))]
   return paths.filter((p) => !existsSync(join(ROOT, p)))
 }
@@ -2340,14 +2330,7 @@ function isProviderQuotaFailure(res) {
   return /RateLimitError|rate limit|FREE_LIMIT|Free limit reached|Payment Required|429/.test(text)
 }
 
-function dispatchSession(
-  gates,
-  ticket,
-  dryRun,
-  modelOverride = '',
-  sessionToken = '',
-  extraContext = '',
-) {
+function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken = '', extraContext = '') {
   const key = ticketKeyOf(ticket.text)
   if (!gates.sessionCommandTemplate.trim()) {
     return {
@@ -2630,12 +2613,7 @@ function dispatchSession(
     }
     // 模型自报 error 的班次不认清单:2026-12-14 Q39 实测,旧清单把 10 秒的 provider error
     // 救成 session-ok,落账时才被 git status 打回。清单必须是本轮写出的,才叫交付。
-    if (
-      rescued &&
-      rescued.state === 'ok' &&
-      rescued.files.length > 0 &&
-      sessionStopReason !== 'error'
-    ) {
+    if (rescued && rescued.state === 'ok' && rescued.files.length > 0 && sessionStopReason !== 'error') {
       action = 'session-ok'
       failureKind = 'ok'
       exitCode = 0
@@ -3005,13 +2983,10 @@ function readGuardListText() {
  * 非法档/缺用例文件一律按未判定处理:observe 放行留痕,enforce 拦下(§0.3 fail-closed)。
  */
 export function resolveCodeRulerConfig(gates = {}) {
-  const c =
-    gates && typeof gates.codeRuler === 'object' && gates.codeRuler !== null ? gates.codeRuler : {}
+  const c = gates && typeof gates.codeRuler === 'object' && gates.codeRuler !== null ? gates.codeRuler : {}
   const mode = c.mode === undefined || c.mode === null ? 'off' : String(c.mode)
-  if (!['off', 'observe', 'enforce'].includes(mode))
-    throw new Error(`codeRuler.mode 只能是 off|observe|enforce(现值 ${JSON.stringify(c.mode)})`)
-  const casesFile =
-    c.casesFile === undefined || c.casesFile === null ? '' : String(c.casesFile).trim()
+  if (!['off', 'observe', 'enforce'].includes(mode)) throw new Error(`codeRuler.mode 只能是 off|observe|enforce(现值 ${JSON.stringify(c.mode)})`)
+  const casesFile = c.casesFile === undefined || c.casesFile === null ? '' : String(c.casesFile).trim()
   const timeoutMs = Number.isInteger(c.timeoutMs) && c.timeoutMs > 0 ? c.timeoutMs : 120_000
   return { mode, casesFile, timeoutMs }
 }
@@ -3040,25 +3015,18 @@ export function materializeHeadBaseline({ dest, timeoutMs = 600_000 } = {}) {
       timeout: timeoutMs,
     })
     if (rt.error) throw new Error(`read-tree 起不来:${rt.error.message}`)
-    if (rt.status !== 0)
-      throw new Error(`read-tree 失败 rc=${rt.status}:${String(rt.stderr ?? '').slice(0, 300)}`)
-    const co = spawnSync(
-      GIT_EXE,
-      ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`],
-      {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env,
-        windowsHide: true,
-        encoding: 'utf8',
-        timeout: timeoutMs,
-        maxBuffer: 8 * 1024 * 1024,
-      },
-    )
+    if (rt.status !== 0) throw new Error(`read-tree 失败 rc=${rt.status}:${String(rt.stderr ?? '').slice(0, 300)}`)
+    const co = spawnSync(GIT_EXE, ['-C', ROOT, 'checkout-index', '-a', '-f', '--prefix', `${dir.replace(/\\/g, '/')}/`], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env,
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      maxBuffer: 8 * 1024 * 1024,
+    })
     if (co.error) throw new Error(`checkout-index 起不来:${co.error.message}`)
     if (co.status !== 0)
-      throw new Error(
-        `checkout-index 失败 rc=${co.status}:${String(co.stderr ?? '').slice(0, 300)}`,
-      )
+      throw new Error(`checkout-index 失败 rc=${co.status}:${String(co.stderr ?? '').slice(0, 300)}`)
     return {
       dir,
       dispose: () => {
@@ -3107,12 +3075,7 @@ export function runLayeredPreCommitGate({
       state: 'regression',
       action: 'artifact-code-regression',
       why,
-      layers: failed.map((l) => ({
-        layer: l.layer,
-        label: l.label,
-        exitCode: l.exitCode,
-        output: l.output,
-      })),
+      layers: failed.map((l) => ({ layer: l.layer, label: l.label, exitCode: l.exitCode, output: l.output })),
     }
   }
   recordFn({
@@ -3130,45 +3093,22 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
   try {
     cfg = resolveCodeRulerConfig(gates)
   } catch (e) {
-    record({
-      mode: 'code-ruler',
-      action: 'code-ruler-undetermined',
-      ticketKey,
-      why: String(e?.message ?? e),
-    })
+    record({ mode: 'code-ruler', action: 'code-ruler-undetermined', ticketKey, why: String(e?.message ?? e) })
     return { ok: true, state: 'undetermined', why: String(e?.message ?? e) }
   }
   if (cfg.mode === 'off') return { ok: true, state: 'off', skipped: true }
   if (!cfg.casesFile) {
-    record({
-      mode: 'code-ruler',
-      action: 'code-ruler-undetermined',
-      ticketKey,
-      why: 'codeRuler.casesFile 未配置',
-    })
+    record({ mode: 'code-ruler', action: 'code-ruler-undetermined', ticketKey, why: 'codeRuler.casesFile 未配置' })
     return { ok: cfg.mode !== 'enforce', state: 'undetermined', why: 'codeRuler.casesFile 未配置' }
   }
   const base = join('D:/DevEnv/Temp', `ihui-code-base-${Date.now()}-${process.pid}`)
   let baseline = null
   try {
     baseline = materializeHeadBaseline({ dest: base })
-    const candidate = runCodeEval({
-      target: ROOT,
-      casesFile: cfg.casesFile,
-      timeoutMs: cfg.timeoutMs,
-    })
-    const baseEval = runCodeEval({
-      target: baseline.dir,
-      casesFile: cfg.casesFile,
-      timeoutMs: cfg.timeoutMs,
-    })
+    const candidate = runCodeEval({ target: ROOT, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
+    const baseEval = runCodeEval({ target: baseline.dir, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
     const cmp = compareCodeEval(candidate, baseEval)
-    const rulerAction =
-      cmp.state === 'ok'
-        ? 'code-ruler-ok'
-        : cmp.state === 'regression'
-          ? 'code-ruler-regression'
-          : 'code-ruler-undetermined'
+    const rulerAction = cmp.state === 'ok' ? 'code-ruler-ok' : cmp.state === 'regression' ? 'code-ruler-regression' : 'code-ruler-undetermined'
     record({
       mode: 'code-ruler',
       action: rulerAction,
@@ -3447,10 +3387,7 @@ function snapshotSessionWorktree(ticketKey, wantedPaths = null) {
   let raw
   try {
     raw = String(
-      gitRaw(['status', '--porcelain', '-z'], ROOT, {
-        timeout: 60_000,
-        maxBuffer: 64 * 1024 * 1024,
-      }) ?? '',
+      gitRaw(['status', '--porcelain', '-z'], ROOT, { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 }) ?? '',
     )
   } catch {
     return null
@@ -3546,10 +3483,7 @@ function restoreSessionSnapshot(ticketKey, wanted = []) {
       /* 单个回填失败不影响其余 */
     }
   }
-  return {
-    restored,
-    why: restored.length ? `从会话快照回填 ${restored.length} 枚` : '快照里没有可回填的文件',
-  }
+  return { restored, why: restored.length ? `从会话快照回填 ${restored.length} 枚` : '快照里没有可回填的文件' }
 }
 
 /**
@@ -3618,9 +3552,7 @@ function gitProbe(args) {
   try {
     return {
       status: 0,
-      stdout: String(
-        gitRaw(args, ROOT, { timeout: 60_000, maxBuffer: 16 * 1024 * 1024 }) ?? '',
-      ).trim(),
+      stdout: String(gitRaw(args, ROOT, { timeout: 60_000, maxBuffer: 16 * 1024 * 1024 }) ?? '').trim(),
     }
   } catch (e) {
     if (typeof e?.status !== 'number') return null
@@ -3728,8 +3660,7 @@ export function judgeLandingByTicket({
   }
   if (!found) return { ok: false, why: `git 提交面没有票键 ${ticketKey} 的提交` }
   const sha = String(found).trim()
-  if (!/^[0-9a-f]{7,40}$/i.test(sha))
-    return { ok: false, why: `反查命中的不是 sha(${sha.slice(0, 20)})` }
+  if (!/^[0-9a-f]{7,40}$/i.test(sha)) return { ok: false, why: `反查命中的不是 sha(${sha.slice(0, 20)})` }
   if (!beforeSha) return { ok: false, why: '提交前 HEAD 取不到 ⇒ 无法证明这枚是新的' }
   if (sha === beforeSha) return { ok: false, why: `反查命中起点本身(${short(sha)})⇒ 不是本轮落的` }
   let newer
@@ -3775,8 +3706,7 @@ export function shouldRetryPrecommitGateBody(text) {
   const s = String(text ?? '')
   if (!s) return false
   const provenance = /门体与被判修订不同代|门体与被判树不同代/.test(s)
-  const batchUndetermined =
-    /本批有\s*\d+\s*道门[\s\S]{0,40}未判定/.test(s) && /批量以 exit 2/.test(s)
+  const batchUndetermined = /本批有\s*\d+\s*道门[\s\S]{0,40}未判定/.test(s) && /批量以 exit 2/.test(s)
   const notRed = /不是红/.test(s)
   const individualRed = /^\s*❌\s*\[\d+\]/m.test(s)
   return provenance && batchUndetermined && notRed && !individualRed
@@ -3799,12 +3729,9 @@ export function shouldRetryAfterWatermarkSelfHeal(evidence) {
 
 /** 逐枚把水印注入工作区(`scripts/watermark.mjs inject` 幂等);失败不吞,返回失败名单。 */
 export function injectWatermarksFor(files, { root = ROOT } = {}) {
-  const declared = (Array.isArray(files) ? files : [])
-    .map((f) => String(f ?? '').trim())
-    .filter(Boolean)
+  const declared = (Array.isArray(files) ? files : []).map((f) => String(f ?? '').trim()).filter(Boolean)
   const script = join(root, 'scripts', 'watermark.mjs')
-  if (!existsSync(script))
-    return { ok: false, failed: declared, why: 'scripts/watermark.mjs 不在位' }
+  if (!existsSync(script)) return { ok: false, failed: declared, why: 'scripts/watermark.mjs 不在位' }
   const failed = []
   for (const f of declared) {
     const r = spawnSync(process.execPath, [script, 'inject', f], {
@@ -3816,11 +3743,7 @@ export function injectWatermarksFor(files, { root = ROOT } = {}) {
     })
     if (r.status !== 0) failed.push(f)
   }
-  return {
-    ok: failed.length === 0,
-    failed,
-    why: failed.length ? `注入失败:${failed.join(',')}` : '',
-  }
+  return { ok: failed.length === 0, failed, why: failed.length ? `注入失败:${failed.join(',')}` : '' }
 }
 
 /**
@@ -3860,11 +3783,7 @@ export function runAcceptanceCommands(paths, { cwd = ROOT, timeout = 300_000 } =
         maxBuffer: 16 * 1024 * 1024,
       })
     } catch (e) {
-      return {
-        ok: false,
-        ran: paths.indexOf(p),
-        why: `验收起不来:node --test ${p}(${e?.message ?? e})`,
-      }
+      return { ok: false, ran: paths.indexOf(p), why: `验收起不来:node --test ${p}(${e?.message ?? e})` }
     }
     if (r.status !== 0) {
       const tail = `${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`.trim().slice(-600)
@@ -3881,12 +3800,9 @@ export function runAcceptanceCommands(paths, { cwd = ROOT, timeout = 300_000 } =
 /** 票面验收 + 代码面尺子的合成闸:两关都过才算"可落账"。 */
 export function verifyTicketAcceptance({ ticketText, files = [], cwd = ROOT } = {}) {
   const cmds = acceptanceCommandsOf(ticketText, files)
-  if (cmds.length === 0)
-    return { ok: true, ran: 0, why: '票面未写可跑的验收命令(不假绿:本票只过代码面尺子)' }
+  if (cmds.length === 0) return { ok: true, ran: 0, why: '票面未写可跑的验收命令(不假绿:本票只过代码面尺子)' }
   const r = runAcceptanceCommands(cmds, { cwd })
-  return r.ok
-    ? { ok: true, ran: r.ran, why: `验收 ${r.ran} 条全绿` }
-    : { ok: false, ran: r.ran ?? 0, why: r.why }
+  return r.ok ? { ok: true, ran: r.ran, why: `验收 ${r.ran} 条全绿` } : { ok: false, ran: r.ran ?? 0, why: r.why }
 }
 
 /** 只取本次提交新增的钩子日志(锁内单写者,日志尾段就是本枚的判词)。 */
@@ -3938,6 +3854,7 @@ function hookRunLogDeltaSince(dir, sinceMs, limit = 65536) {
   }
 }
 
+
 /**
  * 真出口:私有索引提交 + **落地自证** + 提交后两腿(§12i / §10)。
  * 每一格"没确认"都返回 ok:false 并点名原因 ⇒ 上层记 artifact-commit-failed 下一轮重来;
@@ -3979,9 +3896,7 @@ export function runLandCommit({ files, message, env = {} }) {
       beforeSha,
       afterSha,
       advanced:
-        beforeSha && afterSha && afterSha !== beforeSha
-          ? commitsBetween(beforeSha, afterSha)
-          : null,
+        beforeSha && afterSha && afterSha !== beforeSha ? commitsBetween(beforeSha, afterSha) : null,
       declaredPaths: declared,
       committedPaths: committed,
     })
@@ -4011,9 +3926,7 @@ export function runLandCommit({ files, message, env = {} }) {
   let gateBodyRetried = false
   if (!a.proof && !env.IHUI_GATE_BODY_SOURCE && shouldRetryPrecommitGateBody(a.evidence)) {
     gateBodyRetried = true
-    console.error(
-      '↻ 门体与被判修订不同代(未判定)⇒ 带 IHUI_GATE_BODY_SOURCE=worktree 重试一次(显式声明,如实落痕)',
-    )
+    console.error('↻ 门体与被判修订不同代(未判定)⇒ 带 IHUI_GATE_BODY_SOURCE=worktree 重试一次(显式声明,如实落痕)')
     a = attempt({ IHUI_GATE_BODY_SOURCE: 'worktree' })
   }
   // 水印门只写工作区(私有索引下它的 add 拿不到锁)⇒ 本器补注入后原样重跑一次。
@@ -4037,19 +3950,8 @@ export function runLandCommit({ files, message, env = {} }) {
     // 子进程被本层超时掐断(status=null)而 HEAD 未推进 ⇒ 同属"这轮没轮到",顺延而非判失败。
     const timedOut = status === null
     const deferred = lockTimeout || timedOut
-    if (deferred)
-      parts.push(
-        lockTimeout
-          ? '等锁超预算 ⇒ 顺延下一轮(清单保留)'
-          : '提交子进程超时未返回 ⇒ 顺延下一轮(清单保留)',
-      )
-    return {
-      ok: false,
-      deferred,
-      code: lockTimeout ? 'lock-timeout' : timedOut ? 'land-timeout' : 'not-landed',
-      status,
-      stderr: `${parts.join('｜')}｜${tail}`,
-    }
+    if (deferred) parts.push(lockTimeout ? '等锁超预算 ⇒ 顺延下一轮(清单保留)' : '提交子进程超时未返回 ⇒ 顺延下一轮(清单保留)')
+    return { ok: false, deferred, code: lockTimeout ? 'lock-timeout' : timedOut ? 'land-timeout' : 'not-landed', status, stderr: `${parts.join('｜')}｜${tail}` }
   }
   const landedSha = proof.landedSha
   try {
@@ -4111,6 +4013,7 @@ export function runLandCommit({ files, message, env = {} }) {
   }
 }
 
+
 /**
  * 2026-12-09 立:零成本号池"现读现选"。
  *
@@ -4147,13 +4050,7 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
           const leg = String(r?.metric?.leg ?? '')
           if (!leg) continue
           const v = Number(r?.value?.[1])
-          const cur = legs.get(leg) ?? {
-            leg,
-            model: leg.split('/').pop(),
-            quota: 0,
-            cool: 0,
-            ratio: 0,
-          }
+          const cur = legs.get(leg) ?? { leg, model: leg.split('/').pop(), quota: 0, cool: 0, ratio: 0 }
           cur[field] = Number.isFinite(v) ? v : cur[field]
           legs.set(leg, cur)
         }
@@ -4161,11 +4058,7 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
       const out = [...legs.values()].filter((x) => x.quota !== 2 && x.cool <= 0 && x.model)
       if (out.length) {
         try {
-          writeFileSync(
-            POOL_LEGS_CACHE,
-            JSON.stringify({ at: Date.now(), legs: out }, null, 1),
-            'utf8',
-          )
+          writeFileSync(POOL_LEGS_CACHE, JSON.stringify({ at: Date.now(), legs: out }, null, 1), 'utf8')
         } catch {
           /* 缓存写不进去不影响本轮选腿 */
         }
@@ -4175,14 +4068,10 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
       lastErr = e // 不许静默:读不到号池要出声,否则会退回"死腿照撞"而看不出为什么
     }
   }
-  if (lastErr)
-    console.error(
-      `⚠ 号池指标读取失败(已试 2 次):${String(lastErr?.message ?? lastErr).slice(0, 120)}`,
-    )
+  if (lastErr) console.error(`⚠ 号池指标读取失败(已试 2 次):${String(lastErr?.message ?? lastErr).slice(0, 120)}`)
   try {
     const cached = JSON.parse(readFileSync(POOL_LEGS_CACHE, 'utf8'))
-    if (Date.now() - Number(cached?.at ?? 0) < 3600_000 && Array.isArray(cached?.legs))
-      return cached.legs
+    if (Date.now() - Number(cached?.at ?? 0) < 3600_000 && Array.isArray(cached?.legs)) return cached.legs
   } catch {
     /* 无缓存 ⇒ 返回空,交调用方按旧口径 */
   }
@@ -4192,29 +4081,23 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
 /** 多腿兜底队列:除主模型外的可用腿,依成功率排序;读不到就退回既有静态兜底。 */
 function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1:8815' } = {}) {
   const blocked = new Set(
-    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) =>
-      String(x),
-    ),
+    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) => String(x)),
   )
   const rows = [...poolLegs({ promUrl })]
     .filter((x) => !blocked.has(x.model))
-    .sort((a, b) => b.quota - a.quota || b.ratio - a.ratio || a.leg.localeCompare(b.leg))
+    .sort(
+      (a, b) => b.quota - a.quota || b.ratio - a.ratio || a.leg.localeCompare(b.leg),
+    )
   const out = []
-  for (const x of rows)
-    if (x.model !== gates.sessionModel && !out.includes(x.model)) out.push(x.model)
+  for (const x of rows) if (x.model !== gates.sessionModel && !out.includes(x.model)) out.push(x.model)
   if (!out.length) out.push('pollinations/openai-fast')
   return out.slice(0, limit)
 }
 
 /** 派单前现选主模型:闸门写死的腿若不在可用清单,直接换到可用腿。 */
-export function preferredSessionModel(
-  gates = {},
-  { rows = [], promUrl = 'http://127.0.0.1:8815' } = {},
-) {
+export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http://127.0.0.1:8815' } = {}) {
   const blocked = new Set(
-    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) =>
-      String(x),
-    ),
+    (Array.isArray(gates.blockedSessionModels) ? gates.blockedSessionModels : []).map((x) => String(x)),
   )
   const avail = poolLegs({ promUrl }).filter((x) => !blocked.has(x.model))
   const now = Date.now()
@@ -4282,11 +4165,7 @@ export function preferredSessionModel(
   const wrote = new Set(
     rows
       .filter(
-        (r) =>
-          r &&
-          r.model &&
-          (r.writeOk === 1 || r.writeOk === true) &&
-          now - Date.parse(r.ts) < 24 * 3600_000,
+        (r) => r && r.model && (r.writeOk === 1 || r.writeOk === true) && now - Date.parse(r.ts) < 24 * 3600_000,
       )
       .map((r) => String(r.model)),
   )
@@ -4349,11 +4228,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       if (v.ran > 0) console.log(`✅ 票面验收:${v.why}`)
       return g
     }
-    return {
-      ok: false,
-      action: 'artifact-verify-failed',
-      why: `票面验收未过 ⇒ 不落账(下一轮重派):${v.why}`,
-    }
+    return { ok: false, action: 'artifact-verify-failed', why: `票面验收未过 ⇒ 不落账(下一轮重派):${v.why}` }
   }
   // ---- O6504 人工阀清单前置读 + O6502 成本熔断前置闸(2026-10-25 立,二者均 fail-closed)----
   // 清单读不到/形状坏 ⇒ exit 2 未判定,绝不回落成"没有人工阀"(§0.3)。
@@ -4411,9 +4286,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
        * 收件人无法据此做任何新动作 = 假报警。只落台账/控制台。
        * 真腿坏看下面的 cost-blocked(那才寄信)。
        */
-      console.log(
-        `⏸ 成本熔断:${cost.breaches.join(';')} ⇒ 本轮停转(软停机;已落 cost-breaker-stop 台账,不发信)`,
-      )
+      console.log(`⏸ 成本熔断:${cost.breaches.join(';')} ⇒ 本轮停转(软停机;已落 cost-breaker-stop 台账,不发信)`)
       return
     }
   }
@@ -4426,15 +4299,8 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
   if (!dryRun) {
     const hold = readQualityHold(qualityHoldPath(ROOT))
     if (hold.held) {
-      record({
-        mode: 'quality',
-        action: QUALITY_HOLD_ACTION,
-        until: hold.until,
-        why: `质量停派牌在效期内(挂于版本 ${hold.version || '?'}:${hold.reason})⇒ 本轮不派发`,
-      })
-      console.log(
-        `⏸ 质量停派:至 ${hold.until}(解除=人删 .ihui-agent/state/auto-evolve-quality-hold.json 或等到期)`,
-      )
+      record({ mode: 'quality', action: QUALITY_HOLD_ACTION, until: hold.until, why: `质量停派牌在效期内(挂于版本 ${hold.version || '?'}:${hold.reason})⇒ 本轮不派发` })
+      console.log(`⏸ 质量停派:至 ${hold.until}(解除=人删 .ihui-agent/state/auto-evolve-quality-hold.json 或等到期)`)
       if (!escapeThrottled(undefined, 'auto-evolve:quality-hold')) {
         const delivered = sendEscapeMail(
           gates,
@@ -4738,8 +4604,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
               `  ② 这票本就该人做 ⇒ 把它摘出自动派单面(改标题使白名单不命中,或按「完成即删」结清摘行)。\n` +
               `判据单源 = scripts/lib/autonomy-nonprogress.mjs;档位 = auto-evolve-gates.json 的 rotateAfterAttempts/parkAfterAttempts/parkHardLimit/parkCooldownHours。`,
           )
-          if (delivered)
-            markEscape(undefined, `auto-evolve:nonprogress-${np.route}:${key.slice(0, 8)}`)
+          if (delivered) markEscape(undefined, `auto-evolve:nonprogress-${np.route}:${key.slice(0, 8)}`)
         }
       }
     }
@@ -4750,8 +4615,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     const budgetUnlimited = gates.dailyDispatchBudget < 0
     const budgetLabel = budgetUnlimited ? '∞' : String(gates.dailyDispatchBudget)
     // 池可赢性只在"本轮不派"的两种出口上算 —— 正常派发轮不背这笔 grep 时间。
-    const willNotDispatch =
-      rows.length === 0 || (!budgetUnlimited && dispatched >= gates.dailyDispatchBudget)
+    const willNotDispatch = rows.length === 0 || (!budgetUnlimited && dispatched >= gates.dailyDispatchBudget)
     const summary =
       `派单面现读 ${allRows.length} 行 / 判期 ${decisionReadout} / 本轮候选 ${rows.length} 行(空转扣住 ${npHeld.length} 行)/ 今日已派 ${dispatched}/${budgetLabel} 轮` +
       faceNote +
@@ -4835,7 +4699,9 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           missing: staleTargets,
           why: `票面目标文件已不存在:${staleTargets.join(', ')} ⇒ 跳过,不让会话对空气动笔`,
         })
-        console.log(`⏭ L${ticket.line} 票面目标已不存在(${staleTargets.join(', ')})⇒ 跳过,不派空票`)
+        console.log(
+          `⏭ L${ticket.line} 票面目标已不存在(${staleTargets.join(', ')})⇒ 跳过,不派空票`,
+        )
         continue
       }
       if (/\[dep-advisory\]|依赖安全通告|pnpm audit/i.test(ticket.text) && !registryReachable()) {
@@ -4876,9 +4742,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         })
         if (cool.cooling) {
           classCooled++
-          console.log(
-            `⏭ L${ticket.line} 票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until},本轮不占额度`,
-          )
+          console.log(`⏭ L${ticket.line} 票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until},本轮不占额度`)
           record({
             mode: dryRun ? 'dryrun' : 'dispatch',
             action: 'class-cooled',
@@ -5081,15 +4945,8 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       let res = dispatchSession(gates, ticket, dryRun, usedModel, sessionToken)
       // 2026-12-09:发起腿故障先退避 5s 重试一次,再判死。今天 runner-unavailable 4 连发,
       // 而 preflight 的失败很多是瞬时锁/通道没起来;一次重试把"抖一下"与"入口真不存在"分开。
-      if (
-        !dryRun &&
-        (isNonTicketFailure(res.failureKind) || res.action === 'runner-undetermined')
-      ) {
-        const first = {
-          action: res.action,
-          failureKind: res.failureKind ?? null,
-          why: res.why ?? '',
-        }
+      if (!dryRun && (isNonTicketFailure(res.failureKind) || res.action === 'runner-undetermined')) {
+        const first = { action: res.action, failureKind: res.failureKind ?? null, why: res.why ?? '' }
         await new Promise((resolveSleep) => setTimeout(resolveSleep, 5_000))
         const retry = dispatchSession(gates, ticket, false, usedModel, sessionToken)
         record({
@@ -5149,9 +5006,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           // 2026-12-14 Q39 实证:person-qwen4-max 10 秒报错,旧逻辑 quota=false 直接 break,
           // 后面 3 条可用腿一次都没试,台账看起来像“那么多号都用不了”。
           if (quota === false && res.action === 'session-ok') break
-          console.error(
-            `⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`,
-          )
+          console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
           res = dispatchSession(gates, ticket, dryRun, fallbackModel, sessionToken)
           quota = isProviderQuotaFailure(res)
           record({
@@ -5328,9 +5183,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         console.error(
           `⛔ 发起腿故障(分型=${res.failureKind ?? res.action},provider-error=${res.providerError ?? '无'},不计票连败、不封票):${res.why}`,
         )
-        if (
-          !escapeThrottled(undefined, `auto-evolve:runner-${res.failureKind ?? 'undetermined'}`)
-        ) {
+        if (!escapeThrottled(undefined, `auto-evolve:runner-${res.failureKind ?? 'undetermined'}`)) {
           // 先寄后记:出口按 --alert-id 窗口 suppress 时 exit 0,寄前记 tick 会吞掉整段节流窗口。
           const delivered = sendEscapeMail(
             gates,
@@ -5338,8 +5191,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
             `[auto-evolve] 起会话失败已分型为调度器侧(${res.failureKind ?? res.action}),已停派本轮`,
             `票面(未被计入连败):L${ticket.line} ${ticket.text.slice(0, 120)}\n分型:${res.failureKind ?? res.action}｜provider-error=${res.providerError ?? '无'}｜${res.why}\n出路:核 scripts/data/auto-evolve-gates.json 的 sessionCommandTemplate 与 CLI 产物是否在位;本器判据 = scripts/lib/autonomy-runner.mjs。`,
           )
-          if (delivered)
-            markEscape(undefined, `auto-evolve:runner-${res.failureKind ?? 'undetermined'}`)
+          if (delivered) markEscape(undefined, `auto-evolve:runner-${res.failureKind ?? 'undetermined'}`)
         }
         process.exitCode = 2
         return
@@ -5488,10 +5340,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         const evidence = (
           failedLayers.length
             ? failedLayers
-                .map(
-                  (l) =>
-                    `### ${l.layer} ${l.label}(rc=${l.exitCode})\n${String(l.output ?? '').slice(-4000)}`,
-                )
+                .map((l) => `### ${l.layer} ${l.label}(rc=${l.exitCode})\n${String(l.output ?? '').slice(-4000)}`)
                 .join('\n\n')
             : String(landed.why ?? '')
         ).slice(0, 12000)
@@ -5532,8 +5381,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           const again = landTicketArtifacts({
             ticketKey: key,
             ticketText: ticket.text,
-            manifestText:
-              readArtifactManifest(key) ?? manifestTextFromPaths(key, repair.wrotePaths),
+            manifestText: readArtifactManifest(key) ?? manifestTextFromPaths(key, repair.wrotePaths),
             statusFn: gitPorcelainOf,
             commitFn: runLandCommit,
             preCommitGate: gateOfTicket(key, ticket.text),
@@ -5586,21 +5434,10 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
               })
             }
             if (verdict !== null) {
-              record({
-                ...buildQualityLedgerRow({
-                  verdict,
-                  rc: qr.rc,
-                  tail: qr.tail,
-                  why: qr.why,
-                  holdUntil,
-                }),
-                ticketKey: key,
-              })
+              record({ ...buildQualityLedgerRow({ verdict, rc: qr.rc, tail: qr.tail, why: qr.why, holdUntil }), ticketKey: key })
             }
             if (verdict === 'regression') {
-              console.log(
-                `⚠ 质量尺子:本版较近期基线**骤降**(rc=${qr.rc})${holdUntil ? ` ⇒ 已挂停派牌至 ${holdUntil}` : '（档位 observe:只记账不拦）'}`,
-              )
+              console.log(`⚠ 质量尺子:本版较近期基线**骤降**(rc=${qr.rc})${holdUntil ? ` ⇒ 已挂停派牌至 ${holdUntil}` : '（档位 observe:只记账不拦）'}`)
               if (!escapeThrottled(undefined, 'auto-evolve:quality-regression')) {
                 const delivered = sendEscapeMail(
                   gates,
@@ -5612,20 +5449,11 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
                 if (delivered) markEscape(undefined, 'auto-evolve:quality-regression')
               }
             } else {
-              console.log(
-                `ℹ 质量尺子:${qr.verdict}${qr.rc === null ? '' : `(rc=${qr.rc})`}${qr.why || qr.tail ? ` —— ${String(qr.why || qr.tail).slice(0, 160)}` : ''}`,
-              )
+              console.log(`ℹ 质量尺子:${qr.verdict}${qr.rc === null ? '' : `(rc=${qr.rc})`}${qr.why || qr.tail ? ` —— ${String(qr.why || qr.tail).slice(0, 160)}` : ''}`)
             }
           } catch (e) {
-            record({
-              mode: 'quality',
-              action: 'quality-leg-error',
-              ticketKey: key,
-              why: `质量腿自身抛错(不影响已成功的落账):${String(e?.message ?? e).slice(0, 200)}`,
-            })
-            console.error(
-              `⚠ 质量腿异常(已吞,落账不受影响):${String(e?.message ?? e).slice(0, 160)}`,
-            )
+            record({ mode: 'quality', action: 'quality-leg-error', ticketKey: key, why: `质量腿自身抛错(不影响已成功的落账):${String(e?.message ?? e).slice(0, 200)}` })
+            console.error(`⚠ 质量腿异常(已吞,落账不受影响):${String(e?.message ?? e).slice(0, 160)}`)
           }
         }
       } else if (landed.action === 'artifact-commit-deferred') {
@@ -6019,13 +5847,7 @@ function installTask({ apply = false } = {}) {
 
 function selfTest() {
   let failed = 0
-  const ok = (name, cond) => {
-    if (cond) console.log(`  ✅ ${name}`)
-    else {
-      console.error(`  ❌ ${name}`)
-      failed++
-    }
-  }
+  const ok = makeSpacedBooleanLogger(() => { failed++ })
   console.log('self-test:')
   // S1 形状锁(成对:好配置过 / 坏配置抛)
   ok(
@@ -6097,16 +5919,8 @@ function selfTest() {
   ok('S2a 白名单命中(标题区)', matchWhitelist('**README 数字收尾** 同步四语', ['readme']) === true)
   ok(
     'S2e 机读票类压过标题窗(前缀吃满窗口的回归)',
-    matchWhitelist(
-      '（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字',
-      ['文档'],
-      ['文档'],
-    ) === true &&
-      matchWhitelist(
-        '（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字',
-        ['文档'],
-        ['质量'],
-      ) === false,
+    matchWhitelist('（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字', ['文档'], ['文档']) === true &&
+      matchWhitelist('（认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）补 README 数字', ['文档'], ['质量']) === false,
   )
   ok(
     'S2b 白名单不命中(标题无关)',
@@ -6601,11 +6415,7 @@ function selfTest() {
       // 指纹档才算"新鲜":没有指纹的旧档必须被重刷一次(自愈),所以这里给出当下票面指纹。
       // 指纹必须与生产读取同面(HEAD blob):拿工作树算会在多会话仓库里必然不等(本仓活文档常年被别席改写),
       // 于是 S11a 会把"新鲜"判成"过期"—— 2026-11-21 现读实锤(headless 自检曾因该处 undefined 引用整段不执行)。
-      writeFileSync(
-        cand,
-        JSON.stringify({ source: { planDigest: planFaceDigestFromHead(ROOT) } }),
-        'utf8',
-      )
+      writeFileSync(cand, JSON.stringify({ source: { planDigest: planFaceDigestFromHead(ROOT) } }), 'utf8')
       let called = 0
       const r = refreshAutonomyCandidates({
         now: Date.now(),
@@ -6909,9 +6719,7 @@ function selfTest() {
     }
     ok(
       'S17 钩子日志增量只含本轮:旧红不吃进,本轮未判定可重试',
-      delta.includes('本批有 15 道门') &&
-        !delta.includes('❌ [298]') &&
-        shouldRetryPrecommitGateBody(delta) === true,
+      delta.includes('本批有 15 道门') && !delta.includes('❌ [298]') && shouldRetryPrecommitGateBody(delta) === true,
     )
   }
   // S18 P1 分层尺子预检:注入红尺子时票不落账、写降权、记 regression
@@ -6941,16 +6749,10 @@ function selfTest() {
   // S19 派单降权过滤:命中票跳过、未命中保留
   {
     const r = filterDownweightedRows(
-      [
-        { line: 1, text: 'A 票' },
-        { line: 2, text: 'B 票' },
-      ],
+      [{ line: 1, text: 'A 票' }, { line: 2, text: 'B 票' }],
       { isDownweighted: (k) => k === 'A 票', keyOf: (t) => t },
     )
-    ok(
-      'S19 派单降权过滤:命中跳过、未命中保留',
-      r.kept.length === 1 && r.kept[0].text === 'B 票' && r.skipped[0].ticketKey === 'A 票',
-    )
+    ok('S19 派单降权过滤:命中跳过、未命中保留', r.kept.length === 1 && r.kept[0].text === 'B 票' && r.skipped[0].ticketKey === 'A 票')
   }
   if (failed > 0) {
     console.error(`self-test: ${failed} 例红`)
@@ -7101,9 +6903,7 @@ async function main(args) {
   // 取材面走唯一出口(2026-11-11,B37):按「全部存在面」判有无,两候选都不在才跳过;retro 侧默认
   // 已是全面读取+合并去重,本腿不再钉死主仓影子副本(部署环实际写生产 checkout)。
   if (!args.includes('--no-retro')) {
-    const { faces: decisionFaces, candidates: decisionCandidates } = deployDecisionsFaces({
-      repoRoot: ROOT,
-    })
+    const { faces: decisionFaces, candidates: decisionCandidates } = deployDecisionsFaces({ repoRoot: ROOT })
     if (!decisionFaces.length) {
       console.log(
         `── 进化回流写回轮 ──\nℹ 跳过:部署决策台账尚未产生(两候选面都不在:${decisionCandidates.map((c) => c.path).join(' , ')}),无可提炼的失败桶`,
@@ -7137,17 +6937,13 @@ async function main(args) {
   // 计划面只会越跑越窄(实测本轮 11 行里 0 行可派)。autonomy-close 的判据单源就是落账提交里的
   // `票键:<key>`:只在有据可查时把 `- [ ]` 翻成 `- [x] ✅(日期/自治)`,一枚都不猜。
   if (!args.includes('--no-close') && !args.includes('--dry-run')) {
-    const cr = spawnSync(
-      process.execPath,
-      [join(ROOT, 'scripts', 'autonomy-close.mjs'), '--apply'],
-      {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        cwd: ROOT,
-        windowsHide: true,
-        timeout: 300_000,
-        encoding: 'utf8',
-      },
-    )
+    const cr = spawnSync(process.execPath, [join(ROOT, 'scripts', 'autonomy-close.mjs'), '--apply'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      timeout: 300_000,
+      encoding: 'utf8',
+    })
     const cOut = String(cr.stdout ?? '').trim()
     const nothing = /"action":\s*"nothing-to-close"/.test(cOut)
     if (cOut) console.log(`── 结清轮 ──\n${cOut.split('\n').slice(0, 12).join('\n')}`)
@@ -7159,12 +6955,9 @@ async function main(args) {
       why:
         cr.status === 0
           ? `结清轮完成${nothing ? '(无已落地待结清)' : ''}`
-          : `结清轮未完成:${String(cr.stderr ?? '')
-              .trim()
-              .slice(-300)}`,
+          : `结清轮未完成:${String(cr.stderr ?? '').trim().slice(-300)}`,
     })
-    if (cr.status !== 0)
-      console.error(`⚠ 结清轮未判定(rc=${cr.status ?? '?'})⇒ 票行不动,不冒充结清`)
+    if (cr.status !== 0) console.error(`⚠ 结清轮未判定(rc=${cr.status ?? '?'})⇒ 票行不动,不冒充结清`)
   }
   return out
 }

@@ -40,6 +40,7 @@
 //   (tests|__tests__ 与 *.test.*/*.spec.*)豁免;行内豁免标记沿用 compaction-denominator-exempt。
 
 import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -585,13 +586,7 @@ const LITERAL_CASES = [
 function selfTest() {
   let pass = 0
   let fail = 0
-  const check = (name, ok, extra = '') => {
-    if (ok) pass += 1
-    else {
-      fail += 1
-      console.error(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const check = makePassFailReporter({ onPass: () => pass += 1, onFail: () => fail += 1, failAsError: true })
   for (const c of CASES) {
     const got = scanContent(c.rel ?? 'apps/cli/src/__fixture.ts', c.src).length
     check(`${c.name}`, got === c.expect, `期望 ${c.expect} 处,实得 ${got} 处`)

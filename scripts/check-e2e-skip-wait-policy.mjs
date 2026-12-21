@@ -19,6 +19,7 @@
  * 未判定(exit 2):台账取不到/JSON 坏/结构坏、面无文件、面参数互斥。
  */
 import path from 'node:path'
+import { makeSymbolCaseLogger } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import { readdirSync, existsSync } from 'node:fs'
 import {
@@ -82,10 +83,7 @@ function readFace(face) {
 }
 
 function selfTest() {
-  const t = (name, ok, extra = '') => {
-    console.log(`${ok ? '✅' : '❌'} ${name}${ok || !extra ? '' : `: ${extra}`}`)
-    return ok
-  }
+  const t = makeSymbolCaseLogger()
   const today = '2026-11-06'
   const future = '2027-05-31'
   const meta = { owner: 'S-E2E', reviewBy: future }

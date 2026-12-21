@@ -43,6 +43,7 @@
  * 裸标记需机主具名授权才代摘:`IHUI_CLAIM_STRIP_LEGACY_RULING="<原话>"`(注记里逐字留出处)。
  */
 import { spawnSync } from 'node:child_process'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import {
   mkdtempSync,
   writeFileSync,
@@ -698,15 +699,7 @@ export const FIXTURE = [
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const t = makePassFailReporter({ onPass: () => pass++, onFail: () => fail++ })
   const now = Date.parse('2026-10-22T12:00:00Z')
   const p = planSweep(FIXTURE, { nowMs: now, ttlHours: 72, seat: 'x', asOf: '2026-10-22' })
   t(

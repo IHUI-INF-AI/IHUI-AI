@@ -25,9 +25,10 @@
 
 - 算法：AES-256-CBC（PBKDF2-HMAC-SHA256 迭代 10 万次派生密钥，随机盐 + 随机 IV）。
 - 文件格式：`IHUIBAK1`(8B) + 盐(16B) + IV(16B) + 密文。`.dump.enc` 解密后就是标准 pg_dump 文件，`.zip.enc` 解密后就是标准 zip。
-- 钥匙文件：`C:\DevEnv\secrets\backup_encryption_key.txt`（64 位十六进制 = 32 字节）。
-  - **不进备份包、不进网盘同步目录**；拿到密文的人没有这把钥匙解不开。
-  - **机主必须另存一份到网盘之外**（手机备忘录 / 纸上 / 密码管理器）。丢了钥匙，网盘上的密文永远解不开（本机 7 天明文档也在本机，机器全毁时只剩网盘密文）。
+- 钥匙文件：本机 `C:\DevEnv\secrets\backup_encryption_key.txt`（64 位十六进制 = 32 字节）；网盘同步目录另存一份 `C:\Users\admin\Documents\BaiduSyncdisk\密钥\backup_encryption_key.txt`（2026-12-21 机主指示由 agent 放入，换机/电脑坏了直接从网盘取回这一份）。
+  - 钥匙**不进配置小包**（`ihui_config_*.zip.enc` 里没有它）。
+  - 钥匙与密文同在一个网盘 ⇒ 百度网盘账号本身要守好（开二次验证、不外借）；账号失守则备份可被解密。
+  - 重装/换机首次会自动生成**新**钥匙；旧密文仍要用旧钥匙解，旧钥匙文件（含网盘这份）不要覆盖或删除。
   - 查看命令：`notepad C:\DevEnv\secrets\backup_encryption_key.txt`（内容不要发到聊天/群/邮件）。
 
 ## 3. 恢复步骤
@@ -35,6 +36,8 @@
 > 不确定就交回 agent：说「用某天那份恢复」即可。以下命令自己也能跑（PowerShell，逐段复制）。
 
 ### 3.0 解密（两种文件通用）
+
+> 换了电脑、本机钥匙没了：先把网盘 `密钥\backup_encryption_key.txt` 拷到 `C:\DevEnv\secrets\backup_encryption_key.txt`，或把下面函数第一行路径改成网盘那份。
 
 ```powershell
 function Unprotect-IhuiFile([string]$in, [string]$out) {

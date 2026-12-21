@@ -44,6 +44,7 @@
  *         (取不到输入、锚点歧义、目标文件与判定面不一致、新表在真插件里产不出)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { __test__ as GATE } from './check-cross-end-tokens.mjs'
@@ -456,8 +457,7 @@ if (isDirectRun) {
  */
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const tiers = new Set(['primary', 'muted', 'info', 'primary-foreground'])
   const kinds = ['bg', 'text', 'border']

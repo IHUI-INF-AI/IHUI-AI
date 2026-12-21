@@ -36,6 +36,7 @@
 // 那是立项时的实况,已过期(门早已装车);立论保留,接线事实按上条现读改写。
 
 import path from 'node:path'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
@@ -320,13 +321,7 @@ const FIX_PARENT_MISSING = `const ctx: ToolContext = { workspacePath: p };\n`
 function selfTest() {
   let pass = 0
   let fail = 0
-  const check = (name, ok, extra = '') => {
-    if (ok) pass += 1
-    else {
-      fail += 1
-      console.error(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const check = makePassFailReporter({ onPass: () => pass += 1, onFail: () => fail += 1, failAsError: true })
   const gaps = (src) => auditFile(MECHANISM_FILE, src).hard.map((h) => h.id)
   /** 自检用的封顶档:与生产路径同源(都从合成机制文件里解析),不抄第二份数字 */
   const cap = parseExecBudgetConstants(FIX_INDEX).maxMs

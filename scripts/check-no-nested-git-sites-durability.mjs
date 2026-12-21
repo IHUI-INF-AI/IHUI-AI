@@ -33,6 +33,7 @@
  * 退出码:0 绿 / 1 红 / 2 未判定。
  */
 import { pickFaceFlags as pickFace } from './lib/scan-utils.mjs'
+import { makeTickCaseLogger } from './lib/selftest-registrant.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -177,14 +178,7 @@ export function selfTest() {
   ]
   let fails = 0
   let total = 0
-  const check = (n, cond) => {
-    total++
-    if (cond) console.log(`✓ ${n}`)
-    else {
-      fails++
-      console.log(`✗ ${n}`)
-    }
-  }
+  const check = makeTickCaseLogger(() => { total++ }, () => { fails++ })
   for (const c of cases) {
     const head = parseLedgerTexts({ sitesText: c.head, exemptionsText: c.headEx ?? null })
     const face = parseLedgerTexts({ sitesText: c.face, exemptionsText: c.faceEx ?? null })

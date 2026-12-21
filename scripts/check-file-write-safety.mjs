@@ -49,6 +49,7 @@
 // 紧急跳过 HUSKY_SKIP_FILE_WRITE_SAFETY=1(接线 id 由主会话统一登记,本票不自取编号)。
 
 import path from 'node:path'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
@@ -640,13 +641,7 @@ const G = (over = {}) => ({
 function selfTest() {
   let pass = 0
   let fail = 0
-  const check = (name, ok, extra = '') => {
-    if (ok) pass += 1
-    else {
-      fail += 1
-      console.error(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const check = makePassFailReporter({ onPass: () => pass += 1, onFail: () => fail += 1, failAsError: true })
 
   // ---- R1:名单里每个 API 都要有正向命中(守门 120 的要求)----
   const srcW = `import { checkPathWritePermission } from './index.js'\nfs.writeFileSync(abs, content, 'utf-8');\n`

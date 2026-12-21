@@ -335,14 +335,91 @@ export function makeStrictCondRecorder({
 /**
  * pass/fail 计数型布尔用例报告器：按 ok 打印并回写调用方计数。
  */
-export function makePassFailReporter({ onPass = () => {}, onFail = () => {}, log = console } = {}) {
+export function makePassFailReporter({
+  onPass = () => {},
+  onFail = () => {},
+  log = console,
+  failAsError = false,
+} = {}) {
+  const outFail = failAsError && typeof log.error === 'function' ? log.error.bind(log) : log.log.bind(log)
   return (name, ok, extra = '') => {
     if (ok) {
       onPass()
       log.log(`✅ ${name}`)
     } else {
       onFail()
-      log.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
+      outFail(`❌ ${name}${extra ? `:${extra}` : ''}`)
     }
+  }
+}
+
+/** 构造抛错即记入 cases 的函数用例执行器。 */
+export function makeCaseFnRunner(cases) {
+  return (name, fn) => {
+    try {
+      fn()
+      cases.push(`  ✅ ${name}`)
+    } catch (e) {
+      cases.push(`  ❌ ${name}\n      ${e.message}`)
+      process.exitCode = 1
+    }
+  }
+}
+
+/** 构造总数/通过数自增、失败仅打印抛错信息的函数用例执行器。 */
+export function makeThrowingTallyRunner({ onStart = () => {}, onPass = () => {}, log = console } = {}) {
+  return (name, fn) => {
+    onStart()
+    try {
+      fn()
+      onPass()
+    } catch (e) {
+      log.log(`  ✗ ${name}: ${e && e.message}`)
+    }
+  }
+}
+
+/** 构造严格布尔(|cond === true)且带失败诊断的 { name, ok, extra } 用例收集器。 */
+export function makeStrictCondCaseCollector(cases) {
+  return (name, cond, extra = '') => {
+    cases.push({ name, ok: cond === true, extra: cond === true ? '' : String(extra ?? '') })
+  }
+}
+
+/** 构造打印 ✅/❌ 并返回原布尔值的自检断言器。 */
+export function makeSymbolCaseLogger() {
+  return (name, ok, extra = '') => {
+    console.log(`${ok ? '✅' : '❌'} ${name}${ok || !extra ? '' : `: ${extra}`}`)
+    return ok
+  }
+}
+
+/** 构造带缩进 ✅/❌ 日志并回调失败的布尔断言器。 */
+export function makeSpacedBooleanLogger(onFail) {
+  return (name, cond) => {
+    if (cond) console.log(`  ✅ ${name}`)
+    else {
+      console.error(`  ❌ ${name}`)
+      onFail()
+    }
+  }
+}
+
+/** 构造累计总数、按 ✓/✗ 打印并回调失败的断言器。 */
+export function makeTickCaseLogger(onTotal, onFail) {
+  return (n, cond) => {
+    onTotal()
+    if (cond) console.log(`✓ ${n}`)
+    else {
+      onFail()
+      console.log(`✗ ${n}`)
+    }
+  }
+}
+
+/** 构造把 ✅/❌ 行写入 results 的自检结果收集器。 */
+export function makeEmojiResultCollector(results) {
+  return (name, cond, extra = '') => {
+    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
   }
 }

@@ -19658,7 +19658,7 @@
         "hfDesc": "huggingface/ · 무료, HF 토큰 사용",
         "pollinationsDesc": "pollinations/ · 무료, API Key 불필요",
         "llm7Desc": "llm7/ · 무료, API Key 불필요",
-        "freeNote": "위의 무료 provider는 플랫폼 수수료가 전혀 없습니다(수수료 0)",
+        "freeNote": "위 채널은 모두 무료 한도가 있습니다. ‘키 불필요’ 표시는 바로 사용할 수 있고, 나머지는 각 제공사 공식 사이트에서 키를 신청해야 합니다. 어떤 채널도 플랫폼 수수료가 없습니다.",
         "stepsTitle": "이용 방법",
         "step1": "왼쪽의 'Provider 추가' 버튼을 클릭하세요",
         "step2": "제조사(예: OpenAI / DeepSeek / Zhipu AI) 또는 무료 provider(예: cloudflare)를 선택하세요",
@@ -19668,7 +19668,12 @@
         "gotIt": "알겠습니다",
         "modeLabel": "BYOK 모드",
         "modeDesc": ":설정된 API Key는 암호화 저장(AES-256-GCM)되며, 호출 시 당신의 Key로 벤더에 직접 접속합니다. 플랫폼 수수료는 5-20%뿐이고, Cloudflare / GitHub Models / HuggingFace 등 무료 provider는 수수료가 없습니다.",
-        "viewGuide": "가이드 보기"
+        "viewGuide": "가이드 보기",
+        "freeProvidersCount": "총 {count}개",
+        "noKeyBadge": "키 불필요",
+        "freeQuotaBadge": "무료 한도",
+        "freeProvidersLoading": "무료 채널 불러오는 중…",
+        "freeProvidersError": "전체 목록을 불러오지 못해 자주 쓰는 채널을 표시합니다"
       },
       "health": {
         "degraded": "성능 저하",

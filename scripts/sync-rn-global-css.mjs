@@ -30,6 +30,7 @@
  * 退出码:0 = 成功/一致;1 = 漂移或读写失败;2 = 无法判定(取不到源、脚本自身异常)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { collectVars, maskComments } from './lib/design-token-blocks.mjs'
@@ -159,8 +160,7 @@ export function replaceBlock(css, selector, decls) {
  */
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
   const tokens = `@theme {
   /* 说明里也写着 --color-fake: 这是散文不是声明; */
   --color-bg: white;

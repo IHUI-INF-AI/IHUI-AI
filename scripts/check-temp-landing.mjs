@@ -40,6 +40,7 @@
  * 测试通道:--config <file>(替身声明表)。
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { makeCaseFnRunner } from './lib/selftest-registrant.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -407,15 +408,7 @@ function printHuman(r) {
 
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      cases.push(`  ✅ ${name}`)
-    } catch (e) {
-      cases.push(`  ❌ ${name}\n      ${e.message}`)
-      process.exitCode = 1
-    }
-  }
+  const t = makeCaseFnRunner(cases)
   const assert = (cond, msg) => {
     if (!cond) throw new Error(msg)
   }
