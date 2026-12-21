@@ -209,10 +209,23 @@ const rootLayout = join(APP_DIR, 'layout.tsx')
 
 const routes = {}
 let fallbackRoutes = 0
+// 动态模板键（如 /sso/[provider]）在边缘是多个同级具体路由共用同一份合并包，
+// 白名单必须并入所有匹配该模板的具体路由命名空间（否则 /sso/mobile-auth 首屏缺 sso）。
+function patternRouteNamespaces(route) {
+  if (!route.includes('[')) return []
+  const re = new RegExp('^' + route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\[[^\]]+\\\]/g, '[^/]+') + '$')
+  const union = new Set()
+  for (const [key, list] of Object.entries(routeNsMap)) {
+    if (!Array.isArray(list) || !re.test(key)) continue
+    for (const ns of list) union.add(ns)
+  }
+  return [...union]
+}
 for (const route of ALL_ROUTES) {
   const mapped = routeNsMap[route] ?? routeNsMap[route.replace(/\[[^\]]+\]/g, '*')]
   if (Array.isArray(mapped)) {
-    routes[route] = [...new Set([...shellNs, ...mapped])].sort()
+    const extra = patternRouteNamespaces(route)
+    routes[route] = [...new Set([...shellNs, ...mapped, ...extra])].sort()
     continue
   }
   // 映射缺失时的兜底（旧口径闭包）：正常两份扫描产物应覆盖全部路由，缺失会点名告警
