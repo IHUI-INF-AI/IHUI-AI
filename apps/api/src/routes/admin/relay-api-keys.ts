@@ -41,6 +41,8 @@ const adminUpdateBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   rateLimit: z.number().int().min(1).max(10000).optional(),
   status: z.enum(['active', 'revoked']).optional(),
+  /** 权限点列表（管理员可授予/回收 magpie:admin:*、magpie:library:* 等高级权限） */
+  permissions: z.array(z.string()).optional(),
   // --- P0-7 安全粒度字段 ---
   /** 过期时间(ISO 字符串,null = 清除过期限制=永不过期) */
   expiresAt: z.string().nullable().optional(),
@@ -176,7 +178,8 @@ const relayApiKeysRoutes: FastifyPluginAsync = async (server) => {
           createdAt: developerApiKeys.createdAt,
         })
       if (!record) return reply.status(500).send(error(500, '创建 API Key 失败'))
-      // secret 仅创建时返回一次,后续不可查询
+      // secret 仅创建时返回一次,后续不可查询；必须跳过响应脱敏，否则 secret 会被改写成 ***
+      request.skipResponseSanitization = true
       return reply.status(201).send(success({ ...record, secret }))
     } catch (e) {
       request.log.error(e)
@@ -274,6 +277,7 @@ const relayApiKeysRoutes: FastifyPluginAsync = async (server) => {
       if (d.name !== undefined) setData.name = d.name
       if (d.rateLimit !== undefined) setData.rateLimit = d.rateLimit
       if (d.status !== undefined) setData.status = d.status
+      if (d.permissions !== undefined) setData.permissions = d.permissions
       // P0-7 安全字段:undefined = 不修改,null = 清除限制
       if (d.expiresAt !== undefined) {
         setData.expiresAt = typeof d.expiresAt === 'string' ? new Date(d.expiresAt) : d.expiresAt
@@ -294,6 +298,7 @@ const relayApiKeysRoutes: FastifyPluginAsync = async (server) => {
           name: developerApiKeys.name,
           key: developerApiKeys.key,
           status: developerApiKeys.status,
+          permissions: developerApiKeys.permissions,
           rateLimit: developerApiKeys.rateLimit,
           expiresAt: developerApiKeys.expiresAt,
           allowedIps: developerApiKeys.allowedIps,

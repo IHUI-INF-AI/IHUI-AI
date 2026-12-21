@@ -40,7 +40,10 @@ const USAGE = `用法:
   backup test
   import presets
   import preview <magpie://import?... 或 https://…/import#...> [--key <密钥>]
-  import add <导入链接> [--key <密钥>] --yes`
+  import add <导入链接> [--key <密钥>] --yes
+  gateway-key list
+  gateway-key admin <id> local|any|off
+  gateway-key library <id> local|any|off`
 
 const VALUE_OPTS = new Set([
   '--api',
@@ -267,6 +270,52 @@ async function run(ctx, opts, pos) {
       return
     }
     throw new Error(`未知 route 子命令: ${sub || ''}`)
+  }
+
+  if (cmd === 'gateway-key') {
+    if (sub === 'list') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/api-keys?page=1&pageSize=100')
+      const list = Array.isArray(data?.list) ? data.list : []
+      if (opts.json) return printJson(list)
+      if (!list.length) {
+        process.stdout.write('暂无网关 Key\n')
+        return
+      }
+      for (const k of list) {
+        const perms = Array.isArray(k.permissions) ? k.permissions : []
+        const admin = perms.includes('magpie:admin:any')
+          ? 'any'
+          : perms.includes('magpie:admin:local')
+            ? 'local'
+            : 'off'
+        const library = perms.includes('magpie:library:any')
+          ? 'any'
+          : perms.includes('magpie:library:local')
+            ? 'local'
+            : 'off'
+        process.stdout.write(
+          `${k.id}  ${k.name || ''}  ${k.key || ''}  状态=${k.status || 'active'}  admin=${admin}  library=${library}\n`,
+        )
+      }
+      return
+    }
+    const kind = sub === 'admin' || sub === 'library' ? sub : ''
+    const [id, level] = rest
+    if (!kind || !id || !['local', 'any', 'off'].includes(String(level || ''))) {
+      throw new Error('用法: gateway-key admin|library <id> local|any|off')
+    }
+    const baseUrl = `/api/admin/relay/api-keys/${encodeURIComponent(id)}`
+    const row = await callApi(ctx, 'GET', baseUrl)
+    const current = Array.isArray(row?.permissions) ? row.permissions.map(String) : []
+    const prefix = kind === 'admin' ? 'magpie:admin:' : 'magpie:library:'
+    const next = current.filter((p) => !p.startsWith(prefix))
+    if (level !== 'off') next.push(`${prefix}${level}`)
+    const updated = await callApi(ctx, 'PATCH', baseUrl, { permissions: next })
+    if (opts.json) return printJson(updated)
+    process.stdout.write(
+      `已更新网关 Key ${id}：${kind}=${level === 'off' ? 'off（已关闭）' : level}\n`,
+    )
+    return
   }
 
   if (cmd === 'import') {

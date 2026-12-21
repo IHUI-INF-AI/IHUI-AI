@@ -1200,6 +1200,7 @@ export interface CreateRoutingGroupInput {
 }
 
 export interface UpdateRoutingGroupInput {
+  slug?: string
   displayName?: string | null
   strategy?: string
   enabled?: boolean
@@ -1402,6 +1403,24 @@ export async function createRoutingGroup(
   return { ...group, members }
 }
 
+/** 深度重写规则/模板里的 group/<slug> 引用（改名时让引用它的组合同步跟随）。 */
+function rewriteRoutingGroupRef(value: unknown, fromSlug: string, toSlug: string): unknown {
+  const fromRef = `${ROUTING_GROUP_PREFIX}${fromSlug}`
+  const toRef = `${ROUTING_GROUP_PREFIX}${toSlug}`
+  if (typeof value === 'string') return value === fromRef ? toRef : value
+  if (Array.isArray(value)) {
+    return value.map((item) => rewriteRoutingGroupRef(item, fromSlug, toSlug))
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = rewriteRoutingGroupRef(v, fromSlug, toSlug)
+    }
+    return out
+  }
+  return value
+}
+
 /** 更新路由组（字段 + 可选整组替换成员）。找不到返回 null。 */
 export async function updateRoutingGroup(
   id: string,
@@ -1415,6 +1434,17 @@ export async function updateRoutingGroup(
   const row = existing[0]
   if (!row) return null
   const values: Partial<typeof aiRelayRoutingGroups.$inferInsert> = { updatedAt: new Date() }
+  const nextSlugRaw = patch.slug !== undefined ? String(patch.slug).trim() : row.slug
+  if (nextSlugRaw !== row.slug) {
+    if (!isValidRoutingGroupSlug(nextSlugRaw)) throw new Error('INVALID_SLUG')
+    const clash = await db
+      .select({ id: aiRelayRoutingGroups.id })
+      .from(aiRelayRoutingGroups)
+      .where(eq(aiRelayRoutingGroups.slug, nextSlugRaw))
+      .limit(1)
+    if (clash[0] && clash[0].id !== id) throw new Error('SLUG_IN_USE')
+    values.slug = nextSlugRaw
+  }
   if (patch.displayName !== undefined) values.displayName = patch.displayName
   if (patch.strategy !== undefined) values.strategy = normalizeStrategy(patch.strategy)
   if (patch.enabled !== undefined) values.enabled = patch.enabled
@@ -1430,18 +1460,49 @@ export async function updateRoutingGroup(
     values.classifyTimeout = normalizeClassifyTimeoutInput(patch.classifyTimeout) ?? 15
   }
   if (patch.rules !== undefined) values.rules = normalizeRoutingGroupRules(patch.rules)
+  const targetSlug = nextSlugRaw
   if (patch.members !== undefined) {
     await assertRoutingGroupMembersValid(
-      row.slug,
+      targetSlug,
       patch.members.map((m) => String(m.model ?? '').trim()),
     )
   }
+  const renamed = targetSlug !== row.slug
   const updated = await db
     .update(aiRelayRoutingGroups)
     .set(values)
     .where(eq(aiRelayRoutingGroups.id, id))
     .returning()
   const group = (updated[0] ?? row) as AiRelayRoutingGroup
+  if (renamed) {
+    await db
+      .update(aiRelayRoutingGroupMembers)
+      .set({ model: `${ROUTING_GROUP_PREFIX}${targetSlug}` })
+      .where(eq(aiRelayRoutingGroupMembers.model, `${ROUTING_GROUP_PREFIX}${row.slug}`))
+    const others = await db
+      .select()
+      .from(aiRelayRoutingGroups)
+      .where(sql`${aiRelayRoutingGroups.id} <> ${id}`)
+    for (const other of others) {
+      const nextRules = rewriteRoutingGroupRef(
+        other.rules,
+        row.slug,
+        targetSlug,
+      ) as AiRelayRoutingGroup['rules']
+      const nextClassifier = rewriteRoutingGroupRef(other.classifier, row.slug, targetSlug) as
+        string | null
+      if (
+        JSON.stringify(nextRules) !== JSON.stringify(other.rules) ||
+        nextClassifier !== other.classifier
+      ) {
+        await db
+          .update(aiRelayRoutingGroups)
+          .set({ rules: nextRules, classifier: nextClassifier, updatedAt: new Date() })
+          .where(eq(aiRelayRoutingGroups.id, other.id))
+      }
+    }
+    invalidateRoutingGroupCache()
+  }
   let members: AiRelayRoutingGroupMember[]
   if (patch.members !== undefined) {
     members = await replaceRoutingGroupMembers(id, patch.members)
