@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -53,6 +54,7 @@ const MODEL_DETAIL_OVERLAY_ID = 'ai-news-model-detail-dialog'
 export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Props) {
   const router = useRouter()
   const t = useTranslations('aiNews.detailDialog')
+  const modelT = useTranslations('aiNews.modelPage')
 
   React.useEffect(() => {
     if (!open) return
@@ -209,6 +211,14 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
               </div>
             ) : null}
           </div>
+          <Link
+            href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+          >
+            <span>{modelT('detailLink')}</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
           <CloseButton aria-label={t('close')} onClick={onClose} />
         </div>
 

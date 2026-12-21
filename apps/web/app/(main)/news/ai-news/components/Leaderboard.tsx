@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   Trophy,
@@ -892,9 +893,17 @@ export function Leaderboard({ entries }: Props) {
                         {entry.releaseDate ?? '-'}
                       </td>
                     ) : null}
-                    {/* 展开箭头 */}
+                    {/* 独立详情页外链（阻止冒泡，避免触发弹窗） */}
                     <td className="px-3 py-2.5">
-                      <ChevronRight className="h-3 w-3 text-muted-foreground/40" />
+                      <Link
+                        href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={t('modelPage.detailLink')}
+                        title={t('modelPage.detailLink')}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
                     </td>
                   </tr>
                 )

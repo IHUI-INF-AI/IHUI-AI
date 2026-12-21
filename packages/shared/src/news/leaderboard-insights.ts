@@ -385,6 +385,7 @@ export function buildLeaderboardMarkdown(
   lines.push('> 以下为 IHUI AI 模型榜的机器可读版本：包含总榜、开源权重、国产模型、低价档、高性价比与厂商索引。')
   if (options.generatedAt) lines.push(`> 数据更新时间：${options.generatedAt}`)
   if (options.origin) lines.push(`> 在线页面：${options.origin}/news/leaderboard`)
+  if (options.origin) lines.push(`> 模型独立详情页：${options.origin}/news/models/{modelId}`)
   lines.push('')
   lines.push('## 概览')
   lines.push('')

@@ -64,6 +64,7 @@ export function NewsDeskNav() {
         {ITEMS.map((item) => {
           const leaderboardActive =
             pathname === '/news/leaderboard' ||
+            pathname.startsWith('/news/models/') ||
             (pathname === '/news/ai-news' && hash === '#leaderboard')
           const active = item.requiresHash
             ? leaderboardActive

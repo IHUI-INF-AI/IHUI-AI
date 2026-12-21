@@ -11552,7 +11552,7 @@
       "opsAria": "開啟信源營運台",
       "ops": "信源營運"
     }
-  },
+  ,"modelPage":{"breadcrumbAria":"麵包屑導覽","back":"返回模型榜","eyebrow":"模型詳情","notFoundTitle":"找不到這個模型","notFoundDesc":"模型可能已下架或連結有誤，返回模型榜查看目前完整排行。","heroDesc":"查看該模型的 Arena 綜合評分、價格、上下文與能力畫像，並可直接匯入設定。","paramsTitle":"核心參數","capabilityTitle":"能力畫像","capabilityDesc":"五維能力評分（0-100），資料來自模型榜。","peersTitle":"同類模型 Top 5","peersDesc":"同榜目前排名靠前的模型，點擊查看獨立詳情頁。","peersEmpty":"此分類暫無其他可比較模型。","officialTitle":"官方與接入","officialFallback":"該廠商暫無官方直連設定，可透過第三方平台使用此模型。","importCta":"一鍵匯入模型設定","shareHint":"此頁可複製連結直接分享，也可讓 Agent 讀取 /news/leaderboard.md 取得全榜。","detailLink":"查看獨立詳情頁","viewAll":"查看完整模型榜"}},
   "aiSkillDetail": {
     "addToAgent": "新增到智慧體",
     "backToList": "返回列表",

@@ -11557,7 +11557,7 @@
       "opsAria": "Open source operations console",
       "ops": "Source ops"
     }
-  },
+  ,"modelPage":{"breadcrumbAria":"Breadcrumb","back":"Back to leaderboard","eyebrow":"Model Profile","notFoundTitle":"Model not found","notFoundDesc":"This model may have been removed or the link is incorrect. Return to the leaderboard to see the current rankings.","heroDesc":"Explore Arena score, pricing, context window and capability profile, then import the configuration in one click.","paramsTitle":"Core parameters","capabilityTitle":"Capability profile","capabilityDesc":"Five capability dimensions scored 0–100 from leaderboard data.","peersTitle":"Top 5 in the same ranking","peersDesc":"Leading models in the same category — open any model to see its own profile page.","peersEmpty":"No other comparable models in this category yet.","officialTitle":"Official & setup","officialFallback":"No direct official endpoint is available for this vendor; use this model through a third-party platform.","importCta":"Import model config","shareHint":"Copy this URL to share the page, or let your agent read /news/leaderboard.md for the full rankings.","detailLink":"Open full model page","viewAll":"View full leaderboard"}},
   "aiSkillDetail": {
     "addToAgent": "Add to agent",
     "backToList": "Back to list",

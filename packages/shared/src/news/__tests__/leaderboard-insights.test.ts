@@ -150,6 +150,7 @@ describe('leaderboard insights', () => {
     expect(md).toContain('## 高性价比 Top 10')
     expect(md).toContain('## 厂商索引')
     expect(md).toContain('https://www.aizhs.top/news/leaderboard')
+    expect(md).toContain('https://www.aizhs.top/news/models/{modelId}')
     for (const rule of LEADERBOARD_RULES) expect(md).toContain(rule)
   })
 })

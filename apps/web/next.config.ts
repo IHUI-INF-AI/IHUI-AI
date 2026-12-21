@@ -1162,6 +1162,7 @@ const nextConfig: NextConfig = {
         { source: '/news/subscriptions', destination: '/news/ai-news?desk=subscriptions' },
         { source: '/news/sources', destination: '/news/ai-news?desk=sources' },
         { source: '/news/leaderboard', destination: '/news/ai-news?desk=leaderboard' },
+        { source: '/news/models/:id', destination: '/news/ai-news?desk=model&modelId=:id' },
         { source: '/news/reset', destination: '/news/ai-news?desk=reset' },
         { source: '/news/agent', destination: '/news/ai-news?desk=agent' },
         // Agent 安装脚本（静态文件，公开透明可先审阅）

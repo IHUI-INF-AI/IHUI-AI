@@ -24,16 +24,19 @@ import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { NewsEngineDesk } from '../desks/NewsEngineDesk'
 import { NewsResetDesk } from '../desks/NewsResetDesk'
 import { NewsAgentDesk } from '../desks/NewsAgentDesk'
+import { NewsModelDesk, resolveNewsModelEntry } from '../desks/NewsModelDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[] }>
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[]; modelId?: string | string[] }>
 }): Promise<Metadata> {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
+  const modelId = Array.isArray(sp.modelId) ? sp.modelId[0] : sp.modelId
+  const locale = await readPreferredLocale()
   // /news/hot、/news/daily、/news/leaderboard、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
   // 不能所有子频道都继承情报台标题。
   if (desk === 'hot') {
@@ -127,9 +130,58 @@ export async function generateMetadata({
     } as const
     return AGENT_META[locale]
   }
+  if (desk === 'model') {
+    const entry = modelId ? await resolveNewsModelEntry(modelId) : null
+    if (!entry) {
+      const NOT_FOUND = {
+        zh: { title: '没有找到这个模型 | 智汇 AI', desc: '模型可能已下架或链接有误，返回模型榜查看当前完整排行。' },
+        'zh-TW': { title: '找不到這個模型 | 智匯 AI', desc: '模型可能已下架或連結有誤，返回模型榜查看目前完整排行。' },
+        en: { title: 'Model not found | IHUI AI', desc: 'This model may have been removed or the link is incorrect. Return to the leaderboard to see the current rankings.' },
+        ja: { title: 'モデルが見つかりません | IHUI AI', desc: 'モデルが削除されたか、リンクが正しくない可能性があります。ランキングに戻って現在の一覧を確認してください。' },
+        ko: { title: '모델을 찾을 수 없습니다 | IHUI AI', desc: '모델이 내려졌거나 링크가 잘못되었을 수 있습니다. 순위표로 돌아가 현재 전체 순위를 확인하세요.' },
+      } as const
+      return { title: { absolute: NOT_FOUND[locale].title }, description: NOT_FOUND[locale].desc, robots: { index: false, follow: false } }
+    }
+    const score = entry.arenaScore ? String(entry.arenaScore) : '-'
+    const input = entry.inputPrice ?? '-'
+    const output = entry.outputPrice ?? '-'
+    const context = entry.contextWindow ?? '-'
+    const MODEL_META = {
+      zh: {
+        title: `${entry.modelName} — Arena 评分、价格与能力画像 | 智汇 AI`,
+        desc: `${entry.modelName}（${entry.vendor}）：Arena 评分 ${score}，输入价 ${input}，输出价 ${output}，上下文 ${context}。查看五维能力、同类模型排行并一键导入配置。`,
+      },
+      'zh-TW': {
+        title: `${entry.modelName} — Arena 評分、價格與能力畫像 | 智匯 AI`,
+        desc: `${entry.modelName}（${entry.vendor}）：Arena 評分 ${score}，輸入價 ${input}，輸出價 ${output}，上下文 ${context}。查看五維能力、同類模型排行並一鍵匯入設定。`,
+      },
+      en: {
+        title: `${entry.modelName} — Arena Score, Pricing & Capabilities | IHUI AI`,
+        desc: `${entry.modelName} by ${entry.vendor}: Arena score ${score}, input ${input}, output ${output}, context ${context}. Explore capability profile, peers and one-click import.`,
+      },
+      ja: {
+        title: `${entry.modelName} — Arena スコア・料金・能力プロファイル | IHUI AI`,
+        desc: `${entry.modelName}（${entry.vendor}）：Arena スコア ${score}、入力 ${input}、出力 ${output}、コンテキスト ${context}。5 軸の能力、同カテゴリ順位、ワンクリック取り込みを確認。`,
+      },
+      ko: {
+        title: `${entry.modelName} — Arena 점수, 가격 및 역량 프로필 | IHUI AI`,
+        desc: `${entry.modelName}(${entry.vendor}): Arena 점수 ${score}, 입력 ${input}, 출력 ${output}, 컨텍스트 ${context}. 5개 차원 역량, 동일 순위 비교, 원클릭 가져오기를 확인하세요.`,
+      },
+    } as const
+    return {
+      title: { absolute: MODEL_META[locale].title },
+      description: MODEL_META[locale].desc,
+      alternates: { canonical: `/news/models/${encodeURIComponent(entry.modelId)}` },
+      openGraph: {
+        title: MODEL_META[locale].title,
+        description: MODEL_META[locale].desc,
+        type: 'website',
+        images: [{ url: '/images/logo.png?v=20261213c', width:1200, height:630, alt: MODEL_META[locale].title }],
+      },
+    }
+  }
   const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
-  const locale = await readPreferredLocale()
   if (locale !== 'zh') {
     const AIR_NEWS_META = {
       'zh-TW': {
@@ -164,12 +216,13 @@ export async function generateMetadata({
 export default async function AiNewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[] }>
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[]; modelId?: string | string[] }>
 }) {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
   const storyId = Array.isArray(sp.storyId) ? sp.storyId[0] : sp.storyId
   const kindParam = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind
+  const modelId = Array.isArray(sp.modelId) ? sp.modelId[0] : sp.modelId
   // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
   // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
   if (desk === 'hot') return <NewsHotDesk />
@@ -186,6 +239,7 @@ export default async function AiNewsPage({
   if (desk === 'sources') return <NewsEngineDesk />
   if (desk === 'reset') return <NewsResetDesk locale={await readPreferredLocale()} />
   if (desk === 'agent') return <NewsAgentDesk />
+  if (desk === 'model') return <NewsModelDesk modelId={modelId ?? ''} />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级

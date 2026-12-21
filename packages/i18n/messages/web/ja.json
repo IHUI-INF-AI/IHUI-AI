@@ -11587,7 +11587,7 @@
       "opsAria": "ソース運用コンソールを開く",
       "ops": "ソース運用"
     }
-  },
+  ,"modelPage":{"breadcrumbAria":"パンくずリスト","back":"モデルランキングへ戻る","eyebrow":"モデル詳細","notFoundTitle":"モデルが見つかりません","notFoundDesc":"モデルが削除されたか、リンクが正しくない可能性があります。ランキングに戻って現在の一覧を確認してください。","heroDesc":"Arena スコア、料金、コンテキスト、能力プロファイルを確認し、設定をワンクリックで取り込めます。","paramsTitle":"主要パラメータ","capabilityTitle":"能力プロファイル","capabilityDesc":"モデルランキングのデータに基づく 5 軸の能力スコア（0〜100）。","peersTitle":"同カテゴリ Top 5","peersDesc":"同じランキング上位のモデルです。クリックすると各モデルの詳細ページを開けます。","peersEmpty":"このカテゴリには比較できる他のモデルがまだありません。","officialTitle":"公式・接続","officialFallback":"このベンダーには公式の直接接続設定がありません。サードパーティ経由で利用できます。","importCta":"モデル設定を取り込む","shareHint":"この URL をコピーして共有できます。エージェントに /news/leaderboard.md を読ませて全ランキングを取得することもできます。","detailLink":"モデル詳細ページを開く","viewAll":"ランキング全体を見る"}},
   "aiSkillDetail": {
     "addToAgent": "エージェントに追加",
     "backToList": "一覧に戻る",
