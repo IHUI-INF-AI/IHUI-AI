@@ -31,7 +31,7 @@ import {
   type StudyPlanFormData,
   emptyPlanForm,
 } from './types'
-import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
+import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function StudyPlanEditDialog({
