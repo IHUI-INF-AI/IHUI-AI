@@ -42,6 +42,18 @@ import type {
   TestResult,
   UpstreamModel,
 } from './types-v2'
+import type { PlatformTemplate } from './types'
+
+/** 面向新手的平台顺序：国内可直连、易注册取密钥的平台排前面，其余保持原序。 */
+const NOVICE_FIRST_PLATFORMS = ['deepseek', 'zhipu', 'alibaba', 'moonshot', 'bytedance', 'openai']
+
+export function sortTemplatesForNovice(templates: PlatformTemplate[]): PlatformTemplate[] {
+  const rank = (code: string) => {
+    const idx = NOVICE_FIRST_PLATFORMS.indexOf(code)
+    return idx === -1 ? NOVICE_FIRST_PLATFORMS.length : idx
+  }
+  return [...templates].sort((a, b) => rank(a.code) - rank(b.code))
+}
 
 export {
   createGroupV2,

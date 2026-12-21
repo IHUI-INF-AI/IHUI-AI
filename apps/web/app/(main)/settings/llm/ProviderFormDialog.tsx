@@ -43,10 +43,15 @@ import {
 import { PasswordInput } from '@/components/ui/password-input'
 
 import {
+  createModelV2,
   createProviderV2,
   updateProviderV2,
+  fetchUpstreamModelsV2,
+  testModelV2,
   providerToForm,
+  EMPTY_MODEL_FORM,
   EMPTY_PROVIDER_FORM,
+  sortTemplatesForNovice,
 } from './helpers-v2'
 import type { ProviderFormState, UserLlmProvider } from './types-v2'
 import type { PlatformTemplate } from './types'
@@ -81,6 +86,7 @@ export function ProviderFormDialog({
 }: Props) {
   const t = useTranslations('llmSettings.v2.providerDialog')
   const [form, setForm] = React.useState<ProviderFormState>(EMPTY_PROVIDER_FORM)
+  const sortedTemplates = React.useMemo(() => sortTemplatesForNovice(templates), [templates])
 
   React.useEffect(() => {
     if (open) {
@@ -95,10 +101,10 @@ export function ProviderFormDialog({
           apiKey: '',
         })
       } else {
-        // 新建:用 templates[0] 作为默认平台(若 templates 已加载,providerCode 必须落在 SelectItem 列表里,
+        // 新建:用面向新手排序后的首个平台作默认(若 templates 已加载,providerCode 必须落在 SelectItem 列表里,
         // 否则 Radix SelectValue 会显示空白 → trigger 变成"黑不溜秋一条")。
         // templates=[] 时(API 未就绪/未登录)保留 EMPTY 默认 'openai',SelectValue 走 placeholder 兜底。
-        const tpl = templates[0]
+        const tpl = sortedTemplates[0]
         setForm({
           ...EMPTY_PROVIDER_FORM,
           providerCode: tpl?.code ?? EMPTY_PROVIDER_FORM.providerCode,
@@ -108,20 +114,127 @@ export function ProviderFormDialog({
         })
       }
     }
-  }, [open, provider, prefill, templates])
+  }, [open, provider, prefill, sortedTemplates])
+
+  type SaveProviderResult =
+    | { kind: 'updated'; name?: string }
+    | {
+        kind: 'created'
+        name: string
+        modelId: string | null
+        testOk: boolean
+        testError?: string | null
+        modelError?: string | null
+      }
 
   const saveMut = useMutation({
-    mutationFn: async (f: ProviderFormState) => {
-      if (f.id) return updateProviderV2(f.id, f)
-      return createProviderV2(f)
+    mutationFn: async (f: ProviderFormState): Promise<SaveProviderResult> => {
+      if (f.id) {
+        const res = await updateProviderV2(f.id, f)
+        const updatedName = 'name' in res && res.name ? String(res.name) : undefined
+        return { kind: 'updated', name: updatedName }
+      }
+      const created = await createProviderV2(f)
+      const providerId = created.id
+      const name = created.name || f.name.trim()
+      const tplNow = templates.find((tt) => tt.code === f.providerCode)
+      let modelId = tplNow?.defaultModelId?.trim() || ''
+      let contextLength = tplNow?.defaultContextLength || 32000
+
+      // 自定义平台/模板没带默认模型时，自动拉上游模型并挑第一个可用项
+      if (!modelId) {
+        try {
+          const upstream = await fetchUpstreamModelsV2(providerId)
+          const first = upstream.models.find((m) => !!m.id)
+          if (first) {
+            modelId = first.id
+            contextLength = first.context_length || contextLength
+          }
+        } catch (e) {
+          return {
+            kind: 'created',
+            name,
+            modelId: null,
+            testOk: false,
+            modelError: (e as Error).message,
+          }
+        }
+      }
+      if (!modelId) {
+        return {
+          kind: 'created',
+          name,
+          modelId: null,
+          testOk: false,
+          modelError: t('noUpstreamModel'),
+        }
+      }
+
+      let createdModelDbId: number
+      try {
+        const createdModel = await createModelV2(providerId, {
+          ...EMPTY_MODEL_FORM,
+          modelId,
+          displayName: modelId,
+          contextLength,
+          enabled: true,
+          isDefault: true,
+        })
+        createdModelDbId = createdModel.id
+      } catch (e) {
+        return {
+          kind: 'created',
+          name,
+          modelId: null,
+          testOk: false,
+          modelError: (e as Error).message,
+        }
+      }
+
+      try {
+        const testRes = await testModelV2(providerId, createdModelDbId)
+        const ok = testRes.status === 'success'
+        return {
+          kind: 'created',
+          name,
+          modelId,
+          testOk: ok,
+          testError: ok ? null : (testRes.message ?? null),
+        }
+      } catch (e) {
+        return {
+          kind: 'created',
+          name,
+          modelId,
+          testOk: false,
+          testError: (e as Error).message,
+        }
+      }
     },
     onSuccess: (res) => {
-      const displayName = 'name' in res && res.name ? `「${res.name}」` : null
-      toast.success(form.id ? t('saved') : t('created'), {
-        description: form.id
-          ? (displayName ?? undefined)
-          : [displayName, t('createdNextHint')].filter(Boolean).join(' '),
-      })
+      if (res.kind === 'updated') {
+        const displayName = res.name ? `「${res.name}」` : null
+        toast.success(t('saved'), { description: displayName ?? undefined })
+      } else {
+        const name = res.name || form.name.trim() || 'API'
+        if (!res.modelId) {
+          toast.warning(t('autoSavedNoModel', { name }), {
+            description: res.modelError
+              ? `${t('autoModelFailed')}：${res.modelError}`
+              : t('autoModelFailed'),
+          })
+        } else if (res.testOk) {
+          toast.success(t('autoConfigured', { name }), {
+            description: t('autoConfiguredDesc', { model: res.modelId }),
+          })
+        } else {
+          toast.warning(t('autoSavedTestFailed', { name }), {
+            description: res.testError
+              ? t('autoTestFailedDesc', { error: res.testError })
+              : t('autoTestFailedNoDetail'),
+          })
+        }
+      }
       onSaved()
       onClose()
     },
@@ -160,7 +273,7 @@ export function ProviderFormDialog({
       if (first) requestAnimationFrame(() => document.getElementById(first.field)?.focus())
       return
     }
-    saveMut.mutate(form)
+    saveMut.mutate({ ...form, apiKey: form.apiKey.trim() })
   }
 
   const tpl = templates.find((t) => t.code === form.providerCode)
@@ -209,7 +322,7 @@ export function ProviderFormDialog({
               <Select
                 value={form.providerCode}
                 onValueChange={(v) => {
-                  const next = templates.find((tt) => tt.code === v)
+                  const next = sortedTemplates.find((tt) => tt.code === v)
                   setForm({
                     ...form,
                     providerCode: v,
@@ -224,7 +337,7 @@ export function ProviderFormDialog({
                   <SelectValue placeholder={t('platformPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {templates.map((tpl) => (
+                  {sortedTemplates.map((tpl) => (
                     <SelectItem key={tpl.code} value={tpl.code}>
                       {tpl.name}{' '}
                       {tpl.isOfficial && <Star className="inline h-3.5 w-3.5 fill-current" />}
@@ -245,8 +358,26 @@ export function ProviderFormDialog({
             ) : null}
           </div>
 
+          {!isEdit && tpl && tpl.code !== 'custom' ? (
+            <div className="space-y-1.5 rounded-md border border-line-divider bg-muted/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-label font-medium text-foreground">
+                  {t('stepGetKey', { platform: tpl.name })}
+                </p>
+                {tpl.signupUrl ? (
+                  <Button asChild variant="outline" size="sm" className="h-7 shrink-0 px-2">
+                    <a href={tpl.signupUrl} target="_blank" rel="noopener noreferrer">
+                      {t('getKeyButton')} ↗
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-label text-muted-foreground">{t('getKeyHint')}</p>
+            </div>
+          ) : null}
+
           <div className="space-y-1.5">
-            <Label htmlFor="apiKey">{t('apiKey')}</Label>
+            <Label htmlFor="apiKey">{isEdit ? t('apiKey') : t('stepPasteKey')}</Label>
             <div className="flex gap-1.5">
               <div className="relative flex-1">
                 <PasswordInput
@@ -419,7 +550,9 @@ export function ProviderFormDialog({
             </Button>
             <Button type="submit" disabled={isPending} className="shrink-0">
               {isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin shrink-0" /> : null}
-              <span className="whitespace-nowrap">{isEdit ? t('save') : t('create')}</span>
+              <span className="whitespace-nowrap">
+                {isEdit ? t('save') : isPending ? t('creatingAuto') : t('createAuto')}
+              </span>
             </Button>
           </DialogFooter>
         </form>

@@ -48,7 +48,12 @@ import { ModelFormDialog } from './ModelFormDialog'
 import { BulkImportExportDialog } from './BulkImportExportDialog'
 import { CompareModelsDialog } from './CompareModelsDialog'
 import { CopyModelDialog } from './CopyModelDialog'
-import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
+import {
+  fetchProvidersV2,
+  fetchTemplatesV2,
+  fetchGroupsV2,
+  sortTemplatesForNovice,
+} from './helpers-v2'
 import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
@@ -226,6 +231,7 @@ export default function UserLlmConfigsPage() {
   }
   function refreshAll() {
     qc.invalidateQueries({ queryKey: ['v2-providers'] })
+    qc.invalidateQueries({ queryKey: ['v2-models'] })
   }
 
   return (
@@ -495,7 +501,7 @@ export default function UserLlmConfigsPage() {
                       {tV2('quickStartTitle')}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {templates
+                      {sortTemplatesForNovice(templates)
                         .filter(
                           (tpl) =>
                             tpl.isOfficial &&
@@ -508,9 +514,14 @@ export default function UserLlmConfigsPage() {
                             key={tpl.code}
                             type="button"
                             onClick={() => openCreateProviderWithTemplate(tpl)}
-                            className="rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
+                            className="inline-flex items-center rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
                           >
                             {tpl.name}
+                            {tpl.code === 'deepseek' ? (
+                              <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                                {tV2('quickRecommend')}
+                              </span>
+                            ) : null}
                           </button>
                         ))}
                     </div>
