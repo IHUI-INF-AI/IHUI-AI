@@ -834,6 +834,9 @@ class OpenAICompatLLM:
         tool_payload = self._tool_payload(tools)
         if tool_payload:
             body["tools"] = tool_payload
+        reasoning_effort = str(os.environ.get("IHUI_BENCH_REASONING_EFFORT") or "").strip()
+        if reasoning_effort:
+            body["reasoning_effort"] = reasoning_effort
         # 2026-12-12:把主循环的 tool_choice 真正下传。此前这里刻意丢弃，导致
         # AgentLoop 的 required 重试对“首轮零工具直接答”完全无效，BFCL 多个
         # 回合因此空转到超时。OpenAI 兼容面支持 required；个别网关不认时在

@@ -39,14 +39,62 @@ import copy
 import importlib.util
 import json
 import os
+import queue
 import re
 import sys
 import threading
 import time
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any, Callable
+
+def _http_get_text(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: float = 8.0,
+    data: bytes | None = None,
+    max_bytes: int | None = None,
+) -> str:
+    """统一 HTTP 取文本;硬墙钟超时由外层的守护线程包装保证。"""
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers=headers or {},
+        method="POST" if data is not None else "GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+        raw = resp.read(max_bytes) if max_bytes else resp.read()
+        headers_obj = getattr(resp, "headers", None)
+        get_charset = getattr(headers_obj, "get_content_charset", None)
+        charset = get_charset() if callable(get_charset) else None
+    try:
+        return raw.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
+
+
+def _run_with_wall_timeout(fn: Callable[[], Any], timeout: float) -> Any:
+    """守护线程 + queue 实现硬墙钟超时:底层 TLS/DNS 卡死也不会拖过回合预算。"""
+    result_queue: queue.Queue[tuple[bool, Any]] = queue.Queue(maxsize=1)
+
+    def _runner() -> None:
+        try:
+            result_queue.put((True, fn()))
+        except Exception as exc:  # noqa: BLE001
+            result_queue.put((False, exc))
+
+    threading.Thread(target=_runner, daemon=True).start()
+    try:
+        ok, value = result_queue.get(timeout=max(0.1, float(timeout)))
+    except queue.Empty as exc:
+        raise TimeoutError(f"wall timeout {timeout}s") from exc
+    if ok:
+        return value
+    raise value
+
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -211,7 +259,7 @@ def _build_tool_definitions(docs: list[dict[str, Any]], owner: Any) -> list[Any]
             _owner: Any = owner,
         ) -> dict[str, Any]:
             try:
-                result = getattr(_owner, _name)(**(args or {}))
+                result = await asyncio.to_thread(getattr(_owner, _name), **(args or {}))
                 return {"ok": True, "output": _stringify(result)}
             except Exception as exc:  # noqa: BLE001 - 工具错误回给模型,不炸整题
                 return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
@@ -299,14 +347,12 @@ def _parse_so360_mobile_html(html_text: str, max_results: int) -> list[dict[str,
 
 def _ddg_html_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
     body = urllib.parse.urlencode({"q": keywords, "kl": region or "wt-wt"}).encode("utf-8")
-    req = urllib.request.Request(
+    html_text = _http_get_text(
         "https://html.duckduckgo.com/html/",
-        data=body,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IHUI-Eval/1.0"},
-        method="POST",
+        timeout=6,
+        data=body,
     )
-    with urllib.request.urlopen(req, timeout=6) as resp:  # noqa: S310 - 固定公开检索端点
-        html_text = resp.read().decode("utf-8", errors="replace")
     titles = _DDG_A_RE.findall(html_text)
     snippets = _DDG_SNIP_RE.findall(html_text)
     results: list[dict[str, str]] = []
@@ -326,9 +372,7 @@ def _ddg_html_search(keywords: str, max_results: int, region: str) -> list[dict[
 def _so360_mobile_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
     del region
     url = "https://m.so.com/s?" + urllib.parse.urlencode({"q": keywords})
-    req = urllib.request.Request(url, headers={"User-Agent": _MOBILE_SEARCH_UA})
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
-        html_text = resp.read().decode("utf-8", errors="replace")
+    html_text = _http_get_text(url, headers={"User-Agent": _MOBILE_SEARCH_UA}, timeout=8)
     return _parse_so360_mobile_html(html_text, max_results)
 
 
@@ -338,7 +382,7 @@ def _bing_html_search(keywords: str, max_results: int, region: str) -> list[dict
     url = "https://www.bing.com/search?" + urllib.parse.urlencode(
         {"q": keywords, "count": str(max(1, min(int(max_results) * 2, 20)))}
     )
-    req = urllib.request.Request(
+    html_text = _http_get_text(
         url,
         headers={
             "User-Agent": (
@@ -347,9 +391,8 @@ def _bing_html_search(keywords: str, max_results: int, region: str) -> list[dict
             ),
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         },
+        timeout=8,
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 公开检索页
-        html_text = resp.read().decode("utf-8", errors="replace")
     try:
         from bs4 import BeautifulSoup
     except Exception:  # noqa: BLE001
@@ -382,7 +425,7 @@ def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[
     url = "https://www.bing.com/search?" + urllib.parse.urlencode(
         {"q": keywords, "format": "rss", "count": str(max(1, min(int(max_results), 10)))}
     )
-    req = urllib.request.Request(
+    xml_text = _http_get_text(
         url,
         headers={
             "User-Agent": (
@@ -391,9 +434,8 @@ def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[
             ),
             "Accept-Language": "en-US,en;q=0.9",
         },
+        timeout=8,
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
-        xml_text = resp.read().decode("utf-8", errors="replace")
     root = ET.fromstring(xml_text)
     out: list[dict[str, str]] = []
     for item in root.findall(".//item"):
@@ -476,10 +518,8 @@ def _toutiao_request(keywords: str, max_results: int, headers: dict[str, str]) -
         if wait > 0:
             time.sleep(wait)
         _TOUTIAO_LAST_AT = time.monotonic()
-        url = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": keywords})
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 公开检索页
-            html_text = resp.read().decode("utf-8", errors="replace")
+    url = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": keywords})
+    html_text = _http_get_text(url, headers=headers, timeout=8)
     return _parse_toutiao_html(html_text, max_results)
 
 
@@ -545,15 +585,11 @@ def _mwmbl_search(keywords: str, max_results: int, region: str) -> list[dict[str
     """
     del region
     url = "https://mwmbl.org/api/v1/search/?" + urllib.parse.urlencode({"s": keywords})
-    req = urllib.request.Request(
+    raw = _http_get_text(
         url,
-        headers={
-            "User-Agent": "IHUI-Eval/1.0",
-            "Accept": "application/json",
-        },
+        headers={"User-Agent": "IHUI-Eval/1.0", "Accept": "application/json"},
+        timeout=8,
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
-        raw = resp.read().decode("utf-8", errors="replace")
     data = json.loads(raw)
     terms = [
         t
@@ -692,9 +728,7 @@ def _translate_to_chinese(keywords: str) -> str:
         {"q": query, "langpair": "en|zh-CN"}
     )
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "IHUI-Eval/1.0"})
-        with urllib.request.urlopen(req, timeout=4) as resp:  # noqa: S310 - 公开免费翻译端点
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        data = json.loads(_http_get_text(url, headers={"User-Agent": "IHUI-Eval/1.0"}, timeout=4))
         if not isinstance(data, dict) or data.get("quotaFinished"):
             return ""
         text = str((data.get("responseData") or {}).get("translatedText") or "")
@@ -752,10 +786,10 @@ def _merge_search_results(
     return out
 
 
-_SEARCH_PIPELINE_BUDGET_S = 30.0
+_SEARCH_PIPELINE_BUDGET_S = 8.0
 
 
-def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
+def _default_web_search_uncached(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
     """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时按查询语言回退。
 
     2026-12-21 实测(长春):DuckDuckGo/Google 必超时;英文查询走 MWMBL(免 key、可连续
@@ -895,6 +929,28 @@ def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-w
     return []
 
 
+_WEB_SEARCH_CACHE: dict[tuple[str, int, str, str], list[dict[str, str]]] = {}
+
+
+def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
+    """带进程内缓存的默认检索:同一查询在多轮工具循环里只打一次网络。"""
+    backend = str(os.environ.get("IHUI_EVAL_WEB_SEARCH_BACKEND") or "").strip().lower()
+    cache_key = (str(keywords or "").strip().lower(), int(max_results or 10), str(region or "wt-wt"), backend)
+    cached = _WEB_SEARCH_CACHE.get(cache_key)
+    if cached is not None:
+        return [dict(item) for item in cached]
+    budget = float(os.environ.get("IHUI_EVAL_WEB_SEARCH_TIMEOUT_S") or 10.0)
+    try:
+        result = _run_with_wall_timeout(
+            lambda: _default_web_search_uncached(keywords, max_results, region), budget
+        )
+    except TimeoutError:
+        return []
+    if len(_WEB_SEARCH_CACHE) < 1024:
+        _WEB_SEARCH_CACHE[cache_key] = [dict(item) for item in (result or [])]
+    return result
+
+
 # 本机实测(2026-12-21)无法完成 TLS 握手的域名前缀:直连要等满 12s 才报错,
 # 题目里会反复抓同一 URL 浪费 20s+。命中时缩短超时并给模型明确止损提示。
 _FETCH_FAST_FAIL_HOSTS = (
@@ -907,17 +963,17 @@ _FETCH_FAST_FAIL_HOSTS = (
 )
 
 
-def default_fetch_url(url: str) -> str:
+def _default_fetch_url_uncached(url: str) -> str:
     host = (urllib.parse.urlparse(url).hostname or "").lower()
     fast_fail = any(host == h or host.endswith("." + h) for h in _FETCH_FAST_FAIL_HOSTS)
-    timeout = 3 if fast_fail else 12
-    req = urllib.request.Request(
-        url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IHUI-Eval/1.0"}
-    )
+    timeout = 2 if fast_fail else 7
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - 官方工具语义就是抓公开 URL
-            raw_bytes = resp.read(3_000_000)
-            charset = resp.headers.get_content_charset() or "utf-8"
+        raw = _http_get_text(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IHUI-Eval/1.0"},
+            timeout=timeout,
+            max_bytes=3_000_000,
+        )
     except Exception as exc:  # noqa: BLE001 - 带外抓取失败要给模型可执行的下一步提示
         if fast_fail:
             raise RuntimeError(
@@ -925,10 +981,6 @@ def default_fetch_url(url: str) -> str:
                 "请改抓搜索结果中的其他来源，或用已有可靠信息作答"
             ) from exc
         raise
-    try:
-        raw = raw_bytes.decode(charset, errors="replace")
-    except LookupError:
-        raw = raw_bytes.decode("utf-8", errors="replace")
     # 优先抽取正文容器,避免导航/脚本占满前 4000 字导致模型看不到答案段落。
     try:
         from bs4 import BeautifulSoup
@@ -941,6 +993,22 @@ def default_fetch_url(url: str) -> str:
     except Exception:  # noqa: BLE001 - 解析失败退回纯标签剥离
         text = _clean_html(_SCRIPT_RE.sub(" ", raw))
     return text[:_MAX_SNIPPET] + ("…(truncated)" if len(text) > _MAX_SNIPPET else "")
+
+
+_FETCH_URL_CACHE: dict[str, str] = {}
+
+
+def default_fetch_url(url: str) -> str:
+    """带进程内缓存的抓取包装:失败不缓存,同一 URL 不重复等待网络。"""
+    key = str(url or "").strip()
+    cached = _FETCH_URL_CACHE.get(key)
+    if cached is not None:
+        return cached
+    budget = float(os.environ.get("IHUI_EVAL_WEB_FETCH_TIMEOUT_S") or 8.0)
+    result = _run_with_wall_timeout(lambda: _default_fetch_url_uncached(key), budget)
+    if len(_FETCH_URL_CACHE) < 1024:
+        _FETCH_URL_CACHE[key] = result
+    return result
 
 
 class WebSearchWorld:
@@ -956,10 +1024,24 @@ class WebSearchWorld:
         self.show_snippet = bool(show_snippet)
         self.search_fn = search_fn or default_web_search
         self.fetch_fn = fetch_fn or default_fetch_url
+        self._search_budget = max(1, int(os.environ.get("IHUI_EVAL_WEB_SEARCH_MAX_CALLS") or 10))
+        self._fetch_budget = max(1, int(os.environ.get("IHUI_EVAL_WEB_FETCH_MAX_CALLS") or 8))
+        self._search_used = 0
+        self._fetch_used = 0
 
     def search_engine_query(
         self, keywords: str, max_results: int = 10, region: str = "wt-wt"
     ) -> Any:
+        self._search_used += 1
+        if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+            print(f"[tool] search#{self._search_used} {str(keywords)[:80]!r}", file=sys.stderr, flush=True)
+        if self._search_used > self._search_budget:
+            return {
+                "error": (
+                    "本轮检索次数已达预算上限，请停止继续搜索，"
+                    "基于已拿到的可靠结果直接作答。"
+                )
+            }
         try:
             raw = self.search_fn(keywords, int(max_results or 10), region or "wt-wt")
         except Exception as exc:  # noqa: BLE001
@@ -970,12 +1052,29 @@ class WebSearchWorld:
             if self.show_snippet:
                 row["body"] = str(item.get("body") or "")
             results.append(row)
+        if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+            print(f"[tool] search#{self._search_used} -> {len(results)}", file=sys.stderr, flush=True)
         return results
 
     def fetch_url_content(self, url: str, mode: str = "raw") -> Any:
+        self._fetch_used += 1
+        if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+            print(f"[tool] fetch#{self._fetch_used} {str(url)[:100]}", file=sys.stderr, flush=True)
+        if self._fetch_used > self._fetch_budget:
+            return {
+                "error": (
+                    "本轮页面抓取次数已达预算上限，请停止继续抓取，"
+                    "基于已有结果直接作答。"
+                )
+            }
         try:
-            return self.fetch_fn(url)
+            text = self.fetch_fn(url)
+            if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+                print(f"[tool] fetch#{self._fetch_used} -> {len(str(text or ''))}", file=sys.stderr, flush=True)
+            return text
         except Exception as exc:  # noqa: BLE001
+            if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+                print(f"[tool] fetch#{self._fetch_used} ERR {type(exc).__name__}", file=sys.stderr, flush=True)
             return {"error": f"{type(exc).__name__}: {exc}"}
 
     def tools(self) -> list[Any]:
@@ -1465,6 +1564,34 @@ def wrap_system_prompt(base_prompt: str, config: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+class _TimedLLM:
+    """调试用 LLM 代理:记录每次模型调用的墙钟耗时与工具数量。"""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    async def __call__(self, messages: Any, tools: Any, tool_choice: Any = None, **kwargs: Any) -> Any:
+        started = time.time()
+        ntools = len(tools or [])
+        try:
+            result = await self._inner(messages, tools, tool_choice=tool_choice, **kwargs)
+        except Exception as exc:  # noqa: BLE001
+            print(
+                f"[llm] err {round(time.time() - started, 1)}s msg={len(messages or [])} tools={ntools} {type(exc).__name__}:{str(exc)[:160]}",
+                file=sys.stderr, flush=True,
+            )
+            raise
+        calls = result.get("tool_calls") or [] if isinstance(result, dict) else []
+        print(
+            f"[llm] ok {round(time.time() - started, 1)}s msg={len(messages or [])} tools={ntools} calls={len(calls)}",
+            file=sys.stderr, flush=True,
+        )
+        return result
+
+
 _AGENT_ACTION_GUARD_ENVS = (
     "AGENT_ACTION_COVERAGE_GUARD",
     "AGENT_ANSWER_EVIDENCE_GUARD",
@@ -1504,6 +1631,8 @@ async def run_agent_messages(
     from app.core.token_baseline import CHAIN_MAIN
     from app.services.agent_loop_v2 import AgentLoopV2
 
+    if str(os.environ.get("IHUI_EVAL_DEBUG") or "") == "1":
+        llm = _TimedLLM(llm)
     loop = AgentLoopV2(
         llm,
         tools,
@@ -1550,6 +1679,12 @@ async def run_agent_messages(
             if not bool(getattr(result, "success", True)):
                 reason = str(getattr(result, "stop_reason", "") or "unknown").strip()
                 detail = str(getattr(result, "error", "") or "").strip()
+                # 模型把回合预算用尽(达到最大迭代数)属于模型行为结果，不是上游供给故障；
+                # 必须按官方判据记为答错，禁止落进 agent_loop_failed 的供给重试死循环。
+                if reason.lower() in {"max_iterations", "budget_exceeded"}:
+                    calls.extend(_result_tool_calls(result))
+                    final_text = str(getattr(result, "final_response", "") or "")
+                    return {"final_text": final_text, "calls": calls, "stop_reason": reason}
                 raise RuntimeError(
                     f"agent_loop_failed({reason}): {detail or '无有效回复'}"
                 )
@@ -1660,7 +1795,7 @@ async def run_web_case(
             llm,
             world.tools(),
             turns if turns and isinstance(turns[0], list) else [turns],
-            session_id=f"bfcl-{case.get('id')}",
+            session_id=f"bfcl-{case.get('id')}-{uuid.uuid4().hex[:8]}",
             max_iterations=max_iterations,
             turn_timeout=turn_timeout,
         )
@@ -2020,7 +2155,7 @@ async def run_memory_prereq(
                     entry_llm,
                     api.tools(),
                     entry_turns,
-                    session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}",
+                    session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}-{uuid.uuid4().hex[:8]}",
                     system_prompt=entry_prompt,
                     max_iterations=max_iterations,
                     turn_timeout=turn_timeout,
@@ -2146,7 +2281,7 @@ async def run_memory_case(
             llm,
             api.tools(),
             case.get("question") or [],
-            session_id=f"bfcl-{case.get('id')}",
+            session_id=f"bfcl-{case.get('id')}-{uuid.uuid4().hex[:8]}",
             system_prompt=MEMORY_QUERY_SYSTEM_PROMPT,
             max_iterations=max_iterations,
             turn_timeout=turn_timeout,
@@ -2347,6 +2482,26 @@ def _build_live_llm(args: argparse.Namespace) -> Any:
     )
 
 
+def _install_bench_readonly_policy() -> None:
+    """让 web 评测的检索/抓取工具按只读并行调度,避免被当成写工具串行排队。"""
+    try:
+        import app.services.agent_loop_v2 as loop_module
+    except Exception:  # noqa: BLE001
+        return
+    if getattr(loop_module, "_ihui_bench_readonly_installed", False):
+        return
+    original = loop_module.is_readonly_tool
+
+    def _readonly(name: str) -> bool:
+        lowered = str(name or "").lower()
+        if lowered in {"search_engine_query", "fetch_url_content"}:
+            return True
+        return bool(original(name))
+
+    loop_module.is_readonly_tool = _readonly
+    loop_module._ihui_bench_readonly_installed = True
+
+
 async def run_web_search_suite(
     cases: list[dict[str, Any]],
     llm: Any,
@@ -2363,6 +2518,7 @@ async def run_web_search_suite(
     concurrency: int = 1,
 ) -> dict[str, Any]:
     """按顺序/有限并发跑 web_search 题;每跑一题刷新 partial 文件,连续供给失败达到阈值即中止。"""
+    _install_bench_readonly_policy()
     started = time.time()
     out_path = str(results_out) if results_out else ""
     if concurrency > 1 and len(cases) > 1:

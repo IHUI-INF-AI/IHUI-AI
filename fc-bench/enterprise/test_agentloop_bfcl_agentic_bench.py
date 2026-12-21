@@ -1218,4 +1218,54 @@ def test_run_agent_messages_binds_affinity_session_and_resets(monkeypatch):
     assert out["final_text"] == "ok"
     assert seen == ["bfcl-case-42"]
     assert mt._BENCH_AFFINITY_SESSION.get() == ""
+
+
+def test_run_agent_messages_max_iterations_is_model_failure_not_supply(monkeypatch):
+    from types import SimpleNamespace
+
+    import app.services.agent_loop_v2 as alv2
+
+    class _ExhaustedLoop:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def run(self, messages):
+            return SimpleNamespace(
+                success=False,
+                stop_reason="max_iterations",
+                error="达到最大迭代数 3",
+                final_response="",
+                iterations=[],
+            )
+
+    monkeypatch.setattr(alv2, "AgentLoopV2", _ExhaustedLoop)
+    out = asyncio.run(
+        ab.run_agent_messages(
+            object(), [], [[{"role": "user", "content": "loop"}]], max_iterations=3
+        )
+    )
+    assert out["final_text"] == ""
+    assert out["stop_reason"] == "max_iterations"
+    assert ab._is_supply_error(out.get("stop_reason", "")) is False
+
+
+def test_run_with_wall_timeout_returns_value_and_hard_times_out():
+    import time
+
+    assert ab._run_with_wall_timeout(lambda: 42, 1.0) == 42
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        ab._run_with_wall_timeout(lambda: time.sleep(0.6), 0.05)
+    assert time.monotonic() - started < 0.4
+
+
+def test_default_fetch_url_wall_timeout_is_not_cached(monkeypatch):
+    import time
+
+    monkeypatch.setenv("IHUI_EVAL_WEB_FETCH_TIMEOUT_S", "0.05")
+    monkeypatch.setattr(ab, "_default_fetch_url_uncached", lambda url: (time.sleep(0.6), "late")[1])
+    ab._FETCH_URL_CACHE.clear()
+    with pytest.raises(TimeoutError):
+        ab.default_fetch_url("https://slow.test/page")
+    assert "https://slow.test/page" not in ab._FETCH_URL_CACHE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

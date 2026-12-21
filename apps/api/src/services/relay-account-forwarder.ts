@@ -2237,7 +2237,11 @@ export async function probeAccountPoolCapacity(
 export async function forwardToAccountPool(
   req: UpstreamForwardRequest,
   rawModel: string,
-  options?: { middlewareState?: Record<string, unknown>; caller?: RelayMiddlewareCaller },
+  options?: {
+    middlewareState?: Record<string, unknown>
+    caller?: RelayMiddlewareCaller
+    busyRetryCount?: number
+  },
 ): Promise<ForwardResult> {
   try {
     if (req.endpoint && req.endpoint !== 'chat') return null // 账号池仅 chat
@@ -2287,6 +2291,7 @@ export async function forwardToAccountPool(
       : []
     const middlewareState: Record<string, unknown> = options?.middlewareState ?? {}
     const middlewareCaller = options?.caller ?? req.caller
+    let attemptedAny = false
 
     for (const row of candidates) {
       const adapter = getRelayAdapter(row.providerCode)
@@ -2401,6 +2406,7 @@ export async function forwardToAccountPool(
         if (globalHandle) void globalHandle.release()
       }
       const proxy = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })
+      attemptedAny = true
       let attempt: AccountAttempt
       try {
         attempt = await attemptWithAccount(adapter, row, attemptReq, rawModel, {
@@ -2535,6 +2541,28 @@ export async function forwardToAccountPool(
         ok: false,
         latencyMs: 0,
       })
+    }
+    // 全候选都只是被本池并发闸挡下(未真正发起上游请求)时，短暂等待后重选，
+    // 避免共享账号池在评测/生产并发叠加时把瞬时满载直接放大成 502。
+    if (
+      !attemptedAny &&
+      req.signal?.aborted !== true &&
+      /并发已达上限/.test(lastError)
+    ) {
+      const retries = options?.busyRetryCount ?? 0
+      const maxRetries = Math.max(
+        0,
+        Number(process.env.IHUI_ACCOUNT_POOL_BUSY_WAIT_RETRIES ?? 20),
+      )
+      if (retries < maxRetries) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 700 + Math.floor(Math.random() * 500)),
+        )
+        return forwardToAccountPool(req, rawModel, {
+          ...options,
+          busyRetryCount: retries + 1,
+        })
+      }
     }
     return {
       ok: false,
