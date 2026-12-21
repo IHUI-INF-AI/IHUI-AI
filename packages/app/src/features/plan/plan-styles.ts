@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { BUTTON_DISABLED_OPACITY, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * Plan 域语义色板基档(与 web 端 plan 组件 slate/blue/emerald/amber/rose 同源,
@@ -239,7 +239,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
+    btnDisabled: { opacity: 0.5 },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     input: {
       borderWidth: STROKE_WIDTH.hairline,
@@ -299,7 +299,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    iconBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
+    iconBtnDisabled: { opacity: 0.3 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     chip: {
       paddingHorizontal: rnSpacing['sm-loose'],

@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 「试卷介绍」共享屏样式表(web + 小程序;RN 无此屏)。数值/圆角/CTA 均走 design-tokens 角色档。 */
 export function createExamIntroStyles(tk: AppThemeTokens) {
@@ -118,7 +118,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     },
     historyScoreDanger: { color: tk.danger.deepText },
     startBtn: {},
-    startBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
+    startBtnDisabled: { opacity: 0.6 },
     startText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

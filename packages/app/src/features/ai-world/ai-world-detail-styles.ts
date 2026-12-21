@@ -74,8 +74,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     },
     // 配对前景键必须与底键同前缀(favBtnActive × favBtnActiveText),门 83 R3 才认得到兄弟对
     favBtnActiveText: { color: tk.brand.ctaForeground },
-    // 收藏按钮 pending 已由共享 Button disabled 统一 0.5；文本不再叠透明度，避免叠乘成 0.3。
-    favBtnTextPending: {},
+    favBtnTextPending: { opacity: 0.6 },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.md },
     metaChip: {
       flexDirection: 'row',

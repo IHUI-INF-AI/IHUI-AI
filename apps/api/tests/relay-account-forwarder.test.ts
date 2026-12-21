@@ -138,6 +138,7 @@ vi.mock('node:dns/promises', () => ({
 
 import {
   forwardToAccountPool,
+  poolModelMatchKeys,
   setRelaySocketFactory,
   __test__ as F,
   type ToolCallSlot,
@@ -1626,6 +1627,21 @@ describe('relay-pool-model-health 被动信号接线', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(third?.ok).toBe(false)
     if (third && !third.ok) expect(third.reason).toContain('并发已达上限(2)')
+  })
+})
+
+describe('账号池模型名等价键(2026-12-21)', () => {
+  it('裸名同时匹配带 -official 的平台拼法,反向亦然', () => {
+    expect(poolModelMatchKeys('deepseek-v4-pro')).toEqual([
+      'deepseek-v4-pro',
+      'deepseek-v4-pro-official',
+    ])
+    expect(poolModelMatchKeys('DeepSeek-V4-Pro-Official')).toEqual([
+      'deepseek-v4-pro-official',
+      'deepseek-v4-pro',
+    ])
+    expect(poolModelMatchKeys('  glm-5.4  ')).toEqual(['glm-5.4', 'glm-5.4-official'])
+    expect(poolModelMatchKeys('')).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
