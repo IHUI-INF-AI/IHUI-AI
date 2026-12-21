@@ -19,6 +19,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { BrandHero, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     backgroundColor: tokens.surface.inputBg,
   },
-  textarea: { minHeight: 180, lineHeight: 21 },
+  textarea: { minHeight: 180, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

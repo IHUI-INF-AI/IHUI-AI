@@ -207,6 +207,13 @@ export const RN_FONT_FAMILIES = {
 } as const
 
 /**
+ * RN / 共享屏多行输入框行高单一源。
+ * 14px 正文按 1.5 倍行高取 21，连续输入中文比单行正文(20)略松；
+ * 多行输入页面统一引用本常量，禁止再写 `lineHeight: 21` 字面量。
+ */
+export const RN_TEXTAREA_LINE_HEIGHT = 21
+
+/**
  * RN / 共享包侧消费入口:Text style 里写 `{ ...rnType.body }`。
  *
  * ⚠️ 形状纪律(2026-11-28 H5 实拍补):`rnType` 必须直接产出 RN style 键
@@ -310,6 +317,8 @@ export const TYPE_TRACKING = {
   display: -0.3,
   /** 区段标题 / 卡片标题 / 页头标题:16-18px 轻收 */
   title: -0.2,
+  /** 输入区底栏提示 / 关闭文字:小字号轻外放 */
+  field: 0.2,
   /** 弱层级小标签(抽屉日期分组等):微外放 */
   group: 0.3,
   /** 西文全大写小标签 / 分区标签 / 序号 / 欢迎语:轻外放 */

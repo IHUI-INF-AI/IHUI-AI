@@ -412,7 +412,7 @@ function Pager({
         <Button
           variant="outline"
           size="mini"
-          style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
+          style={styles.pagerBtn}
           accessibilityRole="button"
           disabled={page <= 1}
           onPress={() => onPage(page - 1)}
@@ -423,7 +423,7 @@ function Pager({
         <Button
           variant="outline"
           size="mini"
-          style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
+          style={styles.pagerBtn}
           accessibilityRole="button"
           disabled={page >= totalPages}
           onPress={() => onPage(page + 1)}

@@ -14,7 +14,7 @@
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Loading } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, FONT_WEIGHTS, TYPE_TRACKING } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_TEXT_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../theme/active-tokens'
 import type { InputAreaProps } from './InputArea'
@@ -128,8 +128,7 @@ const ROW_GAP = rnSpacing.md
 const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX
 const ICON_BUTTON_SIZE = 44
 const ICON_BUTTON_EMOJI_SIZE = ICON_SIZES.lg
-/** 字距不是尺寸(守门 128 因键名含 spacing 会把它计入读数),不进几何表,登记为读数噪音。 */
-const LABEL_LETTER_SPACING = 0.2
+/** 字距统一取设计令牌 TYPE_TRACKING.field(0.2，小字号底栏提示字轻外放)。 */
 
 const EMPTY_ACTIONS: ReadonlyArray<BottomActionBarAction> = []
 
@@ -293,7 +292,7 @@ const styles = StyleSheet.create({
     fontSize: ACTION_BUTTON_FONT_SIZE,
     lineHeight: ACTION_BUTTON_FONT_SIZE + 4,
     fontWeight: FONT_WEIGHTS.medium,
-    letterSpacing: LABEL_LETTER_SPACING,
+    letterSpacing: TYPE_TRACKING.field,
     color: tokens.brand.ctaForeground,
     textAlign: 'center',
   } as TextStyle,
@@ -305,7 +304,7 @@ const styles = StyleSheet.create({
     fontSize: ACTION_BUTTON_FONT_SIZE,
     lineHeight: ACTION_BUTTON_FONT_SIZE + 4,
     fontWeight: FONT_WEIGHTS.medium,
-    letterSpacing: LABEL_LETTER_SPACING,
+    letterSpacing: TYPE_TRACKING.field,
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,

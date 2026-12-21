@@ -256,8 +256,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    reportActionDisabled: { opacity: 0.45 },
-    reportActionText: {
+        reportActionText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,

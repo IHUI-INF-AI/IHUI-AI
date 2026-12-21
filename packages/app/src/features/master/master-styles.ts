@@ -192,8 +192,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderColor: tk.line.selected,
       },
       sendButton: { width: rnControlHeight.medium },
-      sendButtonDisabled: { opacity: 0.4 },
-      sendButtonText: {
+            sendButtonText: {
         fontSize: rnType.bodySm.size,
         lineHeight: rnType.bodySm.lineHeight,
         fontWeight: FONT_WEIGHTS.bold,

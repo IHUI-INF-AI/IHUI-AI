@@ -225,7 +225,7 @@ export function ChatActionBar({
             <OptionChip
               role="tab"
               key={tg.key}
-              style={[styles.toggleChip, tg.disabled && styles.disabled]}
+              style={styles.toggleChip}
               selected={tg.active === true}
               onPress={() => onToggle?.(tg.key)}
               disabled={tg.disabled === true}
@@ -425,6 +425,5 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
-    disabled: { opacity: 0.4 },
-  })
+    })
 }

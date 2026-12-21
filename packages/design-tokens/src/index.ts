@@ -275,6 +275,7 @@ export {
   FONT_WEIGHTS,
   FONT_STYLES,
   RN_FONT_FAMILIES,
+  RN_TEXTAREA_LINE_HEIGHT,
   rnType,
   taroType,
   rnTypeFor,
