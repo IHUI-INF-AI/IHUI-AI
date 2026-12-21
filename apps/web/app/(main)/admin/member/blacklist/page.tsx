@@ -210,7 +210,7 @@ export default function AdminMemberBlacklistPage() {
           wrapperClassName="w-full max-w-xs"
         />
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className={selectClass} aria-label="类型">
+          <SelectTrigger className={selectClassCompactAuto} aria-label="类型">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -106,7 +106,7 @@ export default function I18nComparePage() {
               <NativeSelect
                 value={left}
                 onChange={(e) => setLeft(e.target.value)}
-                className={selectClass}
+                className={selectClassNarrow}
               >
                 {LOCALES.map((l) => (
                   <option key={l.value} value={l.value}>
@@ -121,7 +121,7 @@ export default function I18nComparePage() {
               <NativeSelect
                 value={right}
                 onChange={(e) => setRight(e.target.value)}
-                className={selectClass}
+                className={selectClassNarrow}
               >
                 {LOCALES.map((l) => (
                   <option key={l.value} value={l.value}>
