@@ -41,6 +41,10 @@ import {
   getConversationImportHistory,
   parseConversationImport,
 } from '@ihui/api-client';
+import {
+  CONVERSATION_IMPORT_EXTENSIONS,
+  CONVERSATION_IMPORT_MAX_FILE_SIZE,
+} from '@ihui/shared/import-analysis/source-catalog'
 import { formatTime } from './import.js';
 import { t } from '../i18n/index.js';
 
@@ -67,33 +71,33 @@ const SESSION_SOURCE_CONFIG: Record<ConversationImportSource, SessionSourceConfi
   claude_code: {
     label: 'Claude Code',
     description: t('cliImportSessions.sourceClaude'),
-    extensions: ['.jsonl', '.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.claude_code,
     roots: () => [path.join(os.homedir(), '.claude', 'projects')],
   },
   codex: {
     label: 'Codex CLI',
     description: t('cliImportSessions.sourceCodex'),
-    extensions: ['.jsonl', '.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.codex,
     roots: () => [path.join(os.homedir(), '.codex', 'sessions')],
   },
   cursor: {
     label: 'Cursor',
     description: t('cliImportSessions.sourceCursor'),
     // 与 ai-service 路由白名单一致:三种库后缀同义,agent-transcripts 是 .jsonl
-    extensions: ['.json', '.jsonl', '.vscdb', '.db', '.sqlite'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.cursor,
     roots: () => [path.join(cursorStorageParent(), 'Cursor', 'User', 'globalStorage')],
   },
   aider: {
     label: 'Aider',
     description: t('cliImportSessions.sourceAider'),
-    extensions: ['.md', '.json', '.jsonl'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.aider,
     roots: () => [process.cwd()],
   },
   chatgpt: {
     label: 'ChatGPT',
     description: t('cliImportSessions.sourceChatgpt'),
     // ChatGPT 网页版「导出数据」是单文件 conversations.json,官方落点为浏览器下载目录
-    extensions: ['.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.chatgpt,
     namePattern: /^conversations\.json$/i,
     roots: () => [path.join(os.homedir(), 'Downloads')],
   },
@@ -102,7 +106,7 @@ const SESSION_SOURCE_CONFIG: Record<ConversationImportSource, SessionSourceConfi
     description: t('cliImportSessions.sourceClaudeAi'),
     // Claude.ai 导出解包后是含 conversation-*.json 多文件的目录,同样常见于下载目录;
     // 逐文件上传解析(一次一个),与 ai-service 侧单文件解析器口径一致
-    extensions: ['.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.claude_ai,
     namePattern: /^conversation-.+\.json$/i,
     roots: () => [path.join(os.homedir(), 'Downloads')],
   },
@@ -110,7 +114,7 @@ const SESSION_SOURCE_CONFIG: Record<ConversationImportSource, SessionSourceConfi
     label: 'WeChat',
     description: t('cliImportSessions.sourceWechat'),
     // 微信导出物后缀与其余四源完全不同(归档包 + 纯文本),不是 jsonl/sqlite 家族
-    extensions: ['.zip', '.txt'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.wechat,
     // 微信没有固定的本地导出目录:官方客户端不提供聊天记录导出,产物一律来自
     // 第三方工具(留痕/WeChatMsg 等)或用户手工另存,落盘位置完全由用户当时的选择决定,
     // 没有任何可预测的默认路径可扫。这里刻意返回空数组而不是猜「下载/文件接收」目录 ——
@@ -145,7 +149,7 @@ function cursorStorageParent(): string {
 }
 
 /** 上传预校验上限:与 Web 端同口径 20MB(超大导出先本地拦,省一次往返) */
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE;
 const DEFAULT_DISCOVER_LIMIT = 20;
 /** 目录遍历上限:codex 的 sessions/YYYY/MM/DD 需要 3 层目录 + 文件本体 */
 const MAX_WALK_DEPTH = 4;

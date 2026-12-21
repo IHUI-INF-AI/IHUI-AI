@@ -397,7 +397,7 @@ export function HomeCapabilityAtlas() {
                           prefetch={false}
                           title={`${item.name}：${item.desc}`}
                           {...bindHover(item, domain.id)}
-                          className={`inline-block rounded-md px-0.5 py-0.5 text-label leading-4 text-foreground/85 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus min-[800px]:px-1 ${accent.pill}`}
+                          className={`inline-block rounded-md px-0.5 py-0.5 text-label leading-4 text-foreground/85 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus min-[1100px]:px-1 ${accent.pill}`}
                         >
                           {item.name}
                         </Link>

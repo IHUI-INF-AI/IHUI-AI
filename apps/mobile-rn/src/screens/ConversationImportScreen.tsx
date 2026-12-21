@@ -33,6 +33,10 @@ import {
 import { useHostPorts } from '../host/use-host-ports'
 import { apiFailureToText } from '@ihui/shared/utils'
 import type { ImportSource } from '@ihui/shared/import-analysis'
+import {
+  CONVERSATION_IMPORT_EXTENSIONS,
+  CONVERSATION_IMPORT_MAX_FILE_SIZE,
+} from '@ihui/shared/import-analysis/source-catalog'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -43,7 +47,7 @@ import { CliImportPanel } from './CliImportPanel'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'ConversationImport'>
 
 /** 客户端预校验上限:与 web 端 / ai-service 解析上限一致 20MB */
-const MAX_IMPORT_FILE_SIZE = 20 * 1024 * 1024
+const MAX_IMPORT_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 /** 解析为同步阻塞调用(ai-service 逐行读导出文件),放宽 fetchApi 默认 30s 超时 */
 const PARSE_TIMEOUT_MS = 120_000
 
@@ -84,17 +88,8 @@ const IMPORT_SOURCES: ReadonlyArray<{
  * 各来源可选后缀 —— 必须与 ai-service 路由白名单 + 解析器分派一致,
  * 否则用户选到一个必被服务端 400 的文件(且无后缀文件名会被直接拒)。
  */
-const ALLOWED_EXTENSIONS: Record<ConversationImportSource, readonly string[]> = {
-  claude_code: ['.jsonl', '.json'],
-  codex: ['.jsonl', '.json'],
-  cursor: ['.json', '.jsonl', '.vscdb', '.db', '.sqlite'],
-  aider: ['.md', '.json', '.jsonl'],
-  // E2 两源只吃解包后的单个 conversations.json / conversation-*.json(importers 解析器口径)
-  chatgpt: ['.json'],
-  claude_ai: ['.json'],
-  // 微信导出物是归档包/纯文本,与其余四源的 jsonl/sqlite 家族完全不同
-  wechat: ['.zip', '.txt'],
-}
+const ALLOWED_EXTENSIONS: Record<ConversationImportSource, readonly string[]> =
+  CONVERSATION_IMPORT_EXTENSIONS
 
 function hasAllowedName(name: string | undefined, source: ConversationImportSource): boolean {
   if (!name) return false

@@ -18,9 +18,13 @@ import type {
   ParsedImportConversation,
 } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
+import {
+  CONVERSATION_IMPORT_EXTENSIONS,
+  CONVERSATION_IMPORT_MAX_FILE_SIZE,
+} from '@ihui/shared/import-analysis/source-catalog'
 
 /** 客户端预校验上限:与 api 侧 PARSE_UPLOAD_MAX_BYTES / ai-service 上传上限同值(20MiB) */
-export const MAX_IMPORT_FILE_SIZE = 20 * 1024 * 1024
+export const MAX_IMPORT_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 
 /** 来源目录:label/hint 走 i18n,extensions 是**客户端预校验**用的后缀白名单 */
 export interface ImportSourceSpec {
@@ -35,32 +39,32 @@ export const IMPORT_SOURCES: readonly ImportSourceSpec[] = [
     value: 'claude_code',
     labelKey: 'conversationImport.sourceClaudeCode',
     hintKey: 'conversationImport.sourceClaudeCodeHint',
-    extensions: ['.jsonl', '.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.claude_code,
   },
   {
     value: 'codex',
     labelKey: 'conversationImport.sourceCodex',
     hintKey: 'conversationImport.sourceCodexHint',
-    extensions: ['.jsonl', '.json'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.codex,
   },
   {
     value: 'cursor',
     labelKey: 'conversationImport.sourceCursor',
     hintKey: 'conversationImport.sourceCursorHint',
-    extensions: ['.json', '.jsonl', '.vscdb', '.db', '.sqlite'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.cursor,
   },
   {
     value: 'aider',
     labelKey: 'conversationImport.sourceAider',
     hintKey: 'conversationImport.sourceAiderHint',
-    extensions: ['.md', '.json', '.jsonl'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.aider,
   },
   {
     // 微信导出物是归档包/纯文本,与其余四源的 jsonl/sqlite 家族完全不同(与 web/RN 同口径)
     value: 'wechat',
     labelKey: 'conversationImport.sourceWechat',
     hintKey: 'conversationImport.sourceWechatHint',
-    extensions: ['.zip', '.txt'],
+    extensions: CONVERSATION_IMPORT_EXTENSIONS.wechat,
   },
 ]
 

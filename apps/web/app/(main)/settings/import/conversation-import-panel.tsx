@@ -64,6 +64,10 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { formatSpeakerList, readImportProvenance } from '@ihui/shared/import-analysis'
+import {
+  CONVERSATION_IMPORT_ACCEPT,
+  CONVERSATION_IMPORT_MAX_FILE_SIZE,
+} from '@ihui/shared/import-analysis/source-catalog'
 import { formatSize } from './helpers'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -92,40 +96,40 @@ const IMPORT_SOURCES: Array<{
     value: 'claude_code',
     labelKey: 'sourceClaudeCode',
     hintKey: 'sourceClaudeCodeHint',
-    accept: '.jsonl,.json',
+    accept: CONVERSATION_IMPORT_ACCEPT.claude_code,
   },
   {
     value: 'codex',
     labelKey: 'sourceCodex',
     hintKey: 'sourceCodexHint',
-    accept: '.jsonl,.json',
+    accept: CONVERSATION_IMPORT_ACCEPT.codex,
   },
   {
     // Cursor 现代版正文在 state.vscdb(SQLite)里,三种库后缀同义;cursor-agent 转写是 .jsonl
     value: 'cursor',
     labelKey: 'sourceCursor',
     hintKey: 'sourceCursorHint',
-    accept: '.json,.jsonl,.vscdb,.db,.sqlite',
+    accept: CONVERSATION_IMPORT_ACCEPT.cursor,
   },
   {
     value: 'aider',
     labelKey: 'sourceAider',
     hintKey: 'sourceAiderHint',
-    accept: '.md,.json,.jsonl',
+    accept: CONVERSATION_IMPORT_ACCEPT.aider,
   },
   {
     // ChatGPT 网页版「导出数据」单文件,固定名 conversations.json
     value: 'chatgpt',
     labelKey: 'sourceChatgpt',
     hintKey: 'sourceChatgptHint',
-    accept: '.json',
+    accept: CONVERSATION_IMPORT_ACCEPT.chatgpt,
   },
   {
     // Claude.ai 导出解包后为目录内多个 conversation-*.json,一次上传一个
     value: 'claude_ai',
     labelKey: 'sourceClaudeAi',
     hintKey: 'sourceClaudeAiHint',
-    accept: '.json',
+    accept: CONVERSATION_IMPORT_ACCEPT.claude_ai,
   },
   {
     // 微信导出物是归档包/纯文本,与其余四源的 jsonl/sqlite 家族完全不同。
@@ -133,12 +137,12 @@ const IMPORT_SOURCES: Array<{
     value: 'wechat',
     labelKey: 'sourceWechat',
     hintKey: 'sourceWechatHint',
-    accept: '.zip,.txt',
+    accept: CONVERSATION_IMPORT_ACCEPT.wechat,
   },
 ]
 
 /** 客户端预校验的文件大小上限:20MB */
-const MAX_FILE_SIZE = 20 * 1024 * 1024
+const MAX_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 
 /** 历史记录状态 → i18n key(未知状态回退显示原文) */
 const HISTORY_STATUS_KEY: Record<string, string> = {
