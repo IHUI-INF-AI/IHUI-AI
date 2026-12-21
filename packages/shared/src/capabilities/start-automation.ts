@@ -15,6 +15,7 @@
  *  - 一次性计划按 Asia/Shanghai 墙钟计算，输出 UTC ISO，避免宿主时区漂移。
  */
 
+import { makeDateTimePartReader } from '../utils/date-utils'
 import { padNumber } from '../utils/pad'
 
 export type StartAutomationScheduleType = 'once' | 'recurring'
@@ -80,7 +81,7 @@ function zonedParts(date: Date, timeZone: string): ZonedParts {
     minute: '2-digit',
   })
   const parts = formatter.formatToParts(date)
-  const read = (type: string): number => Number(parts.find((part) => part.type === type)?.value)
+  const read = makeDateTimePartReader(parts)
   return {
     year: read('year'),
     month: read('month'),

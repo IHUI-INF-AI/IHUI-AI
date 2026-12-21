@@ -69,6 +69,13 @@ export function nowIso(): string {
   return new Date().toISOString()
 }
 
+/** 从 Intl.DateTimeFormat#formatToParts 结果中按类型读取数值时间部件。 */
+export function makeDateTimePartReader(
+  parts: Intl.DateTimeFormatPart[],
+): (type: string) => number {
+  return (type: string): number => Number(parts.find((part) => part.type === type)?.value)
+}
+
 export function formatDate(
   input: string | number | Date | null | undefined,
   locale = 'zh-CN',

@@ -18,6 +18,7 @@
  */
 
 import { errorCodeOf as readFailureCode } from '@ihui/shared/utils/error-code'
+import { nowIso } from '@ihui/shared/utils/date-utils'
 import type { FastifyRequest } from 'fastify'
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -517,7 +518,7 @@ class SpecService {
     }
 
     // date
-    const date = new Date().toISOString().slice(0, 10)
+    const date = nowIso().slice(0, 10)
 
     // version + project
     let version = '1.0.0'
@@ -831,7 +832,7 @@ class SpecService {
     format: string
   }): Promise<SpecGenerateFromRequirementResult> {
     const { requirement, format } = input
-    const timestamp = new Date().toISOString().slice(0, 10)
+    const timestamp = nowIso().slice(0, 10)
     const requirementPreview =
       requirement.length > 500 ? requirement.slice(0, 500) + '...' : requirement
 
@@ -942,7 +943,7 @@ ${requirementPreview}
     // 写入分支文件(即使 baseSpec 为空也写入,前端可后续编辑)
     await writeFile(branchFile, baseSpec, 'utf-8')
 
-    const now = new Date().toISOString()
+    const now = nowIso()
     const branch: SpecBranch = {
       specId: scopeHash,
       name: input.branchName,
@@ -1200,7 +1201,7 @@ ${requirementPreview}
     const pipelineId = randomUUID().slice(0, 8)
     const backupDir = join(root, '.ihui-agent', 'specs', 'backups', pipelineId)
     const stages: SpecPipelineStage[] = []
-    const now = () => new Date().toISOString()
+    const now = () => nowIso()
 
     // 阶段 1: apply_spec — 保存 spec 文件 + 备份原文件
     const stage1Start = now()
