@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-dock-extensions-list"
+description = "Enables the embedded_browser_dock_extensions_list command without any pre-configured scope."
+commands.allow = ["embedded_browser_dock_extensions_list"]
+
+[[permission]]
+identifier = "deny-embedded-browser-dock-extensions-list"
+description = "Denies the embedded_browser_dock_extensions_list command without any pre-configured scope."
+commands.deny = ["embedded_browser_dock_extensions_list"]

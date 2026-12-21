@@ -91,6 +91,24 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "history",
     // 跨域 iframe：列出页面所有框架（含 frameId）、在指定框架内操作。
     "frames",
+    // 2026-12-21 原生浏览器能力补齐：标签管理等、身份容器、缩放/查找/阅读/翻译、导出 PDF、
+    // 页面源码/保存、下载管理、站点权限/单站数据清理、扩展管理、移动版切换。
+    "tabs",
+    "containers",
+    "zoom",
+    "find",
+    "reader",
+    "translate",
+    "print",
+    "print_pdf",
+    "page_source",
+    "save_page",
+    "downloads",
+    "permissions",
+    "clear_data",
+    "extensions",
+    "site_mode",
+    "network",
 ];
 
 fn action_enabled() -> bool {
@@ -492,6 +510,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "get_attribute"
             | "console_messages"
             | "network_requests"
+            | "page_source"
     )
 }
 
@@ -2939,6 +2958,381 @@ async fn embedded_browser_agent_inner(
             handle_sentinel(app.clone(), SentinelAction::Home).await;
             Ok(json!({"ok": true, "action": "home", "window": embedded_browser_state(app.clone())}))
         }
+        "tabs" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
+            let tab_id = p_u64(&params, "tabId")
+                .or_else(|| p_u64(&params, "index").and_then(|i| dock::tab_id_at(&app, i as usize)))
+                .or_else(|| dock::state_json(&app).get("active").and_then(Value::as_u64));
+            match op.as_str() {
+                "list" => Ok(json!({
+                    "ok": true,
+                    "action": "tabs",
+                    "operation": "list",
+                    "window": dock::state_json(&app),
+                    "matches": dock::search_tabs(&app, ""),
+                })),
+                "search" => {
+                    let q = p_str(&params, "query").unwrap_or_default();
+                    let matches = dock::search_tabs(&app, &q);
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "search", "query": q, "matches": matches}))
+                }
+                "new" => {
+                    let url = p_str(&params, "url");
+                    let container = p_str(&params, "container");
+                    let app2 = app.clone();
+                    let value = tauri::async_runtime::spawn_blocking(move || {
+                        dock::new_tab_in_container(&app2, url, container)
+                    })
+                    .await
+                    .map_err(|e| format!("新建标签任务失败: {e}"))??;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "new", "window": value}))
+                }
+                "switch" => {
+                    let id = tab_id.ok_or_else(|| "tabs switch 需要 tabId 或 index".to_string())?;
+                    if dock_tabs {
+                        dock::switch_tab(&app, id)?;
+                    } else {
+                        handle_sentinel(app.clone(), SentinelAction::Switch(id)).await;
+                    }
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "switch", "tabId": id, "window": dock::state_json(&app)}))
+                }
+                "close" => {
+                    let id = tab_id.ok_or_else(|| "tabs close 需要 tabId 或 index".to_string())?;
+                    dock::close_tab(&app, id)?;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "close", "tabId": id, "window": dock::state_json(&app)}))
+                }
+                "reopen" => {
+                    let app2 = app.clone();
+                    let value = tauri::async_runtime::spawn_blocking(move || dock::reopen_closed_tab(&app2))
+                        .await
+                        .map_err(|e| format!("重新打开标签任务失败: {e}"))??;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "reopen", "window": value}))
+                }
+                "duplicate" => {
+                    let app2 = app.clone();
+                    let value = tauri::async_runtime::spawn_blocking(move || dock::duplicate_tab(&app2, tab_id))
+                        .await
+                        .map_err(|e| format!("复制标签任务失败: {e}"))??;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "duplicate", "window": value}))
+                }
+                "close_others" => {
+                    let keep = p_u64(&params, "tabId");
+                    let value = dock::close_other_tabs(&app, keep)?;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "close_others", "window": value}))
+                }
+                "close_right" => {
+                    let from = p_u64(&params, "tabId");
+                    let value = dock::close_tabs_to_right(&app, from)?;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "close_right", "window": value}))
+                }
+                "mute" | "unmute" | "toggle-mute" | "pin" | "unpin" | "toggle-pin" => {
+                    let id = tab_id.ok_or_else(|| format!("tabs {op} 需要 tabId 或 index"))?;
+                    dock::embedded_browser_dock_tab_action(app.clone(), id, op.clone())?;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": op, "tabId": id, "window": dock::state_json(&app)}))
+                }
+                "reorder" => {
+                    let ids: Vec<u64> = params
+                        .get("ids")
+                        .and_then(Value::as_array)
+                        .map(|arr| arr.iter().filter_map(Value::as_u64).collect())
+                        .unwrap_or_default();
+                    if ids.is_empty() {
+                        return Err("tabs reorder 需要 ids 数组（目标顺序的 tabId 列表）".to_string());
+                    }
+                    dock::embedded_browser_dock_reorder_tabs(app.clone(), ids)?;
+                    Ok(json!({"ok": true, "action": "tabs", "operation": "reorder", "window": dock::state_json(&app)}))
+                }
+                other => Err(format!("tabs 不支持的 operation: {other}")),
+            }
+        }
+        "containers" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
+            match op.as_str() {
+                "list" => Ok(json!({"ok": true, "action": "containers", "operation": "list", "data": dock::embedded_browser_dock_containers(app.clone())})),
+                "create" => {
+                    let name = p_str(&params, "name").ok_or_else(|| "containers create 需要 name".to_string())?;
+                    let data = dock::embedded_browser_dock_container_create(app.clone(), name)?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "create", "data": data}))
+                }
+                "rename" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "containers rename 需要 id".to_string())?;
+                    let name = p_str(&params, "name").ok_or_else(|| "containers rename 需要 name".to_string())?;
+                    let data = dock::embedded_browser_dock_container_rename(app.clone(), id, name)?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "rename", "data": data}))
+                }
+                "select" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "containers select 需要 id".to_string())?;
+                    let data = dock::embedded_browser_dock_container_select(app.clone(), id)?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "select", "data": data}))
+                }
+                "delete" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "containers delete 需要 id".to_string())?;
+                    let data = dock::embedded_browser_dock_container_delete(app.clone(), id)?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "delete", "data": data}))
+                }
+                other => Err(format!("containers 不支持的 operation: {other}")),
+            }
+        }
+        "zoom" => {
+            let action_name = p_str(&params, "action").unwrap_or_else(|| "get".to_string());
+            let cmd = if action_name == "set" {
+                let percent = params
+                    .get("percent")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| "zoom set 需要 percent（如 125）".to_string())?;
+                format!("set:{percent}")
+            } else {
+                action_name.clone()
+            };
+            let factor = dock::embedded_browser_dock_zoom(app.clone(), cmd)?;
+            Ok(json!({"ok": true, "action": "zoom", "operation": action_name, "zoom": factor, "percent": (factor * 100.0).round()}))
+        }
+        "find" => {
+            let clear = p_bool(&params, "clear", false);
+            let text = if clear {
+                String::new()
+            } else {
+                p_str(&params, "text").ok_or_else(|| "find 需要 text（清空高亮传 clear=true）".to_string())?
+            };
+            let forward = p_bool(&params, "forward", true);
+            let match_case = p_bool(&params, "matchCase", false);
+            let mut out = dock::embedded_browser_dock_find(app.clone(), text, Some(forward), Some(match_case)).await?;
+            if let Some(obj) = out.as_object_mut() {
+                obj.insert("ok".to_string(), json!(true));
+                obj.insert("action".to_string(), json!("find"));
+            }
+            Ok(out)
+        }
+        "reader" => {
+            let want = params.get("enabled").and_then(Value::as_bool);
+            let dark = params.get("dark").and_then(Value::as_bool);
+            let enabled = dock::embedded_browser_dock_reader_set(app.clone(), want, dark).await?;
+            Ok(json!({"ok": true, "action": "reader", "enabled": enabled}))
+        }
+        "translate" => {
+            let target_lang = p_str(&params, "targetLang");
+            let mut out = dock::embedded_browser_dock_translate_page(app.clone(), target_lang).await?;
+            if let Some(obj) = out.as_object_mut() {
+                obj.insert("ok".to_string(), json!(true));
+                obj.insert("action".to_string(), json!("translate"));
+            }
+            Ok(out)
+        }
+        "print" => {
+            dock::embedded_browser_dock_print(app.clone())?;
+            Ok(json!({"ok": true, "action": "print"}))
+        }
+        "print_pdf" => {
+            let path = p_str(&params, "path").ok_or_else(|| "print_pdf 需要 path".to_string())?;
+            let landscape = params.get("landscape").and_then(Value::as_bool);
+            let print_background = params.get("printBackground").and_then(Value::as_bool);
+            let scale = params.get("scale").and_then(Value::as_f64);
+            let overwrite = params.get("overwrite").and_then(Value::as_bool);
+            let mut out = dock::embedded_browser_dock_print_pdf(
+                app.clone(),
+                path,
+                landscape,
+                print_background,
+                scale,
+                overwrite,
+            )
+            .await?;
+            if let Some(obj) = out.as_object_mut() {
+                obj.insert("action".to_string(), json!("print_pdf"));
+            }
+            Ok(out)
+        }
+        "page_source" => {
+            let source = dock::embedded_browser_dock_page_source(app.clone()).await?;
+            let max_chars = p_u64(&params, "maxChars").unwrap_or(20000).clamp(1, 200000) as usize;
+            let total_chars = source.chars().count();
+            let mut saved_to: Option<String> = None;
+            if let Some(path) = p_str(&params, "saveTo") {
+                let p = std::path::PathBuf::from(path.trim());
+                if path.trim().is_empty() {
+                    return Err("page_source saveTo 路径不能为空".to_string());
+                }
+                if let Some(parent) = p.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                std::fs::write(&p, source.as_bytes())
+                    .map_err(|e| format!("写入页面源码失败: {e}"))?;
+                saved_to = Some(p.to_string_lossy().to_string());
+            }
+            let truncated = total_chars > max_chars;
+            let content: String = if truncated {
+                source.chars().take(max_chars).collect()
+            } else {
+                source.clone()
+            };
+            Ok(json!({
+                "ok": true,
+                "action": "page_source",
+                "url": dock::current_url(&app),
+                "bytes": source.len(),
+                "chars": total_chars,
+                "truncated": truncated,
+                "savedTo": saved_to,
+                "content": content,
+            }))
+        }
+        "save_page" => {
+            let path = p_str(&params, "path").ok_or_else(|| "save_page 需要 path（.mhtml/.mht 保存含资源归档，.html 保存渲染后 HTML）".to_string())?;
+            let message = dock::embedded_browser_dock_save_page(app.clone(), path.clone()).await?;
+            Ok(json!({"ok": true, "action": "save_page", "path": path, "message": message}))
+        }
+        "downloads" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
+            match op.as_str() {
+                "list" => {
+                    let data = dock::embedded_browser_dock_downloads(app.clone());
+                    Ok(json!({"ok": true, "action": "downloads", "operation": "list", "data": data}))
+                }
+                "clear" => {
+                    let data = dock::embedded_browser_dock_downloads_clear(app.clone());
+                    Ok(json!({"ok": true, "action": "downloads", "operation": "clear", "data": data}))
+                }
+                "pause" | "resume" | "cancel" => {
+                    let id = p_str(&params, "id").ok_or_else(|| format!("downloads {op} 需要 id"))?;
+                    let data = dock::embedded_browser_dock_download_action(app.clone(), id, op.clone())?;
+                    Ok(json!({"ok": true, "action": "downloads", "operation": op, "data": data}))
+                }
+                "open" | "reveal" => {
+                    let path = p_str(&params, "path").ok_or_else(|| format!("downloads {op} 需要 path"))?;
+                    if op == "open" {
+                        dock::embedded_browser_dock_open_download(path)?;
+                    } else {
+                        dock::embedded_browser_dock_reveal_download(path)?;
+                    }
+                    Ok(json!({"ok": true, "action": "downloads", "operation": op}))
+                }
+                other => Err(format!("downloads 不支持的 operation: {other}")),
+            }
+        }
+        "permissions" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
+            match op.as_str() {
+                "list" => {
+                    let data = dock::embedded_browser_dock_permissions(app.clone());
+                    Ok(json!({"ok": true, "action": "permissions", "operation": "list", "data": data}))
+                }
+                "set" => {
+                    let origin = p_str(&params, "origin").filter(|s| !s.trim().is_empty()).unwrap_or_else(|| dock::current_origin(&app));
+                    if origin.is_empty() {
+                        return Err("permissions set 需要 origin（当前没有活动站点）".to_string());
+                    }
+                    let kind = p_str(&params, "kind").ok_or_else(|| "permissions set 需要 kind（camera/microphone/geolocation/notifications/clipboard/...）".to_string())?;
+                    let allowed = params
+                        .get("allowed")
+                        .and_then(Value::as_bool)
+                        .ok_or_else(|| "permissions set 需要 allowed（true/false）".to_string())?;
+                    dock::embedded_browser_dock_permission_set(app.clone(), origin.clone(), kind.clone(), allowed)?;
+                    Ok(json!({"ok": true, "action": "permissions", "operation": "set", "origin": origin, "kind": kind, "allowed": allowed}))
+                }
+                "clear" => {
+                    let origin = p_str(&params, "origin").filter(|s| !s.trim().is_empty());
+                    dock::embedded_browser_dock_permission_clear(app.clone(), origin.clone())?;
+                    Ok(json!({"ok": true, "action": "permissions", "operation": "clear", "origin": origin}))
+                }
+                "decide" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "permissions decide 需要待处理的请求 id".to_string())?;
+                    let decision = p_str(&params, "decision").ok_or_else(|| "permissions decide 需要 decision（allow-once/always/deny）".to_string())?;
+                    dock::embedded_browser_dock_permission_decide(app.clone(), id.clone(), decision.clone())?;
+                    Ok(json!({"ok": true, "action": "permissions", "operation": "decide", "id": id, "decision": decision}))
+                }
+                other => Err(format!("permissions 不支持的 operation: {other}")),
+            }
+        }
+        "clear_data" => {
+            let target = p_str(&params, "target").unwrap_or_else(|| "site".to_string());
+            let data = match target.as_str() {
+                "site" => dock::embedded_browser_dock_clear_site_data(app.clone()).await?,
+                "origin" => {
+                    let origin = p_str(&params, "origin").filter(|s| !s.trim().is_empty());
+                    dock::embedded_browser_dock_clear_origin_data(app.clone(), origin).await?
+                }
+                "autofill" => dock::embedded_browser_dock_clear_autofill(app.clone()).await?,
+                other => return Err(format!("clear_data 不支持 target: {other}（可选 site/origin/autofill）")),
+            };
+            Ok(json!({"ok": true, "action": "clear_data", "target": target, "data": data}))
+        }
+        "extensions" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
+            match op.as_str() {
+                "list" => {
+                    let list = dock::embedded_browser_dock_extensions_list(app.clone()).await?;
+                    Ok(json!({"ok": true, "action": "extensions", "operation": "list", "extensions": serde_json::to_value(list).unwrap_or(Value::Null)}))
+                }
+                "add" | "install" => {
+                    let path = p_str(&params, "path").ok_or_else(|| "extensions add 需要本地未打包扩展文件夹 path".to_string())?;
+                    let info = dock::embedded_browser_dock_extension_add(app.clone(), path).await?;
+                    Ok(json!({"ok": true, "action": "extensions", "operation": "add", "extension": serde_json::to_value(info).unwrap_or(Value::Null)}))
+                }
+                "enable" | "disable" => {
+                    let id = p_str(&params, "id").ok_or_else(|| format!("extensions {op} 需要 id"))?;
+                    let enabled = op == "enable";
+                    dock::embedded_browser_dock_extension_set_enabled(app.clone(), id.clone(), enabled).await?;
+                    Ok(json!({"ok": true, "action": "extensions", "operation": op, "id": id, "enabled": enabled}))
+                }
+                "remove" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "extensions remove 需要 id".to_string())?;
+                    dock::embedded_browser_dock_extension_remove(app.clone(), id.clone()).await?;
+                    Ok(json!({"ok": true, "action": "extensions", "operation": "remove", "id": id}))
+                }
+                "open" | "popup" | "options" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "extensions open 需要 id".to_string())?;
+                    let kind = if op == "popup" {
+                        "popup".to_string()
+                    } else if op == "options" {
+                        "options".to_string()
+                    } else {
+                        p_str(&params, "kind").unwrap_or_else(|| "popup".to_string())
+                    };
+                    let data = dock::embedded_browser_dock_extension_open_page(app.clone(), id.clone(), kind.clone()).await?;
+                    Ok(json!({"ok": true, "action": "extensions", "operation": "open", "id": id, "kind": kind, "data": data}))
+                }
+                other => Err(format!("extensions 不支持的 operation: {other}")),
+            }
+        }
+        "site_mode" => {
+            let op = p_str(&params, "operation").unwrap_or_else(|| "get".to_string());
+            match op.as_str() {
+                "get" => {
+                    let data = dock::embedded_browser_dock_get_site_mode(app.clone());
+                    Ok(json!({"ok": true, "action": "site_mode", "operation": "get", "data": data}))
+                }
+                "set" => {
+                    let mobile = params
+                        .get("mobile")
+                        .and_then(Value::as_bool)
+                        .ok_or_else(|| "site_mode set 需要 mobile（true=移动版，false=桌面版）".to_string())?;
+                    let data = dock::embedded_browser_dock_set_site_mode(app.clone(), mobile).await?;
+                    Ok(json!({"ok": true, "action": "site_mode", "operation": "set", "data": data}))
+                }
+                other => Err(format!("site_mode 不支持的 operation: {other}")),
+            }
+        }
+        "network" => {
+            let num = |key: &str| -> Option<u64> {
+                params.get(key).and_then(|v| {
+                    v.as_u64().or_else(|| {
+                        v.as_f64().filter(|n| *n >= 0.0).map(|n| n.round() as u64)
+                    })
+                })
+            };
+            let reset = params.get("reset").and_then(Value::as_bool).unwrap_or(false);
+            let offline = params.get("offline").and_then(Value::as_bool);
+            let data = dock::embedded_browser_dock_network_conditions(
+                app.clone(),
+                offline,
+                num("latencyMs"),
+                num("downloadKBps"),
+                num("uploadKBps"),
+                Some(reset),
+            )
+            .await?;
+            Ok(json!({"ok": true, "action": "network", "data": data}))
+        }
         _ => Err(format!("未实现的内置浏览器动作: {action}")),
     }
 }
@@ -2964,13 +3358,15 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 31);
+        assert_eq!(AGENT_ACTIONS.len(), 48);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
             "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
             "select_option", "get_attribute", "wait_for", "console_messages", "network_requests",
-            "dialog", "upload_file", "drag", "history",
+            "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
+            "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
+            "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -2994,7 +3390,7 @@ mod tests {
         }
         for a in [
             "state", "control", "history", "snapshot", "extract_dom", "get_attribute",
-            "console_messages", "network_requests",
+            "console_messages", "network_requests", "page_source",
         ] {
             assert!(is_readonly_action(a), "{a} 应可在用户接管期间只读观测");
         }

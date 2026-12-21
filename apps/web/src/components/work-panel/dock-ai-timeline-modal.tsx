@@ -4,11 +4,17 @@
 'use client'
 
 import * as React from 'react'
-import { Activity, CheckCircle2, Clock3, History, RefreshCw, X, XCircle } from 'lucide-react'
+import { Activity, CheckCircle2, Clock3, Download, History, RefreshCw, X, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
-import { embeddedBrowserAgent } from '@/lib/tauri-bridge'
+import {
+  embeddedBrowserAgent,
+  isTauri,
+  pickSavePath,
+  saveDockedBrowserBase64,
+} from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -44,8 +50,33 @@ export interface DockAiTimelineModalProps {
   onClose: () => void
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('history')。 */
   loadHistory?: DockAiHistoryLoader
+  /** 测试/宿主注入；默认弹保存对话框写入 JSON 文件（网页端回退为浏览器下载）。 */
+  saveExport?: (fileName: string, json: string) => Promise<string | null>
   /** 打开期间自动刷新间隔（毫秒）；<=0 关闭轮询。 */
   pollMs?: number
+}
+
+async function defaultSaveExport(fileName: string, json: string): Promise<string | null> {
+  if (!isTauri()) {
+    try {
+      const blob = new Blob([json], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      a.click()
+      URL.revokeObjectURL(url)
+      return null
+    } catch (err) {
+      return err instanceof Error ? err.message : String(err)
+    }
+  }
+  const path = await pickSavePath(fileName, [{ name: 'JSON', extensions: ['json'] }])
+  if (!path) return 'canceled'
+  const bytes = new TextEncoder().encode(json)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return await saveDockedBrowserBase64(path, btoa(binary))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -133,6 +164,7 @@ export function DockAiTimelineModal({
   t,
   onClose,
   loadHistory,
+  saveExport,
   pollMs = 2000,
 }: DockAiTimelineModalProps) {
   const loader = React.useMemo<DockAiHistoryLoader>(
@@ -149,6 +181,7 @@ export function DockAiTimelineModal({
   const [refreshing, setRefreshing] = React.useState(false)
   const [loadError, setLoadError] = React.useState<string | null>(null)
   const [onlyFailed, setOnlyFailed] = React.useState(false)
+  const [exporting, setExporting] = React.useState(false)
 
   useDockDialogFocus(panelRef)
 
@@ -200,6 +233,31 @@ export function DockAiTimelineModal({
   const visible = onlyFailed ? newestFirst.filter((item) => item.ok === false) : newestFirst
   const phase = control?.phase ?? 'idle'
 
+  const handleExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        count: newestFirst.length,
+        control,
+        actions: newestFirst,
+      }
+      const fileName = `ihui-ai-timeline-${stamp}.json`
+      const saver = saveExport ?? defaultSaveExport
+      const err = await saver(fileName, JSON.stringify(payload, null, 2))
+      if (err === 'canceled') return
+      if (err) {
+        toast.error(t('aiTimelineExportFailed', { error: err }))
+      } else {
+        toast.success(t('aiTimelineExported', { count: newestFirst.length }))
+      }
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
     <div
@@ -226,6 +284,16 @@ export function DockAiTimelineModal({
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={t('aiTimelineExport')}
+              disabled={exporting || newestFirst.length === 0}
+              onClick={() => void handleExport()}
+            >
+              <Download aria-hidden="true" />
+            </Button>
             <Button
               type="button"
               size="icon-2xs"

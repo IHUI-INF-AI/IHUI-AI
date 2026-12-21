@@ -1969,11 +1969,120 @@ export interface DockedBrowserTab {
   muted?: boolean
   pinned?: boolean
   discarded?: boolean
+  /** 所属身份容器 id（每个容器独立 Cookie / 本地存储） */
+  container?: string
 }
 
-/** 新建停靠标签页(不传 url 则开主页)。 */
-export function dockedBrowserNewTab(url?: string): Promise<string | null> {
-  return invokeDockAction('embedded_browser_dock_new_tab', url ? { url } : undefined)
+/** 身份容器（多账号隔离身份）摘要 */
+export interface DockedBrowserContainer {
+  id: string
+  name: string
+  createdAt: number
+  default?: boolean
+}
+
+export interface DockedBrowserContainersState {
+  active: string
+  containers: DockedBrowserContainer[]
+}
+
+export interface DockedBrowserState {
+  tabs: DockedBrowserTab[]
+  containers: DockedBrowserContainer[]
+  activeContainer: string
+}
+
+/** 新建停靠标签页(不传 url 则开主页；可指定身份容器，不传则落入当前容器)。 */
+export function dockedBrowserNewTab(url?: string, container?: string): Promise<string | null> {
+  const args: Record<string, unknown> = {}
+  if (url) args.url = url
+  if (container) args.container = container
+  return invokeDockAction(
+    'embedded_browser_dock_new_tab',
+    Object.keys(args).length ? args : undefined,
+  )
+}
+
+/** 切到某身份容器后新建标签页（一步到位）。 */
+export function dockedBrowserNewTabInContainer(container: string, url?: string): Promise<string | null> {
+  return dockedBrowserNewTab(url, container)
+}
+
+/** 拉取停靠浏览器完整状态（标签 + 身份容器）。 */
+export async function getDockedBrowserState(): Promise<DockedBrowserState> {
+  if (!isTauri()) return { tabs: [], containers: [], activeContainer: 'default' }
+  try {
+    const r = await invokeDockIpc<DockedBrowserState>('embedded_browser_dock_tabs')
+    return {
+      tabs: r?.tabs ?? [],
+      containers: r?.containers ?? [],
+      activeContainer: r?.activeContainer || 'default',
+    }
+  } catch {
+    return { tabs: [], containers: [], activeContainer: 'default' }
+  }
+}
+
+/** 身份容器列表。 */
+export async function getDockedBrowserContainers(): Promise<DockedBrowserContainersState> {
+  if (!isTauri()) return { active: 'default', containers: [] }
+  try {
+    const r = await invokeDockIpc<DockedBrowserContainersState>('embedded_browser_dock_containers')
+    return { active: r?.active || 'default', containers: r?.containers ?? [] }
+  } catch {
+    return { active: 'default', containers: [] }
+  }
+}
+
+export function dockedBrowserContainerCreate(name: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_container_create', { name })
+}
+
+export function dockedBrowserContainerRename(id: string, name: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_container_rename', { id, name })
+}
+
+export function dockedBrowserContainerSelect(id: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_container_select', { id })
+}
+
+export function dockedBrowserContainerDelete(id: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_container_delete', { id })
+}
+
+export function dockedBrowserReopenClosedTab(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_reopen_closed_tab')
+}
+
+export function dockedBrowserDuplicateTab(id?: number): Promise<string | null> {
+  return invokeDockAction(
+    'embedded_browser_dock_duplicate_tab',
+    id !== undefined ? { id } : undefined,
+  )
+}
+
+export function dockedBrowserCloseOtherTabs(tabId?: number): Promise<string | null> {
+  return invokeDockAction(
+    'embedded_browser_dock_close_other_tabs',
+    tabId !== undefined ? { tabId } : undefined,
+  )
+}
+
+export function dockedBrowserCloseTabsToRight(tabId?: number): Promise<string | null> {
+  return invokeDockAction(
+    'embedded_browser_dock_close_tabs_to_right',
+    tabId !== undefined ? { tabId } : undefined,
+  )
+}
+
+export async function searchDockedBrowserTabs(query: string): Promise<DockedBrowserTab[]> {
+  if (!isTauri()) return []
+  try {
+    const r = await invokeDockIpc<DockedBrowserTab[]>('embedded_browser_dock_search_tabs', { query })
+    return Array.isArray(r) ? r : []
+  } catch {
+    return []
+  }
 }
 
 /** 切换停靠标签页(原生侧 hide/show,页面状态不丢)。 */
@@ -2002,16 +2111,23 @@ export function dockedBrowserPopout(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_popout')
 }
 
-/** 监听停靠标签页列表变化。 */
+/** 监听停靠标签页列表变化（同步带上身份容器与当前容器）。 */
 export async function onDockedBrowserTabs(
-  handler: (tabs: DockedBrowserTab[]) => void,
+  handler: (
+    tabs: DockedBrowserTab[],
+    containers?: DockedBrowserContainer[],
+    activeContainer?: string,
+  ) => void,
 ): Promise<() => void> {
   if (!isTauri()) return () => {}
   try {
     const { listen } = await import('@tauri-apps/api/event')
-    const unlisten = await listen<{ tabs: DockedBrowserTab[] }>(
-      'embedded-browser://dock-tabs',
-      (e) => handler(e.payload?.tabs ?? []),
+    const unlisten = await listen<{
+      tabs: DockedBrowserTab[]
+      containers?: DockedBrowserContainer[]
+      activeContainer?: string
+    }>('embedded-browser://dock-tabs', (e) =>
+      handler(e.payload?.tabs ?? [], e.payload?.containers, e.payload?.activeContainer),
     )
     return unlisten
   } catch (e) {

@@ -5,12 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DockAiTimelineModal } from '../dock-ai-timeline-modal'
 
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+
 const t = (key: string, values?: Record<string, string | number>): string => {
   const map: Record<string, string> = {
     aiTimelineOpen: 'AI 操作记录',
     aiTimelineTitle: 'AI 操作记录',
     aiTimelineCount: '共 {count} 条',
     aiTimelineRefresh: '刷新 AI 操作记录',
+    aiTimelineExport: '导出 AI 操作记录',
+    aiTimelineExported: '已导出 {count} 条 AI 操作记录',
+    aiTimelineExportFailed: '导出失败：{error}',
     aiTimelineClose: '关闭 AI 操作记录',
     aiPhaseOperating: 'AI 操作中',
     aiPhaseWaitingUser: '等待你确认',
@@ -148,5 +155,33 @@ describe('DockAiTimelineModal', () => {
       <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
     )
     expect(await screen.findByText('暂无 AI 操作记录')).toBeTruthy()
+  })
+
+  it('导出按钮输出最新在前的 JSON 文件', async () => {
+    const loadHistory = vi.fn(async () => ({
+      control: { owner: 'agent', phase: 'idle' },
+      actions: [
+        { seq: 1, ts: 1000, action: 'click', ok: true, durationMs: 10 },
+        { seq: 2, ts: 2000, action: 'wait_for', ok: false, durationMs: 20 },
+      ],
+    }))
+    const saveExport = vi.fn(async () => null)
+    render(
+      <DockAiTimelineModal
+        t={t}
+        onClose={() => {}}
+        loadHistory={loadHistory}
+        saveExport={saveExport}
+        pollMs={0}
+      />,
+    )
+    await screen.findByText('点击元素')
+    fireEvent.click(screen.getByRole('button', { name: '导出 AI 操作记录' }))
+    await waitFor(() => expect(saveExport).toHaveBeenCalledTimes(1))
+    const [fileName, json] = saveExport.mock.calls[0] as unknown as [string, string]
+    expect(fileName).toMatch(/^ihui-ai-timeline-.*\.json$/)
+    const parsed = JSON.parse(json) as { count: number; actions: Array<{ seq: number }> }
+    expect(parsed.count).toBe(2)
+    expect(parsed.actions.map((a) => a.seq)).toEqual([2, 1])
   })
 })

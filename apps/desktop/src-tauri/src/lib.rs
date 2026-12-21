@@ -7694,6 +7694,9 @@ pub fn run() {
             }
             // 停靠宿位实测看门狗:前端探针每 1.5s 回填权威宿位,前端旧上报只做校准。
             embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
+            if let Ok(dir) = app.path().app_data_dir() {
+                embedded_browser_agent_tools::init_timeline_store(dir.join("ai-browser-timeline.json"));
+            }
             // 2026-12-09 立(窗口越界防线):历史 window-state 会把主窗恢复成
             // 1942×1093 / 2794×1230,而本机真实工作区只有 1920×1020 —— 右侧和底部
             // 直接压到任务栏外。这里在窗口恢复后做一次“只收缩不放大”的夹取:
@@ -8453,8 +8456,18 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_get_site_mode,
             embedded_browser_dock::embedded_browser_dock_set_site_mode,
             embedded_browser_dock::embedded_browser_dock_new_tab,
+            embedded_browser_dock::embedded_browser_dock_containers,
+            embedded_browser_dock::embedded_browser_dock_container_create,
+            embedded_browser_dock::embedded_browser_dock_container_rename,
+            embedded_browser_dock::embedded_browser_dock_container_select,
+            embedded_browser_dock::embedded_browser_dock_container_delete,
             embedded_browser_dock::embedded_browser_dock_switch_tab,
             embedded_browser_dock::embedded_browser_dock_close_tab,
+            embedded_browser_dock::embedded_browser_dock_reopen_closed_tab,
+            embedded_browser_dock::embedded_browser_dock_duplicate_tab,
+            embedded_browser_dock::embedded_browser_dock_close_other_tabs,
+            embedded_browser_dock::embedded_browser_dock_close_tabs_to_right,
+            embedded_browser_dock::embedded_browser_dock_search_tabs,
             embedded_browser_dock::embedded_browser_dock_reorder_tabs,
             embedded_browser_dock::embedded_browser_dock_tabs,
             embedded_browser_dock::embedded_browser_dock_downloads,
@@ -8478,6 +8491,8 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_permission_decide,
             embedded_browser_dock::embedded_browser_dock_permission_clear,
             embedded_browser_dock::embedded_browser_dock_clear_site_data,
+            embedded_browser_dock::embedded_browser_dock_clear_origin_data,
+            embedded_browser_dock::embedded_browser_dock_network_conditions,
             embedded_browser_dock::embedded_browser_dock_clear_autofill,
             embedded_browser_dock_saved_data::embedded_browser_dock_saved_data_list,
             embedded_browser_dock_saved_data::embedded_browser_dock_saved_password_reveal,
@@ -8489,6 +8504,7 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_extension_remove,
             embedded_browser_dock::embedded_browser_dock_extension_open_page,
             embedded_browser_dock::embedded_browser_dock_print,
+            embedded_browser_dock::embedded_browser_dock_print_pdf,
             embedded_browser_dock::embedded_browser_dock_page_visible,
             embedded_browser_dock::embedded_browser_dock_store,
             embedded_browser_dock::embedded_browser_dock_favorite_toggle,

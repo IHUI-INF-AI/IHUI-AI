@@ -8790,6 +8790,23 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "history",
         # 2026-12-21 跨域 iframe:列出全部框架(含 frameId)并在指定框架内操作。
         "frames",
+        # 2026-12-21 原生浏览器能力:标签管理/身份容器/缩放查找/阅读翻译/PDF/源码/下载/权限/扩展。
+        "tabs",
+        "containers",
+        "zoom",
+        "find",
+        "reader",
+        "translate",
+        "print",
+        "print_pdf",
+        "page_source",
+        "save_page",
+        "downloads",
+        "permissions",
+        "clear_data",
+        "extensions",
+        "site_mode",
+        "network",
     }
 )
 
@@ -17261,6 +17278,15 @@ _TOOLS: list[MCPTool] = [
             "screenshot 默认视口截图,fullPage=true 整页长图,传 selector/ref 截元素;history 看最近动作时间线;"
             "frames 列出页面全部框架(含跨域 iframe 的 frameId/标题/位置),随后在动作里传 frameId 可跨域 iframe 内 snapshot/点击/输入/截图等(跨域 iframe 内暂不支持 fullPage 与 networkIdle)。"
             "console_messages / network_requests 默认聚合顶层与全部跨域 iframe(条目带 frameId/frameUrl,支持 frameId 单框架与 scope=top 仅顶层;network_requests 支持 kind 过滤与 includeBodies 读取截断的文本/JSON 响应体,并采集 WebSocket/EventSource/Beacon/Worker/导航/资源耗时)。"
+            "原生浏览器能力:tabs(标签列表/搜索/新建/切换/关闭/重开最近关闭/复制/关闭其他/关闭右侧/静音/固定/排序);"
+            "containers(多身份容器:每个容器独立 Cookie/本地存储/缓存,operation=list/create/rename/select/delete,new_tab 可传 container 指定落点);"
+            "zoom(缩放 in/out/reset/get/set+percent);find(页内查找 text/forward/matchCase/clear);"
+            "reader(沉浸阅读,enabled=true/false 或省略切换);translate(整页翻译,targetLang,再次调用恢复原文);"
+            "print(打印预览);print_pdf(无界面导出 PDF,path/landscape/printBackground/scale/overwrite);"
+            "page_source(读渲染后源码,maxChars/saveTo);save_page(存为 .mhtml 归档或 .html,path);"
+            "downloads(列表/clear/pause/resume/cancel/open/reveal);permissions(站点权限列表/set/clear/decide);"
+            "clear_data(target=site 清全部站点数据/origin 仅清单站/autofill 清自动填充与密码);"
+            "extensions(列表/从本地文件夹安装/启用停用/移除/打开 popup 或 options);site_mode(get/set mobile 移动版或桌面版);network(离线/延迟/限速网络条件模拟,reset 恢复)。"
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
@@ -17313,8 +17339,24 @@ _TOOLS: list[MCPTool] = [
                         "drag",
                         "history",
                         "frames",
+                        "tabs",
+                        "containers",
+                        "zoom",
+                        "find",
+                        "reader",
+                        "translate",
+                        "print",
+                        "print_pdf",
+                        "page_source",
+                        "save_page",
+                        "downloads",
+                        "permissions",
+                        "clear_data",
+                        "extensions",
+                        "site_mode",
+                        "network",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17393,8 +17435,38 @@ _TOOLS: list[MCPTool] = [
                 "toY": {"type": "number", "description": "drag:终点视口 Y 坐标"},
                 "steps": {"type": "integer", "default": 10, "description": "drag 分步移动次数(3-24)"},
                 "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
-                "tabId": {"type": "integer", "description": "switch_tab/close_tab 的目标标签 id(state 里可见)"},
-                "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
+                "tabId": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的目标标签 id(state 或 tabs list 里可见);tabs duplicate/mute/pin 等不传时默认当前活动标签"},
+                "index": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
+                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set) 的子操作"},
+                "container": {"type": "string", "description": "身份容器 id(默认 default);new_tab/tabs new 时指定标签落入的容器,各容器 Cookie/缓存/本地存储彼此隔离"},
+                "name": {"type": "string", "description": "containers create/rename 的容器名称(1-24 字)", "maxLength": 24},
+                "query": {"type": "string", "description": "tabs search 的标题/URL/容器关键词"},
+                "ids": {"type": "array", "items": {"type": "integer"}, "description": "tabs reorder 的目标标签顺序(tabId 数组)"},
+                "percent": {"type": "number", "description": "zoom set 的缩放百分比(如 125 表示 125%)"},
+                "forward": {"type": "boolean", "default": True, "description": "find:true 下一个命中,false 上一个命中"},
+                "matchCase": {"type": "boolean", "default": False, "description": "find 是否区分大小写"},
+                "enabled": {"type": "boolean", "description": "reader:true 进入阅读模式、false 退出;省略则切换"},
+                "dark": {"type": "boolean", "description": "reader 可选:深色阅读主题"},
+                "targetLang": {"type": "string", "description": "translate 目标语言(如 zh-CN/en/ja);再次调用恢复原文"},
+                "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径"},
+                "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径"},
+                "maxChars": {"type": "integer", "default": 20000, "description": "page_source 返回正文最大字符数(1-200000)"},
+                "landscape": {"type": "boolean", "default": False, "description": "print_pdf 是否横向打印"},
+                "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
+                "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
+                "overwrite": {"type": "boolean", "default": False, "description": "print_pdf 目标文件已存在时是否覆盖"},
+                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id"},
+                "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options"},
+                "allowed": {"type": "boolean", "description": "permissions set:true 允许、false 拒绝"},
+                "decision": {"type": "string", "enum": ["allow-once", "always", "deny"], "description": "permissions decide 对页面权限请求条的作答"},
+                "origin": {"type": "string", "description": "站点 origin(scheme://host[:port]);permissions set/clear 与 clear_data target=origin 可用,省略时取当前活动站点"},
+                "target": {"type": "string", "enum": ["site", "origin", "autofill"], "default": "site", "description": "clear_data:site 清当前 profile 全部 Cookie/站点数据,origin 仅清指定站点,autofill 清已保存密码与表单自动填充"},
+                "mobile": {"type": "boolean", "description": "site_mode set:true 切移动版网页,false 切桌面版"},
+                "offline": {"type": "boolean", "description": "network:true 模拟断网,false 恢复联网"},
+                "latencyMs": {"type": "integer", "default": 0, "description": "network 额外网络延迟毫秒(0-30000)"},
+                "downloadKBps": {"type": "integer", "default": 0, "description": "network 下载限速 KB/s(0 表示不限速)"},
+                "uploadKBps": {"type": "integer", "default": 0, "description": "network 上传限速 KB/s(0 表示不限速)"},
+                "reset": {"type": "boolean", "default": False, "description": "network:true 恢复默认网络条件(取消离线/延迟/限速)"},
                 "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for 最长等待毫秒(500-60000;服务端整单超时会自动多留 5 秒)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
                 "message": {

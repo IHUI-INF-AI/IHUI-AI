@@ -62,6 +62,149 @@ const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
 const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
+const DEFAULT_CONTAINER_ID: &str = "default";
+const CONTAINER_FILE: &str = "dock-containers.json";
+
+/// 多身份容器：每个容器一份独立 WebView2 数据目录（Cookie / 缓存 / 本地存储互不相通）。
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DockContainer {
+    id: String,
+    name: String,
+    #[serde(default)]
+    created_at: u64,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ContainerStore {
+    containers: Vec<DockContainer>,
+    #[serde(default)]
+    active: String,
+}
+
+static CONTAINER_STORE: OnceLock<Mutex<Option<ContainerStore>>> = OnceLock::new();
+
+fn default_container() -> DockContainer {
+    DockContainer {
+        id: DEFAULT_CONTAINER_ID.to_string(),
+        name: "默认身份".to_string(),
+        created_at: 0,
+    }
+}
+
+fn container_store_path(app: &AppHandle) -> PathBuf {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join(CONTAINER_FILE)
+}
+
+fn normalize_container_store(mut store: ContainerStore) -> ContainerStore {
+    if !store.containers.iter().any(|c| c.id == DEFAULT_CONTAINER_ID) {
+        store.containers.insert(0, default_container());
+    }
+    if !store
+        .containers
+        .iter()
+        .any(|c| c.id == store.active)
+    {
+        store.active = DEFAULT_CONTAINER_ID.to_string();
+    }
+    store
+}
+
+fn container_lock(app: &AppHandle) -> std::sync::MutexGuard<'static, Option<ContainerStore>> {
+    let m = CONTAINER_STORE.get_or_init(|| {
+        let loaded = std::fs::read_to_string(container_store_path(app))
+            .ok()
+            .and_then(|raw| serde_json::from_str::<ContainerStore>(&raw).ok())
+            .map(normalize_container_store)
+            .unwrap_or_else(|| ContainerStore {
+                containers: vec![default_container()],
+                active: DEFAULT_CONTAINER_ID.to_string(),
+            });
+        Mutex::new(Some(loaded))
+    });
+    match m.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+fn save_container_store(app: &AppHandle, store: &ContainerStore) {
+    if let Ok(text) = serde_json::to_string_pretty(store) {
+        write_json_atomic(&container_store_path(app), &text);
+    }
+}
+
+fn container_exists(app: &AppHandle, id: &str) -> bool {
+    let mut guard = container_lock(app);
+    let Some(store) = guard.as_mut() else {
+        return id == DEFAULT_CONTAINER_ID;
+    };
+    *guard = Some(normalize_container_store(store.clone()));
+    guard
+        .as_ref()
+        .map(|s| s.containers.iter().any(|c| c.id == id))
+        .unwrap_or(false)
+}
+
+/// 新标签默认落入当前选中的身份容器。
+pub fn active_container_id(app: &AppHandle) -> String {
+    let mut guard = container_lock(app);
+    let Some(store) = guard.as_mut() else {
+        return DEFAULT_CONTAINER_ID.to_string();
+    };
+    *guard = Some(normalize_container_store(store.clone()));
+    guard
+        .as_ref()
+        .map(|s| s.active.clone())
+        .unwrap_or_else(|| DEFAULT_CONTAINER_ID.to_string())
+}
+
+fn container_profile_name(id: &str) -> String {
+    if id == DEFAULT_CONTAINER_ID {
+        "dock-profile".to_string()
+    } else {
+        format!("dock-profile-{id}")
+    }
+}
+
+fn validate_container_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err("容器名称不能为空".to_string());
+    }
+    if trimmed.chars().count() > 24 {
+        return Err("容器名称最多 24 个字".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+fn containers_json(app: &AppHandle) -> Value {
+    let mut guard = container_lock(app);
+    let Some(store) = guard.as_mut() else {
+        return json!({ "active": DEFAULT_CONTAINER_ID, "containers": [default_container()] });
+    };
+    *guard = Some(normalize_container_store(store.clone()));
+    let store = guard.as_ref().unwrap();
+    let list = store
+        .containers
+        .iter()
+        .map(|c| {
+            json!({
+                "id": c.id,
+                "name": c.name,
+                "createdAt": c.created_at,
+                "default": c.id == DEFAULT_CONTAINER_ID,
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({ "active": store.active, "containers": list })
+}
 
 /// 当前设置的主页(非法/空值回退到内置默认主页)。
 fn dock_home() -> String {
@@ -359,6 +502,13 @@ struct DockTab {
     /// 后台休眠中：webview 已释放，只保留标签元数据；点击/切换时按原 URL 重建页面。
     #[serde(default)]
     discarded: bool,
+    /// 所属身份容器（独立数据目录）；默认 `default`。
+    #[serde(default = "default_container_id")]
+    container: String,
+}
+
+fn default_container_id() -> String {
+    DEFAULT_CONTAINER_ID.to_string()
 }
 
 #[derive(Default)]
@@ -1247,6 +1397,7 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
             muted: t.muted,
             pinned: t.pinned,
             discarded: t.discarded,
+            container: t.container.clone(),
         })
         .collect()
 }
@@ -1331,10 +1482,15 @@ pub(crate) fn webview_label(id: u64) -> String {
 
 fn emit_tabs(app: &AppHandle) {
     let tabs = views(app);
+    let containers = containers_json(app);
     let _ = app.emit_to(
         "main",
         "embedded-browser://dock-tabs",
-        json!({ "tabs": tabs }),
+        json!({
+            "tabs": tabs,
+            "containers": containers.get("containers").cloned().unwrap_or(Value::Array(Vec::new())),
+            "activeContainer": containers.get("active").cloned().unwrap_or(json!(DEFAULT_CONTAINER_ID)),
+        }),
     );
     schedule_native_tabstrip(app);
 }
@@ -3858,6 +4014,32 @@ pub async fn embedded_browser_dock_reader_mode(
     Ok(on)
 }
 
+/// 显式设定阅读模式开关（AI 动作使用）：先探测当前状态，避免“切到目标态”被误做成来回切换。
+pub async fn embedded_browser_dock_reader_set(
+    app: AppHandle,
+    enabled: Option<bool>,
+    dark: Option<bool>,
+) -> Result<bool, String> {
+    if let Some(want) = enabled {
+        if let Some(wv) = active_webview(&app) {
+            let probe = r##"(function(){try{return JSON.stringify({on: !!window.__IHUI_READER_ON})}catch(e){return JSON.stringify({on:false})}})()"##;
+            if let Ok(value) = crate::embedded_browser_agent::eval_json_on(
+                &wv,
+                probe,
+                Duration::from_secs(3),
+            )
+            .await
+            {
+                let current = value.get("on").and_then(Value::as_bool).unwrap_or(false);
+                if current == want {
+                    return Ok(current);
+                }
+            }
+        }
+    }
+    embedded_browser_dock_reader_mode(app, None, dark).await
+}
+
 const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
   try {
     var st = window.__ihuiTranslateState;
@@ -4496,6 +4678,121 @@ pub async fn embedded_browser_dock_clear_site_data(app: AppHandle) -> Result<Val
     Ok(json!({ "ok": true }))
 }
 
+/// 只清除指定站点的 Cookie / 本地存储 / 缓存数据（其他站点登录态不受影响）。
+#[tauri::command]
+pub async fn embedded_browser_dock_clear_origin_data(
+    app: AppHandle,
+    origin: Option<String>,
+) -> Result<Value, String> {
+    let raw = origin
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| current_url(&app))
+        .ok_or_else(|| "没有可清除的站点，请传 origin 或在活动标签里调用".to_string())?;
+    let target = permission_origin(&raw);
+    if target.is_empty() {
+        return Err(format!("无法识别站点: {raw}"));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+        use windows_core::HSTRING;
+        let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        let params = json!({ "origin": target, "storageTypes": "all" }).to_string();
+        let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+        let tx_ok = tx.clone();
+        let delivered = wv.with_webview(move |pw| {
+            let outcome = (|| -> windows::core::Result<()> {
+                let core = unsafe { pw.controller().CoreWebView2()? };
+                let tx_handler = tx_ok.clone();
+                let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                    move |hr, _raw: String| {
+                        let out = match hr {
+                            Ok(()) => Ok(()),
+                            Err(e) => Err(format!("清除站点数据失败: {e}")),
+                        };
+                        let _ = tx_handler.send(out);
+                        Ok(())
+                    },
+                ));
+                let method = HSTRING::from("Storage.clearDataForOrigin");
+                let params = HSTRING::from(params.as_str());
+                unsafe { core.CallDevToolsProtocolMethod(&method, &params, &handler) }
+            })();
+            if let Err(e) = outcome {
+                let _ = tx.send(Err(format!("清除站点数据失败: {e}")));
+            }
+        });
+        if let Err(e) = delivered {
+            return Err(format!("无法访问停靠浏览器: {e}"));
+        }
+        tauri::async_runtime::spawn_blocking(move || {
+            rx.recv_timeout(Duration::from_secs(10))
+                .map_err(|_| "清除站点数据超时".to_string())
+        })
+        .await
+        .map_err(|e| format!("清除站点数据任务失败: {e}"))??;
+        let _ = reload_active(&app);
+        log::info!("[embedded-browser-dock] 已清除站点数据 origin={target}");
+        return Ok(json!({ "ok": true, "origin": target }));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (&app, target);
+        Err("单站点清除数据仅支持 Windows（WebView2）".to_string())
+    }
+}
+
+/// 模拟离线/高延迟/限速网络条件（用于验证弱网与离线回退），reset=true 恢复正常。
+#[tauri::command]
+pub async fn embedded_browser_dock_network_conditions(
+    app: AppHandle,
+    offline: Option<bool>,
+    latency_ms: Option<u64>,
+    download_kbps: Option<u64>,
+    upload_kbps: Option<u64>,
+    reset: Option<bool>,
+) -> Result<Value, String> {
+    let is_reset = reset.unwrap_or(false);
+    let off = if is_reset { false } else { offline.unwrap_or(false) };
+    let latency = if is_reset { 0 } else { latency_ms.unwrap_or(0).min(30_000) };
+    let down = if is_reset { 0 } else { download_kbps.unwrap_or(0).min(1_000_000) };
+    let up = if is_reset { 0 } else { upload_kbps.unwrap_or(0).min(1_000_000) };
+    #[cfg(target_os = "windows")]
+    {
+        let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        let _ = call_dock_cdp_method(&wv, "Network.enable", "{}".to_string()).await;
+        let params = json!({
+            "offline": off,
+            "latency": latency,
+            "downloadThroughput": if down == 0 { -1.0 } else { down as f64 * 1024.0 },
+            "uploadThroughput": if up == 0 { -1.0 } else { up as f64 * 1024.0 },
+        });
+        let _ = call_dock_cdp_method(
+            &wv,
+            "Network.emulateNetworkConditions",
+            params.to_string(),
+        )
+        .await?;
+        log::info!(
+            "[embedded-browser-dock] 网络条件 offline={} latency={}ms down={}KB/s up={}KB/s reset={}",
+            off, latency, down, up, is_reset
+        );
+        Ok(json!({
+            "ok": true,
+            "offline": off,
+            "latencyMs": latency,
+            "downloadKBps": down,
+            "uploadKBps": up,
+            "reset": is_reset
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (&app, off, latency, down, up, is_reset);
+        Err("网络条件模拟仅支持 Windows（WebView2）".to_string())
+    }
+}
+
 /// 清除停靠浏览器专属 profile 已保存的表单自动填充与密码，不退出网站登录态，也不影响书签与历史。
 #[cfg(target_os = "windows")]
 async fn clear_profile_autofill_data(app: &AppHandle) -> Result<(), String> {
@@ -5065,6 +5362,134 @@ pub fn embedded_browser_dock_print(app: AppHandle) -> Result<(), String> {
     }
     wv.eval("window.print()")
         .map_err(|e| format!("打开打印预览失败: {e}"))
+}
+
+/// 无界面导出 PDF（WebView2 ICoreWebView2_7.PrintToPdf）：AI 直接把当前活动页保存为 PDF。
+#[tauri::command]
+pub async fn embedded_browser_dock_print_pdf(
+    app: AppHandle,
+    path: String,
+    landscape: Option<bool>,
+    print_background: Option<bool>,
+    scale: Option<f64>,
+    overwrite: Option<bool>,
+) -> Result<Value, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let raw = path.trim();
+    if raw.is_empty() {
+        return Err("print_pdf 缺少 path".to_string());
+    }
+    let mut target = PathBuf::from(raw);
+    if !target.is_absolute() {
+        target = download_dir(&app).join(target);
+    }
+    if target.extension().is_none() {
+        target.set_extension("pdf");
+    }
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("创建 PDF 输出目录失败: {e}"))?;
+    }
+    if target.exists() && overwrite != Some(true) {
+        return Err(format!(
+            "目标文件已存在: {}（如需覆盖请传 overwrite=true）",
+            target.display()
+        ));
+    }
+    if target.exists() {
+        let _ = std::fs::remove_file(&target);
+    }
+    let path_string = target.to_string_lossy().to_string();
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE, COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT,
+            ICoreWebView2Environment6, ICoreWebView2_2, ICoreWebView2_7,
+        };
+        use webview2_com::PrintToPdfCompletedHandler;
+        use windows_core::Interface;
+        let path_cb = path_string.clone();
+        let (tx, rx) = std::sync::mpsc::channel::<Result<bool, String>>();
+        let delivered = wv.with_webview(move |pw| {
+            let prepared = (|| -> Result<_, String> {
+                let core = unsafe { pw.controller().CoreWebView2() }
+                    .map_err(|e| format!("获取 WebView2 失败: {e}"))?;
+                let core7: ICoreWebView2_7 = core
+                    .cast()
+                    .map_err(|e| format!("当前 WebView2 不支持 PrintToPdf: {e}"))?;
+                let core2: ICoreWebView2_2 = core
+                    .cast()
+                    .map_err(|e| format!("当前 WebView2 不支持环境读取: {e}"))?;
+                let env = unsafe { core2.Environment() }
+                    .and_then(|e| e.cast::<ICoreWebView2Environment6>())
+                    .map_err(|e| format!("当前 WebView2 不支持打印设置: {e}"))?;
+                let settings = unsafe { env.CreatePrintSettings() }
+                    .map_err(|e| format!("创建打印设置失败: {e}"))?;
+                let orientation = if landscape.unwrap_or(false) {
+                    COREWEBVIEW2_PRINT_ORIENTATION_LANDSCAPE
+                } else {
+                    COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT
+                };
+                let scale = scale.unwrap_or(1.0).clamp(0.1, 2.0);
+                unsafe {
+                    let _ = settings.SetOrientation(orientation);
+                    let _ = settings.SetShouldPrintBackgrounds(print_background.unwrap_or(true).into());
+                    let _ = settings.SetScaleFactor(scale);
+                }
+                Ok((core7, settings))
+            })();
+            let (core7, settings) = match prepared {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = tx.send(Err(e));
+                    return;
+                }
+            };
+            let tx_cb = tx.clone();
+            let handler = PrintToPdfCompletedHandler::create(Box::new(move |hr, success| {
+                let result = match hr {
+                    Ok(()) if success => Ok(true),
+                    Ok(()) => Ok(false),
+                    Err(e) => Err(format!("导出 PDF 失败: {e}")),
+                };
+                let _ = tx_cb.send(result);
+                Ok(())
+            }));
+            let out = windows_core::HSTRING::from(path_cb.as_str());
+            if let Err(e) = unsafe { core7.PrintToPdf(&out, &settings, &handler) } {
+                let _ = tx.send(Err(format!("启动 PDF 导出失败: {e}")));
+            }
+        });
+        if let Err(e) = delivered {
+            return Err(format!("无法访问停靠浏览器: {e}"));
+        }
+        let result = tauri::async_runtime::spawn_blocking(move || {
+            rx.recv_timeout(Duration::from_secs(30))
+                .map_err(|_| "导出 PDF 超时（30 秒）".to_string())
+        })
+        .await
+        .map_err(|e| format!("导出 PDF 任务失败: {e}"))??;
+        if !result? {
+            return Err("导出 PDF 未成功（页面可能尚未就绪或文件无法写入）".to_string());
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (
+            wv,
+            landscape,
+            print_background,
+            scale,
+            overwrite,
+        );
+        return Err("导出 PDF 仅支持 Windows（WebView2）".to_string());
+    }
+    let bytes = std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+    if bytes == 0 {
+        return Err("导出 PDF 结果为空".to_string());
+    }
+    log::info!("[embedded-browser-dock] 已导出 PDF path={path_string} bytes={bytes}");
+    Ok(json!({ "ok": true, "path": path_string, "bytes": bytes }))
 }
 
 /// 把“页面有焦点时”的浏览器快捷键接住：WebView2 子窗吃掉键盘事件，父 React
@@ -5715,7 +6140,11 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
 #[cfg(not(target_os = "windows"))]
 fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64) {}
 
-fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> {
+fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Result<u64, String> {
+    if !container_exists(app, container) {
+        return Err(format!("身份容器不存在: {container}"));
+    }
+    let container = container.to_string();
     let id = {
         let mut s = state(app);
         s.next_id += 1;
@@ -5952,7 +6381,9 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     // 故这里用**专属的 dock-profile**：与主窗隔离，但所有停靠标签之间共享。
     // 目录跨启动稳定（不带 pid），登录态才能留住。
     if let Some(base) = browser_data_dir(app) {
-        let dir = base.join("dock-profile");
+        // 不同身份容器使用独立数据目录，彼此 Cookie/本地存储/缓存互不相通。
+        let dir = base.join(container_profile_name(&container));
+        let _ = std::fs::create_dir_all(&dir);
         builder = builder.data_directory(dir);
     }
     // 停靠浏览器支持 Chromium 扩展（仅 Windows WebView2）：与主窗隔离的 dock-profile
@@ -5976,6 +6407,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             muted: false,
             pinned: false,
             discarded: false,
+            container: container.clone(),
         });
         let prev_active = s.active;
         s.active = Some(id);
@@ -6197,7 +6629,8 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
         return Ok(());
     }
 
-    let id = create_tab(app, url.clone(), rect)?;
+    let container = active_container_id(app);
+    let id = create_tab(app, url.clone(), rect, &container)?;
     {
         let mut s = state(app);
         s.open = true;
@@ -6265,6 +6698,13 @@ pub fn current_url(app: &AppHandle) -> Option<String> {
         .map(|t| t.url.clone())
 }
 
+/// 当前活动标签站点的 origin（scheme://host[:port]）。
+pub fn current_origin(app: &AppHandle) -> String {
+    current_url(app)
+        .map(|u| permission_origin(&u))
+        .unwrap_or_default()
+}
+
 pub fn state_json(app: &AppHandle) -> Value {
     let s = state(app);
     let tabs = s
@@ -6280,6 +6720,7 @@ pub fn state_json(app: &AppHandle) -> Value {
                 "muted": t.muted,
                 "pinned": t.pinned,
                 "discarded": t.discarded,
+                "container": t.container,
             })
         })
         .collect::<Vec<_>>();
@@ -6302,6 +6743,8 @@ pub fn state_json(app: &AppHandle) -> Value {
         "docked": true,
         "openers": openers,
         "pendingOpeners": s.pending_openers.len(),
+        "containers": containers_json(app).get("containers").cloned().unwrap_or(Value::Array(Vec::new())),
+        "activeContainer": containers_json(app).get("active").cloned().unwrap_or(json!(DEFAULT_CONTAINER_ID)),
     })
 }
 
@@ -6545,6 +6988,16 @@ pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
     Ok(value)
 }
 
+/// 在指定身份容器里新开标签；不给 container 时落当前激活容器。
+pub fn new_tab_in_container(
+    app: &AppHandle,
+    url: Option<String>,
+    container: Option<String>,
+) -> Result<Value, String> {
+    let (value, _id) = new_tab_with_id_container(app, url, container)?;
+    Ok(value)
+}
+
 /// 供 legacy embedded_browser::open_tab_for_url 转发：新建停靠标签，
 /// 返回标签 id 与 webview label（保持旧调用方的返回契约）。
 pub(crate) fn new_tab_labelled(
@@ -6580,7 +7033,16 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
 
 /// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
 fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Result<u64, String> {
-    let (_value, id) = new_tab_with_id(app, Some(url))?;
+    // 弹窗属于发起页所在的同一身份容器，否则 SSO 弹窗里的登录态回不到主标签。
+    let parent_container = {
+        let s = state(app);
+        s.tabs
+            .iter()
+            .find(|t| t.id == parent)
+            .map(|t| t.container.clone())
+            .unwrap_or_else(|| active_container_id(app))
+    };
+    let (_value, id) = new_tab_with_id_container(app, Some(url), Some(parent_container))?;
     {
         let mut s = state(app);
         s.openers.insert(id, parent);
@@ -6591,6 +7053,20 @@ fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Resu
 }
 
 fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64), String> {
+    new_tab_with_id_container(app, url, None)
+}
+
+fn new_tab_with_id_container(
+    app: &AppHandle,
+    url: Option<String>,
+    container: Option<String>,
+) -> Result<(Value, u64), String> {
+    let container = container
+        .filter(|c| !c.trim().is_empty())
+        .unwrap_or_else(|| active_container_id(app));
+    if !container_exists(app, &container) {
+        return Err(format!("身份容器不存在: {container}"));
+    }
     let target = url.clone().unwrap_or_else(dock_home);
     // about:blank 是页面先开空白窗再写地址的常见套路，必须放行（随后由父页下发的导航指令接手）。
     if target != "about:blank" && !crate::embedded_browser::is_browsable_url(&target) {
@@ -6645,7 +7121,7 @@ fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64),
             });
         idx.map(|i| s.pending_openers.remove(i).1)
     };
-    let id = create_tab(app, parsed, rect)?;
+    let id = create_tab(app, parsed, rect, &container)?;
     if let Some(opener_id) = opener_id {
         {
             let mut s = state(app);
@@ -6671,7 +7147,7 @@ fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64),
 /// 把休眠标签按原 URL 重新物化：新建一个 webview 后沿用旧标签的 id 位置与元数据，
 /// 外部仍拿到新 id（前端从 emit 的 tab 列表同步），避免复用尚未释放的窗口 label。
 fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String> {
-    let (url, title, favicon, muted, pinned, index, opener, child_key) = {
+    let (url, title, favicon, muted, pinned, index, opener, child_key, container) = {
         let s = state(app);
         let index = s
             .tabs
@@ -6691,6 +7167,7 @@ fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String
             index,
             s.openers.get(&old_id).copied(),
             s.child_keys.get(&old_id).cloned(),
+            t.container.clone(),
         )
     };
     let parsed: Url = url
@@ -6699,7 +7176,7 @@ fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String
         .map_err(|e| format!("恢复休眠标签地址失败: {e}"))?;
     let prev_trusted = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     let rect = rect_of(app);
-    let new_id = create_tab(app, parsed, rect)?;
+    let new_id = create_tab(app, parsed, rect, &container)?;
     {
         let mut s = state(app);
         let new_pos = s
@@ -6776,7 +7253,42 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone)]
+struct ClosedTab {
+    url: String,
+    title: String,
+    container: String,
+}
+
+static CLOSED_TABS: OnceLock<Mutex<Vec<ClosedTab>>> = OnceLock::new();
+
+fn push_closed_tab(tab: ClosedTab) {
+    let m = CLOSED_TABS.get_or_init(|| Mutex::new(Vec::new()));
+    let mut guard = m.lock().unwrap_or_else(|e| e.into_inner());
+    guard.push(tab);
+    while guard.len() > 20 {
+        guard.remove(0);
+    }
+}
+
 pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
+    let closed = {
+        let s = state(app);
+        s.tabs
+            .iter()
+            .find(|t| t.id == id)
+            .map(|t| ClosedTab {
+                url: t.url.clone(),
+                title: t.title.clone(),
+                container: t.container.clone(),
+            })
+    };
+    if let Some(c) = closed {
+        // 只记真正有页面的标签；空白弹窗/占位不占重开栈。
+        if c.url != "about:blank" && !c.url.is_empty() {
+            push_closed_tab(c);
+        }
+    }
     // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
     close_host(app, id);
     let next = {
@@ -6811,6 +7323,128 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     }
     emit_tabs(app);
     Ok(())
+}
+
+/// 关闭其他标签（保留 `keep`，不传则保留当前活动标签）。
+pub fn close_other_tabs(app: &AppHandle, keep: Option<u64>) -> Result<Value, String> {
+    let keep_id = keep.or_else(|| state(app).active).ok_or_else(|| "没有可保留的活动标签".to_string())?;
+    if !state(app).tabs.iter().any(|t| t.id == keep_id) {
+        return Err(format!("标签 {keep_id} 不存在"));
+    }
+    let ids: Vec<u64> = state(app)
+        .tabs
+        .iter()
+        .filter(|t| t.id != keep_id)
+        .map(|t| t.id)
+        .collect();
+    for id in ids {
+        close_tab(app, id)?;
+    }
+    // 注意：不能写成 `if let Some(id) = state(app)...`——临时锁守卫会活到 if let 整块，
+    // 随后 switch_tab 再取同一把锁就会自锁（2026-12-21 实测卡死整壳）。
+    let keep_tab = {
+        let s = state(app);
+        s.tabs.iter().find(|t| t.id == keep_id).map(|t| t.id)
+    };
+    if let Some(id) = keep_tab {
+        switch_tab(app, id)?;
+    }
+    Ok(state_json(app))
+}
+
+/// 关闭指定标签右侧的全部标签（`tab_id` 不传则用当前活动标签）。
+pub fn close_tabs_to_right(app: &AppHandle, tab_id: Option<u64>) -> Result<Value, String> {
+    let target = tab_id.or_else(|| state(app).active).ok_or_else(|| "没有活动标签".to_string())?;
+    let ids: Vec<u64> = {
+        let s = state(app);
+        let index = s
+            .tabs
+            .iter()
+            .position(|t| t.id == target)
+            .ok_or_else(|| format!("标签 {target} 不存在"))?;
+        s.tabs.iter().skip(index + 1).map(|t| t.id).collect()
+    };
+    for id in ids {
+        close_tab(app, id)?;
+    }
+    Ok(state_json(app))
+}
+
+/// 重新打开最近关闭的标签（落回它原来的身份容器）。
+pub fn reopen_closed_tab(app: &AppHandle) -> Result<Value, String> {
+    // 跳过已随身份容器删除而失效的历史条目，避免重开时返回“容器不存在”。
+    let closed = loop {
+        let next = {
+            let m = CLOSED_TABS.get_or_init(|| Mutex::new(Vec::new()));
+            let mut guard = m.lock().unwrap_or_else(|e| e.into_inner());
+            guard.pop()
+        };
+        match next {
+            Some(entry) if container_exists(app, &entry.container) => break Some(entry),
+            Some(entry) => {
+                log::info!(
+                    "[embedded-browser-dock] 跳过已失效容器的关闭标签 container={} url={}",
+                    entry.container,
+                    entry.url
+                );
+            }
+            None => break None,
+        }
+    }
+    .ok_or_else(|| "没有可重新打开的已关闭标签".to_string())?;
+    let (value, id) = new_tab_with_id_container(
+        app,
+        Some(closed.url.clone()),
+        Some(closed.container.clone()),
+    )?;
+    let title = closed.title;
+    if !title.is_empty() {
+        let mut s = state(app);
+        if let Some(t) = s.tabs.iter_mut().find(|t| t.id == id) {
+            t.title = title;
+        }
+    }
+    Ok(value)
+}
+
+/// 复制标签（新标签沿用原 URL 与身份容器）。
+pub fn duplicate_tab(app: &AppHandle, tab_id: Option<u64>) -> Result<Value, String> {
+    let id = tab_id.or_else(|| state(app).active).ok_or_else(|| "没有可复制的标签".to_string())?;
+    let (url, container) = {
+        let s = state(app);
+        let t = s.tabs.iter().find(|t| t.id == id).ok_or_else(|| format!("标签 {id} 不存在"))?;
+        (t.url.clone(), t.container.clone())
+    };
+    new_tab_in_container(app, Some(url), Some(container))
+}
+
+/// 按标题/URL/身份容器名搜索标签。
+pub fn search_tabs(app: &AppHandle, query: &str) -> Value {
+    let needle = query.trim().to_lowercase();
+    let s = state(app);
+    let matches = s
+        .tabs
+        .iter()
+        .filter(|t| {
+            needle.is_empty()
+                || t.title.to_lowercase().contains(&needle)
+                || t.url.to_lowercase().contains(&needle)
+                || t.container.to_lowercase().contains(&needle)
+        })
+        .map(|t| {
+            json!({
+                "id": t.id,
+                "title": t.title,
+                "url": t.url,
+                "container": t.container,
+                "active": s.active == Some(t.id),
+                "muted": t.muted,
+                "pinned": t.pinned,
+                "discarded": t.discarded,
+            })
+        })
+        .collect::<Vec<_>>();
+    json!(matches)
 }
 
 /// 停靠浏览器写资料库（逐条删除已保存密码/自动填充）前的临时挂起凭据。
@@ -7364,9 +7998,180 @@ pub fn embedded_browser_dock_url(app: AppHandle) -> Result<String, String> {
     current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())
 }
 
+/// 列出身份容器与当前激活容器。
+#[tauri::command]
+pub fn embedded_browser_dock_containers(app: AppHandle) -> Value {
+    containers_json(&app)
+}
+
+/// 新建身份容器（独立 WebView2 数据目录）。
+#[tauri::command]
+pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> Result<Value, String> {
+    let name = validate_container_name(&name)?;
+    let mut guard = container_lock(&app);
+    let Some(store) = guard.as_mut() else {
+        return Err("容器存储未初始化".to_string());
+    };
+    *guard = Some(normalize_container_store(store.clone()));
+    let store = guard.as_mut().unwrap();
+    if store.containers.iter().any(|c| c.name == name) {
+        return Err(format!("已存在同名身份容器: {name}"));
+    }
+    let max_no = store
+        .containers
+        .iter()
+        .filter_map(|c| c.id.strip_prefix('c').and_then(|n| n.parse::<u32>().ok()))
+        .max()
+        .unwrap_or(0);
+    let id = format!("c{}", max_no + 1);
+    let created = DockContainer {
+        id: id.clone(),
+        name,
+        created_at: now_unix_ms(),
+    };
+    store.containers.push(created);
+    let snapshot = store.clone();
+    drop(guard);
+    save_container_store(&app, &snapshot);
+    let result = containers_json(&app);
+    log::info!("[embedded-browser-dock] 新建身份容器 id={id}");
+    emit_tabs(&app);
+    Ok(result)
+}
+
+/// 重命名身份容器（默认容器也可改名）。
+#[tauri::command]
+pub fn embedded_browser_dock_container_rename(
+    app: AppHandle,
+    id: String,
+    name: String,
+) -> Result<Value, String> {
+    let name = validate_container_name(&name)?;
+    let mut guard = container_lock(&app);
+    let Some(store) = guard.as_mut() else {
+        return Err("容器存储未初始化".to_string());
+    };
+    *guard = Some(normalize_container_store(store.clone()));
+    let store = guard.as_mut().unwrap();
+    if store.containers.iter().any(|c| c.id != id && c.name == name) {
+        return Err(format!("已存在同名身份容器: {name}"));
+    }
+    let target = store
+        .containers
+        .iter_mut()
+        .find(|c| c.id == id)
+        .ok_or_else(|| format!("身份容器不存在: {id}"))?;
+    target.name = name;
+    let snapshot = store.clone();
+    drop(guard);
+    save_container_store(&app, &snapshot);
+    emit_tabs(&app);
+    Ok(containers_json(&app))
+}
+
+/// 选择后续新标签默认进入的身份容器（已有标签保持各自容器不变）。
+#[tauri::command]
+pub fn embedded_browser_dock_container_select(app: AppHandle, id: String) -> Result<Value, String> {
+    if !container_exists(&app, &id) {
+        return Err(format!("身份容器不存在: {id}"));
+    }
+    let mut guard = container_lock(&app);
+    let Some(store) = guard.as_mut() else {
+        return Err("容器存储未初始化".to_string());
+    };
+    store.active = id;
+    let snapshot = store.clone();
+    drop(guard);
+    save_container_store(&app, &snapshot);
+    emit_tabs(&app);
+    Ok(containers_json(&app))
+}
+
+/// 删除身份容器：默认容器不可删；仍有标签打开时需先关闭；同步清理该容器独立数据目录。
+#[tauri::command]
+pub fn embedded_browser_dock_container_delete(app: AppHandle, id: String) -> Result<Value, String> {
+    if id == DEFAULT_CONTAINER_ID {
+        return Err("默认身份容器不可删除".to_string());
+    }
+    if !container_exists(&app, &id) {
+        return Err(format!("身份容器不存在: {id}"));
+    }
+    let open_count = {
+        let s = state(&app);
+        s.tabs.iter().filter(|t| t.container == id).count()
+    };
+    if open_count > 0 {
+        return Err(format!("该身份容器还有 {open_count} 个标签打开，请先关闭它们再删除"));
+    }
+    let mut guard = container_lock(&app);
+    let Some(store) = guard.as_mut() else {
+        return Err("容器存储未初始化".to_string());
+    };
+    store.containers.retain(|c| c.id != id);
+    if store.active == id {
+        store.active = DEFAULT_CONTAINER_ID.to_string();
+    }
+    let snapshot = store.clone();
+    drop(guard);
+    save_container_store(&app, &snapshot);
+    if let Ok(mut guard) = CLOSED_TABS.get_or_init(|| Mutex::new(Vec::new())).lock() {
+        guard.retain(|c| c.container != id);
+    }
+    if let Some(base) = browser_data_dir(&app) {
+        let dir = base.join(container_profile_name(&id));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    log::info!("[embedded-browser-dock] 已删除身份容器 id={id}");
+    emit_tabs(&app);
+    Ok(containers_json(&app))
+}
+
+/// 重新打开最近关闭的标签（落回原身份容器）。
+#[tauri::command]
+pub async fn embedded_browser_dock_reopen_closed_tab(app: AppHandle) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || reopen_closed_tab(&app))
+        .await
+        .map_err(|e| format!("重新打开标签任务失败: {e}"))?
+}
+
+/// 复制指定标签（沿用 URL 与身份容器）。
+#[tauri::command]
+pub async fn embedded_browser_dock_duplicate_tab(
+    app: AppHandle,
+    id: Option<u64>,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || duplicate_tab(&app, id))
+        .await
+        .map_err(|e| format!("复制标签任务失败: {e}"))?
+}
+
+/// 关闭除保留标签外的其他标签。
+#[tauri::command]
+pub fn embedded_browser_dock_close_other_tabs(
+    app: AppHandle,
+    tab_id: Option<u64>,
+) -> Result<Value, String> {
+    close_other_tabs(&app, tab_id)
+}
+
+/// 关闭指定标签右侧的全部标签。
+#[tauri::command]
+pub fn embedded_browser_dock_close_tabs_to_right(
+    app: AppHandle,
+    tab_id: Option<u64>,
+) -> Result<Value, String> {
+    close_tabs_to_right(&app, tab_id)
+}
+
+/// 按标题/URL/身份容器名搜索标签。
+#[tauri::command]
+pub fn embedded_browser_dock_search_tabs(app: AppHandle, query: String) -> Value {
+    search_tabs(&app, &query)
+}
+
 /// 新建标签页。
 ///
-/// 2026-12-14 立（根治“第二个标签永久白屏/未响应”）：`create_tab` 内部要调
+/// 2026-12-14 立（根治”第二个标签永久白屏/未响应”）：`create_tab` 内部要调
 /// `WindowBuilder::add_child`，而 add_child **必须等主线程**执行。同步 `#[tauri::command]`
 /// 恰好就在主线程上跑 ⇒ 第二个标签一建就把自己锁死（日志停在 `add_child id=N`，
 /// 再也没有 `add_child ok`，用户侧看到窗口出来但一直未响应）。
@@ -7376,8 +8181,9 @@ pub fn embedded_browser_dock_url(app: AppHandle) -> Result<String, String> {
 pub async fn embedded_browser_dock_new_tab(
     app: AppHandle,
     url: Option<String>,
+    container: Option<String>,
 ) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || new_tab(&app, url))
+    tauri::async_runtime::spawn_blocking(move || new_tab_in_container(&app, url, container))
         .await
         .map_err(|e| format!("新建标签失败: {e}"))?
 }
@@ -7538,12 +8344,21 @@ pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64,
     };
     let origin = zoom_origin_key(&active_url);
     let current_milli = origin_zoom_milli(&origin);
-    let next_milli = match action.as_str() {
-        "in" => clamp_zoom_milli(current_milli.saturating_add((USER_ZOOM_STEP * 1000.0).round() as u32)),
-        "out" => clamp_zoom_milli(current_milli.saturating_sub((USER_ZOOM_STEP * 1000.0).round() as u32)),
-        "reset" => 1000,
-        "get" => current_milli,
-        other => return Err(format!("不支持的缩放动作: {other}")),
+    let next_milli = if let Some(raw) = action.strip_prefix("set:") {
+        let percent = raw
+            .trim()
+            .trim_end_matches('%')
+            .parse::<f64>()
+            .map_err(|_| format!("不支持的缩放比例: {raw}"))?;
+        clamp_zoom_milli((percent * 10.0).round().max(0.0) as u32)
+    } else {
+        match action.as_str() {
+            "in" => clamp_zoom_milli(current_milli.saturating_add((USER_ZOOM_STEP * 1000.0).round() as u32)),
+            "out" => clamp_zoom_milli(current_milli.saturating_sub((USER_ZOOM_STEP * 1000.0).round() as u32)),
+            "reset" => 1000,
+            "get" => current_milli,
+            other => return Err(format!("不支持的缩放动作: {other}")),
+        }
     };
     if action == "get" {
         return Ok(next_milli as f64 / 1000.0);

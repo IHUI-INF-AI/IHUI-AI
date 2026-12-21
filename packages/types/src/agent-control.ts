@@ -61,6 +61,23 @@ export type DesktopBrowserActionType =
   | 'history'
   // 2026-12-21 跨域 iframe:列出全部框架并在指定框架内操作
   | 'frames'
+  // 2026-12-21 原生浏览器能力:标签/容器/缩放/查找/阅读/翻译/打印 PDF/源码/下载/权限/扩展/站模式
+  | 'tabs'
+  | 'containers'
+  | 'zoom'
+  | 'find'
+  | 'reader'
+  | 'translate'
+  | 'print'
+  | 'print_pdf'
+  | 'page_source'
+  | 'save_page'
+  | 'downloads'
+  | 'permissions'
+  | 'clear_data'
+  | 'extensions'
+  | 'site_mode'
+  | 'network'
 
 // ================== Browser Control(由 extension 执行)==================
 

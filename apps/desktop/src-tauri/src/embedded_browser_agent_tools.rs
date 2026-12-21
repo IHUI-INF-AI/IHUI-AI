@@ -6,6 +6,7 @@
 //! 动作时间线、文件上传与整页/元素截图。动作分发仍在 `embedded_browser_agent.rs`。
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -1235,6 +1236,54 @@ struct Timeline {
 }
 
 static TIMELINE: OnceLock<Mutex<Timeline>> = OnceLock::new();
+static TIMELINE_PATH: OnceLock<Option<PathBuf>> = OnceLock::new();
+
+/// 初始化 AI 操作时间线的磁盘持久化：启动时从 JSON 读回最近 60 条并续上序号。
+/// 落盘只包含动作名/目标摘要/耗时/错误码等可追责信息，不含输入文本或密码。
+pub(crate) fn init_timeline_store(path: PathBuf) {
+    let _ = TIMELINE_PATH.set(Some(path.clone()));
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let Ok(payload) = serde_json::from_str::<Value>(&text) else {
+        return;
+    };
+    let loaded: Vec<Value> = payload
+        .get("entries")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().cloned().rev().take(60).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .rev()
+        .collect();
+    let persisted_seq = payload.get("seq").and_then(Value::as_u64).unwrap_or(0);
+    let mut guard = timeline_lock();
+    if guard.entries.is_empty() {
+        guard.entries.extend(loaded);
+        guard.seq = guard.seq.max(persisted_seq);
+    }
+}
+
+fn persist_timeline(guard: &Timeline) {
+    let Some(Some(path)) = TIMELINE_PATH.get() else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let payload = json!({
+        "seq": guard.seq,
+        "entries": guard.entries.iter().cloned().collect::<Vec<_>>(),
+    });
+    let Ok(bytes) = serde_json::to_vec_pretty(&payload) else {
+        return;
+    };
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, bytes).is_ok() {
+        let _ = std::fs::remove_file(path);
+        let _ = std::fs::rename(&tmp, path);
+    }
+}
 
 fn timeline_lock() -> std::sync::MutexGuard<'static, Timeline> {
     let m = TIMELINE.get_or_init(|| {
@@ -1308,6 +1357,7 @@ pub(crate) fn record_action(action: &str, params: &Value, ok: bool, duration_ms:
     while guard.entries.len() > 60 {
         guard.entries.pop_front();
     }
+    persist_timeline(&guard);
 }
 
 pub(crate) fn timeline_recent(limit: usize) -> Vec<Value> {

@@ -51,6 +51,8 @@ import {
   Link2,
   ImageIcon,
   TextSelect,
+  Layers,
+  History,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -79,6 +81,11 @@ import {
   dockedBrowserHome,
   dockedBrowserNavigate,
   dockedBrowserNewTab,
+  getDockedBrowserState,
+  getDockedBrowserContainers,
+  dockedBrowserContainerSelect,
+  dockedBrowserDuplicateTab,
+  dockedBrowserReopenClosedTab,
   dockedBrowserPick,
   dockedBrowserReload,
   dockedBrowserHardReload,
@@ -139,6 +146,8 @@ import {
 } from '@/lib/tauri-bridge'
 import type {
   DockedBrowserTab,
+  DockedBrowserContainer,
+  DockedBrowserContainersState,
   DockDownload,
   DockContextMenuRequest,
   DockedBrowserPermissions,
@@ -147,6 +156,7 @@ import type {
   BrowserSettings,
 } from '@/lib/tauri-bridge'
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
+import { DockContainersMenu, DockTabSearchMenu } from './dock-browser-menus'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockAiTimelineModal } from './dock-ai-timeline-modal'
 import { DockQrDialog } from './dock-qr-dialog'
@@ -606,6 +616,10 @@ export function WebWorkPanel() {
   // 标签状态归 Rust 会话(每个标签一个子 webview,hide/show 切换),这里只做渲染 +
   // 动作转发。工作区上方那个**页面**标签仍固定叫「浏览器」—— 这是它内部的标签。
   const [dockTabs, setDockTabs] = React.useState<DockedBrowserTab[]>([])
+  const [dockContainers, setDockContainers] = React.useState<DockedBrowserContainer[]>([])
+  const [dockActiveContainer, setDockActiveContainer] = React.useState('default')
+  const [containerMenu, setContainerMenu] = React.useState<{ x: number; y: number } | null>(null)
+  const [tabSearchMenu, setTabSearchMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [dragTabId, setDragTabId] = React.useState<number | null>(null)
   React.useEffect(() => {
     if (!desktop) return
@@ -613,8 +627,20 @@ export function WebWorkPanel() {
     const offs: Array<() => void> = []
     void (async () => {
       offs.push(
-        await onDockedBrowserTabs((next) => {
+        await onDockedBrowserTabs((next, nextContainers, nextActive) => {
           if (!alive) return
+          if (Array.isArray(nextContainers) && nextContainers.length > 0) {
+            setDockContainers((prev) =>
+              prev.length === nextContainers.length &&
+              prev.every((c, i) => {
+                const incoming = nextContainers[i]
+                return !!incoming && c.id === incoming.id && c.name === incoming.name
+              })
+                ? prev
+                : nextContainers,
+            )
+          }
+          if (typeof nextActive === 'string' && nextActive) setDockActiveContainer(nextActive)
           // 内容一致就复用旧数组:原生侧已去抖,这里再挡一道,
           // 避免每次标题/地址微变都把整块工作面板重渲染一遍。
           setDockTabs((prev) => (dockTabsEqual(prev, next) ? prev : next))
@@ -666,13 +692,48 @@ export function WebWorkPanel() {
   React.useEffect(() => {
     if (!desktop || !isDockedMode) return
     let alive = true
-    void getDockedBrowserTabs().then((tabs) => {
-      if (alive && tabs.length) setDockTabs(tabs)
+    void getDockedBrowserState().then((state) => {
+      if (!alive) return
+      if (state.tabs.length) setDockTabs(state.tabs)
+      if (state.containers.length) setDockContainers(state.containers)
+      if (state.activeContainer) setDockActiveContainer(state.activeContainer)
     })
     return () => {
       alive = false
     }
   }, [desktop, isDockedMode])
+
+  const handleContainersChanged = React.useCallback((state: DockedBrowserContainersState) => {
+    setDockContainers(state.containers)
+    setDockActiveContainer(state.active || 'default')
+    void getDockedBrowserTabs().then((next) => setDockTabs(next))
+  }, [])
+  const handleOpenTabInContainer = React.useCallback(
+    (containerId: string) => {
+      void (async () => {
+        if (containerId !== dockActiveContainer) {
+          const selErr = await dockedBrowserContainerSelect(containerId)
+          if (selErr) {
+            toast.error(selErr)
+            return
+          }
+          const state = await getDockedBrowserContainers()
+          handleContainersChanged(state)
+        }
+        await runDockAction(() => dockedBrowserNewTab(undefined, containerId))
+      })()
+    },
+    [dockActiveContainer, handleContainersChanged, runDockAction],
+  )
+  const handleDuplicateDockTab = React.useCallback(
+    (id: number) => {
+      void runDockAction(() => dockedBrowserDuplicateTab(id))
+    },
+    [runDockAction],
+  )
+  const handleReopenClosedDockTab = React.useCallback(() => {
+    void runDockAction(() => dockedBrowserReopenClosedTab())
+  }, [runDockAction])
 
   // 停靠档完整书签 / 历史(与 Chrome/Edge 导入共用同一份 Rust 存储):
   // 裸 webview 里的第三方页面拿不到本站 localStorage,所以这一档必须走原生命令。
@@ -995,12 +1056,20 @@ export function WebWorkPanel() {
   const downloadsPanelRef = React.useRef<HTMLDivElement>(null)
   const permissionsPanelRef = React.useRef<HTMLDivElement>(null)
   const pageToolsMenuRef = React.useRef<HTMLDivElement>(null)
+  const containerMenuRef = React.useRef<HTMLDivElement>(null)
+  const tabSearchMenuRef = React.useRef<HTMLDivElement>(null)
   const pageContextMenuRef = React.useRef<HTMLDivElement>(null)
   const tabMenuRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(downloadsPanelRef, downloadsOpen)
   useDockDialogFocus(permissionsPanelRef, permissionsOpen)
   useDockMenuFocus(pageToolsMenuRef, isDockedMode && pageToolsMenu !== null, () =>
     setPageToolsMenu(null),
+  )
+  useDockMenuFocus(containerMenuRef, isDockedMode && containerMenu !== null, () =>
+    setContainerMenu(null),
+  )
+  useDockMenuFocus(tabSearchMenuRef, isDockedMode && tabSearchMenu !== null, () =>
+    setTabSearchMenu(null),
   )
   useDockMenuFocus(pageContextMenuRef, isDockedMode && pageContextMenu !== null, () =>
     setPageContextMenu(null),
@@ -1016,6 +1085,8 @@ export function WebWorkPanel() {
     sourceOpen ||
     qrOpen ||
     pageToolsMenu !== null ||
+    containerMenu !== null ||
+    tabSearchMenu !== null ||
     pageContextMenu !== null ||
     tabMenu !== null ||
     favoritesDropdownOpen ||
@@ -1331,6 +1402,14 @@ export function WebWorkPanel() {
         event.preventDefault()
         event.stopImmediatePropagation()
         setPageContextMenu(null)
+      } else if (containerMenu) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setContainerMenu(null)
+      } else if (tabSearchMenu) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setTabSearchMenu(null)
       } else if (pageToolsMenu) {
         event.preventDefault()
         event.stopImmediatePropagation()
@@ -1349,6 +1428,7 @@ export function WebWorkPanel() {
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [
     aiTimelineOpen,
+    containerMenu,
     downloadsOpen,
     favoritesDropdownOpen,
     isDockedMode,
@@ -1361,6 +1441,7 @@ export function WebWorkPanel() {
     settingsOpen,
     sourceOpen,
     tabMenu,
+    tabSearchMenu,
   ])
 
   const openDownloads = React.useCallback(() => {
@@ -2615,6 +2696,9 @@ export function WebWorkPanel() {
 
   // 停靠档的原生标签条(单独一排,经 WorkPanel 的 topSlot 渲染在工具条之上):
   // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
+  const dockActiveContainerName =
+    dockContainers.find((c) => c.id === dockActiveContainer)?.name ||
+    (dockActiveContainer === 'default' ? tr('dockContainerDefault') : dockActiveContainer)
   const dockTabStrip = isDockedMode ? (
     <div data-ihui-dock-strip className="flex shrink-0 items-center gap-2 bg-muted/30 px-2 py-1">
       <div
@@ -2680,6 +2764,13 @@ export function WebWorkPanel() {
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               >
                 {t.pinned ? <Pin aria-hidden className="h-3 w-3 shrink-0" /> : null}
+                {t.container && t.container !== 'default' ? (
+                  <Layers
+                    aria-hidden
+                    className="h-3 w-3 shrink-0 text-brand"
+                    data-dock-container-icon={t.container}
+                  />
+                ) : null}
                 {t.favicon ? (
                   <img
                     src={t.favicon}
@@ -2723,6 +2814,77 @@ export function WebWorkPanel() {
         </Tooltip>
       </div>
       <div className="flex shrink-0 items-center gap-0.5 pl-1">
+        <Tooltip content={`${tr('dockContainersTitle')} · ${dockActiveContainerName}`}>
+          <Button
+            type="button"
+            size="xs"
+            variant="icon-muted"
+            aria-label={`${tr('dockContainersTitle')}: ${dockActiveContainerName}`}
+            aria-haspopup="dialog"
+            aria-expanded={containerMenu !== null}
+            data-testid="dock-containers-trigger"
+            className={cn(
+              'max-w-28 gap-1 px-1.5 text-label',
+              containerMenu && 'bg-accent text-foreground hover:bg-accent',
+              dockActiveContainer !== 'default' && 'text-brand',
+            )}
+            onClick={(e) => {
+              if (containerMenu) {
+                setContainerMenu(null)
+                return
+              }
+              setTabSearchMenu(null)
+              const pr = panelRef.current?.getBoundingClientRect()
+              const br = e.currentTarget.getBoundingClientRect()
+              setContainerMenu({
+                x: Math.max(
+                  4,
+                  Math.min(br.right - (pr?.left ?? 0) - 288, (pr?.width ?? 800) - 296),
+                ),
+                y: br.bottom - (pr?.top ?? 0) + 4,
+              })
+              void getDockedBrowserContainers().then((state) => {
+                if (state.containers.length) {
+                  setDockContainers(state.containers)
+                  setDockActiveContainer(state.active || 'default')
+                }
+              })
+            }}
+          >
+            <Layers aria-hidden className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{dockActiveContainerName}</span>
+          </Button>
+        </Tooltip>
+        <Tooltip content={tr('dockTabSearchTitle')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tr('dockTabSearchTitle')}
+            aria-haspopup="dialog"
+            aria-expanded={tabSearchMenu !== null}
+            data-testid="dock-tab-search-trigger"
+            className={tabSearchMenu ? 'bg-accent text-foreground hover:bg-accent' : undefined}
+            onClick={(e) => {
+              if (tabSearchMenu) {
+                setTabSearchMenu(null)
+                return
+              }
+              setContainerMenu(null)
+              const pr = panelRef.current?.getBoundingClientRect()
+              const br = e.currentTarget.getBoundingClientRect()
+              setTabSearchMenu({
+                x: Math.max(
+                  4,
+                  Math.min(br.right - (pr?.left ?? 0) - 320, (pr?.width ?? 800) - 328),
+                ),
+                y: br.bottom - (pr?.top ?? 0) + 4,
+              })
+            }}
+          >
+            <Search />
+          </Button>
+        </Tooltip>
         <Tooltip content={tw('sitePermissions')}>
           <Button
             type="button"
@@ -3925,6 +4087,47 @@ export function WebWorkPanel() {
           </div>
         </>
       ) : null}
+      {containerMenu && isDockedMode ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭身份容器菜单 */}
+          <div
+            className="absolute inset-0 z-[1390]"
+            onMouseDown={() => setContainerMenu(null)}
+          />
+          <DockContainersMenu
+            t={tr}
+            x={containerMenu.x}
+            y={containerMenu.y}
+            menuRef={containerMenuRef}
+            containers={dockContainers}
+            active={dockActiveContainer}
+            onClose={() => setContainerMenu(null)}
+            onChanged={handleContainersChanged}
+            onOpenTabIn={handleOpenTabInContainer}
+          />
+        </>
+      ) : null}
+      {tabSearchMenu && isDockedMode ? (
+        <>
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签搜索菜单 */}
+          <div
+            className="absolute inset-0 z-[1390]"
+            onMouseDown={() => setTabSearchMenu(null)}
+          />
+          <DockTabSearchMenu
+            t={tr}
+            x={tabSearchMenu.x}
+            y={tabSearchMenu.y}
+            menuRef={tabSearchMenuRef}
+            tabs={dockTabs}
+            containers={dockContainers}
+            onClose={() => setTabSearchMenu(null)}
+            onSelectTab={handleDockTabSelect}
+            onDuplicateTab={handleDuplicateDockTab}
+            onReopenClosedTab={handleReopenClosedDockTab}
+          />
+        </>
+      ) : null}
       {tabMenu && contextDockTab ? (
         <>
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签右键菜单 */}
@@ -4010,6 +4213,22 @@ export function WebWorkPanel() {
               onClick={() => {
                 setTabMenu(null)
                 void handleCopyText(contextDockTab.url, tr('ctxCopied'))
+              }}
+            />
+            <DockMenuItem
+              icon={<Copy className="h-3.5 w-3.5" />}
+              label={tr('dockDuplicateTab')}
+              onClick={() => {
+                setTabMenu(null)
+                handleDuplicateDockTab(contextDockTab.id)
+              }}
+            />
+            <DockMenuItem
+              icon={<History aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('dockReopenClosedTab')}
+              onClick={() => {
+                setTabMenu(null)
+                handleReopenClosedDockTab()
               }}
             />
             <div className="my-1 h-px bg-line-divider" />

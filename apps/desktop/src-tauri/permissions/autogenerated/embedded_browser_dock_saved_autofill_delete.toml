@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-dock-saved-autofill-delete"
+description = "Enables the embedded_browser_dock_saved_autofill_delete command without any pre-configured scope."
+commands.allow = ["embedded_browser_dock_saved_autofill_delete"]
+
+[[permission]]
+identifier = "deny-embedded-browser-dock-saved-autofill-delete"
+description = "Denies the embedded_browser_dock_saved_autofill_delete command without any pre-configured scope."
+commands.deny = ["embedded_browser_dock_saved_autofill_delete"]
