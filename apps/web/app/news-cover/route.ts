@@ -35,14 +35,14 @@ function wrapTitle(title: string, maxUnits = 30, maxLines = 3): string[] {
   if (!clean) return ['AI 资讯精选']
   const tokens: string[] = []
   for (let i = 0; i < clean.length; i += 1) {
-    const ch = clean[i]
+    const ch = clean.charAt(i)
     if (ch === ' ') {
       tokens.push(' ')
     } else if (CJK_CHAR_RE.test(ch)) {
       tokens.push(ch)
     } else if (/[A-Za-z0-9]/.test(ch)) {
       let j = i + 1
-      while (j < clean.length && /[A-Za-z0-9]/.test(clean[j])) j += 1
+      while (j < clean.length && /[A-Za-z0-9]/.test(clean.charAt(j))) j += 1
       tokens.push(clean.slice(i, j))
       i = j - 1
     } else {
