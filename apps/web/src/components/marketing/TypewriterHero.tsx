@@ -65,14 +65,15 @@ export function TypewriterHeroSection() {
     if (typeof window === 'undefined') return
     let tries = 0
     const focusInput = () => {
-      const input = document.querySelector<HTMLTextAreaElement>(
-        '[data-testid="master-chat-panel"] textarea'
+      const inputs = Array.from(
+        document.querySelectorAll<HTMLTextAreaElement>('[data-testid="master-assistant-panel"] textarea')
       )
+      const input = inputs.find((el) => el.offsetWidth > 0 || el.offsetHeight > 0) ?? inputs[0]
       if (input) {
         input.focus()
         return
       }
-      if (tries++ < 20) window.setTimeout(focusInput, 50)
+      if (tries++ < 80) window.setTimeout(focusInput, 50)
     }
     window.setTimeout(focusInput, 0)
   }
