@@ -482,7 +482,7 @@ export function AdminCategoryPage({
         err={err}
         savePending={saveMut.isPending}
         onSubmit={submit}
-        onClose={closeDialog}
+        onClose={() => closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })}
         categories={data ?? []}
         showParent={hasParent}
         labels={{

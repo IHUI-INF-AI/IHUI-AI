@@ -478,7 +478,7 @@ export function BannerAdminPage({
               <Button
                 type="button"
                 variant="tertiary"
-                onClick={closeDialog}
+                onClick={() => closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })}
                 disabled={saveMut.isPending}
               >
                 {copy.cancel}
