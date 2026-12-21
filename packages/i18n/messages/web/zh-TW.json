@@ -19429,7 +19429,7 @@
       "templateLabel": "平臺模板"
     },
     "importCliConfig": "導入 CLI 配置",
-    "infoDesc": "① 選擇平臺 → ② 貼上模型金鑰 → ③ 儲存後點「拉取上游模型」並測試連通。金鑰加密儲存、僅自己可見；設定好後可在個人號池統一管理。",
+    "infoDesc": "① 選擇平臺 → ② 貼上模型金鑰 → ③ 儲存後點「拉取上游模型」並測試連通。金鑰加密儲存、僅自己可見。",
     "infoTitle": "三步完成 API 配置",
     "listCount": "共 {total} 個配置 · {enabledCount} 個已啟用",
     "loading": "加載中...",
