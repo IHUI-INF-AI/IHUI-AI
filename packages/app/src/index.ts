@@ -698,9 +698,6 @@ export {
 export type { PageHeaderProps, PageHeaderTitleProps, HeaderSurfaceProps } from './components'
 export {
   HeaderIconButton,
-  HEADER_ICON_HIT_SLOP,
-  HEADER_TITLE_ICON_PX,
-  HEADER_ACTION_GROUP_GAP,
 } from './components'
 export type { HeaderIconButtonProps } from './components'
 /** 现成的边缘渐变遮罩(bottom-fade-spec 24px 停点),与左侧侧边栏同一份 */
