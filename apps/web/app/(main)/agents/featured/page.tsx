@@ -50,7 +50,6 @@ export default function FeaturedAgentsPage() {
     queryFn: () => apiOrThrow<AgentsData>('/api/agents/list?status=published&page=1&pageSize=200'),
   })
 
-  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const agents = data?.list ?? []
 
@@ -131,7 +130,7 @@ export default function FeaturedAgentsPage() {
                     >
                       {agent.isFree ? '免费' : formatYuan(agent.price)}
                     </span>
-                    <span>{fmt(agent.createdAt)}</span>
+                    <span>{formatDateYmd(agent.createdAt, locale)}</span>
                   </div>
                 </CardContent>
               </Card>

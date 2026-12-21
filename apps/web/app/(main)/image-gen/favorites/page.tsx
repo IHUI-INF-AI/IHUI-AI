@@ -44,7 +44,6 @@ export default function ImageGenFavoritesPage() {
     enabled: allow,
   })
 
-  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const items = data?.list ?? []
 
@@ -93,7 +92,7 @@ export default function ImageGenFavoritesPage() {
               </div>
               <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                 <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
-                <p className="text-label text-muted-foreground">{fmt(item.createdAt)}</p>
+                <p className="text-label text-muted-foreground">{formatDateYmd(item.createdAt, locale)}</p>
               </CardContent>
             </Card>
           ))}

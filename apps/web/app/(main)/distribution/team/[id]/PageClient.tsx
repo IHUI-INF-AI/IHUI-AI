@@ -91,7 +91,6 @@ export default function DistributionTeamDetailPage() {
     )
   }
 
-  const fmt = (v: string) => formatDateTimeYmdHm(v, locale)
 
   const member = usersData?.list.find((u) => u.id === params.id) ?? null
   const treeNode = treeData ? findInTree(treeData.tree, params.id) : null
@@ -149,7 +148,7 @@ export default function DistributionTeamDetailPage() {
               <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
-                  {t('joinedAt', { time: fmt(member.createdAt) })}
+                  {t('joinedAt', { time: formatDateTimeYmdHm(member.createdAt, locale) })}
                 </span>
               </div>
             </div>
@@ -203,7 +202,7 @@ export default function DistributionTeamDetailPage() {
                   <div className="truncate text-body font-medium">
                     {sub.nickname || sub.username || '-'}
                   </div>
-                  <div className="text-label text-muted-foreground">{fmt(sub.createdAt)}</div>
+                  <div className="text-label text-muted-foreground">{formatDateTimeYmdHm(sub.createdAt, locale)}</div>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </Link>

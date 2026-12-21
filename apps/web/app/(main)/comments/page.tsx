@@ -95,7 +95,6 @@ export default function MyCommentsPage() {
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
   const userName = user?.nickname ?? 'U'
 
   return (
@@ -149,7 +148,7 @@ export default function MyCommentsPage() {
                     avatar={user?.avatar}
                     name={userName}
                     content={comment.content}
-                    time={fmtDate(comment.createdAt)}
+                    time={formatLocaleDate(comment.createdAt, { locale })}
                     onReply={() => (window.location.href = targetHref(comment))}
                   />
                 </div>

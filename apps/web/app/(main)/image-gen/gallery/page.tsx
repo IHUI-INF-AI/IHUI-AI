@@ -45,7 +45,6 @@ export default function ImageGenGalleryPage() {
     enabled: allow,
   })
 
-  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const items = data?.list ?? []
   const columns: GalleryItem[][] = [[], [], []]
@@ -112,7 +111,7 @@ export default function ImageGenGalleryPage() {
                     <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
                     <div className="flex items-center justify-between text-label text-muted-foreground">
                       <span className="truncate">{item.authorName ?? '匿名'}</span>
-                      <span>{fmt(item.createdAt)}</span>
+                      <span>{formatDateYmd(item.createdAt, locale)}</span>
                     </div>
                   </CardContent>
                 </Card>

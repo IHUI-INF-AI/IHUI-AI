@@ -18,6 +18,7 @@
 //    与 mobile-rn ChatScreen 的 G-166 口径一致。
 
 import { isRecord } from '@ihui/shared/utils/record-guard'
+import { asOptionalString as str } from '@ihui/shared/utils/string-guards'
 import type { ConversationMessage, GetMessagesResult } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import type { ChatMessage } from '@/api'
@@ -39,7 +40,6 @@ export type ReplayOutcome =
   | { ok: true; messages: ChatMessage[]; hasMore: boolean; nextCursor: string | null }
   | { ok: false; reason: 'request-failed' | 'bad-payload' }
 
-const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 /** 可选文本:空串按「没有」处理 —— 渲染层用真值判存在,塞个空串进去就是多一行空内容 */
 const text = (v: unknown): string | undefined => {
   const s = str(v)

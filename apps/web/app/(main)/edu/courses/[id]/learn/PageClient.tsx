@@ -122,7 +122,6 @@ export default function EduCourseLearnPage() {
     },
   })
 
-  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   if (!allow)
     return (
@@ -322,7 +321,7 @@ export default function EduCourseLearnPage() {
                       <p className="text-label font-medium">{qa.question}</p>
                       {qa.answer && <p className="mt-1 meta-text">{qa.answer}</p>}
                       <p className="mt-1 meta-text">
-                        {qa.author} · {fmt(qa.createdAt)}
+                        {qa.author} · {formatMonthDayHm(qa.createdAt, locale)}
                       </p>
                     </div>
                   ))

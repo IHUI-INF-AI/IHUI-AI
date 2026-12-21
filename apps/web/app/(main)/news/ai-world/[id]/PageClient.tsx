@@ -14,6 +14,7 @@ import { Calendar, Eye, ExternalLink, Loader2, Sparkles, Star, Tag } from 'lucid
 
 import { apiOrThrow } from '@/lib/api'
 import { finiteNumberOrNull as asNum } from '@ihui/shared/utils/number-guard'
+import { asStringOrEmpty as asText } from '@ihui/shared/utils/string-guards'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -52,7 +53,6 @@ interface CategoryRow {
   name: string
 }
 
-const asText = (v: unknown): string => (typeof v === 'string' ? v : '')
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 

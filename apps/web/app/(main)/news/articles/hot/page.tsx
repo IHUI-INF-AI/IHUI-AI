@@ -49,7 +49,6 @@ export default function HotArticlesPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = data?.list ?? []
 
-  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
@@ -107,7 +106,7 @@ export default function HotArticlesPage() {
                       )}
                       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-label text-muted-foreground">
                         {item.authorName && <span>{item.authorName}</span>}
-                        <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>
+                        <span>{t('publishedAt', { date: formatLocaleDate(item.publishedAt, { locale }) })}</span>
                         <span className="inline-flex items-center gap-1">
                           <Eye className="h-3.5 w-3.5" />
                           {t('viewCount', { count: item.viewCount })}

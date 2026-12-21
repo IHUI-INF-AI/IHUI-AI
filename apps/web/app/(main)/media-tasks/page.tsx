@@ -199,7 +199,6 @@ export default function MediaTasksPage() {
     }
   }
 
-  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   const statusFilters = [
     { key: '', label: t('statusAll') },
@@ -478,7 +477,7 @@ export default function MediaTasksPage() {
                             {task.tool}
                           </span>
                           <span className="text-size-caption text-muted-foreground/60">
-                            {fmt(task.created_at)}
+                            {formatMonthDayHm(task.created_at, locale)}
                           </span>
                           <div className="ml-auto flex items-center gap-1.5">
                             {hasResult && (

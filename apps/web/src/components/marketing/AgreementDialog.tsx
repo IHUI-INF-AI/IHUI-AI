@@ -68,7 +68,6 @@ export function AgreementDialog({
   })
 
   const title = type === 'privacy' ? t('privacyPolicy') : t('userAgreement')
-  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,7 +98,7 @@ export function AgreementDialog({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  {t('effectiveDate')}: {fmtDate(new Date().toISOString())}
+                  {t('effectiveDate')}: {formatLocaleDate(new Date().toISOString(), { locale })}
                 </span>
               </div>
               <div className="space-y-2 text-body leading-relaxed text-muted-foreground">
@@ -125,7 +124,7 @@ export function AgreementDialog({
                 {data.effectiveDate && (
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" />
-                    {t('effectiveDate')}: {fmtDate(data.effectiveDate)}
+                    {t('effectiveDate')}: {formatLocaleDate(data.effectiveDate, { locale })}
                   </span>
                 )}
               </div>

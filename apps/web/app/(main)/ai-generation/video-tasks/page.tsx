@@ -55,7 +55,6 @@ export default function VideoTasksPage() {
   const { allow } = useAuthGate()
   const [expandedId, setExpandedId] = React.useState<number | null>(null)
 
-  const fmt = (v: string) => formatDateTimeYmdHm(v, locale)
 
   const listQuery = useQuery({
     queryKey: ['jimeng-video-tasks'],
@@ -168,7 +167,7 @@ export default function VideoTasksPage() {
                           <VideoTaskStatusBadge status={task.status} />
                         </TableCell>
                         <TableCell className="text-label text-muted-foreground">
-                          {fmt(task.createdAt)}
+                          {formatDateTimeYmdHm(task.createdAt, locale)}
                         </TableCell>
                       </TableRow>
                       {isExpanded && (

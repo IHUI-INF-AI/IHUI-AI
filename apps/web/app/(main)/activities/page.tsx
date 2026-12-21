@@ -53,7 +53,6 @@ export default function ActivitiesPage() {
     queryFn: () => apiOrThrow<{ list: Activity[] }>('/api/activities').then((d) => d.list ?? []),
   })
 
-  const fmt = (v?: string) => formatDateYmd(v, locale)
 
   // 根据时间计算展示态：upcoming（未开始）/ active（进行中）/ ended（已结束）
   const computeStatus = (startAt: string, endAt: string): Status => {
@@ -137,7 +136,7 @@ export default function ActivitiesPage() {
                   <div className="flex items-center gap-1 text-label text-muted-foreground">
                     <Clock className="h-3.5 w-3.5" />
                     <span>
-                      {fmt(a.startAt)} - {fmt(a.endAt)}
+                      {formatDateYmd(a.startAt, locale)} - {formatDateYmd(a.endAt, locale)}
                     </span>
                   </div>
                   <Link href={`/activities/${a.slug}`} className="block">

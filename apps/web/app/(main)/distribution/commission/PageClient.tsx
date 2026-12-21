@@ -101,7 +101,6 @@ export default function MyCommissionPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = listQ.data?.items ?? []
 
-  const fmtDate = (v: string) => formatDateTimeYmdHm(v, locale)
 
   const stats = [
     { label: t('totalAmount'), value: fmtYuan(summaryQ.data?.totalAmount ?? 0) },
@@ -199,7 +198,7 @@ export default function MyCommissionPage() {
                           </span>
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
-                          {fmtDate(it.createdAt)}
+                          {formatDateTimeYmdHm(it.createdAt, locale)}
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
                           {it.remark ?? '-'}

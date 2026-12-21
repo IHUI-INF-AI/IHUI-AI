@@ -87,7 +87,6 @@ export default function ArticleDetailPage() {
     }).catch(() => {})
   }, [isAuthed, data?.article?.id, data?.article?.title])
 
-  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   // 公开详情页写入文章标题，避免动态路由回落成工作区默认标题。
   const articleTitle = data?.article?.title
@@ -167,7 +166,7 @@ export default function ArticleDetailPage() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           {article.authorName && <span>{article.authorName}</span>}
           {article.categoryName && <span>{article.categoryName}</span>}
-          <span>{t('publishedAt', { date: fmtDate(article.publishedAt) })}</span>
+          <span>{t('publishedAt', { date: formatLocaleDate(article.publishedAt, { locale }) })}</span>
           <span className="inline-flex items-center gap-1">
             <Eye className="h-4 w-4" />
             {t('viewCount', { count: article.viewCount })}

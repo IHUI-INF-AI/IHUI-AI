@@ -39,7 +39,6 @@ export default function AdminDistributionOrdersPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const fmtDate = (v: string | null | undefined) => formatDateTimeYmdHm(v, locale)
 
   return (
     <AdminPageContainer>
@@ -77,7 +76,7 @@ export default function AdminDistributionOrdersPage() {
         isLoading={listQ.isLoading}
         total={total}
         page={page}
-        fmtDate={fmtDate}
+        fmtDate={(v) => formatDateTimeYmdHm(v, locale)}
         onPageChange={setPage}
       />
     </AdminPageContainer>

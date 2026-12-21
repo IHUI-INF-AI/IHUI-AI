@@ -87,7 +87,6 @@ export default function EduQAPage() {
     },
   })
 
-  const fmt = (v: string) => formatMonthDayHm(v, locale)
 
   const items = data ?? []
 
@@ -183,7 +182,7 @@ export default function EduQAPage() {
                 <div className="ml-6 flex items-center gap-3 text-label text-muted-foreground">
                   <span>{item.author}</span>
                   {item.courseName && <span>· {item.courseName}</span>}
-                  <span>· {fmt(item.createdAt)}</span>
+                  <span>· {formatMonthDayHm(item.createdAt, locale)}</span>
                 </div>
               </CardContent>
             </Card>

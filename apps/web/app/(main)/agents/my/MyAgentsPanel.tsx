@@ -80,7 +80,6 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
     enabled: allow,
   })
 
-  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const agents = data?.list ?? []
 
@@ -182,7 +181,7 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
                     >
                       {agent.isFree ? t('free') : formatYuan(agent.price)}
                     </span>
-                    <span>{fmt(agent.updatedAt)}</span>
+                    <span>{formatDateYmd(agent.updatedAt, locale)}</span>
                   </div>
                 </CardContent>
               </Card>

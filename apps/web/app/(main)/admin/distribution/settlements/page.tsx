@@ -75,11 +75,10 @@ export default function AdminDistributionSettlementsPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-  const fmtDate = (v: string | null | undefined) => formatDateTimeYmdHm(v, locale)
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period
-    const parts = [fmtDate(it.startDate), fmtDate(it.endDate)].filter((p) => p !== '-')
+    const parts = [formatDateTimeYmdHm(it.startDate, locale), formatDateTimeYmdHm(it.endDate, locale)].filter((p) => p !== '-')
     return parts.length ? parts.join(' ~ ') : '-'
   }
 
@@ -129,7 +128,7 @@ export default function AdminDistributionSettlementsPage() {
       key: 'processedAt',
       title: '操作时间',
       render: (it) => (
-        <span className="text-muted-foreground">{fmtDate(it.processedAt ?? it.createdAt)}</span>
+        <span className="text-muted-foreground">{formatDateTimeYmdHm(it.processedAt ?? it.createdAt, locale)}</span>
       ),
     },
   ]

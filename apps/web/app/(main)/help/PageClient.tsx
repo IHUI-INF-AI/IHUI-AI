@@ -46,7 +46,6 @@ export default function HelpPage() {
       }),
   })
 
-  const fmt = (v?: string) => formatDateYmd(v, locale)
 
   const kw = q.trim().toLowerCase()
   const filtered = articles.filter((a) => {
@@ -128,7 +127,7 @@ export default function HelpPage() {
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="section-title-sm">{a.title}</h2>
                         <span className="shrink-0 text-label text-muted-foreground">
-                          {fmt(a.updatedAt)}
+                          {formatDateYmd(a.updatedAt, locale)}
                         </span>
                       </div>
                       <p className="page-subtitle">{a.summary || excerptFromContent(a.content)}</p>

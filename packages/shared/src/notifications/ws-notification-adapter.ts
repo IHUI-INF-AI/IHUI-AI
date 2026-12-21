@@ -9,6 +9,8 @@
  * 然后用自己的状态管理方式(zustand / React Context)添加到 store。
  */
 
+import { asOptionalString as str } from '../utils/string-guards'
+
 /** WS 通知消息的松散类型(兼容 web 的 WSNotification 和 RN 的 WSNotification) */
 export interface WsNotificationLike {
   type: string
@@ -51,7 +53,6 @@ export function transformWsNotification(
 ): BaseNotificationEntry | null {
   if (!msg || msg.type !== 'notification' || !msg.data) return null
   const data = msg.data
-  const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
   // 业务载荷透传:只接受普通对象,数组/标量/undefined 一律不带(避免各端拿到半截形态)
   const payload =
     data.data && typeof data.data === 'object' && !Array.isArray(data.data)

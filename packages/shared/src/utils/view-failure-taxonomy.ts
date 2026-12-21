@@ -27,6 +27,7 @@
 
 /** 视图所在生命周期阶段(分类的立项依据,也用于分类表自检)。 */
 import { finiteNumberOrUndefined as asFiniteNumber } from './number-guard'
+import { asOptionalString as asString } from './string-guards'
 
 export type ViewFailureStage =
   | 'register'
@@ -226,7 +227,6 @@ export interface ViewFailureResolution {
   isFallback: boolean
 }
 
-const asString = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
 
 
 /** JSON-RPC 错误码带判定(MCP 回包用的就是这个负数段)。 */

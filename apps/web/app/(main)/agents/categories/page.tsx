@@ -40,7 +40,6 @@ export default function AgentCategoriesPage() {
     queryFn: () => apiOrThrow<CategoriesData>('/api/categories/list?page=1&pageSize=100&status=1'),
   })
 
-  const fmt = (v: string) => formatDateYmd(v, locale)
 
   const categories = data?.list ?? []
 
@@ -103,7 +102,7 @@ export default function AgentCategoriesPage() {
                         )}
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          {fmt(cat.createdAt)}
+                          {formatDateYmd(cat.createdAt, locale)}
                         </span>
                       </div>
                     </div>
