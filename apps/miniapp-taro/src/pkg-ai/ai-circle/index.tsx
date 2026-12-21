@@ -7,10 +7,7 @@
  *
  * 现统一经共享跳转钩子重定向到圈子广场共享壳,不留第三份帖子流实现。
  */
-import { View } from '@tarojs/components'
-import { useLegacyRedirect } from '../../components/legacy-redirect'
+import LegacyRedirectPage from '../../components/legacy-redirect-page'
 
-export default function AiCircleLegacyPage() {
-  useLegacyRedirect('/pkg-user/circle-index/index')
-  return <View />
-}
+const AiCircleLegacyPage = LegacyRedirectPage
+export default AiCircleLegacyPage

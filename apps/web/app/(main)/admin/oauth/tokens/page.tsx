@@ -4,7 +4,7 @@
 
 'use client'
 
-import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
+import { makeOpenEditFormHandler, makeCloseFormHandler, makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -88,15 +88,7 @@ export default function AuthTokensPage() {
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setOpen })
-  function openEdit(item: Item) {
-    openEditFormDialog({
-      item: item,
-      toForm: itemToForm,
-      setEditing,
-      setForm,
-      setOpen,
-    })
-  }
+  const openEdit = makeOpenEditFormHandler({ toForm: itemToForm, setEditing, setForm, setOpen })
   const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   function submit(e: React.FormEvent) {
     e.preventDefault()

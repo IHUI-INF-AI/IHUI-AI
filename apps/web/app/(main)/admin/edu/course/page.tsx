@@ -4,6 +4,7 @@
 
 'use client'
 
+import { makeToggleAllHandler, makeToggleOneHandler } from '@/lib/list-selection-handlers'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
@@ -27,7 +28,7 @@ import { CourseTable } from './CourseTable'
 import { CourseDialog } from './CourseDialog'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
+
 
 export default function EduCoursePage() {
   const t = useTranslations('admin.edu.course.index')
@@ -128,17 +129,8 @@ export default function EduCoursePage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
-  function toggleAll() {
-    setIds(
-      toggleAllSelectedIds(
-        allChecked,
-        rows.map((r) => r.id),
-      ),
-    )
-  }
-  function toggleOne(id: string) {
-    setIds((s) => toggleSelectedId(s, id))
-  }
+  const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
+  const toggleOne = makeToggleOneHandler(setIds)
 
   return (
     <AdminPageContainer>

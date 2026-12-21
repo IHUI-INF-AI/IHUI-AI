@@ -5,13 +5,13 @@
 'use client'
 
 import {
+  makeOpenEditFormHandler,
   makeCloseFormHandler,
   makeOpenFormHandler,
   createRequiredFormSubmit,
-  openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmDeleteAction } from '@/components/feedback'
+import { makeDeleteConfirmHandler } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -88,16 +88,7 @@ export default function EduLearnTopicsPage() {
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
-  function openEdit(tp: Topic) {
-    openEditFormDialog({
-      item: tp,
-      toForm: topicToForm,
-      setEditing,
-      setForm,
-      setErr,
-      setOpen,
-    })
-  }
+  const openEdit = makeOpenEditFormHandler({ toForm: topicToForm, setEditing, setForm, setErr, setOpen })
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
@@ -105,9 +96,7 @@ export default function EduLearnTopicsPage() {
     requiredMessage: t('titleRequired'),
     onSubmit: () => saveMut.mutate(),
   })
-  function handleDelete(id: string) {
-    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(id))
-  }
+  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))

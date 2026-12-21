@@ -4,6 +4,7 @@
 
 'use client'
 
+import { makeToggleAllHandler, makeToggleOneHandler } from '@/lib/list-selection-handlers'
 import {
   makeCloseFormHandler,
   createRequiredFormSubmit,
@@ -27,7 +28,7 @@ import { PAGE_SIZE, API, EMPTY_FORM, videoToForm, LEVEL_KEY, AUDIT_KEY } from '.
 import type { Video, CForm, RecordedSearch } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { toggleAllSelectedIds, toggleSelectedId } from '@/lib/selection'
+
 
 export default function EduLearnRecordedPage() {
   const t = useTranslations('admin.edu.learn.recorded')
@@ -182,17 +183,8 @@ export default function EduLearnRecordedPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
-  function toggleAll() {
-    setIds(
-      toggleAllSelectedIds(
-        allChecked,
-        rows.map((r) => r.id),
-      ),
-    )
-  }
-  function toggleOne(id: string) {
-    setIds((s) => toggleSelectedId(s, id))
-  }
+  const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
+  const toggleOne = makeToggleOneHandler(setIds)
 
   return (
     <AdminPageContainer>

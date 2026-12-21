@@ -6,7 +6,7 @@
 
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmDeleteAction } from '@/components/feedback'
+import { makeDeleteConfirmHandler } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -91,9 +91,7 @@ export default function EduExamArrangementsPage() {
     if (!form.paperId) return setErr(t('paperRequired'))
     saveMut.mutate()
   }
-  function handleDelete(id: string) {
-    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(id))
-  }
+  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
