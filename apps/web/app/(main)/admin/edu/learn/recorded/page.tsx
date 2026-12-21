@@ -5,7 +5,7 @@
 'use client'
 
 import {
-  closeFormDialog,
+  makeCloseFormHandler,
   createRequiredFormSubmit,
   openEditFormDialog,
   openFormDialog,
@@ -122,9 +122,7 @@ export default function EduLearnRecordedPage() {
       setOpen,
     })
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
     requiredValue: form.title,

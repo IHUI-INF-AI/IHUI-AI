@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { closeFormDialog, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { toast } from 'sonner'
 
 import { exportFromApi, exportToExcel } from '@/lib/export-utils'
@@ -95,9 +95,7 @@ export function useVipCrud(config: VipCrudConfig) {
       setOpen,
     })
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     for (const f of config.fields)

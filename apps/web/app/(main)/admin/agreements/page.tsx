@@ -4,7 +4,7 @@
 
 'use client'
 
-import { makeOpenFormHandler, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
@@ -68,9 +68,7 @@ export default function AgreementsPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.title.trim()) {

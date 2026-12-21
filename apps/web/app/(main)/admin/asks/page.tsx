@@ -4,7 +4,7 @@
 
 'use client'
 
-import { makeOpenFormHandler, closeFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { NativeSelect } from '@ihui/ui-react'
@@ -108,9 +108,7 @@ export default function AdminAsksPage() {
     setEditing(item)
     setOpen(true)
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   function onValid(values: AskForm) {
     saveMut.mutate(values)
   }

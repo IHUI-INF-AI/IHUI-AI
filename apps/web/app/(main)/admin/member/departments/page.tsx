@@ -5,8 +5,8 @@
 'use client'
 
 import {
+  makeCloseFormHandler,
   makeOpenFormHandler,
-  closeFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -101,9 +101,7 @@ export default function UserDeptPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   const submit = createRequiredFormSubmit({
     setErr: (message) => {
       if (message) toast.error(message)

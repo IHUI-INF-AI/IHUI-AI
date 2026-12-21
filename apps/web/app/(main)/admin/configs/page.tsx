@@ -5,9 +5,9 @@
 'use client'
 
 import {
+  makeCloseFormHandler,
   makeOpenFormHandler,
   createRequiredFormSubmit,
-  closeFormDialog,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -78,9 +78,7 @@ export default function AdminConfigsPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
     requiredValue: form.key,

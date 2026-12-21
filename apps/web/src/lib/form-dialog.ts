@@ -44,6 +44,11 @@ export function openEditFormDialog<TItem, TForm>(
   options.setOpen(true)
 }
 
+/** 构造关闭表单弹层处理器：保存中不关闭，否则收起并清空编辑对象与错误。 */
+export function makeCloseFormHandler(options: FormDialogCloseOptions): () => void {
+  return () => closeFormDialog(options)
+}
+
 export interface FormDialogCloseOptions {
   pending?: boolean
   setOpen: (open: boolean) => void

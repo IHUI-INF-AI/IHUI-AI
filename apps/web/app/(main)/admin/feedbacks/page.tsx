@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -124,9 +124,7 @@ export default function AdminFeedbacksPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)

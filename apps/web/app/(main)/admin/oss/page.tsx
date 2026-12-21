@@ -5,8 +5,8 @@
 'use client'
 
 import {
+  makeCloseFormHandler,
   makeOpenFormHandler,
-  closeFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -77,9 +77,7 @@ export default function AdminOssPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
     requiredValue: form.name,

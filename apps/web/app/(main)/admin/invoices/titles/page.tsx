@@ -5,7 +5,7 @@
 'use client'
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { makeOpenFormHandler, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
@@ -101,9 +101,7 @@ export default function AdminInvoiceTitlesPage() {
       setOpen,
     })
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
