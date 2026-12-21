@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { FileClock, RefreshCw, SquareX } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { HR_CONTRACT_TYPES } from '@ihui/types'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -36,7 +37,7 @@ interface EmpRow {
   name: string
 }
 
-const CONTRACT_TYPES = ['fixed', 'indefinite', 'internship', 'parttime', 'labor'] as const
+const CONTRACT_TYPES = HR_CONTRACT_TYPES
 
 const CT_LABEL = {
   fixed: 'ctFixed',

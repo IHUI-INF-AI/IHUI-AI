@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { Plus, RefreshCw, Save } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { FIN_ACCOUNT_CATEGORIES, type FinAccountCategory } from '@ihui/types'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -24,7 +25,7 @@ const CAT_KEY = {
   expense: 'cat_expense',
   cost: 'cat_cost',
 } as const
-const CAT_LIST = ['asset', 'liability', 'equity', 'revenue', 'expense', 'cost'] as const
+const CAT_LIST: readonly FinAccountCategory[] = FIN_ACCOUNT_CATEGORIES
 const catKey = (c: string) => CAT_KEY[c as keyof typeof CAT_KEY] ?? CAT_KEY.expense
 
 interface FinAccount {

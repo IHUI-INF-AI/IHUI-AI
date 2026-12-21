@@ -13,7 +13,9 @@
  * 所以 direction=debit 而 category=liability —— 报表按方向取数列示。
  */
 
-export type AccountCategory = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense' | 'cost'
+import type { FinAccountCategory } from '@ihui/types'
+
+export type AccountCategory = FinAccountCategory
 export type BalanceDirection = 'debit' | 'credit'
 
 export interface AccountSeed {

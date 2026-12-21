@@ -4,6 +4,11 @@
 
 import { useMemo } from 'react'
 import {
+  FINANCE_AUTOMATION_DEFAULT_SELECTED,
+  FINANCE_AUTOMATION_TARGETS,
+  type FinanceAutomationTargetId,
+} from '@ihui/types'
+import {
   Calculator,
   Check,
   CircuitBoard,
@@ -36,16 +41,8 @@ import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 平台自动化目标 id 与 web automation-card.tsx AUTOMATION_TARGETS 同源同序。 */
-export const AUTOMATION_TARGETS = [
-  'etax_invoice_ledger',
-  'etax_vat_declaration',
-  'etax_cit_quarterly',
-  'etax_iit_declaration',
-  'social_insurance',
-  'medical_insurance',
-  'bank_statement',
-] as const
-export type AutomationTargetId = (typeof AUTOMATION_TARGETS)[number]
+export const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
+export type AutomationTargetId = FinanceAutomationTargetId
 
 const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
   etax_invoice_ledger: 'financeAi.targetEtaxInvoiceLedger',
@@ -58,13 +55,8 @@ const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
 }
 
 /** 报税默认勾选集(与 ai-service _AUTOMATION_DEFAULT_TARGETS.tax 同源语义)。 */
-export const AUTOMATION_DEFAULT_SELECTED: readonly AutomationTargetId[] = [
-  'etax_vat_declaration',
-  'etax_cit_quarterly',
-  'etax_iit_declaration',
-  'social_insurance',
-  'medical_insurance',
-]
+export const AUTOMATION_DEFAULT_SELECTED: readonly AutomationTargetId[] =
+  FINANCE_AUTOMATION_DEFAULT_SELECTED
 
 export interface FinanceAiBookkeepingDraft {
   period: string

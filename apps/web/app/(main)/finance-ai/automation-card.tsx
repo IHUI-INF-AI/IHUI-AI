@@ -24,19 +24,16 @@ import {
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
+import {
+  FINANCE_AUTOMATION_DEFAULT_SELECTED,
+  FINANCE_AUTOMATION_TARGETS,
+  type FinanceAutomationTargetId,
+} from '@ihui/types'
 import { toggleSetValue } from '@/lib/toggle-set'
 
-export const AUTOMATION_TARGETS = [
-  'etax_invoice_ledger',
-  'etax_vat_declaration',
-  'etax_cit_quarterly',
-  'etax_iit_declaration',
-  'social_insurance',
-  'medical_insurance',
-  'bank_statement',
-] as const
+export const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
 
-export type AutomationTargetId = (typeof AUTOMATION_TARGETS)[number]
+export type AutomationTargetId = FinanceAutomationTargetId
 
 const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
   etax_invoice_ledger: 'targetEtaxInvoiceLedger',
@@ -49,13 +46,7 @@ const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
 }
 
 /** 报税默认勾选集(与 ai-service _AUTOMATION_DEFAULT_TARGETS.tax 同源语义) */
-const DEFAULT_SELECTED: AutomationTargetId[] = [
-  'etax_vat_declaration',
-  'etax_cit_quarterly',
-  'etax_iit_declaration',
-  'social_insurance',
-  'medical_insurance',
-]
+const DEFAULT_SELECTED: readonly AutomationTargetId[] = FINANCE_AUTOMATION_DEFAULT_SELECTED
 
 export interface AutomationLaunchOptions {
   targets: AutomationTargetId[]
