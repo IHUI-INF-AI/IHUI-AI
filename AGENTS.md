@@ -20,6 +20,7 @@
 - 6.2 按压容器单节点单 style:PressScale 唯一形态是 AnimatedPressable 同节点(唯一 style),禁 containerStyle/外层布局包裹;宫格图标+文字必须同容器 alignItems:center+gap,禁靠 Text textAlign 掩盖图标偏斜;守门 R48。
 - 6.5 **Web 原生渲染红线(2026-12-20 李总定规,最高优先级之一)**:Web 页面必须以 `@ihui/ui-react` / Web 原生组件渲染,严禁 import `@ihui/rn-app` / `@ihui/ui-native` / `react-native` / `react-native-web` 经 react-native-web 转出 RN 共享屏(会导致 Web 页出现 RN 移动端样式,钱包页已因此翻车);RN 端继续用共享屏 + 原生壳,跨端只共享类型、逻辑、API、hooks、i18n,不共享 RN 视图层。新增即红(Esc 变量 `HUSKY_SKIP_WEB_NATIVE_SCREEN_POLICY=1`),存量债务见 `scripts/data/web-native-screen-debt.json` 只减不增,迁移后运行 `node scripts/check-web-native-screen-policy.mjs --worktree --update-baseline` 缩表;守门 `scripts/check-web-native-screen-policy.mjs` + ESLint `no-restricted-imports` + 提交钩子;`check-cross-end-screen-coverage` W1/W1R 已改信息性,不再阻止 Web 迁原生。
 - 6.6 **官网营销页视觉语言红线(2026-12-21 李总定规,最高优先级之一)**:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`、`apps/web/app/en/**`、`apps/web/app/(main)/en/**` 与 `apps/web/app/(main)/enterprise/**` 只许沿用项目既有语义令牌与品牌黑白语言,禁止自创彩色渐变/极光/光晕/渐变文字/名色调色板/任意色值;「继续优化美化」不等于自由创作授权,改变官网视觉风格方向必须先向李总说明方案并获明确同意,改完用真实页面截图请李总确认。守门 `scripts/check-marketing-visual-language.mjs --staged` 直接判红且无跳过变量,已硬接 `pre-commit-hook.js`、`land-file.mjs`(`--no-guard` 也绕不过)、`object-space-land.mjs` 与推送中继接收端(`push-gate-check.mjs`);HEAD 全量按 `scripts/data/marketing-visual-language-baseline.json` 只减不增,存量下降跑 `--update-baseline` 缩表。
+- 6.7 **跨端同批交付红线(2026-12-21 李总定规,最高优先级之一)**:任何面向用户的页面、已有页面内新增功能块/面板/入口/订阅流/通知/交互改造,必须 Web + RN 移动端同批开发、同批验证、同批提交(不只新增路由);逻辑/类型/API/Hook 共用 `@ihui/shared`,RN 必须有真实可点原生入口,禁止只做 Web 事后补;纯 Web 运维后台须在交付写明「平台独占:Web 管理端」。
 - 7 豁免验过才免且会到期,豁免族登记存活期,腐烂判红。
 - 8 文档不写跑不通的出路;应急变量以 guardian-runner 注册条目现值为准。
 - 9 造好没装车 = 没有;已接线必须文档点名。
@@ -281,7 +282,8 @@ node scripts/guardian-runner.mjs --only=<id|script>   # 单门直跑的**唯一*
 - 7 步循环:目标解析 → 单轮执行 → 独立评估(禁模型自评 yes)→ 循环判定(连续 3 轮 no 无进展 ⇒ blocked)→ 最终交付校验 → 状态清除交还 → 摘要入 PROJECT_PLAN + 清理运行时文件。
 - 红线:单目标 ≤20 轮;高危操作必须暂停等人工;严禁扩展需求;每轮完整承接上下文;连续 5 轮工具失败 ⇒ blocked。blocked/budget_limited 下**禁止** `git reset --hard`/`checkout .`/`clean -f`;必须在 PROJECT_PLAN 记录现场,回滚决策权归用户。**提交/推送/合并不属"高危操作"**:它们一律由 agent 自主执行(见 §12h 补条),不得借本条停手等批。
 ## 9. 多端同步开发强制规则(强制)
-- 每个任务默认 8 端同步开发:"匹配连通好" = 代码同步 + 链路打通 + 验证齐绿;禁止只改一端交付、单端验证、分期交付。平台独占豁免须在 PROJECT_PLAN 显式标注。主 agent 用 §11 按端拆 subagent,跨端契约对齐不下放。
+- **跨端同批交付红线(2026-12-21 李总定规,最高优先级,覆盖本节旧口径)**:任何面向用户的页面、已有页面内新增功能块/面板/入口/订阅流/通知/交互改造,必须 **Web 与 RN 移动端同批开发、同批验证、同批提交**,不是只约束新增路由或新增页面。数据与契约先落 `@ihui/shared`(模型/类型/API/Hook/文案),Web 用 `@ihui/ui-react` 原生组件、RN 用 `@ihui/rn-app` 原生组件分别消费同一份共享逻辑;RN 必须有真实可点入口并走原生界面,禁止 WebView 套壳,禁止只交付 Web 后说「移动端以后补」。纯桌面运维/管理后台可在交付说明明确标注「平台独占:Web 管理端」并说明理由;除该豁免外,缺 RN 同批实现或 RN 验证的提交 = 未完成,不得报完成。改完必须给出 Web 与 RN 两端的验证结果。小程序已退役,不再纳入同步要求。
+- 其余端(桌面/扩展/CLI)按任务实际范围同步;API/共享包必须同批支撑 Web 与 RN 两端。平台独占豁免须在 PROJECT_PLAN 或交付说明显式标注;跨端契约对齐不下放。
 - **登录/SSO 链路跨端自动同步**:共享登录 UI 只覆盖 mobile-rn,miniapp 登录页独立实现,两端都要动;deep-link scheme:mobile-rn/desktop `ihui://sso/callback`、miniapp `ihui-miniapp://sso/callback`,新增 scheme 同步登记 `SSO_ALLOWED_DEEP_LINK_SCHEMES`;web OAuth 中转页 + `apps/web/app/sso/*` 出口页。
 - 守门(warn):`check-multi-end-sync.mjs`(pre-commit 第 21 项)。
 ## 9b. 单分支开发强制规则(强制)
