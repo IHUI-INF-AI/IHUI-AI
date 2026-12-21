@@ -16,9 +16,9 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, Refreshable } from '@ihui/ui-native'
+import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
+export { ACCOUNT_POOL_PROVIDERS }
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-/** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
-export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
 
 export interface AccountPoolRow {
   id: string

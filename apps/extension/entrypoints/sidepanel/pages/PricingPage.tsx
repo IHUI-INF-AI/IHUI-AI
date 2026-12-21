@@ -11,6 +11,7 @@ import { Check } from 'lucide-react'
 import { getVipLevels, type VipLevel } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
+import { MEMBER_BENEFIT_KEYS } from '../../../lib/member-benefits'
 import { openInWeb } from '../../../lib/open-in-web'
 
 function fmtPrice(p: number | undefined): string {
@@ -39,13 +40,7 @@ export default function PricingPage() {
     }
   }, [])
 
-  const benefits = [
-    'page.benefit1',
-    'page.benefit2',
-    'page.benefit3',
-    'page.benefit4',
-    'page.benefit5',
-  ]
+  const benefits = MEMBER_BENEFIT_KEYS
 
   return (
     <div className="p-3 md:p-4 flex flex-col gap-2.5">

@@ -10,12 +10,13 @@ import * as api from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
 import { rnRadius } from '@ihui/design-tokens'
+import { CHECKIN_PLATFORMS } from '@ihui/types'
 // 自动做任务(WorkBuddy 任务中心六族):与 web 端 WorkbuddyTaskPanel 同能力、同口径。
 // 组件自身只在存在 platform==='workbuddy' 账号时渲染,页面只负责挂载。
 import WorkbuddyTaskSection from './WorkbuddyTaskSection'
 import { onToast } from '@/host/on-toast'
 
-const PLATFORMS = ['trae', 'workbuddy', 'qoder', 'minimax'] as const
+const PLATFORMS = CHECKIN_PLATFORMS
 
 interface CheckinAccount {
   id: number
@@ -174,10 +175,7 @@ export default function CheckinAssistant() {
             </View>
           ) : (
             list.map((acc) => (
-              <View
-                key={acc.id}
-                className="mt-[20rpx] rounded-lg bg-card p-[24rpx]"
-              >
+              <View key={acc.id} className="mt-[20rpx] rounded-lg bg-card p-[24rpx]">
                 <View className="flex flex-wrap items-center justify-between gap-[12rpx]">
                   <Text className="text-strong font-semibold text-foreground">{acc.name}</Text>
                   <View className="flex flex-wrap items-center gap-[8rpx]">
