@@ -81,7 +81,7 @@ import { pushAlert } from '../src/services/alert-notification-service.js'
 const mockedCreateWorker = vi.mocked(createWorker)
 const mockedPushAlert = vi.mocked(pushAlert)
 
-const BOTH_FRESH = ['ihui_dev_20261111_0400.dump', 'keycloak_20261111_0400.dump']
+const FRESH = ['ihui_20261221_223234.dump']
 
 function makeServer(): FastifyInstance {
   return {
@@ -118,7 +118,7 @@ beforeEach(() => {
 describe('SDB-43:巡检自身失败 ⇒ 进 escalated 且进告警', () => {
   it('① 聚合查询抛错 ⇒ errors 非空、escalated=1(备份链干净,排除别的成因)', async () => {
     state.failDb = true
-    state.backupFiles = BOTH_FRESH
+    state.backupFiles = FRESH
     const res = await checkDailyAlerts()
 
     expect(res.errors).toHaveLength(1)
@@ -135,8 +135,8 @@ describe('SDB-43:巡检自身失败 ⇒ 进 escalated 且进告警', () => {
 
   it('② worker 把错误摘要推进告警(备份告警同时存在时也不得被吞)', async () => {
     state.failDb = true
-    // 只看到 ihui_dev 的档 ⇒ keycloak 判"缺失" ⇒ backupAlerts 非空
-    state.backupFiles = ['ihui_dev_20261111_0400.dump']
+    // 目录里没有任何 ihui_*.dump ⇒ 判"无任何备份文件" ⇒ backupAlerts 非空
+    state.backupFiles = []
 
     await runAlertCheckJob()
 
@@ -145,11 +145,11 @@ describe('SDB-43:巡检自身失败 ⇒ 进 escalated 且进告警', () => {
     expect(errorAlert, 'errors 非空却没有一条告警正文带失败摘要 —— 又变成「没判到」无声').toBeTruthy()
     expect(errorAlert!).toContain('ECONNREFUSED')
     // 备份告警与自身失败是两件事,各自都要到人
-    expect(messages.some((m) => m.includes('keycloak'))).toBe(true)
+    expect(messages.some((m) => m.includes('无任何备份文件'))).toBe(true)
   })
 
   it('③ 无错路径 escalated 不恒为 1,健康时不推任何告警', async () => {
-    state.backupFiles = BOTH_FRESH
+    state.backupFiles = FRESH
 
     const quiet = await checkDailyAlerts()
     expect(quiet.errors).toEqual([])

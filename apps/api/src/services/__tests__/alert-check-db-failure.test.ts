@@ -23,7 +23,7 @@ vi.mock('../../db/index.js', () => ({
 
 // 备份链改为「新鲜且非空」:issues / undetermined 都为空,排除它们对 escalated 的干扰。
 vi.mock('node:fs/promises', () => ({
-  readdir: vi.fn(async () => ['ihui_dev_20261108.dump', 'keycloak_20261108.dump']),
+  readdir: vi.fn(async () => ['ihui_20261221_223234.dump']),
   stat: vi.fn(async () => ({ size: 1024, mtimeMs: Date.now() })),
 }))
 

@@ -43,6 +43,21 @@ if (-not (Test-Path -LiteralPath $backupScript)) {
 # 这两份配对脚本中,盘符字面量一律不得回来(2026-10-27 实测:D:\ 字面量在本机是死路径)。
 $DevEnvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } else { (Split-Path -Qualifier $Root) + '\DevEnv' }
 $schedulerLogFile = Join-Path $DevEnvRoot 'logs\pg-backup-scheduler.log'
+$schedulerLockFile = Join-Path $DevEnvRoot 'logs\pg-backup-scheduler.lock'
+# 单实例:计划任务、开机启动项、手动拉起都可能触发同一脚本,重复实例会并发做备份与轮转。
+try {
+    if (Test-Path -LiteralPath $schedulerLockFile) {
+        $oldPid = (Get-Content -LiteralPath $schedulerLockFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+        if ("$oldPid" -match '^\s*\d+\s*$') {
+            $oldProc = Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$oldPid)" -ErrorAction SilentlyContinue
+            if ($oldProc -and "$($oldProc.CommandLine)" -match 'ihui-pg-backup-scheduler\.ps1') { exit 0 }
+        }
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $schedulerLockFile) | Out-Null
+    Set-Content -LiteralPath $schedulerLockFile -Value $PID -Encoding ascii
+} catch {
+    # 锁文件只是防重复的保险,读写失败不能阻断备份本身。
+}
 
 function Write-Log {
     # 控制台 + 日志文件双写。计划任务没有服务控制器的 stdout 捕获,只写控制台 = 什么都不留;

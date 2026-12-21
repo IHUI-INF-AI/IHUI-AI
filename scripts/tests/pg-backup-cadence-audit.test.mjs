@@ -325,11 +325,11 @@ test('保留天数/计划时刻/云目录读自脚本原文,而不是抄进本�
 /** 真仓入库源原文 —— §22c:判据的对象是"某个真实文件的形态",正例的输入必须逐字取自那个文件 */
 const REAL_RUNNER_TEXT = readFileSync(new URL('../../deploy/win/ihui-pg-backup.ps1', import.meta.url), 'utf8')
 
-test('⑦ 正例:真仓 runner 原文解析出 ihui_dev + keycloak($dbName 走同文件兜底行)', () => {
+test('⑦ 正例:真仓 runner 原文解析出主库 ihui($dbName 走同文件兜底行)', () => {
   const r = A.parseBackupDatabases(REAL_RUNNER_TEXT)
   assert.equal(r.parsed, true, r.reason)
-  assert.deepEqual(r.databases, ['ihui_dev', 'keycloak'])
-  assert.equal(r.primaryLiteral, 'ihui_dev', '主库字面值必须来自 if (-not $dbName) 那一行,不是抄进本工具')
+  assert.deepEqual(r.databases, ['ihui'])
+  assert.equal(r.primaryLiteral, 'ihui', '主库字面值必须来自 if (-not $dbName) 那一行,不是抄进本工具')
 })
 
 test('⑦ "被执行的那份"与入库源必须给同一个清单(§5e 取径;影子副本缺失时如实报未判定)', (t) => {

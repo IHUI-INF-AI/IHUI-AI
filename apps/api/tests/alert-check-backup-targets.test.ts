@@ -35,12 +35,8 @@ function target(over: Partial<BackupTarget>): BackupTarget {
 describe('备份监控清单:与 runner 的库清单逐库对齐', () => {
   const names = listBackupTargets().map((t) => t.name)
 
-  it('keycloak 确实在监控清单里(本票要修的就是这一格)', () => {
-    expect(names).toContain('keycloak')
-  })
-
-  it('主库 ihui_dev 未被"加新库"顶掉(清单收窄是静默的,只有逐名断言看得见)', () => {
-    expect(names).toContain('ihui_dev')
+  it('监控清单只含真实存在的主库 ihui(不再挂不存在的旧库)', () => {
+    expect(names).toEqual(['ihui'])
   })
 
   it('库名不重复:重名 = 一个库的两条身份互相去重', () => {
@@ -118,22 +114,22 @@ describe('checkBackupTarget:已判定问题与"没看清"分两桶,都不静默'
 
 describe('buildBackupAlert:告警身份按库分开', () => {
   it('无事可报 ⇒ null(不冒领一条空告警)', () => {
-    expect(buildBackupAlert('ihui_dev', { issues: [], undetermined: [] })).toBeNull()
+    expect(buildBackupAlert('ihui', { issues: [], undetermined: [] })).toBeNull()
   })
 
   it('两个库各自一条,标题含自己的库名 ⇒ 去重身份不互相吞', () => {
-    const a = buildBackupAlert('ihui_dev', { issues: ['x 过期'], undetermined: [] })
-    const b = buildBackupAlert('keycloak', { issues: ['y 为空文件'], undetermined: [] })
+    const a = buildBackupAlert('ihui', { issues: ['x 过期'], undetermined: [] })
+    const b = buildBackupAlert('other', { issues: ['y 为空文件'], undetermined: [] })
     expect(a && b && a.title !== b.title, '两库标题相同 = 共用一个去重身份').toBe(true)
-    expect(a!.title).toContain('ihui_dev')
-    expect(b!.title).toContain('keycloak')
+    expect(a!.title).toContain('ihui')
+    expect(b!.title).toContain('other')
   })
 
   it('未判定单独出现时标题写"无法判定",不与"缺失"混成一个词(处置动作不同)', () => {
-    const only = buildBackupAlert('keycloak', { issues: [], undetermined: ['读不到目录'] })
+    const only = buildBackupAlert('ihui', { issues: [], undetermined: ['读不到目录'] })
     expect(only!.title).toContain('无法判定')
     expect(only!.title).not.toContain('缺失/空备份/过期')
-    const both = buildBackupAlert('keycloak', { issues: ['过期'], undetermined: ['stat 失败'] })
+    const both = buildBackupAlert('ihui', { issues: ['过期'], undetermined: ['stat 失败'] })
     expect(both!.title).toContain('缺失/空备份/过期')
     expect(both!.title).toContain('无法判定')
     expect(both!.lines).toEqual(['过期', 'stat 失败'])

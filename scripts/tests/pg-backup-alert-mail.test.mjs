@@ -136,10 +136,11 @@ test('异常终止也有出口:trap 补寄一次并保持退出码 1', () => {
   assert.ok(body.includes('exit 1'), 'trap 改变了退出码语义(原本就是非零失败)')
 })
 
-test('在册库清单含 keycloak(与 alert-check-service 的监控面同一批库)', () => {
+test('在册库清单只含真实存在的主库(与 alert-check-service 监控面同一批库,不再备不存在的 keycloak)', () => {
   const line = /\$backupDatabases\s*=\s*@\(([^)]*)\)/.exec(SRC)
   assert.ok(line, '$backupDatabases 那一行不见了 ⇒ 节拍审计与本锁都失去清单')
-  assert.ok(/'keycloak'|"keycloak"/.test(line[1]), 'runner 不再备 keycloak ⇒ 监控面也要同步收,先查哪边对')
+  assert.match(line[1], /\$dbName/, '主库必须仍由 .env 的 DB_NAME 驱动')
+  assert.ok(!/['"]keycloak['"]/.test(line[1]), 'keycloak 当前集群不存在,不应留在必备清单里造成误报')
 })
 
 test('默认行为未被改:发信失败不改备份结论、不改退出码', () => {

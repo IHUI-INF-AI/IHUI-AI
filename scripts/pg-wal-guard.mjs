@@ -32,6 +32,7 @@ import {
   writeSync,
 } from 'node:fs'
 import { dirname, join, parse as parsePath, resolve } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
@@ -132,9 +133,22 @@ function resolveReceiverExe(devEnvRoot) {
   return join(resolvePgBinDir(devEnvRoot), 'pg_receivewal.exe')
 }
 
+function resolveCloudDirSetting() {
+  if (process.env.IHUI_BACKUP_CLOUD_DIR) return process.env.IHUI_BACKUP_CLOUD_DIR
+  const candidates = [
+    join(homedir(), 'Documents', 'BaiduSyncdisk', 'IHUI-PG-BACKUP', 'prod-daily'),
+    'C:\\Users\\admin\\Documents\\BaiduSyncdisk\\IHUI-PG-BACKUP\\prod-daily',
+    'D:\\BaiduSyncdisk\\IHUI-PG-BACKUP\\prod-daily',
+  ]
+  for (const cand of candidates) {
+    if (existsSync(dirname(resolveCloudRoot(cand)))) return cand
+  }
+  return candidates[1]
+}
+
 function setupPaths() {
   const devEnvRoot = resolveDevEnvRoot()
-  const cloudDirSetting = process.env.IHUI_BACKUP_CLOUD_DIR || 'D:\\BaiduSyncdisk\\IHUI-PG-BACKUP'
+  const cloudDirSetting = resolveCloudDirSetting()
   const cloudRoot = resolveCloudRoot(cloudDirSetting)
   return {
     devEnvRoot,

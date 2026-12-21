@@ -6,8 +6,9 @@
 
 # 数据备份与恢复指南（大白话版）
 
-> 适用对象：这台 Windows 生产服务器（IHUI-AI）。每天 03:00 由计划任务 `\IHUI-PG-BACKUP` 自动跑
-> `deploy/prod-bundle/pg-backup.ps1`（源 = `deploy/win/ihui-pg-backup.ps1`，两侧逐字节等值）。
+> 适用对象：这台 Windows 生产服务器（IHUI-AI）。每天 03:00 由备份调度器自动跑
+> `deploy/prod-bundle/pg-backup-scheduler.ps1` → `deploy/prod-bundle/pg-backup.ps1`（源 = `deploy/win/`，两侧逐字节等值）。
+> 调度器由当前用户开机启动项 `IHUI-PgBackup`（`scripts/pg-backup-autostart-hidden.vbs`，无窗口）和系统计划任务 `\IHUI-PG-BACKUP` 双载体拉起，脚本自带单实例锁，不会重复跑；打开“自动登录”后重启也会自动恢复备份与 WAL 归档。
 
 ## 1. 每天备份了什么、放在哪
 
@@ -20,7 +21,9 @@
 
 - 每份数据库备份都是**独立的完整全量**：任意挑一份就能把整个库恢复到备份那一刻，不需要拼链条。
 - **PITR（精确到某一刻）** = 基础备份打底 + WAL 段回放：每日全量只能回到每天 ~03:00；有了基础备份和 WAL 归档，就能恢复到任意时刻（例如误删数据前 1 分钟）。普通恢复仍优先用 3.1 的每日全量（最简单）；需要精确时点才用 3.3。
-- WAL 归档不依赖修改 `archive_mode`（改它要重启 PG）：守护进程用 `pg_receivewal` 走复制协议、复制槽 `ihui_wal_slot` 持续接收 WAL，由计划任务 `\IHUI-PG-BACKUP` 在开机/每轮备份时拉起；`max_slot_wal_keep_size=64GB` 是防磁盘被撑满的上限。守护每 20 秒巡检一次，把结果写入 `C:\DevEnv\logs\pg-wal-guard.state.json`（最近成功时间、复制槽是否活跃）；备份脚本每轮调 `--once` 检查，**如果守护进程在跑但状态超过 15 分钟没成功、带错误、或复制槽不活跃，同样算失败**（告警 + 退出码 1），不会因为进程活着就假装正常。
+- WAL 归档不依赖修改 `archive_mode`（改它要重启 PG）：守护进程用 `pg_receivewal` 走复制协议、复制槽 `ihui_wal_slot` 持续接收 WAL，由备份调度器在开机/每轮备份时拉起；`max_slot_wal_keep_size=64GB` 是防磁盘被撑满的上限。守护每 20 秒巡检一次，把结果写入 `C:\DevEnv\logs\pg-wal-guard.state.json`（最近成功时间、复制槽是否活跃）；备份脚本每轮调 `--once` 检查，**如果守护进程在跑但状态超过 15 分钟没成功、带错误、或复制槽不活跃，同样算失败**（告警 + 退出码 1），不会因为进程活着就假装正常。
+- 云同步目录不依赖环境变量：备份脚本与 WAL 守护优先读 `IHUI_BACKUP_CLOUD_DIR`，未设置时自动识别 `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily`（或旧盘 `D:\BaiduSyncdisk\...` 若存在），重启后的无环境变量运行也能同步到正确位置。
+- 每日告警新鲜度检查（`alert-check-service`）只盯真实存在的主库 `ihui`（`C:\DevEnv\backups\pg\ihui_*.dump`，可用 `IHUI_BACKUP_PG_DIR` 覆盖），不再盯已不存在的 `keycloak`/旧 `ihui_dev` 名称，避免每天误报。
 - 本机已实跑 PITR 恢复演练（2026-12-21）：网盘 `prod-base` 的 `base.tar.gz.enc` 解密后与本地 sha256 一致，解出后 `pg_verifybackup` 判定 `backup successfully verified`；分别验证了「回放到 WAL 最新」和「按 `recovery_target_time='2026-12-21 20:12:00+08'` 停下并提升」两条路径，临时实例在 8819 端口可写、`ihui` 库 967 张 public 表可查；演练实例已停库清理。
 - 网盘密文复验（2026-12-21）：最新 `prod-daily\ihui_20261221_201209.dump.enc` 解密后与本地 dump 的 SHA-256 一致，`pg_restore --list` 退出 0（7417 条 TOC、969 个 TABLE DATA）；最新 `prod-config\ihui_config_20261221_201354.zip.enc` 解密解压成功（73 个文件，含 `.env`、`pg_password.txt`、cloudflared、PG/Redis 配置，且按设计不含加密钥匙）。
 - 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`、审计签名密钥 `apps\api\.audit-keys`、平台证书 `apps\api\cert`、`apps\ai-service\data` 运行密钥、Let's Encrypt 证书 `deploy\win\public-edge\lego`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置与凭据、git 推送凭据 `.git-credentials/.gitconfig`、PG 集群配置 `postgres\*`、监控配置 `monitor\*`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径；`apps\web\updates` 等构建产物可重建，不在包内。

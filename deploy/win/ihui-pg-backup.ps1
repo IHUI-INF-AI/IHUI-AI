@@ -10,7 +10,7 @@
 #         含各 .env、secrets、uploads/storage、cloudflared 隧道配置与凭据、git 凭据、Redis 落盘快照)
 #       网盘侧只存密文(<名>.dump.enc / *.zip.enc,AES-256-CBC 加密):本机留明文档供快速恢复,同步盘不放明文
 #       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进配置小包;另存一份到网盘 密钥\backup_encryption_key.txt(2026-12-21 机主定)
-#       清单 = ihui_dev + keycloak(2026-09-28 起;为何是这两个、为何不含测试库,见下方 $backupDatabases 注释)
+#       清单 = 主库(由 .env 的 DB_NAME 决定,本机现值 ihui;2026-12-21 移除已不存在的 keycloak)
 # PITR:每 6 天 pg_basebackup → <DevEnv>\backups\pg-base\ihui_base_YYYYMMDD_HHMMSS(本机留 14 天),三件套加密上云 prod-base(永久不删);
 #       WAL 由 scripts\pg-wal-guard.mjs 守护:pg_receivewal 持续落到 <DevEnv>\pg_archives,已完成段加密同步网盘 prod-wal(永久不删);
 #       按时间点恢复步骤见 docs\engineering\backup-recovery.md 第 3.3 节与网盘 IHUI-PG-BACKUP\恢复说明.txt
@@ -100,7 +100,16 @@ $cloudRetentionDays = 0
 # 字面默认值保持"首行直赋"形态:pg-backup-cadence-audit.mjs 的 parseCloudDir 对本 runner
 # 文本做正则首匹配取该赋值(§5b:配置读被执行的那份)—— 改形态要先改解析器,注释里也
 # 不得复刻该形态(首匹配会先命中说明文字,把配置读成假值)。
-$cloudDir = "D:\BaiduSyncdisk\IHUI-PG-BACKUP"
+$cloudDir = "C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily"
+# 换机/换用户后默认路径失效时按候选自愈(System/重启后的无 env 运行也能找到真实同步盘):
+if (-not (Test-Path -LiteralPath (Split-Path -Parent $cloudDir))) {
+    foreach ($cand in @(
+        (Join-Path $env:USERPROFILE 'Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily'),
+        'D:\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily'
+    )) {
+        if ($cand -and (Test-Path -LiteralPath (Split-Path -Parent $cand))) { $cloudDir = $cand; break }
+    }
+}
 # G-298:网盘挂载点换址时的覆盖口(与 DevEnv 同一取向:不设 env 则逐字节维持现状)
 if ($env:IHUI_BACKUP_CLOUD_DIR) { $cloudDir = $env:IHUI_BACKUP_CLOUD_DIR }
 
@@ -444,7 +453,7 @@ Get-Content "$ProjectRoot\.env" -Encoding UTF8 | ForEach-Object {
     if ($_ -match "^DB_USER=(.+)$") { $dbUserFromDotEnv = $matches[1].Trim() }
     if ($_ -match "^DB_PASSWORD=(.+)$") { $dbPwFromDotEnv = $matches[1].Trim() }
 }
-if (-not $dbName) { $dbName = "ihui_dev" }
+if (-not $dbName) { $dbName = "ihui" }
 if (-not $dbPort) { $dbPort = "8810" }
 # ── 凭据:备份专用角色,不再用 postgres 登录(2026-09-25 改)────────────────
 # 背景实测:pg_hba.conf 在 09-24 04:47 收紧为 local/host 一律 scram-sha-256,而本脚本原先
@@ -628,21 +637,10 @@ if (-not (Test-Path -LiteralPath $psql)) {
 if (-not (Test-Path $backupDir)) { New-Item -ItemType Directory -Force -Path $backupDir | Out-Null }
 
 # ── 备份清单:这一行承载"哪些库必须被备份"的决定 ────────────────────────────
-# 2026-09-28 加入 keycloak,依据是当日现读量化(只读 SELECT/目录表,零写入):
-#   它是本机唯一**非再生、且此前完全没有备份**的库 —— 全仓 *.yml/yaml/json 对 keycloak 零命中
-#   (没有 realm-export、没有 kc.sh、没有 compose 服务),realm `ihui` 只活在这个库里,
-#   而 OIDC discovery 现回 200、库里有 live JDBC_PING 连接 ⇒ SSO 身份提供方的状态在跑,丢了就是登录入口。
-#   代价实测:整库 13.6MB / 87 张表,日增导出量 57KB 级(对比 ihui_dev 每日 ~4.5MB)。
-#   ihui_ci_test / ihui_e2e **不**进清单:与生产零 user-UUID 重叠、可分别从 drizzle 迁移与 e2e 重放重建
-#   (scripts/check-migration-from-zero.mjs 就是这个动作),备份它们只是把过期测试流量抄两份。
-# 角色前提:**不需要**任何新的授权。实测(2026-09-28,只读)
-#   has_database_privilege('beifen','keycloak','CONNECT') = t 且该库 87 张表读得到 ——
-#   keycloak 的 pg_database.datacl 为 NULL(PUBLIC 默认 CONNECT/TEMP),而 ihui_dev 虽已收紧成
-#   `{=Tc/ihui, ihui=CTc/ihui, beifen=c/ihui}`(字面上没有 CONNECT 位),beifen 照样连得上:
-#   PostgreSQL 里库级 CREATE 隐含 CONNECT。所以"给 beifen 补一条 GRANT CONNECT"是多余动作,
-#   别照着某个代理的报告去做它——它把"没有显式授权"读成了"没有权限"。
-#   真缺权限时不会静默少一份档:下面的逐库 [复核] 会点名报错。
-$backupDatabases = @($dbName, 'keycloak') | Select-Object -Unique
+# 2026-12-21 现读:本机 PG 集群只剩主库 ihui(DB_NAME 从 .env 读);
+# keycloak 已不在该集群,旧清单继续挂它会让监控/巡检每天误报"无备份文件",
+# 因此只保留实际存在的主库。新增库必须同批更新本清单与 alert-check-service 的 BACKUP_TARGETS。
+$backupDatabases = @($dbName) | Select-Object -Unique
 
 # 备份文件的统一识别式:本地与云盘两侧共用一份,防止"清理逻辑匹配不到自己产出的文件"
 # (2026-09-28 实测后果:旧写法写死 -Filter "ihui_dev_*.dump",而目录里躺着 dash 命名的

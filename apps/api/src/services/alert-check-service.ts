@@ -40,15 +40,11 @@ export interface AlertCheckResult {
 }
 
 // ---------------------------------------------------------------------------
-// 文件系统备份新鲜度检查(2026-09-06 加固;2026-09-06 收敛单一拥有者;
-// 2026-09-29 补第二座库 keycloak —— 同日实测:它由同一条 runner 每天产出
-// keycloak_*.dump 却**不在本清单里**,即"备份缺失/空/过期"对它一条都不判)
-// 补盲区: NSSM 链最近文件若 早于 24h 或 为 0 字节 → 判定备份缺失/空备份。
-//   Chain1(NSSM): D:\DevEnv\backups\pg\<库名>_*.dump  ← 唯一权威备份(含百度异地)
+// 文件系统备份新鲜度检查(2026-09-06 加固;2026-09-06 收敛单一拥有者)
+// 补盲区: 最近文件若 早于 24h 或 为 0 字节 → 判定备份缺失/空备份。
+//   链: <DevEnvRoot>\backups\pg\<库名>_*.dump(唯一权威备份,含百度网盘同步副本)
 //   清单以 runner 为准:deploy/win/ihui-pg-backup.ps1 的 $backupDatabases
-//   (ihui_dev + keycloak);新增库必须同批改这里,否则新库的档在监控面外静默累积。
-//   (已废弃: 应用内 BullMQ d:\IHUI-AI\backups\pg\*.sql.gz 经 2026-09-06 收口下线,
-//    因其调度静默失败/不累积,与 NSSM 重复,不再作为备份链纳入监控)
+//   (本机现值仅主库 ihui;2026-12-21 移除已不存在的 keycloak,避免每日误报)
 // ---------------------------------------------------------------------------
 
 export interface BackupTarget {
@@ -86,23 +82,16 @@ export interface BackupFilesystemCheck {
 
 const BACKUP_STALE_HOURS = 24
 
+const BACKUP_DIR =
+  process.env.IHUI_BACKUP_PG_DIR ||
+  join(process.env.IHUI_DEVENV_ROOT || 'C:\\DevEnv', 'backups', 'pg')
+
 const BACKUP_TARGETS: BackupTarget[] = [
   {
-    name: 'ihui_dev',
-    dir: 'D:\\DevEnv\\backups\\pg',
-    label: 'NSSM服务备份(D:\\DevEnv\\backups\\pg\\ihui_dev_*.dump)',
-    namePrefix: 'ihui_dev_',
-    suffix: '.dump',
-  },
-  {
-    // 2026-09-29 补:同一条 runner(ihui-pg-backup.ps1)自 09-28 起每天产 keycloak_*.dump,
-    // 而监控面只有 ihui_dev ⇒ keycloak 的档缺失/0 字节/停更至今**一条都不判**。
-    // 它是 SSO 身份提供方 realm `ihui` 的唯一落盘处(无 realm-export、无 compose 服务),
-    // 丢了就是登录入口,爆炸半径不小于主库。
-    name: 'keycloak',
-    dir: 'D:\\DevEnv\\backups\\pg',
-    label: 'NSSM服务备份(D:\\DevEnv\\backups\\pg\\keycloak_*.dump)',
-    namePrefix: 'keycloak_',
+    name: 'ihui',
+    dir: BACKUP_DIR,
+    label: `数据库备份(${join(BACKUP_DIR, 'ihui_*.dump')})`,
+    namePrefix: 'ihui_',
     suffix: '.dump',
   },
 ]
@@ -261,7 +250,7 @@ const ALERT_WINDOW_HOURS = 24
  * 3. 超过阈值的标记为需要升级
  * 4. 上一窗口(24h~48h 前)有错、最近 24h 已无 ⇒ 视为已恢复的噪音(SDB-53:
  *    原先只卡上界,把建表以来所有 error 都算成「已恢复」,单调递增且量级 = 历史全量)
- * 5. 巡检备份链目录的**每一个**在册库(现读:ihui_dev + keycloak),
+ * 5. 巡检备份链目录的**每一个**在册库(本机现读:ihui),
  *    检测 备份缺失 / 空备份(0 字节)/ 超 24h 未更新;读不到目录按"无法判定"同样升级
  */
 /**
