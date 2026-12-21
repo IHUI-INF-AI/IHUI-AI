@@ -7,6 +7,7 @@
 import * as React from 'react'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { StepItem } from './StepItem'
+import { makeDragEndHandler } from '@/lib/ui-handlers'
 
 interface StepListProps {
   steps: PlanStep[]
@@ -60,10 +61,7 @@ export function StepList({
     setDragIndex(null)
     setOverIndex(null)
   }
-  const handleDragEnd = () => {
-    setDragIndex(null)
-    setOverIndex(null)
-  }
+  const handleDragEnd = makeDragEndHandler(setDragIndex, setOverIndex)
 
   if (steps.length === 0) {
     return (

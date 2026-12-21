@@ -20,6 +20,7 @@ import {
 
 import { apiOrThrow, type ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { makeDetailOpener } from '@/lib/ui-handlers'
 import { formatDateOnly } from '@/lib/date-utils'
 import {
   Button,
@@ -176,10 +177,7 @@ export default function TradersPage() {
     applyMutation.mutate(form)
   }
 
-  const openDetail = (id: string) => {
-    setSelectedId(id)
-    setDetailOpen(true)
-  }
+  const openDetail = makeDetailOpener(setSelectedId, setDetailOpen)
 
   return (
     <PageShell className="space-y-4">
