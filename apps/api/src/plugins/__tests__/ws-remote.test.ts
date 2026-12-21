@@ -228,5 +228,64 @@ describe('远程控制转发 /ws/remote', () => {
     expect(closeCode).toBe(4003)
     host.close()
   })
+
+  it('被控端重连接管后，原控制端的 start/input 仍能转发到新主机', async () => {
+    const host1 = await open(`${base}?role=host&token=u-7&deviceId=d7`)
+    const host1Inbox = collect(host1)
+    await host1Inbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-7&deviceId=d7`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await host1Inbox.next() // viewer_joined
+
+    const host2 = await open(`${base}?role=host&token=u-7&deviceId=d7`)
+    const host2Inbox = collect(host2)
+    const ready2 = JSON.parse(String(await host2Inbox.next()))
+    expect(ready2.type).toBe('host_ready')
+    const online = JSON.parse(String(await viewerInbox.next()))
+    expect(online.type).toBe('host_online')
+    const joined2 = JSON.parse(String(await host2Inbox.next()))
+    expect(joined2.type).toBe('viewer_joined')
+
+    viewer.send(JSON.stringify({ type: 'start', fps: 60 }))
+    const start = JSON.parse(String(await host2Inbox.next()))
+    expect(start.type).toBe('start')
+    expect(start.fps).toBe(60)
+
+    host2.close()
+    viewer.close()
+    host1.close()
+  })
+
+  it('多控制端同看时，先离开的一方不会通知被控端停流', async () => {
+    const host = await open(`${base}?role=host&token=u-8&deviceId=d8`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer1 = await open(`${base}?role=viewer&token=u-8&deviceId=d8`)
+    await collect(viewer1).next() // paired
+    await hostInbox.next() // viewer_joined
+    const viewer2 = await open(`${base}?role=viewer&token=u-8&deviceId=d8`)
+    await collect(viewer2).next() // paired
+    await hostInbox.next() // viewer_joined
+
+    let arrivedAt = 0
+    const nextHostMessage = hostInbox.next().then((m) => {
+      arrivedAt = Date.now()
+      return JSON.parse(String(m)).type
+    })
+    viewer1.close()
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    expect(arrivedAt).toBe(0)
+
+    viewer2.close()
+    const type = await Promise.race([
+      nextHostMessage,
+      new Promise((resolve) => setTimeout(() => resolve('timeout'), 2000)),
+    ])
+    expect(type).toBe('viewer_left')
+    host.close()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

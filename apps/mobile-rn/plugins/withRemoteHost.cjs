@@ -44,6 +44,8 @@ const KOTLIN_FILES = [
   'TerminalController.kt',
   'FileController.kt',
   'AudioController.kt',
+  'RemotePreviewView.kt',
+  'RemotePreviewViewManager.kt',
 ]
 
 const PERMISSIONS = [

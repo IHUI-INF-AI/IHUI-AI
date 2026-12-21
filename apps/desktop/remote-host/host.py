@@ -1073,17 +1073,38 @@ class CapturePipeline:
         pts = 0
         last_frame = first
         last_sent = 0.0
+        scale = out_w / w if w else 1.0
+        # 2026-12-21 实测 2560x1440 → 640x360：dxcam 取帧 ~5ms + 拷贝 3.6ms + PyAV swscale 9ms
+        # 只能到 47fps；改走 cv2 缩放 + I420 + 光标直接画在小图上（~5.7ms/帧含编码），
+        # 预览/远控都能稳定贴住 60fps。cv2 不可用时回落 PyAV reformat。
+        try:
+            import cv2  # noqa: F401
+            _has_cv2 = True
+        except Exception:  # noqa: BLE001
+            _has_cv2 = False
 
         def encode(frame):
             nonlocal pts, last_sent
-            # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
-            # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
-            frame = np.array(frame, copy=True)
-            frame = draw_cursor(frame, inplace=True)
-            vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
-            if need_scale:
-                # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
-                vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
+            if _has_cv2:
+                if need_scale:
+                    small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                    small = draw_cursor(small, scale=scale, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                else:
+                    small = np.array(frame, copy=True)
+                    small = draw_cursor(small, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+            else:
+                # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
+                # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
+                frame = np.array(frame, copy=True)
+                frame = draw_cursor(frame, inplace=True)
+                vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+                if need_scale:
+                    # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
+                    vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
             vf.pts = pts
             pts += 1
             for packet in ctx.encode(vf):
@@ -1095,7 +1116,16 @@ class CapturePipeline:
                     if sps and pps:
                         avcc = base64.b64encode(build_avcc(sps, pps)).decode()
                         profile = f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}"
-                        self.ready_info.put({"type": "ready", "codec": profile, "description": avcc})
+                        self.ready_info.put(
+                            {
+                                "type": "ready",
+                                "codec": profile,
+                                "description": avcc,
+                                # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
+                                "width": out_w,
+                                "height": out_h,
+                            }
+                        )
                         self.sent_ready = True
                 if not self.sent_ready:
                     continue
@@ -1150,15 +1180,38 @@ class CapturePipeline:
             mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
             w, h = mon["width"], mon["height"]
             self.width, self.height = w, h
-            ctx, _name = make_encoder(w, h, self.fps, self.bitrate_mbps)
+            out_w, out_h = w, h
+            if self.encode_width and w > self.encode_width:
+                out_w = self.encode_width
+                out_h = max(2, int(round(h * (out_w / w))) & ~1)
+            need_scale = (out_w, out_h) != (w, h)
+            ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
             interval = 1.0 / self.fps
+            scale = out_w / w if w else 1.0
+            try:
+                import cv2  # noqa: F401
+                _has_cv2 = True
+            except Exception:  # noqa: BLE001
+                _has_cv2 = False
             pts = 0
             while self.running:
                 tick = time.time()
                 raw = sct.grab(mon)
                 arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
-                arr = draw_cursor(arr)
-                vf = av.VideoFrame.from_ndarray(arr, format="rgb24")
+                if _has_cv2:
+                    small = (
+                        cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                        if need_scale
+                        else np.array(arr, copy=True)
+                    )
+                    small = draw_cursor(small, scale=scale, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                else:
+                    arr = draw_cursor(arr)
+                    vf = av.VideoFrame.from_ndarray(arr, format="rgb24")
+                    if need_scale:
+                        vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
                 vf.pts = pts
                 pts += 1
                 try:
@@ -1174,6 +1227,8 @@ class CapturePipeline:
                                         "type": "ready",
                                         "codec": f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}",
                                         "description": avcc,
+                                        "width": w,
+                                        "height": h,
                                     }
                                 )
                                 self.sent_ready = True
@@ -1937,6 +1992,9 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
     frame_id = 0
     sent = {"frames": 0, "bytes": 0}
+    # 最近一次下发的解码参数：新控制端挂到已在推流的房间时（重复 start 被忽略）
+    # 必须补发一份，否则它永远等不到 ready（2026-12-21 手机预览小窗补）。
+    last_ready_payload: dict | None = None
 
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
@@ -1968,7 +2026,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     stats_task = asyncio.create_task(stats_loop())
 
     async def pump_frames():
-        nonlocal pipeline, frame_id
+        nonlocal pipeline, frame_id, last_ready_payload
         while True:
             ready = None
             frames = []
@@ -1984,6 +2042,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     except queue.Empty:
                         break
             if ready is not None:
+                last_ready_payload = ready
                 await main_ws.send(json.dumps(ready))
                 print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
             for item in frames:
@@ -2209,9 +2268,13 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     and pipeline_screen_ok(pipeline, req_monitor)
                 ):
                     print("[host] 已在推流，忽略重复 start", flush=True)
+                    if last_ready_payload is not None:
+                        await main_ws.send(json.dumps(last_ready_payload))
+                        print("[host] 补发解码参数给新控制端", flush=True)
                     continue
                 if pipeline:
                     pipeline.stop()
+                last_ready_payload = None
                 pipeline = (
                     Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
                     if want_fmp4
@@ -2226,6 +2289,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 if pipeline:
                     pipeline.stop()
                     pipeline = None
+                last_ready_payload = None
                 print("[host] 停止推流", flush=True)
             elif kind == "audio_start":
                 if _soundcard is None:
@@ -2280,6 +2344,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 if pipeline:
                     pipeline.stop()
                     pipeline = None
+                last_ready_payload = None
                 print("[host] 控制端断开，暂停推流", flush=True)
             elif kind == "p2p_offer":
                 # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input

@@ -1,0 +1,678 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+package __PACKAGE__.remotehost
+
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Base64
+import android.util.Log
+import android.view.Surface
+import android.view.TextureView
+import android.widget.FrameLayout
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.bridge.WritableMap
+import com.facebook.react.uimanager.UIManagerHelper
+import com.facebook.react.uimanager.events.Event
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.util.ArrayDeque
+import java.util.concurrent.TimeUnit
+
+/**
+ * 手机端远控总览页的实时预览小窗（Android 原生，2026-12-21）。
+ *
+ * 走与 web 控制端完全相同的 AVCC 帧协议：
+ *   ws URL（role=viewer, deviceId=...）→ 发 start（60fps / 640 宽 / 2.5Mbps / avcc）
+ *   → 收 ready（avcC 配置）→ 收二进制帧（9 字节头 + AVCC 负载）→ MediaCodec 硬解到 TextureView。
+ *
+ * 60fps 的关键：解码在独立线程上持续跑、输入队列留足 1.5 秒缓冲吸收网络/解码抖动，
+ * 只有真正持续积压时才丢到最近的关键帧；输出直接渲染到 Surface，不经过 JS 桥，也不依赖 WebView。
+ * （2026-12-21 修：此前队列上限仅 3 帧且一溢出就丢到下一个关键帧，而编码每秒才一个关键帧，
+ * 轻微抖动就会把实际画面压成 1fps 个位数。）
+ */
+class RemotePreviewView(private val reactCtx: ReactContext) :
+  FrameLayout(reactCtx), TextureView.SurfaceTextureListener {
+
+  companion object {
+    private const val TAG = "IHUIRemotePreview"
+    private const val TARGET_FPS = 60
+    private const val PREVIEW_WIDTH = 640
+    private const val PREVIEW_BITRATE_MBPS = 2.5
+    private const val FALLBACK_WIDTH = 1280
+    private const val FALLBACK_HEIGHT = 720
+    private const val MAX_QUEUE_FRAMES = 90
+
+    private val http: OkHttpClient by lazy {
+      OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .pingInterval(15, TimeUnit.SECONDS)
+        .build()
+    }
+  }
+
+  private data class Frame(val payload: ByteArray, val key: Boolean, val ptsUs: Long)
+
+  private val main = Handler(Looper.getMainLooper())
+  private val texture = TextureView(reactCtx)
+
+  private val lock = Object()
+  private val queue = ArrayDeque<Frame>()
+  private var decodeRunning = false
+  private var decodeThread: Thread? = null
+  private var surface: Surface? = null
+  private var surfaceReady = false
+  private var surfaceSerial = 0L
+  private var cfgSps: ByteArray? = null
+  private var cfgPps: ByteArray? = null
+  private var cfgW = 0
+  private var cfgH = 0
+  private var cfgSerial = 0L
+  private var dropUntilKey = true
+  private var nextPtsUs = 0L
+
+  @Volatile private var wsUrl = ""
+  @Volatile private var active = false
+  @Volatile private var connectionGen = 0
+  private var ws: WebSocket? = null
+
+  private var lastState = ""
+  private var lastFps = -1
+
+  init {
+    setBackgroundColor(0xFF0B0D12.toInt())
+    texture.surfaceTextureListener = this
+    addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+  }
+
+  fun setPreviewUrl(url: String?) {
+    val next = url?.trim().orEmpty()
+    if (next == wsUrl) return
+    wsUrl = next
+    if (active) {
+      disconnect()
+      if (wsUrl.isNotEmpty()) connect()
+    }
+  }
+
+  fun setActive(value: Boolean) {
+    if (active == value) return
+    active = value
+    if (active) {
+      if (wsUrl.isNotEmpty()) {
+        disconnect()
+        connect()
+      }
+    } else {
+      disconnect()
+    }
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    if (active && wsUrl.isNotEmpty() && ws == null) connect()
+  }
+
+  override fun onDetachedFromWindow() {
+    active = false
+    disconnect()
+    super.onDetachedFromWindow()
+  }
+
+  // —— TextureView 生命周期 ——
+
+  override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+    val s = Surface(st)
+    synchronized(lock) {
+      surface = s
+      surfaceReady = true
+      surfaceSerial += 1
+      queue.clear()
+      dropUntilKey = true
+      lock.notifyAll()
+    }
+  }
+
+  override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) = Unit
+
+  override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+
+  override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+    synchronized(lock) {
+      surfaceReady = false
+      surfaceSerial += 1
+      try {
+        surface?.release()
+      } catch (_: Throwable) {
+        // 已经释放
+      }
+      surface = null
+      queue.clear()
+      dropUntilKey = true
+      lock.notifyAll()
+    }
+    return true
+  }
+
+  // —— WebSocket 控制面 ——
+
+  private class PreviewStatsEvent(
+    surfaceId: Int,
+    viewTag: Int,
+    private val payload: WritableMap,
+  ) : Event<PreviewStatsEvent>(surfaceId, viewTag) {
+    override fun getEventName(): String = "topPreviewStats"
+
+    override fun getEventData(): WritableMap = payload
+  }
+
+  private fun emit(state: String, fps: Int) {
+    if (state == lastState && fps == lastFps) return
+    lastState = state
+    lastFps = fps
+    try {
+      val map = Arguments.createMap()
+      map.putString("state", state)
+      map.putInt("fps", fps)
+      map.putInt("width", cfgW)
+      map.putInt("height", cfgH)
+      val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactCtx, id) ?: return
+      val surfaceId = UIManagerHelper.getSurfaceId(this)
+      dispatcher.dispatchEvent(PreviewStatsEvent(surfaceId, id, map))
+    } catch (_: Throwable) {
+      // 视图已销毁或 JS 上下文已释放
+    }
+  }
+
+  private fun emitFromAny(state: String, fps: Int) {
+    if (Looper.myLooper() == Looper.getMainLooper()) emit(state, fps)
+    else main.post { emit(state, fps) }
+  }
+
+  private fun connect() {
+    val url = wsUrl
+    if (url.isEmpty()) return
+    if (ws != null) return
+    val myGen = ++connectionGen
+    emitFromAny("connecting", 0)
+
+    synchronized(lock) {
+      dropUntilKey = true
+      queue.clear()
+      if (!decodeRunning) {
+        decodeRunning = true
+        decodeThread = Thread({ decodeLoop() }, "ihui-preview-decoder").apply {
+          isDaemon = true
+          start()
+        }
+      }
+    }
+
+    val request = Request.Builder().url(url).build()
+    val socket = http.newWebSocket(
+      request,
+      object : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+          if (myGen != connectionGen) return
+          sendStart(webSocket)
+          emitFromAny("waiting", 0)
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+          if (myGen != connectionGen) return
+          handleText(text)
+        }
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+          if (myGen != connectionGen) return
+          handleBinary(bytes)
+        }
+
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+          if (myGen != connectionGen) return
+          try {
+            webSocket.close(1000, null)
+          } catch (_: Throwable) {
+            // 对端已经断开
+          }
+        }
+
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+          if (myGen != connectionGen) return
+          ws = null
+          if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
+        }
+
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+          if (myGen != connectionGen) return
+          Log.w(TAG, "preview websocket failed: ${t.message}")
+          ws = null
+          if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
+        }
+      },
+    )
+    ws = socket
+  }
+
+  private fun disconnect() {
+    connectionGen += 1
+    val old = ws
+    ws = null
+    try {
+      old?.close(1000, "preview stop")
+    } catch (_: Throwable) {
+      // 已断开
+    }
+    synchronized(lock) {
+      decodeRunning = false
+      queue.clear()
+      cfgSps = null
+      cfgPps = null
+      cfgSerial += 1
+      lock.notifyAll()
+    }
+    val t = decodeThread
+    decodeThread = null
+    if (t != null && t !== Thread.currentThread()) {
+      try {
+        t.join(400)
+      } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+      }
+    }
+    emitFromAny("idle", 0)
+  }
+
+  private fun sendStart(webSocket: WebSocket) {
+    try {
+      val json = JSONObject()
+        .put("type", "start")
+        .put("codec", "h264")
+        .put("fps", TARGET_FPS)
+        .put("bitrateMbps", PREVIEW_BITRATE_MBPS)
+        .put("width", PREVIEW_WIDTH)
+        .put("monitor", 0)
+        .put("transport", "avcc")
+      webSocket.send(json.toString())
+    } catch (e: Throwable) {
+      Log.w(TAG, "send start failed: ${e.message}")
+    }
+  }
+
+  private fun handleText(text: String) {
+    val msg = try {
+      JSONObject(text)
+    } catch (_: Throwable) {
+      return
+    }
+    when (msg.optString("type")) {
+      "ready" -> {
+        val desc = msg.optString("description")
+        val parsed = parseAvcC(desc)
+        if (parsed == null) {
+          Log.w(TAG, "invalid avcC description")
+          return
+        }
+        synchronized(lock) {
+          cfgSps = parsed.first
+          cfgPps = parsed.second
+          cfgW = msg.optInt("width", 0)
+          cfgH = msg.optInt("height", 0)
+          cfgSerial += 1
+          cueOverflowLocked()
+          lock.notifyAll()
+        }
+      }
+      "paired", "viewer_joined", "host_online" -> {
+        ws?.let { sendStart(it) }
+      }
+      "host_offline" -> emitFromAny("waiting", 0)
+    }
+  }
+
+  private fun handleBinary(bytes: ByteString) {
+    val n = bytes.size
+    if (n <= 9) return
+    val raw = bytes.toByteArray()
+    val key = (raw[0].toInt() and 1) != 0
+    val payload = raw.copyOfRange(9, n)
+    synchronized(lock) {
+      if (!decodeRunning || cfgSps == null) return
+      if (dropUntilKey) {
+        if (!key) return
+        dropUntilKey = false
+      }
+      if (queue.size >= MAX_QUEUE_FRAMES) {
+        // 真正持续积压才降载：丢掉最旧一半，再跳到队列里下一个关键帧，保留的关键帧必须留在队首
+        val dropCount = queue.size / 2
+        repeat(dropCount) {
+          if (queue.isNotEmpty()) queue.removeFirst()
+        }
+        while (queue.isNotEmpty() && !queue.peekFirst().key) {
+          queue.removeFirst()
+        }
+        if (queue.isEmpty()) {
+          dropUntilKey = true
+          if (!key) return
+          dropUntilKey = false
+        }
+      }
+      nextPtsUs += 16_667L
+      queue.addLast(Frame(payload, key, nextPtsUs))
+      lock.notifyAll()
+    }
+  }
+
+  private fun cueOverflowLocked() {
+    queue.clear()
+    dropUntilKey = true
+    nextPtsUs = 0L
+  }
+
+  private fun parseAvcC(description: String): Pair<ByteArray, ByteArray>? {
+    if (description.isEmpty()) return null
+    val data = try {
+      Base64.decode(description, Base64.DEFAULT)
+    } catch (_: Throwable) {
+      return null
+    }
+    if (data.size < 8 || (data[0].toInt() and 0xFF) != 1) return null
+    var pos = 5
+    val numSps = data[pos++].toInt() and 0x1F
+    var sps: ByteArray? = null
+    for (i in 0 until numSps) {
+      if (pos + 2 > data.size) return null
+      val len = ((data[pos].toInt() and 0xFF) shl 8) or (data[pos + 1].toInt() and 0xFF)
+      pos += 2
+      if (len <= 0 || pos + len > data.size) return null
+      if (sps == null) sps = data.copyOfRange(pos, pos + len)
+      pos += len
+    }
+    if (pos >= data.size) return null
+    val numPps = data[pos++].toInt() and 0xFF
+    var pps: ByteArray? = null
+    for (i in 0 until numPps) {
+      if (pos + 2 > data.size) return null
+      val len = ((data[pos].toInt() and 0xFF) shl 8) or (data[pos + 1].toInt() and 0xFF)
+      pos += 2
+      if (len <= 0 || pos + len > data.size) return null
+      if (pps == null) pps = data.copyOfRange(pos, pos + len)
+      pos += len
+    }
+    if (sps == null || pps == null) return null
+    return sps to pps
+  }
+
+  private fun withStartCode(nal: ByteArray): ByteArray {
+    val out = ByteArray(nal.size + 4)
+    out[0] = 0
+    out[1] = 0
+    out[2] = 0
+    out[3] = 1
+    System.arraycopy(nal, 0, out, 4, nal.size)
+    return out
+  }
+
+  private fun toAnnexB(payload: ByteArray, key: Boolean, csd: ByteArray): ByteArray {
+    val out = ByteArrayOutputStream(payload.size + if (key) csd.size else 0 + 64)
+    if (key) out.write(csd)
+    var off = 0
+    val n = payload.size
+    while (off + 4 <= n) {
+      val len = ((payload[off].toInt() and 0xFF) shl 24) or
+        ((payload[off + 1].toInt() and 0xFF) shl 16) or
+        ((payload[off + 2].toInt() and 0xFF) shl 8) or
+        (payload[off + 3].toInt() and 0xFF)
+      off += 4
+      if (len <= 0 || off + len > n) break
+      out.write(0)
+      out.write(0)
+      out.write(0)
+      out.write(1)
+      out.write(payload, off, len)
+      off += len
+    }
+    return out.toByteArray()
+  }
+
+  private fun createCodec(
+    surf: Surface,
+    sps: ByteArray,
+    pps: ByteArray,
+    width: Int,
+    height: Int,
+  ): MediaCodec {
+    val w = if (width > 0) width else FALLBACK_WIDTH
+    val h = if (height > 0) height else FALLBACK_HEIGHT
+    val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
+    format.setByteBuffer("csd-0", ByteBuffer.wrap(withStartCode(sps)))
+    format.setByteBuffer("csd-1", ByteBuffer.wrap(withStartCode(pps)))
+    format.setInteger(MediaFormat.KEY_FRAME_RATE, TARGET_FPS)
+    format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      try {
+        format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+      } catch (_: Throwable) {
+        // 个别解码器不认这个键，忽略即可
+      }
+    }
+    val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    codec.configure(format, surf, null, 0)
+    codec.start()
+    return codec
+  }
+
+  private fun releaseCodec(codec: MediaCodec) {
+    try {
+      codec.stop()
+    } catch (_: Throwable) {
+      // 已经停了
+    }
+    try {
+      codec.release()
+    } catch (_: Throwable) {
+      // 已经释放
+    }
+  }
+
+  private fun decodeLoop() {
+    var codec: MediaCodec? = null
+    var appliedCfg = -1L
+    var appliedSurface = -1L
+    var csd = ByteArray(0)
+    var waitKey = true
+    var outW = 0
+    var outH = 0
+    var framesInWindow = 0
+    var windowStart = SystemClock.elapsedRealtime()
+    var streaming = false
+    val info = MediaCodec.BufferInfo()
+
+    fun onRendered() {
+      framesInWindow += 1
+      if (!streaming) {
+        streaming = true
+        emitFromAny("streaming", 0)
+      }
+    }
+
+    fun publishFps(force: Boolean = false) {
+      val now = SystemClock.elapsedRealtime()
+      val elapsed = now - windowStart
+      if (elapsed < 1000) return
+      val fps = ((framesInWindow.toLong() * 1000L) / elapsed).toInt()
+      val pending = synchronized(lock) { queue.size }
+      framesInWindow = 0
+      windowStart = now
+      if (streaming) {
+        Log.d(TAG, "render fps=$fps pending=$pending")
+        emitFromAny(if (fps > 0) "streaming" else "waiting", fps)
+      }
+    }
+
+    fun drain(c: MediaCodec, timeoutUs: Long) {
+      for (round in 0 until 4) {
+        val outIdx = c.dequeueOutputBuffer(info, if (round == 0) timeoutUs else 0)
+        if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+          val f = c.outputFormat
+          if (f.containsKey(MediaFormat.KEY_WIDTH)) outW = f.getInteger(MediaFormat.KEY_WIDTH)
+          if (f.containsKey(MediaFormat.KEY_HEIGHT)) outH = f.getInteger(MediaFormat.KEY_HEIGHT)
+          continue
+        }
+        if (outIdx < 0) break
+        val render = info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
+        c.releaseOutputBuffer(outIdx, render)
+        if (render) onRendered()
+      }
+    }
+
+    try {
+      while (true) {
+        var frame: Frame? = null
+        var newSps: ByteArray? = null
+        var newPps: ByteArray? = null
+        var newW = 0
+        var newH = 0
+        var serial = 0L
+        var surfId = 0L
+        var surf: Surface? = null
+
+        var stopLoop = false
+        synchronized(lock) {
+          while (decodeRunning) {
+            serial = cfgSerial
+            surfId = surfaceSerial
+            surf = surface
+            val surfOk = surfaceReady && surf != null && surf.isValid
+            val haveCfg = cfgSps != null && cfgPps != null
+            if (surfOk && haveCfg && (serial != appliedCfg || surfId != appliedSurface)) {
+              newSps = cfgSps
+              newPps = cfgPps
+              newW = cfgW
+              newH = cfgH
+              break
+            }
+            if (surfOk && haveCfg && serial == appliedCfg && surfId == appliedSurface && queue.isNotEmpty()) {
+              frame = queue.removeFirst()
+              break
+            }
+            try {
+              lock.wait(4)
+            } catch (_: InterruptedException) {
+              break
+            }
+          }
+          if (!decodeRunning) stopLoop = true
+        }
+        if (stopLoop) break
+
+        if (newSps != null && newPps != null) {
+          codec?.let { releaseCodec(it) }
+          codec = null
+          appliedCfg = serial
+          appliedSurface = surfId
+          waitKey = true
+          csd = withStartCode(newSps) + withStartCode(newPps)
+          outW = if (newW > 0) newW else FALLBACK_WIDTH
+          outH = if (newH > 0) newH else FALLBACK_HEIGHT
+          codec = try {
+            createCodec(surf!!, newSps, newPps, newW, newH)
+          } catch (e: Throwable) {
+            Log.w(TAG, "create decoder failed: ${e.message}")
+            null
+          }
+          if (codec == null) {
+            streaming = false
+            emitFromAny("error", 0)
+          }
+          continue
+        }
+
+        val c = codec
+        if (c == null) continue
+
+        val f = frame
+        if (f == null) {
+          try {
+            drain(c, 0)
+            publishFps()
+          } catch (e: MediaCodec.CodecException) {
+            Log.w(TAG, "drain codec error: ${e.message}")
+            releaseCodec(c)
+            codec = null
+            appliedCfg = -1L
+            appliedSurface = -1L
+            waitKey = true
+            synchronized(lock) { cueOverflowLocked() }
+          } catch (e: Throwable) {
+            Log.w(TAG, "drain error: ${e.message}")
+          }
+          continue
+        }
+
+        if (waitKey) {
+          if (!f.key) continue
+          waitKey = false
+        }
+        try {
+          val annex = toAnnexB(f.payload, f.key, csd)
+          val inIdx = c.dequeueInputBuffer(4_000)
+          if (inIdx < 0) {
+            synchronized(lock) { queue.addFirst(f) }
+            drain(c, 0)
+            publishFps()
+            continue
+          }
+          val buf = c.getInputBuffer(inIdx)
+          if (buf == null || buf.capacity() < annex.size) {
+            c.queueInputBuffer(inIdx, 0, 0, f.ptsUs, 0)
+            waitKey = true
+          } else {
+            buf.clear()
+            buf.put(annex)
+            c.queueInputBuffer(
+              inIdx,
+              0,
+              annex.size,
+              f.ptsUs,
+              if (f.key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0,
+            )
+          }
+          drain(c, 0)
+          publishFps()
+        } catch (e: MediaCodec.CodecException) {
+          Log.w(TAG, "decode codec error: ${e.message}")
+          try {
+            releaseCodec(c)
+          } catch (_: Throwable) {
+            // 忽略
+          }
+          codec = null
+          appliedCfg = -1L
+          appliedSurface = -1L
+          waitKey = true
+          synchronized(lock) { cueOverflowLocked() }
+        } catch (e: Throwable) {
+          Log.w(TAG, "decode error: ${e.message}")
+        }
+      }
+    } finally {
+      codec?.let { releaseCodec(it) }
+    }
+  }
+}

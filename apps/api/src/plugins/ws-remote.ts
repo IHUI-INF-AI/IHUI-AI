@@ -417,6 +417,16 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           room.reorderTimer = timer
         }
         map.set(deviceId, room)
+        // 被控端断线重连/新连接接管时，旧房间里挂着的控制端被原样带入新房间；
+        // 它们的 binding.room 仍指向旧房间会把 start/input 发到已关闭的旧连接上
+        // （实测新被控端收不到 start，预览小窗永远等不到画面）。这里统一改绑到新房间。
+        for (const viewerSocket of room.viewers) {
+          const viewerBinding = viewerBindings.get(viewerSocket)
+          if (viewerBinding) {
+            viewerBinding.room = room
+            pendingViewers.delete(viewerSocket)
+          }
+        }
         rememberWolTarget(userId, deviceId, name, text(query.mac, ''), text(query.broadcast, ''))
         sendJson(socket, {
           type: 'host_ready',
@@ -536,7 +546,11 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
         const room = binding.room
         if (room) {
           room.viewers.delete(socket)
-          if (room.socket.readyState === 1) sendJson(room.socket, { type: 'viewer_left' })
+          // 只有最后一个控制端离开才通知被控端停流；多端同看（手机总览预览 + 电脑控制台）
+          // 时先走的一方不能把剩下那方的画面掐断（2026-12-21）。
+          if (room.viewers.size === 0 && room.socket.readyState === 1) {
+            sendJson(room.socket, { type: 'viewer_left' })
+          }
         }
       })
 

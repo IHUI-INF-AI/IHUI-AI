@@ -10,13 +10,14 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { AppState, ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
+import { RemotePreview } from '../components/remote/RemotePreview'
 import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
-import { useNavigation } from '@react-navigation/native'
+import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -67,6 +68,7 @@ let captureGuideAcknowledged = false
 
 export function RemoteScreen() {
   const navigation = useNavigation<NavigationProp>()
+  const isFocused = useIsFocused()
   const { resolvedTheme } = useTheme()
   const token = useAuthStore((s) => s.token)
   const [devices, setDevices] = useState<OnlineDevice[]>([])
@@ -74,6 +76,19 @@ export function RemoteScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const aliveRef = useRef(true)
+
+  // 总览页预览小窗只在「页面在前台 + App 在前台 + 没点进控制页」时拉流；
+  // 点卡片进全屏远控先把预览断掉，把被控端推流让给控制页，避免两路 start 抢管线。
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active')
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => setAppActive(next === 'active'))
+    return () => sub.remove()
+  }, [])
+  useEffect(() => {
+    if (isFocused) setLeaving(false)
+  }, [isFocused])
+  const previewActive = isFocused && appActive && !leaving
 
   const pull = useCallback(async () => {
     if (!token) {
@@ -221,6 +236,8 @@ export function RemoteScreen() {
   const open = useCallback(
     (device: OnlineDevice) => {
       const url = `${WEB_BASE_URL}/remote?device=${encodeURIComponent(device.deviceId)}`
+      // 先进全屏远控前停掉总览预览，别和 WebView 里的控制端抢被控端的同一条推流管线
+      setLeaving(true)
       // 进入远控画面即锁横屏（2026-12-21 李总定规：只要进入远控电脑就必须横屏，
       // 不接受竖屏）；先锁向再导航，避免远控首帧先以竖屏出现。
       lockRemoteLandscape()
@@ -232,6 +249,7 @@ export function RemoteScreen() {
 
   // 手机与电脑不是同一账号时，走免密协助码通道（web /remote 已有输入框，三端共用一份实现）
   const openPairCode = useCallback(() => {
+    setLeaving(true)
     lockRemoteLandscape()
     navigation.navigate('RemoteControl', {
       url: `${WEB_BASE_URL}/remote`,
@@ -357,53 +375,70 @@ export function RemoteScreen() {
             />
           </View>
         ) : (
-          devices.map((device) => (
-            <Tappable
-              key={device.deviceId}
-              onPress={() => open(device)}
-              accessibilityLabel={`连接 ${device.name}`}
-              style={[
-                cardSurface(tokens),
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: rnSpacing.md,
-                  padding: CARD_PADDING,
-                },
-              ]}
-            >
-              <View
-                className="items-center justify-center"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: rnRadius.lg,
-                  backgroundColor: tokens.surface.muted,
-                }}
+          devices.map((device) => {
+            const ratio =
+              device.width && device.height
+                ? Math.min(2.2, Math.max(1.3, device.width / device.height))
+                : 16 / 9
+            return (
+              <Tappable
+                key={device.deviceId}
+                onPress={() => open(device)}
+                accessibilityLabel={`连接 ${device.name}`}
+                style={[cardSurface(tokens), { gap: rnSpacing.md, padding: CARD_PADDING }]}
               >
-                {device.platform === 'android' || device.platform === 'ios' ? (
-                  <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                ) : (
-                  <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                )}
-              </View>
-              <View className="flex-1">
-                <Text
-                  className="text-sm font-medium"
-                  style={{ color: tokens.text.primary }}
-                  numberOfLines={1}
+                <View
+                  style={{
+                    width: '100%',
+                    aspectRatio: ratio,
+                    borderRadius: rnRadiusFor.card,
+                    overflow: 'hidden',
+                    backgroundColor: tokens.surface.dark,
+                  }}
                 >
-                  {device.name}
-                </Text>
-                <Text className="text-xs" style={faint}>
-                  {PLATFORM_LABEL[device.platform] ?? device.platform}
-                  {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
-                  {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
-                </Text>
-              </View>
-              <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
-            </Tappable>
-          ))
+                  <RemotePreview deviceId={device.deviceId} active={previewActive} />
+                </View>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: rnSpacing.md,
+                  }}
+                >
+                  <View
+                    className="items-center justify-center"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: rnRadius.lg,
+                      backgroundColor: tokens.surface.muted,
+                    }}
+                  >
+                    {device.platform === 'android' || device.platform === 'ios' ? (
+                      <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                    ) : (
+                      <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                    )}
+                  </View>
+                  <View className="flex-1">
+                    <Text
+                      className="text-sm font-medium"
+                      style={{ color: tokens.text.primary }}
+                      numberOfLines={1}
+                    >
+                      {device.name}
+                    </Text>
+                    <Text className="text-xs" style={faint}>
+                      {PLATFORM_LABEL[device.platform] ?? device.platform}
+                      {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
+                      {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
+                    </Text>
+                  </View>
+                  <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
+                </View>
+              </Tappable>
+            )
+          })
         )}
 
         <Tappable
