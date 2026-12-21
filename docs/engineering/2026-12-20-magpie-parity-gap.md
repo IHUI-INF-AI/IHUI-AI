@@ -491,3 +491,16 @@
 - **路由与查询**：`v1-magpie-remote.ts` 的 `POST /v1/magpie/usage/requests`（并保留 `/usage/reported` 别名）配置 32MiB `bodyLimit`，成功直接返回 `{accepted,skipped,records}`，错误返回 `{code:400,error:{code:'usage_record_invalid',message,index,param},errorCode,message}`。`GET /v1/magpie/usage/requests` 返回结构新增 `reported:{requests,tokens}` 总量，`through` 只计网关、`direct` 计会话+上报。
 - **验证读数**：`relay-magpie-usage-extras.test.ts` 扩为 9 条（必填字段/时间越界/负数 index+param 精确消息、全字段落账、批量幂等与跨 Key 去重、整批原子拒绝且不写盘、>5000 拒绝、兼容单条入口、合并读取隔离、through/direct 拆分）；`relay-magpie-remote-api-routes.test.ts` 上报 HTTP 用例覆盖单条、数组同批去重、重启后重复、落盘字段、`reported` 汇总回显、非法 400 结构、数组原子拒绝与无 Key 401。`usage-extras + remote-api-routes + usage` 3 文件 26 条通过；Prettier 5 文件、ESLint 5 文件 0 错 0 告警。
 - **边界说明**：本批把上报契约与查询汇总对齐到参考文档；跨电脑本机会话采集器与 `deleted` 去重（会话行被网关确认已服务后下发删除 id）以及本地 Agent 会话文件读取尚未实现；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、Counting users（零付费不接外部遥测）、`update-push` 真实覆盖安装与重启（源码运行按参考必须拒绝）。
+
+### 第 201 批（2026-12-22）：本地 Agent 会话用量读取（Claude Code / Codex / Pi / Oh My Pi / Gemini CLI）+ 管理采集接口
+
+- **参考范围**：参考文档「Supported clients and formats」列出 Codex JSONL rollouts、Pi/Oh My Pi v3 JSONL、Claude Code/Cowork `projects/**/*.jsonl`、OpenCode SQLite 与 Gemini CLI `tmp/*/chats/session-*.json[l]`；本批落地除 OpenCode SQLite 外的 5 类只读会话解析，严格只提取用量元数据（模型、输入/输出/缓存/推理令牌、时间、会话号），不读取或导出提示词、回复正文、目录、凭据或账号名。
+- **新服务**：新增 `apps/api/src/services/relay-magpie-local-sessions.ts`：
+  - `parseClaudeTranscript`：读取 assistant 消息 `message.usage`，映射 `input_tokens/output_tokens/cache_read_input_tokens/cache_creation_input_tokens`，同一 `message.id/requestId/uuid` 去重，跳过 `<synthetic>` 与 `isApiErrorMessage` 标 500；
+  - `parseCodexRollout`：跟踪 `session_meta`/`turn_context` 的会话、模型、Provider，读取 `event_msg.token_count` 的 `last_token_usage` 与 `total_token_usage`（累计按差值计算），兼容 `token_usage_record`；
+  - `parsePiTranscript`：读取 Pi / Oh My Pi v3 JSONL 的 assistant `message.usage` 与 `model_usage` 事件，支持 `input/output/cacheRead/cacheWrite/reasoning`；
+  - `parseGeminiSession`：解析 `session-*.json[l]` 的 `messages[].tokens`（input/output/cached/thoughts）与模型继承；
+  - `collectLocalSessionUsage`：各存储最多取最近 200 个文件、总读取预算 8 MiB、单文件上限 32 MiB，按稳定 rid（`ls_` + 路径 + 事件键哈希）去重后追加到 `direct-usage.jsonl`（可由 `RELAY_MAGPIE_DIRECT_USAGE_FILE` 覆盖），默认根目录支持 `MAGPIE_*_SESSIONS_DIR` / `CLAUDE_CONFIG_DIR` / `CODEX_HOME` 覆盖，返回 `scannedFiles/parsed/added/skipped/skippedLines/byAgent/limited/writtenTo`。
+- **管理接口**：`v1-magpie-admin.ts` 新增 `POST /v1/magpie/admin/usage/collect-sessions`（管理 Key + 仅本机 + no-store），把当前管理账号作为 `ownerUserId/ownerKeyId` 归属写入会话行，响应只返回计数与 `wrote`，不泄露绝对路径或正文。
+- **验证读数**：新增 `relay-magpie-local-sessions.test.ts` 6 条（Claude 去重/跳过损坏与 synthetic、Codex 差值/兼容事件、Pi 与 Oh My Pi、Gemini tokens、端到端采集+重复扫描+账本读取、预算不足显式 limited）；`relay-magpie-admin.test.ts` 新增 HTTP 用例 1 条（扫描落盘、脱敏不含正文、归属管理账号、重复扫描 0 新增）。`local-sessions + admin` 2 文件 19 条通过；Prettier 4 文件、ESLint 4 文件 0 错 0 告警；新文件已注入溯源水印。
+- **边界说明**：OpenCode SQLite（V1/V2 只读连接与 WAL 增量）尚未实现；采集当前由管理接口手动触发，尚未加入每 2 秒常驻轮询；参考文档中的会话追踪（trace/span 去重、deleted 下发、请求/响应正文导出开关）仍未实现；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、Counting users（零付费不接外部遥测）、`update-push` 真实覆盖安装与重启。

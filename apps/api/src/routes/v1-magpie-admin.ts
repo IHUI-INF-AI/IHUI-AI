@@ -32,6 +32,7 @@ import {
   verifySignedRelease,
   verifyUpdatePush,
 } from '../services/relay-magpie-update-verify.js'
+import { collectLocalSessionUsage } from '../services/relay-magpie-local-sessions.js'
 import {
   addMagpieGatewayKey,
   getMagpieGatewayKey,
@@ -867,6 +868,31 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
       if (err instanceof MagpieWarmupError) {
         return reply.code(err.statusCode).send({ error: err.message, code: err.code })
       }
+      return sendError(reply, err)
+    }
+  })
+
+  // Magpie 本地会话用量采集（第 201 批）：扫描本机 Claude Code / Codex / Pi / Oh My Pi /
+  // Gemini CLI 会话存储，把新增脱敏用量追加到 direct-usage.jsonl；不返回文件路径与正文。
+  app.post(`${BASE}/usage/collect-sessions`, { preHandler: preAdmin }, async (request, reply) => {
+    setNoStore(reply)
+    const admin = (request as FastifyRequest & { magpieAdmin?: MagpieAdminCaller }).magpieAdmin
+    try {
+      const result = collectLocalSessionUsage({
+        ownerUserId: admin?.userId,
+        ownerKeyId: admin?.keyId,
+      })
+      return {
+        scannedFiles: result.scannedFiles,
+        parsed: result.parsed,
+        added: result.added,
+        skipped: result.skipped,
+        skippedLines: result.skippedLines,
+        byAgent: result.byAgent,
+        limited: result.limited,
+        wrote: Boolean(result.writtenTo),
+      }
+    } catch (err) {
       return sendError(reply, err)
     }
   })

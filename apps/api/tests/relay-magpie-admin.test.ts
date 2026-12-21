@@ -3,6 +3,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify, { type FastifyRequest } from 'fastify'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const spies = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -622,5 +625,93 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
     })
     expect(tampered.statusCode).toBe(400)
     expect(tampered.json().code).toBe('update_signature_invalid')
+  })
+
+  it('usage/collect-sessions 扫描本机会话并只追加新增脱敏用量，响应 no-store 不含路径', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ihui-admin-collect-'))
+    const claudeDir = join(dir, 'claude')
+    mkdirSync(claudeDir, { recursive: true })
+    writeFileSync(
+      join(claudeDir, 'session.jsonl'),
+      `${JSON.stringify({
+        type: 'assistant',
+        sessionId: 'sess-admin',
+        timestamp: '2026-12-22T01:00:00.000Z',
+        message: {
+          id: 'msg-admin-1',
+          role: 'assistant',
+          model: 'claude-sonnet-4-6',
+          content: 'TOP SECRET PROMPT BODY',
+          usage: { input_tokens: 11, output_tokens: 4, cache_read_input_tokens: 2 },
+        },
+      })}\n`,
+    )
+    const envKeys = [
+      'MAGPIE_CLAUDE_SESSIONS_DIR',
+      'MAGPIE_CODEX_SESSIONS_DIR',
+      'MAGPIE_PI_SESSIONS_DIR',
+      'MAGPIE_OH_MY_PI_SESSIONS_DIR',
+      'MAGPIE_GEMINI_SESSIONS_DIR',
+      'RELAY_MAGPIE_DIRECT_USAGE_FILE',
+    ] as const
+    const prev = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]))
+    process.env.MAGPIE_CLAUDE_SESSIONS_DIR = claudeDir
+    process.env.MAGPIE_CODEX_SESSIONS_DIR = join(dir, 'empty-codex')
+    process.env.MAGPIE_PI_SESSIONS_DIR = join(dir, 'empty-pi')
+    process.env.MAGPIE_OH_MY_PI_SESSIONS_DIR = join(dir, 'empty-omp')
+    process.env.MAGPIE_GEMINI_SESSIONS_DIR = join(dir, 'empty-gemini')
+    const directFile = join(dir, 'direct-usage.jsonl')
+    process.env.RELAY_MAGPIE_DIRECT_USAGE_FILE = directFile
+    try {
+      const first = await server.inject({
+        method: 'POST',
+        url: '/v1/magpie/admin/usage/collect-sessions',
+        headers: { authorization: 'Bearer x' },
+      })
+      expect(first.statusCode).toBe(200)
+      expect(first.headers['cache-control']).toBe('no-store')
+      expect(first.json()).toEqual({
+        scannedFiles: 1,
+        parsed: 1,
+        added: 1,
+        skipped: 0,
+        skippedLines: 0,
+        byAgent: { 'claude-code': 1 },
+        limited: false,
+        wrote: true,
+      })
+      const text = readFileSync(directFile, 'utf8')
+      expect(text).not.toContain('TOP SECRET PROMPT BODY')
+      expect(JSON.parse(text.trim())).toMatchObject({
+        ownerUserId: 'user-1',
+        ownerKeyId: 'key-1',
+        agent: 'claude-code',
+        provider: 'anthropic',
+        model: 'claude-sonnet-4-6',
+        in: 11,
+        out: 4,
+        cache_read: 2,
+        tokens: 15,
+        via: 'session',
+      })
+      const second = await server.inject({
+        method: 'POST',
+        url: '/v1/magpie/admin/usage/collect-sessions',
+        headers: { authorization: 'Bearer x' },
+      })
+      expect(second.json()).toMatchObject({
+        scannedFiles: 1,
+        parsed: 1,
+        added: 0,
+        skipped: 1,
+        wrote: false,
+      })
+    } finally {
+      for (const k of envKeys) {
+        if (prev[k] === undefined) delete process.env[k]
+        else process.env[k] = prev[k]
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
