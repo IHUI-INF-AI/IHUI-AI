@@ -19,12 +19,12 @@
  *   ③ 只读:不写、不改、不删任何文件。合并成功后 run 文件由写方删除;读取时若正撞上
  *      "已合回但还没删"的微窗口,内容可能重复一次 —— 这是有意的取舍(宁可重复,不可丢失)。
  */
+import { escapeRegExp as escapeRe } from './escape-regex.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 export const HOOK_LOG_REL = '.ihui-agent/state/hook-logs'
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** canonical 轮转族,旧 → 新。`.log.N` 的 N 越大越旧。 */
 export function listCanonicalLogs(dir, name) {

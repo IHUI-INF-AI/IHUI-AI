@@ -39,6 +39,7 @@
 //   逐模型数据,不是"一律写死同一数"的病灶。锁测试自带判据字面量,按票面 grep 的排除口径
 //   (tests|__tests__ 与 *.test.*/*.spec.*)豁免;行内豁免标记沿用 compaction-denominator-exempt。
 
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -99,7 +100,6 @@ const DENOMINATOR_NAME_STEMS = [
   'modelmaxtokens',
   'model_max_tokens',
 ]
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const DENOMINATOR_NAME_RE = new RegExp(
   `^(?:${DENOMINATOR_NAME_STEMS.map((s) => escapeRe(s)).join('|')})`,
   'i',

@@ -17,6 +17,7 @@
 //   node scripts/ops/build-triage.mjs --log <path> --json     # 机器可读
 //   node scripts/ops/build-triage.mjs --append                # 追加 .ihui-agent/state/build-triage.jsonl
 //   node scripts/ops/build-triage.mjs --self-test             # 用内置样本验证分类器
+import { escapeRegExp as escapeRe } from '../lib/escape-regex.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -84,9 +85,6 @@ const HINTS = {
   UNKNOWN: '未识别的失败形态：请把 build-history 里对应日志贴给维护者，并补充一条签名到本脚本。',
 }
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 function classify(text) {
   for (const sig of SIGS) {

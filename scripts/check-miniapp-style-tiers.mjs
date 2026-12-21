@@ -38,6 +38,7 @@
  *   node scripts/check-miniapp-style-tiers.mjs --staged     # 索引面
  *   node scripts/check-miniapp-style-tiers.mjs --self-test  # 判据自检(纯函数 + 夹具)
  */
+import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -109,7 +110,6 @@ function projectTextKeys(table) {
   return [...keys].sort((a, b) => b.length - a.length)
 }
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * 纯函数:从单文件正文里抽取四类计数。测试直接 import 它,不复制判据(§22c)。

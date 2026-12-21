@@ -31,6 +31,7 @@
  *  被读成"也许提到过",而 `GET /api/goods/select` 这类真缺口正好落进那一格)。
  */
 
+import { escapeRegExp as escapeRe } from './escape-regex.mjs'
 import { SCAN_DIRS } from './outbound-route-facts.mjs'
 
 /** 被审文档(根 README 是唯一对外能力说明书;其余语言的 README 由 i18n 流程同步,不归本门) */
@@ -115,9 +116,6 @@ export function normalizeToken(path) {
     .toLowerCase()
 }
 
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /** 动态段:Fastify/Spring 风格 `:id`、小程序/Nuxt 风格 `{id}`、Next.js 风格 `[id]` */
 function isDynamicSeg(seg) {

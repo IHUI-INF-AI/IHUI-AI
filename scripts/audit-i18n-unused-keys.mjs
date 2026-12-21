@@ -23,6 +23,7 @@
  * 退出码:0 = 审计完成,1 = 参数错误 / 文件不存在
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { escapeRegExp as escapeRegex } from './lib/escape-regex.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -263,9 +264,6 @@ function stripComments(content) {
 }
 
 /** 转义正则元字符 */
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * 从代码行提取 translation 变量名(const VAR = useTranslations(...) / getTranslations(...))

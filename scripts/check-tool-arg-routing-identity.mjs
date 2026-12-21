@@ -36,6 +36,7 @@
 //   node scripts/check-tool-arg-routing-identity.mjs --update-baseline
 // 紧急跳过:HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY=1
 
+import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
@@ -405,7 +406,6 @@ export function handleWitnessFailure(maskedLines, decl) {
   if (!decl.reason) bad.push('缺原因说明')
   if (bad.length) return bad
   const { key, mint, registry } = decl
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const mintDef = new RegExp(
     `(function\\s+${esc(mint)}\\s*\\(|(const|let)\\s+${esc(mint)}\\s*[:=])`,
   )

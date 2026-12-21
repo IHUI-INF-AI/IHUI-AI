@@ -55,6 +55,7 @@
  *        任意文件,已于 2026-09-22 移除(受控后门即使"不放宽判据"也不该留在
  *        blocking 守门里:它让"守门通过"与"真实文件通过"不再等价)。)
  */
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { readFileSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
@@ -139,7 +140,6 @@ const WINDOW_CONTROL_CONTRACT = [
   },
 ]
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * 统计标记出现次数(纯函数,不触碰磁盘 —— 供真实检查与 --self-test 共用同一实现,

@@ -7,9 +7,8 @@
  * 值统一写成双引号标量（合法 YAML），读回兼容双引号 / 单引号 / 裸标量 / 行尾注释。
  */
 
-function escapeRegExp(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
+import { escapeRegExp } from '../escape-regex.mjs'
+
 
 function parseScalar(raw) {
   const s = String(raw ?? '').trim()
