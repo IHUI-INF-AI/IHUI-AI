@@ -9,6 +9,7 @@ const spies = vi.hoisted(() => ({
   getConn: vi.fn(),
   fetchQuotas: vi.fn(),
   refreshQuotas: vi.fn(),
+  refreshModels: vi.fn(),
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -21,6 +22,7 @@ vi.mock('../src/services/relay-magpie-admin-providers.js', async (importOriginal
     listMagpieProviders: spies.listProviders,
     connectRemoteMagpie: spies.connect,
     getRemoteMagpieConnection: spies.getConn,
+    refreshRemoteMagpieModels: spies.refreshModels,
   }
 })
 vi.mock('../src/services/relay-magpie-remote.js', async (importOriginal) => {
@@ -51,6 +53,7 @@ describe('Remote magpie 管理接口（真实 Fastify 注入）', () => {
     spies.getConn.mockReset()
     spies.fetchQuotas.mockReset()
     spies.refreshQuotas.mockReset()
+    spies.refreshModels.mockReset()
   })
 
   it('GET 列表只返回远程 Magpie 且 no-store，模型列表转为字符串数组', async () => {
@@ -154,6 +157,47 @@ describe('Remote magpie 管理接口（真实 Fastify 注入）', () => {
       name: '办公室 Magpie',
     })
     expect(ok.body).not.toContain('sk-magpie-secret')
+  })
+
+  it('POST 刷新远端模型列表：返回命名空间后的模型，错误映射状态码', async () => {
+    spies.refreshModels.mockResolvedValueOnce({
+      provider: {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        remoteMagpie: { rootUrl: 'http://192.168.1.20:3425' },
+        off: false,
+        exposed: 2,
+        models: [{ id: 'office/relay-a/claude-sonnet-5' }, { id: 'office/gpt-5.5' }],
+      },
+      discovered: 2,
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/office/refresh',
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json().data.provider.models).toEqual([
+      'office/relay-a/claude-sonnet-5',
+      'office/gpt-5.5',
+    ])
+    expect(ok.json().data.discovered).toBe(2)
+    expect(spies.refreshModels).toHaveBeenCalledWith('office')
+
+    spies.refreshModels.mockRejectedValueOnce(
+      new MagpieAdminError(
+        '供应商 office 不是远程 Magpie Provider',
+        400,
+        'remote_magpie_not_configured',
+      ),
+    )
+    const notRemote = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/local/refresh',
+    })
+    expect(notRemote.statusCode).toBe(400)
+    expect(notRemote.json().errorCode).toBe('remote_magpie_not_configured')
   })
 
   it('GET/POST 配额：读取与刷新走连接凭据且不回显 Key，错误映射状态码', async () => {

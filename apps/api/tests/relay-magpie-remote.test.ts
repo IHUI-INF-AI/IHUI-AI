@@ -5,6 +5,7 @@ import {
   RemoteMagpieError,
   discoverRemoteMagpieModels,
   fetchRemoteMagpieQuotas,
+  namespacedRemoteModelId,
   normalizeRemoteMagpieRoot,
   refreshRemoteMagpieQuotas,
 } from '../src/services/relay-magpie-remote.js'
@@ -26,6 +27,17 @@ describe('Remote magpie 地址规范化与模型探测', () => {
       '不能包含查询参数或片段',
     )
     expect(() => normalizeRemoteMagpieRoot('ftp://magpie.example.com')).toThrow('只支持 http/https')
+  })
+
+  it('远端模型 id 加 Provider 命名空间，已有前缀不重复叠加', () => {
+    expect(namespacedRemoteModelId('office', 'relay-a/claude-sonnet-5')).toBe(
+      'office/relay-a/claude-sonnet-5',
+    )
+    expect(namespacedRemoteModelId('office', 'office/relay-a/claude-sonnet-5')).toBe(
+      'office/relay-a/claude-sonnet-5',
+    )
+    expect(namespacedRemoteModelId('office', 'gpt-5.5')).toBe('office/gpt-5.5')
+    expect(namespacedRemoteModelId('', 'gpt-5.5')).toBe('gpt-5.5')
   })
 
   it('探测 /v1/models：携带 Bearer、走允许局域网的安全校验并解析模型', async () => {

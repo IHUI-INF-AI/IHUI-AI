@@ -14,7 +14,12 @@ import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
 import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
-import { RemoteMagpieError, discoverRemoteMagpieModels } from './relay-magpie-remote.js'
+import {
+  RemoteMagpieError,
+  discoverRemoteMagpieModels,
+  namespacedRemoteModelId,
+} from './relay-magpie-remote.js'
+import { readModelWireConfig, setProviderWire } from './relay-model-wire.js'
 
 type ConfigRow = typeof aiModelConfig.$inferSelect
 type ModelRow = typeof aiModelConfigModels.$inferSelect
@@ -987,26 +992,26 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
   }
   const host = hostOf(discovery.rootUrl)
   const rawId = body.id ?? body.providerId ?? body.name ?? `remote-${host || 'magpie'}`
+  const code = slugifyProviderId(rawId)
   const name =
     typeof body.name === 'string' && body.name.trim()
       ? body.name.trim()
       : `Remote Magpie · ${host || 'magpie'}`
   const state = await saveProvider({
     ...body,
-    id: rawId,
+    id: code,
     name,
     baseUrl: discovery.baseUrl,
     apiFormat: 'openai_chat',
     key: apiKey,
     models: discovery.models.map((m) => ({
-      id: m.id,
+      id: namespacedRemoteModelId(code, m.id),
       ...(m.name ? { name: m.name } : {}),
       enabled: true,
       isRelayPublic: true,
     })),
     remoteMagpieRoot: discovery.rootUrl,
   })
-  const code = slugifyProviderId(rawId)
   const provider =
     state.providers.find((p) => p.id === code) ??
     state.providers.find((p) => p.id === slugifyProviderId(name))
@@ -1017,6 +1022,69 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
       'remote_magpie_save_failed',
     )
   }
+  ensureRemoteProviderWire(code)
+  return { provider, state, discovered: discovery.models.length }
+}
+
+/** 远端 Provider 的模型在本机带 `<provider>/` 命名空间；没自定义 wire 时自动配 `*` 还原远端原名。 */
+function ensureRemoteProviderWire(providerCode: string): void {
+  if (!providerCode) return
+  const config = readModelWireConfig()
+  const exists = Object.keys(config.providers).some(
+    (key) => key.toLowerCase() === providerCode.toLowerCase(),
+  )
+  if (!exists) setProviderWire(providerCode, '*')
+}
+
+/** 刷新远端 Magpie 模型列表（对标 TUI 的 `m`），保留本机已有模型的启停/公开设置。 */
+export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
+  provider: MagpieProviderView
+  state: MagpieProvidersState
+  discovered: number
+}> {
+  const conn = await getRemoteMagpieConnection(idRaw)
+  const current = await getMagpieProvider(conn.providerId)
+  let discovery: Awaited<ReturnType<typeof discoverRemoteMagpieModels>>
+  try {
+    discovery = await discoverRemoteMagpieModels({ rootUrl: conn.rootUrl, apiKey: conn.apiKey })
+  } catch (err) {
+    if (err instanceof RemoteMagpieError) {
+      throw new MagpieAdminError(err.message, err.statusCode, err.code)
+    }
+    throw err
+  }
+  const code = slugifyProviderId(conn.providerId)
+  const prevById = new Map<string, Record<string, unknown>>()
+  for (const row of current.models) {
+    if (row && typeof row === 'object' && typeof row.id === 'string') prevById.set(row.id, row)
+  }
+  const state = await saveProvider({
+    id: code,
+    name: current.name,
+    baseUrl: discovery.baseUrl,
+    apiFormat: 'openai_chat',
+    exactModels: false,
+    remoteMagpieRoot: discovery.rootUrl,
+    models: discovery.models.map((m) => {
+      const id = namespacedRemoteModelId(code, m.id)
+      const prev = prevById.get(id)
+      return {
+        id,
+        ...(m.name ? { name: m.name } : {}),
+        enabled: typeof prev?.enabled === 'boolean' ? prev.enabled : true,
+        isRelayPublic: typeof prev?.isRelayPublic === 'boolean' ? prev.isRelayPublic : true,
+      }
+    }),
+  })
+  const provider = state.providers.find((p) => p.id === code)
+  if (!provider) {
+    throw new MagpieAdminError(
+      '刷新远程 Magpie 后未找到对应 Provider',
+      500,
+      'remote_magpie_save_failed',
+    )
+  }
+  ensureRemoteProviderWire(code)
   return { provider, state, discovered: discovery.models.length }
 }
 

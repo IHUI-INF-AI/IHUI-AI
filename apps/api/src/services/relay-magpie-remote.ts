@@ -27,6 +27,21 @@ export interface RemoteMagpieModel {
   name?: string
 }
 
+/**
+ * 远端 Magpie 的模型命名空间（2026-12-21 第 177 批，对标 Magpie Remote magpie）：
+ * 远端 Provider id 为 `office`、远端模型 id 为 `relay-a/claude-sonnet-5` 时，
+ * 本机登记为 `office/relay-a/claude-sonnet-5`，避免与本地 Provider 撞名；
+ * 已有同名前缀时不重复叠加。
+ */
+export function namespacedRemoteModelId(remoteId: string, modelId: string): string {
+  const prefix = remoteId.trim().replace(/^\/+|\/+$/g, '')
+  const id = modelId.trim().replace(/^\/+/g, '')
+  if (!prefix) return id
+  if (id.toLowerCase() === prefix.toLowerCase()) return prefix
+  if (id.toLowerCase().startsWith(`${prefix.toLowerCase()}/`)) return id
+  return `${prefix}/${id}`
+}
+
 export interface RemoteMagpieDiscovery {
   rootUrl: string
   baseUrl: string

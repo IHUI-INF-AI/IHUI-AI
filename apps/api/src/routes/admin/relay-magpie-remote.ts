@@ -6,6 +6,7 @@
  *
  *  - GET  /api/admin/relay/magpie-remote           已连接的远程 Magpie 列表
  *  - POST /api/admin/relay/magpie-remote/connect   探测远端 /v1/models 并保存为 Provider
+ *  - POST /api/admin/relay/magpie-remote/:id/refresh 重新拉取远端模型列表（保留已有启停设置）
  */
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
@@ -16,6 +17,7 @@ import {
   connectRemoteMagpie,
   getRemoteMagpieConnection,
   listMagpieProviders,
+  refreshRemoteMagpieModels,
 } from '../../services/relay-magpie-admin-providers.js'
 import {
   RemoteMagpieError,
@@ -107,6 +109,25 @@ const adminRelayMagpieRemoteRoutes: FastifyPluginAsync = async (server) => {
       if (mapped) return mapped
       request.log.error(e)
       return reply.status(500).send(error(500, '刷新远程 Magpie 配额失败'))
+    }
+  })
+
+  server.post('/relay/magpie-remote/:id/refresh', async (request, reply) => {
+    const id = String((request.params as { id?: string }).id ?? '').trim()
+    try {
+      const result = await refreshRemoteMagpieModels(id)
+      return reply.send(
+        success({ provider: remoteView(result.provider), discovered: result.discovered }),
+      )
+    } catch (e) {
+      if (e instanceof MagpieAdminError) {
+        return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.code))
+      }
+      if (e instanceof RemoteMagpieError) {
+        return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.code))
+      }
+      request.log.error(e)
+      return reply.status(500).send(error(500, '刷新远程 Magpie 模型失败'))
     }
   })
 
