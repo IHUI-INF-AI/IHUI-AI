@@ -87,14 +87,12 @@ function listFiles(dir, out = []) {
 }
 
 /** 去掉注释(行注释 + 块注释),保留字符串内容。 */
-function stripComments(src) {
-  return stripJsCommentsKeepUrl(src)
-}
+const stripComments = stripJsCommentsKeepUrl
 
 const NORMALIZE = (text) => stripComments(text).replace(/\s+/g, ' ').trim()
 
-/** 从 `open` 位置的 `{` 起做括号配平,返回闭合位置(找不到返回 -1)。 */
-function matchBrace(src, open) {
+/** 从 `open` 位置的成对括号起做括号配平,返回闭合位置(找不到返回 -1)。 */
+function matchPair(src, open, openCh = '{', closeCh = '}') {
   let depth = 0
   for (let i = open; i < src.length; i += 1) {
     const ch = src[i]
@@ -141,11 +139,69 @@ function matchBrace(src, open) {
       }
       continue
     }
-    if (ch === '{') depth += 1
-    else if (ch === '}') {
+    if (ch === openCh) depth += 1
+    else if (ch === closeCh) {
       depth -= 1
       if (depth === 0) return i
     }
+  }
+  return -1
+}
+
+function matchBrace(src, open) {
+  return matchPair(src, open)
+}
+
+/** 从参数右括号之后扫描箭头 `=>`,跳过 TS 返回类型注解里的嵌套括号与箭头类型。 */
+function findArrowOp(src, from) {
+  let depth = 0
+  for (let i = from; i < src.length; i += 1) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < src.length && src[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1
+      i += 1
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      i += 1
+      while (i < src.length) {
+        if (src[i] === '\\') i += 1
+        else if (src[i] === quote) break
+        i += 1
+      }
+      continue
+    }
+    if (ch === '/' && looksLikeRegexStart(src, i)) {
+      let inClass = false
+      i += 1
+      while (i < src.length) {
+        const c = src[i]
+        if (c === '\\') i += 1
+        else if (c === '[') inClass = true
+        else if (c === ']') inClass = false
+        else if (c === '/' && !inClass) break
+        else if (c === '\n') {
+          i -= 1
+          break
+        }
+        i += 1
+      }
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1
+    else if (ch === ')' || ch === ']' || ch === '}') {
+      if (depth === 0) return -1
+      depth -= 1
+    } else if (depth === 0 && ch === '=' && next === '>') return i
+    else if (depth === 0 && ch === ';') return -1
   }
   return -1
 }
@@ -179,17 +235,25 @@ export function extractFunctions(src) {
     if (close > 0) push(m[1], m[2], open, close)
   }
 
-  // const NAME = (params) => { ... }   /   const NAME = (params) => expr
-  const arrowRe = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*\(([^)]*)\)\s*=>\s*/g
-  while ((m = arrowRe.exec(src))) {
-    const after = m.index + m[0].length
+  // const NAME = (params)[: 返回类型] => { ... }   /   const NAME = (params)[: 返回类型] => expr
+  const arrowDeclRe = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*/g
+  while ((m = arrowDeclRe.exec(src))) {
+    const openParen = m.index + m[0].length
+    if (src[openParen] !== '(') continue
+    const closeParen = matchPair(src, openParen, '(', ')')
+    if (closeParen < 0) continue
+    const arrowAt = findArrowOp(src, closeParen + 1)
+    if (arrowAt < 0) continue
+    const params = src.slice(openParen + 1, closeParen)
+    let after = arrowAt + 2
+    while (after < src.length && /\s/.test(src[after])) after += 1
     if (src[after] === '{') {
       const close = matchBrace(src, after)
-      if (close > 0) push(m[1], m[2], after, close)
+      if (close > 0) push(m[1], params, after, close)
     } else {
       // 表达式体:到行尾为止(够用,且不会把整个文件拖进比较)
       const eol = src.indexOf('\n', after)
-      push(m[1], m[2], after, eol > 0 ? eol - 1 : src.length - 1)
+      push(m[1], params, after, eol > 0 ? eol - 1 : src.length - 1)
     }
   }
   return out
@@ -276,7 +340,19 @@ function selfTest() {
     'alpha 与 beta 归一化后应相同(注释与空白不计)',
   )
   assert(NORMALIZE(alpha.body) !== NORMALIZE(gamma.body), 'gamma 应与 alpha 不同')
-  console.log('✅ 自检通过:3 个函数、注释与空白不影响比较、不同实现不被判同')
+  const typed = extractFunctions(`
+    const subscribe = (onStoreChange: () => void): (() => void) =>
+      ledger.subscribe(onStoreChange)
+    const fmt = (n: number): string => String(n).padStart(2, '0')
+  `)
+  const typedSubscribe = typed.find((fn) => fn.name === 'subscribe')
+  assert(
+    typedSubscribe && typedSubscribe.body.includes('ledger.subscribe(onStoreChange)'),
+    '带返回类型注解的 arrow 应取真实函数体,不应把 void): (() => void) => 当函数体',
+  )
+  const typedFmt = typed.find((fn) => fn.name === 'fmt')
+  assert(typedFmt && typedFmt.body.includes('padStart'), '带参数/返回类型注解的箭头函数应被提取')
+  console.log('✅ 自检通过:5 个函数、注释与空白不影响比较、TS 类型注解不截断函数体')
   return 0
 }
 

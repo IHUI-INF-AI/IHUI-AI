@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs'
 import { makeSelfTestAssert } from './lib/selftest-registrant.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgReader } from './lib/flag-value.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const GATES_PATH = join(ROOT, 'scripts', 'data', 'human-gates.json')
@@ -130,7 +130,7 @@ function selfTest() {
 
 function main(argv) {
   const has = (f) => argv.includes(f)
-  const val = (f, d = null) => flagArgValue(argv, f, d)
+  const val = flagArgReader(argv)
   if (has('--self-test')) return selfTest()
   let doc
   try {

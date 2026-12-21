@@ -33,7 +33,7 @@
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgReader } from './lib/flag-value.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // 分型判据一律 import 单一真源(§0.6):改桶不许在记账层再写一份"什么算腿断"。
@@ -553,7 +553,7 @@ export function planBlockedReclass({ costRows, dispatchRows, now = Date.now() } 
 
 function main(argv) {
   const has = (f) => argv.includes(f)
-  const val = (f, d = null) => flagArgValue(argv, f, d)
+  const val = flagArgReader(argv)
   if (has('--self-test')) return selfTest()
   const capsPath = val('--caps', CAPS_PATH)
   const ledgerPath = val('--ledger', LEDGER_PATH)

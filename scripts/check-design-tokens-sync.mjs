@@ -180,9 +180,7 @@ if (!config) {
  *  变量正则误匹配,导致后续真实变量 `--chart-1` 被吞进"值"部分而报 <missing>)。
  *  @param {string} text
  *  @returns {string} */
-function stripComments(text) {
-  return stripBlockComments(text)
-}
+const stripComments = stripBlockComments
 
 // P1-C 扩展:匹配所有 design-tokens 变量(原仅 --color-)
 // --radius 可无后缀(--radius)或有后缀(--radius-md),用 radius[\w-]* 覆盖两种

@@ -44,7 +44,7 @@ import { createHash } from 'node:crypto'
 import { gitRaw } from './lib/face-reader.mjs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgReader } from './lib/flag-value.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const MANIFEST_PATH = join(ROOT, 'scripts', 'data', 'root-guard-manifest.json')
@@ -622,7 +622,7 @@ function main(argv) {
     return
   }
   const has = (f) => argv.includes(f)
-  const val = (f, d = null) => flagArgValue(argv, f, d)
+  const val = flagArgReader(argv)
   if (has('--self-test')) return selfTest()
   if (has('--seal')) {
     const againstRev = val('--against-rev', '')

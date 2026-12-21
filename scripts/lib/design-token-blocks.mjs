@@ -40,9 +40,7 @@ export function extractAllBlocks(css, selector) {
 }
 
 /** 删掉块注释。注释里的 `--xxx: 说明文字` 会被变量正则当成真值,必须先处理。 */
-export function stripComments(text) {
-  return stripBlockComments(text)
-}
+export const stripComments = stripBlockComments
 
 /**
  * 把块注释**等长替换**成空格(换行保留),得到与原文下标一一对应的遮罩文本。

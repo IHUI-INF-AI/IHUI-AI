@@ -164,6 +164,11 @@ export function flagArgValue(argv, name, fallback = null) {
   return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback
 }
 
+/** 绑定 argv 的旗标取值闭包:等价于 `(flag, fallback = null) => flagArgValue(argv, flag, fallback)`。 */
+export function flagArgReader(argv) {
+  return (flag, fallback = null) => flagArgValue(argv, flag, fallback)
+}
+
 /** 取旗标紧邻值;缺失、位于末尾或值为空串时回落 fallback(兼容旧脚本真值回退口径)。 */
 export function flagArgValueOr(argv, name, fallback = null) {
   const i = argv.indexOf(name)

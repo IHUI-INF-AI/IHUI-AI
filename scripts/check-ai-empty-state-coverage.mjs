@@ -117,9 +117,7 @@ function git(args, opts = {}) {
  * 剥掉块注释与行注释:正则无法区分「代码里的空态文案」与「注释里提到的空态词」,
  * 不剥会把 QuickKeyDialog 这类纯注释文件误判成未覆盖。`(^|[^:])` 保护 `https://` 形态。
  */
-export function stripComments(src) {
-  return stripJsCommentsKeepUrl(src)
-}
+export const stripComments = stripJsCommentsKeepUrl
 
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */
 export function classifySource(content, markers = AI_MARKERS) {
