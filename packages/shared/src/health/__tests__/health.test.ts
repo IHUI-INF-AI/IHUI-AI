@@ -235,6 +235,18 @@ describe('health report auto generation', () => {
     expect(parsed?.deep?.doctorQuestions[0]).toContain('直腿抬高')
   })
 
+  it('宽容修复模型漏写对象闭合花括号（生产 23:22 实测：actionPlan 最后一项缺少 }）', () => {
+    const raw =
+      '{"answer":"夜间醒来伴心悸，先排查心律失常和甲功。","deepReport":{"summary":"综合评估：需优先排除心律失常或甲亢。","patternAnalysis":["凌晨三点觉醒伴心跳快。"],"possibleDirections":[{"title":"心律失常","detail":"建议动态心电图排查。"}],"redFlags":["胸痛或晕厥立即就医。"],"actionPlan":[{"title":"立即排查","detail":"挂心内科做动态心电图。"},{"title":"生活记录","detail":"记录咖啡因摄入。"},{"title":"复查沟通","detail":"两周后复诊评估。"],"informationGaps":["是否有高血压病史？"],"doctorQuestions":["需要做动态心电图吗？"]}}'
+    const parsed = parseHealthChatResponse(raw)
+    expect(parsed?.answer).toContain('夜间醒来')
+    expect(parsed?.deep?.summary).toContain('心律失常')
+    expect(parsed?.deep?.actionPlan).toHaveLength(3)
+    expect(parsed?.deep?.actionPlan[2]?.title).toBe('复查沟通')
+    expect(parsed?.deep?.informationGaps[0]).toContain('高血压')
+    expect(parsed?.deep?.doctorQuestions[0]).toContain('动态心电图')
+  })
+
   it('深度报告进入健康报告契约：行动建议取自深度方案并可序列化回读', () => {
     const deep = {
       summary: '综合评估内容',

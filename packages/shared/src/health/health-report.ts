@@ -283,6 +283,7 @@ function repairModelJson(input: string): string {
   let out = ''
   let inString = false
   let escaped = false
+  const stack: string[] = []
   for (let i = 0; i < input.length; i += 1) {
     const ch = input[i]!
     if (inString) {
@@ -334,6 +335,33 @@ function repairModelJson(input: string): string {
       out += ch
       continue
     }
+    if (ch === '{' || ch === '[') {
+      stack.push(ch === '{' ? '}' : ']')
+      out += ch
+      continue
+    }
+    if (ch === '}' || ch === ']') {
+      // 模型偶尔漏写对象的闭合花括号（实测 `{...}, {...}, {...}]`）：
+      // 遇到与栈顶不匹配的闭合符时先把内层容器补齐，再闭合当前容器；多余的闭合符直接丢弃。
+      while (stack.length && stack[stack.length - 1] !== ch) {
+        const top = stack[stack.length - 1]!
+        if ((ch === ']' && top === '}') || (ch === '}' && top === ']')) {
+          out += top
+          stack.pop()
+        } else {
+          break
+        }
+      }
+      if (stack.length && stack[stack.length - 1] === ch) {
+        stack.pop()
+        out += ch
+      } else if (!stack.length) {
+        // 没有对应开括号的多余闭合符：丢弃，避免整段无法解析
+      } else {
+        out += ch
+      }
+      continue
+    }
     if (ch === ':') {
       out += ch
       let j = i + 1
@@ -364,6 +392,7 @@ function repairModelJson(input: string): string {
     }
     out += ch
   }
+  while (stack.length) out += stack.pop()
   return out.replace(/,\s*([}\]])/g, '$1')
 }
 
