@@ -822,6 +822,24 @@ def test_master_model_candidates_dedupe_and_include_fast_default(monkeypatch):
     assert len(candidates) == len(set(candidates))
 
 
+def test_master_model_candidates_moves_cooling_models_to_tail(monkeypatch):
+    """总管熔断期内把冷却模型排到队尾,健康候选优先顶上,模型本身不丢失。"""
+    from app.services import master_model_tier as tier_mod
+    from app.services.im_bridge import ImBridgeService
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    monkeypatch.setenv("MASTER_CHAT_FALLBACK_MODELS", "hot-fallback")
+    tier_mod.mark_master_model_unhealthy("hot-primary")
+    try:
+        candidates = ImBridgeService._master_model_candidates("hot-primary")
+        assert candidates[-1] == "hot-primary"
+        assert candidates[0] != "hot-primary"
+        assert "hot-fallback" in candidates
+        assert len(candidates) == len(set(candidates))
+    finally:
+        tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
 @pytest.mark.asyncio
 async def test_master_off_unbinds_and_returns_to_generic_llm(monkeypatch):
     fake = _FakeRedis()

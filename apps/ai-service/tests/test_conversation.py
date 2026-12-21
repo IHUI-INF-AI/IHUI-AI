@@ -26,6 +26,7 @@ from app.services.conversation import (
     ToolCallRecord,
     _normalize_text_tool_call,
     _recover_text_tool_calls,
+    _stream_round,
     conversation_service,
 )
 from app.services.memory import memory_store
@@ -493,5 +494,94 @@ async def test_master_fallback_switches_when_primary_tool_degraded(
     assert calls[:2] == ["primary-degraded", "fallback-good"]
     assert set(calls) == {"primary-degraded", "fallback-good"}
     assert "已由可用模型完成答复" in result.final_response
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_stream_round_master_fallback_chain_skips_failed_candidates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """流式通道主模型失败后,同一条降级链继续跨候选切换并去重已推送前缀。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    complete_calls: list[str | None] = []
+
+    async def fake_astream(messages, **kwargs):
+        yield {"type": "chunk", "content": "前半"}
+        yield {"type": "error", "message": "stream reset"}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        complete_calls.append(model)
+        if model == "fallback-empty":
+            return {"content": "   ", "model": model}
+        if model == "fallback-bad":
+            raise TimeoutError("upstream timeout")
+        return {"content": "前半完整收口", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    tokens: list[str] = []
+
+    async def _on_token(text: str) -> None:
+        tokens.append(text)
+
+    out = await _stream_round(
+        [{"role": "user", "content": "hi"}],
+        "primary-stream",
+        {},
+        _on_token,
+        fallback_models=["fallback-empty", "fallback-bad", "fallback-good"],
+    )
+    assert complete_calls == ["fallback-empty", "fallback-bad", "fallback-good"]
+    assert out["content"] == "前半完整收口"
+    assert out["_fallback_model_used"] == "fallback-good"
+    assert tokens == ["前半", "完整收口"]
+    assert tier_mod.is_master_model_cooling("primary-stream")
+    assert tier_mod.is_master_model_cooling("fallback-empty")
+    assert tier_mod.is_master_model_cooling("fallback-bad")
+    assert not tier_mod.is_master_model_cooling("fallback-good")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_stream_round_master_fallback_switches_on_tool_degraded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """流式工具轮被降级成纯文本时也要切降级候选,不能把假完成文本交付。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+    async def fake_astream(messages, **kwargs):
+        yield {"type": "chunk", "content": "工具调用已发出。"}
+        yield {"type": "done", "model": "primary-degraded-stream", "tool_degraded": True}
+
+    complete_calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        complete_calls.append(model)
+        return {"content": "工具真的执行后的答复", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    tokens: list[str] = []
+
+    async def _on_token(text: str) -> None:
+        tokens.append(text)
+
+    out = await _stream_round(
+        [{"role": "user", "content": "查状态"}],
+        "primary-degraded-stream",
+        {"tools": [{"type": "function", "function": {"name": "agent_ops"}}]},
+        _on_token,
+        fallback_models=["fallback-good-stream"],
+    )
+    assert complete_calls == ["fallback-good-stream"]
+    assert out["_fallback_model_used"] == "fallback-good-stream"
+    assert out["content"] == "工具真的执行后的答复"
+    assert tokens == ["工具调用已发出。", "工具真的执行后的答复"]
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

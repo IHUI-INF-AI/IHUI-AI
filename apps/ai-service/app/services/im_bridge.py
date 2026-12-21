@@ -618,7 +618,11 @@ class ImBridgeService:
         """绑定后走总管：固定人格 + MASTER_TOOL_NAMES，session 按 chat 隔离。"""
         from ..agents.master_profile import MASTER_TOOL_NAMES, build_master_system_prompt
         from .conversation import conversation_service
-        from .master_model_tier import resolve_master_model
+        from .master_model_tier import (
+            mark_master_model_healthy,
+            mark_master_model_unhealthy,
+            resolve_master_model,
+        )
 
         # 固定总管工具集，直接跳过意图分类；并显式使用总管模型，
         # 不能落到默认 "auto"（自动路由会优先尝试慢/不可达的免费端点，微信里等半天还超时）。
@@ -645,6 +649,7 @@ class ImBridgeService:
                 )
             except TimeoutError:
                 last_error = f"{model} 超时({attempt_timeout:.0f}s)"
+                mark_master_model_unhealthy(model)
                 logger.warning(
                     "[ImBridge] 总管模型尝试超时(model=%s,platform=%s,chat=%s)",
                     model,
@@ -654,6 +659,7 @@ class ImBridgeService:
                 continue
             except Exception as error:  # noqa: BLE001 -- 换下一个候选，不静默
                 last_error = f"{model}: {type(error).__name__}: {str(error)[:160]}"
+                mark_master_model_unhealthy(model)
                 logger.warning(
                     "[ImBridge] 总管模型尝试失败(model=%s): %s", model, error
                 )
@@ -661,10 +667,12 @@ class ImBridgeService:
             reply = (result.final_response or "").strip()
             if not reply or "[LLM 调用失败]" in reply or "[LLM 摘要失败]" in reply:
                 last_error = f"{model}: {reply[:160] or '空回复'}"
+                mark_master_model_unhealthy(model)
                 logger.warning(
                     "[ImBridge] 总管模型返回失败内容(model=%s): %s", model, reply[:200]
                 )
                 continue
+            mark_master_model_healthy(model)
             sent = await self._send_text(user_id, platform, chat_id, reply[:1800])
             if sent:
                 # 用户刚发来消息，iLink 上下文已刷新；把之前因额度/过期没送达的
@@ -695,8 +703,12 @@ class ImBridgeService:
 
     @staticmethod
     def _master_model_candidates(default_model: str) -> list[str]:
-        """总管模型候选链：环境指定优先，兜底统一复用总管降级名单（不再含旧弱模型）。"""
-        from .master_model_tier import master_fallback_models
+        """总管模型候选链：环境指定优先，兜底统一复用总管降级名单（不再含旧弱模型）。
+
+        冷却中的模型（由总管统一熔断状态维护）排到队尾：不是删掉，而是让健康候选
+        先顶上，冷却到期后仍能自动恢复参与尝试。
+        """
+        from .master_model_tier import is_master_model_cooling, master_fallback_models
 
         raw: list[str] = [default_model]
         extra = os.getenv("MASTER_CHAT_FALLBACK_MODELS", "")
@@ -709,7 +721,9 @@ class ImBridgeService:
             if value and value not in seen:
                 seen.add(value)
                 ordered.append(value)
-        return ordered
+        healthy = [m for m in ordered if not is_master_model_cooling(m)]
+        cooling = [m for m in ordered if is_master_model_cooling(m)]
+        return [*healthy, *cooling]
 
     # ------------------------------------------------------------------
     # 消息处理

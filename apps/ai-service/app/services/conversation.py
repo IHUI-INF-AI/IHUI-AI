@@ -1271,6 +1271,8 @@ async def _stream_round(
     model: str | None,
     call_kwargs: dict[str, Any],
     on_token: Callable[[str], Awaitable[None]],
+    *,
+    fallback_models: list[str] | None = None,
 ) -> dict[str, Any]:
     """单轮流式调用:边推 token 边聚合,返回与 complete() 同形的结果。
 
@@ -1287,6 +1289,7 @@ async def _stream_round(
         tool_calls: list[dict[str, Any]] = []
         used_model: str | None = None
         stub = False
+        tool_degraded = False
         error_message: str | None = None
         try:
             async for ev in llm_gateway.astream(
@@ -1309,6 +1312,7 @@ async def _stream_round(
                 elif kind == "done":
                     used_model = str(ev.get("model") or used_model or "") or used_model
                     stub = bool(ev.get("stub", False))
+                    tool_degraded = bool(ev.get("tool_degraded", False) or tool_degraded)
                 elif kind == "error":
                     error_message = str(ev.get("message") or "未知错误")
         except Exception as exc:  # noqa: BLE001 -- 流中断与 error 事件同走 auto 兜底
@@ -1318,14 +1322,158 @@ async def _stream_round(
             "tool_calls": tool_calls,
             "model": used_model,
             "stub": stub,
+            "tool_degraded": tool_degraded,
         }
         if error_message is not None:
             result["error"] = True
             result["error_message"] = error_message
         return result
 
-    result = await _consume(model)
     is_auto = not model or str(model).strip().lower() == "auto"
+    chain = [
+        str(m).strip()
+        for m in (fallback_models or [])
+        if str(m).strip() and str(m).strip() != str(model or "").strip()
+    ]
+    needs_tools = bool(call_kwargs.get("tools"))
+    if chain and not is_auto:
+        from .master_model_tier import (
+            mark_master_model_healthy,
+            mark_master_model_unhealthy,
+        )
+
+        deadline = time.monotonic() + _model_chain_budget_seconds()
+        primary_error = ""
+        last_result: dict[str, Any] = {}
+        emitted = ""
+        try:
+            result = await asyncio.wait_for(
+                _consume(model), timeout=_model_attempt_timeout_seconds()
+            )
+        except Exception as exc:  # noqa: BLE001 -- 超时/异常统一走降级链
+            result = {
+                "content": "",
+                "tool_calls": [],
+                "model": model,
+                "stub": False,
+                "error": True,
+                "error_message": f"{type(exc).__name__}: {exc}",
+            }
+        usable = (
+            not result.get("error")
+            and not _reply_is_empty(result)
+            and not (needs_tools and result.get("tool_degraded"))
+        )
+        if usable:
+            mark_master_model_healthy(model)
+            return result
+        mark_master_model_unhealthy(model)
+        primary_error = str(
+            result.get("error_message")
+            or ("工具降级" if result.get("tool_degraded") else "空回包")
+        )
+        last_result = result
+        emitted = str(result.get("content") or "")
+        logger.warning(
+            "对话流式主模型 %s 调用失败/空回包/工具降级，切换降级候选: %s",
+            model,
+            primary_error[:200],
+        )
+        seen = {str(model).strip()}
+        for candidate in chain:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            remaining = deadline - time.monotonic()
+            if remaining <= 1.0:
+                break
+            try:
+                alt = await asyncio.wait_for(
+                    llm_gateway.complete(messages, model=candidate, **call_kwargs),
+                    timeout=min(_model_attempt_timeout_seconds(), remaining),
+                )
+            except Exception as exc:  # noqa: BLE001 -- 候选失败继续下一个
+                mark_master_model_unhealthy(candidate)
+                last_result = {
+                    "content": "",
+                    "tool_calls": [],
+                    "model": candidate,
+                    "stub": False,
+                    "error": True,
+                    "error_message": f"{type(exc).__name__}: {exc}",
+                }
+                logger.warning(
+                    "对话流式降级候选 %s 超时/失败: %s",
+                    candidate,
+                    str(exc)[:160],
+                )
+                continue
+            if not isinstance(alt, dict):
+                mark_master_model_unhealthy(candidate)
+                last_result = {
+                    "content": "",
+                    "tool_calls": [],
+                    "model": candidate,
+                    "stub": False,
+                    "error": True,
+                    "error_message": "降级候选返回格式异常",
+                }
+                continue
+            usable = (
+                not alt.get("error")
+                and not _reply_is_empty(alt)
+                and not (needs_tools and alt.get("tool_degraded"))
+            )
+            if not usable:
+                mark_master_model_unhealthy(candidate)
+                last_result = dict(alt)
+                if not last_result.get("error"):
+                    last_result["error"] = True
+                    last_result["error_message"] = (
+                        "工具降级" if alt.get("tool_degraded") else "空回包"
+                    )
+                logger.warning(
+                    "对话流式降级候选 %s 不可用: %s",
+                    candidate,
+                    str(last_result.get("error_message") or "")[:160],
+                )
+                continue
+            mark_master_model_healthy(candidate)
+            fallback_content = alt.get("content", "")
+            if not isinstance(fallback_content, str):
+                fallback_content = "" if fallback_content is None else str(fallback_content)
+            if fallback_content:
+                suffix = (
+                    fallback_content[len(emitted):]
+                    if emitted and fallback_content.startswith(emitted)
+                    else fallback_content
+                )
+                if suffix:
+                    try:
+                        await on_token(suffix)
+                    except Exception:  # noqa: BLE001 -- 推送失败不影响聚合
+                        logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+            return {
+                "content": fallback_content,
+                "tool_calls": alt.get("tool_calls") or [],
+                "model": alt.get("model") or candidate,
+                "stub": bool(alt.get("stub", False)),
+                "_fallback_model_used": candidate,
+            }
+        failure = (
+            dict(last_result)
+            if last_result
+            else {"content": "", "tool_calls": [], "model": model, "stub": False}
+        )
+        failure["error"] = True
+        failure["error_message"] = str(
+            failure.get("error_message")
+            or primary_error
+            or "主模型与降级候选均失败"
+        )
+        return failure
+
+    result = await _consume(model)
     if is_auto and not result.get("error") and _reply_is_empty(result):
         # 本来就是 auto 路由且返回空包：必须显式标错，不能把空正文当成功交付。
         result["error"] = True
@@ -1950,10 +2098,18 @@ class ConversationService:
                     # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
                     # 说的话(过渡语或最终答案)边生成边交给前端,不用等整轮跑完。
                     result = await _stream_round(
-                        messages, active_model, call_kwargs, on_token
+                        messages,
+                        active_model,
+                        call_kwargs,
+                        on_token,
+                        fallback_models=fallback_models,
                     )
                     if result.pop("_auto_fallback_used", False):
                         active_model = "auto"
+                    elif "_fallback_model_used" in result:
+                        active_model = str(
+                            result.pop("_fallback_model_used") or active_model
+                        )
                 used_model = result.get("model", used_model)
                 stub = result.get("stub", False) or stub
 
@@ -2244,7 +2400,13 @@ class ConversationService:
                     # 产出的是 tool_calls,换成流式会把判断逻辑整个改掉,不动。
                     if on_token is not None:
                         await _emit_event(on_event, "stage", {"stage": "summarize"})
-                        summary = await _stream_round(messages, active_model, {}, on_token)
+                        summary = await _stream_round(
+                            messages,
+                            active_model,
+                            {},
+                            on_token,
+                            fallback_models=fallback_models,
+                        )
                         if summary.pop("_auto_fallback_used", False):
                             active_model = "auto"
                     else:
