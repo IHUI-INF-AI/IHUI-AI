@@ -90,7 +90,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
     if (open) void loadAll()
   }, [open, loadAll])
 
-  async function runAction(key: string, text: string, action: () => Promise<string>) {
+  async function runAction(key: string, action: () => Promise<string>) {
     setBusy(key)
     setMessage('')
     try {
@@ -107,7 +107,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
   }
 
   async function handleProbe(source: SourceView) {
-    await runAction(`probe:${source.id}`, '', async () => {
+    await runAction(`probe:${source.id}`, async () => {
       const res = await fetchApi<ProbeView>(`/api/admin/news/sources/${source.id}/probe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
       if (!res.success) throw new Error(res.error || '试抓失败')
       setProbe(res.data)
@@ -116,7 +116,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
   }
 
   async function handleToggle(source: SourceView) {
-    await runAction(`toggle:${source.id}`, '', async () => {
+    await runAction(`toggle:${source.id}`, async () => {
       const res = await fetchApi<{ source: SourceView }>(`/api/admin/news/sources/${source.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -130,7 +130,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
   async function handleBackfill() {
     if (!backfillId) return
     const source = sources.find((item) => item.id === backfillId)
-    await runAction('backfill', '', async () => {
+    await runAction('backfill', async () => {
       const res = await fetchApi<{ inserted: number; fetched: number; since: string }>(`/api/admin/news/sources/${backfillId}/backfill`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,7 +143,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
 
   async function handleDelete(source: SourceView) {
     if (typeof window !== 'undefined' && !window.confirm(`确认删除信源「${source.name}」？已有文章存档时只会停用并保留历史。`)) return
-    await runAction(`delete:${source.id}`, '', async () => {
+    await runAction(`delete:${source.id}`, async () => {
       const res = await fetchApi<{ deleted: boolean; disabled?: boolean; reason?: string }>(`/api/admin/news/sources/${source.id}`, { method: 'DELETE' })
       if (!res.success) throw new Error(res.error || '删除失败')
       return res.data.deleted ? `${source.name} 已删除` : res.data.reason ?? `${source.name} 已停用`
@@ -152,7 +152,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
 
   async function handleAdd() {
     if (!newName.trim() || !newUrl.trim()) return
-    await runAction('add', '', async () => {
+    await runAction('add', async () => {
       const res = await fetchApi<{ source: SourceView }>('/api/admin/news/sources', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,7 +166,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
   }
 
   async function handleIngest() {
-    await runAction('ingest', '', async () => {
+    await runAction('ingest', async () => {
       const res = await fetchApi<{ sources: number; inserted: number; failed: number; budgetExhausted: boolean }>('/api/admin/news/ingest/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
