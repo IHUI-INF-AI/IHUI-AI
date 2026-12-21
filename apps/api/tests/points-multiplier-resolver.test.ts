@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import {
   buildPointsMultiplierOverrideMap,
+  findPointsMultiplierGroupMembers,
   inferPointsMultiplier,
   lookupPointsMultiplierOverride,
   normalizePointsModelId,
@@ -216,6 +217,44 @@ describe('points multiplier override', () => {
       expect(lookupPointsMultiplierOverride(map, id)).toBe(4.76)
     }
     expect(lookupPointsMultiplierOverride(map, 'deepseek-v4.1-flash:batch')).toBe(1)
+  })
+
+  it('后台改一个渠道倍率时能找出同逻辑模型全组行，:batch 不混入', () => {
+    const rows = [
+      {
+        id: 1,
+        modelId: 'deepseek-v4.1-flash',
+        displayName: 'DeepSeek-V4.1-Flash',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '4.76',
+        isRelayPublic: true,
+      },
+      {
+        id: 2,
+        modelId: 'deepseek-v41-flash-1017',
+        displayName: 'DeepSeek V4.1 Flash 1017',
+        providerCode: 'cursor',
+        pointsMultiplier: '4.76',
+        isRelayPublic: true,
+      },
+      {
+        id: 3,
+        modelId: 'chinese/x-other',
+        displayName: 'Other',
+        providerCode: 'openrouter',
+        pointsMultiplier: '4.76',
+        isRelayPublic: true,
+      },
+      {
+        id: 4,
+        modelId: 'deepseek-v4.1-flash:batch',
+        displayName: 'DeepSeek: DeepSeek V4.1 Flash (batch)',
+        providerCode: 'openrouter',
+        pointsMultiplier: '1.00',
+        isRelayPublic: true,
+      },
+    ]
+    expect(findPointsMultiplierGroupMembers(rows, rows[0]!).map((r) => r.id)).toEqual([1, 2])
   })
 
   it('同组有公开行时不让非公开遗留 1x 抬价；无公开行的直连模型保留自身倍率', () => {

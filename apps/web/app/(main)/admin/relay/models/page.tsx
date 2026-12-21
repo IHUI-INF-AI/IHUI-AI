@@ -175,12 +175,14 @@ export default function AdminRelayModelsPage() {
       render: (m) => (
         <span
           className={`rounded-md px-2 py-0.5 text-label ${
-            m.isRelayPublic
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-              : 'bg-muted text-muted-foreground'
+            !m.enabled
+              ? 'bg-muted text-muted-foreground'
+              : m.isRelayPublic
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'bg-muted text-muted-foreground'
           }`}
         >
-          {m.isRelayPublic ? '已上架' : '未上架'}
+          {!m.enabled ? '已停用' : m.isRelayPublic ? '已上架' : '未上架'}
         </span>
       ),
     },
@@ -375,6 +377,7 @@ export default function AdminRelayModelsPage() {
                   value={form.pointsMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
                 />
+                <p className="text-label text-muted-foreground">同款模型全渠道同步为同一倍率</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="model-price">售价倍率</Label>

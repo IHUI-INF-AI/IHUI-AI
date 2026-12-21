@@ -90,39 +90,37 @@ function logicalAliasKeys(normalized: string): string[] {
   return [...targets].map((compact) => `alias:${compact}`)
 }
 
-/**
- * 由 DB 行构造覆盖表。
- *
- * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
- * 做法是先按模型 id、去前缀裸名与展示名把同一模型的行并成一组,再为整组选唯一基准:
- *   · 取组内最高倍率作为统一基准(就高不就低),避免 1x 号池通道把已按成本校准的
- *     平台模型重新拉回亏本 1x;同组所有别名都写同一个基准值,展示与扣费自然同源;
- *   · 同倍率时按模型名升序稳定选一个,保证结果确定。
- */
-export function buildPointsMultiplierOverrideMap(
-  rows: readonly PointsMultiplierOverrideRow[],
-): Map<string, number> {
+/** 一行可用于逻辑模型归组/查找的全部键（build 与 lookup 必须同源）。 */
+function pointsMultiplierRowKeys(row: PointsMultiplierOverrideRow): string[] {
+  const raw = normalizePointsModelId(row.modelId)
+  if (!raw) return []
+  const keys: string[] = [`raw:${raw}`]
+  const provider = (row.providerCode || '').trim().toLowerCase()
+  if (provider) keys.push(`provider:${provider}/${raw}`)
+  const lastSegment = raw.split('/').pop()
+  if (lastSegment) keys.push(`last:${lastSegment}`)
+  const compactId = compactPointsModelKey(raw)
+  if (compactId) keys.push(`cid:${compactId}`)
+  const aliasCompactId = compactPersonalAliasKey(raw)
+  if (aliasCompactId && aliasCompactId !== compactId) keys.push(`cid:${aliasCompactId}`)
+  keys.push(...logicalAliasKeys(raw))
+  const compactName = compactPointsModelKey(row.displayName || '')
+  if (compactName) keys.push(`dn:${compactName}`)
+  return [...new Set(keys)]
+}
+
+function buildOverrideGraph(rows: readonly PointsMultiplierOverrideRow[]): {
+  validRows: Array<{ row: PointsMultiplierOverrideRow; value: number; keys: string[] }>
+  find: (key: string) => string
+} {
   const validRows: Array<{ row: PointsMultiplierOverrideRow; value: number; keys: string[] }> = []
   for (const row of rows) {
     const value = parsePointsMultiplierOverride(row.pointsMultiplier)
     if (value === null) continue
-    const raw = normalizePointsModelId(row.modelId)
-    if (!raw) continue
-    const keys: string[] = [`raw:${raw}`]
-    const provider = (row.providerCode || '').trim().toLowerCase()
-    if (provider) keys.push(`provider:${provider}/${raw}`)
-    const lastSegment = raw.split('/').pop()
-    if (lastSegment) keys.push(`last:${lastSegment}`)
-    const compactId = compactPointsModelKey(raw)
-    if (compactId) keys.push(`cid:${compactId}`)
-    const aliasCompactId = compactPersonalAliasKey(raw)
-    if (aliasCompactId && aliasCompactId !== compactId) keys.push(`cid:${aliasCompactId}`)
-    keys.push(...logicalAliasKeys(raw))
-    const compactName = compactPointsModelKey(row.displayName || '')
-    if (compactName) keys.push(`dn:${compactName}`)
-    validRows.push({ row, value, keys: [...new Set(keys)] })
+    const keys = pointsMultiplierRowKeys(row)
+    if (keys.length === 0) continue
+    validRows.push({ row, value, keys })
   }
-
   const parent = new Map<string, string>()
   const find = (key: string): string => {
     let root = key
@@ -146,7 +144,35 @@ export function buildPointsMultiplierOverrideMap(
     }
     for (let i = 1; i < item.keys.length; i++) union(item.keys[0]!, item.keys[i]!)
   }
+  return { validRows, find }
+}
 
+/** 查找与目标行同属一个逻辑模型组的全部行（后台改一个模型倍率时全渠道联动）。 */
+export function findPointsMultiplierGroupMembers<T extends PointsMultiplierOverrideRow>(
+  rows: readonly T[],
+  target: PointsMultiplierOverrideRow,
+): T[] {
+  const withTarget = rows.includes(target as T) ? rows : [...rows, target as T]
+  const { validRows, find } = buildOverrideGraph(withTarget)
+  const targetKeys = pointsMultiplierRowKeys(target)
+  if (targetKeys.length === 0) return rows.includes(target as T) ? [target as T] : []
+  const root = find(targetKeys[0]!)
+  return validRows.filter((item) => find(item.keys[0]!) === root).map((item) => item.row as T)
+}
+
+/**
+ * 由 DB 行构造覆盖表。
+ *
+ * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
+ * 做法是先按模型 id、去前缀裸名与展示名把同一模型的行并成一组,再为整组选唯一基准:
+ *   · 取组内最高倍率作为统一基准(就高不就低),避免 1x 号池通道把已按成本校准的
+ *     平台模型重新拉回亏本 1x;同组所有别名都写同一个基准值,展示与扣费自然同源;
+ *   · 同倍率时按模型名升序稳定选一个,保证结果确定。
+ */
+export function buildPointsMultiplierOverrideMap(
+  rows: readonly PointsMultiplierOverrideRow[],
+): Map<string, number> {
+  const { validRows, find } = buildOverrideGraph(rows)
   const componentRows = new Map<
     string,
     Array<{ row: PointsMultiplierOverrideRow; value: number }>

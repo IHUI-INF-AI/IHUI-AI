@@ -17,7 +17,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, and, or, ilike, desc, sql, gte, isNull, type SQL } from 'drizzle-orm'
+import { eq, and, or, ilike, desc, sql, gte, isNull, inArray, type SQL } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { dbRead } from '../../db/index.js'
 import { aiModelConfigModels, aiModelConfig, llmCallLogs } from '@ihui/database'
@@ -26,8 +26,16 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { paginationSchema, idParamSchema } from './_shared.js'
 import { isRelayProviderCode } from '../../services/relay-account-format.js'
 import { ensureProviderConfigRow } from '../../jobs/relay-models-sync.js'
-import { invalidatePointsMultiplierOverrides } from '../../services/points-multiplier-resolver.js'
-import { inferPointsMultiplier } from '../../services/points-multiplier.js'
+import {
+  invalidatePointsMultiplierOverrides,
+  loadPointsMultiplierOverrides,
+  lookupPointsMultiplierOverride,
+} from '../../services/points-multiplier-resolver.js'
+import {
+  findPointsMultiplierGroupMembers,
+  inferPointsMultiplier,
+  parsePointsMultiplierOverride,
+} from '../../services/points-multiplier.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 
 const listQuerySchema = paginationSchema.extend({
@@ -164,7 +172,18 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
           .where(finalWhere),
       ])
-      return reply.send(success({ list, total: totalRows[0]?.c ?? 0, page, pageSize }))
+      // 2026-12-21:平台运维列表与用户选择器、扣费同源——同逻辑模型全渠道显示同一基准倍率，
+      // 不再把各通道原始/遗留 1.00x 直接暴露成不同价格。
+      const overrides = await loadPointsMultiplierOverrides()
+      const hydrated = list.map((row) => {
+        const canonical = lookupPointsMultiplierOverride(overrides, row.modelId, row.displayName)
+        const value =
+          canonical ??
+          parsePointsMultiplierOverride(row.pointsMultiplier) ??
+          inferPointsMultiplier(row.modelId)
+        return { ...row, pointsMultiplier: value.toFixed(2) }
+      })
+      return reply.send(success({ list: hydrated, total: totalRows[0]?.c ?? 0, page, pageSize }))
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '查询网关模型列表失败'))
@@ -276,16 +295,69 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     }
     if (d.isRelayPublic !== undefined) setData.isRelayPublic = d.isRelayPublic
     if (d.relayPriceMultiplier !== undefined) setData.relayPriceMultiplier = d.relayPriceMultiplier
-    if (d.pointsMultiplier !== undefined) setData.pointsMultiplier = d.pointsMultiplier.toFixed(2)
     if (d.relaySortOrder !== undefined) setData.relaySortOrder = d.relaySortOrder
     if (d.relayDisplayName !== undefined) setData.relayDisplayName = d.relayDisplayName
 
     try {
-      const [updated] = await db
-        .update(aiModelConfigModels)
-        .set(setData)
-        .where(eq(aiModelConfigModels.id, Number(p.data.id)))
-        .returning()
+      let updated: typeof aiModelConfigModels.$inferSelect | undefined
+      if (d.pointsMultiplier !== undefined) {
+        const targetSelect = {
+          id: aiModelConfigModels.id,
+          modelId: aiModelConfigModels.modelId,
+          displayName: aiModelConfigModels.displayName,
+          providerCode: aiModelConfig.providerCode,
+          pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+          isRelayPublic: aiModelConfigModels.isRelayPublic,
+          ownerUuid: aiModelConfig.ownerUuid,
+        }
+        const [target] = await dbRead
+          .select(targetSelect)
+          .from(aiModelConfigModels)
+          .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+          .where(eq(aiModelConfigModels.id, rowId))
+          .limit(1)
+        if (!target) return reply.status(404).send(error(404, '模型行不存在'))
+        setData.pointsMultiplier = d.pointsMultiplier.toFixed(2)
+
+        if (target.ownerUuid === null) {
+          // 2026-12-21:一个模型全渠道统一——后台改某个渠道的倍率时，
+          // 同逻辑模型的所有启用全局渠道一起更新并锁定，避免出现各渠道价格分裂。
+          const globalRows = await dbRead
+            .select(targetSelect)
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(
+              and(
+                isNull(aiModelConfig.ownerUuid),
+                eq(aiModelConfig.enabled, true),
+                eq(aiModelConfigModels.enabled, true),
+              ),
+            )
+          const members = findPointsMultiplierGroupMembers(globalRows, target)
+          const ids = [...new Set([rowId, ...members.map((m) => m.id)])]
+          setData.metadata = sql`COALESCE(${aiModelConfigModels.metadata}, '{}'::jsonb) || '{"pointsMultiplierLocked":true}'::jsonb`
+          const updatedRows = await db
+            .update(aiModelConfigModels)
+            .set(setData)
+            .where(inArray(aiModelConfigModels.id, ids))
+            .returning()
+          updated = updatedRows.find((r) => r.id === rowId) ?? updatedRows[0]
+        } else {
+          const [row] = await db
+            .update(aiModelConfigModels)
+            .set(setData)
+            .where(eq(aiModelConfigModels.id, rowId))
+            .returning()
+          updated = row
+        }
+      } else {
+        const [row] = await db
+          .update(aiModelConfigModels)
+          .set(setData)
+          .where(eq(aiModelConfigModels.id, rowId))
+          .returning()
+        updated = row
+      }
       if (!updated) return reply.status(404).send(error(404, '模型行不存在'))
       if (d.pointsMultiplier !== undefined) invalidatePointsMultiplierOverrides()
       return reply.send(success(updated))
