@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-21T08:19:03.707Z",
+  "sealedAt": "2026-12-21T11:02:02.305Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 fa6cf716a8 对 git-guardian.mjs 仅将日志与节流戳辅助提取到 git-guardian-log.mjs，无逻辑变化，按部署环提示重封清单",
+  "reason": "第279批重构 scripts/git-guardian.mjs 后重封清单，解除部署根护栏阻断",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "a5617320b0ecab0e1dec977cfb1497a0146efb525504e7280b54b406ac2f2c7c"
+      "sha256": "3d3a8a99ae606faaa6a07ee2a8db6e88aa32cbe735d3ef0d5845110e39a5c214"
     },
     {
       "id": "gate-scope",
