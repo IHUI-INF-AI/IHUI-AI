@@ -623,6 +623,10 @@ import adminRelayModelsDevRoutes from './admin/relay-modelsdev.js'
 import adminRelayAgentConfigRoutes from './admin/relay-agent-config.js'
 // Agent Library(2026-12-21,对标 Magpie Library:指令 / MCP / 技能统一写入各 Agent)
 import adminRelayLibraryRoutes from './admin/relay-library.js'
+// Library MCP router(2026-12-21,对标 Magpie /mcp/magpie/hub)
+import magpieLibraryHubRoutes from './magpie-library-hub.js'
+// Library 专用 API(2026-12-21,对标 Magpie /v1/magpie/admin/library/*)
+import v1MagpieLibraryRoutes from './v1-magpie-library.js'
 // 用户自定义属性(2026-09-17,补强 55)
 import adminRelayUserAttributesRoutes from './admin/relay-user-attributes.js'
 // 运营洞察(2026-09-17,补强 62,差异化)
@@ -1662,6 +1666,9 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayAutoGroupsRoutes, { prefix: '/api/admin' })
   // Agent Library(2026-12-21,对标 Magpie Library)
   server.register(adminRelayLibraryRoutes, { prefix: '/api/admin' })
+  // Library MCP router 与 Library 专用 API(2026-12-21,对标 Magpie)
+  server.register(magpieLibraryHubRoutes)
+  server.register(v1MagpieLibraryRoutes)
   // 数据管理(2026-09-17,补强 56)
   server.register(adminRelayDataManagementRoutes, { prefix: '/api/admin' })
   // 企业合规闭环(2026-09-17,补强 61,差异化:认证/发票/合同/对公结算)
