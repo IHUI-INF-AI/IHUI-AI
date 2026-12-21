@@ -17,6 +17,7 @@
  * 汇率:`AI_PRICE_USD_TO_CNY`(默认 7.2),与 litellm-price-sync 同源。
  */
 import { sql } from 'drizzle-orm'
+import { roundCents as round6 } from '../utils/math.js'
 import { logger } from '../utils/logger.js'
 import { lookupOfficialPrice, type OfficialPriceEntry } from './pricing/official-price-catalog.js'
 
@@ -826,8 +827,6 @@ export async function repricePlaceholderModels(
   )
   return { scanned: list.length, repriced, delisted, byTier, dryRun }
 }
-
-const round6 = (v: number): number => Math.round(v * 1e6) / 1e6
 
 /**
  * 写入「厂商官方价目」价:按 billingMode 落到 ai_pricing 对应列,

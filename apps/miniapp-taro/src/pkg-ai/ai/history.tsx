@@ -5,7 +5,8 @@
 import { useI18n, type TtFn } from '@/i18n'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react'
-import { formatDateByTemplate, plainTitleText } from '@ihui/shared'
+import { plainTitleText } from '@ihui/shared'
+import { formatAiMessageTime as fmtTime } from './format-time'
 // D153b(2026-09-30 立)会话元数据广播账本的读取口:跨端判据在 @ihui/shared/chat,
 // 本页只做「把已知行交进去 + 渲染时取覆盖值」两件事(AGENTS §3 共享层优先)
 import {
@@ -386,7 +387,6 @@ export function itemGroupTime(h: HistoryItem): number | null {
   return resolveConversationTimestamp([h.timestamp, h.time])
 }
 
-const fmtTime = (ts: number) => formatDateByTemplate(ts, 'MM-DD HH:mm')
 
 /* ──────────────── D153b 广播覆盖口(账本 → 本页行;不发 HTTP) ──────────────── */
 

@@ -28,9 +28,8 @@ import {
 } from '@/platform/audio'
 import type { MessageInputFile, MessageInputFileType } from '@ihui/types'
 import { uploadKindOfName } from '@ihui/shared/utils'
+import { nextFileId } from '@ihui/shared/utils/file-id'
 
-let fileIdCounter = 0
-const nextFileId = (): string => `file-${Date.now()}-${++fileIdCounter}`
 
 type AssetLike = {
   uri?: string | null

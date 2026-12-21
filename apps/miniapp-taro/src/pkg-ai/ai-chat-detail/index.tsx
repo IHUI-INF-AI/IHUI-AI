@@ -19,6 +19,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChatScreen as SharedChatScreen } from '@ihui/rn-app/features/chat/ChatScreen'
 import { uploadKindOfName } from '@ihui/shared/utils'
+import { nextFileId } from '@ihui/shared/utils/file-id'
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { useTheme } from '@/rn-compat/theme'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -54,10 +55,6 @@ interface ChooseMessageFileRes {
 interface ListHandle {
   scrollToEnd: (params?: { animated?: boolean }) => void
 }
-
-/** 文件 ID 自增计数器(模块级,避免多实例碰撞) */
-let fileIdCounter = 0
-const nextFileId = (): string => `file-${Date.now()}-${++fileIdCounter}`
 
 /** 从 Taro.chooseMessageFile 的 type 字段推断 MessageInputFileType */
 function inferFileType(rawType: string | undefined): MessageInputFile['type'] {

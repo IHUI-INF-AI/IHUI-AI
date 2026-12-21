@@ -4,7 +4,8 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, openExternal, OptionChip, Refreshable } from '@ihui/ui-native'
+import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
+import { openNewsUrl } from './news-open-url'
 import { useNewsLeaderboard } from '@ihui/shared/hooks/use-news-leaderboard'
 import { useNewsAuthoritativeLeaderboard } from '@ihui/shared/hooks/use-news-authoritative-leaderboard'
 import {
@@ -41,12 +42,6 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const board = useNewsLeaderboard(category, subcategory)
   const authority = useNewsAuthoritativeLeaderboard()
-
-  const openUrl = (url: string) => {
-    if (!url) return
-    if (onOpenLink) onOpenLink(url)
-    else void openExternal(url)
-  }
 
   const refresh = mode === 'overall' ? board.refresh : authority.refresh
   const refreshing =
@@ -198,7 +193,7 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
           data={authority.data}
           isLoading={authority.isLoading}
           onRefresh={authority.refresh}
-          onOpenLink={openUrl}
+          onOpenLink={(url) => openNewsUrl(url, onOpenLink)}
         />
       ) : (
         <View style={styles.stateCard}>

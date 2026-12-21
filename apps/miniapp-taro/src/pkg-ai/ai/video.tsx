@@ -17,7 +17,7 @@ import { logger } from '@/utils/logger'
 import VideoPlayer from '@/components/VideoPlayer'
 import EmptyState from '@/components/EmptyState'
 import ErrorView from '@/components/ErrorView'
-import { formatDateByTemplate } from '@ihui/shared'
+import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
@@ -110,7 +110,6 @@ function extractVideoUrl(data: unknown): string {
   return ''
 }
 
-const fmtTime = (ts: number) => formatDateByTemplate(ts, 'MM-DD HH:mm')
 
 const API_MAP: Record<Vendor, (data: unknown) => Promise<unknown>> = {
   sora2: soraRequestEnd,

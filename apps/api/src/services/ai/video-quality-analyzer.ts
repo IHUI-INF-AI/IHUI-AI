@@ -14,6 +14,8 @@
  * 适合作为生成任务的后处理步骤，将分析结果回写到任务记录。
  */
 
+import { gcd } from '../../utils/math.js'
+
 export interface VideoMeta {
   videoId: string
   width: number
@@ -115,7 +117,6 @@ function classifyResolution(w: number, h: number): QualityReport['dimensions']['
 }
 
 function simplifyAspectRatio(w: number, h: number): string {
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const d = gcd(w, h)
   return `${w / d}:${h / d}`
 }

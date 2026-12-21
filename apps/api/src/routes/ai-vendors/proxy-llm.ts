@@ -10,6 +10,7 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { success, error } from '../../utils/response.js'
 import { estimateTextTokens } from '../../utils/token-estimate.js'
 import { buildSchema } from '../../utils/swagger.js'
+import { gcd } from '../../utils/math.js'
 import { callVendor as newCallVendor } from '../../services/vendor-caller-service.js'
 import {
   requireAuth,
@@ -77,7 +78,6 @@ function ratioFromSize(size: string): string {
   if (!m) return size
   const w = Number(m[1])
   const h = Number(m[2])
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const g = gcd(w, h) || 1
   return `${w / g}:${h / g}`
 }

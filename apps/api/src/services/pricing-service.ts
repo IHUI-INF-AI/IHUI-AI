@@ -9,6 +9,7 @@
  */
 import { eq, and, lte, gt, or, isNull, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
+import { roundCents } from '../utils/math.js'
 import { aiPricing, type AiPricing } from '@ihui/database'
 import { clearLlmPointsRatesCache } from './llm-points-pricing.js'
 import { clearMediaModelPricingCache } from './media-model-pricing.js'
@@ -300,7 +301,6 @@ export async function calculateCost(params: CalculateCostParams): Promise<Calcul
 
   // inputCost = (inputTokens / 1000) * inputTokenPrice(分,保留 6 位小数 — 2026-09-13
   // 根因修复:低价模型 0.01 分/千 × 短对话在整数取整下恒为 0)
-  const roundCents = (v: number): number => Math.round(v * 1e6) / 1e6
   const inputCost = roundCents((params.inputTokens / 1000) * pricing.inputTokenPrice)
   const outputCost = roundCents((params.outputTokens / 1000) * pricing.outputTokenPrice)
 

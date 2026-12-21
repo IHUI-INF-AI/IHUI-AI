@@ -19,6 +19,7 @@ import {
 } from '@ihui/database'
 import { requireAdmin } from './require-permission.js'
 import { success, error } from '../utils/response.js'
+import { roundCents as round6 } from '../utils/math.js'
 import { parsePositiveInt } from '../utils/positive-int.js'
 import { calculateCost, findActivePricingForMode } from '../services/pricing-service.js'
 import { resolvePrice, type ResolvedPrice } from '../services/pricing-engine.js'
@@ -520,7 +521,6 @@ export async function resolveAiCost(input: {
     try {
       const rates = await getLlmPointsRates(input.model)
       if (rates?.costBasis === 'config') {
-        const round6 = (v: number) => Math.round(v * 1e6) / 1e6
         cost = round6(
           (input.promptTokens / 1000) * rates.inputCostPer1k +
             (input.completionTokens / 1000) * rates.outputCostPer1k,

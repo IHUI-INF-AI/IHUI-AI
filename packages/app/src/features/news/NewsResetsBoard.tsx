@@ -4,7 +4,8 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, openExternal, OptionChip, Refreshable } from '@ihui/ui-native'
+import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
+import { openNewsUrl } from './news-open-url'
 import { useNewsResets, type NewsResetProviderId } from '@ihui/shared/hooks/use-news-resets'
 import {
   NEWS_RESET_CONFIDENCE_LABELS,
@@ -14,28 +15,13 @@ import {
 } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
+import { NewsMonitorMetric } from './NewsMonitorMetric'
+import { formatNewsTime as formatTime } from './news-format'
 
 interface Props {
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onOpenLink?: (url: string) => void
-}
-
-function formatTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return ''
-  }
 }
 
 /** RN 版「AI 额度重置日历」：与 Web 共用 useNewsResets，支持五家切换、统计/预测、日历筛选与跨服务时间线。 */
@@ -45,11 +31,6 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
   const [provider, setProvider] = useState<NewsResetProviderId>('codex')
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const { overview, detail, isLoading, error, refresh } = useNewsResets(provider)
-  const openUrl = (url: string) => {
-    if (!url) return
-    if (onOpenLink) onOpenLink(url)
-    else void openExternal(url)
-  }
 
   const events = detail.snapshot.events
   const visibleEvents = selectedDay ? events.filter((event) => event.day === selectedDay) : events
@@ -113,14 +94,14 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
       ) : null}
 
       <View style={styles.metricGrid}>
-        <Metric value={String(detail.stats.resetCount)} label="历史重置次数" styles={styles} />
-        <Metric value={String(detail.stats.creditCount)} label="重置卡次数" styles={styles} />
-        <Metric
+        <NewsMonitorMetric value={String(detail.stats.resetCount)} label="历史重置次数" styles={styles} />
+        <NewsMonitorMetric value={String(detail.stats.creditCount)} label="重置卡次数" styles={styles} />
+        <NewsMonitorMetric
           value={detail.stats.avgIntervalDays === null ? '—' : String(detail.stats.avgIntervalDays)}
           label="平均间隔（天）"
           styles={styles}
         />
-        <Metric value={detail.stats.lastResetDay || '—'} label="最近重置日" styles={styles} />
+        <NewsMonitorMetric value={detail.stats.lastResetDay || '—'} label="最近重置日" styles={styles} />
       </View>
 
       {prediction ? (
@@ -232,7 +213,7 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
               ))}
               <View style={styles.actionRow}>
                 {event.url ? (
-                  <Button variant="tertiary" size="mini" onPress={() => openUrl(event.url as string)}>
+                  <Button variant="tertiary" size="mini" onPress={() => openNewsUrl(event.url as string, onOpenLink)}>
                     <Text style={styles.actionText}>记录页</Text>
                   </Button>
                 ) : null}
@@ -240,7 +221,7 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
                   <Button
                     variant="tertiary"
                     size="mini"
-                    onPress={() => openUrl(event.posts[0]?.url as string)}
+                    onPress={() => openNewsUrl(event.posts[0]?.url as string, onOpenLink)}
                   >
                     <Text style={styles.actionText}>查看原文</Text>
                   </Button>
@@ -284,22 +265,5 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
         监控来源：{detail.provider.monitors.join('、')} · 数据为公开信息聚合，仅供参考。
       </Text>
     </ScrollView>
-  )
-}
-
-function Metric({
-  value,
-  label,
-  styles,
-}: {
-  value: string
-  label: string
-  styles: ReturnType<typeof createNewsMonitorStyles>
-}) {
-  return (
-    <View style={styles.metricCard}>
-      <Text style={styles.metricValue}>{value}</Text>
-      <Text style={styles.metricLabel}>{label}</Text>
-    </View>
   )
 }

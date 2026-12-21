@@ -17,6 +17,7 @@
  * - 已带 `costCny` 的旧消息不重算(BullMQ 重试/回放幂等)。
  */
 import { calculateCost } from './pricing-service.js'
+import { roundCents as round6 } from '../utils/math.js'
 
 export interface UsageCostSnapshotFields {
   /** 人民币元,已按定价行算好;仅展示,不是平台采购成本 */
@@ -26,8 +27,6 @@ export interface UsageCostSnapshotFields {
   /** 快照来源标记,避免读侧把它误认成上游回传的美元成本 */
   costSource: 'ai_pricing'
 }
-
-const round6 = (v: number): number => Math.round(v * 1e6) / 1e6
 
 /** 读 token 数:缺失/非法 → null(可与显式 0 区分),非负整数原样返回。 */
 const readToken = (v: unknown): number | null => {

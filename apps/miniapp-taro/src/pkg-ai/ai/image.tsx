@@ -11,7 +11,7 @@ import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { generateImage } from '@/api'
 import EmptyState from '@/components/EmptyState'
-import { formatDateByTemplate } from '@ihui/shared'
+import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
@@ -62,7 +62,6 @@ function saveFavorites(set: Set<string>): void {
   }
 }
 
-const fmtTime = (ts: number) => formatDateByTemplate(ts, 'MM-DD HH:mm')
 
 export default function ImagePage() {
   const { t, tList } = useI18n()

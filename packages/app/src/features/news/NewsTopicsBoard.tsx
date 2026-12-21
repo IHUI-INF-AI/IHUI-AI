@@ -19,6 +19,7 @@ import {
 } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTopicsStyles } from './news-topics-styles'
+import { formatNewsTime as formatTime } from './news-format'
 import { NewsTopicChronicleModal } from './NewsTopicChronicleModal'
 
 interface Props {
@@ -26,23 +27,6 @@ interface Props {
   header?: ReactNode
   onOpenArticle?: (id: string) => void
   onSelectTopic?: (slug: string) => void
-}
-
-function formatTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return ''
-  }
 }
 
 /** RN 版「AI 主题总览」：与 Web 主题页共用 useNewsTrends + buildNewsTopicOverview，支持分组/周期/排序/搜索与大事记。 */

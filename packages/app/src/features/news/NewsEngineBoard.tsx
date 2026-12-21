@@ -9,27 +9,12 @@ import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { newsEngineSourceTypeLabel } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
+import { NewsMonitorMetric } from './NewsMonitorMetric'
+import { formatNewsTime as formatTime } from './news-format'
 
 interface Props {
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
-}
-
-function formatTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return ''
-  }
 }
 
 /** RN 版「AI 信源雷达」：与 Web 共用 useNewsEngine，展示统计、热点聚簇、最新入库与信源清单。 */
@@ -52,10 +37,10 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
         {data ? (
           <>
             <View style={styles.metricGrid}>
-              <Metric value={`${data.stats.enabledSources}/${data.stats.sources}`} label="启用信源" styles={styles} />
-              <Metric value={String(data.stats.items)} label="入库条目" styles={styles} />
-              <Metric value={String(data.stats.selectedItems)} label="精选条目" styles={styles} />
-              <Metric value={String(data.stats.clusters)} label="事件聚簇" styles={styles} />
+              <NewsMonitorMetric value={`${data.stats.enabledSources}/${data.stats.sources}`} label="启用信源" styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.items)} label="入库条目" styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.selectedItems)} label="精选条目" styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.clusters)} label="事件聚簇" styles={styles} />
             </View>
             <Text style={styles.metaLine}>
               最近抓取：{formatTime(data.stats.lastFetchedAt) || '暂无记录'}
@@ -218,22 +203,5 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
         </>
       ) : null}
     </ScrollView>
-  )
-}
-
-function Metric({
-  value,
-  label,
-  styles,
-}: {
-  value: string
-  label: string
-  styles: ReturnType<typeof createNewsMonitorStyles>
-}) {
-  return (
-    <View style={styles.metricCard}>
-      <Text style={styles.metricValue}>{value}</Text>
-      <Text style={styles.metricLabel}>{label}</Text>
-    </View>
   )
 }

@@ -26,9 +26,8 @@ import { llmCallLogs, aiPricing } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { escapeCsvCell } from '../utils/csv-utils.js'
 import { requireAuth } from '../plugins/require-permission.js'
+import { roundCents } from '../utils/math.js'
 
-/** roundCents 语义:汇总后在 JS 侧 Math.round(x*1e6)/1e6,避免浮点累加漂移。 */
-const roundCents = (x: number): number => Math.round(x * 1e6) / 1e6
 const toNum = (x: unknown): number => Number(x ?? 0)
 
 const analyticsQuerySchema = z.object({

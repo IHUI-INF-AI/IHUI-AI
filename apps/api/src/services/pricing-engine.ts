@@ -4,6 +4,7 @@
 
 import { and, eq, gt, isNull, or, lte } from 'drizzle-orm'
 import { db } from '../db/index.js'
+import { roundCents } from '../utils/math.js'
 import {
   pricingRules,
   type PricingRule,
@@ -71,8 +72,6 @@ export interface ResolvePriceDeps {
 // =============================================================================
 
 const DEFAULT_TZ = 'Asia/Shanghai'
-const roundCents = (v: number): number => Math.round(v * 1e6) / 1e6
-
 /** 系数合法性:必须是有限非负数;否则按 1.0(不炸结算,坏配置退化为无系数) */
 function safeFactor(v: unknown): number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 1.0
