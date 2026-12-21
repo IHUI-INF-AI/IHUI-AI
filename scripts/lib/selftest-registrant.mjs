@@ -486,3 +486,40 @@ export function makeSimpleTester(reg) {
     console.log(`${cond ? '✓' : '✗'} ${name}`)
   }
 }
+
+/** 构造 { name, pass, why } 用例记录器。 */
+export function makePassWhyCasePusher(cases) {
+  return (name, cond, why = '') => cases.push({ name, pass: !!cond, why })
+}
+
+/** 构造失败消息收集器(条件不成立时追加说明,不打印)。 */
+export function makeFailureCollector(failures) {
+  return (cond, msg) => {
+    if (!cond) failures.push(msg)
+  }
+}
+
+/** 构造二选一分桶记录器:条件成立入 pass,否则入 fail。 */
+export function makePassFailPusher(pass, fail) {
+  return (name, cond) => (cond ? pass : fail).push(name)
+}
+
+/** 构造 { name, pass, got } 用例记录器。 */
+export function makeCaseResultPusher(cases) {
+  return (name, pass, got) => cases.push({ name, pass, got })
+}
+
+/** 构造严格二元组 [name, cond === true] 用例记录器。 */
+export function makeStrictTupleCasePusher(out) {
+  return (name, cond) => out.push([name, cond === true])
+}
+
+/** 构造 { name, ok } 用例记录器。 */
+export function makeOkCasePusher(cases) {
+  return (name, ok) => cases.push({ name, ok: !!ok })
+}
+
+/** 构造 { n, c } 短字段用例记录器。 */
+export function makeShortCasePusher(cases) {
+  return (n, c) => cases.push({ n, c: !!c })
+}

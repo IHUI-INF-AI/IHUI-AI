@@ -30,6 +30,7 @@
  * 用法:node scripts/check-modal-keyboard-avoid.mjs [--staged | --worktree | --self-test]
  * 应急跳过:HUSKY_SKIP_MODAL_KEYBOARD_AVOID=1(会留痕,且必须给定向说明,§0.10)
  */
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -93,9 +94,7 @@ function findMissingAvoids(text) {
 
 function runSelfTest() {
   const fails = []
-  const ok = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const ok = makeFailureCollector(fails)
   // 夹具 1(红):Modal 内有输入、无避让
   ok(
     findMissingAvoids('<Modal><View><TextInput /></View></Modal>').length === 1,

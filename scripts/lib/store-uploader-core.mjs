@@ -29,6 +29,16 @@ import { pathToFileURL } from 'node:url'
 import { STATUS, androidArtifacts, fp } from './rn-release-credentials.mjs'
 import { CHANNELS } from '../probe-store-channel.mjs'
 
+/** 构造 vivo 法定前置台账夹具 JSON。 */
+export function vivoLegalPrereqsJson(over = {}) {
+  return JSON.stringify({ legalPrereqs: {
+    appIcpFiling: { statusNow: 'found', appFilingNumber: '吉ICP备2025027274号-7A', requiredByStores: ['vivo'] },
+    softwareCopyright: { statusNow: 'found', certificateNumber: '2025SR1904590', requiredByStores: ['vivo'] },
+    securityAssessment: { statusNow: 'found', files: ['a.png'], requiredByStores: ['vivo'] },
+    ...over,
+  } })
+}
+
 const ROOT = join(import.meta.dirname, '..', '..')
 
 /** prepare-store-bundle 的产物落点(§15 临时物纪律;上传器只读它,不重写它)。 */
@@ -266,12 +276,7 @@ if (isDirectRun) {
       { name: 'gateStates 四格齐绿才 0,任一格未判定即 2', fn: () => { const cell = (status) => ({ status, detail: '' }); const ok = gateStates({ creds: cell(STATUS.FOUND), artifact: cell(STATUS.FOUND), bundle: cell(STATUS.FOUND), channel: cell(STATUS.FOUND) }).exit; const bad = gateStates({ creds: cell(STATUS.UNJUDGED), artifact: cell(STATUS.FOUND), bundle: cell(STATUS.FOUND), channel: cell(STATUS.FOUND) }).exit; return ok === 0 && bad === 2 } },
       { name: 'gateStates legal 格参与折叠:缺件 ⇒ 1,未判定 ⇒ 2,缺省不添第五格', fn: () => { const cell = (status) => ({ status, detail: '' }); const base = { creds: cell(STATUS.FOUND), artifact: cell(STATUS.FOUND), bundle: cell(STATUS.FOUND), channel: cell(STATUS.FOUND) }; return gateStates({ ...base, legal: cell(STATUS.MISSING) }).exit === 1 && gateStates({ ...base, legal: cell(STATUS.UNJUDGED) }).exit === 2 && gateStates(base).rows.length === 4 && gateStates({ ...base, legal: cell(STATUS.FOUND) }).rows.some((r) => r.k === '法定前置') } },
       { name: 'resolveStoreLegalPrereqs:三格齐 found ⇒ FOUND;安评缺 ⇒ MISSING;台账读不到 ⇒ 未判定', fn: () => {
-        const mk = (over = {}) => JSON.stringify({ legalPrereqs: {
-          appIcpFiling: { statusNow: 'found', appFilingNumber: '吉ICP备2025027274号-7A', requiredByStores: ['vivo'] },
-          softwareCopyright: { statusNow: 'found', certificateNumber: '2025SR1904590', requiredByStores: ['vivo'] },
-          securityAssessment: { statusNow: 'found', files: ['a.png'], requiredByStores: ['vivo'] },
-          ...over,
-        } })
+        const mk = vivoLegalPrereqsJson
         const ok = resolveStoreLegalPrereqs({ store: 'vivo', read: () => mk() })
         const noAssess = resolveStoreLegalPrereqs({ store: 'vivo', read: () => mk({ securityAssessment: { statusNow: 'missing-evidence', requiredByStores: ['vivo'] } }) })
         const unread = resolveStoreLegalPrereqs({ store: 'vivo', read: () => { throw Object.assign(new Error('x'), { name: 'ENOENT' }) } })

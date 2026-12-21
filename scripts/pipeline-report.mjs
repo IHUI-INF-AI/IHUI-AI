@@ -26,6 +26,7 @@
  *   node scripts/pipeline-report.mjs --self-test     # 纯函数形状锁
  */
 
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -207,9 +208,7 @@ export function render(report) {
 
 function selfTest() {
   const fails = []
-  const check = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const check = makeFailureCollector(fails)
   const rows = [
     { ts: '2026-11-26T01:00:00.000Z', action: 'dispatched' },
     { ts: '2026-11-26T01:10:00.000Z', action: 'session-failed' },

@@ -23,6 +23,7 @@
  * —— 本行原写"本脚本不接提交链(§12f:接链由守门持有人统一做)",那是立项时的实况,
  * 已过期(门早已装车);§12f 的分寸保留,接线事实按上条现读改写。
  */
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { spawn } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { redactDiagnosticText } from './lib/diagnostic-redaction.mjs'
@@ -103,9 +104,7 @@ function runFixtureChild() {
 
 export async function selfTest() {
   const failures = []
-  const check = (cond, msg) => {
-    if (!cond) failures.push(msg)
-  }
+  const check = makeFailureCollector(failures)
 
   // ── 用例 ①:宿主不做任何 kill ⇒ 归因=unexpected,error 级日志恰 1 条 ──
   {

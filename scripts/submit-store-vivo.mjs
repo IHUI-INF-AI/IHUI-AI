@@ -50,7 +50,7 @@ import { pathToFileURL } from 'node:url'
 
 import { STATUS, STORE_VENDORS, storeCredential, fp } from './lib/rn-release-credentials.mjs'
 import { resolveSecretsRoot } from './lib/key-dir.mjs'
-import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, resolveStoreLegalPrereqs, runSelfTest, unverifiedCall } from './lib/store-uploader-core.mjs'
+import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, resolveStoreLegalPrereqs, runSelfTest, unverifiedCall, vivoLegalPrereqsJson } from './lib/store-uploader-core.mjs'
 
 const VENDOR = STORE_VENDORS.find((v) => v.id === 'vivo')
 export const GATEWAY = 'https://developer-api.vivo.com.cn/router/rest'
@@ -399,24 +399,14 @@ function selfTest() {
     { name: 'V13 env 优先且不泄露 secret 原文', fn: () => { const r = resolveCredentials({ env: { VIVO_ACCESS_KEY: 'AK', VIVO_ACCESS_SECRET: 'SECRET-DO-NOT-LEAK-0123456789' } }); return r.status === STATUS.FOUND && !r.detail.includes('DO-NOT-LEAK') } },
     { name: 'V14 非法 --mode / --phase 都抛;submit 是合法相位', fn: () => { let a = 0, b = 0; try { parseArgs(['--mode', 'ftp']) } catch { a = 1 } try { parseArgs(['--phase', 'nope']) } catch { b = 1 } return a === 1 && b === 1 && parseArgs(['--phase', 'submit']).phase === 'submit' } },
     { name: 'V15 法定前置闸:备案/软著/安评三格齐 found 才绿;安评缺 ⇒ 缺件;台账读不到 ⇒ 未判定', fn: () => {
-      const mk = (over = {}) => JSON.stringify({ legalPrereqs: {
-        appIcpFiling: { statusNow: 'found', appFilingNumber: '吉ICP备2025027274号-7A', requiredByStores: ['vivo'] },
-        softwareCopyright: { statusNow: 'found', certificateNumber: '2025SR1904590', requiredByStores: ['vivo'] },
-        securityAssessment: { statusNow: 'found', files: ['a.png'], requiredByStores: ['vivo'] },
-        ...over,
-      } })
+      const mk = vivoLegalPrereqsJson
       const ok = resolveStoreLegalPrereqs({ store: 'vivo', read: () => mk() })
       const noAssess = resolveStoreLegalPrereqs({ store: 'vivo', read: () => mk({ securityAssessment: { statusNow: 'missing-evidence', requiredByStores: ['vivo'] } }) })
       const unread = resolveStoreLegalPrereqs({ store: 'vivo', read: () => { throw Object.assign(new Error('x'), { name: 'ENOENT' }) } })
       return ok.status === STATUS.FOUND && noAssess.status === STATUS.MISSING && /securityAssessment/.test(noAssess.detail) && unread.status === STATUS.UNJUDGED
     } },
     { name: 'V19 found 但缺编号/证据件 ⇒ 未判定;台账无适用该店的格 ⇒ 全绿且明说无适用前置', fn: () => {
-      const mk = (over = {}) => JSON.stringify({ legalPrereqs: {
-        appIcpFiling: { statusNow: 'found', appFilingNumber: '吉ICP备2025027274号-7A', requiredByStores: ['vivo'] },
-        softwareCopyright: { statusNow: 'found', certificateNumber: '2025SR1904590', requiredByStores: ['vivo'] },
-        securityAssessment: { statusNow: 'found', files: ['a.png'], requiredByStores: ['vivo'] },
-        ...over,
-      } })
+      const mk = vivoLegalPrereqsJson
       const noNumber = resolveStoreLegalPrereqs({ store: 'vivo', read: () => mk({ softwareCopyright: { statusNow: 'found', requiredByStores: ['vivo'] } }) })
       const other = resolveStoreLegalPrereqs({ store: 'google', read: () => mk() })
       return noNumber.status === STATUS.UNJUDGED && /certificateNumber/.test(noNumber.detail) && other.status === STATUS.FOUND && /无适用法定前置/.test(other.detail)

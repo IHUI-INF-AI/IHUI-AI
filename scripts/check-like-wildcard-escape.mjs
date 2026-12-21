@@ -34,6 +34,7 @@
  * 跳过(紧急):HUSKY_SKIP_LIKE_WILDCARD_ESCAPE=1 git commit ...
  */
 
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -288,7 +289,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
 /** 夹具自证:每一维都配"摘掉/加回即翻红",真实样本各跑一遍。 */
 export function selfTestRun() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: !!cond })
+  const ok = makeCasePusher(cases)
 
   const escaped = 'const t = kw.replace(/[%_\\\\]/g, "\\\\$&")\n'
   ok('D1 抓转义字面量', countViolations('apps/api/src/routes/x.ts', escaped).d1 === 1)

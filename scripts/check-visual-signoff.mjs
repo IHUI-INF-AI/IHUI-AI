@@ -21,6 +21,7 @@
  *   node scripts/check-visual-signoff.mjs --write-baseline # 按现读重锚棘轮基线
  *   node scripts/check-visual-signoff.mjs --self-test     # 断言自检(不读仓内台账)
  */
+import { makeStrictTupleCasePusher } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -206,7 +207,7 @@ function readLedgerOnFace(face) {
 
 function selfTest() {
   const out = []
-  const t = (name, cond) => out.push([name, cond === true])
+  const t = makeStrictTupleCasePusher(out)
   const mk = (cell) => ({ screens: [{ key: 'k', web: '/x', title: 'x', shots: { web: cell } }] })
   const probe = {
     exists: (p) => !String(p).includes('missing'),

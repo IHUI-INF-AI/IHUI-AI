@@ -20,6 +20,7 @@
  * —— 本行原写"本脚本不接提交链(§12f:接链由守门持有人统一做)",那是立项时的实况,
  * 已过期(门早已装车);§12f 的分寸保留,接线事实按上条现读改写。
  */
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { readFileSync } from 'node:fs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { redactDiagnosticText } from './lib/diagnostic-redaction.mjs'
@@ -42,9 +43,7 @@ export function redactThenBound(text, cap) {
 
 export function selfTest() {
   const failures = []
-  const check = (cond, msg) => {
-    if (!cond) failures.push(msg)
-  }
+  const check = makeFailureCollector(failures)
 
   // 形状 1:赋值式(api_key/authorization/cookie/credential/password/secret/token)
   check(

@@ -39,6 +39,7 @@
  * 退出码:0 无新增缺口 · 1 有新增缺口/新未判定/新合法差异无账 · 2 取不到输入(未判定,§0.3)
  */
 
+import { makeCaseResultPusher } from './lib/selftest-registrant.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -445,7 +446,7 @@ function selfTestFn() {
   ]
 
   const cases = []
-  const push = (name, pass, got) => cases.push({ name, pass, got })
+  const push = makeCaseResultPusher(cases)
 
   // 正例:路由在册 + 页面声明承载 ⇒ carried
   const base = judgeCarriers({ shared, registryRows, verdictRows, mpPages, webMap })

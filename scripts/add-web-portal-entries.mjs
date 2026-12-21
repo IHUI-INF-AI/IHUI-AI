@@ -22,6 +22,7 @@
  *   node scripts/add-web-portal-entries.mjs --self-test
  * 清单每行:`{"path":"/rules","key":"agentRules","section":"more","labels":{"zh-CN":"运行规则","zh-TW":"運行規則","en":"Agent Rules","ja":"実行ルール","ko":"실행 규칙"}}`
  */
+import { makePassWhyCasePusher } from './lib/selftest-registrant.mjs'
 import { makeQuietLogger } from './lib/script-utils.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -206,7 +207,7 @@ function run({ face = 'HEAD', file, apply = false, json = false }) {
 
 function selfTest() {
   const cases = []
-  const ok = (name, cond, why = '') => cases.push({ name, pass: !!cond, why })
+  const ok = makePassWhyCasePusher(cases)
   const fakePortal = `export const WEB_PORTAL_SECTIONS = [
   {
     titleKey: 'webViewPortal.sections.more',

@@ -22,6 +22,7 @@
  *   node scripts/autonomy-insights.mjs --self-test
  */
 
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -268,9 +269,7 @@ function renderDiversity(r) {
 
 function selfTest() {
   const fails = []
-  const check = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const check = makeFailureCollector(fails)
   const t = splitTranscript(
     'PROMPT 里有 --no-verify\n===== STDOUT =====\n' +
       '{"type":"tool_call","name":"run_command","arguments":{"command":"git commit --no-verify -m x"}}\n' +

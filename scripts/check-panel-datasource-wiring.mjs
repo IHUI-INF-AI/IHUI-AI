@@ -60,6 +60,7 @@
  *   node scripts/check-panel-datasource-wiring.mjs --worktree # 工作树(本地自查)
  *   node scripts/check-panel-datasource-wiring.mjs --self-test
  */
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { readdirSync, existsSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -217,9 +218,7 @@ function selfTest() {
   // 断言必须"有牙":console.assert 只打日志不改退出码,失败照样 exit 0 —— 这里收拢成
   // 失败清单,任一不过即 return 1(否则覆盖锁就是装饰)。
   const fails = []
-  const req = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const req = makeFailureCollector(fails)
   const yaml = [
     'apiVersion: 1',
     'datasources:',

@@ -75,6 +75,7 @@
 // **存量即红**的性质(不像"新增副本"可以只拦新增),而 warn 档本就不阻塞,
 // 棘轮在此只会多一处会腐烂的分支。存量与新增在报告里同列,不靠棘轮遮盖。
 
+import { makeOkCasePusher } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { makeBlankSpan } from './lib/code-mask.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -700,7 +701,7 @@ STATE_FALLBACK = "${T[2]}"
 
 function selfTest() {
   const cases = []
-  const t = (name, ok) => cases.push({ name, ok: !!ok })
+  const t = makeOkCasePusher(cases)
   const singletonFam = FAMILIES[0]
   const perKeyFam = FAMILIES.find((f) => f.kind === 'per-key')
 

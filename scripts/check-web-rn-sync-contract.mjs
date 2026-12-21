@@ -32,6 +32,7 @@
  * 退出码: 0 通过 / 1 违约 / 2 未判定(取不到输入,不冒充绿)
  * 应急: HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1(须在提交信息写定向说明)
  */
+import { makePassWhyCasePusher } from './lib/selftest-registrant.mjs'
 import { makeQuietLogger } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -410,7 +411,7 @@ function run({ face = 'head', json = false, full = false } = {}) {
 
 function selfTest() {
   const cases = []
-  const ok = (name, cond, why = '') => cases.push({ name, pass: !!cond, why })
+  const ok = makePassWhyCasePusher(cases)
   const base = {
     portalEntries: 2,
     nativeDuplicateRoutes: ['news'],

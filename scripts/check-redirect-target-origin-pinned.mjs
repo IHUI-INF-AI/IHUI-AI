@@ -42,6 +42,7 @@
  * 跳过(紧急):HUSKY_SKIP_REDIRECT_ORIGIN_PIN=1 git commit ...
  */
 
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { makeSegmentSkipper } from './lib/exclude-dirs.mjs'
 import { dirname, join } from 'node:path'
@@ -294,7 +295,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
  */
 export function selfTestRun() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: !!cond })
+  const ok = makeCasePusher(cases)
 
   const pinned = `
 import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'

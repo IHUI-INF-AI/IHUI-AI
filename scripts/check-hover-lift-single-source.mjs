@@ -39,6 +39,7 @@
  * 跳过(紧急):HUSKY_SKIP_HOVER_LIFT_SINGLE_SOURCE=1 git commit ...
  */
 
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { makeSegmentSkipper } from './lib/exclude-dirs.mjs'
 import { dirname, join } from 'node:path'
@@ -199,7 +200,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
  */
 export function selfTestRun() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: !!cond })
+  const ok = makeCasePusher(cases)
 
   const clean = `
 const cls = "flex items-center rounded-lg border bg-card p-3 transition-all ui-lift hover:border-primary/40 hover:bg-accent/40 shadow-sm"

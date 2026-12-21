@@ -30,6 +30,7 @@
  *   node scripts/check-web-portal-label-keys.mjs --self-test
  * 应急跳过:HUSKY_SKIP_PORTAL_LABEL_KEYS=1 git commit ...(提交信息写清责任归属)
  */
+import { makeShortCasePusher } from './lib/selftest-registrant.mjs'
 import { pathToFileURL } from 'node:url'
 
 import { __test__ as X } from './add-web-portal-entries.mjs'
@@ -163,7 +164,7 @@ function run(argv) {
 
 function selfTest() {
   const cases = []
-  const ok = (n, c) => cases.push({ n, c: !!c })
+  const ok = makeShortCasePusher(cases)
   const table = `titleKey: 'webViewPortal.sections.more',\n  titleKey: 'webViewPortal.demo',\n`
   const withBoth = '{"webViewPortal":{"demo":"x","sections":{"more":"y"}}}'
   const withoutDemo = '{"webViewPortal":{"sections":{"more":"y"}}}'

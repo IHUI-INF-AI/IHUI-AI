@@ -34,6 +34,7 @@
 //   exit 0 = 被审面全部源文件字节级 UTF-8 干净
 //   exit 1 = 发现损坏字节序列(报告 + 修复脚本)
 //   exit 2 = 无法判定(取材失败 / 尺子空转),不记为通过
+import { makePassFailPusher } from './lib/selftest-registrant.mjs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -242,7 +243,7 @@ export function run({ staged = false, strict = false, repoRoot = ROOT_DEFAULT } 
 function selfTest() {
   const pass = []
   const fail = []
-  const t = (n, c) => (c ? pass : fail).push(n)
+  const t = makePassFailPusher(pass, fail)
   // 纯函数面:字节级判据逐型构造(与旧磁盘版同一套语义,载体从文件换成 Buffer)
   t('① 合法 3 字节中文(E4 B8 AD)不报', scanBuffer(Buffer.from([0xe4, 0xb8, 0xad])).violations.length === 0)
   t('② 合法 4 字节 emoji(F0 9F 98 80)不报', scanBuffer(Buffer.from([0xf0, 0x9f, 0x98, 0x80])).violations.length === 0)

@@ -32,6 +32,7 @@
  *   node scripts/check-api-endpoint-delta.mjs --emit-baseline
  */
 
+import { makeCaseResultPusher } from './lib/selftest-registrant.mjs'
 import { makeQuietLogger } from './lib/script-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -289,7 +290,7 @@ function run(root, face) {
 
 function selfTestFn(root) {
   const cases = []
-  const add = (name, pass, got) => cases.push({ name, pass, got })
+  const add = makeCaseResultPusher(cases)
 
   // 提取器正例
   const rowsFor = (line) =>

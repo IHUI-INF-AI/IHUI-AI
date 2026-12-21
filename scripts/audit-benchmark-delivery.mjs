@@ -44,6 +44,7 @@
 // 存在性用 catBatchOids、内容用同一次 catBatch ⇒ **清单与内容同面同轮**(分两轮读会在并发
 // 会话推进的那一刻产出自洽却错位的尺子)。
 
+import { makePassFailPusher } from './lib/selftest-registrant.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -395,7 +396,7 @@ function main(argv) {
 function selfTest() {
   const pass = []
   const fail = []
-  const t = (name, cond) => (cond ? pass : fail).push(name)
+  const t = makePassFailPusher(pass, fail)
   // 构造面:不依赖仓库瞬时状态(镜像 103 T12 那一课 —— 证明判据只能用纯函数 + 构造面)
   const mapFace = (files) => ({
     exists: (p) => typeof files[p] === 'string',

@@ -33,6 +33,7 @@
  *   node scripts/check-miniapp-shell-form.mjs --emit-baseline # 生成存量台账(jsonl)
  */
 
+import { makeCaseResultPusher } from './lib/selftest-registrant.mjs'
 import { makeQuietLogger } from './lib/script-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -179,7 +180,7 @@ function run(root, face) {
 
 function selfTestFn(root) {
   const cases = []
-  const add = (name, pass, got) => cases.push({ name, pass, got })
+  const add = makeCaseResultPusher(cases)
 
   // 正反例:入口识别(只认 import,不认注释/字符串)
   add('A1 正面:from 子句 import @rn-shells 识别为薄壳', hasShellImport("import { XScreen as X } from '@rn-shells/XScreen'"), true)

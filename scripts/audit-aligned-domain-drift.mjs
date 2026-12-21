@@ -25,6 +25,7 @@
  * Usage:
  *   node scripts/audit-aligned-domain-drift.mjs [--json] [--worktree] [--self-test]
  */
+import { makeShortCasePusher } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -168,7 +169,7 @@ function run(argv) {
 
 function selfTest() {
   const cases = []
-  const ok = (n, c) => cases.push({ n, c: !!c })
+  const ok = makeShortCasePusher(cases)
   const row = (o = {}) => ({
     web: 'x',
     status: 'aligned',

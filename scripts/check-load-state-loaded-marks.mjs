@@ -89,6 +89,7 @@
 // ⚠️ 因此"未判定 exit 2"在默认档仍然成立:它与"记绿"在账面上**仍然是两件事**
 //   (2 ≠ 0),runner 也会因非零而拦住提交 —— 未判定从不等于通过。
 
+import { makeOkCasePusher } from './lib/selftest-registrant.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -443,7 +444,7 @@ export function runAudit({ root = ROOT, face } = {}) {
 
 function selfTest() {
   const cases = []
-  const t = (name, ok) => cases.push({ name, ok: !!ok })
+  const t = makeOkCasePusher(cases)
   const root = ROOT
   const criterionSrc = readWorktreeFile(root, LIFECYCLE_FILE)
   if (typeof criterionSrc !== 'string') {

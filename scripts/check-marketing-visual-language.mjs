@@ -45,6 +45,7 @@
  *
  * 退出码:0 通过;1 真违规;2 未判定(git 取不到 / 基线缺失 / 枚举为空)。
  */
+import { makeStrictTupleCasePusher } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -354,7 +355,7 @@ export function checkMarketingRange({ root = DEFAULT_ROOT, base, target, only = 
 
 function selfTest() {
   const out = []
-  const t = (name, cond) => out.push([name, cond === true])
+  const t = makeStrictTupleCasePusher(out)
   const rulesOf = (line, file = '') => findViolationsInLine(line, file).map((v) => v.rule)
   t('S1 语义令牌放行', rulesOf('className="bg-card text-foreground border-line-divider"').length === 0)
   t('S2 中性/语义渐变放行', rulesOf('className="bg-gradient-to-b from-card/70 via-transparent to-transparent"').length === 0)

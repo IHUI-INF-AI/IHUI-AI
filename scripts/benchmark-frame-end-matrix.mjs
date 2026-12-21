@@ -41,6 +41,7 @@
 //     与 check-orphan-deletion-refs 保留 90_000 同一理由);
 //   · 失败语义见 makeGrep 头注:无命中(`e?.status === 1`)照旧落空行集,fatal 照旧拒出表。
 
+import { makePassFailPusher } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -259,7 +260,7 @@ ${body.join('\n')}
 function selfTest() {
   const pass = []
   const fail = []
-  const t = (name, cond) => (cond ? pass : fail).push(name)
+  const t = makePassFailPusher(pass, fail)
   const tsSrc = `export const SSE_EVENTS = { DELTA: 'chunk', DONE: 'done', PLAN: 'plan_updated', CIT: 'citations', GOAL: 'goal_updated', TERM: 'terminal_delta', INJ: 'injection_applied', ERR: 'error', BUD: 'budget', FB: 'fallback', RC: 'retry_scheduled' } as const\nexport const SSE_EVENT_NAMES = Object.values(SSE_EVENTS)`
   t('① TS 契约按**值**解析(照 SSE_EVENT_NAMES 那行抓字面量只会抓到 3 个)', parseTsNames(tsSrc).size === 11)
   const pySrc = 'SSE_EVENTS: frozenset[str] = frozenset(\n    "chunk",\n    "done",\n    "plan_updated",\n    "citations",\n    "goal_updated",\n    "terminal_delta",\n    "injection_applied",\n    "error",\n    "budget",\n    "fallback",\n    "retry_scheduled",\n)\n'

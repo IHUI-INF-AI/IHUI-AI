@@ -38,6 +38,7 @@
  *   node scripts/check-mobile-rn-style-parity.mjs --help            # 帮助
  */
 
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { stripTsComments } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -332,9 +333,7 @@ function applyAllowlist({ currentMap, newHits, entries, today }) {
 
 function runSelfTest() {
   const fails = []
-  const ok = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const ok = makeFailureCollector(fails)
   // 夹具 1(红):基线外 hex 必判 BLOCK
   {
     const cur = new Map([['a.tsx', new Set(['#123456'])]])

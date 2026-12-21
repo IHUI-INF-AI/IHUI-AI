@@ -27,6 +27,7 @@
  *   node scripts/board.mjs --self-test
  */
 
+import { makeFailureCollector } from './lib/selftest-registrant.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -235,9 +236,7 @@ function parseArgs(argv) {
 
 function selfTest() {
   const fails = []
-  const check = (cond, msg) => {
-    if (!cond) fails.push(msg)
-  }
+  const check = makeFailureCollector(fails)
   const tmp = path.join(ROOT, '.ihui-agent', 'tmp', `board-selftest-${randomUUID().slice(0, 8)}`)
   process.env.IHUI_BOARD_DIR = tmp
   // 注意:BOARD_DIR 是模块加载时求值的常量;自测直接用内部函数时需重设模块常量不可行,

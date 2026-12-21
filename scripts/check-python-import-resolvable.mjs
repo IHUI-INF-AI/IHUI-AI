@@ -30,6 +30,7 @@
 // 记得写全 stdio/timeout/maxBuffer 三项。逐条行为面对照见 `listFacePy()` 的头注
 // (其中 **quotepath 一项是纠偏**,不是等价替换 —— 且它纠的是一条会**静默漏判**的哑尺子风险)。
 
+import { makePassFailPusher } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -192,7 +193,7 @@ function argvWorktree() {
 function selfTest() {
   const pass = []
   const fail = []
-  const t = (n, c) => (c ? pass : fail).push(n)
+  const t = makePassFailPusher(pass, fail)
   t('① 只认包内前缀', collectLocalImports("from app.core.x import y\nfrom fastapi import FastAPI\nimport os").join('|') === 'app.core.x')
   t('② 模块与包两种落点都算解析成功', candidatesFor('app.core.x').join('|') === 'apps/ai-service/app/core/x.py|apps/ai-service/app/core/x/__init__.py')
   const tracked = new Set([
