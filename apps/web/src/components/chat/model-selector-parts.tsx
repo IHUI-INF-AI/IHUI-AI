@@ -339,8 +339,8 @@ export function ModelOptionRow({
           size="icon-sm"
           variant="ghost"
           className={cn(
-            'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
-            detailsOpen && 'bg-muted text-foreground',
+            'shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground',
+            detailsOpen && 'text-foreground',
           )}
           aria-label={detailsOpen ? t('modelDetailHide') : t('modelDetailShow')}
           aria-expanded={detailsOpen}
