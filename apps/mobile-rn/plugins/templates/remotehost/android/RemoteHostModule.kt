@@ -75,6 +75,8 @@ class RemoteHostModule(private val ctx: ReactApplicationContext) :
 
   @ReactMethod
   fun stop(promise: Promise) {
+    // 用户手动停止 = 关闭「后台常驻」，重启后不再自动提示恢复
+    RemoteHostPrefs.setAutoHostEnabled(ctx, false)
     RemoteHostService.stop(ctx)
     promise.resolve(true)
   }
@@ -85,6 +87,7 @@ class RemoteHostModule(private val ctx: ReactApplicationContext) :
     map.putBoolean("running", RemoteHostService.running)
     map.putString("text", RemoteHostService.statusText)
     map.putBoolean("accessibilityReady", TouchInjector.instance.ready)
+    map.putBoolean("autoHost", RemoteHostPrefs.isAutoHostEnabled(ctx))
     promise.resolve(map)
   }
 
@@ -141,6 +144,8 @@ class RemoteHostModule(private val ctx: ReactApplicationContext) :
     }
     RemoteHostService.fps = pendingFps
     RemoteHostService.bitrate = pendingBitrate
+    // 用户已在系统弹窗确认屏幕共享：记住「后台常驻」，关闭界面后不自动收摊，重启后发通知一键恢复
+    RemoteHostPrefs.setAutoHostEnabled(ctx, true)
     val intent = Intent(ctx, RemoteHostService::class.java).apply {
       action = RemoteHostService.ACTION_START
       putExtra(RemoteHostService.EXTRA_WS_URL, pendingWsUrl)

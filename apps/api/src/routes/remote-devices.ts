@@ -8,6 +8,7 @@
  * 不是设备台账（台账在 /api/devices，按 last_seen_at 判在线）。
  */
 import type { FastifyPluginAsync } from 'fastify'
+import { generateHostToken, HOST_TOKEN_TTL_SECONDS } from '@ihui/auth'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { listOnlineDevices, requestWake } from '../plugins/ws-remote.js'
@@ -17,6 +18,14 @@ export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
     await authenticate(request)
     const userId = request.userId!
     return reply.send(success(listOnlineDevices(userId)))
+  })
+
+  // 被控端（手机后台常驻/桌面独立进程）专用长效连接票：type='host'，30 天有效，
+  // 只允许 /ws/remote?role=host 使用，断网后原生层可用同一张票自动重连。
+  server.post('/remote/host-ticket', async (request, reply) => {
+    await authenticate(request)
+    const token = await generateHostToken(request.userId!)
+    return reply.send(success({ wsToken: token, expiresIn: HOST_TOKEN_TTL_SECONDS }))
   })
 
   // 远程开机（WOL）：关机的电脑只有同网段的网卡听得见，所以由同账号另一台在线设备代发魔术包。

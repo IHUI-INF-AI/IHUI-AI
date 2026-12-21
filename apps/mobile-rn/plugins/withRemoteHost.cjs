@@ -38,6 +38,8 @@ const KOTLIN_FILES = [
   'TouchInjector.kt',
   'RemoteHostService.kt',
   'RemoteHostModule.kt',
+  'RemoteHostPrefs.kt',
+  'RemoteHostBootReceiver.kt',
   'ClipboardController.kt',
   'TerminalController.kt',
   'FileController.kt',
@@ -48,6 +50,8 @@ const PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
   'android.permission.POST_NOTIFICATIONS',
+  // 2026-12-21：后台常驻被控端在重启后收到开机广播，发「点此恢复屏幕授权」通知
+  'android.permission.RECEIVE_BOOT_COMPLETED',
 ]
 
 function readTemplate(name, androidPackage) {
@@ -99,6 +103,26 @@ function withRemoteHostManifest(config) {
               'android:name': 'android.accessibilityservice',
               'android:resource': '@xml/remote_control_service',
             },
+          },
+        ],
+      })
+    }
+
+    if (!application.receiver) application.receiver = []
+    const receivers = application.receiver
+    if (!receivers.some((r) => r.$?.['android:name'] === '.remotehost.RemoteHostBootReceiver')) {
+      receivers.push({
+        $: {
+          'android:name': '.remotehost.RemoteHostBootReceiver',
+          'android:exported': 'true',
+        },
+        'intent-filter': [
+          {
+            action: [
+              { $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } },
+              { $: { 'android:name': 'android.intent.action.QUICKBOOT_POWERON' } },
+              { $: { 'android:name': 'android.intent.action.MY_PACKAGE_REPLACED' } },
+            ],
           },
         ],
       })

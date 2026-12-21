@@ -3,8 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { generateWsToken, verifyWsToken } from '../src/ws-auth'
-import { signAccessToken, type JWTPayload } from '../src/jwt'
+import {
+  generateHostToken,
+  generateWsToken,
+  verifyHostToken,
+  verifyWsToken,
+} from '../src/ws-auth'
+import { signAccessToken, verifyAccessToken, type JWTPayload } from '../src/jwt'
 
 const TEST_SECRET = 'test-jwt-secret-at-least-32-characters-long!!!'
 const originalSecret = process.env.JWT_SECRET
@@ -62,6 +67,31 @@ describe('ws-auth', () => {
       const access = await signAccessToken(basePayload)
       const result = await verifyWsToken(access)
       expect(result).toBeNull()
+    })
+
+    it('拒绝 host 长效票充当普通 ws token', async () => {
+      const host = await generateHostToken('user-uuid-1')
+      expect(await verifyWsToken(host)).toBeNull()
+    })
+  })
+
+  describe('host 被控端长效票', () => {
+    it('可被 verifyHostToken 校验并还原 userId', async () => {
+      const host = await generateHostToken('user-uuid-1')
+      const result = await verifyHostToken(host)
+      expect(result?.userId).toBe('user-uuid-1')
+    })
+
+    it('不能充当 access token 打 REST', async () => {
+      const host = await generateHostToken('user-uuid-1')
+      await expect(verifyAccessToken(host)).rejects.toThrow('ws ticket 不能用作 access token')
+    })
+
+    it('拒绝普通 ws 票 / access token 冒充 host 票', async () => {
+      const wsToken = await generateWsToken('user-uuid-1')
+      const access = await signAccessToken(basePayload)
+      expect(await verifyHostToken(wsToken)).toBeNull()
+      expect(await verifyHostToken(access)).toBeNull()
     })
   })
 })

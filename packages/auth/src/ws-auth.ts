@@ -33,6 +33,14 @@ const ALG = 'HS256'
 /** WS token 默认 TTL（5 分钟） */
 const WS_TOKEN_TTL_SECONDS = 5 * 60
 
+/**
+ * 远程被控端（手机/桌面推流主机）专用连接票 TTL：30 天。
+ * 手机被控端以独立前台服务常驻，断网后的原生自动重连要能复用同一张票，不能每 5 分钟
+ * 依赖 JS 换票；该票 type='host'，只能用于 /ws/remote?role=host（见 ws-remote.ts），
+ * verifyAccessToken 拒绝它充当 REST 凭据。
+ */
+export const HOST_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
+
 /** WS token 校验通过后的载荷 */
 export interface WsTokenPayload {
   userId: string
@@ -63,6 +71,49 @@ export async function generateWsToken(
     .setIssuedAt(now)
     .setExpirationTime(now + WS_TOKEN_TTL_SECONDS)
   return jwt.sign(getJwtSecret())
+}
+
+/**
+ * 校验 WS token。
+ *  - 签名 / 过期 / issuer 校验
+ *  - 必须为 type='ws'，拒绝 access/refresh token
+ *  - 校验失败返回 null（由调用方决定 close code）
+ */
+export async function generateHostToken(
+  userId: string,
+  payload?: Record<string, unknown>,
+): Promise<string> {
+  if (!userId) throw new Error('userId 不能为空')
+  const now = Math.floor(Date.now() / 1000)
+  const jwt = new SignJWT({ ...payload, type: 'host' })
+    .setProtectedHeader({ alg: ALG })
+    .setSubject(userId)
+    .setIssuer(ISSUER)
+    .setAudience(AUDIENCE)
+    .setIssuedAt(now)
+    .setExpirationTime(now + HOST_TOKEN_TTL_SECONDS)
+  return jwt.sign(getJwtSecret())
+}
+
+/** 校验远程被控端长效票；type 必须为 'host'，其他类型一律拒绝。 */
+export async function verifyHostToken(token: string): Promise<WsTokenPayload | null> {
+  if (!token) return null
+  try {
+    const { payload } = await jwtVerify(token, getJwtSecret(), {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      algorithms: [ALG],
+    })
+    if (payload.type !== 'host') return null
+    const userId = payload.sub
+    if (!userId) return null
+    return {
+      userId,
+      claims: payload as unknown as Record<string, unknown>,
+    }
+  } catch {
+    return null
+  }
 }
 
 /**

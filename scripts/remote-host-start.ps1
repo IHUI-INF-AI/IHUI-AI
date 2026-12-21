@@ -1,39 +1,173 @@
-﻿#requires -Version 7
-# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-# 一键启动远程控制被控端（Windows）
-# 用法：双击根目录「启动远程被控端.cmd」；换自己的账号：右键 cmd 以管理员运行并加参数 -Setup
+#requires -Version 7
+
+# 一键启动 / 管理远程控制 Windows 被控端（后台常驻，不需要打开桌面端窗口）
+# 用法：双击根目录「启动远程被控端.cmd」；换账号 -Setup；安装开机自启 -InstallAutostart
 # 凭据保存在 %USERPROFILE%\.ihui\remote-host-cred.json（不进仓库）
-param([switch]$Setup)
+param(
+  [switch]$Setup,
+  [switch]$InstallAutostart,
+  [switch]$UninstallAutostart,
+  [switch]$Status,
+  [switch]$Stop
+)
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvPy = Join-Path $RepoRoot 'apps\desktop\remote-host\.venv\Scripts\pythonw.exe'
 $HostPy = Join-Path $RepoRoot 'apps\desktop\remote-host\host.py'
+$DaemonPs1 = Join-Path $PSScriptRoot 'remote-host-daemon.ps1'
+$DaemonVbs = Join-Path $PSScriptRoot 'remote-host-daemon.vbs'
 $StateDir = Join-Path $env:USERPROFILE '.ihui'
 $CredFile = Join-Path $StateDir 'remote-host-cred.json'
 $LogDir = Join-Path $StateDir 'logs'
 $LogFile = Join-Path $LogDir 'remote-host.log'
 $ErrFile = Join-Path $LogDir 'remote-host.err.log'
-New-Item -ItemType Directory -Force -Path $StateDir, $LogDir | Out-Null
+$TaskName = 'IHUI-RemoteHost'
+$RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$RunValueName = 'IHUI-RemoteHost'
 
-if (-not (Test-Path -LiteralPath $VenvPy)) {
-  throw "找不到被控端 Python：$VenvPy（需要先建 remote-host/.venv 并安装 aiortc）"
+function Get-AutostartEntry {
+  try {
+    (Get-ItemProperty -Path $RunKey -Name $RunValueName -ErrorAction Stop).$RunValueName
+  } catch {
+    $null
+  }
 }
 
-$running = Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -like '*remote-host*host.py*' }
-if ($running -and -not $Setup) {
-  Write-Host "被控端已在运行（PID $(($running.ProcessId) -join ',')），无需重复启动。"
-  Write-Host "日志：$LogFile"
+function Get-RemoteHostProcesses {
+  Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -like "*$HostPy*" }
+}
+
+function Get-DaemonProcesses {
+  Get-CimInstance Win32_Process -Filter "Name='pwsh.exe' OR Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -like "*$DaemonPs1*" }
+}
+
+function Show-Status {
+  $entry = Get-AutostartEntry
+  if ($entry) {
+    Write-Host "开机自启（当前用户登录启动项）：已安装 → $entry"
+  } else {
+    Write-Host '开机自启（当前用户登录启动项）：未安装（运行 -InstallAutostart 安装）'
+  }
+  $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+  if ($task) {
+    Write-Host "（检测到旧版计划任务 $TaskName，状态 $($task.State)；当前以登录启动项为准，旧任务为单次过期触发器不会重复拉起）"
+  }
+  $daemon = @(Get-DaemonProcesses)
+  $hostp = @(Get-RemoteHostProcesses)
+  Write-Host "守护进程：$(if ($daemon.Count) { '运行中 PID ' + ($daemon.ProcessId -join ',') } else { '未运行' })"
+  Write-Host "被控进程：$(if ($hostp.Count) { '运行中 PID ' + ($hostp.ProcessId -join ',') } else { '未运行' })"
+  if (Test-Path -LiteralPath $LogFile) {
+    $online = Select-String -LiteralPath $LogFile -Pattern '设备已上线' -Encoding UTF8 | Select-Object -Last 1
+    if ($online) { Write-Host "最近上线记录：$($online.Line)" }
+    Write-Host '--- remote-host.log 末尾 ---'
+    Get-Content -LiteralPath $LogFile -Tail 15 -Encoding UTF8 -ErrorAction SilentlyContinue
+  } else {
+    Write-Host "日志尚未生成：$LogFile"
+  }
+  if (Test-Path -LiteralPath $ErrFile) {
+    $errSize = (Get-Item -LiteralPath $ErrFile).Length
+    if ($errSize -gt 0) {
+      Write-Host '--- remote-host.err.log 末尾 ---'
+      Get-Content -LiteralPath $ErrFile -Tail 10 -Encoding UTF8 -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+function Stop-RemoteHost {
+  $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+  if ($task -and $task.State -eq 'Running') {
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+  }
+  foreach ($p in @(Get-DaemonProcesses)) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+  foreach ($p in @(Get-RemoteHostProcesses)) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function Install-Autostart {
+  if (-not (Test-Path -LiteralPath $VenvPy) -or -not (Test-Path -LiteralPath $HostPy)) {
+    throw "找不到被控端程序：$VenvPy（需要先建 remote-host/.venv）"
+  }
+  if (-not (Test-Path -LiteralPath $DaemonPs1) -or -not (Test-Path -LiteralPath $DaemonVbs)) {
+    throw "找不到守护脚本：$DaemonPs1 / $DaemonVbs"
+  }
+  if (-not (Test-Path -LiteralPath $CredFile)) {
+    throw "找不到凭据：$CredFile（先运行一次 -Setup 或双击 启动远程被控端.cmd 完成配置）"
+  }
+  New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+  $launch = "`"$(Join-Path $env:SystemRoot 'System32\wscript.exe')`" //B //Nologo `"$DaemonVbs`""
+  if (-not (Test-Path -Path $RunKey)) { New-Item -Path $RunKey -Force | Out-Null }
+  Set-ItemProperty -Path $RunKey -Name $RunValueName -Value $launch
+  Write-Host "开机自启已安装：HKCU Run → $RunValueName（用户 $env:USERNAME 登录后自动无窗口后台运行）"
+  Stop-RemoteHost
+  Start-Sleep -Seconds 1
+  Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') `
+    -ArgumentList "//B //Nologo `"$DaemonVbs`"" -WindowStyle Hidden
+}
+
+function Start-RemoteHost {
+  if (-not (Test-Path -LiteralPath $DaemonVbs)) { throw "找不到守护启动器：$DaemonVbs" }
+  Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') `
+    -ArgumentList "//B //Nologo `"$DaemonVbs`"" -WindowStyle Hidden
+}
+
+function Wait-Online {
+  param([int]$Seconds = 15)
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  do {
+    Start-Sleep -Seconds 2
+    $hostp = @(Get-RemoteHostProcesses)
+    if ($hostp.Count -gt 0 -and (Test-Path -LiteralPath $LogFile)) {
+      $tail = Get-Content -LiteralPath $LogFile -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+      if ($tail -match '设备已上线') { return $true }
+    }
+  } while ((Get-Date) -lt $deadline)
+  return $false
+}
+
+if ($Status) {
+  Show-Status
   exit 0
 }
-if ($running -and $Setup) {
-  Write-Host "先停掉正在运行的被控端（PID $(($running.ProcessId) -join ',')）…"
-  $running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  Start-Sleep -Seconds 2
+if ($UninstallAutostart) {
+  Stop-RemoteHost
+  Remove-ItemProperty -Path $RunKey -Name $RunValueName -ErrorAction SilentlyContinue
+  Write-Host '开机自启已卸载（后台进程已停止）。'
+  exit 0
+}
+if ($Stop) {
+  Stop-RemoteHost
+  Write-Host '被控端后台进程已停止。'
+  exit 0
+}
+
+if ($InstallAutostart) {
+  Install-Autostart
+  if (Wait-Online 15) {
+    Write-Host '设备已上线：打开 https://www.aizhs.top/remote 或手机端「远程控制」即可看到这台电脑。' -ForegroundColor Green
+  } else {
+    Write-Host "暂未看到上线日志，排查：$LogFile / $ErrFile" -ForegroundColor Yellow
+  }
+  exit 0
+}
+
+$running = @(Get-RemoteHostProcesses)
+$daemon = @(Get-DaemonProcesses)
+if (($running -or $daemon) -and -not $Setup) {
+  Write-Host "被控端已在后台运行（被控 PID $(($running.ProcessId) -join ',')，守护 PID $(($daemon.ProcessId) -join ',')），无需重复启动。"
+  Write-Host '运行 -Status 可查看日志；-Stop 停止；-InstallAutostart 安装开机自启。'
+  exit 0
+}
+if (($running -or $daemon) -and $Setup) {
+  Write-Host '先停掉正在运行的被控端…'
+  Stop-RemoteHost
+  Start-Sleep -Seconds 1
 }
 
 $cred = $null
@@ -46,31 +180,19 @@ if (-not $cred) {
   $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
     [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
   $cred = [pscustomobject]@{ account = $account; password = $plain }
+  New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
   $cred | ConvertTo-Json | Set-Content -LiteralPath $CredFile -Encoding UTF8
   icacls $CredFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
   Write-Host "凭据已保存：$CredFile"
 }
 
-$deviceId = ($env:COMPUTERNAME.ToLower() + '-desktop')
-$name = "$env:COMPUTERNAME 桌面"
-
-$env:IHUI_REMOTE_ACCOUNT = $cred.account
-$env:IHUI_REMOTE_PASSWORD = $cred.password
-$env:PYTHONIOENCODING = 'utf-8'
-$argList = @(
-  $HostPy,
-  '--api', 'https://api.aizhs.top',
-  '--ws', 'wss://api.aizhs.top',
-  '--fps', '30', '--bitrate', '8', '--lanes', '1',
-  '--name', ('"' + $name + '"'), '--device-id', $deviceId
-)
-Start-Process -FilePath $VenvPy -ArgumentList $argList -WindowStyle Hidden -RedirectStandardOutput $LogFile -RedirectStandardError $ErrFile
-Write-Host "被控端已在后台启动：$name（$deviceId）"
-Write-Host "日志：$LogFile"
-Start-Sleep -Seconds 8
-$tail = Get-Content -LiteralPath $LogFile -Tail 60 -ErrorAction SilentlyContinue
-if ($tail -match '设备已上线') {
-  Write-Host "设备已上线。打开 https://www.aizhs.top/remote 用同一账号登录，点设备即可连接。" -ForegroundColor Green
+if (-not (Get-AutostartEntry)) {
+  Install-Autostart
+} else {
+  Start-RemoteHost
+}
+if (Wait-Online 15) {
+  Write-Host '设备已在后台上线：打开 https://www.aizhs.top/remote 用同一账号登录，或手机端「远程控制」点这台电脑即可。' -ForegroundColor Green
 } else {
   Write-Host "暂未看到上线日志，排查：$LogFile / $ErrFile" -ForegroundColor Yellow
 }

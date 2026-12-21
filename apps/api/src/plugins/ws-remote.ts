@@ -343,7 +343,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
         }
         userId = pairTarget.userId
       } else {
-        userId = await wsAuth(socket, query.token)
+        userId = await wsAuth(socket, query.token, undefined, { allowHostToken: true })
         if (!userId) return
       }
       if (!limiter.acquire(userId)) {

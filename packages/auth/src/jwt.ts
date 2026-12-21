@@ -155,7 +155,7 @@ export async function verifyAccessToken(token: string): Promise<JWTPayload> {
   // ws-auth 的隔离声明是双向的(access 被盗不能连 WS ⇔ ticket 泄漏不能打全 REST);
   // 此前只拒 refresh,ticket 经 URL query 泄漏(WS 平台约束)后可在 TTL 内当
   // Authorization: Bearer 打任意 REST 端点,危害面从 WS 扩大到全 REST。
-  if (payload.type === 'ws') {
+  if (payload.type === 'ws' || payload.type === 'host') {
     const err = new Error('ws ticket 不能用作 access token')
     ;(err as Error & { statusCode: number }).statusCode = 401
     throw err

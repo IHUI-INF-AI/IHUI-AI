@@ -16,7 +16,7 @@
  */
 import type { WebSocket } from '@fastify/websocket'
 import type { FastifyRequest, FastifyReply } from 'fastify'
-import { verifyAccessToken, verifyWsToken } from '@ihui/auth'
+import { verifyAccessToken, verifyHostToken, verifyWsToken } from '@ihui/auth'
 import { getUserStatus } from '../db/usercenter-queries.js'
 
 /**
@@ -68,6 +68,7 @@ export async function wsAuth(
   socket: WebSocket,
   token: string | undefined,
   fetchStatus: UserStatusFetcher = getUserStatus,
+  options?: { allowHostToken?: boolean },
 ): Promise<string | null> {
   if (!token) {
     socket.close(WS_CLOSE.MISSING_TOKEN, '缺少 token')
@@ -76,8 +77,12 @@ export async function wsAuth(
   let userId: string
   // 优先按 WS 专用 token 校验(verifyWsToken 内部已捕获异常,失败返回 null)
   const wsPayload = await verifyWsToken(token)
+  // 仅被控端（role=host）可接受 30 天 host 票；普通 WS 连接不接受，避免泄漏的 host 票兼任 viewer
+  const hostPayload = wsPayload || !options?.allowHostToken ? null : await verifyHostToken(token)
   if (wsPayload) {
     userId = wsPayload.userId
+  } else if (hostPayload) {
+    userId = hostPayload.userId
   } else {
     try {
       const payload = await verifyAccessToken(token)

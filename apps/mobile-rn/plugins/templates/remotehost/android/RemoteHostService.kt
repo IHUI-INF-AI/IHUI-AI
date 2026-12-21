@@ -68,6 +68,7 @@ class RemoteHostService : Service() {
       ACTION_STOP -> {
         // 先置位再收摊：JS 侧 3 秒轮询读的是 running，晚置位会让按钮状态回跳
         idleHandler.removeCallbacks(idleStop)
+        RemoteHostPrefs.setAutoHostEnabled(this, false)
         running = false
         statusText = "已停止共享"
         stopSelf()
@@ -176,6 +177,8 @@ class RemoteHostService : Service() {
     // 用户在系统弹窗里点「停止」时，整套必须跟着收摊，否则会留下吊销的投影对象
     val callback = object : MediaProjection.Callback() {
       override fun onStop() {
+        // 系统状态栏/用户主动停止投屏 = 退出后台常驻
+        RemoteHostPrefs.setAutoHostEnabled(this@RemoteHostService, false)
         statusText = "屏幕共享已被系统或用户停止"
         stopSelf()
       }
@@ -258,12 +261,19 @@ class RemoteHostService : Service() {
       onMonitorsGet = { reportMonitors() },
       // 控制端走掉/网络断掉后没人看：屏幕采集不能一直跑（白耗电 + 状态栏常亮），
       // 但也不能立刻拆 —— 拆 VirtualDisplay 就得重弹系统授权。折中是暂停采集发帧、
-      // 保持待命，空闲 30 分钟没人连才真正收摊（2026-12-13 真机：断了再连必然黑屏）。
+      // 保持待命；非后台常驻模式空闲 30 分钟没人连才真正收摊（2026-12-13 真机：断了再连必然黑屏）。
+      // 2026-12-21：用户开启「后台常驻」后不再空闲收摊，保持永久待命，电脑随时可连。
       onDisconnect = {
         enc.pause()
-        statusText = "待命，等待控制端连接"
+        statusText = if (RemoteHostPrefs.isAutoHostEnabled(this@RemoteHostService)) {
+          "待命，后台常驻等待控制端连接"
+        } else {
+          "待命，等待控制端连接"
+        }
         idleHandler.removeCallbacks(idleStop)
-        idleHandler.postDelayed(idleStop, IDLE_STOP_MS)
+        if (!RemoteHostPrefs.isAutoHostEnabled(this@RemoteHostService)) {
+          idleHandler.postDelayed(idleStop, IDLE_STOP_MS)
+        }
       },
       // 断线自动重连成功：控制端要重拿 avcC 才解得出画，采集同步恢复（2026-12-13）。
       onReconnected = {

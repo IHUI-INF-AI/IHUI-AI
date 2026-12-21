@@ -13,7 +13,7 @@ import * as SecureStore from 'expo-secure-store'
 import { WS_BASE_URL } from './config'
 import { fetchApi } from '@ihui/api-client'
 
-type NativeStatus = { running: boolean; text: string; accessibilityReady: boolean }
+type NativeStatus = { running: boolean; text: string; accessibilityReady: boolean; autoHost?: boolean }
 
 type NativeModule = {
   start(wsUrl: string, fps: number, bitrate: number): Promise<boolean>
@@ -52,17 +52,26 @@ function deviceLabel(): string {
   return `${brand} ${model}`
 }
 
-/** 换一张 5 分钟有效的一次性连接票；失败返回 null（调用方提示而不是抛异常）。 */
+/** 换一张被控端连接票：优先向服务端换 30 天 host 票（原生层断网重连复用）；
+ *  旧版服务端没有该接口时回退 5 分钟一次性 WS 票，保证旧环境仍可上线。 */
 async function wsTicket(token: string): Promise<string | null> {
   try {
     // 2026-12-12 门 73：改走 @ihui/api-client。基址由 initApi() 的 setBaseUrl(API_BASE_URL)
     // 注册，Bearer 由 createInMemoryTokenStore 注册的 tokenProvider 注入（与本函数入参同源）。
-    // 入参保留：调用方语义是「拿这张票建 WS」，token 本身即凭据快照，不参与 URL 拼接。
     void token
+    const hostBody = await fetchApi<{ wsToken?: string }>('/api/remote/host-ticket', {
+      method: 'POST',
+    })
+    if (hostBody.success && hostBody.data?.wsToken) return hostBody.data.wsToken
     const body = await fetchApi<{ wsToken?: string }>('/ws/ticket', { method: 'POST' })
     return body.success ? (body.data?.wsToken ?? null) : null
   } catch {
-    return null
+    try {
+      const fallback = await fetchApi<{ wsToken?: string }>('/ws/ticket', { method: 'POST' })
+      return fallback.success ? (fallback.data?.wsToken ?? null) : null
+    } catch {
+      return null
+    }
   }
 }
 
@@ -99,11 +108,11 @@ export async function stopHosting(): Promise<void> {
 }
 
 export async function hostingStatus(): Promise<NativeStatus> {
-  if (!native) return { running: false, text: '', accessibilityReady: false }
+  if (!native) return { running: false, text: '', accessibilityReady: false, autoHost: false }
   try {
     return await native.status()
   } catch {
-    return { running: false, text: '状态读取失败', accessibilityReady: false }
+    return { running: false, text: '状态读取失败', accessibilityReady: false, autoHost: false }
   }
 }
 

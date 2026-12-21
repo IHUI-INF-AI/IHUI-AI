@@ -123,9 +123,11 @@ export function RemoteScreen() {
   // 只有 prebuild 已注入原生模块的 Android 包才支持；其它情况整张卡片不渲染。
   const [hostRunning, setHostRunning] = useState(false)
   const [hostText, setHostText] = useState('')
+  const [hostAuto, setHostAuto] = useState(false)
   const [a11yReady, setA11yReady] = useState(false)
   const [hostBusy, setHostBusy] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
+  const autoRestoreTriedRef = useRef(false)
 
   useEffect(() => {
     if (!remoteHostSupported) return
@@ -135,6 +137,7 @@ export function RemoteScreen() {
       if (!alive) return
       setHostRunning(st.running)
       setHostText(st.text)
+      setHostAuto(Boolean(st.autoHost))
       setA11yReady(st.accessibilityReady)
     }
     void tick()
@@ -144,6 +147,37 @@ export function RemoteScreen() {
       clearInterval(timer)
     }
   }, [])
+
+  // 2026-12-21：开启过「后台常驻」的手机重启后，MediaProjection 授权会被系统吊销，
+  // 无法静默续采；用户点开机通知或手动进入本页时自动重新拉起系统授权弹窗，少点一次「开启」。
+  useEffect(() => {
+    if (!remoteHostSupported || !token || autoRestoreTriedRef.current) return
+    let alive = true
+    autoRestoreTriedRef.current = true
+    void (async () => {
+      const st = await hostingStatus()
+      if (!alive || st.running || !st.autoHost) return
+      setHostBusy(true)
+      try {
+        const ok = await startHosting(token)
+        if (!alive) return
+        if (ok) {
+          setHostRunning(true)
+          setHostAuto(true)
+          setHostText('正在准备画面…')
+        } else {
+          setHostText('后台常驻已开启：需要你允许一次屏幕录制授权才能上线')
+        }
+      } catch (e) {
+        if (alive) setHostText(errorMessageOr(e, '自动恢复共享失败，点开启重试'))
+      } finally {
+        if (alive) setHostBusy(false)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [token])
 
   const startOrStopHost = useCallback(async () => {
     if (!token || hostBusy) return
@@ -232,7 +266,7 @@ export function RemoteScreen() {
           style={{ marginBottom: rnSpacing.sm }}
         />
         <Text className="text-xs" style={faint}>
-          在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
+          电脑开机后会在后台自动待命（不用打开桌面端窗口），同一账号的在线电脑都会出现在下面；点一下即可接管键鼠。
         </Text>
 
         {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
@@ -256,7 +290,7 @@ export function RemoteScreen() {
                 </Text>
                 <Text className="text-xs" style={faint} numberOfLines={2}>
                   {hostRunning
-                    ? hostText || '待命，等电脑连接'
+                    ? hostText || (hostAuto ? '后台常驻待命中，等电脑连接' : '待命，等电脑连接')
                     : '当前关闭：别的设备看不到这台手机的画面'}
                 </Text>
               </View>
@@ -280,7 +314,9 @@ export function RemoteScreen() {
             {hostRunning ? (
               <>
                 <Text style={[faint, { fontSize: rnType.caption.size }]}>
-                  推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）
+                  {hostAuto
+                    ? '后台常驻已开启：关闭 App 界面也会保持待命；手机重启后点系统通知重新允许一次屏幕共享即可恢复上线。'
+                    : '推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）'}
                 </Text>
                 <Tappable onPress={() => void openBatterySettings()}>
                   <Text style={[faint, { fontSize: rnType.caption.size }]}>
@@ -303,7 +339,7 @@ export function RemoteScreen() {
               同账号下还没有待命的电脑
             </Text>
             <Text className="text-center text-xs" style={faint}>
-              桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
+              桌面端开机并在后台自动待命后会自动出现在这里，每 3 秒刷新一次
             </Text>
             <InlineAiAsk
               prompt="我的账号下还没有待命的电脑,远程控制该怎么用、桌面端要怎么登录待命"
