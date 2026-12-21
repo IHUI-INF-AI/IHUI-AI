@@ -462,6 +462,8 @@ export function normalizeNewsEngineIssue(raw: unknown): NewsEngineIssue | null {
     const items: NewsIssueItem[] = itemsRaw.map((entry) => {
       const ir = asRecord(entry)
       const tierRaw = asString(ir.sourceTier, 'T2')
+      const sourceTier: NewsIssueItem['sourceTier'] =
+        tierRaw === 'T1' || tierRaw === 'T1_5' ? tierRaw : 'T2'
       return {
         id: asString(ir.id),
         title: asString(ir.title),
@@ -469,13 +471,13 @@ export function normalizeNewsEngineIssue(raw: unknown): NewsEngineIssue | null {
         reason: asString(ir.reason),
         url: asString(ir.url),
         sourceName: asString(ir.sourceName, '未知信源'),
-        sourceTier: tierRaw === 'T1' || tierRaw === 'T1_5' ? tierRaw : 'T2',
+        sourceTier,
         score: typeof ir.score === 'number' ? ir.score : 0,
         category: asString(ir.category),
         publishedAt: asString(ir.publishedAt) || null,
         isProgress: ir.isProgress === true,
         recurring: ir.recurring === true,
-        appearances: typeof ir.appearances === 'number' ? ir.appearances : undefined,
+        ...(typeof ir.appearances === 'number' ? { appearances: ir.appearances } : {}),
       }
     }).filter((item) => item.title)
     sections.push({ key, title: sectionTitle, intro: asString(sr.intro), items })

@@ -68,6 +68,7 @@
  *   - 手动收尾验证
  */
 import { isPidAlive } from './lib/script-utils.mjs'
+import { runTrimmedCommand } from './lib/exec-utils.mjs'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -85,19 +86,7 @@ const C = {
 }
 
 function run(cmd, opts = {}) {
-  try {
-    return execSync(cmd, {
-      encoding: 'utf8',
-      // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-      // 返回值被消费(.trim() 后 return)⇒ stdout 仍须 pipe,只把 stdin 切掉
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      ...opts,
-    }).trim()
-  } catch (e) {
-    if (opts.allowFail) return null
-    throw e
-  }
+  return runTrimmedCommand(cmd, opts)
 }
 
 // ─── 同步关系读数:三态(§0.3) ───────────────────────────────

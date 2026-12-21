@@ -59,6 +59,7 @@
  *   - scripts/safe-gc.mjs:手动 gc 前必须 acquire(杜绝 gc 与写操作并发)
  */
 import { isPidAlive as isPidAliveShared } from './lib/script-utils.mjs'
+import { runTrimmedCommand } from './lib/exec-utils.mjs'
 import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import {
@@ -112,17 +113,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 import { assertLockDirInsideRepoTree, resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
 
 function run(cmd, allowFail = false) {
-  try {
-    return execSync(cmd, {
-      encoding: 'utf8',
-      // 根治(2026-09-30):本会话 Node 建子进程 stdin 管道会 EBUSY;run() 无 input 调用,stdin 设 ignore。
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    }).trim()
-  } catch (e) {
-    if (allowFail) return null
-    throw e
-  }
+  return runTrimmedCommand(cmd, allowFail)
 }
 
 /** 仓库 .git 目录(绝对路径) */
