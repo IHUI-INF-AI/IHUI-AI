@@ -511,30 +511,24 @@ export function ModelSelector({
   }, [primary, cfgData, configuredTemplateCodes, value, useApiOnly])
 
   /**
-   * 2026-12-03:管理员保留平台一级分组;普通用户抹掉平台边界,
-   * 只按用途(对话/视觉/图像/视频…)分组。平台名是运营信息,不是用户选模型所需。
+   * 2026-12-21 用户定档:模型选择器一律按用途做一级大分类(对话推理/视觉理解/图像生成/视频生成…),
+   * 不再在每行挂用途徽章。管理员仍需要知道模型来自哪个平台,平台名作为分类内的二级小标题保留;
+   * 普通用户不暴露平台边界。
    */
   const displayGroups = React.useMemo<VendorGroup[]>(() => {
-    if (isAdmin) {
-      // 2026-12-03:号池聚合行默认把 vendor 归成 pool_ops(运营池),
-      // 管理员要看真实平台名,必须用行内 provider(workbuddy/codearts/…)重分组;
-      // 普通用户走下面的用途分组,不会看到任何平台名。
-      return groupByVendor(
-        groupedByVendor.flatMap((group) =>
-          group.items.map((opt) => ({
+    const all = groupedByVendor.flatMap((group) =>
+      isAdmin
+        ? group.items.map((opt) => ({
             ...opt,
             vendor: opt.provider ?? opt.vendor ?? inferVendor(opt.value) ?? 'other',
-          })),
-        ),
-      )
-    }
-    return groupByCategory(groupedByVendor.flatMap((group) => group.items)).map(
-      ([category, items]) => ({
-        label: category,
-        vendor: '',
-        items,
-      }),
+          }))
+        : group.items,
     )
+    return groupByCategory(all).map(([category, items]) => ({
+      label: category,
+      vendor: '',
+      items,
+    }))
   }, [groupedByVendor, isAdmin])
 
   // 2026-11-18 晚些(用户定档「所有模型必须实时验证」):撤销 2026-11-11 的
@@ -573,6 +567,24 @@ export function ModelSelector({
     window.addEventListener('ihui:model-selector:open', onOpen)
     return () => window.removeEventListener('ihui:model-selector:open', onOpen)
   }, [setMenuOpen])
+
+  const renderModelRow = (opt: ModelOption) => (
+    <ModelOptionRow
+      key={opt.value}
+      opt={opt}
+      active={
+        value !== AUTO_OPTION.value &&
+        (opt.value === value || Boolean(opt.routes?.some((r) => r.id === value)))
+      }
+      warning={
+        showConfigBadge &&
+        !useApiOnly &&
+        !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
+      }
+      platformIconFallback={isAdmin}
+      onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
+    />
+  )
 
   return (
     <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -754,14 +766,11 @@ export function ModelSelector({
               <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
             </DropdownMenu.Item>
           </DropdownMenu.Group>
-          {displayGroups.map(({ label, vendor, items }) => {
-            // 管理员:平台展示名(命中映射走 i18n,未知厂商回退美化名);
-            // 普通用户:vendor 为空,标题只用用途分类,平台名不出现在界面上。
-            const groupName = vendor
-              ? resolveVendorDisplayName(vendor, t)
-              : t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
-            // 2026-11-21 立:每个反代平台可单独收起。收起时仍显示「当前选中的模型在这个组里」,
-            // 免得用户以为当前模型消失了(trigger 上虽有名字,但这里给一眼可见的落点)。
+          {displayGroups.map(({ label, items }) => {
+            // 一级大分类 = 用途(对话推理/视觉理解/图像生成/视频生成…),所有用户同一口径。
+            // 管理员在分类内部额外看到平台小标题(OpenRouter/SwiftAPI…),普通用户不暴露平台边界。
+            const groupName = t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
+            // 点分类标题可整组收起/展开;收起时仍显示当前选中模型落在哪个分类。
             const collapsed = collapsedVendors.has(label)
             const activeInGroup =
               collapsed && value !== AUTO_OPTION.value
@@ -771,8 +780,6 @@ export function ModelSelector({
                 : undefined
             return (
               <DropdownMenu.Group key={label}>
-                {/* 组标题改成可点击项:点一下展开/收起该组;管理员是平台组,普通用户是用途组。
-                    aria-expanded 让读屏软件也知道当前是开还是合。 */}
                 <DropdownMenu.Item
                   data-vendor-group={label}
                   data-vendor-collapsed={collapsed ? 'true' : 'false'}
@@ -783,17 +790,10 @@ export function ModelSelector({
                     toggleVendorCollapsed(label)
                   }}
                   className={cn(
-                    'flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1.5 text-label font-semibold tracking-wide outline-none',
-                    'text-muted-foreground focus:bg-accent focus:text-accent-foreground',
+                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1.5 text-body font-semibold outline-none',
+                    'text-foreground/80 focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
-                  {isAdmin && vendor ? (
-                    <BrandIconDeferred
-                      vendor={vendor}
-                      size={12}
-                      className="shrink-0 text-muted-foreground"
-                    />
-                  ) : null}
                   <span className="min-w-0 shrink truncate">{groupName}</span>
                   {activeInGroup ? (
                     <span className="min-w-0 flex-1 truncate text-size-badge font-normal text-foreground/70">
@@ -802,12 +802,9 @@ export function ModelSelector({
                   ) : (
                     <span aria-hidden className="flex-1" />
                   )}
-                  <span className="shrink-0 text-size-badge font-normal tabular-nums text-muted-foreground/80">
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge font-normal tabular-nums text-muted-foreground">
                     {items.length}
                   </span>
-                  {isAdmin && vendor && healthByVendor[vendor] && (
-                    <ProviderHealthDot health={healthByVendor[vendor]} count={items.length} />
-                  )}
                   {collapsed ? (
                     <ChevronDown
                       className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
@@ -818,27 +815,32 @@ export function ModelSelector({
                   )}
                 </DropdownMenu.Item>
                 {!collapsed &&
-                  items.map((opt) => (
-                    <ModelOptionRow
-                      key={opt.value}
-                      opt={opt}
-                      active={
-                        value !== AUTO_OPTION.value &&
-                        (opt.value === value || Boolean(opt.routes?.some((r) => r.id === value)))
-                      }
-                      // API 成功路径下后端已过滤,不显示"未配置"⚠ 徽章
-                      warning={
-                        showConfigBadge &&
-                        !useApiOnly &&
-                        !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
-                      }
-                      // 2026-11-21 立:默认区组内按用途排序后,非对话类要挂用途徽章
-                      // (图像/视频/语音/OCR…);对话类沿用原口径不挂,避免满屏"对话"。
-                      showCategory
-                      platformIconFallback={isAdmin}
-                      onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
-                    />
-                  ))}
+                  (isAdmin
+                    ? groupByVendor(items).map((platformGroup) => (
+                        <React.Fragment key={platformGroup.label}>
+                          <DropdownMenu.Label className="flex items-center gap-1.5 px-2 pb-0.5 pt-1 text-size-badge font-normal text-muted-foreground/80">
+                            <BrandIconDeferred
+                              vendor={platformGroup.vendor}
+                              size={12}
+                              className="shrink-0 text-muted-foreground/70"
+                            />
+                            <span className="min-w-0 truncate">
+                              {resolveVendorDisplayName(platformGroup.vendor, t)}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground/60">
+                              · {platformGroup.items.length}
+                            </span>
+                            {healthByVendor[platformGroup.vendor] && (
+                              <ProviderHealthDot
+                                health={healthByVendor[platformGroup.vendor]}
+                                count={platformGroup.items.length}
+                              />
+                            )}
+                          </DropdownMenu.Label>
+                          {platformGroup.items.map((opt) => renderModelRow(opt))}
+                        </React.Fragment>
+                      ))
+                    : items.map((opt) => renderModelRow(opt)))}
               </DropdownMenu.Group>
             )
           })}
@@ -950,7 +952,6 @@ export function ModelSelector({
                               !useApiOnly &&
                               !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
                             }
-                            showCategory
                             platformIconFallback={isAdmin}
                             onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
                           />
