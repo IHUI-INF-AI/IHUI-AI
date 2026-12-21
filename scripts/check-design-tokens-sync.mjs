@@ -62,7 +62,12 @@
  *
  * 退出码:0 = 同步/无回归,1 = 发现不一致/回归,2 = CLI 参数错误
  */
-import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
+import {
+  extractSelectorBlocks as extractAllBlocks,
+  extractThemeVarNames,
+  extractVarNames,
+  findTopLevelBlocks,
+} from './lib/design-token-blocks.mjs'
 import { stripBlockComments } from './lib/scan-utils.mjs'
 import { readTextFile } from './lib/json-file.mjs'
 import { fileURLToPath } from 'node:url'
@@ -169,24 +174,7 @@ if (!config) {
  *  @param {string} css
  *  @param {string} selector  如 ':root' / '.dark' / '@theme'
  *  @returns {string[]} */
-function extractAllBlocks(css, selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const re = new RegExp(escaped + '\\s*\\{', 'g')
-  const blocks = []
-  let m
-  while ((m = re.exec(css)) !== null) {
-    let i = m.index + m[0].length
-    let depth = 1
-    while (i < css.length && depth > 0) {
-      if (css[i] === '{') depth++
-      else if (css[i] === '}') depth--
-      i++
-    }
-    blocks.push(css.slice(m.index + m[0].length, i - 1))
-    re.lastIndex = i
-  }
-  return blocks
-}
+
 
 /** 去除 CSS 块注释(斜杠星包裹形式)(防止注释中的 `--chart-text:图表文字色` 等文本被
  *  变量正则误匹配,导致后续真实变量 `--chart-1` 被吞进"值"部分而报 <missing>)。
@@ -304,107 +292,7 @@ function runValueMatchCheck(targetName, targetCssPath) {
  * @param {string} css
  * @param {string[]} selectors
  * @returns {{ selector: string, content: string, line: number }[]} */
-function findTopLevelBlocks(css, selectors) {
-  const blocks = []
-  /** @type {{ type: string, name?: string, selector?: string }[]} */
-  const stack = []
-  let i = 0
-  let line = 1
-  while (i < css.length) {
-    const ch = css[i]
-    if (ch === '\n') {
-      line++
-      i++
-      continue
-    }
-    // 跳过块注释 /* ... */
-    if (ch === '/' && css[i + 1] === '*') {
-      const end = css.indexOf('*/', i + 2)
-      if (end === -1) break
-      for (let k = i; k < end + 2; k++) if (css[k] === '\n') line++
-      i = end + 2
-      continue
-    }
-    // @at-rule 处理(@media / @layer / @container 等)
-    if (ch === '@') {
-      const m = css.slice(i).match(/^@(\w[\w-]*)/)
-      if (m) {
-        let j = i + m[0].length
-        while (j < css.length && css[j] !== '{' && css[j] !== ';') {
-          if (css[j] === '\n') line++
-          if (css[j] === '/' && css[j + 1] === '*') {
-            const end = css.indexOf('*/', j + 2)
-            if (end === -1) {
-              j = css.length
-              break
-            }
-            for (let k = j; k < end + 2; k++) if (css[k] === '\n') line++
-            j = end + 2
-            continue
-          }
-          j++
-        }
-        if (css[j] === '{') {
-          stack.push({ type: 'at-rule', name: m[1] })
-          i = j + 1
-          continue
-        }
-        if (css[j] === ';') {
-          i = j + 1
-          continue
-        }
-        i = j
-        continue
-      }
-    }
-    // 选择器块开始 {
-    if (ch === '{') {
-      let k = i - 1
-      while (k >= 0 && /\s/.test(css[k])) k--
-      const selEnd = k + 1
-      while (k >= 0) {
-        if (css[k] === '}' || css[k] === '{' || css[k] === ';') break
-        if (css[k] === '/' && css[k - 1] === '*') {
-          k -= 2
-          while (k >= 0 && !(css[k] === '/' && css[k + 1] === '*')) k--
-          k--
-          continue
-        }
-        k--
-      }
-      const selector = css.slice(k + 1, selEnd).trim()
-      const inAtRule = stack.some((s) => s.type === 'at-rule')
-      if (!inAtRule && selectors.includes(selector)) {
-        const bs = i + 1
-        let bd = 1,
-          be = bs
-        const bl = line
-        while (be < css.length && bd > 0) {
-          if (css[be] === '/' && css[be + 1] === '*') {
-            const end = css.indexOf('*/', be + 2)
-            be = end === -1 ? css.length : end + 2
-            continue
-          }
-          if (css[be] === '{') bd++
-          else if (css[be] === '}') bd--
-          else if (css[be] === '\n') line++
-          be++
-        }
-        blocks.push({ selector, content: css.slice(bs, be - 1), line: bl })
-      }
-      stack.push({ type: 'block', selector })
-      i++
-      continue
-    }
-    if (ch === '}') {
-      stack.pop()
-      i++
-      continue
-    }
-    i++
-  }
-  return blocks
-}
+
 
 /** 从 tokens.css @theme 块提取所有变量名(P1-C:任意 --* 变量名,非仅 --color-*)。
  *  @param {string} css

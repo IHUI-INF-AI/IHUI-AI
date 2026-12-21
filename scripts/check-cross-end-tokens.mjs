@@ -100,6 +100,7 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { extractSelectorBlocks as extractAllBlocks } from './lib/design-token-blocks.mjs'
 
 // R9–R11(间距/字号/阴影 ↔ TS 源)的**取源路径、期望值推导、受管块标记与读取**全部 import 自
 // 生成器 scripts/sync-css-tokens.mjs。理由与 R6 import 插件登记表同一条:判据若自己再抄一遍
@@ -877,24 +878,7 @@ function resolveTsPath(body, path) {
 // ─── 提取:tokens.css(复用 check-rn-global-css-sync.mjs 的块提取模式) ───
 
 /** 提取所有匹配 selector 的块内文本(平衡花括号)。 */
-function extractAllBlocks(css, selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const re = new RegExp(escaped + '\\s*\\{', 'g')
-  const blocks = []
-  let m
-  while ((m = re.exec(css)) !== null) {
-    let i = m.index + m[0].length
-    let depth = 1
-    while (i < css.length && depth > 0) {
-      if (css[i] === '{') depth++
-      else if (css[i] === '}') depth--
-      i++
-    }
-    blocks.push(css.slice(m.index + m[0].length, i - 1))
-    re.lastIndex = i
-  }
-  return blocks
-}
+
 
 /** 提取块内 CSS 变量,返回 { name: value }。 */
 export function extractCssVars(text) {

@@ -1,11 +1,20 @@
 {
-  "minChars": 120,
-  "groups": 4,
+  "minChars": 40,
+  "groups": 13,
   "keys": [
-    "apps/miniapp-taro/src/components/Card.tsx::CardFooter | packages/ui-native/src/card.tsx::CardFooter",
-    "apps/miniapp-taro/src/components/Card.tsx::CardHeader | packages/ui-native/src/card.tsx::CardHeader",
-    "docs/benchmark-evidence/2026-09/diff-matrix.mjs::catOf | scripts/benchmark-diff-matrix.mjs::catOf",
-    "scripts/land-miniapp-style-tiers.mjs::watermark | scripts/land-web-style-tiers.mjs::watermark"
+    "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
+    "benchmarks/tasks/17-multi-extract/solved/shared.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/a.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/b.mjs::slugify",
+    "benchmarks/tasks/19-write-tests/solved/utils.mjs::capitalize | benchmarks/tasks/19-write-tests/workspace/utils.mjs::capitalize",
+    "benchmarks/tasks/19-write-tests/solved/utils.mjs::countVowels | benchmarks/tasks/19-write-tests/workspace/utils.mjs::countVowels",
+    "benchmarks/tasks/19-write-tests/solved/utils.mjs::isBlank | benchmarks/tasks/19-write-tests/workspace/utils.mjs::isBlank",
+    "benchmarks/tasks/27-multi-rename-export/solved/config.mjs::loadConfig | benchmarks/tasks/27-multi-rename-export/workspace/config.mjs::getConfig",
+    "benchmarks/tasks/27-multi-rename-export/solved/loader.mjs::loadSettings | benchmarks/tasks/27-multi-rename-export/workspace/loader.mjs::loadSettings",
+    "benchmarks/tasks/28-multi-fix-date-format/solved/logger.mjs::logLine | benchmarks/tasks/28-multi-fix-date-format/workspace/logger.mjs::logLine",
+    "benchmarks/tasks/29-multi-fix-queue-drain/solved/worker.mjs::processAll | benchmarks/tasks/29-multi-fix-queue-drain/workspace/worker.mjs::processAll",
+    "benchmarks/tasks/30-multi-fix-api-error-map/solved/handler.mjs::shouldRetry | benchmarks/tasks/30-multi-fix-api-error-map/workspace/handler.mjs::shouldRetry",
+    "benchmarks/tasks/32-multi-fix-cache-ttl/solved/service.mjs::getCached | benchmarks/tasks/32-multi-fix-cache-ttl/workspace/service.mjs::getCached",
+    "benchmarks/tasks/32-multi-fix-cache-ttl/solved/service.mjs::setCached | benchmarks/tasks/32-multi-fix-cache-ttl/workspace/service.mjs::setCached",
+    "docs/benchmark-evidence/2026-09/diff-matrix.mjs::catOf | scripts/benchmark-diff-matrix.mjs::catOf"
   ],
   "updatedAt": "2026-12-21"
 }

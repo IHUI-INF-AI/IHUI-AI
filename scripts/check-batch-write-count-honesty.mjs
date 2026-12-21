@@ -352,12 +352,14 @@ import {
   closeBrace,
   closeParen,
   enclosingBody,
+  findFunctionBodies,
   findWriteChains,
   lineAt,
   regexMayStartHere,
   scanRegexLiteral,
   statementEnd,
 } from './lib/batch-write-lexer.mjs'
+export { findFunctionBodies }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -534,33 +536,7 @@ export function maskText(src, { blankStrings = true } = {}) {
  * 链上必须有 `.where(`(裸 `db.delete(table)` 全表删除不属本型);`opaque` 那支承认自己分不清。
  */
 
-/**
- * 函数体 = `=>` 后紧跟 `{`,或 `function` 头部之后的第一个顶层 `{`。
- * 为什么必须是函数体而不是"任意最小花括号块":取"同时包住链与 send 的最小块"会让兄弟 handler
- * 互相借链(A 里的链替 B 里的 send 定罪)—— 那等于把判据建立在花括号几何上。
- */
-export function findFunctionBodies(code) {
-  const bodies = []
-  const push = (b) => {
-    if (b >= 0 && code[b] === '{') {
-      const end = closeBrace(code, b)
-      if (end > 0) bodies.push({ start: b, end })
-    }
-  }
-  let m
-  const arrow = /=>/g
-  while ((m = arrow.exec(code)) !== null) {
-    const rest = /^\s*\{/.exec(code.slice(m.index + 2, m.index + 12))
-    if (rest) push(m.index + 2 + rest[0].length - 1)
-  }
-  const fn = /\bfunction\b/g
-  while ((m = fn.exec(code)) !== null) {
-    let i = m.index + 8
-    while (i < code.length && code[i] !== '{' && code[i] !== ';' && code[i] !== '}') i++
-    push(i)
-  }
-  return bodies
-}
+
 
 const DB_CONFIRMED_RE =
   /\.(?:returning|select|execute|insert|update|delete)\s*\(|\bawait\s+[\w$.]*\bdb\b|dbRead|dbWrite/

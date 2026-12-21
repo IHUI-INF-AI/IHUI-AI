@@ -22,7 +22,7 @@
  * Usage: node scripts/check-web-tokens-sync.mjs [--quiet|--staged|--worktree|--self-test]
  * Exit: 0=ok, 1=regression, 2=无法判定(两面旗同给 / 被审面取不到 / 枚举到 0 个被审文件)
  * Template: check-rn-global-css-sync.mjs */
-import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
+import { extractThemeVarNames, extractVarNames, findTopLevelBlocks } from './lib/design-token-blocks.mjs'
 import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { faceFromArgvHead as faceFromArgv, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -109,103 +109,7 @@ export function readFaceInputs(repoRoot, face) {
   return out
 }
 
-function findTopLevelBlocks(css, selectors) {
-  const blocks = []
-  const stack = []
-  let i = 0
-  let line = 1
-  while (i < css.length) {
-    const ch = css[i]
-    if (ch === '\n') {
-      line++
-      i++
-      continue
-    }
-    if (ch === '/' && css[i + 1] === '*') {
-      const end = css.indexOf('*/', i + 2)
-      if (end === -1) break
-      for (let k = i; k < end + 2; k++) if (css[k] === '\n') line++
-      i = end + 2
-      continue
-    }
-    if (ch === '@') {
-      const m = css.slice(i).match(/^@(\w[\w-]*)/)
-      if (m) {
-        let j = i + m[0].length
-        while (j < css.length && css[j] !== '{' && css[j] !== ';') {
-          if (css[j] === '\n') line++
-          if (css[j] === '/' && css[j + 1] === '*') {
-            const end = css.indexOf('*/', j + 2)
-            if (end === -1) {
-              j = css.length
-              break
-            }
-            for (let k = j; k < end + 2; k++) if (css[k] === '\n') line++
-            j = end + 2
-            continue
-          }
-          j++
-        }
-        if (css[j] === '{') {
-          stack.push({ type: 'at-rule', name: m[1] })
-          i = j + 1
-          continue
-        }
-        if (css[j] === ';') {
-          i = j + 1
-          continue
-        }
-        i = j
-        continue
-      }
-    }
-    if (ch === '{') {
-      let k = i - 1
-      while (k >= 0 && /\s/.test(css[k])) k--
-      const selEnd = k + 1
-      while (k >= 0) {
-        if (css[k] === '}' || css[k] === '{' || css[k] === ';') break
-        if (css[k] === '/' && css[k - 1] === '*') {
-          k -= 2
-          while (k >= 0 && !(css[k] === '/' && css[k + 1] === '*')) k--
-          k--
-          continue
-        }
-        k--
-      }
-      const selector = css.slice(k + 1, selEnd).trim()
-      const inAtRule = stack.some((s) => s.type === 'at-rule')
-      if (!inAtRule && selectors.includes(selector)) {
-        const bs = i + 1
-        let bd = 1,
-          be = bs
-        const bl = line
-        while (be < css.length && bd > 0) {
-          if (css[be] === '/' && css[be + 1] === '*') {
-            const end = css.indexOf('*/', be + 2)
-            be = end === -1 ? css.length : end + 2
-            continue
-          }
-          if (css[be] === '{') bd++
-          else if (css[be] === '}') bd--
-          else if (css[be] === '\n') line++
-          be++
-        }
-        blocks.push({ selector, content: css.slice(bs, be - 1), line: bl })
-      }
-      stack.push({ type: 'block', selector })
-      i++
-      continue
-    }
-    if (ch === '}') {
-      stack.pop()
-      i++
-      continue
-    }
-    i++
-  }
-  return blocks
-}
+
 
 // --- 判据(与取材面无关的那一半)---
 

@@ -63,6 +63,9 @@ function skipDir(name) {
 const EXTS = new Set(['.ts', '.tsx', '.mjs', '.js'])
 
 /** 递归枚举候选文件。 */
+/** 生成物/部署暂存目录：不属于源码，不纳入重复统计（deploy/prod-bundle 已被 .gitignore 忽略）。 */
+const GENERATED_DIRS = new Set([path.join(ROOT, 'deploy', 'prod-bundle')])
+
 function listFiles(dir, out = []) {
   let entries
   try {
@@ -75,7 +78,9 @@ function listFiles(dir, out = []) {
     // `__head128.mjs` 这类临时探针脚本不是产品代码
     if (entry.isFile() && entry.name.startsWith('__')) continue
     const abs = path.join(dir, entry.name)
-    if (entry.isDirectory()) listFiles(abs, out)
+    if (entry.isDirectory()) {
+      if (!GENERATED_DIRS.has(abs)) listFiles(abs, out)
+    }
     else if (EXTS.has(path.extname(entry.name))) out.push(abs)
   }
   return out
@@ -93,6 +98,49 @@ function matchBrace(src, open) {
   let depth = 0
   for (let i = open; i < src.length; i += 1) {
     const ch = src[i]
+    const next = src[i + 1]
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < src.length && src[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1
+      i += 1
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      i += 1
+      while (i < src.length) {
+        if (src[i] === '\\') i += 1
+        else if (src[i] === quote) break
+        i += 1
+      }
+      continue
+    }
+    if (ch === '/' && looksLikeRegexStart(src, i)) {
+      let inClass = false
+      i += 1
+      while (i < src.length) {
+        const c = src[i]
+        if (c === '\\') {
+          i += 1
+        } else if (c === '[') {
+          inClass = true
+        } else if (c === ']') {
+          inClass = false
+        } else if (c === '/' && !inClass) {
+          break
+        } else if (c === '\n') {
+          i -= 1
+          break
+        }
+        i += 1
+      }
+      continue
+    }
     if (ch === '{') depth += 1
     else if (ch === '}') {
       depth -= 1
@@ -100,6 +148,13 @@ function matchBrace(src, open) {
     }
   }
   return -1
+}
+
+function looksLikeRegexStart(src, i) {
+  let j = i - 1
+  while (j >= 0 && /\s/.test(src[j])) j -= 1
+  if (j < 0) return true
+  return '([{,;:=!&|?+-*%<>~^'.includes(src[j])
 }
 
 /**
@@ -395,18 +450,18 @@ function runRatchet(root, { update = false } = {}) {
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   if (argv.includes('--gate-boilerplate')) {
-    const rows = scanGateBoilerplate(ROOT)
-    const own = rows.filter((r) => !r.shell)
-    console.log(
-      `门样板函数：共 ${rows.length} 处，薄壳委托 ${rows.length - own.length} 处，仍独立实现 ${own.length} 处`,
-    )
-    for (const r of own) console.log(`  独立 ${r.file} :: ${r.fn}`)
-    process.exit(0)
-  }
+  const rows = scanGateBoilerplate(ROOT)
+  const own = rows.filter((r) => !r.shell)
+  console.log(
+    `门样板函数：共 ${rows.length} 处，薄壳委托 ${rows.length - own.length} 处，仍独立实现 ${own.length} 处`,
+  )
+  for (const r of own) console.log(`  独立 ${r.file} :: ${r.fn}`)
+  process.exit(0)
+}
 
-  if (argv.includes('--ratchet')) {
-    process.exitCode = runRatchet(ROOT, { update: argv.includes('--update') })
-  } else if (argv.includes('--self-test')) {
+if (argv.includes('--ratchet')) {
+  process.exitCode = runRatchet(ROOT, { update: argv.includes('--update') })
+} else if (argv.includes('--self-test')) {
     process.exitCode = selfTest()
   } else {
     const minIdx = argv.indexOf('--min')

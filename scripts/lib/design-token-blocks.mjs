@@ -159,3 +159,126 @@ export function extractVarNames(text) {
   while ((m = re.exec(text)) !== null) names.add(m[1])
   return [...names]
 }
+
+/** 从 tokens.css 顶层选择器块中取原始块（check-design-tokens-sync / check-web-tokens-sync 共用）。 */
+export function findTopLevelBlocks(css, selectors) {
+  const blocks = []
+  /** @type {{ type: string, name?: string, selector?: string }[]} */
+  const stack = []
+  let i = 0
+  let line = 1
+  while (i < css.length) {
+    const ch = css[i]
+    if (ch === '\n') {
+      line++
+      i++
+      continue
+    }
+    // 跳过块注释 /* ... */
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2)
+      if (end === -1) break
+      for (let k = i; k < end + 2; k++) if (css[k] === '\n') line++
+      i = end + 2
+      continue
+    }
+    // @at-rule 处理(@media / @layer / @container 等)
+    if (ch === '@') {
+      const m = css.slice(i).match(/^@(\w[\w-]*)/)
+      if (m) {
+        let j = i + m[0].length
+        while (j < css.length && css[j] !== '{' && css[j] !== ';') {
+          if (css[j] === '\n') line++
+          if (css[j] === '/' && css[j + 1] === '*') {
+            const end = css.indexOf('*/', j + 2)
+            if (end === -1) {
+              j = css.length
+              break
+            }
+            for (let k = j; k < end + 2; k++) if (css[k] === '\n') line++
+            j = end + 2
+            continue
+          }
+          j++
+        }
+        if (css[j] === '{') {
+          stack.push({ type: 'at-rule', name: m[1] })
+          i = j + 1
+          continue
+        }
+        if (css[j] === ';') {
+          i = j + 1
+          continue
+        }
+        i = j
+        continue
+      }
+    }
+    // 选择器块开始 {
+    if (ch === '{') {
+      let k = i - 1
+      while (k >= 0 && /\s/.test(css[k])) k--
+      const selEnd = k + 1
+      while (k >= 0) {
+        if (css[k] === '}' || css[k] === '{' || css[k] === ';') break
+        if (css[k] === '/' && css[k - 1] === '*') {
+          k -= 2
+          while (k >= 0 && !(css[k] === '/' && css[k + 1] === '*')) k--
+          k--
+          continue
+        }
+        k--
+      }
+      const selector = css.slice(k + 1, selEnd).trim()
+      const inAtRule = stack.some((s) => s.type === 'at-rule')
+      if (!inAtRule && selectors.includes(selector)) {
+        const bs = i + 1
+        let bd = 1,
+          be = bs
+        const bl = line
+        while (be < css.length && bd > 0) {
+          if (css[be] === '/' && css[be + 1] === '*') {
+            const end = css.indexOf('*/', be + 2)
+            be = end === -1 ? css.length : end + 2
+            continue
+          }
+          if (css[be] === '{') bd++
+          else if (css[be] === '}') bd--
+          else if (css[be] === '\n') line++
+          be++
+        }
+        blocks.push({ selector, content: css.slice(bs, be - 1), line: bl })
+      }
+      stack.push({ type: 'block', selector })
+      i++
+      continue
+    }
+    if (ch === '}') {
+      stack.pop()
+      i++
+      continue
+    }
+    i++
+  }
+  return blocks
+}
+
+/** 按选择器取原始块（不锚定行首；check-design-tokens-sync / check-cross-end-tokens 共用）。 */
+export function extractSelectorBlocks(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(escaped + '\\s*\\{', 'g')
+  const blocks = []
+  let m
+  while ((m = re.exec(css)) !== null) {
+    let i = m.index + m[0].length
+    let depth = 1
+    while (i < css.length && depth > 0) {
+      if (css[i] === '{') depth++
+      else if (css[i] === '}') depth--
+      i++
+    }
+    blocks.push(css.slice(m.index + m[0].length, i - 1))
+    re.lastIndex = i
+  }
+  return blocks
+}
