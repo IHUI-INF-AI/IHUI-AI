@@ -119,7 +119,9 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { resolveGitBin } from './lib/gitdir.mjs'
+import { gitBin } from './lib/gitdir.mjs'
+import { makeGitPathList, makeTrackedPaths } from './lib/git-paths.mjs'
+export { gitBin }
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
@@ -214,13 +216,6 @@ const AM_URL_LINE_RE = /^\s*(?:-\s+)?url\s*:\s*(.*)$/
 /** 注释行里的被禁字面量:只如实计数,永不判红(废弃桩/头注释正是在"讲解被禁形态")。 */
 const AM_COMMENT_LITERAL_RE = /email_configs|smtp_[a-z0-9_]*|dingtalk|feishu|wechat|wecom|qyapi\.|oapi\.|open\.feishu/gi
 
-// ── git 派生:绝对路径候选解析 + 强制 windowsHide(守门 52)+ timeout(守门 80) ──
-let _gitBin = undefined
-export function gitBin() {
-  if (_gitBin === undefined) _gitBin = resolveGitBin()
-  return _gitBin
-}
-
 function git(args, opts = {}) {
   const bin = gitBin()
   if (!bin) throw new Error('git 可执行文件候选解析全部失败 —— 判据无法执行(按脚本异常处理)')
@@ -237,11 +232,7 @@ function git(args, opts = {}) {
   })
 }
 
-/** 路径清单专用:git 输出的 UTF-8 字节按 utf8 解码(中文路径不丢,守门 79 同款教训)。 */
-function gitPathList(args) {
-  const buf = git(args, { encoding: 'buffer', stdio: ['ignore', 'pipe', 'ignore'] })
-  return buf.toString('utf8')
-}
+const gitPathList = makeGitPathList(git)
 
 // ══════════════ 纯函数层(零副作用,经 __test__ 供 §22c 镜像测试直接 import) ══════════════
 
@@ -753,10 +744,7 @@ export function stagedPaths(repoRoot) {
     .filter(Boolean)
 }
 
-/** 全量模式候选:git 跟踪文件(未跟踪内容不会被提交,不判)。 */
-export function trackedPaths(repoRoot) {
-  return gitPathList(['-C', repoRoot, 'ls-files', '-z']).split('\0').filter(Boolean)
-}
+export const trackedPaths = makeTrackedPaths(gitPathList)
 
 function readIndexBlob(repoRoot, rel) {
   try {

@@ -34,7 +34,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { gitRaw, makePrefixFace } from './lib/face-reader.mjs'
+import { makePrefixFace } from './lib/face-reader.mjs'
+import { makeGitOrNull } from './lib/git-raw-factory.mjs'
 import {
   EMISSION_ROOTS,
   buildEmittedSet,
@@ -76,13 +77,7 @@ const SELF_SKIP_ENV = 'HUSKY_SKIP_GRAFANA_METRIC_EXISTS'
 // ─── 主流程 ─────────────────────────────────────────────────────
 function runAudit(face, opts = {}) {
   const allowMissingLedger = opts.allowMissingLedger === true
-  const git = (args) => {
-    try {
-      return gitRaw(args, ROOT, { maxBuffer: 128 * 1024 * 1024 })
-    } catch {
-      return null
-    }
-  }
+  const git = makeGitOrNull(ROOT, { maxBuffer: 128 * 1024 * 1024 })
   const f = makePrefixFace(ROOT, face, git)
   const dashPaths = []
   for (const d of DASHBOARD_DIRS) {

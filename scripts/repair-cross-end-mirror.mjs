@@ -52,6 +52,7 @@ import {
   isRowComplete,
   readLanding,
   crossEndLandingFor,
+  makeStillLanded,
 } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
@@ -380,10 +381,7 @@ const refused = []
 // 本腿自己上一轮登记在账、工作树 blob 至今未动的路径 ⇒ 本轮视为已完成(既不重写,
 // 也不冒充「他席在飞」拒落 —— 那其实是本腿自己的产出在等收编)。
 const landedRead = landedOidMap()
-const stillLanded = (rel) => {
-  const oid = landedRead.map.get(rel)
-  return Boolean(oid) && worktreeBlobOid(rel) === oid
-}
+const stillLanded = makeStillLanded(landedRead, worktreeBlobOid)
 const writtenPaths = new Set()
 const skipLanded = []
 let landingInfo = { landing: 0 }

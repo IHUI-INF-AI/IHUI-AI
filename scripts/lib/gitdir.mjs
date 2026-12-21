@@ -175,6 +175,11 @@ export function resolveGitBin() {
   return null
 }
 
+/** 缓存后的 git 可执行文件解析出口(调用方直接复用，不再各套一层缓存壳)。 */
+export function gitBin() {
+  return resolveGitBin()
+}
+
 /** 已解析的 git 版本(未解析时为 null) */
 export function gitVersion() {
   return _GIT_VERSION

@@ -56,7 +56,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { catBatch } from './lib/face-reader.mjs'
+import { makeGitOrNull } from './lib/git-raw-factory.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SELF_REL = 'scripts/check-dead-script-refs.mjs'
@@ -443,13 +444,7 @@ export function resolveRef({ ref, file, lineText, col, lineHint, pkgDirs, headSe
 }
 
 // ─── 仓面读取 ───────────────────────────────────────────────────
-function gitOrNull(args) {
-  try {
-    return gitRaw(args, ROOT, { maxBuffer: 128 * 1024 * 1024 })
-  } catch {
-    return null
-  }
-}
+const gitOrNull = makeGitOrNull(ROOT, { maxBuffer: 128 * 1024 * 1024 })
 
 function splitZ(out) {
   return String(out).split('\u0000').filter(Boolean)

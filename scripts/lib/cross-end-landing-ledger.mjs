@@ -306,6 +306,14 @@ export function crossEndLandingFor({ leg, root = ROOT }) {
   }
 }
 
+/** 构造「本腿已登记且工作树 blob 未变」判定器(仍落账 = 本轮跳过重写)。 */
+export function makeStillLanded(landedRead, worktreeBlobOid) {
+  return (rel) => {
+    const oid = landedRead.map.get(rel)
+    return Boolean(oid) && worktreeBlobOid(rel) === oid
+  }
+}
+
 // ─── 写账本 ──────────────────────────────────────────────────────────────────
 
 /**

@@ -80,7 +80,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { resolveGitBin } from './lib/gitdir.mjs'
+import { gitBin } from './lib/gitdir.mjs'
+import { makeGitPathList, makeTrackedPaths } from './lib/git-paths.mjs'
+export { gitBin }
 import { catBatchBinary } from './lib/face-reader.mjs'
 // 配对判据的唯一实现(见头注"判据住在哪儿")。本文件只 re-export,不再各写一份正则。
 import { findMarkerPairs } from './lib/conflict-marker-triples.mjs'
@@ -116,13 +118,6 @@ const END_NEEDLE = Buffer.from('>>>>>>> ', 'latin1')
  */
 const ORPHAN_JUDGED_RE = /^(?:<{7}|>{7}) (?:ours|theirs|HEAD)\b/
 
-// ── git 派生:绝对路径候选解析(服务账户无 PATH 时 'git' 会失败)+ 强制 windowsHide(守门 52) ──
-let _gitBin = undefined
-export function gitBin() {
-  if (_gitBin === undefined) _gitBin = resolveGitBin()
-  return _gitBin
-}
-
 function git(args, opts = {}) {
   const bin = gitBin()
   if (!bin) throw new Error('git 可执行文件候选解析全部失败 —— 判据无法执行(按脚本异常处理)')
@@ -138,15 +133,7 @@ function git(args, opts = {}) {
   })
 }
 
-/**
- * 路径清单专用:git 输出的是 UTF-8 字节,Node 按 utf8 解码才不丢中文文件名
- * (用 encoding:'latin1' 会让非 ASCII 路径变成乱码,后续 `git show :<path>` 与 readFileSync
- * 双双取不到内容 → 该判的文件被当成"取不到"跳过 = 静默漏判)。
- */
-function gitPathList(args) {
-  const buf = git(args, { encoding: 'buffer', stdio: ['ignore', 'pipe', 'ignore'] })
-  return buf.toString('utf8')
-}
+const gitPathList = makeGitPathList(git)
 
 // ══════════════ 纯函数层(零副作用,经 __test__ 供 §22c 镜像测试直接 import) ══════════════
 
@@ -336,10 +323,7 @@ function readWorktreeFile(repoRoot, rel) {
   }
 }
 
-/** 全量模式的候选:git 跟踪文件(未跟踪内容不会被提交,不判)。 */
-export function trackedPaths(repoRoot) {
-  return gitPathList(['-C', repoRoot, 'ls-files', '-z']).split('\0').filter(Boolean)
-}
+export const trackedPaths = makeTrackedPaths(gitPathList)
 
 /**
  * rev 模式的候选:先按行首标记针定位含标记的 blob(-I = 跳二进制,-z = `rev\0path\0` 无歧义),

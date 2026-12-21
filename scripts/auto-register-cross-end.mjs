@@ -55,7 +55,7 @@ import { maskComments } from './lib/code-mask.mjs'
 // 本文件只负责取材(读哪一面)与落盘(写哪一面),不自己复算一遍判据。
 import { __test__ as portalPlanLib } from './lib/cross-end-portal-plan.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
+import { appendLanding, isRowComplete, readLanding, crossEndLandingFor, makeStillLanded } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
@@ -109,10 +109,7 @@ const TODAY = new Date().toISOString().slice(0, 10)
 // 轮首读账本(2026-11-03 立):本腿已登记、工作树 blob 至今未动的路径 = 本轮已完成,
 // 不重写、也不冒充「他席声明/在飞」拒落。账本读不到 ⇒ 照常全量尝试,只补 ledger=unjudged。
 const landedRead = landedOidMap()
-const stillLanded = (rel) => {
-  const oid = landedRead.map.get(rel)
-  return Boolean(oid) && worktreeBlobOid(rel) === oid
-}
+const stillLanded = makeStillLanded(landedRead, worktreeBlobOid)
 const writtenPaths = new Set()
 const skipLandedRows = []
 let landingInfo = { landing: 0 }

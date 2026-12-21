@@ -289,6 +289,19 @@ export function ownershipDirtyPathsDetailed({ root, pathspec = null } = {}) {
   return { ok: true, paths: parseOwnershipDirtyPaths(raw), reason: null }
 }
 
+/** 把调用方的 git 运行器包成 UTF-8 路径清单出口(中文路径不丢)。 */
+export function makeGitPathList(gitFn) {
+  return (args) => {
+    const buf = gitFn(args, { encoding: 'buffer', stdio: ['ignore', 'pipe', 'ignore'] })
+    return buf.toString('utf8')
+  }
+}
+
+/** 构造仓库已跟踪路径读取器(依赖路径清单出口)。 */
+export function makeTrackedPaths(gitPathList) {
+  return (repoRoot) => gitPathList(['-C', repoRoot, 'ls-files', '-z']).split('\0').filter(Boolean)
+}
+
 /** 三枚 lander 沿用的既有形态(Set | null,null = 未判定):上面那一份的薄适配,不另立判据。 */
 export function ownershipDirtyPaths(opts = {}) {
   const r = ownershipDirtyPathsDetailed(opts)

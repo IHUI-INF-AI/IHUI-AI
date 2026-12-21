@@ -46,7 +46,7 @@
  */
 import { makeBlobOidOf } from './lib/blob-oid.mjs'
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
-import { execFileSync } from 'node:child_process'
+import { makeWatermarkRunner } from './lib/watermark-runner.mjs'
 import { makeLandingKeys } from './lib/landing-keys.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -82,7 +82,6 @@ function maskCommentsEqualLen(src) {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const blobOidOf = makeBlobOidOf(ROOT)
-const WATERMARK = join(ROOT, 'scripts', 'watermark.mjs')
 const SRC_DIR = 'apps/miniapp-taro/src'
 const DERIVED_EXCLUDE = new Set(['apps/miniapp-taro/src/app.css'])
 
@@ -306,13 +305,7 @@ export function rewriteClassNameTokens(text, rev, opts = {}) {
   return { out, changes, samples, skipped }
 }
 
-function watermark(mode, file) {
-  execFileSync(process.execPath, [WATERMARK, mode, file], {
-    cwd: ROOT,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  })
-}
+const watermark = makeWatermarkRunner(ROOT)
 
 // ─── 写盘凭据账本(cross-end-landing-ledger 接线,2026-11-03 立)──────────────────
 // 治两条根因:R1 无凭据(写盘没留"谁写的、写成什么 blob",收编器无从正当收编)、

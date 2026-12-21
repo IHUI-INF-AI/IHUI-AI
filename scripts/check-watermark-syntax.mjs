@@ -59,7 +59,7 @@ import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { join, relative, basename, extname, resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
-import { resolveGitBin } from './lib/gitdir.mjs'
+import { gitBin } from './lib/gitdir.mjs'
 import { catBatchBinary } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -520,11 +520,6 @@ function isBinary(buf) {
 }
 
 // ---------- git 派生(绝对路径 + safe.directory + windowsHide + timeout + maxBuffer) ----------
-let _gitBin
-function gitBin() {
-  if (_gitBin === undefined) _gitBin = resolveGitBin()
-  return _gitBin
-}
 
 function gitOut(args, root, timeoutMs) {
   const bin = gitBin()
