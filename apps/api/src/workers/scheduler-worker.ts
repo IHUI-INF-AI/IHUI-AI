@@ -61,6 +61,7 @@ import { syncAihotResets } from '../jobs/aihot-resets-sync.js'
 import { runNewsEngineIngest } from '../services/news-engine.js'
 import { runNewsPipeline } from '../services/news-pipeline.js'
 import { runScheduledNewsIssues } from '../services/news-issues.js'
+import { pushNewsSourceWeeklyReportToAdminsOps } from '../services/news-source-weekly.js'
 import {
   externalDeliveryMissed,
   parseRemindChannels,
@@ -1105,6 +1106,42 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               /* 指标采集失败不影响业务 */
             }
             return result
+          }
+          case 'news-source-weekly-push': {
+            const locker = new DistributedLock(server.redis)
+            const weeklyLock = await locker.tryLock(
+              'news-source-weekly-push:mutex',
+              'scheduler-worker',
+              { ttlMs: 5 * 60 * 1000 },
+            )
+            if (!weeklyLock) {
+              server.log.info(
+                { jobId: job.id, jobName: name },
+                'news-source-weekly-push skipped: another push running',
+              )
+              return { skipped: true, reason: 'another-weekly-push-running' }
+            }
+            try {
+              const result = await pushNewsSourceWeeklyReportToAdminsOps()
+              server.log.info(
+                {
+                  weekKey: result.weekKey,
+                  recipients: result.recipients,
+                  pushed: result.pushed,
+                  skipped: result.skipped,
+                  failed: result.failed,
+                },
+                'news source weekly report pushed to admins',
+              )
+              try {
+                server.recordJobExecution(name, result.failed > 0 ? 'failed' : 'success')
+              } catch {
+                /* 指标采集失败不影响业务 */
+              }
+              return result
+            } finally {
+              await locker.release(weeklyLock.name, weeklyLock.token).catch(() => false)
+            }
           }
           case 'budget-alert-check': {
             const result = await checkBudgetAlerts(server)

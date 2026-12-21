@@ -54,6 +54,7 @@ export type ScheduledJobName =
   | 'news-engine-ingest'
   | 'news-engine-pipeline'
   | 'news-engine-issues'
+  | 'news-source-weekly-push'
   | 'budget-alert-check'
   | 'edu-arrear-remind-daily'
   | 'llm-call-log-purge-daily'
@@ -224,6 +225,12 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     name: 'news-engine-issues',
     pattern: '25 0 * * *',
     description: '自有信源引擎自动出刊：上一日日报、周一上一周周报、每月1日上一月月报（北京时间08:25）',
+  },
+  {
+    // BullMQ pattern 按 UTC 解析：UTC 周一 00:35 = 北京周一 08:35，错开自动出刊 08:25。
+    name: 'news-source-weekly-push',
+    pattern: '35 0 * * 1',
+    description: '信源周报推送：每周一给全部系统管理员发站内通知并同步微信总管（北京时间08:35，同周幂等）',
   },
   // P0-3e 预算告警扫描：每 30 分钟聚合 aiBudgets(scope='user') 用户的今日 token / 本月成本,
   // 命中 80% warning / 100% critical 阈值时通过 notificationQueue 推站内信 + sendEmail 发邮件,
