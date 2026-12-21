@@ -4,20 +4,17 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Rss, Send } from 'lucide-react'
-import {
-  newsEngineSourceTypeLabel,
-  type NewsEngineSource,
-  type NewsEngineSourceTier,
-} from '@ihui/shared/news'
+import type { NewsEngineSource, NewsEngineSourceTier } from '@ihui/shared/news'
 
-import { EngineTierBadge, formatEngineTime } from './NewsEngineBadges'
+import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
 
-const MODE_LABEL: Record<NewsEngineSource['participationMode'], string> = {
-  editorial: '进入精选',
-  hot_signal: '热度信号',
-  isolated: '隔离不公开',
+const MODE_KEYS: Record<NewsEngineSource['participationMode'], string> = {
+  editorial: 'sourceModeEditorial',
+  hot_signal: 'sourceModeHotSignal',
+  isolated: 'sourceModeIsolated',
 }
 
 function hostOf(url: string): string {
@@ -29,6 +26,8 @@ function hostOf(url: string): string {
 }
 
 function EngineSourceCard({ source }: { source: NewsEngineSource }) {
+  const t = useTranslations('aiNews')
+  const time = useEngineTime()
   const ok = source.status === 'active' && source.lastFetchStatus !== 'error'
   const isCrawlable =
     source.kind === 'rss' || source.kind === 'web_list' || source.kind === 'json_list'
@@ -66,7 +65,9 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
       <div className="flex flex-wrap items-center gap-1.5 text-caption">
         <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
           <KindIcon className="h-2.5 w-2.5" aria-hidden />
-          {newsEngineSourceTypeLabel(source.kind)}
+          {t.has(`newsEngine.sourceTypes.${source.kind}.label`)
+            ? t(`newsEngine.sourceTypes.${source.kind}.label`)
+            : source.kind}
         </span>
         <span
           className={cn(
@@ -76,35 +77,33 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
           )}
         >
-          {MODE_LABEL[source.participationMode]}
+          {t(`newsEngine.${MODE_KEYS[source.participationMode]}`)}
         </span>
       </div>
 
       <dl className="grid grid-cols-2 gap-2 text-caption">
         <div className="rounded-lg bg-muted/50 px-2 py-1.5">
-          <dt className="text-muted-foreground">已入库</dt>
+          <dt className="text-muted-foreground">{t('newsEngine.sourceIngested')}</dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
-            {source.itemCount} 条
+            {t('newsEngine.sourceItemsCount', { count: source.itemCount })}
           </dd>
         </div>
         <div className="rounded-lg bg-muted/50 px-2 py-1.5">
-          <dt className="text-muted-foreground">最近抓取</dt>
+          <dt className="text-muted-foreground">{t('newsEngine.sourceLastFetch')}</dt>
           <dd className="mt-0.5 font-medium text-foreground">
-            {formatEngineTime(source.lastFetchAt)}
+            {time.time(source.lastFetchAt)}
           </dd>
         </div>
       </dl>
 
       <p className="text-caption text-muted-foreground">
-        上轮抓到{' '}
-        <span className="font-semibold tabular-nums text-foreground">{source.lastFetchCount}</span>{' '}
-        条
+        {t('newsEngine.sourceLastFetchGot', { count: source.lastFetchCount })}
         {source.lastError ? (
           <span
             className="mt-1 block line-clamp-2 text-rose-600 dark:text-rose-300"
             title={source.lastError}
           >
-            失败原因：{source.lastError}
+            {t('newsEngine.sourceFailure', { error: source.lastError })}
           </span>
         ) : null}
       </p>
@@ -113,23 +112,24 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
 }
 
 export function NewsEngineSources({ sources }: { sources: NewsEngineSource[] }) {
+  const t = useTranslations('aiNews')
   const enabled = sources.filter((source) => source.enabled).length
   return (
-    <section aria-label="信源状态" className="space-y-2.5">
+    <section aria-label={t('newsEngine.sourcesAria')} className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">信源状态</h2>
-          <p className="text-caption text-muted-foreground">
-            主动抓取源与推送源统一管理；失败原因直接显示，下一轮调度自动重试
-          </p>
+          <h2 className="text-body font-semibold tracking-tight text-foreground">
+            {t('newsEngine.sourcesTitle')}
+          </h2>
+          <p className="text-caption text-muted-foreground">{t('newsEngine.sourcesDesc')}</p>
         </div>
         <span className="text-caption tabular-nums text-muted-foreground">
-          已启用 {enabled}/{sources.length}
+          {t('newsEngine.sourcesEnabled', { enabled, total: sources.length })}
         </span>
       </div>
       {sources.length === 0 ? (
         <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
-          还没有配置信源。下一次后台采集会自动写入默认公开信源。
+          {t('newsEngine.sourcesEmpty')}
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2.5">

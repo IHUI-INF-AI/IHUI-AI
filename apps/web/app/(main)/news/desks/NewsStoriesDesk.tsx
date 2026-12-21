@@ -1,11 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌​‍‍​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Layers, Search, X } from 'lucide-react'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
 import { Empty, PageShell } from '@/components/common'
@@ -18,20 +19,22 @@ import { formatNewsCompactDateTime as formatTime } from '../helpers'
 type StatusFilter = 'all' | 'active' | 'watching' | 'settled'
 type ArchiveSort = 'latest' | 'reports' | 'sources'
 
-const STATUS_OPTIONS: Array<{ key: StatusFilter; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'active', label: '发酵中' },
-  { key: 'watching', label: '观察中' },
-  { key: 'settled', label: '已平息' },
+const STATUS_OPTIONS: Array<{ key: StatusFilter; labelKey: string }> = [
+  { key: 'all', labelKey: 'statusAll' },
+  { key: 'active', labelKey: 'statusActive' },
+  { key: 'watching', labelKey: 'statusWatching' },
+  { key: 'settled', labelKey: 'statusSettled' },
 ]
 
-const SORT_OPTIONS: Array<{ key: ArchiveSort; label: string }> = [
-  { key: 'latest', label: '最新更新' },
-  { key: 'reports', label: '报道最多' },
-  { key: 'sources', label: '信源最广' },
+const SORT_OPTIONS: Array<{ key: ArchiveSort; labelKey: string }> = [
+  { key: 'latest', labelKey: 'sortLatest' },
+  { key: 'reports', labelKey: 'sortReports' },
+  { key: 'sources', labelKey: 'sortSources' },
 ]
 
 export function NewsStoriesDesk() {
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<StatusFilter>('all')
   const [topic, setTopic] = useState('')
@@ -100,6 +103,10 @@ export function NewsStoriesDesk() {
   }
 
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
+  const topicLabel = (slug: string, fallback: string) => {
+    const key = `newsTopics.topicLabels.${slug}`
+    return t.has(key) ? t(key) : fallback
+  }
 
   return (
     <PageShell
@@ -113,10 +120,8 @@ export function NewsStoriesDesk() {
             <Layers className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h1 className="text-title font-semibold tracking-tight">AI 事件库</h1>
-            <p className="text-caption text-muted-foreground">
-              全量 AI 事件档案 · 按状态、主题与关键词检索，支持报道量 / 信源量排序
-            </p>
+            <h1 className="text-title font-semibold tracking-tight">{t('newsStories.title')}</h1>
+            <p className="text-caption text-muted-foreground">{t('newsStories.subtitle')}</p>
           </div>
         </div>
         <NewsDeskNav />
@@ -133,14 +138,14 @@ export function NewsStoriesDesk() {
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="搜索事件标题、摘要或主题…"
-              aria-label="搜索事件"
+              placeholder={t('newsStories.searchPlaceholder')}
+              aria-label={t('newsStories.searchAria')}
               className="h-10 w-full rounded-md bg-muted/60 pl-10 pr-10 text-body-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-line-focus"
             />
             {searchInput && (
               <button
                 type="button"
-                aria-label="清空搜索"
+                aria-label={t('newsStories.clearSearch')}
                 onClick={() => setSearchInput('')}
                 className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
@@ -148,7 +153,7 @@ export function NewsStoriesDesk() {
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="事件排序">
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t('newsStories.sortAria')}>
             {SORT_OPTIONS.map((item) => {
               const active = sort === item.key
               return (
@@ -164,14 +169,14 @@ export function NewsStoriesDesk() {
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
-                  {item.label}
+                  {t(`newsStories.${item.labelKey}`)}
                 </button>
               )
             })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="事件状态筛选">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('newsStories.statusAria')}>
           {STATUS_OPTIONS.map((item) => {
             const active = status === item.key
             return (
@@ -187,7 +192,7 @@ export function NewsStoriesDesk() {
                     : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                 )}
               >
-                {item.label}
+                {t(`newsStories.${item.labelKey}`)}
                 <span
                   className={cn(
                     'tabular-nums',
@@ -205,7 +210,7 @@ export function NewsStoriesDesk() {
               onClick={resetFilters}
               className="ml-1 rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/10"
             >
-              清空筛选
+              {t('newsStories.clearFilters')}
             </button>
           )}
         </div>
@@ -214,9 +219,11 @@ export function NewsStoriesDesk() {
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
-            aria-label="事件主题筛选"
+            aria-label={t('newsStories.topicAria')}
           >
-            <span className="mr-0.5 text-caption text-muted-foreground">热门主题</span>
+            <span className="mr-0.5 text-caption text-muted-foreground">
+              {t('newsStories.hotTopics')}
+            </span>
             {topicChips.map((item) => {
               const active = topic === item.slug
               return (
@@ -232,7 +239,7 @@ export function NewsStoriesDesk() {
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
-                  {item.name}
+                  {topicLabel(item.slug, item.name)}
                   {item.count > 0 && (
                     <span
                       className={cn(
@@ -252,31 +259,41 @@ export function NewsStoriesDesk() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption text-muted-foreground">
         <span>
-          全量档案 {statusCounts.all} 个事件
-          {data.meta.syncedAt ? ` · 快照更新于 ${formatTime(data.meta.syncedAt)}` : ''}
-          {archive.isFetching && !showInitialSkeleton ? ' · 更新中…' : ''}
+          {t('newsStories.archiveCount', { count: statusCounts.all })}
+          {data.meta.syncedAt
+            ? t('newsStories.snapshotUpdated', { time: formatTime(data.meta.syncedAt, locale) })
+            : ''}
+          {archive.isFetching && !showInitialSkeleton ? t('newsStories.updating') : ''}
         </span>
         <Link href="/news/hot" className="font-medium text-foreground hover:text-primary">
-          看 48 小时热点榜 →
+          {t('newsStories.hotLink')}
         </Link>
       </div>
 
       {showInitialSkeleton ? (
-        <div className="space-y-2.5" role="status" aria-label="事件库加载中">
+        <div className="space-y-2.5" role="status" aria-label={t('newsStories.loadingAria')}>
           {[0, 1, 2, 3, 4].map((item) => (
             <div key={item} className="h-28 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
       ) : archive.error && data.entries.length === 0 ? (
-        <ErrorState message={archive.error} onRetry={archive.refresh} retryLabel="重试" />
+        <ErrorState
+          message={archive.error}
+          onRetry={archive.refresh}
+          retryLabel={t('newsStories.retry')}
+        />
       ) : data.entries.length === 0 ? (
         <Empty
           icon={Layers}
-          title={hasActiveFilter ? '没有匹配的事件' : '事件库暂无档案'}
+          title={
+            hasActiveFilter
+              ? t('newsStories.emptyFilteredTitle')
+              : t('newsStories.emptyNoneTitle')
+          }
           description={
             hasActiveFilter
-              ? '换个关键词或切回全部状态试试。'
-              : '等待下一轮同步后即可浏览全量事件。'
+              ? t('newsStories.emptyFilteredDesc')
+              : t('newsStories.emptyNoneDesc')
           }
         />
       ) : (
@@ -290,7 +307,7 @@ export function NewsStoriesDesk() {
       {data.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption text-muted-foreground">
           <span>
-            第 {shownPage} / {pageCount} 页 · 当前筛选共 {data.total} 个事件
+            {t('newsStories.pageInfo', { page: shownPage, pages: pageCount, total: data.total })}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -299,7 +316,7 @@ export function NewsStoriesDesk() {
               onClick={() => setPage(1)}
               className="rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              首页
+              {t('newsStories.first')}
             </button>
             <button
               type="button"
@@ -308,7 +325,7 @@ export function NewsStoriesDesk() {
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-              上一页
+              {t('newsStories.prev')}
             </button>
             <button
               type="button"
@@ -316,7 +333,7 @@ export function NewsStoriesDesk() {
               onClick={() => setPage(Math.min(pageCount, shownPage + 1))}
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              下一页
+              {t('newsStories.next')}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </button>
             <button
@@ -325,7 +342,7 @@ export function NewsStoriesDesk() {
               onClick={() => setPage(pageCount)}
               className="rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              末页
+              {t('newsStories.last')}
             </button>
           </div>
         </div>
@@ -333,3 +350,4 @@ export function NewsStoriesDesk() {
     </PageShell>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

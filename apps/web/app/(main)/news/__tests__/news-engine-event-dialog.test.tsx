@@ -4,10 +4,27 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { NewsEngineCluster } from '@ihui/shared/news'
 
 import { NewsEngineEventDialog } from '../desks/NewsEngineEventDialog'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderDialog(cluster: NewsEngineCluster) {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsEngineEventDialog cluster={cluster} onOpenChange={() => {}} />
+    </NextIntlClientProvider>,
+  )
+}
 
 function sampleCluster(): NewsEngineCluster {
   const item = (
@@ -109,7 +126,7 @@ afterEach(() => {
 
 describe('NewsEngineEventDialog', () => {
   it('展示事件情报室摘要、多源覆盖与信源视角，并支持时间线倒序切换', () => {
-    render(<NewsEngineEventDialog cluster={sampleCluster()} onOpenChange={() => {}} />)
+    renderDialog(sampleCluster())
 
     expect(screen.getByRole('heading', { name: '事件情报室' })).toBeTruthy()
     expect(screen.getByText(/共有 4 家独立信源发布 4 篇报道/)).toBeTruthy()
@@ -140,7 +157,7 @@ describe('NewsEngineEventDialog', () => {
       configurable: true,
       value: { writeText },
     })
-    render(<NewsEngineEventDialog cluster={sampleCluster()} onOpenChange={() => {}} />)
+    renderDialog(sampleCluster())
 
     fireEvent.click(screen.getByRole('button', { name: '复制事件简报' }))
     expect(await screen.findByText('已复制事件简报 Markdown')).toBeTruthy()

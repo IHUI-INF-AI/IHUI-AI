@@ -13,36 +13,42 @@ export function fmtDate(v?: string | null): string {
 }
 
 /** 资讯列表/详情通用的中文月日 + 时分展示；非法时间保留原文，空值返回空串。 */
-export function formatNewsDateTime(iso: string | null | undefined): string {
+export function formatNewsDateTime(
+  iso: string | null | undefined,
+  locale = 'zh-CN',
+): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   try {
-    return createDateFormatter('zh-CN', 'monthLongDayTime24').format(date)
+    return createDateFormatter(locale, 'monthLongDayTime24').format(date)
   } catch {
     return iso
   }
 }
 
-/** 资讯热榜/事件脉络通用的紧凑中文月日 + 时分展示；空值或非法时间返回空串。 */
-export function formatNewsCompactDateTime(iso: string | null | undefined): string {
+/** 资讯热榜/事件脉络通用的紧凑月日 + 时分展示；空值或非法时间返回空串。 */
+export function formatNewsCompactDateTime(
+  iso: string | null | undefined,
+  locale = 'zh-CN',
+): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return createDateFormatter('zh-CN', 'monthNumericDayTime24').format(date)
+    return createDateFormatter(locale, 'monthNumericDayTime24').format(date)
   } catch {
     return iso
   }
 }
 
 /** 资讯卡片通用的 24 小时制时分展示；空值或非法时间返回空串。 */
-export function formatNewsClock(iso: string | null | undefined): string {
+export function formatNewsClock(iso: string | null | undefined, locale = 'zh-CN'): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return createDateFormatter('zh-CN', 'hourMinute24').format(date)
+    return createDateFormatter(locale, 'hourMinute24').format(date)
   } catch {
     return date.toLocaleTimeString()
   }

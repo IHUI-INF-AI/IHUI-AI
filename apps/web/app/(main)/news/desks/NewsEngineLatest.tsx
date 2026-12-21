@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { CheckCircle2, CircleDashed, ExternalLink } from 'lucide-react'
 import type { NewsEngineItem, NewsEngineSource } from '@ihui/shared/news'
 
-import { EngineTierBadge, formatEngineDate } from './NewsEngineBadges'
+import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 12
@@ -20,6 +21,8 @@ export function NewsEngineLatest({
   items: NewsEngineItem[]
   sources: NewsEngineSource[]
 }) {
+  const t = useTranslations('aiNews')
+  const time = useEngineTime()
   const [filter, setFilter] = React.useState<'all' | 'selected'>('all')
   const [sourceId, setSourceId] = React.useState('all')
   const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE)
@@ -47,24 +50,29 @@ export function NewsEngineLatest({
   const visible = filtered.slice(0, visibleCount)
 
   return (
-    <section aria-label="最新入库条目" className="space-y-2.5">
+    <section aria-label={t('newsEngine.latestAria')} className="space-y-2.5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">最新入库</h2>
-          <p className="text-caption text-muted-foreground">
-            每条都保留信源级别、透明评分与入选理由；评分达到各自档位精选线才标记为精选
-          </p>
+          <h2 className="text-body font-semibold tracking-tight text-foreground">
+            {t('newsEngine.latestTitle')}
+          </h2>
+          <p className="text-caption text-muted-foreground">{t('newsEngine.latestDesc')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="条目筛选"
+            aria-label={t('newsEngine.latestFilterAria')}
             className="flex items-center rounded-lg bg-muted/60 p-0.5"
           >
             {(
               [
-                ['all', `全部 ${items.length}`],
-                ['selected', `精选 ${items.filter((item) => item.selected).length}`],
+                ['all', t('newsEngine.latestFilterAll', { count: items.length })],
+                [
+                  'selected',
+                  t('newsEngine.latestFilterSelected', {
+                    count: items.filter((item) => item.selected).length,
+                  }),
+                ],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -84,12 +92,12 @@ export function NewsEngineLatest({
             ))}
           </div>
           <select
-            aria-label="按信源筛选"
+            aria-label={t('newsEngine.latestSourceAria')}
             value={sourceId}
             onChange={(event) => setSourceId(event.target.value)}
             className="h-8 rounded-lg bg-muted/60 px-2.5 text-caption font-medium text-foreground outline-none focus:outline-2 focus:outline-line-focus"
           >
-            <option value="all">全部信源</option>
+            <option value="all">{t('newsEngine.latestAllSources')}</option>
             {sourceOptions.map((source) => (
               <option key={source.id} value={source.id}>
                 {source.name}（{source.count}）
@@ -101,7 +109,7 @@ export function NewsEngineLatest({
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
-          当前筛选条件下没有条目。
+          {t('newsEngine.latestEmpty')}
         </div>
       ) : (
         <>
@@ -115,7 +123,7 @@ export function NewsEngineLatest({
                   <span className="font-semibold text-foreground">{item.sourceName}</span>
                   <EngineTierBadge tier={item.sourceTier} />
                   <span className="ml-auto text-muted-foreground">
-                    {formatEngineDate(item.publishedAt || item.fetchedAt)}
+                    {time.date(item.publishedAt || item.fetchedAt)}
                   </span>
                 </div>
                 <h3 className="text-body-sm font-semibold leading-snug tracking-tight text-foreground">
@@ -142,7 +150,8 @@ export function NewsEngineLatest({
                     ) : (
                       <CircleDashed className="h-3 w-3" aria-hidden />
                     )}
-                    {item.selected ? '精选' : '动态池'} · {item.score} 分
+                    {item.selected ? t('newsEngine.latestSelected') : t('newsEngine.latestPool')} ·{' '}
+                    {t('newsEngine.clusterScore', { score: item.score })}
                   </span>
                   <span
                     className="min-w-0 flex-1 truncate text-muted-foreground"
@@ -154,7 +163,7 @@ export function NewsEngineLatest({
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`打开原文：${item.title}`}
+                    aria-label={t('newsEngine.latestOpenAria', { title: item.title })}
                     className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden />
@@ -169,8 +178,10 @@ export function NewsEngineLatest({
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
               className="inline-flex h-8 items-center rounded-lg bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
-              再显示 {Math.min(PAGE_SIZE, filtered.length - visibleCount)} 条（剩余{' '}
-              {filtered.length - visibleCount} 条）
+              {t('newsEngine.latestShowMore', {
+                shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),
+                remaining: filtered.length - visibleCount,
+              })}
             </button>
           ) : null}
         </>

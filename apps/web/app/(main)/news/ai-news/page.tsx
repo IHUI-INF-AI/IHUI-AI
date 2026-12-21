@@ -14,6 +14,7 @@ import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { readPreferredLocale } from '@/lib/localized-meta'
+import { getNewsDeskMeta } from '../desk-meta'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotDesk } from '../desks/NewsHotDesk'
@@ -33,71 +34,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
+  const locale = await readPreferredLocale()
   // /news/hot、/news/daily、/news/leaderboard、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
-  // 不能所有子频道都继承情报台标题。
-  if (desk === 'hot') {
+  // 不能所有子频道都继承情报台标题；服务端 i18n 固定 zh-CN，子频道标题按 cookie 语言直出。
+  const deskMeta = desk ? getNewsDeskMeta(locale, desk) : null
+  if (deskMeta) {
     return {
-      title: 'AI 热点事件榜 — 智汇 AI',
-      description: '过去 48 小时 AI 圈讨论最多的事件排行、多源报道与完整事件脉络。',
-    }
-  }
-  if (desk === 'topics') {
-    return {
-      title: 'AI 主题总览 — 智汇 AI',
-      description:
-        '按 AI 公司、技术方向与内容类型浏览 44 个主题，查看近 30 天资讯量、升温趋势与最新文章。',
-    }
-  }
-  if (desk === 'daily') {
-    return {
-      title: 'AI 日报 · 周报 · 月报 — 智汇 AI',
-      description: 'AI 自动汇总每日、每周、每月重要情报，支持往期归档查阅与全文复制。',
-    }
-  }
-  if (desk === 'subscriptions') {
-    return {
-      title: 'AI 订阅中心 — 多格式订阅与 OPML 2.0 一键导入 | 智汇 AI',
-      description:
-        '6 个内容流与 44 个主题流全部支持 Atom、RSS 与 JSON Feed，附 OPML 2.0 全量包一次导入任意阅读器。',
-    }
-  }
-  if (desk === 'sources') {
-    return {
-      title: '自有信源雷达 — 透明评分与事件聚簇 | 智汇 AI',
-      description:
-        '公开信源直连采集、透明规则评分、事件聚簇与独立来源热度，全部由自有引擎实时计算。',
-    }
-  }
-  if (desk === 'stories') {
-    return {
-      title: 'AI 事件库 — 全量事件档案检索 | 智汇 AI',
-      description:
-        '全量 AI 事件档案，支持按发酵中/观察中/已平息、主题与关键词检索，按报道量与信源量排序。',
-    }
-  }
-  if (desk === 'story') {
-    return {
-      title: 'AI 热点事件脉络 — 智汇 AI',
-      description: '同一事件的 AI 综述、多源报道时间线与站内相关文章。',
-    }
-  }
-  if (desk === 'leaderboard') {
-    return {
-      title: 'AI 模型榜 — 大模型 Arena 评分与性价比排行 | 智汇 AI',
-      description:
-        '主流大模型 Arena 综合评分、API 价格与能力对比，按性价比和能力维度查看当前排行榜。',
-    }
-  }
-  if (desk === 'reset') {
-    return {
-      title: 'AI 额度重置监控 — Codex / Antigravity / Claude / Grok Bot / MiniMax 日历 | 智汇 AI',
-      description:
-        '五家 AI 编程与对话服务的额度重置与重置卡动态：90 天统计、月历、待生效预告、按历史间隔推算的下次窗口、原帖与 Agent 接口 / Atom 订阅。',
+      title: { absolute: deskMeta.title },
+      description: deskMeta.description,
     }
   }
   const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
-  const locale = await readPreferredLocale()
   if (locale !== 'zh') {
     const AIR_NEWS_META = {
       'zh-TW': {

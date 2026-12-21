@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Minus, Radio, Sparkles, TrendingDown, TrendingUp } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import {
@@ -32,6 +33,7 @@ function ParticipantStack({
   participants?: NewsHotParticipant[]
   total?: number
 }) {
+  const ht = useTranslations('aiNews')
   const list = (participants ?? []).filter((p) => Boolean(p.name)).slice(0, 5)
   const fallbackCount = (participants ?? []).length
   const count =
@@ -46,7 +48,7 @@ function ParticipantStack({
           {list.map((p, index) => (
             <span
               key={`${p.sourceId || p.name}-${index}`}
-              title={`${p.name}${p.kind === 'editorial' ? ' · 媒体/编辑' : p.kind === 'signal' ? ' · 一手信号' : ''}`}
+              title={`${p.name}${p.kind === 'editorial' ? ht('newsHot.kindEditorial') : p.kind === 'signal' ? ht('newsHot.kindSignal') : ''}`}
               className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-md border border-line-inverse bg-muted text-[10px] font-semibold text-muted-foreground"
             >
               {p.iconUrl ? (
@@ -67,7 +69,7 @@ function ParticipantStack({
       )}
       {count > 0 && (
         <span className={cn('text-caption text-muted-foreground', list.length > 0 && 'ml-1.5')}>
-          {count} 参与
+          {ht('newsHot.participants', { count })}
         </span>
       )}
     </span>
@@ -75,8 +77,19 @@ function ParticipantStack({
 }
 
 function TrendPill({ topic }: { topic: NewsHotTopic }) {
+  const ht = useTranslations('aiNews')
   const view = newsHotTopicTrendView(topic)
   if (!view) return null
+  const badges = topic.badges ?? []
+  const labelKey = badges.includes('surge')
+    ? 'trendSurge'
+    : badges.includes('new') || topic.trend === 'new'
+      ? 'trendNew'
+      : badges.includes('rising') || topic.trend === 'up'
+        ? 'trendRising'
+        : topic.trend === 'down'
+          ? 'trendDown'
+          : 'trendFlat'
   const tone =
     view.tone === 'up'
       ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
@@ -101,7 +114,7 @@ function TrendPill({ topic }: { topic: NewsHotTopic }) {
       )}
     >
       <Icon className="h-3 w-3" aria-hidden />
-      {view.label}
+      {ht(`newsHot.${labelKey}`)}
       {view.pctText && <span className="tabular-nums">{view.pctText}</span>}
     </span>
   )
@@ -127,6 +140,8 @@ interface Props {
 
 /** 热点事件卡片：featured 用于前 3 名展开视图，compact 用于 4–10 名高密度视图。 */
 export function NewsHotCard({ topic, variant = 'featured' }: Props) {
+  const ht = useTranslations('aiNews')
+  const locale = useLocale()
   const rank = topic.rank
   const heat = newsHotTopicDisplayHeat(topic)
   const spark = topic.spark ?? []
@@ -162,24 +177,27 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                       : 'text-sky-600 dark:text-sky-400',
                   )}
                 >
-                  6h {sparkPct > 0 ? '+' : ''}
-                  {sparkPct}%
+                  {ht('newsHot.last6h', {
+                    pct: `${sparkPct > 0 ? '+' : ''}${sparkPct}%`,
+                  })}
                 </span>
               )}
               <span className="inline-flex items-center gap-1">
                 <Radio className="h-3 w-3" aria-hidden />
-                {topic.sourceCount} 源
+                {ht('newsHot.sourceCount', { count: topic.sourceCount })}
               </span>
               <ParticipantStack participants={topic.participants} total={topic.participantCount} />
               {coverage > 0 && (
                 <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                  站内已收录 {coverage} 篇
+                  {ht('newsHot.coveredCount', { count: coverage })}
                 </span>
               )}
             </div>
             {topic.latestTitle && (
               <p className="mt-1.5 truncate text-caption text-muted-foreground">
-                <span className="font-medium text-foreground/75">最新进展：</span>
+                <span className="font-medium text-foreground/75">
+                  {ht('newsHot.latestProgressColon')}
+                </span>
                 {topic.latestTitle}
               </p>
             )}
@@ -208,7 +226,9 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
           )}
           {topic.latestTitle && (
             <p className="mt-2 line-clamp-1 rounded-lg bg-muted/50 px-2.5 py-1.5 text-caption text-foreground/80">
-              <span className="font-semibold text-foreground/70">最新进展</span>
+              <span className="font-semibold text-foreground/70">
+                {ht('newsHot.latestProgress')}
+              </span>
               <span className="mx-1.5 text-muted-foreground">·</span>
               {topic.latestTitle}
             </p>
@@ -216,7 +236,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
               <Flame className="h-3.5 w-3.5" aria-hidden />
-              热度 {formatNewsHeat(heat)}
+              {ht('newsHot.heat', { value: formatNewsHeat(heat) })}
             </span>
             {spark.length > 0 && <NewsSparkline values={spark} width={108} height={30} />}
             {sparkPct !== null && (
@@ -228,23 +248,28 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                     : 'text-sky-600 dark:text-sky-400',
                 )}
               >
-                近 6 小时 {sparkPct > 0 ? '+' : ''}
-                {sparkPct}%
+                {ht('newsHot.last6h', {
+                  pct: `${sparkPct > 0 ? '+' : ''}${sparkPct}%`,
+                })}
               </span>
             )}
             <span className="inline-flex items-center gap-1">
               <Radio className="h-3.5 w-3.5" aria-hidden />
-              {topic.sourceCount} 家信源
+              {ht('newsHot.sourceCountLong', { count: topic.sourceCount })}
             </span>
             {coverage > 0 && (
               <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                站内已收录 {coverage} 篇
-                {topic.coverageSources ? ` · ${topic.coverageSources} 家` : ''}
+                {topic.coverageSources
+                  ? ht('newsHot.coveredCountLong', {
+                      count: coverage,
+                      sources: topic.coverageSources,
+                    })
+                  : ht('newsHot.coveredCount', { count: coverage })}
               </span>
             )}
             {topic.latestAt && (
               <span className="inline-flex items-center gap-1" suppressHydrationWarning>
-                {formatTime(topic.latestAt)}
+                {formatTime(topic.latestAt, locale)}
               </span>
             )}
           </div>
@@ -255,7 +280,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                 href={storyHref}
                 className="inline-flex items-center gap-1 font-medium text-foreground hover:text-primary"
               >
-                事件脉络
+                {ht('newsHot.storyTimeline')}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
               {topic.articleId && (
@@ -263,7 +288,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                   href={`/news/${topic.articleId}`}
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  站内阅读
+                  {ht('newsHot.readOnSite')}
                 </Link>
               )}
               {topic.originalUrl && (
@@ -273,7 +298,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                 >
-                  原文
+                  {ht('newsHot.original')}
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </a>
               )}

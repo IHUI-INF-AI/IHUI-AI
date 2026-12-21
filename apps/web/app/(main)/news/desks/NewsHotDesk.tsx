@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
 import { useNewsIntelligence } from '@ihui/shared/hooks/use-news-intelligence'
@@ -13,6 +14,7 @@ import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsHotBoard } from '../NewsHotBoard'
 
 export function NewsHotDesk() {
+  const t = useTranslations('aiNews')
   const desk = useNewsIntelligence()
   return (
     <PageShell
@@ -26,10 +28,8 @@ export function NewsHotDesk() {
             <Flame className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h1 className="text-title font-semibold tracking-tight">AI 热点事件</h1>
-            <p className="text-caption text-muted-foreground">
-              48 小时热度榜 · 热力值、涨跌趋势、24 小时曲线、参与者与最新进展一屏看清
-            </p>
+            <h1 className="text-title font-semibold tracking-tight">{t('newsHot.pageTitle')}</h1>
+            <p className="text-caption text-muted-foreground">{t('newsHot.pageSubtitle')}</p>
           </div>
         </div>
         <NewsDeskNav />
@@ -48,7 +48,7 @@ export function NewsHotDesk() {
           href="/news/stories"
           className="inline-flex items-center gap-1 text-caption font-medium text-foreground transition-colors hover:text-primary"
         >
-          查看全量 AI 事件库
+          {t('newsHot.viewAllStories')}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
         <Link
@@ -56,7 +56,7 @@ export function NewsHotDesk() {
           className="inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          去情报台浏览全部资讯
+          {t('newsHot.backToFeed')}
         </Link>
       </div>
     </PageShell>

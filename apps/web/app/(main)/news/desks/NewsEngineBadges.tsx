@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import type { NewsEngineCluster, NewsEngineSourceTier } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 
@@ -13,10 +14,10 @@ const TIER_STYLE: Record<NewsEngineSourceTier, string> = {
   T2: 'bg-muted text-muted-foreground',
 }
 
-const TIER_LABEL: Record<NewsEngineSourceTier, string> = {
-  T1: 'T1 一手',
-  T1_5: 'T1.5 准官方',
-  T2: 'T2 行业',
+const TIER_LABEL_KEYS: Record<NewsEngineSourceTier, string> = {
+  T1: 'badgeT1',
+  T1_5: 'badgeT15',
+  T2: 'badgeT2',
 }
 
 export function EngineTierBadge({
@@ -26,6 +27,7 @@ export function EngineTierBadge({
   tier: NewsEngineSourceTier
   className?: string
 }) {
+  const t = useTranslations('aiNews')
   return (
     <span
       className={cn(
@@ -34,7 +36,7 @@ export function EngineTierBadge({
         className,
       )}
     >
-      {TIER_LABEL[tier]}
+      {t(`newsEngine.${TIER_LABEL_KEYS[tier]}`)}
     </span>
   )
 }
@@ -46,6 +48,13 @@ const HEAT_STYLE: Record<NewsEngineCluster['heatLabel'], string> = {
   平稳: 'bg-muted text-muted-foreground',
 }
 
+const HEAT_LABEL_KEYS: Record<NewsEngineCluster['heatLabel'], string> = {
+  爆发: 'badgeHeatBurst',
+  升温: 'badgeHeatRising',
+  新晋: 'badgeHeatNew',
+  平稳: 'badgeHeatSteady',
+}
+
 export function EngineHeatBadge({
   label,
   hotness,
@@ -53,6 +62,7 @@ export function EngineHeatBadge({
   label: NewsEngineCluster['heatLabel']
   hotness: number
 }) {
+  const t = useTranslations('aiNews')
   return (
     <span
       className={cn(
@@ -60,17 +70,50 @@ export function EngineHeatBadge({
         HEAT_STYLE[label],
       )}
     >
-      <span>{label}</span>
-      <span className="opacity-70">热度 {hotness}</span>
+      <span>{t(`newsEngine.${HEAT_LABEL_KEYS[label]}`)}</span>
+      <span className="opacity-70">
+        {t('newsEngine.badgeHeatValue', { value: hotness })}
+      </span>
     </span>
   )
 }
 
-export function formatEngineTime(value: string | null | undefined): string {
+/** 本地化时间展示：沿用引擎日期算法，文案跟随当前语言。 */
+export function useEngineTime() {
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
+  const time = (value: string | null | undefined): string => {
+    if (!value) return t('newsEngine.timeNever')
+    const ms = Date.parse(value)
+    if (!Number.isFinite(ms)) return value
+    return formatEngineTime(value, locale)
+  }
+  const date = (value: string | null | undefined): string => {
+    if (!value) return t('newsEngine.timeUnknown')
+    const ms = Date.parse(value)
+    if (!Number.isFinite(ms)) return value
+    const diffMinutes = Math.round((Date.now() - ms) / 60_000)
+    if (diffMinutes >= 0 && diffMinutes < 1) return t('newsEngine.timeJustNow')
+    if (diffMinutes >= 1 && diffMinutes < 60) {
+      return t('newsEngine.timeMinutesAgo', { count: diffMinutes })
+    }
+    const diffHours = Math.round(diffMinutes / 60)
+    if (diffHours >= 1 && diffHours < 24) {
+      return t('newsEngine.timeHoursAgo', { count: diffHours })
+    }
+    return formatEngineTime(value, locale)
+  }
+  return { time, date }
+}
+
+export function formatEngineTime(
+  value: string | null | undefined,
+  locale = 'zh-CN',
+): string {
   if (!value) return '尚未采集'
   const ms = Date.parse(value)
   if (!Number.isFinite(ms)) return value
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(locale, {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',

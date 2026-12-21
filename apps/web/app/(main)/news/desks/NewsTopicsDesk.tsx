@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Compass, Search } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import {
@@ -21,9 +22,9 @@ import { cn } from '@/lib/utils'
 const RANGE_OPTIONS = [7, 14, 30] as const
 type TopicRangeDays = (typeof RANGE_OPTIONS)[number]
 const SORT_OPTIONS = [
-  { value: 'hot', label: '最热' },
-  { value: 'rising', label: '升温最快' },
-  { value: 'latest', label: '最新' },
+  { value: 'hot', labelKey: 'sortHot' },
+  { value: 'rising', labelKey: 'sortRising' },
+  { value: 'latest', labelKey: 'sortLatest' },
 ] as const
 type TopicSort = (typeof SORT_OPTIONS)[number]['value']
 
@@ -52,6 +53,7 @@ function compareTopics(
 }
 
 export function NewsTopicsDesk() {
+  const t = useTranslations('aiNews')
   const [groupFilter, setGroupFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
   const [rangeDays, setRangeDays] = React.useState<TopicRangeDays>(30)
@@ -62,6 +64,35 @@ export function NewsTopicsDesk() {
   } | null>(null)
   const { data, isLoading, error, refresh } = useNewsTrends(rangeDays)
 
+  const topicLabel = React.useCallback(
+    (slug: string, fallback: string) => {
+      const key = `newsTopics.topicLabels.${slug}`
+      return t.has(key) ? t(key) : fallback
+    },
+    [t],
+  )
+  const groupLabel = (id: string, fallback: string) => {
+    const key =
+      id === 'companies'
+        ? 'subscriptionTopics.groupCompanies'
+        : id === 'directions'
+          ? 'subscriptionTopics.groupDirections'
+          : id === 'formats'
+            ? 'subscriptionTopics.groupFormats'
+            : ''
+    return key && t.has(key) ? t(key) : fallback
+  }
+  const groupDescription = (id: string, fallback: string) => {
+    const key =
+      id === 'companies'
+        ? 'subscriptionTopics.groupCompaniesDesc'
+        : id === 'directions'
+          ? 'subscriptionTopics.groupDirectionsDesc'
+          : id === 'formats'
+            ? 'subscriptionTopics.groupFormatsDesc'
+            : ''
+    return key && t.has(key) ? t(key) : fallback
+  }
   const catalogBySlug = React.useMemo(
     () => new Map(data.topicCatalog.map((topic) => [topic.slug, topic])),
     [data.topicCatalog],
@@ -72,6 +103,7 @@ export function NewsTopicsDesk() {
       NEWS_TOPIC_GROUPS.filter((group) => groupFilter === 'all' || group.id === groupFilter)
         .map((group) => {
           const topics = group.topics
+            .map((topic) => ({ ...topic, label: topicLabel(topic.slug, topic.label) }))
             .filter((topic) => {
               if (!keyword) return true
               return (
@@ -82,7 +114,7 @@ export function NewsTopicsDesk() {
             })
             .map<NewsTrendCatalogTopic>((topic) => {
               const existing = catalogBySlug.get(topic.slug)
-              if (existing) return existing
+              if (existing) return { ...existing, label: topic.label }
               const dailyCounts = Array.from({ length: rangeDays }, () => 0)
               return {
                 slug: topic.slug,
@@ -91,17 +123,22 @@ export function NewsTopicsDesk() {
                 previousCount: 0,
                 delta: 0,
                 groupId: group.id,
-                groupLabel: group.label,
+                groupLabel: groupLabel(group.id, group.label),
                 latest: null,
                 dailyCounts,
                 momentum: buildTopicMomentum(dailyCounts),
               }
             })
             .sort((a, b) => compareTopics(a, b, sort))
-          return { ...group, topics }
+          return {
+            ...group,
+            label: groupLabel(group.id, group.label),
+            description: groupDescription(group.id, group.description),
+            topics,
+          }
         })
         .filter((group) => group.topics.length > 0),
-    [catalogBySlug, groupFilter, keyword, rangeDays, sort],
+    [catalogBySlug, groupFilter, keyword, rangeDays, sort, t],
   )
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
   const warmingCount = data.topicCatalog.filter((topic) => (topic.momentum?.delta ?? 0) > 0).length
@@ -119,10 +156,12 @@ export function NewsTopicsDesk() {
               <Compass className="h-4 w-4" aria-hidden />
             </span>
             <div>
-              <h1 className="text-title font-semibold tracking-tight">AI 主题</h1>
+              <h1 className="text-title font-semibold tracking-tight">{t('newsTopics.title')}</h1>
               <p className="text-caption text-muted-foreground">
-                按公司与模型、技术方向、内容类型追踪 {data.topicCatalog.length} 个主题 · 近{' '}
-                {rangeDays} 天资讯量与升温趋势
+                {t('newsTopics.subtitle', {
+                  count: data.topicCatalog.length,
+                  days: rangeDays,
+                })}
               </p>
             </div>
           </div>
@@ -130,8 +169,12 @@ export function NewsTopicsDesk() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div role="tablist" aria-label="主题分组" className="flex flex-wrap items-center gap-1">
-            {[{ id: 'all', label: '全部' }, ...NEWS_TOPIC_GROUPS].map((group) => {
+          <div
+            role="tablist"
+            aria-label={t('newsTopics.groupAria')}
+            className="flex flex-wrap items-center gap-1"
+          >
+            {[{ id: 'all', label: t('newsTopics.all') }, ...NEWS_TOPIC_GROUPS].map((group) => {
               const active = groupFilter === group.id
               return (
                 <button
@@ -147,7 +190,7 @@ export function NewsTopicsDesk() {
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
-                  {group.label}
+                  {group.id === 'all' ? group.label : groupLabel(group.id, group.label)}
                 </button>
               )
             })}
@@ -155,7 +198,7 @@ export function NewsTopicsDesk() {
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
-              aria-label="统计时间范围"
+              aria-label={t('newsTopics.rangeAria')}
               className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
             >
               {RANGE_OPTIONS.map((days) => {
@@ -173,14 +216,14 @@ export function NewsTopicsDesk() {
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    近 {days} 天
+                    {t('newsTopics.rangeDays', { days })}
                   </button>
                 )
               })}
             </div>
             <div
               role="group"
-              aria-label="主题排序"
+              aria-label={t('newsTopics.sortAria')}
               className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
             >
               {SORT_OPTIONS.map((option) => {
@@ -198,7 +241,7 @@ export function NewsTopicsDesk() {
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {option.label}
+                    {t(`newsTopics.${option.labelKey}`)}
                   </button>
                 )
               })}
@@ -212,8 +255,8 @@ export function NewsTopicsDesk() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索主题 / 关键词"
-                aria-label="搜索主题"
+                placeholder={t('newsTopics.searchPlaceholder')}
+                aria-label={t('newsTopics.searchAria')}
                 className="h-8 w-52 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-elevation-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
               />
             </label>
@@ -222,23 +265,24 @@ export function NewsTopicsDesk() {
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
           <span>
-            近 {rangeDays} 天入库{' '}
-            <span className="font-semibold text-foreground tabular-nums">{data.total}</span> 条
+            {t('newsTopics.statsTotal', { days: rangeDays })}{' '}
+            <span className="font-semibold text-foreground tabular-nums">{data.total}</span>
+            {t('newsTopics.statsTotalUnit') ? ` ${t('newsTopics.statsTotalUnit')}` : ''}
           </span>
           <span>
-            活跃主题{' '}
+            {t('newsTopics.statsActive')}{' '}
             <span className="font-semibold text-foreground tabular-nums">{activeCount}</span> /{' '}
             {data.topicCatalog.length}
           </span>
           <span>
-            近 3 日升温主题{' '}
+            {t('newsTopics.statsWarming')}{' '}
             <span className="font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
               {warmingCount}
             </span>
           </span>
           {data.changePercent !== null && (
             <span>
-              入库量较前 {rangeDays} 天{' '}
+              {t('newsTopics.statsChange', { days: rangeDays })}{' '}
               <span
                 className={cn(
                   'font-semibold tabular-nums',
@@ -268,19 +312,21 @@ export function NewsTopicsDesk() {
               onClick={refresh}
               className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
             >
-              重新加载
+              {t('newsTopics.reload')}
             </button>
           </div>
         ) : groups.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
             <Compass className="h-6 w-6 text-muted-foreground" aria-hidden />
-            <p className="text-body-sm text-muted-foreground">没有匹配“{query.trim()}”的主题</p>
+            <p className="text-body-sm text-muted-foreground">
+              {t('newsTopics.empty', { query: query.trim() })}
+            </p>
             <button
               type="button"
               onClick={() => setQuery('')}
               className="text-caption font-medium text-primary hover:underline"
             >
-              清空搜索
+              {t('newsTopics.clearSearch')}
             </button>
           </div>
         ) : (
@@ -293,7 +339,7 @@ export function NewsTopicsDesk() {
                   </h2>
                   <span className="text-caption text-muted-foreground">{group.description}</span>
                   <span className="ml-auto text-caption text-muted-foreground tabular-nums">
-                    {group.topics.length} 个主题
+                    {t('newsTopics.groupCount', { count: group.topics.length })}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -314,9 +360,7 @@ export function NewsTopicsDesk() {
         )}
 
         <p className="text-badge leading-relaxed text-muted-foreground">
-          主题按标题、摘要与 AI
-          推荐理由自动归类，同一条资讯可命中多个主题；统计按北京时间自然日计算，近期动量对比最近 3
-          日与前 3 日，点击主题卡片直接进入资讯流筛选；点击「大事记」查看按事件聚簇的要事时间线。
+          {t('newsTopics.footnote')}
         </p>
       </PageShell>
       <TopicChronicleDialog

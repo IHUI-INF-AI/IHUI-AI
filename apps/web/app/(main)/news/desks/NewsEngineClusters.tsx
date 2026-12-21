@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ExternalLink, Flame, GitMerge, Sparkles } from 'lucide-react'
 import type { NewsEngineCluster } from '@ihui/shared/news'
 
-import { EngineHeatBadge, EngineTierBadge, formatEngineDate } from './NewsEngineBadges'
+import { EngineHeatBadge, EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { NewsEngineEventDialog } from './NewsEngineEventDialog'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,8 @@ function ClusterCard({
   rank: number
   onOpenEvent: (cluster: NewsEngineCluster) => void
 }) {
+  const t = useTranslations('aiNews')
+  const time = useEngineTime()
   const [expanded, setExpanded] = React.useState(false)
   return (
     <article className="rounded-2xl bg-card p-4 shadow-sm">
@@ -38,36 +41,36 @@ function ClusterCard({
             <EngineHeatBadge label={cluster.heatLabel} hotness={cluster.hotness} />
             {cluster.isNew ? (
               <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
-                新事件
+                {t('newsEngine.clusterNew')}
               </span>
             ) : null}
             {typeof cluster.growthRate === 'number' && cluster.growthRate > 0 ? (
               <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
-                6 小时 +{cluster.growthRate}%
+                {t('newsEngine.clusterGrowth', { rate: cluster.growthRate })}
               </span>
             ) : null}
             {cluster.locked ? (
               <span className="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
-                人工锁定
+                {t('newsEngine.clusterLocked')}
               </span>
             ) : null}
             {typeof cluster.confidence === 'number' && cluster.itemCount > 1 ? (
               <span
                 className="text-caption tabular-nums text-muted-foreground"
-                title="标题相似度、共同实义词与人工锁定合成的聚簇置信度"
+                title={t('newsEngine.clusterConfidenceTitle')}
               >
-                置信度 {cluster.confidence}%
+                {t('newsEngine.clusterConfidence', { confidence: cluster.confidence })}
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
               <GitMerge className="h-3 w-3" aria-hidden />
-              <span className="font-semibold tabular-nums text-foreground">
-                {cluster.sourceCount}
-              </span>
-              家独立信源 · {cluster.itemCount} 篇报道
+              {t('newsEngine.clusterIndependentSources', {
+                sources: cluster.sourceCount,
+                items: cluster.itemCount,
+              })}
             </span>
             <span className="text-caption text-muted-foreground">
-              {formatEngineDate(cluster.latestAt)}
+              {time.date(cluster.latestAt)}
             </span>
           </div>
           <h3 className="text-body-sm font-semibold leading-snug tracking-tight text-foreground">
@@ -92,7 +95,7 @@ function ClusterCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <EngineTierBadge tier={cluster.representativeTier} />
             <span className="text-caption text-muted-foreground">
-              代表信源 {cluster.representativeSource}
+              {t('newsEngine.clusterRepSource', { source: cluster.representativeSource })}
             </span>
             {cluster.keywords.slice(0, 4).map((keyword) => (
               <span
@@ -107,11 +110,11 @@ function ClusterCard({
             <button
               type="button"
               onClick={() => onOpenEvent(cluster)}
-              aria-label={`打开情报室：${cluster.title}`}
+              aria-label={t('newsEngine.clusterOpenAria', { title: cluster.title })}
               className="inline-flex h-7 items-center gap-1 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
-              打开情报室
+              {t('newsEngine.clusterOpenRoom')}
             </button>
             <button
               type="button"
@@ -124,7 +127,9 @@ function ClusterCard({
               ) : (
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />
               )}
-              {expanded ? '收起报道' : `展开 ${cluster.itemCount} 篇报道`}
+              {expanded
+                ? t('newsEngine.clusterCollapseReports')
+                : t('newsEngine.clusterExpandReports', { count: cluster.itemCount })}
             </button>
             {cluster.representativeUrl ? (
               <a
@@ -133,7 +138,7 @@ function ClusterCard({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                阅读代表报道
+                {t('newsEngine.clusterReadRep')}
                 <ExternalLink className="h-3 w-3" aria-hidden />
               </a>
             ) : null}
@@ -158,13 +163,15 @@ function ClusterCard({
               {item.participationMode === 'hot_signal' ? (
                 <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                   <Flame className="h-2.5 w-2.5" aria-hidden />
-                  讨论信号
+                  {t('newsEngine.clusterDiscussion')}
                 </span>
               ) : (
-                <span className="tabular-nums text-muted-foreground/80">{item.score} 分</span>
+                <span className="tabular-nums text-muted-foreground/80">
+                  {t('newsEngine.clusterScore', { score: item.score })}
+                </span>
               )}
               <span className="shrink-0 text-muted-foreground/80">
-                {formatEngineDate(item.publishedAt || item.fetchedAt)}
+                {time.date(item.publishedAt || item.fetchedAt)}
               </span>
             </li>
           ))}
@@ -181,27 +188,33 @@ export function NewsEngineClusters({
   clusters: NewsEngineCluster[]
   totalClusters?: number
 }) {
+  const t = useTranslations('aiNews')
   const [showAll, setShowAll] = React.useState(false)
   const [activeCluster, setActiveCluster] = React.useState<NewsEngineCluster | null>(null)
   const visible = showAll ? clusters : clusters.slice(0, 4)
 
   return (
-    <section aria-label="热门事件聚簇" className="space-y-2.5">
+    <section aria-label={t('newsEngine.clusterSectionAria')} className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">热门事件聚簇</h2>
+          <h2 className="text-body font-semibold tracking-tight text-foreground">
+            {t('newsEngine.clusterSectionTitle')}
+          </h2>
           <p className="text-caption text-muted-foreground">
-            同一事件合并多家独立信源，热度按来源级别与 48 小时时间衰减实时计算
+            {t('newsEngine.clusterSectionDesc')}
           </p>
         </div>
         <span className="text-caption tabular-nums text-muted-foreground">
-          近 7 天 {totalClusters ?? clusters.length} 个事件 · 展示热度前 {clusters.length}
+          {t('newsEngine.clusterSectionCount', {
+            total: totalClusters ?? clusters.length,
+            shown: clusters.length,
+          })}
         </span>
       </div>
 
       {clusters.length === 0 ? (
         <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
-          还没有聚簇事件。等待下一轮采集，或从下方推送接口写入条目后刷新。
+          {t('newsEngine.clusterEmpty')}
         </div>
       ) : (
         <>
@@ -221,7 +234,9 @@ export function NewsEngineClusters({
               onClick={() => setShowAll((prev) => !prev)}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
-              {showAll ? '收起事件榜' : `查看全部 ${clusters.length} 个事件`}
+              {showAll
+                ? t('newsEngine.clusterCollapseBoard')
+                : t('newsEngine.clusterViewAll', { count: clusters.length })}
             </button>
           ) : null}
         </>

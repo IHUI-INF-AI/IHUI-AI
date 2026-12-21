@@ -6,35 +6,40 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
-import {
-  NEWS_REPORT_KINDS,
-  NEWS_REPORT_KIND_LABELS,
-  newsReportToMarkdown,
-  type NewsReportKind,
-} from '@ihui/shared/news'
+import { newsReportToMarkdown, type NewsReportKind } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { NewsRichDigest } from '../NewsRichDigest'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
-const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
+const KINDS: NewsReportKind[] = ['daily', 'weekly', 'monthly']
 
-function formatDate(iso: string | null | undefined): string {
+const KIND_LABEL_KEYS: Record<NewsReportKind, string> = {
+  daily: 'kindDaily',
+  weekly: 'kindWeekly',
+  monthly: 'kindMonthly',
+}
+
+function formatDate(iso: string | null | undefined, locale: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   try {
-    return createDateFormatter('zh-CN', 'yearMonthLongDayTime24').format(d)
+    return createDateFormatter(locale, 'yearMonthLongDayTime24').format(d)
   } catch {
     return iso
   }
 }
 
 export function NewsDailyDesk() {
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
+  const kindLabel = (kind: NewsReportKind) => t(`newsDaily.${KIND_LABEL_KEYS[kind]}`)
   const [kind, setKind] = React.useState<NewsReportKind>('daily')
   const [period, setPeriod] = React.useState<string | undefined>(undefined)
   const [copied, setCopied] = React.useState(false)
@@ -65,12 +70,8 @@ export function NewsDailyDesk() {
             <FileText className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h1 className="text-title font-semibold tracking-tight">
-              {NEWS_REPORT_KIND_LABELS[kind]}
-            </h1>
-            <p className="text-caption text-muted-foreground">
-              AI 自动汇总每日重要情报，支持日报 / 周报 / 月报往期查阅
-            </p>
+            <h1 className="text-title font-semibold tracking-tight">{kindLabel(kind)}</h1>
+            <p className="text-caption text-muted-foreground">{t('newsDaily.subtitle')}</p>
           </div>
         </div>
         <NewsDeskNav />
@@ -96,7 +97,7 @@ export function NewsDailyDesk() {
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {NEWS_REPORT_KIND_LABELS[item]}
+                  {kindLabel(item)}
                 </button>
               ))}
             </div>
@@ -112,7 +113,7 @@ export function NewsDailyDesk() {
                   ) : (
                     <ClipboardCopy className="h-3.5 w-3.5" aria-hidden />
                   )}
-                  {copied ? '已复制' : '复制全文'}
+                  {copied ? t('newsDaily.copied') : t('newsDaily.copyAll')}
                 </button>
               )}
               {period && (
@@ -121,7 +122,7 @@ export function NewsDailyDesk() {
                   onClick={() => setPeriod(undefined)}
                   className="rounded-md px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
-                  回到最新一期
+                  {t('newsDaily.backLatest')}
                 </button>
               )}
             </div>
@@ -139,7 +140,7 @@ export function NewsDailyDesk() {
           ) : !report ? (
             <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-14 text-center shadow-elevation-sm">
               <FileText className="h-6 w-6 text-muted-foreground" aria-hidden />
-              <p className="text-body-sm text-muted-foreground">这一期还没有生成报告</p>
+              <p className="text-body-sm text-muted-foreground">{t('newsDaily.empty')}</p>
             </div>
           ) : (
             <article className="space-y-3">
@@ -147,10 +148,12 @@ export function NewsDailyDesk() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
-                    {NEWS_REPORT_KIND_LABELS[report.kind]} · {report.period}
+                    {kindLabel(report.kind)} · {report.period}
                   </span>
                   {report.generatedAt && (
-                    <span suppressHydrationWarning>{formatDate(report.generatedAt)}</span>
+                    <span suppressHydrationWarning>
+                      {formatDate(report.generatedAt, locale)}
+                    </span>
                   )}
                 </div>
                 {report.leadTitle && (
@@ -184,7 +187,9 @@ export function NewsDailyDesk() {
 
               {report.overview && (
                 <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
-                  <h2 className="mb-3 text-title font-semibold tracking-tight">总览</h2>
+                  <h2 className="mb-3 text-title font-semibold tracking-tight">
+                    {t('newsDaily.overview')}
+                  </h2>
                   <NewsRichDigest content={report.overview} />
                 </section>
               )}
@@ -231,7 +236,7 @@ export function NewsDailyDesk() {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-0.5 hover:text-foreground"
                               >
-                                查看原文
+                                {t('newsDaily.viewOriginal')}
                                 <ArrowUpRight className="h-3 w-3" aria-hidden />
                               </a>
                             )}
@@ -245,7 +250,9 @@ export function NewsDailyDesk() {
 
               {report.flashes.length > 0 && (
                 <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
-                  <h2 className="text-title font-semibold tracking-tight">快讯</h2>
+                  <h2 className="text-title font-semibold tracking-tight">
+                    {t('newsDaily.flashes')}
+                  </h2>
                   <ul className="mt-3 space-y-2">
                     {report.flashes.map((flash, index) => {
                       const href = flash.originalUrl || flash.aihotUrl
@@ -270,7 +277,7 @@ export function NewsDailyDesk() {
                           ) : (
                             <span className="font-medium text-foreground">{flash.title}</span>
                           )}
-                          {flash.summary && <span>：{flash.summary}</span>}
+                          {flash.summary && <span>: {flash.summary}</span>}
                         </li>
                       )
                     })}
@@ -283,10 +290,14 @@ export function NewsDailyDesk() {
 
         <aside className="space-y-2 rounded-2xl bg-card p-3 shadow-elevation-sm lg:sticky lg:top-4">
           <div className="px-1 text-caption font-semibold text-muted-foreground">
-            往期{data.kind ? NEWS_REPORT_KIND_LABELS[data.kind] : ''}
+            {data.kind
+              ? t('newsDaily.archiveTitle', { kind: kindLabel(data.kind) })
+              : t('newsDaily.archiveTitlePlain')}
           </div>
           {archive.length === 0 ? (
-            <p className="px-1 py-3 text-caption text-muted-foreground">暂无往期归档</p>
+            <p className="px-1 py-3 text-caption text-muted-foreground">
+              {t('newsDaily.archiveEmpty')}
+            </p>
           ) : (
             <ul className="max-h-[70vh] space-y-0.5 overflow-y-auto">
               {archive.map((entry) => {
@@ -314,7 +325,7 @@ export function NewsDailyDesk() {
                             active ? 'text-background/65' : 'text-muted-foreground',
                           )}
                         >
-                          {formatDate(entry.generatedAt).slice(0, 16)}
+                          {formatDate(entry.generatedAt, locale).slice(0, 16)}
                         </span>
                       )}
                     </button>
@@ -328,7 +339,7 @@ export function NewsDailyDesk() {
               href="/news/ai-news"
               className="text-caption text-muted-foreground hover:text-primary"
             >
-              ← 回到情报台
+              {t('newsDaily.backToDesk')}
             </Link>
           </div>
         </aside>

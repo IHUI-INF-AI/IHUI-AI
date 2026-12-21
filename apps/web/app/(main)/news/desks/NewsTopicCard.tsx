@@ -5,30 +5,33 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { CalendarClock } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { NewsTrendCatalogTopic } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
-function shortDate(iso: string | null): string {
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+function shortDate(iso: string | null, locale: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return createDateFormatter('zh-CN', 'monthNumericDay').format(date)
+    return createDateFormatter(locale, 'monthNumericDay').format(date)
   } catch {
     return ''
   }
 }
 
-function deltaOf(topic: NewsTrendCatalogTopic): { text: string; tone: string } {
+function deltaOf(topic: NewsTrendCatalogTopic, t: Translate): { text: string; tone: string } {
   if (topic.count === 0 && topic.previousCount === 0) {
     return { text: '—', tone: 'bg-muted text-muted-foreground' }
   }
   if (topic.previousCount === 0 && topic.count > 0) {
     return {
-      text: `新增 +${topic.count}`,
+      text: t('newsTopics.cardNew', { count: topic.count }),
       tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     }
   }
@@ -41,19 +44,29 @@ function deltaOf(topic: NewsTrendCatalogTopic): { text: string; tone: string } {
   if (topic.delta < 0) {
     return { text: `${topic.delta}`, tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-300' }
   }
-  return { text: '持平', tone: 'bg-muted text-muted-foreground' }
+  return { text: t('newsTopics.cardFlat'), tone: 'bg-muted text-muted-foreground' }
 }
 
-function TopicSparkline({ counts, days }: { counts?: number[]; days: number }) {
+function TopicSparkline({
+  counts,
+  days,
+  t,
+}: {
+  counts?: number[]
+  days: number
+  t: Translate
+}) {
   const values = Array.from({ length: days }, (_, index) => counts?.[index] ?? 0)
   const max = Math.max(1, ...values)
-  const summary = values.map((count, index) => `第${index + 1}天 ${count}条`).join('，')
+  const summary = values
+    .map((count, index) => t('newsTopics.sparkDay', { day: index + 1, count }))
+    .join(t('newsTopics.sparkJoin'))
   return (
     <div
       className="mt-2 flex h-5 max-w-[180px] items-end gap-[2px]"
       role="img"
-      aria-label={`近 ${days} 天热度走势：${summary}`}
-      title={`近 ${days} 天每日资讯量走势`}
+      aria-label={t('newsTopics.sparkAria', { days, summary })}
+      title={t('newsTopics.sparkTitle', { days })}
     >
       {values.map((count, index) => (
         <span
@@ -69,33 +82,44 @@ function TopicSparkline({ counts, days }: { counts?: number[]; days: number }) {
   )
 }
 
-function momentumOf(topic: NewsTrendCatalogTopic): { text: string; tone: string } | null {
+function momentumOf(
+  topic: NewsTrendCatalogTopic,
+  t: Translate,
+): { text: string; tone: string } | null {
   const momentum = topic.momentum
   if (!momentum || momentum.recentDays <= 0) return null
   const days = momentum.recentDays
   if (momentum.recentCount === 0 && momentum.priorCount === 0) {
-    return { text: `近 ${days} 日暂无新增`, tone: 'text-muted-foreground' }
+    return { text: t('newsTopics.momentumNoNew', { days }), tone: 'text-muted-foreground' }
   }
   if (momentum.priorCount === 0) {
     return {
-      text: `近 ${days} 日 ${momentum.recentCount} 条 · 前 ${days} 日 0 条`,
+      text: t('newsTopics.momentumZero', { days, recent: momentum.recentCount }),
       tone: 'text-emerald-700 dark:text-emerald-300',
     }
   }
   if (momentum.delta > 0) {
     return {
-      text: `近 ${days} 日 ${momentum.recentCount} 条 · 较前 ${days} 日 +${momentum.changePercent ?? 0}%`,
+      text: t('newsTopics.momentumUp', {
+        days,
+        recent: momentum.recentCount,
+        pct: momentum.changePercent ?? 0,
+      }),
       tone: 'text-emerald-700 dark:text-emerald-300',
     }
   }
   if (momentum.delta < 0) {
     return {
-      text: `近 ${days} 日 ${momentum.recentCount} 条 · 较前 ${days} 日 ${momentum.changePercent ?? 0}%`,
+      text: t('newsTopics.momentumDown', {
+        days,
+        recent: momentum.recentCount,
+        pct: momentum.changePercent ?? 0,
+      }),
       tone: 'text-rose-600 dark:text-rose-300',
     }
   }
   return {
-    text: `近 ${days} 日 ${momentum.recentCount} 条 · 与前 ${days} 日持平`,
+    text: t('newsTopics.momentumFlat', { days, recent: momentum.recentCount }),
     tone: 'text-muted-foreground',
   }
 }
@@ -109,16 +133,21 @@ export function NewsTopicCard({
   days: number
   onChronicle?: () => void
 }) {
-  const delta = deltaOf(topic)
-  const momentum = momentumOf(topic)
-  const date = shortDate(topic.latest?.publishedAt ?? null)
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
+  const translate = t as Translate
+  const delta = deltaOf(topic, translate)
+  const momentum = momentumOf(topic, translate)
+  const date = shortDate(topic.latest?.publishedAt ?? null, locale)
   const topicHref = `/news?topic=${encodeURIComponent(topic.slug)}`
+  const labelKey = `newsTopics.topicLabels.${topic.slug}`
+  const label = t.has(labelKey) ? t(labelKey) : topic.label
   return (
     <div className="group relative flex min-h-[138px] flex-col rounded-lg bg-card p-3.5 shadow-elevation-sm transition-colors hover:bg-accent/60">
       <Link href={topicHref} className="flex flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <span className="text-body-sm font-semibold text-foreground group-hover:text-primary">
-            {topic.label}
+            {label}
           </span>
           <span
             className={cn(
@@ -130,11 +159,13 @@ export function NewsTopicCard({
           </span>
         </div>
         <p className="mt-1 text-badge text-muted-foreground">
-          近 {days} 天{' '}
-          <span className="font-semibold tabular-nums text-foreground">{topic.count}</span> 条 ·
-          前期 {topic.previousCount} 条
+          {t('newsTopics.cardStats', {
+            days,
+            count: topic.count,
+            previous: topic.previousCount,
+          })}
         </p>
-        <TopicSparkline counts={topic.dailyCounts} days={days} />
+        <TopicSparkline counts={topic.dailyCounts} days={days} t={translate} />
         {momentum ? (
           <p className={cn('mt-1 text-badge font-medium tabular-nums', momentum.tone)}>
             {momentum.text}
@@ -147,29 +178,29 @@ export function NewsTopicCard({
                 {topic.latest.title}
               </p>
               <p className="mt-1 truncate text-badge text-muted-foreground">
-                {topic.latest.sourceName || '公开信源'}
+                {topic.latest.sourceName || t('newsTopics.sourceFallback')}
                 {date ? ` · ${date}` : ''}
               </p>
             </>
           ) : (
             <p className="text-badge leading-relaxed text-muted-foreground">
-              近 {days} 天暂无相关资讯，点击进入主题流查看历史内容
+              {t('newsTopics.cardEmpty', { days })}
             </p>
           )}
         </div>
         <span className="mt-2 inline-flex items-center gap-0.5 text-badge font-medium text-muted-foreground group-hover:text-primary">
-          查看主题资讯
+          {t('newsTopics.viewTopic')}
           <ArrowUpRight className="h-3 w-3" aria-hidden />
         </span>
       </Link>
       <button
         type="button"
         onClick={onChronicle}
-        aria-label={`${topic.label} 大事记`}
+        aria-label={t('newsTopics.chronicleAria', { label })}
         className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-1 text-badge font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-primary"
       >
         <CalendarClock className="h-3 w-3" aria-hidden />
-        大事记
+        {t('newsTopics.chronicle')}
       </button>
     </div>
   )
