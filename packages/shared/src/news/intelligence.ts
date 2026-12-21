@@ -13,7 +13,13 @@ import { pickExternalNewsUrl } from './content'
  * 后端 `/api/news/intelligence` 等接口实回什么形状、前端怎么容错归一，全部只在这里写一次。
  */
 
-export type NewsReportKind = 'daily' | 'weekly' | 'monthly'
+/** 资讯报告类型词表(日报 / 周报 / 月报):Web、RN、API 统一从这里取值 */
+export const NEWS_REPORT_KINDS = ['daily', 'weekly', 'monthly'] as const
+export type NewsReportKind = (typeof NEWS_REPORT_KINDS)[number]
+
+/** 资讯情报台视图词表(资讯流 / 热点 / 日报 / 收藏):Web 与 RN 深链归一统一从这里取值 */
+export const NEWS_DESK_VIEWS = ['feed', 'hot', 'daily', 'favorites'] as const
+export type NewsDeskView = (typeof NEWS_DESK_VIEWS)[number]
 
 export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
   daily: 'AI 日报',
