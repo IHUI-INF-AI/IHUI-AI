@@ -37,6 +37,7 @@
  * 而 src/dist 字节不等 ⇒ 判红并给出 `pnpm --filter @ihui/design-tokens build`。
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { maskCssComments as stripCssComments } from './lib/css-text.mjs'
 import { join } from 'node:path'
 import { gitRaw } from './lib/face-reader.mjs'
 
@@ -187,9 +188,6 @@ function resolveRhs(rhs, aliases) {
 }
 
 /** 剥掉 CSS 块注释:注释里的 `:root` / 花括号会干扰括号深度与选择器匹配 */
-function stripCssComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, (s) => ' '.repeat(s.length))
-}
 
 /**
  * 取"顶层(花括号深度 0)且选择器命中 `:root`"的块内容。

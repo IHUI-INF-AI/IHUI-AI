@@ -59,6 +59,7 @@
 // 本文件自身不提供任何绕过钩子的开关(无内置 SKIP_ENV 常量,镜像测试 T18 对此有断言)。
 
 import { execFileSync, spawnSync } from 'node:child_process'
+import { utcDayKey as isoToday } from './lib/today.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1465,7 +1466,6 @@ function runGate(gatePath, dir, extraArgs) {
 
 // ------------------------------------------------------------ CLI
 
-const isoToday = () => new Date().toISOString().slice(0, 10)
 
 function parseArgs(argv) {
   // G-322:给了 --root 就必须给值,漏值/被顶值 exit 2 点名,不静默折回当前工作目录

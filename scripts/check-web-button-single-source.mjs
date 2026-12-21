@@ -42,6 +42,7 @@
  *   取不到被审面或锚点面 ⇒ exit 2(未判定,不记绿也不冒红)。
  */
 import { resolve } from 'node:path'
+import { hasFlag } from './lib/cli-args.mjs'
 import { pathToFileURL } from 'node:url'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
@@ -1076,9 +1077,6 @@ function selfTest() {
   process.exit(0)
 }
 
-function hasFlag(name) {
-  return process.argv.includes(name)
-}
 
 
 function main() {

@@ -20,6 +20,7 @@
  *   node scripts/workspace-anchor.mjs --letter H    # 改锚点盘符（客户端 workspace 变了才需要）
  */
 import { existsSync, realpathSync, statSync } from 'node:fs'
+import { hasFlag as flag } from './lib/cli-args.mjs'
 import { basename, dirname, join, parse, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -50,9 +51,6 @@ if (process.platform !== 'win32') process.exit(0)
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name)
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
-}
-function flag(name) {
-  return process.argv.includes(name)
 }
 function run(cmd, args) {
   return spawnSync(cmd, args, { windowsHide: true, encoding: 'utf8' })

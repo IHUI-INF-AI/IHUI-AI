@@ -22,6 +22,7 @@
  * 应急:HUSKY_SKIP_WEB_DIALOG_OUTLINE=1(须在提交信息写定向说明)。
  */
 import { createRequire } from 'node:module'
+import { hasFlag } from './lib/cli-args.mjs'
 import { resolve } from 'node:path'
 import { listFaceFiles, selectFace, faceTextMap, Undetermined } from './lib/face-reader.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
@@ -271,9 +272,6 @@ function selfTest() {
   process.exit(0)
 }
 
-function hasFlag(name) {
-  return process.argv.includes(name)
-}
 function main() {
   const picked = selectFace({
     staged: hasFlag('--staged'),

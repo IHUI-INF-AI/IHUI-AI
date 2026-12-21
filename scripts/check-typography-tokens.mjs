@@ -39,6 +39,7 @@
  * 正反样本。取不到被审面或锚点面 ⇒ exit 2(未判定,不记绿也不冒红)。
  */
 import { resolve } from 'node:path'
+import { hasFlag } from './lib/cli-args.mjs'
 import { pathToFileURL } from 'node:url'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
@@ -520,9 +521,6 @@ if (process.argv.includes('--self-test')) {
   process.exit(0)
 }
 
-function hasFlag(name) {
-  return process.argv.includes(name)
-}
 
 /** 判一个文件(sink 由调用方给,被审面与锚点面共用这一份,禁止两处各写一遍)。 */
 function judgeFile(rel, text, sink) {

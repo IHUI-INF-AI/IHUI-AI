@@ -28,6 +28,7 @@
  *   node scripts/check-image-placeholders.mjs --root <dir> # 换判定面(测试/别的机器)
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { hasFlag as arg } from './lib/cli-args.mjs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -37,9 +38,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const IMG_RE = /\.(png|jpe?g|gif|webp|svg)$/i
 
-function arg(name) {
-  return process.argv.includes(name)
-}
 function argVal(name) {
   const i = process.argv.indexOf(name)
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : null
