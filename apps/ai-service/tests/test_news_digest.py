@@ -36,6 +36,24 @@ class FakeRedis:
         return 1 if self.store.pop(key, None) is not None else 0
 
 
+def test_select_daily_digest_images_resolves_relative_and_own_domain(monkeypatch) -> None:
+    monkeypatch.setattr(news_scheduler.settings, "api_service_url", "http://127.0.0.1:8802")
+    items = [
+        {"title": "A", "coverImage": "/uploads/news-covers/a.jpg"},
+        {"title": "A2", "coverImage": "https://www.aizhs.top/uploads/news-covers/a.jpg"},
+        {"title": "B", "cover_image": "https://cdn.example.com/b.webp"},
+        {"title": "bad", "coverImage": "javascript:alert(1)"},
+        {"title": "C", "coverImage": "//cdn.example.com/c.png"},
+        {"title": "D", "coverImage": "https://cdn.example.com/d.png"},
+    ]
+    images = news_scheduler.select_daily_digest_images(items)
+    assert images == [
+        "http://127.0.0.1:8802/uploads/news-covers/a.jpg",
+        "https://cdn.example.com/b.webp",
+        "https://cdn.example.com/c.png",
+    ]
+
+
 def test_format_daily_news_digest_has_header_items_and_link() -> None:
     digest = news_scheduler.format_daily_news_digest(
         "2026-12-20",
@@ -67,7 +85,18 @@ async def test_push_daily_news_digest_pushes_once_per_user(monkeypatch) -> None:
     pushed: list[dict[str, Any]] = []
 
     async def fake_items(now: Any) -> list[dict[str, Any]]:
-        return [{"title": "模型 A 发布", "summary": "摘要"}]
+        return [
+            {
+                "title": "模型 A 发布",
+                "summary": "摘要",
+                "coverImage": "/uploads/news-covers/a.jpg",
+            },
+            {
+                "title": "模型 B 发布",
+                "summary": "摘要",
+                "coverImage": "https://cdn.example.com/b.png",
+            },
+        ]
 
     async def fake_notify(**kwargs: Any) -> dict[str, Any]:
         pushed.append(kwargs)
@@ -83,6 +112,9 @@ async def test_push_daily_news_digest_pushes_once_per_user(monkeypatch) -> None:
     assert [call["user_id"] for call in pushed] == ["user-1", "user-2"]
     assert pushed[0]["source"] == "news_digest"
     assert "【每日 AI 资讯 · 2026-12-20】" in pushed[0]["text"]
+    assert len(pushed[0]["images"]) == 2
+    assert pushed[0]["images"][0].endswith("/uploads/news-covers/a.jpg")
+    assert pushed[0]["images"][1] == "https://cdn.example.com/b.png"
     assert "news:digest:sent:2026-12-20" in redis.store
 
     second = await news_scheduler.push_daily_news_digest("2026-12-20")

@@ -46,6 +46,10 @@ import {
   revokePersonalWechatBinding,
   storePersonalWechatReport,
 } from '../services/wechat-hub/personal-secretary.js'
+import {
+  personalCardQuerySchema,
+  renderPersonalSummaryCard,
+} from '../services/wechat-hub/personal-card.js'
 import { askWithSql } from '../services/wechat-hub/ask-sql.js'
 import {
   fetchMoments,
@@ -122,10 +126,7 @@ const masterReportingPatchSchema = z.object({
   quietHoursEnabled: z.boolean().optional(),
   quietStart: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 22:00）').optional(),
   quietEnd: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 08:00）').optional(),
-  personalWechatTime: z
-    .string()
-    .refine(isHhMm, '时间格式应为 HH:mm（例如 21:00）')
-    .optional(),
+  personalWechatTime: z.string().refine(isHhMm, '时间格式应为 HH:mm（例如 21:00）').optional(),
 })
 
 const webhookTestSchema = z.object({
@@ -681,6 +682,21 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
     request.skipResponseSanitization = true
     try {
       return reply.send(success(await getPersonalWechatStatus(requireUserId(request))))
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  // 个人微信日报汇总卡片：只按查询参数里的汇总数字渲染 PNG，不读库、不含姓名；
+  // 微信通道发送图片时由 API 本机回环拉取后上传 iLink，因此不要求登录。
+  server.get('/wechat-hub/personal-secretary/card.png', async (request, reply) => {
+    try {
+      const input = parseOrThrow(personalCardQuerySchema, request.query ?? {})
+      const png = await renderPersonalSummaryCard(input)
+      return reply
+        .header('Content-Type', 'image/png')
+        .header('Cache-Control', 'public, max-age=300')
+        .send(png)
     } catch (e) {
       return answerError(reply, e)
     }

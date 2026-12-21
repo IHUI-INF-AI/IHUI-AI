@@ -78,6 +78,36 @@ def _sample_transfers() -> dict[str, Any]:
     }
 
 
+def test_build_personal_card_url_contains_aggregate_params_without_names() -> None:
+    from urllib.parse import parse_qs, urlparse
+
+    data = {
+        "transfers": _sample_transfers(),
+        "groups": {"totalGroups": 179, "coveredGroups": 80, "activeGroups": 2, "totalMessages": 30},
+    }
+    url = pws.build_personal_card_url("transfer", "2026-12-15", data)
+    assert url
+    parsed = urlparse(url)
+    assert parsed.path == "/api/wechat-hub/personal-secretary/card.png"
+    query = parse_qs(parsed.query)
+    assert query["kind"] == ["transfer"]
+    assert query["date"] == ["2026-12-15"]
+    assert query["inCount"] == ["2"]
+    assert query["inTotal"] == ["2200.00"]
+    assert query["inPendingCount"] == ["1"]
+    assert query["outTotal"] == ["614.30"]
+    assert "媳妇" not in url and "妈妈" not in url and "梁乐" not in url
+
+    group_url = pws.build_personal_card_url("group", "2026-12-15", data, selected_count=3)
+    group_query = parse_qs(urlparse(group_url).query)
+    assert group_query["kind"] == ["group"]
+    assert group_query["groups"] == ["179"]
+    assert group_query["covered"] == ["80"]
+    assert group_query["active"] == ["2"]
+    assert group_query["messages"] == ["30"]
+    assert group_query["selected"] == ["3"]
+
+
 def test_format_transfer_report_incoming_pending_and_outgoing() -> None:
     text = pws.format_transfer_report("2026-12-15", _sample_transfers())
     assert text.startswith("【个人微信转账日报 · 2026-12-15】")
@@ -314,7 +344,9 @@ async def test_push_daily_personal_reports_pushes_both_and_dedupes(monkeypatch: 
     assert [c["source"] for c in calls] == ["wechat_transfer", "wechat_group_digest"]
     assert calls[0]["metadata"]["personalReport"] is True
     assert "个人微信转账日报 · 2026-12-15" in calls[0]["text"]
+    assert "kind=transfer&date=2026-12-15&demo=0&inCount=2&inTotal=2200.00" in calls[0]["images"][0]
     assert "个人微信群聊精选 · 2026-12-15" in calls[1]["text"]
+    assert "kind=group&date=2026-12-15&demo=0&groups=1&covered=1&active=0&messages=0&selected=0" in calls[1]["images"][0]
 
     second = await pws.push_daily_personal_reports("2026-12-15")
     assert second["reports"]["transfer"]["skipped"] == "already_sent"
@@ -456,6 +488,8 @@ async def test_push_uploaded_personal_reports_pushes_per_user_and_respects_due_t
     assert [c["source"] for c in calls] == ["wechat_transfer", "wechat_group_digest"]
     assert "张总，今天覆盖 2 个群" in calls[1]["text"]
     assert "【项目群】同事" in calls[1]["text"]
+    assert "kind=transfer" in calls[0]["images"][0]
+    assert "kind=group" in calls[1]["images"][0] and "selected=1" in calls[1]["images"][0]
     assert "personal:wechat:u1:transfer:sent:2026-12-21" in redis.store
     assert "personal:wechat:u1:group:sent:2026-12-21" in redis.store
     assert "personal:wechat:u2:transfer:sent:2026-12-21" not in redis.store

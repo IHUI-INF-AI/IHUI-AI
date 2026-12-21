@@ -23,6 +23,7 @@ import os
 from collections.abc import Coroutine
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 
 from app.core.config import settings
 from app.core.cn_time import CN_TZ as _CN_TZ
@@ -505,6 +506,52 @@ _NEWS_DIGEST_LINK = "https://www.aizhs.top/news"
 _NEWS_DIGEST_LIMIT = 8
 _NEWS_DIGEST_DEDUP_PREFIX = "news:digest:sent:"
 _NEWS_DIGEST_DEDUP_TTL_SECONDS = 7 * 86400
+_NEWS_DIGEST_IMAGE_LIMIT = 3
+_OWN_DOMAIN_HOSTS = frozenset({"www.aizhs.top", "aizhs.top", "api.aizhs.top"})
+
+
+def _resolve_digest_image_url(raw: Any) -> str:
+    """把资讯封面转成生产 API 进程可抓取到的绝对地址。
+
+    生产机 hosts 把 www.aizhs.top / api.aizhs.top 指向本机边缘，公网域名在
+    生产进程内 fetch 会失败；站内封面和本站域名统一改走 api_service_url 回环。
+    """
+    value = str(raw or "").strip()
+    if not value or len(value) > 2048:
+        return ""
+    if value.startswith("//"):
+        value = f"https:{value}"
+    base = str(settings.api_service_url or "").rstrip("/")
+    if not base:
+        return ""
+    if value.startswith("/"):
+        return f"{base}{value}"
+    parsed = urlparse(value)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return ""
+    if (parsed.hostname or "").lower() in _OWN_DOMAIN_HOSTS:
+        suffix = parsed.path or "/"
+        if parsed.query:
+            suffix = f"{suffix}?{parsed.query}"
+        return f"{base}{suffix}"
+    return value
+
+
+def select_daily_digest_images(
+    items: list[dict[str, Any]], *, limit: int = _NEWS_DIGEST_IMAGE_LIMIT
+) -> list[str]:
+    """按头条顺序挑出 1–3 张不重复的有效封面，给微信总管随资讯摘要先行推送。"""
+    selected: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        url = _resolve_digest_image_url(item.get("coverImage") or item.get("cover_image"))
+        if not url or url in selected:
+            continue
+        selected.append(url)
+        if len(selected) >= limit:
+            break
+    return selected
 
 
 def format_daily_news_digest(date_label: str, items: list[dict[str, Any]]) -> str:
@@ -529,7 +576,7 @@ async def _load_daily_digest_items(now: datetime) -> list[dict[str, Any]]:
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            SELECT a.title, a.summary
+            SELECT a.title, a.summary, a.cover_image
             FROM news_articles a
             WHERE a.status = 1 AND a.is_published = true
               AND a.published_at >= $1
@@ -542,7 +589,7 @@ async def _load_daily_digest_items(now: datetime) -> list[dict[str, Any]]:
         if not rows:
             rows = await conn.fetch(
                 """
-                SELECT a.title, a.summary
+                SELECT a.title, a.summary, a.cover_image
                 FROM news_articles a
                 WHERE a.status = 1 AND a.is_published = true
                 ORDER BY COALESCE(a.published_at, a.created_at) DESC
@@ -550,7 +597,14 @@ async def _load_daily_digest_items(now: datetime) -> list[dict[str, Any]]:
                 """,
                 _NEWS_DIGEST_LIMIT,
             )
-    return [{"title": row["title"], "summary": row["summary"]} for row in rows]
+    return [
+        {
+            "title": row["title"],
+            "summary": row["summary"],
+            "coverImage": row["cover_image"],
+        }
+        for row in rows
+    ]
 
 
 async def _master_bound_user_ids() -> list[str]:
@@ -588,11 +642,19 @@ async def push_daily_news_digest(date_label: str | None = None) -> dict[str, Any
     if not items:
         return {"ok": True, "skipped": "no_articles", "pushed": 0, "date": label}
     digest = format_daily_news_digest(label, items)
+    images = select_daily_digest_images(items)
     pushed = 0
     failed = 0
     for user_id in user_ids:
         try:
-            result = await notify_master(user_id=user_id, text=digest, source="news_digest")
+            kwargs: dict[str, Any] = {
+                "user_id": user_id,
+                "text": digest,
+                "source": "news_digest",
+            }
+            if images:
+                kwargs["images"] = images
+            result = await notify_master(**kwargs)
             if int(result.get("imPushOk") or 0) > 0:
                 pushed += 1
             else:
@@ -606,9 +668,10 @@ async def push_daily_news_digest(date_label: str | None = None) -> dict[str, Any
         except Exception as error:  # noqa: BLE001
             logger.warning("[news_scheduler] 释放资讯摘要去重键失败: %s", error)
     logger.info(
-        "[news_scheduler] 每日资讯摘要: date=%s articles=%d users=%d pushed=%d failed=%d",
+        "[news_scheduler] 每日资讯摘要: date=%s articles=%d images=%d users=%d pushed=%d failed=%d",
         label,
         len(items),
+        len(images),
         len(user_ids),
         pushed,
         failed,
@@ -617,6 +680,7 @@ async def push_daily_news_digest(date_label: str | None = None) -> dict[str, Any
         "ok": pushed > 0 or failed == 0,
         "date": label,
         "articles": len(items),
+        "images": len(images),
         "users": len(user_ids),
         "pushed": pushed,
         "failed": failed,

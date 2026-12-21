@@ -30,8 +30,10 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 from app.core.cn_time import CN_TZ
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -757,6 +759,140 @@ def clear_pref_cache() -> None:
     _PREF_CACHE["at"] = 0.0
 
 
+# ===== 汇总卡片图（随文字日报先发到微信） =====
+
+
+def _card_amount(value: Any) -> str:
+    dec = _decimal(value)
+    if dec < 0:
+        dec = Decimal("0")
+    ceiling = Decimal("999999999999.99")
+    if dec > ceiling:
+        dec = ceiling
+    try:
+        return f"{dec:.2f}"
+    except (ValueError, InvalidOperation):
+        return "0.00"
+
+
+def _sum_card_amount(items: list[dict[str, Any]], predicate: Any | None = None) -> Decimal:
+    total = Decimal("0")
+    for item in items:
+        if predicate is not None and not predicate(item):
+            continue
+        total += max(Decimal("0"), _decimal(item.get("amount")))
+    return total
+
+
+def _transfer_card_params(transfers: Any) -> dict[str, Any]:
+    data = transfers if isinstance(transfers, dict) else {}
+    inbound = [item for item in data.get("inbound") or [] if isinstance(item, dict)]
+    outbound = [item for item in data.get("outbound") or [] if isinstance(item, dict)]
+    in_totals = data.get("inboundTotals") if isinstance(data.get("inboundTotals"), dict) else {}
+    out_totals = data.get("outboundTotals") if isinstance(data.get("outboundTotals"), dict) else {}
+
+    in_count = int(in_totals.get("count") if in_totals.get("count") is not None else len(inbound))
+    in_total = in_totals.get("total")
+    if in_total is None:
+        in_total = _sum_card_amount(inbound)
+    in_accepted = [
+        item for item in inbound if str(item.get("status") or "") == "accepted"
+    ]
+    in_pending = [item for item in inbound if str(item.get("status") or "") == "pending"]
+    in_accepted_count = int(
+        in_totals.get("acceptedCount")
+        if in_totals.get("acceptedCount") is not None
+        else len(in_accepted)
+    )
+    in_pending_count = int(
+        in_totals.get("pendingCount")
+        if in_totals.get("pendingCount") is not None
+        else len(in_pending)
+    )
+    in_accepted_total = in_totals.get("acceptedTotal")
+    if in_accepted_total is None:
+        in_accepted_total = _sum_card_amount(in_accepted)
+    in_pending_total = in_totals.get("pendingTotal")
+    if in_pending_total is None:
+        in_pending_total = _sum_card_amount(in_pending)
+
+    out_count = int(out_totals.get("count") if out_totals.get("count") is not None else len(outbound))
+    out_total = out_totals.get("total")
+    if out_total is None:
+        out_total = _sum_card_amount(outbound)
+    out_accepted = [item for item in outbound if str(item.get("status") or "") == "accepted"]
+    out_accepted_count = int(
+        out_totals.get("acceptedCount")
+        if out_totals.get("acceptedCount") is not None
+        else len(out_accepted)
+    )
+    return {
+        "inCount": max(0, in_count),
+        "inTotal": _card_amount(in_total),
+        "inAcceptedCount": max(0, in_accepted_count),
+        "inAcceptedTotal": _card_amount(in_accepted_total),
+        "inPendingCount": max(0, in_pending_count),
+        "inPendingTotal": _card_amount(in_pending_total),
+        "outCount": max(0, out_count),
+        "outTotal": _card_amount(out_total),
+        "outAcceptedCount": max(0, out_accepted_count),
+    }
+
+
+def build_personal_card_url(
+    kind: str,
+    date_label: str,
+    data: dict[str, Any] | None,
+    *,
+    demo: bool = False,
+    selected_count: int | None = None,
+) -> str:
+    """生成汇总卡片 PNG 的 API 地址；只带汇总数字，不带姓名/交易对手。"""
+    base = str(settings.api_service_url or "").rstrip("/")
+    if not base or kind not in REPORT_SOURCES:
+        return ""
+    payload = data if isinstance(data, dict) else {}
+    params: dict[str, Any] = {
+        "kind": kind,
+        "date": date_label,
+        "demo": 1 if demo else 0,
+    }
+    if kind == "transfer":
+        params.update(_transfer_card_params(payload.get("transfers")))
+    else:
+        groups = payload.get("groups") if isinstance(payload.get("groups"), dict) else {}
+        total_groups = int(groups.get("totalGroups") or 0)
+        selected = (
+            int(selected_count)
+            if selected_count is not None
+            else len(rank_group_items(groups))
+        )
+        params.update(
+            {
+                "groups": max(0, total_groups),
+                "covered": max(0, int(groups.get("coveredGroups") or total_groups)),
+                "active": max(0, int(groups.get("activeGroups") or 0)),
+                "messages": max(0, int(groups.get("totalMessages") or 0)),
+                "selected": max(0, selected),
+            }
+        )
+    return f"{base}/api/wechat-hub/personal-secretary/card.png?{urlencode(params)}"
+
+
+def _card_images(
+    kind: str,
+    date_label: str,
+    data: dict[str, Any] | None,
+    *,
+    demo: bool,
+    selected_count: int | None = None,
+) -> list[str]:
+    url = build_personal_card_url(
+        kind, date_label, data, demo=demo, selected_count=selected_count
+    )
+    return [url] if url else []
+
+
 # ===== 推送 =====
 
 
@@ -774,6 +910,7 @@ async def _push_kind(
     redis: Any,
     demo: bool,
     metadata_extra: dict[str, Any],
+    images: list[str] | None = None,
 ) -> dict[str, Any]:
     from .master_notify import notify_master
 
@@ -793,18 +930,21 @@ async def _push_kind(
                 details.append({"user": user_id, "state": "already_sent"})
                 continue
         try:
-            result = await notify_master(
-                user_id=user_id,
-                text=text,
-                source=source,
-                metadata={
+            notify_kwargs: dict[str, Any] = {
+                "user_id": user_id,
+                "text": text,
+                "source": source,
+                "metadata": {
                     "personalReport": True,
                     "reportKind": kind,
                     "reportDate": label,
                     "demo": bool(demo),
                     **metadata_extra,
                 },
-            )
+            }
+            if images:
+                notify_kwargs["images"] = images
+            result = await notify_master(**notify_kwargs)
             if result.get("imSuppressed"):
                 suppressed += 1
                 details.append({"user": user_id, "state": "suppressed"})
@@ -881,9 +1021,12 @@ async def push_daily_personal_reports(
             redis=redis,
             demo=demo,
             metadata_extra={"inboundCount": (data.get("transfers") or {}).get("inboundTotals", {}).get("count", 0)},
+            images=_card_images("transfer", label, data, demo=demo),
         )
     if "group" in kinds:
-        text = format_group_digest(label, data.get("groups"), demo=demo)
+        group_data = data.get("groups") or {}
+        group_selected = len(rank_group_items(group_data))
+        text = format_group_digest(label, group_data, demo=demo)
         reports["group"] = await _push_kind(
             kind="group",
             label=label,
@@ -891,7 +1034,8 @@ async def push_daily_personal_reports(
             user_ids=user_ids,
             redis=redis,
             demo=demo,
-            metadata_extra={"selected": len(rank_group_items(data.get("groups") or {}))},
+            metadata_extra={"selected": group_selected},
+            images=_card_images("group", label, data, demo=demo, selected_count=group_selected),
         )
     ok = all(r.get("done") for r in reports.values()) if reports else True
     return {"ok": ok, "date": label, "reports": reports}
@@ -1023,11 +1167,14 @@ async def push_uploaded_personal_reports(
                     "uploaded": True,
                     "inboundCount": (data.get("transfers") or {}).get("inboundTotals", {}).get("count", 0),
                 },
+                images=_card_images("transfer", label, data, demo=False),
             )
         if "group" in enabled_kinds:
+            group_payload = data.get("groups") or {}
+            group_selected = len(rank_group_items(group_payload, mention_names=mention_names))
             group_text = format_group_digest(
                 label,
-                data.get("groups"),
+                group_payload,
                 demo=False,
                 owner_name=owner_name or "",
                 mention_names=mention_names,
@@ -1041,10 +1188,11 @@ async def push_uploaded_personal_reports(
                 demo=False,
                 metadata_extra={
                     "uploaded": True,
-                    "selected": len(
-                        rank_group_items(data.get("groups") or {}, mention_names=mention_names)
-                    ),
+                    "selected": group_selected,
                 },
+                images=_card_images(
+                    "group", label, data, demo=False, selected_count=group_selected
+                ),
             )
         summary["users"][user_id] = user_result
         for item in user_result.values():

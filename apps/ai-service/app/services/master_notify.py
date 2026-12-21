@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
+from urllib.parse import urlparse
 
 from ..core.config import settings
 from ..core.internal_ticket import internal_service_headers, jwt_secret_for_ticket
@@ -27,6 +28,29 @@ DEFAULT_NOTIFY_SESSION = "master-notify"
 PENDING_PUSH_PREFIX = "im:master:pending:"
 PENDING_PUSH_TTL_SECONDS = 7 * 24 * 3600
 PENDING_PUSH_MAX_ITEMS = 30
+MAX_PUSH_IMAGE_COUNT = 3
+# 目前只有微信总管（iLink）走 im-gateway 的图片消息通道；其他 IM 平台仍只发文本，
+# 避免给不支持的通道发 image 消息导致整条通知失败。
+IMAGE_PUSH_PLATFORMS = frozenset({"wechat_hub"})
+
+
+def _normalize_image_urls(images: Any) -> list[str]:
+    """过滤并去重随通知附带的图片地址，最多 3 张，只接受 http(s) 链接。"""
+    raw_items = [images] if isinstance(images, str) else list(images or [])
+    normalized: list[str] = []
+    for raw in raw_items:
+        url = str(raw or "").strip()
+        if not url or len(url) > 2048:
+            continue
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            continue
+        if url in normalized:
+            continue
+        normalized.append(url)
+        if len(normalized) >= MAX_PUSH_IMAGE_COUNT:
+            break
+    return normalized
 
 
 def _pending_key(user_id: str, platform: str, chat_id: str) -> str:
@@ -195,14 +219,33 @@ async def _push_im(
     text: str,
     *,
     queue_on_failure: bool = True,
+    message_type: str = "text",
+    media_url: str | None = None,
 ) -> dict[str, Any]:
     send_url = f"{settings.api_service_url}/api/im-gateway/send"
-    payload = {
-        "platform": platform,
-        "chatId": chat_id,
-        "messageType": "text",
-        "text": text,
-    }
+    if message_type == "image":
+        if not media_url:
+            return {
+                "platform": platform,
+                "chatId": chat_id,
+                "ok": False,
+                "error": "media_url 不能为空",
+                "messageType": "image",
+            }
+        payload: dict[str, Any] = {
+            "platform": platform,
+            "chatId": chat_id,
+            "messageType": "image",
+            "mediaUrl": media_url,
+        }
+    else:
+        payload = {
+            "platform": platform,
+            "chatId": chat_id,
+            "messageType": "text",
+            "text": text,
+        }
+    can_queue = queue_on_failure and message_type == "text"
     has_credential = bool(settings.ai_callback_secret or jwt_secret_for_ticket())
     headers: dict[str, str] = {"Content-Type": "application/json"}
     headers.update(
@@ -222,7 +265,7 @@ async def _push_im(
         failure_error = str(error)[:300]
         queued = (
             await _queue_pending_push(user_id, platform, chat_id, text, failure_error)
-            if queue_on_failure
+            if can_queue
             else False
         )
         return {
@@ -243,7 +286,7 @@ async def _push_im(
         failure_error = f"HTTP {response.status_code}: {response.text[:160]}"
         queued = (
             await _queue_pending_push(user_id, platform, chat_id, text, failure_error)
-            if queue_on_failure
+            if can_queue
             else False
         )
         return {
@@ -263,7 +306,7 @@ async def _push_im(
         )
         queued = (
             await _queue_pending_push(user_id, platform, chat_id, text, reason or "平台未送达")
-            if queue_on_failure
+            if can_queue
             else False
         )
         return {
@@ -273,7 +316,33 @@ async def _push_im(
             "error": reason or "平台未送达",
             "queued": queued,
         }
-    return {"platform": platform, "chatId": chat_id, "ok": True}
+    return {
+        "platform": platform,
+        "chatId": chat_id,
+        "ok": True,
+        **({"messageType": "image", "mediaUrl": media_url} if message_type == "image" else {}),
+    }
+
+
+async def _push_im_image(
+    user_id: str,
+    platform: str,
+    chat_id: str,
+    media_url: str,
+) -> dict[str, Any]:
+    """发送一张图片消息；失败只回报，不把图片塞进待补发文本队列。"""
+    result = await _push_im(
+        user_id,
+        platform,
+        chat_id,
+        "",
+        queue_on_failure=False,
+        message_type="image",
+        media_url=media_url,
+    )
+    result.setdefault("messageType", "image")
+    result.setdefault("mediaUrl", media_url)
+    return result
 
 
 async def flush_all_pending_pushes() -> dict[str, Any]:
@@ -394,10 +463,13 @@ async def notify_master(
     chat_id: str | None = None,
     throttle_seconds: int = 0,
     throttle_key: str = "",
+    images: list[str] | None = None,
 ) -> dict[str, Any]:
     """写回总管会话（+ 可选 IM 推送），返回可审计回执。
 
     不做 LLM 调用：完成回报是事实通知，不是再跑一轮对话。
+    `images` 为可选的配图地址（最多 3 张）；目前只随微信总管先于正文发送，
+    图片失败不影响文字送达，普通提醒不传该参数即保持纯文字。
     """
     body = (text or "").strip()
     if not body:
@@ -407,10 +479,12 @@ async def notify_master(
     target_session = _notify_session_id(user_id, session_id)
     clean_title = title.strip() if isinstance(title, str) and title.strip() else ""
     payload_text = f"{clean_title}\n\n{body}" if clean_title else body
+    image_urls = _normalize_image_urls(images)
     meta = {
         "source": source,
         "master_notify": True,
         **({"title": clean_title} if clean_title else {}),
+        **({"images": image_urls} if image_urls else {}),
         **(metadata or {}),
     }
     written = False
@@ -438,6 +512,7 @@ async def notify_master(
         )
 
     pushes: list[dict[str, Any]] = []
+    image_pushes: list[dict[str, Any]] = []
     suppressed_reason: str | None = None
     if push_im:
         allowed, suppressed_reason = await master_reporting.check_push_allowed(user_id, source)
@@ -461,6 +536,11 @@ async def notify_master(
     if push_im:
         targets = [(platform, chat_id)] if platform and chat_id else await _bound_chats(user_id)
         for target_platform, target_chat in targets:
+            if image_urls and target_platform in IMAGE_PUSH_PLATFORMS:
+                for image_url in image_urls:
+                    image_pushes.append(
+                        await _push_im_image(user_id, target_platform, target_chat, image_url)
+                    )
             pushes.append(await _push_im(user_id, target_platform, target_chat, payload_text))
 
     result: dict[str, Any] = {
@@ -471,6 +551,10 @@ async def notify_master(
         "imPushCount": len(pushes),
         "imPushOk": sum(1 for item in pushes if item.get("ok")),
     }
+    if image_urls:
+        result["imImages"] = image_pushes
+        result["imImageCount"] = len(image_pushes)
+        result["imImageOk"] = sum(1 for item in image_pushes if item.get("ok"))
     if suppressed_reason:
         result["imSuppressed"] = suppressed_reason
     return result

@@ -321,6 +321,71 @@ async def test_notify_throttle_skips_repeated_im_push(monkeypatch) -> None:
     assert written
 
 
+@pytest.mark.asyncio
+async def test_notify_images_go_to_wechat_hub_before_text_and_do_not_block_text(monkeypatch) -> None:
+    """配图只发给微信总管，先图后文，最多 3 张；图片失败不阻断文字送达。"""
+    calls: list[dict[str, Any]] = []
+
+    async def fake_add(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    async def fake_push(
+        user_id: str,
+        platform: str,
+        chat_id: str,
+        text: str,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        item = {
+            "platform": platform,
+            "chatId": chat_id,
+            "messageType": kwargs.get("message_type", "text"),
+            "mediaUrl": kwargs.get("media_url"),
+            "text": text,
+        }
+        calls.append(item)
+        if item["messageType"] == "image" and str(item["mediaUrl"]).endswith("bad.png"):
+            return {"platform": platform, "chatId": chat_id, "ok": False, "error": "download failed"}
+        return {"platform": platform, "chatId": chat_id, "ok": True}
+
+    monkeypatch.setattr(master_notify.memory_store, "add", fake_add)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+    monkeypatch.setattr(
+        master_notify,
+        "_bound_chats",
+        lambda _uid: _async_return([("wechat_hub", "acc:chat"), ("feishu", "oc_1")]),
+    )
+
+    result = await master_notify.notify_master(
+        user_id="user-1",
+        text="今日摘要正文",
+        images=[
+            "https://cdn.example.com/1.png",
+            "javascript:alert(1)",
+            "https://cdn.example.com/bad.png",
+            "https://cdn.example.com/2.png",
+            "https://cdn.example.com/3.png",
+            "https://cdn.example.com/ignored.png",
+        ],
+    )
+
+    assert result["imPushCount"] == 2
+    assert result["imPushOk"] == 2
+    assert result["imImageCount"] == 3
+    assert result["imImageOk"] == 2
+    wechat_calls = [call for call in calls if call["platform"] == "wechat_hub"]
+    assert [call["messageType"] for call in wechat_calls] == ["image", "image", "image", "text"]
+    assert [call["mediaUrl"] for call in wechat_calls[:3]] == [
+        "https://cdn.example.com/1.png",
+        "https://cdn.example.com/bad.png",
+        "https://cdn.example.com/2.png",
+    ]
+    assert wechat_calls[-1]["text"] == "今日摘要正文"
+    # 非微信平台不支持图片通道：只收到文字，不能因为配图把通知打失败
+    feishu_calls = [call for call in calls if call["platform"] == "feishu"]
+    assert [call["messageType"] for call in feishu_calls] == ["text"]
+
+
 async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
     return [(platform, chat_id)]
 
