@@ -5,6 +5,7 @@
 // 生成公开营销页首帧词库裁剪配置：键名白名单 + 共享词库结构遮罩。
 // 词条值始终取自线上页面自己的 initialMessages（不替换译文），这里只决定保留哪些键。
 // 用法：node deploy/win/build-i18n-trim.mjs [extraSharedDir]
+import { tryResolveSource as tryResolve } from './lib/i18n-source-resolve.mjs'
 import { existsSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +14,28 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
 const extraDir = process.argv[2] || ''
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
-const ROUTES = ['/', '/plugins', '/self-media/automation', '/artifacts', '/company', '/agents', '/community', '/news', '/ecosystem', '/all', '/pricing', '/vip/enterprise', '/about', '/vip', '/vip/details', '/vip/license', '/vip/referral', '/vip/refund', '/agreement', '/models-pricing']
+const ROUTES = [
+  '/',
+  '/plugins',
+  '/self-media/automation',
+  '/artifacts',
+  '/company',
+  '/agents',
+  '/community',
+  '/news',
+  '/ecosystem',
+  '/all',
+  '/pricing',
+  '/vip/enterprise',
+  '/about',
+  '/vip',
+  '/vip/details',
+  '/vip/license',
+  '/vip/referral',
+  '/vip/refund',
+  '/agreement',
+  '/models-pricing',
+]
 const OUT = join(HERE, 'public-edge', 'i18n-trim')
 mkdirSync(OUT, { recursive: true })
 
@@ -64,14 +86,10 @@ for (const route of ROUTES) {
 const APP_DIR = join(REPO, 'apps/web/app')
 const SRC_DIR = join(REPO, 'apps/web/src')
 const PKG_APP_SRC = join(REPO, 'packages/app/src')
-const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
+const NS_RE =
+  /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
-function tryResolve(base) {
-  for (const cand of [base, `${base}.tsx`, `${base}.ts`, join(base, 'index.tsx'), join(base, 'index.ts')]) {
-    if (existsSync(cand) && statSync(cand).isFile()) return cand
-  }
-  return null
-}
+
 function resolveImport(spec, fromFile) {
   if (spec.startsWith('@/')) {
     const rel = spec.slice(2)
@@ -82,7 +100,8 @@ function resolveImport(spec, fromFile) {
     return null
   }
   if (spec.startsWith('.')) return tryResolve(resolve(dirname(fromFile), spec))
-  if (spec.startsWith('@ihui/rn-app/')) return tryResolve(join(PKG_APP_SRC, spec.slice('@ihui/rn-app/'.length)))
+  if (spec.startsWith('@ihui/rn-app/'))
+    return tryResolve(join(PKG_APP_SRC, spec.slice('@ihui/rn-app/'.length)))
   return null
 }
 function collectNamespaces(entryFiles, maxDepth) {
@@ -108,17 +127,22 @@ function collectNamespaces(entryFiles, maxDepth) {
   }
   return [...namespaces].sort()
 }
-const globalShell = [...new Set([
-  ...collectNamespaces([
-    join(APP_DIR, 'layout.tsx'),
-    join(APP_DIR, '(main)/layout.tsx'),
-    join(APP_DIR, '(marketing)/layout.tsx'),
-    join(SRC_DIR, 'components/login/login-dialog-host.tsx'),
-    join(SRC_DIR, 'components/search/global-search-palette.tsx'),
-  ], 12),
-  // 页脚营业执照弹层：shared/web 双源命名空间，首页实测会用到（静态扫描 root 路径取词扫不到）。
-  'businessLicense',
-])].sort()
+const globalShell = [
+  ...new Set([
+    ...collectNamespaces(
+      [
+        join(APP_DIR, 'layout.tsx'),
+        join(APP_DIR, '(main)/layout.tsx'),
+        join(APP_DIR, '(marketing)/layout.tsx'),
+        join(SRC_DIR, 'components/login/login-dialog-host.tsx'),
+        join(SRC_DIR, 'components/search/global-search-palette.tsx'),
+      ],
+      12,
+    ),
+    // 页脚营业执照弹层：shared/web 双源命名空间，首页实测会用到（静态扫描 root 路径取词扫不到）。
+    'businessLicense',
+  ]),
+].sort()
 const keysJson = JSON.stringify({ fullBase, routeExtras, globalShell })
 writeFileSync(join(OUT, 'keys.json'), keysJson)
 console.log(`globalShell ${globalShell.length}: ${globalShell.join(',')}`)

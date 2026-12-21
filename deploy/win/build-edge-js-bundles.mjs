@@ -8,11 +8,20 @@
 // 同时把每页约 90 个脚本请求压到 2 个，且 core 包跨页共享浏览器缓存。
 // 产物写到 deploy/win/public-edge/js-bundles/，由 ihui-local-edge.mjs 的 /__edge/js/* 路由下发。
 
+import { brotliQ11 } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import vm from 'node:vm'
 import crypto from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, statSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+  unlinkSync,
+  statSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { cpus } from 'node:os'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
@@ -23,37 +32,106 @@ const OUT_DIR = process.env.IHUI_EDGE_JS_OUT_DIR || join(HERE, 'public-edge', 'j
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const BASE_ROUTES = [
-  '/', '/pricing', '/plugins', '/agents', '/artifacts', '/community', '/about',
-  '/company', '/news', '/all',
-  '/vip/enterprise', '/vip', '/vip/details', '/vip/license', '/vip/referral',
-  '/vip/refund', '/agreement/user-agreement', '/agreement/privacy-policy',
-  '/models-pricing', '/login',
+  '/',
+  '/pricing',
+  '/plugins',
+  '/agents',
+  '/artifacts',
+  '/community',
+  '/about',
+  '/company',
+  '/news',
+  '/all',
+  '/vip/enterprise',
+  '/vip',
+  '/vip/details',
+  '/vip/license',
+  '/vip/referral',
+  '/vip/refund',
+  '/agreement/user-agreement',
+  '/agreement/privacy-policy',
+  '/models-pricing',
+  '/login',
   // 2026-12-19：登录后应用页同样并入单包清单（边缘对这类动态 SSR 页逐请求改写脚本标签，不走缓存）。
   // 实测这 13 条路由的初始脚本都完整包含公开页 85 个公共核心 chunk，不改变公开页 head/tail 包。
-  '/chat', '/master', '/agent-workbench', '/apps', '/automations',
-  '/domains/hr', '/finance-ai', '/finance-accounting',
-  '/domains/ai', '/domains/edu', '/domains/content', '/domains/trade', '/domains/personal',
+  '/chat',
+  '/master',
+  '/agent-workbench',
+  '/apps',
+  '/automations',
+  '/domains/hr',
+  '/finance-ai',
+  '/finance-accounting',
+  '/domains/ai',
+  '/domains/edu',
+  '/domains/content',
+  '/domains/trade',
+  '/domains/personal',
   // 2026-12-19 第三轮：再并入高频登录后工作页（匿名直出 200 且脚本齐全的 17 条）。
-  '/dashboard', '/settings', '/models', '/workspace', '/knowledge-base', '/notifications',
-  '/orders', '/favorites', '/tools', '/memory', '/deep-research', '/design', '/stock',
-  '/teams', '/mcp-store', '/developers', '/docs',
+  '/dashboard',
+  '/settings',
+  '/models',
+  '/workspace',
+  '/knowledge-base',
+  '/notifications',
+  '/orders',
+  '/favorites',
+  '/tools',
+  '/memory',
+  '/deep-research',
+  '/design',
+  '/stock',
+  '/teams',
+  '/mcp-store',
+  '/developers',
+  '/docs',
   // 2026-12-19 第四轮：再并入 32 条常用功能页 + /agent-canvas（实测匿名直出 200 且脚本齐全）。
-  '/workflows', '/skills/market', '/image-gen', '/ai-generation', '/news/ai-world',
-  '/knowledge-graph', '/knowledge-rag', '/feature-center/documents', '/publish/history',
-  '/news/articles', '/developer', '/enterprise', '/mcp-projects', '/connectors',
-  '/capability-market', '/ai-skills', '/assets', '/assets/bank-cards', '/user/profile',
-  '/invitations', '/earnings', '/subscriptions', '/purchase', '/checkin', '/context',
-  '/schedule', '/student', '/exam', '/comments', '/following', '/ranking', '/playground',
+  '/workflows',
+  '/skills/market',
+  '/image-gen',
+  '/ai-generation',
+  '/news/ai-world',
+  '/knowledge-graph',
+  '/knowledge-rag',
+  '/feature-center/documents',
+  '/publish/history',
+  '/news/articles',
+  '/developer',
+  '/enterprise',
+  '/mcp-projects',
+  '/connectors',
+  '/capability-market',
+  '/ai-skills',
+  '/assets',
+  '/assets/bank-cards',
+  '/user/profile',
+  '/invitations',
+  '/earnings',
+  '/subscriptions',
+  '/purchase',
+  '/checkin',
+  '/context',
+  '/schedule',
+  '/student',
+  '/exam',
+  '/comments',
+  '/following',
+  '/ranking',
+  '/playground',
   '/agent-canvas',
 ]
 // 2026-12-19 第五轮：站内其余静态页面（匿名实测 200 且初始脚本齐全的 327 条）统一由清单文件维护。
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
-const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
+const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE)
+  ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8'))
+  : []
 const ROUTES = Array.from(new Set([...BASE_ROUTES, ...EXTRA_ROUTES]))
 // 2026-12-19 第八轮：动态详情模板（/news/[id]、/tags/[slug]、/help/[slug] 等）用真实样例页
 // 生成同一份 head/tail/extra 单包，边缘按正则匹配具体地址下发，覆盖无穷多详情页。
 const PATTERN_ROUTE_FILE = join(HERE, 'edge-bundle-pattern-routes.json')
-const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE) ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8')) : []
+const PATTERN_SPECS = existsSync(PATTERN_ROUTE_FILE)
+  ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8'))
+  : []
 // 2026-12-19：构建器同时支持 Turbopack 与 webpack 两种运行时。生产 Next 目前在 Turbopack
 // 构建不可用时回退 webpack（chunk 为 webpackChunk_N_E JSONP 注册、运行时文件叫 webpack-<hash>.js，
 // 且运行时天然排在 HTML 脚本序最后）。旧版只认 /turbopack-*.js 运行时，遇到 webpack 构建直接
@@ -63,25 +141,32 @@ const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
-    const u = new URL(BASE);
-    const h = { host: HOST, ...headers };
-    delete h[':method']; delete h[':path'];
-    const req = http.request({ host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h }, (res) => {
-      const chunks = [];
-      res.on('data', (d) => chunks.push(d));
-      res.on('end', () => {
-        let buf = Buffer.concat(chunks);
-        try {
-          if (res.headers['content-encoding'] === 'br') buf = zlib.brotliDecompressSync(buf);
-          else if (res.headers['content-encoding'] === 'gzip') buf = zlib.gunzipSync(buf);
-        } catch (err) { reject(new Error('decompress ' + path + ': ' + err.message)); return }
-        resolve({ status: res.statusCode, headers: res.headers, body: buf });
-      });
-    });
-    req.setTimeout(45000, () => req.destroy(new Error('timeout ' + path)));
-    req.on('error', reject);
-    req.end();
-  });
+    const u = new URL(BASE)
+    const h = { host: HOST, ...headers }
+    delete h[':method']
+    delete h[':path']
+    const req = http.request(
+      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h },
+      (res) => {
+        const chunks = []
+        res.on('data', (d) => chunks.push(d))
+        res.on('end', () => {
+          let buf = Buffer.concat(chunks)
+          try {
+            if (res.headers['content-encoding'] === 'br') buf = zlib.brotliDecompressSync(buf)
+            else if (res.headers['content-encoding'] === 'gzip') buf = zlib.gunzipSync(buf)
+          } catch (err) {
+            reject(new Error('decompress ' + path + ': ' + err.message))
+            return
+          }
+          resolve({ status: res.statusCode, headers: res.headers, body: buf })
+        })
+      },
+    )
+    req.setTimeout(45000, () => req.destroy(new Error('timeout ' + path)))
+    req.on('error', reject)
+    req.end()
+  })
 }
 
 // 构建器要顺序扫描数百条路由两遍，偶发单条连接重置/超时不应让整轮重建作废；GET 幂等，失败短暂退避后重试。
@@ -121,7 +206,8 @@ function patchTurbopackRuntime(src) {
   // 配合 makeCoreStubRegistrar 去掉 DOM 占位脚本，彻底不再发无意义的桩请求。
   const s = src.toString('utf8')
   const needle = 'function G(e,t){let r=J(t);if(r.loadingStarted)return r.promise;'
-  const replacement = 'function G(e,t){let r=J(t);if(r.resolved)return r.promise;if(r.loadingStarted)return r.promise;'
+  const replacement =
+    'function G(e,t){let r=J(t);if(r.resolved)return r.promise;if(r.loadingStarted)return r.promise;'
   if (!s.includes(needle)) {
     throw new Error('Turbopack 运行时锚点未命中，拒绝生成会重复拉取已合并 chunk 的边包')
   }
@@ -129,27 +215,31 @@ function patchTurbopackRuntime(src) {
 }
 
 function wrapChunk(src, url) {
-  const out = !WEBPACK_RUNTIME_RE.test(url || '') && TURBO_RUNTIME_RE.test(url || '') ? patchTurbopackRuntime(src) : src
+  const out =
+    !WEBPACK_RUNTIME_RE.test(url || '') && TURBO_RUNTIME_RE.test(url || '')
+      ? patchTurbopackRuntime(src)
+      : src
   // 每个 chunk 顶部都有 "use strict"；拼在一起时各自包进函数，既保住严格模式，
   // 又避免不同 chunk 的顶层词法声明互相冲突；.call(self) 保持顶层 this 指向全局。
   return Buffer.concat([Buffer.from(';(function(){\n'), out, Buffer.from('\n}).call(self);\n')])
 }
 
-function brotliQ11(buf) {
-  return zlib.brotliCompressSync(buf, {
-    params: {
-      [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
-      [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
-    },
-  })
-}
-
 function evalChunkModules(buf, url) {
   const captured = []
   const ctx = {
-    self: null, globalThis: null, console, URL, URLSearchParams, TextEncoder, TextDecoder,
-    setTimeout: () => 0, clearTimeout: () => {}, queueMicrotask: () => {},
-    performance: { now: () => 0 }, AbortController, crypto: { getRandomValues: (a) => a },
+    self: null,
+    globalThis: null,
+    console,
+    URL,
+    URLSearchParams,
+    TextEncoder,
+    TextDecoder,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    queueMicrotask: () => {},
+    performance: { now: () => 0 },
+    AbortController,
+    crypto: { getRandomValues: (a) => a },
   }
   ctx.self = ctx
   ctx.globalThis = ctx
@@ -182,7 +272,10 @@ function evalChunkModules(buf, url) {
 function autoDeferCoreChunks(builtRoutes, htmlByRoute, scriptsByRoute, core, coreSet, chunkCache) {
   const allMods = new Map()
   const modsByChunk = new Map()
-  const allUrls = new Set([...core, ...builtRoutes.flatMap((r) => [...scriptsByRoute.get(r)].filter((u) => !coreSet.has(u)))])
+  const allUrls = new Set([
+    ...core,
+    ...builtRoutes.flatMap((r) => [...scriptsByRoute.get(r)].filter((u) => !coreSet.has(u))),
+  ])
   for (const url of allUrls) {
     const raw = chunkCache.get(url)
     if (!raw) return { deferred: [], reason: `missing raw ${url}` }
@@ -195,12 +288,18 @@ function autoDeferCoreChunks(builtRoutes, htmlByRoute, scriptsByRoute, core, cor
   const addClosure = (starts) => {
     const stack = []
     for (const id of starts) {
-      if (!seen.has(id) && allMods.has(id)) { seen.add(id); stack.push(id) }
+      if (!seen.has(id) && allMods.has(id)) {
+        seen.add(id)
+        stack.push(id)
+      }
     }
     while (stack.length) {
       const id = stack.pop()
       for (const dep of allMods.get(id) || []) {
-        if (!seen.has(dep) && allMods.has(dep)) { seen.add(dep); stack.push(dep) }
+        if (!seen.has(dep) && allMods.has(dep)) {
+          seen.add(dep)
+          stack.push(dep)
+        }
       }
     }
   }
@@ -236,8 +335,11 @@ function makeCoreStubRegistrar(urls) {
   // R40：只向运行时登记并 resolve 已合并 chunk 的加载 Promise，不再插入 DOM <script> 占位：
   // 占位标签即使 type="text/plain" 也会被浏览器真实发起网络请求，公网每次首屏会多出
   // 50+ 个桩请求并长时间占用连接。运行时已改为 resolved 短路（见 patchTurbopackRuntime）。
-  const code = ';(function(){var T=globalThis.TURBOPACK;if(!T){T=globalThis.TURBOPACK=[]}if(typeof T.push!=="function"||typeof document==="undefined")return;' +
-    'var U=' + JSON.stringify(list) + ';' +
+  const code =
+    ';(function(){var T=globalThis.TURBOPACK;if(!T){T=globalThis.TURBOPACK=[]}if(typeof T.push!=="function"||typeof document==="undefined")return;' +
+    'var U=' +
+    JSON.stringify(list) +
+    ';' +
     'for(var i=0;i<U.length;i++){(function(u){' +
     'T.push([{getAttribute:function(n){return n==="src"?u:null}},{otherChunks:[],runtimeModuleIds:[]}])' +
     '})(U[i])}})();\n'
@@ -275,7 +377,10 @@ async function main() {
     const html = res.body.toString('utf8')
     htmlByRoute.set(route, html)
     const scripts = externalChunkScripts(html)
-    if (scripts.length === 0) throw new Error(`route ${route}: no external chunk scripts found (raw upstream expected; refusing stale manifest fallback)`)
+    if (scripts.length === 0)
+      throw new Error(
+        `route ${route}: no external chunk scripts found (raw upstream expected; refusing stale manifest fallback)`,
+      )
     scriptsByRoute.set(route, scripts)
     builtRoutes.push(route)
   }
@@ -295,7 +400,13 @@ async function main() {
   const patternMeta = []
   const coreUrlSet = new Set(core)
   for (const spec of PATTERN_SPECS) {
-    if (!spec || typeof spec.key !== 'string' || typeof spec.regex !== 'string' || typeof spec.sample !== 'string') continue
+    if (
+      !spec ||
+      typeof spec.key !== 'string' ||
+      typeof spec.regex !== 'string' ||
+      typeof spec.sample !== 'string'
+    )
+      continue
     try {
       new RegExp(spec.regex)
       const res = await request(null, spec.sample, {
@@ -312,13 +423,17 @@ async function main() {
       const set = new Set(scripts)
       const missing = core.filter((u) => !set.has(u))
       if (scripts.length === 0 || missing.length > 0) {
-        console.log(`SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`)
+        console.log(
+          `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
+        )
         continue
       }
       scriptsByRoute.set(spec.key, scripts)
       builtRoutes.push(spec.key)
       patternMeta.push({ key: spec.key, regex: spec.regex })
-      console.log(`PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`)
+      console.log(
+        `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
+      )
     } catch (err) {
       console.log(`SKIP pattern ${spec.key} (${err.message})`)
     }
@@ -334,9 +449,12 @@ async function main() {
   }
 
   const rIdx = core.findIndex((u) => TURBO_RUNTIME_RE.test(u) || WEBPACK_RUNTIME_RE.test(u))
-  if (rIdx < 0) throw new Error('runtime chunk not found in core (neither turbopack-*.js nor webpack-*.js)')
+  if (rIdx < 0)
+    throw new Error('runtime chunk not found in core (neither turbopack-*.js nor webpack-*.js)')
   const isWebpack = WEBPACK_RUNTIME_RE.test(core[rIdx])
-  console.log(`RUNTIME ${isWebpack ? 'webpack' : 'turbopack'} chunk=${core[rIdx]} index=${rIdx}/${core.length}`)
+  console.log(
+    `RUNTIME ${isWebpack ? 'webpack' : 'turbopack'} chunk=${core[rIdx]} index=${rIdx}/${core.length}`,
+  )
 
   const outputs = new Map()
   function makeBundle(prefix, urls, tail) {
@@ -348,13 +466,24 @@ async function main() {
       // R26d：运行时 chunk 一装好就同步预注册全部核心 chunk 的加载 Promise，并放入 inert script 占位，
       // Turbopack 动态加载时不再发 70+ 个请求，也不会有等 chunk 造成的 React #412。
       // webpack 的 JSONP 运行时自己维护 installedChunks，续载异步 chunk 仍走 /_next/static/chunks/ 上游，不适用此桩。
-      if (!isWebpack && prefix === 'core' && TURBO_RUNTIME_RE.test(url)) parts.push(makeCoreStubRegistrar(urls))
+      if (!isWebpack && prefix === 'core' && TURBO_RUNTIME_RE.test(url))
+        parts.push(makeCoreStubRegistrar(urls))
     }
     if (prefix === 'route' && !isWebpack) parts.push(makeCoreStubRegistrar(urls))
     // R26：Turbopack 动态按 chunk 路径拉取脚本时改走 /__edge/chunks/，避开浏览器里已缓存的
     // 旧 /_next/static/chunks 副本（否则会重复执行 React/Flight 客户端并触发 #412）。
-    const CHUNK_BASE_PREFIX = prefix === 'core' && !isWebpack ? Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8') : Buffer.alloc(0)
-    const raw = Buffer.concat([...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...parts, ...(tail ? [tail] : [])])
+    const CHUNK_BASE_PREFIX =
+      prefix === 'core' && !isWebpack
+        ? Buffer.from(
+            "(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n",
+            'utf8',
+          )
+        : Buffer.alloc(0)
+    const raw = Buffer.concat([
+      ...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []),
+      ...parts,
+      ...(tail ? [tail] : []),
+    ])
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
     const name = `${prefix}-${hash}.js`
     if (!outputs.has(name)) {
@@ -363,7 +492,12 @@ async function main() {
     return name
   }
 
-  const CHUNK_BASE_PREFIX = isWebpack ? Buffer.alloc(0) : Buffer.from("(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n", 'utf8')
+  const CHUNK_BASE_PREFIX = isWebpack
+    ? Buffer.alloc(0)
+    : Buffer.from(
+        "(function(){var g=typeof globalThis!=='undefined'?globalThis:self;g.TURBOPACK_CHUNK_BASE_PATH='/__edge/chunks/'})();\n",
+        'utf8',
+      )
   function emitBundle(prefix, parts) {
     const raw = Buffer.concat(parts)
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
@@ -372,12 +506,15 @@ async function main() {
     return name
   }
   // R39 修订：运行时 chunk 必须留在最后一段（tail 开头），让 head → route 独有包先排进 TURBOPACK 队列，
-// 由 tail 里的运行时统一接管后再触发入口模块；若运行时留在 head，head 结束后的微任务会抢在 route/tail
-// 模块工厂注册前启动水合，页面会卡在加载骨架。
+  // 由 tail 里的运行时统一接管后再触发入口模块；若运行时留在 head，head 结束后的微任务会抢在 route/tail
+  // 模块工厂注册前启动水合，页面会卡在加载骨架。
   // webpack 构建里 webpack-<hash>.js 本就排在 HTML 脚本序最后，rIdx 指向它：head 为其余共用 chunk、
   // tail 仅含运行时，按 head → extra → tail 的 defer 顺序注入后与原 HTML 的注册顺序完全一致。
   function makeHeadBundle() {
-    const parts = [...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []), ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u), u))]
+    const parts = [
+      ...(CHUNK_BASE_PREFIX.length ? [CHUNK_BASE_PREFIX] : []),
+      ...core.slice(0, rIdx).map((u) => wrapChunk(chunkCache.get(u), u)),
+    ]
     return emitBundle('head', parts)
   }
   function makeTailBundle() {
@@ -390,7 +527,10 @@ async function main() {
   }
   function makeExtraBundle(extras) {
     if (!extras.length) return null
-    const parts = [...(isWebpack ? [] : [makeCoreStubRegistrar(extras)]), ...extras.map((u) => wrapChunk(chunkCache.get(u), u))]
+    const parts = [
+      ...(isWebpack ? [] : [makeCoreStubRegistrar(extras)]),
+      ...extras.map((u) => wrapChunk(chunkCache.get(u), u)),
+    ]
     return emitBundle('route', parts)
   }
 
@@ -441,22 +581,38 @@ async function main() {
   // R26g：20 核并行做 Brotli q11 / gzip 压缩，把 21 个 app 包的构建时间从约 6 分钟压到半分钟内。
   const workerCount = Math.max(1, Math.min(queue.length, Math.min(cpus().length, 10)))
   await new Promise((resolve, reject) => {
-    let active = 0, failed = false
+    let active = 0,
+      failed = false
     const next = () => {
       if (failed) return
-      if (queue.length === 0 && active === 0) { resolve(); return }
+      if (queue.length === 0 && active === 0) {
+        resolve()
+        return
+      }
       while (active < workerCount && queue.length) {
         const name = queue.shift()
         active++
-        const w = new Worker(new URL(import.meta.url), { workerData: { __ihuiCompress: true, name, file: join(OUT_DIR, name) } })
+        const w = new Worker(new URL(import.meta.url), {
+          workerData: { __ihuiCompress: true, name, file: join(OUT_DIR, name) },
+        })
         w.on('message', (m) => {
           const d = outputs.get(m.name)
-          if (d) { d.br = { length: m.br }; d.gz = { length: m.gz } }
+          if (d) {
+            d.br = { length: m.br }
+            d.gz = { length: m.gz }
+          }
         })
-        w.on('error', (err) => { failed = true; reject(err) })
+        w.on('error', (err) => {
+          failed = true
+          reject(err)
+        })
         w.on('exit', (code) => {
           active--
-          if (code !== 0 && !failed) { failed = true; reject(new Error('compress worker exit ' + code)); return }
+          if (code !== 0 && !failed) {
+            failed = true
+            reject(new Error('compress worker exit ' + code))
+            return
+          }
           next()
         })
       }
@@ -466,11 +622,22 @@ async function main() {
   // R26h：构建期间若生产 Next 被并发重建/切蓝绿，chunk 清单会漂移，manifest 会立刻过期；
   // 写 manifest 前逐路由现读一次，发现与本次扫描不一致直接放弃发布（保留旧 manifest 与 Edge 现役包）。
   for (const route of builtRoutes) {
-    const chk = await request(null, route, { cookie: 'locale=zh-CN', 'accept-language': 'zh-CN,zh;q=0.9', 'accept-encoding': 'br', accept: 'text/html,application/xhtml+xml,*/*;q=0.8' })
+    const chk = await request(null, route, {
+      cookie: 'locale=zh-CN',
+      'accept-language': 'zh-CN,zh;q=0.9',
+      'accept-encoding': 'br',
+      accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+    })
     const nowScripts = externalChunkScripts(chk.body.toString('utf8'))
     const before = scriptsByRoute.get(route)
-    if (chk.status !== 200 || nowScripts.length !== before.length || nowScripts.some((u, i) => u !== before[i])) {
-      throw new Error('upstream build changed during bundle build at ' + route + ' (refusing stale manifest)')
+    if (
+      chk.status !== 200 ||
+      nowScripts.length !== before.length ||
+      nowScripts.some((u, i) => u !== before[i])
+    ) {
+      throw new Error(
+        'upstream build changed during bundle build at ' + route + ' (refusing stale manifest)',
+      )
     }
   }
   // R50：builtAt 必须取「真正写盘」这一刻，而不是压缩开始前的时刻。Brotli q11 压缩耗时可达数分钟，
@@ -483,27 +650,42 @@ async function main() {
     if (!/^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
     const base = file.replace(/\.(?:br|gz)$/, '')
     if (!keep.has(base)) {
-      try { unlinkSync(join(OUT_DIR, file)) } catch {}
+      try {
+        unlinkSync(join(OUT_DIR, file))
+      } catch {}
     }
   }
 
-  let rawTotal = 0, brTotal = 0, gzTotal = 0
+  let rawTotal = 0,
+    brTotal = 0,
+    gzTotal = 0
   for (const data of outputs.values()) {
     rawTotal += data.raw.length
     brTotal += data.br.length
     gzTotal += data.gz.length
   }
-  console.log(JSON.stringify({
-    ok: true,
-    routes: builtRoutes.length,
-    coreChunks: core.length,
-    bundles: outputs.size,
-    core: { name: coreName, raw: outputs.get(coreName).raw.length, br: outputs.get(coreName).br.length, gz: outputs.get(coreName).gz.length },
-    totalRaw: rawTotal,
-    totalBr: brTotal,
-    totalGz: gzTotal,
-    manifestBytes: Buffer.byteLength(JSON.stringify(manifest)),
-  }, null, 2))
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        routes: builtRoutes.length,
+        coreChunks: core.length,
+        bundles: outputs.size,
+        core: {
+          name: coreName,
+          raw: outputs.get(coreName).raw.length,
+          br: outputs.get(coreName).br.length,
+          gz: outputs.get(coreName).gz.length,
+        },
+        totalRaw: rawTotal,
+        totalBr: brTotal,
+        totalGz: gzTotal,
+        manifestBytes: Buffer.byteLength(JSON.stringify(manifest)),
+      },
+      null,
+      2,
+    ),
+  )
 
   // 页面脚本重写预览（仅日志，用于核对每页脚本数/包体积）
   for (const route of builtRoutes) {
@@ -511,9 +693,10 @@ async function main() {
     const headBr = outputs.get(headName).br.length
     const tailBr = outputs.get(tailName).br.length
     const extraBr = routeMeta[route].extra ? outputs.get(routeMeta[route].extra).br.length : 0
-    console.log(`ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${headBr + tailBr + extraBr}`)
+    console.log(
+      `ROUTE ${route.padEnd(24)} scripts=${String(scriptsByRoute.get(route).length).padStart(2)} extras=${String(extras.length).padStart(2)} bundle_br=${headBr + tailBr + extraBr}`,
+    )
   }
-  
 }
 
 if (!isMainThread && workerData && workerData.__ihuiCompress) {
@@ -521,12 +704,20 @@ if (!isMainThread && workerData && workerData.__ihuiCompress) {
   // 首屏 head/tail/core 三个主力包继续 q11 压到最小；数量可达数百个的 route 独有包用 q9，
   // 体积只差约 1~2%，但每次部署重建从近十分钟压到一分钟内，蓝绿切流后不再长时间退回原始脚本。
   const quality = /^(?:head|tail|core)-/.test(workerData.name) ? 11 : 9
-  const br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+  const br = zlib.brotliCompressSync(raw, {
+    params: {
+      [zlib.constants.BROTLI_PARAM_QUALITY]: quality,
+      [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
+    },
+  })
   const gz = zlib.gzipSync(raw, { level: 9 })
   writeFileSync(workerData.file + '.br', br)
   writeFileSync(workerData.file + '.gz', gz)
   parentPort.postMessage({ name: workerData.name, raw: raw.length, br: br.length, gz: gz.length })
 } else {
-  main().catch((err) => { console.error(err); process.exit(1) })
+  main().catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -78,6 +78,7 @@
  * 对象,层的 `catBatch` 头解析只认 blob),所以它没有"索引面 vs HEAD 面"可切 —— 这一点由 `--self-test`
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
+import { readMarkerFile } from './lib/merge-marker.mjs'
 import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -703,14 +704,7 @@ export function markerPath(root) {
  * 读不到 / 解不开 ⇒ 退回空表（= 本轮全部重判，保守方向）；巡检链上抛错等于整轮不判。
  */
 export function readMarker(p) {
-  try {
-    const text = readWorktreeFile(dirname(p), basename(p))
-    if (text === null) return {}
-    const j = JSON.parse(text)
-    return j && typeof j === 'object' ? j : {}
-  } catch {
-    return {}
-  }
+  return readMarkerFile(p)
 }
 export function auditUnseen(limit = 400, cwd = ROOT, p = markerPath(cwd)) {
   const seen = readMarker(p)

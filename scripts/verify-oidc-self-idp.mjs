@@ -56,6 +56,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { recordVerdict } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -179,7 +180,9 @@ export function isCleanHttpNotFound(res) {
   if (res?.status !== 404) return false
   const code = oauthErrorOf(res)
   if (code && OAUTH_ERROR_CODES.has(code)) return false
-  return !code || res.json?.statusCode === 404 || /not\s+found/i.test(String(res.json?.message || ''))
+  return (
+    !code || res.json?.statusCode === 404 || /not\s+found/i.test(String(res.json?.message || ''))
+  )
 }
 
 /** 三臂对账:阳性臂与阴性臂必须给出**不同**结局，否则存在性判定无效。 */
@@ -192,11 +195,7 @@ export function armsDistinguishable(positive, negative) {
 
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
-function check(id, verdict, detail) {
-  results.push({ id, verdict, detail })
-  const mark = { PASS: '✅', FAIL: '❌', SKIP: '⏭️ ', UNJUDGED: '❔' }[verdict]
-  console.log(`${mark} ${id.padEnd(4)} ${verdict.padEnd(8)} ${detail}`)
-}
+const check = (id, verdict, detail) => recordVerdict(results, id, verdict, detail)
 const note = (line) => console.log(`   ${line}`)
 
 async function req(method, url, opts = {}) {
@@ -255,7 +254,8 @@ function resolveSessionToken() {
 /** 与 @ihui/auth 同源取 buildOidcAuthorizationUrl；dist 不在 ⇒ 判未判定(不回落自己复算)。 */
 async function loadAuthIssuer() {
   const dist = path.join(ROOT, 'packages', 'auth', 'dist', 'providers', 'oidc.js')
-  if (!fs.existsSync(dist)) return { mod: null, why: `缺 ${path.relative(ROOT, dist)}(先 pnpm --filter @ihui/auth build)` }
+  if (!fs.existsSync(dist))
+    return { mod: null, why: `缺 ${path.relative(ROOT, dist)}(先 pnpm --filter @ihui/auth build)` }
   try {
     const mod = await import(pathToFileURL(dist).href)
     if (typeof mod.buildOidcAuthorizationUrl !== 'function')
@@ -305,7 +305,8 @@ function idTokenCallSites() {
     for (const e of entries) {
       const full = path.join(dir, e.name)
       if (e.isDirectory()) walk(full)
-      else if (e.name.endsWith('.ts') && !full.includes('__tests__') && !/\.test\.ts$/.test(e.name)) files.push(full)
+      else if (e.name.endsWith('.ts') && !full.includes('__tests__') && !/\.test\.ts$/.test(e.name))
+        files.push(full)
     }
   }
   roots.forEach(walk)
@@ -319,12 +320,21 @@ function idTokenCallSites() {
     } catch {
       continue
     }
-    if (/export\s+(async\s+)?function\s+issueIdToken/.test(text)) defFile = path.relative(ROOT, f).replace(/\\/g, '/')
-    const hits = text.split(/\r?\n/).filter((l) => /issueIdToken\s*\(/.test(l) && !/function\s+issueIdToken/.test(l))
-    if (hits.length > 0) callSites.push(`${path.relative(ROOT, f).replace(/\\/g, '/')}:${hits.length}`)
+    if (/export\s+(async\s+)?function\s+issueIdToken/.test(text))
+      defFile = path.relative(ROOT, f).replace(/\\/g, '/')
+    const hits = text
+      .split(/\r?\n/)
+      .filter((l) => /issueIdToken\s*\(/.test(l) && !/function\s+issueIdToken/.test(l))
+    if (hits.length > 0)
+      callSites.push(`${path.relative(ROOT, f).replace(/\\/g, '/')}:${hits.length}`)
     if (f.endsWith('oauth-tokens.ts')) tokensFileMentions = /id_token/.test(text)
   }
-  return { callSites, callCount: callSites.reduce((a, b) => a + Number(b.split(':').pop()), 0), defFile, tokensFileMentions }
+  return {
+    callSites,
+    callCount: callSites.reduce((a, b) => a + Number(b.split(':').pop()), 0),
+    defFile,
+    tokensFileMentions,
+  }
 }
 
 // ────────────────────────────── 主流程 ──────────────────────────────
@@ -351,11 +361,16 @@ async function main() {
     return finish()
   }
   const envOf = (k) => envValueOf(envText, k)
-  const base = (getOpt('api-url') || `http://127.0.0.1:${envOf('PORT') || '8802'}`).replace(/\/+$/, '')
+  const base = (getOpt('api-url') || `http://127.0.0.1:${envOf('PORT') || '8802'}`).replace(
+    /\/+$/,
+    '',
+  )
   note(`api 基址 = ${base}(PORT 现读，未硬编码;--api-url 可覆盖)`)
   note(`apps/api/.env 现有 OIDC 键 = ${OIDC_KEYS.filter((k) => envOf(k)).join(', ') || '(全无)'}`)
   const issuerPrecedence = ['PUBLIC_BASE_URL', 'OAUTH_ISSUER', 'BASE_URL'].filter((k) => envOf(k))
-  note(`issuer 显式配置面 = ${issuerPrecedence.join(' > ') || '(三项皆空 ⇒ resolveIssuer 回落 Host 头推导)'}`)
+  note(
+    `issuer 显式配置面 = ${issuerPrecedence.join(' > ') || '(三项皆空 ⇒ resolveIssuer 回落 Host 头推导)'}`,
+  )
 
   // E1 api 存活 + discovery 可达
   let discRes
@@ -374,7 +389,12 @@ async function main() {
   // E2 issuer 解析值
   const issuer = (getOpt('issuer') || discRes.json.issuer || '').replace(/\/+$/, '')
   if (!issuer) check('E2', 'UNJUDGED', 'discovery 里没有 issuer 字段，无法定值')
-  else check('E2', 'PASS', `issuer = ${issuer}${getOpt('issuer') ? '（--issuer 覆盖）' : '（discovery 现读）'}`)
+  else
+    check(
+      'E2',
+      'PASS',
+      `issuer = ${issuer}${getOpt('issuer') ? '（--issuer 覆盖）' : '（discovery 现读）'}`,
+    )
 
   // E3 discovery 必需字段
   const doc = discRes.json
@@ -385,7 +405,11 @@ async function main() {
   else if (!scopesOk) check('E3', 'FAIL', 'scopes_supported 不含 openid ⇒ 该 AS 不是 OIDC 面')
   else if (!algOk) check('E3', 'FAIL', 'id_token_signing_alg_values_supported 不含 RS256')
   else if (doc.issuer.replace(/\/+$/, '') !== issuer)
-    check('E3', 'FAIL', `issuer 不一致:配置 ${issuer} vs 文档 ${doc.issuer}(discoverEndpoints 会直接抛错)`)
+    check(
+      'E3',
+      'FAIL',
+      `issuer 不一致:配置 ${issuer} vs 文档 ${doc.issuer}(discoverEndpoints 会直接抛错)`,
+    )
   else
     check(
       'E3',
@@ -407,7 +431,12 @@ async function main() {
       if (usable.length === 0) check('E4', 'FAIL', `JWKS HTTP ${jr.status} 但无可用 RSA key(kid/n)`)
       else if (!negClean)
         check('E4', 'UNJUDGED', `阴性对照不干净:假 jwks 路径回 ${bogus.status} 而非 404`)
-      else check('E4', 'PASS', `JWKS 有 ${usable.length} 枚 RSA key(${usable.map((k) => k.kid).join(', ')})｜阴性对照假路径 404`)
+      else
+        check(
+          'E4',
+          'PASS',
+          `JWKS 有 ${usable.length} 枚 RSA key(${usable.map((k) => k.kid).join(', ')})｜阴性对照假路径 404`,
+        )
     } catch (e) {
       check('E4', 'UNJUDGED', `JWKS 取不到:${e.message}`)
     }
@@ -418,7 +447,11 @@ async function main() {
   const bearer = session.token
   const authHeaders = bearer ? { Authorization: `Bearer ${bearer}` } : {}
   if (!bearer)
-    check('E5', 'UNJUDGED', `拿不到会话令牌(${session.source})⇒ 注册/全回环判不了;可给 IHUI_OIDC_ADMIN_TOKEN`)
+    check(
+      'E5',
+      'UNJUDGED',
+      `拿不到会话令牌(${session.source})⇒ 注册/全回环判不了;可给 IHUI_OIDC_ADMIN_TOKEN`,
+    )
   else {
     let me = null
     try {
@@ -429,7 +462,11 @@ async function main() {
     if (me) {
       const uid = me.json?.data?.user?.id ?? null
       if (me.status !== 200 || !uid)
-        check('E5', 'FAIL', `会话令牌对本机 api 无效:HTTP ${me.status}${me.json?.message ? `(${me.json.message})` : ''}`)
+        check(
+          'E5',
+          'FAIL',
+          `会话令牌对本机 api 无效:HTTP ${me.status}${me.json?.message ? `(${me.json.message})` : ''}`,
+        )
       else check('E5', 'PASS', `会话令牌可用:来源=${session.source}, userId=${maskId(uid)}`)
     }
   }
@@ -442,7 +479,11 @@ async function main() {
   let clientSecret = envOf('OIDC_CLIENT_SECRET') || ''
   let clientVerdict = null
   if (clientId && clientSecret && !rotate) {
-    check('E6', 'PASS', `复用 apps/api/.env 既有 OIDC 客户端 clientId=${maskId(clientId)}(未注册新的;--rotate 强制重注册)`)
+    check(
+      'E6',
+      'PASS',
+      `复用 apps/api/.env 既有 OIDC 客户端 clientId=${maskId(clientId)}(未注册新的;--rotate 强制重注册)`,
+    )
   } else if (!bearer) {
     check('E6', 'UNJUDGED', '无登录态 ⇒ 无法经 apps/create 注册，也不许直写库造客户端')
   } else {
@@ -459,7 +500,11 @@ async function main() {
       const app = created.json?.data
       clientId = app?.clientId || ''
       if (created.status !== 200 || !clientId) {
-        check('E6', 'FAIL', `apps/create HTTP ${created.status}:${(created.text || '').slice(0, 140)}`)
+        check(
+          'E6',
+          'FAIL',
+          `apps/create HTTP ${created.status}:${(created.text || '').slice(0, 140)}`,
+        )
         clientVerdict = 'fail'
       } else {
         // 第一腿的 clientSecret 必被 response-sanitizer 的 "secret" 子串打码 ⇒ 走在册的第二腿取一次性明文
@@ -519,7 +564,12 @@ async function main() {
         `不一致:实现产出 ${theirs.slice(0, 200)}${theirs.length > 200 ? '…' : ''} vs 本工具产出 ${mine.slice(0, 200)}${mine.length > 200 ? '…' : ''}`,
       )
     else if (!paramsOk) check('E7', 'FAIL', '逐字节相同但参数集与契约不符(不可能，判据需复核)')
-    else check('E7', 'PASS', `与 buildOidcAuthorizationUrl 逐字节一致(端点=${theirs.split('?')[0]}, 参数集 5/5)`)
+    else
+      check(
+        'E7',
+        'PASS',
+        `与 buildOidcAuthorizationUrl 逐字节一致(端点=${theirs.split('?')[0]}, 参数集 5/5)`,
+      )
   }
 
   // E8 token 端点三臂
@@ -539,25 +589,50 @@ async function main() {
     const posErr = oauthErrorOf(pos)
     const negCreds = await req('POST', doc.token_endpoint, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ ...form, client_secret: 'wrong-secret-for-negative-arm' }).toString(),
+      body: new URLSearchParams({
+        ...form,
+        client_secret: 'wrong-secret-for-negative-arm',
+      }).toString(),
     })
     const negCredsErr = oauthErrorOf(negCreds)
-    const negPath = await req('POST', `${new URL(doc.token_endpoint).origin}/oauth/token-decoy-not-exist`, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(form).toString(),
-    })
+    const negPath = await req(
+      'POST',
+      `${new URL(doc.token_endpoint).origin}/oauth/token-decoy-not-exist`,
+      {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(form).toString(),
+      },
+    )
     note(
       `  臂一(真客户端+未用 code)=${pos.status}/${posErr ?? '-'} 臂二(错 secret)=${negCreds.status}/${negCredsErr ?? '-'} 臂三(假路径)=${negPath.status}`,
     )
     if (posErr === 'invalid_client')
       check('E8', 'FAIL', '真客户端凭据被判 invalid_client ⇒ OIDC_CLIENT_SECRET 与库里不一致')
     else if (!['invalid_grant', 'invalid_request'].includes(String(posErr)))
-      check('E8', pos.status === 400 ? 'FAIL' : 'UNJUDGED', `阳性对照未按 RFC 答 invalid_grant(实为 ${posErr ?? '无 error 字段'})`)
-    else if (!armsDistinguishable({ status: pos.status, error: posErr }, { status: negCreds.status, error: negCredsErr }))
+      check(
+        'E8',
+        pos.status === 400 ? 'FAIL' : 'UNJUDGED',
+        `阳性对照未按 RFC 答 invalid_grant(实为 ${posErr ?? '无 error 字段'})`,
+      )
+    else if (
+      !armsDistinguishable(
+        { status: pos.status, error: posErr },
+        { status: negCreds.status, error: negCredsErr },
+      )
+    )
       check('E8', 'UNJUDGED', '臂一/臂二结局相同 ⇒ 端点没在真校验客户端凭据，存在性不成立')
     else if (isCleanHttpNotFound(negPath))
-      check('E8', 'PASS', `token 端点活且真校验:invalid_grant ↔ invalid_client ↔ 假路径 404 三态可分`)
-    else check('E8', 'UNJUDGED', `阴性假路径回 ${negPath.status}/${oauthErrorOf(negPath) ?? '-'}(非干净的框架 404)⇒ 无法排除 catch-all`)
+      check(
+        'E8',
+        'PASS',
+        `token 端点活且真校验:invalid_grant ↔ invalid_client ↔ 假路径 404 三态可分`,
+      )
+    else
+      check(
+        'E8',
+        'UNJUDGED',
+        `阴性假路径回 ${negPath.status}/${oauthErrorOf(negPath) ?? '-'}(非干净的框架 404)⇒ 无法排除 catch-all`,
+      )
   }
 
   // E9 userinfo 端点两臂 + 阴性
@@ -567,13 +642,26 @@ async function main() {
     const bogus = await req('GET', doc.userinfo_endpoint, {
       headers: { Authorization: 'Bearer definitely-not-a-token' },
     })
-    const negPath = await req('GET', `${new URL(doc.userinfo_endpoint).origin}/oauth/userinfo-decoy-not-exist`)
+    const negPath = await req(
+      'GET',
+      `${new URL(doc.userinfo_endpoint).origin}/oauth/userinfo-decoy-not-exist`,
+    )
     const wwwAuth = pos.headers.get('www-authenticate')
-    note(`  无 token=${pos.status}/${posErr ?? '-'}(WWW-Authenticate=${wwwAuth ? 'present' : 'absent'}) 假 token=${bogus.status}/${oauthErrorOf(bogus) ?? '-'} 假路径=${negPath.status}`)
+    note(
+      `  无 token=${pos.status}/${posErr ?? '-'}(WWW-Authenticate=${wwwAuth ? 'present' : 'absent'}) 假 token=${bogus.status}/${oauthErrorOf(bogus) ?? '-'} 假路径=${negPath.status}`,
+    )
     if (pos.status === 401 && posErr === 'invalid_token' && isCleanHttpNotFound(negPath))
-      check('E9', 'PASS', `userinfo 端点活:401 invalid_token(带 WWW-Authenticate=${Boolean(wwwAuth)}) ↔ 假路径框架 404`)
+      check(
+        'E9',
+        'PASS',
+        `userinfo 端点活:401 invalid_token(带 WWW-Authenticate=${Boolean(wwwAuth)}) ↔ 假路径框架 404`,
+      )
     else if (pos.status === 401 && !isCleanHttpNotFound(negPath))
-      check('E9', 'UNJUDGED', `阴性对照不干净(假路径也回 ${negPath.status}/${oauthErrorOf(negPath) ?? '-'})⇒ 存在性未判定`)
+      check(
+        'E9',
+        'UNJUDGED',
+        `阴性对照不干净(假路径也回 ${negPath.status}/${oauthErrorOf(negPath) ?? '-'})⇒ 存在性未判定`,
+      )
     else check('E9', 'FAIL', `userinfo 未按 RFC 拒绝匿名请求(HTTP ${pos.status})`)
   }
 
@@ -587,13 +675,21 @@ async function main() {
     const backErr = new URL(loc1 || 'http://127.0.0.1').searchParams.get('error')
     const unknown = await req(
       'GET',
-      okUrl.replace(`client_id=${encodeURIComponent(clientId)}`, 'client_id=ci-not-existing-000000'),
+      okUrl.replace(
+        `client_id=${encodeURIComponent(clientId)}`,
+        'client_id=ci-not-existing-000000',
+      ),
     )
     const badRedirect = await req(
       'GET',
-      okUrl.replace(encodeURIComponent(redirectUri), encodeURIComponent(`${issuer}/not-registered`)),
+      okUrl.replace(
+        encodeURIComponent(redirectUri),
+        encodeURIComponent(`${issuer}/not-registered`),
+      ),
     )
-    note(`  合法=${arm1.status}→${loc1 ? `${loc1.split('?')[0]}${backErr ? `?error=${backErr}` : '(无 error)'}` : '(无 Location)'} 未知client=${unknown.status} 未登记redirect=${badRedirect.status}`)
+    note(
+      `  合法=${arm1.status}→${loc1 ? `${loc1.split('?')[0]}${backErr ? `?error=${backErr}` : '(无 error)'}` : '(无 Location)'} 未知client=${unknown.status} 未登记redirect=${badRedirect.status}`,
+    )
     if (backErr)
       check(
         'E10',
@@ -601,12 +697,18 @@ async function main() {
         `authorize 直接带 error=${backErr} 回跳(大概率 invalid_scope:'email' 不在应用可授予集 ⇒ 需按 apps/create 登记 scopes)`,
       )
     else if (arm1.status === 302 && /\/oauth\/authorize/.test(loc1))
-      check('E10', 'PASS', '合法请求 302 转 web 同意页且不带 error ⇒ client/redirect/scope 三闸皆过')
+      check(
+        'E10',
+        'PASS',
+        '合法请求 302 转 web 同意页且不带 error ⇒ client/redirect/scope 三闸皆过',
+      )
     else if (arm1.status === 302)
       check('E10', 'PASS', `合法请求 302(Location=${loc1.split('?')[0]})`)
     else check('E10', 'FAIL', `合法 authorize 未 302(HTTP ${arm1.status})`)
-    if (unknown.status !== 404) note(`  ⚠️ 阴性臂:未知 client 回 ${unknown.status}(期望 404 invalid_client)`)
-    if (badRedirect.status !== 400) note(`  ⚠️ 阴性臂:未登记 redirect 回 ${badRedirect.status}(期望 400)`)
+    if (unknown.status !== 404)
+      note(`  ⚠️ 阴性臂:未知 client 回 ${unknown.status}(期望 404 invalid_client)`)
+    if (badRedirect.status !== 400)
+      note(`  ⚠️ 阴性臂:未登记 redirect 回 ${badRedirect.status}(期望 400)`)
   }
 
   // E11 授权码全回环 + E12 id_token 面(两条独立判据:前者管"链路通不通"，后者管"协议完不完整")
@@ -624,7 +726,11 @@ async function main() {
       const code = q?.get('code') || null
       const azErr = q?.get('error')
       if (!code) {
-        check('E11', azErr ? 'FAIL' : 'UNJUDGED', `authorize 未发码(带 Bearer):${azErr || `Location=${azLoc.slice(0, 120)}`}`)
+        check(
+          'E11',
+          azErr ? 'FAIL' : 'UNJUDGED',
+          `authorize 未发码(带 Bearer):${azErr || `Location=${azLoc.slice(0, 120)}`}`,
+        )
         check('E12', 'UNJUDGED', '没拿到 code ⇒ 无 token 响应可判')
       } else {
         const tok = await req('POST', doc.token_endpoint, {
@@ -640,7 +746,11 @@ async function main() {
         const at = tok.json?.access_token
         const grantedScope = tok.json?.scope ?? ''
         if (!at) {
-          check('E11', 'FAIL', `code 换 token 失败 HTTP ${tok.status}:${(tok.text || '').slice(0, 160)}`)
+          check(
+            'E11',
+            'FAIL',
+            `code 换 token 失败 HTTP ${tok.status}:${(tok.text || '').slice(0, 160)}`,
+          )
           check('E12', 'UNJUDGED', '换 token 失败 ⇒ id_token 面无从判定')
         } else {
           const ui = await req('GET', doc.userinfo_endpoint, {
@@ -652,7 +762,11 @@ async function main() {
           if (ui.status !== 200 || !sub)
             check('E11', 'FAIL', `userinfo 用新签 access_token 仍取不到 sub(HTTP ${ui.status})`)
           else if (sub !== expectSub)
-            check('E11', 'FAIL', `userinfo.sub=${maskId(String(sub))} ≠ 授权会话用户 ${maskId(String(expectSub))} ⇒ 身份串了`)
+            check(
+              'E11',
+              'FAIL',
+              `userinfo.sub=${maskId(String(sub))} ≠ 授权会话用户 ${maskId(String(expectSub))} ⇒ 身份串了`,
+            )
           else
             check(
               'E11',
@@ -707,7 +821,11 @@ async function main() {
         const backQ = az.location ? new URL(az.location).searchParams : null
         const code = backQ?.get('code')
         if (!code)
-          check('E13', 'FAIL', `authorize(带 Bearer)未回跳发码:${az.location?.slice(0, 140) || `HTTP ${az.status}`}`)
+          check(
+            'E13',
+            'FAIL',
+            `authorize(带 Bearer)未回跳发码:${az.location?.slice(0, 140) || `HTTP ${az.status}`}`,
+          )
         else {
           const cb = await req('GET', az.location) // 就是 OIDC_REDIRECT_URI?code=..&state=..
           const loc = cb.location || ''
@@ -721,7 +839,11 @@ async function main() {
           else if (cb.status === 401 && /state/.test(cb.text))
             check('E13', 'FAIL', `callback 拒绝 state(HTTP 401 ${(cb.text || '').slice(0, 140)})`)
           else
-            check('E13', 'FAIL', `callback 未按契约回跳:HTTP ${cb.status} Location=${loc || '(无)'} body=${(cb.text || '').slice(0, 160)}`)
+            check(
+              'E13',
+              'FAIL',
+              `callback 未按契约回跳:HTTP ${cb.status} Location=${loc || '(无)'} body=${(cb.text || '').slice(0, 160)}`,
+            )
         }
       }
     }
@@ -729,7 +851,8 @@ async function main() {
 
   // E14 写 OIDC_* 四键
   if (apply) {
-    if (!clientReady || !issuer) check('E14', 'UNJUDGED', '客户端未就绪 ⇒ 不写盘(绝不把半成品写进 .env)')
+    if (!clientReady || !issuer)
+      check('E14', 'UNJUDGED', '客户端未就绪 ⇒ 不写盘(绝不把半成品写进 .env)')
     else {
       const values = {
         OIDC_ISSUER: issuer,
@@ -771,12 +894,24 @@ function finish() {
       .join(' ')}`,
   )
   if (fails.length > 0) {
-    console.log('❌ 末行现读:FAIL ⇒ ' + fails.map((f) => `${f.id} ${f.detail}`).join(' ｜ ').slice(0, 900))
+    console.log(
+      '❌ 末行现读:FAIL ⇒ ' +
+        fails
+          .map((f) => `${f.id} ${f.detail}`)
+          .join(' ｜ ')
+          .slice(0, 900),
+    )
     process.exitCode = 1
     return
   }
   if (unj.length > 0) {
-    console.log('❔ 末行现读:未判定(§0.3 不记绿也不冒红)⇒ ' + unj.map((u) => `${u.id} ${u.detail}`).join(' ｜ ').slice(0, 700))
+    console.log(
+      '❔ 末行现读:未判定(§0.3 不记绿也不冒红)⇒ ' +
+        unj
+          .map((u) => `${u.id} ${u.detail}`)
+          .join(' ｜ ')
+          .slice(0, 700),
+    )
     process.exitCode = 2
     return
   }
@@ -793,27 +928,32 @@ function selfTest() {
     const ok = JSON.stringify(got) === JSON.stringify(want)
     if (ok) pass++
     else fail++
-    console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : ` got=${JSON.stringify(got)} want=${JSON.stringify(want)}`}`)
+    console.log(
+      `${ok ? '✅' : '❌'} ${name}${ok ? '' : ` got=${JSON.stringify(got)} want=${JSON.stringify(want)}`}`,
+    )
   }
   t('parseEnvLines 取键索引', [...parseEnvLines('A=1\nB=2\nA=3\n').index.keys()], ['A', 'B'])
   t('envValueOf 剥引号', envValueOf('X="http://a/b"\n', 'X'), 'http://a/b')
   t(
     'upsertEnv 只改指定键并追加缺失键',
     (() => {
-      const r = upsertEnv('PORT=8802\nJWT_SECRET=abc\n', { PORT: '9000', OIDC_ISSUER: 'http://127.0.0.1:8802' })
+      const r = upsertEnv('PORT=8802\nJWT_SECRET=abc\n', {
+        PORT: '9000',
+        OIDC_ISSUER: 'http://127.0.0.1:8802',
+      })
       return [r.text, r.changed]
     })(),
     ['PORT=9000\nJWT_SECRET=abc\nOIDC_ISSUER=http://127.0.0.1:8802\n', ['PORT', 'OIDC_ISSUER']],
   )
+  t('upsertEnv 末行为空行时不追加到文件尾之后', upsertEnv('A=1\n', { B: '2' }).text, 'A=1\nB=2\n')
   t(
-    'upsertEnv 末行为空行时不追加到文件尾之后',
-    upsertEnv('A=1\n', { B: '2' }).text,
-    'A=1\nB=2\n',
+    'maskSecret 不含原值',
+    (() => {
+      const m = maskSecret('sec_verysecretvalue123456')
+      return [m.includes('verysecret'), /^len=\d+ fp=[0-9a-f]{12}$/.test(m)]
+    })(),
+    [false, true],
   )
-  t('maskSecret 不含原值', (() => {
-    const m = maskSecret('sec_verysecretvalue123456')
-    return [m.includes('verysecret'), /^len=\d+ fp=[0-9a-f]{12}$/.test(m)]
-  })(), [false, true])
   t('maskId 只留前 8', maskId('abcdefghijklmnopqrstuvwxyz').startsWith('abcdefgh…(len=26)'), true)
   t(
     'authorize URL 参数顺序与契约一致',
@@ -825,13 +965,25 @@ function selfTest() {
     ),
     'http://127.0.0.1:8802/oauth/authorize?client_id=ci_1&redirect_uri=http%3A%2F%2F127.0.0.1%3A8802%2Fapi%2Fauth%2Foauth%2Foidc%2Fcallback&response_type=code&scope=openid+profile+email&state=st',
   )
-  t('missingDiscoveryFields 抓空 jwks', missingDiscoveryFields({ authorization_endpoint: 'a', token_endpoint: 'b', userinfo_endpoint: 'c' }), ['jwks_uri'])
+  t(
+    'missingDiscoveryFields 抓空 jwks',
+    missingDiscoveryFields({
+      authorization_endpoint: 'a',
+      token_endpoint: 'b',
+      userinfo_endpoint: 'c',
+    }),
+    ['jwks_uri'],
+  )
   t('oauthErrorOf 只认协议 error', oauthErrorOf({ json: { code: 0, message: 'ok' } }), null)
   t(
     'isCleanHttpNotFound 认框架 404 体',
     isCleanHttpNotFound({
       status: 404,
-      json: { message: 'Route POST:/oauth/token-decoy not found', error: 'Not Found', statusCode: 404 },
+      json: {
+        message: 'Route POST:/oauth/token-decoy not found',
+        error: 'Not Found',
+        statusCode: 404,
+      },
     }),
     true,
   )
@@ -840,9 +992,24 @@ function selfTest() {
     isCleanHttpNotFound({ status: 404, json: { error: 'invalid_client', error_description: 'x' } }),
     false,
   )
-  t('isCleanHttpNotFound 拒非 404', isCleanHttpNotFound({ status: 200, json: { error: 'invalid_grant' } }), false)
-  t('armsDistinguishable 相同即假', armsDistinguishable({ status: 401, error: 'x' }, { status: 401, error: 'x' }), false)
-  t('armsDistinguishable 不同才真', armsDistinguishable({ status: 400, error: 'invalid_grant' }, { status: 401, error: 'invalid_client' }), true)
+  t(
+    'isCleanHttpNotFound 拒非 404',
+    isCleanHttpNotFound({ status: 200, json: { error: 'invalid_grant' } }),
+    false,
+  )
+  t(
+    'armsDistinguishable 相同即假',
+    armsDistinguishable({ status: 401, error: 'x' }, { status: 401, error: 'x' }),
+    false,
+  )
+  t(
+    'armsDistinguishable 不同才真',
+    armsDistinguishable(
+      { status: 400, error: 'invalid_grant' },
+      { status: 401, error: 'invalid_client' },
+    ),
+    true,
+  )
   console.log(`SELF-TEST ${pass} 例通过 / ${fail} 失败`)
   process.exitCode = fail > 0 ? 1 : 0
 }

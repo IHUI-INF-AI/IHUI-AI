@@ -33,6 +33,7 @@
  */
 import { listPoolAccounts, readPoolCredential } from './workbuddy-growth-experts.mjs'
 import { isDirectRun } from './lib/direct-run.mjs'
+import { workbuddyAuthHeaders as authHeaders } from './lib/workbuddy-growth-http.mjs'
 
 const HOST = 'https://www.workbuddy.cn'
 /** 每日签到(实测 2026-11-05:POST-only,GET 会落到网页 404 而不是网关 404) */
@@ -41,15 +42,6 @@ export const CHECKIN_URL = `${HOST}/v2/billing/meter/daily-checkin`
 export const PROFILE_URL = `${HOST}/v2/activity/growth/profile`
 
 /** 组装鉴权头 */
-function authHeaders(cred) {
-  return {
-    Authorization: `Bearer ${cred.accessToken}`,
-    'Content-Type': 'application/json',
-    'X-User-Id': cred.uid,
-    'x-user-id': cred.uid,
-    'X-Domain': cred.domain,
-  }
-}
 
 /**
  * 解析签到响应(纯函数,离线可测)。四档**不得并桶**:

@@ -349,6 +349,8 @@ import {
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
+  closeBrace,
+  closeParen,
   findWriteChains,
   scanRegexLiteral,
   statementEnd,
@@ -567,17 +569,6 @@ function regexMayStartHere(lastSig, word) {
 
 /** 扫一个正则字面量(含字符类里的 `/` 与尾随 flag)。本行没有收尾的 `/` ⇒ 返回 -1,按普通字符走。 */
 /* ------------------------------- 结构扫描 ------------------------------- */
-
-function closePair(src, openIdx, o, c) {
-  let depth = 0
-  for (let i = openIdx; i < src.length; i++) {
-    if (src[i] === o) depth++
-    else if (src[i] === c && --depth === 0) return i + 1
-  }
-  return -1
-}
-const closeParen = (s, i) => closePair(s, i, '(', ')')
-const closeBrace = (s, i) => closePair(s, i, '{', '}')
 
 /**
  * `db|tx|trx` 发起的 `.delete(` / `.update(` 调用链(逐链走括号,不按行切 —— 跨行写法实测存在)。

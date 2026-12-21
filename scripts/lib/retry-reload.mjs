@@ -37,6 +37,8 @@ export const ALIAS_EXPRS = new Set([
  * 抽出 `onRetry={...}` 的平衡花括号表达式。
  * 不能用 `[^}]*`:壳侧常见 `() => { void load() }`,第一个 `}` 只是内层块。
  */
+import { parseJsonLines } from './jsonl-rows.mjs'
+
 export function onRetryExprs(text) {
   const out = []
   if (typeof text !== 'string') return out
@@ -138,15 +140,20 @@ export function classifyRetryExpr(expr) {
 
   // 1) 别名表(逐字;含 onRetry ?? onRefresh 括号变体)
   if (isAliasExpr(compact)) {
-    if (/^onBack$/i.test(compact)) return { verdict: '假重载', category: 'exit', reason: '别名=返回上一页' }
-    if (/^onLoadMore$/i.test(compact)) return { verdict: '假重载', category: 'paging', reason: '别名=加载更多' }
+    if (/^onBack$/i.test(compact))
+      return { verdict: '假重载', category: 'exit', reason: '别名=返回上一页' }
+    if (/^onLoadMore$/i.test(compact))
+      return { verdict: '假重载', category: 'paging', reason: '别名=加载更多' }
     if (compact === 'undefined' || compact === 'null')
       return { verdict: '假重载', category: 'null', reason: '别名=空值,点击无重载' }
     return { verdict: '假重载', category: 'clear', reason: '别名=列表下拉刷新,不是失败重载' }
   }
 
   // 2) 空回调(点击什么都不发生)
-  if (/^(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*\{\s*\}$/.test(compact) || /^(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*undefined$/.test(compact))
+  if (
+    /^(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*\{\s*\}$/.test(compact) ||
+    /^(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*undefined$/.test(compact)
+  )
     return { verdict: '假重载', category: 'noop', reason: '空回调,点击无任何动作' }
 
   const words = identWords(compact)
@@ -155,7 +162,9 @@ export function classifyRetryExpr(expr) {
   // camelCase 会被 identWords 切成 load+more,故翻页同时看原串连写形态
   const pagingHits = [
     ...hit(PAGING_WORDS),
-    ...(/loadmore|fetchmore|nextpage|gonextpage/i.test(compact) ? ['loadmore/fetchmore/nextpage'] : []),
+    ...(/loadmore|fetchmore|nextpage|gonextpage/i.test(compact)
+      ? ['loadmore/fetchmore/nextpage']
+      : []),
     ...(/\bpage(?:No|Num|Index)?\s*\+\s*1\b/i.test(compact) ? ['page+1'] : []),
   ]
   const clearHits = hit(CLEAR_WORDS)
@@ -193,7 +202,11 @@ export function classifyRetryExpr(expr) {
       reason: `命中退出/关闭语义: ${[...exitHits, ...(closeState ? ['closeState'] : [])].join(',')}`,
     }
   if (fakeFamilies[0] === 'paging')
-    return { verdict: '假重载', category: 'paging', reason: `命中翻页语义: ${pagingHits.join(',')}` }
+    return {
+      verdict: '假重载',
+      category: 'paging',
+      reason: `命中翻页语义: ${pagingHits.join(',')}`,
+    }
   if (fakeFamilies[0] === 'clear')
     return {
       verdict: '假重载',
@@ -202,7 +215,11 @@ export function classifyRetryExpr(expr) {
     }
 
   if (reloadHits.length && !/^\s*on[A-Z]/.test(compact))
-    return { verdict: '真重载', category: 'reload', reason: `命中重载动词: ${reloadHits.join(',')}` }
+    return {
+      verdict: '真重载',
+      category: 'reload',
+      reason: `命中重载动词: ${reloadHits.join(',')}`,
+    }
 
   if (/^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(compact))
     return {
@@ -315,7 +332,10 @@ export function applyResolutions(sites, rows, { readText = () => null } = {}) {
   const applied = []
   const invalid = []
   const seen = new Set()
-  const norm = (x) => String(x ?? '').replace(/\s+/g, ' ').trim()
+  const norm = (x) =>
+    String(x ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
 
   for (const s of sites || []) {
     const k = resolutionKey(s.end, s.file, s.expr)
@@ -351,12 +371,16 @@ export function applyResolutions(sites, rows, { readText = () => null } = {}) {
     s.verdict = r.verdict
     s.category = r.category || 'resolved'
     s.reason = `定性(${r.owner}): ${r.reason}`
-    s.resolution = { owner: r.owner, at: r.at || '', evidence: r.evidence, callSites: r.callSites || [] }
+    s.resolution = {
+      owner: r.owner,
+      at: r.at || '',
+      evidence: r.evidence,
+      callSites: r.callSites || [],
+    }
   }
   const unused = (rows || []).filter((r) => r && !seen.has(resolutionKey(r.end, r.file, r.expr)))
   return { applied, invalid, unused }
 }
-
 
 /** 台账行序列化(键序固定,diff 只随内容变) */
 export function serializeBaseline(rows) {
@@ -379,18 +403,7 @@ export function serializeBaseline(rows) {
 
 /** 解析台账文本;坏行不静默丢,拒收并点名(§0.3) */
 export function parseBaseline(text) {
-  const rows = []
-  const bad = []
-  for (const line of String(text || '').split('\n')) {
-    const s = line.trim()
-    if (!s) continue
-    try {
-      rows.push(JSON.parse(s))
-    } catch {
-      bad.push({ raw: s.slice(0, 120), why: '非 JSON' })
-    }
-  }
-  return { rows, bad }
+  return parseJsonLines(text)
 }
 
 /** 逐端聚合:真重载/假重载/未判定各多少枚、多少文件 */

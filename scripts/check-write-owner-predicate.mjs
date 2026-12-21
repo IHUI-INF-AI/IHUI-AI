@@ -99,7 +99,7 @@
  * 问责档是 `--strict`。
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { statementEnd, enclosingBody } from './lib/batch-write-lexer.mjs'
+import { closeBrace, closeParen, enclosingBody, statementEnd } from './lib/batch-write-lexer.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -279,17 +279,6 @@ export function blankCommentsOnly(src) {
 }
 
 /* ------------------------------ 结构扫描 ------------------------------ */
-
-function closePair(src, openIdx, o, c) {
-  let depth = 0
-  for (let i = openIdx; i < src.length; i++) {
-    if (src[i] === o) depth++
-    else if (src[i] === c && --depth === 0) return i + 1
-  }
-  return -1
-}
-const closeParen = (s, i) => closePair(s, i, '(', ')')
-const closeBrace = (s, i) => closePair(s, i, '{', '}')
 
 /** 下标 → 行号(从 1 起)。两档遮噪都逐字符保位,所以同一个下标对两档都成立。 */
 export function lineAt(src, idx) {

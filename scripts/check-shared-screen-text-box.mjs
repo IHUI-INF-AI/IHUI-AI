@@ -16,6 +16,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { listTsxFiles, readJsxTag } from './lib/scan-utils.mjs'
+import { collectStyleBlocks } from './lib/style-block-map.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,14 +29,6 @@ const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null
 function listFiles(dir) {
   return listTsxFiles(dir)
-}
-
-function collectStyleBlocks(src) {
-  const blocks = new Map()
-  for (const m of src.matchAll(/(\w+)\s*:\s*\{([^{}]*)\}/g)) {
-    if (!blocks.has(m[1])) blocks.set(m[1], m[2])
-  }
-  return blocks
 }
 
 function usedByTextTags(src) {
@@ -55,7 +48,8 @@ function usedByTextTags(src) {
  */
 export function checkSharedScreenTextBox(opts = {}) {
   const dir = opts.dir ?? DEFAULT_DIR
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) return { ok: false, error: 'features-dir-missing' }
+  if (!existsSync(dir) || !statSync(dir).isDirectory())
+    return { ok: false, error: 'features-dir-missing' }
   let files
   try {
     files = listFiles(dir)
@@ -82,10 +76,20 @@ export function checkSharedScreenTextBox(opts = {}) {
       const minHeight = /\bminHeight\s*:/.test(block)
 
       if (width && height && fontSize && clip) {
-        violations.push({ file, style: name, kind: 'fixed-text-box', snippet: block.replace(/\s+/g, ' ').slice(0, 180) })
+        violations.push({
+          file,
+          style: name,
+          kind: 'fixed-text-box',
+          snippet: block.replace(/\s+/g, ' ').slice(0, 180),
+        })
       }
       if (textStyles.has(name) && height && fontSize && !minHeight) {
-        violations.push({ file, style: name, kind: 'text-fixed-height', snippet: block.replace(/\s+/g, ' ').slice(0, 180) })
+        violations.push({
+          file,
+          style: name,
+          kind: 'text-fixed-height',
+          snippet: block.replace(/\s+/g, ' ').slice(0, 180),
+        })
       }
     }
   }
@@ -104,11 +108,16 @@ function main() {
       acc[v.kind] = (acc[v.kind] ?? 0) + 1
       return acc
     }, {})
-    console.error(`[shared-screen-text-box] ❌ files=${result.files} styles=${result.styles} violations=${result.violations.length} ${JSON.stringify(byKind)}`)
-    for (const v of result.violations.slice(0, 40)) console.error(`  ${v.file} styles.${v.style} ${v.kind} ${v.snippet}`)
+    console.error(
+      `[shared-screen-text-box] ❌ files=${result.files} styles=${result.styles} violations=${result.violations.length} ${JSON.stringify(byKind)}`,
+    )
+    for (const v of result.violations.slice(0, 40))
+      console.error(`  ${v.file} styles.${v.style} ${v.kind} ${v.snippet}`)
     process.exit(1)
   }
-  console.log(`[shared-screen-text-box] ✅ files=${result.files} styles=${result.styles} fixedBox=0 textFixedHeight=0`)
+  console.log(
+    `[shared-screen-text-box] ✅ files=${result.files} styles=${result.styles} fixedBox=0 textFixedHeight=0`,
+  )
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

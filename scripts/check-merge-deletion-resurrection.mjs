@@ -80,6 +80,7 @@
  *   node scripts/check-merge-deletion-resurrection.mjs --self-test    # 真临时仓端到端取证
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
+import { readMarkerFile } from './lib/merge-marker.mjs'
 import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -465,14 +466,7 @@ export function markerPath(root) {
   return join(root, '.ihui-agent', 'state', 'merge-deletion-resurrection-audited.json')
 }
 export function readMarker(p) {
-  try {
-    const text = readWorktreeFile(dirname(p), basename(p))
-    if (text === null) return {}
-    const j = JSON.parse(text)
-    return j && typeof j === 'object' ? j : {}
-  } catch {
-    return {}
-  }
+  return readMarkerFile(p)
 }
 
 /** 该 sha 在本仓对象库里能不能解析成提交(多机同仓 / 被 GC / 残值来自别台 ⇒ 常不可)。 */

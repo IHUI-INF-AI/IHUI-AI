@@ -36,18 +36,8 @@ import { join } from 'node:path'
 // 各留了一份是历史欠账,不是可以照着抄的先例)。
 import { stripAnsi } from './lib/commit-gate-attribution.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { runTrimmedCommand as run } from './lib/exec-utils.mjs'
 import { resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
-
-function run(cmd, allowFail = false) {
-  try {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    // 返回值被消费(.trim() 后 return)⇒ stdout 仍须 pipe,只把 stdin 切掉
-    return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim()
-  } catch (e) {
-    if (allowFail) return null
-    throw e
-  }
-}
 
 // ─── 判据(纯函数;镜像测试直接 import 这里,禁止在测试里抄第二份)───────────
 export const FLAG_PRUNE_NOW = '--prune-now'
@@ -68,7 +58,11 @@ export function gcArgsFor({ destructive = false } = {}) {
  * 破坏性档因此只有在"三项都量到了、且都是空"时才放行 —— 拿一把量不到的尺子去授权销毁,
  * 是本仓反复记过的那一型(§5e"失败必须响"、守门 117/118"把没判写成判过了")。
  */
-export function preconditionViolations({ statusLines = null, stashLines = null, unbackedHashes = null } = {}) {
+export function preconditionViolations({
+  statusLines = null,
+  stashLines = null,
+  unbackedHashes = null,
+} = {}) {
   const violations = []
   const undetermined = []
   const check = (name, value, remedy) => {
@@ -79,8 +73,16 @@ export function preconditionViolations({ statusLines = null, stashLines = null, 
     if (value.length === 0) return
     violations.push({ name, count: value.length, remedy })
   }
-  check('工作区干净', statusLines, '先提交本会话改动(§12 多会话并行用 safe-commit.mjs),别人的在飞文件不得代裁')
-  check('stash 为空', stashLines, '§12d 全面禁止新建 stash;存量按零损失流程 git tag backup/stash-<名>-<sha> 后再 drop 该条')
+  check(
+    '工作区干净',
+    statusLines,
+    '先提交本会话改动(§12 多会话并行用 safe-commit.mjs),别人的在飞文件不得代裁',
+  )
+  check(
+    'stash 为空',
+    stashLines,
+    '§12d 全面禁止新建 stash;存量按零损失流程 git tag backup/stash-<名>-<sha> 后再 drop 该条',
+  )
   check(
     '未备份悬空 commit 为 0',
     unbackedHashes,
@@ -94,7 +96,11 @@ export function preconditionViolations({ statusLines = null, stashLines = null, 
  */
 export function decideGcRun({ destructive = false, violations = [], undetermined = [] } = {}) {
   if (!destructive) {
-    return { action: 'gc', args: gcArgsFor({ destructive: false }), note: '缺省档:不可达对象收进 cruft pack,不销毁' }
+    return {
+      action: 'gc',
+      args: gcArgsFor({ destructive: false }),
+      note: '缺省档:不可达对象收进 cruft pack,不销毁',
+    }
   }
   if (undetermined.length > 0) {
     return { action: 'refuse', why: '前置量不到(未判定不等于通过)', undetermined, violations }
@@ -102,7 +108,11 @@ export function decideGcRun({ destructive = false, violations = [], undetermined
   if (violations.length > 0) {
     return { action: 'refuse', why: 'AGENTS §29 前置未满足', undetermined, violations }
   }
-  return { action: 'gc', args: gcArgsFor({ destructive: true }), note: '破坏性档:§29 三条前置已量到且全空' }
+  return {
+    action: 'gc',
+    args: gcArgsFor({ destructive: true }),
+    note: '破坏性档:§29 三条前置已量到且全空',
+  }
 }
 
 /** 把 git 输出的行清单取成数组;取不到(异常)由调用方传 null 落"未判定"。 */
@@ -214,7 +224,14 @@ function main() {
     try {
       spawn(
         process.execPath,
-        [`${repoRoot}/scripts/git-lock.mjs`, 'heartbeat', '--unit', unit, '--parent-pid', String(process.pid)],
+        [
+          `${repoRoot}/scripts/git-lock.mjs`,
+          'heartbeat',
+          '--unit',
+          unit,
+          '--parent-pid',
+          String(process.pid),
+        ],
         // windowsHide 必须带:Windows 下 detached+控制台程序会弹新 cmd 窗口
         { detached: true, windowsHide: true, stdio: 'ignore' },
       ).unref()
@@ -224,11 +241,13 @@ function main() {
 
     // 前置**必须在锁内量**:锁的意义就是"这段时间没有别的写者",出了锁量到的"干净"
     // 到销毁那一刻已经不成立。缺省档不销毁,所以不需要前置(也就不为它付 fsck 的代价)。
-    const pre = destructive
-      ? measurePreconditions(repoRoot)
-      : { violations: [], undetermined: [] }
+    const pre = destructive ? measurePreconditions(repoRoot) : { violations: [], undetermined: [] }
     if (destructive) printPreconditionReport(pre)
-    const decision = decideGcRun({ destructive, violations: pre.violations, undetermined: pre.undetermined })
+    const decision = decideGcRun({
+      destructive,
+      violations: pre.violations,
+      undetermined: pre.undetermined,
+    })
 
     if (decision.action === 'refuse') {
       console.error(
@@ -238,7 +257,9 @@ function main() {
       process.exit(1)
     }
     if (DRY_RUN) {
-      console.log(`✅ 前置齐备,破坏性档可执行(本次 --dry-run 未执行):git ${decision.args.join(' ')}`)
+      console.log(
+        `✅ 前置齐备,破坏性档可执行(本次 --dry-run 未执行):git ${decision.args.join(' ')}`,
+      )
       return
     }
     console.log(`🔒 已获取写锁,执行 git ${decision.args.join(' ')}(可能耗时,请勿并行 git 操作)`)

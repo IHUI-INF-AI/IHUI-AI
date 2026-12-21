@@ -9,7 +9,7 @@
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
-import { stylesheetLinks } from './lib/edge-bundle-shared.mjs'
+import { brotliQ11, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -96,15 +96,6 @@ async function request(client, path, headers) {
     }
   }
   throw lastErr
-}
-
-function brotliQ11(buf) {
-  return zlib.brotliCompressSync(buf, {
-    params: {
-      [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
-      [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
-    },
-  })
 }
 
 async function main() {

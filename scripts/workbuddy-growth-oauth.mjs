@@ -55,6 +55,7 @@ import {
   readPoolCredential,
 } from './workbuddy-growth-experts.mjs'
 import { isDirectRun } from './lib/direct-run.mjs'
+import { workbuddyAuthHeaders as authHeaders } from './lib/workbuddy-growth-http.mjs'
 
 /** 公众号关注项的任务码 */
 export const OA_TASK_CODE = 'wb_wechat_oa_subscribe_task'
@@ -180,15 +181,6 @@ export function readLocalWechatBinding(uid) {
 }
 
 /** 组装鉴权头(本文件内两处 fetch 共用) */
-function authHeaders(cred) {
-  return {
-    Authorization: `Bearer ${cred.accessToken}`,
-    'Content-Type': 'application/json',
-    'X-User-Id': cred.uid,
-    'x-user-id': cred.uid,
-    'X-Domain': cred.domain,
-  }
-}
 
 /**
  * 解析订阅任务状态响应(纯函数,离线可测)。
@@ -554,7 +546,9 @@ async function main() {
     console.log(
       `       body=${JSON.stringify(oaBindInitiateParams('https://www.workbuddy.cn/account-settings'))}`,
     )
-    console.log('       → {redirect_url} 微信 OAuth 授权链接(机主在微信内确认授权;手机端 WorkBuddy App 走已装微信,无需扫码)')
+    console.log(
+      '       → {redirect_url} 微信 OAuth 授权链接(机主在微信内确认授权;手机端 WorkBuddy App 走已装微信,无需扫码)',
+    )
     console.log(`       POST ${oaBindCallbackUrl()}`)
     console.log(`       body=${JSON.stringify(oaBindCallbackParams('<code>', '<state>'))}`)
     console.log(
@@ -563,13 +557,9 @@ async function main() {
     )
     console.log('[登录] 另一条把 openid 带进账号的链 = 微信授权登录(手机端无需扫码):')
     console.log(`       POST ${oaSocialLoginUrl()}`)
-    console.log(
-      `       body=${JSON.stringify(oaSocialLoginParams('https://www.workbuddy.cn/'))}`,
-    )
+    console.log(`       body=${JSON.stringify(oaSocialLoginParams('https://www.workbuddy.cn/'))}`)
     console.log(`       POST ${oaSocialCallbackUrl()}`)
-    console.log(
-      `       body=${JSON.stringify(oaSocialCallbackParams('<code>', '<state_token>'))}`,
-    )
+    console.log(`       body=${JSON.stringify(oaSocialCallbackParams('<code>', '<state_token>'))}`)
     console.log('\n=== 各号当前读数(只读) ===')
     for (const r of rows) {
       const b = readLocalWechatBinding(r.uid)

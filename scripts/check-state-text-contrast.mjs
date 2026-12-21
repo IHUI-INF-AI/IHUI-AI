@@ -40,6 +40,7 @@
 // 现读命令:node scripts/check-state-text-contrast.mjs [--staged|--worktree]
 // 自检(两支阳性对照 + 两支反证 + 一条量纲反证):node scripts/check-state-text-contrast.mjs --self-test
 
+import { relativeLuminance } from './lib/color-luminance.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -112,13 +113,7 @@ export function toRgb(v) {
   return null
 }
 
-function relLum(c) {
-  const f = (v) => {
-    v /= 255
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-  }
-  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
-}
+const relLum = relativeLuminance
 /** WCAG 相对亮度比;两色任一解不出 ⇒ null(不得当成 0 或当成通过)。 */
 export function contrast(a, b) {
   if (!a || !b) return null
