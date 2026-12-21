@@ -38,6 +38,7 @@ import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { toast } from '@/components/common/Toaster'
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -147,8 +148,6 @@ export function RemoteConsole() {
 
   /** 快捷命令的写入通道(只 send,不读) */
   const sendRef = React.useRef<ReturnType<typeof connectWS> | null>(null)
-  /** 短命令执行后临时提示 */
-  const [toast, setToast] = React.useState<string | null>(null)
 
   const patch = (p: Partial<RemoteHost>) => setDraft((d) => (d ? { ...d, ...p } : d))
 
@@ -221,9 +220,9 @@ export function RemoteConsole() {
         triggerDetail?: string
       }>('/remote/channel/repair', { method: 'POST' })
       if (result.success && result.data.online) {
-        setToast(tRef.current('tunnelRestored'))
+        toast(tRef.current('tunnelRestored'))
       } else {
-        setToast(tRef.current('tunnelRepairFailed'))
+        toast(tRef.current('tunnelRepairFailed'))
       }
       await checkChannel()
     } finally {
@@ -311,7 +310,7 @@ export function RemoteConsole() {
       setTuneupError(humanizeError(result.error, translateError) ?? tRef.current('optimizeFailed'))
       return
     }
-    setToast(tRef.current('appliedCount', { count: result.data.applied.length }))
+    toast(tRef.current('appliedCount', { count: result.data.applied.length }))
     await runTuneup(target)
   }
 
@@ -413,7 +412,7 @@ export function RemoteConsole() {
     // 危险命令(重启/关机)先要一次"再点一下":误点一次的代价是整台服务器重启
     if (cmd.danger && pendingCommandId !== cmd.id) {
       setPendingCommandId(cmd.id)
-      setToast(tRef.current('dangerousCommandConfirm', { label: cmd.label }))
+      toast(tRef.current('dangerousCommandConfirm', { label: cmd.label }))
       window.setTimeout(() => setPendingCommandId((cur) => (cur === cmd.id ? null : cur)), 4000)
       return
     }
@@ -421,14 +420,14 @@ export function RemoteConsole() {
 
     const handle = sendRef.current
     if (!handle) {
-      setToast(tRef.current('terminalNotConnected'))
+      toast(tRef.current('terminalNotConnected'))
       return
     }
     const payload = { type: 'input', data: `${cmd.command}\r` }
     const label = tRef.current('commandSent', { label: cmd.label })
     if (handle.readyState === WebSocket.OPEN) {
       handle.send(payload)
-      setToast(label)
+      toast(label)
       return
     }
     // 刚点完连接那几秒,第二条写通道可能还在握手中。这时直接 send 会被静默丢掉
@@ -438,11 +437,11 @@ export function RemoteConsole() {
       tries += 1
       if (handle.readyState === WebSocket.OPEN) {
         handle.send(payload)
-        setToast(label)
+        toast(label)
         clearInterval(timer)
       } else if (tries >= 32) {
         clearInterval(timer)
-        setToast(tRef.current('channelNotReady'))
+        toast(tRef.current('channelNotReady'))
       }
     }, 250)
   }
@@ -450,15 +449,9 @@ export function RemoteConsole() {
   /** 保存一条自定义命令:成功后只提示,面板由组件自己清空(方便连续加几条) */
   const saveCommand = async (input: { label: string; command: string; danger: boolean }) => {
     const saved = await upsertCommand(input)
-    if (saved) setToast(tRef.current('commandSaved', { label: saved.label }))
+    if (saved) toast(tRef.current('commandSaved', { label: saved.label }))
     return saved
   }
-
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3500)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   const activeProbe = activeHost ? probes[activeHost.id] : undefined
   /** 常用的排前面:最近连过的那台永远在第一位,不用每次在一堆主机里找 */
@@ -732,9 +725,8 @@ export function RemoteConsole() {
                 <div className="flex flex-wrap items-center gap-1 border-b border-line-divider bg-muted/20 px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
-                      <Tooltip content={q.command}>
+                      <Tooltip key={q.id} content={q.command}>
                         <button
-                          key={q.id}
                           type="button"
                           onClick={() => runQuick(q)}
                           className={cn(
@@ -759,11 +751,6 @@ export function RemoteConsole() {
                       <Plus className="h-3.5 w-3.5" />
                       {t('commonCommands')}
                     </button>
-                    {toast && (
-                      <span className="ml-auto truncate text-[11px] text-muted-foreground">
-                        {toast}
-                      </span>
-                    )}
                   </div>
 
                   <RemoteCommandsPanel

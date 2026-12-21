@@ -14,6 +14,11 @@ const prompt = read('../components/common/UpdatePrompt.tsx')
 const webMini = read('../components/common/UpdateReadyMini.tsx')
 const sidebarUserRow = read('../components/sidebar/SidebarUserRow.tsx')
 const notice = read('../components/common/UpdateNoticeCard.tsx')
+const promptSurface = read('../components/common/prompt-surface.ts')
+const floatingBanner = read('../components/layout/FloatingBanner.tsx')
+const pwaInstall = read('../components/common/PWAInstallPrompt.tsx')
+const dailyCheckIn = read('../components/common/DailyCheckInPrompt.tsx')
+const capabilityRail = read('../components/capability-app/capability-app-rail.tsx')
 const gate = read('../components/common/AppVersionGatePrompt.tsx')
 const pwa = read('../components/common/PWAUpdatePrompt.tsx')
 const shell = read('../components/layout/GlobalShell.tsx')
@@ -35,6 +40,7 @@ const stripCode = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ 
 
 const promptCode = stripCode(prompt)
 const noticeCode = stripCode(notice)
+const promptSurfaceCode = stripCode(promptSurface)
 const gateCode = stripCode(gate)
 const pwaCode = stripCode(pwa)
 const shellCode = stripCode(shell)
@@ -83,7 +89,10 @@ describe('桌面更新卡视觉守卫', () => {
     expect(promptCode).toContain('UPDATE_PROMPT.halo')
     expect(promptCode).toContain('boxShadow:')
     expect(promptCode).not.toContain('shadow-card')
-    expect(noticeCode).toContain('shadow-elevation-lg')
+    expect(promptSurfaceCode).toContain(
+      'rounded-xl border border-line-container bg-card shadow-elevation-lg',
+    )
+    expect(noticeCode).toContain('FLOATING_PROMPT_SURFACE_CLASS')
     expect(gateCode).toContain('shadow-elevation-xl')
     expect(gateCode).not.toMatch(/["'\s]shadow-elevation-lg\b/)
     for (const [name, src] of [
@@ -91,6 +100,21 @@ describe('桌面更新卡视觉守卫', () => {
       ['AppVersionGatePrompt', gateCode],
     ] as const) {
       expect(src, name).not.toMatch(/["'\s]shadow["'\s]/)
+    }
+  })
+
+  it('全站悬浮提示窗共用唯一表面定义', () => {
+    expect(promptSurfaceCode).toContain(
+      'rounded-xl border border-line-container bg-card shadow-elevation-lg',
+    )
+    for (const [name, src] of [
+      ['FloatingBanner', floatingBanner],
+      ['UpdateNoticeCard', notice],
+      ['PWAInstallPrompt', pwaInstall],
+      ['DailyCheckInPrompt', dailyCheckIn],
+      ['CapabilityAppRail', capabilityRail],
+    ] as const) {
+      expect(stripCode(src), name).toContain('FLOATING_PROMPT_SURFACE_CLASS')
     }
   })
 

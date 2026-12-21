@@ -184,7 +184,7 @@ export function ByokWizard() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
+        className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-xl bg-cta px-4 py-3 text-body font-medium text-cta-foreground shadow-elevation-lg transition-colors hover:bg-cta/90"
       >
         <MagicIcon className="h-4 w-4" />
         {t('trigger')}
@@ -194,7 +194,7 @@ export function ByokWizard() {
         <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">
           <DialogHeader className="space-y-2 p-3">
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <Sparkles className="h-5 w-5 text-primary" />
               {t('title')}
             </DialogTitle>
             <DialogDescription className="text-label">{t('subtitle')}</DialogDescription>
@@ -207,10 +207,10 @@ export function ByokWizard() {
                 <div
                   className={
                     s < step
-                      ? 'flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600 text-white'
+                      ? 'flex h-7 w-7 items-center justify-center rounded-md bg-cta text-cta-foreground'
                       : s === step
-                        ? 'flex h-7 w-7 items-center justify-center rounded-md border-2 border-emerald-600 text-emerald-600 dark:text-emerald-400'
-                        : 'flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted-foreground'
+                        ? 'flex h-7 w-7 items-center justify-center rounded-md border-2 border-line-selected text-foreground'
+                        : 'flex h-7 w-7 items-center justify-center rounded-md border border-line-container text-muted-foreground'
                   }
                 >
                   {s < step ? <Check className="h-3.5 w-3.5" /> : s + 1}
@@ -236,16 +236,16 @@ export function ByokWizard() {
                       onClick={() => setSelected(p)}
                       className={
                         selected?.code === p.code
-                          ? 'flex flex-col items-start gap-1 rounded-md border-2 border-emerald-500 bg-emerald-50/50 p-2.5 text-left dark:bg-emerald-950/20'
-                          : 'flex flex-col items-start gap-1 rounded-md border border-border p-2.5 text-left transition-colors hover:border-emerald-400 hover:bg-accent'
+                          ? 'flex flex-col items-start gap-1 rounded-md border-2 border-line-selected bg-muted/50 p-2.5 text-left'
+                          : 'flex flex-col items-start gap-1 rounded-md border border-line-container p-2.5 text-left transition-colors hover:border-line-container-strong hover:bg-accent'
                       }
                     >
                       <span className="text-body font-medium">{p.name}</span>
                       <span
                         className={
                           p.free
-                            ? 'rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400'
-                            : 'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400'
+                            ? 'rounded-md bg-success/10 px-1.5 py-0.5 text-size-badge font-medium text-success'
+                            : 'rounded-md bg-warning/10 px-1.5 py-0.5 text-size-badge font-medium text-warning'
                         }
                       >
                         {p.free ? t('freeBadge') : t('paidBadge')}
@@ -261,7 +261,7 @@ export function ByokWizard() {
               <div className="space-y-3">
                 <p className="text-label text-muted-foreground">{t('step2Desc')}</p>
                 {selected.free ? (
-                  <div className="rounded-md bg-emerald-50/60 p-3 text-label text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+                  <div className="rounded-md bg-muted/60 p-3 text-label text-foreground">
                     <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />
                     {t('freeNoKey')}
                   </div>
@@ -303,7 +303,7 @@ export function ByokWizard() {
                       href={selected.signupUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-label text-emerald-600 hover:underline dark:text-emerald-400"
+                      className="inline-flex items-center gap-1 text-label text-primary hover:underline"
                     >
                       {t('getApiKey')}
                       <ArrowRight className="h-3 w-3" />
@@ -327,28 +327,24 @@ export function ByokWizard() {
                 )}
                 {verifyState === 'verifying' && (
                   <div className="flex flex-col items-center gap-2 py-6">
-                    <Loader2 className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400" />
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     <p className="text-label text-muted-foreground">{t('verifying')}</p>
                   </div>
                 )}
                 {verifyState === 'success' && (
                   <div className="flex flex-col items-center gap-2 py-6">
-                    <div className="rounded-md bg-emerald-500/10 p-2">
-                      <Check className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                    <div className="rounded-md bg-success/10 p-2">
+                      <Check className="h-6 w-6 text-success" />
                     </div>
-                    <p className="text-body font-medium text-emerald-600 dark:text-emerald-400">
-                      {t('verified')}
-                    </p>
+                    <p className="text-body font-medium text-success">{t('verified')}</p>
                   </div>
                 )}
                 {verifyState === 'failed' && (
                   <div className="flex flex-col items-center gap-2 py-6">
-                    <div className="rounded-md bg-red-500/10 p-2">
-                      <X className="h-6 w-6 text-red-600 dark:text-red-400" />
+                    <div className="rounded-md bg-destructive/10 p-2">
+                      <X className="h-6 w-6 text-destructive" />
                     </div>
-                    <p className="text-body font-medium text-red-600 dark:text-red-400">
-                      {t('verifyFailed')}
-                    </p>
+                    <p className="text-body font-medium text-destructive">{t('verifyFailed')}</p>
                     {verifyMsg && <p className="text-label text-muted-foreground">{verifyMsg}</p>}
                     <Button onClick={handleVerify} size="sm" variant="outline">
                       {t('verifyRetry')}
@@ -357,12 +353,10 @@ export function ByokWizard() {
                 )}
                 {verifyState === 'unavailable' && (
                   <div className="flex flex-col items-center gap-2 py-6">
-                    <div className="rounded-md bg-amber-500/10 p-2">
-                      <HelpCircle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+                    <div className="rounded-md bg-warning/10 p-2">
+                      <HelpCircle className="h-6 w-6 text-warning" />
                     </div>
-                    <p className="text-body font-medium text-amber-600 dark:text-amber-400">
-                      {t('verifyUnavailable')}
-                    </p>
+                    <p className="text-body font-medium text-warning">{t('verifyUnavailable')}</p>
                     <p className="text-label text-muted-foreground">{t('verifyUnavailableDesc')}</p>
                   </div>
                 )}
@@ -387,7 +381,7 @@ export function ByokWizard() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-md bg-emerald-50/60 p-3 text-label text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+                <div className="flex items-start gap-2 rounded-md bg-muted/60 p-3 text-label text-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>{t('commissionNote')}</p>
                 </div>
@@ -417,7 +411,6 @@ export function ByokWizard() {
                 onClick={() => activateMut.mutate()}
                 size="sm"
                 disabled={activateMut.isPending}
-                className="bg-emerald-600 hover:bg-emerald-700"
               >
                 <Sparkles className="mr-1 h-3.5 w-3.5" />
                 {t('activate')}

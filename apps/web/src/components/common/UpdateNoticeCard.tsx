@@ -7,6 +7,7 @@
 import { RefreshCw } from 'lucide-react'
 import { Button, CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { FLOATING_PROMPT_SURFACE_CLASS } from './prompt-surface'
 
 export interface UpdateNoticeCardProps {
   /** 主标题(如「有新版本可用」)。 */
@@ -47,12 +48,7 @@ export function UpdateNoticeCard({
     // 投影走唯一档位表 shadow-elevation-*(源 packages/design-tokens/src/elevation.ts):
     // 裸 `shadow` 是 Tailwind 默认档(0 1px 3px rgb(0 0 0/0.1)),绕过 elevation 阶梯,
     // 且暗色卡面上几乎不可见 —— check-shadow-single-source 会按违规拦。
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg',
-        className,
-      )}
-    >
+    <div className={cn(FLOATING_PROMPT_SURFACE_CLASS, 'flex items-center gap-3 p-3', className)}>
       <RefreshCw className="h-5 w-5 shrink-0 text-primary" />
       <div className="flex-1 min-w-0 text-body">
         <p className="font-medium">{title}</p>

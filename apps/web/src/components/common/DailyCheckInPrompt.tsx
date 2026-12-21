@@ -24,6 +24,8 @@ import { useMinuteNow } from '@/hooks/use-minute-now'
 import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 import { formatZhihui } from '@ihui/shared/utils/format'
+import { cn } from '@/lib/utils'
+import { FLOATING_PROMPT_SURFACE_CLASS } from './prompt-surface'
 
 const SKIP_PATHS = [
   '/login',
@@ -152,14 +154,17 @@ export function DailyCheckInPrompt() {
         aria-modal="false"
         aria-labelledby="daily-checkin-title"
         data-testid="daily-checkin-prompt"
-        className="pointer-events-auto flex w-full flex-col gap-3 rounded-2xl border border-line-container bg-card p-4 shadow-elevation-xl"
+        className={cn(
+          FLOATING_PROMPT_SURFACE_CLASS,
+          'pointer-events-auto flex w-full flex-col gap-3 p-4',
+        )}
         style={{ width: 'min(360px, calc(100vw - 2rem))' }}
       >
         <div className="flex items-start gap-3">
           <span
             className={
               successInfo
-                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success'
                 : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'
             }
             aria-hidden
@@ -199,7 +204,7 @@ export function DailyCheckInPrompt() {
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
               </span>
-              <span className="text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="text-base font-semibold tabular-nums text-success">
                 +{formatZhihui(rewardCents)}
               </span>
             </div>
@@ -222,7 +227,7 @@ export function DailyCheckInPrompt() {
             </div>
 
             <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-muted-foreground">
-              <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+              <Flame className="h-3.5 w-3.5 shrink-0 text-warning" />
               {streakDays > 0 ? t('streak', { days: streakDays }) : t('streakStart')}
             </div>
 

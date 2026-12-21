@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
 import { Button, CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { FLOATING_PROMPT_SURFACE_CLASS } from './prompt-surface'
 
 interface PWAInstallPromptProps {
   className?: string
@@ -58,7 +59,8 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-xl border border-line-container bg-card px-2.5 py-2 shadow-elevation-lg',
+        FLOATING_PROMPT_SURFACE_CLASS,
+        'flex items-center gap-2 px-2.5 py-2',
         className,
       )}
     >

@@ -6,6 +6,9 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { FLOATING_PROMPT_SURFACE_CLASS } from '@/components/common/prompt-surface'
+
+export { FLOATING_PROMPT_SURFACE_CLASS }
 
 /**
  * 全站统一悬浮提示条(2026-12-21 收口)。
@@ -24,8 +27,7 @@ export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
   left: 'max(var(--topbar-tags-right, 0px), var(--work-area-left, var(--sidebar-width, 160px)))',
 }
 
-export const FLOATING_BANNER_SURFACE_CLASS =
-  'animate-error-slide-down flex max-w-full items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg'
+export const FLOATING_BANNER_SURFACE_CLASS = `animate-error-slide-down flex max-w-full items-center gap-2 px-4 py-2.5 text-body text-foreground ${FLOATING_PROMPT_SURFACE_CLASS}`
 
 export function FloatingBanner({
   className,

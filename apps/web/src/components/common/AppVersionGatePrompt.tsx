@@ -162,7 +162,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
       {/* 高度上限:强更弹窗必须保证「立即更新 / 关闭页面」永远可点 ——
           旧版没有 max-h,releaseNotes 一长(>20 行)就把整个 dialog 顶出视口,
           按钮沉到屏幕外且不可滚动,用户被彻底卡住。 */}
-      <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col rounded-xl bg-card p-6 shadow-elevation-xl">
+      <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col rounded-xl border border-line-container bg-card p-6 shadow-elevation-xl">
         <div className="flex min-h-0 items-start gap-3 overflow-y-auto">
           <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">

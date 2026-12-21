@@ -53,7 +53,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
   const canSave = label.trim().length > 0 && text.trim().length > 0 && !saving
 
   return createPortal(
-    <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-line-divider bg-card p-3 shadow-elevation-lg">
+    <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-body font-medium text-foreground">常用命令</span>
         <TapTarget
