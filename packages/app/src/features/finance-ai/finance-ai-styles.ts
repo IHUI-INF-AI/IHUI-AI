@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * finance-ai 财务部板块固定语义色板(与 web 端 tailwind emerald/blue/rose/amber/slate 同源)。
@@ -105,7 +105,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     cta: {
       gap: rnSpacing.xs,
     },
-    ctaDisabled: { opacity: BUTTON_DISABLED_OPACITY },
+    ctaDisabled: { opacity: 0.5 },
     ctaText: {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,

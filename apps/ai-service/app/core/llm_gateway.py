@@ -17,10 +17,8 @@ import json
 import logging
 import os
 import re
-import socket
 import textwrap
 import time
-import urllib.parse
 import uuid
 from collections.abc import AsyncIterator
 from collections.abc import AsyncIterator as AsyncIteratorType
@@ -203,61 +201,6 @@ def _is_stream_timeout_guard(chunk: Any) -> bool:
 # LLM 出站代理(2026-07-30 立):settings.llm_proxy_url 非空时写入 os.environ,
 # litellm 底层 httpx 自动读取 HTTP_PROXY/HTTPS_PROXY,无需在每个调用处传 proxy 参数
 # 国内服务器访问 OpenAI/Anthropic/OpenRouter 等境外 provider 时必须配置
-_PROXY_ENV_NAMES = (
-    "HTTP_PROXY",
-    "HTTPS_PROXY",
-    "ALL_PROXY",
-    "http_proxy",
-    "https_proxy",
-    "all_proxy",
-)
-_LOOPBACK_PROXY_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
-_WARNED_DEAD_PROXIES: set[str] = set()
-
-
-def _loopback_proxy_unreachable(proxy_url: str, timeout: float = 0.35) -> bool:
-    """仅当代理指向本机回环且 TCP 连不上时返回 True；远端代理不做直连改写。"""
-    raw = (proxy_url or "").strip()
-    if not raw:
-        return False
-    try:
-        parsed = urllib.parse.urlsplit(raw if "://" in raw else f"http://{raw}")
-        host = (parsed.hostname or "").lower()
-        if host not in _LOOPBACK_PROXY_HOSTS:
-            return False
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
-        with socket.create_connection((host, port), timeout=timeout):
-            return False
-    except (OSError, ValueError):
-        return True
-
-
-def sanitize_dead_proxy_env() -> bool:
-    """清除指向失联本机代理的进程代理变量，避免 LiteLLM 全量请求卡死在死端口。
-
-    生产机 run-ai.ps1 会给 ai-service 预设 HTTP(S)_PROXY=127.0.0.1:7897，
-    但代理进程退出/未随服务启动时，所有 litellm 补全都会 Connection refused，
-    健康问答只能退回本地结构知识。本机代理已失联时改走直连；远端代理保持原样。
-    """
-    removed = False
-    checked: dict[str, bool] = {}
-    for name in _PROXY_ENV_NAMES:
-        value = os.environ.get(name, "").strip()
-        if not value:
-            continue
-        # Windows 下 os.environ 键大小写不敏感，HTTP_PROXY/http_proxy 会指向同一值；
-        # 同一地址只探测一次，避免对单连接测试监听或被限流的代理重复发起连接。
-        if value not in checked:
-            checked[value] = _loopback_proxy_unreachable(value)
-        if checked[value]:
-            os.environ.pop(name, None)
-            removed = True
-            if value not in _WARNED_DEAD_PROXIES:
-                _WARNED_DEAD_PROXIES.add(value)
-                logger.warning("检测到本机 LLM 代理不可达(%s)，已清除失效代理变量并改为直连", value)
-    return removed
-
-
 _llm_proxy = settings.llm_proxy_url.strip()
 if _llm_proxy:
     os.environ.setdefault("HTTP_PROXY", _llm_proxy)
@@ -278,11 +221,6 @@ if _llm_proxy:
     logger.info("LLM 出站代理已启用: %s（本地地址绕行: %s）", _llm_proxy, _merged_no_proxy)
     # 2026-12-09:不再保留显式 proxy 常量。显式 proxy= 会让 httpx 忽略 NO_PROXY,
     # 本地 ollama 因此被代理收走(代理拒绝转发 127.0.0.1 ⇒ 502)。
-    if _loopback_proxy_unreachable(_llm_proxy):
-        logger.warning("配置的 LLM 出站代理不可达(%s)，本次按直连出网", _llm_proxy)
-        _llm_proxy = ""
-# 进程继承或 .env 残留的失效本机代理同样清掉，避免 litellm 读环境变量后全部失败。
-sanitize_dead_proxy_env()
 
 
 # 全局共享 httpx.AsyncClient(连接池复用,避免每次请求新建 client)
@@ -2290,12 +2228,6 @@ async def _openrouter_proxy_context(model: str) -> AsyncIteratorType[None]:
     if not proxy_url:
         yield
         return
-    if _loopback_proxy_unreachable(proxy_url):
-        if proxy_url not in _WARNED_DEAD_PROXIES:
-            _WARNED_DEAD_PROXIES.add(proxy_url)
-            logger.warning("OpenRouter 专用代理不可达(%s)，本次跳过代理直接出网", proxy_url)
-        yield
-        return
     # 串行化:同一时刻只有一个 OpenRouter 请求持有代理 env var
     async with _openrouter_proxy_lock:
         # 保存原值(可能为 None,即未设置)
@@ -3871,8 +3803,6 @@ class LLMGateway:
         Returns:
             包含 content/model/usage/stub 字段的字典。
         """
-        # 代理进程可能中途退出：每次补全前复核本机代理仍可达，失联则清环境变量直连。
-        sanitize_dead_proxy_env()
         # 2026-08-06 立:'auto' 模型走跨厂商自动路由(用户反馈"应该是自动切换所有可使用的模型")
         # 历史:之前 fallback 到 settings.litellm_model(默认 stepfun/step-router-v1),
         #       step-router-v1 只在 Step 厂家内部路由,不跨厂商,违背"全模型智能路由"语义。
@@ -4919,8 +4849,6 @@ class LLMGateway:
             - {"type": "done", "model": ..., "usage": ..., "stub": bool}
             - {"type": "error", "message": ...}
         """
-        # 与 complete 同源：本机代理失联时切直连，避免流式通道整体连接被拒。
-        sanitize_dead_proxy_env()
         # 2026-08-06 立:'auto' 模型走跨厂商自动路由(用户反馈"应该是自动切换所有可使用的模型")
         # 历史:之前 fallback 到 settings.litellm_model(默认 stepfun/step-router-v1),
         #       step-router-v1 只在 Step 厂家内部路由,不跨厂商,违背"全模型智能路由"语义。

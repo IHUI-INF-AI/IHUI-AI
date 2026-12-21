@@ -323,6 +323,16 @@ function extractDisplayConfig(rec: Record<string, unknown>): Record<string, unkn
   return parseJsonObject(rec.display_config)
 }
 
+function extractAllowedPlanIds(displayContact: Record<string, unknown>): number[] | null {
+  const access = asRecord(displayContact.access)
+  if (access.enable === false) return []
+  const data = asRecord(access.data)
+  const list = Array.isArray(data.identity_list) ? data.identity_list : null
+  if (!list) return null
+  const ids = list.map((v) => finiteNumber(v)).filter((v): v is number => v !== null)
+  return ids.length > 0 ? ids : null
+}
+
 function extractMultimodal(
   display: Record<string, unknown>,
   displayContact: Record<string, unknown>,
@@ -554,6 +564,7 @@ export function normalizeTraeChatModelConfigs(raw: unknown): Record<string, unkn
     const display = extractDisplayConfig(rec)
     const displayContact = parseJsonObject(rec.display_contact_config)
     const contextWindow = extractContextWindow(rec)
+    const allowedPlanIds = extractAllowedPlanIds(displayContact)
     const normalized: Record<string, unknown> = {
       name,
       config_name: name,
@@ -568,6 +579,7 @@ export function normalizeTraeChatModelConfigs(raw: unknown): Record<string, unkn
             : name,
       use_remote_service: true,
       multimodal: extractMultimodal(display, displayContact) || rec.multimodal === true,
+      ...(allowedPlanIds !== null ? { allowed_plan_ids: allowedPlanIds } : {}),
       ...(contextWindow !== null ? { prompt_max_tokens: contextWindow } : {}),
       ...(rec.reasoning_effort_config && typeof rec.reasoning_effort_config === 'object'
         ? { reasoning_effort_config: rec.reasoning_effort_config }

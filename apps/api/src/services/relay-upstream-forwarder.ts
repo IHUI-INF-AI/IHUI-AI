@@ -692,16 +692,29 @@ export async function forwardToChannel(
     )
     return null // 渠道查询异常 → 回退 ai-service
   }
-  if (candidates.length === 0) {
-    // 渠道未配置该模型 → 回落到第三方 AI IDE 账号池;仍无结果则照旧回退 ai-service(向后兼容)
-    recordRelayUpstreamFallback('no_key_pool_candidates')
-    await warnRelayFallback(
-      'no_key_pool_candidates',
-      rawModel,
-      'key 池侧一条候选都没选中(未配置渠道组 / key 全停用 / 全被熔断或配额剔除)⇒ 转投第三方账号池;' +
-        '下一步:后台「中转-渠道」为该模型配渠道,或看 ihui_relay_key_pool_schedulable_keys 是否已为 0',
-      null,
-    )
+  // 账号池回落:key 池候选为 0 时照旧走;2026-12-21 起,key 池候选全部失败(如 402 欠费、
+  // 429 限流、5xx、超时)且不是请求侧 4xx 时也改试账号池——此前这里有渠道就绝不看号池,
+  // 一个欠费的 key 渠道路由就能把同模型下健康的 Trae/WorkBuddy 账号全部挡住(实测 deepseek-v4-pro
+  // 被 402 渠道挡住,账号池里明明有可用账号)。
+  const attemptAccountPool = async (
+    fallbackKind: 'no_key_pool_candidates' | 'key_pool_failed',
+    fallbackDetail: string | null,
+  ): Promise<{ poolResult: ForwardResult; poolThrew: unknown; middlewareRejected?: ForwardResult }> => {
+    if (fallbackKind === 'no_key_pool_candidates') {
+      recordRelayUpstreamFallback('no_key_pool_candidates')
+      await warnRelayFallback(
+        'no_key_pool_candidates',
+        rawModel,
+        'key 池侧一条候选都没选中(未配置渠道组 / key 全停用 / 全被熔断或配额剔除)⇒ 转投第三方账号池;' +
+          '下一步:后台「中转-渠道」为该模型配渠道,或看 ihui_relay_key_pool_schedulable_keys 是否已为 0',
+        null,
+      )
+    } else {
+      logger.warn('[relay-upstream-forwarder] key 池候选全部失败，改试账号池', {
+        model: rawModel,
+        detail: fallbackDetail,
+      })
+    }
     let poolThrew: unknown = null
     let poolReq = req
     let poolState: Record<string, unknown> | undefined
@@ -728,7 +741,7 @@ export async function forwardToChannel(
         }
       } catch (err) {
         if (err instanceof MiddlewareRejectError) {
-          return { ok: false, reason: err.message, lastHttpStatus: err.status }
+          return { poolResult: null, poolThrew: null, middlewareRejected: { ok: false, reason: err.message, lastHttpStatus: err.status } }
         }
         logger.warn('[relay-upstream-forwarder] 账号池 onRequest 中间件异常，已跳过', {
           error: err instanceof Error ? err.message : String(err),
@@ -746,29 +759,55 @@ export async function forwardToChannel(
       poolThrew = err
       return null
     })
-    if (poolThrew !== null) {
-      recordRelayUpstreamFallback('account_pool_threw')
-      await warnRelayFallback(
-        'account_pool_threw',
-        rawModel,
-        `forwardToAccountPool 抛出 ${poolThrew instanceof Error ? poolThrew.message : String(poolThrew)}` +
-          ` ⇒ 本请求回退 ai-service;下一步:看 api 日志里同 model 的账号池异常栈`,
-        null,
-      )
+    if (fallbackKind === 'no_key_pool_candidates') {
+      if (poolThrew !== null) {
+        recordRelayUpstreamFallback('account_pool_threw')
+        await warnRelayFallback(
+          'account_pool_threw',
+          rawModel,
+          `forwardToAccountPool 抛出 ${poolThrew instanceof Error ? poolThrew.message : String(poolThrew)}` +
+            ` ⇒ 本请求回退 ai-service;下一步:看 api 日志里同 model 的账号池异常栈`,
+          null,
+        )
+      } else if (!poolResult) {
+        // 这一格就是"账号池的静默回落":relay-account-forwarder 的 `catch { return null }`
+        // 与"没有 provider / 没有候选 / 参数不支持"四种 null 在这里合流,承载层不区分,
+        // 所以本侧只能量到"账号池没给出结果"这一结论 + provider 归属(号池快照现读)。
+        recordRelayUpstreamFallback('account_pool_declined')
+        await warnRelayFallback(
+          'account_pool_declined',
+          rawModel,
+          '账号池返回 null(无该模型的 provider / 候选为 0 / 参数不被账号池支持 / 池内异常被静默收口)' +
+            ` ⇒ 本请求回退 ai-service;下一步:核 ihui_relay_account_pool_zero_capacity 与 ` +
+            'ihui_relay_account_pool_schedulable_accounts(容量归零另有 warn)',
+          null,
+        )
+      }
+    } else if (poolThrew !== null) {
+      logger.warn('[relay-upstream-forwarder] key 池失败后账号池调用抛错', {
+        model: rawModel,
+        error: poolThrew instanceof Error ? poolThrew.message : String(poolThrew),
+      })
     } else if (!poolResult) {
-      // 这一格就是"账号池的静默回落":relay-account-forwarder 的 `catch { return null }`
-      // 与"没有 provider / 没有候选 / 参数不支持"四种 null 在这里合流,承载层不区分,
-      // 所以本侧只能量到"账号池没给出结果"这一结论 + provider 归属(号池快照现读)。
-      recordRelayUpstreamFallback('account_pool_declined')
-      await warnRelayFallback(
-        'account_pool_declined',
-        rawModel,
-        '账号池返回 null(无该模型的 provider / 候选为 0 / 参数不被账号池支持 / 池内异常被静默收口)' +
-          ` ⇒ 本请求回退 ai-service;下一步:核 ihui_relay_account_pool_zero_capacity 与 ` +
-          'ihui_relay_account_pool_schedulable_accounts(容量归零另有 warn)',
-        null,
-      )
+      logger.warn('[relay-upstream-forwarder] key 池失败后账号池未接单', {
+        model: rawModel,
+      })
+    } else if (!poolResult.ok) {
+      logger.warn('[relay-upstream-forwarder] key 池失败后账号池也未成功', {
+        model: rawModel,
+        reason: poolResult.reason,
+        httpStatus: poolResult.lastHttpStatus,
+      })
     }
+    return { poolResult, poolThrew }
+  }
+  if (candidates.length === 0) {
+    // 渠道未配置该模型 → 回落到第三方 AI IDE 账号池;仍无结果则照旧回退 ai-service(向后兼容)
+    const { poolResult, middlewareRejected } = await attemptAccountPool(
+      'no_key_pool_candidates',
+      null,
+    )
+    if (middlewareRejected) return middlewareRejected
     if (poolResult) {
       if (poolResult.ok) rememberPromptText(poolResult.response, req)
       return poolResult
@@ -806,6 +845,10 @@ export async function forwardToChannel(
   let lastError = 'no channel candidate succeeded'
   let lastHttpStatus: number | undefined
   let lastRetryAfter: string | undefined
+  // key 池确实试过且失败 ⇒ 才允许改投账号池;插件跳过/客户端断开/请求侧 4xx 不回落
+  let channelTried = false
+  let channelClientError = false
+  let clientAborted = false
 
   // 插件系统(2026-09-17,补强 59):启用插件一次性读取(30s 缓存),
   // upstream_header_inject 在每个候选的请求头合并;读取失败降级为空集(不阻断转发)。
@@ -989,6 +1032,7 @@ export async function forwardToChannel(
           continue candidatesLoop
         }
         let resp: Awaited<ReturnType<typeof fetch>>
+        channelTried = true
         try {
           if (process.env.RELAY_DIAG === '1') {
             const hs = Object.keys(
@@ -1051,6 +1095,7 @@ export async function forwardToChannel(
           if (resp.status === 401 || resp.status === 403) continue candidatesLoop
           // 其余 4xx(参数/未知模型/上下文超限):同样的请求换候选也不会变好 ⇒ fail-fast
           lastError = `upstream ${resp.status} (client error)`
+          channelClientError = true
           break candidatesLoop
         }
 
@@ -1096,7 +1141,10 @@ export async function forwardToChannel(
       } catch (e) {
         headersTimeout.clear()
         // F-670:客户端断开不算渠道故障 ⇒ 不计失败直接 break;仅头超时才计失败。
-        if ((e as Error)?.name === 'AbortError' && !headersTimeout.timedOut()) break candidatesLoop
+        if ((e as Error)?.name === 'AbortError' && !headersTimeout.timedOut()) {
+          clientAborted = true
+          break candidatesLoop
+        }
         lastError = headersTimeout.timedOut()
           ? `upstream headers timeout (${relayUpstreamHeadersTimeoutMs()}ms)`
           : (e as Error)?.message || 'upstream network error'
@@ -1114,6 +1162,18 @@ export async function forwardToChannel(
         await recordChannelResult(channel.keyPoolId, false, errBreakerLatency).catch(() => {})
         continue candidatesLoop
       }
+    }
+  }
+
+  if (channelTried && !channelClientError && !clientAborted && !req.signal?.aborted) {
+    const { poolResult, middlewareRejected } = await attemptAccountPool(
+      'key_pool_failed',
+      `${lastError}${lastHttpStatus ? ` (HTTP ${lastHttpStatus})` : ''}`,
+    )
+    if (middlewareRejected) return middlewareRejected
+    if (poolResult?.ok) {
+      rememberPromptText(poolResult.response, req)
+      return poolResult
     }
   }
 

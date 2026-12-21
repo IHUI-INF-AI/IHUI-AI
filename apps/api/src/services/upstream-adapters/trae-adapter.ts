@@ -55,6 +55,7 @@ import {
   contentToText,
   deriveBizSessionId,
   extractEntUsage,
+  extractTraePlanId,
   extractErrorInfo,
   extractGetUserTokenPayload,
   extractReasoningDelta,
@@ -187,6 +188,33 @@ export function isTraeAuthFailure(e: unknown): boolean {
   if (e instanceof TraeAuthFailureError) return true
   return (
     typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'TraeAuthFailureError'
+  )
+}
+
+/**
+ * 账号套餐不包含当前模型(目录 access.data.identity_list 不含账号套餐)。
+ * 属于账号×模型的能力不匹配,不是账号失效,也不该等上游 SSE 回 1005 才换号——
+ * 提前快速失败,转发层不罚号,继续找同平台有资格的其他套餐账号或其他平台。
+ */
+export class TraePlanRestrictedError extends Error {
+  readonly model: string
+  readonly accountPlanId: number
+  readonly allowedPlanIds: number[]
+  constructor(model: string, accountPlanId: number, allowedPlanIds: number[]) {
+    super(
+      `Trae 账号套餐(${accountPlanId})不包含模型 ${model}(可选套餐:${allowedPlanIds.join('/')})`,
+    )
+    this.name = 'TraePlanRestrictedError'
+    this.model = model
+    this.accountPlanId = accountPlanId
+    this.allowedPlanIds = allowedPlanIds
+  }
+}
+
+export function isTraePlanRestrictedError(e: unknown): boolean {
+  if (e instanceof TraePlanRestrictedError) return true
+  return (
+    typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'TraePlanRestrictedError'
   )
 }
 
@@ -428,6 +456,85 @@ function pickModelConfig(configs: TraeModelConfig[], model: string): TraeModelCo
     if (candidates.some((v) => typeof v === 'string' && v.toLowerCase() === name)) return c
   }
   return null
+}
+
+// -----------------------------------------------------------------------------
+// 账号套餐识别(2026-12-21):目录里每个模型都带 access.data.identity_list(可用的套餐 ID),
+// 但同一平台账号套餐不同 —— Free 号请求 Lite/Pro 专属模型时上游会在 SSE 里回
+// code=1005 {plan:5}。旧路径每个号都要建会话、拉事件流才失败,11 个号白等十几秒。
+// 这里按账号缓存套餐 ID(10 分钟),发会话前先比对,不匹配则毫秒级快速换号且不罚号。
+// -----------------------------------------------------------------------------
+
+const ACCOUNT_PLAN_TTL_MS = 10 * 60_000
+const ACCOUNT_PLAN_MAX = 500
+const accountPlanCache = new Map<string, { at: number; planId: number | null }>()
+
+function accountPlanCacheKey(ctx: AdapterAccountContext): string {
+  return `${ctx.row.uid}\x1f${ctx.credentials.token}`
+}
+
+async function resolveTraeAccountPlanId(
+  ctx: AdapterAccountContext,
+  fetchImpl: typeof fetch,
+  jwt: string,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  const key = accountPlanCacheKey(ctx)
+  const cached = accountPlanCache.get(key)
+  if (cached && Date.now() - cached.at <= ACCOUNT_PLAN_TTL_MS) return cached.planId
+  const cookieHeader = buildCookieHeader(ctx.credentials.cookies)
+  const timeoutSignal = AbortSignal.timeout(5_000)
+  const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+  try {
+    const res = await fetchImpl(TRAE_ENT_USAGE_URL, {
+      method: 'GET',
+      headers: {
+        Authorization: `Cloud-IDE-JWT ${jwt}`,
+        Accept: 'application/json',
+        Origin: WEB_LOGIN_ORIGIN,
+        Referer: `${WEB_LOGIN_ORIGIN}/`,
+        'User-Agent': WEB_USER_AGENT,
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      },
+      signal: combinedSignal,
+    })
+    if (!res.ok) return cached?.planId ?? null
+    const planId = extractTraePlanId(await res.json().catch(() => null))
+    if (planId !== null) {
+      if (!accountPlanCache.has(key) && accountPlanCache.size >= ACCOUNT_PLAN_MAX) {
+        const oldest = accountPlanCache.keys().next().value
+        if (oldest !== undefined) accountPlanCache.delete(oldest)
+      }
+      accountPlanCache.set(key, { at: Date.now(), planId })
+    }
+    return planId ?? cached?.planId ?? null
+  } catch {
+    return cached?.planId ?? null
+  }
+}
+
+async function assertTraeModelPlanAllowed(
+  ctx: AdapterAccountContext,
+  modelConfig: TraeModelConfig | null,
+  modelName: string,
+  fetchImpl: typeof fetch,
+  jwt: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!modelConfig) return
+  const rawAllowed = modelConfig.allowed_plan_ids
+  if (!Array.isArray(rawAllowed)) return // 目录未给套餐约束 ⇒ 无法判定,放行
+  const allowedPlanIds = rawAllowed
+    .map((v) => Number(v))
+    .filter((v) => Number.isInteger(v))
+  if (allowedPlanIds.length === 0) {
+    throw new TraePlanRestrictedError(modelName, -1, [])
+  }
+  const accountPlanId = await resolveTraeAccountPlanId(ctx, fetchImpl, jwt, signal)
+  if (accountPlanId === null) return // 套餐查不到 ⇒ 未判定,交给上游兜底
+  if (!allowedPlanIds.includes(accountPlanId)) {
+    throw new TraePlanRestrictedError(modelName, accountPlanId, allowedPlanIds)
+  }
 }
 
 // =============================================================================
@@ -801,6 +908,14 @@ export const traeAdapter: RelayUpstreamAdapter = {
       // 拉取失败不阻断 chat —— 降级为仅模型名的 preset 描述符。
       const modelConfigs = await ensureModelConfigs(ctx, fetchImpl, jwt, opts.signal)
       const modelConfig = pickModelConfig(modelConfigs, req.model ?? '')
+      await assertTraeModelPlanAllowed(
+        ctx,
+        modelConfig,
+        req.model ?? '',
+        fetchImpl,
+        jwt,
+        opts.signal,
+      )
 
       // 工具协议只在"有合法工具且未显式禁用"时启用;否则保持原文本路径不变。
       const toolNames =

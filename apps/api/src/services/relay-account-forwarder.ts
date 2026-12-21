@@ -388,6 +388,29 @@ const MODEL_REGION_RULES = (() => {
   return parsed.rules
 })()
 
+/**
+ * 模型名在账号池侧的等价键(2026-12-21):
+ * 各平台对同一模型的拼法会多一个 `-official` 版本后缀(如 Trae 的
+ * `DeepSeek-V4-Pro-Official` 对应裸请求 `deepseek-v4-pro`)。
+ * 只把 `official` 当等价别名,不对 `flash/pro/preview` 等真实规格后缀做模糊匹配。
+ */
+export function poolModelMatchKeys(rawModel: string): string[] {
+  const lower = rawModel.trim().toLowerCase()
+  if (!lower) return []
+  const base = lower.endsWith('-official') ? lower.slice(0, -'-official'.length) : lower
+  return base === lower ? [lower, `${lower}-official`] : [lower, base]
+}
+
+/** 同一平台命中多行时的优先级:大小写精确同名 > 忽略大小写同名 > 带 `-official` 等价名。 */
+function poolModelMatchRank(modelId: string, rawModel: string): number {
+  if (modelId === rawModel) return 3
+  const lower = modelId.toLowerCase()
+  const rawLower = rawModel.trim().toLowerCase()
+  if (lower === rawLower) return 2
+  if (lower === `${rawLower}-official` || `${lower}-official` === rawLower) return 1
+  return 0
+}
+
 async function resolvePoolProviders(
   rawModel: string,
   opts: { userId?: string; poolScope?: 'personal' | 'ops' } = {},
@@ -406,26 +429,57 @@ async function resolvePoolProviders(
   } else {
     baseProviders = []
     try {
+      const matchKeys = poolModelMatchKeys(rawModel)
       const rows = await dbRead
         .select({
           providerCode: aiModelConfig.providerCode,
-          configId: sql<number>`min(${aiModelConfig.id})`,
+          configId: aiModelConfigModels.id,
+          modelId: aiModelConfigModels.modelId,
         })
         .from(aiModelConfig)
         .innerJoin(aiModelConfigModels, eq(aiModelConfigModels.configId, aiModelConfig.id))
         .where(
           and(
             eq(aiModelConfig.enabled, true),
-            eq(aiModelConfigModels.modelId, rawModel),
+            // 2026-12-21:模型名大小写不敏感 + `-official` 等价匹配。各平台目录里同一模型拼法不同
+            // (WorkBuddy 的 deepseek-v4-pro / Trae 的 DeepSeek-V4-Pro-Official),
+            // 旧 eq 精确匹配会让请求只能看到一个平台,主平台一失败就无法切到另一平台的健康号。
+            inArray(
+              sql<string>`lower(${aiModelConfigModels.modelId})`,
+              matchKeys.length > 0 ? matchKeys : [''],
+            ),
             or(isNull(aiModelConfigModels.enabled), eq(aiModelConfigModels.enabled, true)),
           ),
         )
-        .groupBy(aiModelConfig.providerCode)
-      baseProviders = rows.flatMap((r) =>
-        isRelayProviderCode(r.providerCode)
-          ? [{ providerCode: r.providerCode, configId: Number(r.configId) }]
-          : [],
-      )
+        .orderBy(asc(aiModelConfigModels.id))
+      const bestByProvider = new Map<RelayProviderCode, { configId: number; modelId: string }>()
+      for (const row of rows) {
+        if (!isRelayProviderCode(row.providerCode)) continue
+        const providerCode = row.providerCode
+        // 兼容旧单测/旧查询形状:未返回 modelId 时按精确命中处理
+        const modelId = typeof row.modelId === 'string' && row.modelId ? row.modelId : rawModel
+        const prev = bestByProvider.get(providerCode)
+        const rank = poolModelMatchRank(modelId, rawModel)
+        const prevRank = prev ? poolModelMatchRank(prev.modelId, rawModel) : -1
+        // 同一平台命中多个等价行时:精确同名优先,其次短名优先
+        const better =
+          !prev ||
+          rank > prevRank ||
+          (rank === prevRank &&
+            (modelId.length < prev.modelId.length ||
+              (modelId.length === prev.modelId.length && modelId < prev.modelId)))
+        if (better) {
+          bestByProvider.set(providerCode, {
+            configId: Number(row.configId),
+            modelId,
+          })
+        }
+      }
+      baseProviders = [...bestByProvider.entries()].map(([providerCode, best]) => ({
+        providerCode,
+        configId: best.configId,
+        ...(best.modelId !== rawModel ? { upstreamModel: best.modelId } : {}),
+      }))
     } catch {
       baseProviders = []
     }
@@ -511,7 +565,8 @@ function estimateRequestTokens(req: UpstreamForwardRequest): number {
       chars += 64
     }
   }
-  const outputReserve = typeof req.maxTokens === 'number' && req.maxTokens > 0 ? req.maxTokens : 1024
+  const outputReserve =
+    typeof req.maxTokens === 'number' && req.maxTokens > 0 ? req.maxTokens : 1024
   return Math.max(1, Math.ceil(chars / 4) + outputReserve)
 }
 
@@ -1879,6 +1934,11 @@ async function attemptWithAccount(
       return fail('server', 'executeChat 返回空结果')
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
+      // Trae 套餐不包含当前模型:账号×模型级能力不匹配,不罚号、不冷却,直接换下一个候选
+      // (其余号若为更高套餐仍可服务)。不发 fail() 所以不写 lastError/失败计数/冷却。
+      if ((err as { name?: unknown } | null)?.name === 'TraePlanRestrictedError') {
+        return { ok: false, kind: 'request', reason: msg }
+      }
       // 上游超时与客户端断开必须区分:前者罚号/可 failover,后者立即终止
       if (timed.timedOut()) return fail('network', `上游响应超时(${UPSTREAM_TIMEOUT_MS}ms)`)
       if (adapter.isAuthError?.(err)) {
