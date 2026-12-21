@@ -111,6 +111,7 @@ import {
   resolveModelSyncCron,
   DEFAULT_MODEL_SYNC_CRON,
   hasModelCatalogCapability,
+  isPointsMultiplierLocked,
   resolveStaleModelIds,
   AUTO_DELIST_MAX_RATIO,
   AUTO_DELIST_ABS_FLOOR,
@@ -236,6 +237,15 @@ describe('syncRelayProviderModels — 编排与早退', () => {
       expect(v.enabled).toBe(false)
       expect(v.isRelayPublic).toBe(false)
     }
+  })
+
+  it('人工锁定倍率标记：seed 写入后上游 credits 不再覆盖', () => {
+    expect(isPointsMultiplierLocked({ pointsMultiplierLocked: true })).toBe(true)
+    expect(isPointsMultiplierLocked('{"pointsMultiplierLocked":true}')).toBe(true)
+    expect(isPointsMultiplierLocked({ pointsMultiplierLocked: false })).toBe(false)
+    expect(isPointsMultiplierLocked({})).toBe(false)
+    expect(isPointsMultiplierLocked(null)).toBe(false)
+    expect(isPointsMultiplierLocked('not-json')).toBe(false)
   })
 
   it('清单能力门:qoder 仅实现 listModelsDetailed 也判有能力(不被整家跳过)', () => {

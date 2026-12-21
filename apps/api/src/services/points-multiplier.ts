@@ -59,6 +59,12 @@ function compactPointsModelKey(value: string): string {
     .replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
 }
 
+/** 个人号池历史别名（person-xxx-261111）剥掉前缀与日期后缀后按同一逻辑模型归组。 */
+function compactPersonalAliasKey(normalized: string): string {
+  const alias = normalized.replace(/^person-/, '').replace(/-\d{6}$/, '')
+  return alias === normalized ? '' : compactPointsModelKey(alias)
+}
+
 /**
  * 由 DB 行构造覆盖表。
  *
@@ -84,6 +90,8 @@ export function buildPointsMultiplierOverrideMap(
     if (lastSegment) keys.push(`last:${lastSegment}`)
     const compactId = compactPointsModelKey(raw)
     if (compactId) keys.push(`cid:${compactId}`)
+    const aliasCompactId = compactPersonalAliasKey(raw)
+    if (aliasCompactId && aliasCompactId !== compactId) keys.push(`cid:${aliasCompactId}`)
     const compactName = compactPointsModelKey(row.displayName || '')
     if (compactName) keys.push(`dn:${compactName}`)
     validRows.push({ row, value, keys: [...new Set(keys)] })
@@ -164,6 +172,8 @@ export function lookupPointsMultiplierOverride(
   if (lastSegment) candidates.push(`last:${lastSegment}`)
   const compactId = compactPointsModelKey(normalized)
   if (compactId) candidates.push(`cid:${compactId}`)
+  const aliasCompactId = compactPersonalAliasKey(normalized)
+  if (aliasCompactId && aliasCompactId !== compactId) candidates.push(`cid:${aliasCompactId}`)
   const compactName = compactPointsModelKey(displayName || '')
   if (compactName) candidates.push(`dn:${compactName}`)
   for (const key of candidates) {

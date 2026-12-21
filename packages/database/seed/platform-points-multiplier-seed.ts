@@ -307,6 +307,128 @@ const ENTRIES: PlatformMultiplierEntry[] = [
     multiplier: 3,
     note: '缺采购价的高阶模型先按标准档 3.00x，避免 1x 亏本',
   },
+
+  // ── 个人号池 1x 基准档按成本/用途拉开梯度（2026-12-21 补全） ──────────
+  {
+    providerCode: 'workbuddy',
+    modelId: 'hunyuan-chat',
+    multiplier: 4.76,
+    note: 'Hunyuan-Turbos 成本 0.432/1.584，按输出成本×3 与零售价 4.752 定 4.76x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'fast-model',
+    multiplier: 0.5,
+    note: '快速档与豆包快速档统一 0.50x，避免回到 1x 基准',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'deep-model',
+    multiplier: 10,
+    note: '极致档 10.00x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'hy4flash-free',
+    multiplier: 0.03,
+    note: '对齐公开 hy4flash 低价档 0.03x，不再误按 1x 计费',
+  },
+  {
+    providerCode: 'doubao',
+    modelId: '0',
+    multiplier: 0.5,
+    note: '快速档与 WorkBuddy 快速档统一 0.50x',
+  },
+  {
+    providerCode: 'doubao',
+    modelId: '3',
+    multiplier: 3,
+    note: '专家档标准 3.00x',
+  },
+  {
+    providerCode: 'doubao',
+    modelId: 'person-kimi-k3-1-pro-highspeed-261111',
+    multiplier: 1.91,
+    note: '与公开 Kimi K3.1 Pro 高速统一 1.91x',
+  },
+  {
+    providerCode: 'trae',
+    modelId: 'kimi-k3.1-pro-highspeed',
+    multiplier: 1.91,
+    note: 'Kimi K3.1 Pro 高速锁 1.91x，跨渠道统一',
+  },
+  {
+    providerCode: 'doubao',
+    modelId: 'person-mimo-v2-6-flash',
+    multiplier: 0.61,
+    note: 'MiMo V2.6 Flash 成本 0.1008/0.2016，按输出成本×3 定 0.61x',
+  },
+  {
+    providerCode: 'llm7',
+    modelId: 'mimo-v2.6-flash',
+    multiplier: 0.61,
+    note: 'MiMo V2.6 Flash 全渠道统一 0.61x',
+  },
+  {
+    providerCode: 'mimo',
+    modelId: 'mimo-v2.6-flash',
+    multiplier: 0.61,
+    note: 'MiMo V2.6 Flash 全渠道统一 0.61x',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'mimo-v2.6-flash',
+    multiplier: 0.61,
+    note: 'MiMo V2.6 Flash 全渠道统一 0.61x',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'xiaomi/mimo-v2.6-flash',
+    multiplier: 0.61,
+    note: 'MiMo V2.6 Flash 全渠道统一 0.61x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'hunyuan-image-alpha',
+    multiplier: 10,
+    note: '图像生成 10.00x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'hunyuan-image-alpha-edit',
+    multiplier: 10,
+    note: '图像编辑 10.00x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'kling-video-v3',
+    multiplier: 15,
+    note: '视频生成 15.00x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'minimax-video-h3',
+    multiplier: 15,
+    note: '视频生成 15.00x',
+  },
+  {
+    providerCode: 'loomy',
+    modelId: 'seedance-2-0-fast',
+    multiplier: 5,
+    note: '视频快速档 5.00x',
+  },
+  {
+    providerCode: 'loomy',
+    modelId: 'seedance-2-0',
+    multiplier: 12,
+    note: '视频标准档 12.00x',
+  },
+  {
+    providerCode: 'loomy',
+    modelId: 'seedance-2-5',
+    multiplier: 20,
+    note: '视频高阶档 20.00x',
+  },
 ]
 
 function resultRows<T>(result: unknown): T[] {
@@ -364,6 +486,8 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
     const result = await db.execute(sql`
       UPDATE ai_model_config_models m
          SET points_multiplier = ${entry.multiplier.toFixed(2)}::numeric,
+             metadata = COALESCE(m.metadata, '{}'::jsonb)
+               || '{"pointsMultiplierLocked":true}'::jsonb,
              updated_at = now()
         FROM ai_model_config c
        WHERE c.id = m.config_id

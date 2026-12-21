@@ -146,6 +146,22 @@ function upstreamMultiplier(detail?: UpstreamModelDetail): string | null {
   return v.toFixed(2)
 }
 
+/** 人工核定并写入 seed 的倍率带 pointsMultiplierLocked 标记，定时同步不得再被上游 credits 覆盖。 */
+export function isPointsMultiplierLocked(metadata: unknown): boolean {
+  if (!metadata) return false
+  if (typeof metadata === 'string') {
+    try {
+      return isPointsMultiplierLocked(JSON.parse(metadata) as unknown)
+    } catch {
+      return false
+    }
+  }
+  return (
+    typeof metadata === 'object' &&
+    (metadata as Record<string, unknown>).pointsMultiplierLocked === true
+  )
+}
+
 /** 单模型 upsert:按 (config_id, model_id) 唯一约束。
  *  2026-11-26 全收费闸门:
  *  - 新行按 enabled=false / is_relay_public=false 写入;若无 ai_pricing 正价,
@@ -203,6 +219,7 @@ async function upsertRelayModel(
       id: aiModelConfigModels.id,
       displayName: aiModelConfigModels.displayName,
       pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      metadata: aiModelConfigModels.metadata,
       contextLength: aiModelConfigModels.contextLength,
       maxOutputTokens: aiModelConfigModels.maxOutputTokens,
       supportsToolCall: aiModelConfigModels.supportsToolCall,
@@ -226,7 +243,11 @@ async function upsertRelayModel(
   if (upstreamName && upstreamName !== modelId && upstreamName !== curName) {
     changed.displayName = upstreamName.slice(0, 256)
   }
-  if (realMultiplier && Number(existing.pointsMultiplier) !== Number(realMultiplier)) {
+  if (
+    realMultiplier &&
+    !isPointsMultiplierLocked(existing.metadata) &&
+    Number(existing.pointsMultiplier) !== Number(realMultiplier)
+  ) {
     changed.pointsMultiplier = realMultiplier
   }
   if (
