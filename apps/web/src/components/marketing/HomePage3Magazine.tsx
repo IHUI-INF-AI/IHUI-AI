@@ -286,15 +286,13 @@ export function HomePage3Magazine() {
   }, [allItems, activeTab])
 
   const hero = items[0]
-  // 2026-08-12 改(方案 B — footer 完整显示在视口内):listItems 0 + sideCount 2 → 1
-  // 去掉整行 miniCard + 一张侧边卡,magazine 区域总高 1042px → ≤ 742px,
-  // page-7 section ≤ main 视口 742px,footer 在 page-7 视口内完整显示
-  // (用户选 B 确认);保留 hero + 1 张侧边卡的核心信息密度。
-  const targetList = 0
-  const availAfterHero = items.length - 1
-  const sideCount = Math.min(1, Math.max(0, availAfterHero - targetList))
-  const sideItems = items.slice(1, 1 + sideCount)
-  const listItems: typeof items = []
+  // 2026-12-21 改(用户反馈只展示 2 条资讯太浪费空间):
+  // 恢复高信息密度布局 = 1 张头条 + 2 张侧栏卡 + 4 张底部小卡,共 7 条;
+  // 数据不足时按实际条数自动少放,不留空位。
+  const MAX_SIDE_ITEMS = 2
+  const MAX_MINI_ITEMS = 4
+  const sideItems = items.slice(1, 1 + MAX_SIDE_ITEMS)
+  const listItems = items.slice(1 + sideItems.length, 1 + sideItems.length + MAX_MINI_ITEMS)
 
   const tabClass = (key: TabKey) =>
     activeTab === key
