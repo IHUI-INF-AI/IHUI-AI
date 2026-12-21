@@ -355,3 +355,51 @@ export function buildNewsSourceWeeklyReport(input: {
     markdown: lines.join('\n').trimEnd() + '\n',
   }
 }
+
+/** 北京时间 ISO 周键（周一为一周起点），用于每周一信源周报通知幂等。 */
+export function newsSourceWeeklyWeekKey(now: string | Date = new Date()): string {
+  const date = now instanceof Date ? now : new Date(now)
+  if (Number.isNaN(date.getTime())) return ''
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  const parts = formatter.formatToParts(date)
+  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
+  const localDate = new Date(Date.UTC(pick('year'), pick('month') - 1, pick('day')))
+  const weekday = localDate.getUTCDay() || 7
+  localDate.setUTCDate(localDate.getUTCDate() + 4 - weekday)
+  const isoYear = localDate.getUTCFullYear()
+  const yearStart = new Date(Date.UTC(isoYear, 0, 1))
+  const week = Math.ceil(((localDate.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7)
+  return `${isoYear}-W${String(week).padStart(2, '0')}`
+}
+
+/** 把信源周报转为站内通知标题/正文/结构化摘要。 */
+export function formatNewsSourceWeeklyNotification(report: NewsSourceWeeklyReport): {
+  title: string
+  content: string
+  data: {
+    periodFrom: string
+    periodTo: string
+    silentCount: number
+    failingCount: number
+    summary: NewsSourceWeeklyReport['summary']
+  }
+} {
+  const title = `信源周报：${report.periodFrom} 至 ${report.periodTo}（${report.silentItems.length} 个信源需关注）`
+  const content = report.markdown.trim()
+  return {
+    title,
+    content,
+    data: {
+      periodFrom: report.periodFrom,
+      periodTo: report.periodTo,
+      silentCount: report.silentItems.length,
+      failingCount: report.failingItems.length,
+      summary: report.summary,
+    },
+  }
+}
