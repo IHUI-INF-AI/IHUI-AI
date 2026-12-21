@@ -567,8 +567,12 @@ export async function storePersonalWechatReport(
     `${REPORT_KEY_PREFIX}${dateLabel}`,
     serialized,
   )
+  // 上传成功说明小助手本机导出与网络都已恢复，顺手清掉历史报错，连接器页不再挂着旧失败提示。
+  const bindingWithoutError: PersonalWechatBindingRecord = { ...binding }
+  delete bindingWithoutError.lastError
+  delete bindingWithoutError.lastErrorAt
   const updatedBinding: PersonalWechatBindingRecord = {
-    ...binding,
+    ...bindingWithoutError,
     lastUploadAt: record.storedAt,
     lastUploadDate: dateLabel,
     helperSeenAt: record.storedAt,

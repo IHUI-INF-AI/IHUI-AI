@@ -364,6 +364,23 @@ describe('绑定、上传、状态与撤销全链路', () => {
     expect(recovered.helperLastErrorAt).toBeNull()
   })
 
+  it('上传摘要成功后也清除历史报错，避免连接器页挂着旧失败提示', async () => {
+    const bound = await createPersonalWechatBinding(USER, '张总')
+    await recordPersonalWechatHelperTelemetry(bound.token, {
+      helperVersion: '1.2.0',
+      host: 'BOSS-PC',
+      lastError: '平台返回 502',
+      lastErrorAt: '2026-12-21T04:01:00+08:00',
+    })
+    expect((await getPersonalWechatStatus(USER)).helperLastError).toBe('平台返回 502')
+
+    await storePersonalWechatReport(bound.token, samplePayload())
+    const status = await getPersonalWechatStatus(USER)
+    expect(status.lastUploadDate).toBe('2026-12-21')
+    expect(status.helperLastError).toBeNull()
+    expect(status.helperLastErrorAt).toBeNull()
+  })
+
   it('小助手版本比较与在线窗口判定', () => {
     expect(isHelperVersionOutdated('1.1.0', '1.2.0')).toBe(true)
     expect(isHelperVersionOutdated('1.2.0', '1.2.0')).toBe(false)

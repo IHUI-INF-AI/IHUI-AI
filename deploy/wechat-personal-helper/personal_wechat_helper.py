@@ -203,14 +203,18 @@ def collect_telemetry(config: dict[str, Any]) -> dict[str, Any]:
     if "lastKeepaliveOk" in config:
         data["lastKeepaliveOk"] = bool(config.get("lastKeepaliveOk"))
     err = config.get("lastKeepaliveError")
-    if isinstance(err, str) and err.strip():
-        data["lastKeepaliveError"] = err.strip()[:300]
+    data["lastKeepaliveError"] = err.strip()[:300] if isinstance(err, str) and err.strip() else None
     last_error = config.get("lastError")
     if isinstance(last_error, str) and last_error.strip():
         data["lastError"] = last_error.strip()[:300]
         last_error_at = config.get("lastErrorAt")
-        if isinstance(last_error_at, str) and last_error_at.strip():
-            data["lastErrorAt"] = last_error_at.strip()[:64]
+        data["lastErrorAt"] = (
+            last_error_at.strip()[:64] if isinstance(last_error_at, str) and last_error_at.strip() else None
+        )
+    else:
+        # 显式带 null：本地恢复后让平台清掉旧报错，避免连接器页一直挂着历史失败提示。
+        data["lastError"] = None
+        data["lastErrorAt"] = None
     return data
 
 
