@@ -237,7 +237,6 @@ export function ImageGenTemplatesScreen({
             <Button
               variant="default"
               size="touch"
-              style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
@@ -249,7 +248,6 @@ export function ImageGenTemplatesScreen({
             <Button
               variant="outline"
               size="touch"
-              style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)
@@ -378,7 +376,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

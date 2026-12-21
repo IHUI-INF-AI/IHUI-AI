@@ -265,7 +265,7 @@ export default function DataRightsScreen() {
               <Text style={styles.muted}>{t('dataRights.exportPackageDesc')}</Text>
               <Button
                 variant="default"
-                style={[styles.button, (pkgCreating || !user) && styles.disabled]}
+                style={styles.button}
                 onPress={() => void onCreatePackage()}
                 disabled={pkgCreating || !user}
               >
@@ -330,7 +330,7 @@ export default function DataRightsScreen() {
               <Text style={styles.muted}>{t('dataRights.exportDesc')}</Text>
               <Button
                 variant="default"
-                style={[styles.button, exporting && styles.disabled]}
+                style={styles.button}
                 onPress={() => {
                   void onExport()
                 }}
@@ -366,7 +366,7 @@ export default function DataRightsScreen() {
               <Text style={styles.muted}>{t('dataRights.portabilityDesc')}</Text>
               <Button
                 variant="default"
-                style={[styles.button, portLoading && styles.disabled]}
+                style={styles.button}
                 onPress={() => {
                   void onPortability()
                 }}
@@ -457,7 +457,7 @@ export default function DataRightsScreen() {
                     <Button
                       variant="destructive"
                       size="touch"
-                      style={[styles.flex1, !canErase && styles.disabled]}
+                      style={styles.flex1}
                       onPress={() => void onErase()}
                       disabled={!canErase}
                     >
@@ -549,7 +549,6 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
     },
-    disabled: { opacity: 0.5 },
 
     outlineText: {
       fontSize: rnType.strong.size,

@@ -220,7 +220,7 @@ export function AgentEditScreen({
 
         <Button
           variant="default"
-          style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
+          style={styles.submitBtn}
           onPress={onSubmit}
           disabled={saving}
         >
@@ -288,7 +288,6 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.xl,
     },
-    submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,

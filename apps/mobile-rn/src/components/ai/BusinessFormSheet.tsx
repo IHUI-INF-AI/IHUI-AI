@@ -362,7 +362,7 @@ function FormPanel({
             </Button>
             <Button
               variant="default"
-              style={[s.action, (busy || decided) && s.actionDisabled]}
+              style={s.action}
               onPress={onApprove}
               disabled={busy || decided}
             >
@@ -455,8 +455,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
     },
     reject: {},
-    actionDisabled: { opacity: 0.5 },
-    actionText: {
+        actionText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tokens.text.primary,

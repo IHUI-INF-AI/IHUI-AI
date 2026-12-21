@@ -194,7 +194,6 @@ export function LiveDetailScreen({
           ) : (
             <Button
               variant="default"
-              style={subscribing ? styles.btnDisabled : undefined}
               onPress={onSubscribe}
               disabled={subscribing}
             >
@@ -258,7 +257,6 @@ export function LiveDetailScreen({
         />
         <Button
           variant="default"
-          style={!input.trim() || !chatEnabled ? styles.btnDisabled : undefined}
           onPress={onSend}
           disabled={!input.trim() || !chatEnabled}
         >
@@ -285,7 +283,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    btnDisabled: { opacity: 0.5 },
     header: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing['sm-loose'],

@@ -203,8 +203,8 @@ export function CartScreen({
           </View>
           <Button
             variant="default"
-            style={totalCount === 0 ? styles.checkoutBtnDisabled : undefined}
             onPress={onCheckout}
+            disabled={totalCount === 0}
             accessibilityLabel={t('cart.checkout')}
           >
             <Text style={styles.checkoutText}>

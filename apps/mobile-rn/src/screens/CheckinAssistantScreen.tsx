@@ -300,7 +300,6 @@ export default function CheckinAssistantScreen() {
           <Button
             variant="default"
             size="md"
-            style={(!name.trim() || !jwt.trim() || adding) && styles.submitOff}
             disabled={!name.trim() || !jwt.trim() || adding}
             onPress={() => void submit()}
           >
@@ -368,7 +367,6 @@ const styles = StyleSheet.create({
   },
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },
-  submitOff: { opacity: 0.5 },
   submitText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,

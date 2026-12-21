@@ -250,7 +250,6 @@ export function WalletScreen({
               <Button
                 variant="outline"
                 size="md"
-                style={flows.loadingMore ? styles.moreBtnDisabled : undefined}
                 onPress={moreFlows}
                 disabled={!!flows.loadingMore}
                 accessibilityLabel={t('wallet.flowsLoadMore')}
@@ -386,7 +385,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    moreBtnDisabled: { opacity: 0.5 },
     moreText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

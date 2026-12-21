@@ -79,8 +79,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.inputBg,
     },
-    qtyBtnDisabled: { opacity: 0.5 },
-    qtyValue: {
+        qtyValue: {
       minWidth: 20,
       textAlign: 'center',
       fontSize: rnType.body.size,
@@ -130,8 +129,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.danger.deepText,
     },
-    checkoutBtnDisabled: { opacity: 0.5 },
-    checkoutText: {
+        checkoutText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,

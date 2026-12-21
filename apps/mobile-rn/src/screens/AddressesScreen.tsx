@@ -275,7 +275,6 @@ export default function AddressesScreen() {
             </Tappable>
             <Button
               variant="default"
-              style={[saving && styles.buttonDisabled]}
               onPress={onSave}
               disabled={saving}
             >
@@ -405,7 +404,6 @@ function makeStyles() {
     },
     checkLabel: { fontSize: rnType.body.size, color: tokens.text.primary },
     buttonInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

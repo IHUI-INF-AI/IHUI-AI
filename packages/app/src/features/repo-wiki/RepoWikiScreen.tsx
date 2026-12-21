@@ -259,7 +259,7 @@ export function RepoWikiScreen({
               />
               <Button
                 variant="default"
-                style={[styles.primaryBtn, loading && styles.disabled]}
+                style={styles.primaryBtn}
                 disabled={loading}
                 onPress={() => {
                   void handleLoad()
@@ -315,11 +315,7 @@ export function RepoWikiScreen({
                     <View style={styles.actions}>
                       <Button
                         variant="default"
-                        style={[
-                          styles.primaryBtn,
-                          styles.iconSquare,
-                          loadingDetail && styles.disabled,
-                        ]}
+                        style={[styles.primaryBtn, styles.iconSquare]}
                         disabled={loadingDetail}
                         onPress={() => {
                           void handleView(doc)
@@ -331,7 +327,7 @@ export function RepoWikiScreen({
                       <Button
                         variant="outline"
                         size="regular"
-                        style={[styles.iconSquare, busyId === doc.id && styles.disabled]}
+                        style={styles.iconSquare}
                         disabled={busyId === doc.id}
                         onPress={() => {
                           void handleDelete(doc)
@@ -407,7 +403,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.none,
       justifyContent: 'center',
     },
-    disabled: { opacity: 0.5 },
     listTitle: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

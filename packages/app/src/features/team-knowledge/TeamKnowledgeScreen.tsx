@@ -326,7 +326,7 @@ export function TeamKnowledgeScreen({
           />
           <Button
             variant="default"
-            style={[styles.primaryBtn, !canOperate && styles.disabled]}
+            style={styles.primaryBtn}
             disabled={!canOperate}
             onPress={() => {
               void handleSearch()
@@ -343,7 +343,7 @@ export function TeamKnowledgeScreen({
 
         <Button
           variant="outline"
-          style={[styles.outlineBtn, styles.selfStart, !canOperate && styles.disabled]}
+          style={[styles.outlineBtn, styles.selfStart]}
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
         >
@@ -386,7 +386,7 @@ export function TeamKnowledgeScreen({
             <View style={styles.actions}>
               <Button
                 variant="default"
-                style={[styles.primaryBtn, (savingSpace || !spaceName.trim()) && styles.disabled]}
+                style={styles.primaryBtn}
                 disabled={savingSpace || !spaceName.trim()}
                 onPress={() => {
                   void handleCreateSpace()
@@ -399,7 +399,7 @@ export function TeamKnowledgeScreen({
               </Button>
               <Button
                 variant="tertiary"
-                style={[styles.outlineBtn, savingSpace && styles.disabled]}
+                style={styles.outlineBtn}
                 disabled={savingSpace}
                 onPress={() => {
                   setSpaceForm(false)
@@ -503,7 +503,7 @@ export function TeamKnowledgeScreen({
                     {onCreateItem ? (
                       <Button
                         variant="outline"
-                        style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
+                        style={styles.outlineBtn}
                         disabled={!canEdit || loading}
                         onPress={() => setItemForm((open) => !open)}
                       >
@@ -536,10 +536,7 @@ export function TeamKnowledgeScreen({
                     <View style={styles.actions}>
                       <Button
                         variant="default"
-                        style={[
-                          styles.primaryBtn,
-                          (savingItem || !itemTitle.trim()) && styles.disabled,
-                        ]}
+                        style={styles.primaryBtn}
                         disabled={savingItem || !itemTitle.trim()}
                         onPress={() => {
                           void handleCreateItem()
@@ -552,7 +549,7 @@ export function TeamKnowledgeScreen({
                       </Button>
                       <Button
                         variant="tertiary"
-                        style={[styles.outlineBtn, savingItem && styles.disabled]}
+                        style={styles.outlineBtn}
                         disabled={savingItem}
                         onPress={() => {
                           setItemForm(false)
@@ -606,10 +603,7 @@ export function TeamKnowledgeScreen({
                         <View style={styles.actions}>
                           <Button
                             variant="default"
-                            style={[
-                              styles.primaryBtn,
-                              (busyId === item.id || !canEdit) && styles.disabled,
-                            ]}
+                            style={styles.primaryBtn}
                             disabled={busyId === item.id || !canEdit}
                             onPress={() => {
                               void handleStatus(item, 'published')
@@ -626,10 +620,7 @@ export function TeamKnowledgeScreen({
                           </Button>
                           <Button
                             variant="outline"
-                            style={[
-                              styles.outlineBtn,
-                              (busyId === item.id || !canEdit) && styles.disabled,
-                            ]}
+                            style={styles.outlineBtn}
                             disabled={busyId === item.id || !canEdit}
                             onPress={() => {
                               void handleStatus(item, 'archived')
@@ -704,7 +695,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     selfStart: { alignSelf: 'flex-start' },
-    disabled: { opacity: 0.5 },
     sectionHead: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -260,7 +260,6 @@ export function AgentTeamsScreen({
                       setAddOpen(false)
                     }}
                     label={`+ ${candidate.label}`}
-                    style={adding ? styles.btnDisabled : undefined}
                     textStyle={styles.chipText}
                   />
                 ))
@@ -304,7 +303,7 @@ export function AgentTeamsScreen({
                   size="sm"
                   disabled={readingAll}
                   onPress={onMarkAllRead}
-                  style={[styles.ghostBtn, readingAll && styles.btnDisabled]}
+                  style={styles.ghostBtn}
                 >
                   {readingAll
                     ? t('agentTeamBoard.markingAll')
@@ -387,10 +386,7 @@ export function AgentTeamsScreen({
                     variant="default"
                     disabled={dispatching || discussing || !dispatchText.trim()}
                     onPress={submitDispatch}
-                    style={[
-                      styles.actionBtn,
-                      (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
-                    ]}
+                    style={styles.actionBtn}
                   >
                     <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
                     {dispatching
@@ -402,10 +398,7 @@ export function AgentTeamsScreen({
                       variant="outline"
                       disabled={dispatching || discussing || !dispatchText.trim()}
                       onPress={submitDiscuss}
-                      style={[
-                        styles.actionBtn,
-                        (dispatching || discussing || !dispatchText.trim()) && styles.btnDisabled,
-                      ]}
+                      style={styles.actionBtn}
                     >
                       <Users size={ICON_SIZES.md} color={tk.text.medium} strokeWidth={2} />
                       {discussing
@@ -425,7 +418,7 @@ export function AgentTeamsScreen({
             variant="destructive-outline"
             disabled={dissolving}
             onPress={onDissolve}
-            style={[styles.dangerBtn, dissolving && styles.btnDisabled]}
+            style={styles.dangerBtn}
           >
             {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
           </Button>
@@ -452,7 +445,6 @@ export function AgentTeamsScreen({
               variant="default"
               disabled={creating || !createName.trim()}
               onPress={submitCreate}
-              style={[(creating || !createName.trim()) && styles.btnDisabled]}
             >
               {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
             </Button>
@@ -672,7 +664,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: { flex: 1 },
-    btnDisabled: { opacity: 0.5 },
     overviewCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],

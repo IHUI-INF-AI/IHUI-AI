@@ -227,7 +227,7 @@ export function NewsletterScreen({
                 accessibilityState={{
                   disabled: status === 'loading' || !agreed || !email,
                 }}
-                style={status === 'loading' || !agreed || !email ? styles.ctaDisabled : null}
+                disabled={status === 'loading' || !agreed || !email}
                 onPress={submit}
               >
                 <Mail size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
@@ -343,7 +343,6 @@ function createStyles(tk: AppThemeTokens) {
     cta: {
       gap: rnSpacing['2xs'],
     },
-    ctaDisabled: { opacity: 0.5 },
     ctaText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

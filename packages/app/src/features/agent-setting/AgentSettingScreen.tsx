@@ -125,7 +125,7 @@ export function AgentSettingScreen({
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
           <Button
             variant="default"
-            style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
+            style={styles.saveBtn}
             onPress={onSave}
             disabled={saving}
           >
@@ -184,7 +184,6 @@ function createStyles(tk: AppThemeTokens) {
     saveBtn: {
       marginTop: rnSpacing.lg,
     },
-    saveBtnDisabled: { opacity: 0.5 },
     saveBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,

@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, CloseButton, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw } from 'lucide-react-native'
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
@@ -144,7 +144,7 @@ export function MasterMemorySheet({
                     key={item.id}
                     // 长按可选中复制：用户常要把"总管记的这条"发给别人或贴进文档
                     selectable
-                    style={[styles.sheetHint, { marginBottom: rnSpacing.xs, lineHeight: 19 }]}
+                    style={[styles.sheetHint, { marginBottom: rnSpacing.xs, lineHeight: rnType.bodySm.lineHeight }]}
                   >
                     {item.text}
                   </Text>
