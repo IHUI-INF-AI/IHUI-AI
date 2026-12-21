@@ -62,6 +62,7 @@ import {
   startScanLogin,
   type ScanLoginPlatform,
 } from '@ihui/api-client'
+import { sleep } from '@ihui/shared/utils/async'
 import { useToast } from '@/hooks/use-toast'
 import { openExternalUrl } from '@/lib/tauri-bridge'
 import {
@@ -131,10 +132,6 @@ const ITEM_STATUS_STYLE: Record<ItemStatus, string> = {
   timeout: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
   error: 'bg-destructive/10 text-destructive',
   skipped: 'bg-muted/40 text-muted-foreground line-through',
-}
-
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 /** 可中断等待:每 100ms 检查取消标记,停止队列/关闭弹窗时立即返回(不再傻等 3s 轮询间隔)。 */

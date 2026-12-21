@@ -15,6 +15,7 @@
  *   - 超时 15s,仅允许 http/https
  */
 
+import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool, ToolResult } from './index.js';
 import { assertSafeFetchUrl, formatSsrfRejection } from '@ihui/shared/utils/ssrf-guard';
@@ -118,12 +119,7 @@ function htmlToText(html: string): string {
   text = text.replace(/<\/li>/gi, '\n');
   text = text.replace(/<\/h[1-6]>/gi, '\n\n');
   text = text.replace(/<[^>]+>/g, '');
-  text = text.replace(/&nbsp;/g, ' ');
-  text = text.replace(/&amp;/g, '&');
-  text = text.replace(/&lt;/g, '<');
-  text = text.replace(/&gt;/g, '>');
-  text = text.replace(/&quot;/g, '"');
-  text = text.replace(/&#39;/g, "'");
+  text = decodeNewsHtmlEntities(text);
   text = text.replace(/\n{3,}/g, '\n\n');
   text = text.replace(/[ \t]+/g, ' ');
   return text.trim();
