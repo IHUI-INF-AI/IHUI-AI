@@ -37,7 +37,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from app import __version__
 from app.api.v1.router import api_v1_router
 from app.core.background_tasks import spawn
-from app.core.config import settings
+from app.core.config import resolve_jwt_secret_against_api, settings
 from app.core.conn_guard import WsConnGuardMiddleware, ws_conn_gate
 from app.core.jwt_auth import JWTAuthMiddleware
 from app.core.log_redaction import install_stdlib_secret_redaction
@@ -359,6 +359,14 @@ async def lifespan(app: FastAPI) -> Any:
         "[log-redaction] 启动补挂脱敏 filter:新增覆盖 %s 个 handler(0=import 期已全覆盖)",
         _redaction_installed,
     )
+
+    # 生产共享 JWT 密钥实跑校准：NSSM 环境块/dotenv 文件可能各留一份，启动时向主 API
+    # 发一枚系统探针令牌实证当前有效密钥，避免 ai-service 与主 API 鉴权漂移导致 401。
+    # 主 API 不可达或未命中候选时保留原配置（fail-closed），不阻塞启动。
+    try:
+        await asyncio.to_thread(resolve_jwt_secret_against_api)
+    except Exception as e:  # noqa: BLE001 - 校准异常不阻塞启动
+        logger.warning("[jwt-sync] 启动校准异常（保留现有配置）: %s", e)
 
     # R56：尽早后台预热 /api/llm/providers/health 的预检缓存，与后续启动初始化并行，
     # 服务对外就绪后首访直接命中缓存，不再等不可达厂商超时 5 秒（不影响启动时长）。
