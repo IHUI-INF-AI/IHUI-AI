@@ -4,13 +4,28 @@
 
 'use client'
 
+import { selectClassNarrow } from '@/lib/form-styles'
+
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { BadgeCheck, Building2, CalendarDays, Clock, Loader2, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty, ListPager, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -43,9 +58,6 @@ interface CertListData {
 interface CertDetailData {
   certification: CertificationItem
 }
-
-const selectClass =
-  'h-9 rounded-md border border-line-container bg-transparent px-2 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 const LEVEL_VALUES = ['primary', 'intermediate', 'advanced'] as const
 type LevelValue = (typeof LEVEL_VALUES)[number]

@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClassNarrow } from '@/lib/form-styles'
+
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -78,9 +80,6 @@ export default function I18nComparePage() {
         e.right ? <span>{e.right}</span> : <span className="text-label text-amber-600">缺失</span>,
     },
   ]
-
-  const selectClass =
-    'h-9 rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
   return (
     <AdminPageContainer>

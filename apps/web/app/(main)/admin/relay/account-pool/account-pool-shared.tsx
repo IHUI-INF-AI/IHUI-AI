@@ -63,8 +63,7 @@ export function storePlatformLogin(row: { providerCode: string; extraMetadata: u
 }
 
 export const PAGE_SIZE = 20
-export const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+export { selectClassCompactAuto as selectClass } from '@/lib/form-styles'
 export const textareaClass =
   'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus font-mono text-xs'
 

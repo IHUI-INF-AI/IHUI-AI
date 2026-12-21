@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClassLg } from '@/lib/form-styles'
+
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
@@ -43,8 +45,6 @@ const PRIORITY_OPTIONS: { value: DispatchPriority; labelKey: string }[] = [
   { value: 'urgent', labelKey: 'priority.urgent' },
 ]
 
-const selectClass =
-  'flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 const textareaClass =
   'flex min-h-[72px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 const labelClass = 'mb-1 block text-xs font-medium text-muted-foreground'

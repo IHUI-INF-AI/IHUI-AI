@@ -35,10 +35,8 @@ export const EMPTY_FORM: AgentForm = {
   remark: '',
 }
 
-export const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
-export const selectClassLg =
-  'flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+export { selectClassCompactAuto as selectClass } from '@/lib/form-styles'
+export { selectClassLg } from '@/lib/form-styles'
 
 export { apiOrThrow as api }
 

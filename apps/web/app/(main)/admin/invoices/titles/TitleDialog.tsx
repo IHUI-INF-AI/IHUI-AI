@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClass } from '@/lib/form-styles'
+
 import {
   Dialog,
   DialogContent,
@@ -20,9 +22,6 @@ import {
 
 import type { TitleForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
-
-const selectClass =
-  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export interface TitleDialogProps {
   open: boolean

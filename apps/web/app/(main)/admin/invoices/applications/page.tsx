@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClass } from '@/lib/form-styles'
+
 import * as React from 'react'
 import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { formatLocalDateTime } from '@/lib/date-utils'
@@ -55,8 +57,6 @@ interface AppsData {
 }
 
 const PAGE_SIZE = 10
-const selectClass =
-  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 const STATUS_CFG: Record<InvoiceAppStatus, { label: string; cls: string }> = {
   pending: { label: '待审核', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },

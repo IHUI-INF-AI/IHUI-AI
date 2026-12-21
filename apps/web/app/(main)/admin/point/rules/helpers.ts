@@ -6,8 +6,7 @@ import type { Rule, RuleForm } from './types'
 
 export const PAGE_SIZE = 20
 
-export const selectClass =
-  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+export { selectClass } from '@/lib/form-styles'
 
 export const EMPTY_FORM: RuleForm = {
   name: '',

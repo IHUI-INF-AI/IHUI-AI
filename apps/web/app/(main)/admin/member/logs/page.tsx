@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClassCompactAuto } from '@/lib/form-styles'
+
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ScrollText } from 'lucide-react'
@@ -26,9 +28,6 @@ interface LogRow {
   detail: string | null
   createdAt: string
 }
-
-const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export default function AdminMemberLogsPage() {
   const [search, setSearch] = React.useState('')

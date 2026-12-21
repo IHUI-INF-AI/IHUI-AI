@@ -34,8 +34,7 @@ export const STAT_KEY: Record<string, string> = {
   featured: 'statFeatured',
 }
 
-export const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+export { selectClassCompactAuto as selectClass } from '@/lib/form-styles'
 
 export function fetchDemands(params: {
   page: number

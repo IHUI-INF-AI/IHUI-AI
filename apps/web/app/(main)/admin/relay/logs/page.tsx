@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClassCompactAuto } from '@/lib/form-styles'
+
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -35,8 +37,6 @@ import { createDateFormatter } from '@/lib/date-format'
 import { createNumberFormatter } from '@/lib/format'
 
 const PAGE_SIZE = 20
-const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface LogRow {
   /** llm_call_logs.id 是 uuid 主键(旧标注 number 是笔误:详情面要拿它拼 URL) */

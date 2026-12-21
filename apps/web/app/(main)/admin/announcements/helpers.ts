@@ -12,8 +12,7 @@ export const TYPE_BADGE: Record<AnnType, string> = {
   update: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
 }
 
-export const selectClass =
-  'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
+export { selectClass } from '@/lib/form-styles'
 
 export const EMPTY_FORM: AnnouncementForm = {
   title: '',

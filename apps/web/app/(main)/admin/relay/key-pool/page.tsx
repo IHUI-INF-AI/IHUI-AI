@@ -4,6 +4,8 @@
 
 'use client'
 
+import { selectClassCompactAuto } from '@/lib/form-styles'
+
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -42,8 +44,6 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 20
-const selectClass =
-  'h-8 rounded-md border border-line-container bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 interface KeyRow {
   id: number
