@@ -1,0 +1,136 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify from 'fastify'
+
+const mocks = vi.hoisted(() => ({
+  getLimit: vi.fn(),
+  listAccounts: vi.fn(),
+  listQuotas: vi.fn(),
+}))
+
+vi.mock('../src/plugins/api-key-auth.js', () => ({
+  requireApiKeyAuth: async (request: { headers: Record<string, string>; apiKey?: unknown }) => {
+    if (request.headers.authorization !== 'Bearer test') return
+    request.apiKey = {
+      id: 'key-1',
+      userId: 'user-1',
+      key: 'ihui_test',
+      permissions: [],
+      allowedModels: null,
+    }
+  },
+}))
+
+vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
+  class MagpieGatewayApiError extends Error {
+    statusCode: number
+    code: string
+    constructor(message: string, statusCode: number, code: string) {
+      super(message)
+      this.statusCode = statusCode
+      this.code = code
+    }
+  }
+  return {
+    MagpieGatewayApiError,
+    getMagpieLimitStatus: mocks.getLimit,
+    listMagpieAccountsForCaller: mocks.listAccounts,
+    listMagpieQuotasForCaller: mocks.listQuotas,
+  }
+})
+
+import v1MagpieRemoteRoutes from '../src/routes/v1-magpie-remote.js'
+
+describe('Magpie 远端只读接口 HTTP', () => {
+  const api = Fastify({ logger: false })
+
+  beforeAll(async () => {
+    await api.register(v1MagpieRemoteRoutes)
+    await api.ready()
+  })
+
+  afterAll(async () => {
+    await api.close()
+  })
+
+  beforeEach(() => {
+    mocks.getLimit.mockReset()
+    mocks.listAccounts.mockReset()
+    mocks.listQuotas.mockReset()
+  })
+
+  it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
+    mocks.getLimit.mockResolvedValue({ full: true, limits: [] })
+    const res = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/limit',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json()).toEqual({ full: true, limits: [] })
+    expect(mocks.getLimit).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1', userId: 'user-1' }),
+    )
+
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/limit' })
+    expect(anon.statusCode).toBe(401)
+    expect(anon.json()).toMatchObject({ error: 'gateway_key_required' })
+  })
+
+  it('GET accounts 传递 provider 与 models=1 选项，405 不适用', async () => {
+    mocks.listAccounts.mockResolvedValue([{ provider: 'acme', id: 'a1', pin: 'acme/a1' }])
+    const res = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/accounts?provider=acme&models=1',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual([{ provider: 'acme', id: 'a1', pin: 'acme/a1' }])
+    expect(mocks.listAccounts).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      expect.objectContaining({ provider: 'acme', includeModels: true }),
+    )
+  })
+
+  it('quotas 受限返回 403 gateway_key_held，cards/refresh 正常回包', async () => {
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.listQuotas.mockRejectedValueOnce(
+      new MagpieGatewayApiError('配额不可见', 403, 'gateway_key_held'),
+    )
+    const denied = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/quotas',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(denied.statusCode).toBe(403)
+    expect(denied.json()).toMatchObject({ error: 'gateway_key_held', code: 403 })
+
+    mocks.listQuotas.mockResolvedValue([{ id: 'acme/a1', kind: 'subscription' }])
+    const cards = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/quotas/cards',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(cards.statusCode).toBe(200)
+    expect(cards.headers['cache-control']).toBe('no-store')
+    expect(cards.json()).toEqual([{ id: 'acme/a1', kind: 'subscription' }])
+
+    mocks.listQuotas.mockResolvedValue([{ id: 'acme/k1', kind: 'key' }])
+    const refresh = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/refresh',
+      headers: { authorization: 'Bearer test' },
+      payload: { id: 'k1' },
+    })
+    expect(refresh.statusCode).toBe(200)
+    expect(refresh.json()).toEqual({
+      refreshed: true,
+      cards: [{ id: 'acme/k1', kind: 'key' }],
+    })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

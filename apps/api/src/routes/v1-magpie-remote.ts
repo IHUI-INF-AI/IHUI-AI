@@ -1,0 +1,137 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * Magpie 远端只读接口（2026-12-21 第 174 批，对标 Magpie `/v1/magpie/limit`、
+ * `/v1/magpie/accounts`、`/v1/magpie/quotas` 与 `/v1/magpie/quotas/cards`）。
+ *
+ * 使用平台既有 API Key 鉴权（requireApiKeyAuth，支持 Bearer 组合凭据 ihui_xxx.sk_yyy），
+ * 全部返回 `Cache-Control: no-store`，只输出标识/模型/配额，绝不输出账号 Token 或 Key 密文。
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
+import {
+  MagpieGatewayApiError,
+  getMagpieLimitStatus,
+  listMagpieAccountsForCaller,
+  listMagpieQuotasForCaller,
+  type MagpieGatewayCaller,
+} from '../services/relay-magpie-remote-serving.js'
+
+interface ApiKeyLike {
+  id: string
+  userId: string
+  key: string
+  permissions: string[]
+  allowedModels?: string[] | null
+}
+
+function callerOf(request: FastifyRequest, reply: FastifyReply): MagpieGatewayCaller | null {
+  const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyLike }).apiKey
+  if (!apiKey?.id) {
+    reply.status(401).send({ code: 401, error: 'gateway_key_required', message: '需要网关 Key' })
+    return null
+  }
+  return {
+    id: apiKey.id,
+    userId: apiKey.userId,
+    key: apiKey.key,
+    permissions: Array.isArray(apiKey.permissions) ? apiKey.permissions : [],
+    allowedModels: apiKey.allowedModels ?? null,
+  }
+}
+
+function sendError(reply: FastifyReply, err: unknown) {
+  if (err instanceof MagpieGatewayApiError) {
+    return reply.status(err.statusCode).send({
+      code: err.statusCode,
+      error: err.code,
+      errorCode: err.code,
+      message: err.message,
+    })
+  }
+  return reply.status(500).send({
+    code: 500,
+    error: 'magpie_remote_api_failed',
+    message: err instanceof Error ? err.message : 'Magpie 远端接口失败',
+  })
+}
+
+function queryText(value: unknown, max = 200): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<void> {
+  server.addHook('onRequest', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store')
+  })
+
+  server.get('/v1/magpie/limit', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    try {
+      return reply.send(await getMagpieLimitStatus(caller))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  server.get('/v1/magpie/accounts', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    const q = (request.query ?? {}) as Record<string, unknown>
+    const models = queryText(q.models, 10)
+    try {
+      const rows = await listMagpieAccountsForCaller(caller, {
+        provider: queryText(q.provider, 80) || undefined,
+        includeModels: models === '1' || models === 'full',
+      })
+      return reply.send(rows)
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  server.get('/v1/magpie/quotas', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    try {
+      return reply.send(await listMagpieQuotasForCaller(caller, 'entries'))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  server.get(
+    '/v1/magpie/quotas/cards',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        return reply.send(await listMagpieQuotasForCaller(caller, 'cards'))
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  server.post(
+    '/v1/magpie/quotas/refresh',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const cards = await listMagpieQuotasForCaller(caller, 'cards')
+        return reply.send({ refreshed: true, cards })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+}
+
+export default v1MagpieRemoteRoutes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

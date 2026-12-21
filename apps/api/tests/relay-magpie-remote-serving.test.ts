@@ -1,0 +1,181 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import type { MagpieProviderView } from '../src/services/relay-magpie-admin-providers.js'
+import {
+  MagpieGatewayApiError,
+  assertQuotaVisible,
+  buildAccountRows,
+  buildLimitPayload,
+  buildQuotaCards,
+  buildQuotaEntries,
+  modelAllowed,
+  normalizeQuotaWindows,
+  type GatewayKeyPolicyRow,
+} from '../src/services/relay-magpie-remote-serving.js'
+
+const provider = {
+  id: 'acme',
+  name: 'Acme',
+  models: [
+    { id: 'acme/chat-a', isRelayPublic: true, enabled: true },
+    { id: 'chat-b', isRelayPublic: true, enabled: true },
+    { id: 'hidden', isRelayPublic: false, enabled: true },
+  ],
+  accounts: [
+    {
+      id: 'a1',
+      name: 'acct',
+      user: 'u@example.com',
+      alias: '主力',
+      on: true,
+      windows: [
+        { name: '5 hours', used: 38, resetsAt: '2026-12-22T00:00:00Z' },
+        { name: 'Weekly', used: 59 },
+      ],
+    },
+  ],
+  keyList: [
+    { id: 'k1', name: 'key1', on: true, off: false, plan: 'pro', balance: 12.5 },
+    { id: 'k2', name: 'key2', on: false, off: true },
+  ],
+} as unknown as MagpieProviderView
+
+describe('Magpie 远端只读服务纯构造', () => {
+  it('accounts 只输出标识与模型名，过滤未公开模型并按调用者白名单裁剪', () => {
+    const rows = buildAccountRows([provider], { includeModels: true })
+    expect(rows.map((r) => r.pin)).toEqual(['acme/a1', 'acme/k1', 'acme/k2'])
+    expect(rows[0]).toMatchObject({
+      provider: 'acme',
+      id: 'a1',
+      kind: 'account',
+      label: '主力',
+      user: 'u@example.com',
+      on: true,
+    })
+    expect(rows[0].models).toEqual(['chat-a', 'chat-b'])
+    expect(rows[1]).toMatchObject({ kind: 'key', on: true, models: ['chat-a', 'chat-b'] })
+    expect(rows[2]).toMatchObject({ kind: 'key', on: false })
+    expect(JSON.stringify(rows)).not.toContain('secret')
+    const limited = buildAccountRows([provider], {
+      includeModels: true,
+      allowedModels: ['acme/chat-a'],
+    })
+    expect(limited[0].models).toEqual(['chat-a'])
+    expect(modelAllowed('chat-a', ['acme/*'], 'acme')).toBe(true)
+    expect(modelAllowed('chat-a', ['acme/chat-b'], 'acme')).toBe(false)
+    const filtered = buildAccountRows([provider], { provider: 'nope' })
+    expect(filtered).toEqual([])
+  })
+
+  it('limit 区分完整 Key 与受限 Key，输出窗口/余额/模型限制且无密钥', () => {
+    const fullRow: GatewayKeyPolicyRow = {
+      id: 'key-id',
+      userId: 'u1',
+      name: 'full',
+      key: 'ihui_abc',
+      permissions: [],
+      allowedModels: null,
+      tokenBalance: -1,
+      tokenUsedTotal: 0,
+      costBalanceCents: -1,
+      costUsedTotalCents: 0,
+    }
+    const full = buildLimitPayload(fullRow, [provider])
+    expect(full.full).toBe(true)
+    expect(full.limited).toBe(false)
+    expect(full.limits).toEqual([])
+    expect((full.key as Record<string, unknown>).id).toBe('key-id')
+
+    const restricted = buildLimitPayload(
+      {
+        ...fullRow,
+        permissions: ['magpie:quotas'],
+        allowedModels: ['acme/chat-a'],
+        rateLimit5h: 100,
+        rateLimit1d: 500,
+        tokenBalance: 5000,
+        tokenUsedTotal: 120,
+        costBalanceCents: 12.5,
+        costUsedTotalCents: 1.5,
+        expiresAt: '2099-01-01T00:00:00Z',
+      },
+      [provider],
+    )
+    expect(restricted.full).toBe(false)
+    expect(restricted.limited).toBe(true)
+    expect(restricted.heldTo).toEqual(['budget', 'models'])
+    expect(restricted.limits).toHaveLength(4)
+    expect(restricted.models).toEqual(['acme/chat-a'])
+    expect(JSON.stringify(restricted)).not.toContain('secret')
+  })
+
+  it('受限 Key 未开配额可见时 403 gateway_key_held，授权后可读', () => {
+    const held: GatewayKeyPolicyRow = {
+      id: 'k',
+      userId: 'u',
+      name: 'held',
+      key: 'ihui_x',
+      permissions: [],
+      allowedModels: ['acme/chat-a'],
+      tokenBalance: -1,
+      tokenUsedTotal: 0,
+      costBalanceCents: -1,
+      costUsedTotalCents: 0,
+    }
+    try {
+      assertQuotaVisible(held)
+      throw new Error('应当被拒绝')
+    } catch (e) {
+      expect(e).toBeInstanceOf(MagpieGatewayApiError)
+      expect((e as MagpieGatewayApiError).statusCode).toBe(403)
+      expect((e as MagpieGatewayApiError).code).toBe('gateway_key_held')
+    }
+    expect(() => assertQuotaVisible({ ...held, permissions: ['magpie:quotas'] })).not.toThrow()
+    expect(() => assertQuotaVisible({ ...held, allowedModels: null })).not.toThrow()
+  })
+
+  it('quotas 与 cards 归一窗口百分比，余额 Key 生成独立卡片，无凭据字段', () => {
+    const windows = normalizeQuotaWindows([
+      { name: '5 hours', usedPercent: 120 },
+      { label: 'Weekly', remaining: 41 },
+      { junk: true },
+    ])
+    expect(windows).toEqual([
+      { name: '5 hours', used: 100, remaining: 0 },
+      { name: 'Weekly', used: 59, remaining: 41 },
+    ])
+    const entries = buildQuotaEntries([provider])
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toMatchObject({
+      provider: 'acme',
+      kind: 'subscription',
+      pin: 'acme/a1',
+      on: true,
+    })
+    expect(entries[0].windows).toEqual([
+      { name: '5 hours', used: 38, remaining: 62, resetsAt: '2026-12-22T00:00:00Z' },
+      { name: 'Weekly', used: 59, remaining: 41 },
+    ])
+    expect(entries[1]).toMatchObject({ kind: 'key', balance: 12.5 })
+
+    const cards = buildQuotaCards([provider])
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toMatchObject({
+      id: 'acme/a1',
+      provider: 'acme',
+      usedPercent: 59,
+      remainingPercent: 41,
+      window: '5 hours',
+      resetsAt: '2026-12-22T00:00:00Z',
+    })
+    expect(cards[1]).toMatchObject({
+      id: 'acme/k1',
+      kind: 'key',
+      note: '余额 12.5',
+    })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
