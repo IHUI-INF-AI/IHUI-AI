@@ -14,6 +14,7 @@ import { db } from '../db/index.js'
 import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
 import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
+import { RemoteMagpieError, discoverRemoteMagpieModels } from './relay-magpie-remote.js'
 
 type ConfigRow = typeof aiModelConfig.$inferSelect
 type ModelRow = typeof aiModelConfigModels.$inferSelect
@@ -61,6 +62,7 @@ interface MagpieAdminSettings {
   accountOrder?: string[]
   keyOrder?: string[]
   agentAccounts?: Record<string, string>
+  remoteMagpie?: { rootUrl: string }
 }
 
 interface ProviderSnapshot {
@@ -167,6 +169,7 @@ export interface MagpieProviderView {
   bestInFamily: boolean
   freeOnly: boolean
   listOff: boolean
+  remoteMagpie?: { rootUrl: string }
   createdAt?: string
   updatedAt?: string
 }
@@ -507,6 +510,7 @@ function providerViewOf(snap: ProviderSnapshot): MagpieProviderView {
     bestInFamily: Boolean(admin.bestInFamily),
     freeOnly: Boolean(admin.freeOnly),
     listOff: Boolean(admin.listOff),
+    ...(admin.remoteMagpie ? { remoteMagpie: admin.remoteMagpie } : {}),
     createdAt: config?.createdAt?.toISOString(),
     updatedAt: config?.updatedAt?.toISOString(),
   }
@@ -859,6 +863,9 @@ async function saveProvider(body: JsonRecord): Promise<MagpieProvidersState> {
         key === 'routing' || key === 'affinity' ? String(body[key]) : Boolean(body[key])
     }
   }
+  if (typeof body.remoteMagpieRoot === 'string' && body.remoteMagpieRoot.trim()) {
+    adminPatch.remoteMagpie = { rootUrl: body.remoteMagpieRoot.trim() }
+  }
   const modelPrefsPatch = asRecord(body.modelPrefs)
   if (Object.keys(modelPrefsPatch).length > 0) {
     adminPatch.modelPrefs = modelPrefsPatch as Record<string, ModelPref>
@@ -934,6 +941,58 @@ async function saveProvider(body: JsonRecord): Promise<MagpieProvidersState> {
     })
   }
   return listMagpieProvidersState()
+}
+
+/** 连接另一台 Magpie：探测远端模型并保存为 Provider（对标 Remote magpie）。 */
+export async function connectRemoteMagpie(body: JsonRecord): Promise<{
+  provider: MagpieProviderView
+  state: MagpieProvidersState
+  discovered: number
+}> {
+  const url = body.url ?? body.remoteUrl ?? body.baseUrl ?? body.chat
+  const apiKey = String(body.key ?? body.apiKey ?? '').trim()
+  let discovery: Awaited<ReturnType<typeof discoverRemoteMagpieModels>>
+  try {
+    discovery = await discoverRemoteMagpieModels({ rootUrl: String(url ?? ''), apiKey })
+  } catch (err) {
+    if (err instanceof RemoteMagpieError) {
+      throw new MagpieAdminError(err.message, err.statusCode, err.code)
+    }
+    throw err
+  }
+  const host = hostOf(discovery.rootUrl)
+  const rawId = body.id ?? body.providerId ?? body.name ?? `remote-${host || 'magpie'}`
+  const name =
+    typeof body.name === 'string' && body.name.trim()
+      ? body.name.trim()
+      : `Remote Magpie · ${host || 'magpie'}`
+  const state = await saveProvider({
+    ...body,
+    id: rawId,
+    name,
+    baseUrl: discovery.baseUrl,
+    apiFormat: 'openai_chat',
+    key: apiKey,
+    models: discovery.models.map((m) => ({
+      id: m.id,
+      ...(m.name ? { name: m.name } : {}),
+      enabled: true,
+      isRelayPublic: true,
+    })),
+    remoteMagpieRoot: discovery.rootUrl,
+  })
+  const code = slugifyProviderId(rawId)
+  const provider =
+    state.providers.find((p) => p.id === code) ??
+    state.providers.find((p) => p.id === slugifyProviderId(name))
+  if (!provider) {
+    throw new MagpieAdminError(
+      '保存远程 Magpie 后未找到对应 Provider',
+      500,
+      'remote_magpie_save_failed',
+    )
+  }
+  return { provider, state, discovered: discovery.models.length }
 }
 
 function mergeAdminPatch(raw: string | null, patch: Partial<MagpieAdminSettings>): string {
@@ -1867,8 +1926,14 @@ export async function handleMagpieProviderAction(
   body: JsonRecord,
 ): Promise<unknown> {
   switch (action) {
-    case 'save':
+    case 'save': {
+      const kind = String(body.type ?? body.kind ?? body.preset ?? '').toLowerCase()
+      if (kind === 'remote-magpie' || kind === 'remote_magpie') {
+        const result = await connectRemoteMagpie(body)
+        return result.state
+      }
       return saveProvider(body)
+    }
     case 'delete':
       return deleteProvider(body)
     case 'on':

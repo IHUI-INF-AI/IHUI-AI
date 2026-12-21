@@ -1,0 +1,189 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​​‌‍‍​‌​​‌​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌​​‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌​‌‌​‌‌‌‍‌‍​‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​​‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌‌​​‌‌‌​‍‍​‌​​‌‌‌​‍‍​‌​​‌‌‌​‍‍‌​‌‌​​‌‍‍​‌​​‌‌‌​‍‍​​‌‌‌​​‌​‍‍‌​​‌​‌​‍‌‍​‌‌​‌‌​‍‌⁠
+/**
+ * Remote magpie 连接（2026-12-21，第 170 批，对标 Magpie Remote magpie）。
+ *
+ * 把另一台电脑/实例上运行的 Magpie 兼容网关接成 Provider：
+ *  - 只接受 https；本机/局域网地址允许 http（与 Magpie 同一口径）；
+ *  - 自动探测 `/v1/models`，把远端暴露的模型登记到本机；
+ *  - 网关 Key 只发往远端，不回显、不落日志。
+ */
+import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
+
+export class RemoteMagpieError extends Error {
+  statusCode: number
+  code: string
+  constructor(message: string, statusCode: number, code: string) {
+    super(message)
+    this.name = 'RemoteMagpieError'
+    this.statusCode = statusCode
+    this.code = code
+  }
+}
+
+export interface RemoteMagpieModel {
+  id: string
+  name?: string
+}
+
+export interface RemoteMagpieDiscovery {
+  rootUrl: string
+  baseUrl: string
+  models: RemoteMagpieModel[]
+}
+
+export interface RemoteMagpieDiscoveryDeps {
+  fetcher?: typeof safeFetch
+  ensureSafe?: typeof ensureSafeFetchUrl
+}
+
+function isLocalOrPrivateHost(rawHost: string): boolean {
+  const host = rawHost.replace(/^\[/, '').replace(/\]$/, '').toLowerCase()
+  if (!host) return false
+  if (host === 'localhost' || host === '::1') return true
+  if (host.endsWith('.local') || host.endsWith('.lan')) return true
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
+  if (v4) {
+    const octets = v4.slice(1).map(Number)
+    if (octets.some((n) => n > 255)) return false
+    const [a = -1, b = -1] = octets
+    if (a === 0 || a === 10 || a === 127) return true
+    if (a === 192 && b === 168) return true
+    if (a === 172 && b >= 16 && b <= 31) return true
+    if (a === 169 && b === 254) return true
+    return false
+  }
+  if (host.includes(':')) {
+    return host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:')
+  }
+  return !host.includes('.')
+}
+
+/** 规范化远端 Magpie 根地址：允许用户带 /v1，最终统一存根地址。 */
+export function normalizeRemoteMagpieRoot(raw: unknown): string {
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (!text) throw new RemoteMagpieError('缺少远程 Magpie 地址', 400, 'remote_magpie_url_required')
+  if (text.length > 500)
+    throw new RemoteMagpieError('远程 Magpie 地址过长', 400, 'remote_magpie_url_invalid')
+  let url: URL
+  try {
+    url = new URL(text)
+  } catch {
+    throw new RemoteMagpieError('远程 Magpie 地址不是合法 URL', 400, 'remote_magpie_url_invalid')
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new RemoteMagpieError('远程 Magpie 只支持 http/https', 400, 'remote_magpie_url_invalid')
+  }
+  if (url.username || url.password) {
+    throw new RemoteMagpieError(
+      '远程 Magpie 地址不能包含用户名或密码',
+      400,
+      'remote_magpie_url_invalid',
+    )
+  }
+  if (url.search || url.hash) {
+    throw new RemoteMagpieError(
+      '远程 Magpie 地址不能包含查询参数或片段',
+      400,
+      'remote_magpie_url_invalid',
+    )
+  }
+  if (url.protocol === 'http:' && !isLocalOrPrivateHost(url.hostname)) {
+    throw new RemoteMagpieError(
+      '公网远程 Magpie 必须使用 https（仅本机/局域网允许 http）',
+      400,
+      'remote_magpie_https_required',
+    )
+  }
+  const pathname = url.pathname.replace(/\/+$/, '')
+  const rootPath = pathname === '/' ? '' : pathname.replace(/\/v1$/i, '')
+  return `${url.origin}${rootPath}`
+}
+
+function parseModels(payload: unknown): RemoteMagpieModel[] {
+  const rawList = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object'
+      ? ((payload as Record<string, unknown>).data ??
+        (payload as Record<string, unknown>).models ??
+        [])
+      : []
+  if (!Array.isArray(rawList)) return []
+  const out: RemoteMagpieModel[] = []
+  const seen = new Set<string>()
+  for (const item of rawList) {
+    if (out.length >= 5000) break
+    let id = ''
+    let name: string | undefined
+    if (typeof item === 'string') id = item.trim()
+    else if (item && typeof item === 'object') {
+      const row = item as Record<string, unknown>
+      id = String(row.id ?? row.model ?? '').trim()
+      if (typeof row.name === 'string' && row.name.trim()) name = row.name.trim()
+    }
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    out.push(name && name !== id ? { id, name } : { id })
+  }
+  return out
+}
+
+/** 探测远端 `/v1/models`（网关 Key 只作为 Bearer 发往已校验的远端地址）。 */
+export async function discoverRemoteMagpieModels(
+  input: { rootUrl: string; apiKey: string },
+  deps: RemoteMagpieDiscoveryDeps = {},
+): Promise<RemoteMagpieDiscovery> {
+  const rootUrl = normalizeRemoteMagpieRoot(input.rootUrl)
+  const apiKey = String(input.apiKey ?? '').trim()
+  if (!apiKey)
+    throw new RemoteMagpieError('缺少远程 Magpie 的网关 Key', 400, 'remote_magpie_key_required')
+  const modelsUrl = `${rootUrl}/v1/models`
+  const ensureSafe = deps.ensureSafe ?? ensureSafeFetchUrl
+  const fetcher = deps.fetcher ?? safeFetch
+  try {
+    await ensureSafe(modelsUrl, { allowPrivate: true, allowCustomPort: true })
+    const response = await fetcher(
+      modelsUrl,
+      {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(10000),
+      },
+      { allowPrivate: true, allowCustomPort: true },
+    )
+    if (!response.ok) {
+      throw new RemoteMagpieError(
+        `远程 Magpie 返回 HTTP ${response.status}`,
+        502,
+        'remote_magpie_unreachable',
+      )
+    }
+    const text = (await response.text()).slice(0, 2 * 1024 * 1024)
+    let payload: unknown
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      throw new RemoteMagpieError(
+        '远程 Magpie 的模型列表不是合法 JSON',
+        502,
+        'remote_magpie_invalid_response',
+      )
+    }
+    const models = parseModels(payload)
+    if (models.length === 0) {
+      throw new RemoteMagpieError('远程 Magpie 没有返回可用模型', 502, 'remote_magpie_no_models')
+    }
+    return { rootUrl, baseUrl: `${rootUrl}/v1`, models }
+  } catch (err) {
+    if (err instanceof RemoteMagpieError) throw err
+    throw new RemoteMagpieError(
+      `连接远程 Magpie 失败：${err instanceof Error ? err.message : String(err)}`,
+      502,
+      'remote_magpie_unreachable',
+    )
+  }
+}

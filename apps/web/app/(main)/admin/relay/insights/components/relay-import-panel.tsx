@@ -9,6 +9,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { RelayImportForm } from './relay-import-form'
 import { RelayImportGenerator } from './relay-import-generator'
 import { RelayImportProviders } from './relay-import-providers'
+import { RelayRemoteMagpiePanel } from './relay-remote-magpie-panel'
 
 type Tab = 'import' | 'generate'
 
@@ -67,6 +68,7 @@ export function RelayImportPanel() {
         )}
 
         <RelayImportProviders />
+        <RelayRemoteMagpiePanel />
       </CardContent>
     </Card>
   )

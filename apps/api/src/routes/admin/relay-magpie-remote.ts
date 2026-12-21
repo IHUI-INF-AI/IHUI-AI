@@ -1,0 +1,82 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​​‌‍‍​‌​​‌​​‌‍‍‌‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌​​‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌​‌‌​‌‌‌‍‌‍​‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​​‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌‌​‌‌‌‌​‍‍​‌​​‌‌‌​‍‍​‌​​‌‌‌​‍‍‌​‌‌​​‌‍‍​‌​​‌‌‌​‍‍​​‌‌‌​​‌​‍‍‌​​‌​‌​‍‌‍​‌‌​‌‌​‍‌⁠
+/**
+ * Remote magpie 管理接口（2026-12-21，第 170 批）。
+ *
+ *  - GET  /api/admin/relay/magpie-remote           已连接的远程 Magpie 列表
+ *  - POST /api/admin/relay/magpie-remote/connect   探测远端 /v1/models 并保存为 Provider
+ */
+import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod'
+import { requireAdmin } from '../../plugins/require-permission.js'
+import { success, error } from '../../utils/response.js'
+import { MagpieAdminError } from '../../services/relay-magpie-admin-auth.js'
+import {
+  connectRemoteMagpie,
+  listMagpieProviders,
+} from '../../services/relay-magpie-admin-providers.js'
+
+const connectBodySchema = z.object({
+  url: z.string().trim().min(1, '缺少远程 Magpie 地址').max(500, '地址过长'),
+  key: z.string().trim().min(1, '缺少网关 Key').max(4096, 'Key 过长'),
+  id: z.string().trim().max(128).optional(),
+  name: z.string().trim().max(160).optional(),
+})
+
+function remoteView(p: Awaited<ReturnType<typeof listMagpieProviders>>[number]) {
+  return {
+    id: p.id,
+    name: p.name,
+    baseUrl: p.baseUrl,
+    rootUrl: p.remoteMagpie?.rootUrl ?? '',
+    enabled: !p.off,
+    exposed: p.exposed,
+    models: p.models.map((m) => String(m.id ?? '')).filter(Boolean),
+  }
+}
+
+const adminRelayMagpieRemoteRoutes: FastifyPluginAsync = async (server) => {
+  server.addHook('preHandler', requireAdmin)
+  server.addHook('onRequest', async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+  })
+
+  server.get('/relay/magpie-remote', async (request, reply) => {
+    try {
+      const providers = await listMagpieProviders()
+      return reply.send(
+        success({
+          providers: providers.filter((p) => p.remoteMagpie).map(remoteView),
+        }),
+      )
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '列出远程 Magpie 失败'))
+    }
+  })
+
+  server.post('/relay/magpie-remote/connect', async (request, reply) => {
+    const parsed = connectBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await connectRemoteMagpie(parsed.data)
+      return reply.send(
+        success({
+          provider: remoteView(result.provider),
+          discovered: result.discovered,
+        }),
+      )
+    } catch (e) {
+      if (e instanceof MagpieAdminError) {
+        return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.code))
+      }
+      request.log.error(e)
+      return reply.status(500).send(error(500, '连接远程 Magpie 失败'))
+    }
+  })
+}
+
+export default adminRelayMagpieRemoteRoutes

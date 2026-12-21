@@ -1,0 +1,143 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify from 'fastify'
+
+const spies = vi.hoisted(() => ({
+  listProviders: vi.fn(),
+  connect: vi.fn(),
+}))
+
+vi.mock('../src/plugins/require-permission.js', () => ({
+  requireAdmin: async () => undefined,
+}))
+vi.mock('../src/services/relay-magpie-admin-providers.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    listMagpieProviders: spies.listProviders,
+    connectRemoteMagpie: spies.connect,
+  }
+})
+
+import { MagpieAdminError } from '../src/services/relay-magpie-admin-auth.js'
+import adminRelayMagpieRemoteRoutes from '../src/routes/admin/relay-magpie-remote.js'
+
+describe('Remote magpie 管理接口（真实 Fastify 注入）', () => {
+  const server = Fastify({ logger: false })
+
+  beforeAll(async () => {
+    await server.register(adminRelayMagpieRemoteRoutes, { prefix: '/api/admin' })
+    await server.ready()
+  })
+  afterAll(async () => {
+    await server.close()
+  })
+  beforeEach(() => {
+    spies.listProviders.mockReset()
+    spies.connect.mockReset()
+  })
+
+  it('GET 列表只返回远程 Magpie 且 no-store，模型列表转为字符串数组', async () => {
+    spies.listProviders.mockResolvedValue([
+      {
+        id: 'local',
+        name: 'Local',
+        baseUrl: 'https://local/v1',
+        off: false,
+        exposed: 1,
+        models: [{ id: 'm' }],
+      },
+      {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        remoteMagpie: { rootUrl: 'http://192.168.1.20:3425' },
+        off: false,
+        exposed: 2,
+        models: [{ id: 'claude-sonnet-5' }, { id: 'gpt-5.5' }],
+      },
+    ])
+    const res = await server.inject({ method: 'GET', url: '/api/admin/relay/magpie-remote' })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json().data.providers).toEqual([
+      {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        rootUrl: 'http://192.168.1.20:3425',
+        enabled: true,
+        exposed: 2,
+        models: ['claude-sonnet-5', 'gpt-5.5'],
+      },
+    ])
+  })
+
+  it('POST connect：缺 url/key 400；服务错误透传状态码；成功返回 provider/discovered', async () => {
+    const missing = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/connect',
+      body: { url: 'http://192.168.1.20:3425' },
+    })
+    expect(missing.statusCode).toBe(400)
+    expect(JSON.stringify(missing.json())).not.toContain('sk-magpie')
+
+    spies.connect.mockRejectedValueOnce(
+      new MagpieAdminError('远程 Magpie 返回 HTTP 401', 502, 'remote_magpie_unreachable'),
+    )
+    const failed = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/connect',
+      body: { url: 'http://192.168.1.20:3425', key: 'sk-magpie-secret' },
+    })
+    expect(failed.statusCode).toBe(502)
+    expect(failed.json().errorCode).toBe('remote_magpie_unreachable')
+    expect(failed.body).not.toContain('sk-magpie-secret')
+
+    spies.connect.mockResolvedValueOnce({
+      provider: {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        remoteMagpie: { rootUrl: 'http://192.168.1.20:3425' },
+        off: false,
+        exposed: 2,
+        models: [{ id: 'claude-sonnet-5' }, { id: 'gpt-5.5' }],
+      },
+      state: { providers: [] },
+      discovered: 2,
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/magpie-remote/connect',
+      body: {
+        url: 'http://192.168.1.20:3425/v1',
+        key: 'sk-magpie-secret',
+        id: 'office',
+        name: '办公室 Magpie',
+      },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json().data).toEqual({
+      provider: {
+        id: 'office',
+        name: '办公室 Magpie',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        rootUrl: 'http://192.168.1.20:3425',
+        enabled: true,
+        exposed: 2,
+        models: ['claude-sonnet-5', 'gpt-5.5'],
+      },
+      discovered: 2,
+    })
+    expect(spies.connect).toHaveBeenCalledWith({
+      url: 'http://192.168.1.20:3425/v1',
+      key: 'sk-magpie-secret',
+      id: 'office',
+      name: '办公室 Magpie',
+    })
+    expect(ok.body).not.toContain('sk-magpie-secret')
+  })
+})
