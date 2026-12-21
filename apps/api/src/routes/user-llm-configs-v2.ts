@@ -398,9 +398,11 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
     const modelsByProvider = new Map<number, ReturnType<typeof parseModelRow>[]>()
     for (const m of modelRows) {
       const parsed = parseModelRow(m)
-      const arr = modelsByProvider.get(m.config_id) ?? []
+      // raw SQL 返回的 config_id 可能是字符串而 provider.id 是数字，统一按数字作 Map 键，避免模型挂载丢失
+      const configId = Number(m.config_id)
+      const arr = modelsByProvider.get(configId) ?? []
       arr.push(parsed)
-      modelsByProvider.set(m.config_id, arr)
+      modelsByProvider.set(configId, arr)
     }
 
     // 按 group 折叠
@@ -413,7 +415,7 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
       const existing = groupMap.get(g)
       const entry = {
         ...p,
-        models: modelsByProvider.get(p.id) ?? [],
+        models: modelsByProvider.get(Number(p.id)) ?? [],
       }
       if (existing) {
         existing.providers.push(entry)
