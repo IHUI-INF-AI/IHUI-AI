@@ -60,6 +60,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -361,7 +362,7 @@ if (isDirectRun) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const NODE_BODY =
     '#!/usr/bin/env node\n// ─── post-commit(跨平台 Node 钩子) ───\nconst { execSync } = require("child_process")\n'
   const SH_SHELL =

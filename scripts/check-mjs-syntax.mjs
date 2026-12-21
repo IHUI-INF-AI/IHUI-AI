@@ -70,6 +70,7 @@ import {
   spawnViaTempStdinFile,
 } from './lib/face-reader.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -407,7 +408,7 @@ function runAudit({
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const scratch = { dir: null }
 
   t('T1 正控:可解析模块不报', () => {

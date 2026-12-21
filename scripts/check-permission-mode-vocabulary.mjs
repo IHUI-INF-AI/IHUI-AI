@@ -30,6 +30,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
 import { sameStringArray as eq } from './lib/script-utils.mjs'
+import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -646,7 +647,7 @@ export function runChecks({ root = ROOT } = {}) {
 /** 注入违规自证:证明每条规则各自真的咬得住(不靠脚本自述)。 */
 function selfTest() {
   const cases = []
-  const t = (name, ok) => cases.push({ name, ok })
+  const t = makeRawOkCasePusher(cases)
 
   const baseTs = parseTsRegistry(readFileSync(join(ROOT, TS_REGISTRY), 'utf8'))
   const basePy = parsePyRegistry(readFileSync(join(ROOT, PY_REGISTRY), 'utf8'))

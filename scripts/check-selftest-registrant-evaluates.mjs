@@ -126,6 +126,7 @@ import {
   readFace as readFaceShared,
 } from './lib/face-reader.mjs'
 import { flagValue } from './lib/flag-value.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符)。 */
@@ -794,7 +795,7 @@ function main(argv) {
  */
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
 
   /**
    * 夹具投递口:除"宿主之外不成候选"那一例外,所有夹具都要落在**自检宿主体内** ——

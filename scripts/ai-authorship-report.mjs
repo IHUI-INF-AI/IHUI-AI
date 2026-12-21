@@ -38,6 +38,7 @@ import {
   parseNumstatLine,
   findDuplicateSubjectClaims,
 } from './lib/ai-authorship-notes.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const EXIT = { ok: 0, undetermined: 2 }
 const DEFAULT_LIMIT = 200
@@ -480,7 +481,7 @@ export function runReport(opts = {}) {
 // ── 自测(纯逻辑,不碰真仓;真 git 夹具在镜像测试里走 mkScratch)──────────────────
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   t('无归属记录的 commit ⇒ unjudged,绝不记成"人类写的"', () => {
     const c = classifyCommit({ hasNote: false })
     if (c.bucket !== 'unjudged_no_record' || c.validAttribution) throw new Error(JSON.stringify(c))

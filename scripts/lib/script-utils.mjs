@@ -673,6 +673,16 @@ export function sortByOrder(values, order) {
   })
 }
 
+/** 构造按给定优先序排序的比较器。 */
+export function makeOrderSorter(order) {
+  return (values) => sortByOrder(values, order)
+}
+
+/** 构造绑定仓库目录与固定选项的 git 调用器(可选 input)。 */
+export function makeGitRunner(gitFn, root, opts = {}) {
+  return (args, input) => gitFn(args, root, input === undefined ? opts : { ...opts, input })
+}
+
 /** 构造按 verdict 字段过滤行的判定器。 */
 export function makeVerdictFilter(rows) {
   return (verdict) => rows.filter((r) => r.verdict === verdict)

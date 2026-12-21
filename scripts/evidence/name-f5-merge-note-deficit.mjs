@@ -20,9 +20,10 @@
 //     向上抛(层抛 Undetermined,进程退出码同为非零)。
 import { gitRaw } from '../lib/face-reader.mjs'
 import { unionLines } from '../union-converge.mjs'
+import { makeGitRunner } from '../lib/script-utils.mjs'
 
 const ROOT = gitRaw(['rev-parse', '--show-toplevel'], process.cwd()).trim()
-const g = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
+const g = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
 
 const theirs = process.argv[2]
 if (!theirs) {

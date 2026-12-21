@@ -75,6 +75,7 @@ import {
   hostLibc,
   loadLockPlatformFace,
 } from './lib/pnpm-lock-platform.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -925,7 +926,7 @@ function assert(cond, msg) {
 function selfTest() {
   const root = mkScratch('ihui-dep-link-')
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   try {
     mkdirSync(join(root, 'packages', 'aa'), { recursive: true })
     mkdirSync(join(root, 'apps', 'bb'), { recursive: true })

@@ -96,6 +96,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments } from './lib/code-mask.mjs'
 import { Undetermined, gitRaw, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -639,7 +640,7 @@ function runFixtureCase(base, over) {
 
 export function selfTest() {
   const cases = []
-  const check = (name, fn) => cases.push({ name, fn })
+  const check = makeThunkCasePusher(cases)
   const keys = (r) => r.violations.map((v) => v.key)
   const M = ['aa', 'bb', 'cc', 'dd']
 

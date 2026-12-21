@@ -26,6 +26,7 @@ import { resolveWorktree } from './lib/gitdir.mjs'
 // 旧写法自己 spawnSync(gitBin() || 'git') ⇒ 那个 `|| 'git'` 兜底是 PATH 依赖,正是本层要消灭的形态
 // (型 B 棘尺抓到它:常量绑到裸 git)。
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeTupleCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PLAN = 'PROJECT_PLAN.md'
@@ -119,7 +120,7 @@ export function assertPureInsertion(before, after, inserted) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push([name, fn])
+  const t = makeTupleCasePusher(cases)
   const HEAD = '### 第二十四批(2026-09-23):标题'
   const body = ['- 正文一', '- 正文二', '- 正文三']
 

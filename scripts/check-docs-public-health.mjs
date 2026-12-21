@@ -78,6 +78,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, gitRaw } from './lib/face-reader.mjs'
 import { scanLiterals, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { headAnchors, overBaseline, readSources, sourceCandidates } from './lib/face-scan.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 // ROOT 由脚本自身位置推导(§15:共享工作树的 cwd 不可靠)
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -770,7 +771,7 @@ function main() {
 /** 内联夹具:三类必答 + 反向牙(摘掉判据即翻红、判据过宽也翻红)。 */
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
 
   const realTree = [
     'apps/web/app/(main)/docs/page.tsx',

@@ -45,6 +45,7 @@ import {
 } from './lib/gitdir.mjs'
 import { fetchHeadMain } from './lib/fetch-head.mjs'
 import { packAllRefs } from './lib/script-utils.mjs'
+import { makeTupleCasePusher } from './lib/selftest-registrant.mjs'
 
 // 工作树 / 真实 gitdir 动态解析(不再硬编码 D: 盘;见 scripts/lib/gitdir.mjs 2026-09-15)
 const WORKTREE = resolveWorktree()
@@ -559,7 +560,7 @@ function status() {
  */
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push([name, fn])
+  const t = makeTupleCasePusher(cases)
   const A = 'refs/remotes/origin/main'
   const B = 'refs/tags/backup/x'
   const shaAlive = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'

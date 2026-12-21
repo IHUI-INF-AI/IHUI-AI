@@ -62,6 +62,7 @@ import { appendLanding, collectiblePaths, ledgerPathFor } from './lib/cross-end-
 import { ownershipGate } from './lib/git-paths.mjs'
 // 具名裁决台账(同名同值多档)判据与匹配的唯一一份都在 lib —— 本层只消费,不重写匹配尺(§0.6)
 import { applyVerdicts, loadVerdicts } from './lib/rn-color-verdicts.mjs'
+import { makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const blobOidOf = makeBlobOidOf(ROOT)
@@ -118,7 +119,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 export const landingKeys = makeLandingKeys(LEDGER_REL)
 
 const argv = process.argv.slice(2)
-const git = (args, input) => gitRaw(args, ROOT, { maxBuffer: 1 << 28, input })
+const git = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
 
 /** 建"归一色值 → 候选档"表:覆盖面块优先(它就是源),再补 RN 表里已有的同名同值档。 */
 function buildIndex(rnText, cssText) {

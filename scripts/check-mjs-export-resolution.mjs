@@ -60,6 +60,7 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE_DIR = 'scripts'
@@ -68,7 +69,7 @@ const STAR_DEPTH = 8
 
 const argv = process.argv.slice(2)
 const SELF_TEST = argv.includes('--self-test')
-const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
+const git = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
 
 /** 面读取器:枚举走 ls-tree/ls-files,正文一律批量 catBatch(逐枚取会顶穿超时,门 251 实测)。 */
 function makeReader(face) {

@@ -75,6 +75,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 // ROOT 由脚本自身位置推导(§15:共享工作树的 cwd 不可靠)
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -679,7 +680,7 @@ function main() {
 /** 内联夹具:正向必答(空头/未登记判得出)+ 反向锁(纯排版差异不改判)。 */
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
 
   const REG = `const EXT_MIME_MAP: Record<string, string[]> = {
   pdf: ['application/pdf'],

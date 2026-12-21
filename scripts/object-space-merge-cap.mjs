@@ -32,6 +32,7 @@ import { join } from 'node:path'
 import { gitBinary } from './lib/face-reader.mjs'
 import { alignSharedIndex } from './lib/bypass-git.mjs'
 import { countMapOf as count } from './lib/script-utils.mjs'
+import { makeTupleCasePusher } from './lib/selftest-registrant.mjs'
 
 export const LEDGER_ROW_RE = /^- \[[ x]\] /
 
@@ -134,7 +135,7 @@ function run(argv, opts = {}) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push([name, fn])
+  const t = makeTupleCasePusher(cases)
   t('重复块封顶到 max,不翻倍', () => {
     const ours = ['a', '- [ ] P1 本侧行', 'b']
     const theirs = ['a', '- [ ] P1 本侧行', 'c']

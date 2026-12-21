@@ -9,11 +9,12 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactSecrets, formatRedactionNotice } from '../apps/cli/src/tools/secret-redaction.ts';
+import { makeThunkCasePusher } from '../scripts/lib/selftest-registrant.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const cases = [];
-function check(name, fn) { cases.push({ name, fn }); }
+const check = makeThunkCasePusher(cases)
 
 // 1. sk-ant 命中且保留前 6 后 4
 check('sk-ant 命中且留头尾', () => {

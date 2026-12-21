@@ -26,7 +26,7 @@
 //   能改的东西,拿它判红等于逼人跳门。守护每轮调它,有残留就叫修复器去收。
 
 import { execFileSync } from 'node:child_process'
-import { makeExpectEq } from './lib/selftest-registrant.mjs'
+import { makeExpectEq, makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import {
   existsSync,
@@ -365,7 +365,7 @@ export function audit(registry = registryOf()) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const eq = makeExpectEq()
   let s = null
 

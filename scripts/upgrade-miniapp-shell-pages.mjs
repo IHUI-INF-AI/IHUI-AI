@@ -53,6 +53,7 @@ import {
   staticTitleEffect,
   titleOnlyLifecycle,
 } from './plan-hand-mirror-conversion.mjs'
+import { makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const MP_DIR = 'apps/miniapp-taro/src'
@@ -78,7 +79,7 @@ const { worktreeBlobOid, landedOidMap, landedSkips, registerLandings } = crossEn
 //   ③ --land 页面落了、壳声明件再生成后落 HEAD 未推进。
 // 既有续跑判据(HEAD 面 plan 判 hosted ⇒ 不再 convertible;worktreeClean held 闸)原样保留,
 // 登记只是追加凭据。失效方向:账本读不到 ⇒ 照旧全量尝试 + ledger=unjudged(§0.3)。
-const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
+const git = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
 
 /** 自动落地的提交消息(纯函数,便于测试:每条 route/shell 必须能被回读)。 */
 export function landMessage(batch) {

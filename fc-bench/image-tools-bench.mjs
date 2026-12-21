@@ -7,10 +7,11 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_IMAGES_PER_CALL, MAX_INLINE_B64_BYTES, parseImageResponse } from '../apps/cli/src/tools/image-tools.ts';
+import { makeThunkCasePusher } from '../scripts/lib/selftest-registrant.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const cases = [];
-function check(name, fn) { cases.push({ name, fn }); }
+const check = makeThunkCasePusher(cases)
 
 check('url 条目被收下', () => {
   const r = parseImageResponse({ created: 1, data: [{ url: 'https://x/y.png' }] });

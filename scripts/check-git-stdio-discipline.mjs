@@ -132,6 +132,7 @@ import {
   selectFace,
   readFace as readFaceShared,
 } from './lib/face-reader.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -1388,7 +1389,7 @@ function selfTest() {
   const S_STDIO = 'stdio'
   const S_OK = "{ encoding: 'utf8', " + S_STDIO + ": ['ignore', 'pipe', 'pipe'] }"
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   // 纯函数面:不需要临时仓,直接判调用文本
   // 夹具助手:取整个调用文本再判。`isExecSync` 必须一起带上 —— execSync 的 options 在第 2 位,
   // 漏掉它会让"无 options"与"有 options 缺 stdio"两档在夹具里读成同一个结论(实测踩过)。

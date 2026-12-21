@@ -62,6 +62,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments, maskScriptComments, blankQuoteStrings } from './lib/code-mask.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const EXEMPTION_LEDGER = 'scripts/data/alert-identity-exemptions.json'
@@ -492,7 +493,7 @@ function main() {
 /** 自检:夹具成对 —— 摘掉折档器物必须翻红,补上必须翻绿。 */
 function runSelfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   t('V1:tip 进身份判红(2026-10-18 那一型)', () => {
     const src = "notify('x', d, { dedupKey: `stall;tip=${String(p.tipSha || '').slice(0, 12)}` })"
     const hits = judgeFile('scripts/a.mjs', src)
