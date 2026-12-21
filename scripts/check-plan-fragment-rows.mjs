@@ -193,9 +193,7 @@ export function previewOf(line, max = 80) {
 }
 
 /** 面选择必须委派给单源 `selectFace`(参数形状错位过一次:三门共用这一条,少一个面就成假绿)。 */
-export function pickFace(argv) {
-  return faceFromArgvOf(argv)
-}
+export const pickFace = faceFromArgvOf
 
 /** 按面取被审文本;取不到一律抛 Undetermined(交调用方落 exit 2,绝不回落另一个面 —— §0.4)。 */
 export function readFace(face, root = ROOT, doc = DOC) {

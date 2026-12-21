@@ -67,9 +67,7 @@ const quiet = args.includes('--quiet')
  * 改这条的起因:本门立项时写的是"默认判磁盘",而共享工作树常年滞后 HEAD ⇒ 同一份 HEAD 代码
  * 会在恒红与假绿之间来回跳(门 83 的 R3 登记一天内被整文件回退三次即此型)。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_SEL = faceFromArgv(args)
 const FACE_TXT = {

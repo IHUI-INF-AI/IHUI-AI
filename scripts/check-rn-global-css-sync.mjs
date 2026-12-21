@@ -55,9 +55,7 @@ const quiet = args.includes('--quiet')
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。口径与守门 36/124/93 逐字同形。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_SEL = faceFromArgv(args)
 const FACE_TXT = {

@@ -471,7 +471,7 @@ export function decide({ canon, alias, candidates, memberCount = DOC_MEMBER_COUN
 // ---- 取材(清单与内容必须同面同轮 —— 混面取数会产出自洽却错位的尺子)----
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
-const readContents = (root, face, rels) => readContentsOf(root, face, rels)
+const readContents = readContentsOf
 
 /**
  * 预筛必须与判定**同面同轮**:清单来自 HEAD 而内容来自磁盘,等于拿一把基准错位的尺子

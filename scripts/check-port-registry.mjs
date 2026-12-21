@@ -366,9 +366,7 @@ export const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '�
  * 纯函数(argv → 面):两面旗同给 = 自相矛盾,由调用方判死。
  * 默认档判 HEAD,与 36/124/93/98 一致(共享工作树常年滞后 HEAD,按磁盘判会在恒红/假绿之间跳)。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /**
  * 取两份登记表输入(注册表 JSON + docs §2),一律经统一取材层,取不到 ⇒ {ok:false,reason}。

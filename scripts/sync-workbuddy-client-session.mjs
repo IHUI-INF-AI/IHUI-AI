@@ -29,8 +29,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const SYNC_TS = path.join(ROOT, 'apps', 'api', 'scripts', 'relay-workbuddy-session-sync.ts')
 
-export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseSyncSessionArgs(argv)
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+export const parseArgs = parseSyncSessionArgs
 
 /**
  * 落库脚本的 summary 用布尔 applied,而 worker 的日志面读的是计数

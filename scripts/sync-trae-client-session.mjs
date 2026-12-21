@@ -33,8 +33,8 @@ const ROOT = path.resolve(HERE, '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-trae-session-sync.ts')
 
-export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseSyncSessionArgs(argv)
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+export const parseArgs = parseSyncSessionArgs
 
 /**
  * 本机 Trae 客户端此刻在不在跑(2026-10-31 永久保活档配套)。

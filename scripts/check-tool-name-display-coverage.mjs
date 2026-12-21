@@ -59,9 +59,7 @@ const FACE_TXT = {
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行(与守门 56 的 faceFromArgv 同形)。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /**
  * 同一面、同一轮一次读完全部 7 个输入;任一必需项取不到即抛 `Undetermined`,**不回落**到另一个面。

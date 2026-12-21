@@ -88,9 +88,7 @@ export function inputRels() {
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_SEL = faceFromArgv(process.argv.slice(2))
 const FACE_TXT = {

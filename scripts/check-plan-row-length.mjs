@@ -94,9 +94,7 @@ function resolveMax(flagVal) {
  * 参数对不上 ⇒ 参数全 undefined ⇒ **任何档都落回 head**,于是一道自称 blocking 的门
  * 实际永远只报数(§0.9:造好没装车 = 没有;绿本身就是缺陷)。
  */
-export function pickFace(argv) {
-  return faceFromArgvOf(argv)
-}
+export const pickFace = faceFromArgvOf
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务镜像测试(合并夹具在临时仓里)。 */
 function run(argv, nowMs = Date.now()) {

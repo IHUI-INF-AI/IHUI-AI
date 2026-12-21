@@ -338,9 +338,7 @@ export function inApiScope(p) {
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再判磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /**
  * 枚举走**被审面的清单出口**:head→ls-tree、staged→diff --cached --name-only、worktree→ls-files

@@ -79,9 +79,7 @@ const quiet = args.includes('--quiet') || args.includes('-q')
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面
  * 证明,而不是等人跑一次真仓看结论行(守门 36/93/124 同型口径)。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',

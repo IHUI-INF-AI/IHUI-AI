@@ -133,9 +133,7 @@ export function extractHandledEvents(source, contractEvents) {
  * 证明,而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会(守门 124 T15 同型)。
  * 两个面旗同给由 `selectFace` 判死:两面互斥,取任一都会让另一面成为假绿。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 export const FACE_TXT = {
   head: 'HEAD blob(全量审计)',

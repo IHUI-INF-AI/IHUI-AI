@@ -42,8 +42,8 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-qoder-session-sync.ts')
 const CAPTURE_PS1 = path.join(API_DIR, 'scripts', 'qoder-capture.ps1')
 
-export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseSyncSessionArgs(argv)
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+export const parseArgs = parseSyncSessionArgs
 
 /**
  * 本机 Qoder 客户端进程镜像名(2026-11-05 现读 = `Qoder CN.exe` ⇒ 国内版;国际版按
