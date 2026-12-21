@@ -39,6 +39,11 @@ import {
   loadPointsMultiplierOverrides,
   lookupPointsMultiplierOverride,
 } from '../services/points-multiplier-resolver.js'
+import {
+  loadMediaModelPricingMap,
+  lookupMediaModelPricing,
+  type MediaBillingMode,
+} from '../services/media-model-pricing.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
 export type ChatModelPoolScope = 'personal' | 'ops'
@@ -57,6 +62,11 @@ export interface ChatModelRoute {
   context_length?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
+  billing_mode?: MediaBillingMode | 'token'
+  /** 单位价(智汇值=分/单位):按张、按次或按秒;仅非 token 计费行下发 */
+  per_unit_price?: number
+  video_unit?: 'call' | 'second' | null
   /** 该通道自己的健康结论:平台通道可能额度耗尽,同行的号池通道仍可用 */
   health_status?: string
   health_error?: string
@@ -84,6 +94,9 @@ export interface ChatModelCatalogItem {
   reasoning_efforts?: string[]
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billing_mode?: MediaBillingMode | 'token'
+  per_unit_price?: number
+  video_unit?: 'call' | 'second' | null
   /** 号池行才有:可调度账号数(平台行不带) */
   account_count?: number
   /** 号池行来源:preset=登记行,upstream=上游清单现拉 */
@@ -212,6 +225,9 @@ function toRoute(item: ChatModelCatalogItem): ChatModelRoute {
     ...(item.outputPricePerMillion !== undefined
       ? { outputPricePerMillion: item.outputPricePerMillion }
       : {}),
+    ...(item.billing_mode ? { billing_mode: item.billing_mode } : {}),
+    ...(item.per_unit_price !== undefined ? { per_unit_price: item.per_unit_price } : {}),
+    ...(item.video_unit !== undefined ? { video_unit: item.video_unit } : {}),
     ...(item.health_status ? { health_status: item.health_status } : {}),
     ...(item.health_error ? { health_error: item.health_error } : {}),
     ...(item.health_reason ? { health_reason: item.health_reason } : {}),
@@ -243,6 +259,9 @@ export function pricePerMillionFromMultiplier(multiplier: number | undefined): n
 }
 
 function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem {
+  // 按张/按次/按秒计费的媒体模型不用 points_multiplier 扣费;再派生「元/百万 token」
+  // 只会造出一个不参与扣费的假单价,所以这里不派生,只透传真实单位价。
+  if (item.billing_mode && item.billing_mode !== 'token') return item
   const derived = pricePerMillionFromMultiplier(item.points_multiplier)
   if (derived === undefined) return item
   return {
@@ -595,6 +614,28 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       }
     } catch (e) {
       request.log.warn(e, '[chat-model-catalog] 统一模型倍率读取超时,本次保留各通道原倍率')
+    }
+
+    // 2026-12-21:媒体模型按张/按次/按秒计费,不用倍率扣费。把 ai_pricing 的真实单位价
+    // 挂到平台通道上,选择器对图片行直接显示「43.2 智汇值/张」,不再显示无意义的 1x。
+    try {
+      const mediaPricing = await withDeadline(
+        loadMediaModelPricingMap(),
+        800,
+        '媒体模型单价',
+      )
+      for (const route of rawRoutes) {
+        if (route.channel !== 'platform') continue
+        const pricing =
+          lookupMediaModelPricing(mediaPricing, route.id) ??
+          lookupMediaModelPricing(mediaPricing, route.bare_model)
+        if (!pricing) continue
+        route.billing_mode = pricing.billingMode
+        route.per_unit_price = pricing.perUnitPrice
+        route.video_unit = pricing.videoUnit
+      }
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 媒体模型单价读取超时,本次按倍率展示')
     }
 
     let maxContextByKey = new Map<string, number>()

@@ -45,6 +45,9 @@ export interface ModelRouteOption {
   points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  perUnitPrice?: number
+  videoUnit?: 'call' | 'second' | null
   health_status?: string
   health_reason?: string
   health_error?: string
@@ -86,6 +89,11 @@ export interface ModelOption {
    *  由后端模型目录带出;缺省则选择器不显示单价行。 */
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
+  billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  /** 单位价(智汇值):按张/按次/按秒;展示优先于倍率 */
+  perUnitPrice?: number
+  videoUnit?: 'call' | 'second' | null
   /** 模型最高支持的上下文 tokens(2026-12-15 立):来自统一目录 `context_length`,
    *  详情只展示这个上限,不再把 16K 探针规模当成上下文能力。 */
   contextLength?: number

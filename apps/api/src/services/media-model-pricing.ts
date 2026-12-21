@@ -1,0 +1,117 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 媒体模型按单位计价目录(2026-12-21 立)。
+ *
+ * 背景:图片/视频/音频等媒体模型走 `ai_pricing.billing_mode` 的 per_image/per_video/
+ * per_call 按单位扣费,`points_multiplier` 对它们完全不参与扣费。模型选择器只拿到倍率
+ * 就会把 GPT Image 显示成无意义的「1x」,用户看不出真实扣费是 43.2 智汇值/张。
+ *
+ * 这里从同一张 `ai_pricing` 表读取当前生效的非 token 定价行,随统一模型目录透传给
+ * 选择器;展示与扣费同源,不在前端写死任何价格。读取失败回空表,不影响模型目录可用。
+ */
+import { desc, sql } from 'drizzle-orm'
+import { aiPricing } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+
+export type MediaBillingMode = 'per_image' | 'per_video' | 'per_call'
+
+export interface MediaModelPricing {
+  billingMode: MediaBillingMode
+  /** 单位价(智汇值=分/单位):按张、按次或按秒 */
+  perUnitPrice: number
+  videoUnit: 'call' | 'second' | null
+}
+
+const CACHE_TTL_MS = 30_000
+let cache: { at: number; map: Map<string, MediaModelPricing> } | null = null
+let loading: Promise<Map<string, MediaModelPricing>> | null = null
+
+/** 测试/后台改价后主动失效。 */
+export function clearMediaModelPricingCache(): void {
+  cache = null
+}
+
+function normalizeKey(value: string): string {
+  return value.trim().toLowerCase()
+}
+
+/**
+ * 读取当前生效的媒体计价表。键:原始 model_id 小写 + 最后一段(兼容 `provider/model` 写法)。
+ * 查询失败/测试桩无 dbRead.select 时返回空表,让目录继续可用。
+ */
+export async function loadMediaModelPricingMap(
+  force = false,
+): Promise<Map<string, MediaModelPricing>> {
+  if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.map
+  if (loading) return loading
+
+  loading = (async () => {
+    const selectFace = (dbRead as unknown as { select?: unknown }).select
+    if (typeof selectFace !== 'function') return new Map<string, MediaModelPricing>()
+    try {
+      const rows = await dbRead
+        .select({
+          modelId: aiPricing.modelId,
+          billingMode: aiPricing.billingMode,
+          perUnitPrice: aiPricing.perUnitPrice,
+          videoUnit: aiPricing.videoUnit,
+        })
+        .from(aiPricing)
+        .where(
+          sql`${aiPricing.billingMode} IN ('per_image', 'per_video', 'per_call')
+            AND ${aiPricing.effectiveAt} <= now()
+            AND (${aiPricing.expiresAt} IS NULL OR ${aiPricing.expiresAt} > now())
+            AND ${aiPricing.perUnitPrice} > 0`,
+        )
+        .orderBy(desc(aiPricing.effectiveAt))
+      const map = new Map<string, MediaModelPricing>()
+      for (const row of rows) {
+        const mode = row.billingMode
+        if (mode !== 'per_image' && mode !== 'per_video' && mode !== 'per_call') continue
+        const price = Number(row.perUnitPrice)
+        if (!Number.isFinite(price) || price <= 0) continue
+        const key = normalizeKey(row.modelId)
+        if (!key || map.has(key)) continue
+        map.set(key, {
+          billingMode: mode,
+          perUnitPrice: price,
+          videoUnit:
+            mode === 'per_video'
+              ? row.videoUnit === 'second'
+                ? 'second'
+                : 'call'
+              : null,
+        })
+      }
+      return map
+    } catch {
+      return new Map<string, MediaModelPricing>()
+    }
+  })()
+
+  try {
+    const map = await loading
+    cache = { at: Date.now(), map }
+    return map
+  } finally {
+    loading = null
+  }
+}
+
+/** 按模型 id 命中媒体计价行;依次试完整 id 与最后一段裸名。 */
+export function lookupMediaModelPricing(
+  map: ReadonlyMap<string, MediaModelPricing>,
+  modelId: string | undefined | null,
+): MediaModelPricing | undefined {
+  if (!modelId) return undefined
+  const normalized = normalizeKey(modelId)
+  if (!normalized) return undefined
+  const exact = map.get(normalized)
+  if (exact) return exact
+  const lastSegment = normalized.split('/').pop()
+  return lastSegment ? map.get(lastSegment) : undefined
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7,8 +7,11 @@
  *
  * 边界:
  * - 用户扣减只看智汇值账户, 1 元 = 100 智汇值, 账内按整数存储(1 单位 = 1 智汇值);
- * - 统一倍率公式: points = ceil((prompt + completion) / 1000 × points_multiplier),
+ * - 普通对话模型沿用统一倍率公式: points = ceil((prompt + completion) / 1000 × points_multiplier),
  *   points_multiplier 取后台模型倍率(0 = 显式免费); 有 token 且倍率 > 0 时最低 1 智汇值;
+ * - 输出远贵于输入的专用模型(TTS、:batch 批处理)改按输入/输出分项费率计费:
+ *   费率取 `ai_pricing` 零售价与采购成本 ×3 的高值(见 llm-points-pricing),
+ *   避免用单一高倍率同时压高输入价、又或单一低倍率导致输出亏本(2026-12-21 立);
  * - 平台成本仍由 `ai_cost_records` 单独记录, 和用户扣费是两本账(成本估算见 llm-points-pricing);
  * - 开工前按 prompt + max_tokens 冻结智汇值, 结算按真实 usage 多退少补。
  */
@@ -103,6 +106,17 @@ function normalizePricingSource(value: string | undefined): LlmPricingSource {
   return 'points_multiplier'
 }
 
+/**
+ * 输出远贵于输入的专用模型(TTS / :batch)走输入输出分项计价。
+ * 普通对话模型继续用 WorkBuddy 风格单一倍率,不因本函数改变既有倍率口径。
+ */
+export function isSplitTokenBillingModel(modelId: string): boolean {
+  const raw = (modelId || '').trim().toLowerCase()
+  if (!raw) return false
+  if (/(?:^|[\/\-_.:])tts(?:$|[\/\-_.:])/.test(raw)) return true
+  return /:batch$/.test(raw)
+}
+
 /** 读取模型当前倍率并算出应扣智汇值;免倍率模型(0x)返回 0。 */
 export async function quoteLlmPoints(input: {
   modelId: string
@@ -119,6 +133,17 @@ export async function quoteLlmPoints(input: {
         pricingSource: normalizePricingSource(input.ratesOverride.pricingSource),
       }
     : await (async () => {
+        if (isSplitTokenBillingModel(input.modelId)) {
+          const splitRates = await getLlmPointsRates(input.modelId)
+          if (splitRates) {
+            return {
+              inputPointsPer1k: splitRates.inputPointsPer1k,
+              outputPointsPer1k: splitRates.outputPointsPer1k,
+              pricingModelId: splitRates.pricingModelId || input.modelId,
+              pricingSource: 'ai_pricing' as const,
+            }
+          }
+        }
         const multiplier = await getPointsMultiplier(input.modelId)
         return {
           inputPointsPer1k: multiplier,

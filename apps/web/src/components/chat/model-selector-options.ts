@@ -4,6 +4,7 @@
 
 'use client'
 
+import type { LlmModelRoute } from '@ihui/api-client'
 import { FALLBACK_MODELS, inferPointsMultiplierFromRules, normalizeCategory, normalizeTier } from '@ihui/shared'
 import { readCachedUnavailable, type SelectorModel, type SelectorUnavailable } from '@/lib/models-api'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
@@ -107,7 +108,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       typeof m.points_multiplier === 'number'
         ? m.points_multiplier
         : inferPointsMultiplierFromRules(m.id)
-    const routes =
+    const routes: LlmModelRoute[] =
       m.routes && m.routes.length > 0
         ? m.routes
         : [
@@ -118,9 +119,15 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
               pool_scope: m.pool_scope,
               bare_model: m.bare_model,
               account_count: m.account_count,
+              health_status: m.health_status,
+              health_reason: m.health_reason,
+              health_error: m.health_error,
               points_multiplier: m.points_multiplier,
               inputPricePerMillion: m.inputPricePerMillion,
               outputPricePerMillion: m.outputPricePerMillion,
+              billing_mode: m.billing_mode,
+              per_unit_price: m.per_unit_price,
+              video_unit: m.video_unit,
             },
           ]
     for (const route of routes) {
@@ -161,6 +168,15 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         // 已知元数据只补充徽章 / 锁定,积分倍数一律由后端下发值覆盖
         ...known,
         pointsMultiplier: routeTier,
+        ...((route.billing_mode ?? m.billing_mode)
+          ? { billingMode: route.billing_mode ?? m.billing_mode }
+          : {}),
+        ...((route.per_unit_price ?? m.per_unit_price) !== undefined
+          ? { perUnitPrice: route.per_unit_price ?? m.per_unit_price }
+          : {}),
+        ...((route.video_unit ?? m.video_unit) !== undefined
+          ? { videoUnit: route.video_unit ?? m.video_unit }
+          : {}),
         locked: known.locked ?? routeTier > 30,
         // 2026-08-29 立:后端 model_catalog 产出的分类字段,驱动"默认展示 vs 历史模型折叠"
         category: normalizeCategory(m.category),

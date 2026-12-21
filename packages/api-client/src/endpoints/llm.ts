@@ -47,6 +47,11 @@ export interface LlmModelRoute {
   points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
+  billing_mode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  /** 单位价(智汇值=分/单位);仅非 token 计费行下发 */
+  per_unit_price?: number
+  video_unit?: 'call' | 'second' | null
 }
 
 export interface LlmModel {
@@ -76,6 +81,10 @@ export interface LlmModel {
   routes?: LlmModelRoute[]
   route_count?: number
   account_count?: number
+  /** 媒体模型按单位计费;token 模型缺省 */
+  billing_mode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  per_unit_price?: number
+  video_unit?: 'call' | 'second' | null
   /** 模型能力位(可选,后端 /llm/models 升级后返回) */
   caps?: LlmModelCaps
   /**
