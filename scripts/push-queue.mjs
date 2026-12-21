@@ -29,6 +29,8 @@ import { resolveGitBin } from './lib/gitdir.mjs'
 import { readJsonOrEmptyObject } from './lib/json-file.mjs'
 import { sleepSync as sleep } from './lib/script-utils.mjs'
 
+try { await import('./ops/prod-ops-boot.mjs') } catch {}
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const GD = 'C:/ProgramData/ihui-recover.git'

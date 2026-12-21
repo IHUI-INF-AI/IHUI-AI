@@ -36,6 +36,8 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+try { await import('./ops/prod-ops-boot.mjs') } catch {}
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 const STATE_DIR = join(REPO, '.ihui-agent', 'state')
