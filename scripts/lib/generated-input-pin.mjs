@@ -44,11 +44,10 @@ export const GENERATED_AT_MASK = '<masked>'
 
 /** 字节归一:剥 UTF-8 BOM、CRLF/CR → LF。这是钉的唯一归一实现,两侧都经它。 */
 export function normalizeInputBytes(text) {
-  return String(text)
-    .replace(/^\uFEFF/, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
+  return String(text).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 }
+
+
 
 /**
  * 输入清单 → 逐条哈希 + 聚合哈希。
@@ -57,10 +56,7 @@ export function normalizeInputBytes(text) {
  */
 export function digestInputs(inputs) {
   const perInput = inputs
-    .map((i) => ({
-      rel: i.rel,
-      sha: i.text === null ? 'ABSENT' : sha256Hex(normalizeInputBytes(i.text)),
-    }))
+    .map((i) => ({ rel: i.rel, sha: i.text === null ? 'ABSENT' : sha256Hex(normalizeInputBytes(i.text)) }))
     .sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0))
   const manifest = perInput.map((i) => `${i.rel}\u0000${i.sha}\u0000`).join('')
   return { perInput, digest: sha256Hex(manifest) }
@@ -113,11 +109,7 @@ export function renderStablePin({ existingText = null, ...opts }) {
     if (prev.present && !prev.malformed && prev.generator === opts.generator) {
       const { digest } = digestInputs(opts.inputs)
       if (prev.digest === digest) {
-        return renderPin({
-          ...opts,
-          sourceCommit: prev.sourceCommit,
-          generatedAt: prev.generatedAt,
-        })
+        return renderPin({ ...opts, sourceCommit: prev.sourceCommit, generatedAt: prev.generatedAt })
       }
     }
   }
@@ -131,15 +123,7 @@ export function renderStablePin({ existingText = null, ...opts }) {
  *   malformed=true ⇒ 钉在但读不出聚合哈希(同样判「未判定」—— 判不出不是「不陈旧」)。
  */
 export function parsePin(text) {
-  const empty = {
-    present: false,
-    malformed: false,
-    digest: null,
-    perInput: [],
-    generator: null,
-    sourceCommit: null,
-    generatedAt: null,
-  }
+  const empty = { present: false, malformed: false, digest: null, perInput: [], generator: null, sourceCommit: null, generatedAt: null }
   if (typeof text !== 'string' || text.length === 0) return empty
   const b = text.indexOf(PIN_BEGIN)
   const e = text.indexOf(PIN_END)
@@ -149,9 +133,7 @@ export function parsePin(text) {
   }
   const block = text.slice(b, e)
   const field = (key) => {
-    const m = new RegExp(`^[ \\t]*\\/\\/?[ \\t]*${key}:[ \\t]*(\\S[^\\r\\n]*)[ \\t]*$`, 'm').exec(
-      block,
-    )
+    const m = new RegExp(`^[ \\t]*\\/\\/?[ \\t]*${key}:[ \\t]*(\\S[^\\r\\n]*)[ \\t]*$`, 'm').exec(block)
     return m ? m[1].trim() : null
   }
   const digest = field(DIGEST_FIELD)
@@ -190,12 +172,10 @@ export function differingInputs(parsed, computedPerInput) {
   const out = []
   for (const p of parsed.perInput) {
     const now = byRel.get(p.rel)
-    if (now === undefined || now !== p.sha)
-      out.push({ rel: p.rel, pinned: p.sha, actual: now ?? 'ABSENT' })
+    if (now === undefined || now !== p.sha) out.push({ rel: p.rel, pinned: p.sha, actual: now ?? 'ABSENT' })
   }
   for (const c of computedPerInput) {
-    if (!parsed.perInput.some((p) => p.rel === c.rel))
-      out.push({ rel: c.rel, pinned: '(钉里没列)', actual: c.sha })
+    if (!parsed.perInput.some((p) => p.rel === c.rel)) out.push({ rel: c.rel, pinned: '(钉里没列)', actual: c.sha })
   }
   return out
 }
@@ -211,15 +191,8 @@ export function maskGeneratedAt(text) {
   )
 }
 
-export const __test__ = {
-  normalizeInputBytes,
-  sha256Hex,
-  digestInputs,
-  renderPin,
-  parsePin,
-  differingInputs,
-  maskGeneratedAt,
-}
+export const sha256Hex = sha256HexShared
+
+export const __test__ = { normalizeInputBytes, sha256Hex, digestInputs, renderPin, parsePin, differingInputs, maskGeneratedAt }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export const sha256Hex = sha256HexShared
