@@ -1254,7 +1254,19 @@ if ($Daemon) {
                 Start-Sleep -Seconds 2
             }
         } else {
-            Start-Sleep -Seconds $sleepSec
+            # 2026-12-21:正常成功路径也每 2 秒探一次立即部署请求。
+            # 原实现直接 Start-Sleep 60 秒,提交后最长白等 1 分钟才接单;与失败退避分支同一口径。
+            $waitUntil = (Get-Date).AddSeconds($sleepSec)
+            $reqFile = Join-Path $WinDir '.deploy-now.request'
+            while ((Get-Date) -lt $waitUntil) {
+                if (Test-Path -LiteralPath $reqFile) {
+                    Log "[loop] 正常等待期间检测到立即部署请求(marker)⇒ 提前唤醒"
+                    break
+                }
+                $remain = ($waitUntil - (Get-Date)).TotalSeconds
+                if ($remain -le 0) { break }
+                Start-Sleep -Milliseconds ([int][Math]::Min(2000, [Math]::Max(200, $remain * 1000)))
+            }
         }
     }
 } else {
