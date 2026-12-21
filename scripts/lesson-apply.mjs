@@ -47,6 +47,7 @@ import {
 import { basename, dirname, join } from 'node:path'
 import { makeSoftAssert } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeOptionValueTaker } from './lib/script-utils.mjs'
 
 import { WRITE_BACK, parseFrontmatter, validateDraft } from './check-lesson-draft.mjs'
 import { fingerprintOf, loadLessonPolicy } from './evolution-retro.mjs'
@@ -91,17 +92,9 @@ export function parseArgs(argv) {
     lessonsDir: '',
     error: '',
   }
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i]
-    const take = () => {
-      const v = argv[i + 1]
-      if (v === undefined) {
-        opts.error = `${arg} 缺少取值`
-        return ''
-      }
-      i += 1
-      return v
-    }
+  for (const state = { i: 0 }; state.i < argv.length; state.i += 1) {
+    const arg = argv[state.i]
+    const take = makeOptionValueTaker(argv, state, arg, opts)
     if (arg === '--apply') opts.apply = true
     else if (arg === '--json') opts.json = true
     else if (arg === '--self-test') opts.selfTest = true

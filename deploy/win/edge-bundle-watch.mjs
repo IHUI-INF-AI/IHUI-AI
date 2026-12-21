@@ -156,6 +156,25 @@ function run(cmd, args, timeoutMs) {
   })
 }
 
+// 服务启停不能用 run()：Start-Service 拉起的常驻子进程会继承 stdout/stderr 管道，
+// 'close' 事件要等到常驻进程退出才触发（实测拖住整把 watcher 锁约 2 分钟，错过部署重建窗口）。
+// 这里丢弃子进程输出，只认 PowerShell 自身 'exit'，服务就绪由端口探测或后续状态查询确认。
+function runWithoutPipeWait(cmd, args, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { cwd: HERE, windowsHide: true, stdio: 'ignore' })
+    let settled = false
+    const done = (code, out) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve({ code, out })
+    }
+    const timer = setTimeout(() => { try { child.kill() } catch {}; done(-1, 'timeout') }, timeoutMs)
+    child.on('exit', (code) => done(code ?? -1, ''))
+    child.on('error', (err) => done(-1, String(err && err.message)))
+  })
+}
+
 function edgeScriptHash() {
   return createHash('sha256').update(readFileSync(EDGE_SCRIPT)).digest('hex')
 }
@@ -194,7 +213,7 @@ async function restartEdgeService(serviceName) {
   const cmd = `$ErrorActionPreference='Stop'; $svc=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $svc){exit 0}; if($svc.Status -ne 'Stopped'){ Stop-Service -Name '${serviceName}' -Force -ErrorAction Stop; $d=(Get-Date).AddSeconds(30); while((Get-Date) -lt $d){ if((Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue).Status -eq 'Stopped'){break}; Start-Sleep -Milliseconds 300 } }; Start-Sleep -Milliseconds 800; Start-Service -Name '${serviceName}' -ErrorAction Stop; Start-Sleep -Milliseconds 1500; $now=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($now -and $now.Status -eq 'Running'){exit 0}; Write-Output ('status=' + $now.Status); exit 1`
   let last = { code: 1, out: '' }
   for (let attempt = 1; attempt <= 2; attempt++) {
-    last = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 120000)
+    last = await runWithoutPipeWait('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 60000)
     if (last.code === 0) {
       if (!isLocal) return last
       if (await waitPortListening(443, 10000)) return last

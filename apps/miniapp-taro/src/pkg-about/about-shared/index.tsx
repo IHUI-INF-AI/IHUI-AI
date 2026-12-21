@@ -20,7 +20,7 @@ import type { OnNavigate } from '@ihui/types'
 import Taro from '@tarojs/taro'
 import { useCallback } from 'react'
 
-import { onToast } from '@/host/on-toast'
+import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 import { useTheme } from '@/rn-compat/theme'
 
 /**
@@ -28,9 +28,7 @@ import { useTheme } from '@/rn-compat/theme'
  * 真实"逻辑路由名 → 小程序页"映射在 B2 接 `rn-compat/navigation-state` 时补上;
  * 在此之前任何落空都走可见失败,不静默吞。
  */
-const onNavigate: OnNavigate = (target) => {
-  onToast(`导航未接入: ${target}`, { kind: 'error' })
-}
+const onNavigate: OnNavigate = makeUnwiredOnNavigate()
 
 export default function AboutSharedScreen() {
   const { t } = useI18n()

@@ -18,7 +18,7 @@
  * 记录点**不放在 20+ 个调用处**(chat.tsx 里逐处加记录必漏),而是收在本端口:
  * 谁需要留痕谁订阅,不需要的页面(设置/历史等)不订阅 ⇒ 作用域精确,端口层也不认识聊天页。
  */
-import type { OnToast } from '@ihui/types'
+import type { OnNavigate, OnToast } from '@ihui/types'
 import type { NoticeKind } from '@ihui/shared/chat/notice-log'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
 
@@ -56,3 +56,10 @@ export const onToast: OnToast = (message, options) => {
   showHostToast(message, options)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 构造共享屏未接入导航端口的可见报错处理器。 */
+export function makeUnwiredOnNavigate(): OnNavigate {
+  return (target) => {
+    onToast(`导航未接入: ${target}`, { kind: 'error' })
+  }
+}

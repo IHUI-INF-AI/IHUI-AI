@@ -47,6 +47,7 @@
  *         2 被点名商店 unjudged,或本器自身取不到输入
  */
 import { execFileSync } from 'node:child_process'
+import { makeMissingOptionValueTaker } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -501,13 +502,9 @@ function usage() {
 /** CLI 参数解析(纯函数,便于镜像测试;拼错开关一律抛错,不静默回落)。 */
 export function parseArgv(argv = []) {
   const out = { execute: false, json: false, build: false, required: [], apk: null, aab: null, versionCode: null, versionName: null, track: 'alpha', releaseStatus: 'draft', help: false }
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    const val = () => {
-      const v = argv[++i]
-      if (v === undefined || v.startsWith('--')) throw new Error(`${a} 缺参数`)
-      return v
-    }
+  for (const state = { i: 0 }; state.i < argv.length; state.i++) {
+    const a = argv[state.i]
+    const val = makeMissingOptionValueTaker(argv, state, a)
     if (a === '--execute') out.execute = true
     else if (a === '--json') out.json = true
     else if (a === '--build') out.build = true

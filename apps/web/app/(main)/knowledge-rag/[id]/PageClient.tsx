@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -66,9 +66,7 @@ export default function KnowledgeRagDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'longDate')
-  const fmtDate = (v?: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmtDate = makeDateFormatter(dateFmt)
 
   const labels: Record<string, string> = {
     text: tSource('text'),

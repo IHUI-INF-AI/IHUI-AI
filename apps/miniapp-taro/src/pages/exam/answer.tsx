@@ -32,14 +32,12 @@ import {
   type ExamQuestion,
   type ShellQuestionType,
 } from '@/api'
-import { onToast } from '@/host/on-toast'
+import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 import { ExamQuestionScreen as SharedExamQuestionScreen } from '@ihui/rn-app/features/exam-question/ExamQuestionScreen'
 import type { ExamQuestionPaper, OnNavigate } from '@ihui/types'
 
 /** 共享屏的宿主导航端口:本屏没有任何受控跳转点,按契约注入并在误用时可见地报错 */
-const onNavigate: OnNavigate = (target) => {
-  onToast(`导航未接入: ${target}`, { kind: 'error' })
-}
+const onNavigate: OnNavigate = makeUnwiredOnNavigate()
 
 export default function ExamAnswer() {
   const { t } = useI18n()

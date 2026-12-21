@@ -18,7 +18,7 @@ import type {
   OnNavigate,
 } from '@ihui/types'
 import { useAppTheme } from '@/lib/theme'
-import { onToast } from '@/host/on-toast'
+import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 
 interface TeacherCourse {
   id: string | number
@@ -35,9 +35,7 @@ interface TeacherExtra extends Teacher {
 }
 
 /** B1 契约冻结:共享屏本轮只 assert 端口、尚未调用导航(与 about-shared 同形制)。 */
-const onNavigate: OnNavigate = (target) => {
-  onToast(`导航未接入: ${target}`, { kind: 'error' })
-}
+const onNavigate: OnNavigate = makeUnwiredOnNavigate()
 
 /** 评价无真数据源(全仓无课程/讲师评价表),保持空列表,不造数据。 */
 const REVIEWS: LecturerDetailReview[] = []

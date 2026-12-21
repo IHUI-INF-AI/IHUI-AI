@@ -26,7 +26,7 @@ import { Tooltip } from '@/components/feedback'
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
 import { ClassDialogView } from '../class-dialog'
-import { runDialogDelete } from '@/lib/form-dialog'
+import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface ScheduleEntry {
@@ -157,7 +157,7 @@ export function ScheduleEditDialog({
     }
   }
 
-  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -273,12 +273,9 @@ export function TermDialog({
   const [isCurrent, setIsCurrent] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
 
-  const resetForm = (term?: Term | null) => {
-    applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
-  }
 
   React.useEffect(() => {
-    if (open) resetForm(null)
+    if (open) applyTermToForm(null, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
   }, [open])
 
   const handleSave = async () => {
@@ -309,9 +306,9 @@ export function TermDialog({
                 role="button"
                 tabIndex={0}
                 className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-body transition-colors hover:bg-accent"
-                onClick={() => resetForm(term)}
+                onClick={() => applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') resetForm(term)
+                  if (e.key === 'Enter' || e.key === ' ') applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
                 }}
               >
                 <span className={cn(editTerm?.id === term.id && 'font-medium')}>

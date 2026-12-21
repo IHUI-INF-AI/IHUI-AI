@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
 import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
+import type { PlanStepStatus, PlanPriority, makeStepListHandlers } from '@ihui/shared/plan/index'
 import {
   PLAN_STEP_STATUS_OPTIONS,
   PLAN_PRIORITY_OPTIONS,
@@ -67,8 +67,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
   const [error, setError] = React.useState<string | null>(null)
 
   const addStep = () => setSteps((s) => addStepToList(s, { ...emptyDraft }))
-  const removeStep = (i: number) => setSteps((s) => removeStepFromList(s, i))
-  const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
+  const { moveStep, removeStep } = makeStepListHandlers(setSteps)
   const updateStep = (i: number, patch: Partial<StepDraft>) =>
     setSteps((s) => updateStepInList(s, i, patch))
 

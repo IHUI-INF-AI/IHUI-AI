@@ -21,7 +21,7 @@ import {
   todayStr,
   type HrResignation,
 } from './types'
-import { Card, Empty, Badge, field, btnGhost, downloadText } from './ui'
+import { Card, Empty, Badge, field, btnGhost, downloadText, makeHrlInvalidator } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 交接清单项 → 文案键(枚举映射,禁止模板拼接) */
@@ -51,7 +51,7 @@ export function ResignTab() {
     queryFn: () => api<unknown>(`${HR_RESOURCE}/resignations`),
   })
   const rows = rowsOf<HrResignation>(listQ.data)
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['hrl'] })
+  const invalidate = makeHrlInvalidator(qc)
 
   const apply = useMutation({
     mutationFn: () =>

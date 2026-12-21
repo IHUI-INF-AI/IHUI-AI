@@ -528,3 +528,5 @@ export function isSharedAppSpec(spec) {
 export function makeRevTextsReader(root, timeout) {
   return (rev, files) => revTextsOf(root, rev, files, { timeout })
 }
+
+export { jsStringLiteral } from './js-comment-strip.mjs'

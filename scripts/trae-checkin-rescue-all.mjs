@@ -21,6 +21,7 @@
  * 退出码:0 已处理(含无需处理)/ 1 有单号失败 / 2 未判定(tsx/库/状态取不到)。
  */
 import fs from 'node:fs'
+import { removeFileQuiet } from './lib/script-utils.mjs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -87,14 +88,6 @@ function acquireLock() {
   }
   fs.writeFileSync(LOCK_FILE, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), 'utf8')
   return true
-}
-
-function releaseLock() {
-  try {
-    fs.unlinkSync(LOCK_FILE)
-  } catch {
-    /* 锁已不存在不遮蔽结论 */
-  }
 }
 
 function keepAliveRows() {
@@ -239,7 +232,7 @@ function main() {
     )
     return failed > 0 ? 1 : 0
   } finally {
-    releaseLock()
+    removeFileQuiet(LOCK_FILE)
   }
 }
 

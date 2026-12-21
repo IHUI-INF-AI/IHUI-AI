@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -90,9 +90,7 @@ export default function CommissionOrdersPage() {
   const items = listQ.data?.items ?? []
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
-  const fmtDate = (v: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmtDate = makeDateFormatter(dateFmt)
 
   const onStatusChange = (v: string) => {
     setStatus(v)

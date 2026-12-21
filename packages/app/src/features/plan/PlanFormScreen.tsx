@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
-import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
+import type { PlanPriority, PlanStepStatus, makeStepListHandlers } from '@ihui/shared/plan'
 import {
   PLAN_PRIORITY_OPTIONS,
   PLAN_STEP_STATUS_OPTIONS,
@@ -108,8 +108,7 @@ export function PlanFormScreen({
   const [error, setError] = useState<string | null>(null)
 
   const addStep = () => setSteps((s) => addStepToList(s, { ...EMPTY_DRAFT }))
-  const removeStep = (i: number) => setSteps((s) => removeStepFromList(s, i))
-  const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
+  const { moveStep, removeStep } = makeStepListHandlers(setSteps)
   const updateStep = (i: number, patch: Partial<PlanStepDraft>) =>
     setSteps((s) => updateStepInList(s, i, patch))
 

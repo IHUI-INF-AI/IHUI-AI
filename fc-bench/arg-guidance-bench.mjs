@@ -4,6 +4,7 @@
 
 // 第五十五轮基准：参数错误与工具失败的可执行建议
 import path from 'node:path';
+import { makeCheckPusher } from './lib/check-log.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { formatValidationErrors } from '../apps/cli/src/tools/argument-validator.ts';
@@ -12,7 +13,7 @@ import { guidanceForToolFailure, formatFailureGuidance } from '../apps/cli/src/t
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const checks = [];
-const push = (name, ok, detail) => checks.push({ name, ok: ok === true, detail: String(detail) });
+const push = makeCheckPusher(checks);
 const t0 = Date.now();
 
 // ── 参数处方：六类各一条，要求"含可执行形状"而不只是复述错误 ──

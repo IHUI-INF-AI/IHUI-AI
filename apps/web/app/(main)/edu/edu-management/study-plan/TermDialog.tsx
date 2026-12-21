@@ -42,12 +42,9 @@ export function TermDialog({
   const [isCurrent, setIsCurrent] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
 
-  const resetForm = (term?: Term | null) => {
-    applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
-  }
 
   React.useEffect(() => {
-    if (open) resetForm(null)
+    if (open) applyTermToForm(null, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
   }, [open])
 
   const handleSave = async () => {
@@ -78,9 +75,9 @@ export function TermDialog({
                 role="button"
                 tabIndex={0}
                 className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-body transition-colors hover:bg-accent"
-                onClick={() => resetForm(item)}
+                onClick={() => applyTermToForm(item, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') resetForm(item)
+                  if (e.key === 'Enter' || e.key === ' ') applyTermToForm(item, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
                 }}
               >
                 <span className={cn(editTerm?.id === item.id && 'font-medium')}>

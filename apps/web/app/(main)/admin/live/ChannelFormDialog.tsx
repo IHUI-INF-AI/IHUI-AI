@@ -37,7 +37,7 @@ import {
   selectClass,
   api,
 } from './types'
-import { createRequiredFormSubmit } from '@/lib/form-dialog'
+import { createRequiredFormSubmit, makeCloseDialogHandler } from '@/lib/form-dialog'
 
 // 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
 const TiptapRichText = dynamic(
@@ -141,11 +141,7 @@ export function ChannelFormDialog({
     onError: (e: Error) => setErr(e.message),
   })
 
-  function closeDialog() {
-    if (saveMut.isPending) return
-    onClose()
-    setErr(null)
-  }
+  const closeDialog = makeCloseDialogHandler({ pending: saveMut.isPending, onClose, setErr })
 
   const submit = createRequiredFormSubmit({
     setErr,

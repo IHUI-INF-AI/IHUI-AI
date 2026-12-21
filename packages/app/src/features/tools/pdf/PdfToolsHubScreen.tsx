@@ -7,6 +7,7 @@ import {
   PROGRESS_TICKER_CEILING,
   PROGRESS_TICKER_STEP,
   startProgressTicker,
+  stopProgressTicker,
 } from '@ihui/shared/utils/progress-ticker'
 import {
   AlertTriangle,
@@ -216,14 +217,12 @@ export function PdfToolsHubScreen({
 
   // useProcessApi 进度模拟计时器(共用 startProgressTicker:150ms +5%,封顶 90)
   const stopTimerRef = useRef<(() => void) | null>(null)
-  const clearTimer = () => {
-    stopTimerRef.current?.()
-    stopTimerRef.current = null
-  }
-  useEffect(() => clearTimer, [])
+  useEffect(() => {
+    return () => stopProgressTicker(stopTimerRef)
+  }, [])
 
   const run = async (which: PdfToolTab, payload: PdfProcessPayload) => {
-    clearTimer()
+    stopProgressTicker(stopTimerRef)
     setProc((p) => ({ ...p, [which]: { loading: true, progress: 5, taskId: null, error: false } }))
     stopTimerRef.current = startProgressTicker(() => {
       setProc((p) => {
@@ -247,7 +246,7 @@ export function PdfToolsHubScreen({
     } catch {
       outcome = { ok: false }
     }
-    clearTimer()
+    stopProgressTicker(stopTimerRef)
     setProc((p) => ({
       ...p,
       [which]:

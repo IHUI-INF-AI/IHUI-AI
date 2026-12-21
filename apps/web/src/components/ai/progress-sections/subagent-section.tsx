@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Tooltip } from '@/components/feedback'
-import { FoldableSection, formatDuration, formatRelativeTime } from './foldable-section'
+import { FoldableSection, formatDuration, formatRelativeTime, makeToggleExpandHandler } from './foldable-section'
 import { streamKindIcon } from '@/components/chat/stream/stream-ui'
 import { CopyButton } from './copy-button'
 import { ToolCallItem } from './tool-calls-section'
@@ -73,9 +73,7 @@ const SubagentItem = React.memo(function SubagentItem({ sa }: { sa: Subagent }) 
     sa.toolCalls !== undefined ||
     hasTools
 
-  const toggleExpand = () => {
-    if (hasDetail) setExpanded((v) => !v)
-  }
+  const toggleExpand = makeToggleExpandHandler(hasDetail, setExpanded)
 
   return (
     <div className="rounded-md transition-colors hover:bg-accent/40">

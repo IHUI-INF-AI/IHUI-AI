@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -131,9 +131,7 @@ export default function RefundDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
-  const fmt = (v: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmt = makeDateFormatter(dateFmt)
 
   const refund = data?.refund
   const auditRecords = data?.auditRecords ?? []

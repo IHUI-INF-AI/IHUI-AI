@@ -14,6 +14,7 @@ import {
   PROGRESS_TICKER_CEILING,
   PROGRESS_TICKER_STEP,
   startProgressTicker,
+  stopProgressTicker,
 } from '@ihui/shared/utils/progress-ticker'
 
 export function ToolHeader({ title, description }: { title: string; description: string }) {
@@ -134,12 +135,7 @@ export function useProcessApi(endpoint: string) {
   const [error, setError] = React.useState(false)
   const stopTimerRef = React.useRef<(() => void) | null>(null)
 
-  const clearTimer = () => {
-    stopTimerRef.current?.()
-    stopTimerRef.current = null
-  }
-
-  React.useEffect(() => clearTimer, [])
+  React.useEffect(() => () => { stopProgressTicker(stopTimerRef) }, [])
 
   const run = React.useCallback(
     async (body: FormData) => {
@@ -147,13 +143,13 @@ export function useProcessApi(endpoint: string) {
       setError(false)
       setResult(null)
       setProgress(5)
-      clearTimer()
+      stopProgressTicker(stopTimerRef)
       stopTimerRef.current = startProgressTicker(() => {
         setProgress((p) => (p < PROGRESS_TICKER_CEILING ? p + PROGRESS_TICKER_STEP : p))
       })
       try {
         const r = await fetchApi<ProcessResult>(endpoint, { method: 'POST', body })
-        clearTimer()
+        stopProgressTicker(stopTimerRef)
         if (r.success && r.data) {
           setProgress(100)
           setResult(r.data)
@@ -162,7 +158,7 @@ export function useProcessApi(endpoint: string) {
           setError(true)
         }
       } catch {
-        clearTimer()
+        stopProgressTicker(stopTimerRef)
         setProgress(0)
         setError(true)
       } finally {

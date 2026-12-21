@@ -42,6 +42,7 @@
  * 退出码:0 commit 成功 / 1 凭据或对方拒绝 / 2 未判定(网络不可达、形态取不到)
  */
 import { createSign, generateKeyPairSync } from 'node:crypto'
+import { makeMissingOptionValueTaker } from '../script-utils.mjs'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -303,13 +304,9 @@ export function readPackageName({ rnDir = join(ROOT, 'apps', 'mobile-rn'), read 
 
 export function parseArgs(argv = []) {
   const out = { file: null, packageName: null, track: 'alpha', releaseStatus: 'draft', execute: false, json: false, selfTest: false, help: false, releaseNotes: null, userFraction: null }
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    const val = () => {
-      const v = argv[++i]
-      if (v === undefined || v.startsWith('--')) throw new Error(`${a} 缺参数`)
-      return v
-    }
+  for (const state = { i: 0 }; state.i < argv.length; state.i++) {
+    const a = argv[state.i]
+    const val = makeMissingOptionValueTaker(argv, state, a)
     if (a === '--file') out.file = val()
     else if (a === '--package') out.packageName = val()
     else if (a === '--track') out.track = val()
