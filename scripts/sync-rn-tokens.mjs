@@ -50,6 +50,7 @@
  * `--check` 就是人工 / CI 的只读入口。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -578,8 +579,7 @@ const FIXTURE_MAPPINGS = [
 
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
   const throws = (name, re, fn) => {
     try {
       fn()

@@ -44,6 +44,7 @@
  */
 
 import { escapeRegExp as reEsc } from './lib/escape-regex.mjs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -498,8 +499,7 @@ function print(r, strict) {
 
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const body = (rows) => (Array.isArray(rows) ? rows.join('\n') : rows)
   const REG = (rows) =>

@@ -56,6 +56,7 @@
  *  被拒且属 `pool-exhausted` ⇒ 按现读可发族的次名重试(≤3 次),其余失败原因不重试(重试也不会变)。
  */
 import { spawnSync } from 'node:child_process'
+import { makeSpacedBooleanLogger } from './lib/selftest-registrant.mjs'
 import { readFileSync, writeFileSync, unlinkSync, mkdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1383,13 +1384,7 @@ async function runOnce({ dryRun = false } = {}) {
 
 async function selfTest() {
   let failed = 0
-  const ok = (name, cond) => {
-    if (cond) console.log(`  ✅ ${name}`)
-    else {
-      console.error(`  ❌ ${name}`)
-      failed++
-    }
-  }
+  const ok = makeSpacedBooleanLogger(() => { failed++ })
   console.log('self-test:')
   ok(
     'T1a 形状锁:合法配置过',

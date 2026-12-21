@@ -67,6 +67,7 @@
  * 测试通道:--root <dir>(替身盘根)、--wt-file <file>(替身 porcelain 输出)、--config <file>。
  */
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { makeCaseFnRunner } from './lib/selftest-registrant.mjs'
 import { dirname, join, parse, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 合法落点必须由**运行时解析**给出(见头注 ②):盘符字面量只能是别的机器的申报,
@@ -395,15 +396,7 @@ function currentWorktreePorcelain() {
 
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      cases.push(`  ✅ ${name}`)
-    } catch (e) {
-      cases.push(`  ❌ ${name}\n      ${e.message}`)
-      process.exitCode = 1
-    }
-  }
+  const t = makeCaseFnRunner(cases)
   const assert = (cond, msg) => {
     if (!cond) throw new Error(msg)
   }

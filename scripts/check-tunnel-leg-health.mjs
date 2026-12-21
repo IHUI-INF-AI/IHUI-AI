@@ -74,6 +74,7 @@
  * 一律落到对应维的 unjudged,不回落、不猜。
  */
 import { execFile } from 'node:child_process'
+import { makeThrowingTallyRunner } from './lib/selftest-registrant.mjs'
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
@@ -1017,15 +1018,7 @@ async function main() {
 function selfTest() {
   let pass = 0
   let total = 0
-  const t = (name, fn) => {
-    total += 1
-    try {
-      fn()
-      pass += 1
-    } catch (e) {
-      console.log(`  ✗ ${name}: ${e && e.message}`)
-    }
-  }
+  const t = makeThrowingTallyRunner({ onStart: () => total += 1, onPass: () => pass += 1 })
   const eq = (a, b, msg) => {
     if (a !== b) throw new Error(`${msg || ''} 期望 ${b} 实得 ${a}`)
   }

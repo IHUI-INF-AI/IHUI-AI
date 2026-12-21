@@ -6,6 +6,7 @@
 // 父进程仍是 spawnSync,所以必须用独立进程监控;父进程结束后 stop() 会杀掉看门狗自身。
 // 跑法:node scripts/lib/session-idle-watchdog.mjs --self-test
 import { execFileSync, spawn } from 'node:child_process'
+import { makeFlagBoolLogger } from './selftest-registrant.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -94,10 +95,7 @@ function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) {
     let ok = true
-    const a = (name, cond) => {
-      if (!cond) ok = false
-      console.log(`${cond ? 'ok' : 'FAIL'} ${name}`)
-    }
+    const a = makeFlagBoolLogger(() => { ok = false })
     a('未看到进程时等待', decideWatchdog({ seen: false }).action === 'wait')
     a('CPU 增长视为活动', decideWatchdog({ cpu: 1.5, prevCpu: 1.0, lastActivity: Date.now() }).action === 'active')
     a('空闲到顶即杀', decideWatchdog({ now: 300_000, startedAt: 0, lastActivity: 0, idleMs: 240_000 }).reason === 'idle')

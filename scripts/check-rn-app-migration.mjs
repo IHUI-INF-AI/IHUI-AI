@@ -41,6 +41,7 @@
  * 集成位置:guardian-runner.mjs 第 39 项(blocking)。
  */
 import { pickFaceFlags as pickFace } from './lib/scan-utils.mjs'
+import { makeTickCaseLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -552,14 +553,7 @@ export function selfTest() {
   ]
   let fails = 0
   let total = 0
-  const check = (n, cond) => {
-    total++
-    if (cond) console.log(`✓ ${n}`)
-    else {
-      fails++
-      console.log(`✗ ${n}`)
-    }
-  }
+  const check = makeTickCaseLogger(() => { total++ }, () => { fails++ })
   for (const c of cases) {
     const got = c.v
     const ok =

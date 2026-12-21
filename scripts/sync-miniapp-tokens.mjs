@@ -31,6 +31,7 @@
  * 要收这笔账,应当与"下一次真的要重写 app.css 受管块"同笔入账,而不是单独发一枚只改注释的提交。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { collectVars, maskComments } from './lib/design-token-blocks.mjs'
@@ -965,8 +966,7 @@ function main() {
  */
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const lines = [
     '--color-primary: hsl(0 0% 0%);',

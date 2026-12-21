@@ -55,6 +55,7 @@
  * 退出码:0 = 一致;1 = 值漂移 / 缺档 / `@theme` 脏档;2 = 无法判定(含两个面旗同给)
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
@@ -148,8 +149,7 @@ export function compare({ tokensCss, appCss }) {
     for (const d of want[block]) {
       const got = have[block].get(d.name)
       if (got === undefined) missing.push({ block, name: d.name, want: d.value })
-      else if (got.value !== d.value)
-        mismatches.push({ block, name: d.name, app: got.value, tok: d.value })
+      else if (got.value !== d.value) mismatches.push({ block, name: d.name, app: got.value, tok: d.value })
     }
     // 副本里有、源头不该管到本端的档:端内自立档(或整端独有档位),生成器无权删,本门只报数不判红
     const managedNames = new Set(want[block].map((d) => d.name))
@@ -164,8 +164,7 @@ export function compare({ tokensCss, appCss }) {
 /** 自检:全部纯内存夹具,成对正反 —— 只证"会红"不证"不该红时不红"的判据等于没有。 */
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const tokens = `@theme {
   /* 说明里也写着 --color-bait: 这是散文不是声明; */
@@ -192,22 +191,10 @@ function selfTest() {
    * 手改字符串会让"改的是哪一面"这件事重新变成读源码猜(而夹具猜错=用例什么都没测)。
    */
   const mkApp = ({ root, dark, theme } = {}) => {
-    const r = root ?? [
-      '--color-bg: white;',
-      '--color-primary: black;',
-      '--color-late-root: #111111;',
-      '--color-primary-rgb: 0, 0, 0;',
-    ]
+    const r = root ?? ['--color-bg: white;', '--color-primary: black;', '--color-late-root: #111111;', '--color-primary-rgb: 0, 0, 0;']
     const k = dark ?? ['--color-bg: black;', '--color-late-dark: #222222;']
     // `theme: null` = 整个注册区不存在(首次落地前 / 被摘线的形态);缺省 = 与源头同形的派生态
-    const t =
-      theme === null
-        ? null
-        : (theme ?? [
-            '--color-bg: white;',
-            '--color-primary: black;',
-            '--color-late-root: #111111;',
-          ])
+    const t = theme === null ? null : (theme ?? ['--color-bg: white;', '--color-primary: black;', '--color-late-root: #111111;'])
     const block = (sel, lines, note) =>
       `${sel} {\n${note ? `  ${note}\n` : ''}${lines.map((l) => `  ${l}`).join('\n')}\n}\n`
     return (
@@ -219,78 +206,31 @@ function selfTest() {
   }
   const full = mkApp()
   const base = compare({ tokensCss: tokens, appCss: full })
-  ok(
-    'M1 反向对照:副本齐全时必须判绿(否则本例是无牙断言)',
-    base.missing.length === 0 && base.mismatches.length === 0,
-    JSON.stringify(base),
-  )
+  ok('M1 反向对照:副本齐全时必须判绿(否则本例是无牙断言)', base.missing.length === 0 && base.mismatches.length === 0, JSON.stringify(base))
   ok('M2 后续 :root/.dark 块必须进判定面(旧版首个非贪婪块看不见)', base.extras === 0)
-  ok(
-    'M3 跳过表内的档(sidebar)与注释散文(bait)都不得进受管集',
-    ![...deriveMiniappManaged(tokens, 'light')].some((d) => /sidebar|bait/.test(d.name)),
-  )
-  ok(
-    'M4 跨行渐变按政策不搬 ⇒ 不得判缺',
-    !compare({ tokensCss: tokens, appCss: full }).missing.some((m) => m.name.includes('gradient')),
-  )
+  ok('M3 跳过表内的档(sidebar)与注释散文(bait)都不得进受管集', ![...deriveMiniappManaged(tokens, 'light')].some((d) => /sidebar|bait/.test(d.name)))
+  ok('M4 跨行渐变按政策不搬 ⇒ 不得判缺', !compare({ tokensCss: tokens, appCss: full }).missing.some((m) => m.name.includes('gradient')))
 
   // 缺档必红:从齐全副本里删掉一条受管档
   const crippled = full.replace('  --color-late-root: #111111;\n', '')
   ok('M4a 夹具必须真删了一行', crippled !== full)
   const r1 = compare({ tokensCss: tokens, appCss: crippled })
-  ok(
-    'M4b 删掉一条受管档必须判缺档(旧 subset 判据的核心盲区)',
-    r1.missing.length === 1 && r1.missing[0].name === '--color-late-root',
-    JSON.stringify(r1),
-  )
+  ok('M4b 删掉一条受管档必须判缺档(旧 subset 判据的核心盲区)', r1.missing.length === 1 && r1.missing[0].name === '--color-late-root', JSON.stringify(r1))
   // 暗档同理
-  const r2 = compare({
-    tokensCss: tokens,
-    appCss: full.replace('  --color-late-dark: #222222;\n', ''),
-  })
-  ok(
-    'M4c .dark 缺档也必须判红且点名块',
-    r2.missing.length === 1 && r2.missing[0].block === '.dark',
-    JSON.stringify(r2),
-  )
+  const r2 = compare({ tokensCss: tokens, appCss: full.replace('  --color-late-dark: #222222;\n', '') })
+  ok('M4c .dark 缺档也必须判红且点名块', r2.missing.length === 1 && r2.missing[0].block === '.dark', JSON.stringify(r2))
 
   // 值漂移
-  const r3 = compare({
-    tokensCss: tokens,
-    appCss: full.replace('--color-bg: white;', '--color-bg: #eee;'),
-  })
-  ok(
-    'M5 值漂移必红且带两侧读数',
-    r3.mismatches.length === 1 &&
-      r3.mismatches[0].app === '#eee' &&
-      r3.mismatches[0].tok === 'white',
-    JSON.stringify(r3.mismatches),
-  )
+  const r3 = compare({ tokensCss: tokens, appCss: full.replace('--color-bg: white;', '--color-bg: #eee;') })
+  ok('M5 值漂移必红且带两侧读数', r3.mismatches.length === 1 && r3.mismatches[0].app === '#eee' && r3.mismatches[0].tok === 'white', JSON.stringify(r3.mismatches))
 
   // 端内自有档只报数
-  const r4 = compare({
-    tokensCss: tokens,
-    appCss: full.replace(
-      '--color-bg: black;',
-      '--color-bg: black;\n  --miniapp-local-track: #eeeeee;',
-    ),
-  })
-  ok(
-    'M6 端内自有档只报数不判红(否则没人敢在 app.css 加端内档)',
-    r4.missing.length === 0 && r4.mismatches.length === 0 && r4.extras === 1,
-    JSON.stringify(r4),
-  )
+  const r4 = compare({ tokensCss: tokens, appCss: full.replace('--color-bg: black;', '--color-bg: black;\n  --miniapp-local-track: #eeeeee;') })
+  ok('M6 端内自有档只报数不判红(否则没人敢在 app.css 加端内档)', r4.missing.length === 0 && r4.mismatches.length === 0 && r4.extras === 1, JSON.stringify(r4))
 
   // 注释里的 --color-x: 散文不得把等值档判成漂移
-  const r5 = compare({
-    tokensCss: tokens,
-    appCss: full.replace('/* ===== 语义色 ===== */', '/* 手工维护说明: --color-bg: 不要动 */'),
-  })
-  ok(
-    'M7 注释里的 --color-x: 散文不得被当声明(两侧都必须剥注释)',
-    r5.missing.length === 0 && r5.mismatches.length === 0,
-    JSON.stringify(r5),
-  )
+  const r5 = compare({ tokensCss: tokens, appCss: full.replace('/* ===== 语义色 ===== */', '/* 手工维护说明: --color-bg: 不要动 */') })
+  ok('M7 注释里的 --color-x: 散文不得被当声明(两侧都必须剥注释)', r5.missing.length === 0 && r5.mismatches.length === 0, JSON.stringify(r5))
 
   // 取不到输入:空 app.css
   const r6 = compare({ tokensCss: tokens, appCss: '/* 一个受管档都没有 */' })
@@ -301,31 +241,15 @@ function selfTest() {
   ok(
     'M8 副本整块为空必须报满三对面缺档而非"无档可判"(空扫不记绿)',
     r6.missing.length === wantTotal,
-    `实得 ${r6.missing.length}/${wantTotal}`,
+    `实得 ${r6.missing.length}/${wantTotal}`
   )
 
   // 取材面四态(2026-09-25 收口):这一组就是"默认档已从磁盘换成 HEAD"的机器证明 ——
   // 结论行会被人改,函数不会;只靠跑一次真仓看末行的取证等于没取证。
-  ok(
-    'M9 默认面必须是 HEAD(旧默认是磁盘,本条是换锚的反向锁)',
-    faceFromArgv([]).face === 'head',
-    JSON.stringify(faceFromArgv([])),
-  )
-  ok(
-    'M10 --staged ⇒ 索引面',
-    faceFromArgv(['--staged']).face === 'staged',
-    JSON.stringify(faceFromArgv(['--staged'])),
-  )
-  ok(
-    'M11 --worktree ⇒ 人工逃生舱面',
-    faceFromArgv(['--worktree']).face === 'worktree',
-    JSON.stringify(faceFromArgv(['--worktree'])),
-  )
-  ok(
-    'M12 两个面旗同给 ⇒ 判死(取哪一面都会让另一面成为假绿)',
-    !!faceFromArgv(['--staged', '--worktree']).error,
-    JSON.stringify(faceFromArgv(['--staged', '--worktree'])),
-  )
+  ok('M9 默认面必须是 HEAD(旧默认是磁盘,本条是换锚的反向锁)', faceFromArgv([]).face === 'head', JSON.stringify(faceFromArgv([])))
+  ok('M10 --staged ⇒ 索引面', faceFromArgv(['--staged']).face === 'staged', JSON.stringify(faceFromArgv(['--staged'])))
+  ok('M11 --worktree ⇒ 人工逃生舱面', faceFromArgv(['--worktree']).face === 'worktree', JSON.stringify(faceFromArgv(['--worktree'])))
+  ok('M12 两个面旗同给 ⇒ 判死(取哪一面都会让另一面成为假绿)', !!faceFromArgv(['--staged', '--worktree']).error, JSON.stringify(faceFromArgv(['--staged', '--worktree'])))
 
   // ── A 组:`@theme` 注册区(第三对面)。必须成对 ——
   // 只证"缺档会红"而不证"派生态不红",本门就成了一台恒红门,唯一结局是逼人 --no-verify
@@ -335,34 +259,25 @@ function selfTest() {
   const themeBase = compare({ tokensCss: tokens, appCss: full })
   ok(
     'A1 派生态必须绿(反恒红):注册区与源头同形时不得报任何红',
-    themeBase.missing.length === 0 &&
-      themeBase.mismatches.length === 0 &&
-      themeBase.rgbInTheme.length === 0,
-    JSON.stringify(themeBase),
+    themeBase.missing.length === 0 && themeBase.mismatches.length === 0 && themeBase.rgbInTheme.length === 0,
+    JSON.stringify(themeBase)
   )
   ok(
     'A1b 夹具的注册面真的有档可判(否则 A1 是空转)',
     themeWant.length === 3 && (full.match(/@theme/g) || []).length === 1,
-    `themeWant=${themeWant.length}`,
+    `themeWant=${themeWant.length}`
   )
   // A2 缺一条注册档(:root/.dark 齐全,只有 @theme 少)—— 本仓铁律:只比副本已有键的门等于没有
-  const a2 = compare({
-    tokensCss: tokens,
-    appCss: mkApp({ theme: ['--color-bg: white;', '--color-primary: black;'] }),
-  })
+  const a2 = compare({ tokensCss: tokens, appCss: mkApp({ theme: ['--color-bg: white;', '--color-primary: black;'] }) })
   ok(
     'A2 注册区少一档必须判缺且点名 @theme 面(阳性:副本另两维齐全也不放过)',
-    a2.missing.length === 1 &&
-      a2.missing[0].block === '@theme' &&
-      a2.missing[0].name === '--color-late-root',
-    JSON.stringify(a2),
+    a2.missing.length === 1 && a2.missing[0].block === '@theme' && a2.missing[0].name === '--color-late-root',
+    JSON.stringify(a2)
   )
   // A3(任务书要求的 (e) 阳性对照):把注册区里某档改掉 ⇒ 判红且点名该档
   const a3 = compare({
     tokensCss: tokens,
-    appCss: mkApp({
-      theme: ['--color-bg: white;', '--color-primary: black;', '--color-late-root: #999999;'],
-    }),
+    appCss: mkApp({ theme: ['--color-bg: white;', '--color-primary: black;', '--color-late-root: #999999;'] }),
   })
   ok(
     'A3 注册区某档被改值 ⇒ 必红且点名该档与两侧读数',
@@ -371,19 +286,12 @@ function selfTest() {
       a3.mismatches[0].name === '--color-late-root' &&
       a3.mismatches[0].app === '#999999' &&
       a3.mismatches[0].tok === '#111111',
-    JSON.stringify(a3.mismatches),
+    JSON.stringify(a3.mismatches)
   )
   // A4 反向判据:-rgb 进注册区 = 脏档(v4 会为此长出 .bg-muted-rgb);它同时不该被算成缺档
   const a4 = compare({
     tokensCss: tokens,
-    appCss: mkApp({
-      theme: [
-        '--color-bg: white;',
-        '--color-primary: black;',
-        '--color-late-root: #111111;',
-        '--color-late-root-rgb: 1, 2, 3;',
-      ],
-    }),
+    appCss: mkApp({ theme: ['--color-bg: white;', '--color-primary: black;', '--color-late-root: #111111;', '--color-late-root-rgb: 1, 2, 3;'] }),
   })
   ok(
     'A4 @theme 里出现 -rgb 三元组 ⇒ 必红且点名(而 missing/mismatch 不受它影响)',
@@ -391,7 +299,7 @@ function selfTest() {
       a4.rgbInTheme[0] === '--color-late-root-rgb' &&
       a4.missing.length === 0 &&
       a4.mismatches.length === 0,
-    JSON.stringify(a4),
+    JSON.stringify(a4)
   )
   // A5 整区不存在(首次落地前 / 被摘线)⇒ 报满注册档,不得因"副本没有这一区"洗成绿
   const a5 = compare({ tokensCss: tokens, appCss: mkApp({ theme: null }) })
@@ -400,20 +308,20 @@ function selfTest() {
     a5.missing.length === themeWant.length &&
       a5.missing.every((m) => m.block === '@theme') &&
       a5.mismatches.length === 0,
-    JSON.stringify(a5.missing),
+    JSON.stringify(a5.missing)
   )
   // A6 两侧同表:-rgb 属 :root 受管族(门判它缺)而不属注册集(门不得要求它在 @theme 里)
   ok(
     'A6 -rgb 档在 :root 面受管、在 @theme 面被剔出(同一份谓词,两面条结论)',
     deriveMiniappManaged(tokens, 'light').some((d) => d.name === '--color-primary-rgb') &&
       !themeWant.some((d) => d.name === '--color-primary-rgb') &&
-      !a2.missing.some((m) => m.name === '--color-primary-rgb'),
+      !a2.missing.some((m) => m.name === '--color-primary-rgb')
   )
   // A7 生成器写进注册区的那条说明注释(正文里就写着 --color-*-rgb)不得被读成声明
   ok(
     'A7 注册区内的说明注释(写着 --color-*-rgb)不得被当声明:不产脏档计数也不产 extras',
     themeBase.rgbInTheme.length === 0 && themeBase.extras === 0,
-    JSON.stringify(themeBase),
+    JSON.stringify(themeBase)
   )
 
   for (const r of results) console.log(r)
@@ -431,7 +339,7 @@ function main() {
   const face = FACE_SEL.face
   if (!quiet)
     console.log(
-      `[check-miniapp-tokens-sync] Checking ${APP_CSS_REL} vs ${TOKENS_SOURCE_REL}(取材面:${FACE_TXT[face]})...`,
+      `[check-miniapp-tokens-sync] Checking ${APP_CSS_REL} vs ${TOKENS_SOURCE_REL}(取材面:${FACE_TXT[face]})...`
     )
   let inputs
   try {
@@ -441,7 +349,7 @@ function main() {
     // (守门 93 同型教训:一个编码/权限错误不得伪装成"该文件不存在"的业务结论)。
     const known = e instanceof Undetermined
     console.error(
-      `[check-miniapp-tokens-sync] 取不到输入(${FACE_TXT[face]})⇒ 无法判定(不记为通过):${known ? e.message : (e?.stack ?? e)}`,
+      `[check-miniapp-tokens-sync] 取不到输入(${FACE_TXT[face]})⇒ 无法判定(不记为通过):${known ? e.message : (e?.stack ?? e)}`
     )
     process.exit(2)
   }
@@ -455,7 +363,7 @@ function main() {
     deriveThemeRegistryDecls(tokensCss).length
   if (managed === 0) {
     console.error(
-      `[check-miniapp-tokens-sync] 源头受管档为 0(${FACE_TXT[face]})⇒ 无法判定(不记为通过)`,
+      `[check-miniapp-tokens-sync] 源头受管档为 0(${FACE_TXT[face]})⇒ 无法判定(不记为通过)`
     )
     process.exit(2)
   }
@@ -465,7 +373,7 @@ function main() {
   if (mismatches.length === 0 && missing.length === 0 && rgbInTheme.length === 0) {
     if (!quiet)
       console.log(
-        `[check-miniapp-tokens-sync] All ${managed} 个受管档逐位同值且无缺档(逐位同值 ${verified}/${managed};另有 ${extras} 个端内自有档,只报数不判红)(取材面:${FACE_TXT[face]})`,
+        `[check-miniapp-tokens-sync] All ${managed} 个受管档逐位同值且无缺档(逐位同值 ${verified}/${managed};另有 ${extras} 个端内自有档,只报数不判红)(取材面:${FACE_TXT[face]})`
       )
     process.exit(0)
   }
@@ -475,15 +383,15 @@ function main() {
     console.error(`  ${m.block} ${m.name}: 副本里没有(源头值 '${m.want}')—— 缺档`)
   for (const n of rgbInTheme)
     console.error(
-      `  @theme ${n}: --color-*-rgb 三元组不得进 @theme(v4 把任何 --color-* 都当一个颜色档,进了就长出 .bg-*-rgb 脏档)—— 脏档`,
+      `  @theme ${n}: --color-*-rgb 三元组不得进 @theme(v4 把任何 --color-* 都当一个颜色档,进了就长出 .bg-*-rgb 脏档)—— 脏档`
     )
   console.error(
-    '  修复:pnpm --filter @ihui/miniapp-taro sync-tokens(原位写回,幂等,不动端内自有档与注释)',
+    '  修复:pnpm --filter @ihui/miniapp-taro sync-tokens(原位写回,幂等,不动端内自有档与注释)'
   )
   // 结论行必须落在**末行**:镜像测试按末行断言"这句话是关于哪个取材面的"。
   // 把修复提示放在它下面,末行就没有面了 —— 那等于报告里读不出结论的口径(2026-09-25 实测踩过)。
   console.error(
-    `[check-miniapp-tokens-sync] Found ${mismatches.length} 处值漂移 / ${missing.length} 处缺档 / ${rgbInTheme.length} 条 @theme 脏档(逐位同值 ${verified}/${managed};取材面:${FACE_TXT[face]})`,
+    `[check-miniapp-tokens-sync] Found ${mismatches.length} 处值漂移 / ${missing.length} 处缺档 / ${rgbInTheme.length} 条 @theme 脏档(逐位同值 ${verified}/${managed};取材面:${FACE_TXT[face]})`
   )
   process.exit(1)
 }

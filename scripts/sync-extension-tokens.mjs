@@ -47,6 +47,7 @@
  * git 不可用、脚本自身异常)。**2 既不冒红也绝不记绿。**
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { existsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -462,8 +463,7 @@ export function runCheck({ face }) {
 
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   // 夹具表必须**覆盖两张表用到的每一个键**:少一个键,判据就把它报成"tokens.css 不存在的档"
   // (D2),于是影子面那几条用例全在对着夹具的洞打分而不是对着判据打分 —— 第一版就是这么红的。

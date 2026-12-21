@@ -31,6 +31,7 @@
  * 应急跳门:以 runner 注册条目的 skipEnv 现值为准,本文件不复制一份变量名。
  */
 import path from 'node:path'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseTaskRows, keyOfRow } from './lib/plan-task-index.mjs'
 import { Undetermined, selectFace, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
@@ -79,12 +80,7 @@ export function judge(fresh, stock, maxChars) {
       stockRows.push(r)
     } else freshRows.push(r)
   }
-  return {
-    state: freshRows.length ? 'blocking' : 'ok',
-    fresh: freshRows,
-    stock: stockRows,
-    maxChars,
-  }
+  return { state: freshRows.length ? 'blocking' : 'ok', fresh: freshRows, stock: stockRows, maxChars }
 }
 
 function resolveMax(flagVal) {
@@ -139,8 +135,7 @@ function run(argv, nowMs = Date.now()) {
   // 合并把上游几十个提交的改动摊进「HEAD → 索引」,只看 HEAD 会把上游早已超阈的行判成本次新增;
   // 两父都没有的才是本次真正新增(非合并提交父集只有 HEAD ⇒ 与旧行为逐字等价)。
   let stock
-  if (face.face === 'head')
-    stock = subject.over.map((o) => o.key) // 全量档只报数
+  if (face.face === 'head') stock = subject.over.map((o) => o.key) // 全量档只报数
   else {
     try {
       const dp = deltaParents({ root, face: face.face })
@@ -148,7 +143,8 @@ function run(argv, nowMs = Date.now()) {
       stock = []
       for (const p of dp.parents) {
         const t = texts.get(p.label)?.get(FILE)
-        if (typeof t === 'string') stock.push(...findOverLength(t, maxChars).over.map((o) => o.key))
+        if (typeof t === 'string')
+          stock.push(...findOverLength(t, maxChars).over.map((o) => o.key))
       }
     } catch (e) {
       if (!(e instanceof Undetermined)) throw e
@@ -179,14 +175,9 @@ function run(argv, nowMs = Date.now()) {
     for (const o of v.stock.slice(0, 3)) console.log(`    · 存量 L${o.line} ${o.len} 字`)
     return 0
   }
-  console.log(
-    `❌ 新增超阈登记行 ${v.fresh.length} 处 —— §1 明令"登记行只留标题 + 一句现状/出路",取证流水只进 commit message`,
-  )
-  for (const o of v.fresh)
-    console.log(`    · L${o.line} ${o.len} 字(> ${maxChars})  ${o.key.slice(0, 60)}`)
-  console.log(
-    '  出路:把叙述/取证从这一行删进提交信息,行内留"标题 + 一句现状/出路";或按 runner 现值登记的 skipEnv 具名跳门并写明理由。',
-  )
+  console.log(`❌ 新增超阈登记行 ${v.fresh.length} 处 —— §1 明令"登记行只留标题 + 一句现状/出路",取证流水只进 commit message`)
+  for (const o of v.fresh) console.log(`    · L${o.line} ${o.len} 字(> ${maxChars})  ${o.key.slice(0, 60)}`)
+  console.log('  出路:把叙述/取证从这一行删进提交信息,行内留"标题 + 一句现状/出路";或按 runner 现值登记的 skipEnv 具名跳门并写明理由。')
   return 1
 }
 
@@ -194,50 +185,23 @@ function run(argv, nowMs = Date.now()) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const t = makePassFailReporter({ onPass: () => pass++, onFail: () => fail++ })
   const LONG = `- [ ] G-901 ${'长'.repeat(500)}`
   const SHORT = '- [ ] G-902 一句现状'
   const doc = `${SHORT}\n${LONG}\n- [x] G-903 ✅(2026-10-01) ${'叙述'.repeat(400)}\n`
   const f = findOverLength(doc, 400)
-  t(
-    '未勾长行被计,已勾长行不计(§1:已勾行不进保护射程也不进本门)',
-    f.over.length === 1 && f.counts.rows === 2,
-    JSON.stringify(f.counts),
-  )
+  t('未勾长行被计,已勾长行不计(§1:已勾行不进保护射程也不进本门)', f.over.length === 1 && f.counts.rows === 2, JSON.stringify(f.counts))
   t('短行不违规', f.over[0].key.startsWith('K:'))
-  const same = judge(
-    f.over,
-    f.over.map((o) => o.key),
-    400,
-  )
+  const same = judge(f.over, f.over.map((o) => o.key), 400)
   t('存量同主键 ⇒ 不判红(改错别字不该算新增)', same.state === 'ok' && same.stock.length === 1)
-  const rewritten = judge(
-    [{ line: 9, len: 900, key: 'K:G-901' }],
-    f.over.map((o) => o.key),
-    400,
-  )
+  const rewritten = judge([{ line: 9, len: 900, key: 'K:G-901' }], f.over.map((o) => o.key), 400)
   t('存量长行被改写变更长 ⇒ 仍认领为存量', rewritten.state === 'ok')
-  const freshKey = judge(
-    [{ line: 10, len: 800, key: 'K:G-999' }],
-    f.over.map((o) => o.key),
-    400,
-  )
+  const freshKey = judge([{ line: 10, len: 800, key: 'K:G-999' }], f.over.map((o) => o.key), 400)
   t('新主键且超阈 ⇒ 判红', freshKey.state === 'blocking' && freshKey.fresh.length === 1)
   const noKey = violationKey(`- [ ] ${'叙述式待办'.repeat(90)}`)
   t('无主键行退化为整行文本身份(不许悄悄不认)', noKey.startsWith('T:'))
   t('锚点取不到 ⇒ 未判定,既不记绿也不冒红', judge(f.over, null, 400).state === 'undetermined')
-  t(
-    '阈值可上调(环境/旗标生效路径与默认档同形)',
-    findOverLength(LONG, 900).over.length === 0 && findOverLength(LONG, 400).over.length === 1,
-  )
+  t('阈值可上调(环境/旗标生效路径与默认档同形)', findOverLength(LONG, 900).over.length === 0 && findOverLength(LONG, 400).over.length === 1)
   // 面选择四臂:这一族错了,上面所有判据都白写(实测第一版就是这么把 blocking 门跑成永远只报数的)
   t('面选择:--staged ⇒ 索引档(不得落回 head)', pickFace(['--staged']).face === 'staged')
   t('面选择:默认档 = HEAD blob', pickFace([]).face === 'head')

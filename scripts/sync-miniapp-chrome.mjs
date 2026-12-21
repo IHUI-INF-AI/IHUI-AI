@@ -40,6 +40,7 @@
  *        2 = 无法判定(取不到文件、结构不认识、源头档缺失或归一后不是 #rrggbb)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments, sourceTables } from './lib/design-token-blocks.mjs'
@@ -445,8 +446,7 @@ function main() {
 
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') =>
-    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = makeEmojiResultCollector(results)
 
   const tokens = `@theme {
   /* 注释里的 --color-card: 散文不算声明 */

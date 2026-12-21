@@ -31,6 +31,7 @@
  *   node scripts/autonomy-supply.mjs --self-test
  */
 import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { makeFlagBoolLogger } from './lib/selftest-registrant.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -375,10 +376,7 @@ function apply(candidate) {
 
 function selfTest() {
   let ok = true
-  const assert = (name, cond) => {
-    if (!cond) ok = false
-    console.log(`${cond ? 'ok' : 'FAIL'} ${name}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   const a = auditTicketText('2026-12-04')
   assert('日报票题面含文档类词', a.includes('文档:'))
   assert('取号令牌是唯一出口', a.includes(`{{NEXT_ID:${ID_FAMILY}}}`))
