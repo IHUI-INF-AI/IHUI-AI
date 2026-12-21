@@ -429,7 +429,7 @@ export const CAPABILITY_DOMAINS: CapabilityDomain[] = [
       {
         id: 'cli',
         name: 'CLI 与 ACP',
-        desc: '终端里使用 AI，可嵌入编辑器',
+        desc: '自研 CLI 对标 Claude Code，ACP 嵌入 Zed / VS Code / Cursor',
         href: '/docs/manual/developer-access',
       },
       { id: 'sdk', name: 'SDK 下载', desc: '客户端 SDK 与示例代码', href: '/feature-center/sdks' },

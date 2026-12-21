@@ -19326,7 +19326,7 @@
       "content": "{platforms}개 플랫폼 전체 커버리지 · 풀스택 AI 플랫폼",
       "ctaPrimary": "지금 체험",
       "ctaSecondary": "더 알아보기",
-      "explore": "{models} LLM 연동 · 하나의 API 키로 통합 호출 · 연간 ¥18만 절약",
+      "explore": "{models} LLM 연동 · 하나의 API 키로 통합 호출",
       "miniappBtn": "WeChat 미니프로그램",
       "qrAlt": "미니프로그램 QR코드",
       "scanTip": "스캔하여 미니프로그램 체험",
