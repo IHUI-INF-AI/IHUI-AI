@@ -170,7 +170,22 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
   END IF;
 
-  -- 3) 旧钱包流水逐条映射（op_type 6 是 API 订阅配额计数，不是钱，不进智汇值流水）。
+  -- 3) 旧 API 订阅配额流水（op_type=6）先迁入独立台账，不随钱包流水丢弃。
+  IF to_regclass('public.token_flows') IS NOT NULL THEN
+    INSERT INTO api_quota_grants (
+      user_id, order_no, kind, amount, balance_after, description, created_at
+    )
+    SELECT
+      tf.user_id,
+      COALESCE(NULLIF(tf.related_order_no, ''), 'legacy-token-flow-' || tf.id::text),
+      CASE WHEN tf.quantity < 0 THEN 'revoke' ELSE 'grant' END,
+      tf.quantity, tf.balance_after, tf.remark, tf.created_at
+    FROM token_flows tf
+    WHERE tf.op_type = 6
+    ON CONFLICT (order_no, kind) DO NOTHING;
+  END IF;
+
+  -- 4) 旧钱包流水逐条映射（op_type 6 已单独入配额台账，不是钱，不进智汇值流水）。
   IF to_regclass('public.token_flows') IS NOT NULL THEN
     INSERT INTO zhihui_value_transactions (
       user_id, type, source, amount_cents, balance_after_cents, description,
@@ -202,7 +217,7 @@ BEGIN
     ON CONFLICT DO NOTHING;
   END IF;
 
-  -- 4) 旧预扣持有单并入统一持有表。
+  -- 5) 旧预扣持有单并入统一持有表。
   IF to_regclass('public.point_holds') IS NOT NULL THEN
     INSERT INTO zhihui_value_holds (
       id, user_id, source, reference_id, model_id, amount_cents,
@@ -214,7 +229,7 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
   END IF;
 
-  -- 5) 按合并后的统一时间线重算每笔流水的变更后余额（末笔 = 当前可用额）。
+  -- 6) 按合并后的统一时间线重算每笔流水的变更后余额（末笔 = 当前可用额）。
   WITH opening AS (
     SELECT a.user_id,
            (a.balance_cents
@@ -239,7 +254,7 @@ BEGIN
   FROM ordered
   WHERE t.id = ordered.id;
 
-  -- 6) 累计获得/消耗按统一流水重算（每日赠送不计入累计获得）。
+  -- 7) 累计获得/消耗按统一流水重算（每日赠送不计入累计获得）。
   UPDATE zhihui_value_accounts a
   SET total_earned_cents = COALESCE(s.earned, 0),
       total_spent_cents = COALESCE(s.spent, 0)
@@ -252,7 +267,7 @@ BEGIN
   ) s
   WHERE s.user_id = a.user_id;
 
-  -- 7) 对平后删旧表（旧名零保留）。
+  -- 8) 对平后删旧表（旧名零保留）。
   DROP TABLE IF EXISTS point_holds;
   DROP TABLE IF EXISTS point_transactions;
   DROP TABLE IF EXISTS user_points;

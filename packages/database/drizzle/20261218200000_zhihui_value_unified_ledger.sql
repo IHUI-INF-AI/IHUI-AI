@@ -82,6 +82,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS "ux_zhihui_value_holds_user_source_ref_active"
 CREATE INDEX IF NOT EXISTS "ix_zhihui_value_holds_status_expiry"
   ON "zhihui_value_holds" ("status", "expires_at");
 
+-- API 订阅配额台账：从 token_flows(op_type=6) 独立出来，配额不是钱，不进智汇值流水。
+CREATE TABLE IF NOT EXISTS "api_quota_grants" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+  "order_no" varchar(64) NOT NULL,
+  "kind" varchar(16) NOT NULL DEFAULT 'grant',
+  "amount" integer NOT NULL,
+  "balance_after" integer NOT NULL DEFAULT 0,
+  "description" varchar(255),
+  "created_at" timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "ux_api_quota_grants_order_kind" ON "api_quota_grants" ("order_no", "kind");
+CREATE INDEX IF NOT EXISTS "ix_api_quota_grants_user" ON "api_quota_grants" ("user_id");
+
 DO $zhihui$
 DECLARE
   v_mismatch bigint := 0;
@@ -257,7 +271,22 @@ BEGIN
     END IF;
   END IF;
 
-  -- 8) 对平后删旧表（旧名零保留）。
+  -- 8) 旧 API 订阅配额流水（op_type=6）先迁入独立台账，不随钱包流水丢弃。
+  IF to_regclass('public.token_flows') IS NOT NULL THEN
+    INSERT INTO api_quota_grants (
+      user_id, order_no, kind, amount, balance_after, description, created_at
+    )
+    SELECT
+      tf.user_id,
+      COALESCE(NULLIF(tf.related_order_no, ''), 'legacy-token-flow-' || tf.id::text),
+      CASE WHEN tf.quantity < 0 THEN 'revoke' ELSE 'grant' END,
+      tf.quantity, tf.balance_after, tf.remark, tf.created_at
+    FROM token_flows tf
+    WHERE tf.op_type = 6
+    ON CONFLICT (order_no, kind) DO NOTHING;
+  END IF;
+
+  -- 9) 对平后删旧表（旧名零保留）。
   DROP TABLE IF EXISTS point_holds;
   DROP TABLE IF EXISTS point_transactions;
   DROP TABLE IF EXISTS user_points;
@@ -266,18 +295,4 @@ BEGIN
   DROP TABLE IF EXISTS user_token_balance;
 END
 $zhihui$;
-
--- 9) API 订阅配额台账：从 token_flows(op_type=6) 独立出来，配额不是钱，不进智汇值流水。
-CREATE TABLE IF NOT EXISTS "api_quota_grants" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
-  "order_no" varchar(64) NOT NULL,
-  "kind" varchar(16) NOT NULL DEFAULT 'grant',
-  "amount" integer NOT NULL,
-  "balance_after" integer NOT NULL DEFAULT 0,
-  "description" varchar(255),
-  "created_at" timestamp with time zone NOT NULL DEFAULT now()
-);
-CREATE UNIQUE INDEX IF NOT EXISTS "ux_api_quota_grants_order_kind" ON "api_quota_grants" ("order_no", "kind");
-CREATE INDEX IF NOT EXISTS "ix_api_quota_grants_user" ON "api_quota_grants" ("user_id");
 -- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
