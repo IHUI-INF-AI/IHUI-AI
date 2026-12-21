@@ -15,6 +15,9 @@
  * 测试模式:vi.mock 掉 db / @ihui/database / crypto / quota(对齐 relay-billing-two-phase.test.ts)。
  * 测试文件豁免 any(mock 类型断言必需,AGENTS.md §3)。
  */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 
 const { mockDbReadSelect, mockCheckQuota, mockDecryptJSON } = vi.hoisted(() => ({
@@ -221,6 +224,56 @@ describe('selectChannelCandidates 多上游同模型路由', () => {
     setQueries([{ configId: 31 }, { configId: 66 }], [], [], [], [])
     const candidates = await selectChannelCandidates('glm-5.3-flash', undefined, undefined, 3)
     expect(candidates).toEqual([])
+  })
+
+  it('model wire 映射改写候选的 upstreamModel,非目标 provider 保持原名', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ihui-router-wire-'))
+    const file = join(dir, 'model-wire.json')
+    const prev = process.env.IHUI_RELAY_MODEL_WIRE_CONFIG
+    writeFileSync(
+      file,
+      JSON.stringify({
+        version: 1,
+        providers: { agnes: 'vendored/*' },
+        models: { 'agnes/claude-opus-4-8': 'vendor-c/model-2-preview' },
+      }),
+    )
+    process.env.IHUI_RELAY_MODEL_WIRE_CONFIG = file
+    try {
+      setQueries(
+        [{ configId: 31 }, { configId: 66 }],
+        [CONFIG_SWIFT, CONFIG_AGNES],
+        [KEY_A, KEY_C],
+        [
+          { memberId: 'm1', groupId: 'g1', keyPoolId: 'key-a', weight: 1 },
+          { memberId: 'm3', groupId: 'g1', keyPoolId: 'key-c', weight: 1 },
+        ],
+        [GROUP_G1],
+      )
+      const exact = await selectChannelCandidates('claude-opus-4-8', undefined, undefined, 3)
+      const byKey = new Map(exact.map((c) => [c.keyPoolId, c]))
+      expect(byKey.get('key-c')?.upstreamModel).toBe('vendor-c/model-2-preview')
+      expect(byKey.get('key-a')?.upstreamModel).toBe('claude-opus-4-8')
+
+      setQueries(
+        [{ configId: 31 }, { configId: 66 }],
+        [CONFIG_SWIFT, CONFIG_AGNES],
+        [KEY_A, KEY_C],
+        [
+          { memberId: 'm1', groupId: 'g1', keyPoolId: 'key-a', weight: 1 },
+          { memberId: 'm3', groupId: 'g1', keyPoolId: 'key-c', weight: 1 },
+        ],
+        [GROUP_G1],
+      )
+      const templated = await selectChannelCandidates('glm-5.3-flash', undefined, undefined, 3)
+      const byKey2 = new Map(templated.map((c) => [c.keyPoolId, c]))
+      expect(byKey2.get('key-c')?.upstreamModel).toBe('vendored/glm-5.3-flash')
+      expect(byKey2.get('key-a')?.upstreamModel).toBe('glm-5.3-flash')
+    } finally {
+      if (prev === undefined) delete process.env.IHUI_RELAY_MODEL_WIRE_CONFIG
+      else process.env.IHUI_RELAY_MODEL_WIRE_CONFIG = prev
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

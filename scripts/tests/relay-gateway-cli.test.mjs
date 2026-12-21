@@ -251,6 +251,64 @@ test('backup export / import / status 完成文件与请求闭环', async () => 
   }
 })
 
+test('model wires / model wire 调用模型映射管理接口并支持重置', async () => {
+  await withServer(
+    ({ method, url, body }) => {
+      if (method === 'PUT' && url === '/api/admin/relay/model-wire/provider') {
+        return { body: { success: true, data: { provider: body.provider, target: body.target } } }
+      }
+      if (method === 'PUT' && url === '/api/admin/relay/model-wire/model') {
+        return { body: { success: true, data: { model: body.model, target: body.target } } }
+      }
+      if (
+        method === 'GET' &&
+        url === '/api/admin/relay/model-wire?provider=relay-b&model=relay-b%2Fmodel-2'
+      ) {
+        return {
+          body: {
+            success: true,
+            data: {
+              config: {
+                version: 1,
+                providers: { 'relay-b': 'vendor-c/*' },
+                models: { 'relay-b/model-2': 'vendor-c/model-2-preview' },
+              },
+              resolution: { model: 'vendor-c/model-2-preview', source: 'model' },
+            },
+          },
+        }
+      }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const env = baseEnv(api)
+      const prov = await runCli(['model', 'wire', 'relay-b/*', 'vendor-c/*'], env)
+      assert.equal(prov.code, 0, prov.stderr)
+      assert.deepEqual(calls.at(-1).body, { provider: 'relay-b', target: 'vendor-c/*' })
+
+      const model = await runCli(
+        ['model', 'wire', 'relay-b/model-2', 'vendor-c/model-2-preview'],
+        env,
+      )
+      assert.equal(model.code, 0, model.stderr)
+      assert.deepEqual(calls.at(-1).body, {
+        model: 'relay-b/model-2',
+        target: 'vendor-c/model-2-preview',
+      })
+
+      const reset = await runCli(['model', 'wire', 'relay-b/model-2', '--reset'], env)
+      assert.equal(reset.code, 0, reset.stderr)
+      assert.deepEqual(calls.at(-1).body, { model: 'relay-b/model-2', target: null })
+      assert.match(reset.stdout, /已重置模型映射/)
+
+      const list = await runCli(['model', 'wires', 'relay-b', 'relay-b/model-2'], env)
+      assert.equal(list.code, 0, list.stderr)
+      assert.match(list.stdout, /vendor-c\/model-2-preview/)
+      assert.match(list.stdout, /来源 model/)
+    },
+  )
+})
+
 test('缺失令牌退出码 2，网关错误透传中文提示且不含令牌', async () => {
   await withServer(
     () => ({ status: 403, body: { success: false, error: '仅管理员可访问' } }),

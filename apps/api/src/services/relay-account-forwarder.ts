@@ -103,6 +103,7 @@ import { recordAccountUsage } from './relay-account-usage.js'
 import { recordModelNotFound, recordModelSuccess } from './relay-pool-model-health.js'
 import { pickProxyForAccount, reportProxyFailure, reportProxySuccess } from './relay-proxy-pool.js'
 import { resolveModelAlias } from './relay-model-catalog.js'
+import { resolveWireModel } from './relay-model-wire.js'
 import {
   getActiveMiddlewarePlugins,
   isRelayPluginMiddlewareEnabled,
@@ -2298,10 +2299,12 @@ export async function forwardToAccountPool(
       // 别名优先;其次目录快照里该端口自己的真实上游名(同一模型各端口拼法可能不同);
       // 都没有时若模型名带本平台前缀(个人号池清单的 <平台>/<上游名> 形态)则剥前缀,
       // 上游永远只认裸模型名。已登记为 workbuddy/xxx 且别名表能命中的模型走上面的 alias 分支。
-      const upstreamModel =
+      const baseUpstreamModel =
         alias?.upstreamModel ??
         upstreamModelByProvider.get(row.providerCode) ??
         stripPoolProviderPrefix(row.providerCode, rawModel)
+      const wire = resolveWireModel(row.providerCode, rawModel)
+      const upstreamModel = wire.source === 'default' ? baseUpstreamModel : wire.model
       // 插件中间件 onProvider / onAccount（2026-12-20，对标 Magpie）：账号池路径同样逐候选执行；
       // 对外账号标识只给匿名稳定 ref（安装级 SHA-256 派生前 12 位），不暴露账号 id/名称。
       let attemptReq = req

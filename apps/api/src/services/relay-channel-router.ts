@@ -36,6 +36,7 @@ import {
   aiRelayChannelGroupMembers,
 } from '@ihui/database'
 import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
+import { resolveWireModel } from './relay-model-wire.js'
 import { checkQuota } from './channel-quota-service.js'
 
 // ============================================================================
@@ -898,11 +899,14 @@ export async function selectChannelCandidates(
     const override = meta['baseUrl']
     const baseUrl =
       typeof override === 'string' && override.trim() !== '' ? override.trim() : cfg.baseUrl
+    const registeredModel = modelIdByConfig.get(cfg.id) ?? model
+    const wire = resolveWireModel(keyData.providerCode, model.trim() || registeredModel)
+    const finalUpstream = wire.source === 'default' ? registeredModel : wire.model
     return {
       baseUrl,
       configId: cfg.id,
       providerCode: keyData.providerCode,
-      upstreamModel: modelIdByConfig.get(cfg.id) ?? model,
+      upstreamModel: finalUpstream,
     }
   }
 

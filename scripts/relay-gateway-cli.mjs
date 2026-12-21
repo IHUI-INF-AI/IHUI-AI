@@ -43,7 +43,9 @@ const USAGE = `用法:
   import add <导入链接> [--key <密钥>] --yes
   gateway-key list
   gateway-key admin <id> local|any|off
-  gateway-key library <id> local|any|off`
+  gateway-key library <id> local|any|off
+  model wires [provider] [model]
+  model wire <provider/model 或 provider/*> <上游名> [--reset]`
 
 const VALUE_OPTS = new Set([
   '--api',
@@ -59,7 +61,7 @@ const VALUE_OPTS = new Set([
   '--key',
   '--link',
 ])
-const FLAG_OPTS = new Set(['--json', '--subagent', '--yes'])
+const FLAG_OPTS = new Set(['--json', '--subagent', '--yes', '--reset'])
 
 function parseArgv(argv) {
   const opts = {}
@@ -316,6 +318,66 @@ async function run(ctx, opts, pos) {
       `已更新网关 Key ${id}：${kind}=${level === 'off' ? 'off（已关闭）' : level}\n`,
     )
     return
+  }
+
+  if (cmd === 'model') {
+    if (sub === 'wires') {
+      const qs = new URLSearchParams()
+      if (rest[0]) qs.set('provider', rest[0])
+      if (rest[1]) qs.set('model', rest[1])
+      const suffix = qs.toString() ? `?${qs.toString()}` : ''
+      const data = await callApi(ctx, 'GET', `/api/admin/relay/model-wire${suffix}`)
+      if (opts.json) return printJson(data)
+      const config = data?.config || {}
+      const providers = Object.entries(config.providers || {})
+      const models = Object.entries(config.models || {})
+      if (!providers.length && !models.length) {
+        process.stdout.write('暂无模型上游名映射\n')
+      } else {
+        for (const [p, target] of providers) process.stdout.write(`provider/${p}  →  ${target}\n`)
+        for (const [m, target] of models) process.stdout.write(`${m}  →  ${target}\n`)
+      }
+      if (data?.resolution) {
+        process.stdout.write(
+          `解析 ${data.resolution.model}（来源 ${data.resolution.source}${data.resolution.providerRule ? `，规则 ${data.resolution.providerRule}` : ''}）\n`,
+        )
+      }
+      return
+    }
+    if (sub === 'wire') {
+      const [source, targetArg] = rest
+      if (!source)
+        throw new Error('用法: model wire <provider/model 或 provider/*> <上游名> [--reset]')
+      const reset = Boolean(opts.reset) || targetArg === '--reset'
+      const target = reset ? '' : targetArg
+      if (!reset && !target) throw new Error('缺少上游名（重置请加 --reset）')
+      const isProviderRule = source.includes('/') && source.endsWith('/*')
+      const isModelRule = source.includes('/') && !isProviderRule
+      const data = isModelRule
+        ? await callApi(ctx, 'PUT', '/api/admin/relay/model-wire/model', {
+            model: source,
+            target: reset ? null : target,
+          })
+        : await callApi(ctx, 'PUT', '/api/admin/relay/model-wire/provider', {
+            provider: isProviderRule ? source.slice(0, -2) : source,
+            target: reset ? null : target,
+          })
+      if (opts.json) return printJson(data)
+      if (isModelRule) {
+        process.stdout.write(
+          reset ? `已重置模型映射 ${source}\n` : `已设置模型映射 ${source} → ${target}\n`,
+        )
+      } else {
+        const provider = isProviderRule ? source.slice(0, -2) : source
+        process.stdout.write(
+          reset
+            ? `已重置 Provider 映射 ${provider}\n`
+            : `已设置 Provider 映射 ${provider} → ${target}\n`,
+        )
+      }
+      return
+    }
+    throw new Error(`未知 model 子命令: ${sub || ''}`)
   }
 
   if (cmd === 'import') {
