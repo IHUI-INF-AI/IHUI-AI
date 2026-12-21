@@ -160,6 +160,64 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'person-mimo-v2-6-flash')).toBe(0.61)
   })
 
+  it('DeepSeek V4.1 Flash 含 1017 快照后缀的渠道别名全组统一取最高 4.76，不误并 :batch', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'deepseek-v4.1-flash',
+        displayName: 'DeepSeek-V4.1-Flash',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '2.60',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'deepseek-v4.1-flash-1017',
+        displayName: 'DeepSeek: DeepSeek V4.1 Flash 1017',
+        providerCode: 'openrouter',
+        pointsMultiplier: '2.60',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'deepseek-v41-flash-1017',
+        displayName: 'DeepSeek V4.1 Flash 1017',
+        providerCode: 'cursor',
+        pointsMultiplier: '4.76',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'sn-deepseek-v4-1-flash-1017',
+        displayName: 'DeepSeek-V4.1-Flash-1017',
+        providerCode: 'raccoon',
+        pointsMultiplier: '0.25',
+        isRelayPublic: false,
+      },
+      {
+        modelId: 'person-deepseek-v4-1-flash-261017',
+        displayName: 'DeepSeek V4.1 Flash',
+        providerCode: 'doubao',
+        pointsMultiplier: '1.00',
+        isRelayPublic: false,
+      },
+      {
+        modelId: 'deepseek-v4.1-flash:batch',
+        displayName: 'DeepSeek: DeepSeek V4.1 Flash (batch)',
+        providerCode: 'openrouter',
+        pointsMultiplier: '1.00',
+        isRelayPublic: true,
+      },
+    ])
+    for (const id of [
+      'deepseek-v4.1-flash',
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v41-flash-1017',
+      'sn-deepseek-v4-1-flash-1017',
+      'person-deepseek-v4-1-flash-261017',
+      'raccoon/sn-deepseek-v4-1-flash-1017',
+    ]) {
+      expect(lookupPointsMultiplierOverride(map, id)).toBe(4.76)
+    }
+    expect(lookupPointsMultiplierOverride(map, 'deepseek-v4.1-flash:batch')).toBe(1)
+  })
+
   it('同组有公开行时不让非公开遗留 1x 抬价；无公开行的直连模型保留自身倍率', () => {
     const map = buildPointsMultiplierOverrideMap([
       {

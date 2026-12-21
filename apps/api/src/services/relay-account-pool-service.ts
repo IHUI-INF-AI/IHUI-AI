@@ -2962,7 +2962,8 @@ export async function listUserPoolModels(
         verifiedAt: verifiedAtMs,
         pointsMultiplier: resolvePointsMultiplierWithOverride(
           preset.id,
-          parsePointsMultiplierOverride(preset.pointsMultiplier),
+          lookupPointsMultiplierOverride(pointsOverrides, preset.id, preset.name) ??
+            parsePointsMultiplierOverride(preset.pointsMultiplier),
         ),
         ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
         ...(preset.inputPricePerMillion !== undefined

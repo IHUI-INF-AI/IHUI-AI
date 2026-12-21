@@ -66,6 +66,31 @@ function compactPersonalAliasKey(normalized: string): string {
 }
 
 /**
+ * 已核实为同一模型、但各渠道 model_id 写法不同的别名组（2026-12-21 立）。
+ * 只登记确认等价的发布名，不做通用日期裁剪，避免把不同快照版本（如 0731 与最新版）误合并。
+ */
+const LOGICAL_MODEL_ALIAS_COMPACT: Readonly<Record<string, string>> = {
+  deepseekv41flash: 'deepseekv41flash',
+  deepseekv41flash1017: 'deepseekv41flash',
+}
+
+function logicalAliasKeys(normalized: string): string[] {
+  const lastSegment = normalized.split('/').pop() || ''
+  const targets = new Set<string>()
+  for (const candidate of [normalized, lastSegment]) {
+    const stripped = candidate
+      .replace(/^sn-/, '')
+      .replace(/^person-/, '')
+      .replace(/-\d{6}$/, '')
+      .replace(/-\d{4}$/, '')
+    const compact = compactPointsModelKey(stripped)
+    const target = LOGICAL_MODEL_ALIAS_COMPACT[compact]
+    if (target) targets.add(target)
+  }
+  return [...targets].map((compact) => `alias:${compact}`)
+}
+
+/**
  * 由 DB 行构造覆盖表。
  *
  * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
@@ -92,6 +117,7 @@ export function buildPointsMultiplierOverrideMap(
     if (compactId) keys.push(`cid:${compactId}`)
     const aliasCompactId = compactPersonalAliasKey(raw)
     if (aliasCompactId && aliasCompactId !== compactId) keys.push(`cid:${aliasCompactId}`)
+    keys.push(...logicalAliasKeys(raw))
     const compactName = compactPointsModelKey(row.displayName || '')
     if (compactName) keys.push(`dn:${compactName}`)
     validRows.push({ row, value, keys: [...new Set(keys)] })
@@ -174,6 +200,7 @@ export function lookupPointsMultiplierOverride(
   if (compactId) candidates.push(`cid:${compactId}`)
   const aliasCompactId = compactPersonalAliasKey(normalized)
   if (aliasCompactId && aliasCompactId !== compactId) candidates.push(`cid:${aliasCompactId}`)
+  candidates.push(...logicalAliasKeys(normalized))
   const compactName = compactPointsModelKey(displayName || '')
   if (compactName) candidates.push(`dn:${compactName}`)
   for (const key of candidates) {

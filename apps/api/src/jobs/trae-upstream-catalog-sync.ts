@@ -29,6 +29,7 @@ import {
   type TraeUpstreamModelEntry,
 } from '../services/upstream-adapters/trae-upstream-catalog.js'
 import { inferPointsMultiplier } from '../services/points-multiplier.js'
+import { isPointsMultiplierLocked } from './relay-models-sync.js'
 import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js'
 
 export interface TraeUpstreamCatalogSyncStats {
@@ -200,6 +201,7 @@ export async function syncTraeUpstreamCatalog(
       id: aiModelConfigModels.id,
       modelId: aiModelConfigModels.modelId,
       pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      metadata: aiModelConfigModels.metadata,
       contextLength: aiModelConfigModels.contextLength,
       maxOutputTokens: aiModelConfigModels.maxOutputTokens,
       supportsToolCall: aiModelConfigModels.supportsToolCall,
@@ -220,8 +222,10 @@ export async function syncTraeUpstreamCatalog(
     try {
       const existing = byModel.get(entry.name.toLowerCase())
       if (existing) {
+        // 人工核定并上锁的倍率不被上游消费倍率覆盖（2026-12-21），仅继续同步上下文/工具能力。
+        const multiplierLocked = isPointsMultiplierLocked(existing.metadata)
         const changed =
-          !sameNumber(existing.pointsMultiplier, points) ||
+          (!multiplierLocked && !sameNumber(existing.pointsMultiplier, points)) ||
           !sameNumber(existing.contextLength, contextLength) ||
           !sameNumber(existing.maxOutputTokens, maxOutputTokens) ||
           existing.supportsToolCall !== entry.supportsToolCall
@@ -232,7 +236,9 @@ export async function syncTraeUpstreamCatalog(
         await db
           .update(aiModelConfigModels)
           .set({
-            ...(observed !== null ? { pointsMultiplier: points.toFixed(2) } : {}),
+            ...(observed !== null && !multiplierLocked
+              ? { pointsMultiplier: points.toFixed(2) }
+              : {}),
             ...(contextLength !== null ? { contextLength } : {}),
             ...(maxOutputTokens !== null ? { maxOutputTokens } : {}),
             supportsToolCall: entry.supportsToolCall,

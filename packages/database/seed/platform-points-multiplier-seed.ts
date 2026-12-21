@@ -429,6 +429,106 @@ const ENTRIES: PlatformMultiplierEntry[] = [
     multiplier: 20,
     note: '视频高阶档 20.00x',
   },
+
+  // ── DeepSeek V4.1 Flash：同款模型含 1017 快照后缀，全渠道统一 4.76x ──
+  // 成本 0.431957/1.583957，按输出成本×3 与零售价 4.752 定 4.76x（Cursor 公开行已为该档）。
+  // 注：:batch 分项计费行与 opencode -free 免费档不是普通按量模型，不并入本组。
+  {
+    providerCode: 'cloudflare_workers_ai',
+    modelId: '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'codearts',
+    modelId: 'deepseek-v4.1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'cursor',
+    modelId: 'deepseek-v41-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 成本基准档 4.76x，全渠道统一',
+  },
+  {
+    providerCode: 'doubao',
+    modelId: 'person-deepseek-v4-1-flash-261017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'huggingface',
+    modelId: 'deepseek-ai/deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'huggingface',
+    modelId: 'deepseek-ai/deepseek-v4.1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'opencode',
+    modelId: 'deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'deepseek-v4.1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'qwen',
+    modelId: 'deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'qwen',
+    modelId: 'vanchin/deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'raccoon',
+    modelId: 'sn-deepseek-v4-1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'siliconflow',
+    modelId: 'deepseek-ai/deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'deepseek-v4.1-flash-1017',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
+  {
+    providerCode: 'workbuddy',
+    modelId: 'deepseek-v4.1-flash',
+    multiplier: 4.76,
+    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
+  },
 ]
 
 function resultRows<T>(result: unknown): T[] {

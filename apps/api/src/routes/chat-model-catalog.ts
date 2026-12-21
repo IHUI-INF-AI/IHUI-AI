@@ -617,7 +617,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     // 2026-12-21:媒体模型按张/按次/按秒计费,不用倍率扣费。把 ai_pricing 的真实单位价
-    // 挂到平台通道上,选择器对图片行直接显示「43.2 智汇值/张」,不再显示无意义的 1x。
+    // 挂到所有通道上(同一媒体模型不论来自平台还是号池,展示与扣除口径一致)。
     try {
       const mediaPricing = await withDeadline(
         loadMediaModelPricingMap(),
@@ -625,7 +625,6 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         '媒体模型单价',
       )
       for (const route of rawRoutes) {
-        if (route.channel !== 'platform') continue
         const pricing =
           lookupMediaModelPricing(mediaPricing, route.id) ??
           lookupMediaModelPricing(mediaPricing, route.bare_model)
