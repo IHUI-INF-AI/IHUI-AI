@@ -44,6 +44,7 @@ import {
 } from '../services/relay-billing-service.js'
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
+import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
 import { callerFromHeaders } from '../utils/relay-caller-context.js'
 // 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
@@ -498,6 +499,8 @@ async function streamResponses(
     mode?: 'relay' | 'byok'
     /** 隐私脱敏会话(2026-12-20):开启时响应占位符在此还原 */
     privacySession?: PrivacyMaskSession
+    /** Magpie 用量行附加字段(请求侧 asked_effort / request_type),写入调用日志 metadata */
+    magpieUsageMeta?: Record<string, unknown>
   },
 ): Promise<void> {
   reply.hijack()
@@ -1124,6 +1127,13 @@ async function streamResponses(
         metadata: {
           stream: true,
           protocol: 'responses',
+          ...(opts.magpieUsageMeta ?? {}),
+          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
+          ...(status === 'success' &&
+          typeof upstreamUsage.prompt_tokens !== 'number' &&
+          typeof upstreamUsage.completion_tokens !== 'number'
+            ? { usage_unknown: true }
+            : {}),
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
@@ -1242,6 +1252,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       }
       const { model, input, instructions, max_output_tokens, temperature, tools, stream } =
         parsed.data
+      const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: stream === true })
 
       // 计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
@@ -1361,6 +1372,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           clientIp: request.ip,
           mode: billingMode,
           privacySession: privacySession ?? undefined,
+          magpieUsageMeta,
         })
       }
 
@@ -1496,7 +1508,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 latencyMs: latency.latencyMs,
                 status: 'error',
                 errorMessage: `AI service unavailable (${resp.status})`,
-                metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+                metadata: {
+                  protocol: 'responses',
+                  ...magpieUsageMeta,
+                  latencyTrusted: latency.latencyTrusted,
+                  ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+                },
                 providerCode: modelToProviderCode(model),
                 clientIp: request.ip,
                 httpStatus: resp.status,
@@ -1524,7 +1541,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               latencyMs: latency.latencyMs,
               status: 'error',
               errorMessage: data.error_message ?? 'AI service error',
-              metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+              metadata: {
+                protocol: 'responses',
+                ...magpieUsageMeta,
+                latencyTrusted: latency.latencyTrusted,
+                ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+              },
               providerCode: modelToProviderCode(model),
               clientIp: request.ip,
               httpStatus: finalUpstreamStatus || 502,
@@ -1628,7 +1650,17 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             totalTokens,
             latencyMs: latency.latencyMs,
             status: 'success',
-            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+            metadata: {
+              protocol: 'responses',
+              ...magpieUsageMeta,
+              upstream_status: finalUpstreamStatus || 200,
+              ...(typeof data.usage?.prompt_tokens !== 'number' &&
+              typeof data.usage?.completion_tokens !== 'number'
+                ? { usage_unknown: true }
+                : {}),
+              latencyTrusted: latency.latencyTrusted,
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            },
             providerCode: modelToProviderCode(model),
             clientIp: request.ip,
             // F-292:BYOK 只收平台费
@@ -1655,7 +1687,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             latencyMs: latency.latencyMs,
             status: 'error',
             errorMessage: (e as Error).message || 'AI service unavailable',
-            metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+            metadata: {
+              protocol: 'responses',
+              ...magpieUsageMeta,
+              latencyTrusted: latency.latencyTrusted,
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            },
             providerCode: modelToProviderCode(model),
             clientIp: request.ip,
           }).catch(() => {})

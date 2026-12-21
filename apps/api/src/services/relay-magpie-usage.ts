@@ -215,6 +215,35 @@ function metaRequestType(
   return undefined
 }
 
+/**
+ * 从网关请求体提取 Magpie 用量行四附加字段中的请求侧两项（`asked_effort` / `request_type`），
+ * 并可附带响应侧结果（`upstream_status` / `usage_unknown`）；只在有值时输出，写进调用日志 metadata。
+ */
+export function deriveGatewayUsageMetadata(
+  bodyRaw: unknown,
+  opts: { stream?: boolean; upstreamStatus?: unknown; usageUnknown?: boolean } = {},
+): Record<string, unknown> {
+  const body = asRecord(bodyRaw)
+  const probe: JsonRecord = { ...body }
+  const thinking = asRecord(body.thinking)
+  if (probe.thinking_budget === undefined && thinking.budget_tokens !== undefined) {
+    probe.thinking_budget = thinking.budget_tokens
+  }
+  if (probe.thinking_budget === undefined && thinking.budgetTokens !== undefined) {
+    probe.thinking_budget = thinking.budgetTokens
+  }
+  const out: Record<string, unknown> = {}
+  const asked = metaAskedEffort(probe)
+  if (asked) out.asked_effort = asked
+  const requestType =
+    opts.stream !== undefined ? (opts.stream ? 'stream' : 'sync') : metaRequestType(probe, undefined)
+  if (requestType) out.request_type = requestType
+  const up = opts.upstreamStatus
+  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599) out.upstream_status = up
+  if (opts.usageUnknown === true) out.usage_unknown = true
+  return out
+}
+
 export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const meta = asRecord(log.metadata)
   const time = log.createdAt instanceof Date ? log.createdAt.toISOString() : String(log.createdAt)

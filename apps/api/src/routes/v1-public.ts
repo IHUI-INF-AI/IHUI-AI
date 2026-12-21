@@ -135,6 +135,7 @@ import {
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
 import { resolveFastModePlan } from '../services/relay-fast-mode.js'
+import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
 // 插件 JS 中间件 onResponse(2026-12-20 立,对标 Magpie 网关中间件)
 import {
@@ -1127,6 +1128,8 @@ async function streamChatCompletion(
     mode?: 'relay' | 'byok'
     /** P0 模型映射元信息(审计用,记录原始模型 + 映射后模型 + 作用域) */
     modelMappingMeta?: Record<string, unknown>
+    /** Magpie 用量行附加字段(请求侧 asked_effort / request_type),写入调用日志 metadata */
+    magpieUsageMeta?: Record<string, unknown>
     /** P0 网关造血能力批次(2026-08-01):审计字段透传 */
     providerCode?: string
     clientIp?: string
@@ -1318,6 +1321,8 @@ async function streamChatCompletion(
         ...(hasOutput ? { partialBilling: true } : {}),
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
+        ...(typeof partial?.httpStatus === 'number' ? { upstream_status: partial.httpStatus } : {}),
+        ...(opts.magpieUsageMeta ?? {}),
         ...(opts.modelMappingMeta ?? {}),
         ...privacyMaskMeta(opts.privacySession),
         latencyTrusted: latency.latencyTrusted,
@@ -1573,6 +1578,14 @@ async function streamChatCompletion(
               stream: true,
               channel: fwd.channel.groupName,
               ...(hasPartialOutput ? { partialBilling: true } : {}),
+              ...(opts.magpieUsageMeta ?? {}),
+              ...(typeof stats.httpStatus === 'number' ? { upstream_status: stats.httpStatus } : {}),
+              ...(!stats.streamError &&
+              streamPromptTokens === 0 &&
+              streamCompletionTokens === 0 &&
+              (stats.upstreamCredits ?? null) === null
+                ? { usage_unknown: true }
+                : {}),
               ...(opts.modelMappingMeta ?? {}),
               ...privacyMaskMeta(opts.privacySession),
               latencyTrusted: latency.latencyTrusted,
@@ -1861,6 +1874,13 @@ async function streamChatCompletion(
         errorMessage: streamError,
         metadata: {
           stream: true,
+          ...(opts.magpieUsageMeta ?? {}),
+          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
+          ...(status !== 'error' &&
+          streamPromptTokens === 0 &&
+          streamCompletionTokens === 0
+            ? { usage_unknown: true }
+            : {}),
           ...(opts.modelMappingMeta ?? {}),
           ...privacyMaskMeta(opts.privacySession),
           latencyTrusted: latency.latencyTrusted,
@@ -2411,6 +2431,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     } = body
     // 三个输出预算字段等价:显式 maxTokens > 标准 max_tokens > OpenAI 新名 max_completion_tokens
     const maxTokens = maxTokensCamel ?? max_tokens ?? max_completion_tokens
+    // Magpie 用量行请求侧附加字段(asked_effort / request_type),供 llm_call_logs.metadata 持久化
+    const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: stream === true })
     // fast mode(2026-12-20 立,2026-12-21 扩档对标 Magpie priority/fast/ultrafast):
     // Claude → Anthropic 原生 speed:"fast" + service_tier priority;ultrafast → service_tier ultrafast。
     const fastModePlan = resolveFastModePlan({
@@ -2666,6 +2688,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         sw,
         mode,
         modelMappingMeta,
+        magpieUsageMeta,
         providerCode: modelToProviderCode(billingModel),
         clientIp: request.ip,
         // 隐私脱敏会话(2026-12-20):响应侧把占位符还原回原文
@@ -2759,6 +2782,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                 httpStatus: 200,
                 metadata: {
                   cacheHit: true,
+                  ...magpieUsageMeta,
                   ...(modelMappingMeta ?? {}),
                   latencyTrusted: latency.latencyTrusted,
                 },
@@ -2967,6 +2991,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             model: billingModel,
             prompt: promptText,
             metadata: {
+              ...magpieUsageMeta,
+              ...(channelRejection ? { upstream_status: channelRejection.status } : {}),
               ...(modelMappingMeta ?? {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               latencyTrusted: latency.latencyTrusted,
@@ -3087,6 +3113,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             model: billingModel,
             prompt: promptText,
             metadata: {
+              ...magpieUsageMeta,
               ...(modelMappingMeta ?? {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               latencyTrusted: latency.latencyTrusted,
@@ -3233,6 +3260,13 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // F-443:与流式(:metadata 带 modelMappingMeta)和缓存命中同源 —— 非流式成功流水
           // 同样落映射元信息,否则同一请求在 stream/缓存/非流式三处无法按模型对账。
           metadata: {
+            ...magpieUsageMeta,
+            ...(usedChannel
+              ? {
+                  upstream_status: resp.status,
+                  ...(rawUsage ? {} : { usage_unknown: true }),
+                }
+              : {}),
             ...(modelMappingMeta ?? {}),
             ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
             latencyTrusted: latency.latencyTrusted,
@@ -3306,7 +3340,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           status: 'error',
           errorMessage: (e as Error).message || 'AI service unavailable',
           // 本行原本不写 metadata ⇒ 只新增 latencyTrusted 一键,不得顺手带进 modelMappingMeta
-          metadata: { latencyTrusted: latency.latencyTrusted },
+          metadata: { ...magpieUsageMeta, latencyTrusted: latency.latencyTrusted },
           mode,
           providerCode: modelToProviderCode(billingModel),
           clientIp: request.ip,

@@ -60,6 +60,7 @@ import {
 import { forwardToPiProvider } from '../services/relay-pi-provider-forward.js'
 import { resolveFastModePlan } from '../services/relay-fast-mode.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
+import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
 import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarder.js'
 import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import {
@@ -229,6 +230,8 @@ async function streamAnthropicMessages(
     privacySession?: PrivacyMaskSession
     /** pi 插件 Provider（`pi/<provider>/<model>`）直转；存在时不经过 ai-service */
     piForward?: UpstreamForwardRequest
+    /** Magpie 用量行附加字段(请求侧 asked_effort / request_type),写入调用日志 metadata */
+    magpieUsageMeta?: Record<string, unknown>
   },
 ): Promise<void> {
   reply.hijack()
@@ -539,6 +542,13 @@ async function streamAnthropicMessages(
         metadata: {
           stream: true,
           protocol: 'anthropic-messages',
+          ...(opts.magpieUsageMeta ?? {}),
+          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
+          ...(status === 'success' &&
+          typeof upstreamUsage.prompt_tokens !== 'number' &&
+          typeof upstreamUsage.completion_tokens !== 'number'
+            ? { usage_unknown: true }
+            : {}),
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
@@ -621,6 +631,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const body = parsed.data as AnthropicMessagesRequest
+      const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: body.stream === true })
 
       // P0-5 网关计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
@@ -759,6 +770,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           providerCode: modelToProviderCode(body.model),
           clientIp: request.ip,
           privacySession: privacySession ?? undefined,
+          magpieUsageMeta,
           ...(body.model.startsWith('pi/')
             ? { piForward: toPiForwardRequest(modifiedOpenaiBody, body.model, true, apiKey?.userId, callerFromHeaders(request.headers)) }
             : {}),
@@ -829,6 +841,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               errorMessage: `AI service unavailable (${resp.status})`,
               metadata: {
                 protocol: 'anthropic-messages',
+                ...magpieUsageMeta,
                 latencyTrusted: latency.latencyTrusted,
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
@@ -875,6 +888,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
               errorMessage: data.error_message ?? 'AI service error',
               metadata: {
                 protocol: 'anthropic-messages',
+                ...magpieUsageMeta,
                 latencyTrusted: latency.latencyTrusted,
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
@@ -990,7 +1004,17 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             totalTokens,
             latencyMs: latency.latencyMs,
             status: 'success',
-            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+            metadata: {
+              protocol: 'anthropic-messages',
+              ...magpieUsageMeta,
+              upstream_status: resp.status,
+              ...(typeof data.usage?.prompt_tokens !== 'number' &&
+              typeof data.usage?.completion_tokens !== 'number'
+                ? { usage_unknown: true }
+                : {}),
+              latencyTrusted: latency.latencyTrusted,
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            },
             mode,
             providerCode: modelToProviderCode(body.model),
             clientIp: request.ip,
@@ -1016,7 +1040,12 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             latencyMs: latency.latencyMs,
             status: 'error',
             errorMessage: (e as Error).message || 'AI service unavailable',
-            metadata: { protocol: 'anthropic-messages', latencyTrusted: latency.latencyTrusted, ...(privacyAudit ? { privacyMasked: privacyAudit } : {}) },
+            metadata: {
+              protocol: 'anthropic-messages',
+              ...magpieUsageMeta,
+              latencyTrusted: latency.latencyTrusted,
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+            },
             mode,
             providerCode: modelToProviderCode(body.model),
             clientIp: request.ip,

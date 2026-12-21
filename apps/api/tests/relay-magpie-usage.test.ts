@@ -7,6 +7,7 @@ import {
   USAGE_CURSOR_MAX_AGE_MS,
   buildUsageSummary,
   decodeUsageCursor,
+  deriveGatewayUsageMetadata,
   encodeUsageCursor,
   filterUsageRows,
   mapCallLogToUsageRow,
@@ -222,6 +223,32 @@ describe('Magpie 用量账本纯函数', () => {
     ).toBe('cursor_expired')
     const v2 = encodeUsageCursor({ ...payload, v: 2 })
     expect(codeOf(() => decodeUsageCursor(v2))).toBe('cursor_reset')
+  })
+})
+
+describe('网关调用日志 Magpie 四附加字段写入来源', () => {
+  it('从请求体提取 asked_effort 与 request_type，并校验响应侧结果字段', () => {
+    expect(
+      deriveGatewayUsageMetadata({ reasoning_effort: 'high' }, { stream: true }),
+    ).toEqual({ asked_effort: 'high', request_type: 'stream' })
+    expect(
+      deriveGatewayUsageMetadata({ reasoning: { effort: 'low' } }, { stream: false }),
+    ).toEqual({ asked_effort: 'low', request_type: 'sync' })
+    expect(
+      deriveGatewayUsageMetadata({ thinking: { type: 'enabled', budget_tokens: 4096 } }, {}),
+    ).toEqual({ asked_effort: 'medium' })
+    expect(
+      deriveGatewayUsageMetadata({ output_config: { effort: 'xhigh' }, stream: true }, {}),
+    ).toEqual({ asked_effort: 'xhigh', request_type: 'stream' })
+    expect(
+      deriveGatewayUsageMetadata(
+        { thinking_budget: 20000 },
+        { upstreamStatus: 502, usageUnknown: true },
+      ),
+    ).toEqual({ asked_effort: 'high', upstream_status: 502, usage_unknown: true })
+    // 非 100–599 的非法上游状态不写入
+    expect(deriveGatewayUsageMetadata({}, { upstreamStatus: 999 })).toEqual({})
+    expect(deriveGatewayUsageMetadata(null)).toEqual({})
   })
 })
 
