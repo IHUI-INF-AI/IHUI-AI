@@ -62,9 +62,9 @@ function compactPointsModelKey(value: string): string {
  *
  * 2026-12-21 立:同一个逻辑模型在不同通道(平台/号池/不同上游端口)必须同倍率。
  * 做法是先按模型 id、去前缀裸名与展示名把同一模型的行并成一组,再为整组选唯一基准:
- *   · 有 WorkBuddy 行 → 以 WorkBuddy 为统一基准(它按上游 credits 给出精确倍率);
- *   · 没有 WorkBuddy 行 → 沿用调用方给出的优先顺序第一条(公开优先、最近更新)。
- * 组内所有别名都写同一个基准值,展示与扣费自然同源。
+ *   · 取组内最高倍率作为统一基准(就高不就低),避免 1x 号池通道把已按成本校准的
+ *     平台模型重新拉回亏本 1x;同组所有别名都写同一个基准值,展示与扣费自然同源;
+ *   · 同倍率时按模型名升序稳定选一个,保证结果确定。
  */
 export function buildPointsMultiplierOverrideMap(
   rows: readonly PointsMultiplierOverrideRow[],
@@ -124,18 +124,12 @@ export function buildPointsMultiplierOverrideMap(
 
   const canonicalByRoot = new Map<string, number>()
   for (const [root, list] of componentRows) {
-    const workbuddy = list.filter(
-      (item) => (item.row.providerCode || '').trim().toLowerCase() === 'workbuddy',
-    )
-    const chosen =
-      workbuddy.length > 0
-        ? [...workbuddy].sort((a, b) => {
-            if (a.value !== b.value) return a.value - b.value
-            return normalizePointsModelId(a.row.modelId).localeCompare(
-              normalizePointsModelId(b.row.modelId),
-            )
-          })[0]!
-        : list[0]!
+    const chosen = [...list].sort((a, b) => {
+      if (a.value !== b.value) return b.value - a.value
+      return normalizePointsModelId(a.row.modelId).localeCompare(
+        normalizePointsModelId(b.row.modelId),
+      )
+    })[0]!
     canonicalByRoot.set(root, chosen.value)
   }
 

@@ -15,11 +15,13 @@ const db = createDb(process.env.DATABASE_URL ?? 'postgres://postgres:postgres@lo
  * Pollinations / HuggingFace / Cloudflare / LLM7 / SwiftAPI）的目标倍率在生产库
  * 逐行校准过，但只存在于数据库。本文件把这批最终值固化进仓库，便于新环境复现与
  * 后续核对：
- * - 免费/低价档按上游真实成本折算，不再一律 1.00x；
- * - TTS 与 :batch 输出重模型已经走输入/输出分项计费，这里的 points_multiplier
- *   只作选择器展示倍率（取分项费率较高侧）；
+ * 平台所有公开渠道模型 → 统一按真实采购成本/零售价校准（2026-12-21 二次补全）：
+ * - 面向选择器/模型广场的全部 `is_relay_public=true` 启用模型，凡配置了成本或零售价，
+ *   一律补到 `max(0.10, 成本×3, 零售价)`（与 LLM_COST_MARKUP / 用户扣费口径同源），
+ *   不再只校准 Gemini 与少数可见档；
+ * - 没有成本/零售价但属于免费/向量/重排/守卫/轻量档的，按下方显式条目给低倍率；
  * - GPT Image 等按张计费的媒体模型真实价格在 ai_pricing.per_unit_price，
- *   points_multiplier 固定 1.00x 作为标准显示。
+ *   points_multiplier 固定 1.00x 作为标准显示，不参与成本自动上浮。
  *
  * 只更新全局配置（owner_uuid IS NULL）且 provider_code + model_id 精确匹配的行，
  * 可重复执行（幂等 UPDATE）。
@@ -147,7 +149,12 @@ const ENTRIES: PlatformMultiplierEntry[] = [
 
   // ── 按张计费媒体（真实单价在 ai_pricing，倍率固定标准档） ──────────────
   { providerCode: 'swiftapi', modelId: 'gpt-image-2', multiplier: 1, note: '按张 43.2 智汇值/张' },
-  { providerCode: 'swiftapi', modelId: 'gpt-image-2.5', multiplier: 1, note: '按张 43.2 智汇值/张' },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'gpt-image-2.5',
+    multiplier: 1,
+    note: '按张 43.2 智汇值/张',
+  },
   {
     providerCode: 'swiftapi_image',
     modelId: 'gpt-image-2',
@@ -184,6 +191,122 @@ const ENTRIES: PlatformMultiplierEntry[] = [
     multiplier: 1,
     note: '按张 43.2 智汇值/张',
   },
+
+  // ── 无成本/零售价但公开的轻量档：免费/向量/重排/守卫与免审模型（2026-12-21 补全） ──
+  {
+    providerCode: 'cloudflare_workers_ai',
+    modelId: '@cf/baai/bge-m3',
+    multiplier: 0.05,
+    note: 'CF 免费额度向量模型，0.05x 保底',
+  },
+  {
+    providerCode: 'cloudflare_workers_ai',
+    modelId: '@cf/qwen/qwen3-embedding-0.6b',
+    multiplier: 0.05,
+    note: 'CF 免费额度向量模型，0.05x 保底',
+  },
+  {
+    providerCode: 'groq',
+    modelId: 'meta-llama/llama-prompt-guard-2-22m',
+    multiplier: 0.05,
+    note: '守卫小模型，0.05x 保底',
+  },
+  {
+    providerCode: 'groq',
+    modelId: 'meta-llama/llama-prompt-guard-2-86m',
+    multiplier: 0.05,
+    note: '守卫小模型，0.05x 保底',
+  },
+  {
+    providerCode: 'siliconflow',
+    modelId: 'Pro/BAAI/bge-reranker-v2-m3',
+    multiplier: 0.05,
+    note: '免费重排模型，0.05x 保底',
+  },
+  {
+    providerCode: 'siliconflow',
+    modelId: 'Qwen/qwen3-embedding-8b',
+    multiplier: 0.05,
+    note: '免费向量模型，0.05x 保底',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'mistralai/mistral-nemo',
+    multiplier: 0.2,
+    note: '低价开源模型，0.20x',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+    multiplier: 0.2,
+    note: 'OpenRouter 免费档，0.20x 保底',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'openrouter/free',
+    multiplier: 0.2,
+    note: 'OpenRouter Free 自动优选，0.20x 保底',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'scaledown/extract',
+    multiplier: 0.2,
+    note: '轻量文本抽取工具，0.20x',
+  },
+  {
+    providerCode: 'openrouter',
+    modelId: 'scaledown/summarize',
+    multiplier: 0.2,
+    note: '轻量摘要工具，0.20x',
+  },
+  {
+    providerCode: 'zhipu',
+    modelId: 'glm-4-flash-250414',
+    multiplier: 0.1,
+    note: '智谱免费 Flash，0.10x 保底',
+  },
+  {
+    providerCode: 'zhipu',
+    modelId: 'glm-4.1v-thinking-flash',
+    multiplier: 0.1,
+    note: '智谱免费视觉 Flash，0.10x 保底',
+  },
+  {
+    providerCode: 'zhipu',
+    modelId: 'glm-4.5-flash',
+    multiplier: 0.1,
+    note: '智谱免费 Flash，0.10x 保底',
+  },
+  {
+    providerCode: 'zhipu',
+    modelId: 'glm-4v-flash',
+    multiplier: 0.1,
+    note: '智谱免费视觉 Flash，0.10x 保底',
+  },
+  {
+    providerCode: 'zhipu',
+    modelId: 'glm-z1-flash',
+    multiplier: 0.1,
+    note: '智谱免费推理 Flash，0.10x 保底',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'hy3',
+    multiplier: 3,
+    note: '缺采购价的高阶模型先按标准档 3.00x，避免 1x 亏本',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'hy4-preview',
+    multiplier: 3,
+    note: '缺采购价的高阶模型先按标准档 3.00x，避免 1x 亏本',
+  },
+  {
+    providerCode: 'swiftapi',
+    modelId: 'mimo-v2.5-pro',
+    multiplier: 3,
+    note: '缺采购价的高阶模型先按标准档 3.00x，避免 1x 亏本',
+  },
 ]
 
 function resultRows<T>(result: unknown): T[] {
@@ -216,11 +339,13 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
     }
   }
 
-  // Gemini 平台档按采购成本 3 倍自动校准（2026-12-21 补）：
-  // 此前 30+ 个 Gemini 模型全部残留 1.00x，输出成本最高 43.2 分/千 token，
-  // 按 1x 卖每百万输出亏 3 倍以上。与 LLM_COST_MARKUP/零售价下限同源，
-  // 取输入/输出成本×3、配置零售价、0.1 地板的最大值并向上取 2 位小数。
-  const geminiResult = await db.execute(sql`
+  // 平台公开档全量成本校准（2026-12-21 二次补全）：
+  // 此前只有 Gemini 57 条做过自动校准，库里仍有 434 个公开平台模型（OpenRouter 185、
+  // Qwen 70、HuggingFace 44、NVIDIA NIM 9、SwiftAPI 44 等）停在 1.00x，其中不少
+  // 输出成本远高于 1 分/千 token；按 1x 卖等于每百万输出倒贴。与 LLM_COST_MARKUP=3
+  // 同口径：仅上浮低于目标价的公开启用行（不降价、不动显式免费 0x、不动按张计费
+  // 的 swiftapi_image），目标 = ceil(max(0.10, 成本×3, 零售价) × 100) / 100。
+  const costCalibrationResult = await db.execute(sql`
     UPDATE ai_model_config_models m
        SET points_multiplier = CEIL(
              GREATEST(
@@ -235,18 +360,26 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
       FROM ai_model_config c
      WHERE c.id = m.config_id
        AND c.owner_uuid IS NULL
-       AND c.provider_code = 'gemini'
+       AND c.enabled = true
+       AND c.provider_code <> 'swiftapi_image'
        AND m.enabled = true
-       AND GREATEST(
-             COALESCE(m.cost_input_price_per_1k, 0),
-             COALESCE(m.cost_output_price_per_1k, 0)
-           ) > 0
+       AND m.is_relay_public = true
+       AND COALESCE(m.points_multiplier, 0) > 0
+       AND m.points_multiplier < CEIL(
+             GREATEST(
+               0.10::numeric,
+               COALESCE(m.cost_input_price_per_1k, 0) * 3,
+               COALESCE(m.cost_output_price_per_1k, 0) * 3,
+               COALESCE(m.input_price_per_1k, 0),
+               COALESCE(m.output_price_per_1k, 0)
+             ) * 100
+           ) / 100
      RETURNING m.id
   `)
-  const geminiUpdated = resultRows<{ id: number }>(geminiResult).length
+  const calibrated = resultRows<{ id: number }>(costCalibrationResult).length
 
   console.info(
-    `[platform-multiplier] 已固化 ${updated} 条平台模型倍率（目标 ${ENTRIES.length} 条），Gemini 成本校准 ${geminiUpdated} 条`,
+    `[platform-multiplier] 已固化 ${updated} 条平台模型倍率（目标 ${ENTRIES.length} 条），公开平台成本校准上浮 ${calibrated} 条`,
   )
   if (missing.length > 0) {
     console.warn(`[platform-multiplier] 未匹配到配置行：${missing.join(', ')}`)
