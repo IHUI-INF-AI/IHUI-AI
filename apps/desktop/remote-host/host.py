@@ -834,6 +834,7 @@ class CursorOverlay:
         self._scaled_key = None
         self._scaled = None
         self._scaled_hot = (0, 0)
+        self._logged_shapes: set[tuple[tuple[int, ...], tuple[int, int]]] = set()
 
     def _dib(self, hbm, w: int, h: int, bpp: int):
         # GetDIBits 对设备相关位图（光标给的是 DDB）必须带一个有效的 DC，
@@ -952,11 +953,14 @@ class CursorOverlay:
             self._scaled_key = None
             self._scaled = None
             if self._rgba is not None:
-                print(
-                    f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
-                    f" hotspot={self._hot}",
-                    flush=True,
-                )
+                shape_key = (tuple(self._rgba.shape), self._hot)
+                if shape_key not in self._logged_shapes:
+                    self._logged_shapes.add(shape_key)
+                    print(
+                        f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
+                        f" hotspot={self._hot}",
+                        flush=True,
+                    )
         cur = self._prepare(scale)
         if cur is None:
             return frame
@@ -1150,8 +1154,11 @@ class CapturePipeline:
 
         encode(first)
 
+        # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
+        # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
+        # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
+        next_tick = time.perf_counter()
         while self.running:
-            tick = time.time()
             frame = cam.grab(new_frame_only=False)
             if frame is not None:
                 last_frame = frame
@@ -1163,9 +1170,14 @@ class CapturePipeline:
                     encode(frame)
                 except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                     print(f"[host] 编码异常：{exc}", flush=True)
-            rest = interval - (time.time() - tick)
+            next_tick += interval
+            now = time.perf_counter()
+            rest = next_tick - now
             if rest > 0:
                 time.sleep(rest)
+            elif now - next_tick > interval * 2:
+                # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
+                next_tick = now
 
         try:
             ctx.close()
@@ -1194,8 +1206,8 @@ class CapturePipeline:
             except Exception:  # noqa: BLE001
                 _has_cv2 = False
             pts = 0
+            next_tick = time.perf_counter()
             while self.running:
-                tick = time.time()
                 raw = sct.grab(mon)
                 arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
                 if _has_cv2:
@@ -1227,8 +1239,8 @@ class CapturePipeline:
                                         "type": "ready",
                                         "codec": f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}",
                                         "description": avcc,
-                                        "width": w,
-                                        "height": h,
+                                        "width": out_w,
+                                        "height": out_h,
                                     }
                                 )
                                 self.sent_ready = True
@@ -1245,9 +1257,13 @@ class CapturePipeline:
                             pass
                 except Exception as exc:  # noqa: BLE001
                     print(f"[host] 编码异常：{exc}", flush=True)
-                rest = interval - (time.time() - tick)
+                next_tick += interval
+                now = time.perf_counter()
+                rest = next_tick - now
                 if rest > 0:
                     time.sleep(rest)
+                elif now - next_tick > interval * 2:
+                    next_tick = now
             try:
                 ctx.close()
             except Exception:  # noqa: BLE001
@@ -2091,7 +2107,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             # 队列空（编码慢或静态无新帧）才短睡让出事件循环；有积压帧时连续发出，
             # 不再被固定 4ms 睡眠压低推流上限（2026-12-10 帧率漂移排查）。
             if not frames:
-                await asyncio.sleep(0.004)
+                await asyncio.sleep(0.001)
 
     pump = asyncio.create_task(pump_frames())
 

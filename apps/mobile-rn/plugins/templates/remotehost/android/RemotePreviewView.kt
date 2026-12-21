@@ -32,6 +32,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.LockSupport
 
 /**
  * 手机端远控总览页的实时预览小窗（Android 原生，2026-12-21）。
@@ -363,7 +364,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         repeat(dropCount) {
           if (queue.isNotEmpty()) queue.removeFirst()
         }
-        while (queue.isNotEmpty() && !queue.peekFirst().key) {
+        while (queue.isNotEmpty() && queue.peekFirst()?.key == false) {
           queue.removeFirst()
         }
         if (queue.isEmpty()) {
@@ -470,6 +471,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       } catch (_: Throwable) {
         // 个别解码器不认这个键，忽略即可
       }
+      try {
+        // 告诉合成器这条流是 60fps，避免 120Hz 屏/动态刷新率把节奏拉花
+        surf.setFrameRate(TARGET_FPS.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+      } catch (_: Throwable) {
+        // 个别 ROM 不支持 setFrameRate，忽略
+      }
     }
     val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     codec.configure(format, surf, null, 0)
@@ -502,6 +509,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     var windowStart = SystemClock.elapsedRealtime()
     var streaming = false
     val info = MediaCodec.BufferInfo()
+    var nextPresentNs = 0L
+    val frameIntervalNs = 1_000_000_000L / TARGET_FPS
 
     fun onRendered() {
       framesInWindow += 1
@@ -536,8 +545,21 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         }
         if (outIdx < 0) break
         val render = info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
-        c.releaseOutputBuffer(outIdx, render)
-        if (render) onRendered()
+        if (render) {
+          // 网络到达天然会成簇（TCP/Cloudflare 抖动），直接 release 会在卡顿后一次性
+          // 以 90fps 抢帧再停顿；按 60Hz 固定节拍呈现，指标和观感都稳定在 60fps。
+          val now = System.nanoTime()
+          if (nextPresentNs == 0L || now - nextPresentNs > 100_000_000L) {
+            nextPresentNs = now
+          }
+          val waitNs = nextPresentNs - now
+          if (waitNs > 0) LockSupport.parkNanos(waitNs)
+          c.releaseOutputBuffer(outIdx, true)
+          nextPresentNs += frameIntervalNs
+          onRendered()
+          break
+        }
+        c.releaseOutputBuffer(outIdx, false)
       }
     }
 
