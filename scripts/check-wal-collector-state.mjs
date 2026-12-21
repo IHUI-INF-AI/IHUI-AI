@@ -29,6 +29,7 @@
 //
 // 与守门 89 的口径:本头注用「尚未接入 / 手动问责档 / 刻意不接」描述现状,不是肯定式声称。
 
+import { makeOnceSettler } from './lib/once-settler.mjs'
 import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { existsSync } from 'node:fs'
 import http from 'node:http'
@@ -295,14 +296,10 @@ export function readDeclaration({ root, face, readWorktree = readWorktreeFile, r
 /** GET 一个 URL,把"取不到"与"取到但内容为空"分成两件事。 */
 export function httpGet(url, timeoutMs = METRICS_TIMEOUT_MS, cap = METRICS_BODY_CAP) {
   return new Promise((resolve) => {
-    let settled = false
     let timer = null
-    const finish = (v) => {
-      if (settled) return
-      settled = true
+    const finish = makeOnceSettler(resolve, () => {
       if (timer) clearTimeout(timer)
-      resolve(v)
-    }
+    })
     let req
     try {
       req = http.get(url, { timeout: timeoutMs }, (res) => {

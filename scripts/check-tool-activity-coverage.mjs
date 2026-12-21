@@ -46,19 +46,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import {
-  Undetermined,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  readFaceInputsOf,
-} from './lib/face-reader.mjs'
-export const readFaceInputs = (repoRoot, face) =>
-  readFaceInputsOf(repoRoot, face, {
-    rels: inputRels(),
-    requiredRels: REQUIRED_RELS,
-    faceText: FACE_TXT,
-  })
+import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { makeReadFaceInputs } from './lib/face-inputs.mjs'
+export const readFaceInputs = makeReadFaceInputs(inputRels, () => REQUIRED_RELS, () => FACE_TXT)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOOL_DISPLAY_REL = 'packages/shared/src/chat/tool-display.ts'

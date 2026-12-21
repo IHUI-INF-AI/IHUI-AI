@@ -19,10 +19,7 @@ const TOKEN = process.env.AI_CALLBACK_SECRET
 const ADMIN_ID = '30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
 const TENANT = 'cfe95955-7402-4d12-97ed-4ca9531f1da6'
 
-function assert(cond, msg) {
-  if (!cond) throw new Error('断言失败: ' + msg)
-  console.log('  ✓ ' + msg)
-}
+import { assertE2e as assert } from '../../../scripts/lib/e2e-assert.mjs'
 
 const sql = postgres(process.env.DATABASE_URL, { max: 1 })
 const deptId = '11111111-1111-4111-8111-111111111111'

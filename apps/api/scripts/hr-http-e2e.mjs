@@ -12,10 +12,7 @@ import { buildServer } from '../src/server.ts'
 
 const ADMIN_USER_ID = '30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
 
-function assert(cond, msg) {
-  if (!cond) throw new Error('断言失败: ' + msg)
-  console.log('  ✓ ' + msg)
-}
+import { assertE2e as assert } from '../../../scripts/lib/e2e-assert.mjs'
 
 /** 从响应里取业务数据(统一响应包装 {code, data}) */
 function unwrap(res) {
