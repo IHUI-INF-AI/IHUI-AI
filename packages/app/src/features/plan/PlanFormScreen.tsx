@@ -6,13 +6,12 @@ import { FONT_WEIGHTS, ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
-import type { PlanPriority, PlanStepStatus, makeStepListHandlers } from '@ihui/shared/plan'
+import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
 import {
   PLAN_PRIORITY_OPTIONS,
   PLAN_STEP_STATUS_OPTIONS,
   addStepToList,
-  moveStepInList,
-  removeStepFromList,
+  makeStepListHandlers,
   updateStepInList,
 } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'

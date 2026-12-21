@@ -30,6 +30,8 @@ export type DesktopBrowserActionType =
   | 'click'
   | 'type'
   | 'extract_dom'
+  | 'extract_data'
+  | 'fill_form'
   | 'scroll'
   | 'wait_for_element'
   | 'screenshot'
