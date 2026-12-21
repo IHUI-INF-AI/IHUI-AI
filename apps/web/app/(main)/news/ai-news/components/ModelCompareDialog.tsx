@@ -12,13 +12,13 @@ import {
   CHART_GREEN,
   CHART_PINK,
   CHART_PURPLE,
-  TYPE_STEPS,
 } from '@ihui/design-tokens'
 import { CloseButton } from '@ihui/ui-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { parseNumeric } from './text-utils'
 import { PriceChart } from './PriceChart'
+import { CapabilityMatrix } from './CapabilityRadar'
 
 interface Props {
   entries: LeaderboardEntry[]
@@ -27,109 +27,6 @@ interface Props {
 }
 
 const RADAR_COLORS = [CHART_BLUE, CHART_ORANGE, CHART_GREEN, CHART_PURPLE, CHART_PINK]
-const RADAR_LABELS = [
-  { key: 'coding', labelKey: 'radarCoding' },
-  { key: 'math', labelKey: 'radarMath' },
-  { key: 'reasoning', labelKey: 'radarReasoning' },
-  { key: 'creative', labelKey: 'radarCreative' },
-  { key: 'chinese', labelKey: 'radarChinese' },
-] as const
-
-/** 多模型能力雷达叠加图(5 维,不同颜色叠加) */
-function MultiRadar({ entries }: { entries: LeaderboardEntry[] }) {
-  const t = useTranslations('aiNews')
-  const size = 220
-  const cx = size / 2
-  const cy = size / 2
-  const radius = size / 2 - 28
-  const angleStep = (Math.PI * 2) / RADAR_LABELS.length
-  const startAngle = -Math.PI / 2
-  const gridLevels = [0.2, 0.4, 0.6, 0.8, 1.0]
-  const models = entries.filter((e) => e.capabilities)
-
-  if (models.length === 0) return null
-
-  return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      className="w-full max-w-[220px]"
-      preserveAspectRatio="xMidYMid meet"
-    >
-      {gridLevels.map((level, idx) => {
-        const pts = RADAR_LABELS.map((_, i) => {
-          const angle = startAngle + i * angleStep
-          return `${cx + Math.cos(angle) * radius * level},${cy + Math.sin(angle) * radius * level}`
-        }).join(' ')
-        return (
-          <polygon
-            key={idx}
-            points={pts}
-            fill="none"
-            className="stroke-muted"
-            strokeWidth={0.5}
-            opacity={0.4}
-          />
-        )
-      })}
-      {RADAR_LABELS.map((_, i) => {
-        const angle = startAngle + i * angleStep
-        return (
-          <line
-            key={i}
-            x1={cx}
-            y1={cy}
-            x2={cx + Math.cos(angle) * radius}
-            y2={cy + Math.sin(angle) * radius}
-            className="stroke-muted"
-            strokeWidth={0.5}
-            opacity={0.4}
-          />
-        )
-      })}
-      {models.map((entry, mi) => {
-        const caps = entry.capabilities!
-        const pts = RADAR_LABELS.map((l, i) => {
-          const val = caps[l.key] / 100
-          const angle = startAngle + i * angleStep
-          return `${cx + Math.cos(angle) * radius * val},${cy + Math.sin(angle) * radius * val}`
-        }).join(' ')
-        const color = RADAR_COLORS[mi % RADAR_COLORS.length]
-        return (
-          <polygon
-            key={entry.id}
-            points={pts}
-            fill={color}
-            fillOpacity={0.12}
-            stroke={color}
-            strokeWidth={1.5}
-          />
-        )
-      })}
-      {RADAR_LABELS.map((l, i) => {
-        const angle = startAngle + i * angleStep
-        const labelR = radius + 14
-        const x = cx + Math.cos(angle) * labelR
-        const y = cy + Math.sin(angle) * labelR
-        const anchor =
-          Math.abs(Math.cos(angle)) < 0.1 ? 'middle' : Math.cos(angle) > 0 ? 'start' : 'end'
-        return (
-          <text
-            key={i}
-            x={x}
-            y={y}
-            textAnchor={anchor}
-            dominantBaseline="middle"
-            className="fill-muted-foreground"
-            fontSize={TYPE_STEPS.badge.size}
-            fontWeight={500}
-          >
-            {t(l.labelKey)}
-          </text>
-        )
-      })}
-    </svg>
-  )
-}
 
 /** 层栈 id(见 @/lib/overlay-stack):本弹窗的 Esc 只在栈顶时被消费 */
 const MODEL_COMPARE_OVERLAY_ID = 'ai-news-model-compare-dialog'
@@ -281,8 +178,16 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
             <h4 className="mb-2 text-label font-semibold text-muted-foreground">
               {t('compare.capabilityOverlay')}
             </h4>
-            <div className="flex flex-wrap items-center gap-4">
-              <MultiRadar entries={entries} />
+            <div className="flex flex-wrap items-start gap-4">
+              <CapabilityMatrix
+                size={420}
+                series={capsModels.map((e, i) => ({
+                  id: e.id,
+                  label: e.modelName,
+                  color: RADAR_COLORS[i % RADAR_COLORS.length],
+                  capabilities: e.capabilities!,
+                }))}
+              />
               <div className="flex flex-col gap-1">
                 {capsModels.map((e, i) => (
                   <div key={e.id} className="flex items-center gap-1.5 text-label">

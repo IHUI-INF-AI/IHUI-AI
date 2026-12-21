@@ -11032,7 +11032,7 @@
       "reasoning": "Reasoning",
       "creative": "Creative",
       "chinese": "Chinese"
-    },
+    ,"matrixLabel":"Capability Matrix","overall":"Overall score"},
     "leaderboardInsights": {
       "sliceBarLabel": "Insight slices",
       "showing": "Showing {visible} · {total} models site-wide",

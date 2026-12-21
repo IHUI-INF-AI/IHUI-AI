@@ -11062,7 +11062,7 @@
       "reasoning": "推論",
       "creative": "創造性",
       "chinese": "中国語"
-    },
+    ,"matrixLabel":"5軸能力マトリクス","overall":"総合スコア"},
     "leaderboardInsights": {
       "sliceBarLabel": "インサイトスライス",
       "showing": "表示中 {visible} 件 · 全サイト {total} モデル",

@@ -11027,7 +11027,7 @@
       "reasoning": "推理",
       "creative": "創意",
       "chinese": "中文"
-    },
+    ,"matrixLabel":"五維能力矩陣","overall":"綜合戰力"},
     "leaderboardInsights": {
       "sliceBarLabel": "情報切片",
       "showing": "目前展示 {visible} 條 · 全站 {total} 個模型",

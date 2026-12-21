@@ -247,8 +247,8 @@ export function NewsModelDeskView({
           <h2 className="text-title-5 font-semibold">{t('capabilityTitle')}</h2>
           <p className="mt-1 text-size-caption text-muted-foreground">{t('capabilityDesc')}</p>
           {entry.capabilities ? (
-            <div className="mt-2 flex justify-center">
-              <CapabilityRadar capabilities={entry.capabilities} size={220} />
+            <div className="mt-3">
+              <CapabilityRadar capabilities={entry.capabilities} size={460} />
             </div>
           ) : (
             <p className="mt-6 rounded-xl bg-muted/60 p-4 text-center text-body-sm text-muted-foreground">
