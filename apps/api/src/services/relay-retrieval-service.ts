@@ -10,17 +10,20 @@
 import { estimateTextTokens } from '../utils/token-estimate.js'
 import { forwardToChannel, type UpstreamForwardRequest } from './relay-upstream-forwarder.js'
 import type { RelayMiddlewareCaller } from './relay-plugin-middleware.js'
+import { detectDecisionModel } from './relay-decision-models.js'
 
 export type RetrievalKind = 'embedding' | 'rerank'
-export type ModelsKindFilter = 'chat' | 'embedding' | 'rerank' | 'retrieval' | 'all'
+export type ModelsKindFilter = 'chat' | 'embedding' | 'rerank' | 'retrieval' | 'decision' | 'all'
 
-/** /v1/models?kind= 的目录过滤口径（默认 chat 目录不出现检索模型）。 */
+/** /v1/models?kind= 的目录过滤口径（默认 chat 目录不出现检索/决策模型）。 */
 export function modelMatchesKindFilter(id: string, kindFilter: ModelsKindFilter): boolean {
-  const kind = detectRetrievalKind(id)
+  const decision = detectDecisionModel(id)
+  const kind = decision ? null : detectRetrievalKind(id)
+  if (kindFilter === 'decision') return decision
   if (kindFilter === 'embedding') return kind === 'embedding'
   if (kindFilter === 'rerank') return kind === 'rerank'
   if (kindFilter === 'retrieval') return kind !== null
-  if (kindFilter === 'chat') return kind === null
+  if (kindFilter === 'chat') return kind === null && !decision
   return true
 }
 

@@ -55,7 +55,7 @@ import {
 } from '../plugins/api-key-auth.js'
 import { requireCapability } from '../utils/capability-guard.js'
 import { error, success } from '../utils/response.js'
-import { coerceUsageTokenCount as safeInt, estimateTextTokens } from '../utils/token-estimate.js'
+import { estimateTextTokens } from '../utils/token-estimate.js'
 import {
   deriveModelSpec,
   modelSpecToWire,
@@ -130,7 +130,6 @@ import {
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
-  privacyMaskMeta,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
@@ -157,6 +156,7 @@ import {
   modelMatchesKindFilter,
   type ModelsKindFilter,
 } from '../services/relay-retrieval-service.js'
+import { detectDecisionModel } from '../services/relay-decision-models.js'
 // 文件上传安全校验(CWE-434 防护:magic number + 扩展名白名单 + 大小限制)
 import {
   validateUploadFile,
@@ -482,7 +482,12 @@ async function fetchModels(
 }> {
   const now = Date.now()
   const includeChat = kindFilter === 'chat' || kindFilter === 'all'
-  const includeRetrieval = kindFilter !== 'chat'
+  const includeRetrieval =
+    kindFilter === 'retrieval' ||
+    kindFilter === 'embedding' ||
+    kindFilter === 'rerank' ||
+    kindFilter === 'all'
+  const includeDecision = kindFilter === 'decision' || kindFilter === 'all'
   // F-445:缓存按调用者分键(匿名归 '__public__'),避免 A 的私有 BYOK 模型
   // 经单键全局缓存泄漏给 B,或 BYOK 用户看不到自己的模型。
   // 2026-11-17:附带不可用清单是**另一种形状的响应**,必须单独占一个缓存键,
@@ -525,7 +530,7 @@ async function fetchModels(
               ),
             )
             .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
-        ).filter((row) => detectRetrievalKind(row.id) === null)
+        ).filter((row) => detectRetrievalKind(row.id) === null && !detectDecisionModel(row.id))
       : []
     const retrievalRows = includeRetrieval
       ? (
@@ -561,8 +566,37 @@ async function fetchModels(
         })
       : []
 
+    const decisionRows = includeDecision
+      ? (
+          await dbRead
+            .select({
+              id: aiModelConfigModels.modelId,
+              relayDisplayName: aiModelConfigModels.relayDisplayName,
+              displayName: aiModelConfigModels.displayName,
+              sortOrder: aiModelConfigModels.relaySortOrder,
+              providerCode: aiModelConfig.providerCode,
+              configName: aiModelConfig.name,
+              baseUrl: aiModelConfig.baseUrl,
+            })
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(
+              and(
+                eq(aiModelConfigModels.isRelayPublic, true),
+                eq(aiModelConfigModels.enabled, true),
+                eq(aiModelConfig.enabled, true),
+                isNull(aiModelConfig.ownerUuid),
+                eq(aiModelConfigModels.lastTestStatus, 'PASS'),
+                sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
+                sql`${aiModelConfigModels.modelId} ~* '(decision|decider|doubao-seed-2-1-lite)'`,
+              ),
+            )
+            .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
+        ).filter((row) => detectDecisionModel(row.id))
+      : []
+
     // BYOK 平台模式(2026-07-30):鉴权用户额外查其私有 BYOK 配置下的 models,
-    // 合并到返回结果,owned_by 标记为 'byok'(用户用自己的 key 调用,平台零手续费)
+    // 合并到返回结果,owned_by 标记为 'byok'(用户用自己的 key 调用,平台只收抽成)
     let byokModels: Array<{
       id: string
       providerCode: string
@@ -593,19 +627,24 @@ async function fetchModels(
       }
     }
 
-    if (!includeChat && retrievalRows.length === 0) {
+    if (!includeChat && retrievalRows.length === 0 && decisionRows.length === 0) {
       const empty: V1ModelsResponse = { object: 'list', data: [] }
       modelsCache.set(cacheKey, { data: empty, fetchedAt: now })
       return { body: empty, source: 'db' }
     }
 
-    if (dbModels.length > 0 || byokModels.length > 0 || retrievalRows.length > 0) {
+    if (
+      dbModels.length > 0 ||
+      byokModels.length > 0 ||
+      retrievalRows.length > 0 ||
+      decisionRows.length > 0
+    ) {
       // P0 修复:DB 路径只上架 provider 实际可用的平台模型;
       // 硬不可用(down/not_configured/受限态 402·401·403·429)剔除。
       // 仅在存在上架平台模型时拉取一次 ai-service 可用性;
       // 缓存命中 / live / 仅 BYOK 路径不打额外上游。
       let health: ProviderHealthSnapshot = { providers: new Map(), known: false }
-      if (dbModels.length > 0 || retrievalRows.length > 0) {
+      if (dbModels.length > 0 || retrievalRows.length > 0 || decisionRows.length > 0) {
         try {
           health = await fetchProviderHealth()
         } catch {
@@ -687,6 +726,24 @@ async function fetchModels(
             }
           }),
       )
+      const decisionList = await Promise.all(
+        decisionRows
+          .filter(
+            (m) => !(health.known && isProviderHardUnavailable(m.providerCode, health.providers)),
+          )
+          .map(async (m) => {
+            const availability = resolveProviderAvailability(m.providerCode, health)
+            return {
+              id: toLiteLLMModelId(m.id, m.providerCode, m.baseUrl),
+              object: 'model' as const,
+              created: Math.floor(now / 1000),
+              owned_by: m.providerCode || m.configName || 'ihui',
+              ...(availability === 'unknown' ? {} : { available: availability === 'available' }),
+              kind: 'decision',
+              capabilities: ['decision'],
+            }
+          }),
+      )
       // 官方名归一兜底(2026-09-13 立):同一模型(大小写不敏感)目录只允许出现一条,
       // relaySortOrder 升序在前者优先,防 DB 存量大小写重复导致目录双条目。
       // 2026-12-06 补:去重键按"裸名"比 —— 同一模型挂在不同渠道下会以
@@ -695,7 +752,7 @@ async function fetchModels(
       const seenModelIds = new Set<string>()
       // 2026-12-06:组内先让"不带 openrouter/ 前缀"的形态排前面 —— 同名的两条都能调通时,
       // 客户端应该拿到更短的那个 id(裸名一致性好,也不会被误当成另一个模型)。
-      const orderedRelayList = [...relayList, ...retrievalList].sort((a, b) => {
+      const orderedRelayList = [...relayList, ...retrievalList, ...decisionList].sort((a, b) => {
         const pa = a.id.startsWith('openrouter/') ? 1 : 0
         const pb = b.id.startsWith('openrouter/') ? 1 : 0
         return pa - pb
@@ -746,6 +803,8 @@ async function fetchModels(
             )
             .limit(200)
           for (const row of rows) {
+            // 决策模型只在 ?kind=decision|all 出现，不混入普通模型的不可用清单。
+            if (detectDecisionModel(row.id)) continue
             const explain = explainModelAvailability({
               enabled: row.enabled,
               configEnabled: row.configEnabled,
@@ -812,14 +871,19 @@ async function fetchModels(
               (typeof mo.manufacturer === 'string' && mo.manufacturer) ||
               'ihui'
             const created = typeof mo.created === 'number' ? mo.created : Math.floor(now / 1000)
-            const retrievalKind = detectRetrievalKind(id)
+            const retrievalKind = detectDecisionModel(id) ? null : detectRetrievalKind(id)
+            const decisionKind = detectDecisionModel(id)
             return {
               id,
               object: 'model' as const,
               created,
               owned_by: ownedBy,
               available: true,
-              ...(retrievalKind ? { kind: retrievalKind, capabilities: [retrievalKind] } : {}),
+              ...(decisionKind
+                ? { kind: 'decision', capabilities: ['decision'] }
+                : retrievalKind
+                  ? { kind: retrievalKind, capabilities: [retrievalKind] }
+                  : {}),
             }
           })
           .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
@@ -840,11 +904,16 @@ async function fetchModels(
   const fallbackData = FALLBACK_MODELS.data
     .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
     .map((m) => {
-      const retrievalKind = detectRetrievalKind(m.id)
+      const retrievalKind = detectDecisionModel(m.id) ? null : detectRetrievalKind(m.id)
+      const decisionKind = detectDecisionModel(m.id)
       return {
         ...m,
         available: true,
-        ...(retrievalKind ? { kind: retrievalKind, capabilities: [retrievalKind] } : {}),
+        ...(decisionKind
+          ? { kind: 'decision', capabilities: ['decision'] }
+          : retrievalKind
+            ? { kind: retrievalKind, capabilities: [retrievalKind] }
+            : {}),
       }
     })
   return {
@@ -1030,7 +1099,7 @@ async function streamChatCompletion(
     promptText?: string
     /** 格②(2026-09-26):由 handler 起表后传入的单调钟(替代原墙钟 epoch startTime) */
     sw: Stopwatch
-    /** 计费模式:'relay'=网关(默认) | 'byok'=自带密钥(平台零手续费) */
+    /** 计费模式:'relay'=网关(默认) | 'byok'=BYOK(平台只收抽成) */
     mode?: 'relay' | 'byok'
     /** P0 模型映射元信息(审计用,记录原始模型 + 映射后模型 + 作用域) */
     modelMappingMeta?: Record<string, unknown>
@@ -1157,7 +1226,10 @@ async function streamChatCompletion(
   const privacyStream = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
+  const privacyMeta = (): Record<string, unknown> => {
+    const s = privacyMaskSummary(opts.privacySession)
+    return s ? { privacyMasked: s } : {}
+  }
   const pushPrivacyText = (text: string): string =>
     privacyStream ? privacyStream.content.push(text) : text
   const flushPrivacyStream = (): void => {
@@ -2443,7 +2515,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     }
 
     // BYOK 平台模式(2026-07-30):若用户对该 model 有私有 ai_model_config,走 BYOK 计费分支
-    // mode='byok' 时 recordCall 平台手续费恒为 0,不扣大厂成本
+    // mode='byok' 时 recordCall 只扣 platformFeeCents(上游原价 × 抽成率),不扣大厂成本
     let mode: 'relay' | 'byok' = 'relay'
     if (apiKey?.userId) {
       try {
@@ -2512,7 +2584,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
     // 两段式计费第一阶段(2026-09-12 立):预扣预估用量(封顶当前余额),
     // recordCall 收到凭证后自动结算(多退少补),敞口上限 = 单次预扣额。
-    // 仅 relay 模式预扣;BYOK 零手续费且不预扣;无限额度 Key preDeductQuota 返回 null。
+    // 仅 relay 模式预扣;BYOK 只抽成不预扣;无限额度 Key preDeductQuota 返回 null。
     // 用户级并发限制(H,2026-09-16 立):同一用户挂起请求数超上限直接 429
     // (进程内计数,单实例正确;多实例需迁 Redis——见 user-concurrency-service)。
     // 释放挂在 reply.raw 'close'(正常完成与客户端断开都触发),防漏释放。
@@ -2771,7 +2843,10 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         // api→ai-service→api 的循环,带 tools 时实测要挂满 api 侧 60s 才 503。
         // 这里就地如实返回号池原因,不再兜底。
         const loopbackFam = mode === 'relay' ? relayLoopbackFamily(resolvedModel) : null
-        if (!loopbackFam && (isAccountPoolOnly(request.headers) || isNoAiFallback(request.headers))) {
+        if (
+          !loopbackFam &&
+          (isAccountPoolOnly(request.headers) || isNoAiFallback(request.headers))
+        ) {
           return reply
             .status(502)
             .send(error(502, relayNoUpstreamMessage(poolFailure ?? '', 'admin 账号池')))
@@ -3020,6 +3095,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const cacheTokens = parseCacheTokens(data.usage)
       // P0-5 防御:ai-service 偶发把 usage 序列化为 '***' 字符串(LLMMetrics 中间件脱敏),
       // 此时按字符数估算(1 token ≈ 4 字符,中英文混合),避免 recordCall 写库失败。
+      const safeInt = (v: unknown, fallbackChars: number): number => {
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
+        if (typeof v === 'string') {
+          const n = Number(v)
+          if (Number.isFinite(n) && n >= 0) return Math.floor(n)
+          return Math.max(1, Math.ceil(fallbackChars / 4))
+        }
+        return Math.max(1, Math.ceil(fallbackChars / 4))
+      }
       const safePrompt = safeInt(promptTokens, promptText.length)
       const safeCompletion = safeInt(completionTokens, (data.content ?? '').length)
       const safeTotal = safeInt(totalTokens, promptText.length + (data.content ?? '').length)
@@ -3287,9 +3371,12 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         kindFilter !== 'embedding' &&
         kindFilter !== 'rerank' &&
         kindFilter !== 'retrieval' &&
+        kindFilter !== 'decision' &&
         kindFilter !== 'all'
       ) {
-        return reply.status(400).send(error(400, 'kind 只支持 chat/embedding/rerank/retrieval/all'))
+        return reply
+          .status(400)
+          .send(error(400, 'kind 只支持 chat/embedding/rerank/retrieval/decision/all'))
       }
       const { body, source } = await fetchModels(apiKey?.userId, includeUnavailable, kindFilter)
       reply.header('X-Model-Source', source)
