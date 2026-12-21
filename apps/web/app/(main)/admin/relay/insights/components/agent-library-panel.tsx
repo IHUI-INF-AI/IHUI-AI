@@ -21,6 +21,7 @@ import { AgentLibraryMarket } from './agent-library-market'
 import { AgentLibraryMcp } from './agent-library-mcp'
 import { AgentLibrarySkillSync } from './agent-library-skill-sync'
 import { AgentLibrarySkills } from './agent-library-skills'
+import { AgentLibraryPluginsCheck } from './agent-library-plugins-check'
 import { AgentLibrarySubagents } from './agent-library-subagents'
 import {
   LIBRARY_QUERY_KEY,
@@ -123,6 +124,7 @@ export function AgentLibraryPanel() {
             <AgentLibraryInstructions status={status} onSaved={() => undefined} />
             <AgentLibraryMcp status={status} onSaved={() => undefined} />
             <AgentLibrarySkills status={status} onSaved={() => undefined} />
+            <AgentLibraryPluginsCheck status={status} />
             <AgentLibrarySkillSync status={status} />
             <AgentLibrarySubagents status={status} onSaved={() => undefined} />
             <AgentLibraryKeys status={status} />
