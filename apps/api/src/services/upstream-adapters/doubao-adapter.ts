@@ -59,6 +59,7 @@ import type {
 import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isAuthFailureBy } from './auth-failure.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
@@ -142,14 +143,14 @@ const DOUBAO_AUTH_CODES = new Set([710012001, 712012001])
 
 /** 鉴权失效类响应文案标记(通用形态;无豆包专有实证码) */
 const AUTH_BODY_MARKERS = [
-  'unauthorized',
-  'invalid token',
-  'token expired',
-  'token has expired',
-  '未登录',
-  '请先登录',
-  '登录已过期',
-  '重新登录',
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.invalidToken,
+  AUTH_BODY_TEXT.tokenExpired,
+  AUTH_BODY_TEXT.tokenHasExpired,
+  AUTH_BODY_TEXT.zhNotLoggedIn,
+  AUTH_BODY_TEXT.zhLoginFirst,
+  AUTH_BODY_TEXT.zhLoginExpired,
+  AUTH_BODY_TEXT.zhRelogin,
 ]
 
 // =============================================================================

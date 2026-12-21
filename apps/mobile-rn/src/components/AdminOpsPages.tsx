@@ -4,6 +4,7 @@
 
 /** 运维/系统类后台页原生实现：任务详情、IM 渠道、定向通知、角色用户、IP 信誉、登录日志、税务会话、站点地图、无权限页。 */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { NOTIFICATION_MESSAGE_TYPES } from '@ihui/types'
 import { apiJson } from './admin-api-json.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -443,7 +444,7 @@ const NOTIFY_CHANNELS = [
   { value: 'sms', label: '短信' },
 ] as const
 
-const NOTIFY_MSG_TYPES = ['system', 'order', 'project', 'comment', 'mention', 'follow'] as const
+const NOTIFY_MSG_TYPES = NOTIFICATION_MESSAGE_TYPES
 
 export function AdminNotificationDispatch({ colorScheme }: AdminPageProps) {
   const { tk, card } = useAdminUi(colorScheme)

@@ -20,8 +20,9 @@
 import { sleep } from '@ihui/shared/utils/async'
 import { parquetReadObjects } from 'hyparquet'
 import { fetch as undiciFetch, ProxyAgent, type RequestInit as UndiciRequestInit } from 'undici'
-import type {
-  AiWorldAuthoritativeLeaderboard,
+import {
+  AI_WORLD_LEADERBOARD_SOURCE_IDS,
+  type AiWorldAuthoritativeLeaderboard,
   AiWorldLeaderboardAaBenchmark,
   AiWorldLeaderboardAaRow,
   AiWorldLeaderboardBoard,
@@ -33,7 +34,7 @@ import type {
   AiWorldLeaderboardOverallRow,
   AiWorldLeaderboardRefresh,
   AiWorldLeaderboardSource,
-  AiWorldLeaderboardSourceId,
+  type AiWorldLeaderboardSourceId,
 } from '@ihui/types'
 import { logger } from '../utils/logger.js'
 
@@ -968,17 +969,7 @@ function buildAaVariantsBoard(models: AaRawModel[], asOf: string): AiWorldLeader
   }
 }
 
-const ALL_SOURCE_ORDER: AiWorldLeaderboardSourceId[] = [
-  'aa',
-  'lmarena',
-  'openrouter',
-  'helm',
-  'opencompass',
-  'superclue',
-  'livebench',
-  'swebench',
-  'epoch',
-]
+const ALL_SOURCE_ORDER: readonly AiWorldLeaderboardSourceId[] = AI_WORLD_LEADERBOARD_SOURCE_IDS
 
 /** 主榜门槛：覆盖至少 5 家官方榜；覆盖不足 5 家的进长尾参考。 */
 const OVERALL_MAIN_COVERAGE = 5

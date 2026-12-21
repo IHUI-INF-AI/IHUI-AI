@@ -53,6 +53,7 @@ import type {
 } from '../relay-upstream-adapters.js'
 import type { TokenRefreshResult } from '../relay-upstream-adapters.js'
 import { isCreditFailure } from './failure-classify.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 const CHAT_ORIGIN = 'https://agentn.us.api5.cursor.sh'
 const CHAT_PATH = '/agent.v1.AgentService/Run'
@@ -304,9 +305,7 @@ function jwtExpiry(token: string): Date | null {
   if (!payload) return null
   try {
     const obj = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { exp?: unknown }
-    return typeof obj.exp === 'number' && Number.isFinite(obj.exp)
-      ? new Date(obj.exp * 1000)
-      : null
+    return typeof obj.exp === 'number' && Number.isFinite(obj.exp) ? new Date(obj.exp * 1000) : null
   } catch {
     return null
   }
@@ -529,10 +528,7 @@ async function* streamCursorRun(
     })
   } catch (e) {
     client.close()
-    throw new CursorUpstreamError(
-      `cursor 建流失败: ${errorMessage(e)}`,
-      0,
-    )
+    throw new CursorUpstreamError(`cursor 建流失败: ${errorMessage(e)}`, 0)
   }
 
   let httpStatus = 0
@@ -929,12 +925,12 @@ async function listModelsDetailed(
 // =============================================================================
 
 const AUTH_BODY_MARKERS = [
-  'unauthenticated',
-  'permission_denied',
-  'unauthorized',
-  'authentication failed',
-  'token expired',
-  'invalid token',
+  AUTH_BODY_TEXT.unauthenticated,
+  AUTH_BODY_TEXT.permissionDenied,
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.tokenExpired,
+  AUTH_BODY_TEXT.invalidToken,
 ]
 
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
@@ -1019,7 +1015,9 @@ export const cursorAdapter: RelayUpstreamAdapter = {
               // finish_reason='tool_calls',不能再补一帧 'stop' 把它覆盖掉
               const flushed = [...flushCursorBuffer(model, buffer, allowed)]
               const hasCalls = flushed.some(
-                (c) => (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]?.finish_reason === 'tool_calls',
+                (c) =>
+                  (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]
+                    ?.finish_reason === 'tool_calls',
               )
               yield* flushed
               if (!hasCalls) yield textChunk(model, {}, 'stop')
@@ -1032,7 +1030,9 @@ export const cursorAdapter: RelayUpstreamAdapter = {
         if (buffering) {
           const flushed = [...flushCursorBuffer(model, buffer, allowed)]
           const hasCalls = flushed.some(
-            (c) => (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]?.finish_reason === 'tool_calls',
+            (c) =>
+              (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]?.finish_reason ===
+              'tool_calls',
           )
           yield* flushed
           if (!hasCalls) yield textChunk(model, {}, 'stop')

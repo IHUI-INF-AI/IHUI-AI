@@ -10,6 +10,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { createOpenAiBearerAdapter, openAiErrorFrame } from './openai-bearer-adapter.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 const GROKBOT_API_BASE = 'https://api.x.ai'
 const CHAT_PATH = '/v1/chat/completions'
@@ -17,12 +18,12 @@ const MODELS_PATH = '/v1/models'
 
 /** 常见鉴权失效文案标记(小写比对) */
 const AUTH_BODY_MARKERS = [
-  'unauthorized',
-  'invalid api key',
-  'invalid_api_key',
-  'missing api key',
-  'authentication failed',
-  'token expired',
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.invalidApiKey,
+  AUTH_BODY_TEXT.invalidApiKeySnake,
+  AUTH_BODY_TEXT.missingApiKey,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.tokenExpired,
 ]
 
 /**

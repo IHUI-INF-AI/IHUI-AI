@@ -13,13 +13,13 @@
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type {
   StreamableMcpToolCallResult,
   StreamableMcpToolDefinition,
 } from '../utils/mcp-streamable.js'
+import { libraryConfigPath } from './relay-library-paths.js'
 
 const HUB_PROTOCOL_VERSION = '2025-06-18'
 const STDIO_IDLE_MS = 10 * 60 * 1000
@@ -49,12 +49,6 @@ export class McpHubDisabledError extends Error {
     super('MCP router 未开启：请先在 Agent Library → MCP 中打开 MCP router 开关')
     this.name = 'McpHubDisabledError'
   }
-}
-
-function libraryConfigPath(): string {
-  if (process.env.RELAY_LIBRARY_CONFIG) return process.env.RELAY_LIBRARY_CONFIG
-  if (process.env.RELAY_LIBRARY_DIR) return join(process.env.RELAY_LIBRARY_DIR, 'library.json')
-  return join(homedir(), '.ihui-relay', 'library', 'library.json')
 }
 
 export function readLibraryDocumentForHub(): LibraryDocumentForHub {

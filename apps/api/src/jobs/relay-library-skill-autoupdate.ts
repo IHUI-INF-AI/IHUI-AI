@@ -12,13 +12,11 @@
  */
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
+import { libraryConfigPath, resolveRelayLibraryCliPath } from '../services/relay-library-paths.js'
 
 const execFileAsync = promisify(execFile)
-const HERE = dirname(fileURLToPath(import.meta.url))
 const CHECK_INTERVAL_MS = 60 * 60 * 1000
 const MIN_GAP_MS = 12 * 60 * 60 * 1000
 const FIRST_DELAY_MS = 2 * 60 * 1000
@@ -26,22 +24,8 @@ const FIRST_DELAY_MS = 2 * 60 * 1000
 let running = false
 let started = false
 
-function libraryConfigPath(): string {
-  if (process.env.RELAY_LIBRARY_CONFIG) return process.env.RELAY_LIBRARY_CONFIG
-  if (process.env.RELAY_LIBRARY_DIR) return join(process.env.RELAY_LIBRARY_DIR, 'library.json')
-  return join(homedir(), '.ihui-relay', 'library', 'library.json')
-}
-
 function stateFilePath(): string {
   return join(dirname(libraryConfigPath()), 'auto-update-state.json')
-}
-
-function resolveCliPath(): string {
-  const candidates = [
-    join(process.cwd(), 'scripts', 'relay-library-cli.mjs'),
-    resolve(HERE, '../../../../scripts/relay-library-cli.mjs'),
-  ]
-  return candidates.find((p) => existsSync(p)) ?? candidates[0]!
 }
 
 function readAutoUpdateEnabled(): boolean {
@@ -92,7 +76,7 @@ export async function runLibrarySkillAutoUpdate(force = false): Promise<AutoUpda
   }
   running = true
   try {
-    const cli = resolveCliPath()
+    const cli = resolveRelayLibraryCliPath({ fallbackToFirst: true })
     const { stdout } = await execFileAsync(
       process.execPath,
       [cli, 'skill', 'update-all', '--json'],

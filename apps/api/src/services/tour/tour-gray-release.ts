@@ -17,8 +17,13 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { tourContent, type TourContent } from '@ihui/database'
 import { logger } from '../../utils/logger.js'
+import {
+  CANARY_STAGE_ORDER as STAGE_ORDER,
+  CANARY_STAGE_PERCENT as STAGE_PERCENT,
+  type CanaryStage,
+} from '../canary-stages.js'
 
-export type ReleaseStage = 'off' | 'canary_1pct' | 'canary_5pct' | 'canary_25pct' | 'full'
+export type ReleaseStage = CanaryStage
 
 export interface GrayReleasePolicy {
   contentId: string
@@ -28,15 +33,6 @@ export interface GrayReleasePolicy {
   failureThreshold: number
   failureCount: number
   autoPromote: boolean
-}
-
-const STAGE_ORDER: ReleaseStage[] = ['off', 'canary_1pct', 'canary_5pct', 'canary_25pct', 'full']
-const STAGE_PERCENT: Record<ReleaseStage, number> = {
-  off: 0,
-  canary_1pct: 1,
-  canary_5pct: 5,
-  canary_25pct: 25,
-  full: 100,
 }
 
 /** 哈希分桶：0~99 的整数桶号，保证同一 (contentId+userId) 稳定命中。 */

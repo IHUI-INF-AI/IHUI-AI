@@ -45,6 +45,7 @@ import type {
 import { translateOpenAiStreamFrame } from './openai-stream-frames.js'
 import { isCreditFailure } from './failure-classify.js'
 import { isAuthFailureBy, isAuthErrorBy } from './auth-failure.js'
+import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 const RACCOON_API_BASE = 'https://xiaohuanxiong.com'
 const CHAT_PATH = '/api/web/llm/v2/chat/completions'
@@ -645,12 +646,12 @@ async function listModelsDetailed(
 // =============================================================================
 
 const AUTH_BODY_MARKERS = [
-  'unauthorized',
-  'authentication failed',
-  'token expired',
-  'access token missing',
-  'auth_access_token_missing',
-  'auth_refresh_token',
+  AUTH_BODY_TEXT.unauthorized,
+  AUTH_BODY_TEXT.authenticationFailed,
+  AUTH_BODY_TEXT.tokenExpired,
+  AUTH_BODY_TEXT.accessTokenMissing,
+  AUTH_BODY_TEXT.authAccessTokenMissing,
+  AUTH_BODY_TEXT.authRefreshToken,
 ]
 
 function isAuthFailure(statusCode: number, bodyText: string): boolean {

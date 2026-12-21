@@ -4,7 +4,13 @@
 
 import { randomUUID } from 'node:crypto'
 
-import type { CliApiFormat, CliAppType, CliConfigSource, ImportedProvider } from '@ihui/types'
+import {
+  CLI_MULTI_APP_TYPES,
+  type CliApiFormat,
+  type CliAppType,
+  type CliConfigSource,
+  type ImportedProvider,
+} from '@ihui/types'
 
 /**
  * providerCode 三重推断(2026-07-22 修正:model 优先于 URL):
@@ -70,7 +76,7 @@ export function inferProviderCode(
 export function deduplicateName(name: string, appType?: CliAppType): string {
   if (!appType) return name
   // 仅在 cc-switch 多 app_type 场景需要后缀;claude-desktop/opencode 等不常见
-  const multiAppTypes: CliAppType[] = ['claude', 'codex', 'gemini', 'hermes']
+  const multiAppTypes: readonly CliAppType[] = CLI_MULTI_APP_TYPES
   if (multiAppTypes.includes(appType)) {
     return `${name} (${appType})`
   }

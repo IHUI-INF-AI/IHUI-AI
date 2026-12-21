@@ -59,8 +59,9 @@ export const PILLAR_EVENT_TYPES = [
 ] as const
 export type PillarEventType = (typeof PILLAR_EVENT_TYPES)[number]
 
-/** 严重级别 */
-export type Severity = 'info' | 'warning' | 'critical'
+/** 严重级别（唯一真相源）。 */
+export const SEVERITIES = ['info', 'warning', 'critical'] as const
+export type Severity = (typeof SEVERITIES)[number]
 
 /** 支柱事件 */
 export interface PillarEvent {
