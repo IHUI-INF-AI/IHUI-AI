@@ -102,6 +102,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { base64Utf16Le as encUtf16 } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -526,7 +527,6 @@ export function pythonProgram() {
   ].join('\n')
 }
 
-const encUtf16 = (s) => Buffer.from(s, 'utf16le').toString('base64')
 
 /**
  * 跑 Python 侧。返回 `{ok, values, encoding}` 或 `{undetermined}` ——

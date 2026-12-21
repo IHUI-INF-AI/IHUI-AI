@@ -49,6 +49,7 @@ import {
 } from './lib/rn-carried-keys.mjs'
 import { __test__ as gen } from './gen-rn-compat.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -128,7 +129,7 @@ function makeReader(face) {
       .filter(Boolean)
       .map((l) => (face === 'head' ? l.replace(/^HEAD:/, '') : l))
   }
-  const specOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const specOf = makeStagedHeadSpecResolver(face)
   /** 面内正文缓存(含"该面没有这份件"= null):命中就不再起子进程。 */
   const knownTexts = () => {
     // 按面共享(同一次运行内 C4/C10 会各造一个 head reader):面是快照,读第二遍没有新事实

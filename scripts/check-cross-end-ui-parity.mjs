@@ -51,6 +51,7 @@ import { collectVars } from './lib/design-token-blocks.mjs'
 // web 腿工具类 → 声明体/px 的**唯一取源**(票 O67):类名到声明的映射由 Tailwind 编译器算,
 // 主题值取自编译产物,本门不手敲第二份类名字典(否则两张表必然漂开成"这张认得、那张不认")。
 import { WEB_UTILITY_CLOSURE_EXTRA, webUtilityDeclarations } from './lib/web-utility-classes.mjs'
+import { pascalToKebabCase as pascalToKebab } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -1003,7 +1004,6 @@ export function iconGlyphs(src) {
   return { vector: [...vector].sort(), bitmap, raster: rnBitmap }
 }
 
-const pascalToKebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
 /**
  * 图标载体对账(IC)。判据与几何判据刻意分开:几何已同值的族,图标仍可能一端矢量一端位图 ——

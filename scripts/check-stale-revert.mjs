@@ -201,6 +201,7 @@ import { CANONICAL_BANNER_LINES } from './lib/watermark-lines.mjs'
 // 活进程的 TEMP 可能仍钉在 C 盘)。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { firstLineOfMessage as firstLine } from './lib/script-utils.mjs'
 
 export const SKIP_ENV = 'HUSKY_SKIP_STALE_REVERT_GUARD'
 export const ANCESTOR_WINDOW = 40
@@ -775,9 +776,6 @@ export function analyzeMerge(
   return violations
 }
 
-function firstLine(e) {
-  return String(e?.message ?? e ?? '').split('\n')[0] || '(无输出)'
-}
 
 /**
  * 生成物自述行 `// input: <路径> <hash>` 点名的那些输入,**在这一面**上存在吗?

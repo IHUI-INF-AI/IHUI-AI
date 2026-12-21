@@ -69,6 +69,7 @@ import {
   normalizePath,
   scanWorktree,
 } from './check-worktree-link-integrity.mjs'
+import { isSymlinkPath as isLinkAt } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const EXIT_OK = 0
@@ -359,13 +360,6 @@ export function replaceLink(change) {
   }
 }
 
-function isLinkAt(p) {
-  try {
-    return lstatSync(p).isSymbolicLink()
-  } catch {
-    return false
-  }
-}
 
 /** 只删除软链本身;若目标是真实目录/文件则拒绝(绝不误删仓库内容)。 */
 function removeLinkOnly(p) {

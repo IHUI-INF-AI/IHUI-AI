@@ -59,6 +59,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { flagValue, describeFlagToken } from './lib/flag-value.mjs'
 // 取材走 face-reader(§0.4:清单取被审面,不 readdir 磁盘;派生 git 的 stdio/超时纪律也住在那里)
 import { gitRaw } from './lib/face-reader.mjs'
+import { stripAnsiCodes as stripAnsi } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -107,9 +108,6 @@ const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000
 
 const ANSI_RE = /\u001b\[[0-9;]*[A-Za-z]/g
 
-function stripAnsi(s) {
-  return String(s ?? '').replace(ANSI_RE, '')
-}
 
 function oneLine(s, max = 220) {
   const t = String(s ?? '').trim()

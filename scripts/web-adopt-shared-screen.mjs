@@ -57,6 +57,7 @@ import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { importedNames } from './lib/scan-utils.mjs'
+import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = process.cwd()
 const WEB_DIR = 'apps/web'
@@ -88,7 +89,7 @@ if (flags.worktree && argv.includes('--staged')) {
   process.exit(2)
 }
 const FACE = flags.worktree ? 'worktree' : 'head'
-const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
+const revOf = makeWorktreeHeadSpecResolver(FACE)
 
 // 同一进程内复用:survey 要扫全部候选,重复取同一份 blob 会把耗时放大成 O(n²)。
 const __blobCache = new Map()

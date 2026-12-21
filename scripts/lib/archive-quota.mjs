@@ -7,11 +7,10 @@
  * 配额没给就未判定，不得当成不限额。
  */
 
+import { isNonNegativeInteger as finiteCount } from './script-utils.mjs'
+
 const SHA256_RE = /^[0-9a-f]{64}$/
 
-function finiteCount(value) {
-  return Number.isInteger(value) && value >= 0
-}
 
 export function judgeArchiveInstall(input) {
   const presence = input?.presence

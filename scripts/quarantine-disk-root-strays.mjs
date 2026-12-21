@@ -101,6 +101,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 import { resolveGitdir } from './lib/gitdir.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { isBannerLine } from './lib/watermark-lines.mjs'
+import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -149,9 +150,6 @@ export const REASON_TEXT = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 机械归一(不是判据):统一正斜杠、去尾分隔符。派生层的 exempt/prefixes 两种盘符形态都有,必须先穿它。 */
-function normPath(p) {
-  return String(p).replace(/\\/g, '/').replace(/\/+$/, '')
-}
 
 /** 平台感知的路径同义(Windows 大小写不敏感;junction 已由条件 8 前置排除,这里只比字面)。 */
 function samePath(a, b) {

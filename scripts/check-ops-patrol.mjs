@@ -95,6 +95,7 @@ import { catBatch, gitRaw } from './lib/face-reader.mjs'
 // 是"最新文件"被读成"我们的链产出的"(2026-10-01 那次假绿正是这个形态)。
 import { classifyFileName, dumpNameReFor, EXEC_CANDIDATES, resolveDatabases } from './pg-backup-cadence-audit.mjs'
 import { cloudSyncHealthy } from './cloud-sync/rclone-baidu-sync.mjs'
+import { mtimeMsOrNull as producedAt } from './lib/script-utils.mjs'
 
 const SELF_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(SELF_DIR, '..')
@@ -1097,13 +1098,6 @@ export function inspectDebtConditionRegistry({ repoRoot = REPO, registry = DEBT_
     }
     parsedByFile.set(name, row)
     return row
-  }
-  const producedAt = (file) => {
-    try {
-      return statSync(file).mtimeMs
-    } catch {
-      return null
-    }
   }
   // ── 不看登记表先扫磁盘:读数件清单是"产出事实",登记表只能被它审 ──────────────
   const artifactKinds = new Set()

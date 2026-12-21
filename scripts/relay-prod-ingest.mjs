@@ -22,14 +22,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { flagLookupRaw } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
-function arg(name) {
-  const i = process.argv.indexOf(name)
-  return i >= 0 ? process.argv[i + 1] : null
-}
+const arg = flagLookupRaw(process.argv)
 
 /** 载荷自检:四件套缺一不可(缺了生产侧刷不动票,投递就没意义) */
 export function judgePayload(p) {

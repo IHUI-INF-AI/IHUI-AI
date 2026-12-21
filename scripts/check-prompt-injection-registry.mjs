@@ -43,6 +43,7 @@ import {
   newOccurrences,
   readParentTexts,
 } from './lib/merge-delta.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -368,7 +369,7 @@ function collectFace(root, face) {
     .split(/\r?\n/)
     .map((s) => s.trim())
     .filter((s) => s && SRC_RE.test(s) && !s.endsWith('.d.ts'))
-  const specOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const specOf = makeStagedHeadSpecResolver(face)
   const specs = paths.map(specOf)
   const blobs = specs.length ? catBatch(root, specs) : new Map()
   const files = new Map()

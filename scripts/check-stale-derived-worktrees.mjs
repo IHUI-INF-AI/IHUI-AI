@@ -33,6 +33,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -47,9 +48,6 @@ const HOUR_MS = 3_600_000
 const GIT_TIMEOUT_MS = 30_000
 
 /** 路径归一：反斜杠→斜杠 + 去尾分隔符；Windows 上比较统一小写。 */
-function normPath(p) {
-  return String(p).replace(/\\/g, '/').replace(/\/+$/, '')
-}
 function samePath(a, b) {
   return normPath(a).toLowerCase() === normPath(b).toLowerCase()
 }

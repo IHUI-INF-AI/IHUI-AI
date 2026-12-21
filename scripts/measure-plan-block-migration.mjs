@@ -60,6 +60,7 @@ import { DUP_POINTER_RE, compositeKeyOf, parseTaskRows } from './lib/plan-task-i
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // 带值旗标取值判死单源(G-322):--source/--limit 不再自写吞值副本(旧"忽略无效值退默认"支删)。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { oneLineOfError as oneLine } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -620,7 +621,6 @@ function selfTest() {
   return fail ? 1 : 0
 }
 
-const oneLine = (e) => String(e?.stderr ?? e?.message ?? e).split(/\r?\n/)[0].slice(0, 200)
 
 function main() {
   const argv = process.argv.slice(2)

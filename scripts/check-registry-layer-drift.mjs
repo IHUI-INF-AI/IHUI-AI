@@ -39,6 +39,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
 import { importedNames } from './lib/scan-utils.mjs'
+import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = process.cwd()
 const MAP_PATH = 'scripts/data/web-rn-screen-map.jsonl'
@@ -53,7 +54,7 @@ if (worktreeMode && argv.includes('--staged')) {
   process.exit(2)
 }
 const FACE = worktreeMode ? 'worktree' : 'head'
-const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
+const revOf = makeWorktreeHeadSpecResolver(FACE)
 const readBatch = (rels) => readBatchFiles(ROOT, FACE, rels, revOf)
 
 /** 读一批仓库相对路径;HEAD 面走同一次 cat-file --batch,取不到归 null(不静默记绿)。 */

@@ -9,7 +9,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -152,4 +152,102 @@ export function quotePgIdent(name) {
 /** 字节数转 GiB 文本(保留两位小数)。 */
 export function formatGiB(bytes) {
   return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+}
+
+/** 路径是否为符号链接/junction(lstat 失败按否处理)。 */
+export function isSymlinkPath(p) {
+  try {
+    return lstatSync(p).isSymbolicLink()
+  } catch {
+    return false
+  }
+}
+
+/** 从候选绝对路径中取第一个在位者;全不在位时回退末位候选(供 PATH 缺失场景)。 */
+export function pickExistingPath(candidates) {
+  return candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]
+}
+
+/** 机械路径归一:统一正斜杠并去尾分隔符(不裁剪、不改大小写)。 */
+export function normalizeSlashPath(p) {
+  return String(p).replace(/\\/g, '/').replace(/\/+$/, '')
+}
+
+/** 机械路径归一并转小写(Windows 比较口径)。 */
+export function normalizePathLower(p) {
+  return normalizeSlashPath(p).toLowerCase()
+}
+
+/** 非负整数判定(含 0;小数/负数/NaN/字符串均否)。 */
+export function isNonNegativeInteger(value) {
+  return Number.isInteger(value) && value >= 0
+}
+
+/** 正整数判定(不含 0;小数/负数/NaN/字符串均否)。 */
+export function isPositiveInteger(value) {
+  return Number.isInteger(value) && value > 0
+}
+
+/** 按 Unicode 码点计长(emoji 算一字,不按 UTF-16 码元劈开)。 */
+export function unicodeLength(text) {
+  return [...String(text ?? '')].length
+}
+
+/** 子进程/异常输出压成单行(优先 stderr,最多 200 字符)。 */
+export function oneLineOfError(e) {
+  return String(e?.stderr ?? e?.message ?? e).split(/\r?\n/)[0].slice(0, 200)
+}
+
+/** 异常消息取首行;无内容回退「(无输出)」。 */
+export function firstLineOfMessage(e) {
+  return String(e?.message ?? e ?? '').split('\n')[0] || '(无输出)'
+}
+
+/** posix 路径取父目录(无斜杠返回空串)。 */
+export function posixDirname(p) {
+  const i = p.lastIndexOf('/')
+  return i < 0 ? '' : p.slice(0, i)
+}
+
+/** PascalCase / camelCase 转 kebab-case。 */
+export function pascalToKebabCase(s) {
+  return s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+}
+
+/** 是否 Web 端或浏览器扩展端源码路径(前端原生渲染判据共用口径)。 */
+export function isWebOrExtensionPath(p) {
+  return p.startsWith('apps/web/') || p.startsWith('apps/extension/')
+}
+
+/** 对象转 JSON 后做 base64url 编码(JWT 段等场景)。 */
+export function base64UrlJson(o) {
+  return Buffer.from(JSON.stringify(o)).toString('base64url')
+}
+
+/** 字符串按 UTF-16LE 字节转 base64。 */
+export function base64Utf16Le(s) {
+  return Buffer.from(s, 'utf16le').toString('base64')
+}
+
+/** 把 JSON 字符串字面量内容解回真实文本;解不动则原样返回。 */
+export function decodeJsonStringOrRaw(raw) {
+  try {
+    return JSON.parse(`"${raw}"`)
+  } catch {
+    return raw
+  }
+}
+
+/** 文件 mtime(毫秒);stat 失败返回 null。 */
+export function mtimeMsOrNull(file) {
+  try {
+    return statSync(file).mtimeMs
+  } catch {
+    return null
+  }
+}
+
+/** 去除 ANSI 控制序列(含颜色与终端控制码)。 */
+export function stripAnsiCodes(s) {
+  return String(s ?? '').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
 }

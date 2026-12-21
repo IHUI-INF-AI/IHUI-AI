@@ -292,6 +292,7 @@ import { recordBypassLanding } from './lib/commit-attestation.mjs'
 // 孤儿提交备份腿的单一真相源(2026-10-29 门 30a 根因票):拼名/查重/annotated tag/pack-refs/
 // 留痕/永不抛 全部住 lib,本器只在**弃落出口**调它 —— 判据不在本文件复刻第二份(§0.6)。
 import { backupOrphanCommit } from './lib/orphan-backup.mjs'
+import { firstLineOfMessage as firstLine } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // 水印 CLI 与本器同目录:用它而不是拼 cwd 相对路径,理由见 watermarkPreflight 内注释。
@@ -1490,9 +1491,6 @@ function mkEntry(path, commit, delta, line, fallback) {
   }
 }
 
-function firstLine(e) {
-  return String(e?.message ?? e ?? '').split('\n')[0] || '(无输出)'
-}
 
 /**
  * 声明式还原通道的**形态校验**(纯函数,不碰 git/磁盘;`--self-test` 与镜像可直接喂假面)。

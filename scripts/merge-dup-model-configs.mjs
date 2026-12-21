@@ -28,14 +28,12 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { loadPostgresDriver } from './check-migration-ledger-drift.mjs'
 import { fileURLToPath } from 'node:url'
+import { flagLookupRaw } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
-function arg(name) {
-  const i = process.argv.indexOf(name)
-  return i >= 0 ? process.argv[i + 1] : null
-}
+const arg = flagLookupRaw(process.argv)
 const provider = arg('--provider')
 const apply = process.argv.includes('--apply')
 const dryRun = process.argv.includes('--dry-run') || !apply

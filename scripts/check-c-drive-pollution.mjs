@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 封口清单**不抄第二份**:名字与目标路径的唯一真相源在封口器里,本门只读它。
 import { ORPHAN_FILES, SEALED_DIRS, devEnvRoot, pathsFor, sealedFootprint } from './seal-c-root-stray.mjs'
+import { isSymlinkPath as isReparsePoint } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -147,13 +148,6 @@ export function classifySeal(name, { exists, isLink, isDir }) {
 }
 
 /** 是否重解析点(junction / symlink)。Node 对 junction 的 lstat 报 isSymbolicLink()=true(实测)。 */
-function isReparsePoint(p) {
-  try {
-    return lstatSync(p).isSymbolicLink()
-  } catch {
-    return false
-  }
-}
 
 function classifyRoot(name) {
   for (const p of OUR_ROOT_PATTERNS) if (p.re.test(name)) return p.why

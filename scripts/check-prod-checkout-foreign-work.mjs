@@ -93,6 +93,7 @@ import { NSSM_CANDIDATES, decodeNssm, interpretNssmGet, pickPowerShell } from '.
 import { prodCheckoutRoot } from './lib/prod-checkout-root.mjs'
 import { resolveGitBin } from './lib/gitdir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { normalizePathLower as norm } from './lib/script-utils.mjs'
 
 const PROD_SERVICE = 'IHUI-DEPLOYLOOP'
 const ORIGIN_REF = 'origin/main'
@@ -972,7 +973,6 @@ export function selfTest() {
   )
 
   // ⑥ 发现器(通道 D 成立 / 不成立、全通道空判定面、一通道都量不到)
-  const norm = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
   const root = 'D:/prod/ihui'
   const existsAt = (...paths) => {
     const set = new Set(paths.map(norm))

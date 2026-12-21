@@ -165,6 +165,7 @@ import { lineDeltaMaps, tallyLines } from './lib/stale-content-analysis.mjs'
 // 在本器里自拼 execFileSync 就是守门 118 定性的"半接线"—— 管子没共用,面也就没共用。
 import { gitRaw } from './lib/face-reader.mjs'
 import { runTrimmedCommand } from './lib/exec-utils.mjs'
+import { sleepSync as sleep } from './lib/script-utils.mjs'
 
 // 本脚本所在仓的根(AGENTS §15:由自身位置推导,不得写死盘符)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -662,7 +663,6 @@ const isGitLockFailure = (status, out) => status === 128 && GIT_LOCK_MISS.test(o
 /** 确定性致命因(重试修不了的那些) ⇒ 点名退出,不再烧一轮守门链去赌它自愈。 */
 const GIT_DETERMINISTIC_FATAL =
   /Author identity unknown|unable to auto-detect email address|not a git repository|unable to access|Failed to connect|Permission denied|Repository not found/i
-const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 /**
  * not-ours 的"退避重试去拿钩子"次数与等待梯(2026-11-02 立,事故 5c8aec3653)。
  * 旧流程在归因 not-ours 之后**自动**追加 `--no-verify` 落地,台账记 gatesRan:false/hookSkipped:true

@@ -15,15 +15,10 @@
  */
 
 /** 顶层键:语言包固定 2 空格缩进,嵌套层至少 4 空格。 */
+import { decodeJsonStringOrRaw as decodeKey } from './script-utils.mjs'
+
 const TOP_LEVEL_KEY_RE = /^ {2}"((?:\\.|[^"\\])*)"\s*:/u
 
-function decodeKey(raw) {
-  try {
-    return JSON.parse(`"${raw}"`)
-  } catch {
-    return raw
-  }
-}
 
 /**
  * 从语言包原文里列出顶层键及其行号(1 基)。

@@ -89,6 +89,7 @@ import {
 } from './root-guard.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()`(§15:共享工作区 cwd 不可靠,守门 70 同型)。 */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -193,7 +194,7 @@ export function evaluateTargets({ manifest, readFile, root = ROOT }) {
  */
 export function buildTargetReader(root, face, rels) {
   if (face === 'worktree') return (rel) => readWorktreeFile(root, rel)
-  const keyOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const keyOf = makeStagedHeadSpecResolver(face)
   const specs = [...new Set(rels.map(keyOf))]
   const got = catBatch(root, specs, { timeout: 120000 })
   return (rel) => got.get(keyOf(rel)) ?? null

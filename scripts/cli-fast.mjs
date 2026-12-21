@@ -21,6 +21,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, openSync, closeSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sleepSync as sleepMs } from './lib/script-utils.mjs'
 
 // 2026-12-14 立:Windows 计划任务是以 SYSTEM 起的,它的环境块在 Task Scheduler 服务启动时
 // 就固化了 —— 之后写的 Machine 级变量在服务重启前拿不到(实测:管理员会话里明明有
@@ -115,7 +116,6 @@ if (builtMtime === 0 || sourceMtime > builtMtime) {
   // 于是 CLI 从没起来过,而每一条都被记成票的连败。它不是票的问题,是构建面没有互斥。
   // 判据:O_EXCL 建锁成功 = 我建;建不出来 = 别人在建,等它写完直接复用,不重复踩。
   const lockPath = `${bundlePath}.build.lock`
-  const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
   let heldLock = false
   try {
     closeSync(openSync(lockPath, 'wx'))

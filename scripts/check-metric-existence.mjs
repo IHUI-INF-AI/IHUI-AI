@@ -73,6 +73,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { parseAlertRules, metricRefsFromExpr } from './check-ops-patrol.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -121,7 +122,7 @@ export function readFaceBatch(face, rels) {
   if (face === 'worktree') {
     return new Map(list.map((rel) => [rel, readWorktreeFile(ROOT, rel)]))
   }
-  const specOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const specOf = makeStagedHeadSpecResolver(face)
   const specs = list.map(specOf)
   let raw
   try {

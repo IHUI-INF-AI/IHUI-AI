@@ -58,6 +58,7 @@ import * as OpenCC from 'opencc-js'
 import { I18N_MESSAGE_FACES, faceMessageRelPath, isKnownFace } from './lib/i18n-message-faces.mjs'
 import { properNounSetFromRaw } from './lib/i18n-script-families.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { decodeJsonStringOrRaw as decodeJson } from './lib/script-utils.mjs'
 
 // locale 配置表：mode 决定检测策略，localRe 为该语言的本地字符范围
 // 未列出的非中文 locale 走默认 charRange 模式，localRe 为 null (任何汉字即纯残留)
@@ -87,13 +88,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
  */
 const LINE_RE = /^(\s+)"([^"]+)":\s+"((?:[^"\\]|\\.)*)"\s*,?\s*$/
 /** 把 JSON 字符串字面量的内容解回真实文本;解不动就原样返回(宁可多报也不漏检) */
-function decodeJson(raw) {
-  try {
-    return JSON.parse(`"${raw}"`)
-  } catch {
-    return raw
-  }
-}
 
 // 语言原生名称(autoglossonym)白名单 — 语言选择器中显示各语言的本名,
 // 即使在非中文 locale 文件中也保留原文字符(如 ko.json 中 "ja": "日本語")。

@@ -284,7 +284,7 @@ export function scanForNestedScratchRoot(dir, opts = {}) {
 
 function isReparsePath(p) {
   try {
-    return lstatSync(p).isSymbolicLink()
+    return lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink() === true
   } catch {
     return false
   }

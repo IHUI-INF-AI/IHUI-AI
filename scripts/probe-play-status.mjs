@@ -40,6 +40,7 @@ import crypto from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 
 import { playServiceKey, STATUS } from './lib/rn-release-credentials.mjs'
+import { base64UrlJson as b64 } from './lib/script-utils.mjs'
 
 const V3 = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
 const SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
@@ -94,7 +95,6 @@ async function main() {
   const out = { package: PKG, saFile: loaded.path, clientEmail: sa.client_email }
 
   const now = Math.floor(Date.now() / 1000)
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const si = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: sa.client_email, scope: SCOPE, aud: sa.token_uri, exp: now + 1800, iat: now - 60 })}`
   const assertion = `${si}.${crypto.createSign('RSA-SHA256').update(si).sign(sa.private_key).toString('base64url')}`
 

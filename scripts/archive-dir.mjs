@@ -64,6 +64,7 @@ import {
   protectedReason,
   removeEntry,
 } from './retire-git-archive.mjs'
+import { normalizePathLower as normPath } from './lib/script-utils.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -331,7 +332,6 @@ export function applyArchiveRetention({
   return res
 }
 
-const normPath = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 
 function printRetentionPlan({ root, ledgerFile, apply, plan }) {
   const b = plan.buckets

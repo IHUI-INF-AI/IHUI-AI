@@ -52,3 +52,13 @@ export function makeSelfExemptChecker(selfExempt) {
     return selfExempt.some((p) => norm === p || norm.startsWith(p))
   }
 }
+
+/** 构造「索引面 :rel / 其余 HEAD:rel」规格解析器(闭包捕获当前取材面)。 */
+export function makeStagedHeadSpecResolver(face) {
+  return (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+}
+
+/** 构造「工作树 rel / 其余 HEAD:rel」规格解析器(闭包捕获当前取材面)。 */
+export function makeWorktreeHeadSpecResolver(face) {
+  return (rel) => (face === 'worktree' ? rel : `HEAD:${rel}`)
+}

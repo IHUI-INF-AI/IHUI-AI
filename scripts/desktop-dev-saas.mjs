@@ -57,6 +57,7 @@ import { planBuildEnv, needsMsvcInjection } from './lib/msvc-env.mjs'
 import { applyRustupPinToEnv } from './lib/rustup-env.mjs'
 import { __test__ as desktopBuildInternals } from './desktop-build.mjs'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
+import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const webDir = path.join(repoRoot, 'apps', 'web')
@@ -102,8 +103,6 @@ const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Window
   /[\\/]+$/,
   '',
 )
-const pickBin = (candidates) =>
-  candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]
 const NETSTAT_BIN = pickBin([
   SYSTEM_ROOT + '\\System32\\netstat.exe',
   'C:\\Windows\\System32\\netstat.exe',

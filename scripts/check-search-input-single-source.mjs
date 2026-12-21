@@ -53,6 +53,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { repoRoot } from './lib/repo-root.mjs'
+import { isWebOrExtensionPath as isWebOrExt } from './lib/script-utils.mjs'
 
 const BASELINE_PATH = 'scripts/data/search-input-single-source-baseline.json'
 
@@ -108,9 +109,6 @@ const ALLOWED_IMPL_FILES = new Set([
 const EXEMPT_RE = /search-box-exempt:\s*\S+/
 const CODE_RE = /\.(tsx?|jsx?)$/
 
-function isWebOrExt(p) {
-  return p.startsWith('apps/web/') || p.startsWith('apps/extension/')
-}
 
 function isRnOrShared(p) {
   return (

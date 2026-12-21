@@ -45,6 +45,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decryptCredential } from './lib/raccoon-crypto.mjs'
+import { base64UrlJson as b64 } from './lib/script-utils.mjs'
 
 /** 积分口径(与线上流水实测一致:注册礼包 3000 / 桌面端 3000 / 移动端 3000 / 每日 300) */
 export const POINTS = Object.freeze({
@@ -101,7 +102,6 @@ function credit(acct, points, { bizType, eventName, bucket = 'reward' }) {
  * 那样"在 mock 上演练签到"根本进不去。签名是假的: mock 不验签,只提供形状。
  */
 function makeMockJwt(uid, phone) {
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
   const iat = Math.floor(Date.now() / 1000)
   return [
     b64({ alg: 'HS256', typ: 'JWT' }),

@@ -54,6 +54,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { repoRoot } from './lib/repo-root.mjs'
+import { isWebOrExtensionPath as isWeb } from './lib/script-utils.mjs'
 
 const BASELINE_PATH = 'scripts/data/share-single-source-baseline.json'
 
@@ -130,9 +131,6 @@ const SHARE_ICON_FILES = new Set([
 const EXEMPT_RE = /share-single-source-exempt:\s*(\S.{3,})/
 const CODE_RE = /\.(tsx?|jsx?)$/
 
-function isWeb(p) {
-  return p.startsWith('apps/web/') || p.startsWith('apps/extension/')
-}
 
 function isRnOrShared(p) {
   return (

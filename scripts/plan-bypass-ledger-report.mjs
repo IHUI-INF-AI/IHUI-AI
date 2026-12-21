@@ -68,6 +68,7 @@ import {
   readGateBatchRecords,
   treeDigestForCommit,
 } from './lib/attestation-tree-digest.mjs'
+import { stripAnsiCodes as stripAnsi } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -143,11 +144,7 @@ export function indexLedger(records = []) {
  * 行首锚点永不成立 ⇒ 一轮都找不到 ⇒ normal 恒 0,而账面读起来像"今天没有一个提交过门"。
  * 这是"把没判写成判过了"那一型,不是格式偏好。
  */
-const ANSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
-
-export function stripAnsi(s) {
-  return String(s ?? '').replace(ANSI_RE, '')
-}
+export { stripAnsi }
 
 /** 钩子日志 → 轮次收集器(逐行喂,给整档流式读用)。 */
 export function roundCollector() {

@@ -83,6 +83,7 @@ import { gitRaw } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { parseArgvBoolSet } from './lib/dash-args.mjs'
 import { readJsonFile as readJson } from './lib/json-file.mjs'
+import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
 const parseArgv = (argv) => parseArgvBoolSet(argv)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -90,9 +91,6 @@ const REPO_ROOT = resolve(HERE, '..')
 
 
 /** 规范化路径便于前缀比较:统一 / 分隔、去尾分隔符。 */
-function normPath(p) {
-  return String(p).replace(/\\/g, '/').replace(/\/+$/, '')
-}
 
 /** 人读/信文用的"盘根 + 条目"拼接:盘根声明以 `D:\` 结尾,直接再拼 sep 会长出 `D:\\x`。 */
 function rootJoined(root, entry) {

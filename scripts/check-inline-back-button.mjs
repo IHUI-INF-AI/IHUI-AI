@@ -37,6 +37,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT_MS = 120_000
@@ -306,7 +307,7 @@ function main(argv) {
     console.error(`❌ 无法判定:内容取不到(${String(e?.message ?? e).split('\n')[0]})`)
     return 2
   }
-  const keyOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const keyOf = makeStagedHeadSpecResolver(face)
   const read =
     face === 'worktree'
       ? (rel) => readWorktreeFile(root, rel)

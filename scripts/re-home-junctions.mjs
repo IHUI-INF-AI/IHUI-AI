@@ -65,6 +65,7 @@ import {
   diffFingerprint,
 } from './lib/mirror-verify.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { isSymlinkPath as isLink } from './lib/script-utils.mjs'
 // 再导出:外部消费者(check-home-junctions / git-guardian / 镜像测试)按本模块名取用多年,
 // 摘掉再导出等于替它们卸闸;实现只有一份 = ./lib/mirror-verify.mjs。
 // 刻意不再导出 readdirSyncSafe / eachSameSizeFile —— 它们是链内的取材细节,原来也不是本模块的出口。
@@ -96,13 +97,6 @@ export function targetFor(srcPath, home, devEnv) {
   return join(devEnv, 'cache', 'userhome', base)
 }
 
-function isLink(p) {
-  try {
-    return lstatSync(p).isSymbolicLink()
-  } catch {
-    return false
-  }
-}
 
 function run(cmd, args, timeout = STEP_TIMEOUT_MS) {
   // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY

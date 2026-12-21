@@ -31,6 +31,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSyn
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import { unicodeLength as textLength } from './lib/script-utils.mjs'
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const BOARD_DIR = process.env.IHUI_BOARD_DIR
@@ -53,9 +54,7 @@ export function assertActor(actor) {
 }
 
 /** 按码点数,不按 UTF-16 码元 —— 一个 emoji 不该算两个字。 */
-export function textLength(text) {
-  return [...String(text ?? '')].length
-}
+export { textLength }
 
 export function assertText(text) {
   const t = String(text ?? '').trim()

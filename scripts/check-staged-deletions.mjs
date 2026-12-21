@@ -70,6 +70,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 //   · `--cached -M` 的改名对拆帧单源住 lib/git-paths.mjs(那里专门记过"一状态两路径"的帧形坑)。
 import { hasIntentionalMarker } from './lib/deletion-intent.mjs'
 import { gitStagedRenamePairs } from './lib/git-paths.mjs'
+import { posixDirname as dirOf } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SELF_SKIP = 'HUSKY_SKIP_STAGED_DELETIONS'
@@ -121,10 +122,7 @@ export function stemOf(p) {
   const i = b.lastIndexOf('.')
   return i > 0 ? b.slice(0, i) : b
 }
-export function dirOf(p) {
-  const i = p.lastIndexOf('/')
-  return i < 0 ? '' : p.slice(0, i)
-}
+export { dirOf }
 /** posix 风格的相对路径拼接(不能用 node:path#resolve:Windows 会换成反斜杠 + 盘符) */
 export function joinRel(fromDir, spec) {
   const raw = spec.startsWith('.') && fromDir !== '' ? `${fromDir}/${spec}` : spec

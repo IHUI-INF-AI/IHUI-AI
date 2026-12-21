@@ -76,6 +76,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
 
 const REMOTE_TUNNEL_PORTS = [7843, 7844]
 // 腿数主源(2026-11-03 立):cloudflared 自带 metrics 的 HA 连接 gauge。它与协议无关 ——
@@ -107,7 +108,6 @@ const WEVTUTIL = 'C:/Windows/System32/wevtutil.exe'
 const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Windows').replace(/[\\/]+$/, '')
 const NETSTAT_CANDIDATES = [SYSTEM_ROOT + '\\System32\\netstat.exe', 'C:\\Windows\\System32\\netstat.exe']
 const NETSH_CANDIDATES = [SYSTEM_ROOT + '\\System32\\netsh.exe', 'C:\\Windows\\System32\\netsh.exe']
-const pickBin = (candidates) => candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]
 export const NETSTAT_BIN = pickBin(NETSTAT_CANDIDATES)
 export const NETSH_BIN = pickBin(NETSH_CANDIDATES)
 const SPAWN_TIMEOUT_MS = 15000

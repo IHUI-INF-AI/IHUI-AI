@@ -57,6 +57,7 @@ import { Undetermined, catBatch, gitRaw, assertRepoRoot } from './lib/face-reade
 // G-167 ②(2026-10-19):流键提取与门 2 共用同一份派生(唯一入口 lib/i18n-key-flow.mjs)。
 // 死键族原先只有正则表,"键先存进 state、再由 t(reader) 取用"的形态在它眼里等于没人用。
 import { flowKeysOf } from './lib/i18n-key-flow.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 // 磁盘档(缺省全量)沿用进程 cwd —— 这是既有 CLI 契约:5 份端内测试套件的夹具靠
 // `process.chdir(tmpDir)` + dynamic import 在**进程内**调 main(),改默认值会整批打爆它们
@@ -866,7 +867,7 @@ export function main(opts) {
   const TODAY = new Date().toISOString().slice(0, 10)
   const GIT_FACE = face === 'staged' || face === 'head'
   const FACE_TXT = face === 'staged' ? '索引' : 'HEAD'
-  const specOf = (rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const specOf = makeStagedHeadSpecResolver(face)
   const messagesRel = messagesPath.split('\\').join('/')
   const LOCALE_DIR_REL = messagesRel.slice(0, messagesRel.lastIndexOf('/'))
   const ZH_CN_PATH = path.join(root, messagesPath)

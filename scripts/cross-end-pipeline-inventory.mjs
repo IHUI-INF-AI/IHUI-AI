@@ -45,6 +45,7 @@ import { __test__ as probe } from './probe-web-rn-gap.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -91,7 +92,7 @@ const normalize = (p) => {
   }
   return out.join('/')
 }
-const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
+const revOf = makeWorktreeHeadSpecResolver(FACE)
 const readBatch = (rels) => readBatchFiles(ROOT, FACE, rels, revOf)
 const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']
 function resolveLocal(fromRel, spec, fileSet) {

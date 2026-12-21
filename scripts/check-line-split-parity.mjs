@@ -47,6 +47,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { base64Utf16Le as encUtf16 } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -203,7 +204,6 @@ function pythonCandidates(root, env, exists) {
   return out.filter((p) => exists(p))
 }
 
-const encUtf16 = (s) => Buffer.from(s, 'utf16le').toString('base64')
 
 /**
  * 跑 Python 侧。返回 `{json}` 或 `{undetermined:原因}` —— 绝不把"没跑到"折成"结论是绿的"。

@@ -57,6 +57,7 @@ import { maskComments, scanSpans } from './lib/code-mask.mjs'
 import { appendLanding, collectiblePaths, ledgerPathFor, legsCover, normalizeLegs } from './lib/cross-end-landing-ledger.mjs'
 // 归属避让判据的唯一实现(2026-11-03 提库,§0.6 / 门 191):三枚 lander + 两枚落档器共用这一份。
 import { ownershipDirtyPaths } from './lib/git-paths.mjs'
+import { pascalToKebabCase as kebab } from './lib/script-utils.mjs'
 
 /**
  * **等长**的注释遮罩(只抹注释、保留字符串)。
@@ -148,7 +149,6 @@ export function buildReverse(spacingPx, typeSizes) {
   // 档位自带字重(2026-11-03):具名档 utility 会同时写 font-size + line-height + font-weight,
   // 替换前必须知道目标档的 weight,否则元素上的 `font-bold` 会被 `text-title` 的 600 顶掉/反顶。
   const weight = new Map()
-  const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
   for (const [k, v] of Object.entries(typeSizes)) {
     const px = typeof v === 'number' ? v : Number(v?.size)
     // **档名要转 kebab**:`TYPE_STEPS` 的键是 `displayLg`,而 CSS 变量/工具类是 `--text-display-lg`。

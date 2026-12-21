@@ -57,6 +57,7 @@ import { __test__ as claimMarks } from './strip-stale-claim-marks.mjs'
 import { staleClosedVerdict } from './check-plan-closed-stock.mjs'
 // TTL 与代摘器 run() 同一条解析路(§0.6):不另立阈值,env 覆盖也走同一个口。
 import { __test__ as claims } from './check-task-claims.mjs'
+import { mtimeMsOrNull as statSyncSafe } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FILE = 'PROJECT_PLAN.md'
@@ -442,13 +443,6 @@ export function readStampAt(file) {
   }
 }
 
-function statSyncSafe(file) {
-  try {
-    return statSync(file).mtimeMs
-  } catch {
-    return null
-  }
-}
 
 /** 宽限窗:intervalMs 解析得出 ⇒ max(3×interval, 2h);解析不出 ⇒ 24h。 */
 export function parityThresholdMs(intervalMs) {

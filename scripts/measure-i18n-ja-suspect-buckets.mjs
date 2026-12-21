@@ -67,6 +67,7 @@ import { JOYO_FILE_REL, joyoSetFromRaw } from './lib/i18n-script-families.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // 带值旗标取值判死单源(G-322):--source/--limit 不再自写吞值副本(旧"忽略无效值退默认"支删)。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { oneLineOfError as oneLine } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -248,7 +249,6 @@ function selfTest(cv) {
   return fail ? 1 : 0
 }
 
-const oneLine = (e) => String(e?.stderr ?? e?.message ?? e).split(/\r?\n/)[0].slice(0, 200)
 
 /**
  * 两个单字转换器。**缺 opencc-js 时 `cv` 为 null 而不是抛** —— 本尺的纪律是"判不出就说判不出",

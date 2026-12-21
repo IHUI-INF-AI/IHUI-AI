@@ -9,9 +9,8 @@
  * 未判定和非零退出带回调用方给的手工命令；没给则该字段为 null。
  */
 
-function positiveInteger(value) {
-  return Number.isInteger(value) && value > 0
-}
+import { isPositiveInteger as positiveInteger } from './script-utils.mjs'
+
 
 function finiteNonNegative(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0

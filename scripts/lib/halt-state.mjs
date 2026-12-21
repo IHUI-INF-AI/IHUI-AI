@@ -33,6 +33,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { hostname } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { unicodeLength as charCount } from './script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -86,9 +87,7 @@ export class HaltTransitionError extends Error {
 }
 
 /** 按码点数计长(中文一个字算一字,emoji 不劈成两字)。 */
-export function charCount(text) {
-  return [...String(text ?? '')].length
-}
+export { charCount }
 
 export function isHaltState(value) {
   return HALT_STATES.includes(value)

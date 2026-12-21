@@ -43,6 +43,8 @@ import { join } from 'node:path'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { catBatch } from './lib/face-reader.mjs'
+import { posixDirname as dirnameOf } from './lib/script-utils.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -79,10 +81,6 @@ const RE_IMPORT_SRC = /(?:^|[\s;])(?:import|export)[^'"]*?from\s*['"]([^'"]+)['"
 const WEB_SRC_PREFIX = 'apps/web/src'
 const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']
 
-const dirnameOf = (p) => {
-  const i = p.lastIndexOf('/')
-  return i < 0 ? '' : p.slice(0, i)
-}
 
 /** import 说明符 → 仓库内相对路径;第三方包/解析不到一律 null(不展开,也不报错) */
 function resolveLocal(fromRel, spec, fileSet) {
@@ -250,7 +248,7 @@ function run() {
   )
   const navUndetermined = navEval.undetermined
 
-  const revOf = (rel) => (FACE === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+  const revOf = makeStagedHeadSpecResolver(FACE)
   const texts = new Map()
   const readInto = (rels) => {
     const miss = rels.filter((rel) => !texts.has(rel))

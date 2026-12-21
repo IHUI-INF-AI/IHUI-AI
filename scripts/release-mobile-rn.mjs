@@ -61,6 +61,7 @@ import { siteLegPlan } from './publish-mobile-apk.mjs'
 // 鸿蒙产物腿的五格现读单源在 scripts/harmony-build.mjs;本器只转述其读数,判据零复算(§0.6)。
 // 两文件互为 import(harmony-build 取 foldStatus、本器取 harmonyLeg),两侧都是函数声明 ⇒ ESM 环可解。
 import { harmonyLeg } from './harmony-build.mjs'
+import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 const RN_DIR = join(ROOT, 'apps', 'mobile-rn')
@@ -428,8 +429,6 @@ const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Window
   /[\\/]+$/,
   '',
 )
-const pickBin = (candidates) =>
-  candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]
 const NETSTAT_BIN = pickBin([
   SYSTEM_ROOT + '\\System32\\netstat.exe',
   'C:\\Windows\\System32\\netstat.exe',

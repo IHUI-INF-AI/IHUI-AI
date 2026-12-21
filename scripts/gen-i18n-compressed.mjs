@@ -67,6 +67,7 @@ import { carriedKeysFromRepo, subsetMissing } from './lib/rn-carried-keys.mjs'
 // 取材面的解析与读取一律复用守门那一份实现(§22c:同一件事不写第二套)——
 // `catBatch` 是"清单与内容同面同轮"的批量出口,`readWorktreeFile` 是磁盘面的 sanctioned 读法。
 import { catBatch, readWorktreeFile, FACE_LABEL, gitRaw } from './lib/face-reader.mjs'
+import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 // 脚本在根 scripts/,仓库根在其上 1 级;消息源在 packages/i18n/messages
@@ -106,7 +107,7 @@ if (faceFlags.length > 1) {
   process.exit(2)
 }
 const FACE = faceFlags[0] ? faceFlags[0][1] : 'worktree'
-const specOf = (rel) => (FACE === 'staged' ? `:${rel}` : `HEAD:${rel}`)
+const specOf = makeStagedHeadSpecResolver(FACE)
 // 存在性判断必须在**同一个被审面**上(lib 头注:两侧各列一遍清单必然漂)。
 const faceHas = (rel) => {
   if (FACE === 'worktree') return existsSync(join(repoRoot, rel))

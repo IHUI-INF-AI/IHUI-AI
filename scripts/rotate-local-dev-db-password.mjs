@@ -39,6 +39,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, appen
 import { createHash, randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
@@ -348,7 +349,6 @@ export function collectConsumers(root = ROOT, exists = existsSync) {
 // netstat 必须是绝对路径(§5b 同型):受限 PATH 下裸名派生只会得到 `spawn netstat ENOENT`。
 // 推导优先 + 硬编码兜底 + 按当次存在性选在位者,与 check-tunnel-leg-health.mjs 的 NETSTAT_BIN 同一范式。
 const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Windows').replace(/[\\/]+$/, '')
-const pickBin = (candidates) => candidates.find((p) => existsSync(p)) ?? candidates[candidates.length - 1]
 const NETSTAT_BIN = pickBin([SYSTEM_ROOT + '\\System32\\netstat.exe', 'C:\\Windows\\System32\\netstat.exe'])
 
 export function liveServicePorts(ports = SERVICE_PORTS) {

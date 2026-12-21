@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url'
 import { checkAttestation, ATTESTATION_PATH } from './lib/push-attestation.mjs'
 import { resolveGitBin } from './lib/gitdir.mjs'
 import { readJsonOrEmptyObject } from './lib/json-file.mjs'
+import { sleepSync as sleep } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -39,7 +40,6 @@ const NODE = process.execPath
 const GIT_BIN = resolveGitBin() || 'git'
 
 const log = (...a) => console.log(new Date().toISOString(), ...a)
-const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 function git(args, { timeout = 120_000 } = {}) {
   return execFileSync(GIT_BIN, args, {
