@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Flame } from '@/components/icons/lucide-safe'
 import {
   formatNewsHeat,
@@ -28,8 +29,17 @@ const TIER_TONE: Record<string, string> = {
   新: 'bg-muted text-muted-foreground',
 }
 
+const TIER_LABEL_KEYS: Record<string, string> = {
+  爆: 'heatTierBurst',
+  热: 'heatTierHot',
+  升: 'heatTierRising',
+  新: 'heatTierNew',
+}
+
 /** 热点事件榜统一列表：展示排名、标题、来源覆盖与综合热度，点击进入事件脉络页。 */
 export function HotTopicsList({ topics, limit = 10, compact = false, className }: Props) {
+  const t = useTranslations('aiNews.newsHot')
+  const nd = useTranslations('newsDesk')
   const list = topics.slice(0, limit)
   if (list.length === 0) return null
   return (
@@ -68,14 +78,16 @@ export function HotTopicsList({ topics, limit = 10, compact = false, className }
                       TIER_TONE[tier],
                     )}
                   >
-                    {tier}
+                    {t(TIER_LABEL_KEYS[tier] ?? 'heatTierNew')}
                   </span>
                   <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                     <Flame className="h-3 w-3" aria-hidden />
                     {formatNewsHeat(heat)}
                   </span>
-                  {topic.sourceCount > 0 && <span>{topic.sourceCount} 家来源</span>}
-                  {!compact && topic.signalCount > 0 && <span>{topic.signalCount} 条信号</span>}
+                  {topic.sourceCount > 0 && <span>{nd('sources', { n: topic.sourceCount })}</span>}
+                  {!compact && topic.signalCount > 0 && (
+                    <span>{nd('signals', { n: topic.signalCount })}</span>
+                  )}
                 </span>
               </span>
             </Link>

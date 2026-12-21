@@ -10646,7 +10646,147 @@
       "speedTesting": "測速中...",
       "subtitle": "主要 API アグリゲータ + 個人リレーのリスク注意、Provider 設定へワンクリックインポート対応",
       "tipsTitle": "利用のヒント",
-      "title": "API リレー"
+      "title": "API リレー",
+      "openSiteAria": "{name} 公式サイトを開く",
+      "catalog": {
+        "r01": {
+          "features": "200+モデルをOpenAI互換APIに集約。従量課金で複数サービスの登録不要",
+          "billing": "トークン課金。残高チャージ対応、一部モデルに無料枠"
+        },
+        "r02": {
+          "features": "中国主要オープンモデルを集約。OpenAI互換で中国国内から高速接続",
+          "billing": "トークン課金。一部オープンモデル無料、新規ユーザー枠あり",
+          "name": "SiliconFlow"
+        },
+        "r03": {
+          "features": "海外オープンモデルを集約。ファインチューニングに対応しOpenAI互換",
+          "billing": "トークン課金。無料トライアル枠あり"
+        },
+        "r04": {
+          "features": "海外オープンモデルを集約。低遅延推論と関数呼び出しに対応",
+          "billing": "トークン課金。無料トライアル枠あり"
+        },
+        "r05": {
+          "features": "海外オープンモデルを集約。低価格でOpenAI互換",
+          "billing": "トークン課金。新規ユーザー無料枠あり"
+        },
+        "r06": {
+          "features": "ByteDance傘下。Doubao、DeepSeek、Kimi、Qwenを集約し中国国内から高速接続",
+          "billing": "トークン課金。新規トライアル枠、月額・年額プランあり",
+          "name": "Volc Ark"
+        },
+        "r07": {
+          "features": "海外オープンモデルを集約。画像・動画・マルチモーダル中心で微調整デプロイに対応",
+          "billing": "秒課金（GPU時間）。従量課金、一部モデルに無料トライアル"
+        },
+        "r08": {
+          "features": "海外オープンモデルを集約。低価格で画像・LLM・埋め込みに対応しOpenAI互換",
+          "billing": "トークン課金。新規ユーザー無料枠あり"
+        },
+        "r09": {
+          "features": "世界最大級のモデルホスティング。無料Inference APIと30万以上のオープンモデル",
+          "billing": "無料枠は有限。超過分はリクエスト課金、Proは枠増"
+        },
+        "r10": {
+          "features": "Mistral公式。OpenAI互換で関数呼び出し、JSONモード、微調整に対応",
+          "billing": "トークン課金。無料トライアル枠、Pay-as-you-goプランあり"
+        },
+        "r11": {
+          "features": "Alibaba DAMOとCAICTが共同開発。中国最大のオープンモデルコミュニティでDashScope互換",
+          "billing": "無料枠が充実。一部モデル完全無料、Proは枠増",
+          "name": "ModelScope"
+        },
+        "r12": {
+          "features": "Groq LPU推論エンジン。超低遅延（>500 tokens/s）でOpenAI互換",
+          "billing": "無料枠充実（1日100万トークン）。有料版は枠増"
+        },
+        "r13": {
+          "features": "Cerebras Wafer-Scale Engine推論。超低遅延（>2000 tokens/s）でOpenAI互換",
+          "billing": "無料枠あり。有料版はトークン課金"
+        },
+        "r14": {
+          "features": "Rayフレームワークの開発元。オープンモデルの推論と微調整に対応しOpenAI互換",
+          "billing": "トークン課金。新規ユーザー無料枠あり"
+        },
+        "r15": {
+          "features": "英国の推論最適化企業。低遅延・高スループット・企業向けデプロイに注力",
+          "billing": "トークン課金。無料トライアルあり、企業版はデプロイ単位課金"
+        },
+        "r16": {
+          "features": "100+モデルをOpenAI互換APIに集約。公式より30〜50%安価",
+          "billing": "トークン課金。新規無料枠、月額プランあり"
+        },
+        "r17": {
+          "features": "LoRA微調整の専門企業。オープンモデルのfine-tuneと推論に対応しOpenAI互換",
+          "billing": "トークン課金。微調整はGPU時間課金、新規無料枠あり"
+        },
+        "r18": {
+          "features": "Jian Yang創業のLepton AI推論基盤。OpenAI互換でカスタムモデルをデプロイ可能",
+          "billing": "トークン課金。無料トライアル枠あり"
+        },
+        "r19": {
+          "features": "海外オープンモデルを集約。企業向けAPI中心でOpenAI互換、バッチ推論に対応",
+          "billing": "トークン課金。無料トライアル枠、企業版はプラン制"
+        },
+        "r20": {
+          "features": "海外オープンモデルを集約。画像生成とLLM中心、微調整に対応しOpenAI互換",
+          "billing": "トークン課金。新規無料枠、月額プランあり"
+        },
+        "r21": {
+          "features": "海外の集約プラットフォーム。ロールプレイ・対話モデルに対応しOpenAI互換",
+          "billing": "トークン課金。無料トライアル枠、月額プランあり"
+        },
+        "r22": {
+          "features": "海外オープンモデルを集約。低遅延推論中心でOpenAI互換、ストリーミング出力に対応",
+          "billing": "トークン課金。無料トライアル枠と新規ユーザー枠"
+        },
+        "r23": {
+          "features": "中国のGPU算力レンタル基盤。時間課金のGPU貸出とモデルデプロイ、国内高速接続",
+          "billing": "GPU時間課金（元/時間）。新規クーポン、日・週・月プランあり"
+        },
+        "r24": {
+          "features": "中国のGPU算力レンタル基盤。学生・学術割引中心で学習と推論に対応",
+          "billing": "GPU時間課金（元/時間）。学生割引、新規ユーザー枠あり",
+          "name": "Matpool"
+        },
+        "r25": {
+          "features": "中国のGPU算力レンタル基盤。主要GPUに対応しオンデマンド・長期レンタル可能",
+          "billing": "GPU時間課金（元/時間）。新規クーポン、日・月プランあり",
+          "name": "GeekCloud"
+        },
+        "r26": {
+          "features": "海外オープンモデルを集約。低価格GPU推論中心でOpenAI互換、バッチ推論に対応",
+          "billing": "トークン課金。公式より40〜60%安価、新規無料枠あり"
+        },
+        "r27": {
+          "features": "海外オープンモデルを集約。企業向け推論とプライベートデプロイ中心でOpenAI互換",
+          "billing": "トークン課金。無料トライアルあり、企業版はデプロイ単位課金"
+        },
+        "r28": {
+          "features": "中国国内向け集約基盤。国内LLM中心で高速接続、OpenAI互換",
+          "billing": "トークン課金。新規無料枠、月額プランあり"
+        },
+        "r29": {
+          "features": "海外推論基盤。GPU算力マーケットとモデルデプロイ中心でOpenAI互換",
+          "billing": "GPU時間課金。新規ユーザー枠、月額プランあり"
+        }
+      },
+      "notes": {
+        "risks": [
+          "公式Terms of Serviceに違反する可能性（OpenAIやAnthropicはAPI転売を禁止）",
+          "Keyの悪用リスク（会話履歴の記録やKeyの転売可能性）",
+          "安定性が低く、運営者がいつでも停止可能で残高を回収できない恐れ",
+          "データセキュリティ保証なし。機密会話が漏洩する恐れ",
+          "一部ゲートウェイは複数ユーザーのKeyを混在しレート制限や凍結の恐れ"
+        ],
+        "tips": [
+          "会社主体のあるプラットフォームを優先（上記の会社プラットフォーム一覧など）",
+          "個人ゲートウェイはテスト・学習のみに使い、本番環境は避ける",
+          "個人ゲートウェイに機密データ（社内コードや個人情報など）を送らない",
+          "チャージ額は損失許容範囲に抑え、大きな前払いを避ける",
+          "Keyの自己管理、利用量照会、明細照会機能の有無を確認"
+        ]
+      }
     },
     "articleSchema": {
       "articleBody": "IHUI AI ニュースは、国内外の主要メディア、ソーシャルプラットフォーム、一次技術ブログをカバーする 7x24 自動集約チャネルです。各記事は自然言語処理によりモデル/製品/業界/論文へ自動分類され、感情タグも付与されます。購読、ブックマーク、共有、トレンドランキングなどの読者機能を備え、開発者、プロダクトマネージャー、意思決定者が AI 業界の脈動を一目で把握できます。",
@@ -10852,7 +10992,8 @@
       "liveBadge": "ライブ",
       "subtitle": "リチャード・サットン基調講演、ケビン・ケリー具身 AI、3 大フォーラム同時生放送",
       "title": "WAIC 2026 ライブ入口",
-      "viewMore": "すべて見る"
+      "viewMore": "すべて見る",
+      "channelCategory": "AI ライブ"
     },
     "metaDescription": "国内外 41 の権威ある情報源(微博/知乎/36Kr/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等)を集約、6 時間ごとに自動収集、モデル/製品/業界/論文カテゴリとトレンド信号をリアルタイム更新。",
     "metaTitle": "AI ニュース · 全網リアルタイム集約ストリーム",
@@ -11121,7 +11262,11 @@
       "last6h": "直近 6 時間 {pct}",
       "storyTimeline": "イベント年表",
       "readOnSite": "サイト内で読む",
-      "original": "原文"
+      "original": "原文",
+      "heatTierBurst": "爆",
+      "heatTierHot": "熱",
+      "heatTierRising": "上昇",
+      "heatTierNew": "新"
     },
     "newsStories": {
       "title": "AI イベントアーカイブ",
@@ -33499,7 +33644,7 @@
     "hotSources": "ソース {n} 件",
     "hotEmpty": "ホットはまだありません",
     "hotSourceCount": "{n} ソース",
-    "statSelected": "AIHOT 厳選",
+    "statSelected": "厳選",
     "stat24h": "24h 新着",
     "statTotal": "全網ニュース",
     "feedTitle": "AI 情報台",
@@ -33516,7 +33661,31 @@
     "emptyAll": "ニュースはまだありません。次の同期をお待ちください。",
     "shownCount": "{n} / {total} 件を表示",
     "loadingMore": "読み込み中...",
-    "loadMore": "もっと見る"
+    "loadMore": "もっと見る",
+    "feedSubtitle": "24時間365日 多源集約・AI評価厳選",
+    "stat24hShort": "24h",
+    "statAllShort": "全网",
+    "statSources": "信源 {n}",
+    "dailyTitle": "AI 日報",
+    "dailyFull": "日報全文",
+    "dailyPending": "日報は未生成です。後で自動更新されます",
+    "hotToday": "今日の注目",
+    "hotFull": "ランキング全文",
+    "hotEmptyShort": "注目の話題はまだありません",
+    "latestIntel": "最新インテリジェンス",
+    "today": "今日",
+    "yesterday": "昨日",
+    "dayCount": "{count} 件",
+    "searchNewsPlaceholder": "テーマ・企業・モデル・イベントを検索",
+    "scopeAria": "ニュース範囲",
+    "onlyUnread": "未読のみ",
+    "reload": "再読み込み",
+    "emptyUnread": "未読はありません。「未読のみ」をオフにすると全て表示します",
+    "emptySelectedNew": "厳選枠に新しい内容はまだありません",
+    "emptyAllShort": "ニュースはまだありません",
+    "viewAll": "すべて表示",
+    "emptySearchNew": "一致するニュースがありません。別のキーワードをお試しください",
+    "loadFailedNetwork": "ネットワークを確認して再試行してください"
   },
   "apiKeys": {
     "subtitle": "ログインすると API キーを管理できます",
@@ -35278,7 +35447,9 @@
     "updatedAt": "更新 {time}",
     "reportPeriod": "最新号 {period}",
     "sourceHint": "ローカルスナップショット優先 · 上流障害でも空白になりません",
-    "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり"
+    "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり",
+    "readBadge": "既読",
+    "readFull": "全文を読む"
   },
   "supportNewTicketForm": {
     "errTitleMin": "タイトルは 2 文字以上で入力してください",

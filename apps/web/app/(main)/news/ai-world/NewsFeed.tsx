@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   Radar,
@@ -38,20 +39,14 @@ import { createDateFormatter } from '@/lib/date-format'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
 
-const SCOPES: Array<{ key: ScopeKey; label: string }> = [
-  { key: 'selected', label: '精选' },
-  { key: 'latest', label: '24 小时' },
-  { key: 'all', label: '全网' },
-]
-
-const CATEGORY_OPTIONS: Array<{ key: string; label: string; dot: string }> = [
-  { key: '', label: '全部', dot: 'bg-slate-400' },
-  { key: 'model', label: '模型', dot: 'bg-violet-500' },
-  { key: 'product', label: '产品', dot: 'bg-sky-500' },
-  { key: 'industry', label: '行业', dot: 'bg-amber-500' },
-  { key: 'paper', label: '论文', dot: 'bg-emerald-500' },
-  { key: 'tip', label: '技巧', dot: 'bg-rose-500' },
-  { key: 'opinion', label: '观点', dot: 'bg-indigo-500' },
+const CATEGORY_OPTIONS: Array<{ key: string; labelKey: string; dot: string }> = [
+  { key: '', labelKey: 'catAll', dot: 'bg-slate-400' },
+  { key: 'model', labelKey: 'catModel', dot: 'bg-violet-500' },
+  { key: 'product', labelKey: 'catProduct', dot: 'bg-sky-500' },
+  { key: 'industry', labelKey: 'catIndustry', dot: 'bg-amber-500' },
+  { key: 'paper', labelKey: 'catPaper', dot: 'bg-emerald-500' },
+  { key: 'tip', labelKey: 'catTip', dot: 'bg-rose-500' },
+  { key: 'opinion', labelKey: 'catOpinion', dot: 'bg-indigo-500' },
 ]
 
 function storyIdFromUrl(url: string): string {
@@ -59,22 +54,28 @@ function storyIdFromUrl(url: string): string {
   return match?.[1] ?? ''
 }
 
-function dayHeadingOf(iso: string | null | undefined): string {
-  if (!iso) return '最新情报'
+function dayHeadingOf(
+  iso: string | null | undefined,
+  locale: string,
+  latestLabel: string,
+  todayLabel: string,
+  yesterdayLabel: string,
+): string {
+  if (!iso) return latestLabel
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '最新情报'
+  if (Number.isNaN(date.getTime())) return latestLabel
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const diffDays = Math.round((today - target) / 86_400_000)
   let label = ''
   try {
-    label = createDateFormatter('zh-CN', 'monthLongDayWeekdayShort').format(date)
+    label = createDateFormatter(locale, 'monthLongDayWeekdayShort').format(date)
   } catch {
-    label = `${date.getMonth() + 1}月${date.getDate()}日`
+    label = date.toLocaleDateString(locale, { month: 'long', day: 'numeric' })
   }
-  if (diffDays === 0) return `今天 · ${label}`
-  if (diffDays === 1) return `昨天 · ${label}`
+  if (diffDays === 0) return `${todayLabel} · ${label}`
+  if (diffDays === 1) return `${yesterdayLabel} · ${label}`
   return label
 }
 
@@ -114,6 +115,7 @@ function HotTopicListFromBrief({ brief }: { brief: AiWorldNewsBrief | undefined 
 }
 
 function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
+  const t = useTranslations('aiNewsFeed')
   const daily = brief?.daily
   return (
     <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-elevation-sm">
@@ -122,7 +124,7 @@ function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
             <Radar className="h-3.5 w-3.5" aria-hidden />
           </span>
-          AI 日报
+          {t('dailyTitle')}
           {daily?.date && (
             <span className="text-caption font-normal text-muted-foreground">{daily.date}</span>
           )}
@@ -131,14 +133,14 @@ function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
           href="/news/daily"
           className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground transition-colors hover:text-primary"
         >
-          完整日报
+          {t('dailyFull')}
           <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
 
       {!daily ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-5 text-center text-label text-muted-foreground">
-          <span>日报尚未生成，稍后自动更新</span>
+          <span>{t('dailyPending')}</span>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.brief_empty' }} />
         </div>
       ) : (
@@ -172,31 +174,39 @@ function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
 }
 
 function HotPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
+  const t = useTranslations('aiNewsFeed')
   return (
     <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-body-sm font-semibold">
           <Flame className="h-4 w-4 text-orange-500" aria-hidden />
-          今日热点
+          {t('hotToday')}
         </div>
         <Link
           href="/news/hot"
           className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground transition-colors hover:text-primary"
         >
-          完整榜单
+          {t('hotFull')}
           <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
       {(brief?.hotTopics.length ?? 0) > 0 ? (
         <HotTopicListFromBrief brief={brief} />
       ) : (
-        <div className="py-5 text-center text-label text-muted-foreground">暂无热点事件</div>
+        <div className="py-5 text-center text-label text-muted-foreground">{t('hotEmptyShort')}</div>
       )}
     </div>
   )
 }
 
 export function NewsFeed() {
+  const t = useTranslations('aiNewsFeed')
+  const locale = useLocale()
+  const scopes: Array<{ key: ScopeKey; labelKey: string }> = [
+    { key: 'selected', labelKey: 'badgeSelected' },
+    { key: 'latest', labelKey: 'scopeLatest' },
+    { key: 'all', labelKey: 'badgeAllSources' },
+  ]
   const [scope, setScope] = React.useState<ScopeKey>('selected')
   const [category, setCategory] = React.useState('')
   const [search, setSearch] = React.useState('')
@@ -276,9 +286,9 @@ export function NewsFeed() {
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cta text-cta-foreground">
             <Radar className="h-4 w-4" aria-hidden />
           </span>
-          <h2 className="text-title font-semibold tracking-tight">AI 情报台</h2>
+          <h2 className="text-title font-semibold tracking-tight">{t('feedTitle')}</h2>
           <span className="hidden text-caption text-muted-foreground sm:inline">
-            7×24 多源聚合 · AI 评分精选
+            {t('feedSubtitle')}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
@@ -287,31 +297,31 @@ export function NewsFeed() {
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.selected ?? 0)}
             </strong>
-            精选
+            {t('statSelected')}
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
             <TrendingUp className="h-3 w-3 text-emerald-500" aria-hidden />
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.aihot24h ?? 0)}
             </strong>
-            24h
+            {t('stat24hShort')}
           </span>
           <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
             <Newspaper className="h-3 w-3" aria-hidden />
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.total ?? 0)}
             </strong>
-            全网
+            {t('statAllShort')}
           </span>
           <span className="hidden items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 sm:inline-flex">
-            {facets?.sources ?? 0} 信源
+            {t('statSources', { n: facets?.sources ?? 0 })}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isFetching && <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
           <Button variant="ghost" size="sm" onClick={() => void refetch()} className="gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -332,10 +342,10 @@ export function NewsFeed() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"
-            aria-label="资讯范围"
+            aria-label={t('scopeAria')}
             className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5"
           >
-            {SCOPES.map((item) => {
+            {scopes.map((item) => {
               const active = scope === item.key
               return (
                 <button
@@ -354,7 +364,7 @@ export function NewsFeed() {
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               )
             })}
@@ -364,7 +374,7 @@ export function NewsFeed() {
             wrapperClassName="min-w-[160px] flex-1"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="搜索主题、公司、模型或事件"
+            placeholder={t('searchNewsPlaceholder')}
           />
           <button
             type="button"
@@ -378,7 +388,8 @@ export function NewsFeed() {
             )}
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            只看未读{unreadCount > 0 ? ` ${unreadCount}` : ''}
+            {t('onlyUnread')}
+            {unreadCount > 0 ? ` ${unreadCount}` : ''}
           </button>
         </div>
 
@@ -400,7 +411,7 @@ export function NewsFeed() {
                   )}
                 >
                   <span className={cn('h-1.5 w-1.5 rounded-full', option.dot)} aria-hidden />
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               )
             })}
@@ -412,10 +423,10 @@ export function NewsFeed() {
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" aria-hidden />
-            <div className="text-body font-medium">资讯加载失败</div>
-            <div className="text-label text-muted-foreground">请检查网络后重试</div>
+            <div className="text-body font-medium">{t('loadFailed')}</div>
+            <div className="text-label text-muted-foreground">{t('loadFailedNetwork')}</div>
             <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-              重新加载
+              {t('reload')}
             </Button>
           </CardContent>
         </Card>
@@ -431,16 +442,16 @@ export function NewsFeed() {
             <CircleAlert className="h-5 w-5 text-muted-foreground" aria-hidden />
             <div className="text-body text-muted-foreground">
               {onlyUnread
-                ? '没有未读情报了，关闭「只看未读」查看全部'
+                ? t('emptyUnread')
                 : search
-                  ? '没有匹配的资讯，换个关键词试试'
+                  ? t('emptySearchNew')
                   : scope === 'selected'
-                    ? '精选池暂时没有新内容'
-                    : '暂无资讯'}
+                    ? t('emptySelectedNew')
+                    : t('emptyAllShort')}
             </div>
             {onlyUnread ? (
               <Button variant="secondary" size="sm" onClick={() => setOnlyUnread(false)}>
-                查看全部
+                {t('viewAll')}
               </Button>
             ) : (
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.news_empty' }} />
@@ -457,10 +468,16 @@ export function NewsFeed() {
                     className="shrink-0 text-body-sm font-semibold text-foreground/85"
                     suppressHydrationWarning
                   >
-                    {dayHeadingOf(group.items[0]?.publishedAt ?? group.items[0]?.fetchedAt)}
+                    {dayHeadingOf(
+                      group.items[0]?.publishedAt ?? group.items[0]?.fetchedAt,
+                      locale,
+                      t('latestIntel'),
+                      t('today'),
+                      t('yesterday'),
+                    )}
                   </h3>
                   <span className="text-caption text-muted-foreground">
-                    {group.items.length} 条
+                    {t('dayCount', { count: group.items.length })}
                   </span>
                   <span aria-hidden className="h-px flex-1 bg-line-divider" />
                 </div>
@@ -483,7 +500,7 @@ export function NewsFeed() {
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="text-caption text-muted-foreground">
-              已展示 {items.length} / {formatNumber(total)} 条
+              {t('shownCount', { n: items.length, total: formatNumber(total) })}
             </div>
             {hasMore && (
               <Button
@@ -492,7 +509,7 @@ export function NewsFeed() {
                 disabled={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
               >
-                {isFetchingNextPage ? '加载中…' : '加载更多'}
+                {isFetchingNextPage ? t('loadingMore') : t('loadMore')}
               </Button>
             )}
           </div>

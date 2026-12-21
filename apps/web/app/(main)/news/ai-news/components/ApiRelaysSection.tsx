@@ -95,19 +95,48 @@ export function ApiRelaysSection() {
   const [testing, setTesting] = React.useState(false)
   const allVendors = useUniqueVendors()
 
+  const localizedRelays = React.useMemo(
+    () =>
+      COMPANY_RELAYS.map((relay, index) => {
+        const prefix = `catalog.r${String(index + 1).padStart(2, '0')}`
+        const pick = (field: 'name' | 'features' | 'billing', fallback: string) => {
+          const key = `${prefix}.${field}`
+          return t.has(key) ? t(key) : fallback
+        }
+        return {
+          relay,
+          name: pick('name', relay.name),
+          features: pick('features', relay.features),
+          billing: pick('billing', relay.billing),
+        }
+      }),
+    [t],
+  )
+  const risks = React.useMemo(() => {
+    const raw = t.raw('notes.risks')
+    return Array.isArray(raw) ? (raw as string[]) : PERSONAL_RELAY_NOTE.risks
+  }, [t])
+  const tips = React.useMemo(() => {
+    const raw = t.raw('notes.tips')
+    return Array.isArray(raw) ? (raw as string[]) : PERSONAL_RELAY_NOTE.tips
+  }, [t])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    const list = COMPANY_RELAYS.filter((r) => {
+    const list = localizedRelays.filter((entry) => {
       if (q) {
         const hit =
-          r.name.toLowerCase().includes(q) ||
-          r.features.toLowerCase().includes(q) ||
-          r.billing.toLowerCase().includes(q) ||
-          r.vendors.some((v) => v.toLowerCase().includes(q))
+          entry.name.toLowerCase().includes(q) ||
+          entry.relay.name.toLowerCase().includes(q) ||
+          entry.features.toLowerCase().includes(q) ||
+          entry.billing.toLowerCase().includes(q) ||
+          entry.relay.vendors.some((v) => v.toLowerCase().includes(q))
         if (!hit) return false
       }
-      if (activeVendor && !r.vendors.includes(activeVendor)) return false
-      if (activeBilling !== 'all' && !matchBillingMode(r.billing, activeBilling)) return false
+      if (activeVendor && !entry.relay.vendors.includes(activeVendor)) return false
+      if (activeBilling !== 'all' && !matchBillingMode(entry.relay.billing, activeBilling)) {
+        return false
+      }
       return true
     })
     // 排序:在筛选之后执行(先筛后排)
@@ -116,14 +145,22 @@ export function ApiRelaysSection() {
       if (sortField === 'name') return a.name.localeCompare(b.name) * dir
       if (sortField === 'billing') return a.billing.localeCompare(b.billing) * dir
       // 按延迟排序:未测/失败排末尾,数值越小越前(asc)
-      const la = speedMap.get(a.name)
-      const lb = speedMap.get(b.name)
+      const la = speedMap.get(a.relay.name)
+      const lb = speedMap.get(b.relay.name)
       const na = la === undefined || la === -1 ? Infinity : la
       const nb = lb === undefined || lb === -1 ? Infinity : lb
       return (na - nb) * dir
     })
     return list
-  }, [query, activeVendor, activeBilling, sortField, sortDir, speedMap])
+  }, [
+    query,
+    activeVendor,
+    activeBilling,
+    sortField,
+    sortDir,
+    speedMap,
+    localizedRelays,
+  ])
 
   /** 切换排序:同字段切方向,不同字段切字段并默认升序 */
   function toggleRelaySort(field: RelaySortField) {
@@ -170,9 +207,9 @@ export function ApiRelaysSection() {
     setTesting(true)
     setSpeedMap(new Map())
     const results = await Promise.all(
-      filtered.map(async (relay) => {
-        const latency = await testRelaySpeed(relay.baseUrl)
-        return [relay.name, latency] as const
+      filtered.map(async (entry) => {
+        const latency = await testRelaySpeed(entry.relay.baseUrl)
+        return [entry.relay.name, latency] as const
       }),
     )
     const next = new Map<string, number>()
@@ -335,7 +372,7 @@ export function ApiRelaysSection() {
               </Button>
             </div>
             <p className="text-size-badge text-muted-foreground/80">
-              {t('resultCount', { count: filtered.length, total: COMPANY_RELAYS.length })}
+              {t('resultCount', { count: filtered.length, total: localizedRelays.length })}
             </p>
           </div>
 
@@ -345,7 +382,7 @@ export function ApiRelaysSection() {
                 {t('emptyResult')}
               </div>
             ) : null}
-            {filtered.map((relay) => (
+            {filtered.map(({ relay, name, features, billing }) => (
               <div
                 key={relay.name}
                 className="rounded-lg bg-background p-3 transition-colors hover:bg-accent/30"
@@ -353,19 +390,19 @@ export function ApiRelaysSection() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-body font-medium">{highlight(relay.name, query)}</span>
+                      <span className="text-body font-medium">{highlight(name, query)}</span>
                       <a
                         href={relay.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`打开 ${relay.name} 官网`}
+                        aria-label={t('openSiteAria', { name })}
                         className="text-muted-foreground transition-colors hover:text-primary"
                       >
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
                     <p className="text-size-badge leading-relaxed text-muted-foreground">
-                      {highlight(relay.features, query)}
+                      {highlight(features, query)}
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {relay.vendors.slice(0, 4).map((v) => (
@@ -383,7 +420,7 @@ export function ApiRelaysSection() {
                       ) : null}
                     </div>
                     <p className="text-size-badge text-muted-foreground/80">
-                      {highlight(relay.billing, query)}
+                      {highlight(billing, query)}
                     </p>
                     {speedMap.has(relay.name) ? (
                       <span
@@ -396,7 +433,7 @@ export function ApiRelaysSection() {
                   <Button
                     variant="bare"
                     type="button"
-                    onClick={() => handleRelayImport(relay.baseUrl, relay.name)}
+                    onClick={() => handleRelayImport(relay.baseUrl, name)}
                     className="h-auto inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                   >
                     <Zap className="h-2.5 w-2.5" />
@@ -421,7 +458,7 @@ export function ApiRelaysSection() {
                 <div className="space-y-1">
                   <p className="text-size-badge font-medium text-amber-600">{t('riskTitle')}</p>
                   <ul className="space-y-0.5">
-                    {PERSONAL_RELAY_NOTE.risks.map((risk) => (
+                    {risks.map((risk) => (
                       <li
                         key={risk}
                         className="text-size-badge leading-relaxed text-muted-foreground"
@@ -437,7 +474,7 @@ export function ApiRelaysSection() {
                 <div className="space-y-1">
                   <p className="text-size-badge font-medium text-primary">{t('tipsTitle')}</p>
                   <ul className="space-y-0.5">
-                    {PERSONAL_RELAY_NOTE.tips.map((tip) => (
+                    {tips.map((tip) => (
                       <li
                         key={tip}
                         className="text-size-badge leading-relaxed text-muted-foreground"

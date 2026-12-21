@@ -96,7 +96,7 @@ export function LiveChannelsBlock({ channels }: Props) {
                   </div>
                 ) : null}
                 <div className="absolute right-2 top-2">
-                  <Badge variant="default">{c.categoryName}</Badge>
+                  <Badge variant="default">{t('live.channelCategory')}</Badge>
                 </div>
               </div>
               <CardContent className="min-[640px]:p-3 space-y-2 p-3">

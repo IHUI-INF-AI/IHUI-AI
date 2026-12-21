@@ -10616,7 +10616,142 @@
       "speedTesting": "測速中...",
       "subtitle": "主流 API 聚合平臺 + 個人網關風險提示,支持一鍵導入到 Provider 配置",
       "tipsTitle": "使用建議",
-      "title": "API 網關"
+      "title": "API 網關",
+      "openSiteAria": "開啟 {name} 官網",
+      "catalog": {
+        "r01": {
+          "features": "聚合 200+ 模型,統一 OpenAI 格式,支援按量付費,無需多平臺註冊",
+          "billing": "按 token 計費,支援充值餘額,部分模型有免費額度"
+        },
+        "r02": {
+          "features": "國內主流開源模型聚合,OpenAI 格式相容,國內直連速度快",
+          "billing": "按 token 計費,部分開源模型免費,送新使用者額度"
+        },
+        "r03": {
+          "features": "海外開源模型聚合,支援微調訓練,OpenAI 格式相容",
+          "billing": "按 token 計費,提供免費試用額度"
+        },
+        "r04": {
+          "features": "海外開源模型聚合,低延遲推理,支援函式呼叫",
+          "billing": "按 token 計費,提供免費試用額度"
+        },
+        "r05": {
+          "features": "海外開源模型聚合,價格低,OpenAI 格式相容",
+          "billing": "按 token 計費,送新使用者免費額度"
+        },
+        "r06": {
+          "features": "字節跳動旗下,聚合豆包 / DeepSeek / Kimi / Qwen 多家模型,國內直連速度快",
+          "billing": "按 token 計費,送新使用者試用額度,支援包年包月"
+        },
+        "r07": {
+          "features": "海外開源模型聚合,主打生圖 / 影片 / 多模態,支援模型微調部署",
+          "billing": "按秒計費 (GPU 時長),按用量付費,部分模型有免費試用"
+        },
+        "r08": {
+          "features": "海外開源模型聚合,價格低,支援生圖 / LLM / 嵌入,OpenAI 格式相容",
+          "billing": "按 token 計費,送新使用者免費額度"
+        },
+        "r09": {
+          "features": "全球最大模型託管平臺,免費 Inference API,支援 30 萬+ 開源模型",
+          "billing": "免費額度有限,超出後按請求計費,Pro 賬戶更高配額"
+        },
+        "r10": {
+          "features": "Mistral 官方平臺,OpenAI 格式相容,支援函式呼叫 / JSON 模式 / 微調",
+          "billing": "按 token 計費,提供免費試用額度,有 Pay-as-you-go 套餐"
+        },
+        "r11": {
+          "features": "阿里達摩院 + 中國信通院聯合打造,國內最大開源模型社群,DashScope 相容",
+          "billing": "免費額度充足,部分模型完全免費,Pro 賬戶更高配額"
+        },
+        "r12": {
+          "features": "Groq LPU 推理引擎,極速低延遲(>500 tokens/s),OpenAI 格式相容",
+          "billing": "免費額度充足(每日 100 萬 tokens),付費版更高配額"
+        },
+        "r13": {
+          "features": "Cerebras Wafer-Scale Engine 推理,極速低延遲(>2000 tokens/s),OpenAI 格式相容",
+          "billing": "免費額度可用,付費版按 token 計費"
+        },
+        "r14": {
+          "features": "Ray 框架廠商,支援開源模型推理 + 微調訓練,OpenAI 格式相容",
+          "billing": "按 token 計費,送新使用者免費額度"
+        },
+        "r15": {
+          "features": "英國推理最佳化廠商,主打低延遲 + 高吞吐,企業級部署",
+          "billing": "按 token 計費,提供免費試用,企業版按部署收費"
+        },
+        "r16": {
+          "features": "聚合 100+ 模型,統一 OpenAI 格式,價格比官方低 30-50%",
+          "billing": "按 token 計費,送新使用者免費額度,支援按月套餐"
+        },
+        "r17": {
+          "features": "LoRA 微調專家,支援開源模型 fine-tune + 推理,OpenAI 格式相容",
+          "billing": "按 token 計費,微調按 GPU 時長,送新使用者免費額度"
+        },
+        "r18": {
+          "features": "Lepton AI 推理平臺,Jian Yang 創辦,OpenAI 格式相容,支援自定義模型部署",
+          "billing": "按 token 計費,提供免費試用額度"
+        },
+        "r19": {
+          "features": "海外開源模型聚合,主打企業級 API,OpenAI 格式相容,支援批次推理",
+          "billing": "按 token 計費,提供免費試用額度,企業版按套餐"
+        },
+        "r20": {
+          "features": "海外開源模型聚合,主打生圖 + LLM,支援模型微調,OpenAI 格式相容",
+          "billing": "按 token 計費,送新使用者免費額度,支援按月套餐"
+        },
+        "r21": {
+          "features": "海外聚合平臺,支援角色扮演 / 對話類模型,OpenAI 格式相容",
+          "billing": "按 token 計費,提供免費試用額度,支援按月套餐"
+        },
+        "r22": {
+          "features": "海外開源模型聚合,主打低延遲推理,OpenAI 格式相容,支援流式輸出",
+          "billing": "按 token 計費,提供免費試用額度,送新使用者額度"
+        },
+        "r23": {
+          "features": "國內 GPU 算力租用平臺,支援按小時計費租卡 + 模型部署,國內直連速度快",
+          "billing": "按 GPU 時長計費(元/小時),送新使用者代金券,支援包日 / 包周 / 包月"
+        },
+        "r24": {
+          "features": "國內 GPU 算力租用平臺,主打學生 / 學術優惠,支援模型訓練 + 推理",
+          "billing": "按 GPU 時長計費(元/小時),學生認證更優惠,送新使用者額度"
+        },
+        "r25": {
+          "features": "國內 GPU 算力租用平臺,支援主流 GPU 型號,按需租用 + 長期租賃",
+          "billing": "按 GPU 時長計費(元/小時),送新使用者代金券,支援包日 / 包月套餐"
+        },
+        "r26": {
+          "features": "海外開源模型聚合,主打低價 GPU 推理,OpenAI 格式相容,支援批次推理",
+          "billing": "按 token 計費,價格比官方低 40-60%,送新使用者免費額度"
+        },
+        "r27": {
+          "features": "海外開源模型聚合,主打企業級推理 + 私有部署,OpenAI 格式相容",
+          "billing": "按 token 計費,提供免費試用額度,企業版按部署收費"
+        },
+        "r28": {
+          "features": "國內聚合平臺,主打國內大模型聚合,國內直連速度快,OpenAI 格式相容",
+          "billing": "按 token 計費,送新使用者免費額度,支援按月套餐"
+        },
+        "r29": {
+          "features": "海外推理平臺,主打 GPU 算力市場 + 模型部署,OpenAI 格式相容",
+          "billing": "按 GPU 時長計費,送新使用者額度,支援按月套餐"
+        }
+      },
+      "notes": {
+        "risks": [
+          "可能違反官方 Terms of Service(OpenAI / Anthropic 等明確禁止 API 轉售)",
+          "Key 有被濫用風險(對話記錄可能被記錄、Key 可能被二次出售)",
+          "穩定性差,運營者可能隨時停服跑路,餘額無法追回",
+          "資料安全無保障,敏感對話內容可能洩露",
+          "部分閘道器混合多使用者 Key,可能導致限流 / 封號"
+        ],
+        "tips": [
+          "優先選擇有公司主體的平臺(如上方公司平臺列表)",
+          "個人閘道器僅建議用於測試 / 學習,不要用於生產環境",
+          "使用個人閘道器時,不要提交敏感資料(公司程式碼、個人資訊等)",
+          "充值金額控制在可承受損失範圍內,避免大額預存",
+          "留意閘道器是否提供 Key 自助管理、用量查詢、對賬功能"
+        ]
+      }
     },
     "articleSchema": {
       "articleBody": "智匯 AI 資訊頻道提供 7×24 自動化的 AI 行業資訊聚合,覆蓋國內外主流媒體、社交平臺與一手技術博客,通過自然語言處理對每條資訊進行主題歸類(模型/產品/行業/論文)與情緒標記,並提供訂閱、收藏、分享、趨勢熱榜等讀者側能力,幫助開發者、產品經理與決策者一站式掌握 AI 行業脈搏。",
@@ -10822,7 +10957,8 @@
       "liveBadge": "直播中",
       "subtitle": "理查德·薩頓主旨演講、凱文·凱利具身智能、3 大論壇同步直播",
       "title": "WAIC 2026 直播入口",
-      "viewMore": "查看全部"
+      "viewMore": "查看全部",
+      "channelCategory": "AI 直播"
     },
     "metaDescription": "聚合國內外 41 個權威信源(微博/知乎/36氪/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等),每 6 小時自動採集,模型/產品/行業/論文分類與趨勢信號實時更新。",
     "metaTitle": "AI 資訊 · 全網實時聚合流",
@@ -11091,7 +11227,11 @@
       "last6h": "近 6 小時 {pct}",
       "storyTimeline": "事件脈絡",
       "readOnSite": "站內閱讀",
-      "original": "原文"
+      "original": "原文",
+      "heatTierBurst": "爆",
+      "heatTierHot": "熱",
+      "heatTierRising": "升",
+      "heatTierNew": "新"
     },
     "newsStories": {
       "title": "AI 事件庫",
@@ -33495,7 +33635,7 @@
     "hotSources": "來源 {n} 個",
     "hotEmpty": "暫無熱點",
     "hotSourceCount": "{n} 個來源",
-    "statSelected": "AIHOT 精選",
+    "statSelected": "精選",
     "stat24h": "24h 新增",
     "statTotal": "全網資訊",
     "feedTitle": "AI 情報臺",
@@ -33512,7 +33652,31 @@
     "emptyAll": "暫無資訊，等待下一輪同步。",
     "shownCount": "已顯示 {n} / {total} 則",
     "loadingMore": "載入中...",
-    "loadMore": "載入更多"
+    "loadMore": "載入更多",
+    "feedSubtitle": "7×24 多源聚合 · AI 評分精選",
+    "stat24hShort": "24h",
+    "statAllShort": "全網",
+    "statSources": "{n} 信源",
+    "dailyTitle": "AI 日報",
+    "dailyFull": "完整日報",
+    "dailyPending": "日報尚未生成，稍後自動更新",
+    "hotToday": "今日熱點",
+    "hotFull": "完整榜單",
+    "hotEmptyShort": "暫無熱點事件",
+    "latestIntel": "最新情報",
+    "today": "今天",
+    "yesterday": "昨天",
+    "dayCount": "{count} 條",
+    "searchNewsPlaceholder": "搜尋主題、公司、模型或事件",
+    "scopeAria": "資訊範圍",
+    "onlyUnread": "只看未讀",
+    "reload": "重新載入",
+    "emptyUnread": "沒有未讀情報了，關閉「只看未讀」檢視全部",
+    "emptySelectedNew": "精選池暫時沒有新內容",
+    "emptyAllShort": "暫無資訊",
+    "viewAll": "檢視全部",
+    "emptySearchNew": "沒有匹配的資訊，換個關鍵詞試試",
+    "loadFailedNetwork": "請檢查網路後重試"
   },
   "apiKeys": {
     "subtitle": "登入後即可管理你的 API 金鑰",
@@ -37010,7 +37174,9 @@
     "favoriteCancel": "取消收藏",
     "favoritesEmpty": "還沒收藏文章",
     "favoritesEmptyHint": "在資訊卡右上角或詳情頁點擊「收藏」，就會出現在這裡，隨時回來繼續閱讀。",
-    "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試"
+    "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試",
+    "readBadge": "已讀",
+    "readFull": "閱讀全文"
   },
   "supportNewTicketForm": {
     "errTitleMin": "標題至少 2 個字符",

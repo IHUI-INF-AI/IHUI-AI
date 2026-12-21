@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Clock3, Sparkles } from 'lucide-react'
 import { ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
@@ -34,18 +35,22 @@ function asNumber(value: unknown): number | null {
   return value !== null && value !== undefined && Number.isFinite(n) ? n : null
 }
 
-function timeAgoText(iso: string | null | undefined): string {
+type FeedTranslate = (key: string, values?: Record<string, string | number>) => string
+
+function timeAgoText(iso: string | null | undefined, t: FeedTranslate, locale: string): string {
   if (!iso) return ''
   const time = new Date(iso).getTime()
   if (!Number.isFinite(time)) return ''
   const diff = Math.max(0, Date.now() - time)
   const minute = 60_000
-  if (diff < minute) return '刚刚'
-  if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`
-  if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`
-  if (diff < 7 * 24 * 60 * minute) return `${Math.floor(diff / (24 * 60 * minute))} 天前`
+  if (diff < minute) return t('timeJustNow')
+  if (diff < 60 * minute) return t('timeMinutesAgo', { n: Math.floor(diff / minute) })
+  if (diff < 24 * 60 * minute) return t('timeHoursAgo', { n: Math.floor(diff / (60 * minute)) })
+  if (diff < 7 * 24 * 60 * minute) {
+    return t('timeDaysAgo', { n: Math.floor(diff / (24 * 60 * minute)) })
+  }
   try {
-    return createDateFormatter('zh-CN', 'monthDay').format(new Date(time))
+    return createDateFormatter(locale, 'monthDay').format(new Date(time))
   } catch {
     return iso.slice(0, 10)
   }
@@ -78,15 +83,20 @@ export function AiNewsCard({
   priority = false,
   compact = false,
 }: Props) {
+  const t = useTranslations('aiNewsFeed')
+  const nd = useTranslations('newsDesk')
+  const nh = useTranslations('aiNews.newsHot')
+  const locale = useLocale()
   const metadata = item.metadata ?? {}
-  const sourceName = asText(metadata.sourceName) || item.source || '公开信源'
+  const sourceName = asText(metadata.sourceName) || item.source || nd('publicSource')
   const categoryLabel = asText(metadata.newsCategoryLabel)
   const selected = metadata.selected === true || metadata.selected === 'true'
   const score = asNumber(metadata.score)
   const reason = asText(metadata.reason)
   const originalUrl = asText(metadata.originalUrl) || item.url || ''
   const storyPublicId = asText(metadata.storyPublicId)
-  const timeText = timeAgoText(item.publishedAt ?? item.fetchedAt)
+  const timeText = timeAgoText(item.publishedAt ?? item.fetchedAt, t as FeedTranslate, locale)
+  const zhColon = locale.startsWith('zh')
   const detailHref = `/news/ai-world/${encodeURIComponent(item.id)}`
   const hasCover = Boolean(item.coverImage)
 
@@ -143,7 +153,7 @@ export function AiNewsCard({
             {selected && (
               <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                 <Sparkles className="h-3 w-3" aria-hidden />
-                精选
+                {t('badgeSelected')}
               </span>
             )}
             {categoryLabel && (
@@ -151,7 +161,7 @@ export function AiNewsCard({
                 {categoryLabel}
               </span>
             )}
-            {isRead && <span className="text-badge text-muted-foreground/70">已读</span>}
+            {isRead && <span className="text-badge text-muted-foreground/70">{nd('readBadge')}</span>}
             {onToggleFavorite && (
               <NewsFavoriteButton
                 articleId={item.id}
@@ -187,7 +197,10 @@ export function AiNewsCard({
             <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/55 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden />
               <span className="line-clamp-2">
-                <span className="font-medium text-foreground">推荐理由：</span>
+                <span className="font-medium text-foreground">
+                  {nd('recommendReason')}
+                  {zhColon ? '：' : ': '}
+                </span>
                 {reason}
               </span>
             </div>
@@ -200,7 +213,7 @@ export function AiNewsCard({
                 onClick={() => onOpen?.(item.id)}
                 className="inline-flex items-center gap-1 font-medium text-foreground/75 transition-colors hover:text-primary"
               >
-                阅读全文
+                {nd('readFull')}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
               {storyPublicId && (
@@ -209,7 +222,7 @@ export function AiNewsCard({
                   className="inline-flex items-center gap-1 text-orange-600 transition-colors hover:text-orange-500 dark:text-orange-400"
                 >
                   <Flame className="h-3 w-3" aria-hidden />
-                  事件脉络
+                  {nh('storyTimeline')}
                 </Link>
               )}
               {originalUrl && (
@@ -220,7 +233,7 @@ export function AiNewsCard({
                   onClick={(event) => event.stopPropagation()}
                   className="ml-auto inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-primary"
                 >
-                  查看原文
+                  {nd('readOriginal')}
                   <ExternalLink className="h-3 w-3" aria-hidden />
                 </a>
               )}

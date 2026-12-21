@@ -10646,7 +10646,147 @@
       "speedTesting": "측정 중...",
       "subtitle": "주요 API 어그리게이터 + 개인 릴레이 위험 안내, Provider 설정으로 원클릭 가져오기 지원",
       "tipsTitle": "사용 팁",
-      "title": "API 릴레이"
+      "title": "API 릴레이",
+      "openSiteAria": "{name} 공식 사이트 열기",
+      "catalog": {
+        "r01": {
+          "features": "200+ 모델을 하나의 OpenAI 호환 API로 집계. 종량제 결제, 다중 가입 불필요",
+          "billing": "토큰당 과금. 잔액 충전 지원, 일부 모델 무료 한도"
+        },
+        "r02": {
+          "features": "중국 주요 오픈 모델 집계. OpenAI 호환, 중국 내 직접 고속 연결",
+          "billing": "토큰당 과금. 일부 오픈 모델 무료, 신규 사용자 크레딧",
+          "name": "SiliconFlow"
+        },
+        "r03": {
+          "features": "해외 오픈 모델 집계. 파인튜닝 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 무료 체험 한도 제공"
+        },
+        "r04": {
+          "features": "해외 오픈 모델 집계. 저지연 추론과 함수 호출 지원",
+          "billing": "토큰당 과금. 무료 체험 한도 제공"
+        },
+        "r05": {
+          "features": "저렴한 해외 오픈 모델 집계. OpenAI 호환",
+          "billing": "토큰당 과금. 신규 사용자 무료 크레딧"
+        },
+        "r06": {
+          "features": "ByteDance 산하. Doubao·DeepSeek·Kimi·Qwen 모델 집계, 중국 내 고속 연결",
+          "billing": "토큰당 과금. 신규 체험 크레딧, 월/연 구독 지원",
+          "name": "Volc Ark"
+        },
+        "r07": {
+          "features": "해외 오픈 모델 집계. 이미지·영상·멀티모달 중심, 파인튜닝 배포 지원",
+          "billing": "초 단위 과금(GPU 시간). 사용량 과금, 일부 모델 무료 체험"
+        },
+        "r08": {
+          "features": "저렴한 해외 오픈 모델 집계. 이미지·LLM·임베딩 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 신규 사용자 무료 크레딧"
+        },
+        "r09": {
+          "features": "세계 최대 모델 호스팅 플랫폼. 무료 Inference API, 30만+ 오픈 모델",
+          "billing": "무료 한도 제한적. 초과 시 요청당 과금, Pro는 한도 확대"
+        },
+        "r10": {
+          "features": "Mistral 공식 플랫폼. OpenAI 호환, 함수 호출·JSON 모드·파인튜닝 지원",
+          "billing": "토큰당 과금. 무료 체험 한도, Pay-as-you-go 요금제"
+        },
+        "r11": {
+          "features": "Alibaba DAMO와 CAICT 공동 개발. 중국 최대 오픈 모델 커뮤니티, DashScope 호환",
+          "billing": "무료 한도 넉넉. 일부 모델 완전 무료, Pro는 한도 확대",
+          "name": "ModelScope"
+        },
+        "r12": {
+          "features": "Groq LPU 추론 엔진. 초저지연(>500 tokens/s), OpenAI 호환",
+          "billing": "무료 한도 넉넉(일 100만 토큰). 유료 버전은 한도 확대"
+        },
+        "r13": {
+          "features": "Cerebras Wafer-Scale Engine 추론. 초저지연(>2000 tokens/s), OpenAI 호환",
+          "billing": "무료 한도 제공. 유료 버전은 토큰당 과금"
+        },
+        "r14": {
+          "features": "Ray 프레임워크 개발사. 오픈 모델 추론·파인튜닝 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 신규 사용자 무료 크레딧"
+        },
+        "r15": {
+          "features": "영국 추론 최적화 기업. 저지연·고처리량·기업 배포에 집중",
+          "billing": "토큰당 과금. 무료 체험 제공, 기업판은 배포 단위 과금"
+        },
+        "r16": {
+          "features": "100+ 모델을 OpenAI 호환 API로 집계. 공식 대비 30-50% 저렴",
+          "billing": "토큰당 과금. 신규 무료 크레딧, 월 구독 지원"
+        },
+        "r17": {
+          "features": "LoRA 파인튜닝 전문. 오픈 모델 fine-tune·추론 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 파인튜닝은 GPU 시간 과금, 신규 무료 크레딧"
+        },
+        "r18": {
+          "features": "Jian Yang이 설립한 Lepton AI 추론 플랫폼. OpenAI 호환, 커스텀 모델 배포 지원",
+          "billing": "토큰당 과금. 무료 체험 한도 제공"
+        },
+        "r19": {
+          "features": "해외 오픈 모델 집계. 기업 API 중심, OpenAI 호환, 배치 추론 지원",
+          "billing": "토큰당 과금. 무료 체험 한도, 기업판은 요금제"
+        },
+        "r20": {
+          "features": "해외 오픈 모델 집계. 이미지 생성·LLM 중심, 파인튜닝 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 신규 무료 크레딧, 월 구독 지원"
+        },
+        "r21": {
+          "features": "해외 집계 플랫폼. 역할극·대화 모델 지원, OpenAI 호환",
+          "billing": "토큰당 과금. 무료 체험 한도, 월 구독 지원"
+        },
+        "r22": {
+          "features": "해외 오픈 모델 집계. 저지연 추론 중심, OpenAI 호환, 스트리밍 출력 지원",
+          "billing": "토큰당 과금. 무료 체험 한도와 신규 사용자 크레딧"
+        },
+        "r23": {
+          "features": "중국 GPU 컴퓨팅 임대 플랫폼. 시간 단위 GPU 임대·모델 배포, 국내 고속 연결",
+          "billing": "GPU 시간당 과금(위안/시간). 신규 쿠폰, 일/주/월 요금제"
+        },
+        "r24": {
+          "features": "중국 GPU 컴퓨팅 임대 플랫폼. 학생·학술 할인 중심, 학습·추론 지원",
+          "billing": "GPU 시간당 과금(위안/시간). 학생 인증 할인, 신규 크레딧",
+          "name": "Matpool"
+        },
+        "r25": {
+          "features": "중국 GPU 컴퓨팅 임대 플랫폼. 주요 GPU 모델, 온디맨드·장기 임대 지원",
+          "billing": "GPU 시간당 과금(위안/시간). 신규 쿠폰, 일/월 요금제",
+          "name": "GeekCloud"
+        },
+        "r26": {
+          "features": "해외 오픈 모델 집계. 저가 GPU 추론 중심, OpenAI 호환, 배치 추론 지원",
+          "billing": "토큰당 과금. 공식 대비 40-60% 저렴, 신규 무료 크레딧"
+        },
+        "r27": {
+          "features": "해외 오픈 모델 집계. 기업 추론·프라이빗 배포 중심, OpenAI 호환",
+          "billing": "토큰당 과금. 무료 체험 제공, 기업판은 배포 단위 과금"
+        },
+        "r28": {
+          "features": "중국 집계 플랫폼. 국내 LLM 중심, 고속 직접 연결, OpenAI 호환",
+          "billing": "토큰당 과금. 신규 무료 크레딧, 월 구독 지원"
+        },
+        "r29": {
+          "features": "해외 추론 플랫폼. GPU 컴퓨팅 마켓·모델 배포 중심, OpenAI 호환",
+          "billing": "GPU 시간당 과금. 신규 크레딧, 월 구독 지원"
+        }
+      },
+      "notes": {
+        "risks": [
+          "공식 Terms of Service를 위반할 수 있음(OpenAI·Anthropic 등은 API 재판매 금지)",
+          "Key 남용 위험(대화 기록 저장·Key 재판매 가능)",
+          "안정성 낮음. 운영자가 언제든 종료할 수 있고 잔액 회수 불가",
+          "데이터 보안 보장 없음. 민감한 대화 내용 유출 가능",
+          "일부 게이트웨이는 다중 사용자 Key를 혼합해 속도 제한·계정 정지 위험"
+        ],
+        "tips": [
+          "등록된 법인이 있는 플랫폼 우선 선택(위 회사 플랫폼 목록 등)",
+          "개인 게이트웨이는 테스트·학습용으로만 사용하고 운영 환경은 피하기",
+          "개인 게이트웨이에는 민감한 데이터(회사 코드·개인정보 등)를 전송하지 않기",
+          "충전 금액은 감당 가능한 손실 범위 내로 유지하고 큰 선불 결제 피하기",
+          "게이트웨이의 Key 셀프 관리·사용량 조회·정산 기능 확인"
+        ]
+      }
     },
     "articleSchema": {
       "articleBody": "IHUI AI 뉴스는 국내외 주요 미디어, 소셜 플랫폼 및 1차 기술 블로그를 아우르는 7x24 자동화 산업 집계 채널입니다. 각 기사는 자연어 처리로 모델/제품/산업/논문으로 자동 분류되며 감정 태그도 부여됩니다. 구독, 북마크, 공유, 트렌드 차트 등 독자 기능을 제공하여 개발자, 프로덕트 매니저, 의사 결정자가 AI 산업의 흐름을 한눈에 파악할 수 있도록 돕습니다.",
@@ -10852,7 +10992,8 @@
       "liveBadge": "LIVE",
       "subtitle": "리처드 서튼 기조연설, 케빈 켈리 embodied AI, 3대 포럼 동시 생중계",
       "title": "WAIC 2026 라이브 입장",
-      "viewMore": "전체 보기"
+      "viewMore": "전체 보기",
+      "channelCategory": "AI 라이브"
     },
     "metaDescription": "국내외 41개 권위 있는 출처(웨이보/즈후/36Kr/HackerNews/TechCrunch/OpenAI Blog/Arxiv 등)를 통합, 6시간마다 자동 수집, 모델/제품/업계/논문 카테고리와 트렌드 신호를 실시간 업데이트.",
     "metaTitle": "AI 뉴스 · 전네트워크 실시간 통합 스트림",
@@ -11121,7 +11262,11 @@
       "last6h": "최근 6시간 {pct}",
       "storyTimeline": "이벤트 타임라인",
       "readOnSite": "사이트에서 읽기",
-      "original": "원문"
+      "original": "원문",
+      "heatTierBurst": "폭발",
+      "heatTierHot": "인기",
+      "heatTierRising": "상승",
+      "heatTierNew": "신규"
     },
     "newsStories": {
       "title": "AI 이벤트 아카이브",
@@ -33499,7 +33644,7 @@
     "hotSources": "소스 {n}개",
     "hotEmpty": "핫 토픽이 없습니다",
     "hotSourceCount": "{n}개 소스",
-    "statSelected": "AIHOT 선별",
+    "statSelected": "선별",
     "stat24h": "24시간 신규",
     "statTotal": "전체 뉴스",
     "feedTitle": "AI 정보 데스크",
@@ -33516,7 +33661,31 @@
     "emptyAll": "뉴스가 없습니다. 다음 동기화를 기다려 주세요.",
     "shownCount": "{n} / {total} 표시",
     "loadingMore": "불러오는 중...",
-    "loadMore": "더 보기"
+    "loadMore": "더 보기",
+    "feedSubtitle": "24시간 다중 소스 집계 · AI 선별",
+    "stat24hShort": "24h",
+    "statAllShort": "전체 웹",
+    "statSources": "소스 {n}",
+    "dailyTitle": "AI 데일리",
+    "dailyFull": "전체 데일리",
+    "dailyPending": "데일리가 아직 생성되지 않았습니다. 잠시 후 자동 업데이트됩니다",
+    "hotToday": "오늘의 핫토픽",
+    "hotFull": "전체 순위",
+    "hotEmptyShort": "아직 핫토픽이 없습니다",
+    "latestIntel": "최신 인텔리전스",
+    "today": "오늘",
+    "yesterday": "어제",
+    "dayCount": "{count}건",
+    "searchNewsPlaceholder": "주제·회사·모델·이벤트 검색",
+    "scopeAria": "뉴스 범위",
+    "onlyUnread": "읽지 않음만",
+    "reload": "다시 불러오기",
+    "emptyUnread": "읽지 않은 항목이 없습니다. '읽지 않음만'을 끄면 전체를 볼 수 있습니다",
+    "emptySelectedNew": "선별 피드에 아직 새 콘텐츠가 없습니다",
+    "emptyAllShort": "아직 뉴스가 없습니다",
+    "viewAll": "전체 보기",
+    "emptySearchNew": "일치하는 뉴스가 없습니다. 다른 키워드를 입력해 보세요",
+    "loadFailedNetwork": "네트워크를 확인한 후 다시 시도해 주세요"
   },
   "apiKeys": {
     "subtitle": "로그인하면 API 키를 관리할 수 있습니다",
@@ -35278,7 +35447,9 @@
     "updatedAt": "업데이트 {time}",
     "reportPeriod": "최신호 {period}",
     "sourceHint": "로컬 스냅샷 우선 · 업스트림 장애에도 비지 않음",
-    "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음"
+    "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음",
+    "readBadge": "읽음",
+    "readFull": "전문 읽기"
   },
   "supportNewTicketForm": {
     "errTitleMin": "제목은 최소 2자 이상이어야 합니다",

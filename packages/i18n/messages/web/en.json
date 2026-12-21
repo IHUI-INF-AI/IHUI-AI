@@ -10616,7 +10616,147 @@
       "speedTesting": "Testing...",
       "subtitle": "Mainstream API aggregators + personal relay risk tips, supports one-click import to Provider config",
       "tipsTitle": "Usage Tips",
-      "title": "API Relays"
+      "title": "API Relays",
+      "openSiteAria": "Open {name} official site",
+      "catalog": {
+        "r01": {
+          "features": "200+ models in one OpenAI-compatible API; pay-as-you-go, no multiple sign-ups",
+          "billing": "Pay per token; top-ups supported; free quota on some models"
+        },
+        "r02": {
+          "features": "Leading Chinese open-model aggregator; OpenAI-compatible with fast direct access in China",
+          "billing": "Pay per token; some open models are free; new-user credit included",
+          "name": "SiliconFlow"
+        },
+        "r03": {
+          "features": "Overseas open-model aggregator with fine-tuning support; OpenAI-compatible",
+          "billing": "Pay per token; free trial quota available"
+        },
+        "r04": {
+          "features": "Overseas open-model aggregator with low-latency inference and function calling",
+          "billing": "Pay per token; free trial quota available"
+        },
+        "r05": {
+          "features": "Low-cost overseas open-model aggregator; OpenAI-compatible",
+          "billing": "Pay per token; free credit for new users"
+        },
+        "r06": {
+          "features": "ByteDance platform aggregating Doubao, DeepSeek, Kimi and Qwen; fast direct access in China",
+          "billing": "Pay per token; new-user trial credit; monthly and annual plans",
+          "name": "Volc Ark"
+        },
+        "r07": {
+          "features": "Overseas open-model aggregator focused on image, video and multimodal models; supports fine-tuned deployments",
+          "billing": "Per-second billing (GPU time); pay as you go; free trial on some models"
+        },
+        "r08": {
+          "features": "Low-cost overseas open-model aggregator supporting image generation, LLMs and embeddings; OpenAI-compatible",
+          "billing": "Pay per token; free credit for new users"
+        },
+        "r09": {
+          "features": "World's largest model hosting platform with a free Inference API and 300k+ open models",
+          "billing": "Limited free quota; then billed per request; higher quota on Pro"
+        },
+        "r10": {
+          "features": "Official Mistral platform; OpenAI-compatible with function calling, JSON mode and fine-tuning",
+          "billing": "Pay per token; free trial quota; pay-as-you-go plans available"
+        },
+        "r11": {
+          "features": "Built by Alibaba DAMO and CAICT; China's largest open-model community, DashScope-compatible",
+          "billing": "Generous free quota; some models completely free; higher quota on Pro",
+          "name": "ModelScope"
+        },
+        "r12": {
+          "features": "Groq LPU inference engine for ultra-low latency (>500 tokens/s); OpenAI-compatible",
+          "billing": "Generous free quota (1M tokens/day); higher quota on paid plans"
+        },
+        "r13": {
+          "features": "Cerebras Wafer-Scale Engine inference for ultra-low latency (>2000 tokens/s); OpenAI-compatible",
+          "billing": "Free quota available; paid plans billed per token"
+        },
+        "r14": {
+          "features": "Ray framework vendor supporting open-model inference and fine-tuning; OpenAI-compatible",
+          "billing": "Pay per token; free credit for new users"
+        },
+        "r15": {
+          "features": "UK inference-optimization vendor focused on low latency, high throughput and enterprise deployment",
+          "billing": "Pay per token; free trial available; enterprise plans billed per deployment"
+        },
+        "r16": {
+          "features": "Aggregates 100+ models behind a unified OpenAI-compatible API at 30-50% below official prices",
+          "billing": "Pay per token; free credit for new users; monthly plans available"
+        },
+        "r17": {
+          "features": "LoRA fine-tuning specialist supporting open-model fine-tuning and inference; OpenAI-compatible",
+          "billing": "Pay per token; fine-tuning billed by GPU time; free credit for new users"
+        },
+        "r18": {
+          "features": "Lepton AI inference platform founded by Jian Yang; OpenAI-compatible with custom model deployment",
+          "billing": "Pay per token; free trial quota available"
+        },
+        "r19": {
+          "features": "Overseas open-model aggregator focused on enterprise APIs; OpenAI-compatible with batch inference",
+          "billing": "Pay per token; free trial quota; enterprise plans available"
+        },
+        "r20": {
+          "features": "Overseas open-model aggregator focused on image generation and LLMs; supports fine-tuning; OpenAI-compatible",
+          "billing": "Pay per token; free credit for new users; monthly plans available"
+        },
+        "r21": {
+          "features": "Overseas aggregator supporting role-play and chat models; OpenAI-compatible",
+          "billing": "Pay per token; free trial quota; monthly plans available"
+        },
+        "r22": {
+          "features": "Overseas open-model aggregator focused on low-latency inference; OpenAI-compatible with streaming output",
+          "billing": "Pay per token; free trial quota; new-user credit included"
+        },
+        "r23": {
+          "features": "Chinese GPU cloud platform for hourly GPU rental and model deployment; fast direct access in China",
+          "billing": "Per GPU hour (CNY); new-user vouchers; daily, weekly and monthly plans"
+        },
+        "r24": {
+          "features": "Chinese GPU cloud platform with student and academic discounts; supports training and inference",
+          "billing": "Per GPU hour (CNY); student discounts; new-user credit included",
+          "name": "Matpool"
+        },
+        "r25": {
+          "features": "Chinese GPU cloud platform covering mainstream GPUs with on-demand and long-term rental",
+          "billing": "Per GPU hour (CNY); new-user vouchers; daily and monthly plans",
+          "name": "GeekCloud"
+        },
+        "r26": {
+          "features": "Overseas open-model aggregator focused on low-cost GPU inference; OpenAI-compatible with batch inference",
+          "billing": "Pay per token at 40-60% below official prices; free credit for new users"
+        },
+        "r27": {
+          "features": "Overseas open-model aggregator focused on enterprise inference and private deployment; OpenAI-compatible",
+          "billing": "Pay per token; free trial available; enterprise plans billed per deployment"
+        },
+        "r28": {
+          "features": "Chinese aggregator focused on domestic large models with fast direct access and OpenAI compatibility",
+          "billing": "Pay per token; free credit for new users; monthly plans available"
+        },
+        "r29": {
+          "features": "Overseas inference platform focused on GPU compute marketplace and model deployment; OpenAI-compatible",
+          "billing": "Pay by GPU time; new-user credit; monthly plans available"
+        }
+      },
+      "notes": {
+        "risks": [
+          "May violate official Terms of Service (OpenAI and Anthropic prohibit API resale)",
+          "Keys risk abuse (conversations may be logged and keys resold)",
+          "Poor stability; operators may shut down at any time and balances may be unrecoverable",
+          "No data-security guarantee; sensitive conversations may leak",
+          "Some gateways pool multi-user keys, risking rate limits or bans"
+        ],
+        "tips": [
+          "Prefer platforms with a registered company (such as the company list above)",
+          "Use personal gateways only for testing or learning, not production",
+          "Never send sensitive data (company code, personal information) through personal gateways",
+          "Keep top-ups within what you can afford to lose; avoid large prepayments",
+          "Check whether the gateway offers self-service keys, usage lookup and billing reconciliation"
+        ]
+      }
     },
     "articleSchema": {
       "articleBody": "IHUI AI News delivers 7x24 automated AI industry aggregation across domestic and international mainstream media, social platforms, and first-party technical blogs. Every item is auto-classified (model/product/industry/paper) and sentiment-tagged via natural language processing, with subscription, bookmark, share, and trending features for readers, helping developers, product managers, and decision-makers stay on the AI pulse.",
@@ -10822,7 +10962,8 @@
       "liveBadge": "LIVE",
       "subtitle": "Richard Sutton keynote, Kevin Kelly embodied AI, three major forums live",
       "title": "WAIC 2026 Live Channels",
-      "viewMore": "View all"
+      "viewMore": "View all",
+      "channelCategory": "AI Live"
     },
     "metaDescription": "Aggregating 41 authoritative sources (Weibo/Zhihu/36Kr/HackerNews/TechCrunch/OpenAI Blog/Arxiv etc.), auto-collecting every 6 hours, with model/product/industry/paper categories and real-time trend signals.",
     "metaTitle": "AI News · Real-time Aggregation",
@@ -11091,7 +11232,11 @@
       "last6h": "Last 6h {pct}",
       "storyTimeline": "Story timeline",
       "readOnSite": "Read here",
-      "original": "Original"
+      "original": "Original",
+      "heatTierBurst": "Burst",
+      "heatTierHot": "Hot",
+      "heatTierRising": "Rising",
+      "heatTierNew": "New"
     },
     "newsStories": {
       "title": "AI Story Archive",
@@ -33495,7 +33640,7 @@
     "hotSources": "Sources: {n}",
     "hotEmpty": "No hot topics yet",
     "hotSourceCount": "{n} sources",
-    "statSelected": "AIHOT Picks",
+    "statSelected": "Selected",
     "stat24h": "New in 24h",
     "statTotal": "All News",
     "feedTitle": "AI News Desk",
@@ -33512,7 +33657,31 @@
     "emptyAll": "No news yet. Waiting for the next sync.",
     "shownCount": "Showing {n} / {total}",
     "loadingMore": "Loading...",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "feedSubtitle": "24/7 multi-source aggregation · AI-curated picks",
+    "stat24hShort": "24h",
+    "statAllShort": "All web",
+    "statSources": "{n} sources",
+    "dailyTitle": "AI Daily",
+    "dailyFull": "Full briefing",
+    "dailyPending": "Daily briefing is not ready yet; it will update automatically",
+    "hotToday": "Today's hot topics",
+    "hotFull": "Full ranking",
+    "hotEmptyShort": "No hot topics yet",
+    "latestIntel": "Latest intelligence",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "dayCount": "{count} items",
+    "searchNewsPlaceholder": "Search topics, companies, models or events",
+    "scopeAria": "News scope",
+    "onlyUnread": "Unread only",
+    "reload": "Reload",
+    "emptyUnread": "No unread updates. Turn off Unread only to see everything.",
+    "emptySelectedNew": "No new items in Selected right now.",
+    "emptyAllShort": "No news yet",
+    "viewAll": "View all",
+    "emptySearchNew": "No matching news. Try another keyword.",
+    "loadFailedNetwork": "Check your connection and try again."
   },
   "apiKeys": {
     "subtitle": "Sign in to manage your API keys",
@@ -35274,7 +35443,9 @@
     "updatedAt": "Updated {time}",
     "reportPeriod": "Latest {period}",
     "sourceHint": "Local snapshot first · resilient to upstream hiccups",
-    "scoreHint": "AI score 0–100 · higher means more worth reading"
+    "scoreHint": "AI score 0–100 · higher means more worth reading",
+    "readBadge": "Read",
+    "readFull": "Read full article"
   },
   "supportNewTicketForm": {
     "errTitleMin": "Title must be at least 2 characters",

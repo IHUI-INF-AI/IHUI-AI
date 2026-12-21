@@ -4,6 +4,7 @@
 
 import { safeApi } from './http'
 import type { AiNewsArticle, AiLiveChannel } from './types'
+import { LIVE_FALLBACK_TEXT, normalizeNewsFallbackLocale } from './fallback-i18n'
 
 const FALLBACK_ARTICLES: AiNewsArticle[] = [
   {
@@ -184,19 +185,23 @@ export async function fetchAiNewsArticles(limit = 9): Promise<AiNewsArticle[]> {
   }))
 }
 
-export async function fetchAiLiveChannels(limit = 4): Promise<AiLiveChannel[]> {
+export async function fetchAiLiveChannels(limit = 4, locale = 'zh-CN'): Promise<AiLiveChannel[]> {
   const qs = new URLSearchParams({ page: '1', pageSize: String(limit) })
   const data = await safeApi<{ list: ApiChannelRaw[] }>(`/api/live/channels?${qs.toString()}`)
   if (!data?.list || data.list.length === 0) {
-    return FALLBACK_LIVE_CHANNELS.slice(0, limit)
+    const l = normalizeNewsFallbackLocale(locale)
+    return FALLBACK_LIVE_CHANNELS.slice(0, limit).map((item, index) => ({
+      ...item,
+      ...(LIVE_FALLBACK_TEXT[l][index] ?? {}),
+    }))
   }
   return data.list.slice(0, limit).map((c) => ({
     id: c.id,
     title: c.title,
     intro: c.intro ?? '',
     coverImage: c.coverImage ?? '',
-    lecturerName: c.lecturerName ?? 'AI 讲师',
-    categoryName: 'AI 直播',
+    lecturerName: c.lecturerName ?? 'AI Host',
+    categoryName: 'AI Live',
     isLive: c.isLive,
     viewCount: c.viewCount,
     source: 'api' as const,

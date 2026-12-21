@@ -96,11 +96,22 @@ export default async function AiNewsPage({
   if (desk === 'reset') return <NewsResetDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
+  const pageLocale = await readPreferredLocale()
+  const homeTitle =
+    pageLocale === 'zh-TW'
+      ? 'AI 資訊'
+      : pageLocale === 'en'
+        ? 'AI News'
+        : pageLocale === 'ja'
+          ? 'AI ニュース'
+          : pageLocale === 'ko'
+            ? 'AI 뉴스'
+            : 'AI 资讯'
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级
   const [channels, leaderboard, funding] = await Promise.allSettled([
-    fetchAiLiveChannels(4),
+    fetchAiLiveChannels(4, pageLocale),
     fetchAllLeaderboardEntries(),
-    Promise.resolve(getFundingItems()),
+    Promise.resolve(getFundingItems(pageLocale)),
   ])
 
   const channelsData = channels.status === 'fulfilled' ? channels.value : []
@@ -144,7 +155,7 @@ export default async function AiNewsPage({
         padded={false}
         className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
       >
-        <h1 className="sr-only">{t('title')}</h1>
+        <h1 className="sr-only">{homeTitle}</h1>
         <NewsDeskNav />
         <NewsHashScroll initialAnchorId={desk === 'leaderboard' ? 'leaderboard' : undefined} />
         <NewsFeed />
