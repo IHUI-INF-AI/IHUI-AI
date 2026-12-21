@@ -75,6 +75,12 @@ export interface ArticleListItem {
   topicTags?: string[]
   /** 情报层:多源事件 id */
   storyPublicId?: string
+  /** 情报层:同一事件站内已收录报道数 */
+  storyArticleCount?: number
+  /** 情报层:同一事件站内独立信源数 */
+  storySourceCount?: number
+  /** 情报层:同一事件已有进展条数 */
+  storyDevelopmentCount?: number
 }
 
 /** ArticleList 屏 props
@@ -89,6 +95,8 @@ export interface ArticleListScreenProps extends ListPaginationProps {
   onRefresh: () => void
   /** 点击文章卡片回调,平台注入导航跳转 */
   onPressItem: (item: ArticleListItem) => void
+  /** 内联多源报道里点击其他报道时的跳转(资讯流注入);缺省不渲染可点报道行 */
+  onPressArticleId?: (articleId: string) => void
   /** 点击文章卡片分享按钮回调(缺省不渲染分享入口) */
   onShareItem?: (item: ArticleListItem) => void
   onBack: () => void

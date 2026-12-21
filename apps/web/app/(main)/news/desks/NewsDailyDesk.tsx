@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ChevronDown, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, ClipboardCopy, Clock, FileText, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import { newsReportToMarkdown, pickExternalNewsUrl, type NewsReportKind } from '@ihui/shared/news'
@@ -36,12 +36,25 @@ function formatDate(iso: string | null | undefined, locale: string): string {
   }
 }
 
+/** 收录时间窗端点:紧凑「月-日 时:分」,与归档列表时间同档 */
+function formatWindowPoint(iso: string | null | undefined, locale: string): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  try {
+    return createDateFormatter(locale, 'monthDayTime24').format(d)
+  } catch {
+    return ''
+  }
+}
+
 export function NewsDailyDesk({
   initialKind = 'daily',
 }: {
   initialKind?: NewsReportKind
 } = {}) {
   const t = useTranslations('aiNews')
+  const dialogT = useTranslations('newsDialog')
   const locale = useLocale()
   const kindLabel = (kind: NewsReportKind) => t(`newsDaily.${KIND_LABEL_KEYS[kind]}`)
   const [kind, setKind] = React.useState<NewsReportKind>(initialKind)
@@ -62,6 +75,11 @@ export function NewsDailyDesk({
     }
     return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
   }, [archive, data.kind])
+  const reportIndex = report
+    ? archive.findIndex((entry) => entry.period === report.period)
+    : -1
+  const olderEntry = reportIndex >= 0 ? archive[reportIndex + 1] ?? null : null
+  const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
 
   const renderArchiveEntry = (entry: (typeof archive)[number]) => {
     const active = report
@@ -199,6 +217,34 @@ export function NewsDailyDesk({
                     </span>
                   )}
                 </div>
+                {report.stats && (
+                  <dl className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-caption text-muted-foreground">
+                    <div className="flex items-center gap-1.5">
+                      <dt>{dialogT('event.reports')}</dt>
+                      <dd className="font-semibold text-foreground">
+                        {dialogT('event.reportValue', { count: report.stats.articleCount })}
+                      </dd>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <dt>{dialogT('event.coverage')}</dt>
+                      <dd className="font-semibold text-foreground">
+                        {dialogT('event.coverageValue', {
+                          sources: report.stats.sourceCount,
+                          items: report.stats.articleCount,
+                        })}
+                      </dd>
+                    </div>
+                    {report.windowStart && report.windowEnd && (
+                      <div className="flex items-center gap-1.5 tabular-nums">
+                        <Clock className="h-3.5 w-3.5" aria-hidden />
+                        <dd>
+                          {formatWindowPoint(report.windowStart, locale)} –{' '}
+                          {formatWindowPoint(report.windowEnd, locale)}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
                 {report.leadTitle && (
                   <h2 className="mt-3 text-heading font-semibold leading-snug tracking-tight">
                     {report.leadTitle}
@@ -326,6 +372,40 @@ export function NewsDailyDesk({
                     })}
                   </ul>
                 </section>
+              )}
+
+              {(olderEntry || newerEntry) && (
+                <nav
+                  className="grid grid-cols-2 gap-2"
+                  aria-label={t('newsDaily.archiveTitlePlain')}
+                >
+                  {olderEntry ? (
+                    <button
+                      type="button"
+                      onClick={() => setPeriod(olderEntry.period)}
+                      className="rounded-xl bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent"
+                    >
+                      <span className="block text-caption font-medium text-muted-foreground">
+                        ← {olderEntry.period}
+                      </span>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  {newerEntry ? (
+                    <button
+                      type="button"
+                      onClick={() => setPeriod(newerEntry.period)}
+                      className="rounded-xl bg-card p-3 text-right shadow-elevation-sm transition-colors hover:bg-accent"
+                    >
+                      <span className="block text-caption font-medium text-muted-foreground">
+                        {newerEntry.period} →
+                      </span>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                </nav>
               )}
             </article>
           )}

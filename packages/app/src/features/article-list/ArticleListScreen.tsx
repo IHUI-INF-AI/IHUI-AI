@@ -4,7 +4,7 @@
 
 import { padNumber } from '@ihui/shared/utils/pad'
 import { useMemo, useState } from 'react'
-import { Bookmark } from 'lucide-react-native'
+import { Bookmark, ChevronDown, ChevronUp } from 'lucide-react-native'
 import {
   FlatList,
   StyleSheet,
@@ -38,6 +38,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { NewsCover } from '../news/NewsCover'
+import { StoryInlineCoverage } from '../news/StoryInlineCoverage'
 
 import {
   badgeTextStyle,
@@ -47,6 +48,7 @@ import {
   Loading,
   Refreshable,
   ShareButton,
+  Tappable,
 } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -95,6 +97,17 @@ function formatArticleDate(value?: string | null): string {
   return createDateFormatter('zh-CN', 'yearMonthDay', { timeZone: 'Asia/Shanghai' }).format(d)
 }
 
+/** 资讯多源文案兜底:语言包尚未热加载时仍回中文,与 Web NewsList 同口径 */
+function feedText(
+  t: ArticleListScreenProps['t'],
+  key: string,
+  vars: Record<string, string | number>,
+  fallback: string,
+): string {
+  const out = (t as (k: string, values?: Record<string, string | number>) => string)(key, vars)
+  return !out || out === key ? fallback : out
+}
+
 /**
  * 文章列表共享屏 — props 注入式跨端组件
  *
@@ -116,6 +129,7 @@ export function ArticleListScreen({
   error,
   onRefresh,
   onPressItem,
+  onPressArticleId,
   onBack,
   onEndReached,
   loadingMore = false,
@@ -167,6 +181,8 @@ export function ArticleListScreen({
     [items, pinned],
   )
   const [showTopBtn, setShowTopBtn] = useState(false)
+  /** 当前内联展开多源报道的事件 id(同一时刻只展开一条,与 Web 同体验) */
+  const [expandedStoryId, setExpandedStoryId] = useState<string | null>(null)
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setShowTopBtn(e.nativeEvent.contentOffset.y > 200)
   }
@@ -360,6 +376,34 @@ export function ArticleListScreen({
             }
             renderItem={({ item }) => {
               const isRead = readSet.has(item.id)
+              const storyId = item.storyPublicId ?? null
+              const developmentCount = item.storyDevelopmentCount ?? 0
+              const articleCount = item.storyArticleCount ?? 0
+              const sourceCount = item.storySourceCount ?? 0
+              const hasStory =
+                Boolean(storyId) &&
+                (developmentCount > 0 || sourceCount > 1 || articleCount > 1)
+              const isStoryExpanded = Boolean(storyId) && expandedStoryId === storyId
+              const developmentChip = developmentCount
+                ? feedText(
+                    t,
+                    'newsFeedUi.storyDevelopment',
+                    { count: developmentCount },
+                    `${developmentCount} 条进展`,
+                  )
+                : ''
+              const coverageChip =
+                sourceCount > 1 || articleCount > 1
+                  ? feedText(
+                      t,
+                      'newsDialog.event.coverageValue',
+                      {
+                        sources: Math.max(sourceCount, 1),
+                        items: Math.max(articleCount, sourceCount),
+                      },
+                      `${Math.max(sourceCount, 1)} 家 · ${Math.max(articleCount, sourceCount)} 篇`,
+                    )
+                  : ''
               return (
                 <PressableCard
                   style={[styles.card, isRead ? styles.cardRead : null]}
@@ -421,6 +465,45 @@ export function ArticleListScreen({
                       <Text style={styles.categoryBadgeText}>{item.category}</Text>
                     </View>
                   ) : null}
+                  {hasStory ? (
+                    <View style={styles.storyRow}>
+                      {developmentChip ? (
+                        <View style={styles.storyChip}>
+                          <Text style={styles.storyChipText}>{developmentChip}</Text>
+                        </View>
+                      ) : null}
+                      {coverageChip ? (
+                        <View style={styles.storyChip}>
+                          <Text style={styles.storyChipText}>{coverageChip}</Text>
+                        </View>
+                      ) : null}
+                      <Tappable
+                        onPress={() =>
+                          setExpandedStoryId(isStoryExpanded ? null : storyId)
+                        }
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: isStoryExpanded }}
+                        style={styles.storyToggle}
+                        testID={`article-story-toggle-${item.id}`}
+                      >
+                        <Text style={styles.storyToggleText}>
+                          {feedText(
+                            t,
+                            isStoryExpanded
+                              ? 'aiNewsFeed.collapseCoverage'
+                              : 'aiNewsFeed.expandCoverage',
+                            {},
+                            isStoryExpanded ? '收起多源报道' : '展开多源报道',
+                          )}
+                        </Text>
+                        {isStoryExpanded ? (
+                          <ChevronUp size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+                        ) : (
+                          <ChevronDown size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+                        )}
+                      </Tappable>
+                    </View>
+                  ) : null}
                   <View style={styles.metaRow}>
                     <Text style={styles.author}>{item.author}</Text>
                     <View style={styles.metaTrailing}>
@@ -433,6 +516,15 @@ export function ArticleListScreen({
                     </View>
                   </View>
                   {item.source ? <Text style={styles.sourceText}>{item.source}</Text> : null}
+                  {isStoryExpanded && storyId ? (
+                    <StoryInlineCoverage
+                      storyId={storyId}
+                      excludeArticleId={item.id}
+                      colorScheme={colorScheme}
+                      t={t}
+                      onPressArticle={onPressArticleId}
+                    />
+                  ) : null}
                 </PressableCard>
               )
             }}
@@ -580,6 +672,34 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
+    },
+    storyRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.sm,
+    },
+    storyChip: {
+      ...badgeBox,
+      backgroundColor: tk.surface.muted,
+    },
+    storyChipText: {
+      ...badgeTextStyle,
+      color: tk.text.medium,
+    },
+    storyToggle: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing.xs,
+    },
+    storyToggleText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
     },
     card: {
       ...cardSurface(tk),

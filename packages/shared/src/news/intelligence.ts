@@ -246,10 +246,24 @@ export interface NewsReportFlash {
   aihotUrl: string
 }
 
+export interface NewsReportStats {
+  /** 本期收录的独立报道条数(各栏目 + 亮点按 id/标题去重) */
+  articleCount: number
+  /** 覆盖的独立信源数 */
+  sourceCount: number
+  /** 按正文体量估算的阅读时长(分钟,至少 1) */
+  readMinutes: number
+}
+
 export interface NormalizedNewsReport {
   kind: NewsReportKind
   period: string
   generatedAt: string | null
+  /** 收录时间窗起止(AIHOT payload windowStart/windowEnd;旧数据缺省为空) */
+  windowStart?: string | null
+  windowEnd?: string | null
+  /** 收录报道/来源/阅读时长统计(由正文与栏目实时计算,不依赖上游字段) */
+  stats?: NewsReportStats
   leadTitle: string
   leadParagraph: string
   headline: string
@@ -902,14 +916,35 @@ export function normalizeNewsReportPayload(
       })
     }
   }
+  const leadParagraph = text(lead.leadParagraph)
+  const headline = text(row.headline)
+  const overview = text(row.overview)
+  const seenItems = new Set<string>()
+  const sourceNames = new Set<string>()
+  let chars = leadParagraph.length + headline.length + overview.length
+  for (const item of [...highlights, ...sections.flatMap((section) => section.items)]) {
+    const key = item.id || `${item.sourceName}|${item.title}`
+    if (seenItems.has(key)) continue
+    seenItems.add(key)
+    sourceNames.add(item.sourceName)
+    chars += item.title.length + item.summary.length
+  }
+  for (const flash of flashes) chars += flash.title.length + flash.summary.length
   return {
     kind,
     period,
     generatedAt: text(row.generatedAt) || null,
+    windowStart: text(row.windowStart) || null,
+    windowEnd: text(row.windowEnd) || null,
+    stats: {
+      articleCount: seenItems.size,
+      sourceCount: sourceNames.size,
+      readMinutes: Math.max(1, Math.ceil(chars / 350)),
+    },
     leadTitle: text(lead.title),
-    leadParagraph: text(lead.leadParagraph),
-    headline: text(row.headline),
-    overview: text(row.overview),
+    leadParagraph,
+    headline,
+    overview,
     highlights,
     sections,
     flashes,

@@ -204,6 +204,28 @@ describe('归一 → 端内消费面投影', () => {
     })
   })
 
+  it('RN 共享文章列表项:事件聚合计数透传(进展/报道/信源),旧数据缺省不写脏字段', () => {
+    const storyArticle = normalizeNewsArticle({
+      id: 'n2',
+      title: '多源事件',
+      storyPublicId: 'story-1',
+      storyArticleCount: 6,
+      storySourceCount: 4,
+      storyDevelopmentCount: 3,
+    })
+    const row = toArticleListItem(storyArticle, { anonymousAuthor: '匿名' })
+    expect(row.storyPublicId).toBe('story-1')
+    expect(row.storyArticleCount).toBe(6)
+    expect(row.storySourceCount).toBe(4)
+    expect(row.storyDevelopmentCount).toBe(3)
+
+    const legacy = toArticleListItem(article, { anonymousAuthor: '匿名' })
+    expect(legacy.storyPublicId).toBeUndefined()
+    expect(legacy.storyArticleCount).toBeUndefined()
+    expect(legacy.storySourceCount).toBeUndefined()
+    expect(legacy.storyDevelopmentCount).toBeUndefined()
+  })
+
   it('RN 共享文章列表项:无封面回落默认封面,底座解析器同时作用于主封面与兜底封面', () => {
     const noCover = normalizeNewsArticle({ id: 'n3', title: '无封面' })
     const toApi = (url: string) => `https://api.example.com${url}`

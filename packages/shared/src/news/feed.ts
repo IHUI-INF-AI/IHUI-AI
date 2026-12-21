@@ -341,6 +341,11 @@ export function toArticleListItem(
   if (article.isSelected) item.isSelected = true
   if (article.sourceUrl) item.sourceUrl = article.sourceUrl
   if (article.storyPublicId) item.storyPublicId = article.storyPublicId
+  if (article.storyArticleCount > 0) item.storyArticleCount = article.storyArticleCount
+  if (article.storySourceCount > 0) item.storySourceCount = article.storySourceCount
+  if (article.storyDevelopmentCount > 0) {
+    item.storyDevelopmentCount = article.storyDevelopmentCount
+  }
   if (article.topicTags.length > 0) item.topicTags = [...article.topicTags]
   return item
 }

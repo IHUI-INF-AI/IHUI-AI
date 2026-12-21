@@ -145,5 +145,48 @@ describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
     expect(markdown).not.toContain('aihot.news')
     expect(markdown).not.toContain('AIHOT')
   })
+
+  it('归一报告计算收录时间窗与统计:重复条目去重、来源去重、阅读时长至少 1 分钟', () => {
+    const report = normalizeNewsReportPayload(
+      'daily',
+      {
+        generatedAt: '2026-12-22T00:00:00.000Z',
+        windowStart: '2026-12-21T00:00:00.000Z',
+        windowEnd: '2026-12-21T23:59:59.000Z',
+        lead: { title: '头条', leadParagraph: '导语' },
+        highlights: [
+          {
+            id: 'a1',
+            title: '同一条',
+            summary: '摘要',
+            source: { name: 'IT之家' },
+            links: { original: 'https://www.ithome.com/1' },
+          },
+        ],
+        sections: [
+          {
+            label: '行业',
+            items: [
+              {
+                id: 'a1',
+                title: '同一条',
+                summary: '摘要',
+                source: { name: 'IT之家' },
+              },
+              {
+                id: 'a2',
+                title: '另一条',
+                source: { name: '量子位' },
+              },
+            ],
+          },
+        ],
+      },
+      '2026-12-21',
+    )
+    expect(report.windowStart).toBe('2026-12-21T00:00:00.000Z')
+    expect(report.windowEnd).toBe('2026-12-21T23:59:59.000Z')
+    expect(report.stats).toEqual({ articleCount: 2, sourceCount: 2, readMinutes: 1 })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

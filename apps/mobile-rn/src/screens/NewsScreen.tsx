@@ -579,6 +579,7 @@ export default function NewsScreenWrapper() {
             }}
             onEndReached={list.loadMore}
             onPressItem={handleItemClick}
+            onPressArticleId={handleOpenArticle}
             onShareItem={(item) => {
               void share({
                 title: item.title,
@@ -612,6 +613,7 @@ export default function NewsScreenWrapper() {
             error={favoritesFeed.error ? t('newsDesk.favoritesLoadFailed') : ''}
             onRefresh={favoritesFeed.refresh}
             onPressItem={handleItemClick}
+            onPressArticleId={handleOpenArticle}
             onBack={() => navigation.goBack()}
             readIds={readIds}
             favoriteIds={favorites.favoriteIds}

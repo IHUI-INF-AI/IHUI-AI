@@ -27,6 +27,26 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
 
+function formatWindowPoint(value?: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(date)
+    const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+    return `${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+  } catch {
+    return ''
+  }
+}
+
 function ReportItemCard({
   item,
   t,
@@ -85,6 +105,11 @@ export function NewsDailyBoard({
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
+  const reportIndex = report
+    ? archive.findIndex((entry) => entry.period === report.period)
+    : -1
+  const olderEntry = reportIndex >= 0 ? archive[reportIndex + 1] ?? null : null
+  const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
 
   const kindChipPalette = useMemo(
     () => ({
@@ -198,6 +223,15 @@ export function NewsDailyBoard({
         <>
           <View style={styles.card}>
             <Text style={styles.period}>{report.period}</Text>
+            {report.stats ? (
+              <Text style={styles.statsLine}>
+                {t('newsDesk.statsArticles')} {report.stats.articleCount} ·{' '}
+                {t('newsDesk.statsSources')} {report.stats.sourceCount}
+                {report.windowStart && report.windowEnd
+                  ? ` · ${formatWindowPoint(report.windowStart)} – ${formatWindowPoint(report.windowEnd)}`
+                  : ''}
+              </Text>
+            ) : null}
             <Text style={styles.headline}>
               {report.leadTitle || report.headline || report.period}
             </Text>
@@ -246,6 +280,48 @@ export function NewsDailyBoard({
               ))}
             </View>
           ) : null}
+          {(olderEntry || newerEntry) && (
+            <View style={styles.navRow}>
+              {olderEntry ? (
+                <Tappable
+                  style={styles.navButton}
+                  onPress={() => {
+                    setPeriod(olderEntry.period)
+                    setCopied(false)
+                  }}
+                >
+                  <Text style={styles.navLabel}>← {olderEntry.period}</Text>
+                  {olderEntry.title ? (
+                    <Text style={styles.navTitle} numberOfLines={1}>
+                      {olderEntry.title}
+                    </Text>
+                  ) : null}
+                </Tappable>
+              ) : (
+                <View style={styles.navButton} />
+              )}
+              {newerEntry ? (
+                <Tappable
+                  style={styles.navButton}
+                  onPress={() => {
+                    setPeriod(newerEntry.period)
+                    setCopied(false)
+                  }}
+                >
+                  <Text style={[styles.navLabel, styles.navLabelRight]}>
+                    {newerEntry.period} →
+                  </Text>
+                  {newerEntry.title ? (
+                    <Text style={[styles.navTitle, styles.navLabelRight]} numberOfLines={1}>
+                      {newerEntry.title}
+                    </Text>
+                  ) : null}
+                </Tappable>
+              ) : (
+                <View style={styles.navButton} />
+              )}
+            </View>
+          )}
         </>
       )}
     </ScrollView>
@@ -322,6 +398,36 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
+    },
+    statsLine: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+      fontVariant: ['tabular-nums'],
+    },
+    navRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+    },
+    navButton: {
+      ...cardSurface(tk),
+      flex: 1,
+      padding: rnSpacing.sm,
+      gap: rnSpacing.xs,
+    },
+    navLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
+    },
+    navLabelRight: {
+      textAlign: 'right',
+    },
+    navTitle: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
     },
     headline: {
       fontSize: rnType.title.size,
