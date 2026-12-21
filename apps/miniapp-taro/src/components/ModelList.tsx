@@ -52,7 +52,7 @@ import LineIcon from '@/components/LineIcon'
 import { useTheme } from '@/rn-compat/theme'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { modelVendorAsset } from '@/utils/model-brand-assets'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 import {
   categoryLabel as categoryLabelOf,
   categoryOf,
@@ -82,7 +82,6 @@ export interface ModelListGroup {
  * 这里只做单位换算(逻辑 px → rpx)。用函数形态而非 `'40rpx'` 字符串字面量:
  * SWC 会剥离 inline 的 rpx 字符串字面量(见 `@/utils/rpx` 头注),函数调用才保得住。
  */
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 /**
  * ModelList 模型列表

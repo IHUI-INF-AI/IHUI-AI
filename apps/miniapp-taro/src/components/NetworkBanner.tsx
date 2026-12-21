@@ -32,11 +32,10 @@ import LineIcon from '@/components/LineIcon'
 import { useI18n } from '@/i18n'
 import { useAppTheme } from '@/lib/theme'
 import { getNetworkStatus, subscribeNetworkStatus } from '@/lib/network-status'
-import { rpx } from '@/utils/rpx'
+import { toUnit as unit } from '@/utils/rpx'
 import type { ConnectivityBannerKind } from '@ihui/shared/utils/connectivity'
 
 const SLIDE_MS = 250
-const unit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 /** 三档语义前景(图标色):玻璃底是统一一档,差异只在图标与文案。 */
 export function networkBannerTone(resolved: BarTheme, banner: ConnectivityBannerKind): string {

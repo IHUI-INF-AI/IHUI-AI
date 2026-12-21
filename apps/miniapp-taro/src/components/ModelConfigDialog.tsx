@@ -42,7 +42,7 @@ import {
   modelConfigSwitchTrackStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 import { Selecter } from './adapters/Selecter.taro'
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon'
@@ -53,7 +53,6 @@ import LineIcon from '@/components/LineIcon'
 /// @ihui/shared/ui/model-config-dialog-spec(与 RN 端同档,裁决依据写在该文件);
 /// 本文件只做 rpx 换算与挂自己的布局原语。胶囊间距两端用同一档但各挂自己的机制
 /// (本端容器 `gap`、RN 条目 margin),换机制属重构不在本票,故只统一数值。
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 // O81 票⑤续(2026-09-26):本组件 aigc variant 原先有 7 处把 aizhs.top 的 CDN 位图
 // (icon-album / icon-yinpin / icon-audio-success / icon-kelong / icon-video-success /

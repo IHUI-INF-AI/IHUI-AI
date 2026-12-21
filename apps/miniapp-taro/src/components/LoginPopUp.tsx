@@ -11,7 +11,7 @@ import { View, Text, Image, Button, ScrollView } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { FONT_WEIGHTS, TARO_RPX_PER_PX, taroType } from '@ihui/design-tokens'
-import { rpx } from '@/utils/rpx'
+import { toUnit } from '@/utils/rpx'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
   LOGIN_POPUP_AVATAR_HINT_GAP_PX,
@@ -127,7 +127,6 @@ export interface LoginPopUpProps {
 export const DEFAULT_AVATAR = '/static/default-avatar.png'
 
 /// 可见几何数字唯一源在 @ihui/shared/ui/login-popup-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 export default function LoginPopUp({
   visible = false,

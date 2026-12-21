@@ -173,6 +173,8 @@ import {
   isErrorTurn,
   resendTargetText,
   conversationMetaLedger,
+  subscribeConversationMeta,
+  getConversationMetaVersion,
 } from '@ihui/shared/chat'
 import { Button, CloseButton, badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { ModelConfigType } from '@ihui/ui-native'
@@ -4879,14 +4881,6 @@ export function ChatScreen() {
  * 把 API 返回的 ConversationDetail 映射为 DrawerConversationItem。
  * 对齐 Uniapp getModelChat 返回的 { id, title, time, modelName } 结构。
  */
-/**
- * D153b:useSyncExternalStore 的两个口必须是**稳定引用**,所以提在模块级而不是每次渲染新建
- * (每次新建会让 React 判"快照不稳定"而反复重渲染)。
- */
-const subscribeConversationMeta = (onStoreChange: () => void): (() => void) =>
-  conversationMetaLedger.subscribe(onStoreChange)
-const getConversationMetaVersion = (): number => conversationMetaLedger.version()
-
 // ── 样式(StyleSheet + tokens,禁用 rounded-full / 禁用分割线,compact 紧凑) ──
 
 const styles = StyleSheet.create({

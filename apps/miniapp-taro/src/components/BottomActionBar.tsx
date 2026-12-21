@@ -33,7 +33,7 @@ import InputArea, { type InputAreaProps } from './InputArea'
 // 不跟字号缩放、描边粗细与 RN 端不一致,且违反 AGENTS §4「UI 图标一律用矢量图标库」,
 // 故按"矢量优先"换成 `<LineIcon name="…">`(CSS mask 渲染 ⇒ 随 token 换色),
 // 字形名与 RN 端 `BottomActionBar.tsx` 的 ICON_GROUP_ITEMS / 模型条所用 lucide 图标同名。
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 
 /**
  * BottomActionBar 底部操作栏
@@ -165,7 +165,6 @@ export interface BottomActionBarProps {
  * 这里只做单位换算(逻辑 px → rpx)。圆角走 `rnRadius.*` 档(守门 77 的单一源)。
  * 端内保留的数字都在 spec 头注里逐条给了理由(图标卡组、模型行徽标等:RN 端无同一元素)。
  */
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 /**
  * 注入给共享核心的平台原语(小程序这一端的适配器)。

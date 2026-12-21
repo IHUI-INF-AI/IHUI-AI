@@ -55,7 +55,7 @@ import {
 // 「UI 图标一律用矢量图标库」,故按"矢量优先"逐个换成与 RN 端**同一个 lucide 字形**
 // (`<LineIcon name="…">`,CSS mask 渲染 ⇒ 随 token 换色)。字形名对照见交付报告。
 import LineIcon from '@/components/LineIcon'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 // 聚焦态描边:ai-home 的描边画在外层 .search-box-bor 容器上 ⇒ hook 文档的 WRAP 形态②
 // (handlers 留 Textarea,focusStyle 铺容器);取色只有 use-field-focus 那一处。
 import { useFieldFocus } from '@/hooks/use-field-focus'
@@ -64,7 +64,6 @@ import { useFieldFocus } from '@/hooks/use-field-focus'
  * 几何档 → 本平台数值的唯一换算点(形状同 `components/IntelligentAssistant.tsx`):
  * spec 只存逻辑 px,2 倍 rpx 换算只发生在这一处。
  */
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 export interface InputFileItem {
   imgUrl: string

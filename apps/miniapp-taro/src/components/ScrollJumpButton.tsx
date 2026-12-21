@@ -14,7 +14,7 @@ import {
 } from '@ihui/shared/ui'
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 import './ScrollJumpButton.css'
 
 /**
@@ -34,7 +34,7 @@ import './ScrollJumpButton.css'
 
 /// 数字档在 design-tokens 的 GEOMETRY_PX,跨端结构与单位换算在 @ihui/shared/ui;本文件只做投影。
 /// rpx() 是函数调用表达式,SWC 不会剥 inline rpx 字符串(见 utils/rpx 头注)。
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
+
 const ICON_SIZE = scrollJumpGlyphPx() * TARO_RPX_PER_PX
 
 /**

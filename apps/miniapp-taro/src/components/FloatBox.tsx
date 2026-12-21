@@ -9,7 +9,7 @@ import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import { rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 import { onToast } from '@/host/on-toast'
 import { useTt } from '@/i18n'
 
@@ -35,7 +35,7 @@ export interface FloatBoxProps {
 /// 与 RN 端同语义档(收起箭头墨迹)的唯一源在 @ihui/shared/ui/float-box-spec;本文件只做 rpx 换算 + 挂 Taro 原语。
 /// 本端按钮组载体几何(盒宽 118rpx、minHeight 340rpx、收起位移、箭头命中块、按钮内衬等)在 RN 端
 /// 没有对应元素,原样留在下方内联样式 —— 登记见该 spec 文末第 2)条。
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
+
 /// 收起箭头仍取共享档 18px(36rpx),与 toast 状态图标同档
 const ARROW_GLYPH_SIZE = toUnit(FLOAT_BOX_ICON_SIZE_PX)
 /// 功能按钮已去掉文字标签(2026-11-23),图标单独承重:放大到 36px(72rpx),

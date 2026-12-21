@@ -21,7 +21,7 @@ import {
   USER_INFO_CARD_TOKEN_FONT_PX,
   userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
-import { rpx } from '@/utils/rpx'
+import { toUnit } from '@/utils/rpx'
 // 2026-12-21:智汇值统一 1 元 = 100 智汇值，直接两位小数展示(共享 formatZhihui),不再用万/亿缩写。
 import { formatZhihui } from '@ihui/shared/utils/format'
 import LineIcon from './LineIcon'
@@ -33,7 +33,7 @@ import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types'
 ///  的具名档判据只认档名,于是这两档在小程序侧读不出来、被记成"另一端没接线";现收回类名形态,
 ///  与同文件其余 11 档同一姿势。徽章族的 `px-2`/`py-[4rpx]` 保留(后者与旧的刻度小数档 0.5＝2px 等值:
 ///  该族在小程序产物里是不落地的死规则,守门 C4 现读 15 档,已一律换成等值 rpx 任意值形态),因为同档已由 BADGE_PAD_STYLE 引过常量。)
-const toUnit = (logicalPx: number) => rpx(logicalPx * TARO_RPX_PER_PX)
+
 const PAD_STYLE = { padding: toUnit(USER_INFO_CARD_PADDING_PX) }
 const HEADER_GAP_STYLE = { gap: toUnit(USER_INFO_CARD_HEADER_GAP_PX) }
 /// 头像盒子结构只住在 spec 出口里(方档 + overflow + 居中),端内不得再摆一遍;

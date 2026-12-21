@@ -22,7 +22,7 @@ import {
   IA_TOKEN_ROW_GAP_PX,
 } from '@ihui/shared/ui/intelligent-assistant-spec'
 import LineIcon from '@/components/LineIcon'
-import { rpx } from '@/utils/rpx'
+import { toUnit } from '@/utils/rpx'
 import './IntelligentAssistant.css'
 
 /**
@@ -30,7 +30,7 @@ import './IntelligentAssistant.css'
  * `packages/shared/src/ui/intelligent-assistant-spec`(模式同 BackChevron);
  * 这里只做单位换算(逻辑 px → rpx)。圆角走 `--radius-2xl` 档(裁决依据见 spec 头注)。
  */
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
+
 const CARD_BOX_STYLE: CSSProperties = {
   margin: toUnit(IA_MARGIN_PX),
   padding: toUnit(IA_PADDING_PX),

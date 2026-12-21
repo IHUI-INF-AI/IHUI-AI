@@ -12,7 +12,7 @@ import {
 } from '@ihui/shared/ui/voice-input-spec'
 import streamingRecognizer from '@/utils/streaming-recognizer'
 import type { VoiceInputMinimalProps } from '@ihui/types'
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 
 /**
  * 逻辑 px → 本端 rpx。
@@ -20,7 +20,6 @@ import { rpx } from '@/utils/rpx'
  * 只认已知换算器名(`toUnit`/`toRpx`)与 `rpx(数字字面量)` 两型,内联乘法形态**整族隐身**
  * (实测:写完小程序侧这四档一个都读不到,账面凭空多一条"仅 RN 16")。
  */
-const toUnit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 // 共享类型 VoiceInputMinimalProps 已下沉到 @ihui/types。
 // 识别器配置两键与 RN 端同名(aiServiceUrl/language),真实透传给 streamingRecognizer.configure。

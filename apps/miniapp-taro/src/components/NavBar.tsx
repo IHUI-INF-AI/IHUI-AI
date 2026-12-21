@@ -27,12 +27,12 @@ import {
 } from '@ihui/shared/ui/navbar-spec'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
-import { rpx, px } from '@/utils/rpx'
+import { rpx, px, toUnit } from '@/utils/rpx'
 import BackChevron from '@/components/BackChevron'
 import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics'
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
-const toUnit = (logicalPx: number) => rpx(logicalPx * TARO_RPX_PER_PX)
+
 /// 2026-12-14 整条顶栏改为纯色停靠面(constants/bar-surface.ts,与底部 tabBar 同一枚):
 /// 标题/返回键/侧钮不再各自套白色底片,只有「加入社区群」保留独立 CTA 描边。
 /// LineIcon 的 size 收 rpx 数值(与 BackChevron 同一口径)

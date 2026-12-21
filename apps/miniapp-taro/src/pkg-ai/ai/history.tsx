@@ -8,7 +8,11 @@ import { useState, useCallback, useMemo, useSyncExternalStore } from 'react'
 import { formatDateByTemplate, plainTitleText } from '@ihui/shared'
 // D153b(2026-09-30 立)会话元数据广播账本的读取口:跨端判据在 @ihui/shared/chat,
 // 本页只做「把已知行交进去 + 渲染时取覆盖值」两件事(AGENTS §3 共享层优先)
-import { conversationMetaLedger } from '@ihui/shared/chat'
+import {
+  conversationMetaLedger,
+  subscribeConversationMeta,
+  getConversationMetaVersion,
+} from '@ihui/shared/chat'
 // D20 会话列表补齐:数据源与 web / RN 同一份 api-client 出口(AGENTS §3 共享层优先,
 // 守门 73 拦端内裸 Taro.request/fetch)。置顶动作只经共享 togglePinnedItem,
 // 排序只经共享 sortPinnedFirst —— 端内不再写第二份 filter+sort。
@@ -385,11 +389,6 @@ export function itemGroupTime(h: HistoryItem): number | null {
 const fmtTime = (ts: number) => formatDateByTemplate(ts, 'MM-DD HH:mm')
 
 /* ──────────────── D153b 广播覆盖口(账本 → 本页行;不发 HTTP) ──────────────── */
-
-/** useSyncExternalStore 的两个口必须是稳定引用,所以提在模块级而不是每次渲染新建 */
-const subscribeConversationMeta = (onStoreChange: () => void): (() => void) =>
-  conversationMetaLedger.subscribe(onStoreChange)
-const getConversationMetaVersion = (): number => conversationMetaLedger.version()
 
 /**
  * 把账本里的新标题盖到本页行上。
