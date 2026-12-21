@@ -10,6 +10,7 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
@@ -511,6 +512,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val info = MediaCodec.BufferInfo()
     var nextPresentNs = 0L
     val frameIntervalNs = 1_000_000_000L / TARGET_FPS
+    var catchingUp = false
+    try {
+      // 解码线程按显示优先级跑，避免被 JS/UI 线程抢占造成 1-2 秒停顿后积压几十帧
+      Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
+    } catch (_: Throwable) {
+      // 个别 ROM 不允许改优先级，忽略
+    }
 
     fun onRendered() {
       framesInWindow += 1
@@ -548,14 +556,22 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         if (render) {
           // 网络到达天然会成簇（TCP/Cloudflare 抖动），直接 release 会在卡顿后一次性
           // 以 90fps 抢帧再停顿；按 60Hz 固定节拍呈现，指标和观感都稳定在 60fps。
-          val now = System.nanoTime()
-          if (nextPresentNs == 0L || now - nextPresentNs > 100_000_000L) {
-            nextPresentNs = now
+          // 但若系统调度抖动导致真实积压（>12 帧）则暂时放开节拍尽快追平，追到 ≤2 帧再恢复，
+          // 否则按 60 抓 60 永远消化不掉积压，延迟会一直停在 1 秒以上。
+          val pending = synchronized(lock) { queue.size }
+          if (pending > 12) catchingUp = true else if (pending <= 2) catchingUp = false
+          if (!catchingUp) {
+            val now = System.nanoTime()
+            if (nextPresentNs == 0L || now - nextPresentNs > 100_000_000L) {
+              nextPresentNs = now
+            }
+            val waitNs = nextPresentNs - now
+            if (waitNs > 0) LockSupport.parkNanos(waitNs)
+            nextPresentNs += frameIntervalNs
+          } else {
+            nextPresentNs = 0L
           }
-          val waitNs = nextPresentNs - now
-          if (waitNs > 0) LockSupport.parkNanos(waitNs)
           c.releaseOutputBuffer(outIdx, true)
-          nextPresentNs += frameIntervalNs
           onRendered()
           break
         }

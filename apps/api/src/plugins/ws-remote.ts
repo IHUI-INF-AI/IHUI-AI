@@ -376,6 +376,21 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             // close 紧随其后，清理只在 close 里做一次
           })
           sendJson(socket, { type: 'lane_ready', lane, deviceId })
+          // Cloudflare 对「源站→被控端」方向无数据帧的 WebSocket 约 100 秒会断开，
+          // 协议级 ping/pong 不算数。分流连接只上行发视频，必须由服务端主动下发文本心跳保活。
+          const laneKeepalive = setInterval(() => {
+            if (socket.readyState === 1) {
+              try {
+                sendJson(socket, { type: 'keepalive', ts: Date.now() })
+              } catch {
+                // 连接刚断，交给 close 清理
+              }
+            }
+          }, 15_000)
+          ;(laneKeepalive as { unref?: () => void }).unref?.()
+          socket.on('close', () => {
+            clearInterval(laneKeepalive)
+          })
           return
         }
 
@@ -440,6 +455,19 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
         }
         if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
+        const hostKeepalive = setInterval(() => {
+          if (socket.readyState === 1) {
+            try {
+              sendJson(socket, { type: 'keepalive', ts: Date.now() })
+            } catch {
+              // 连接刚断，交给 close 清理
+            }
+          }
+        }, 15_000)
+        ;(hostKeepalive as { unref?: () => void }).unref?.()
+        socket.on('close', () => {
+          clearInterval(hostKeepalive)
+        })
 
         socket.on('message', (data: Buffer, isBinary: boolean) => {
           if (isBinary) {

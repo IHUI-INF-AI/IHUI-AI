@@ -2043,6 +2043,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
 
     async def pump_frames():
         nonlocal pipeline, frame_id, last_ready_payload
+        last_idle_ping = time.monotonic()
         while True:
             ready = None
             frames = []
@@ -2107,7 +2108,17 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             # 队列空（编码慢或静态无新帧）才短睡让出事件循环；有积压帧时连续发出，
             # 不再被固定 4ms 睡眠压低推流上限（2026-12-10 帧率漂移排查）。
             if not frames:
-                await asyncio.sleep(0.001)
+                # 没有控制端在看不推视频帧，但 Cloudflare/反代对空闲 WSS 有约 100 秒
+                # 无数据断开；每 20 秒发一条文本心跳保活，手机随时打开总览预览都能直接连上。
+                if pipe is None and time.monotonic() - last_idle_ping >= 20.0:
+                    try:
+                        await main_ws.send(
+                            json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)})
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
+                    last_idle_ping = time.monotonic()
+                await asyncio.sleep(0.02)
 
     pump = asyncio.create_task(pump_frames())
 
@@ -2501,6 +2512,19 @@ def main() -> int:
         return [f"{base}&lane={i}" for i in range(lanes)]
 
     try:
+        # 被控端常驻期间阻止 Windows 自动息屏/睡眠：息屏后 DXGI 抓不到桌面，手机
+        # 总览预览和随时接管都会失效。SetThreadExecutionState 需要当前线程常驻（asyncio 主线程）。
+        if sys.platform == "win32":
+            try:
+                ES_CONTINUOUS = 0x80000000
+                ES_SYSTEM_REQUIRED = 0x00000001
+                ES_DISPLAY_REQUIRED = 0x00000002
+                ctypes.windll.kernel32.SetThreadExecutionState(
+                    ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+                )
+                print("[host] 已禁止系统/显示器自动休眠（保证随时可被远控与预览）", flush=True)
+            except Exception:  # noqa: BLE001
+                pass
         asyncio.run(serve_forever(build_urls, tokens, args.fps, args.bitrate, lanes))
     except KeyboardInterrupt:
         print("\n[host] 已退出", flush=True)

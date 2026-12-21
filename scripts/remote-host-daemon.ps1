@@ -72,7 +72,7 @@ try {
         $HostPy,
         '--api', 'https://fast.aizhs.top:8443',
         '--ws', 'wss://fast.aizhs.top:8443',
-        '--fps', '30', '--bitrate', '8', '--lanes', '1',
+        '--fps', '30', '--bitrate', '8', '--lanes', '3',
         '--name', ('"' + $name + '"'), '--device-id', $deviceId
       )
       $proc = Start-Process -FilePath $VenvPy -ArgumentList $argList -WindowStyle Hidden `
