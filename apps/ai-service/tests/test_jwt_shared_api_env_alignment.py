@@ -76,4 +76,72 @@ def test_sync_runtime_updates_settings_and_process_env(monkeypatch, tmp_path: Pa
     assert settings.jwt_issuer == "ihui-ai"
     assert os.environ["JWT_SECRET"] == "api-prod-override-secret"
     assert os.environ["JWT_ISSUER"] == "ihui-ai"
+
+
+def test_collect_jwt_secret_candidates_reads_nssm_and_dedupes(monkeypatch) -> None:
+    def fake_service_env(name: str) -> dict[str, str]:
+        if name == "IHUI-API-BLUE":
+            return {"JWT_SECRET": "blue-nssm-secret"}
+        return {}
+
+    monkeypatch.setattr(config, "_read_windows_service_env", fake_service_env)
+    monkeypatch.setattr(config, "_read_env_values", lambda _path: {"JWT_SECRET": "file-secret"})
+    monkeypatch.setattr(settings, "jwt_secret", "file-secret")
+    monkeypatch.setenv("JWT_SECRET", "file-secret")
+
+    candidates = config.collect_jwt_secret_candidates()
+    secrets = [secret for _source, secret in candidates]
+
+    assert secrets[0] == "blue-nssm-secret"
+    assert "file-secret" in secrets
+    assert len(secrets) == len(set(secrets))
+
+
+def test_resolve_jwt_secret_against_api_locks_verified_candidate(monkeypatch) -> None:
+    import jwt as pyjwt
+
+    right_secret = "api-runtime-accepted-secret-0123456789"
+    stale_secret = "stale-secret-0123456789-abcdefghij"
+    candidates = [("nssm:IHUI-API-BLUE", stale_secret), ("api-env", right_secret)]
+    monkeypatch.setattr(config, "collect_jwt_secret_candidates", lambda: candidates)
+    monkeypatch.setattr(settings, "jwt_secret", stale_secret)
+    monkeypatch.setenv("JWT_SECRET", stale_secret)
+
+    class FakeResponse:
+        def __init__(self, status_code: int, text: str) -> None:
+            self.status_code = status_code
+            self.text = text
+
+    class FakeClient:
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        def __enter__(self) -> FakeClient:
+            return self
+
+        def __exit__(self, *_exc) -> None:
+            pass
+
+        def get(self, _url: str, headers: dict[str, str]) -> FakeResponse:
+            token = headers["Authorization"].removeprefix("Bearer ")
+            try:
+                pyjwt.decode(
+                    token,
+                    right_secret,
+                    algorithms=["HS256"],
+                    issuer="ihui-ai",
+                    audience="ihui-ai-users",
+                )
+            except Exception:
+                return FakeResponse(401, '{"message":"登录已过期,请重新登录"}')
+            # 与真实主 API 对 system-worker 探针的应答一致：签名通过但主体不是 UUID
+            return FakeResponse(401, '{"message":"提交的信息有误,请检查后重试"}')
+
+    monkeypatch.setattr("httpx.Client", FakeClient)
+
+    source = config.resolve_jwt_secret_against_api("http://127.0.0.1:8802")
+
+    assert source == "api-env"
+    assert settings.jwt_secret == right_secret
+    assert os.environ["JWT_SECRET"] == right_secret
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

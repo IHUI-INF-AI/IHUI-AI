@@ -10,8 +10,10 @@ Pydantic Settings 默认大小写不敏感匹配环境变量,因此小写字段�
 """
 
 import json
+import logging
 import os
 import re
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -19,6 +21,8 @@ from urllib.parse import urlparse
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     # 延迟 import 避免循环依赖(config.py → provider_config.py),仅用于类型注解
@@ -624,6 +628,170 @@ def _sync_runtime_jwt_from_api_env() -> None:
 
 
 _sync_runtime_jwt_from_api_env()
+
+
+#: 主 API 生产蓝绿/单实例服务候选（Windows NSSM 托管，环境块在服务 Parameters 键下）。
+#: 主 API 的 Node 进程由 run-api*.ps1 启动，NSSM 环境块里的同名键会压过 dotenv 读取的
+#: apps/api/.env（dotenv 不覆盖已存在的进程环境变量），所以它才是运行时实际签发密钥。
+_API_SERVICE_NAMES: tuple[str, ...] = ("IHUI-API-BLUE", "IHUI-API-GREEN", "IHUI-API")
+
+#: 网盘密钥备份里的主 API .env（生产部署脚本同源引用该目录分发密钥）。
+_SYNC_API_ENV_FILE = Path(r"D:\BaiduSyncdisk\密钥\IHUI-AI项目密钥\apps\api\.env")
+
+
+def _read_env_values(path: Path) -> dict[str, str]:
+    """读取单个 .env 文件的键值（缺文件返回空字典，非法行忽略）。"""
+    try:
+        from dotenv import dotenv_values
+
+        values = dotenv_values(str(path))
+    except (ImportError, OSError, ValueError):
+        return {}
+    return {str(k): str(v) for k, v in (values or {}).items() if v is not None}
+
+
+def _read_windows_service_env(service_name: str) -> dict[str, str]:
+    """读取 Windows 服务 NSSM 的 AppEnvironmentExtra 环境块（非 Windows/无权返回空）。"""
+    try:
+        import winreg
+    except ImportError:
+        return {}
+    key_path = rf"SYSTEM\CurrentControlSet\Services\{service_name}\Parameters"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as key:
+            raw, _typ = winreg.QueryValueEx(key, "AppEnvironmentExtra")
+    except OSError:
+        return {}
+    lines = raw if isinstance(raw, (list, tuple)) else str(raw).splitlines()
+    result: dict[str, str] = {}
+    for line in lines:
+        text = str(line or "").strip()
+        if not text or "=" not in text:
+            continue
+        key, value = text.split("=", 1)
+        if key.strip():
+            result[key.strip()] = value.strip()
+    return result
+
+
+def collect_jwt_secret_candidates() -> list[tuple[str, str]]:
+    """收集共享 JWT_SECRET 的全部可能来源（按优先级去重，不输出密钥值）。
+
+    运行时实际签发源可能与磁盘 .env 不一致：NSSM 环境块会压过 dotenv；生产蓝绿、
+    旧单实例启动器、网盘密钥副本也可能各留一份。这里全部列为候选，再由主 API 的
+    /api/auth/me 实时校验锁定唯一当前有效密钥。
+    """
+    candidates: list[tuple[str, str]] = []
+
+    def _add(source: str, value: object) -> None:
+        secret = str(value or "").strip()
+        if not secret:
+            return
+        if any(secret == existing for _source, existing in candidates):
+            return
+        candidates.append((source, secret))
+
+    for service_name in _API_SERVICE_NAMES:
+        _add(f"nssm:{service_name}", _read_windows_service_env(service_name).get("JWT_SECRET"))
+    _add("api-env", _read_env_values(API_ENV_FILE).get("JWT_SECRET"))
+    _add("api-prod-env", _read_env_values(API_PROD_ENV_FILE).get("JWT_SECRET"))
+    _add("sync-api-env", _read_env_values(_SYNC_API_ENV_FILE).get("JWT_SECRET"))
+    _add("current-settings", settings.jwt_secret)
+    _add("process-env", os.environ.get("JWT_SECRET"))
+    return candidates
+
+
+def _apply_runtime_jwt_secret(secret: str) -> None:
+    settings.jwt_secret = secret
+    settings.jwt_issuer = "ihui-ai"
+    os.environ["JWT_SECRET"] = secret
+    os.environ["JWT_ISSUER"] = "ihui-ai"
+
+
+def resolve_jwt_secret_against_api(
+    api_base_url: str | None = None,
+    timeout: float = 1.5,
+) -> str | None:
+    """用系统探针令牌向主 API /api/auth/me 实证哪个候选密钥是当前运行时密钥。
+
+    探针主体 system-worker 不是 UUID：验签通过后主 API 的返回必然不同于无效令牌的
+    “登录已过期”；因此比较候选响应与无效基线响应即可判定签名是否被主 API 接受，
+    无需硬编码文案。找到后覆盖 settings 与 os.environ（验签与签内部票同源）。
+    主 API 不可达或没有候选命中时保持原配置不变（fail-closed，不猜、不打印密钥）。
+    """
+    base_candidates: list[str] = []
+    for raw_base in (
+        api_base_url or settings.api_service_url,
+        "http://127.0.0.1:8802",
+        "http://localhost:8802",
+    ):
+        base = str(raw_base or "").strip().rstrip("/")
+        if base and base not in base_candidates:
+            base_candidates.append(base)
+    candidates = collect_jwt_secret_candidates()
+    if not base_candidates or not candidates:
+        return None
+    try:
+        import httpx
+        import jwt
+    except ImportError:
+        return None
+    now = int(time.time())
+    payload = {
+        "userId": "system-worker",
+        "roleId": 0,
+        "type": "access",
+        "iss": "ihui-ai",
+        "aud": "ihui-ai-users",
+        "sub": "system-worker",
+        "iat": now,
+        "exp": now + 60,
+    }
+
+    def _fetch(
+        client: "httpx.Client", base: str, secret: str
+    ) -> "httpx.Response | None":
+        try:
+            token = jwt.encode(payload, secret, algorithm="HS256")
+            return client.get(
+                f"{base}/api/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        except Exception:  # noqa: BLE001 - 候选探测失败继续下一个，不影响主流程
+            return None
+
+    try:
+        with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
+            for base in base_candidates:
+                baseline_resp = _fetch(
+                    client, base, "invalid-probe-secret-not-a-real-key-00000000"
+                )
+                if baseline_resp is None:
+                    continue
+                baseline = (baseline_resp.status_code, baseline_resp.text[:300])
+                for source, secret in candidates:
+                    resp = _fetch(client, base, secret)
+                    if resp is None:
+                        continue
+                    if resp.status_code == 200 or (
+                        resp.status_code == 401
+                        and (resp.status_code, resp.text[:300]) != baseline
+                    ):
+                        _apply_runtime_jwt_secret(secret)
+                        logger.warning(
+                            "[jwt-sync] 已按主 API 实时校验锁定共享 JWT 密钥（候选=%s，入口=%s）",
+                            source,
+                            base,
+                        )
+                        return source
+            logger.warning(
+                "[jwt-sync] 主 API 未接受 %d 个候选密钥，保留现有 JWT 配置",
+                len(candidates),
+            )
+            return None
+    except Exception as e:  # noqa: BLE001 - 配置解析失败不阻塞启动
+        logger.warning("[jwt-sync] 主 API 实时校验异常（保留现有配置）: %s", type(e).__name__)
+        return None
 
 
 def _sync_env_file_to_os() -> None:
