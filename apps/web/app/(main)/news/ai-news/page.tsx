@@ -95,6 +95,7 @@ export async function generateMetadata({
         '五家 AI 编程与对话服务的额度重置与重置卡动态：90 天统计、月历、待生效预告、按历史间隔推算的下次窗口、原帖与 Agent 接口 / Atom 订阅。',
     }
   }
+  const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
   const locale = await readPreferredLocale()
   if (locale !== 'zh') {
