@@ -818,9 +818,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       const resp = await aiServiceFetch(request, '/api/llm/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // 深度报告版问答最多约 2400 tokens，实测直答模型约 70s。响应头已通过
-        // reply.hijack()+flushHeaders 提前发出；模型调用仍留 110s 上限，确保在边缘
-        // 120s 空闲超时前进入本地兜底并写回，避免长尾被网关截断。
+        // 深度报告版七分区 JSON 实测约 3000+ tokens（仅正文），给足 3600 防止尾部被截断。
+        // 响应头已通过 reply.hijack()+flushHeaders 提前发出；模型调用仍留 110s 上限，
+        // 确保在边缘 120s 空闲超时前进入本地兜底并写回，避免长尾被网关截断。
         timeoutMs: 110_000,
         body: JSON.stringify({
           messages: [
@@ -829,7 +829,7 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
             { role: 'user', content: message },
           ],
           model,
-          max_tokens: 2400,
+          max_tokens: 3600,
           temperature: 0.4,
         }),
       })

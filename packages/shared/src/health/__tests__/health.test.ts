@@ -224,6 +224,17 @@ describe('health report auto generation', () => {
     expect(parseHealthChatResponse('   ')).toBeNull()
   })
 
+  it('宽容修复模型漏开引号、加粗标记等 JSON 小毛病，七分区仍完整归一化', () => {
+    const raw =
+      '{"answer":"先记录症状规律，再带着记录复诊。","deepReport":{"summary":"综合评估：先排查肌筋膜与神经因素。","patternAnalysis":["久坐后起身加重，活动后略缓解。"],"possibleDirections":[{"title":"腰背肌筋膜炎","detail":需考虑。久坐导致软组织僵硬，改变姿势可能缓解。"}],"redFlags":["出现**鞍区麻木**或大小便异常时立即就医。"],"actionPlan":[{"title":"立即开始","detail":"每小时起身活动 5 分钟。"}],"informationGaps":["是否有腿部麻木？"],"doctorQuestions":["是否需要做直腿抬高试验？"]}}'
+    const parsed = parseHealthChatResponse(raw)
+    expect(parsed?.answer).toBe('先记录症状规律，再带着记录复诊。')
+    expect(parsed?.deep?.possibleDirections[0]?.detail).toContain('需考虑。久坐导致')
+    expect(parsed?.deep?.redFlags[0]).toBe('出现鞍区麻木或大小便异常时立即就医。')
+    expect(parsed?.deep?.actionPlan[0]?.title).toBe('立即开始')
+    expect(parsed?.deep?.doctorQuestions[0]).toContain('直腿抬高')
+  })
+
   it('深度报告进入健康报告契约：行动建议取自深度方案并可序列化回读', () => {
     const deep = {
       summary: '综合评估内容',

@@ -188,6 +188,7 @@ function cleanMultiline(value: unknown, maxLen: number): string {
   if (typeof value !== 'string') return ''
   return value
     .replace(/\r\n/g, '\n')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
@@ -271,13 +272,130 @@ export function normalizeHealthReportDeep(value: unknown): HealthReportDeepAnaly
   return hasContent ? deep : null
 }
 
+/**
+ * 宽容修复模型返回 JSON 的常见小毛病（不改内容，只补语法）：
+ * 1. 字符串值内未转义的英文双引号（中文回答里常写 “最可能” 的英文引号版）；
+ * 2. 字符串内裸换行 / 制表符；
+ * 3. 冒号后的字符串值漏了开引号（实测免费模型输出过 `"detail":需考虑。...`）；
+ * 4. 对象/数组末尾多余逗号。
+ */
+function repairModelJson(input: string): string {
+  let out = ''
+  let inString = false
+  let escaped = false
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i]!
+    if (inString) {
+      if (escaped) {
+        escaped = false
+        out += ch
+        continue
+      }
+      if (ch === '\\') {
+        escaped = true
+        out += ch
+        continue
+      }
+      if (ch === '"') {
+        let j = i + 1
+        while (j < input.length && /\s/.test(input[j]!)) j += 1
+        const after = input[j]
+        if (
+          after === undefined ||
+          after === ':' ||
+          after === ',' ||
+          after === '}' ||
+          after === ']'
+        ) {
+          inString = false
+          out += ch
+        } else {
+          out += '\\"'
+        }
+        continue
+      }
+      if (ch === '\n') {
+        out += '\\n'
+        continue
+      }
+      if (ch === '\r') {
+        out += '\\r'
+        continue
+      }
+      if (ch === '\t') {
+        out += '\\t'
+        continue
+      }
+      out += ch
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+      out += ch
+      continue
+    }
+    if (ch === ':') {
+      out += ch
+      let j = i + 1
+      while (j < input.length && /\s/.test(input[j]!)) j += 1
+      const rest = input.slice(j)
+      const next = rest[0]
+      const literal = /^(?:true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*(?:[,}\]])/.test(
+        rest,
+      )
+      const structural =
+        next === '"' || next === '{' || next === '[' || next === ']' || next === '}'
+      if (next !== undefined && !structural && !literal) {
+        let k = j
+        while (k < input.length) {
+          const c = input[k]!
+          if (c === '"' || c === ',' || c === '}' || c === ']' || c === '\n' || c === '\r') {
+            break
+          }
+          k += 1
+        }
+        const value = input.slice(j, k).replace(/\s+$/, '')
+        out += `${input.slice(i + 1, j)}"${value}"`
+        // 原文本在本值末尾已有闭合引号时一并消费，避免多出一个引号
+        if (input[k] === '"') k += 1
+        i = k - 1
+      }
+      continue
+    }
+    out += ch
+  }
+  return out.replace(/,\s*([}\]])/g, '$1')
+}
+
+function tryParseJsonObject(text: string): Record<string, unknown> | null {
+  for (const candidate of [text, repairModelJson(text)]) {
+    try {
+      const parsed: unknown = JSON.parse(candidate)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>
+      }
+    } catch {
+      /* 尝试下一种形态 */
+    }
+  }
+  return null
+}
+
 function extractJsonObjects(raw: string): Record<string, unknown>[] {
   const text = raw
     .replace(/^\uFEFF/, '')
     .replace(/```(?:json)?/gi, '')
     .replace(/```/g, '')
     .trim()
+  // 模型漏写引号时，上面的引号状态机会被漏引号后的闭合引号带偏而算错花括号配对；
+  // 先兜底尝试「第一个 { 到最后一个 }」整段修复解析，再回填正常扫描。
   const found: Record<string, unknown>[] = []
+  const firstBrace = text.indexOf('{')
+  const lastBrace = text.lastIndexOf('}')
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    const full = tryParseJsonObject(text.slice(firstBrace, lastBrace + 1))
+    if (full) found.push(full)
+  }
   for (let start = 0; start < text.length; start += 1) {
     if (text[start] !== '{') continue
     let depth = 0
@@ -296,14 +414,8 @@ function extractJsonObjects(raw: string): Record<string, unknown>[] {
       else if (ch === '}') {
         depth -= 1
         if (depth === 0) {
-          try {
-            const parsed: unknown = JSON.parse(text.slice(start, i + 1))
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-              found.push(parsed as Record<string, unknown>)
-            }
-          } catch {
-            /* 继续扫描后续候选 */
-          }
+          const parsed = tryParseJsonObject(text.slice(start, i + 1))
+          if (parsed) found.push(parsed)
           break
         }
       }
