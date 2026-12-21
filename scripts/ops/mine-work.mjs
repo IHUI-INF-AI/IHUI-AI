@@ -25,6 +25,7 @@
  * 退出码: 0=产出/无新增 / 2=读数取不到(仍写空台账并说明)
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs'
+import { makeFlagBoolLogger } from '../lib/selftest-registrant.mjs'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -231,10 +232,7 @@ function buildItems({ max = 5 } = {}) {
 
 function selfTest() {
   let ok = true
-  const assert = (n, c) => {
-    if (!c) ok = false
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   assert('指纹稳定', fingerprint('a') === fingerprint('a'))
   assert('指纹可区分', fingerprint('a') !== fingerprint('b'))
   assert('字符串里的 TODO 不算债', countTodoDebt("const s = 'TODO FIXME HACK'\n", 'x.mjs') === 0)

@@ -26,6 +26,7 @@
  *   node scripts/gitee-credential-heal.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
+import { makeBoolCaseLogger } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -114,10 +115,7 @@ function heal({ write = true } = {}) {
 
 function selfTest() {
   const cases = []
-  const assert = (n, c) => {
-    cases.push({ n, ok: Boolean(c) })
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeBoolCaseLogger(cases)
   assert(
     'env 取值：简单键值',
     readEnvToken('A=1\nGITEE_TOKEN=abc123\nB=2') === 'abc123',

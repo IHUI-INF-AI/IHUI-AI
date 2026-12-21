@@ -20,6 +20,7 @@ import {
   mkdirSync,
   appendFileSync,
 } from 'node:fs'
+import { makeStateCounter } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'

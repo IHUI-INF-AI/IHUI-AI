@@ -34,6 +34,7 @@
 // 判定面沿用守门口径:全量档判 HEAD blob,--staged 判索引 blob,--worktree 只作人工逃生舱。
 
 import path from 'node:path'
+import { makeStrictBoolResultCollector } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
@@ -312,8 +313,7 @@ function main(argv) {
 function selfTest() {
   const results = []
   // 判据:cond 必须是已求值布尔(函数对象恒 truthy ⇒ 断言从未求值)
-  const t = (name, cond) =>
-    results.push({ name, ok: cond === true, isFn: typeof cond === 'function' })
+  const t = makeStrictBoolResultCollector(results)
 
   const EXIT_SRC = `// 唯一出口(夹具)
 const NEEDLES = ['未配置']

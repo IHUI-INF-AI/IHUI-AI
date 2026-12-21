@@ -60,6 +60,7 @@
  * 半编辑态,按磁盘判会在"假红逼跳门"和"假绿放违规进 HEAD"之间来回跳。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { makeExitAssert } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
@@ -1095,12 +1096,7 @@ function Screen({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
 `
 
 export function selfTest() {
-  const assert = (cond, msg) => {
-    if (!cond) {
-      console.error(`❌ self-test 失败: ${msg}`)
-      process.exit(1)
-    }
-  }
+  const assert = makeExitAssert()
   // --- 组件集推导 ---
   const derived = findThemeDrivenComponents(FIXTURE_COMPONENTS)
   assert(derived.includes('NavBar'), '应推导出 export function 解构 colorScheme 的组件')

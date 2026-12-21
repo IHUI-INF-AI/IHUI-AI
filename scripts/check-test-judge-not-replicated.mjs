@@ -102,6 +102,7 @@
  * 现取 108 自己的 `isFamilyRegistered`,两处都不靠人记得、也不在测试里手抄。
  */
 import { dirname, resolve, sep } from 'node:path'
+import { makeStrictBoolResultCollector } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { lineStartsOf as lineStarts } from './lib/script-utils.mjs'
 
@@ -1220,7 +1221,7 @@ function main(argv, root = ROOT) {
 /** 构造面自检:判据有牙只能靠"它应当红的夹具"证明,不能只看它此刻的颜色。 */
 function selfTest() {
   const results = []
-  const t = (name, cond) => results.push({ name, ok: cond === true, isFn: typeof cond === 'function' })
+  const t = makeStrictBoolResultCollector(results)
 
   const GATE = 'scripts/check-demo-judge.mjs'
   const TEST = 'scripts/tests/check-demo-judge.test.mjs'

@@ -39,6 +39,7 @@
 /* eslint-disable no-console -- 守门/修复脚本为 CLI 工具,需 console 输出诊断信息 */
 
 import { addWorktreeWhitelist as addWhitelist } from './lib/worktree.mjs'
+import { makeSelfTestAssert } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
@@ -862,9 +863,7 @@ function addPathList(list, text) {
 }
 
 function runSelfTest() {
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(`self-test 失败:${msg}`)
-  }
+  const assert = makeSelfTestAssert()
   const base = join(tmpdir(), `ihui-wt-fix-selftest-${process.pid}-${Date.now()}`)
   try {
     const mainRoot = join(base, 'main')

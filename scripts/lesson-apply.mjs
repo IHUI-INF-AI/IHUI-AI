@@ -45,6 +45,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { makeSoftAssert } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { WRITE_BACK, parseFrontmatter, validateDraft } from './check-lesson-draft.mjs'
@@ -464,9 +465,7 @@ function runSelfTest() {
       cases.push({ name, ok: false, err: error?.message ?? String(error) })
     }
   }
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg || '断言失败')
-  }
+  const assert = makeSoftAssert()
   const root = mkScratch('lesson-apply-')
   let seq = 0
   /** 每例一套独立夹具目录(tmp/ + lib/),互不污染。 */

@@ -43,6 +43,7 @@
  *        | --self-test
  */
 import { readFileSync } from 'node:fs'
+import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { appendJsonLines as appendSignals } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -278,7 +279,7 @@ export function parseArgs(argv = []) {
 /** 自检:契约/映射/时刻/去重/幂等/坏行单列/未知源 —— 全部走生产判据(零网络)。 */
 export function runSelfTest() {
   const checks = []
-  const ok = (name, cond, why = '') => checks.push({ name, ok: Boolean(cond), why })
+  const ok = makeCheckCollector(checks)
   let contract
   try {
     contract = loadContract()

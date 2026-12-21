@@ -22,6 +22,7 @@
  * 退出码：0 投递成功（--dry-run 时=只构造不发送）；2 投递失败或参数不成立。
  */
 import { readFileSync } from 'node:fs'
+import { makeBoolCaseLogger } from './lib/selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -107,10 +108,7 @@ async function send(url, alert, timeoutMs = 5000) {
 
 function selfTest() {
   const cases = []
-  const assert = (n, c) => {
-    cases.push({ n, ok: Boolean(c) })
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeBoolCaseLogger(cases)
   const a = buildAlert({ name: 'X', summary: 's', component: 'c', severity: 'critical', labels: { code: 'origin-behind', empty: '' } })
   assert('alertname 落在 labels', a.labels.alertname === 'X')
   assert('severity 透传', a.labels.severity === 'critical')

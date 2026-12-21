@@ -51,6 +51,7 @@
  * §5c 溯源水印:本文件受 `scripts/watermark.mjs` 管理。
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { makePlanResultRecorder } from './selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -386,7 +387,7 @@ export function usedLowIds(text, family = PRIMARY_FAMILY, poolMax = LEASE_POOL_M
 // ── 自检:真临时 git 仓夹具 ⇒ 确定性,不依赖真仓瞬时状态(§22c:判据的对象是"面"的形态,输入必须像真件) ──
 function selfTest() {
   const results = []
-  const ok = (name, cond, detail = '') => results.push({ name, pass: !!cond, detail })
+  const ok = makePlanResultRecorder(results)
 
   const LEDGER = [
     '# 台账',

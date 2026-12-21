@@ -38,6 +38,7 @@
 //   跳过变量以 runner 注册条目现值为准。
 
 import { dirname, resolve } from 'node:path'
+import { makeJsonCaseEqTuple } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
@@ -385,7 +386,7 @@ async function main() {
 
 function selfTestMain() {
   const cases = []
-  const eq = (name, got, want) => cases.push([name, JSON.stringify(got) === JSON.stringify(want), got, want])
+  const eq = makeJsonCaseEqTuple(cases)
 
   eq('envKey 普通', outcomeEnvKeyFor('lint'), 'O_LINT')
   eq('envKey 连字符转下划线', outcomeEnvKeyFor('build-types-deps'), 'O_BUILD_TYPES_DEPS')

@@ -30,6 +30,7 @@
  * 退出码: 0=无需处置或全部治好 / 1=有升级给人的项 / 2=读数取不到(未判定) / 3=配置坏
  */
 import { legacyPath, DEVENV_ROOT } from '../lib/legacy-paths.mjs'
+import { makeFlagBoolLogger } from '../lib/selftest-registrant.mjs'
 import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -192,10 +193,7 @@ function cureOne(name, { apply }) {
 
 function selfTest() {
   let ok = true
-  const assert = (n, c) => {
-    if (!c) ok = false
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   assert('旧代码问题能命中', STALE_RE.test('运行时代码新鲜度:运行中的进程比它加载的脚本旧 32 分钟 ⇒ 线上跑的是旧代码'))
   assert('普通问题不误命中', !STALE_RE.test('STATE=STOPPED'))
   const w = loadWhitelist()

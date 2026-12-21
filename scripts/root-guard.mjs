@@ -39,6 +39,7 @@
  *   node scripts/root-guard.mjs --self-test
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import { makeSelfTestAssert } from './lib/selftest-registrant.mjs'
 import { createHash } from 'node:crypto'
 import { gitRaw } from './lib/face-reader.mjs'
 import { join, dirname, resolve, relative } from 'node:path'
@@ -493,9 +494,7 @@ function fmt(res) {
 }
 
 function selfTest() {
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(`self-test 失败:${msg}`)
-  }
+  const assert = makeSelfTestAssert()
   const md = '# t\n\n## 0. 全局铁律\nA\nB\n\n## 1. 其它\nC\n'
   const sec = extractSection(md)
   assert(sec === '## 0. 全局铁律\nA\nB\n', '段抽取应止于下一个二级标题')

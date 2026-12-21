@@ -38,6 +38,7 @@
  *   node scripts/user-feedback-intake.mjs --self-test
  */
 import { readFileSync, statSync } from 'node:fs'
+import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
@@ -160,7 +161,7 @@ export function resolveInputPath(args, cfg) {
 /** 自检:契约 / 映射 / 身份同源 / 新鲜度 / 去重 —— 全部走生产判据(零网络、零真库)。 */
 export function runSelfTest() {
   const checks = []
-  const ok = (name, cond, why = '') => checks.push({ name, ok: Boolean(cond), why })
+  const ok = makeCheckCollector(checks)
   let contract
   try {
     contract = loadContract()

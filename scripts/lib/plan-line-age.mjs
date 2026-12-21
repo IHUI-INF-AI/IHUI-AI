@@ -44,6 +44,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
+import { makePlanResultRecorder } from './selftest-registrant.mjs'
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -257,7 +258,7 @@ export function openRowAges({ content, times, nowMs, useStatedDates = true }) {
 // ── 自检:临时仓 + 伪造作者日期 ⇒ 确定性,不依赖真仓瞬时状态 ──
 function selfTest() {
   const results = []
-  const ok = (name, cond, detail = '') => results.push({ name, pass: !!cond, detail })
+  const ok = makePlanResultRecorder(results)
   // ① 纯解析:两种头行形态都要认。sha 用 'a'.repeat(39)+'1' 现拼保证 40 位 ——
   //    第一版手敲 39 位假 sha,正则永不匹配,于是这条对着空 Map 恒红,而真仓那 11 例全绿:
   //    夹具不像被审对象时,"判据坏了"和"夹具写错了"在账面上长得一模一样(§22c 同一课)。
