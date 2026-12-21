@@ -26,8 +26,9 @@ const ITEMS: ReadonlyArray<{
   { href: '/news/topics', labelKey: 'topics', prefixes: ['/news/topics'] },
   { href: '/news/subscriptions', labelKey: 'subscriptions', prefixes: ['/news/subscriptions'] },
   { href: '/news/sources', labelKey: 'sources', prefixes: ['/news/sources'] },
-  { href: '/news/daily', labelKey: 'daily' },
+  { href: '/news/daily', labelKey: 'daily', prefixes: ['/news/daily', '/news/weekly', '/news/monthly'] },
   { href: '/news/reset', labelKey: 'reset', prefixes: ['/news/reset'] },
+  { href: '/news/agent', labelKey: 'agent', prefixes: ['/news/agent'] },
   { href: '/news/ai-news#leaderboard', labelKey: 'leaderboard', requiresHash: '#leaderboard' },
   { href: '/news/ai-news', labelKey: 'desk', exact: true },
 ]

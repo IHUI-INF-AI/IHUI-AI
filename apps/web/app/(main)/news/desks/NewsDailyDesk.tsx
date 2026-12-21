@@ -36,11 +36,15 @@ function formatDate(iso: string | null | undefined, locale: string): string {
   }
 }
 
-export function NewsDailyDesk() {
+export function NewsDailyDesk({
+  initialKind = 'daily',
+}: {
+  initialKind?: NewsReportKind
+} = {}) {
   const t = useTranslations('aiNews')
   const locale = useLocale()
   const kindLabel = (kind: NewsReportKind) => t(`newsDaily.${KIND_LABEL_KEYS[kind]}`)
-  const [kind, setKind] = React.useState<NewsReportKind>('daily')
+  const [kind, setKind] = React.useState<NewsReportKind>(initialKind)
   const [period, setPeriod] = React.useState<string | undefined>(undefined)
   const [copied, setCopied] = React.useState(false)
   const { data, isLoading, error } = useNewsReport(kind, period)

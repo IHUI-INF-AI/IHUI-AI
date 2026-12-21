@@ -23,13 +23,14 @@ import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
 import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { NewsEngineDesk } from '../desks/NewsEngineDesk'
 import { NewsResetDesk } from '../desks/NewsResetDesk'
+import { NewsAgentDesk } from '../desks/NewsAgentDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[] }>
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[] }>
 }): Promise<Metadata> {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
@@ -95,6 +96,37 @@ export async function generateMetadata({
         '五家 AI 编程与对话服务的额度重置与重置卡动态：90 天统计、月历、待生效预告、按历史间隔推算的下次窗口、原帖与 Agent 接口 / Atom 订阅。',
     }
   }
+  if (desk === 'agent') {
+    const locale = await readPreferredLocale()
+    const AGENT_META = {
+      zh: {
+        title: 'Agent 接入中心 — Skill · MCP · RSS · REST API | 智汇 AI',
+        description:
+          '把智汇 AI 情报接入你的 Agent：Agent Skill、18 工具 MCP、6+44 路 RSS 与匿名 REST API，附在线试跑与 Markdown 短地址。',
+      },
+      'zh-TW': {
+        title: 'Agent 接入中心 — Skill · MCP · RSS · REST API | 智匯 AI',
+        description:
+          '把智匯 AI 情報接入你的 Agent：Agent Skill、18 工具 MCP、6+44 路 RSS 與匿名 REST API，附線上試跑與 Markdown 短址。',
+      },
+      en: {
+        title: 'Agent Hub — Skill · MCP · RSS · REST API | IHUI AI',
+        description:
+          'Connect IHUI AI intelligence to your agent: Agent Skill, an 18-tool MCP server, 6+44 RSS streams and an anonymous REST API, with a live playground and Markdown shortcuts.',
+      },
+      ja: {
+        title: 'Agent 接続ハブ — Skill · MCP · RSS · REST API | IHUI AI',
+        description:
+          'IHUI AI の情報を Agent へ：Agent Skill、18 ツールの MCP、6+44 本の RSS、匿名 REST API に加え、オンライン試行と Markdown ショート URL。',
+      },
+      ko: {
+        title: 'Agent 연결 허브 — Skill · MCP · RSS · REST API | IHUI AI',
+        description:
+          'IHUI AI 인텔리전스를 에이전트에 연결하세요. Agent Skill, 도구 18개 MCP, 6+44 RSS 스트림, 익명 REST API와 온라인 시험 실행, Markdown 단축 주소를 제공합니다.',
+      },
+    } as const
+    return AGENT_META[locale]
+  }
   const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
   const locale = await readPreferredLocale()
@@ -137,15 +169,23 @@ export default async function AiNewsPage({
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
   const storyId = Array.isArray(sp.storyId) ? sp.storyId[0] : sp.storyId
+  const kindParam = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind
   // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
   // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
   if (desk === 'hot') return <NewsHotDesk />
   if (desk === 'topics') return <NewsTopicsDesk />
-  if (desk === 'daily') return <NewsDailyDesk />
+  if (desk === 'daily') {
+    return (
+      <NewsDailyDesk
+        initialKind={kindParam === 'weekly' || kindParam === 'monthly' ? kindParam : 'daily'}
+      />
+    )
+  }
   if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
   if (desk === 'stories') return <NewsStoriesDesk />
   if (desk === 'sources') return <NewsEngineDesk />
   if (desk === 'reset') return <NewsResetDesk locale={await readPreferredLocale()} />
+  if (desk === 'agent') return <NewsAgentDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级

@@ -270,6 +270,10 @@ const PUBLIC_PREFIXES = [
   // 或错误均 401)。逐个写精确整路径,不放 /api/news/engine/ 前缀,同族读/其他路由不连带放行。
   '/api/news/engine/ingest',
   '/api/news/engine/refresh',
+  // 资讯公开 MCP 端点(2026-12-21 立,对标 AIHOT 匿名 MCP):外部 Agent 的 MCP 客户端用 POST
+  // JSON-RPC 2.0 调用,永远不带浏览器 cookie/CSRF token;路由自身只暴露匿名只读工具白名单,
+  // 不写库、不读用户态、不接受写操作。精确整路径,不放 /api/news/ 前缀(同族其他写端点仍走鉴权+CSRF)。
+  '/api/news/mcp',
   // Library MCP router(2026-12-21 立,对标 Magpie /mcp/magpie/hub):调用方是各 Agent 的
   // 机器 MCP 客户端,不带浏览器 cookie/CSRF token;路由自身已拒绝浏览器 Origin/Referer,
   // 本机回环免 Key、远程必须网关 API Key,CSRF 在这里没有防护对象。精确整路径与 /<agent>
