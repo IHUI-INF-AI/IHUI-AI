@@ -18,6 +18,7 @@
  * 本文件不感知平台差异,只编排「拉取→CSV→暂存」。
  */
 
+import { escapeCsvCell } from '../../utils/csv-utils.js'
 import { saveFile } from '../storage-service.js'
 import { createAnyImportBatch } from '../hr-import-entry.js'
 import { loadPlatformCredentials } from './im-adapter-credentials.js'
@@ -105,12 +106,10 @@ function rowValues(kind: SyncKind, row: SyncRow): (string | null)[] {
   }
 }
 
-/** CSV 单元格转义:含逗号/引号/换行时加引号,内部引号双写 */
+/** CSV 单元格统一走公共转义（保留先 trim、空串直接留空；含公式注入中和）。 */
 function csvEscape(value: string | null): string {
   const s = (value ?? '').trim()
-  if (s === '') return ''
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
-  return s
+  return s === '' ? '' : escapeCsvCell(s)
 }
 
 /** SyncRow[] → 标准 CSV 文本(表头行 + 数据行) */

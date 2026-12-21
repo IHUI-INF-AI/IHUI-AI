@@ -54,6 +54,13 @@ describe('装车证明:两处独立 csvEscape/esc 必须经出口(G-815997)', ()
     expect(src).not.toContain('const esc =')
   })
 
+  it('attendance-sync 同步 CSV 经共享 escapeCsvCell(保留先 trim)', () => {
+    const src = readFileSync(join(SRC, 'services', 'attendance-sync', 'sync-runner.ts'), 'utf8')
+    expect(src).toMatch(/import \{ escapeCsvCell \} from '\.\.\/\.\.\/utils\/csv-utils\.js'/)
+    expect(src).toContain('escapeCsvCell(s)')
+    expect(src).not.toContain('s.replace(/"/g')
+  })
+
   it('edu-canteen.ts 导出单元格直接走共享 escapeCsvCell', () => {
     const src = readFileSync(join(SRC, 'routes', 'edu-canteen.ts'), 'utf8')
     expect(src).toMatch(/import \{ escapeCsvCell \} from '\.\.\/utils\/csv-utils\.js'/)

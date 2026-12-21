@@ -189,7 +189,8 @@ const WHITELIST = [
     app: 'cli',
     name: 'canonicalJson',
     file: 'apps/cli/src/acp/message-identity.ts',
-    reason: 'undefined 口径不同:CLI 数组内 undefined→null、对象键直接剔除;shared 版不剔除。合并会改 ACP 消息指纹',
+    reason:
+      'undefined 口径不同:CLI 数组内 undefined→null、对象键直接剔除;shared 版不剔除。合并会改 ACP 消息指纹',
     reviewBy: '2027-06-30',
   },
   {
@@ -203,7 +204,8 @@ const WHITELIST = [
     app: 'cli',
     name: 'redactUrl',
     file: 'apps/cli/src/redact.ts',
-    reason: '安全敏感:CLI 版带本地 SENSITIVE_QUERY_PARAMS 14 项 + home/user 路径缓存与 _resetPathCachesForTest;shared 无重置出口。切换前须先建两版打码结果对拍测试',
+    reason:
+      '安全敏感:CLI 版带本地 SENSITIVE_QUERY_PARAMS 14 项 + home/user 路径缓存与 _resetPathCachesForTest;shared 无重置出口。切换前须先建两版打码结果对拍测试',
     reviewBy: '2027-06-30',
   },
   {
@@ -217,42 +219,48 @@ const WHITELIST = [
     app: 'cli',
     name: 'redactSecrets',
     file: 'apps/cli/src/redact.ts',
-    reason: '安全敏感:CLI 版 SENSITIVE_PATTERNS 11 条 + 查询参数 14 个;shared 版规则面不同。打码面漏一处即泄密',
+    reason:
+      '安全敏感:CLI 版 SENSITIVE_PATTERNS 11 条 + 查询参数 14 个;shared 版规则面不同。打码面漏一处即泄密',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'globMatches',
     file: 'apps/cli/src/sandbox/glob-pattern.ts',
-    reason: '安全判定:CLI compileGlobSource 支持 `**` 且区分大小写;shared 只把 `*` 替成 `.*` 且带 i 旗。合并会放宽沙箱权限判定',
+    reason:
+      '安全判定:CLI compileGlobSource 支持 `**` 且区分大小写;shared 只把 `*` 替成 `.*` 且带 i 旗。合并会放宽沙箱权限判定',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'sha256Hex',
     file: 'apps/cli/src/skills/packaging/canonical.ts',
-    reason: '实现面不同:CLI 走 node:crypto(同步摘要);shared 是纯 JS 手写实现(供浏览器/RN 用)。输出同值但依赖面不同',
+    reason:
+      '实现面不同:CLI 走 node:crypto(同步摘要);shared 是纯 JS 手写实现(供浏览器/RN 用)。输出同值但依赖面不同',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'canonicalJson',
     file: 'apps/cli/src/skills/packaging/canonical.ts',
-    reason: '返回结构不同:CLI 返回 Buffer 且 2 空格缩进(打包产物直接落盘);shared 返回紧凑字符串。合并会改打包产物字节',
+    reason:
+      '返回结构不同:CLI 返回 Buffer 且 2 空格缩进(打包产物直接落盘);shared 返回紧凑字符串。合并会改打包产物字节',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'isSubagentTerminalStatus',
     file: 'apps/cli/src/subagents/types.ts',
-    reason: '终止集不同:CLI = completed/failed/cancelled;**不含 stub**;shared 版含 stub。合并会让 stub 态子代理被误判收场',
+    reason:
+      '终止集不同:CLI = completed/failed/cancelled;**不含 stub**;shared 版含 stub。合并会让 stub 态子代理被误判收场',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'DANGEROUS_COMMAND_PATTERNS',
     file: 'apps/cli/src/tools/command-safety.ts',
-    reason: '类型与用途不同:CLI 是 15 条 RegExp(匹配整条破坏性命令);shared 是命令名 string 数组(分片策略用)',
+    reason:
+      '类型与用途不同:CLI 是 15 条 RegExp(匹配整条破坏性命令);shared 是命令名 string 数组(分片策略用)',
     reviewBy: '2027-06-30',
   },
   {
@@ -266,14 +274,16 @@ const WHITELIST = [
     app: 'cli',
     name: 'redactSecrets',
     file: 'apps/cli/src/tools/secret-redaction.ts',
-    reason: '返回结构不同:CLI 返回 `{ text, hits }`(带命中明细供审计);shared 返回 string。安全敏感,须先对拍',
+    reason:
+      '返回结构不同:CLI 返回 `{ text, hits }`(带命中明细供审计);shared 返回 string。安全敏感,须先对拍',
     reviewBy: '2027-06-30',
   },
   {
     app: 'cli',
     name: 'escapeHtml',
     file: 'apps/cli/src/utils/markdown-to-html.ts',
-    reason: '转义面不同:CLI 只转 4 个字符(不转单引号,输出给自家 HTML 模板);shared 转 5 个含单引号。合并会改转义结果',
+    reason:
+      '转义面不同:CLI 只转 4 个字符(不转单引号,输出给自家 HTML 模板);shared 转 5 个含单引号。合并会改转义结果',
     reviewBy: '2027-06-30',
   },
 
@@ -282,14 +292,16 @@ const WHITELIST = [
     app: 'extension',
     name: 'THEME_STORAGE_KEY',
     file: 'apps/extension/src/hooks/use-system-theme.ts',
-    reason: '值不同:扩展用 `ihui.theme.preference`(与 web 同库);shared 侧键名是 `ihui-theme`。共用会读不到既有用户偏好',
+    reason:
+      '值不同:扩展用 `ihui.theme.preference`(与 web 同库);shared 侧键名是 `ihui-theme`。共用会读不到既有用户偏好',
     reviewBy: '2027-06-30',
   },
   {
     app: 'mobile-rn',
     name: 'playRingtone',
     file: 'apps/mobile-rn/src/lib/notification-ringtone.ts',
-    reason: '平台能力不同:RN 走原生播放器(expo-av);shared 的 notifications/ringtone-web 是 Web Audio。无共用可能',
+    reason:
+      '平台能力不同:RN 走原生播放器(expo-av);shared 的 notifications/ringtone-web 是 Web Audio。无共用可能',
     reviewBy: '2027-06-30',
   },
   {
@@ -303,7 +315,8 @@ const WHITELIST = [
     app: 'mobile-rn',
     name: 'formatDurationMs',
     file: 'apps/mobile-rn/src/utils/chat-render-model.ts',
-    reason: '口径不同:RN 渲染模型要 `850ms`(无空格、一位小数);shared 报告口径是 `850 ms`(有空格、两位)。合并会改聊天流样式',
+    reason:
+      '口径不同:RN 渲染模型要 `850ms`(无空格、一位小数);shared 报告口径是 `850 ms`(有空格、两位)。合并会改聊天流样式',
     reviewBy: '2027-06-30',
   },
 
@@ -312,42 +325,48 @@ const WHITELIST = [
     app: 'web',
     name: 'formatDuration',
     file: 'apps/web/src/components/agents/KanbanTaskCard.tsx',
-    reason: '入参不同:收两个 ISO 时间戳算差,输出 `12s / 3m 5s / 2h 10m`;shared formatDuration 收「秒」输出 HH:MM:SS',
+    reason:
+      '入参不同:收两个 ISO 时间戳算差,输出 `12s / 3m 5s / 2h 10m`;shared formatDuration 收「秒」输出 HH:MM:SS',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'formatRelativeTime',
     file: 'apps/web/src/components/ai/progress-sections/foldable-section.tsx',
-    reason: '取词来源不同:这里收 i18n 的 t 取词函数(词条文案);shared 版走 Intl.RelativeTimeFormat。合并会改进度条文案语种回退行为',
+    reason:
+      '取词来源不同:这里收 i18n 的 t 取词函数(词条文案);shared 版走 Intl.RelativeTimeFormat。合并会改进度条文案语种回退行为',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'formatFileSize',
     file: 'apps/web/src/config/downloads.config.ts',
-    reason: '口径不同:空值/负值给 `-`、单位不带空格、最大到 GB;shared 版给 `0 B`、带空格、含 TB。合并会改下载页显示',
+    reason:
+      '口径不同:空值/负值给 `-`、单位不带空格、最大到 GB;shared 版给 `0 B`、带空格、含 TB。合并会改下载页显示',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'parseElementPackFrames',
     file: 'apps/web/src/lib/element-pack-history.ts',
-    reason: '读侧宽容度不同:web 对缺 status 的历史帧归一成 done(老数据不丢);shared 严格丢弃。合并会丢历史帧',
+    reason:
+      '读侧宽容度不同:web 对缺 status 的历史帧归一成 done(老数据不丢);shared 严格丢弃。合并会丢历史帧',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'formatNumber',
     file: 'apps/web/src/lib/format.ts',
-    reason: 'web 是 Intl 通用展示口径(可传 locale/千分位开关/空值占位);shared utils/format 是业务口径(分转元、中文万/亿、手机号脱敏)。同名不同物,合并会改全站渲染',
+    reason:
+      'web 是 Intl 通用展示口径(可传 locale/千分位开关/空值占位);shared utils/format 是业务口径(分转元、中文万/亿、手机号脱敏)。同名不同物,合并会改全站渲染',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'formatMoney',
     file: 'apps/web/src/lib/format.ts',
-    reason: 'web 版走 Intl currency(带 ¥ 与 locale);shared 版是「千分位+2 位小数」的纯数字串。合并会给不该带符号的位置加 ¥',
+    reason:
+      'web 版走 Intl currency(带 ¥ 与 locale);shared 版是「千分位+2 位小数」的纯数字串。合并会给不该带符号的位置加 ¥',
     reviewBy: '2027-06-30',
   },
   {
@@ -361,21 +380,24 @@ const WHITELIST = [
     app: 'web',
     name: 'formatRelativeTime',
     file: 'apps/web/src/lib/format.ts',
-    reason: 'web 版走 Intl.RelativeTimeFormat(可传 now 锚点);shared 无同名导出。与 foldable-section 那一份的取词口径也不同',
+    reason:
+      'web 版走 Intl.RelativeTimeFormat(可传 now 锚点);shared 无同名导出。与 foldable-section 那一份的取词口径也不同',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'logger',
     file: 'apps/web/src/lib/logger.ts',
-    reason: '契约不同:web 是变参 + PII 脱敏 + SSR 安全(文件头已写明不消费 shared 的原因);shared 是三参数结构化、默认 error 级',
+    reason:
+      '契约不同:web 是变参 + PII 脱敏 + SSR 安全(文件头已写明不消费 shared 的原因);shared 是三参数结构化、默认 error 级',
     reviewBy: '2027-06-30',
   },
   {
     app: 'web',
     name: 'formatDuration',
     file: 'apps/web/src/lib/permission-mode-history.ts',
-    reason: '口径不同:输出中文「1小时5分钟」(权限模式历史列表);shared 输出 HH:MM:SS。合并会改列表文案',
+    reason:
+      '口径不同:输出中文「1小时5分钟」(权限模式历史列表);shared 输出 HH:MM:SS。合并会改列表文案',
     reviewBy: '2027-06-30',
   },
   {
@@ -412,7 +434,8 @@ const WHITELIST = [
     app: 'web',
     name: 'DOWNLOAD_PLATFORMS',
     file: 'apps/web/src/config/downloads.config.ts',
-    reason: '投影:第 4 项平台的名称/图标/包名是下载页专属展示数据,shared 无对应表(shared 只有下载路由判据)',
+    reason:
+      '投影:第 4 项平台的名称/图标/包名是下载页专属展示数据,shared 无对应表(shared 只有下载路由判据)',
     reviewBy: '2027-06-30',
   },
   {
@@ -433,7 +456,8 @@ const WHITELIST = [
     app: 'web',
     name: 'buildPageAssistPrompt',
     file: 'apps/web/src/lib/page-context.ts',
-    reason: '投影:只把端内 PageContext 映射成 shared 的入参形状,提示词字面量全在 shared(chat/page-assist)',
+    reason:
+      '投影:只把端内 PageContext 映射成 shared 的入参形状,提示词字面量全在 shared(chat/page-assist)',
     reviewBy: '2027-06-30',
   },
 
@@ -563,6 +587,101 @@ const WHITELIST = [
     name: 'useSearchHistory',
     file: 'apps/miniapp-taro/src/hooks/use-search-history.ts',
     reason: '小程序端已按 2026-12 定案冻结(不再维护);web 与 RN 两侧已收进 shared 工厂',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'DANGEROUS_COMMAND_PATTERNS',
+    file: 'apps/web/src/components/ai/tool-approval-helpers.ts',
+    reason:
+      '同名不同物:web 审批卡是命令全文命中的字面片段表(10 条,前端二次确认用);shared 是生成式命令策略正则表,用于分片与后端沙箱。合并会放宽或收紧审批提示',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'isDangerousCommand',
+    file: 'apps/web/src/components/ai/tool-approval-helpers.ts',
+    reason:
+      '入参与判据不同:web 按 argv 拼接后匹配字面片段表;shared 同名函数匹配另一套命令策略正则。属审批展示专用判据',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'CAPABILITY_DOMAINS',
+    file: 'apps/web/src/components/marketing/home-capability-atlas.ts',
+    reason:
+      '同名不同物:首页能力图谱是带中文名称/图标/落地页的展示数据;shared types 是开放 API 的能力域字符串联合。数据结构完全不同',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'truncateText',
+    file: 'apps/web/src/lib/agent-task-view.ts',
+    reason:
+      '薄适配:委托 shared truncateText,但固定开启 collapseWhitespace + reserveEllipsis 并默认 120;调用方依赖该预设,直接换 shared 默认参数会改卡片截断效果',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'formatDateYmd',
+    file: 'apps/web/src/lib/format.ts',
+    reason:
+      '展示口径不同:web 版走 Intl.DateTimeFormat(跟随 locale,受 locale 影响分隔符);shared 版锁死 YYYY-MM-DD 模板。已有多页测试钉住 locale 形态,合并会改日期显示',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'formatDateTimeYmdHm',
+    file: 'apps/web/src/lib/format.ts',
+    reason:
+      '展示口径不同:web 版走 Intl(locale + 2-digit)输出;shared 版固定 YYYY-MM-DD HH:mm 模板。合并会改全站日期时间渲染',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'formatCompactCount',
+    file: 'apps/web/src/lib/number-format.ts',
+    reason:
+      '口径不同:web 版输出固定一位小数的大写 K/M/B/T 且千分位兜底;shared 版是中文万/亿业务口径。单测逐字钉住两套输出,不能合并',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'formatCompact',
+    file: 'apps/web/src/lib/number-format.ts',
+    reason:
+      '薄适配:委托 shared formatCompact,仅补 web 端 locale 可选默认值(getLocale 读 DOM lang);shared 要求 locale 必传,保留兼容导出',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'snapshotPlan',
+    file: 'apps/web/src/lib/plan-version-history.ts',
+    reason:
+      '薄适配:委托 shared snapshotPlan,仅补默认轮次标签「第 N 轮」;其余字段完全来自 shared,直接换 shared 会让历史标签变空',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'shouldRecordVersion',
+    file: 'apps/web/src/lib/plan-version-history.ts',
+    reason:
+      '纯转发薄包装:只为保留 web 既有导出名与类型给页面/测试使用,判据 100% 来自 shared shouldRecordVersionCore',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'appendVersion',
+    file: 'apps/web/src/lib/plan-version-history.ts',
+    reason: '纯转发薄包装:委托 shared appendVersionCore 判据,保留 web 既有导出名给计划页与测试使用',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'diffPlanVersions',
+    file: 'apps/web/src/lib/plan-version-history.ts',
+    reason:
+      '展示层包装:diff 核心算法来自 shared diffPlanVersionsCore,web 只把 change.fields 映射成中文 detail 文案',
     reviewBy: '2027-06-30',
   },
 ]
@@ -861,7 +980,11 @@ async function platformPurityMain({ argv, face }) {
     )
     for (const v of judged.violations) {
       const tail =
-        v.type === 'increase' ? `${v.signal} ${v.base} → ${v.now}` : v.type === 'expired' ? `台账到期 ${v.expires ?? '(缺)'}` : '未在台账登记'
+        v.type === 'increase'
+          ? `${v.signal} ${v.base} → ${v.now}`
+          : v.type === 'expired'
+            ? `台账到期 ${v.expires ?? '(缺)'}`
+            : '未在台账登记'
       console.error(`  ❌ ${v.file} — ${tail}`)
     }
     for (const r of judged.rot) console.log(`  · 可回收台账 ${r.file}(当前已无信号,不阻断)`)

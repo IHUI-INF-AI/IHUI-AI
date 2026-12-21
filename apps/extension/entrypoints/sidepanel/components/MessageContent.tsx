@@ -33,6 +33,7 @@ import {
   type ToolSubjectKind,
 } from '@ihui/shared'
 import { formatTokenCount } from '@ihui/shared/utils'
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { Button, ContextInjectionList, Input } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 
@@ -216,9 +217,9 @@ function terminalStatusClass(status: TerminalRenderBlock['status']): string {
   }
 }
 
-/** 毫秒 → 可读时长 */
+/** 毫秒 → 可读时长（与全站共用毫秒/秒紧凑口径）。 */
 function formatDurationMs(ms: number): string {
-  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`
+  return formatDurationCompactMs(ms)
 }
 
 /** D113 partialDiff 流式预览:增量帧增长时贴底看最新段,并渲染尾部光标。

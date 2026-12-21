@@ -18,6 +18,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { useI18n, useTt } from '@/i18n'
 import LineIcon from '@/components/LineIcon'
 import type {
@@ -45,15 +46,13 @@ import type { ToolSubjectKind } from '@ihui/shared/chat'
 import './ai-cards.css'
 import { onToast } from '@/host/on-toast'
 
+/** 耗时格式化(ms / s,单位非中文,无需 i18n):零/负/非法值返回空串。 */
+function formatDurationValue(ms?: number): string {
+  return formatDurationCompactMs(ms, { empty: '', emptyOnZero: true, roundSubMs: true })
+}
+
 /** 对象等宽档:与 web stream-ui 的 STREAM_SUBJECT_MONO 同判据(路径 / URL / 命令用等宽体) */
 const MONO_SUBJECT_KINDS: ReadonlySet<ToolSubjectKind> = new Set(['path', 'url', 'command'])
-
-/** 耗时格式化(ms / s,单位非中文,无需 i18n) */
-function formatDuration(ms?: number): string {
-  if (typeof ms !== 'number' || ms <= 0) return ''
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${(ms / 1000).toFixed(1)}s`
-}
 
 /** 工具来源角标文案 key(映射到 ai.cards.source.*) */
 function sourceLabelKey(source?: ToolCallView['serverSource']): string | null {
@@ -99,8 +98,8 @@ function PlanStepsCard({ steps }: { steps: PlanStepView[] }) {
                 {s.explanation ? (
                   <Text className="ai-card-plan-explain">{localizeToolText(s.explanation, t)}</Text>
                 ) : null}
-                {s.status === 'completed' && formatDuration(s.durationMs) ? (
-                  <Text className="ai-card-plan-duration">{formatDuration(s.durationMs)}</Text>
+                {s.status === 'completed' && formatDurationValue(s.durationMs) ? (
+                  <Text className="ai-card-plan-duration">{formatDurationValue(s.durationMs)}</Text>
                 ) : null}
               </View>
             </View>
@@ -136,7 +135,7 @@ function ToolCallCard({ calls }: { calls: ToolCallView[] }) {
           const view = viewToolCall(c)
           const metric = formatToolMetric(view.metricKind, view.metricValue, t)
           const delta = view.writesFile ? toolDelta(view, t) : { added: null, removed: null }
-          const elapsed = formatDuration(c.durationMs)
+          const elapsed = formatDurationValue(c.durationMs)
           return (
             <View className={`ai-card-tool-item${c.status === 'error' ? ' error' : ''}`} key={key}>
               <View className="ai-card-tool-icon">
@@ -252,8 +251,8 @@ function TerminalTaskItem({
           >
             {t(statusKey)}
           </Text>
-          {formatDuration(task.durationMs) ? (
-            <Text className="ai-card-term-duration">{formatDuration(task.durationMs)}</Text>
+          {formatDurationValue(task.durationMs) ? (
+            <Text className="ai-card-term-duration">{formatDurationValue(task.durationMs)}</Text>
           ) : null}
         </View>
       </View>

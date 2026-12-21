@@ -338,7 +338,7 @@ export default function AdminRelayDiscoveryPage() {
             setStatus(v as 'all' | DiscStatus)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

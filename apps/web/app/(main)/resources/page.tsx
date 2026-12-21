@@ -104,7 +104,7 @@ export default function ResourcesPage() {
             setPage(1)
           }}
         >
-          <SelectTrigger className={selectClass} aria-label={t('category')}>
+          <SelectTrigger className={selectClassNarrow} aria-label={t('category')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

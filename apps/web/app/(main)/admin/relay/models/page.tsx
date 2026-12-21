@@ -317,7 +317,7 @@ export default function AdminRelayModelsPage() {
             setStatus(v as 'all' | 'public' | 'private')
           }}
         >
-          <SelectTrigger className={selectClass} aria-label="状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
