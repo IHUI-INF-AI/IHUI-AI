@@ -4,6 +4,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   Button,
@@ -15,6 +16,7 @@ import {
 } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
+  groupNewsReportArchive,
   NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
   newsReportToMarkdown,
@@ -102,6 +104,7 @@ export function NewsDailyBoard({
   const [kind, setKind] = useState<NewsReportKind>('daily')
   const [period, setPeriod] = useState<string | undefined>(undefined)
   const [copied, setCopied] = useState(false)
+  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({})
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
@@ -110,6 +113,12 @@ export function NewsDailyBoard({
     : -1
   const olderEntry = reportIndex >= 0 ? archive[reportIndex + 1] ?? null : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
+
+  // 日报归档按自然月分组（与 Web 日报台共用同一分组实现）；周报/月报保持平铺列表
+  const archiveGroups = useMemo(
+    () => groupNewsReportArchive(data.kind, archive),
+    [archive, data.kind],
+  )
 
   const kindChipPalette = useMemo(
     () => ({
@@ -124,6 +133,27 @@ export function NewsDailyBoard({
     }),
     [tk],
   )
+
+  const renderPeriodChip = (entry: (typeof archive)[number]) => {
+    const active = period === entry.period
+    return (
+      <OptionChip
+        key={entry.reportKey || entry.period}
+        selected={active}
+        role="radio"
+        variant="soft"
+        bordered={false}
+        onPress={() => {
+          setPeriod(entry.period)
+          setCopied(false)
+        }}
+        label={entry.period}
+        style={styles.periodChip}
+        textStyle={styles.periodChipText}
+        palette={kindChipPalette}
+      />
+    )
+  }
 
   const handleCopy = async () => {
     if (!report || !onCopyReport) return
@@ -149,6 +179,7 @@ export function NewsDailyBoard({
               onPress={() => {
                 setKind(item)
                 setPeriod(undefined)
+                setOpenMonths({})
                 setCopied(false)
               }}
               label={NEWS_REPORT_KIND_LABELS[item]}
@@ -171,46 +202,66 @@ export function NewsDailyBoard({
         ) : null}
       </View>
       {archive.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.archiveRow}
-        >
-          <OptionChip
-            selected={!period}
-            role="radio"
-            variant="soft"
-            bordered={false}
-            onPress={() => {
-              setPeriod(undefined)
-              setCopied(false)
-            }}
-            label={t('newsDesk.latestReport')}
-            style={styles.periodChip}
-            textStyle={styles.periodChipText}
-            palette={kindChipPalette}
-          />
-          {archive.map((entry) => {
-            const active = period === entry.period
-            return (
-              <OptionChip
-                key={entry.reportKey || entry.period}
-                selected={active}
-                role="radio"
-                variant="soft"
-                bordered={false}
-                onPress={() => {
-                  setPeriod(entry.period)
-                  setCopied(false)
-                }}
-                label={entry.period}
-                style={styles.periodChip}
-                textStyle={styles.periodChipText}
-                palette={kindChipPalette}
-              />
-            )
-          })}
-        </ScrollView>
+        <>
+          <View style={styles.archiveTopRow}>
+            <OptionChip
+              selected={!period}
+              role="radio"
+              variant="soft"
+              bordered={false}
+              onPress={() => {
+                setPeriod(undefined)
+                setCopied(false)
+              }}
+              label={t('newsDesk.latestReport')}
+              style={styles.periodChip}
+              textStyle={styles.periodChipText}
+              palette={kindChipPalette}
+            />
+          </View>
+          {data.kind === 'daily' ? (
+            <View style={styles.monthGroups}>
+              {archiveGroups.map((group, index) => {
+                const open = openMonths[group.key] ?? index === 0
+                return (
+                  <View key={group.key} style={styles.monthGroup}>
+                    <Tappable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: open }}
+                      onPress={() =>
+                        setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))
+                      }
+                      style={styles.monthHeader}
+                    >
+                      <View style={styles.monthHeaderLeft}>
+                        <Text style={styles.monthLabel}>{group.key}</Text>
+                        <Text style={styles.monthCount}>{group.entries.length}</Text>
+                      </View>
+                      {open ? (
+                        <ChevronDown size={16} color={tk.text.secondary} />
+                      ) : (
+                        <ChevronRight size={16} color={tk.text.secondary} />
+                      )}
+                    </Tappable>
+                    {open ? (
+                      <View style={styles.monthChips}>
+                        {group.entries.map((entry) => renderPeriodChip(entry))}
+                      </View>
+                    ) : null}
+                  </View>
+                )
+              })}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.archiveRow}
+            >
+              {archive.map((entry) => renderPeriodChip(entry))}
+            </ScrollView>
+          )}
+        </>
       ) : null}
 
       {isLoading && !report ? (
@@ -369,8 +420,53 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: buttonForeground(tk, 'tertiary'),
     },
+    archiveTopRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
     archiveRow: {
       flexDirection: 'row',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
+    monthGroups: {
+      gap: rnSpacing.sm,
+    },
+    monthGroup: {
+      gap: rnSpacing.xs,
+    },
+    monthHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+    },
+    monthHeaderLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    monthLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      fontVariant: ['tabular-nums'],
+    },
+    monthCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
+    },
+    monthChips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },

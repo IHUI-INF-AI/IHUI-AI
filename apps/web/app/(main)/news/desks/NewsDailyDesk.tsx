@@ -10,7 +10,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Check, ChevronDown, ClipboardCopy, Clock, FileText, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
-import { newsReportToMarkdown, pickExternalNewsUrl, type NewsReportKind } from '@ihui/shared/news'
+import {
+  groupNewsReportArchive,
+  newsReportToMarkdown,
+  pickExternalNewsUrl,
+  type NewsReportKind,
+} from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskTop } from './NewsDeskTop'
 import { NewsRichDigest } from '../NewsRichDigest'
@@ -63,17 +68,10 @@ export function NewsDailyDesk({
   const report = data.report
   const archive = data.archive ?? []
   const [openMonths, setOpenMonths] = React.useState<Record<string, boolean>>({})
-  const archiveGroups = React.useMemo(() => {
-    if (data.kind !== 'daily') return [{ key: 'all', entries: archive }]
-    const groups = new Map<string, typeof archive>()
-    for (const entry of archive) {
-      const month = /^\d{4}-\d{2}/.test(entry.period) ? entry.period.slice(0, 7) : '其他'
-      const list = groups.get(month)
-      if (list) list.push(entry)
-      else groups.set(month, [entry])
-    }
-    return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
-  }, [archive, data.kind])
+  const archiveGroups = React.useMemo(
+    () => groupNewsReportArchive(data.kind, archive),
+    [archive, data.kind],
+  )
   const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
   const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null

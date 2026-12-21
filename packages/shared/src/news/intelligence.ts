@@ -294,6 +294,30 @@ export interface NewsReportResponse {
   archive: NewsReportArchiveEntry[]
 }
 
+export interface NewsReportArchiveGroup {
+  /** 日报为 YYYY-MM（无法解析归入「其他」）；周报/月报为 all */
+  key: string
+  entries: NewsReportArchiveEntry[]
+}
+
+/** 报告归档分组：日报按自然月归并，周报/月报保持单组平铺（Web 与 RN 共用）。 */
+export function groupNewsReportArchive(
+  kind: NewsReportKind,
+  archive: readonly NewsReportArchiveEntry[],
+): NewsReportArchiveGroup[] {
+  if (kind !== 'daily') {
+    return archive.length > 0 ? [{ key: 'all', entries: [...archive] }] : []
+  }
+  const groups = new Map<string, NewsReportArchiveEntry[]>()
+  for (const entry of archive) {
+    const month = /^\d{4}-\d{2}/.test(entry.period) ? entry.period.slice(0, 7) : '其他'
+    const list = groups.get(month)
+    if (list) list.push(entry)
+    else groups.set(month, [entry])
+  }
+  return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
+}
+
 export interface NewsStoryCoverageItem {
   id: string
   title: string

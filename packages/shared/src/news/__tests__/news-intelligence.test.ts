@@ -4,8 +4,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  groupNewsReportArchive,
   newsReportToMarkdown,
   normalizeNewsReportPayload,
+  type NewsReportArchiveEntry,
   type NormalizedNewsReport,
 } from '../intelligence'
 
@@ -187,6 +189,36 @@ describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
     expect(report.windowStart).toBe('2026-12-21T00:00:00.000Z')
     expect(report.windowEnd).toBe('2026-12-21T23:59:59.000Z')
     expect(report.stats).toEqual({ articleCount: 2, sourceCount: 2, readMinutes: 1 })
+  })
+})
+
+describe('资讯报告归档分组(Web / RN 单一实现)', () => {
+  const entry = (period: string): NewsReportArchiveEntry => ({
+    reportKey: period,
+    period,
+    title: null,
+    generatedAt: null,
+  })
+
+  it('日报按自然月分组且保留原顺序，非法期号归入其他', () => {
+    const groups = groupNewsReportArchive('daily', [
+      entry('2026-12-21'),
+      entry('2026-12-20'),
+      entry('2026-11-30'),
+      entry('legacy'),
+    ])
+    expect(groups.map((group) => [group.key, group.entries.map((e) => e.period)])).toEqual([
+      ['2026-12', ['2026-12-21', '2026-12-20']],
+      ['2026-11', ['2026-11-30']],
+      ['其他', ['legacy']],
+    ])
+  })
+
+  it('周报/月报保持单组平铺，空归档返回空数组', () => {
+    expect(groupNewsReportArchive('weekly', [entry('2026-W51'), entry('2026-W50')])).toEqual([
+      { key: 'all', entries: [entry('2026-W51'), entry('2026-W50')] },
+    ])
+    expect(groupNewsReportArchive('monthly', [])).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
