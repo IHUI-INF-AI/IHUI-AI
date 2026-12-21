@@ -36,6 +36,7 @@
 //                                                                实得 token(2026-09-28 修 G-322 第三处)
 // 紧急跳过:HUSKY_SKIP_GATE_FACE_DISCIPLINE=1
 
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -143,7 +144,6 @@ export const FACE_HELPER_MODULES = new Map([
 ])
 const HELPER_CLAUSE_RE = /import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/gs
 const HELPER_NS_RE = /import\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s*from\s*['"]([^'"]+)['"]/g
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** `./lib/x.mjs` / `../lib/x.mjs` 归一成表键 `lib/x.mjs`。 */
 const helperModuleKey = (spec) =>
   String(spec)

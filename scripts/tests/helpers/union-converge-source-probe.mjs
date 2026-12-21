@@ -23,6 +23,7 @@
  * 而不是"判据没了" —— 调用方必须当成红,不许当绿灯(§0.3)。
  */
 
+import { escapeRegExp as escapeRe } from '../../lib/escape-regex.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,7 +91,6 @@ export function bodyAt(src, from) {
   return src.slice(from, close + 2)
 }
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** 全家族里 `export function <name>` 的每一处定义(含所在文件与真函数体)。 */
 export function definitionsOf(name) {

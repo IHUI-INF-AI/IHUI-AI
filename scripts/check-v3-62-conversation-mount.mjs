@@ -45,6 +45,7 @@
 // —— 本段原写"应急跳过环境变量名:见 SKIP_ENV_NAME(尚未接线 ⇒ 该 env 目前只由本脚本自读,
 //   runner 侧的 skipEnv 需与注册同笔落地,不得先声称已接)",那是立项时的实况,已过期(门早已装车)。
 
+import { escapeRegExp as escapeForRe } from './lib/escape-regex.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -281,9 +282,6 @@ function productionOnly(files) {
   return files.filter((p) => !isTestSurface(p) && !selfExempt(p))
 }
 
-function escapeForRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * 定义行 / 类型位行**不算**调用点 —— 孤儿组件的自身声明不得给自己发合格证。

@@ -6,9 +6,8 @@
  * 只替换目标键那一行的值,注释、空行、其它变量、顺序原样保留。
  */
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
+import { escapeRegExp as escapeRe } from '../escape-regex.mjs'
+
 
 function lineRe(key) {
   return new RegExp(`^(\\s*(?:export\\s+)?${escapeRe(key)}\\s*=)(.*)$`)

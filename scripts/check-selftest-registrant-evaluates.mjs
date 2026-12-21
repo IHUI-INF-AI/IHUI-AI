@@ -109,6 +109,7 @@
 //   T10 钉住(表住在 108,此处不得复制天数表);"被真用上而未登记"那一格自 2026-09-28 起是 108 的
 //   判据 E4(提交链档、HEAD 锚点棘轮,存量只报数)。
 
+import { escapeRegExp as escIdent } from './lib/escape-regex.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -143,9 +144,6 @@ const GIT_TIMEOUT = 120000
 
 const DELIMS = { '(': ')', '[': ']', '{': '}' }
 
-function escIdent(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /** 从 `text[i]`(必须是开括号)走到配对闭括号,返回其**后一位**;配不平返回 -1。 */
 export function matchDelim(text, i) {

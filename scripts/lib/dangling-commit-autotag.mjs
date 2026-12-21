@@ -47,6 +47,7 @@
  * 刻意不进提交链,§12e)。
  */
 /* eslint-disable no-console -- 保活器为 CLI 工具,结论行(AUTOTAG-RESULT)与点名行必须由 console 打到 stdout 给派发层读 */
+import { escapeRegExp as escapeRe } from './escape-regex.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -187,9 +188,6 @@ export function parseGuardOutput(stdout) {
   }
 }
 
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * 未备份清单 + 现有 lost-commit/<name> tag 名集 → 本轮动作计划(纯函数,零派生)。

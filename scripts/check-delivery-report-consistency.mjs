@@ -22,6 +22,7 @@
  *   node scripts/check-delivery-report-consistency.mjs --staged   (pre-commit, 矛盾阻塞 commit)
  *   node scripts/check-delivery-report-consistency.mjs             (全量扫描报告, exit 0/1)
  */
+import { escapeRegExp as escapeRegExp } from './lib/escape-regex.mjs'
 import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const ROOT = process.cwd()
@@ -146,9 +147,6 @@ function splitSections(md) {
 }
 
 /** 转义正则元字符,用于构造字面量 keyword 的精确匹配正则 */
-function escapeRegExp(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * 检查 text 中是否含"后续工作类"keyword,排除被否定前缀修饰的位置。

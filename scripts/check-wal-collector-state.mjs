@@ -29,6 +29,7 @@
 //
 // 与守门 89 的口径:本头注用「尚未接入 / 手动问责档 / 刻意不接」描述现状,不是肯定式声称。
 
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { existsSync } from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -67,9 +68,6 @@ const HAS_SHARED_REGISTRY_CHANNEL = !!(defaultDeps && typeof defaultDeps.psRegis
 // 纯函数层(测试直接 import;§22c:测试里不得再抄一份判据)
 // ---------------------------------------------------------------------------
 
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 function nonEmptyString(v) {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : ''

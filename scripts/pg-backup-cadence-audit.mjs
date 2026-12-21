@@ -73,6 +73,7 @@
  * 留着它会教下一个人照旧写法再抄一份)。本工具压根不需要任何口令(`pg_restore -l` 不连库),
  * 故不复制凭据逻辑。
  */
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
 import { existsSync, readdirSync, readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
@@ -89,7 +90,6 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
  * 而"清单里有 keycloak、账面却只看 ihui_dev"正是本工具的立项事故(G-297)。
  */
 
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** 库里带下划线时,dash 族/旧族把它写成 `ihui-dev`,所以这两个族按 `[-_]` 逐位放宽(仍是同一份实现产出的模式) */
 const altRe = (db) => escapeRe(db).replace(/_/g, '[-_]')
 

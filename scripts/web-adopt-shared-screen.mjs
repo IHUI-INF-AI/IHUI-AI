@@ -49,6 +49,7 @@
  *   node scripts/web-adopt-shared-screen.mjs --survey        # 226 条 adopt 候选的形态筛选
  *   node scripts/web-adopt-shared-screen.mjs --self-test
  */
+import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -679,7 +680,6 @@ function analyzeRoute(route, read = readBatch) {
 
 /* ---------------- diff 草案 ---------------- */
 
-const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** 机械替换:保留宿主 hooks,把唯一顶层 return 块换成共享屏渲染。 */
 export function draftUnitText(unitText, result) {

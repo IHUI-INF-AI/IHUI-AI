@@ -8,6 +8,7 @@
 // 同日补 TEMP 内容归因一维:名字白名单结构性抓不到随手起名的残骸(实测 clean-o7b.cjs 等 5 个
 // 自己的脚本对全链失明),故对按名字认不出的 TEMP 文件改按**内容**认(仓库根路径/@ihui/ 包名/水印横幅)。
 
+import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { execFileSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -48,7 +49,6 @@ const OUR_TMP_PATTERNS = [
  * 旧盘符只可能来自我们的旧脚本,同样归因给我们。
  */
 function rootSigRe(root) {
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const m = /^([A-Za-z]:)([\\/])(.+)$/.exec(root)
   // 尾随判据用"下一个字符不得是字母数字":`IHUI-AI\bak` 之类近邻目录不误伤,
   // 而 `IHUI-AI\scripts`(更深路径)/ `IHUI-AI'`(引号收口)/ `IHUI-AI.git-backup-*`(归档)都放过。

@@ -178,6 +178,7 @@
  * 理由：判据仍有上述**两类**已知边界（工厂式注册 / 动态路径），
  * 在这个精度上判红会逼人 `--no-verify`（AGENTS §12e）。接判红是**另一票**的事。
  */
+import { escapeRegExp as escapeRegExp } from './lib/escape-regex.mjs'
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
@@ -583,9 +584,6 @@ function extractRoutesFromFile(src, plugins, receivers, exclude = []) {
   return routes
 }
 
-function escapeRegExp(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /**
  * 前缀拼接：父前缀 + 本层 register 的 prefix。
