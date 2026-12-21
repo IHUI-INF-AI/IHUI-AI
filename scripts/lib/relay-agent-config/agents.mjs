@@ -42,13 +42,28 @@
  *  - 凭据不回显:任何输出只给掩码。
  */
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { homedir } from 'node:os'
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { deleteJsonPath, getJsonPath, setJsonPath } from './surgical-json.mjs'
-import { deleteTomlKey, getTomlRaw, getTomlValue, setTomlRaw, setTomlValue } from './surgical-toml.mjs'
+import {
+  deleteTomlKey,
+  getTomlRaw,
+  getTomlValue,
+  setTomlRaw,
+  setTomlValue,
+} from './surgical-toml.mjs'
 import { deleteEnvValue, parseEnvFile, setEnvValue } from './surgical-env.mjs'
 import {
   deleteYamlScalar,
@@ -296,7 +311,8 @@ function buildAgentLaunchCommand(agentId, { gatewayBaseUrl, apiKey, model }) {
   const root = stripTrailingSlash(gatewayBaseUrl || '')
   const v1 = `${root}/v1`
   const win = process.platform === 'win32'
-  const set = (name, value) => (win ? `$env:${name}="${value}"` : `${name}=${JSON.stringify(value)}`)
+  const set = (name, value) =>
+    win ? `$env:${name}="${value}"` : `${name}=${JSON.stringify(value)}`
   if (agentId === 'claude-science') {
     if (!root || !apiKey) return null
     return win
@@ -364,6 +380,58 @@ export function resolveAgentHome(env = process.env) {
   return env.IHUI_AGENT_CONFIG_HOME || env.HOME || env.USERPROFILE || homedir()
 }
 
+function qwenConfigDir({ home, env = process.env } = {}) {
+  const base = home || resolveAgentHome(env)
+  return env.QWEN_CONFIG_DIR || env.QWEN_HOME || join(base, '.qwen')
+}
+
+function qwenCliMajorVersion(env = process.env) {
+  let text = typeof env.IHUI_QWEN_CLI_VERSION === 'string' ? env.IHUI_QWEN_CLI_VERSION.trim() : ''
+  if (!text) {
+    const bin =
+      typeof env.IHUI_QWEN_BIN === 'string' && env.IHUI_QWEN_BIN.trim()
+        ? env.IHUI_QWEN_BIN.trim()
+        : 'qwen'
+    try {
+      const result = spawnSync(bin, ['--version'], {
+        encoding: 'utf8',
+        timeout: 1500,
+        windowsHide: true,
+      })
+      if (!result.error && result.status === 0)
+        text = String(result.stdout || result.stderr || '').trim()
+    } catch {
+      text = ''
+    }
+  }
+  const match = text.match(/(\d+)\./)
+  return match ? Number(match[1]) : null
+}
+
+function qwenSettingsHasProviders({ home, env = process.env } = {}) {
+  const settingsPath = join(qwenConfigDir({ home, env }), 'settings.json')
+  if (!existsSync(settingsPath)) return false
+  try {
+    const obj = JSON.parse(readFileSync(settingsPath, 'utf8'))
+    return Boolean(
+      obj &&
+      typeof obj === 'object' &&
+      !Array.isArray(obj) &&
+      obj.providers &&
+      typeof obj.providers === 'object' &&
+      !Array.isArray(obj.providers),
+    )
+  } catch {
+    return false
+  }
+}
+
+function qwenIsV1({ home, env = process.env } = {}) {
+  const major = qwenCliMajorVersion(env)
+  if (major !== null) return major >= 1
+  return qwenSettingsHasProviders({ home, env })
+}
+
 export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
   if (agentId === 'claude-code') {
@@ -383,8 +451,10 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(dir, 'opencode.json')
   }
   if (agentId === 'qwen-code') {
-    const dir = env.QWEN_CONFIG_DIR || env.QWEN_HOME || join(base, '.qwen')
-    return join(dir, '.env')
+    const dir = qwenConfigDir({ home: base, env })
+    if (qwenIsV1({ home: base, env })) return join(dir, 'settings.json')
+    const settingsPath = join(dir, 'settings.json')
+    return existsSync(settingsPath) ? settingsPath : join(dir, '.env')
   }
   if (agentId === 'kimi-cli') {
     const dir = env.KIMI_CONFIG_DIR || join(base, '.kimi')
@@ -463,7 +533,10 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(env.WORKBUDDY_AI_HOME || join(base, '.workbuddy-ai'), 'models.json')
   }
   if (agentId === 'antigravity-cli') {
-    return join(env.ANTIGRAVITY_CONFIG_DIR || join(base, '.gemini', 'antigravity-cli'), 'settings.json')
+    return join(
+      env.ANTIGRAVITY_CONFIG_DIR || join(base, '.gemini', 'antigravity-cli'),
+      'settings.json',
+    )
   }
   if (agentId === 'command-code') {
     return join(env.COMMANDCODE_HOME || join(base, '.commandcode'), 'providers.json')
@@ -496,7 +569,12 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(env.VIBE_HOME || join(base, '.vibe'), 'config.toml')
   }
   if (agentId === 'vscode-chat' || agentId === 'vscode-insiders' || agentId === 'vscodium-chat') {
-    const productDir = agentId === 'vscode-chat' ? 'Code' : agentId === 'vscode-insiders' ? 'Code - Insiders' : 'VSCodium'
+    const productDir =
+      agentId === 'vscode-chat'
+        ? 'Code'
+        : agentId === 'vscode-insiders'
+          ? 'Code - Insiders'
+          : 'VSCodium'
     const override =
       agentId === 'vscode-chat'
         ? env.VSCODE_USER_DIR
@@ -510,7 +588,14 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
       return join(env.APPDATA, productDir, 'User', 'chatLanguageModels.json')
     }
     if (!isolated && process.platform === 'darwin') {
-      return join(base, 'Library', 'Application Support', productDir, 'User', 'chatLanguageModels.json')
+      return join(
+        base,
+        'Library',
+        'Application Support',
+        productDir,
+        'User',
+        'chatLanguageModels.json',
+      )
     }
     return join(base, '.config', productDir, 'User', 'chatLanguageModels.json')
   }
@@ -519,7 +604,9 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     if (env.OPENCLAW_CONFIG_PATH) return env.OPENCLAW_CONFIG_PATH
     const dir =
       env.OPENCLAW_STATE_DIR ||
-      (env.OPENCLAW_PROFILE ? join(base, `.openclaw-${env.OPENCLAW_PROFILE}`) : join(base, '.openclaw'))
+      (env.OPENCLAW_PROFILE
+        ? join(base, `.openclaw-${env.OPENCLAW_PROFILE}`)
+        : join(base, '.openclaw'))
     return join(dir, 'openclaw.json')
   }
   if (agentId === 'mimocode') {
@@ -535,7 +622,8 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     if (env.MOTHX_DIR) return join(env.MOTHX_DIR, 'settings.json')
     const realHome = resolveAgentHome(env)
     const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-    if (!isolated && process.platform === 'win32' && env.APPDATA) return join(env.APPDATA, 'mothx', 'settings.json')
+    if (!isolated && process.platform === 'win32' && env.APPDATA)
+      return join(env.APPDATA, 'mothx', 'settings.json')
     return join(base, '.mothx', 'settings.json')
   }
   if (agentId === 'penguin-harness') {
@@ -565,7 +653,10 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(base, '.nanobot', 'config.json')
   }
   if (agentId === 'paimon') {
-    const dir = env.PAIMON_CONFIG_HOME && isAbsolute(env.PAIMON_CONFIG_HOME) ? env.PAIMON_CONFIG_HOME : join(base, '.config', 'paimon')
+    const dir =
+      env.PAIMON_CONFIG_HOME && isAbsolute(env.PAIMON_CONFIG_HOME)
+        ? env.PAIMON_CONFIG_HOME
+        : join(base, '.config', 'paimon')
     return join(dir, 'config.json')
   }
   if (agentId === 'empryo') {
@@ -578,15 +669,22 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(base, '.config', 'muse', 'settings.json')
   }
   if (agentId === 'ante') {
-    const dir = env.ANTE_HOME && String(env.ANTE_HOME).trim() ? env.ANTE_HOME.trim() : join(base, '.ante')
+    const dir =
+      env.ANTE_HOME && String(env.ANTE_HOME).trim() ? env.ANTE_HOME.trim() : join(base, '.ante')
     return join(dir, 'catalog.json')
   }
   if (agentId === 'atomcode') {
-    const dir = env.ATOMCODE_HOME && isAbsolute(env.ATOMCODE_HOME) ? env.ATOMCODE_HOME : join(base, '.atomcode')
+    const dir =
+      env.ATOMCODE_HOME && isAbsolute(env.ATOMCODE_HOME)
+        ? env.ATOMCODE_HOME
+        : join(base, '.atomcode')
     return join(dir, 'config.toml')
   }
   if (agentId === 'craft-agents') {
-    const dir = env.CRAFT_CONFIG_DIR && String(env.CRAFT_CONFIG_DIR).trim() ? env.CRAFT_CONFIG_DIR.trim() : join(base, '.craft-agent')
+    const dir =
+      env.CRAFT_CONFIG_DIR && String(env.CRAFT_CONFIG_DIR).trim()
+        ? env.CRAFT_CONFIG_DIR.trim()
+        : join(base, '.craft-agent')
     return join(dir, 'config.json')
   }
   if (agentId === 'openbot') {
@@ -601,11 +699,17 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(resolveDesktopConfigDir('openpencil', base, env), 'settings.json')
   }
   if (agentId === 'astrbot') {
-    const root = env.ASTRBOT_ROOT && String(env.ASTRBOT_ROOT).trim() ? env.ASTRBOT_ROOT.trim() : join(base, '.astrbot')
+    const root =
+      env.ASTRBOT_ROOT && String(env.ASTRBOT_ROOT).trim()
+        ? env.ASTRBOT_ROOT.trim()
+        : join(base, '.astrbot')
     return join(root, 'data', 'cmd_config.json')
   }
   if (agentId === 'snow') {
-    const dir = env.SNOW_CONFIG_DIR && isAbsolute(env.SNOW_CONFIG_DIR) ? env.SNOW_CONFIG_DIR : join(base, '.snow')
+    const dir =
+      env.SNOW_CONFIG_DIR && isAbsolute(env.SNOW_CONFIG_DIR)
+        ? env.SNOW_CONFIG_DIR
+        : join(base, '.snow')
     return join(dir, 'config.json')
   }
   if (agentId === 'grok-app') {
@@ -615,7 +719,10 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(resolveMiniqDir(base, env), 'settings.json')
   }
   if (agentId === 'cc-haha') {
-    const claudeDir = env.CLAUDE_CONFIG_DIR && String(env.CLAUDE_CONFIG_DIR).trim() ? env.CLAUDE_CONFIG_DIR.trim() : join(base, '.claude')
+    const claudeDir =
+      env.CLAUDE_CONFIG_DIR && String(env.CLAUDE_CONFIG_DIR).trim()
+        ? env.CLAUDE_CONFIG_DIR.trim()
+        : join(base, '.claude')
     return join(claudeDir, 'cc-haha', 'providers.json')
   }
   if (agentId === 'copilot-jetbrains') {
@@ -667,8 +774,15 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(base, '.pencil', 'models.json')
   }
   if (agentId === 'paseo') {
-    const dirRaw = env.PASEO_HOME && String(env.PASEO_HOME).trim() ? String(env.PASEO_HOME).trim() : ''
-    const dir = dirRaw ? (dirRaw === '~' ? base : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\') ? join(base, dirRaw.slice(2)) : dirRaw) : join(base, '.paseo')
+    const dirRaw =
+      env.PASEO_HOME && String(env.PASEO_HOME).trim() ? String(env.PASEO_HOME).trim() : ''
+    const dir = dirRaw
+      ? dirRaw === '~'
+        ? base
+        : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\')
+          ? join(base, dirRaw.slice(2))
+          : dirRaw
+      : join(base, '.paseo')
     return join(dir, 'config.json')
   }
   if (agentId === 'kiro-crew') {
@@ -688,13 +802,20 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(env.CODEX_HOME || join(base, '.codex'), 'config.toml')
   }
   if (agentId === 'agy') {
-    return join(env.AGY_CONFIG_DIR || join(base, '.gemini', 'antigravity-cli'), 'ihui-settings.json')
+    return join(
+      env.AGY_CONFIG_DIR || join(base, '.gemini', 'antigravity-cli'),
+      'ihui-settings.json',
+    )
   }
   if (agentId === 'infinitary') {
     return env.INFINITARY_CONNECTION_FILE || join(base, '.ihui-relay', 'infinitary', 'models.json')
   }
   if (agentId === 'cherrystudio') {
-    return join(env.CHERRYSTUDIO_HOME || join(base, '.config', 'CherryStudio'), 'Data', 'cherrystudio.sqlite')
+    return join(
+      env.CHERRYSTUDIO_HOME || join(base, '.config', 'CherryStudio'),
+      'Data',
+      'cherrystudio.sqlite',
+    )
   }
   if (agentId === 'aionui') {
     return join(env.AIONUI_HOME || join(base, '.config', 'AionUi'), 'aionui', 'aionui-backend.db')
@@ -706,20 +827,26 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
     return join(env.LODY_HOME || join(base, '.lody'), 'provider-import.url')
   }
   if (agentId === 'newmax') {
-    const dir = env.NEWMAX_USER_DATA_DIR && isAbsolute(String(env.NEWMAX_USER_DATA_DIR)) ? String(env.NEWMAX_USER_DATA_DIR) : join(base, '.newmax')
+    const dir =
+      env.NEWMAX_USER_DATA_DIR && isAbsolute(String(env.NEWMAX_USER_DATA_DIR))
+        ? String(env.NEWMAX_USER_DATA_DIR)
+        : join(base, '.newmax')
     return join(dir, 'newmax.db')
   }
   if (agentId === 'devin') {
     if (env.DEVIN_CONFIG_DIR) return join(env.DEVIN_CONFIG_DIR, 'config.json')
     const realHome = resolveAgentHome(env)
     const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-    if (!isolated && process.platform === 'win32' && env.APPDATA) return join(env.APPDATA, 'devin', 'config.json')
+    if (!isolated && process.platform === 'win32' && env.APPDATA)
+      return join(env.APPDATA, 'devin', 'config.json')
     if (!isolated && env.XDG_CONFIG_HOME) return join(env.XDG_CONFIG_HOME, 'devin', 'config.json')
     return join(base, '.config', 'devin', 'config.json')
   }
   if (agentId === 'obsidian') {
     const vaults = resolveObsidianVaultPaths(base, env)
-    const withPlugin = vaults.find((v) => existsSync(join(v, '.obsidian', 'plugins', 'copilot', 'manifest.json')))
+    const withPlugin = vaults.find((v) =>
+      existsSync(join(v, '.obsidian', 'plugins', 'copilot', 'manifest.json')),
+    )
     if (withPlugin) return join(withPlugin, '.obsidian', 'plugins', 'copilot', 'data.json')
     return join(resolveObsidianConfigDir(base, env), 'obsidian.json')
   }
@@ -728,23 +855,32 @@ export function resolveConfigPath(agentId, { home, env = process.env } = {}) {
   if (agentId === 'cursor-local') return join(base, '.ihui-relay', 'cursor-local', 'launch-env')
   if (agentId === 'claude-desktop') return claudeDesktopProfilePath(base, env)
   if (agentId === 'alma') return join(base, '.alma', 'api.json')
-  if (agentId === 'nowledgemem') return join(base, 'AppData', 'Roaming', 'co.nowledge.mem.desktop', 'remote_llm.json')
+  if (agentId === 'nowledgemem')
+    return join(base, 'AppData', 'Roaming', 'co.nowledge.mem.desktop', 'remote_llm.json')
   if (agentId === 'kun') return join(resolveKunDataDir(base, env), 'model-connections.v2.json')
   if (agentId === 'avibe') return join(resolveAvibeHome(base, env), 'config', 'config.json')
-  if (agentId === 'dsh-desktop') return join(resolveDshDesktopHome(base, env), 'profiles', 'desktop', 'cordis.patch.yml')
-  if (agentId === 'dsbot') return join(resolveDsbotHome(base, env), 'profiles', 'ds-bot', 'cordis.patch.yml')
+  if (agentId === 'dsh-desktop')
+    return join(resolveDshDesktopHome(base, env), 'profiles', 'desktop', 'cordis.patch.yml')
+  if (agentId === 'dsbot')
+    return join(resolveDsbotHome(base, env), 'profiles', 'ds-bot', 'cordis.patch.yml')
   if (agentId === 'aside') return asidePaths(base, env).models
-  if (agentId === 'shelley') return shelleySocketPaths(base, env)[0] || join(base, '.config', 'shelley', 'shelley.sock')
+  if (agentId === 'shelley')
+    return shelleySocketPaths(base, env)[0] || join(base, '.config', 'shelley', 'shelley.sock')
   if (agentId === 'popagent') return join(base, 'Library', 'Preferences', 'ai.popagent.app.plist')
-  if (agentId === 'tinycast') return join(base, 'Library', 'Preferences', 'com.abueammar.tinycast.plist')
+  if (agentId === 'tinycast')
+    return join(base, 'Library', 'Preferences', 'com.abueammar.tinycast.plist')
   if (agentId === 'pi-desktop') {
     if (env.PI_DESKTOP_DATA_DIR) return join(env.PI_DESKTOP_DATA_DIR, 'pi.sqlite')
     const realHome = resolveAgentHome(env)
     const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
     if (isolated) return join(base, '.pi-desktop', 'pi.sqlite')
-    if (process.platform === 'win32' && env.APPDATA) return join(env.APPDATA, 'pi-desktop', 'pi.sqlite')
-    if (process.platform === 'darwin') return join(base, 'Library', 'Application Support', 'pi-desktop', 'pi.sqlite')
-    const dataDir = env.XDG_DATA_HOME ? join(env.XDG_DATA_HOME, 'pi-desktop') : join(base, '.local', 'share', 'pi-desktop')
+    if (process.platform === 'win32' && env.APPDATA)
+      return join(env.APPDATA, 'pi-desktop', 'pi.sqlite')
+    if (process.platform === 'darwin')
+      return join(base, 'Library', 'Application Support', 'pi-desktop', 'pi.sqlite')
+    const dataDir = env.XDG_DATA_HOME
+      ? join(env.XDG_DATA_HOME, 'pi-desktop')
+      : join(base, '.local', 'share', 'pi-desktop')
     return join(dataDir, 'pi.sqlite')
   }
   if (PI_FAMILY_AGENT_IDS.has(agentId)) {
@@ -773,7 +909,9 @@ function resolvePiAgentPaths(agentId, { home, env = process.env } = {}) {
       env.KYRN_CODING_AGENT_DIR ||
       (existsSync(join(base, '.mu')) ? join(base, '.mu', 'agent') : join(base, '.kyrn', 'agent'))
   } else if (agentId === 'feynman') {
-    dir = env.FEYNMAN_HOME ? join(env.FEYNMAN_HOME, '.feynman', 'agent') : join(base, '.feynman', 'agent')
+    dir = env.FEYNMAN_HOME
+      ? join(env.FEYNMAN_HOME, '.feynman', 'agent')
+      : join(base, '.feynman', 'agent')
   } else {
     throw new Error(`未知的 Pi 系 Agent: ${agentId}`)
   }
@@ -789,7 +927,8 @@ function readPiFamilyCombinedRaw(agentId, home, env) {
   const modelsText = readIfExists(paths.models)
   if (!settingsText.trim() && !modelsText.trim()) return ''
   const modelsObj = modelsText.trim() ? JSON.parse(modelsText) : {}
-  if (agentId === 'stepcode') return JSON.stringify({ settingsToml: settingsText, models: modelsObj })
+  if (agentId === 'stepcode')
+    return JSON.stringify({ settingsToml: settingsText, models: modelsObj })
   const settingsObj = settingsText.trim() ? JSON.parse(settingsText) : {}
   return JSON.stringify({ settings: settingsObj, models: modelsObj })
 }
@@ -806,7 +945,8 @@ function resolveOmpPaths({ home, env = process.env } = {}) {
   const profile = String(env.OMP_PROFILE || env.PI_PROFILE || '').trim()
   let dir
   if (profile && profile !== 'default') dir = join(root, 'profiles', profile, 'agent')
-  else if (env.PI_CODING_AGENT_DIR && isAbsolute(env.PI_CODING_AGENT_DIR)) dir = env.PI_CODING_AGENT_DIR
+  else if (env.PI_CODING_AGENT_DIR && isAbsolute(env.PI_CODING_AGENT_DIR))
+    dir = env.PI_CODING_AGENT_DIR
   else dir = join(root, 'agent')
   const pick = (name) => {
     const yml = join(dir, `${name}.yml`)
@@ -858,7 +998,10 @@ function readClineCombinedRaw(home, env) {
   if (!globalText.trim() && !secretsText.trim()) return ''
   const globalObj = globalText.trim() ? JSON.parse(globalText) : {}
   const secretsObj = secretsText.trim() ? JSON.parse(secretsText) : {}
-  return JSON.stringify({ ...globalObj, ...(secretsObj.openAiApiKey ? { openAiApiKey: secretsObj.openAiApiKey } : {}) })
+  return JSON.stringify({
+    ...globalObj,
+    ...(secretsObj.openAiApiKey ? { openAiApiKey: secretsObj.openAiApiKey } : {}),
+  })
 }
 
 export function maskSecret(value) {
@@ -886,7 +1029,8 @@ function readApplyJournal(home) {
   if (!existsSync(file)) return { version: 1, agents: {} }
   try {
     const data = JSON.parse(readFileSync(file, 'utf8'))
-    if (data && typeof data === 'object' && data.agents && typeof data.agents === 'object') return data
+    if (data && typeof data === 'object' && data.agents && typeof data.agents === 'object')
+      return data
   } catch {
     /* 损坏的撤销账本按空处理,不阻断写入 */
   }
@@ -967,7 +1111,11 @@ function mergeHeaderLines(existing, name, value, enabled) {
 function applyClaude(text, { gatewayBaseUrl, apiKey, model, fast, tiers }) {
   let out = text
   if (gatewayBaseUrl) {
-    out = setJsonPath(out, ['env', 'ANTHROPIC_BASE_URL'], `${stripTrailingSlash(gatewayBaseUrl)}/v1/anthropic`)
+    out = setJsonPath(
+      out,
+      ['env', 'ANTHROPIC_BASE_URL'],
+      `${stripTrailingSlash(gatewayBaseUrl)}/v1/anthropic`,
+    )
   }
   if (apiKey) out = setJsonPath(out, ['env', 'ANTHROPIC_API_KEY'], apiKey)
   if (model) out = setJsonPath(out, ['model'], model)
@@ -998,7 +1146,12 @@ function applyCodex(text, { gatewayBaseUrl, apiKey, model, fast }) {
   if (gatewayBaseUrl || apiKey) {
     out = setTomlValue(out, 'model_providers.ihui', 'name', 'IHUI Gateway')
     if (gatewayBaseUrl) {
-      out = setTomlValue(out, 'model_providers.ihui', 'base_url', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+      out = setTomlValue(
+        out,
+        'model_providers.ihui',
+        'base_url',
+        `${stripTrailingSlash(gatewayBaseUrl)}/v1`,
+      )
     }
     out = setTomlValue(out, 'model_providers.ihui', 'wire_api', 'responses')
     out = setTomlValue(out, 'model_providers.ihui', 'env_key', 'IHUI_API_KEY')
@@ -1021,7 +1174,9 @@ function applyCodex(text, { gatewayBaseUrl, apiKey, model, fast }) {
             `${head}${sep}"${FAST_HEADER_NAME}" = "1"${raw.slice(close)}`,
           )
         } else {
-          out = setTomlValue(out, 'model_providers.ihui', 'http_headers', { [FAST_HEADER_NAME]: '1' })
+          out = setTomlValue(out, 'model_providers.ihui', 'http_headers', {
+            [FAST_HEADER_NAME]: '1',
+          })
         }
       }
     } else if (hasMarker) {
@@ -1042,18 +1197,244 @@ function applyCodex(text, { gatewayBaseUrl, apiKey, model, fast }) {
 function applyGemini(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (apiKey) out = setEnvValue(out, 'GEMINI_API_KEY', apiKey)
-  if (gatewayBaseUrl) out = setEnvValue(out, 'GOOGLE_GEMINI_BASE_URL', stripTrailingSlash(gatewayBaseUrl))
+  if (gatewayBaseUrl)
+    out = setEnvValue(out, 'GOOGLE_GEMINI_BASE_URL', stripTrailingSlash(gatewayBaseUrl))
   if (model) out = setEnvValue(out, 'GEMINI_MODEL', model)
   return out
 }
 
-/** Qwen Code:~/.qwen/.env 的 OPENAI 兼容三件套(与 Gemini CLI 同走 .env 手术式编辑)。 */
+/** Qwen Code 0.x:~/.qwen/.env 的 OPENAI 兼容三件套(与 Gemini CLI 同走 .env 手术式编辑)。 */
 function applyQwen(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (apiKey) out = setEnvValue(out, 'OPENAI_API_KEY', apiKey)
-  if (gatewayBaseUrl) out = setEnvValue(out, 'OPENAI_BASE_URL', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+  if (gatewayBaseUrl)
+    out = setEnvValue(out, 'OPENAI_BASE_URL', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
   if (model) out = setEnvValue(out, 'OPENAI_MODEL', model)
   return out
+}
+
+const QWEN_ENV_KEY = 'MAGPIE_QWEN_API_KEY'
+
+function qwenWireId(model) {
+  return String(model || '')
+    .trim()
+    .replace(/^magpie\//, '')
+}
+
+/** 从 settings.json 解析 Qwen Code 状态(优先 1.x providers.magpie,其次 0.x modelProviders.openai / model.name)。 */
+function parseQwenSettingsFields(raw) {
+  const fields = { baseUrl: null, model: null, apiKey: null, fast: false, tiers: emptyTiers() }
+  if (!raw || !String(raw).trim()) return fields
+  let obj
+  try {
+    obj = JSON.parse(raw)
+  } catch {
+    return fields
+  }
+  if (!obj || typeof obj !== 'object') return fields
+  const prov =
+    obj.providers &&
+    typeof obj.providers.magpie === 'object' &&
+    !Array.isArray(obj.providers.magpie)
+      ? obj.providers.magpie
+      : null
+  if (prov) {
+    if (typeof prov.baseUrl === 'string') fields.baseUrl = prov.baseUrl
+    if (typeof prov.apiKey === 'string') fields.apiKey = prov.apiKey
+    const name = typeof obj.model?.name === 'string' ? obj.model.name : ''
+    if (name.startsWith('magpie/')) fields.model = name.slice('magpie/'.length)
+    else if (typeof prov.model === 'string' && prov.model) fields.model = prov.model
+    return fields
+  }
+  const entries = Array.isArray(obj.modelProviders?.openai) ? obj.modelProviders.openai : []
+  const ours =
+    entries.find((e) => e && typeof e === 'object' && e.envKey === QWEN_ENV_KEY) || entries[0]
+  if (ours && typeof ours === 'object') {
+    if (typeof ours.baseUrl === 'string') fields.baseUrl = ours.baseUrl
+    if (typeof ours.envKey === 'string' && obj.env && typeof obj.env[ours.envKey] === 'string')
+      fields.apiKey = obj.env[ours.envKey]
+  }
+  if (typeof obj.model?.name === 'string') fields.model = obj.model.name
+  if (typeof obj.security?.auth?.apiKey === 'string' && !fields.apiKey)
+    fields.apiKey = obj.security.auth.apiKey
+  return fields
+}
+
+/**
+ * Qwen Code 0.x settings.json:modelProviders.openai 条目引用 env.MAGPIE_QWEN_API_KEY,裸 wire id。
+ * 保留用户自己的条目与手写能力字段,同步 security.auth.selectedType=openai。
+ */
+function applyQwen0xSettings(text, { gatewayBaseUrl, apiKey, model }) {
+  let out = text
+  let obj = {}
+  try {
+    obj = out.trim() ? JSON.parse(out) : {}
+  } catch {
+    obj = {}
+  }
+  const wire = qwenWireId(model)
+  const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : ''
+  const existing = Array.isArray(obj.modelProviders?.openai) ? obj.modelProviders.openai : []
+  if (!wire && !base && !apiKey) return out
+  const kept = existing.filter((e) => e && typeof e === 'object' && e.envKey !== QWEN_ENV_KEY)
+  const prevSame = existing.find(
+    (e) => e && typeof e === 'object' && e.envKey === QWEN_ENV_KEY && e.id === wire,
+  )
+  if (wire) {
+    const entry = {
+      ...(prevSame && typeof prevSame === 'object' ? prevSame : {}),
+      envKey: QWEN_ENV_KEY,
+      id: wire,
+    }
+    if (base) entry.baseUrl = base
+    entry.name =
+      typeof prevSame?.name === 'string' && prevSame.name ? prevSame.name : `magpie/${wire}`
+    kept.push(entry)
+  }
+  if (kept.length > 0) out = setJsonPath(out, ['modelProviders', 'openai'], kept)
+  if (wire) {
+    out = setJsonPath(out, ['model', 'name'], wire)
+    out = setJsonPath(out, ['security', 'auth', 'selectedType'], 'openai')
+  }
+  if (apiKey) out = setJsonPath(out, ['env', QWEN_ENV_KEY], apiKey)
+  return out
+}
+
+/**
+ * Qwen Code 1.x settings.json:providers.magpie 成员 {baseUrl, apiKey, model, models[]},
+ * models[] 条目 {model, displayName, capabilities};model.name = magpie/<wire id>;
+ * security.auth.selectedType=openai。同时清掉旧 0.x 的 magpie 自身接线(modelProviders 里 envKey 条目、env 键、model.baseUrl)。
+ */
+function applyQwen1xSettings(text, { gatewayBaseUrl, apiKey, model }) {
+  let out = text.trim() ? text : '{}\n'
+  let obj
+  try {
+    obj = JSON.parse(out)
+  } catch {
+    obj = {}
+  }
+  const wire = qwenWireId(model)
+  if (!wire && !gatewayBaseUrl && !apiKey) return out
+  const prevProv =
+    obj &&
+    obj.providers &&
+    typeof obj.providers.magpie === 'object' &&
+    !Array.isArray(obj.providers.magpie)
+      ? obj.providers.magpie
+      : {}
+  const prevModels = Array.isArray(prevProv.models)
+    ? prevProv.models.filter((m) => m && typeof m === 'object')
+    : []
+  const models = prevModels.map((m) => ({ ...m }))
+  if (wire) {
+    const idx = models.findIndex((m) => m.model === wire)
+    const prevSame = idx >= 0 ? models[idx] : null
+    const entry = {
+      ...(prevSame || {}),
+      model: wire,
+      displayName:
+        typeof prevSame?.displayName === 'string' && prevSame.displayName
+          ? prevSame.displayName
+          : wire,
+    }
+    if (idx >= 0) models[idx] = entry
+    else models.push(entry)
+  }
+  const provider = { ...prevProv, models }
+  if (gatewayBaseUrl) provider.baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
+  if (apiKey) provider.apiKey = apiKey
+  if (wire) provider.model = wire
+  out = setJsonPath(out, ['providers', 'magpie'], provider)
+  if (wire) {
+    out = setJsonPath(out, ['model', 'name'], `magpie/${wire}`)
+    // 1.x 的 model 只认 name;清 0.x 遗留的 baseUrl
+    if (Object.prototype.hasOwnProperty.call(obj.model || {}, 'baseUrl'))
+      out = deleteJsonPath(out, ['model', 'baseUrl'])
+    out = setJsonPath(out, ['security', 'auth', 'selectedType'], 'openai')
+  }
+  // 清理旧 0.x 的 magpie 自身接线,用户手写条目保留
+  const legacyEntries = Array.isArray(obj.modelProviders?.openai) ? obj.modelProviders.openai : []
+  const remaining = legacyEntries.filter(
+    (e) => e && typeof e === 'object' && e.envKey !== QWEN_ENV_KEY,
+  )
+  if (remaining.length !== legacyEntries.length) {
+    if (remaining.length > 0) out = setJsonPath(out, ['modelProviders', 'openai'], remaining)
+    else {
+      out = deleteJsonPath(out, ['modelProviders', 'openai'])
+      if (Object.keys(obj.modelProviders || {}).filter((k) => k !== 'openai').length === 0)
+        out = deleteJsonPath(out, ['modelProviders'])
+    }
+  }
+  const legacyEnv =
+    obj.env && typeof obj.env[QWEN_ENV_KEY] === 'string' ? obj.env[QWEN_ENV_KEY] : null
+  if (legacyEnv && legacyEnv === apiKey) {
+    out = deleteJsonPath(out, ['env', QWEN_ENV_KEY])
+    if (obj.env && Object.keys(obj.env).filter((k) => k !== QWEN_ENV_KEY).length === 0)
+      out = deleteJsonPath(out, ['env'])
+  }
+  return out
+}
+
+/** Qwen Code 双形态接线入口:1.x 写 providers.magpie,0.x 保留 .env 并同步 modelProviders.openai。 */
+function applyQwenAgent(opts) {
+  const { home: base, env, dryRun, gatewayBaseUrl, apiKey, model, fast, tiers } = opts
+  const dir = qwenConfigDir({ home: base, env })
+  const isV1 = qwenIsV1({ home: base, env })
+  const envPath = join(dir, '.env')
+  const settingsPath = join(dir, 'settings.json')
+  const rawEnv = readIfExists(envPath)
+  const rawSettings = readIfExists(settingsPath)
+  const path = isV1 ? settingsPath : envPath
+  let nextEnv = rawEnv
+  let nextSettings = rawSettings
+  if (isV1) nextSettings = applyQwen1xSettings(rawSettings, { gatewayBaseUrl, apiKey, model })
+  else {
+    nextEnv = applyQwen(rawEnv, { gatewayBaseUrl, apiKey, model })
+    nextSettings = applyQwen0xSettings(rawSettings, { gatewayBaseUrl, apiKey, model })
+  }
+  const before = readAgentState('qwen-code', { home: base, env })
+  const changed = nextEnv !== rawEnv || nextSettings !== rawSettings
+  const result = {
+    agent: 'qwen-code',
+    label: AGENT_LABELS['qwen-code'],
+    path,
+    changed,
+    dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
+  }
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Qwen Code 配置没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
+  if (!changed) return result
+  if (dryRun) {
+    try {
+      const afterFields = isV1
+        ? parseQwenSettingsFields(nextSettings)
+        : parseAgentFields('qwen-code', nextEnv)
+      result.after = stateFromFields(afterFields, emptyState('qwen-code', path, true))
+    } catch {
+      result.after = before
+    }
+    return result
+  }
+  if (existsSync(envPath) && nextEnv !== rawEnv) {
+    backupFile(envPath, 'qwen-code-env', base)
+    result.backupPath = envPath
+  }
+  if (existsSync(settingsPath) && nextSettings !== rawSettings) {
+    backupFile(settingsPath, 'qwen-code', base)
+    if (!result.backupPath) result.backupPath = settingsPath
+  }
+  if (nextEnv !== rawEnv) atomicWrite(envPath, nextEnv)
+  if (nextSettings !== rawSettings) atomicWrite(settingsPath, nextSettings)
+  result.after = readAgentState('qwen-code', { home: base, env })
+  return result
 }
 
 /**
@@ -1065,7 +1446,12 @@ function applyKimi(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (gatewayBaseUrl) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai_legacy')
-    out = setTomlValue(out, 'providers.ihui', 'base_url', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+    out = setTomlValue(
+      out,
+      'providers.ihui',
+      'base_url',
+      `${stripTrailingSlash(gatewayBaseUrl)}/v1`,
+    )
   } else if (apiKey) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai_legacy')
   }
@@ -1094,7 +1480,8 @@ function applyOpencode(text, { gatewayBaseUrl, apiKey, model }) {
   if (apiKey) out = setJsonPath(out, ['models', 'openai', 'api_key'], apiKey)
   if (base) out = setJsonPath(out, ['provider', 'ihui', 'options', 'baseURL'], base)
   if (apiKey) out = setJsonPath(out, ['provider', 'ihui', 'options', 'apiKey'], apiKey)
-  if (base || apiKey) out = setJsonPath(out, ['provider', 'ihui', 'npm'], '@ai-sdk/openai-compatible')
+  if (base || apiKey)
+    out = setJsonPath(out, ['provider', 'ihui', 'npm'], '@ai-sdk/openai-compatible')
   if (model) {
     out = setJsonPath(out, ['provider', 'ihui', 'models', model], {})
     out = setJsonPath(out, ['model'], `ihui/${model}`)
@@ -1112,7 +1499,8 @@ function applyCrush(text, { gatewayBaseUrl, apiKey, model, fast }) {
   let out = text
   const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : null
   const existing = getJsonPath(out, ['providers', 'ihui'])
-  const provider = existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {}
+  const provider =
+    existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {}
   let touched = false
   if (base) {
     provider.type = 'openai-compat'
@@ -1125,9 +1513,12 @@ function applyCrush(text, { gatewayBaseUrl, apiKey, model, fast }) {
     touched = true
   }
   if (fast !== undefined) {
-    const cur = provider.extra_headers && typeof provider.extra_headers === 'object' && !Array.isArray(provider.extra_headers)
-      ? { ...provider.extra_headers }
-      : {}
+    const cur =
+      provider.extra_headers &&
+      typeof provider.extra_headers === 'object' &&
+      !Array.isArray(provider.extra_headers)
+        ? { ...provider.extra_headers }
+        : {}
     const hasKey = Object.keys(cur).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase())
     if (fast === true) {
       if (!hasKey) cur[FAST_HEADER_NAME] = '1'
@@ -1145,7 +1536,8 @@ function applyCrush(text, { gatewayBaseUrl, apiKey, model, fast }) {
   }
   if (model) {
     const list = Array.isArray(provider.models) ? provider.models.slice() : []
-    if (!list.some((m) => m && typeof m === 'object' && m.id === model)) list.push({ id: model, name: model })
+    if (!list.some((m) => m && typeof m === 'object' && m.id === model))
+      list.push({ id: model, name: model })
     provider.models = list
     if (provider.name === undefined) provider.name = 'IHUI'
     if (provider.discover_models === undefined) provider.discover_models = true
@@ -1174,7 +1566,8 @@ function applyCrush(text, { gatewayBaseUrl, apiKey, model, fast }) {
  */
 function applyAider(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
-  if (gatewayBaseUrl) out = setYamlScalar(out, 'openai-api-base', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+  if (gatewayBaseUrl)
+    out = setYamlScalar(out, 'openai-api-base', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
   if (apiKey) out = setYamlScalar(out, 'openai-api-key', apiKey)
   if (model) out = setYamlScalar(out, 'model', `openai/${model}`)
   return out
@@ -1189,7 +1582,8 @@ function applyAider(text, { gatewayBaseUrl, apiKey, model }) {
 function applyZed(text, { gatewayBaseUrl, model }) {
   let out = text
   const existing = getJsonPath(out, ['language_models', 'openai_compatible', 'ihui'])
-  const provider = existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {}
+  const provider =
+    existing && typeof existing === 'object' && !Array.isArray(existing) ? { ...existing } : {}
   let touched = false
   if (gatewayBaseUrl) {
     provider.api_url = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
@@ -1264,7 +1658,8 @@ function applyGoose(text, { gatewayBaseUrl, apiKey, model, fast }) {
  */
 function applyClineGlobal(text, { gatewayBaseUrl, model }) {
   let out = text
-  if (gatewayBaseUrl) out = setJsonPath(out, ['openAiBaseUrl'], `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+  if (gatewayBaseUrl)
+    out = setJsonPath(out, ['openAiBaseUrl'], `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
   if (gatewayBaseUrl || model) out = setJsonPath(out, ['apiProvider'], 'openai')
   if (model) out = setJsonPath(out, ['openAiModelId'], model)
   return out
@@ -1283,8 +1678,12 @@ function applyClineSecrets(text, { apiKey }) {
 function applyCopilotProviders(text, { gatewayBaseUrl, apiKey, model }) {
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const original = JSON.stringify(rawObj)
-  const providers = Array.isArray(rawObj.providers) ? rawObj.providers.map((p) => (p && typeof p === 'object' ? { ...p } : p)) : []
-  const models = Array.isArray(rawObj.models) ? rawObj.models.map((m) => (m && typeof m === 'object' ? { ...m } : m)) : []
+  const providers = Array.isArray(rawObj.providers)
+    ? rawObj.providers.map((p) => (p && typeof p === 'object' ? { ...p } : p))
+    : []
+  const models = Array.isArray(rawObj.models)
+    ? rawObj.models.map((m) => (m && typeof m === 'object' ? { ...m } : m))
+    : []
   let idx = providers.findIndex((p) => p && typeof p === 'object' && p.name === 'ihui')
   const existing = idx >= 0 ? providers[idx] : {}
   const entry = { ...existing, name: 'ihui', type: 'openai', wireApi: 'completions' }
@@ -1292,7 +1691,10 @@ function applyCopilotProviders(text, { gatewayBaseUrl, apiKey, model }) {
   if (apiKey) entry.apiKey = apiKey
   if (idx >= 0) providers[idx] = entry
   else if (entry.baseUrl) providers.push(entry)
-  if (model && !models.some((m) => m && typeof m === 'object' && m.provider === 'ihui' && m.id === model)) {
+  if (
+    model &&
+    !models.some((m) => m && typeof m === 'object' && m.provider === 'ihui' && m.id === model)
+  ) {
     models.push({ id: model, provider: 'ihui' })
   }
   const nextObj = { ...rawObj, providers, models }
@@ -1345,7 +1747,9 @@ function applyZcode(text, { gatewayBaseUrl, apiKey, model }) {
   }
   const pcr = cfg.providerConfigRules
   if (!Array.isArray(pcr.providerRules)) pcr.providerRules = []
-  let idx = pcr.providerRules.findIndex((r) => r && typeof r === 'object' && r.providerId === 'ihui')
+  let idx = pcr.providerRules.findIndex(
+    (r) => r && typeof r === 'object' && r.providerId === 'ihui',
+  )
   if (idx < 0 && (gatewayBaseUrl || model)) {
     pcr.providerRules.push({ providerId: 'ihui' })
     idx = pcr.providerRules.length - 1
@@ -1374,18 +1778,29 @@ function applyZcode(text, { gatewayBaseUrl, apiKey, model }) {
     pcr.providerRules[idx] = rule
   }
   if (model) {
-    cfg.defaultModelSelection = { ...(cfg.defaultModelSelection || {}), providerId: 'ihui', modelId: model }
+    cfg.defaultModelSelection = {
+      ...(cfg.defaultModelSelection || {}),
+      providerId: 'ihui',
+      modelId: model,
+    }
   }
   if (JSON.stringify(nextObj) === original) return text
   let out = text
   out = setJsonPath(out, ['schemaVersion'], nextObj.schemaVersion)
   out = setJsonPath(out, ['config', 'providerConfigRules'], pcr)
   if (nextObj.config.defaultModelSelection) {
-    out = setJsonPath(out, ['config', 'defaultModelSelection'], nextObj.config.defaultModelSelection)
+    out = setJsonPath(
+      out,
+      ['config', 'defaultModelSelection'],
+      nextObj.config.defaultModelSelection,
+    )
   }
   if (!nextObj.config.modelConfigRules) {
     // 保持官方示例形态:缺省补空规则对象
-    out = setJsonPath(out, ['config', 'modelConfigRules'], { providerModelRules: [], manualProviderModelRules: [] })
+    out = setJsonPath(out, ['config', 'modelConfigRules'], {
+      providerModelRules: [],
+      manualProviderModelRules: [],
+    })
   }
   return out
 }
@@ -1399,7 +1814,12 @@ function applyKimiCode(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (gatewayBaseUrl) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai')
-    out = setTomlValue(out, 'providers.ihui', 'base_url', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+    out = setTomlValue(
+      out,
+      'providers.ihui',
+      'base_url',
+      `${stripTrailingSlash(gatewayBaseUrl)}/v1`,
+    )
   } else if (apiKey) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai')
   }
@@ -1467,15 +1887,22 @@ function applyModelsJson(text, { gatewayBaseUrl, apiKey, model }) {
 function parseModelsJsonFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
   const models = Array.isArray(obj.models) ? obj.models : []
-  const preferred = Array.isArray(obj.availableModels) && obj.availableModels.length > 0 ? obj.availableModels[0] : null
+  const preferred =
+    Array.isArray(obj.availableModels) && obj.availableModels.length > 0
+      ? obj.availableModels[0]
+      : null
   const entry = preferred
-    ? models.find((m) => m && typeof m === 'object' && m.id === preferred) ?? models[0]
+    ? (models.find((m) => m && typeof m === 'object' && m.id === preferred) ?? models[0])
     : models[0]
-  const url = entry && typeof entry === 'object' && typeof entry.url === 'string' ? entry.url.replace(/\/chat\/completions\/?$/, '') : null
+  const url =
+    entry && typeof entry === 'object' && typeof entry.url === 'string'
+      ? entry.url.replace(/\/chat\/completions\/?$/, '')
+      : null
   return {
     baseUrl: url,
     model: entry && typeof entry === 'object' && typeof entry.id === 'string' ? entry.id : null,
-    apiKey: entry && typeof entry === 'object' && typeof entry.apiKey === 'string' ? entry.apiKey : null,
+    apiKey:
+      entry && typeof entry === 'object' && typeof entry.apiKey === 'string' ? entry.apiKey : null,
   }
 }
 
@@ -1505,14 +1932,19 @@ function applyCommandCode(text, { gatewayBaseUrl, apiKey, model, fast }) {
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const original = JSON.stringify(rawObj)
   const nextObj = JSON.parse(JSON.stringify(rawObj))
-  if (!nextObj.provider || typeof nextObj.provider !== 'object' || Array.isArray(nextObj.provider)) nextObj.provider = {}
-  const existing = nextObj.provider.ihui && typeof nextObj.provider.ihui === 'object' ? nextObj.provider.ihui : null
+  if (!nextObj.provider || typeof nextObj.provider !== 'object' || Array.isArray(nextObj.provider))
+    nextObj.provider = {}
+  const existing =
+    nextObj.provider.ihui && typeof nextObj.provider.ihui === 'object'
+      ? nextObj.provider.ihui
+      : null
   if (!existing && !gatewayBaseUrl && !model) return text
   const entry = { ...(existing || {}), name: existing?.name ?? 'IHUI' }
   if (gatewayBaseUrl) entry.baseURL = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
   if (apiKey || gatewayBaseUrl || model) entry.apiKey = '$IHUI_API_KEY'
   if (model) {
-    entry.models = existing?.models && typeof existing.models === 'object' ? { ...existing.models } : {}
+    entry.models =
+      existing?.models && typeof existing.models === 'object' ? { ...existing.models } : {}
     if (!Object.prototype.hasOwnProperty.call(entry.models, model)) entry.models[model] = {}
   }
   if (fast === true) entry.headers = { ...(existing?.headers || {}), [FAST_HEADER_NAME]: '1' }
@@ -1555,12 +1987,16 @@ function applyDroid(text, { gatewayBaseUrl, apiKey, model }) {
     else if (model) models.push(entry)
     if (models.length > 0) nextObj.customModels = models
     if (model) {
-      nextObj.sessionDefaultSettings = { ...(nextObj.sessionDefaultSettings || {}), model: `custom:${model}` }
+      nextObj.sessionDefaultSettings = {
+        ...(nextObj.sessionDefaultSettings || {}),
+        model: `custom:${model}`,
+      }
     }
   }
   if (JSON.stringify(nextObj) === original) return text
   let out = setJsonPath(text, ['customModels'], nextObj.customModels)
-  if (nextObj.sessionDefaultSettings) out = setJsonPath(out, ['sessionDefaultSettings'], nextObj.sessionDefaultSettings)
+  if (nextObj.sessionDefaultSettings)
+    out = setJsonPath(out, ['sessionDefaultSettings'], nextObj.sessionDefaultSettings)
   return out
 }
 
@@ -1572,9 +2008,17 @@ function applyPi(text, { gatewayBaseUrl, apiKey, model, fast }) {
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const original = JSON.stringify(rawObj)
   const nextObj = JSON.parse(JSON.stringify(rawObj))
-  if (!nextObj.providers || typeof nextObj.providers !== 'object' || Array.isArray(nextObj.providers)) nextObj.providers = {}
+  if (
+    !nextObj.providers ||
+    typeof nextObj.providers !== 'object' ||
+    Array.isArray(nextObj.providers)
+  )
+    nextObj.providers = {}
   if (!nextObj.$schema) nextObj.$schema = 'https://pi.dev/schemas/models.schema.json'
-  const existing = nextObj.providers.ihui && typeof nextObj.providers.ihui === 'object' ? nextObj.providers.ihui : null
+  const existing =
+    nextObj.providers.ihui && typeof nextObj.providers.ihui === 'object'
+      ? nextObj.providers.ihui
+      : null
   if (!existing && !gatewayBaseUrl && !model) return text
   const entry = { ...(existing || {}), name: existing?.name ?? 'IHUI' }
   if (gatewayBaseUrl) {
@@ -1585,7 +2029,13 @@ function applyPi(text, { gatewayBaseUrl, apiKey, model, fast }) {
   if (model) {
     const models = Array.isArray(existing?.models) ? existing.models.slice() : []
     if (!models.some((m) => m && typeof m === 'object' && m.id === model)) {
-      models.push({ id: model, name: model, contextWindow: 128000, maxTokens: 16384, input: ['text'] })
+      models.push({
+        id: model,
+        name: model,
+        contextWindow: 128000,
+        maxTokens: 16384,
+        input: ['text'],
+      })
     }
     entry.models = models
   }
@@ -1615,27 +2065,32 @@ function applyMinimax(text, { gatewayBaseUrl, apiKey, model }) {
   let targetModel = model
   if (!targetModel) {
     const def = getYamlScalar(out, 'defaultModel') || ''
-    if (def.startsWith('custom_provider:ihui/')) targetModel = def.slice('custom_provider:ihui/'.length)
+    if (def.startsWith('custom_provider:ihui/'))
+      targetModel = def.slice('custom_provider:ihui/'.length)
   }
   if (!targetModel) return text
   const prevBase = getYamlPathScalar(out, ['custom_provider', 'ihui', 'options', 'baseURL'])
   const prevKey = getYamlPathScalar(out, ['custom_provider', 'ihui', 'options', 'apiKey'])
   const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : prevBase
   const key = apiKey || prevKey || ''
-  out = upsertYamlBlock(out, ['custom_provider', 'ihui'], [
-    'ihui:',
-    '  name: "IHUI"',
-    '  kind: custom',
-    '  enabled: true',
-    '  api: openai-completions',
-    '  options:',
-    `    baseURL: ${JSON.stringify(root || '')}`,
-    `    apiKey: ${JSON.stringify(key)}`,
-    '  models:',
-    `    ${JSON.stringify(targetModel)}:`,
-    `      name: ${JSON.stringify(targetModel)}`,
-    '      enabled: true',
-  ])
+  out = upsertYamlBlock(
+    out,
+    ['custom_provider', 'ihui'],
+    [
+      'ihui:',
+      '  name: "IHUI"',
+      '  kind: custom',
+      '  enabled: true',
+      '  api: openai-completions',
+      '  options:',
+      `    baseURL: ${JSON.stringify(root || '')}`,
+      `    apiKey: ${JSON.stringify(key)}`,
+      '  models:',
+      `    ${JSON.stringify(targetModel)}:`,
+      `      name: ${JSON.stringify(targetModel)}`,
+      '      enabled: true',
+    ],
+  )
   out = setYamlScalar(out, 'defaultModel', `custom_provider:ihui/${targetModel}`)
   return out
 }
@@ -1658,15 +2113,19 @@ function applyDeepseekHarness(text, { gatewayBaseUrl, apiKey, model }) {
   const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : prevBase
   out = setYamlMappingScalar(out, 'agent-default-model', 'provider', 'ihui')
   out = setYamlMappingScalar(out, 'agent-default-model', 'model', targetModel)
-  out = upsertYamlBlock(out, ['llm-pi-ai', 'providers', 'ihui'], [
-    'ihui:',
-    '  displayName: "IHUI"',
-    '  apiKeyEnv: "IHUI_API_KEY"',
-    '  api: openai-completions',
-    `  baseURL: ${JSON.stringify(root || '')}`,
-    '  models:',
-    `    - id: ${JSON.stringify(targetModel)}`,
-  ])
+  out = upsertYamlBlock(
+    out,
+    ['llm-pi-ai', 'providers', 'ihui'],
+    [
+      'ihui:',
+      '  displayName: "IHUI"',
+      '  apiKeyEnv: "IHUI_API_KEY"',
+      '  api: openai-completions',
+      `  baseURL: ${JSON.stringify(root || '')}`,
+      '  models:',
+      `    - id: ${JSON.stringify(targetModel)}`,
+    ],
+  )
   return out
 }
 
@@ -1680,7 +2139,10 @@ function applyQoder(text, { gatewayBaseUrl, apiKey, model }) {
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const original = JSON.stringify(rawObj)
   const nextObj = JSON.parse(JSON.stringify(rawObj))
-  const modelConfigs = nextObj.modelConfigs && typeof nextObj.modelConfigs === 'object' ? { ...nextObj.modelConfigs } : {}
+  const modelConfigs =
+    nextObj.modelConfigs && typeof nextObj.modelConfigs === 'object'
+      ? { ...nextObj.modelConfigs }
+      : {}
   const models = Array.isArray(modelConfigs.customModels) ? modelConfigs.customModels.slice() : []
   const idx = models.findIndex((m) => m && typeof m === 'object' && m.key === model)
   const prev = idx >= 0 ? models[idx] : {}
@@ -1699,7 +2161,10 @@ function applyQoder(text, { gatewayBaseUrl, apiKey, model }) {
   else models.push(entry)
   modelConfigs.customModels = models
   nextObj.modelConfigs = modelConfigs
-  nextObj.model = { ...(nextObj.model && typeof nextObj.model === 'object' ? nextObj.model : {}), name: model }
+  nextObj.model = {
+    ...(nextObj.model && typeof nextObj.model === 'object' ? nextObj.model : {}),
+    name: model,
+  }
   if (JSON.stringify(nextObj) === original) return text
   let out = setJsonPath(text, ['modelConfigs'], modelConfigs)
   out = setJsonPath(out, ['model'], nextObj.model)
@@ -1731,7 +2196,8 @@ function findContinueEntryRange(lines) {
     if (m) {
       if (itemStart >= 0 && itemIndent >= 0) {
         const chunk = lines.slice(itemStart, i).join('\n')
-        if (/^[\s-]*name\s*:\s*["']?IHUI["']?\s*$/m.test(chunk)) return { start: itemStart, end: i, modelsIdx, blockEnd }
+        if (/^[\s-]*name\s*:\s*["']?IHUI["']?\s*$/m.test(chunk))
+          return { start: itemStart, end: i, modelsIdx, blockEnd }
       }
       itemStart = i
       itemIndent = m[1].length
@@ -1739,7 +2205,8 @@ function findContinueEntryRange(lines) {
   }
   if (itemStart >= 0) {
     const chunk = lines.slice(itemStart, blockEnd).join('\n')
-    if (/^[\s-]*name\s*:\s*["']?IHUI["']?\s*$/m.test(chunk)) return { start: itemStart, end: blockEnd, modelsIdx, blockEnd }
+    if (/^[\s-]*name\s*:\s*["']?IHUI["']?\s*$/m.test(chunk))
+      return { start: itemStart, end: blockEnd, modelsIdx, blockEnd }
   }
   return null
 }
@@ -1818,7 +2285,8 @@ function applyContinue(text, { gatewayBaseUrl, apiKey, model, fast }) {
     return `${lines.join(eol)}${eol}`
   }
   // 没有 models: 块:空文件先补 header
-  if (!lines.some((l) => /^name\s*:/.test(l))) lines.unshift('name: "IHUI"', 'version: 1.0.0', 'schema: v1')
+  if (!lines.some((l) => /^name\s*:/.test(l)))
+    lines.unshift('name: "IHUI"', 'version: 1.0.0', 'schema: v1')
   lines.push('models:', ...entryLines)
   return `${lines.join(eol)}${eol}`
 }
@@ -1830,7 +2298,9 @@ function applyContinue(text, { gatewayBaseUrl, apiKey, model, fast }) {
 function applyGrokBuild(text, { gatewayBaseUrl, apiKey, model }) {
   if (!model) return text
   let out = text
-  const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : getTomlValue(out, 'model.ihui', 'base_url')
+  const root = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl)}/v1`
+    : getTomlValue(out, 'model.ihui', 'base_url')
   out = setTomlValue(out, 'model.ihui', 'model', model)
   out = setTomlValue(out, 'model.ihui', 'name', model)
   if (root) out = setTomlValue(out, 'model.ihui', 'base_url', root)
@@ -1854,7 +2324,13 @@ function applyVsCodeChatModels(text, { gatewayBaseUrl, apiKey, model, fast }) {
   const arr = rawArr.map((g) => (g && typeof g === 'object' ? { ...g } : g))
   let group = arr.find((g) => g && typeof g === 'object' && g.name === 'IHUI')
   if (!group) {
-    group = { name: 'IHUI', vendor: 'customendpoint', apiKey: '', apiType: 'chat-completions', models: [] }
+    group = {
+      name: 'IHUI',
+      vendor: 'customendpoint',
+      apiKey: '',
+      apiType: 'chat-completions',
+      models: [],
+    }
     arr.push(group)
   }
   group.vendor = 'customendpoint'
@@ -1863,7 +2339,9 @@ function applyVsCodeChatModels(text, { gatewayBaseUrl, apiKey, model, fast }) {
   const models = Array.isArray(group.models) ? group.models.slice() : []
   const idx = models.findIndex((m) => m && typeof m === 'object' && m.id === model)
   const prev = idx >= 0 ? models[idx] : {}
-  const url = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1/chat/completions` : prev.url || ''
+  const url = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl)}/v1/chat/completions`
+    : prev.url || ''
   const entry = {
     ...prev,
     id: model,
@@ -1874,7 +2352,8 @@ function applyVsCodeChatModels(text, { gatewayBaseUrl, apiKey, model, fast }) {
     maxInputTokens: prev.maxInputTokens ?? 128000,
     maxOutputTokens: prev.maxOutputTokens ?? 16384,
   }
-  if (fast === true) entry.requestHeaders = { ...(prev.requestHeaders || {}), [FAST_HEADER_NAME]: '1' }
+  if (fast === true)
+    entry.requestHeaders = { ...(prev.requestHeaders || {}), [FAST_HEADER_NAME]: '1' }
   else if (fast === false && prev.requestHeaders && typeof prev.requestHeaders === 'object') {
     const headers = {}
     for (const [k, v] of Object.entries(prev.requestHeaders)) {
@@ -1985,7 +2464,8 @@ function applyMistralVibe(text, { gatewayBaseUrl, apiKey, model }) {
 function applyOpenclaw(text, { gatewayBaseUrl, apiKey, model, fast }) {
   let out = text
   const existing = getJsonPath(out, ['models', 'providers', 'ihui'])
-  const prov = existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : null
+  const prov =
+    existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : null
   if (!prov && !gatewayBaseUrl && !apiKey && !model) return text
   const entry = prov ? { ...prov } : { name: 'IHUI' }
   if (gatewayBaseUrl) {
@@ -2001,7 +2481,10 @@ function applyOpenclaw(text, { gatewayBaseUrl, apiKey, model, fast }) {
     entry.models = list
   }
   if (fast === true) {
-    entry.headers = { ...(entry.headers && typeof entry.headers === 'object' ? entry.headers : {}), [FAST_HEADER_NAME]: '1' }
+    entry.headers = {
+      ...(entry.headers && typeof entry.headers === 'object' ? entry.headers : {}),
+      [FAST_HEADER_NAME]: '1',
+    }
   } else if (fast === false && entry.headers && typeof entry.headers === 'object') {
     const headers = {}
     for (const [k, v] of Object.entries(entry.headers)) {
@@ -2010,7 +2493,8 @@ function applyOpenclaw(text, { gatewayBaseUrl, apiKey, model, fast }) {
     if (Object.keys(headers).length > 0) entry.headers = headers
     else delete entry.headers
   }
-  if (JSON.stringify(existing) !== JSON.stringify(entry)) out = setJsonPath(out, ['models', 'providers', 'ihui'], entry)
+  if (JSON.stringify(existing) !== JSON.stringify(entry))
+    out = setJsonPath(out, ['models', 'providers', 'ihui'], entry)
   if (model) {
     const pick = `ihui/${model}`
     if (getJsonPath(out, ['agents', 'defaults', 'model', 'primary']) !== pick) {
@@ -2043,7 +2527,8 @@ function applyStepCodeToml(text, { model }) {
 function applyPiSettings(text, { model }) {
   if (!model) return text
   let out = text
-  if (getJsonPath(out, ['defaultProvider']) !== 'ihui') out = setJsonPath(out, ['defaultProvider'], 'ihui')
+  if (getJsonPath(out, ['defaultProvider']) !== 'ihui')
+    out = setJsonPath(out, ['defaultProvider'], 'ihui')
   if (getJsonPath(out, ['defaultModel']) !== model) out = setJsonPath(out, ['defaultModel'], model)
   return out
 }
@@ -2065,15 +2550,21 @@ function applyMothx(text, { gatewayBaseUrl, apiKey, model }) {
     }
     if (apiKey) entry.apiKey = apiKey
     if (model) {
-      const models = entry.models && typeof entry.models === 'object' && !Array.isArray(entry.models) ? { ...entry.models } : {}
+      const models =
+        entry.models && typeof entry.models === 'object' && !Array.isArray(entry.models)
+          ? { ...entry.models }
+          : {}
       if (!Object.prototype.hasOwnProperty.call(models, model)) models[model] = {}
       entry.models = models
     }
-    if (JSON.stringify(existing) !== JSON.stringify(entry)) out = setJsonPath(out, ['providers', 'ihui'], entry)
+    if (JSON.stringify(existing) !== JSON.stringify(entry))
+      out = setJsonPath(out, ['providers', 'ihui'], entry)
   }
   if (model) {
-    if (getJsonPath(out, ['defaultProvider']) !== 'ihui') out = setJsonPath(out, ['defaultProvider'], 'ihui')
-    if (getJsonPath(out, ['defaultModel']) !== model) out = setJsonPath(out, ['defaultModel'], model)
+    if (getJsonPath(out, ['defaultProvider']) !== 'ihui')
+      out = setJsonPath(out, ['defaultProvider'], 'ihui')
+    if (getJsonPath(out, ['defaultModel']) !== model)
+      out = setJsonPath(out, ['defaultModel'], model)
   }
   return out
 }
@@ -2086,7 +2577,12 @@ function applyPenguinHarness(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text == null ? '' : String(text)
   if (gatewayBaseUrl) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai-responses')
-    out = setTomlValue(out, 'providers.ihui', 'base_url', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+    out = setTomlValue(
+      out,
+      'providers.ihui',
+      'base_url',
+      `${stripTrailingSlash(gatewayBaseUrl)}/v1`,
+    )
   } else if (apiKey) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai-responses')
   }
@@ -2114,7 +2610,12 @@ function applyJcode(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text == null ? '' : String(text)
   if (gatewayBaseUrl) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai-compatible')
-    out = setTomlValue(out, 'providers.ihui', 'base_url', `${stripTrailingSlash(gatewayBaseUrl)}/v1`)
+    out = setTomlValue(
+      out,
+      'providers.ihui',
+      'base_url',
+      `${stripTrailingSlash(gatewayBaseUrl)}/v1`,
+    )
   } else if (apiKey) {
     out = setTomlValue(out, 'providers.ihui', 'type', 'openai-compatible')
   }
@@ -2137,12 +2638,16 @@ function applyBub(text, { gatewayBaseUrl, apiKey, model }) {
   const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : prevBase || ''
   const key = apiKey || prevKey || ''
   if (root || key) {
-    out = upsertYamlBlock(out, ['providers', 'ihui'], [
-      'ihui:',
-      '  type: openai',
-      `  api_base: ${JSON.stringify(root)}`,
-      `  api_key: ${JSON.stringify(key)}`,
-    ])
+    out = upsertYamlBlock(
+      out,
+      ['providers', 'ihui'],
+      [
+        'ihui:',
+        '  type: openai',
+        `  api_base: ${JSON.stringify(root)}`,
+        `  api_key: ${JSON.stringify(key)}`,
+      ],
+    )
   }
   if (model) out = setYamlScalar(out, 'model', `ihui:${model}`)
   return out
@@ -2166,14 +2671,18 @@ function applyOi(text, { gatewayBaseUrl, model }) {
       entry.base_url = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     }
     if (model) {
-      const models = entry.models && typeof entry.models === 'object' && !Array.isArray(entry.models) ? { ...entry.models } : {}
+      const models =
+        entry.models && typeof entry.models === 'object' && !Array.isArray(entry.models)
+          ? { ...entry.models }
+          : {}
       if (!Object.prototype.hasOwnProperty.call(models, model)) {
         models[model] = { name: model, context: 128000, max_output: 16384 }
       }
       entry.models = models
     }
     if (hasProv || gatewayBaseUrl) {
-      if (JSON.stringify(existing) !== JSON.stringify(entry)) out = setJsonPath(out, ['providers', 'ihui'], entry)
+      if (JSON.stringify(existing) !== JSON.stringify(entry))
+        out = setJsonPath(out, ['providers', 'ihui'], entry)
     }
   }
   if (model) {
@@ -2203,21 +2712,34 @@ function applyFx(text, { gatewayBaseUrl, model }) {
     entryDirty = true
   }
   if (model) {
-    const meta = entry.model_metadata && typeof entry.model_metadata === 'object' && !Array.isArray(entry.model_metadata)
-      ? { ...entry.model_metadata }
-      : {}
+    const meta =
+      entry.model_metadata &&
+      typeof entry.model_metadata === 'object' &&
+      !Array.isArray(entry.model_metadata)
+        ? { ...entry.model_metadata }
+        : {}
     if (!meta[model]) {
-      meta[model] = { supports_tool_use: true, supports_vision: false, context_window: 128000, max_output_tokens: 16384 }
+      meta[model] = {
+        supports_tool_use: true,
+        supports_vision: false,
+        context_window: 128000,
+        max_output_tokens: 16384,
+      }
       entry.model_metadata = meta
       entryDirty = true
     }
   }
-  if (entryDirty && (hasProv || gatewayBaseUrl) && JSON.stringify(existing) !== JSON.stringify(entry)) {
+  if (
+    entryDirty &&
+    (hasProv || gatewayBaseUrl) &&
+    JSON.stringify(existing) !== JSON.stringify(entry)
+  ) {
     out = setJsonPath(out, ['providers', 'ihui'], entry)
   }
   if (model) {
     if (getJsonPath(out, ['provider']) !== 'ihui') out = setJsonPath(out, ['provider'], 'ihui')
-    if (getJsonPath(out, ['models', 'ihui']) !== model) out = setJsonPath(out, ['models', 'ihui'], model)
+    if (getJsonPath(out, ['models', 'ihui']) !== model)
+      out = setJsonPath(out, ['models', 'ihui'], model)
   }
   return out
 }
@@ -2236,11 +2758,7 @@ function applyOmpModels(text, { gatewayBaseUrl, apiKey, model, fast }) {
   const prevKey = getYamlPathScalar(out, ['providers', 'ihui', 'apiKey'])
   const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : prevBase || ''
   const key = apiKey || prevKey || ''
-  const lines = [
-    'ihui:',
-    `  baseUrl: ${JSON.stringify(root)}`,
-    '  api: openai-completions',
-  ]
+  const lines = ['ihui:', `  baseUrl: ${JSON.stringify(root)}`, '  api: openai-completions']
   if (key) lines.push(`  apiKey: ${JSON.stringify(key)}`)
   lines.push(
     '  models:',
@@ -2266,17 +2784,26 @@ function applyNanobot(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (gatewayBaseUrl || apiKey) {
     const existing = getJsonPath(out, ['providers', 'ihui'])
-    const prev = existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
-    const prevHeaders = prev.extraHeaders && typeof prev.extraHeaders === 'object' && !Array.isArray(prev.extraHeaders) ? prev.extraHeaders : {}
+    const prev =
+      existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
+    const prevHeaders =
+      prev.extraHeaders &&
+      typeof prev.extraHeaders === 'object' &&
+      !Array.isArray(prev.extraHeaders)
+        ? prev.extraHeaders
+        : {}
     const entry = { ...prev, extraHeaders: { ...prevHeaders, 'User-Agent': 'nanobot' } }
     if (gatewayBaseUrl) entry.apiBase = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     if (apiKey) entry.apiKey = apiKey
-    if (JSON.stringify(existing) !== JSON.stringify(entry)) out = setJsonPath(out, ['providers', 'ihui'], entry)
+    if (JSON.stringify(existing) !== JSON.stringify(entry))
+      out = setJsonPath(out, ['providers', 'ihui'], entry)
   }
   if (model) {
-    if (getJsonPath(out, ['agents', 'defaults', 'provider']) !== 'ihui') out = setJsonPath(out, ['agents', 'defaults', 'provider'], 'ihui')
+    if (getJsonPath(out, ['agents', 'defaults', 'provider']) !== 'ihui')
+      out = setJsonPath(out, ['agents', 'defaults', 'provider'], 'ihui')
     const pick = `ihui/${model}`
-    if (getJsonPath(out, ['agents', 'defaults', 'model']) !== pick) out = setJsonPath(out, ['agents', 'defaults', 'model'], pick)
+    if (getJsonPath(out, ['agents', 'defaults', 'model']) !== pick)
+      out = setJsonPath(out, ['agents', 'defaults', 'model'], pick)
     if (getJsonPath(out, ['agents', 'defaults', 'contextWindowTokens']) !== 128000) {
       out = setJsonPath(out, ['agents', 'defaults', 'contextWindowTokens'], 128000)
     }
@@ -2292,11 +2819,13 @@ function applyPaimon(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   if (gatewayBaseUrl || apiKey) {
     const existing = getJsonPath(out, ['providers', 'litellm'])
-    const prev = existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
+    const prev =
+      existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}
     const entry = { ...prev }
     if (gatewayBaseUrl) entry.api_base = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     if (apiKey) entry.api_key = apiKey
-    if (JSON.stringify(existing) !== JSON.stringify(entry)) out = setJsonPath(out, ['providers', 'litellm'], entry)
+    if (JSON.stringify(existing) !== JSON.stringify(entry))
+      out = setJsonPath(out, ['providers', 'litellm'], entry)
   }
   if (model) {
     const pick = `litellm:${model}`
@@ -2319,13 +2848,21 @@ function resolveZooCodePaths({ home, env = process.env } = {}) {
   if (!dir) {
     const realHome = resolveAgentHome(env)
     const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-    if (!isolated && process.platform === 'win32' && env.APPDATA) dir = join(env.APPDATA, 'Code', 'User')
-    else if (!isolated && process.platform === 'darwin') dir = join(base, 'Library', 'Application Support', 'Code', 'User')
+    if (!isolated && process.platform === 'win32' && env.APPDATA)
+      dir = join(env.APPDATA, 'Code', 'User')
+    else if (!isolated && process.platform === 'darwin')
+      dir = join(base, 'Library', 'Application Support', 'Code', 'User')
     else dir = join(base, '.config', 'Code', 'User')
   }
   return {
     settings: join(dir, 'settings.json'),
-    importFile: join(dir, 'globalStorage', 'zoocodeorganization.zoo-code', 'settings', 'magpie-import.json'),
+    importFile: join(
+      dir,
+      'globalStorage',
+      'zoocodeorganization.zoo-code',
+      'settings',
+      'magpie-import.json',
+    ),
   }
 }
 
@@ -2360,16 +2897,21 @@ function applyZooCodeImport(text, { gatewayBaseUrl, apiKey, model }) {
       supportsPromptCache: false,
       supportsImages: false,
       supportsReasoningEffort: false,
-      ...(prevProf.openAiCustomModelInfo && typeof prevProf.openAiCustomModelInfo === 'object' ? prevProf.openAiCustomModelInfo : {}),
+      ...(prevProf.openAiCustomModelInfo && typeof prevProf.openAiCustomModelInfo === 'object'
+        ? prevProf.openAiCustomModelInfo
+        : {}),
     },
   }
   const next = {
     ...existing,
     providerProfiles: {
-      ...(existing.providerProfiles && typeof existing.providerProfiles === 'object' ? existing.providerProfiles : {}),
+      ...(existing.providerProfiles && typeof existing.providerProfiles === 'object'
+        ? existing.providerProfiles
+        : {}),
       currentApiConfigName: 'ihui',
       apiConfigs: {
-        ...(existing?.providerProfiles?.apiConfigs && typeof existing.providerProfiles.apiConfigs === 'object'
+        ...(existing?.providerProfiles?.apiConfigs &&
+        typeof existing.providerProfiles.apiConfigs === 'object'
           ? existing.providerProfiles.apiConfigs
           : {}),
         ihui: entry,
@@ -2403,7 +2945,8 @@ function applyEmpryo(text, { gatewayBaseUrl, model }) {
     }
     if (idx >= 0) list[idx] = entry
     else list.push(entry)
-    if (JSON.stringify(existing) !== JSON.stringify(list)) out = setJsonPath(out, ['providers'], list)
+    if (JSON.stringify(existing) !== JSON.stringify(list))
+      out = setJsonPath(out, ['providers'], list)
   }
   if (model) {
     const pick = `ihui/${model}`
@@ -2414,7 +2957,8 @@ function applyEmpryo(text, { gatewayBaseUrl, model }) {
 
 function resolveAntePaths(home, env) {
   const base = home || resolveAgentHome(env)
-  const dir = env.ANTE_HOME && String(env.ANTE_HOME).trim() ? env.ANTE_HOME.trim() : join(base, '.ante')
+  const dir =
+    env.ANTE_HOME && String(env.ANTE_HOME).trim() ? env.ANTE_HOME.trim() : join(base, '.ante')
   return { catalog: join(dir, 'catalog.json'), settings: join(dir, 'settings.json') }
 }
 
@@ -2427,7 +2971,10 @@ function applyMuse(text, { gatewayBaseUrl, model }) {
   if (existing.schema_version === undefined) out = setJsonPath(out, ['schema_version'], 1)
   if (gatewayBaseUrl) {
     const root = stripTrailingSlash(gatewayBaseUrl)
-    const prev = existing.endpoint_transport && typeof existing.endpoint_transport === 'object' ? existing.endpoint_transport : {}
+    const prev =
+      existing.endpoint_transport && typeof existing.endpoint_transport === 'object'
+        ? existing.endpoint_transport
+        : {}
     const transport = { ...prev, base_url: `${root}/v1`, auth: 'none' }
     if (JSON.stringify(existing.endpoint_transport) !== JSON.stringify(transport)) {
       out = setJsonPath(out, ['endpoint_transport'], transport)
@@ -2445,8 +2992,10 @@ function applyAnteCatalog(text, { gatewayBaseUrl, model }) {
   const existing = JSON.parse(out)
   if (gatewayBaseUrl) {
     const root = stripTrailingSlash(gatewayBaseUrl)
-    const prevProviders = existing.providers && typeof existing.providers === 'object' ? existing.providers : {}
-    const prev = prevProviders.ihui && typeof prevProviders.ihui === 'object' ? prevProviders.ihui : {}
+    const prevProviders =
+      existing.providers && typeof existing.providers === 'object' ? existing.providers : {}
+    const prev =
+      prevProviders.ihui && typeof prevProviders.ihui === 'object' ? prevProviders.ihui : {}
     const entry = {
       ...prev,
       display_name: prev.display_name || 'IHUI',
@@ -2457,7 +3006,12 @@ function applyAnteCatalog(text, { gatewayBaseUrl, model }) {
       const prevModels = Array.isArray(prev.preferred_models) ? prev.preferred_models : []
       const existingModel = prevModels.find((m) => m && m.id === model)
       entry.preferred_models = [
-        existingModel || { id: model, display_name: model, context_limit: 128000, max_tokens: 16384 },
+        existingModel || {
+          id: model,
+          display_name: model,
+          context_limit: 128000,
+          max_tokens: 16384,
+        },
       ]
     }
     if (JSON.stringify(prevProviders.ihui) !== JSON.stringify(entry)) {
@@ -2491,8 +3045,10 @@ function resolveOpenBotDir(home, env) {
   const base = home || resolveAgentHome(env)
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-  if (!isolated && process.platform === 'win32') return join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'OpenBot')
-  if (!isolated && process.platform === 'darwin') return join(base, 'Library', 'Application Support', 'OpenBot')
+  if (!isolated && process.platform === 'win32')
+    return join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'OpenBot')
+  if (!isolated && process.platform === 'darwin')
+    return join(base, 'Library', 'Application Support', 'OpenBot')
   return join(base, '.config', 'OpenBot')
 }
 
@@ -2515,13 +3071,20 @@ function applyAtomCode(text, { gatewayBaseUrl, apiKey, model }) {
   if (model) {
     const key = `ihui/${model}`
     const section = `models."${key}"`
-    if (getTomlValue(out, section, 'account') !== 'ihui') out = setTomlValue(out, section, 'account', 'ihui')
-    if (getTomlValue(out, section, 'model') !== model) out = setTomlValue(out, section, 'model', model)
-    if (getTomlValue(out, section, 'context_window') !== 128000) out = setTomlValue(out, section, 'context_window', 128000)
-    if (getTomlValue(out, section, 'max_tokens') !== 16384) out = setTomlValue(out, section, 'max_tokens', 16384)
-    if (getTomlValue(out, section, 'supports_vision') !== false) out = setTomlValue(out, section, 'supports_vision', false)
-    if (getTomlValue(out, '', 'default_provider') !== key) out = setTomlValue(out, '', 'default_provider', key)
-    if (getTomlValue(out, '', 'default_model') !== key) out = setTomlValue(out, '', 'default_model', key)
+    if (getTomlValue(out, section, 'account') !== 'ihui')
+      out = setTomlValue(out, section, 'account', 'ihui')
+    if (getTomlValue(out, section, 'model') !== model)
+      out = setTomlValue(out, section, 'model', model)
+    if (getTomlValue(out, section, 'context_window') !== 128000)
+      out = setTomlValue(out, section, 'context_window', 128000)
+    if (getTomlValue(out, section, 'max_tokens') !== 16384)
+      out = setTomlValue(out, section, 'max_tokens', 16384)
+    if (getTomlValue(out, section, 'supports_vision') !== false)
+      out = setTomlValue(out, section, 'supports_vision', false)
+    if (getTomlValue(out, '', 'default_provider') !== key)
+      out = setTomlValue(out, '', 'default_provider', key)
+    if (getTomlValue(out, '', 'default_model') !== key)
+      out = setTomlValue(out, '', 'default_model', key)
   }
   return out
 }
@@ -2544,8 +3107,12 @@ function applyCraftAgents(text, { gatewayBaseUrl, model }) {
     }
   }
   const prevList = Array.isArray(existing.llmConnections) ? existing.llmConnections : []
-  const prev = prevList.find((c) => c && typeof c === 'object' && c.slug === 'ihui' && c.providerType === 'pi_compat')
-  const others = prevList.filter((c) => !(c && typeof c === 'object' && c.slug === 'ihui' && c.providerType === 'pi_compat'))
+  const prev = prevList.find(
+    (c) => c && typeof c === 'object' && c.slug === 'ihui' && c.providerType === 'pi_compat',
+  )
+  const others = prevList.filter(
+    (c) => !(c && typeof c === 'object' && c.slug === 'ihui' && c.providerType === 'pi_compat'),
+  )
   const prevBase = typeof prev?.baseUrl === 'string' ? prev.baseUrl : ''
   const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : ''
   const ref = model || prev?.defaultModel || 'default'
@@ -2556,7 +3123,12 @@ function applyCraftAgents(text, { gatewayBaseUrl, model }) {
     providerType: 'pi_compat',
     authType: 'none',
     baseUrl: root ? `${root}/v1` : prevBase,
-    customEndpoint: { ...(prev?.customEndpoint && typeof prev.customEndpoint === 'object' ? prev.customEndpoint : {}), api: 'openai-completions' },
+    customEndpoint: {
+      ...(prev?.customEndpoint && typeof prev.customEndpoint === 'object'
+        ? prev.customEndpoint
+        : {}),
+      api: 'openai-completions',
+    },
     models: [{ id: ref, name: ref, shortName: ref, provider: 'pi', contextWindow: 128000 }],
     defaultModel: ref,
     modelSelectionMode: 'userDefined3Tier',
@@ -2583,7 +3155,13 @@ function applyOpenBot(text, { gatewayBaseUrl, model }) {
     } catch {
       throw new Error('OpenBot 的 openbot-custom-providers-v1.json 不是合法 JSON,保持原样不写')
     }
-    if (!existing || typeof existing !== 'object' || Array.isArray(existing) || existing.version !== 1 || !Array.isArray(existing.providers)) {
+    if (
+      !existing ||
+      typeof existing !== 'object' ||
+      Array.isArray(existing) ||
+      existing.version !== 1 ||
+      !Array.isArray(existing.providers)
+    ) {
       throw new Error('OpenBot 的 providers 文件不是 version 1 可读格式,保持原样不写')
     }
   } else {
@@ -2599,7 +3177,16 @@ function applyOpenBot(text, { gatewayBaseUrl, model }) {
     id: 'ihui',
     name: prev.name || 'IHUI',
     baseUrl: root ? `${root}/v1` : prev.baseUrl || '',
-    models: [{ id: ref, name: ref, contextWindow: 128000, maxOutput: 16384, reasoningEfforts: [], inputs: [] }],
+    models: [
+      {
+        id: ref,
+        name: ref,
+        contextWindow: 128000,
+        maxOutput: 16384,
+        reasoningEfforts: [],
+        inputs: [],
+      },
+    ],
     secret: prev.secret && typeof prev.secret === 'string' ? prev.secret : null,
   }
   if (idx >= 0) list[idx] = entry
@@ -2613,8 +3200,10 @@ function resolveDesktopConfigDir(name, home, env) {
   const base = home || resolveAgentHome(env)
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-  if (!isolated && process.platform === 'win32') return join(env.APPDATA || join(base, 'AppData', 'Roaming'), name)
-  if (!isolated && process.platform === 'darwin') return join(base, 'Library', 'Application Support', name)
+  if (!isolated && process.platform === 'win32')
+    return join(env.APPDATA || join(base, 'AppData', 'Roaming'), name)
+  if (!isolated && process.platform === 'darwin')
+    return join(base, 'Library', 'Application Support', name)
   return join(base, '.config', name)
 }
 
@@ -2627,7 +3216,10 @@ function applyMorph(text, { gatewayBaseUrl, apiKey, model }) {
     if (getYamlMappingScalar(out, 'llm', 'inference_provider') !== 'openai_response_compatible') {
       out = setYamlMappingScalar(out, 'llm', 'inference_provider', 'openai_response_compatible')
     }
-    if (getYamlMappingScalar(out, 'llm', 'endpoint') !== `${root}/v1` && !(out.includes('endpoint') && getYamlPathScalar(out, ['llm', 'endpoint']) === `${root}/v1`)) {
+    if (
+      getYamlMappingScalar(out, 'llm', 'endpoint') !== `${root}/v1` &&
+      !(out.includes('endpoint') && getYamlPathScalar(out, ['llm', 'endpoint']) === `${root}/v1`)
+    ) {
       out = setYamlMappingScalar(out, 'llm', 'endpoint', `${root}/v1`)
     }
     if (apiKey && getYamlPathScalar(out, ['llm', 'api_key']) !== apiKey) {
@@ -2635,7 +3227,8 @@ function applyMorph(text, { gatewayBaseUrl, apiKey, model }) {
     }
   }
   if (model) {
-    if (getYamlPathScalar(out, ['llm', 'model']) !== model) out = setYamlMappingScalar(out, 'llm', 'model', model)
+    if (getYamlPathScalar(out, ['llm', 'model']) !== model)
+      out = setYamlMappingScalar(out, 'llm', 'model', model)
     if (Number(getYamlMappingScalar(out, 'llm', 'context_window_tokens')) !== 128000) {
       out = setYamlMappingScalar(out, 'llm', 'context_window_tokens', 128000).replace(
         /context_window_tokens: "128000"/,
@@ -2663,7 +3256,9 @@ function applyOpenPencil(text, { gatewayBaseUrl, apiKey, model }) {
       throw new Error('OpenPencil 的 settings.json 不是 OpenPencil 能读的配置,保持原样不写')
     }
     if (existing.version !== undefined && existing.version !== 1) {
-      throw new Error(`OpenPencil 的 settings.json 版本是 ${existing.version},不是它认的 1,保持原样不写`)
+      throw new Error(
+        `OpenPencil 的 settings.json 版本是 ${existing.version},不是它认的 1,保持原样不写`,
+      )
     }
   }
   const list = Array.isArray(existing.builtin_agents) ? existing.builtin_agents.slice() : []
@@ -2730,7 +3325,9 @@ function applyAstrBot(text, { gatewayBaseUrl, apiKey, model }) {
   if (sIdx >= 0) sources[sIdx] = source
   else sources.push(source)
   const models = Array.isArray(existing.provider) ? existing.provider.slice() : []
-  const others = models.filter((m) => !(m && typeof m === 'object' && m.provider_source_id === 'ihui'))
+  const others = models.filter(
+    (m) => !(m && typeof m === 'object' && m.provider_source_id === 'ihui'),
+  )
   const prevM = models.find((m) => m && typeof m === 'object' && m.provider_source_id === 'ihui')
   const ref = model || prevM?.model || 'default'
   const pickId = `ihui/${ref}`
@@ -2750,13 +3347,23 @@ function applyAstrBot(text, { gatewayBaseUrl, apiKey, model }) {
     next.agent_runner = {
       ...existing.agent_runner,
       config: {
-        ...(existing.agent_runner.config && typeof existing.agent_runner.config === 'object' ? existing.agent_runner.config : {}),
-        model: { ...(existing.agent_runner.config?.model && typeof existing.agent_runner.config.model === 'object' ? existing.agent_runner.config.model : {}), provider_id: pickId },
+        ...(existing.agent_runner.config && typeof existing.agent_runner.config === 'object'
+          ? existing.agent_runner.config
+          : {}),
+        model: {
+          ...(existing.agent_runner.config?.model &&
+          typeof existing.agent_runner.config.model === 'object'
+            ? existing.agent_runner.config.model
+            : {}),
+          provider_id: pickId,
+        },
       },
     }
   } else {
     next.provider_settings = {
-      ...(existing.provider_settings && typeof existing.provider_settings === 'object' ? existing.provider_settings : {}),
+      ...(existing.provider_settings && typeof existing.provider_settings === 'object'
+        ? existing.provider_settings
+        : {}),
       default_provider_id: pickId,
     }
   }
@@ -2769,14 +3376,19 @@ function resolveGrokAppDir(home, env) {
   const base = home || resolveAgentHome(env)
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-  if (!isolated && process.platform === 'win32') return join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'grokapp', 'grok-app', 'data')
-  if (!isolated && process.platform === 'darwin') return join(base, 'Library', 'Application Support', 'com.grokapp.grok-app')
+  if (!isolated && process.platform === 'win32')
+    return join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'grokapp', 'grok-app', 'data')
+  if (!isolated && process.platform === 'darwin')
+    return join(base, 'Library', 'Application Support', 'com.grokapp.grok-app')
   return join(base, '.grok-app')
 }
 
 function resolveSnowPaths(home, env) {
   const base = home || resolveAgentHome(env)
-  const dir = env.SNOW_CONFIG_DIR && isAbsolute(env.SNOW_CONFIG_DIR) ? env.SNOW_CONFIG_DIR : join(base, '.snow')
+  const dir =
+    env.SNOW_CONFIG_DIR && isAbsolute(env.SNOW_CONFIG_DIR)
+      ? env.SNOW_CONFIG_DIR
+      : join(base, '.snow')
   return {
     dir,
     profile: join(dir, 'profiles', 'ihui.json'),
@@ -2801,7 +3413,8 @@ function applySnowProfile(text, baseText, { gatewayBaseUrl, apiKey, model }) {
   } else {
     existing = { snowcfg: {} }
   }
-  if (!existing || typeof existing !== 'object' || Array.isArray(existing)) existing = { snowcfg: {} }
+  if (!existing || typeof existing !== 'object' || Array.isArray(existing))
+    existing = { snowcfg: {} }
   const prevCfg = existing.snowcfg && typeof existing.snowcfg === 'object' ? existing.snowcfg : {}
   const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : ''
   const ref = model || prevCfg.advancedModel || 'default'
@@ -2832,16 +3445,25 @@ function applyGrokApp(text, { gatewayBaseUrl, apiKey, model }) {
     if (getTomlValue(out, section, key) !== value) out = setTomlValue(out, section, key, value)
   }
   setKey('model', ref)
-  if (root && getTomlValue(out, section, 'base_url') !== `${root}/v1`) out = setTomlValue(out, section, 'base_url', `${root}/v1`)
-  if (getTomlValue(out, section, 'name') !== 'IHUI') out = setTomlValue(out, section, 'name', 'IHUI')
-  if (apiKey && getTomlValue(out, section, 'api_key') !== apiKey) out = setTomlValue(out, section, 'api_key', apiKey)
-  if (getTomlValue(out, section, 'api_backend') !== 'chat_completions') out = setTomlValue(out, section, 'api_backend', 'chat_completions')
-  if (getTomlValue(out, section, 'app_provider_mode') !== 'generic') out = setTomlValue(out, section, 'app_provider_mode', 'generic')
+  if (root && getTomlValue(out, section, 'base_url') !== `${root}/v1`)
+    out = setTomlValue(out, section, 'base_url', `${root}/v1`)
+  if (getTomlValue(out, section, 'name') !== 'IHUI')
+    out = setTomlValue(out, section, 'name', 'IHUI')
+  if (apiKey && getTomlValue(out, section, 'api_key') !== apiKey)
+    out = setTomlValue(out, section, 'api_key', apiKey)
+  if (getTomlValue(out, section, 'api_backend') !== 'chat_completions')
+    out = setTomlValue(out, section, 'api_backend', 'chat_completions')
+  if (getTomlValue(out, section, 'app_provider_mode') !== 'generic')
+    out = setTomlValue(out, section, 'app_provider_mode', 'generic')
   const modelsJson = JSON.stringify([{ id: ref, name: ref, contextWindow: 128000 }])
-  if (getTomlRaw(out, section, 'app_models') !== JSON.stringify(modelsJson)) out = setTomlValue(out, section, 'app_models', modelsJson)
-  if (getTomlValue(out, section, 'app_efforts') !== '[]') out = setTomlValue(out, section, 'app_efforts', '[]')
-  if (getTomlValue(out, section, 'supports_reasoning_effort') !== false) out = setTomlRaw(out, section, 'supports_reasoning_effort', 'false')
-  if (getTomlValue(out, section, 'context_window') !== 128000) out = setTomlRaw(out, section, 'context_window', '128000')
+  if (getTomlRaw(out, section, 'app_models') !== JSON.stringify(modelsJson))
+    out = setTomlValue(out, section, 'app_models', modelsJson)
+  if (getTomlValue(out, section, 'app_efforts') !== '[]')
+    out = setTomlValue(out, section, 'app_efforts', '[]')
+  if (getTomlValue(out, section, 'supports_reasoning_effort') !== false)
+    out = setTomlRaw(out, section, 'supports_reasoning_effort', 'false')
+  if (getTomlValue(out, section, 'context_window') !== 128000)
+    out = setTomlRaw(out, section, 'context_window', '128000')
   return out
 }
 
@@ -2850,7 +3472,8 @@ function resolveMiniqDir(home, env) {
   const base = home || resolveAgentHome(env)
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
-  if (!isolated && process.platform === 'win32') return join(env.LOCALAPPDATA || join(base, 'AppData', 'Local'), 'miniq')
+  if (!isolated && process.platform === 'win32')
+    return join(env.LOCALAPPDATA || join(base, 'AppData', 'Local'), 'miniq')
   return join(base, '.local', 'share', 'miniq')
 }
 
@@ -2859,11 +3482,18 @@ function applyMiniq(text, { gatewayBaseUrl, apiKey, model }) {
   const raw = text == null ? '' : String(text)
   if (!model && !gatewayBaseUrl) return raw
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('miniQ 的 settings.json 不是 JSON 对象,未改动')
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    throw new Error('miniQ 的 settings.json 不是 JSON 对象,未改动')
   const prev = obj.provider && typeof obj.provider === 'object' ? obj.provider : {}
   const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : ''
   const ref = model || prev.model || 'default'
-  const nextProvider = { ...prev, ...(root ? { baseUrl: `${root}/v1` } : {}), ...(apiKey ? { apiKey } : {}), model: ref, apiProtocol: 'chat_completions' }
+  const nextProvider = {
+    ...prev,
+    ...(root ? { baseUrl: `${root}/v1` } : {}),
+    ...(apiKey ? { apiKey } : {}),
+    model: ref,
+    apiProtocol: 'chat_completions',
+  }
   const next = { ...obj, provider: nextProvider }
   if (JSON.stringify(obj) === JSON.stringify(next)) return raw
   return `${JSON.stringify(next, null, 2)}\n`
@@ -2877,15 +3507,26 @@ function applyCcHaha(text, { gatewayBaseUrl, apiKey, model }) {
   let obj
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('cc-haha 的 providers.json 不是 JSON 对象,未改动')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('cc-haha 的 providers.json 不是 JSON 对象,未改动')
   } else {
-    obj = { schemaVersion: 11, activeId: null, providers: [], providerOrder: [], officialProviderModels: {}, officialProviderContextWindows: {} }
+    obj = {
+      schemaVersion: 11,
+      activeId: null,
+      providers: [],
+      providerOrder: [],
+      officialProviderModels: {},
+      officialProviderContextWindows: {},
+    }
   }
   const list = Array.isArray(obj.providers) ? obj.providers.slice() : []
   const idx = list.findIndex((p) => p && p.id === 'ihui')
   const prev = idx >= 0 ? list[idx] : {}
   const prevModels = prev.models && typeof prev.models === 'object' ? prev.models : {}
-  const ref = model || (typeof prevModels.main === 'string' ? prevModels.main.replace(/\[1m\]$/, '') : '') || 'default'
+  const ref =
+    model ||
+    (typeof prevModels.main === 'string' ? prevModels.main.replace(/\[1m\]$/, '') : '') ||
+    'default'
   const entry = {
     ...prev,
     id: 'ihui',
@@ -2896,14 +3537,25 @@ function applyCcHaha(text, { gatewayBaseUrl, apiKey, model }) {
     apiFormat: 'anthropic',
     runtimeKind: 'anthropic_compatible',
     toolSearchEnabled: prev.toolSearchEnabled === undefined ? false : prev.toolSearchEnabled,
-    models: { main: ref, haiku: prevModels.haiku && String(prevModels.haiku).startsWith('ihui/') ? prevModels.haiku : ref, sonnet: prevModels.sonnet && String(prevModels.sonnet).startsWith('ihui/') ? prevModels.sonnet : ref, opus: prevModels.opus && String(prevModels.opus).startsWith('ihui/') ? prevModels.opus : ref },
+    models: {
+      main: ref,
+      haiku:
+        prevModels.haiku && String(prevModels.haiku).startsWith('ihui/') ? prevModels.haiku : ref,
+      sonnet:
+        prevModels.sonnet && String(prevModels.sonnet).startsWith('ihui/')
+          ? prevModels.sonnet
+          : ref,
+      opus: prevModels.opus && String(prevModels.opus).startsWith('ihui/') ? prevModels.opus : ref,
+    },
     modelContextWindows: { ...(prev.modelContextWindows || {}), [ref]: 128000 },
     modelMaxOutputTokens: { ...(prev.modelMaxOutputTokens || {}), [ref]: 16384 },
   }
   if (idx >= 0) list[idx] = entry
   else list.push(entry)
   const builtin = ['claude-official', 'openai-official', 'grok-official', 'deepseek-account']
-  let order = Array.isArray(obj.providerOrder) ? obj.providerOrder.slice() : list.map((p) => p?.id).filter(Boolean)
+  let order = Array.isArray(obj.providerOrder)
+    ? obj.providerOrder.slice()
+    : list.map((p) => p?.id).filter(Boolean)
   if (!order.includes('ihui')) {
     const at = order.findIndex((o) => builtin.includes(o))
     if (at < 0) order.push('ihui')
@@ -2935,16 +3587,24 @@ function applyCopilotJetBrains(text, { gatewayBaseUrl, apiKey, model }) {
   let obj = {}
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Copilot (JetBrains) 的 byok.json 不是 JSON 对象,未改动')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('Copilot (JetBrains) 的 byok.json 不是 JSON 对象,未改动')
   }
   const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : ''
   const cfgKey = 'ihui-provider-config'
   const keyKey = 'ihui-api-key'
   const modelsKey = 'ihui-models-config'
-  const prevModels = obj[modelsKey] && typeof obj[modelsKey] === 'object' && !Array.isArray(obj[modelsKey]) ? obj[modelsKey] : {}
+  const prevModels =
+    obj[modelsKey] && typeof obj[modelsKey] === 'object' && !Array.isArray(obj[modelsKey])
+      ? obj[modelsKey]
+      : {}
   const ref = model || Object.keys(prevModels)[0] || 'default'
   const prevEntry = prevModels[ref] && typeof prevModels[ref] === 'object' ? prevModels[ref] : {}
-  const deploymentUrl = root ? `${root}/v1/chat/completions` : typeof prevEntry.deploymentUrl === 'string' ? prevEntry.deploymentUrl : ''
+  const deploymentUrl = root
+    ? `${root}/v1/chat/completions`
+    : typeof prevEntry.deploymentUrl === 'string'
+      ? prevEntry.deploymentUrl
+      : ''
   const entry = {
     deploymentUrl,
     isRegistered: prevEntry.isRegistered === false ? false : true,
@@ -2975,7 +3635,8 @@ function resolveReasonixPaths({ home, env = process.env } = {}) {
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
   let dir
   if (env.REASONIX_HOME && String(env.REASONIX_HOME).trim()) dir = String(env.REASONIX_HOME).trim()
-  else if (!isolated && process.platform === 'win32') dir = join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'reasonix')
+  else if (!isolated && process.platform === 'win32')
+    dir = join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'reasonix')
   else dir = join(base, '.reasonix')
   return { dir, config: join(dir, 'config.toml'), envFile: join(dir, '.env') }
 }
@@ -3013,7 +3674,9 @@ function applyReasonix(text, { gatewayBaseUrl, apiKey, model }) {
   const prev = parseReasonixConfig(rawText)
   const root = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : prev.baseUrl || ''
   const ref = model || prev.model || 'default'
-  const ranges = findTomlArrayBlocks(lines, '[[providers]]', 'name', 'ihui').sort((a, b) => b.start - a.start)
+  const ranges = findTomlArrayBlocks(lines, '[[providers]]', 'name', 'ihui').sort(
+    (a, b) => b.start - a.start,
+  )
   for (const r of ranges) lines.splice(r.start, r.end - r.start)
   while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop()
   if (lines.length > 0) lines.push('')
@@ -3048,9 +3711,12 @@ function applyTuanjieCowork(text, { gatewayBaseUrl, apiKey, model }) {
   const providers = Array.isArray(obj.customModelProviders) ? obj.customModelProviders.slice() : []
   const models = Array.isArray(obj.customModels) ? obj.customModels.slice() : []
   const prevProv = providers.find((p) => p && typeof p === 'object' && p.id === 'ihui')
-  const prevModel = models.find((m) => m && typeof m === 'object' && (m.providerId === 'ihui' || m.id === 'ihui'))
+  const prevModel = models.find(
+    (m) => m && typeof m === 'object' && (m.providerId === 'ihui' || m.id === 'ihui'),
+  )
   if (!prevProv && !prevModel && !gatewayBaseUrl && !apiKey && !model) return text
-  const ref = model || (prevModel && typeof prevModel.model === 'string' ? prevModel.model : '') || 'default'
+  const ref =
+    model || (prevModel && typeof prevModel.model === 'string' ? prevModel.model : '') || 'default'
   const nextProv = { ...(prevProv && typeof prevProv === 'object' ? prevProv : {}) }
   nextProv.id = 'ihui'
   if (!nextProv.name) nextProv.name = 'IHUI'
@@ -3065,8 +3731,16 @@ function applyTuanjieCowork(text, { gatewayBaseUrl, apiKey, model }) {
   nextModel.wireApi = 'chat'
   if (typeof nextModel.supportsMultimodal !== 'boolean') nextModel.supportsMultimodal = false
   if (!Array.isArray(nextModel.roles) || nextModel.roles.length === 0) nextModel.roles = ['model']
-  obj.customModelProviders = [...providers.filter((p) => !(p && typeof p === 'object' && p.id === 'ihui')), nextProv]
-  obj.customModels = [...models.filter((m) => !(m && typeof m === 'object' && (m.providerId === 'ihui' || m.id === 'ihui'))), nextModel]
+  obj.customModelProviders = [
+    ...providers.filter((p) => !(p && typeof p === 'object' && p.id === 'ihui')),
+    nextProv,
+  ]
+  obj.customModels = [
+    ...models.filter(
+      (m) => !(m && typeof m === 'object' && (m.providerId === 'ihui' || m.id === 'ihui')),
+    ),
+    nextModel,
+  ]
   const nextText = `${JSON.stringify(obj, null, 2)}\n`
   return nextText === out ? out : nextText
 }
@@ -3077,9 +3751,12 @@ function resolveNextAITranslatorPath({ home, env = process.env } = {}) {
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
   let dirBase
-  if (!isolated && process.platform === 'win32') dirBase = env.APPDATA || join(base, 'AppData', 'Roaming')
-  else if (!isolated && process.platform === 'darwin') dirBase = join(base, 'Library', 'Application Support')
-  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME)) dirBase = env.XDG_CONFIG_HOME
+  if (!isolated && process.platform === 'win32')
+    dirBase = env.APPDATA || join(base, 'AppData', 'Roaming')
+  else if (!isolated && process.platform === 'darwin')
+    dirBase = join(base, 'Library', 'Application Support')
+  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME))
+    dirBase = env.XDG_CONFIG_HOME
   else dirBase = join(base, '.config')
   return join(dirBase, 'xyz.yetone.apps.openai-translator', 'config.json')
 }
@@ -3095,7 +3772,8 @@ function applyNextAITranslator(text, { gatewayBaseUrl, apiKey, model }) {
   if (apiKey) obj.apiKeys = apiKey
   if (model) {
     obj.apiModel = model
-    if (obj.customModelName !== undefined && obj.apiModel !== '__custom__') delete obj.customModelName
+    if (obj.customModelName !== undefined && obj.apiModel !== '__custom__')
+      delete obj.customModelName
   }
   const nextText = `${JSON.stringify(obj, null, 2)}\n`
   return nextText === out ? out : nextText
@@ -3107,9 +3785,12 @@ function resolveJugglerPaths({ home, env = process.env } = {}) {
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
   let dir
-  if (env.JUGGLER_CONFIG_DIR && isAbsolute(String(env.JUGGLER_CONFIG_DIR).trim())) dir = String(env.JUGGLER_CONFIG_DIR).trim()
-  else if (process.platform === 'darwin' || process.platform === 'win32') dir = join(base, '.juggler')
-  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME)) dir = join(env.XDG_CONFIG_HOME, 'juggler')
+  if (env.JUGGLER_CONFIG_DIR && isAbsolute(String(env.JUGGLER_CONFIG_DIR).trim()))
+    dir = String(env.JUGGLER_CONFIG_DIR).trim()
+  else if (process.platform === 'darwin' || process.platform === 'win32')
+    dir = join(base, '.juggler')
+  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME))
+    dir = join(env.XDG_CONFIG_HOME, 'juggler')
   else dir = join(base, '.config', 'juggler')
   return { dir, accounts: join(dir, 'accounts.json'), credentials: join(dir, 'credentials.json') }
 }
@@ -3121,9 +3802,20 @@ function applyJugglerAccounts(text, { gatewayBaseUrl }) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
   if (obj.version !== undefined && obj.version !== 1) return rawText
-  const accounts = obj.accounts && typeof obj.accounts === 'object' && !Array.isArray(obj.accounts) ? { ...obj.accounts } : {}
-  const prev = accounts[JUGGLER_ACCOUNT_ID] && typeof accounts[JUGGLER_ACCOUNT_ID] === 'object' ? accounts[JUGGLER_ACCOUNT_ID] : {}
-  const next = { ...prev, type: 'openai-compatible', displayName: prev.displayName || 'IHUI', settings: { ...(prev.settings && typeof prev.settings === 'object' ? prev.settings : {}) } }
+  const accounts =
+    obj.accounts && typeof obj.accounts === 'object' && !Array.isArray(obj.accounts)
+      ? { ...obj.accounts }
+      : {}
+  const prev =
+    accounts[JUGGLER_ACCOUNT_ID] && typeof accounts[JUGGLER_ACCOUNT_ID] === 'object'
+      ? accounts[JUGGLER_ACCOUNT_ID]
+      : {}
+  const next = {
+    ...prev,
+    type: 'openai-compatible',
+    displayName: prev.displayName || 'IHUI',
+    settings: { ...(prev.settings && typeof prev.settings === 'object' ? prev.settings : {}) },
+  }
   if (gatewayBaseUrl) next.settings.baseURL = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
   accounts[JUGGLER_ACCOUNT_ID] = next
   const nextObj = { version: 1, ...obj, accounts }
@@ -3144,10 +3836,12 @@ function applyJugglerCredentials(text, { apiKey }) {
 function parseJugglerFields(raw) {
   const box = raw.trim() ? JSON.parse(raw) : {}
   const acctFile = box.accountsFile && typeof box.accountsFile === 'object' ? box.accountsFile : box
-  const accounts = acctFile.accounts && typeof acctFile.accounts === 'object' ? acctFile.accounts : {}
+  const accounts =
+    acctFile.accounts && typeof acctFile.accounts === 'object' ? acctFile.accounts : {}
   const acct = accounts[JUGGLER_ACCOUNT_ID] || {}
   const creds = box.credentials && typeof box.credentials === 'object' ? box.credentials : {}
-  const base = acct.settings && typeof acct.settings.baseURL === 'string' ? acct.settings.baseURL : ''
+  const base =
+    acct.settings && typeof acct.settings.baseURL === 'string' ? acct.settings.baseURL : ''
   return {
     model: null,
     baseUrl: base ? base.replace(/\/v1$/, '') : null,
@@ -3160,14 +3854,22 @@ function readJugglerCombinedRaw(home, env) {
   const accountsText = readIfExists(paths.accounts)
   const credsText = readIfExists(paths.credentials)
   if (!accountsText.trim() && !credsText.trim()) return ''
-  return JSON.stringify({ accountsFile: accountsText.trim() ? JSON.parse(accountsText) : {}, credentials: credsText.trim() ? JSON.parse(credsText) : {} })
+  return JSON.stringify({
+    accountsFile: accountsText.trim() ? JSON.parse(accountsText) : {},
+    credentials: credsText.trim() ? JSON.parse(credsText) : {},
+  })
 }
 
 /** Open Code Review(2026-12-20 增,第 71 家):~/.opencodereview/config.json 的 custom_providers.ihui。 */
 function applyOpenCodeReview(text, { gatewayBaseUrl, apiKey, model }) {
   let out = text
   const obj = out && out.trim() ? JSON.parse(out) : {}
-  const custom = obj.custom_providers && typeof obj.custom_providers === 'object' && !Array.isArray(obj.custom_providers) ? { ...obj.custom_providers } : {}
+  const custom =
+    obj.custom_providers &&
+    typeof obj.custom_providers === 'object' &&
+    !Array.isArray(obj.custom_providers)
+      ? { ...obj.custom_providers }
+      : {}
   const prev = custom.ihui && typeof custom.ihui === 'object' ? custom.ihui : null
   if (!prev && !gatewayBaseUrl && !apiKey && !model) return text
   const ref = model || (prev && typeof prev.model === 'string' ? prev.model : '') || 'default'
@@ -3203,7 +3905,8 @@ function resolveQwenPawPaths({ home, env = process.env } = {}) {
   }
   if (secret) {
     if (secret === '~') secret = base
-    else if (secret.startsWith('~/') || secret.startsWith('~\\')) secret = join(base, secret.slice(2))
+    else if (secret.startsWith('~/') || secret.startsWith('~\\'))
+      secret = join(base, secret.slice(2))
   } else secret = `${work}.secret`
   const config = join(work, 'config.json')
   let agentWork = join(work, 'workspaces', 'default')
@@ -3213,7 +3916,9 @@ function resolveQwenPawPaths({ home, env = process.env } = {}) {
       const cfg = JSON.parse(cfgText)
       const def = cfg?.agents?.profiles?.default?.workspace_dir
       if (typeof def === 'string' && def.trim()) agentWork = isAbsolute(def) ? def : join(work, def)
-    } catch { /* 读不懂工作区配置时退回默认目录 */ }
+    } catch {
+      /* 读不懂工作区配置时退回默认目录 */
+    }
   }
   return {
     work,
@@ -3228,7 +3933,10 @@ function applyQwenPawProvider(text, { gatewayBaseUrl, apiKey, model }) {
   const prev = text && text.trim() ? JSON.parse(text) : {}
   if (!prev.id && !gatewayBaseUrl && !apiKey && !model) return text
   const out = { ...prev }
-  const ref = model || (Array.isArray(prev.extra_models) && prev.extra_models[0] && prev.extra_models[0].id) || 'default'
+  const ref =
+    model ||
+    (Array.isArray(prev.extra_models) && prev.extra_models[0] && prev.extra_models[0].id) ||
+    'default'
   out.id = 'ihui'
   out.name = 'IHUI'
   if (gatewayBaseUrl) out.base_url = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
@@ -3244,7 +3952,10 @@ function applyQwenPawProvider(text, { gatewayBaseUrl, apiKey, model }) {
   if (!merged.source) merged.source = 'custom'
   if (typeof merged.supports_tool_calling !== 'boolean') merged.supports_tool_calling = true
   if (typeof merged.supports_image !== 'boolean') merged.supports_image = false
-  out.extra_models = [...oldModels.filter((m) => m && typeof m === 'object' && m.id !== ref), merged]
+  out.extra_models = [
+    ...oldModels.filter((m) => m && typeof m === 'object' && m.id !== ref),
+    merged,
+  ]
   const nextText = `${JSON.stringify(out, null, 2)}\n`
   return nextText === text ? text : nextText
 }
@@ -3252,8 +3963,10 @@ function applyQwenPawProvider(text, { gatewayBaseUrl, apiKey, model }) {
 function applyQwenPawAgent(text, { model }) {
   const rawText = text == null ? '' : String(text)
   const prev = rawText.trim() ? JSON.parse(rawText) : {}
-  const prevActive = prev.active_model && typeof prev.active_model === 'object' ? prev.active_model : null
-  const ref = model || (prevActive && prevActive.provider_id === 'ihui' ? prevActive.model : '') || 'default'
+  const prevActive =
+    prev.active_model && typeof prev.active_model === 'object' ? prev.active_model : null
+  const ref =
+    model || (prevActive && prevActive.provider_id === 'ihui' ? prevActive.model : '') || 'default'
   const out = { ...prev, active_model: { ...(prevActive || {}), provider_id: 'ihui', model: ref } }
   const nextText = `${JSON.stringify(out, null, 2)}\n`
   return nextText === rawText ? rawText : nextText
@@ -3274,11 +3987,15 @@ function parseQwenPawFields(raw) {
   const box = raw.trim() ? JSON.parse(raw) : {}
   const provider = box.provider && typeof box.provider === 'object' ? box.provider : {}
   const agent = box.agent && typeof box.agent === 'object' ? box.agent : {}
-  const active = agent.active_model && typeof agent.active_model === 'object' ? agent.active_model : null
+  const active =
+    agent.active_model && typeof agent.active_model === 'object' ? agent.active_model : null
   const models = Array.isArray(provider.extra_models) ? provider.extra_models : []
   const base = typeof provider.base_url === 'string' ? provider.base_url : ''
   return {
-    model: active && active.provider_id === 'ihui' && typeof active.model === 'string' ? active.model : (models[0] && models[0].id) || null,
+    model:
+      active && active.provider_id === 'ihui' && typeof active.model === 'string'
+        ? active.model
+        : (models[0] && models[0].id) || null,
     baseUrl: base ? base.replace(/\/v1$/, '') : null,
     apiKey: typeof provider.api_key === 'string' ? provider.api_key : null,
   }
@@ -3288,11 +4005,7 @@ function parseQwenPawFields(raw) {
 function raycastProviderBlock({ gatewayBaseUrl, apiKey, model }) {
   const ref = model || 'default'
   const baseUrl = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : ''
-  const lines = [
-    '  - id: ihui',
-    '    name: IHUI',
-    `    base_url: ${baseUrl}`,
-  ]
+  const lines = ['  - id: ihui', '    name: IHUI', `    base_url: ${baseUrl}`]
   if (apiKey) lines.push('    api_keys:', `      ihui: ${apiKey}`)
   lines.push(
     '    models:',
@@ -3365,10 +4078,14 @@ function applyRaycast(text, { gatewayBaseUrl, apiKey, model }) {
     let insertAt
     if (info.start >= 0) {
       lines.splice(info.start, info.end - info.start)
-      insertAt = info.start >= info.blockEnd ? lines.length : info.blockEnd - (info.end - info.start)
+      insertAt =
+        info.start >= info.blockEnd ? lines.length : info.blockEnd - (info.end - info.start)
     } else {
       // 若 providers: [] / {} 行内写空,改成块式
-      if (/^providers\s*:\s*\[\s*\]\s*$/.test(lines[info.head]) || /^providers\s*:\s*\{\s*\}\s*$/.test(lines[info.head])) {
+      if (
+        /^providers\s*:\s*\[\s*\]\s*$/.test(lines[info.head]) ||
+        /^providers\s*:\s*\{\s*\}\s*$/.test(lines[info.head])
+      ) {
         lines[info.head] = 'providers:'
       }
       insertAt = info.blockEnd
@@ -3416,31 +4133,57 @@ function resolveHanakoPaths({ home, env = process.env } = {}) {
   try {
     const prefs = JSON.parse(readIfExists(join(dir, 'user', 'preferences.json')) || '{}')
     agentId = prefs.primaryAgent || prefs.primary_agent || ''
-  } catch { /* 读不懂 preferences 时退回目录扫描 */ }
+  } catch {
+    /* 读不懂 preferences 时退回目录扫描 */
+  }
   if (!agentId) {
     try {
-      const dirs = readdirSync(join(dir, 'agents'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+      const dirs = readdirSync(join(dir, 'agents'), { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name)
+        .sort()
       agentId = dirs[0] || 'default'
     } catch {
       agentId = 'default'
     }
   }
-  return { dir, catalog: join(dir, 'provider-catalog.json'), agentConfig: join(dir, 'agents', agentId, 'config.yaml') }
+  return {
+    dir,
+    catalog: join(dir, 'provider-catalog.json'),
+    agentConfig: join(dir, 'agents', agentId, 'config.yaml'),
+  }
 }
 
 function applyHanakoCatalog(text, { gatewayBaseUrl, apiKey, model }) {
   const rawText = text == null ? '' : String(text)
   if (rawText.trim().startsWith('HANA-SECRET-')) return rawText
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
-  const providers = obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers) ? { ...obj.providers } : {}
+  const providers =
+    obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers)
+      ? { ...obj.providers }
+      : {}
   const prev = providers.ihui && typeof providers.ihui === 'object' ? providers.ihui : null
   if (!prev && !gatewayBaseUrl && !apiKey && !model) return rawText
-  const ref = model || (prev && Array.isArray(prev.models) && prev.models[0] && prev.models[0].id) || 'default'
+  const ref =
+    model ||
+    (prev && Array.isArray(prev.models) && prev.models[0] && prev.models[0].id) ||
+    'default'
   const next = { ...(prev || {}), display_name: 'IHUI', api: 'openai-completions' }
   if (gatewayBaseUrl) next.base_url = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
   if (apiKey) next.api_key = apiKey
-  const prevModel = prev && Array.isArray(prev.models) ? prev.models.find((m) => m && typeof m === 'object' && m.id === ref) : null
-  next.models = [{ ...(prevModel || {}), id: ref, name: ref, image: typeof prevModel?.image === 'boolean' ? prevModel.image : false, reasoning: typeof prevModel?.reasoning === 'boolean' ? prevModel.reasoning : false }]
+  const prevModel =
+    prev && Array.isArray(prev.models)
+      ? prev.models.find((m) => m && typeof m === 'object' && m.id === ref)
+      : null
+  next.models = [
+    {
+      ...(prevModel || {}),
+      id: ref,
+      name: ref,
+      image: typeof prevModel?.image === 'boolean' ? prevModel.image : false,
+      reasoning: typeof prevModel?.reasoning === 'boolean' ? prevModel.reasoning : false,
+    },
+  ]
   providers.ihui = next
   obj.catalogVersion = obj.catalogVersion ?? 2
   obj.providers = providers
@@ -3489,7 +4232,13 @@ function applyHanakoAgentYaml(text, { model }) {
         break
       }
     }
-    lines.splice(chatIdx, chatEnd - chatIdx, `${' '.repeat(chatIndent)}chat:`, `${' '.repeat(chatIndent + 2)}id: ${JSON.stringify(ref)}`, `${' '.repeat(chatIndent + 2)}provider: "ihui"`)
+    lines.splice(
+      chatIdx,
+      chatEnd - chatIdx,
+      `${' '.repeat(chatIndent)}chat:`,
+      `${' '.repeat(chatIndent + 2)}id: ${JSON.stringify(ref)}`,
+      `${' '.repeat(chatIndent + 2)}provider: "ihui"`,
+    )
   } else {
     let childIndent = 2
     for (let i = modelsIdx + 1; i < modelsEnd; i += 1) {
@@ -3499,7 +4248,13 @@ function applyHanakoAgentYaml(text, { model }) {
     }
     let insertAt = modelsEnd
     while (insertAt > modelsIdx + 1 && lines[insertAt - 1].trim() === '') insertAt -= 1
-    lines.splice(insertAt, 0, `${' '.repeat(childIndent)}chat:`, `${' '.repeat(childIndent + 2)}id: ${JSON.stringify(ref)}`, `${' '.repeat(childIndent + 2)}provider: "ihui"`)
+    lines.splice(
+      insertAt,
+      0,
+      `${' '.repeat(childIndent)}chat:`,
+      `${' '.repeat(childIndent + 2)}id: ${JSON.stringify(ref)}`,
+      `${' '.repeat(childIndent + 2)}provider: "ihui"`,
+    )
   }
   const out = `${lines.join(eol)}${eol}`
   return out === rawText ? rawText : out
@@ -3521,7 +4276,10 @@ function readHanakoCombinedRaw(home, env) {
 function parseHanakoFields(raw) {
   const box = raw.trim() ? JSON.parse(raw) : {}
   const catalog = box.catalog && typeof box.catalog === 'object' ? box.catalog : {}
-  const provider = catalog.providers && catalog.providers.ihui && typeof catalog.providers.ihui === 'object' ? catalog.providers.ihui : {}
+  const provider =
+    catalog.providers && catalog.providers.ihui && typeof catalog.providers.ihui === 'object'
+      ? catalog.providers.ihui
+      : {}
   const agentYaml = typeof box.agentYaml === 'string' ? box.agentYaml : ''
   const chatProvider = getYamlPathScalar(agentYaml, ['models', 'chat', 'provider'])
   const chatId = getYamlPathScalar(agentYaml, ['models', 'chat', 'id'])
@@ -3574,14 +4332,17 @@ function stripJsoncComments(text) {
 function resolveLiveAgentPaths({ home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
   let dir = env.LIVEAGENT_HOME && String(env.LIVEAGENT_HOME).trim()
-  if (!dir && env.K_BRAIN_HOME && String(env.K_BRAIN_HOME).trim()) dir = String(env.K_BRAIN_HOME).trim()
+  if (!dir && env.K_BRAIN_HOME && String(env.K_BRAIN_HOME).trim())
+    dir = String(env.K_BRAIN_HOME).trim()
   if (!dir) {
     const ptr = readIfExists(join(base, '.liveagent', 'data-dir.json'))
     if (ptr.trim()) {
       try {
         const p = JSON.parse(stripJsoncComments(ptr))
         if (p && typeof p.path === 'string' && isAbsolute(p.path)) dir = p.path
-      } catch { /* 读不懂 data-dir.json 时退回默认目录 */ }
+      } catch {
+        /* 读不懂 data-dir.json 时退回默认目录 */
+      }
     }
   }
   if (!dir) dir = join(base, '.liveagent')
@@ -3592,22 +4353,33 @@ function applyLiveAgent(text, { gatewayBaseUrl, apiKey, model }) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(stripJsoncComments(rawText)) : {}
   if (obj.models !== undefined) return rawText
-  const providers = obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers) ? { ...obj.providers } : {}
+  const providers =
+    obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers)
+      ? { ...obj.providers }
+      : {}
   const prev = providers.ihui && typeof providers.ihui === 'object' ? providers.ihui : null
   if (!prev && !gatewayBaseUrl && !apiKey && !model) return rawText
-  const ref = model || (prev && Array.isArray(prev.models) && prev.models[0] && prev.models[0].id) || 'default'
+  const ref =
+    model ||
+    (prev && Array.isArray(prev.models) && prev.models[0] && prev.models[0].id) ||
+    'default'
   const entry = {
     ...(prev || {}),
     name: prev && typeof prev.name === 'string' && prev.name ? prev.name : 'IHUI',
     type: 'codex',
     api: 'openai-completions',
     activeModels: prev && prev.activeModels !== undefined ? prev.activeModels : null,
-    requestFormat: prev && typeof prev.requestFormat === 'string' && prev.requestFormat ? prev.requestFormat : 'openai-completions',
+    requestFormat:
+      prev && typeof prev.requestFormat === 'string' && prev.requestFormat
+        ? prev.requestFormat
+        : 'openai-completions',
   }
   if (gatewayBaseUrl) entry.baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
   if (apiKey) entry.apiKey = apiKey
   entry.modelOrder = [ref]
-  entry.models = [{ id: ref, displayName: ref, input: ['text'], contextWindow: 128000, maxTokens: 16000 }]
+  entry.models = [
+    { id: ref, displayName: ref, input: ['text'], contextWindow: 128000, maxTokens: 16000 },
+  ]
   providers.ihui = entry
   obj.providers = providers
   if (!obj.defaultProvider || obj.defaultProvider === 'demo') {
@@ -3620,12 +4392,20 @@ function applyLiveAgent(text, { gatewayBaseUrl, apiKey, model }) {
 
 function parseLiveAgentFields(raw) {
   const obj = raw.trim() ? JSON.parse(stripJsoncComments(raw)) : {}
-  const provider = obj.providers && obj.providers.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+  const provider =
+    obj.providers && obj.providers.ihui && typeof obj.providers.ihui === 'object'
+      ? obj.providers.ihui
+      : {}
   const models = Array.isArray(provider.models) ? provider.models : []
   const base = typeof provider.baseUrl === 'string' ? provider.baseUrl : ''
-  const defModel = obj.defaultProvider === 'ihui' && typeof obj.defaultModel === 'string' ? obj.defaultModel : null
+  const defModel =
+    obj.defaultProvider === 'ihui' && typeof obj.defaultModel === 'string' ? obj.defaultModel : null
   return {
-    model: defModel || (models[0] && models[0].id) || (Array.isArray(provider.modelOrder) && provider.modelOrder[0]) || null,
+    model:
+      defModel ||
+      (models[0] && models[0].id) ||
+      (Array.isArray(provider.modelOrder) && provider.modelOrder[0]) ||
+      null,
     baseUrl: base ? base.replace(/\/v1$/, '') : null,
     apiKey: typeof provider.apiKey === 'string' ? provider.apiKey : null,
   }
@@ -3637,9 +4417,12 @@ function resolveDeepTutorPath({ home, env = process.env } = {}) {
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || base !== realHome
   let root
-  if (!isolated && process.platform === 'win32') root = join(env.LOCALAPPDATA || join(base, 'AppData', 'Local'), 'Open DeepTutor', 'workspace')
-  else if (!isolated && process.platform === 'darwin') root = join(base, 'Library', 'Application Support', 'Open DeepTutor', 'workspace')
-  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME)) root = join(env.XDG_CONFIG_HOME, 'Open DeepTutor', 'workspace')
+  if (!isolated && process.platform === 'win32')
+    root = join(env.LOCALAPPDATA || join(base, 'AppData', 'Local'), 'Open DeepTutor', 'workspace')
+  else if (!isolated && process.platform === 'darwin')
+    root = join(base, 'Library', 'Application Support', 'Open DeepTutor', 'workspace')
+  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME))
+    root = join(env.XDG_CONFIG_HOME, 'Open DeepTutor', 'workspace')
   else root = join(base, '.config', 'Open DeepTutor', 'workspace')
   return join(root, 'data', 'user', 'settings', 'model_catalog.json')
 }
@@ -3652,7 +4435,10 @@ function applyDeepTutor(text, { gatewayBaseUrl, apiKey, model }) {
   const llm = obj.services.llm && typeof obj.services.llm === 'object' ? obj.services.llm : {}
   const profiles = Array.isArray(llm.profiles) ? llm.profiles.slice() : []
   const prev = profiles.find((p) => p && typeof p === 'object' && p.id === 'llm-profile-ihui')
-  const prevModel = prev && Array.isArray(prev.models) && prev.models[0] && typeof prev.models[0] === 'object' ? prev.models[0] : null
+  const prevModel =
+    prev && Array.isArray(prev.models) && prev.models[0] && typeof prev.models[0] === 'object'
+      ? prev.models[0]
+      : null
   const ref = model || (prevModel && (prevModel.model || prevModel.id)) || 'default'
   const entry = {
     ...(prev || {}),
@@ -3667,7 +4453,10 @@ function applyDeepTutor(text, { gatewayBaseUrl, apiKey, model }) {
   if (gatewayBaseUrl) entry.base_url = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
   if (apiKey) entry.api_key = apiKey
   entry.models = [{ ...(prevModel || {}), id: 'llm-model-ihui', name: ref, model: ref }]
-  llm.profiles = [...profiles.filter((p) => !(p && typeof p === 'object' && p.id === 'llm-profile-ihui')), entry]
+  llm.profiles = [
+    ...profiles.filter((p) => !(p && typeof p === 'object' && p.id === 'llm-profile-ihui')),
+    entry,
+  ]
   llm.active_profile_id = 'llm-profile-ihui'
   llm.active_model_id = 'llm-model-ihui'
   obj.services.llm = llm
@@ -3677,11 +4466,16 @@ function applyDeepTutor(text, { gatewayBaseUrl, apiKey, model }) {
 
 function parseDeepTutorFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const llm = obj.services && obj.services.llm && typeof obj.services.llm === 'object' ? obj.services.llm : {}
+  const llm =
+    obj.services && obj.services.llm && typeof obj.services.llm === 'object' ? obj.services.llm : {}
   const profiles = Array.isArray(llm.profiles) ? llm.profiles : []
-  const profile = profiles.find((p) => p && typeof p === 'object' && p.id === 'llm-profile-ihui') || {}
+  const profile =
+    profiles.find((p) => p && typeof p === 'object' && p.id === 'llm-profile-ihui') || {}
   const models = Array.isArray(profile.models) ? profile.models : []
-  const activeModel = llm.active_profile_id === 'llm-profile-ihui' ? models.find((m) => m && m.id === llm.active_model_id) || models[0] : null
+  const activeModel =
+    llm.active_profile_id === 'llm-profile-ihui'
+      ? models.find((m) => m && m.id === llm.active_model_id) || models[0]
+      : null
   const base = typeof profile.base_url === 'string' ? profile.base_url : ''
   return {
     model: activeModel ? activeModel.model || activeModel.id || null : null,
@@ -3704,13 +4498,20 @@ function resolveT3CodePath({ home, env = process.env } = {}) {
 function applyT3Code(text, { gatewayBaseUrl, apiKey, model }) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
-  const instances = obj.providerInstances && typeof obj.providerInstances === 'object' && !Array.isArray(obj.providerInstances) ? { ...obj.providerInstances } : {}
+  const instances =
+    obj.providerInstances &&
+    typeof obj.providerInstances === 'object' &&
+    !Array.isArray(obj.providerInstances)
+      ? { ...obj.providerInstances }
+      : {}
   const prev = instances.ihui && typeof instances.ihui === 'object' ? instances.ihui : null
   if (!prev && !gatewayBaseUrl && !apiKey && !model) return rawText
   const prevCfg = prev && prev.config && typeof prev.config === 'object' ? prev.config : {}
   const prevModels = Array.isArray(prevCfg.customModels) ? prevCfg.customModels : []
   const ref = model || (prevModels[0] && (prevModels[0].slug || prevModels[0].id)) || 'default'
-  const prevEnv = Array.isArray(prev && prev.environment) ? prev.environment.filter((e) => e && typeof e === 'object') : []
+  const prevEnv = Array.isArray(prev && prev.environment)
+    ? prev.environment.filter((e) => e && typeof e === 'object')
+    : []
   const env = prevEnv.map((e) => ({ ...e }))
   const setEnv = (name, value) => {
     const hit = env.find((e) => e.name === name)
@@ -3726,7 +4527,8 @@ function applyT3Code(text, { gatewayBaseUrl, apiKey, model }) {
   instances.ihui = {
     ...(prev || {}),
     driver: 'claudeAgent',
-    displayName: prev && typeof prev.displayName === 'string' && prev.displayName ? prev.displayName : 'IHUI',
+    displayName:
+      prev && typeof prev.displayName === 'string' && prev.displayName ? prev.displayName : 'IHUI',
     enabled: true,
     environment: env,
     config,
@@ -3738,13 +4540,19 @@ function applyT3Code(text, { gatewayBaseUrl, apiKey, model }) {
 
 function parseT3CodeFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const inst = obj.providerInstances && obj.providerInstances.ihui && typeof obj.providerInstances.ihui === 'object' ? obj.providerInstances.ihui : {}
+  const inst =
+    obj.providerInstances &&
+    obj.providerInstances.ihui &&
+    typeof obj.providerInstances.ihui === 'object'
+      ? obj.providerInstances.ihui
+      : {}
   const env = Array.isArray(inst.environment) ? inst.environment : []
   const getEnv = (name) => {
     const hit = env.find((e) => e && e.name === name)
     return hit && typeof hit.value === 'string' ? hit.value : null
   }
-  const models = inst.config && Array.isArray(inst.config.customModels) ? inst.config.customModels : []
+  const models =
+    inst.config && Array.isArray(inst.config.customModels) ? inst.config.customModels : []
   const base = getEnv('ANTHROPIC_BASE_URL')
   return {
     model: models[0] ? models[0].slug || models[0].id || null : null,
@@ -3756,7 +4564,10 @@ function parseT3CodeFields(raw) {
 /** OpenMausBot(2026-12-20 增,第 78 家):$OMB_DATA_DIR(绝对路径)或 ~/.openmausbot 下 config.json 的 instances.ihui。 */
 function resolveOpenMausBotPath({ home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
-  const dir = env.OMB_DATA_DIR && isAbsolute(String(env.OMB_DATA_DIR)) ? String(env.OMB_DATA_DIR) : join(base, '.openmausbot')
+  const dir =
+    env.OMB_DATA_DIR && isAbsolute(String(env.OMB_DATA_DIR))
+      ? String(env.OMB_DATA_DIR)
+      : join(base, '.openmausbot')
   return join(dir, 'config.json')
 }
 
@@ -3765,16 +4576,25 @@ function applyOpenMausBot(text, { gatewayBaseUrl, apiKey, model, home, env: envI
   if (!rawText.trim()) return rawText
   const obj = JSON.parse(rawText)
   // OpenMausBot 的 instances 是整套引擎名录:没有该映射时写入只带 ihui 会抹掉它的默认引擎,故拒绝改写,先运行一次 OpenMausBot 让其落盘默认引擎。
-  if (!obj.instances || typeof obj.instances !== 'object' || Array.isArray(obj.instances)) return rawText
+  if (!obj.instances || typeof obj.instances !== 'object' || Array.isArray(obj.instances))
+    return rawText
   const instances = { ...obj.instances }
   const prev = instances.ihui && typeof instances.ihui === 'object' ? instances.ihui : null
   if (!prev && !gatewayBaseUrl && !apiKey && !model) return rawText
   const prevCfg = prev && prev.config && typeof prev.config === 'object' ? prev.config : {}
   const prevModels = Array.isArray(prevCfg.endpointModels) ? prevCfg.endpointModels : []
   const ref = model || prevModels[0] || 'default'
-  const prevEnv = prev && prev.environment && typeof prev.environment === 'object' && !Array.isArray(prev.environment) ? prev.environment : {}
+  const prevEnv =
+    prev &&
+    prev.environment &&
+    typeof prev.environment === 'object' &&
+    !Array.isArray(prev.environment)
+      ? prev.environment
+      : {}
   const env = { ...prevEnv }
-  const gw = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '') : env.ANTHROPIC_BASE_URL
+  const gw = gatewayBaseUrl
+    ? stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')
+    : env.ANTHROPIC_BASE_URL
   const key = apiKey || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_API_KEY
   if (gw) env.ANTHROPIC_BASE_URL = gw
   if (key) {
@@ -3785,14 +4605,18 @@ function applyOpenMausBot(text, { gatewayBaseUrl, apiKey, model, home, env: envI
   const dataDir = dirname(resolveOpenMausBotPath({ home, env: envIn || process.env }))
   const config = {
     ...prevCfg,
-    configDir: typeof prevCfg.configDir === 'string' && prevCfg.configDir ? prevCfg.configDir : join(dataDir, 'providers', 'ihui'),
+    configDir:
+      typeof prevCfg.configDir === 'string' && prevCfg.configDir
+        ? prevCfg.configDir
+        : join(dataDir, 'providers', 'ihui'),
     requireApiKey: true,
     endpointModels: [ref],
   }
   instances.ihui = {
     ...(prev || {}),
     driver: 'claudeAgent',
-    displayName: prev && typeof prev.displayName === 'string' && prev.displayName ? prev.displayName : 'IHUI',
+    displayName:
+      prev && typeof prev.displayName === 'string' && prev.displayName ? prev.displayName : 'IHUI',
     access: 'custom',
     config,
     environment: env,
@@ -3804,14 +4628,23 @@ function applyOpenMausBot(text, { gatewayBaseUrl, apiKey, model, home, env: envI
 
 function parseOpenMausBotFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const inst = obj.instances && obj.instances.ihui && typeof obj.instances.ihui === 'object' ? obj.instances.ihui : {}
+  const inst =
+    obj.instances && obj.instances.ihui && typeof obj.instances.ihui === 'object'
+      ? obj.instances.ihui
+      : {}
   const env = inst.environment && typeof inst.environment === 'object' ? inst.environment : {}
-  const models = inst.config && Array.isArray(inst.config.endpointModels) ? inst.config.endpointModels : []
+  const models =
+    inst.config && Array.isArray(inst.config.endpointModels) ? inst.config.endpointModels : []
   const base = typeof env.ANTHROPIC_BASE_URL === 'string' ? env.ANTHROPIC_BASE_URL : null
   return {
     model: models[0] || (typeof env.ANTHROPIC_MODEL === 'string' ? env.ANTHROPIC_MODEL : null),
     baseUrl: base ? base.replace(/\/v1$/, '') : null,
-    apiKey: typeof env.ANTHROPIC_AUTH_TOKEN === 'string' ? env.ANTHROPIC_AUTH_TOKEN : typeof env.ANTHROPIC_API_KEY === 'string' ? env.ANTHROPIC_API_KEY : null,
+    apiKey:
+      typeof env.ANTHROPIC_AUTH_TOKEN === 'string'
+        ? env.ANTHROPIC_AUTH_TOKEN
+        : typeof env.ANTHROPIC_API_KEY === 'string'
+          ? env.ANTHROPIC_API_KEY
+          : null,
   }
 }
 
@@ -3825,9 +4658,12 @@ function resolveAirPaths(agentId, { home, env = process.env } = {}) {
     return { acp: join(dir, 'acp.json'), opencode: join(dir, 'ihui-opencode.json') }
   }
   let dir
-  if (!isolated && process.platform === 'win32') dir = join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'JetBrains', 'Air')
-  else if (!isolated && process.platform === 'darwin') dir = join(base, 'Library', 'Application Support', 'JetBrains', 'Air')
-  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME)) dir = join(env.XDG_CONFIG_HOME, 'JetBrains', 'Air')
+  if (!isolated && process.platform === 'win32')
+    dir = join(env.APPDATA || join(base, 'AppData', 'Roaming'), 'JetBrains', 'Air')
+  else if (!isolated && process.platform === 'darwin')
+    dir = join(base, 'Library', 'Application Support', 'JetBrains', 'Air')
+  else if (!isolated && env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME))
+    dir = join(env.XDG_CONFIG_HOME, 'JetBrains', 'Air')
   else dir = join(base, '.config', 'JetBrains', 'Air')
   return { acp: join(dir, 'acp.json'), opencode: join(dir, 'ihui-opencode.json') }
 }
@@ -3835,18 +4671,31 @@ function resolveAirPaths(agentId, { home, env = process.env } = {}) {
 function applyAirOpencode(text, { gatewayBaseUrl, apiKey, model }) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
-  const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1` : null
+  const base = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1`
+    : null
   if (!base && !apiKey && !model) return rawText
-  const providers = obj.provider && typeof obj.provider === 'object' && !Array.isArray(obj.provider) ? { ...obj.provider } : {}
-  const prev = providers.ihui && typeof providers.ihui === 'object' && !Array.isArray(providers.ihui) ? providers.ihui : {}
-  const prevOpts = prev.options && typeof prev.options === 'object' && !Array.isArray(prev.options) ? prev.options : {}
-  const prevModels = prev.models && typeof prev.models === 'object' && !Array.isArray(prev.models) ? prev.models : {}
+  const providers =
+    obj.provider && typeof obj.provider === 'object' && !Array.isArray(obj.provider)
+      ? { ...obj.provider }
+      : {}
+  const prev =
+    providers.ihui && typeof providers.ihui === 'object' && !Array.isArray(providers.ihui)
+      ? providers.ihui
+      : {}
+  const prevOpts =
+    prev.options && typeof prev.options === 'object' && !Array.isArray(prev.options)
+      ? prev.options
+      : {}
+  const prevModels =
+    prev.models && typeof prev.models === 'object' && !Array.isArray(prev.models) ? prev.models : {}
   const options = { ...prevOpts }
   if (base) options.baseURL = base
   if (apiKey) options.apiKey = apiKey
   const models = { ...prevModels }
   const ref = model || Object.keys(prevModels)[0] || 'default'
-  if (model || Object.keys(prevModels).length === 0) models[ref] = { ...(prevModels[ref] || {}), name: ref }
+  if (model || Object.keys(prevModels).length === 0)
+    models[ref] = { ...(prevModels[ref] || {}), name: ref }
   providers.ihui = {
     ...prev,
     npm: '@ai-sdk/openai-compatible',
@@ -3866,7 +4715,10 @@ function applyAirOpencode(text, { gatewayBaseUrl, apiKey, model }) {
 function applyAirAcp(text, ocPath) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
-  const servers = obj.agent_servers && typeof obj.agent_servers === 'object' && !Array.isArray(obj.agent_servers) ? { ...obj.agent_servers } : {}
+  const servers =
+    obj.agent_servers && typeof obj.agent_servers === 'object' && !Array.isArray(obj.agent_servers)
+      ? { ...obj.agent_servers }
+      : {}
   servers.IHUI = { command: 'opencode', args: ['acp'], env: { OPENCODE_CONFIG: ocPath } }
   obj.agent_servers = servers
   const out = `${JSON.stringify(obj, null, 2)}\n`
@@ -3876,12 +4728,17 @@ function applyAirAcp(text, ocPath) {
 function parseAirFields(raw) {
   const box = raw.trim() ? JSON.parse(raw) : {}
   const acp = box.acp && typeof box.acp === 'object' ? box.acp : {}
-  const servers = acp.agent_servers && typeof acp.agent_servers === 'object' ? acp.agent_servers : {}
+  const servers =
+    acp.agent_servers && typeof acp.agent_servers === 'object' ? acp.agent_servers : {}
   if (!servers.IHUI) return { model: null, baseUrl: null, apiKey: null }
   const oc = box.opencode && typeof box.opencode === 'object' ? box.opencode : {}
-  const prov = oc.provider && oc.provider.ihui && typeof oc.provider.ihui === 'object' ? oc.provider.ihui : {}
+  const prov =
+    oc.provider && oc.provider.ihui && typeof oc.provider.ihui === 'object' ? oc.provider.ihui : {}
   const opts = prov.options && typeof prov.options === 'object' ? prov.options : {}
-  const modelKey = typeof oc.model === 'string' && oc.model.startsWith('ihui/') ? oc.model.slice('ihui/'.length) : null
+  const modelKey =
+    typeof oc.model === 'string' && oc.model.startsWith('ihui/')
+      ? oc.model.slice('ihui/'.length)
+      : null
   const base = typeof opts.baseURL === 'string' ? opts.baseURL : null
   return {
     model: modelKey,
@@ -3906,10 +4763,26 @@ function readAirCombinedRaw(agentId, home, env) {
 /** Cline (CLI)(2026-12-20 增,第 81 家):$CLINE_DIR 或 ~/.cline,data 默认 <dir>/data($CLINE_DATA_DIR 可覆盖)下 settings/providers.json + models.json,以及可选 globalState.json/secrets.json。 */
 function resolveClineCliPaths({ home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
-  const dirRaw = env.CLINE_DIR && String(env.CLINE_DIR).trim() ? String(env.CLINE_DIR).trim() : join(base, '.cline')
-  const dir = dirRaw === '~' ? base : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\') ? join(base, dirRaw.slice(2)) : dirRaw
-  const dataRaw = env.CLINE_DATA_DIR && String(env.CLINE_DATA_DIR).trim() ? String(env.CLINE_DATA_DIR).trim() : join(dir, 'data')
-  const data = dataRaw === '~' ? base : dataRaw.startsWith('~/') || dataRaw.startsWith('~\\') ? join(base, dataRaw.slice(2)) : dataRaw
+  const dirRaw =
+    env.CLINE_DIR && String(env.CLINE_DIR).trim()
+      ? String(env.CLINE_DIR).trim()
+      : join(base, '.cline')
+  const dir =
+    dirRaw === '~'
+      ? base
+      : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\')
+        ? join(base, dirRaw.slice(2))
+        : dirRaw
+  const dataRaw =
+    env.CLINE_DATA_DIR && String(env.CLINE_DATA_DIR).trim()
+      ? String(env.CLINE_DATA_DIR).trim()
+      : join(dir, 'data')
+  const data =
+    dataRaw === '~'
+      ? base
+      : dataRaw.startsWith('~/') || dataRaw.startsWith('~\\')
+        ? join(base, dataRaw.slice(2))
+        : dataRaw
   return {
     providers: join(data, 'settings', 'providers.json'),
     models: join(data, 'settings', 'models.json'),
@@ -3926,20 +4799,36 @@ function applyClineCliProviders(text, { gatewayBaseUrl, apiKey, model, fast }) {
   if (!gatewayBaseUrl && !apiKey && !model && fast === undefined) return rawText
   if (obj.version === undefined) obj.version = 1
   if (!obj.modes || typeof obj.modes !== 'object' || Array.isArray(obj.modes)) obj.modes = {}
-  const providers = obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers) ? { ...obj.providers } : {}
-  const prev = providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object' ? providers[CLINE_CLI_SLOT] : {}
-  const prevSettings = prev.settings && typeof prev.settings === 'object' && !Array.isArray(prev.settings) ? prev.settings : {}
+  const providers =
+    obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers)
+      ? { ...obj.providers }
+      : {}
+  const prev =
+    providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object'
+      ? providers[CLINE_CLI_SLOT]
+      : {}
+  const prevSettings =
+    prev.settings && typeof prev.settings === 'object' && !Array.isArray(prev.settings)
+      ? prev.settings
+      : {}
   const settings = { ...prevSettings }
   settings.provider = CLINE_CLI_SLOT
-  const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1` : null
+  const base = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1`
+    : null
   if (base) settings.baseUrl = base
   if (apiKey) settings.apiKey = apiKey
   const ref = model || settings.model
   if (ref) settings.model = ref
-  const headers = settings.headers && typeof settings.headers === 'object' && !Array.isArray(settings.headers) ? { ...settings.headers } : {}
-  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'user-agent')) headers['User-Agent'] = 'cline'
+  const headers =
+    settings.headers && typeof settings.headers === 'object' && !Array.isArray(settings.headers)
+      ? { ...settings.headers }
+      : {}
+  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'user-agent'))
+    headers['User-Agent'] = 'cline'
   if (fast === true) {
-    if (!Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase())) headers[FAST_HEADER_NAME] = '1'
+    if (!Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
+      headers[FAST_HEADER_NAME] = '1'
   } else if (fast === false) {
     for (const k of Object.keys(headers)) {
       if (k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()) delete headers[k]
@@ -3958,7 +4847,13 @@ function applyClineCliProviders(text, { gatewayBaseUrl, apiKey, model, fast }) {
   // updatedAt 每次不同:按内容等价判断幂等(去掉 updatedAt 后比较)
   if (rawText.trim()) {
     try {
-      const strip = (o) => JSON.stringify({ ...o, providers: Object.fromEntries(Object.entries(o.providers || {}).map(([k, v]) => [k, { ...v, updatedAt: undefined }])) })
+      const strip = (o) =>
+        JSON.stringify({
+          ...o,
+          providers: Object.fromEntries(
+            Object.entries(o.providers || {}).map(([k, v]) => [k, { ...v, updatedAt: undefined }]),
+          ),
+        })
       if (strip(JSON.parse(rawText)) === strip(obj)) return rawText
     } catch {
       /* ignore */
@@ -3970,17 +4865,35 @@ function applyClineCliProviders(text, { gatewayBaseUrl, apiKey, model, fast }) {
 function applyClineCliModels(text, { gatewayBaseUrl, model }) {
   const rawText = text == null ? '' : String(text)
   const obj = rawText.trim() ? JSON.parse(rawText) : { version: 1, providers: {} }
-  const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1` : null
+  const base = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1`
+    : null
   if (!base && !model) return rawText
   if (obj.version === undefined) obj.version = 1
-  const providers = obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers) ? { ...obj.providers } : {}
-  const prev = providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object' ? providers[CLINE_CLI_SLOT] : {}
+  const providers =
+    obj.providers && typeof obj.providers === 'object' && !Array.isArray(obj.providers)
+      ? { ...obj.providers }
+      : {}
+  const prev =
+    providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object'
+      ? providers[CLINE_CLI_SLOT]
+      : {}
   const prevProvider = prev.provider && typeof prev.provider === 'object' ? prev.provider : {}
-  const prevModels = prev.models && typeof prev.models === 'object' && !Array.isArray(prev.models) ? prev.models : {}
+  const prevModels =
+    prev.models && typeof prev.models === 'object' && !Array.isArray(prev.models) ? prev.models : {}
   const ref = model || prevProvider.defaultModelId || Object.keys(prevModels)[0]
   if (!ref) return rawText
-  const wantProvider = { ...prevProvider, name: 'IHUI', ...(base ? { baseUrl: base } : {}), defaultModelId: ref }
-  const wantModel = { ...(prevModels[ref] && typeof prevModels[ref] === 'object' ? prevModels[ref] : {}), id: ref, name: ref }
+  const wantProvider = {
+    ...prevProvider,
+    name: 'IHUI',
+    ...(base ? { baseUrl: base } : {}),
+    defaultModelId: ref,
+  }
+  const wantModel = {
+    ...(prevModels[ref] && typeof prevModels[ref] === 'object' ? prevModels[ref] : {}),
+    id: ref,
+    name: ref,
+  }
   if (!Array.isArray(wantModel.capabilities)) wantModel.capabilities = ['streaming', 'tools']
   providers[CLINE_CLI_SLOT] = { ...prev, provider: wantProvider, models: { [ref]: wantModel } }
   obj.providers = providers
@@ -3990,7 +4903,9 @@ function applyClineCliModels(text, { gatewayBaseUrl, model }) {
 
 function applyClineCliState(text, { gatewayBaseUrl, model }) {
   const rawText = text == null ? '' : String(text)
-  const base = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1` : null
+  const base = gatewayBaseUrl
+    ? `${stripTrailingSlash(gatewayBaseUrl).replace(/\/v1$/, '')}/v1`
+    : null
   if (!base && !model) return rawText
   if (!rawText.trim()) return rawText
   const obj = JSON.parse(rawText)
@@ -4001,7 +4916,10 @@ function applyClineCliState(text, { gatewayBaseUrl, model }) {
     obj.planModeOpenAiModelId = model
   }
   if (base) obj.openAiBaseUrl = base
-  obj.openAiHeaders = { ...(obj.openAiHeaders && typeof obj.openAiHeaders === 'object' ? obj.openAiHeaders : {}), 'User-Agent': 'cline' }
+  obj.openAiHeaders = {
+    ...(obj.openAiHeaders && typeof obj.openAiHeaders === 'object' ? obj.openAiHeaders : {}),
+    'User-Agent': 'cline',
+  }
   delete obj.actModeOpenAiModelInfo
   delete obj.planModeOpenAiModelInfo
   const out = `${JSON.stringify(obj, null, 2)}\n`
@@ -4020,16 +4938,34 @@ function applyClineCliSecrets(text, { apiKey }) {
 function parseClineCliFields(raw) {
   const box = raw.trim() ? JSON.parse(raw) : {}
   const providersDoc = box.providers && typeof box.providers === 'object' ? box.providers : {}
-  const providers = providersDoc.providers && typeof providersDoc.providers === 'object' ? providersDoc.providers : {}
-  const entry = providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object' ? providers[CLINE_CLI_SLOT] : {}
+  const providers =
+    providersDoc.providers && typeof providersDoc.providers === 'object'
+      ? providersDoc.providers
+      : {}
+  const entry =
+    providers[CLINE_CLI_SLOT] && typeof providers[CLINE_CLI_SLOT] === 'object'
+      ? providers[CLINE_CLI_SLOT]
+      : {}
   const settings = entry.settings && typeof entry.settings === 'object' ? entry.settings : {}
   const base = typeof settings.baseUrl === 'string' ? settings.baseUrl : null
   const headers = settings.headers && typeof settings.headers === 'object' ? settings.headers : {}
-  const fast = Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase() && String(headers[k]) !== '' && String(headers[k]) !== '0')
+  const fast = Object.keys(headers).some(
+    (k) =>
+      k.toLowerCase() === FAST_HEADER_NAME.toLowerCase() &&
+      String(headers[k]) !== '' &&
+      String(headers[k]) !== '0',
+  )
   const modelsDoc = box.models && typeof box.models === 'object' ? box.models : {}
-  const mModels = modelsDoc.providers && typeof modelsDoc.providers === 'object' ? modelsDoc.providers : {}
-  const mEntry = mModels[CLINE_CLI_SLOT] && typeof mModels[CLINE_CLI_SLOT] === 'object' ? mModels[CLINE_CLI_SLOT] : {}
-  const defId = mEntry.provider && typeof mEntry.provider.defaultModelId === 'string' ? mEntry.provider.defaultModelId : null
+  const mModels =
+    modelsDoc.providers && typeof modelsDoc.providers === 'object' ? modelsDoc.providers : {}
+  const mEntry =
+    mModels[CLINE_CLI_SLOT] && typeof mModels[CLINE_CLI_SLOT] === 'object'
+      ? mModels[CLINE_CLI_SLOT]
+      : {}
+  const defId =
+    mEntry.provider && typeof mEntry.provider.defaultModelId === 'string'
+      ? mEntry.provider.defaultModelId
+      : null
   return {
     model: typeof settings.model === 'string' && settings.model ? settings.model : defId,
     baseUrl: base ? base.replace(/\/v1$/, '') : null,
@@ -4064,12 +5000,25 @@ function applyPaseo(text, { model }) {
   if (!model) return rawText
   const obj = rawText.trim() ? JSON.parse(rawText) : {}
   if (!obj.agents || typeof obj.agents !== 'object' || Array.isArray(obj.agents)) obj.agents = {}
-  if (!obj.agents.providers || typeof obj.agents.providers !== 'object' || Array.isArray(obj.agents.providers)) obj.agents.providers = {}
-  if (!obj.agents.providers.claude || typeof obj.agents.providers.claude !== 'object' || Array.isArray(obj.agents.providers.claude)) obj.agents.providers.claude = {}
+  if (
+    !obj.agents.providers ||
+    typeof obj.agents.providers !== 'object' ||
+    Array.isArray(obj.agents.providers)
+  )
+    obj.agents.providers = {}
+  if (
+    !obj.agents.providers.claude ||
+    typeof obj.agents.providers.claude !== 'object' ||
+    Array.isArray(obj.agents.providers.claude)
+  )
+    obj.agents.providers.claude = {}
   const claude = obj.agents.providers.claude
-  const prev = Array.isArray(claude.additionalModels) ? claude.additionalModels.filter((e) => e && typeof e === 'object') : []
+  const prev = Array.isArray(claude.additionalModels)
+    ? claude.additionalModels.filter((e) => e && typeof e === 'object')
+    : []
   const kept = prev.filter((e) => !paseoIsOurs(e))
-  if (!kept.some((e) => e.id === model)) kept.push({ id: model, label: model, description: PASEO_MARK })
+  if (!kept.some((e) => e.id === model))
+    kept.push({ id: model, label: model, description: PASEO_MARK })
   claude.additionalModels = kept
   const out = `${JSON.stringify(obj, null, 2)}\n`
   return out === rawText ? rawText : out
@@ -4077,7 +5026,10 @@ function applyPaseo(text, { model }) {
 
 function parsePaseoFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const claude = obj?.agents?.providers?.claude && typeof obj.agents.providers.claude === 'object' ? obj.agents.providers.claude : {}
+  const claude =
+    obj?.agents?.providers?.claude && typeof obj.agents.providers.claude === 'object'
+      ? obj.agents.providers.claude
+      : {}
   const list = Array.isArray(claude.additionalModels) ? claude.additionalModels : []
   const mine = list.find((e) => paseoIsOurs(e) && typeof e.id === 'string')
   return {
@@ -4092,8 +5044,15 @@ function parsePaseoFields(raw) {
 /** Kiro Crew(2026-12-20 增,第 84 家):$KIROCREW_HOME 或 ~/.kiro/crew 下 config.json 的 agent.acp_backend / member_acp_backend;网关由其连接的 OpenCode 承载。 */
 function resolveKiroCrewPaths({ home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
-  const dirRaw = env.KIROCREW_HOME && String(env.KIROCREW_HOME).trim() ? String(env.KIROCREW_HOME).trim() : ''
-  const dir = dirRaw ? (dirRaw === '~' ? base : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\') ? join(base, dirRaw.slice(2)) : dirRaw) : join(base, '.kiro', 'crew')
+  const dirRaw =
+    env.KIROCREW_HOME && String(env.KIROCREW_HOME).trim() ? String(env.KIROCREW_HOME).trim() : ''
+  const dir = dirRaw
+    ? dirRaw === '~'
+      ? base
+      : dirRaw.startsWith('~/') || dirRaw.startsWith('~\\')
+        ? join(base, dirRaw.slice(2))
+        : dirRaw
+    : join(base, '.kiro', 'crew')
   return { config: join(dir, 'config.json'), local: join(dir, 'config.local.json') }
 }
 
@@ -4102,7 +5061,13 @@ function kiroCrewPinned({ home, env }) {
   if (!existsSync(paths.local)) return false
   try {
     const local = JSON.parse(readFileSync(paths.local, 'utf8'))
-    return Boolean(local && typeof local === 'object' && local.agent && typeof local.agent === 'object' && Object.prototype.hasOwnProperty.call(local.agent, 'acp_backend'))
+    return Boolean(
+      local &&
+      typeof local === 'object' &&
+      local.agent &&
+      typeof local.agent === 'object' &&
+      Object.prototype.hasOwnProperty.call(local.agent, 'acp_backend'),
+    )
   } catch {
     return false
   }
@@ -4121,7 +5086,8 @@ function applyKiroCrew(text, { home, env }) {
 
 function parseKiroCrewFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const backend = obj.agent && typeof obj.agent.acp_backend === 'string' ? obj.agent.acp_backend : null
+  const backend =
+    obj.agent && typeof obj.agent.acp_backend === 'string' ? obj.agent.acp_backend : null
   return {
     model: backend === 'opencode' ? 'opencode' : null,
     baseUrl: null,
@@ -4137,7 +5103,9 @@ function readCopilotAppFields(dbPath) {
   const DatabaseSync = loadNodeSqlite()
   const db = new DatabaseSync(dbPath)
   try {
-    const row = db.prepare('SELECT name, type, settings_json, account_id FROM model_providers WHERE id = ?').get('magpie')
+    const row = db
+      .prepare('SELECT name, type, settings_json, account_id FROM model_providers WHERE id = ?')
+      .get('magpie')
     if (!row) return { baseUrl: null, apiKey: null, model: null, fast: false, tiers: emptyTiers() }
     let settings = {}
     try {
@@ -4149,7 +5117,10 @@ function readCopilotAppFields(dbPath) {
     let apiKey = null
     try {
       const headers = JSON.parse(String(settings.headersJson || '{}'))
-      const authKey = headers && typeof headers === 'object' ? Object.keys(headers).find((k) => k.toLowerCase() === 'authorization') : null
+      const authKey =
+        headers && typeof headers === 'object'
+          ? Object.keys(headers).find((k) => k.toLowerCase() === 'authorization')
+          : null
       const authVal = authKey ? String(headers[authKey]) : ''
       if (/^Bearer\s+/i.test(authVal)) apiKey = authVal.replace(/^Bearer\s+/i, '')
     } catch {
@@ -4157,7 +5128,11 @@ function readCopilotAppFields(dbPath) {
     }
     let model = null
     try {
-      const m = db.prepare("SELECT model_id FROM provider_models WHERE provider_id = ? AND id LIKE 'magpie:%' ORDER BY id LIMIT 1").get('magpie')
+      const m = db
+        .prepare(
+          "SELECT model_id FROM provider_models WHERE provider_id = ? AND id LIKE 'magpie:%' ORDER BY id LIMIT 1",
+        )
+        .get('magpie')
       if (m && m.model_id) model = String(m.model_id)
     } catch {
       // 模型表缺失时不报模型
@@ -4175,17 +5150,22 @@ function readCopilotAppFields(dbPath) {
 }
 
 function applyCopilotAppDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
-  if (!existsSync(dbPath)) throw new Error('GitHub Copilot 桌面 App 尚未生成数据库(data.db 不存在):先启动一次 App 再接入')
+  if (!existsSync(dbPath))
+    throw new Error('GitHub Copilot 桌面 App 尚未生成数据库(data.db 不存在):先启动一次 App 再接入')
   const DatabaseSync = loadNodeSqlite()
   const db = new DatabaseSync(dbPath)
   try {
-    const have = db.prepare('SELECT name, type, settings_json, account_id FROM model_providers WHERE id = ?').get('magpie')
-    if (have && have.account_id != null) throw new Error('GitHub Copilot 的 magpie provider 属于某个登录账号,拒绝改写')
+    const have = db
+      .prepare('SELECT name, type, settings_json, account_id FROM model_providers WHERE id = ?')
+      .get('magpie')
+    if (have && have.account_id != null)
+      throw new Error('GitHub Copilot 的 magpie provider 属于某个登录账号,拒绝改写')
     let cur = {}
     if (have && have.settings_json) {
       try {
         const parsed = JSON.parse(String(have.settings_json))
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('settings_json 不是对象')
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+          throw new Error('settings_json 不是对象')
         cur = parsed
       } catch {
         throw new Error('GitHub Copilot 的 magpie settings_json 无法识别,拒绝改写')
@@ -4193,11 +5173,13 @@ function applyCopilotAppDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
     }
     let headers = {}
     if (cur.headersJson != null) {
-      if (typeof cur.headersJson !== 'string') throw new Error('GitHub Copilot 的 headersJson 不是字符串,拒绝改写')
+      if (typeof cur.headersJson !== 'string')
+        throw new Error('GitHub Copilot 的 headersJson 不是字符串,拒绝改写')
       if (cur.headersJson.trim()) {
         try {
           const parsed = JSON.parse(cur.headersJson)
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('headersJson 不是对象')
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+            throw new Error('headersJson 不是对象')
           headers = parsed
         } catch {
           throw new Error('GitHub Copilot 的 headersJson 无法识别,拒绝改写')
@@ -4210,37 +5192,66 @@ function applyCopilotAppDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
       if (k !== 'Authorization' && k.toLowerCase() === 'authorization') delete headers[k]
     }
     headers.Authorization = auth
-    const nextSettings = { ...cur, baseUrl, wireApi: 'completions', authKind: 'none', headersJson: JSON.stringify(headers) }
+    const nextSettings = {
+      ...cur,
+      baseUrl,
+      wireApi: 'completions',
+      authKind: 'none',
+      headersJson: JSON.stringify(headers),
+    }
     const nextSettingsText = JSON.stringify(nextSettings)
     const wantModel = model ? String(model) : null
     // 先找现有模型行,判断是否需要变更
     let rows = []
     try {
-      rows = db.prepare('SELECT id, model_id, display_name, max_prompt_tokens, max_output_tokens, supported_reasoning_efforts, supports_vision FROM provider_models WHERE provider_id = ?').all('magpie')
+      rows = db
+        .prepare(
+          'SELECT id, model_id, display_name, max_prompt_tokens, max_output_tokens, supported_reasoning_efforts, supports_vision FROM provider_models WHERE provider_id = ?',
+        )
+        .all('magpie')
     } catch {
       throw new Error('GitHub Copilot 的 provider_models 表结构无法识别,拒绝改写')
     }
-    const theirModels = new Set(rows.filter((r) => !String(r.id).startsWith('magpie:')).map((r) => String(r.model_id)))
+    const theirModels = new Set(
+      rows.filter((r) => !String(r.id).startsWith('magpie:')).map((r) => String(r.model_id)),
+    )
     const ourRows = rows.filter((r) => String(r.id).startsWith('magpie:'))
     const keepId = wantModel && !theirModels.has(wantModel) ? `magpie:${wantModel}` : null
     const stale = ourRows.filter((r) => r.id !== keepId)
     const existingKeep = keepId ? ourRows.find((r) => r.id === keepId) : null
-    const existingMatches = existingKeep && existingKeep.model_id === wantModel && existingKeep.display_name === wantModel && existingKeep.supports_vision === 0 && existingKeep.max_prompt_tokens == null && existingKeep.max_output_tokens == null && existingKeep.supported_reasoning_efforts == null
-    const settingsSame = Boolean(have) && have.type === 'custom' && String(have.settings_json) === nextSettingsText
-    if (settingsSame && stale.length === 0 && (!keepId || existingMatches)) return { changed: false }
+    const existingMatches =
+      existingKeep &&
+      existingKeep.model_id === wantModel &&
+      existingKeep.display_name === wantModel &&
+      existingKeep.supports_vision === 0 &&
+      existingKeep.max_prompt_tokens == null &&
+      existingKeep.max_output_tokens == null &&
+      existingKeep.supported_reasoning_efforts == null
+    const settingsSame =
+      Boolean(have) && have.type === 'custom' && String(have.settings_json) === nextSettingsText
+    if (settingsSame && stale.length === 0 && (!keepId || existingMatches))
+      return { changed: false }
     db.exec('BEGIN IMMEDIATE')
     try {
       if (!have) {
-        db.prepare("INSERT INTO model_providers (id, name, type, settings_json) VALUES (?, 'magpie', 'custom', ?)").run('magpie', nextSettingsText)
+        db.prepare(
+          "INSERT INTO model_providers (id, name, type, settings_json) VALUES (?, 'magpie', 'custom', ?)",
+        ).run('magpie', nextSettingsText)
       } else if (have.type !== 'custom' || String(have.settings_json) !== nextSettingsText) {
-        db.prepare("UPDATE model_providers SET type = 'custom', settings_json = ? WHERE id = ?").run(nextSettingsText, 'magpie')
+        db.prepare(
+          "UPDATE model_providers SET type = 'custom', settings_json = ? WHERE id = ?",
+        ).run(nextSettingsText, 'magpie')
       }
       for (const r of stale) db.prepare('DELETE FROM provider_models WHERE id = ?').run(r.id)
       if (keepId) {
         if (!existingKeep) {
-          db.prepare('INSERT INTO provider_models (id, provider_id, model_id, display_name, max_prompt_tokens, max_output_tokens, supported_reasoning_efforts, supports_vision) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(keepId, 'magpie', wantModel, wantModel, null, null, null, 0)
+          db.prepare(
+            'INSERT INTO provider_models (id, provider_id, model_id, display_name, max_prompt_tokens, max_output_tokens, supported_reasoning_efforts, supports_vision) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          ).run(keepId, 'magpie', wantModel, wantModel, null, null, null, 0)
         } else if (!existingMatches) {
-          db.prepare('UPDATE provider_models SET model_id = ?, display_name = ?, max_prompt_tokens = ?, max_output_tokens = ?, supported_reasoning_efforts = ?, supports_vision = ? WHERE id = ?').run(wantModel, wantModel, null, null, null, 0, keepId)
+          db.prepare(
+            'UPDATE provider_models SET model_id = ?, display_name = ?, max_prompt_tokens = ?, max_output_tokens = ?, supported_reasoning_efforts = ?, supports_vision = ? WHERE id = ?',
+          ).run(wantModel, wantModel, null, null, null, 0, keepId)
         }
       }
       db.exec('COMMIT')
@@ -4265,7 +5276,8 @@ function resolveWoxDbPath({ home, env = process.env } = {}) {
   let data = join(dir, 'wox-user')
   try {
     let loc = readFileSync(join(dir, '.userdata.location'), 'utf8').replace(/[\r\n]/g, '')
-    if (loc.startsWith('~') && (loc.length === 1 || loc[1] === '/' || loc[1] === '\\')) loc = join(base, loc.slice(1))
+    if (loc.startsWith('~') && (loc.length === 1 || loc[1] === '/' || loc[1] === '\\'))
+      loc = join(base, loc.slice(1))
     if (loc && !loc.startsWith('~') && isAbsolute(loc)) data = loc
   } catch {
     // 无 .userdata.location 时用默认 wox-user 目录
@@ -4357,9 +5369,14 @@ function runDefaults(env, binKey, args) {
     }
   }
   try {
-    const res = spawnSync(cmd, fullArgs, { encoding: 'utf8', windowsHide: true, env: { ...process.env, ...env } })
+    const res = spawnSync(cmd, fullArgs, {
+      encoding: 'utf8',
+      windowsHide: true,
+      env: { ...process.env, ...env },
+    })
     if (res.error) return { ok: false, error: res.error.message }
-    if (res.status !== 0) return { ok: false, error: (res.stderr || res.stdout || `exit ${res.status}`).trim() }
+    if (res.status !== 0)
+      return { ok: false, error: (res.stderr || res.stdout || `exit ${res.status}`).trim() }
     return { ok: true, stdout: res.stdout || '' }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
@@ -4370,7 +5387,9 @@ function defaultsReadData(env, binKey, domain, key) {
   if (process.platform !== 'darwin' && !env[binKey]) return null
   const exported = runDefaults(env, binKey, ['export', domain, '-'])
   if (!exported.ok) return null
-  const re = new RegExp(`<key>${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</key>\\s*<data>([^<]*)</data>`)
+  const re = new RegExp(
+    `<key>${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</key>\\s*<data>([^<]*)</data>`,
+  )
   const m = re.exec(exported.stdout)
   if (!m) return null
   const b64 = (m[1] || '').replace(/\s+/g, '')
@@ -4406,7 +5425,11 @@ function readPopAgentDoc(env) {
 
 function popAgentFindOurs(doc) {
   if (!doc || !Array.isArray(doc.instances)) return null
-  return doc.instances.find((x) => x && typeof x === 'object' && (x.id === POPAGENT_ID || x.displayName === 'IHUI')) || null
+  return (
+    doc.instances.find(
+      (x) => x && typeof x === 'object' && (x.id === POPAGENT_ID || x.displayName === 'IHUI'),
+    ) || null
+  )
 }
 
 function readPopAgentFields(env) {
@@ -4417,7 +5440,10 @@ function readPopAgentFields(env) {
   return {
     baseUrl: typeof ours.baseURL === 'string' ? ours.baseURL : null,
     apiKey: null,
-    model: Array.isArray(ours.modelIDs) && typeof ours.modelIDs[0] === 'string' ? ours.modelIDs[0] : null,
+    model:
+      Array.isArray(ours.modelIDs) && typeof ours.modelIDs[0] === 'string'
+        ? ours.modelIDs[0]
+        : null,
     fast: false,
     tiers: emptyTiers(),
   }
@@ -4429,11 +5455,22 @@ function applyPopAgent(opts) {
   const path = resolveConfigPath('popagent', { home: base, env })
   const before = readAgentState('popagent', { home: base, env })
   const result = {
-    agent: 'popagent', label: AGENT_LABELS.popagent, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'popagent',
+    label: AGENT_LABELS.popagent,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('PopAgent 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'PopAgent 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   if (process.platform !== 'darwin' && !env.POPAGENT_DEFAULTS_BIN) {
     result.notes.push('PopAgent 仅支持 macOS(系统偏好域 ai.popagent.app),当前系统未写入')
     return result
@@ -4448,7 +5485,9 @@ function applyPopAgent(opts) {
     if (!targetModel) throw new Error('缺少模型')
     const baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     const doc = readPopAgentDoc(env) || { instances: [], version: 1 }
-    const idx = doc.instances.findIndex((x) => x && typeof x === 'object' && (x.id === POPAGENT_ID || x.displayName === 'IHUI'))
+    const idx = doc.instances.findIndex(
+      (x) => x && typeof x === 'object' && (x.id === POPAGENT_ID || x.displayName === 'IHUI'),
+    )
     const prev = idx >= 0 ? doc.instances[idx] : null
     const now = Math.floor((Date.now() - 978307200000) / 1000)
     const entry = {
@@ -4459,7 +5498,8 @@ function applyPopAgent(opts) {
       baseURL: baseUrl,
       authKind: 'apiKey',
       modelIDs: [targetModel],
-      modelAliases: prev?.modelAliases && typeof prev.modelAliases === 'object' ? prev.modelAliases : {},
+      modelAliases:
+        prev?.modelAliases && typeof prev.modelAliases === 'object' ? prev.modelAliases : {},
       supportsThinking: Boolean(prev?.supportsThinking),
       thinkingSupport: prev?.thinkingSupport || 'automatic',
       imageSupport: prev?.imageSupport || 'automatic',
@@ -4470,7 +5510,12 @@ function applyPopAgent(opts) {
     else doc.instances.push(entry)
     if (!doc.version) doc.version = 1
     const nextDoc = JSON.stringify(doc)
-    const prevRaw = defaultsReadData(env, 'POPAGENT_DEFAULTS_BIN', POPAGENT_DOMAIN, POPAGENT_DOC_KEY)
+    const prevRaw = defaultsReadData(
+      env,
+      'POPAGENT_DEFAULTS_BIN',
+      POPAGENT_DOMAIN,
+      POPAGENT_DOC_KEY,
+    )
     let same = false
     if (prevRaw != null) {
       try {
@@ -4486,13 +5531,23 @@ function applyPopAgent(opts) {
     }
     result.changed = true
     if (opts.dryRun) {
-      result.notes.push('[dry-run] 将写 PopAgent 偏好域 ai.popagent.app 的 providerSettings.document')
+      result.notes.push(
+        '[dry-run] 将写 PopAgent 偏好域 ai.popagent.app 的 providerSettings.document',
+      )
       return result
     }
-    const wrote = defaultsWriteData(env, 'POPAGENT_DEFAULTS_BIN', POPAGENT_DOMAIN, POPAGENT_DOC_KEY, nextDoc)
+    const wrote = defaultsWriteData(
+      env,
+      'POPAGENT_DEFAULTS_BIN',
+      POPAGENT_DOMAIN,
+      POPAGENT_DOC_KEY,
+      nextDoc,
+    )
     if (!wrote.ok) throw new Error(`写入 PopAgent 偏好失败: ${wrote.error || ''}`)
     result.after = readAgentState('popagent', { home: base, env })
-    result.notes.push('PopAgent:已写默认偏好域的 providerSettings.document(displayName=IHUI,authKind=apiKey);请在 PopAgent 里为该提供方填一次网关 Key(存系统钥匙串),并完全退出后重开 PopAgent')
+    result.notes.push(
+      'PopAgent:已写默认偏好域的 providerSettings.document(displayName=IHUI,authKind=apiKey);请在 PopAgent 里为该提供方填一次网关 Key(存系统钥匙串),并完全退出后重开 PopAgent',
+    )
     if (!apiKey) result.notes.push('未提供 Key:PopAgent 的 Key 存在系统钥匙串,请在应用内填写')
     return result
   } catch (e) {
@@ -4522,7 +5577,10 @@ function readTinycastList(env) {
 
 function tinycastFindOurs(list) {
   if (!Array.isArray(list)) return null
-  return list.find((x) => x && typeof x === 'object' && (x.id === TINYCAST_ID || x.name === 'IHUI')) || null
+  return (
+    list.find((x) => x && typeof x === 'object' && (x.id === TINYCAST_ID || x.name === 'IHUI')) ||
+    null
+  )
 }
 
 function readTinycastFields(env) {
@@ -4545,11 +5603,22 @@ function applyTinycast(opts) {
   const path = resolveConfigPath('tinycast', { home: base, env })
   const before = readAgentState('tinycast', { home: base, env })
   const result = {
-    agent: 'tinycast', label: AGENT_LABELS.tinycast, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'tinycast',
+    label: AGENT_LABELS.tinycast,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Tinycast 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Tinycast 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   if (process.platform !== 'darwin' && !env.TINYCAST_DEFAULTS_BIN) {
     result.notes.push('Tinycast 仅支持 macOS(系统偏好域 com.abueammar.tinycast),当前系统未写入')
     return result
@@ -4564,7 +5633,9 @@ function applyTinycast(opts) {
     if (!targetModel) throw new Error('缺少模型')
     const baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     const list = readTinycastList(env) || []
-    const idx = list.findIndex((x) => x && typeof x === 'object' && (x.id === TINYCAST_ID || x.name === 'IHUI'))
+    const idx = list.findIndex(
+      (x) => x && typeof x === 'object' && (x.id === TINYCAST_ID || x.name === 'IHUI'),
+    )
     const prev = idx >= 0 ? list[idx] : null
     const entry = {
       ...(prev || {}),
@@ -4574,7 +5645,10 @@ function applyTinycast(opts) {
       baseURL: baseUrl,
       models: [targetModel],
       visionModels: Array.isArray(prev?.visionModels) ? prev.visionModels : [],
-      reasoningOptions: prev?.reasoningOptions && typeof prev.reasoningOptions === 'object' ? prev.reasoningOptions : {},
+      reasoningOptions:
+        prev?.reasoningOptions && typeof prev.reasoningOptions === 'object'
+          ? prev.reasoningOptions
+          : {},
     }
     const nextList = list.slice()
     if (idx >= 0) nextList[idx] = entry
@@ -4599,10 +5673,18 @@ function applyTinycast(opts) {
       result.notes.push('[dry-run] 将写 Tinycast 偏好域 com.abueammar.tinycast 的 aiConnections')
       return result
     }
-    const wrote = defaultsWriteData(env, 'TINYCAST_DEFAULTS_BIN', TINYCAST_DOMAIN, TINYCAST_KEY, nextDoc)
+    const wrote = defaultsWriteData(
+      env,
+      'TINYCAST_DEFAULTS_BIN',
+      TINYCAST_DOMAIN,
+      TINYCAST_KEY,
+      nextDoc,
+    )
     if (!wrote.ok) throw new Error(`写入 Tinycast 偏好失败: ${wrote.error || ''}`)
     result.after = readAgentState('tinycast', { home: base, env })
-    result.notes.push('Tinycast:已写偏好域的 aiConnections(name=IHUI,provider=openAICompatible);请在 Tinycast 设置里为该连接填一次网关 Key(存系统钥匙串),并重启 Tinycast 或重开 Settings 使其重读')
+    result.notes.push(
+      'Tinycast:已写偏好域的 aiConnections(name=IHUI,provider=openAICompatible);请在 Tinycast 设置里为该连接填一次网关 Key(存系统钥匙串),并重启 Tinycast 或重开 Settings 使其重读',
+    )
     if (!apiKey) result.notes.push('未提供 Key:Tinycast 的 Key 存在系统钥匙串,请在应用内填写')
     return result
   } catch (e) {
@@ -4620,7 +5702,9 @@ function applyTinycast(opts) {
  * 自定义模型 openai/provider_type endpoint=<网关根>/v1,默认 profile 的 model 指向它。未运行时返回提示不报错。 */
 function shelleySocketPaths(home, env) {
   if (env.SHELLEY_SOCKET) return [String(env.SHELLEY_SOCKET)]
-  const dir = env.XDG_CONFIG_HOME ? join(String(env.XDG_CONFIG_HOME), 'shelley') : join(home, '.config', 'shelley')
+  const dir = env.XDG_CONFIG_HOME
+    ? join(String(env.XDG_CONFIG_HOME), 'shelley')
+    : join(home, '.config', 'shelley')
   const out = [join(dir, 'shelley.sock')]
   for (let i = 2; i <= 5; i += 1) out.push(join(dir, `shelley-${i}.sock`))
   return out
@@ -4654,12 +5738,19 @@ function readShelleyFields(home, env) {
     const profiles = shelleyCall(home, env, 'GET', '/api/profiles')
     if (profiles.ok && Array.isArray(profiles.data)) {
       const def = profiles.data.find((p) => p && p.default === true)
-      if (def && def.model === ours.model_id) model = typeof ours.model_name === 'string' ? ours.model_name : null
+      if (def && def.model === ours.model_id)
+        model = typeof ours.model_name === 'string' ? ours.model_name : null
     }
   } catch {
     /* 读 profile 失败只少 model 字段 */
   }
-  return { baseUrl: typeof ours.endpoint === 'string' ? ours.endpoint : null, apiKey: null, model, fast: false, tiers: emptyTiers() }
+  return {
+    baseUrl: typeof ours.endpoint === 'string' ? ours.endpoint : null,
+    apiKey: null,
+    model,
+    fast: false,
+    tiers: emptyTiers(),
+  }
 }
 
 function applyShelley(opts) {
@@ -4668,11 +5759,22 @@ function applyShelley(opts) {
   const path = resolveConfigPath('shelley', { home: base, env })
   const before = readAgentState('shelley', { home: base, env })
   const result = {
-    agent: 'shelley', label: AGENT_LABELS.shelley, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'shelley',
+    label: AGENT_LABELS.shelley,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Shelley 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Shelley 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     let targetModel = opts.model
@@ -4691,20 +5793,35 @@ function applyShelley(opts) {
       result.notes.push('Shelley 未响应或 socket 残留:先启动 Shelley(shelley serve)再接入')
       return result
     }
-    const body = { display_name: 'IHUI', provider_type: 'openai', endpoint: baseUrl, api_key: apiKey, model_name: targetModel }
+    const body = {
+      display_name: 'IHUI',
+      provider_type: 'openai',
+      endpoint: baseUrl,
+      api_key: apiKey,
+      model_name: targetModel,
+    }
     let ours = shelleyFindOurs(listed.data)
     let changed = false
     let id = ours?.model_id || ''
     if (ours) {
       const same =
-        ours.provider_type === 'openai' && ours.endpoint === baseUrl && ours.model_name === targetModel && ours.has_api_key !== false
+        ours.provider_type === 'openai' &&
+        ours.endpoint === baseUrl &&
+        ours.model_name === targetModel &&
+        ours.has_api_key !== false
       if (!same) {
         if (opts.dryRun) {
           result.changed = true
           result.notes.push('[dry-run] 将更新 Shelley 自定义模型 IHUI 并设为默认 profile 模型')
           return result
         }
-        const updated = shelleyCall(base, env, 'PUT', `/api/custom-models/${encodeURIComponent(id)}`, body)
+        const updated = shelleyCall(
+          base,
+          env,
+          'PUT',
+          `/api/custom-models/${encodeURIComponent(id)}`,
+          body,
+        )
         if (!updated.ok) throw new Error('更新自定义模型失败')
         changed = true
       }
@@ -4730,7 +5847,13 @@ function applyShelley(opts) {
         result.notes.push('[dry-run] 将把 Shelley 默认 profile 的 model 指向 IHUI 模型')
         return result
       }
-      const put = shelleyCall(base, env, 'PUT', `/api/profiles/${encodeURIComponent(String(def.name || 'default'))}`, { ...def, model: id })
+      const put = shelleyCall(
+        base,
+        env,
+        'PUT',
+        `/api/profiles/${encodeURIComponent(String(def.name || 'default'))}`,
+        { ...def, model: id },
+      )
       if (!put.ok) throw new Error('更新默认 profile 失败')
       changed = true
     }
@@ -4740,7 +5863,9 @@ function applyShelley(opts) {
       return result
     }
     result.after = readAgentState('shelley', { home: base, env })
-    result.notes.push('Shelley:已通过本地 socket API 写入自定义模型 IHUI 并设为默认 profile 模型;新会话生效')
+    result.notes.push(
+      'Shelley:已通过本地 socket API 写入自定义模型 IHUI 并设为默认 profile 模型;新会话生效',
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -4770,7 +5895,15 @@ function asideAccountId(home, env) {
   try {
     const obj = JSON.parse(readFileSync(file, 'utf8'))
     const raw = obj && obj.currentAccountId
-    const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? '').trim().replace(/^u/i, ''), 10)
+    const n =
+      typeof raw === 'number'
+        ? raw
+        : Number.parseInt(
+            String(raw ?? '')
+              .trim()
+              .replace(/^u/i, ''),
+            10,
+          )
     return Number.isInteger(n) && n >= 0 ? n : 0
   } catch {
     return 0
@@ -4792,10 +5925,19 @@ function readAsideFields(home, env) {
   try {
     const rawModels = readIfExists(p.models).trim()
     const obj = rawModels ? JSON.parse(rawModels) : {}
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : null
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : null
     if (entry) {
-      baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : typeof entry.baseURL === 'string' ? entry.baseURL : null
-      const first = Array.isArray(entry.models) && entry.models[0] && typeof entry.models[0] === 'object' ? entry.models[0] : null
+      baseUrl =
+        typeof entry.baseUrl === 'string'
+          ? entry.baseUrl
+          : typeof entry.baseURL === 'string'
+            ? entry.baseURL
+            : null
+      const first =
+        Array.isArray(entry.models) && entry.models[0] && typeof entry.models[0] === 'object'
+          ? entry.models[0]
+          : null
       modelFromProvider = first && typeof first.id === 'string' ? first.id : null
     }
   } catch {
@@ -4805,7 +5947,13 @@ function readAsideFields(home, env) {
     const rawSettings = readIfExists(p.settings).trim()
     const settings = rawSettings ? JSON.parse(rawSettings) : {}
     const def = settings?.defaultModel
-    if (def && typeof def === 'object' && def.provider === 'ihui' && typeof def.modelId === 'string') model = def.modelId
+    if (
+      def &&
+      typeof def === 'object' &&
+      def.provider === 'ihui' &&
+      typeof def.modelId === 'string'
+    )
+      model = def.modelId
   } catch {
     /* 损坏的 settings.json 保持 null 字段 */
   }
@@ -4819,11 +5967,22 @@ function applyAside(opts) {
   const p = asidePaths(base, env)
   const before = readAgentState('aside', { home: base, env })
   const result = {
-    agent: 'aside', label: AGENT_LABELS.aside, path: p.models, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'aside',
+    label: AGENT_LABELS.aside,
+    path: p.models,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Aside 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Aside 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     let targetModel = opts.model
@@ -4836,9 +5995,12 @@ function applyAside(opts) {
     const rawModels = readIfExists(p.models)
     const modelsObj = rawModels.trim() ? JSON.parse(rawModels) : {}
     const prevEntry =
-      modelsObj?.providers?.ihui && typeof modelsObj.providers.ihui === 'object' ? modelsObj.providers.ihui : {}
+      modelsObj?.providers?.ihui && typeof modelsObj.providers.ihui === 'object'
+        ? modelsObj.providers.ihui
+        : {}
     const prevModels = Array.isArray(prevEntry.models) ? prevEntry.models : []
-    const prevModelEntry = prevModels.find((m) => m && typeof m === 'object' && m.id === targetModel) || {}
+    const prevModelEntry =
+      prevModels.find((m) => m && typeof m === 'object' && m.id === targetModel) || {}
     const entry = {
       ...prevEntry,
       api: 'openai-completions',
@@ -4853,15 +6015,24 @@ function applyAside(opts) {
       prevModels.length === 1 &&
       prevModels[0]?.id === targetModel &&
       prevModels[0]?.name === entry.models[0].name
-    const nextModels = sameProvider ? rawModels : setJsonPath(rawModels, ['providers', 'ihui'], entry)
+    const nextModels = sameProvider
+      ? rawModels
+      : setJsonPath(rawModels, ['providers', 'ihui'], entry)
     const rawSettings = readIfExists(p.settings)
     const settingsObj = rawSettings.trim() ? JSON.parse(rawSettings) : {}
-    const prevDefault = settingsObj?.defaultModel && typeof settingsObj.defaultModel === 'object' ? settingsObj.defaultModel : null
+    const prevDefault =
+      settingsObj?.defaultModel && typeof settingsObj.defaultModel === 'object'
+        ? settingsObj.defaultModel
+        : null
     const nextDefault = { ...(prevDefault || {}), provider: 'ihui', modelId: targetModel }
     const sameDefault =
-      prevDefault && prevDefault.provider === 'ihui' && prevDefault.modelId === targetModel &&
+      prevDefault &&
+      prevDefault.provider === 'ihui' &&
+      prevDefault.modelId === targetModel &&
       Object.keys(nextDefault).every((k) => prevDefault[k] === nextDefault[k])
-    const nextSettings = sameDefault ? rawSettings : setJsonPath(rawSettings, ['defaultModel'], nextDefault)
+    const nextSettings = sameDefault
+      ? rawSettings
+      : setJsonPath(rawSettings, ['defaultModel'], nextDefault)
     const changed = nextModels !== rawModels || nextSettings !== rawSettings
     if (!changed) {
       result.notes.push('Aside:已指向网关,无需改动')
@@ -4869,7 +6040,9 @@ function applyAside(opts) {
     }
     result.changed = true
     if (opts.dryRun) {
-      result.notes.push(`[dry-run] 将写 ${p.models} 的 providers.ihui 与 ${p.settings} 的 defaultModel`)
+      result.notes.push(
+        `[dry-run] 将写 ${p.models} 的 providers.ihui 与 ${p.settings} 的 defaultModel`,
+      )
       return result
     }
     if (existsSync(p.models)) result.backupPath = backupFile(p.models, 'aside', base)
@@ -4877,7 +6050,9 @@ function applyAside(opts) {
     if (nextModels !== rawModels) atomicWrite(p.models, nextModels)
     if (nextSettings !== rawSettings) atomicWrite(p.settings, nextSettings)
     result.after = readAgentState('aside', { home: base, env })
-    result.notes.push('Aside:已写当前账户的 models.json(providers.ihui)与 settings.json(defaultModel);若 Aside 正在运行请重启或重开该账户')
+    result.notes.push(
+      'Aside:已写当前账户的 models.json(providers.ihui)与 settings.json(defaultModel);若 Aside 正在运行请重启或重开该账户',
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -4898,8 +6073,10 @@ function resolveDshDesktopHome(home, env) {
     const v = String(env.DSH_DESKTOP_HOME)
     return isAbsolute(v) ? v : join(home, v)
   }
-  if (process.platform === 'win32') return join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'dsh-desktop', 'harness')
-  if (process.platform === 'darwin') return join(home, 'Library', 'Application Support', 'dsh-desktop', 'harness')
+  if (process.platform === 'win32')
+    return join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'dsh-desktop', 'harness')
+  if (process.platform === 'darwin')
+    return join(home, 'Library', 'Application Support', 'dsh-desktop', 'harness')
   return join(env.XDG_CONFIG_HOME || join(home, '.config'), 'dsh-desktop', 'harness')
 }
 
@@ -5092,7 +6269,13 @@ function dshMergePiItem(lines, model, baseUrl) {
 
 function dshDefaultItemLines(model, previousLines = []) {
   const efforts = previousLines.filter((l) => /^\s+effort:\s*/.test(l))
-  return ['- id: agent-default-model', '  config:', '    provider: ihui', `    model: ${JSON.stringify(model)}`, ...efforts]
+  return [
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: ihui',
+    `    model: ${JSON.stringify(model)}`,
+    ...efforts,
+  ]
 }
 
 function dshParsePatch(raw) {
@@ -5155,16 +6338,28 @@ function dshParsePatch(raw) {
 }
 
 function dshModernPaths(home, env, agentId) {
-  const dir = agentId === 'dsh-desktop' ? resolveDshDesktopHome(home, env) : resolveDsbotHome(home, env)
+  const dir =
+    agentId === 'dsh-desktop' ? resolveDshDesktopHome(home, env) : resolveDsbotHome(home, env)
   const profile = agentId === 'dsh-desktop' ? 'desktop' : 'ds-bot'
-  return { dir, patch: join(dir, 'profiles', profile, 'cordis.patch.yml'), envFile: join(dir, '.env'), creds: join(dir, '.credentials.yaml') }
+  return {
+    dir,
+    patch: join(dir, 'profiles', profile, 'cordis.patch.yml'),
+    envFile: join(dir, '.env'),
+    creds: join(dir, '.credentials.yaml'),
+  }
 }
 
 function readDshModernFields(home, env, agentId) {
   const p = dshModernPaths(home, env, agentId)
   if (!existsSync(p.patch)) return null
   const parsed = dshParsePatch(readFileSync(p.patch, 'utf8'))
-  return { baseUrl: parsed.baseUrl, apiKey: null, model: parsed.model, fast: false, tiers: emptyTiers() }
+  return {
+    baseUrl: parsed.baseUrl,
+    apiKey: null,
+    model: parsed.model,
+    fast: false,
+    tiers: emptyTiers(),
+  }
 }
 
 function setDshCredentialRef(raw, key, value) {
@@ -5215,11 +6410,22 @@ function applyDshModern(opts, agentId) {
   const paths = dshModernPaths(base, env, agentId)
   const before = readAgentState(agentId, { home: base, env })
   const result = {
-    agent: agentId, label: AGENT_LABELS[agentId], path: paths.patch, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: agentId,
+    label: AGENT_LABELS[agentId],
+    path: paths.patch,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push(`${AGENT_LABELS[agentId]} 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`)
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      `${AGENT_LABELS[agentId]} 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`,
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     let targetModel = opts.model
@@ -5249,7 +6455,9 @@ function applyDshModern(opts, agentId) {
     }
     result.changed = true
     if (opts.dryRun) {
-      result.notes.push(`[dry-run] 将写 ${paths.patch} 的 llm-pi-ai/agent-default-model 与 .env/.credentials.yaml`)
+      result.notes.push(
+        `[dry-run] 将写 ${paths.patch} 的 llm-pi-ai/agent-default-model 与 .env/.credentials.yaml`,
+      )
       return result
     }
     if (existsSync(paths.patch)) result.backupPath = backupFile(paths.patch, agentId, base)
@@ -5257,7 +6465,9 @@ function applyDshModern(opts, agentId) {
     if (nextEnv !== rawEnv) atomicWrite(paths.envFile, nextEnv)
     if (nextCreds !== rawCreds) atomicWrite(paths.creds, nextCreds)
     result.after = readAgentState(agentId, { home: base, env })
-    result.notes.push(`${AGENT_LABELS[agentId]}:已写 profiles 补丁的 llm-pi-ai 网关路由与 agent-default-model,Key 同时写入 .env 与 .credentials.yaml;重启应用生效`)
+    result.notes.push(
+      `${AGENT_LABELS[agentId]}:已写 profiles 补丁的 llm-pi-ai 网关路由与 agent-default-model,Key 同时写入 .env 与 .credentials.yaml;重启应用生效`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5277,7 +6487,8 @@ function resolveAvibeHome(home, env) {
     return isAbsolute(v) ? v : join(home, v)
   }
   const modern = join(home, '.avibe')
-  if (!existsSync(modern) && existsSync(join(home, '.vibe_remote'))) return join(home, '.vibe_remote')
+  if (!existsSync(modern) && existsSync(join(home, '.vibe_remote')))
+    return join(home, '.vibe_remote')
   return modern
 }
 
@@ -5286,7 +6497,8 @@ function avibeSources(dataDir) {
   if (!existsSync(file)) return []
   try {
     const obj = JSON.parse(readFileSync(file, 'utf8'))
-    const list = obj && obj.model_hub && Array.isArray(obj.model_hub.sources) ? obj.model_hub.sources : []
+    const list =
+      obj && obj.model_hub && Array.isArray(obj.model_hub.sources) ? obj.model_hub.sources : []
     return list.filter((s) => s && typeof s === 'object')
   } catch {
     return []
@@ -5297,7 +6509,11 @@ function avibeFindOurs(sources, gatewayBaseUrl) {
   const want = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : ''
   return (
     sources.find((s) => s.id === 'ihui' || s.display_name === 'IHUI') ||
-    (want ? sources.find((s) => s.vendor === 'custom' && String(s.base_url || '').replace(/\/+$/, '') === want) : null) ||
+    (want
+      ? sources.find(
+          (s) => s.vendor === 'custom' && String(s.base_url || '').replace(/\/+$/, '') === want,
+        )
+      : null) ||
     null
   )
 }
@@ -5309,7 +6525,10 @@ function avibeEndpoint(dataDir) {
     const obj = JSON.parse(readFileSync(file, 'utf8'))
     const port = Number(obj.port)
     if (!Number.isInteger(port) || port <= 0 || port > 65535) return null
-    return { base: `http://127.0.0.1:${port}`, token: typeof obj.bearer_token === 'string' ? obj.bearer_token : '' }
+    return {
+      base: `http://127.0.0.1:${port}`,
+      token: typeof obj.bearer_token === 'string' ? obj.bearer_token : '',
+    }
   } catch {
     return null
   }
@@ -5319,7 +6538,13 @@ function readAvibeFields(home, env) {
   const dir = resolveAvibeHome(home, env)
   const src = avibeFindOurs(avibeSources(dir), gatewayBaseUrlFromEnv(env))
   if (!src) return null
-  return { baseUrl: src.base_url || null, apiKey: null, model: null, fast: false, tiers: emptyTiers() }
+  return {
+    baseUrl: src.base_url || null,
+    apiKey: null,
+    model: null,
+    fast: false,
+    tiers: emptyTiers(),
+  }
 }
 
 function gatewayBaseUrlFromEnv() {
@@ -5333,11 +6558,22 @@ function applyAvibe(opts) {
   const path = join(dir, 'config', 'config.json')
   const before = readAgentState('avibe', { home: base, env })
   const result = {
-    agent: 'avibe', label: AGENT_LABELS.avibe, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'avibe',
+    label: AGENT_LABELS.avibe,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Avibe 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Avibe 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     const baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
@@ -5356,7 +6592,9 @@ function applyAvibe(opts) {
           result.notes.push('Avibe:IHUI source 已指向网关,已请求 Avibe 刷新模型列表,无需改动')
           return result
         }
-        result.notes.push(`Avibe:IHUI source 已指向网关,无需改动(刷新模型列表失败: ${refreshed.error || 'Avibe 未响应'})`)
+        result.notes.push(
+          `Avibe:IHUI source 已指向网关,无需改动(刷新模型列表失败: ${refreshed.error || 'Avibe 未响应'})`,
+        )
         return result
       }
       result.notes.push('Avibe:IHUI source 已指向网关,无需改动')
@@ -5364,7 +6602,9 @@ function applyAvibe(opts) {
     }
     const endpoint = avibeEndpoint(dir)
     if (!endpoint) {
-      result.notes.push('Avibe 未运行或 runtime/control-ipc/endpoint.json 不可用:先启动 Avibe(vibe start)再接入')
+      result.notes.push(
+        'Avibe 未运行或 runtime/control-ipc/endpoint.json 不可用:先启动 Avibe(vibe start)再接入',
+      )
       return result
     }
     if (opts.dryRun) {
@@ -5386,8 +6626,15 @@ function applyAvibe(opts) {
         operation: 'create_source',
         payload: {
           source: {
-            kind: 'api_key', vendor: 'custom', display_name: 'IHUI', base_url: baseUrl, key: apiKey,
-            protocol: 'openai_chat', supply_channel: 'hub', billing: 'metered', save_unverified: true,
+            kind: 'api_key',
+            vendor: 'custom',
+            display_name: 'IHUI',
+            base_url: baseUrl,
+            key: apiKey,
+            protocol: 'openai_chat',
+            supply_channel: 'hub',
+            billing: 'metered',
+            save_unverified: true,
           },
         },
       },
@@ -5395,7 +6642,9 @@ function applyAvibe(opts) {
     if (!made.ok) throw new Error(`新增 source 失败: ${made.error || ''}`)
     result.changed = true
     result.after = opts.dryRun ? before : readAgentState('avibe', { home: base, env })
-    result.notes.push(`Avibe:已通过本地 IPC 新增 source(vendor=custom, base_url=${baseUrl});Avibe 会自动列出网关模型`)
+    result.notes.push(
+      `Avibe:已通过本地 IPC 新增 source(vendor=custom, base_url=${baseUrl});Avibe 会自动列出网关模型`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5409,7 +6658,10 @@ function applyAvibe(opts) {
 
 /** Kun(2026-12-20 增,第 105 家):数据目录 $KUN_DATA_DIR 或 ~/.kun/data;运行时经 runtime.json 的 baseUrl+runtimeToken 调 admin API,不运行时只读 model-connections.v2.json。 */
 function resolveKunDataDir(home, env) {
-  if (env.KUN_DATA_DIR) return isAbsolute(String(env.KUN_DATA_DIR)) ? String(env.KUN_DATA_DIR) : join(home, String(env.KUN_DATA_DIR))
+  if (env.KUN_DATA_DIR)
+    return isAbsolute(String(env.KUN_DATA_DIR))
+      ? String(env.KUN_DATA_DIR)
+      : join(home, String(env.KUN_DATA_DIR))
   return join(home, '.kun', 'data')
 }
 
@@ -5433,7 +6685,10 @@ function kunRegistryState(dataDir) {
   try {
     const doc = JSON.parse(readFileSync(file, 'utf8'))
     const profiles = doc && doc.profiles && typeof doc.profiles === 'object' ? doc.profiles : {}
-    const providers = Object.entries(profiles).map(([id, p]) => ({ ...(p && typeof p === 'object' ? p : {}), id: p.id || id }))
+    const providers = Object.entries(profiles).map(([id, p]) => ({
+      ...(p && typeof p === 'object' ? p : {}),
+      id: p.id || id,
+    }))
     return {
       revision: Number(doc.revision) || 0,
       providers,
@@ -5448,7 +6703,15 @@ function kunRegistryState(dataDir) {
 function kunFindOurs(state, gatewayBaseUrl) {
   const want = gatewayBaseUrl ? `${stripTrailingSlash(gatewayBaseUrl)}/v1` : ''
   const providers = Array.isArray(state.providers) ? state.providers : []
-  return providers.find((p) => p && (p.id === 'ihui' || p.id === 'magpie' || (want && (p.baseUrl === want || p.baseURL === want)))) || null
+  return (
+    providers.find(
+      (p) =>
+        p &&
+        (p.id === 'ihui' ||
+          p.id === 'magpie' ||
+          (want && (p.baseUrl === want || p.baseURL === want))),
+    ) || null
+  )
 }
 
 function readKunFields(home, env) {
@@ -5473,21 +6736,37 @@ function applyKun(opts) {
   const path = resolveConfigPath('kun', { home: base, env })
   const before = readAgentState('kun', { home: base, env })
   const result = {
-    agent: 'kun', label: AGENT_LABELS.kun, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'kun',
+    label: AGENT_LABELS.kun,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Kun 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Kun 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     if (!model) throw new Error('缺少模型:Kun 需要指定模型')
     const rt = kunRuntime(dir)
     if (!rt) {
-      result.notes.push('Kun 未运行或 runtime.json 不指向本机回环地址:先打开 Kun 再接入(连接只能由运行时 admin API 写入)')
+      result.notes.push(
+        'Kun 未运行或 runtime.json 不指向本机回环地址:先打开 Kun 再接入(连接只能由运行时 admin API 写入)',
+      )
       return result
     }
     const authHeaders = rt.token ? { Authorization: `Bearer ${rt.token}` } : {}
-    const snapRes = httpJsonSync('GET', `${rt.base}/v1/model-connections`, { headers: authHeaders, timeoutSec: 1 })
+    const snapRes = httpJsonSync('GET', `${rt.base}/v1/model-connections`, {
+      headers: authHeaders,
+      timeoutSec: 1,
+    })
     if (!snapRes.ok || !snapRes.data) {
       result.notes.push('Kun 运行时无响应:先打开 Kun 再接入')
       return result
@@ -5496,8 +6775,13 @@ function applyKun(opts) {
     const p = kunFindOurs(snap, gatewayBaseUrl)
     const baseUrl = `${stripTrailingSlash(gatewayBaseUrl)}/v1`
     const already =
-      p && (p.baseUrl || p.baseURL) === baseUrl && p.selectedModel === model && Array.isArray(p.models) && p.models.includes(model) &&
-      snap.defaultProviderId === p.id && snap.defaultModel === model
+      p &&
+      (p.baseUrl || p.baseURL) === baseUrl &&
+      p.selectedModel === model &&
+      Array.isArray(p.models) &&
+      p.models.includes(model) &&
+      snap.defaultProviderId === p.id &&
+      snap.defaultModel === model
     if (already) {
       result.notes.push('Kun:IHUI 连接已指向网关并选为默认模型,无需改动')
       return result
@@ -5513,9 +6797,19 @@ function applyKun(opts) {
       const conn = httpJsonSync('POST', `${rt.base}/v1/model-connections/connect`, {
         headers: authHeaders,
         body: {
-          expectedRevision: snap.revision, id: 'ihui', name: 'IHUI', kind: 'http', authType: 'api-key',
-          baseUrl, endpointFormat: 'chat_completions', credential: apiKey,
-          models: [model], selectedModel: model, modelCapabilities: {}, probe: false, select: true,
+          expectedRevision: snap.revision,
+          id: 'ihui',
+          name: 'IHUI',
+          kind: 'http',
+          authType: 'api-key',
+          baseUrl,
+          endpointFormat: 'chat_completions',
+          credential: apiKey,
+          models: [model],
+          selectedModel: model,
+          modelCapabilities: {},
+          probe: false,
+          select: true,
         },
       })
       if (!conn.ok) throw new Error(`新增连接失败: ${conn.error || ''}`)
@@ -5523,16 +6817,28 @@ function applyKun(opts) {
       id = 'ihui'
       result.changed = true
     } else {
-      if ((p.baseUrl || p.baseURL) !== baseUrl || !Array.isArray(p.models) || !p.models.includes(model)) {
-        const patched = httpJsonSync('PATCH', `${rt.base}/v1/model-connections/${encodeURIComponent(p.id)}`, {
-          headers: authHeaders,
-          body: { expectedRevision: state.revision, models: [model], modelCapabilities: {} },
-        })
+      if (
+        (p.baseUrl || p.baseURL) !== baseUrl ||
+        !Array.isArray(p.models) ||
+        !p.models.includes(model)
+      ) {
+        const patched = httpJsonSync(
+          'PATCH',
+          `${rt.base}/v1/model-connections/${encodeURIComponent(p.id)}`,
+          {
+            headers: authHeaders,
+            body: { expectedRevision: state.revision, models: [model], modelCapabilities: {} },
+          },
+        )
         if (!patched.ok) throw new Error(`更新连接失败: ${patched.error || ''}`)
         state = patched.data || state
         result.changed = true
       }
-      if (state.defaultProviderId !== p.id || p.selectedModel !== model || state.defaultModel !== model) {
+      if (
+        state.defaultProviderId !== p.id ||
+        p.selectedModel !== model ||
+        state.defaultModel !== model
+      ) {
         const sel = httpJsonSync('POST', `${rt.base}/v1/model-connections/select`, {
           headers: authHeaders,
           body: { expectedRevision: state.revision, providerId: id, model },
@@ -5543,7 +6849,9 @@ function applyKun(opts) {
       }
     }
     result.after = opts.dryRun ? before : readAgentState('kun', { home: base, env })
-    result.notes.push(`Kun:已通过运行时 admin API 写入连接(id=${id}, baseUrl=${baseUrl}, model=${model})并设为默认;新会话生效`)
+    result.notes.push(
+      `Kun:已通过运行时 admin API 写入连接(id=${id}, baseUrl=${baseUrl}, model=${model})并设为默认;新会话生效`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5563,7 +6871,8 @@ function memApiBase(env) {
 function memProviderFromConfig(data) {
   if (!data || typeof data !== 'object') return null
   const providers = data.providers
-  if (Array.isArray(providers)) return providers.find((p) => p && (p.id === 'ihui' || p.provider === 'ihui')) || null
+  if (Array.isArray(providers))
+    return providers.find((p) => p && (p.id === 'ihui' || p.provider === 'ihui')) || null
   if (providers && typeof providers === 'object') return providers.ihui || null
   return null
 }
@@ -5589,11 +6898,22 @@ function applyNowledgeMem(opts) {
   const path = resolveConfigPath('nowledgemem', { home: base, env })
   const before = readAgentState('nowledgemem', { home: base, env })
   const result = {
-    agent: 'nowledgemem', label: AGENT_LABELS.nowledgemem, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'nowledgemem',
+    label: AGENT_LABELS.nowledgemem,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Nowledge Mem 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Nowledge Mem 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     if (!model) throw new Error('缺少模型:Nowledge Mem 需要指定模型')
@@ -5644,7 +6964,9 @@ function applyNowledgeMem(opts) {
       return result
     }
     result.after = opts.dryRun ? before : readAgentState('nowledgemem', { home: base, env })
-    result.notes.push(`Nowledge Mem:已通过本地 API 写入 provider=ihui(model=${model}, api_base=${baseUrl})并设为激活/开启 AI`)
+    result.notes.push(
+      `Nowledge Mem:已通过本地 API 写入 provider=ihui(model=${model}, api_base=${baseUrl})并设为激活/开启 AI`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5672,7 +6994,17 @@ function httpJsonSync(method, url, { body, timeoutSec = 1, headers = {}, socket 
   const short = Math.min(Number(timeoutSec) || 1, 1)
   const args = []
   if (socket) args.push('--unix-socket', socket)
-  args.push('-sS', '--connect-timeout', '0.25', '--max-time', String(short), '-X', method, '-H', 'Accept: application/json')
+  args.push(
+    '-sS',
+    '--connect-timeout',
+    '0.25',
+    '--max-time',
+    String(short),
+    '-X',
+    method,
+    '-H',
+    'Accept: application/json',
+  )
   for (const [k, v] of Object.entries(headers)) args.push('-H', `${k}: ${v}`)
   if (body !== undefined) {
     args.push('-H', 'Content-Type: application/json', '--data-binary', JSON.stringify(body))
@@ -5680,7 +7012,8 @@ function httpJsonSync(method, url, { body, timeoutSec = 1, headers = {}, socket 
   args.push(url)
   const res = spawnSync(curl, args, { encoding: 'utf8', windowsHide: true })
   if (res.error) return { ok: false, status: 0, error: res.error.message }
-  if (res.status !== 0) return { ok: false, status: 0, error: (res.stderr || '').trim() || `curl exit ${res.status}` }
+  if (res.status !== 0)
+    return { ok: false, status: 0, error: (res.stderr || '').trim() || `curl exit ${res.status}` }
   let data = null
   const text = (res.stdout || '').trim()
   if (text) {
@@ -5718,9 +7051,19 @@ function readAlmaFields(home, env) {
   let model = Array.isArray(p.models) && p.models.length ? p.models[0] : null
   // Alma 的当前默认模型在 /api/settings 的 chat.defaultModel,形如 "<providerId>:<model>"。
   const settings = almaSettingsOf(api)
-  const def = settings && settings.chat && typeof settings.chat === 'object' ? settings.chat.defaultModel : null
-  if (typeof def === 'string' && p.id && def.startsWith(`${p.id}:`)) model = def.slice(String(p.id).length + 1) || model
-  return { baseUrl: p.baseURL || null, apiKey: typeof p.apiKey === 'string' ? p.apiKey : null, model, fast: false, tiers: emptyTiers() }
+  const def =
+    settings && settings.chat && typeof settings.chat === 'object'
+      ? settings.chat.defaultModel
+      : null
+  if (typeof def === 'string' && p.id && def.startsWith(`${p.id}:`))
+    model = def.slice(String(p.id).length + 1) || model
+  return {
+    baseUrl: p.baseURL || null,
+    apiKey: typeof p.apiKey === 'string' ? p.apiKey : null,
+    model,
+    fast: false,
+    tiers: emptyTiers(),
+  }
 }
 
 function applyAlma(opts) {
@@ -5729,11 +7072,22 @@ function applyAlma(opts) {
   const path = resolveConfigPath('alma', { home: base, env })
   const before = readAgentState('alma', { home: base, env })
   const result = {
-    agent: 'alma', label: AGENT_LABELS.alma, path, changed: false, dryRun: opts.dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'alma',
+    label: AGENT_LABELS.alma,
+    path,
+    changed: false,
+    dryRun: opts.dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Alma 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Alma 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     const api = almaApiBase(env)
@@ -5750,16 +7104,29 @@ function applyAlma(opts) {
       id = ALMA_PROVIDER_ID
       result.changed = true
       if (!opts.dryRun) {
-        const body = { id: ALMA_PROVIDER_ID, name: 'IHUI', type: 'openai', apiKey, baseURL: baseUrl, enabled: true }
+        const body = {
+          id: ALMA_PROVIDER_ID,
+          name: 'IHUI',
+          type: 'openai',
+          apiKey,
+          baseURL: baseUrl,
+          enabled: true,
+        }
         const made = httpJsonSync('POST', `${api}/api/providers`, { body })
         if (!made.ok) throw new Error(`新增 provider 失败: ${made.error || ''}`)
         const madeObj = made.data && typeof made.data === 'object' ? made.data : {}
         id = madeObj.id || (madeObj.provider && madeObj.provider.id) || ALMA_PROVIDER_ID
       }
-    } else if (existing.baseURL !== baseUrl || existing.enabled !== true || (apiKey && existing.apiKey !== apiKey)) {
+    } else if (
+      existing.baseURL !== baseUrl ||
+      existing.enabled !== true ||
+      (apiKey && existing.apiKey !== apiKey)
+    ) {
       result.changed = true
       if (!opts.dryRun) {
-        const put = httpJsonSync('PUT', `${api}/api/providers/${encodeURIComponent(id)}`, { body: { baseURL: baseUrl, apiKey, enabled: true } })
+        const put = httpJsonSync('PUT', `${api}/api/providers/${encodeURIComponent(id)}`, {
+          body: { baseURL: baseUrl, apiKey, enabled: true },
+        })
         if (!put.ok) throw new Error(`更新 provider 失败: ${put.error || ''}`)
       }
     }
@@ -5768,9 +7135,13 @@ function applyAlma(opts) {
       if (!currentModels.includes(model)) {
         result.changed = true
         if (!opts.dryRun) {
-          const putModels = httpJsonSync('PUT', `${api}/api/providers/${encodeURIComponent(id)}/models`, {
-            body: { models: [model], availableModels: [{ id: model, name: model }] },
-          })
+          const putModels = httpJsonSync(
+            'PUT',
+            `${api}/api/providers/${encodeURIComponent(id)}/models`,
+            {
+              body: { models: [model], availableModels: [{ id: model, name: model }] },
+            },
+          )
           if (!putModels.ok) throw new Error(`更新模型列表失败: ${putModels.error || ''}`)
         }
       }
@@ -5778,16 +7149,23 @@ function applyAlma(opts) {
       // PUT 回整份 settings,其余键原样保留。
       const settings = almaSettingsOf(api, 1.5)
       const curDefault =
-        settings && settings.chat && typeof settings.chat === 'object' && typeof settings.chat.defaultModel === 'string'
+        settings &&
+        settings.chat &&
+        typeof settings.chat === 'object' &&
+        typeof settings.chat.defaultModel === 'string'
           ? settings.chat.defaultModel
           : null
       const targetDefault = `${id}:${model}`
       if (settings && curDefault !== targetDefault) {
         result.changed = true
         if (!opts.dryRun) {
-          if (!settings.chat || typeof settings.chat !== 'object' || Array.isArray(settings.chat)) settings.chat = {}
+          if (!settings.chat || typeof settings.chat !== 'object' || Array.isArray(settings.chat))
+            settings.chat = {}
           settings.chat.defaultModel = targetDefault
-          const putSettings = httpJsonSync('PUT', `${api}/api/settings`, { body: settings, timeoutSec: 1 })
+          const putSettings = httpJsonSync('PUT', `${api}/api/settings`, {
+            body: settings,
+            timeoutSec: 1,
+          })
           if (!putSettings.ok) throw new Error(`更新默认模型失败: ${putSettings.error || ''}`)
         }
       }
@@ -5797,11 +7175,15 @@ function applyAlma(opts) {
       return result
     }
     if (opts.dryRun) {
-      result.notes.push(`[dry-run] 将通过 Alma 本地 API 写入 provider(id=${id}, baseURL=${baseUrl}${model ? `, 默认模型=${model}` : ''})`)
+      result.notes.push(
+        `[dry-run] 将通过 Alma 本地 API 写入 provider(id=${id}, baseURL=${baseUrl}${model ? `, 默认模型=${model}` : ''})`,
+      )
       return result
     }
     result.after = readAgentState('alma', { home: base, env })
-    result.notes.push(`Alma:已通过本地 API 写入 provider(id=${id}, baseURL=${baseUrl}${model ? `, 默认模型=${model}` : ''});无需重启,模型选择器可见`)
+    result.notes.push(
+      `Alma:已通过本地 API 写入 provider(id=${id}, baseURL=${baseUrl}${model ? `, 默认模型=${model}` : ''});无需重启,模型选择器可见`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5823,7 +7205,11 @@ function claudeDesktopPackageCache(local) {
   let names = []
   try {
     names = readdirSync(base, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && (e.name.startsWith('Claude_') || e.name.startsWith('AnthropicPBC.Claude_')))
+      .filter(
+        (e) =>
+          e.isDirectory() &&
+          (e.name.startsWith('Claude_') || e.name.startsWith('AnthropicPBC.Claude_')),
+      )
       .map((e) => e.name)
       .sort()
   } catch {
@@ -5836,7 +7222,9 @@ function claudeDesktopPackageCache(local) {
   }
   if (!dirs.length) return ''
   const ran = dirs.find(
-    (d) => existsSync(join(d, 'Roaming', 'Claude', 'Local State')) || existsSync(join(d, 'Local', 'Claude-3p', 'Local State')),
+    (d) =>
+      existsSync(join(d, 'Roaming', 'Claude', 'Local State')) ||
+      existsSync(join(d, 'Local', 'Claude-3p', 'Local State')),
   )
   return ran || dirs[0]
 }
@@ -5860,7 +7248,9 @@ function claudeDesktopSets(home, env) {
   if (env.CLAUDE_DESKTOP_CONFIG_DIR) return [claudeDesktopSetOf(env.CLAUDE_DESKTOP_CONFIG_DIR)]
   const realHome = resolveAgentHome(env)
   const isolated = Boolean(env.IHUI_AGENT_CONFIG_HOME) || home !== realHome
-  const localRoot = isolated ? join(home, 'AppData', 'Local') : env.LOCALAPPDATA || join(home, 'AppData', 'Local')
+  const localRoot = isolated
+    ? join(home, 'AppData', 'Local')
+    : env.LOCALAPPDATA || join(home, 'AppData', 'Local')
   if (process.platform === 'win32') {
     const classic = claudeDesktopSetOf(localRoot)
     const cache = claudeDesktopPackageCache(localRoot)
@@ -5868,7 +7258,8 @@ function claudeDesktopSets(home, env) {
     // MSIX 包内路径:LocalCache\Local\Claude 与 LocalCache\Local\Claude-3p。
     const packaged = claudeDesktopSetOf(join(cache, 'Local'))
     const packagedRan =
-      existsSync(join(cache, 'Roaming', 'Claude', 'Local State')) || existsSync(join(cache, 'Local', 'Claude-3p', 'Local State'))
+      existsSync(join(cache, 'Roaming', 'Claude', 'Local State')) ||
+      existsSync(join(cache, 'Local', 'Claude-3p', 'Local State'))
     return packagedRan ? [packaged, classic] : [classic, packaged]
   }
   if (isolated) return [claudeDesktopSetOf(localRoot)]
@@ -5891,7 +7282,8 @@ function applyClaudeDesktopDeploymentMode(raw) {
   let obj = {}
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('claude_desktop_config.json 不是 JSON 对象')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('claude_desktop_config.json 不是 JSON 对象')
   }
   const next = { ...obj, deploymentMode: '3p' }
   const text = `${JSON.stringify(next, null, 2)}\n`
@@ -5902,7 +7294,8 @@ function applyClaudeDesktopProfile(raw, { gatewayBaseUrl, apiKey }) {
   let obj = {}
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('configLibrary profile 不是 JSON 对象')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('configLibrary profile 不是 JSON 对象')
   }
   const next = {
     ...obj,
@@ -5922,7 +7315,8 @@ function applyClaudeDesktopMeta(raw) {
   let obj = {}
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('configLibrary/_meta.json 不是 JSON 对象')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('configLibrary/_meta.json 不是 JSON 对象')
   }
   const entries = (Array.isArray(obj.entries) ? obj.entries : []).filter(
     (e) => !(e && typeof e === 'object' && e.id === CLAUDE_DESKTOP_PROFILE_ID),
@@ -5940,11 +7334,22 @@ function applyClaudeDesktop(opts) {
   const sets = claudeDesktopSets(base, env)
   const before = readAgentState('claude-desktop', { home: base, env })
   const result = {
-    agent: 'claude-desktop', label: AGENT_LABELS['claude-desktop'], path: p.prof, changed: false, dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'claude-desktop',
+    label: AGENT_LABELS['claude-desktop'],
+    path: p.prof,
+    changed: false,
+    dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Claude Desktop 3p 模式不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Claude Desktop 3p 模式不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!gatewayBaseUrl || !apiKey) throw new Error('缺少网关地址或 Key')
     const files = []
@@ -5973,7 +7378,9 @@ function applyClaudeDesktop(opts) {
       for (const u of updates) atomicWrite(u.file, u.next)
       result.after = readAgentState('claude-desktop', { home: base, env })
     }
-    result.notes.push(`Claude Desktop:已写入 3p 部署配置(${sets.length} 组目录:Claude 与 Claude-3p 的 deploymentMode=3p,网关 ${stripTrailingSlash(gatewayBaseUrl)}${sets.length > 1 ? ',含 MSIX 打包版目录' : ''});Claude Desktop 只在启动时读取,请完全退出后重开`)
+    result.notes.push(
+      `Claude Desktop:已写入 3p 部署配置(${sets.length} 组目录:Claude 与 Claude-3p 的 deploymentMode=3p,网关 ${stripTrailingSlash(gatewayBaseUrl)}${sets.length > 1 ? ',含 MSIX 打包版目录' : ''});Claude Desktop 只在启动时读取,请完全退出后重开`,
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -5993,7 +7400,9 @@ function readClaudeDesktopFields(home, env) {
   return {
     baseUrl: obj.inferenceGatewayBaseUrl,
     apiKey: typeof obj.inferenceGatewayApiKey === 'string' ? obj.inferenceGatewayApiKey : null,
-    model: null, fast: false, tiers: emptyTiers(),
+    model: null,
+    fast: false,
+    tiers: emptyTiers(),
   }
 }
 
@@ -6001,8 +7410,21 @@ function readClaudeDesktopFields(home, env) {
 const PI_DESKTOP_ROW_ID = 'ihui-gateway'
 const PI_DESKTOP_SECRET_REF = `secret:provider:${PI_DESKTOP_ROW_ID}:api_key`
 const PI_DESKTOP_COLUMNS = [
-  'id', 'name', 'vendor_key', 'type', 'protocol', 'api_style', 'auth_kind', 'base_url',
-  'enabled', 'secret_ref', 'default_model_id', 'config_json', 'created_at', 'updated_at', 'owner_plugin_id',
+  'id',
+  'name',
+  'vendor_key',
+  'type',
+  'protocol',
+  'api_style',
+  'auth_kind',
+  'base_url',
+  'enabled',
+  'secret_ref',
+  'default_model_id',
+  'config_json',
+  'created_at',
+  'updated_at',
+  'owner_plugin_id',
 ]
 
 function piDesktopSecretPath(dir, ref) {
@@ -6023,7 +7445,10 @@ function piDesktopDecrypt(key, b64) {
   if (blob.length < 28) throw new Error('PI-Desktop 密钥文件损坏')
   const decipher = createDecipheriv('aes-256-gcm', key, blob.subarray(0, 12))
   decipher.setAuthTag(blob.subarray(blob.length - 16))
-  return Buffer.concat([decipher.update(blob.subarray(12, blob.length - 16)), decipher.final()]).toString('utf8')
+  return Buffer.concat([
+    decipher.update(blob.subarray(12, blob.length - 16)),
+    decipher.final(),
+  ]).toString('utf8')
 }
 
 function resolvePiDesktopDir(home, env) {
@@ -6043,13 +7468,18 @@ function readPiDesktopFields(home, env) {
   const db = new DatabaseSync(file)
   try {
     const row = db
-      .prepare('SELECT base_url, secret_ref, default_model_id, enabled, config_json FROM providers WHERE id = ? AND owner_plugin_id IS NULL')
+      .prepare(
+        'SELECT base_url, secret_ref, default_model_id, enabled, config_json FROM providers WHERE id = ? AND owner_plugin_id IS NULL',
+      )
       .get(PI_DESKTOP_ROW_ID)
     if (!row) return null
     let model = null
     try {
       const cfg = JSON.parse(row.config_json || '{}')
-      model = Array.isArray(cfg.models) && cfg.models[0] && typeof cfg.models[0].id === 'string' ? cfg.models[0].id : null
+      model =
+        Array.isArray(cfg.models) && cfg.models[0] && typeof cfg.models[0].id === 'string'
+          ? cfg.models[0].id
+          : null
     } catch {
       model = null
     }
@@ -6060,7 +7490,13 @@ function readPiDesktopFields(home, env) {
     } catch {
       apiKey = null
     }
-    return { baseUrl: row.base_url || null, apiKey, model: model || row.default_model_id || null, fast: false, tiers: emptyTiers() }
+    return {
+      baseUrl: row.base_url || null,
+      apiKey,
+      model: model || row.default_model_id || null,
+      fast: false,
+      tiers: emptyTiers(),
+    }
   } finally {
     db.close()
   }
@@ -6073,25 +7509,49 @@ function applyPiDesktopOpts(opts) {
   const dir = dirname(path)
   const before = readAgentState('pi-desktop', { home: base, env })
   const result = {
-    agent: 'pi-desktop', label: AGENT_LABELS['pi-desktop'], path, changed: false, dryRun,
-    backupPath: null, before, after: before, notes: [],
+    agent: 'pi-desktop',
+    label: AGENT_LABELS['pi-desktop'],
+    path,
+    changed: false,
+    dryRun,
+    backupPath: null,
+    before,
+    after: before,
+    notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('PI-Desktop 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'PI-Desktop 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
     if (!model) throw new Error('缺少模型:PI-Desktop 需要指定模型')
-    if (!existsSync(path)) throw new Error('PI-Desktop 尚未生成数据库(pi.sqlite 不存在):先启动一次 PI-Desktop 再接入')
+    if (!existsSync(path))
+      throw new Error('PI-Desktop 尚未生成数据库(pi.sqlite 不存在):先启动一次 PI-Desktop 再接入')
     const keyFile = join(dir, 'secrets', '.machine-key')
-    if (!existsSync(keyFile)) throw new Error('PI-Desktop 尚未生成 secrets/.machine-key:先启动一次 PI-Desktop 再接入')
+    if (!existsSync(keyFile))
+      throw new Error('PI-Desktop 尚未生成 secrets/.machine-key:先启动一次 PI-Desktop 再接入')
     const machineKey = readFileSync(keyFile)
     if (machineKey.length !== 32) throw new Error('PI-Desktop 的 machine-key 不是 32 字节,保持原样')
     const DatabaseSync = loadNodeSqlite()
     const db = new DatabaseSync(path)
     let changed = false
     try {
-      const cols = new Set(db.prepare(`SELECT name FROM pragma_table_info('providers')`).all().map((r) => r.name))
-      const metaCols = new Set(db.prepare(`SELECT name FROM pragma_table_info('secrets_meta')`).all().map((r) => r.name))
-      for (const c of PI_DESKTOP_COLUMNS) if (!cols.has(c)) throw new Error(`PI-Desktop 数据库缺少 providers.${c},保持原样`)
+      const cols = new Set(
+        db
+          .prepare(`SELECT name FROM pragma_table_info('providers')`)
+          .all()
+          .map((r) => r.name),
+      )
+      const metaCols = new Set(
+        db
+          .prepare(`SELECT name FROM pragma_table_info('secrets_meta')`)
+          .all()
+          .map((r) => r.name),
+      )
+      for (const c of PI_DESKTOP_COLUMNS)
+        if (!cols.has(c)) throw new Error(`PI-Desktop 数据库缺少 providers.${c},保持原样`)
       for (const c of ['secret_ref', 'owner_kind', 'owner_id', 'kind', 'backend', 'updated_at']) {
         if (!metaCols.has(c)) throw new Error(`PI-Desktop 数据库缺少 secrets_meta.${c},保持原样`)
       }
@@ -6100,12 +7560,19 @@ function applyPiDesktopOpts(opts) {
         throw new Error('PI-Desktop 中 ihui-gateway 行归属插件,保持原样')
       }
       const now = Date.now()
-      const modelEntry = { id: model, contextWindow: 0, maxTokens: 0, thinkingLevels: [], defaultThinkingLevel: null }
+      const modelEntry = {
+        id: model,
+        contextWindow: 0,
+        maxTokens: 0,
+        thinkingLevels: [],
+        defaultThinkingLevel: null,
+      }
       let cfgObj = {}
       if (existing && existing.config_json) {
         try {
           cfgObj = JSON.parse(existing.config_json)
-          if (!cfgObj || typeof cfgObj !== 'object' || Array.isArray(cfgObj)) throw new Error('not object')
+          if (!cfgObj || typeof cfgObj !== 'object' || Array.isArray(cfgObj))
+            throw new Error('not object')
         } catch {
           throw new Error('PI-Desktop 中 ihui-gateway 的 config_json 不是 JSON 对象,保持原样')
         }
@@ -6124,24 +7591,43 @@ function applyPiDesktopOpts(opts) {
       } else {
         keyChanged = true
       }
-      if (!existing || existing.base_url !== nextBase || existing.default_model_id !== model || existing.config_json !== nextCfgText ||
-          existing.secret_ref !== PI_DESKTOP_SECRET_REF || existing.api_style !== 'chat_completions' || existing.auth_kind !== 'api_key_and_base_url' || keyChanged) {
+      if (
+        !existing ||
+        existing.base_url !== nextBase ||
+        existing.default_model_id !== model ||
+        existing.config_json !== nextCfgText ||
+        existing.secret_ref !== PI_DESKTOP_SECRET_REF ||
+        existing.api_style !== 'chat_completions' ||
+        existing.auth_kind !== 'api_key_and_base_url' ||
+        keyChanged
+      ) {
         changed = true
         if (!dryRun) {
           if (!result.backupPath) result.backupPath = backupFile(path, 'pi-desktop', base)
           db.exec('BEGIN IMMEDIATE')
           try {
             if (!existing) {
-              db.prepare(`INSERT INTO providers (id, name, vendor_key, type, protocol, enabled, base_url, auth_kind, secret_ref, api_style, default_model_id, config_json, created_at, updated_at)
-                VALUES (?, 'IHUI', 'custom', 'openai_compatible', 'openai_compatible', 1, ?, 'api_key_and_base_url', ?, 'chat_completions', ?, ?, ?, ?)`)
-                .run(PI_DESKTOP_ROW_ID, nextBase, PI_DESKTOP_SECRET_REF, model, nextCfgText, now, now)
+              db.prepare(
+                `INSERT INTO providers (id, name, vendor_key, type, protocol, enabled, base_url, auth_kind, secret_ref, api_style, default_model_id, config_json, created_at, updated_at)
+                VALUES (?, 'IHUI', 'custom', 'openai_compatible', 'openai_compatible', 1, ?, 'api_key_and_base_url', ?, 'chat_completions', ?, ?, ?, ?)`,
+              ).run(
+                PI_DESKTOP_ROW_ID,
+                nextBase,
+                PI_DESKTOP_SECRET_REF,
+                model,
+                nextCfgText,
+                now,
+                now,
+              )
             } else {
-              db.prepare(`UPDATE providers SET base_url = ?, auth_kind = 'api_key_and_base_url', secret_ref = ?, api_style = 'chat_completions', default_model_id = ?, config_json = ?, updated_at = ? WHERE id = ?`)
-                .run(nextBase, PI_DESKTOP_SECRET_REF, model, nextCfgText, now, PI_DESKTOP_ROW_ID)
+              db.prepare(
+                `UPDATE providers SET base_url = ?, auth_kind = 'api_key_and_base_url', secret_ref = ?, api_style = 'chat_completions', default_model_id = ?, config_json = ?, updated_at = ? WHERE id = ?`,
+              ).run(nextBase, PI_DESKTOP_SECRET_REF, model, nextCfgText, now, PI_DESKTOP_ROW_ID)
             }
-            db.prepare(`INSERT INTO secrets_meta (secret_ref, owner_kind, owner_id, kind, backend, updated_at) VALUES (?, 'provider', ?, 'api_key', 'file_fallback', ?)
-              ON CONFLICT(secret_ref) DO UPDATE SET updated_at = excluded.updated_at, backend = excluded.backend`)
-              .run(PI_DESKTOP_SECRET_REF, PI_DESKTOP_ROW_ID, now)
+            db.prepare(
+              `INSERT INTO secrets_meta (secret_ref, owner_kind, owner_id, kind, backend, updated_at) VALUES (?, 'provider', ?, 'api_key', 'file_fallback', ?)
+              ON CONFLICT(secret_ref) DO UPDATE SET updated_at = excluded.updated_at, backend = excluded.backend`,
+            ).run(PI_DESKTOP_SECRET_REF, PI_DESKTOP_ROW_ID, now)
             db.exec('COMMIT')
           } catch (e) {
             db.exec('ROLLBACK')
@@ -6161,7 +7647,9 @@ function applyPiDesktopOpts(opts) {
     if (!dryRun) {
       result.after = readAgentState('pi-desktop', { home: base, env })
     }
-    result.notes.push('PI-Desktop:已写入 pi.sqlite providers(id=ihui-gateway, baseUrl=<网关根>/v1)与加密密钥文件;PI-Desktop 启动时读取 provider,请重启 PI-Desktop 后在模型选择器选模型')
+    result.notes.push(
+      'PI-Desktop:已写入 pi.sqlite providers(id=ihui-gateway, baseUrl=<网关根>/v1)与加密密钥文件;PI-Desktop 启动时读取 provider,请重启 PI-Desktop 后在模型选择器选模型',
+    )
     return result
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
@@ -6192,10 +7680,16 @@ function resolveObsidianVaultPaths(home, env) {
   if (!existsSync(registry)) return []
   try {
     const obj = JSON.parse(readFileSync(registry, 'utf8'))
-    const vaults = obj && obj.vaults && typeof obj.vaults === 'object' ? Object.values(obj.vaults) : []
+    const vaults =
+      obj && obj.vaults && typeof obj.vaults === 'object' ? Object.values(obj.vaults) : []
     return vaults
       .map((v) => (v && typeof v.path === 'string' ? v.path : ''))
-      .filter((p) => p && existsSync(p) && existsSync(join(p, '.obsidian', 'plugins', 'copilot', 'manifest.json')))
+      .filter(
+        (p) =>
+          p &&
+          existsSync(p) &&
+          existsSync(join(p, '.obsidian', 'plugins', 'copilot', 'manifest.json')),
+      )
   } catch {
     return []
   }
@@ -6226,13 +7720,17 @@ function applyObsidianVaultJson(raw, { gatewayBaseUrl, model }) {
   let obj = {}
   if (raw.trim()) {
     obj = JSON.parse(raw)
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Copilot data.json 不是 JSON 对象')
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+      throw new Error('Copilot data.json 不是 JSON 对象')
   }
   if (!model) return raw
   const root = `${stripTrailingSlash(gatewayBaseUrl || 'https://aizhs.top')}/v1`
   const now = Date.now()
   const next = JSON.parse(JSON.stringify(obj))
-  const providers = next.providers && typeof next.providers === 'object' && !Array.isArray(next.providers) ? next.providers : {}
+  const providers =
+    next.providers && typeof next.providers === 'object' && !Array.isArray(next.providers)
+      ? next.providers
+      : {}
   if (!providers.ihui || typeof providers.ihui !== 'object' || Array.isArray(providers.ihui)) {
     providers.ihui = {
       providerId: 'ihui',
@@ -6262,7 +7760,10 @@ function applyObsidianVaultJson(raw, { gatewayBaseUrl, model }) {
   const oldModels = Array.isArray(next.configuredModels) ? next.configuredModels : []
   const staleIds = new Set(
     oldModels
-      .filter((m) => m && typeof m === 'object' && m.providerId === 'ihui' && m.configuredModelId !== modelId)
+      .filter(
+        (m) =>
+          m && typeof m === 'object' && m.providerId === 'ihui' && m.configuredModelId !== modelId,
+      )
       .map((m) => m.configuredModelId),
   )
   const kept = oldModels.filter((m) => m && typeof m === 'object' && m.providerId !== 'ihui')
@@ -6276,7 +7777,10 @@ function applyObsidianVaultJson(raw, { gatewayBaseUrl, model }) {
     configuredAt: prevOurs && prevOurs.configuredAt ? prevOurs.configuredAt : now,
   })
   next.configuredModels = kept
-  const backends = next.backends && typeof next.backends === 'object' && !Array.isArray(next.backends) ? { ...next.backends } : {}
+  const backends =
+    next.backends && typeof next.backends === 'object' && !Array.isArray(next.backends)
+      ? { ...next.backends }
+      : {}
   for (const [name, b] of Object.entries(backends)) {
     if (!b || typeof b !== 'object' || !Array.isArray(b.enabledModels)) continue
     const filtered = b.enabledModels.filter((id) => !staleIds.has(id))
@@ -6308,16 +7812,26 @@ function applyObsidian(opts) {
     after: before,
     notes: [],
   }
-  if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-  if (fast === true) result.notes.push('Obsidian Copilot 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (normalizeClaudeTiers(tiers))
+    result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+  if (fast === true)
+    result.notes.push(
+      'Obsidian Copilot 不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   try {
-    if (!vaults.length) throw new Error('未找到已安装 Copilot for Obsidian 插件的 vault:先在 Obsidian 社区插件里安装 Copilot')
+    if (!vaults.length)
+      throw new Error(
+        '未找到已安装 Copilot for Obsidian 插件的 vault:先在 Obsidian 社区插件里安装 Copilot',
+      )
     if (!model) throw new Error('缺少模型:Obsidian Copilot 需要指定模型')
     const updates = []
     for (const vault of vaults) {
       const dir = join(vault, '.obsidian', 'plugins', 'copilot')
       const major = obsidianCopilotMajor(dir)
-      if (major > 0 && major < 4) throw new Error(`${dir} 是 Copilot v${major}:只支持 Copilot 4 及以上,请先在 Obsidian 里更新插件`)
+      if (major > 0 && major < 4)
+        throw new Error(
+          `${dir} 是 Copilot v${major}:只支持 Copilot 4 及以上,请先在 Obsidian 里更新插件`,
+        )
       const file = join(dir, 'data.json')
       const raw = readIfExists(file)
       const next = applyObsidianVaultJson(raw, { gatewayBaseUrl, model })
@@ -6334,7 +7848,9 @@ function applyObsidian(opts) {
       for (const u of updates) atomicWrite(u.file, u.next)
       result.after = readAgentState('obsidian', { home: base, env })
     }
-    result.notes.push(`Obsidian:已写入 ${updates.length} 个 vault 的 Copilot 4 配置(provider=ihui,baseUrl=${stripTrailingSlash(gatewayBaseUrl || '')}/v1,model=${model});重启 Obsidian 或重载 Copilot 插件,Key 需在 Copilot 设置里填一次(Obsidian 密钥链由应用保管)`)
+    result.notes.push(
+      `Obsidian:已写入 ${updates.length} 个 vault 的 Copilot 4 配置(provider=ihui,baseUrl=${stripTrailingSlash(gatewayBaseUrl || '')}/v1,model=${model});重启 Obsidian 或重载 Copilot 插件,Key 需在 Copilot 设置里填一次(Obsidian 密钥链由应用保管)`,
+    )
     void apiKey
     return result
   } catch (e) {
@@ -6359,7 +7875,13 @@ function readObsidianFields(home, env) {
       (m) => m && typeof m === 'object' && m.providerId === 'ihui',
     )
     const model = ours && ours.info && typeof ours.info.id === 'string' ? ours.info.id : null
-    return { baseUrl: provider.baseUrl || null, apiKey: null, model, fast: false, tiers: emptyTiers() }
+    return {
+      baseUrl: provider.baseUrl || null,
+      apiKey: null,
+      model,
+      fast: false,
+      tiers: emptyTiers(),
+    }
   }
   return null
 }
@@ -6369,7 +7891,10 @@ function applyDevin(text, { model }) {
   if (!model) return text
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const nextObj = { ...rawObj }
-  const agent = nextObj.agent && typeof nextObj.agent === 'object' && !Array.isArray(nextObj.agent) ? { ...nextObj.agent } : {}
+  const agent =
+    nextObj.agent && typeof nextObj.agent === 'object' && !Array.isArray(nextObj.agent)
+      ? { ...nextObj.agent }
+      : {}
   agent.model = model
   nextObj.agent = agent
   const nextText = `${JSON.stringify(nextObj, null, 2)}\n`
@@ -6378,7 +7903,10 @@ function applyDevin(text, { model }) {
 
 function parseDevinFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const model = obj.agent && typeof obj.agent === 'object' && typeof obj.agent.model === 'string' ? obj.agent.model : null
+  const model =
+    obj.agent && typeof obj.agent === 'object' && typeof obj.agent.model === 'string'
+      ? obj.agent.model
+      : null
   return { baseUrl: null, apiKey: null, model, fast: false, tiers: emptyTiers() }
 }
 
@@ -6403,16 +7931,27 @@ function readNewMaxFields(dbPath) {
   const db = new DatabaseSync(dbPath)
   try {
     const row = db.prepare("SELECT value FROM settings WHERE key = 'app'").get()
-    if (!row || row.value == null) return { baseUrl: null, apiKey: null, model: null, fast: false, tiers: emptyTiers() }
+    if (!row || row.value == null)
+      return { baseUrl: null, apiKey: null, model: null, fast: false, tiers: emptyTiers() }
     const app = JSON.parse(String(row.value))
     const list = Array.isArray(app.providers) ? app.providers : []
     const hit = list.find((p) => p && p.id === NEWMAX_PROVIDER_ID)
     if (!hit) return { baseUrl: null, apiKey: null, model: null, fast: false, tiers: emptyTiers() }
-    const models = Array.isArray(hit.enabledModels) && hit.enabledModels.length > 0 ? hit.enabledModels : Array.isArray(hit.models) ? hit.models : []
+    const models =
+      Array.isArray(hit.enabledModels) && hit.enabledModels.length > 0
+        ? hit.enabledModels
+        : Array.isArray(hit.models)
+          ? hit.models
+          : []
     const model = models.length > 0 && models[0] != null ? String(models[0]) : null
     return {
       baseUrl: typeof hit.baseUrl === 'string' ? hit.baseUrl : null,
-      apiKey: typeof hit.apiKey === 'string' && hit.apiKey ? hit.apiKey : Array.isArray(hit.apiKeys) && hit.apiKeys[0] ? String(hit.apiKeys[0]) : null,
+      apiKey:
+        typeof hit.apiKey === 'string' && hit.apiKey
+          ? hit.apiKey
+          : Array.isArray(hit.apiKeys) && hit.apiKeys[0]
+            ? String(hit.apiKeys[0])
+            : null,
       model,
       fast: false,
       tiers: emptyTiers(),
@@ -6423,7 +7962,8 @@ function readNewMaxFields(dbPath) {
 }
 
 function applyNewMaxDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
-  if (!existsSync(dbPath)) throw new Error('NewMax 尚未生成数据库(newmax.db 不存在):先启动一次 NewMax 并退出再接入')
+  if (!existsSync(dbPath))
+    throw new Error('NewMax 尚未生成数据库(newmax.db 不存在):先启动一次 NewMax 并退出再接入')
   const DatabaseSync = loadNodeSqlite()
   const db = new DatabaseSync(dbPath)
   try {
@@ -6432,13 +7972,16 @@ function applyNewMaxDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
     if (row && row.value != null) {
       try {
         const parsed = JSON.parse(String(row.value))
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not object')
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+          throw new Error('not object')
         app = parsed
       } catch {
         throw new Error('NewMax settings.app 不是可识别的 JSON 对象,拒绝改写')
       }
     }
-    const list = Array.isArray(app.providers) ? app.providers.map((p) => (p && typeof p === 'object' ? { ...p } : p)) : []
+    const list = Array.isArray(app.providers)
+      ? app.providers.map((p) => (p && typeof p === 'object' ? { ...p } : p))
+      : []
     const idx = list.findIndex((p) => p && p.id === NEWMAX_PROVIDER_ID)
     const existing = idx >= 0 ? list[idx] : {}
     const m = model ? String(model) : null
@@ -6447,7 +7990,13 @@ function applyNewMaxDb(dbPath, { gatewayBaseUrl, apiKey, model }) {
     entry.id = NEWMAX_PROVIDER_ID
     entry.baseUrl = stripTrailingSlash(gatewayBaseUrl || '')
     if (apiKey) entry.apiKey = apiKey
-    entry.apiKeys = apiKey ? [apiKey] : Array.isArray(existing.apiKeys) ? existing.apiKeys : existing.apiKey ? [existing.apiKey] : []
+    entry.apiKeys = apiKey
+      ? [apiKey]
+      : Array.isArray(existing.apiKeys)
+        ? existing.apiKeys
+        : existing.apiKey
+          ? [existing.apiKey]
+          : []
     entry.apiKeyRotationEnabled = existing.apiKeyRotationEnabled ?? false
     entry.apiKeyField = 'ANTHROPIC_AUTH_TOKEN'
     entry.apiFormat = 'anthropic'
@@ -6502,7 +8051,12 @@ function buildAgentImportLink(agentId, { gatewayBaseUrl, apiKey }) {
     return `cherrystudio://providers/api-keys?v=1&data=${encodeURIComponent(Buffer.from(JSON.stringify(payload), 'utf8').toString('base64'))}`
   }
   if (agentId === 'aionui') {
-    const q = new URLSearchParams({ api_key: apiKey, base_url: v1, name: 'IHUI', platform: 'custom' })
+    const q = new URLSearchParams({
+      api_key: apiKey,
+      base_url: v1,
+      name: 'IHUI',
+      platform: 'custom',
+    })
     return `aionui://add-provider?${q.toString()}`
   }
   if (agentId === 'cindy') {
@@ -6527,10 +8081,19 @@ function buildAgentImportLink(agentId, { gatewayBaseUrl, apiKey }) {
     } catch {
       return ''
     }
-    if (u.protocol !== 'http:' || u.username || u.password || u.search || u.hash || (u.pathname !== '' && u.pathname !== '/')) return ''
+    if (
+      u.protocol !== 'http:' ||
+      u.username ||
+      u.password ||
+      u.search ||
+      u.hash ||
+      (u.pathname !== '' && u.pathname !== '/')
+    )
+      return ''
     if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(u.hostname)) return ''
     const host = u.port && u.port !== '80' ? u.host : u.hostname
-    if (u.hostname.endsWith(':') || (u.hostname.includes('::1') && !u.hostname.startsWith('['))) return ''
+    if (u.hostname.endsWith(':') || (u.hostname.includes('::1') && !u.hostname.startsWith('[')))
+      return ''
     const base = `http://${host}`
     const payload = {
       kind: 'custom',
@@ -6538,9 +8101,24 @@ function buildAgentImportLink(agentId, { gatewayBaseUrl, apiKey }) {
       name: 'IHUI',
       auth: { method: 'apiKey', apiKey },
       endpoints: [
-        { protocol: 'anthropic-messages', baseUrl: base, targets: ['claude-code'], modelsUrl: `${base}/v1/models` },
-        { protocol: 'openai-responses', baseUrl: `${base}/v1`, targets: ['codex'], modelsUrl: `${base}/v1/models` },
-        { protocol: 'openai-chat', baseUrl: `${base}/v1`, targets: ['pi', 'dsh', 'kimi-code', 'grok', 'bub'], modelsUrl: `${base}/v1/models` },
+        {
+          protocol: 'anthropic-messages',
+          baseUrl: base,
+          targets: ['claude-code'],
+          modelsUrl: `${base}/v1/models`,
+        },
+        {
+          protocol: 'openai-responses',
+          baseUrl: `${base}/v1`,
+          targets: ['codex'],
+          modelsUrl: `${base}/v1/models`,
+        },
+        {
+          protocol: 'openai-chat',
+          baseUrl: `${base}/v1`,
+          targets: ['pi', 'dsh', 'kimi-code', 'grok', 'bub'],
+          modelsUrl: `${base}/v1/models`,
+        },
       ],
     }
     return `lody://provider/import?v=1&data=${Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')}`
@@ -6552,8 +8130,16 @@ function buildAgentImportLink(agentId, { gatewayBaseUrl, apiKey }) {
 function applyInfinitary(text, { gatewayBaseUrl, model }) {
   const rawObj = text.trim() ? JSON.parse(text) : {}
   const nextObj = { ...rawObj }
-  if (!nextObj.providers || typeof nextObj.providers !== 'object' || Array.isArray(nextObj.providers)) nextObj.providers = {}
-  const existing = nextObj.providers.ihui && typeof nextObj.providers.ihui === 'object' ? nextObj.providers.ihui : null
+  if (
+    !nextObj.providers ||
+    typeof nextObj.providers !== 'object' ||
+    Array.isArray(nextObj.providers)
+  )
+    nextObj.providers = {}
+  const existing =
+    nextObj.providers.ihui && typeof nextObj.providers.ihui === 'object'
+      ? nextObj.providers.ihui
+      : null
   if (!existing && !gatewayBaseUrl && !model) return text
   const entry = { ...(existing || {}), name: existing?.name ?? 'IHUI' }
   if (gatewayBaseUrl) {
@@ -6562,7 +8148,9 @@ function applyInfinitary(text, { gatewayBaseUrl, model }) {
   }
   if (model) {
     const bare = String(model)
-    const models = Array.isArray(existing?.models) ? existing.models.filter((m) => m && typeof m === 'object' && m.id !== bare) : []
+    const models = Array.isArray(existing?.models)
+      ? existing.models.filter((m) => m && typeof m === 'object' && m.id !== bare)
+      : []
     models.push({ id: bare, name: bare })
     entry.models = models
   }
@@ -6573,8 +8161,17 @@ function applyInfinitary(text, { gatewayBaseUrl, model }) {
 
 function parseInfinitaryFields(raw) {
   const obj = raw.trim() ? JSON.parse(raw) : {}
-  const p = obj.providers && typeof obj.providers === 'object' && obj.providers.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
-  const first = Array.isArray(p.models) && p.models.length > 0 && p.models[0] && typeof p.models[0] === 'object' ? p.models[0].id : null
+  const p =
+    obj.providers &&
+    typeof obj.providers === 'object' &&
+    obj.providers.ihui &&
+    typeof obj.providers.ihui === 'object'
+      ? obj.providers.ihui
+      : {}
+  const first =
+    Array.isArray(p.models) && p.models.length > 0 && p.models[0] && typeof p.models[0] === 'object'
+      ? p.models[0].id
+      : null
   return {
     baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl : null,
     apiKey: null,
@@ -6588,11 +8185,21 @@ function parseInfinitaryFields(raw) {
 function applyAgy(text, { model }) {
   if (!model) return text
   const rawObj = text.trim() ? JSON.parse(text) : {}
-  const bare = String(model).startsWith('ihui/') ? String(model).slice('ihui/'.length) : String(model)
+  const bare = String(model).startsWith('ihui/')
+    ? String(model).slice('ihui/'.length)
+    : String(model)
   const ref = `ihui/${bare}`
   const nextObj = { ...rawObj, modelProvider: 'gemini', model: ref }
-  const cfg = rawObj.customModelsConfig && typeof rawObj.customModelsConfig === 'object' && !Array.isArray(rawObj.customModelsConfig) ? rawObj.customModelsConfig : {}
-  const curModels = cfg.customModels && typeof cfg.customModels === 'object' && !Array.isArray(cfg.customModels) ? cfg.customModels : {}
+  const cfg =
+    rawObj.customModelsConfig &&
+    typeof rawObj.customModelsConfig === 'object' &&
+    !Array.isArray(rawObj.customModelsConfig)
+      ? rawObj.customModelsConfig
+      : {}
+  const curModels =
+    cfg.customModels && typeof cfg.customModels === 'object' && !Array.isArray(cfg.customModels)
+      ? cfg.customModels
+      : {}
   const kept = {}
   for (const [k, v] of Object.entries(curModels)) {
     if (!String(k).startsWith('ihui/')) kept[k] = v
@@ -6617,26 +8224,43 @@ function parseAgyFields(raw) {
 /** OpenChamber(2026-12-20 增,第 85 家):$OPENCHAMBER_DATA_DIR 或 ~/.config/openchamber 下 preferences.json + settings.json;模型写作 ihui/<模型>,网关由 OpenCode 配置承载。 */
 function resolveOpenChamberPaths({ home, env = process.env } = {}) {
   const base = home || resolveAgentHome(env)
-  const dirRaw = env.OPENCHAMBER_DATA_DIR && isAbsolute(String(env.OPENCHAMBER_DATA_DIR)) ? String(env.OPENCHAMBER_DATA_DIR) : join(base, '.config', 'openchamber')
+  const dirRaw =
+    env.OPENCHAMBER_DATA_DIR && isAbsolute(String(env.OPENCHAMBER_DATA_DIR))
+      ? String(env.OPENCHAMBER_DATA_DIR)
+      : join(base, '.config', 'openchamber')
   return { prefs: join(dirRaw, 'preferences.json'), settings: join(dirRaw, 'settings.json') }
 }
 
 function applyOpenChamberTexts(rawPrefs, rawSettings, { model, prefsExists, settingsExists }) {
   if (!model) return { prefs: rawPrefs, settings: rawSettings }
-  const bare = String(model).startsWith('ihui/') ? String(model).slice('ihui/'.length) : String(model)
+  const bare = String(model).startsWith('ihui/')
+    ? String(model).slice('ihui/'.length)
+    : String(model)
   const ref = `ihui/${bare}`
   let nextPrefs = rawPrefs
   let nextSettings = rawSettings
   if (prefsExists) {
     const obj = JSON.parse(rawPrefs)
-    if (!obj || obj.version !== 1 || !obj.fields || typeof obj.fields !== 'object' || Array.isArray(obj.fields)) {
+    if (
+      !obj ||
+      obj.version !== 1 ||
+      !obj.fields ||
+      typeof obj.fields !== 'object' ||
+      Array.isArray(obj.fields)
+    ) {
       throw new Error('OpenChamber preferences.json 不是可识别的 version 1 格式,拒绝改写')
     }
     const fields = { ...obj.fields }
-    const cur = fields.defaultModel && typeof fields.defaultModel === 'object' ? fields.defaultModel : null
-    const needPrefs = !cur || cur.value !== ref || Object.prototype.hasOwnProperty.call(fields, 'defaultVariant')
+    const cur =
+      fields.defaultModel && typeof fields.defaultModel === 'object' ? fields.defaultModel : null
+    const needPrefs =
+      !cur || cur.value !== ref || Object.prototype.hasOwnProperty.call(fields, 'defaultVariant')
     if (needPrefs) {
-      fields.defaultModel = { ...(cur || {}), value: ref, updatedAt: cur && cur.value === ref && cur.updatedAt ? cur.updatedAt : Date.now() }
+      fields.defaultModel = {
+        ...(cur || {}),
+        value: ref,
+        updatedAt: cur && cur.value === ref && cur.updatedAt ? cur.updatedAt : Date.now(),
+      }
       delete fields.defaultVariant
       obj.fields = fields
       nextPrefs = `${JSON.stringify(obj, null, 2)}\n`
@@ -6644,7 +8268,10 @@ function applyOpenChamberTexts(rawPrefs, rawSettings, { model, prefsExists, sett
   }
   if (!prefsExists || settingsExists) {
     const obj = rawSettings.trim() ? JSON.parse(rawSettings) : {}
-    const needSettings = obj.defaultModel !== ref || Object.prototype.hasOwnProperty.call(obj, 'defaultVariant') || !rawSettings.trim()
+    const needSettings =
+      obj.defaultModel !== ref ||
+      Object.prototype.hasOwnProperty.call(obj, 'defaultVariant') ||
+      !rawSettings.trim()
     if (needSettings) {
       obj.defaultModel = ref
       delete obj.defaultVariant
@@ -6659,8 +8286,14 @@ function parseOpenChamberFields(raw) {
   const prefs = box.prefs && typeof box.prefs === 'object' ? box.prefs : {}
   const settings = box.settings && typeof box.settings === 'object' ? box.settings : {}
   const f = prefs.fields && typeof prefs.fields === 'object' ? prefs.fields : {}
-  const fromPrefs = f.defaultModel && typeof f.defaultModel === 'object' ? f.defaultModel.value : undefined
-  const model = typeof fromPrefs === 'string' ? fromPrefs : typeof settings.defaultModel === 'string' ? settings.defaultModel : null
+  const fromPrefs =
+    f.defaultModel && typeof f.defaultModel === 'object' ? f.defaultModel.value : undefined
+  const model =
+    typeof fromPrefs === 'string'
+      ? fromPrefs
+      : typeof settings.defaultModel === 'string'
+        ? settings.defaultModel
+        : null
   return { model, baseUrl: null, apiKey: null, fast: false, tiers: emptyTiers() }
 }
 
@@ -6669,7 +8302,9 @@ function readOpenChamberCombinedRaw(home, env) {
   if (!existsSync(paths.prefs) && !existsSync(paths.settings)) return null
   try {
     const prefs = existsSync(paths.prefs) ? JSON.parse(readFileSync(paths.prefs, 'utf8')) : null
-    const settings = existsSync(paths.settings) ? JSON.parse(readFileSync(paths.settings, 'utf8')) : null
+    const settings = existsSync(paths.settings)
+      ? JSON.parse(readFileSync(paths.settings, 'utf8'))
+      : null
     return JSON.stringify({ prefs, settings })
   } catch {
     return null
@@ -6682,11 +8317,13 @@ function parseAgentFields(agentId, raw) {
   if (agentId === 'claude-code') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const envObj = obj && typeof obj.env === 'object' && obj.env ? obj.env : {}
-    fields.baseUrl = typeof envObj.ANTHROPIC_BASE_URL === 'string' ? envObj.ANTHROPIC_BASE_URL : null
+    fields.baseUrl =
+      typeof envObj.ANTHROPIC_BASE_URL === 'string' ? envObj.ANTHROPIC_BASE_URL : null
     fields.model = typeof obj.model === 'string' ? obj.model : null
     fields.apiKey = envObj.ANTHROPIC_API_KEY || envObj.ANTHROPIC_AUTH_TOKEN || null
     const headers = envObj.ANTHROPIC_CUSTOM_HEADERS
-    fields.fast = typeof headers === 'string' && headers.toLowerCase().includes(FAST_HEADER_NAME.toLowerCase())
+    fields.fast =
+      typeof headers === 'string' && headers.toLowerCase().includes(FAST_HEADER_NAME.toLowerCase())
     fields.tiers = readClaudeTiers(envObj)
   } else if (agentId === 'codex') {
     fields.model = getTomlValue(raw, '', 'model') ?? null
@@ -6696,16 +8333,29 @@ function parseAgentFields(agentId, raw) {
     fields.fast = headers.includes(FAST_HEADER_NAME)
   } else if (agentId === 'opencode' || agentId === 'mimocode' || agentId === 'deveco') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const opts = obj && typeof obj.provider === 'object' && obj.provider?.ihui?.options ? obj.provider.ihui.options : {}
-    const legacy = obj && typeof obj.models === 'object' && obj.models?.openai ? obj.models.openai : {}
-    fields.baseUrl = typeof opts.baseURL === 'string' ? opts.baseURL : typeof legacy.base_url === 'string' ? legacy.base_url : null
+    const opts =
+      obj && typeof obj.provider === 'object' && obj.provider?.ihui?.options
+        ? obj.provider.ihui.options
+        : {}
+    const legacy =
+      obj && typeof obj.models === 'object' && obj.models?.openai ? obj.models.openai : {}
+    fields.baseUrl =
+      typeof opts.baseURL === 'string'
+        ? opts.baseURL
+        : typeof legacy.base_url === 'string'
+          ? legacy.base_url
+          : null
     fields.model = typeof obj.model === 'string' ? obj.model : null
     fields.apiKey = opts.apiKey || legacy.api_key || null
   } else if (agentId === 'qwen-code') {
-    const map = parseEnvFile(raw)
-    fields.baseUrl = map.get('OPENAI_BASE_URL') ?? null
-    fields.model = map.get('OPENAI_MODEL') ?? null
-    fields.apiKey = map.get('OPENAI_API_KEY') ?? null
+    if (raw.trim().startsWith('{')) {
+      Object.assign(fields, parseQwenSettingsFields(raw))
+    } else {
+      const map = parseEnvFile(raw)
+      fields.baseUrl = map.get('OPENAI_BASE_URL') ?? null
+      fields.model = map.get('OPENAI_MODEL') ?? null
+      fields.apiKey = map.get('OPENAI_API_KEY') ?? null
+    }
   } else if (agentId === 'kimi-cli') {
     fields.model = getTomlValue(raw, '', 'default_model') ?? null
     fields.baseUrl = getTomlValue(raw, 'providers.ihui', 'base_url') ?? null
@@ -6714,13 +8364,21 @@ function parseAgentFields(agentId, raw) {
     fields.fast = headers.includes(FAST_HEADER_NAME)
   } else if (agentId === 'crush') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const prov = obj && obj.providers && typeof obj.providers.ihui === 'object' && obj.providers.ihui ? obj.providers.ihui : {}
+    const prov =
+      obj && obj.providers && typeof obj.providers.ihui === 'object' && obj.providers.ihui
+        ? obj.providers.ihui
+        : {}
     fields.baseUrl = typeof prov.base_url === 'string' ? prov.base_url : null
     fields.apiKey = typeof prov.api_key === 'string' ? prov.api_key : null
     const large = obj && typeof obj.models === 'object' ? obj.models.large : null
-    fields.model = large && typeof large === 'object' && typeof large.model === 'string' ? large.model : null
-    const headers = prov.extra_headers && typeof prov.extra_headers === 'object' ? prov.extra_headers : null
-    fields.fast = Boolean(headers && Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
+    fields.model =
+      large && typeof large === 'object' && typeof large.model === 'string' ? large.model : null
+    const headers =
+      prov.extra_headers && typeof prov.extra_headers === 'object' ? prov.extra_headers : null
+    fields.fast = Boolean(
+      headers &&
+      Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+    )
   } else if (agentId === 'aider') {
     fields.baseUrl = getYamlScalar(raw, 'openai-api-base')
     fields.apiKey = getYamlScalar(raw, 'openai-api-key')
@@ -6751,7 +8409,10 @@ function parseAgentFields(agentId, raw) {
     const headers = getYamlScalar(raw, 'OPENAI_CUSTOM_HEADERS') || ''
     fields.fast = headers
       .split(',')
-      .some((entry) => entry.trim().split('=')[0]?.trim().toLowerCase() === FAST_HEADER_NAME.toLowerCase())
+      .some(
+        (entry) =>
+          entry.trim().split('=')[0]?.trim().toLowerCase() === FAST_HEADER_NAME.toLowerCase(),
+      )
   } else if (agentId === 'cline') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     fields.baseUrl = typeof obj.openAiBaseUrl === 'string' ? obj.openAiBaseUrl : null
@@ -6764,9 +8425,12 @@ function parseAgentFields(agentId, raw) {
     fields.baseUrl = typeof prov.baseUrl === 'string' ? prov.baseUrl : null
     fields.apiKey = typeof prov.apiKey === 'string' ? prov.apiKey : null
     let selected = null
-    if (typeof obj.model === 'string' && obj.model.startsWith('ihui/')) selected = obj.model.slice('ihui/'.length)
+    if (typeof obj.model === 'string' && obj.model.startsWith('ihui/'))
+      selected = obj.model.slice('ihui/'.length)
     const models = Array.isArray(obj.models) ? obj.models : []
-    const first = models.find((m) => m && typeof m === 'object' && m.provider === 'ihui' && typeof m.id === 'string')
+    const first = models.find(
+      (m) => m && typeof m === 'object' && m.provider === 'ihui' && typeof m.id === 'string',
+    )
     fields.model = selected || (first ? first.id : null)
   } else if (agentId === 'hermes') {
     const baseUrl = getYamlMappingScalar(raw, 'model', 'base_url')
@@ -6783,8 +8447,12 @@ function parseAgentFields(agentId, raw) {
     fields.baseUrl = typeof conf?.api?.baseUrl === 'string' ? conf.api.baseUrl : null
     fields.apiKey = typeof conf?.access?.apiKey === 'string' ? conf.access.apiKey : null
     const sel = obj?.config?.defaultModelSelection
-    if (sel && sel.providerId === 'ihui' && typeof sel.modelId === 'string') fields.model = sel.modelId
-    else fields.model = Array.isArray(conf?.personalModelIds) ? conf.personalModelIds[0] ?? null : null
+    if (sel && sel.providerId === 'ihui' && typeof sel.modelId === 'string')
+      fields.model = sel.modelId
+    else
+      fields.model = Array.isArray(conf?.personalModelIds)
+        ? (conf.personalModelIds[0] ?? null)
+        : null
   } else if (agentId === 'kimi-code') {
     const def = getTomlValue(raw, '', 'default_model')
     fields.model = typeof def === 'string' ? def.replace(/^ihui\//, '') : null
@@ -6797,41 +8465,65 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = parsed.apiKey
   } else if (agentId === 'antigravity-cli') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    fields.model = typeof obj.model === 'string' ? obj.model : typeof obj.model?.name === 'string' ? obj.model.name : null
+    fields.model =
+      typeof obj.model === 'string'
+        ? obj.model
+        : typeof obj.model?.name === 'string'
+          ? obj.model.name
+          : null
     fields.baseUrl = null
     fields.apiKey = null
   } else if (agentId === 'command-code') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.provider?.ihui && typeof obj.provider.ihui === 'object' ? obj.provider.ihui : {}
+    const entry =
+      obj?.provider?.ihui && typeof obj.provider.ihui === 'object' ? obj.provider.ihui : {}
     fields.baseUrl = typeof entry.baseURL === 'string' ? entry.baseURL : null
-    const modelIds = entry.models && typeof entry.models === 'object' ? Object.keys(entry.models) : []
+    const modelIds =
+      entry.models && typeof entry.models === 'object' ? Object.keys(entry.models) : []
     fields.model = modelIds[0] ?? null
     const keyRef = typeof entry.apiKey === 'string' ? entry.apiKey : null
-    fields.apiKey = keyRef && !keyRef.startsWith('$') && !keyRef.startsWith('{env:') && !keyRef.startsWith('!') ? keyRef : null
-    fields.fast = Boolean(entry.headers && Object.keys(entry.headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
+    fields.apiKey =
+      keyRef && !keyRef.startsWith('$') && !keyRef.startsWith('{env:') && !keyRef.startsWith('!')
+        ? keyRef
+        : null
+    fields.fast = Boolean(
+      entry.headers &&
+      Object.keys(entry.headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+    )
   } else if (agentId === 'droid') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const models = Array.isArray(obj.customModels) ? obj.customModels : []
-    const def = typeof obj?.sessionDefaultSettings?.model === 'string' ? obj.sessionDefaultSettings.model.replace(/^custom:/, '') : null
+    const def =
+      typeof obj?.sessionDefaultSettings?.model === 'string'
+        ? obj.sessionDefaultSettings.model.replace(/^custom:/, '')
+        : null
     const entry = (def && models.find((m) => m && m.model === def)) || models[0] || {}
     fields.baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : null
     fields.model = typeof entry.model === 'string' ? entry.model : null
     fields.apiKey = typeof entry.apiKey === 'string' ? entry.apiKey : null
   } else if (agentId === 'minimax-code') {
     const def = getYamlScalar(raw, 'defaultModel') || ''
-    fields.model = def.startsWith('custom_provider:ihui/') ? def.slice('custom_provider:ihui/'.length) : null
+    fields.model = def.startsWith('custom_provider:ihui/')
+      ? def.slice('custom_provider:ihui/'.length)
+      : null
     fields.baseUrl = getYamlPathScalar(raw, ['custom_provider', 'ihui', 'options', 'baseURL'])
     fields.apiKey = getYamlPathScalar(raw, ['custom_provider', 'ihui', 'options', 'apiKey'])
   } else if (agentId === 'deepseek-harness') {
     const provider = getYamlMappingScalar(raw, 'agent-default-model', 'provider')
-    fields.model = provider === 'ihui' ? getYamlMappingScalar(raw, 'agent-default-model', 'model') : null
+    fields.model =
+      provider === 'ihui' ? getYamlMappingScalar(raw, 'agent-default-model', 'model') : null
     fields.baseUrl = getYamlPathScalar(raw, ['llm-pi-ai', 'providers', 'ihui', 'baseURL'])
     fields.apiKey = null
   } else if (agentId === 'qoder' || agentId === 'qoder-cn') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const models = Array.isArray(obj?.modelConfigs?.customModels) ? obj.modelConfigs.customModels : []
+    const models = Array.isArray(obj?.modelConfigs?.customModels)
+      ? obj.modelConfigs.customModels
+      : []
     const selected = typeof obj?.model?.name === 'string' ? obj.model.name : null
-    const entry = models.find((m) => m && m.key === selected) || models.find((m) => m && m.provider === 'custom') || null
+    const entry =
+      models.find((m) => m && m.key === selected) ||
+      models.find((m) => m && m.provider === 'custom') ||
+      null
     fields.model = entry?.model ?? null
     fields.baseUrl = entry?.baseURL ?? null
     fields.apiKey = entry?.apiKey ?? null
@@ -6847,15 +8539,23 @@ function parseAgentFields(agentId, raw) {
     fields.model = getTomlValue(raw, sec, 'model') ?? null
     fields.baseUrl = getTomlValue(raw, sec, 'base_url') ?? null
     fields.apiKey = getTomlValue(raw, sec, 'api_key') ?? null
-  } else if (agentId === 'vscode-chat' || agentId === 'vscode-insiders' || agentId === 'vscodium-chat') {
+  } else if (
+    agentId === 'vscode-chat' ||
+    agentId === 'vscode-insiders' ||
+    agentId === 'vscodium-chat'
+  ) {
     const arr = raw.trim() ? JSON.parse(raw) : []
     const group = Array.isArray(arr) ? arr.find((g) => g && g.name === 'IHUI') : null
     const first = group && Array.isArray(group.models) ? group.models.find((m) => m && m.id) : null
     fields.model = first?.id ?? null
-    fields.baseUrl = typeof first?.url === 'string' ? first.url.replace(/\/chat\/completions\/?$/, '') : null
+    fields.baseUrl =
+      typeof first?.url === 'string' ? first.url.replace(/\/chat\/completions\/?$/, '') : null
     fields.apiKey = typeof group?.apiKey === 'string' && group.apiKey ? group.apiKey : null
     fields.fast = Boolean(
-      first?.requestHeaders && Object.keys(first.requestHeaders).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+      first?.requestHeaders &&
+      Object.keys(first.requestHeaders).some(
+        (k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase(),
+      ),
     )
   } else if (agentId === 'mistral-vibe') {
     const parsed = parseMistralBlocks(raw)
@@ -6864,21 +8564,46 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = null
   } else if (agentId === 'pi' || agentId === 'pencil') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
     fields.baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : null
-    fields.apiKey = typeof entry.apiKey === 'string' && !entry.apiKey.startsWith('$') && !entry.apiKey.startsWith('!') ? entry.apiKey : null
-    const first = Array.isArray(entry.models) ? entry.models.find((m) => m && typeof m.id === 'string') : null
+    fields.apiKey =
+      typeof entry.apiKey === 'string' &&
+      !entry.apiKey.startsWith('$') &&
+      !entry.apiKey.startsWith('!')
+        ? entry.apiKey
+        : null
+    const first = Array.isArray(entry.models)
+      ? entry.models.find((m) => m && typeof m.id === 'string')
+      : null
     fields.model = first ? first.id : null
-    fields.fast = Boolean(entry.headers && Object.keys(entry.headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
+    fields.fast = Boolean(
+      entry.headers &&
+      Object.keys(entry.headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+    )
   } else if (PI_FAMILY_AGENT_IDS.has(agentId)) {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const modelsObj = obj.models && typeof obj.models === 'object' ? obj.models : {}
-    const entry = modelsObj?.providers?.ihui && typeof modelsObj.providers.ihui === 'object' ? modelsObj.providers.ihui : {}
+    const entry =
+      modelsObj?.providers?.ihui && typeof modelsObj.providers.ihui === 'object'
+        ? modelsObj.providers.ihui
+        : {}
     fields.baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : null
-    fields.apiKey = typeof entry.apiKey === 'string' && !entry.apiKey.startsWith('$') && !entry.apiKey.startsWith('!') ? entry.apiKey : null
+    fields.apiKey =
+      typeof entry.apiKey === 'string' &&
+      !entry.apiKey.startsWith('$') &&
+      !entry.apiKey.startsWith('!')
+        ? entry.apiKey
+        : null
     const headers = entry.headers
-    fields.fast = Boolean(headers && typeof headers === 'object' && Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
-    const first = Array.isArray(entry.models) ? entry.models.find((m) => m && typeof m.id === 'string') : null
+    fields.fast = Boolean(
+      headers &&
+      typeof headers === 'object' &&
+      Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+    )
+    const first = Array.isArray(entry.models)
+      ? entry.models.find((m) => m && typeof m.id === 'string')
+      : null
     if (agentId === 'stepcode') {
       const def = getTomlValue(obj.settingsToml || '', '', 'defaultModel') ?? null
       fields.model = def || (first ? first.id : null)
@@ -6888,26 +8613,40 @@ function parseAgentFields(agentId, raw) {
     }
   } else if (agentId === 'openclaw') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.models?.providers?.ihui && typeof obj.models.providers.ihui === 'object' ? obj.models.providers.ihui : {}
+    const entry =
+      obj?.models?.providers?.ihui && typeof obj.models.providers.ihui === 'object'
+        ? obj.models.providers.ihui
+        : {}
     fields.baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : null
     fields.apiKey = typeof entry.apiKey === 'string' ? entry.apiKey : null
     const primary = obj?.agents?.defaults?.model?.primary
-    if (typeof primary === 'string' && primary.startsWith('ihui/')) fields.model = primary.slice('ihui/'.length)
+    if (typeof primary === 'string' && primary.startsWith('ihui/'))
+      fields.model = primary.slice('ihui/'.length)
     else {
-      const first = Array.isArray(entry.models) ? entry.models.find((m) => m && typeof m.id === 'string') : null
+      const first = Array.isArray(entry.models)
+        ? entry.models.find((m) => m && typeof m.id === 'string')
+        : null
       fields.model = first ? first.id : null
     }
     const headers = entry.headers
-    fields.fast = Boolean(headers && typeof headers === 'object' && Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()))
+    fields.fast = Boolean(
+      headers &&
+      typeof headers === 'object' &&
+      Object.keys(headers).some((k) => k.toLowerCase() === FAST_HEADER_NAME.toLowerCase()),
+    )
   } else if (agentId === 'cursor-cli') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     fields.model = typeof obj.model === 'string' ? obj.model : null
   } else if (agentId === 'mothx') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
     fields.baseUrl = typeof entry.baseURL === 'string' ? entry.baseURL : null
     fields.apiKey = typeof entry.apiKey === 'string' ? entry.apiKey : null
-    fields.model = obj.defaultProvider === 'ihui' && typeof obj.defaultModel === 'string' ? obj.defaultModel : null
+    fields.model =
+      obj.defaultProvider === 'ihui' && typeof obj.defaultModel === 'string'
+        ? obj.defaultModel
+        : null
     if (!fields.model && entry.models && typeof entry.models === 'object') {
       fields.model = Object.keys(entry.models)[0] ?? null
     }
@@ -6917,7 +8656,8 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = getTomlValue(raw, 'providers.ihui', 'api_key') ?? null
   } else if (agentId === 'jcode') {
     const prov = getTomlValue(raw, 'provider', 'default_provider')
-    fields.model = (prov === 'ihui' || !prov ? getTomlValue(raw, 'provider', 'default_model') : null) ?? null
+    fields.model =
+      (prov === 'ihui' || !prov ? getTomlValue(raw, 'provider', 'default_model') : null) ?? null
     fields.baseUrl = getTomlValue(raw, 'providers.ihui', 'base_url') ?? null
     fields.apiKey = getTomlValue(raw, 'providers.ihui', 'api_key') ?? null
   } else if (agentId === 'bub') {
@@ -6929,12 +8669,14 @@ function parseAgentFields(agentId, raw) {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const sel = typeof obj.model === 'string' ? obj.model : ''
     fields.model = sel.startsWith('ihui/') ? sel.slice('ihui/'.length) : null
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
     fields.baseUrl = typeof entry.base_url === 'string' ? entry.base_url : null
     fields.apiKey = null
   } else if (agentId === 'fx') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
     fields.baseUrl = typeof entry.base_url === 'string' ? entry.base_url : null
     const sel = typeof obj?.models?.ihui === 'string' ? obj.models.ihui : null
     fields.model = obj.provider === 'ihui' ? sel : null
@@ -6944,13 +8686,15 @@ function parseAgentFields(agentId, raw) {
     const configText = typeof obj.config === 'string' ? obj.config : ''
     const modelsText = typeof obj.models === 'string' ? obj.models : ''
     const role = getYamlMappingScalar(configText, 'modelRoles', 'default')
-    fields.model = typeof role === 'string' && role.startsWith('ihui/') ? role.slice('ihui/'.length) : null
+    fields.model =
+      typeof role === 'string' && role.startsWith('ihui/') ? role.slice('ihui/'.length) : null
     fields.baseUrl = getYamlPathScalar(modelsText, ['providers', 'ihui', 'baseUrl'])
     fields.apiKey = getYamlPathScalar(modelsText, ['providers', 'ihui', 'apiKey'])
     fields.fast = modelsText.includes(FAST_HEADER_NAME)
   } else if (agentId === 'nanobot') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
+    const entry =
+      obj?.providers?.ihui && typeof obj.providers.ihui === 'object' ? obj.providers.ihui : {}
     fields.baseUrl = typeof entry.apiBase === 'string' ? entry.apiBase : null
     fields.apiKey = typeof entry.apiKey === 'string' ? entry.apiKey : null
     const m = obj?.agents?.defaults?.model
@@ -6959,7 +8703,10 @@ function parseAgentFields(agentId, raw) {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const sel = typeof obj.model === 'string' ? obj.model : ''
     fields.model = sel.startsWith('litellm:') ? sel.slice('litellm:'.length) : null
-    const entry = obj?.providers?.litellm && typeof obj.providers.litellm === 'object' ? obj.providers.litellm : {}
+    const entry =
+      obj?.providers?.litellm && typeof obj.providers.litellm === 'object'
+        ? obj.providers.litellm
+        : {}
     fields.baseUrl = typeof entry.api_base === 'string' ? entry.api_base : null
     fields.apiKey = typeof entry.api_key === 'string' ? entry.api_key : null
   } else if (agentId === 'empryo') {
@@ -6981,16 +8728,23 @@ function parseAgentFields(agentId, raw) {
   } else if (agentId === 'muse') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     fields.model = typeof obj.model === 'string' && obj.model ? obj.model : null
-    fields.baseUrl = typeof obj?.endpoint_transport?.base_url === 'string' ? obj.endpoint_transport.base_url : null
+    fields.baseUrl =
+      typeof obj?.endpoint_transport?.base_url === 'string' ? obj.endpoint_transport.base_url : null
     fields.apiKey = null
   } else if (agentId === 'ante') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const settings = obj?.settings && typeof obj.settings === 'object' ? obj.settings : {}
-    if (settings.provider === 'ihui' && typeof settings.model === 'string') fields.model = settings.model
-    fields.baseUrl = typeof obj?.catalog?.providers?.ihui?.base_url === 'string' ? obj.catalog.providers.ihui.base_url : null
+    if (settings.provider === 'ihui' && typeof settings.model === 'string')
+      fields.model = settings.model
+    fields.baseUrl =
+      typeof obj?.catalog?.providers?.ihui?.base_url === 'string'
+        ? obj.catalog.providers.ihui.base_url
+        : null
     fields.apiKey = null
   } else if (agentId === 'atomcode') {
-    const sel = String(getTomlValue(raw, '', 'default_model') || getTomlValue(raw, '', 'default_provider') || '')
+    const sel = String(
+      getTomlValue(raw, '', 'default_model') || getTomlValue(raw, '', 'default_provider') || '',
+    )
     fields.model = sel.startsWith('ihui/') ? sel.slice('ihui/'.length) : null
     const acctBase = getTomlValue(raw, 'provider_accounts.ihui', 'base_url')
     fields.baseUrl = typeof acctBase === 'string' ? acctBase : null
@@ -7010,7 +8764,9 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = null
   } else if (agentId === 'openbot') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = (Array.isArray(obj.providers) ? obj.providers : []).find((p) => p && typeof p === 'object' && p.id === 'ihui')
+    const entry = (Array.isArray(obj.providers) ? obj.providers : []).find(
+      (p) => p && typeof p === 'object' && p.id === 'ihui',
+    )
     if (entry) {
       fields.model = typeof entry.models?.[0]?.id === 'string' ? entry.models[0].id : null
       fields.baseUrl = typeof entry.baseUrl === 'string' ? entry.baseUrl : null
@@ -7026,7 +8782,9 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = typeof k === 'string' ? k : null
   } else if (agentId === 'openpencil') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = (Array.isArray(obj.builtin_agents) ? obj.builtin_agents : []).find((a) => a && typeof a === 'object' && a.id === 'ihui')
+    const entry = (Array.isArray(obj.builtin_agents) ? obj.builtin_agents : []).find(
+      (a) => a && typeof a === 'object' && a.id === 'ihui',
+    )
     if (entry) {
       fields.model = typeof entry.model === 'string' ? entry.model : null
       fields.baseUrl = typeof entry.base_url === 'string' ? entry.base_url : null
@@ -7036,9 +8794,13 @@ function parseAgentFields(agentId, raw) {
     let text = raw
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
     const obj = text.trim() ? JSON.parse(text) : {}
-    const runnerId = obj?.agent_runner?.config?.model?.provider_id ?? obj?.provider_settings?.default_provider_id
-    if (typeof runnerId === 'string' && runnerId.startsWith('ihui/')) fields.model = runnerId.slice('ihui/'.length)
-    const src = (Array.isArray(obj.provider_sources) ? obj.provider_sources : []).find((s) => s && typeof s === 'object' && s.id === 'ihui')
+    const runnerId =
+      obj?.agent_runner?.config?.model?.provider_id ?? obj?.provider_settings?.default_provider_id
+    if (typeof runnerId === 'string' && runnerId.startsWith('ihui/'))
+      fields.model = runnerId.slice('ihui/'.length)
+    const src = (Array.isArray(obj.provider_sources) ? obj.provider_sources : []).find(
+      (s) => s && typeof s === 'object' && s.id === 'ihui',
+    )
     if (src) {
       fields.baseUrl = typeof src.api_base === 'string' ? src.api_base : null
       fields.apiKey = Array.isArray(src.key) && typeof src.key[0] === 'string' ? src.key[0] : null
@@ -7065,17 +8827,27 @@ function parseAgentFields(agentId, raw) {
   } else if (agentId === 'cc-haha') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
     const list = Array.isArray(obj?.providers) ? obj.providers : []
-    const active = list.find((p) => p && p.id === obj.activeId) || list.find((p) => p && p.id === 'ihui') || null
-    fields.model = active && typeof active.models?.main === 'string' ? active.models.main.replace(/\[1m\]$/, '') : null
+    const active =
+      list.find((p) => p && p.id === obj.activeId) || list.find((p) => p && p.id === 'ihui') || null
+    fields.model =
+      active && typeof active.models?.main === 'string'
+        ? active.models.main.replace(/\[1m\]$/, '')
+        : null
     fields.baseUrl = active && typeof active.baseUrl === 'string' ? active.baseUrl : null
     fields.apiKey = active && typeof active.apiKey === 'string' ? active.apiKey : null
   } else if (agentId === 'copilot-jetbrains') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const models = obj['ihui-models-config'] && typeof obj['ihui-models-config'] === 'object' && !Array.isArray(obj['ihui-models-config']) ? obj['ihui-models-config'] : {}
+    const models =
+      obj['ihui-models-config'] &&
+      typeof obj['ihui-models-config'] === 'object' &&
+      !Array.isArray(obj['ihui-models-config'])
+        ? obj['ihui-models-config']
+        : {}
     const first = Object.keys(models)[0] || null
     fields.model = first
     const entry = first && models[first] && typeof models[first] === 'object' ? models[first] : null
-    if (entry && typeof entry.deploymentUrl === 'string') fields.baseUrl = entry.deploymentUrl.replace(/\/v1\/chat\/completions$/, '')
+    if (entry && typeof entry.deploymentUrl === 'string')
+      fields.baseUrl = entry.deploymentUrl.replace(/\/v1\/chat\/completions$/, '')
     const k = obj['ihui-api-key']
     fields.apiKey = typeof k === 'string' ? k : null
   } else if (agentId === 'reasonix') {
@@ -7087,24 +8859,48 @@ function parseAgentFields(agentId, raw) {
     fields.apiKey = k ?? null
   } else if (agentId === 'tuanjie-cowork') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const prov = Array.isArray(obj.customModelProviders) ? obj.customModelProviders.find((p) => p && p.id === 'ihui') : null
-    const mod = Array.isArray(obj.customModels) ? obj.customModels.find((m) => m && (m.providerId === 'ihui' || m.id === 'ihui')) : null
+    const prov = Array.isArray(obj.customModelProviders)
+      ? obj.customModelProviders.find((p) => p && p.id === 'ihui')
+      : null
+    const mod = Array.isArray(obj.customModels)
+      ? obj.customModels.find((m) => m && (m.providerId === 'ihui' || m.id === 'ihui'))
+      : null
     fields.model = mod && typeof mod.model === 'string' ? mod.model : null
-    fields.baseUrl = prov && typeof prov.baseUrl === 'string' ? prov.baseUrl.replace(/\/v1$/, '') : null
+    fields.baseUrl =
+      prov && typeof prov.baseUrl === 'string' ? prov.baseUrl.replace(/\/v1$/, '') : null
     fields.apiKey = prov && typeof prov.apiKey === 'string' ? prov.apiKey : null
   } else if (agentId === 'nextai-translator') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    fields.model = obj.apiModel === '__custom__' && obj.customModelName ? String(obj.customModelName) : typeof obj.apiModel === 'string' ? obj.apiModel : null
+    fields.model =
+      obj.apiModel === '__custom__' && obj.customModelName
+        ? String(obj.customModelName)
+        : typeof obj.apiModel === 'string'
+          ? obj.apiModel
+          : null
     const u = typeof obj.apiURL === 'string' ? obj.apiURL : ''
     const p = typeof obj.apiURLPath === 'string' ? obj.apiURLPath : ''
-    fields.baseUrl = u ? `${u}${p}`.replace(/\/v1\/chat\/completions$/, '').replace(/\/v1$/, '') : null
+    fields.baseUrl = u
+      ? `${u}${p}`.replace(/\/v1\/chat\/completions$/, '').replace(/\/v1$/, '')
+      : null
     fields.apiKey = typeof obj.apiKeys === 'string' ? obj.apiKeys : null
   } else if (agentId === 'juggler') {
     Object.assign(fields, parseJugglerFields(raw))
   } else if (agentId === 'open-code-review') {
     const obj = raw.trim() ? JSON.parse(raw) : {}
-    const entry = obj.custom_providers && obj.custom_providers.ihui && typeof obj.custom_providers.ihui === 'object' ? obj.custom_providers.ihui : {}
-    fields.model = obj.provider === 'ihui' ? (typeof entry.model === 'string' ? entry.model : typeof obj.model === 'string' ? obj.model : null) : null
+    const entry =
+      obj.custom_providers &&
+      obj.custom_providers.ihui &&
+      typeof obj.custom_providers.ihui === 'object'
+        ? obj.custom_providers.ihui
+        : {}
+    fields.model =
+      obj.provider === 'ihui'
+        ? typeof entry.model === 'string'
+          ? entry.model
+          : typeof obj.model === 'string'
+            ? obj.model
+            : null
+        : null
     fields.baseUrl = typeof entry.url === 'string' ? entry.url.replace(/\/v1$/, '') : null
     fields.apiKey = typeof entry.api_key === 'string' ? entry.api_key : null
   } else if (agentId === 'qwenpaw') {
@@ -7358,7 +9154,22 @@ export function readAgentState(agentId, { home, env = process.env } = {}) {
       return state
     }
   }
-  if (agentId === 'cline' || agentId === 'copilot-cli' || agentId === 'omp' || agentId === 'zoo-code' || agentId === 'ante' || agentId === 'reasonix' || agentId === 'juggler' || agentId === 'qwenpaw' || agentId === 'openhanako' || agentId === 'air' || agentId === 'air-ide' || agentId === 'cline-cli' || agentId === 'openchamber' || PI_FAMILY_AGENT_IDS.has(agentId)) {
+  if (
+    agentId === 'cline' ||
+    agentId === 'copilot-cli' ||
+    agentId === 'omp' ||
+    agentId === 'zoo-code' ||
+    agentId === 'ante' ||
+    agentId === 'reasonix' ||
+    agentId === 'juggler' ||
+    agentId === 'qwenpaw' ||
+    agentId === 'openhanako' ||
+    agentId === 'air' ||
+    agentId === 'air-ide' ||
+    agentId === 'cline-cli' ||
+    agentId === 'openchamber' ||
+    PI_FAMILY_AGENT_IDS.has(agentId)
+  ) {
     const raw =
       agentId === 'cline'
         ? readClineCombinedRaw(effectiveHome, env)
@@ -7409,112 +9220,288 @@ export function readAgentState(agentId, { home, env = process.env } = {}) {
 export function readAgentRawConfig(agentId, { home, env = process.env } = {}) {
   const path = resolveConfigPath(agentId, { home, env })
   const effectiveHome = home || resolveAgentHome(env)
-  const blank = { baseUrl: null, apiKey: null, model: null, fast: false, tiers: emptyTiers(), error: null }
+  const blank = {
+    baseUrl: null,
+    apiKey: null,
+    model: null,
+    fast: false,
+    tiers: emptyTiers(),
+    error: null,
+  }
   if (LAUNCH_ONLY_AGENT_IDS.has(agentId)) return { agent: agentId, exists: false, path, ...blank }
   if (DEEPLINK_AGENT_IDS.has(agentId)) return { agent: agentId, exists: false, path, ...blank }
   if (agentId === 'popagent') {
     try {
       const fields = readPopAgentFields(env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'tinycast') {
     try {
       const fields = readTinycastFields(env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'shelley') {
     try {
       const fields = readShelleyFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'aside') {
     try {
       const fields = readAsideFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'dsh-desktop' || agentId === 'dsbot') {
     try {
       const fields = readDshModernFields(effectiveHome, env, agentId)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'avibe') {
     try {
       const fields = readAvibeFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'kun') {
     try {
       const fields = readKunFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'nowledgemem') {
     try {
       const fields = readNowledgeMemFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'alma') {
     try {
       const fields = readAlmaFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'claude-desktop') {
     try {
       const fields = readClaudeDesktopFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'pi-desktop') {
     try {
       const fields = readPiDesktopFields(effectiveHome, env)
-      return { agent: agentId, exists: existsSync(path), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: existsSync(path),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: existsSync(path), path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: existsSync(path),
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'obsidian') {
     try {
       const fields = readObsidianFields(effectiveHome, env)
-      return { agent: agentId, exists: Boolean(fields), path, ...blank, ...(fields || {}), error: null }
+      return {
+        agent: agentId,
+        exists: Boolean(fields),
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: null,
+      }
     } catch (e) {
-      return { agent: agentId, exists: false, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: false,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'newmax') {
     if (!existsSync(path)) return { agent: agentId, exists: false, path, ...blank }
     try {
       const fields = readNewMaxFields(path)
-      return { agent: agentId, exists: true, path, ...blank, ...(fields || {}), error: fields ? null : 'NewMax 配置缺少 app 行' }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: fields ? null : 'NewMax 配置缺少 app 行',
+      }
     } catch (e) {
-      return { agent: agentId, exists: true, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'orca') {
@@ -7525,21 +9512,62 @@ export function readAgentRawConfig(agentId, { home, env = process.env } = {}) {
     if (!existsSync(path)) return { agent: agentId, exists: false, path, ...blank }
     try {
       const fields = readWoxFields(path)
-      return { agent: agentId, exists: true, path, ...blank, ...(fields || {}), error: fields ? null : 'Wox 配置缺少 AIProviders 行' }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: fields ? null : 'Wox 配置缺少 AIProviders 行',
+      }
     } catch (e) {
-      return { agent: agentId, exists: true, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (agentId === 'copilot-app') {
     if (!existsSync(path)) return { agent: agentId, exists: false, path, ...blank }
     try {
       const fields = readCopilotAppFields(path)
-      return { agent: agentId, exists: true, path, ...blank, ...(fields || {}), error: fields ? null : 'GitHub Copilot App 配置缺少 magpie provider 行' }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        ...(fields || {}),
+        error: fields ? null : 'GitHub Copilot App 配置缺少 magpie provider 行',
+      }
     } catch (e) {
-      return { agent: agentId, exists: true, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
-  if (agentId === 'cline' || agentId === 'copilot-cli' || agentId === 'omp' || agentId === 'zoo-code' || agentId === 'ante' || agentId === 'reasonix' || agentId === 'juggler' || agentId === 'qwenpaw' || agentId === 'openhanako' || agentId === 'air' || agentId === 'air-ide' || agentId === 'cline-cli' || agentId === 'openchamber' || PI_FAMILY_AGENT_IDS.has(agentId)) {
+  if (
+    agentId === 'cline' ||
+    agentId === 'copilot-cli' ||
+    agentId === 'omp' ||
+    agentId === 'zoo-code' ||
+    agentId === 'ante' ||
+    agentId === 'reasonix' ||
+    agentId === 'juggler' ||
+    agentId === 'qwenpaw' ||
+    agentId === 'openhanako' ||
+    agentId === 'air' ||
+    agentId === 'air-ide' ||
+    agentId === 'cline-cli' ||
+    agentId === 'openchamber' ||
+    PI_FAMILY_AGENT_IDS.has(agentId)
+  ) {
     const raw =
       agentId === 'cline'
         ? readClineCombinedRaw(effectiveHome, env)
@@ -7570,14 +9598,32 @@ export function readAgentRawConfig(agentId, { home, env = process.env } = {}) {
     try {
       return { agent: agentId, exists: true, path, ...parseAgentFields(agentId, raw), error: null }
     } catch (e) {
-      return { agent: agentId, exists: true, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+      return {
+        agent: agentId,
+        exists: true,
+        path,
+        ...blank,
+        error: e instanceof Error ? e.message : String(e),
+      }
     }
   }
   if (!existsSync(path)) return { agent: agentId, exists: false, path, ...blank }
   try {
-    return { agent: agentId, exists: true, path, ...parseAgentFields(agentId, readFileSync(path, 'utf8')), error: null }
+    return {
+      agent: agentId,
+      exists: true,
+      path,
+      ...parseAgentFields(agentId, readFileSync(path, 'utf8')),
+      error: null,
+    }
   } catch (e) {
-    return { agent: agentId, exists: true, path, ...blank, error: e instanceof Error ? e.message : String(e) }
+    return {
+      agent: agentId,
+      exists: true,
+      path,
+      ...blank,
+      error: e instanceof Error ? e.message : String(e),
+    }
   }
 }
 
@@ -7622,6 +9668,7 @@ function applyAgentConfigInner(
   const base = home || resolveAgentHome(env)
   const path = resolveConfigPath(agentId, { home: base, env })
   const opts = { gatewayBaseUrl, apiKey, model, fast, tiers, home: base, env, dryRun }
+  if (agentId === 'qwen-code') return applyQwenAgent(opts)
   if (agentId === 'popagent') return applyPopAgent(opts)
   if (agentId === 'tinycast') return applyTinycast(opts)
   if (agentId === 'shelley') return applyShelley(opts)
@@ -7653,9 +9700,12 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
     if (fast === true) {
-      result.notes.push('Cline 的 globalState 配置暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+      result.notes.push(
+        'Cline 的 globalState 配置暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     }
     if (!changed) return result
     try {
@@ -7670,7 +9720,8 @@ function applyAgentConfigInner(
       result.after = before
     }
     if (dryRun) return result
-    if (existsSync(paths.globalState)) result.backupPath = backupFile(paths.globalState, agentId, base)
+    if (existsSync(paths.globalState))
+      result.backupPath = backupFile(paths.globalState, agentId, base)
     atomicWrite(paths.globalState, nextGlobal)
     if (nextSecrets !== rawSecrets || existsSync(paths.secrets)) {
       if (existsSync(paths.secrets)) backupFile(paths.secrets, `${agentId}-secrets`, base)
@@ -7697,16 +9748,19 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
     if (fast === true) {
-      result.notes.push('Copilot CLI 的 BYOK 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+      result.notes.push(
+        'Copilot CLI 的 BYOK 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     }
     if (!changed) return result
     try {
       const merged = JSON.stringify({
-        providers: nextProviders.trim() ? JSON.parse(nextProviders).providers ?? [] : [],
-        models: nextProviders.trim() ? JSON.parse(nextProviders).models ?? [] : [],
-        model: nextSettings.trim() ? JSON.parse(nextSettings).model ?? null : null,
+        providers: nextProviders.trim() ? (JSON.parse(nextProviders).providers ?? []) : [],
+        models: nextProviders.trim() ? (JSON.parse(nextProviders).models ?? []) : [],
+        model: nextSettings.trim() ? (JSON.parse(nextSettings).model ?? null) : null,
       })
       result.after = readAgentStateFromText(agentId, merged, before)
     } catch {
@@ -7725,7 +9779,10 @@ function applyAgentConfigInner(
     const paths = resolvePiAgentPaths(agentId, { home: base, env })
     const rawSettings = readIfExists(paths.settings)
     const rawModels = readIfExists(paths.models)
-    const nextSettings = agentId === 'stepcode' ? applyStepCodeToml(rawSettings, opts) : applyPiSettings(rawSettings, opts)
+    const nextSettings =
+      agentId === 'stepcode'
+        ? applyStepCodeToml(rawSettings, opts)
+        : applyPiSettings(rawSettings, opts)
     const nextModels = applyPi(rawModels, opts)
     const before = readAgentState(agentId, { home: base, env })
     const changed = nextSettings !== rawSettings || nextModels !== rawModels
@@ -7740,13 +9797,17 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
     if (!changed) return result
     try {
       const merged = JSON.stringify(
         agentId === 'stepcode'
           ? { settingsToml: nextSettings, models: nextModels.trim() ? JSON.parse(nextModels) : {} }
-          : { settings: nextSettings.trim() ? JSON.parse(nextSettings) : {}, models: nextModels.trim() ? JSON.parse(nextModels) : {} },
+          : {
+              settings: nextSettings.trim() ? JSON.parse(nextSettings) : {},
+              models: nextModels.trim() ? JSON.parse(nextModels) : {},
+            },
       )
       result.after = readAgentStateFromText(agentId, merged, before)
     } catch {
@@ -7780,10 +9841,15 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
     if (!changed) return result
     try {
-      result.after = readAgentStateFromText(agentId, JSON.stringify({ config: nextConfig, models: nextModels }), before)
+      result.after = readAgentStateFromText(
+        agentId,
+        JSON.stringify({ config: nextConfig, models: nextModels }),
+        before,
+      )
     } catch {
       result.after = before
     }
@@ -7802,8 +9868,11 @@ function applyAgentConfigInner(
     let baseText = ''
     if (!rawProfile.trim()) {
       try {
-        const activeObj = readIfExists(paths.activeFile).trim() ? JSON.parse(readIfExists(paths.activeFile)) : {}
-        const activeName = typeof activeObj.activeProfile === 'string' ? activeObj.activeProfile : ''
+        const activeObj = readIfExists(paths.activeFile).trim()
+          ? JSON.parse(readIfExists(paths.activeFile))
+          : {}
+        const activeName =
+          typeof activeObj.activeProfile === 'string' ? activeObj.activeProfile : ''
         if (activeName && activeName !== 'ihui') {
           const candidate = join(paths.dir, 'profiles', `${activeName}.json`)
           baseText = readIfExists(candidate) || readIfExists(paths.config)
@@ -7828,9 +9897,15 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('Snow CLI 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
-    result.notes.push('Snow CLI 已写 profiles/ihui.json 并设为当前配置;Snow App 可在应用内用「Sync Snow CLI API config」同步,运行中请重启 snow')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'Snow CLI 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
+    result.notes.push(
+      'Snow CLI 已写 profiles/ihui.json 并设为当前配置;Snow App 可在应用内用「Sync Snow CLI API config」同步,运行中请重启 snow',
+    )
     if (!changed) return result
     try {
       result.after = readAgentStateFromText(agentId, nextProfile, before)
@@ -7838,7 +9913,8 @@ function applyAgentConfigInner(
       result.after = before
     }
     if (dryRun) return result
-    if (existsSync(paths.profile)) result.backupPath = backupFile(paths.profile, `${agentId}-profile`, base)
+    if (existsSync(paths.profile))
+      result.backupPath = backupFile(paths.profile, `${agentId}-profile`, base)
     atomicWrite(paths.profile, nextProfile)
     atomicWrite(paths.activeFile, `${JSON.stringify({ activeProfile: 'ihui' }, null, 2)}\n`)
     atomicWrite(paths.config, nextProfile)
@@ -7864,14 +9940,22 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('OpenHanako 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'OpenHanako 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (sealed) {
       result.changed = false
-      result.notes.push('OpenHanako 配置目录已加密(HANA-SECRET),无法直接写 provider;请在 OpenHanako 里配置,或关闭加密后再用本工具')
+      result.notes.push(
+        'OpenHanako 配置目录已加密(HANA-SECRET),无法直接写 provider;请在 OpenHanako 里配置,或关闭加密后再用本工具',
+      )
       return result
     }
-    result.notes.push('OpenHanako:已写 provider-catalog.json 的 ihui provider 与主 agent 的 config.yaml models.chat;OpenHanako 启动时读取,开着时请重启')
+    result.notes.push(
+      'OpenHanako:已写 provider-catalog.json 的 ihui provider 与主 agent 的 config.yaml models.chat;OpenHanako 启动时读取,开着时请重启',
+    )
     if (!changed) return result
     try {
       const box = {
@@ -7911,12 +9995,25 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push(`${AGENT_LABELS[agentId]} 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`)
-    result.notes.push(`${AGENT_LABELS[agentId]}:已写 acp.json 的 agent_servers.IHUI 与同目录 ihui-opencode.json(仅启用 IHUI provider);需要本机已装 OpenCode(opencode 在 PATH 中);开着时请重启应用,在代理菜单里选 IHUI`)
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        `${AGENT_LABELS[agentId]} 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`,
+      )
+    result.notes.push(
+      `${AGENT_LABELS[agentId]}:已写 acp.json 的 agent_servers.IHUI 与同目录 ihui-opencode.json(仅启用 IHUI provider);需要本机已装 OpenCode(opencode 在 PATH 中);开着时请重启应用,在代理菜单里选 IHUI`,
+    )
     if (!changed) return result
     try {
-      result.after = readAgentStateFromText(agentId, JSON.stringify({ acp: nextAcp.trim() ? JSON.parse(nextAcp) : {}, opencode: nextOc.trim() ? JSON.parse(nextOc) : {} }), before)
+      result.after = readAgentStateFromText(
+        agentId,
+        JSON.stringify({
+          acp: nextAcp.trim() ? JSON.parse(nextAcp) : {},
+          opencode: nextOc.trim() ? JSON.parse(nextOc) : {},
+        }),
+        before,
+      )
     } catch {
       result.after = before
     }
@@ -7941,7 +10038,11 @@ function applyAgentConfigInner(
     const nextState = hasState ? applyClineCliState(rawState, opts) : rawState
     const nextSecrets = hasState ? applyClineCliSecrets(rawSecrets, opts) : rawSecrets
     const before = readAgentState(agentId, { home: base, env })
-    const changed = nextProviders !== rawProviders || nextModels !== rawModels || nextState !== rawState || nextSecrets !== rawSecrets
+    const changed =
+      nextProviders !== rawProviders ||
+      nextModels !== rawModels ||
+      nextState !== rawState ||
+      nextSecrets !== rawSecrets
     const result = {
       agent: agentId,
       label: AGENT_LABELS[agentId],
@@ -7953,14 +10054,21 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    result.notes.push('Cline (CLI):已写 providers.json 的 openai-compatible 槽与 lastUsedProvider、models.json 的 IHUI 模型表;若存在 globalState.json/secrets.json 也同步为 openai 兼容接入;启动新会话生效')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    result.notes.push(
+      'Cline (CLI):已写 providers.json 的 openai-compatible 槽与 lastUsedProvider、models.json 的 IHUI 模型表;若存在 globalState.json/secrets.json 也同步为 openai 兼容接入;启动新会话生效',
+    )
     if (!changed) return result
     try {
-      result.after = readAgentStateFromText(agentId, JSON.stringify({
-        providers: nextProviders.trim() ? JSON.parse(nextProviders) : {},
-        models: nextModels.trim() ? JSON.parse(nextModels) : {},
-      }), before)
+      result.after = readAgentStateFromText(
+        agentId,
+        JSON.stringify({
+          providers: nextProviders.trim() ? JSON.parse(nextProviders) : {},
+          models: nextModels.trim() ? JSON.parse(nextModels) : {},
+        }),
+        before,
+      )
     } catch {
       result.after = before
     }
@@ -7994,8 +10102,12 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('Wox 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'Wox 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (!existsSync(path)) {
       result.error = 'Wox 尚未生成配置(wox.db 不存在):先启动一次 Wox 再接入'
       result.notes.push(`Wox:${result.error}`)
@@ -8004,7 +10116,12 @@ function applyAgentConfigInner(
     try {
       const cur = readWoxFields(path)
       const desiredHost = `${stripTrailingSlash(gatewayBaseUrl || '')}/v1`
-      if (cur && gatewayBaseUrl && cur.baseUrl === desiredHost && (!apiKey || cur.apiKey === apiKey)) {
+      if (
+        cur &&
+        gatewayBaseUrl &&
+        cur.baseUrl === desiredHost &&
+        (!apiKey || cur.apiKey === apiKey)
+      ) {
         result.notes.push('Wox:AIProviders 已指向 IHUI 网关,无需改动')
         return result
       }
@@ -8014,7 +10131,9 @@ function applyAgentConfigInner(
       }
       result.changed = true
       result.after = dryRun ? before : readAgentState(agentId, { home: base, env })
-      result.notes.push('Wox:已更新 wox_settings.AIProviders 中 Name=magpie 的 provider(Host=<网关>/v1、ApiKey);若 Wox 正在运行需重启后生效')
+      result.notes.push(
+        'Wox:已更新 wox_settings.AIProviders 中 Name=magpie 的 provider(Host=<网关>/v1、ApiKey);若 Wox 正在运行需重启后生效',
+      )
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       result.error = msg
@@ -8037,8 +10156,12 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('NewMax 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'NewMax 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (!existsSync(path)) {
       result.error = 'NewMax 尚未生成数据库(newmax.db 不存在):先启动一次 NewMax 并退出再接入'
       result.notes.push(`NewMax:${result.error}`)
@@ -8049,7 +10172,9 @@ function applyAgentConfigInner(
       const { changed } = applyNewMaxDb(path, { gatewayBaseUrl, apiKey, model })
       result.changed = changed
       result.after = dryRun || !changed ? before : readAgentState(agentId, { home: base, env })
-      result.notes.push('NewMax:已写入 settings.app 的 providers(id=ihui-gateway,apiFormat=anthropic,baseUrl=<网关根>) 与 providerOrder;NewMax 运行时会把内存设置整行写回,请先完全退出 NewMax 再改,改完重开并在模型选择器选 IHUI 模型')
+      result.notes.push(
+        'NewMax:已写入 settings.app 的 providers(id=ihui-gateway,apiFormat=anthropic,baseUrl=<网关根>) 与 providerOrder;NewMax 运行时会把内存设置整行写回,请先完全退出 NewMax 再改,改完重开并在模型选择器选 IHUI 模型',
+      )
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       result.error = msg
@@ -8063,14 +10188,24 @@ function applyAgentConfigInner(
     const before = readAgentState(agentId, { home: base, env })
     const command = buildAgentLaunchCommand(agentId, { gatewayBaseUrl, apiKey, model })
     const notes = []
-    if (normalizeClaudeTiers(tiers)) notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) notes.push(`${AGENT_LABELS[agentId]} 不支持自定义请求头,fast 档未传入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`)
+    if (normalizeClaudeTiers(tiers))
+      notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      notes.push(
+        `${AGENT_LABELS[agentId]} 不支持自定义请求头,fast 档未传入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`,
+      )
     const tips = {
-      'claude-science': 'Claude Science 不写配置文件:用下面的环境变量重启 claude-science 守护进程(若正在运行需先停掉再带环境变量启动)',
+      'claude-science':
+        'Claude Science 不写配置文件:用下面的环境变量重启 claude-science 守护进程(若正在运行需先停掉再带环境变量启动)',
       dim: 'Dim 不写配置文件:用下面的环境变量启动 dima(或重启 Dim 守护进程时带上);DIM_MODEL 为模型名',
-      'cursor-local': 'Cursor Private Inference 不改 Cursor 配置:用下面的环境变量启动 cursor-agent(Windows 也可把这些变量写入用户环境变量后重开终端)',
+      'cursor-local':
+        'Cursor Private Inference 不改 Cursor 配置:用下面的环境变量启动 cursor-agent(Windows 也可把这些变量写入用户环境变量后重开终端)',
     }
-    notes.push(command ? `${tips[agentId]}:\n${command}` : `${AGENT_LABELS[agentId]}:缺少网关地址${agentId === 'dim' ? '、Key 或模型' : '或 Key'},未生成启动命令`)
+    notes.push(
+      command
+        ? `${tips[agentId]}:\n${command}`
+        : `${AGENT_LABELS[agentId]}:缺少网关地址${agentId === 'dim' ? '、Key 或模型' : '或 Key'},未生成启动命令`,
+    )
     return {
       agent: agentId,
       label: AGENT_LABELS[agentId],
@@ -8088,10 +10223,20 @@ function applyAgentConfigInner(
     const before = emptyState(agentId, path, false)
     const link = buildAgentImportLink(agentId, { gatewayBaseUrl, apiKey })
     const notes = []
-    if (normalizeClaudeTiers(tiers)) notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (link) notes.push(`${AGENT_LABELS[agentId]} 不写配置文件:请在应用内确认导入链接(含网关地址与 Key):${link}`)
-    else notes.push(`${AGENT_LABELS[agentId]}:${agentId === 'lody' ? '只接受本机回环 HTTP 网关,当前网关地址不符合,未生成导入链接' : '缺少网关地址或 Key,未生成导入链接'}`)
-    if (fast === true) notes.push(`${AGENT_LABELS[agentId]} 不支持自定义请求头,fast 档未传入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`)
+    if (normalizeClaudeTiers(tiers))
+      notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (link)
+      notes.push(
+        `${AGENT_LABELS[agentId]} 不写配置文件:请在应用内确认导入链接(含网关地址与 Key):${link}`,
+      )
+    else
+      notes.push(
+        `${AGENT_LABELS[agentId]}:${agentId === 'lody' ? '只接受本机回环 HTTP 网关,当前网关地址不符合,未生成导入链接' : '缺少网关地址或 Key,未生成导入链接'}`,
+      )
+    if (fast === true)
+      notes.push(
+        `${AGENT_LABELS[agentId]} 不支持自定义请求头,fast 档未传入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`,
+      )
     return {
       agent: agentId,
       label: AGENT_LABELS[agentId],
@@ -8115,8 +10260,10 @@ function applyAgentConfigInner(
       `[Codex] 配置路径 ${codexRes.path}`,
       `[Claude Code] 配置路径 ${claudeRes.path}`,
     ]
-    if (normalizeClaudeTiers(tiers)) notes.push('Orca 中 Claude Code 分级模型(opus/sonnet/haiku)已按 Claude Code 规则写入')
-    for (const r of [codexRes, claudeRes]) for (const n of r.notes || []) notes.push(`[${r.label}] ${n}`)
+    if (normalizeClaudeTiers(tiers))
+      notes.push('Orca 中 Claude Code 分级模型(opus/sonnet/haiku)已按 Claude Code 规则写入')
+    for (const r of [codexRes, claudeRes])
+      for (const n of r.notes || []) notes.push(`[${r.label}] ${n}`)
     return {
       agent: 'orca',
       label: AGENT_LABELS.orca,
@@ -8143,8 +10290,12 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('GitHub Copilot App 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'GitHub Copilot App 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (!existsSync(path)) {
       result.error = 'GitHub Copilot App 尚未生成数据库(data.db 不存在):先启动一次 App 再接入'
       result.notes.push(`GitHub Copilot App:${result.error}`)
@@ -8155,7 +10306,9 @@ function applyAgentConfigInner(
       const { changed } = applyCopilotAppDb(path, { gatewayBaseUrl, apiKey, model })
       result.changed = changed
       result.after = dryRun || !changed ? before : readAgentState(agentId, { home: base, env })
-      result.notes.push('GitHub Copilot App:已写 model_providers(id=magpie) 与 provider_models(id=magpie:<模型>),Authorization 头携带网关 Key;若 App 正开着需重启后模型选择器可见')
+      result.notes.push(
+        'GitHub Copilot App:已写 model_providers(id=magpie) 与 provider_models(id=magpie:<模型>),Authorization 头携带网关 Key;若 App 正开着需重启后模型选择器可见',
+      )
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       result.error = msg
@@ -8191,20 +10344,30 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('OpenChamber 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'OpenChamber 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (applyError) {
       result.error = applyError
       result.notes.push(`OpenChamber:${applyError}`)
       return result
     }
-    result.notes.push('OpenChamber:已写 preferences.json/settings.json 的 defaultModel 为 ihui/<模型>;其 OpenCode 配置需同时运行 opencode 的 apply 指向 IHUI 网关;新会话生效,已开会话保持原模型')
+    result.notes.push(
+      'OpenChamber:已写 preferences.json/settings.json 的 defaultModel 为 ihui/<模型>;其 OpenCode 配置需同时运行 opencode 的 apply 指向 IHUI 网关;新会话生效,已开会话保持原模型',
+    )
     if (!changed) return result
     try {
-      result.after = readAgentStateFromText(agentId, JSON.stringify({
-        prefs: next.prefs.trim() ? JSON.parse(next.prefs) : null,
-        settings: next.settings.trim() ? JSON.parse(next.settings) : null,
-      }), before)
+      result.after = readAgentStateFromText(
+        agentId,
+        JSON.stringify({
+          prefs: next.prefs.trim() ? JSON.parse(next.prefs) : null,
+          settings: next.settings.trim() ? JSON.parse(next.settings) : null,
+        }),
+        before,
+      )
     } catch {
       result.after = before
     }
@@ -8241,9 +10404,15 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('QwenPaw 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
-    result.notes.push('QwenPaw:已写 providers/custom/ihui.json 与默认 agent 的 agent.json active_model;首次接入需重启 QwenPaw 使其读到新 provider')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'QwenPaw 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
+    result.notes.push(
+      'QwenPaw:已写 providers/custom/ihui.json 与默认 agent 的 agent.json active_model;首次接入需重启 QwenPaw 使其读到新 provider',
+    )
     if (!changed) return result
     try {
       const box = {
@@ -8282,12 +10451,21 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('Juggler 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
-    result.notes.push('Juggler:已写 accounts.json 的 custom-ihui 账号与 credentials.json 的 custom_ihui_api_key;模型由 Juggler 向网关 /v1/models 自动拉取;若 Juggler 正开着请重启')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'Juggler 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
+    result.notes.push(
+      'Juggler:已写 accounts.json 的 custom-ihui 账号与 credentials.json 的 custom_ihui_api_key;模型由 Juggler 向网关 /v1/models 自动拉取;若 Juggler 正开着请重启',
+    )
     if (!changed) return result
     try {
-      const box = { accountsFile: nextAccounts.trim() ? JSON.parse(nextAccounts) : {}, credentials: nextCreds.trim() ? JSON.parse(nextCreds) : {} }
+      const box = {
+        accountsFile: nextAccounts.trim() ? JSON.parse(nextAccounts) : {},
+        credentials: nextCreds.trim() ? JSON.parse(nextCreds) : {},
+      }
       result.after = readAgentStateFromText(agentId, JSON.stringify(box), before)
     } catch {
       result.after = before
@@ -8296,7 +10474,8 @@ function applyAgentConfigInner(
     if (existsSync(paths.accounts)) result.backupPath = backupFile(paths.accounts, agentId, base)
     atomicWrite(paths.accounts, nextAccounts)
     if (nextCreds !== rawCreds) {
-      if (existsSync(paths.credentials)) backupFile(paths.credentials, `${agentId}-credentials`, base)
+      if (existsSync(paths.credentials))
+        backupFile(paths.credentials, `${agentId}-credentials`, base)
       atomicWrite(paths.credentials, nextCreds)
     }
     return result
@@ -8320,12 +10499,22 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('Reasonix Studio 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
-    result.notes.push('Reasonix Studio:已写 config.toml 的 [[providers]] name="ihui" 与 default_model,Key 写入 .env 的 IHUI_REASONIX_API_KEY;启动新进程后生效')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'Reasonix Studio 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
+    result.notes.push(
+      'Reasonix Studio:已写 config.toml 的 [[providers]] name="ihui" 与 default_model,Key 写入 .env 的 IHUI_REASONIX_API_KEY;启动新进程后生效',
+    )
     if (!changed) return result
     try {
-      result.after = readAgentStateFromText(agentId, JSON.stringify({ config: nextConfig, env: nextEnv }), before)
+      result.after = readAgentStateFromText(
+        agentId,
+        JSON.stringify({ config: nextConfig, env: nextEnv }),
+        before,
+      )
     } catch {
       result.after = before
     }
@@ -8357,8 +10546,12 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (fast === true) result.notes.push('Ante 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (fast === true)
+      result.notes.push(
+        'Ante 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     result.notes.push('Ante 每个进程只读一次目录文件:改完需重启 ante 生效')
     if (!changed) return result
     try {
@@ -8388,7 +10581,11 @@ function applyAgentConfigInner(
     let nextSettings = rawSettings
     if (model && nextImport.trim()) {
       if (getJsonPath(nextSettings, ['zoo-code.autoImportSettingsPath']) !== paths.importFile) {
-        nextSettings = setJsonPath(nextSettings, ['zoo-code.autoImportSettingsPath'], paths.importFile)
+        nextSettings = setJsonPath(
+          nextSettings,
+          ['zoo-code.autoImportSettingsPath'],
+          paths.importFile,
+        )
       }
     }
     const before = readAgentState(agentId, { home: base, env })
@@ -8404,9 +10601,16 @@ function applyAgentConfigInner(
       after: before,
       notes: [],
     }
-    if (normalizeClaudeTiers(tiers)) result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (model) result.notes.push('Zoo Code 只在扩展启动时导入该配置:应用后在 VS Code 执行 Developer: Reload Window 生效')
-    if (fast === true) result.notes.push('Zoo Code 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (normalizeClaudeTiers(tiers))
+      result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
+    if (model)
+      result.notes.push(
+        'Zoo Code 只在扩展启动时导入该配置:应用后在 VS Code 执行 Developer: Reload Window 生效',
+      )
+    if (fast === true)
+      result.notes.push(
+        'Zoo Code 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     if (!changed) return result
     try {
       const merged = JSON.stringify({
@@ -8440,7 +10644,8 @@ function applyAgentConfigInner(
   else if (agentId === 'hermes') next = applyHermes(raw, opts)
   else if (agentId === 'zcode') next = applyZcode(raw, opts)
   else if (agentId === 'kimi-code') next = applyKimiCode(raw, opts)
-  else if (agentId === 'codebuddy' || agentId === 'workbuddy' || agentId === 'workbuddy-ai') next = applyModelsJson(raw, opts)
+  else if (agentId === 'codebuddy' || agentId === 'workbuddy' || agentId === 'workbuddy-ai')
+    next = applyModelsJson(raw, opts)
   else if (agentId === 'antigravity-cli') next = applyAntigravity(raw, opts)
   else if (agentId === 'command-code') next = applyCommandCode(raw, opts)
   else if (agentId === 'droid') next = applyDroid(raw, opts)
@@ -8452,10 +10657,13 @@ function applyAgentConfigInner(
   else if (agentId === 'qoder' || agentId === 'qoder-cn') next = applyQoder(raw, opts)
   else if (agentId === 'continue') next = applyContinue(raw, opts)
   else if (agentId === 'grok-build') next = applyGrokBuild(raw, opts)
-  else if (agentId === 'vscode-chat' || agentId === 'vscode-insiders' || agentId === 'vscodium-chat') {
+  else if (
+    agentId === 'vscode-chat' ||
+    agentId === 'vscode-insiders' ||
+    agentId === 'vscodium-chat'
+  ) {
     next = applyVsCodeChatModels(raw, opts)
-  }
-  else if (agentId === 'mistral-vibe') next = applyMistralVibe(raw, opts)
+  } else if (agentId === 'mistral-vibe') next = applyMistralVibe(raw, opts)
   else if (agentId === 'openclaw') next = applyOpenclaw(raw, opts)
   else if (agentId === 'mimocode' || agentId === 'deveco') next = applyOpencode(raw, opts)
   else if (agentId === 'cursor-cli') next = applyCursorCli(raw, opts)
@@ -8510,110 +10718,270 @@ function applyAgentConfigInner(
     result.notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
   }
   if (agentId === 'gemini-cli' && fast === true) {
-    result.notes.push('Gemini CLI 的 .env 无自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Gemini CLI 的 .env 无自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'qwen-code' && fast === true) {
-    result.notes.push('Qwen Code 的 .env 无自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Qwen Code 的 .env 无自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'kimi-cli' && fast === true) {
-    result.notes.push('Kimi CLI 的 custom_headers 暂未写入,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Kimi CLI 的 custom_headers 暂未写入,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if ((agentId === 'opencode' || agentId === 'mimocode' || agentId === 'deveco') && fast === true) {
-    result.notes.push('该 OpenCode 系 Agent 的 JSON 配置没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      '该 OpenCode 系 Agent 的 JSON 配置没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'aider' && fast === true) {
-    result.notes.push('Aider 的 .aider.conf.yml 没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Aider 的 .aider.conf.yml 没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'zed' && fast === true) {
-    result.notes.push('Zed 的 openai_compatible 配置暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Zed 的 openai_compatible 配置暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'zed' && apiKey) {
-    result.notes.push('Zed 不把 API Key 写进 settings.json:请在 Agent 设置(存系统钥匙串)或环境变量 IHUI_API_KEY 提供')
+    result.notes.push(
+      'Zed 不把 API Key 写进 settings.json:请在 Agent 设置(存系统钥匙串)或环境变量 IHUI_API_KEY 提供',
+    )
   }
   if (agentId === 'goose' && apiKey) {
-    result.notes.push('Goose 部分版本会忽略 config.yaml 里的 OPENAI_API_KEY(改用系统钥匙串或环境变量);若启动提示缺 Key,请设置环境变量 OPENAI_API_KEY')
+    result.notes.push(
+      'Goose 部分版本会忽略 config.yaml 里的 OPENAI_API_KEY(改用系统钥匙串或环境变量);若启动提示缺 Key,请设置环境变量 OPENAI_API_KEY',
+    )
   }
   if (agentId === 'hermes' && fast === true) {
-    result.notes.push('Hermes Agent 的 config.yaml 没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Hermes Agent 的 config.yaml 没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'zcode' && fast === true) {
-    result.notes.push('ZCode 的 provider_config.json 暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'ZCode 的 provider_config.json 暂未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
-  if ((agentId === 'kimi-code' || agentId === 'codebuddy' || agentId === 'workbuddy' || agentId === 'workbuddy-ai' || agentId === 'droid' || agentId === 'minimax-code' || agentId === 'deepseek-harness') && fast === true) {
-    result.notes.push('该 Agent 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (
+    (agentId === 'kimi-code' ||
+      agentId === 'codebuddy' ||
+      agentId === 'workbuddy' ||
+      agentId === 'workbuddy-ai' ||
+      agentId === 'droid' ||
+      agentId === 'minimax-code' ||
+      agentId === 'deepseek-harness') &&
+    fast === true
+  ) {
+    result.notes.push(
+      '该 Agent 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'antigravity-cli') {
     if (gatewayBaseUrl || apiKey) {
       const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : '<网关根>'
-      result.notes.push(`Antigravity CLI 的 Key 与地址走环境变量:启动前导出 GEMINI_API_KEY=${apiKey ? '<刚配置的 Key>' : '<Key>'} 与 GOOGLE_GEMINI_BASE_URL=${root}`)
+      result.notes.push(
+        `Antigravity CLI 的 Key 与地址走环境变量:启动前导出 GEMINI_API_KEY=${apiKey ? '<刚配置的 Key>' : '<Key>'} 与 GOOGLE_GEMINI_BASE_URL=${root}`,
+      )
     }
-    if (fast === true) result.notes.push('Antigravity CLI 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    if (fast === true)
+      result.notes.push(
+        'Antigravity CLI 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
   }
   if (agentId === 'agy') {
     const root = gatewayBaseUrl ? stripTrailingSlash(gatewayBaseUrl) : '<网关根>'
     const modelRef = model ? `ihui/${String(model).replace(/^ihui\//, '')}` : '<模型>'
-    result.notes.push(`Antigravity CLI(agy)新版:已写覆盖设置 ${path};启动时导出 GEMINI_API_KEY=<网关 Key> 与 GOOGLE_GEMINI_BASE_URL=${root},并执行 agy --settings "${path}" --model '${modelRef}'`)
-    if (fast === true) result.notes.push('Antigravity CLI(agy)未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      `Antigravity CLI(agy)新版:已写覆盖设置 ${path};启动时导出 GEMINI_API_KEY=<网关 Key> 与 GOOGLE_GEMINI_BASE_URL=${root},并执行 agy --settings "${path}" --model '${modelRef}'`,
+    )
+    if (fast === true)
+      result.notes.push(
+        'Antigravity CLI(agy)未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
   }
   if (agentId === 'devin') {
-    result.notes.push('Devin 没有第三方网关 endpoint:只写入 agent.model(请填 Devin 自己的模型族名/带 effort 的变体 id),未写网关地址与 Key')
-    if (fast === true) result.notes.push('Devin 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Devin 没有第三方网关 endpoint:只写入 agent.model(请填 Devin 自己的模型族名/带 effort 的变体 id),未写网关地址与 Key',
+    )
+    if (fast === true)
+      result.notes.push(
+        'Devin 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
   }
   if (agentId === 'infinitary') {
-    result.notes.push(`Infinitary 连接文件已写 ${path};请在 Infinitary 的 Settings › Intelligence › Connection file 选择它并按提示输入网关 Key 批准(文件不携带 Key);批准后才列出 IHUI 模型`)
-    if (fast === true) result.notes.push('Infinitary 连接文件不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      `Infinitary 连接文件已写 ${path};请在 Infinitary 的 Settings › Intelligence › Connection file 选择它并按提示输入网关 Key 批准(文件不携带 Key);批准后才列出 IHUI 模型`,
+    )
+    if (fast === true)
+      result.notes.push(
+        'Infinitary 连接文件不保存自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
   }
   if (agentId === 'command-code' && (apiKey || gatewayBaseUrl)) {
-    result.notes.push('Command Code 拒绝 providers.json 里的明文 Key:已写环境变量引用 $IHUI_API_KEY,启动前请导出 IHUI_API_KEY=<你的网关 Key>')
+    result.notes.push(
+      'Command Code 拒绝 providers.json 里的明文 Key:已写环境变量引用 $IHUI_API_KEY,启动前请导出 IHUI_API_KEY=<你的网关 Key>',
+    )
   }
   if (agentId === 'deepseek-harness' && (apiKey || gatewayBaseUrl)) {
-    result.notes.push('DeepSeek Harness 按官方口径用环境变量引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>')
+    result.notes.push(
+      'DeepSeek Harness 按官方口径用环境变量引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>',
+    )
   }
   if ((agentId === 'grok-build' || agentId === 'kigi') && fast === true) {
-    result.notes.push('该 Agent 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      '该 Agent 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'cursor-cli') {
-    result.notes.push('Cursor CLI 的 cli-config.json 只管理默认 model;自定义网关地址与 Key 需在 Cursor 设置里配置')
-    if (fast === true) result.notes.push('Cursor CLI 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'Cursor CLI 的 cli-config.json 只管理默认 model;自定义网关地址与 Key 需在 Cursor 设置里配置',
+    )
+    if (fast === true)
+      result.notes.push(
+        'Cursor CLI 不支持自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
   }
-  if ((agentId === 'mothx' || agentId === 'penguin-harness' || agentId === 'jcode') && fast === true) {
-    result.notes.push('该 Agent 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (
+    (agentId === 'mothx' || agentId === 'penguin-harness' || agentId === 'jcode') &&
+    fast === true
+  ) {
+    result.notes.push(
+      '该 Agent 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if ((agentId === 'paseo' || agentId === 'kiro-crew') && fast === true) {
-    result.notes.push(`${AGENT_LABELS[agentId]} 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`)
+    result.notes.push(
+      `${AGENT_LABELS[agentId]} 自身不保存网关请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)`,
+    )
   }
-  if ((agentId === 'bub' || agentId === 'fx' || agentId === 'nanobot' || agentId === 'paimon' || agentId === 'empryo' || agentId === 'muse' || agentId === 'atomcode' || agentId === 'craft-agents' || agentId === 'openbot' || agentId === 'morph' || agentId === 'openpencil' || agentId === 'astrbot' || agentId === 'snow' || agentId === 'grok-app' || agentId === 'miniQ' || agentId === 'miniq' || agentId === 'cc-haha' || agentId === 'copilot-jetbrains' || agentId === 'tuanjie-cowork' || agentId === 'nextai-translator' || agentId === 'open-code-review' || agentId === 'raycast' || agentId === 'liveagent' || agentId === 'deeptutor' || agentId === 't3-code' || agentId === 'openmausbot') && fast === true) {
-    result.notes.push('该 Agent 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+  if (
+    (agentId === 'bub' ||
+      agentId === 'fx' ||
+      agentId === 'nanobot' ||
+      agentId === 'paimon' ||
+      agentId === 'empryo' ||
+      agentId === 'muse' ||
+      agentId === 'atomcode' ||
+      agentId === 'craft-agents' ||
+      agentId === 'openbot' ||
+      agentId === 'morph' ||
+      agentId === 'openpencil' ||
+      agentId === 'astrbot' ||
+      agentId === 'snow' ||
+      agentId === 'grok-app' ||
+      agentId === 'miniQ' ||
+      agentId === 'miniq' ||
+      agentId === 'cc-haha' ||
+      agentId === 'copilot-jetbrains' ||
+      agentId === 'tuanjie-cowork' ||
+      agentId === 'nextai-translator' ||
+      agentId === 'open-code-review' ||
+      agentId === 'raycast' ||
+      agentId === 'liveagent' ||
+      agentId === 'deeptutor' ||
+      agentId === 't3-code' ||
+      agentId === 'openmausbot') &&
+    fast === true
+  ) {
+    result.notes.push(
+      '该 Agent 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
-  if (agentId === 'grok-app') result.notes.push('Grok App:已写入自定义提供方通道,需在其 设置 › Account 对 IHUI 按 Use 才会切换当前路由')
-  if (agentId === 'miniq') result.notes.push('miniQ:已写入 provider;运行中的 daemon 会保留启动时的 provider,请重启 miniQ 生效')
-  if (agentId === 'cc-haha') result.notes.push('cc-haha:已写入 providers.json 并设为当前 provider;运行中的桌面版请重启或新开会话')
-  if (agentId === 'copilot-jetbrains') result.notes.push('Copilot (JetBrains):已写入 byok.json 的 ihui-provider-config / ihui-api-key / ihui-models-config;需重启 JetBrains IDE 后在 Copilot Chat 模型选择器中选 IHUI(需已登录 GitHub 且套餐支持 BYOK)')
-  if (agentId === 'tuanjie-cowork') result.notes.push('Tuanjie Cowork:已写入 settings.json 的 customModelProviders / customModels 的 ihui 条目;需在模型菜单选 "模型 (IHUI)" 一次,列表未出现时重启 Tuanjie Cowork')
-  if (agentId === 'nextai-translator') result.notes.push('NextAI Translator:已写入 config.json 的 provider / apiURL / apiURLPath / apiKeys / apiModel;若应用正开着,请重启后再用')
-  if (agentId === 'open-code-review') result.notes.push('Open Code Review:已写入 config.json 的 custom_providers.ihui 并切到 ihui;每次运行现读配置,无需重启')
-  if (agentId === 'raycast') result.notes.push('Raycast:已写入 providers.yaml 的 ihui Custom Provider;Raycast 监听文件自动生效,模型在它自己的模型选择器里选(Raycast Pro 才支持自定义 Provider)')
-  if (agentId === 'liveagent') result.notes.push('LiveAgent:已写入 config.json 的 ihui provider;LiveAgent/K-brain 运行时会用内存里的设置覆盖文件,请先退出 LiveAgent 再改并重启后在模型选择器里选 IHUI')
-  if (agentId === 'deeptutor') result.notes.push('DeepTutor:已写入 model_catalog.json 的 llm-profile-ihui 并设为当前聊天模型;若 Open DeepTutor 正开着请重启;知识库还需另配 embedding 模型')
-  if (agentId === 't3-code') result.notes.push('T3 Code:已写入 settings.json 的 providerInstances.ihui(Claude Agent 驱动,含网关地址与认证环境变量、自定义模型);Codex 驱动实例未写入;请在 T3 的模型选择器里选 IHUI,开着时请重启')
-  if (agentId === 'openmausbot') result.notes.push('OpenMausBot:已写入 config.json 的 instances.ihui(Claude Agent 端点);修改前请先完全退出 OpenMausBot,否则它退出/保存时会用内存里的引擎表覆盖文件;若文件里还没有 instances 映射请先启动一次 OpenMausBot 让它落盘默认引擎后再运行本命令')
-  if (agentId === 'pencil') result.notes.push('Pencil:已写 ~/.pencil/models.json 的 providers.ihui(Pi 格式,openai-completions 指向网关 /v1);模型需在 Pencil 的 agent 模型选择器里选;开着请重启')
+  if (agentId === 'grok-app')
+    result.notes.push(
+      'Grok App:已写入自定义提供方通道,需在其 设置 › Account 对 IHUI 按 Use 才会切换当前路由',
+    )
+  if (agentId === 'miniq')
+    result.notes.push(
+      'miniQ:已写入 provider;运行中的 daemon 会保留启动时的 provider,请重启 miniQ 生效',
+    )
+  if (agentId === 'cc-haha')
+    result.notes.push(
+      'cc-haha:已写入 providers.json 并设为当前 provider;运行中的桌面版请重启或新开会话',
+    )
+  if (agentId === 'copilot-jetbrains')
+    result.notes.push(
+      'Copilot (JetBrains):已写入 byok.json 的 ihui-provider-config / ihui-api-key / ihui-models-config;需重启 JetBrains IDE 后在 Copilot Chat 模型选择器中选 IHUI(需已登录 GitHub 且套餐支持 BYOK)',
+    )
+  if (agentId === 'tuanjie-cowork')
+    result.notes.push(
+      'Tuanjie Cowork:已写入 settings.json 的 customModelProviders / customModels 的 ihui 条目;需在模型菜单选 "模型 (IHUI)" 一次,列表未出现时重启 Tuanjie Cowork',
+    )
+  if (agentId === 'nextai-translator')
+    result.notes.push(
+      'NextAI Translator:已写入 config.json 的 provider / apiURL / apiURLPath / apiKeys / apiModel;若应用正开着,请重启后再用',
+    )
+  if (agentId === 'open-code-review')
+    result.notes.push(
+      'Open Code Review:已写入 config.json 的 custom_providers.ihui 并切到 ihui;每次运行现读配置,无需重启',
+    )
+  if (agentId === 'raycast')
+    result.notes.push(
+      'Raycast:已写入 providers.yaml 的 ihui Custom Provider;Raycast 监听文件自动生效,模型在它自己的模型选择器里选(Raycast Pro 才支持自定义 Provider)',
+    )
+  if (agentId === 'liveagent')
+    result.notes.push(
+      'LiveAgent:已写入 config.json 的 ihui provider;LiveAgent/K-brain 运行时会用内存里的设置覆盖文件,请先退出 LiveAgent 再改并重启后在模型选择器里选 IHUI',
+    )
+  if (agentId === 'deeptutor')
+    result.notes.push(
+      'DeepTutor:已写入 model_catalog.json 的 llm-profile-ihui 并设为当前聊天模型;若 Open DeepTutor 正开着请重启;知识库还需另配 embedding 模型',
+    )
+  if (agentId === 't3-code')
+    result.notes.push(
+      'T3 Code:已写入 settings.json 的 providerInstances.ihui(Claude Agent 驱动,含网关地址与认证环境变量、自定义模型);Codex 驱动实例未写入;请在 T3 的模型选择器里选 IHUI,开着时请重启',
+    )
+  if (agentId === 'openmausbot')
+    result.notes.push(
+      'OpenMausBot:已写入 config.json 的 instances.ihui(Claude Agent 端点);修改前请先完全退出 OpenMausBot,否则它退出/保存时会用内存里的引擎表覆盖文件;若文件里还没有 instances 映射请先启动一次 OpenMausBot 让它落盘默认引擎后再运行本命令',
+    )
+  if (agentId === 'pencil')
+    result.notes.push(
+      'Pencil:已写 ~/.pencil/models.json 的 providers.ihui(Pi 格式,openai-completions 指向网关 /v1);模型需在 Pencil 的 agent 模型选择器里选;开着请重启',
+    )
   if (agentId === 'kiro-crew') {
     if (kiroCrewPinned({ home: base, env })) {
-      result.notes.push('Kiro Crew:检测到 config.local.json 已设置 agent.acp_backend,它优先于 config.json,本工具不覆盖;请在那份文件里改为 opencode')
+      result.notes.push(
+        'Kiro Crew:检测到 config.local.json 已设置 agent.acp_backend,它优先于 config.json,本工具不覆盖;请在那份文件里改为 opencode',
+      )
     } else {
-      result.notes.push('Kiro Crew:已写 config.json 的 agent.acp_backend 与 agent.member_acp_backend 为 opencode;需同时运行 opencode 的 apply 让 OpenCode 指向 IHUI 网关;重启 Kiro Crew 生效')
+      result.notes.push(
+        'Kiro Crew:已写 config.json 的 agent.acp_backend 与 agent.member_acp_backend 为 opencode;需同时运行 opencode 的 apply 让 OpenCode 指向 IHUI 网关;重启 Kiro Crew 生效',
+      )
     }
   }
-  if (agentId === 'paseo') result.notes.push('Paseo:已写 config.json 的 agents.providers.claude.additionalModels(标记 "' + PASEO_MARK + '");Paseo 自己的 Claude 模型列表需重启它的守护进程;网关地址与 Key 由 Claude Code 配置承载,请同时运行 claude-code 的 apply')
+  if (agentId === 'paseo')
+    result.notes.push(
+      'Paseo:已写 config.json 的 agents.providers.claude.additionalModels(标记 "' +
+        PASEO_MARK +
+        '");Paseo 自己的 Claude 模型列表需重启它的守护进程;网关地址与 Key 由 Claude Code 配置承载,请同时运行 claude-code 的 apply',
+    )
   if (agentId === 'morph') result.notes.push('Mister Morph 改完需重启 morph 会话生效')
-  if (agentId === 'openpencil') result.notes.push('OpenPencil 启动时读并退出时整份写回:改动前请先退出 OpenPencil,再打开并在聊天模型选择器选 IHUI')
-  if (agentId === 'astrbot') result.notes.push('AstrBot 启动时读一次配置:改完需重启 AstrBot;重启前在 WebUI 保存会整份写回覆盖本次改动')
-  if (agentId === 'atomcode') result.notes.push('AtomCode 启动时读配置:改完需重启 atomcode 会话生效')
-  if (agentId === 'craft-agents') result.notes.push('Craft Agents 实时读配置:新会话立即生效,已开会话保持原连接')
-  if (agentId === 'openbot') result.notes.push('OpenBot 启动时读一次自定义端点:需重启 OpenBot;在它里新增/编辑端点会整份写回,请先改完再加')
+  if (agentId === 'openpencil')
+    result.notes.push(
+      'OpenPencil 启动时读并退出时整份写回:改动前请先退出 OpenPencil,再打开并在聊天模型选择器选 IHUI',
+    )
+  if (agentId === 'astrbot')
+    result.notes.push(
+      'AstrBot 启动时读一次配置:改完需重启 AstrBot;重启前在 WebUI 保存会整份写回覆盖本次改动',
+    )
+  if (agentId === 'atomcode')
+    result.notes.push('AtomCode 启动时读配置:改完需重启 atomcode 会话生效')
+  if (agentId === 'craft-agents')
+    result.notes.push('Craft Agents 实时读配置:新会话立即生效,已开会话保持原连接')
+  if (agentId === 'openbot')
+    result.notes.push(
+      'OpenBot 启动时读一次自定义端点:需重启 OpenBot;在它里新增/编辑端点会整份写回,请先改完再加',
+    )
   if (agentId === 'empryo' && gatewayBaseUrl) {
-    result.notes.push('Empryo 的 provider 通过 envVar 引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>(或改用本机回环网关免鉴权入口)')
+    result.notes.push(
+      'Empryo 的 provider 通过 envVar 引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>(或改用本机回环网关免鉴权入口)',
+    )
   }
   if (agentId === 'bub' && (gatewayBaseUrl || apiKey)) {
     result.notes.push('Bub 在启动时读取 config.yml:改完请重开已打开的 bub 会话')
@@ -8622,17 +10990,25 @@ function applyAgentConfigInner(
     result.notes.push('fx 采用免 Key 的本地网关入口(auth none);远程网关请在 fx 自己的配置里补鉴权')
   }
   if (agentId === 'oi' && (gatewayBaseUrl || apiKey)) {
-    result.notes.push('oi 不接受 config.json 里的明文 api_key:本机回环网关由 oi 自动带 Bearer local,远程网关请在 oi 自己的凭据(环境变量或钥匙串)里配置 Key')
+    result.notes.push(
+      'oi 不接受 config.json 里的明文 api_key:本机回环网关由 oi 自动带 Bearer local,远程网关请在 oi 自己的凭据(环境变量或钥匙串)里配置 Key',
+    )
   }
   if (agentId === 'oi' && fast === true) {
-    result.notes.push('oi 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+    result.notes.push(
+      'oi 的配置文件没有通用自定义请求头入口,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+    )
   }
   if (agentId === 'mistral-vibe') {
     if (apiKey || gatewayBaseUrl) {
-      result.notes.push('Mistral Vibe 按官方口径用环境变量引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>')
+      result.notes.push(
+        'Mistral Vibe 按官方口径用环境变量引用 Key:启动前请导出 IHUI_API_KEY=<你的网关 Key>',
+      )
     }
     if (fast === true) {
-      result.notes.push('Mistral Vibe 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)')
+      result.notes.push(
+        'Mistral Vibe 未写入自定义请求头,fast 档未写入(gateway 侧仍可用 RELAY_FAST_MODE 全局开启)',
+      )
     }
   }
   if (!changed) {
@@ -8745,7 +11121,8 @@ export function buildLaunchEnv(
   const set = {}
   const unset = []
   if (agentId === 'claude-code') {
-    if (gatewayBaseUrl) set.ANTHROPIC_BASE_URL = `${stripTrailingSlash(gatewayBaseUrl)}/v1/anthropic`
+    if (gatewayBaseUrl)
+      set.ANTHROPIC_BASE_URL = `${stripTrailingSlash(gatewayBaseUrl)}/v1/anthropic`
     if (apiKey) set.ANTHROPIC_API_KEY = apiKey
     if (model) set.ANTHROPIC_MODEL = model
     const tierPatch = normalizeClaudeTiers(tiers)
@@ -8756,7 +11133,12 @@ export function buildLaunchEnv(
       }
     }
     if (fast !== undefined) {
-      const merged = mergeHeaderLines(baseEnv?.ANTHROPIC_CUSTOM_HEADERS, FAST_HEADER_NAME, '1', fast)
+      const merged = mergeHeaderLines(
+        baseEnv?.ANTHROPIC_CUSTOM_HEADERS,
+        FAST_HEADER_NAME,
+        '1',
+        fast,
+      )
       if (merged) set.ANTHROPIC_CUSTOM_HEADERS = merged
       else unset.push('ANTHROPIC_CUSTOM_HEADERS')
     }
