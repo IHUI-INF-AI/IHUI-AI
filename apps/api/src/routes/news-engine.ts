@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
  * 自有信源雷达路由。
  *
@@ -13,10 +9,19 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import {
   getNewsEngineOverview,
   ingestExternalNewsItems,
+  ExternalNewsIngestError,
   runNewsEngineIngest,
   type ExternalNewsIngestItem,
 } from '../services/news-engine.js'
+import {
+  consumeNewsIngestRateLimit,
+  isConfiguredNewsIngestTokenValid,
+  resolveNewsIngestRateLimit,
+  type NewsIngestRateBucket,
+} from '../services/news-ingest-guard.js'
 import { error, success } from '../utils/response.js'
+
+const ingestRateBuckets = new Map<string, NewsIngestRateBucket>()
 
 function configuredToken(): string {
   return (process.env.NEWS_ENGINE_INGEST_TOKEN || process.env.NEWS_INGEST_TOKEN || '').trim()
@@ -26,6 +31,9 @@ function hasValidToken(request: FastifyRequest): { ok: boolean; reason: string }
   const expected = configuredToken()
   if (!expected) {
     return { ok: false, reason: '服务端未配置 NEWS_ENGINE_INGEST_TOKEN，外部推送保持关闭' }
+  }
+  if (!isConfiguredNewsIngestTokenValid(expected)) {
+    return { ok: false, reason: 'NEWS_ENGINE_INGEST_TOKEN 长度不足 16 位，外部推送保持关闭' }
   }
   const header = request.headers.authorization ?? ''
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
@@ -59,6 +67,16 @@ export const newsEngineRoutes: FastifyPluginAsync = async (server) => {
     if (!auth.ok) {
       reply.code(401)
       return error(401, auth.reason)
+    }
+    const rate = consumeNewsIngestRateLimit(
+      ingestRateBuckets,
+      request.ip || 'unknown',
+      resolveNewsIngestRateLimit(),
+    )
+    if (!rate.allowed) {
+      reply.header('Retry-After', String(rate.retryAfterSec))
+      reply.code(429)
+      return error(429, `外部推送过于频繁，请 ${rate.retryAfterSec} 秒后重试`)
     }
     const body = (request.body ?? {}) as Record<string, unknown>
     const sourceName =
@@ -97,8 +115,9 @@ export const newsEngineRoutes: FastifyPluginAsync = async (server) => {
       return success(result)
     } catch (err) {
       const message = err instanceof Error ? err.message : '外部推送失败'
-      reply.code(400)
-      return error(400, message)
+      const status = err instanceof ExternalNewsIngestError ? err.statusCode : 400
+      reply.code(status)
+      return error(status, message)
     }
   })
 
@@ -118,4 +137,3 @@ export const newsEngineRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

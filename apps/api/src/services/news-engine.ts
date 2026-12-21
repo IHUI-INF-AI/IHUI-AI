@@ -497,6 +497,7 @@ interface NormalizedCrawledItem {
   author: string | null
   publishedAt: Date | null
   externalId: string | null
+  backfill?: boolean
 }
 
 function rssParser(): Parser {
@@ -952,6 +953,7 @@ async function insertCrawledItems(
         score: score.score,
         selected: score.selected,
         reason: score.reason,
+        ...(item.backfill ? { backfill: true } : {}),
       },
     })
   }
@@ -1116,6 +1118,7 @@ export async function runNewsEngineIngest(
       }
       const current = targets[cursor]
       cursor += 1
+      if (!current) continue
       const result = await ingestNewsEngineSource(current)
       insertedTotal += result.inserted
       results.push(result)
@@ -1170,6 +1173,9 @@ export interface ExternalNewsIngestItem {
   publishedAt?: string
   author?: string
   externalId?: string
+  /** 历史回灌标记；兼容 raw._aihot.backfill 写法。 */
+  backfill?: boolean
+  raw?: unknown
 }
 
 export interface ExternalNewsIngestResult {
@@ -1178,6 +1184,17 @@ export interface ExternalNewsIngestResult {
   received: number
   inserted: number
   skipped: number
+  backfill: number
+}
+
+export class ExternalNewsIngestError extends Error {
+  statusCode: number
+
+  constructor(message: string, statusCode = 400) {
+    super(message)
+    this.name = 'ExternalNewsIngestError'
+    this.statusCode = statusCode
+  }
 }
 
 export async function ingestExternalNewsItems(input: {
@@ -1187,9 +1204,11 @@ export async function ingestExternalNewsItems(input: {
   participationMode?: NewsEngineParticipationMode
 }): Promise<ExternalNewsIngestResult> {
   const sourceName = input.sourceName.trim().slice(0, 200)
-  if (!sourceName) throw new Error('sourceName 不能为空')
-  if (!Array.isArray(input.items) || input.items.length === 0) throw new Error('items 不能为空')
-  if (input.items.length > 50) throw new Error('每次最多推送 50 条')
+  if (!sourceName) throw new ExternalNewsIngestError('sourceName 不能为空')
+  if (!Array.isArray(input.items) || input.items.length === 0) {
+    throw new ExternalNewsIngestError('items 不能为空')
+  }
+  if (input.items.length > 50) throw new ExternalNewsIngestError('每次最多推送 50 条', 413)
 
   const rows = await db
     .select()
@@ -1208,7 +1227,8 @@ export async function ingestExternalNewsItems(input: {
         selectorConfig: {
           kind: 'external',
           tier: input.tier ?? 'T2',
-          participationMode: input.participationMode ?? 'editorial',
+          // 与 AIHOT 外部推送一致：新建外部信源默认不进公开页面，由管理员改为 editorial 后才公开。
+          participationMode: input.participationMode ?? 'isolated',
         },
         status: 'active',
         enabled: true,
@@ -1216,9 +1236,13 @@ export async function ingestExternalNewsItems(input: {
       .returning()
     source = inserted[0]
   }
-  if (!source) throw new Error('外部信源创建失败')
+  if (!source) throw new ExternalNewsIngestError('外部信源创建失败', 500)
+  if (!source.enabled || source.status === 'disabled') {
+    throw new ExternalNewsIngestError('信源已暂停，恢复后才能继续推送', 409)
+  }
 
   const normalized: NormalizedCrawledItem[] = []
+  let backfill = 0
   for (const raw of input.items) {
     const item = asRecord(raw)
     const title = stripNewsEngineHtml(asString(item.title)).slice(0, 500)
@@ -1227,6 +1251,9 @@ export async function ingestExternalNewsItems(input: {
     const url = assertAllowedArticleUrl(rawUrl, {})
     if (!url) continue
     const author = asString(item.author)
+    const legacyBackfill = asRecord(asRecord(item.raw)._aihot).backfill === true
+    const isBackfill = item.backfill === true || legacyBackfill
+    if (isBackfill) backfill += 1
     normalized.push({
       title,
       summary: cleanNewsEngineSummary(asString(item.summary)).slice(0, 1200),
@@ -1234,6 +1261,7 @@ export async function ingestExternalNewsItems(input: {
       author: author ? author.slice(0, 200) : null,
       publishedAt: parseDate(asString(item.publishedAt)),
       externalId: asString(item.externalId) || null,
+      backfill: isBackfill,
     })
   }
   const { inserted, skipped } = await insertCrawledItems(source, normalized)
@@ -1243,6 +1271,7 @@ export async function ingestExternalNewsItems(input: {
     received: input.items.length,
     inserted,
     skipped: skipped + (input.items.length - normalized.length),
+    backfill,
   }
 }
 
