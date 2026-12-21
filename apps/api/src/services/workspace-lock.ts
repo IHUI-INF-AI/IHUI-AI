@@ -23,6 +23,7 @@
  *   - 内存锁同样带 TTL(过期自动释放)与 owner(token)校验(非 owner 不能释放/续期);
  *   - WORKSPACE_LOCK_FAIL_FAST=true 时不再降级,直接抛 WORKSPACE_LOCK_REDIS_UNAVAILABLE。
  */
+import { registerRedisShutdown } from '../utils/redis-shutdown.js'
 import { randomUUID } from 'crypto'
 import IORedis, { type Redis } from 'ioredis'
 import { config } from '../config/index.js'
@@ -70,13 +71,7 @@ function getRedis(): Redis | null {
     redisClient.on('error', (err) => {
       logger.error('[workspace-lock] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (e) {
     logger.error('[workspace-lock] redis init failed', { error: e })
     redisClient = null

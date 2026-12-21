@@ -10,6 +10,7 @@
  * 而轰炸配额恰好就是那 100~200 条免费额度 —— 计数能被部署重置,等于没有上限。
  * 收成一个出口,免得再长出第五份副本(§0.6)。
  */
+import { registerRedisShutdown } from './redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 import { config } from '../config/index.js'
 import { logger } from './logger.js'
@@ -33,13 +34,7 @@ function getRedis(): Redis | null {
         error: String(err?.message ?? err),
       })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (e) {
     initFailed = true
     redisClient = null

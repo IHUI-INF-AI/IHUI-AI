@@ -28,6 +28,7 @@
  * ip 参数保留于签名(调用点不动),暂不参与 key —— IP 维度滥用由全局
  * rate-limit(100 req/min/IP)与 anti-automation 兜底。
  */
+import { registerRedisShutdown } from '../utils/redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 import type { FastifyRequest } from 'fastify'
 import { config } from '../config/index.js'
@@ -55,13 +56,7 @@ function getRedis(): Redis | null {
     redisClient.on('error', (err) => {
       logger.error('[account-lockout] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (e) {
     logger.error('[account-lockout] redis init failed', { error: e })
     redisClient = null

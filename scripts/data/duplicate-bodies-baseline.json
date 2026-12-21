@@ -1,6 +1,6 @@
 {
   "minChars": 40,
-  "groups": 49,
+  "groups": 48,
   "keys": [
     "apps/api/scripts/relay-account-switch.ts::sha256 | apps/api/scripts/relay-ide-switch.ts::sha256 | apps/api/src/services/relay-switch/core.ts::sha256",
     "apps/api/scripts/relay-session-backup.ts::walk | apps/api/scripts/relay-session-restore.ts::walk",
@@ -12,7 +12,6 @@
     "apps/api/src/routes/ai-chat-stream.ts::numberOrNull | apps/api/src/routes/mobile-chat-routes.ts::numberOrNull | apps/web/app/(main)/news/ai-world/[id]/PageClient.tsx::asNum | packages/api-client/src/stream.ts::toNumber | packages/shared/src/chat/hook-failures.ts::numOrNull | packages/shared/src/chat/scroll-jump.ts::num | packages/shared/src/utils/sse-parse.ts::toNumber",
     "apps/api/src/routes/v1-messages.ts::privacyMeta | apps/api/src/routes/v1-public.ts::privacyMeta | apps/api/src/routes/v1-responses.ts::privacyMeta",
     "apps/api/src/routes/v1-public.ts::safeInt | apps/api/src/routes/v1-responses.ts::safeInt",
-    "apps/api/src/services/account-lockout.ts::quit | apps/api/src/services/channel-quota-service.ts::quit | apps/api/src/services/cli-import/redis-cache.ts::quit | apps/api/src/services/relay-account-shared-state.ts::quit | apps/api/src/services/workspace-lock.ts::quit | apps/api/src/utils/code-store.ts::quit | apps/api/src/utils/window-counter.ts::quit | apps/api/src/utils/ws-dedup.ts::quit | apps/api/src/utils/ws-rate-limit.ts::quit | apps/api/src/utils/ws-replay-buffer.ts::quit",
     "apps/api/src/services/anthropic-adapter.ts::pick | apps/web/src/hooks/use-chat/history-message.ts::num | packages/shared/src/utils/sse-parse.ts::optNum | packages/shared/src/utils/view-failure-taxonomy.ts::asFiniteNumber",
     "apps/api/src/services/relay-socket-transport.ts::stopHeartbeat | apps/api/src/services/relay-upstream-forwarder.ts::stopHeartbeat",
     "apps/api/src/services/wechat-hub/export-formats.ts::pick | packages/shared/src/capabilities/start-automation.ts::read",

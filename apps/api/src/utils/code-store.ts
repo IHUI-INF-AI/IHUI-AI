@@ -11,6 +11,7 @@
  *  现在:Redis 为主存,Redis 不可用时回退进程内 Map(与 services/account-lockout.ts 同范式),
  *  降级这件事必须喊出来,不得静默 —— 静默回退等于把"多实例下码不同源"这个缺陷又藏回去。
  */
+import { registerRedisShutdown } from './redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 import { sql } from 'drizzle-orm'
 import { config } from '../config/index.js'
@@ -76,13 +77,7 @@ function getRedis(): Redis | null {
     redisClient.on('ready', () => {
       logger.info('[code-store] redis 已连接,验证码走共享存储')
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (e) {
     redisInitFailed = true
     redisClient = null

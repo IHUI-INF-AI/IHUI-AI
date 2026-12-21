@@ -23,6 +23,7 @@
  * Redis 状态（failStreak / triggered / processed）跨实例共享。
  */
 
+import { registerRedisShutdown } from '../utils/redis-shutdown.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { and, eq, lte, not, inArray } from 'drizzle-orm'
 import IORedis, { type Redis } from 'ioredis'
@@ -81,11 +82,7 @@ function getRedis(): Redis {
     redisClient.on('error', (err) => {
       logger.error('[expiration-monitor] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {})
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   }
   return redisClient
 }

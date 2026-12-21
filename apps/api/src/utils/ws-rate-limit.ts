@@ -20,6 +20,7 @@
  *   }
  */
 
+import { registerRedisShutdown } from './redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 import { randomBytes } from 'node:crypto'
 import { config } from '../config/index.js'
@@ -68,13 +69,7 @@ function getRedis(): Redis {
     redisClient.on('error', (err) => {
       logger.error('[ws-rate-limit] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   }
   return redisClient
 }
