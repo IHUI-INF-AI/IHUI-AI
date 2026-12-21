@@ -69,6 +69,7 @@ import {
   selectFace,
   spawnViaTempStdinFile,
 } from './lib/face-reader.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -107,9 +108,6 @@ const CHILD_SRC = [
 ].join('\n')
 
 /** 各面的内容规格(与清单同面同轮;规格串直接喂 catBatch)。 */
-function specOf(face, p) {
-  return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p
-}
 
 /** 纯函数:面清单(NUL 分隔的 ls-tree/ls-files 输出)→ 仅 .mjs 的路径数组。 */
 function filterMjsPaths(nulListText) {

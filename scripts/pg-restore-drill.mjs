@@ -55,6 +55,7 @@ import { keyFile } from './lib/key-dir.mjs'
 //   两形态的逐字核对由 scripts/tests/pg-restore-drill.test.mjs 的 P-落点1/2/3 现算。
 // PG 落点(env 覆盖名 > devEnvRoot)的唯一实现(G-343);本文件不再另抄一份。
 import { pgBinDir, backupPgDir } from './lib/psql-client-locate.mjs'
+import { quotePgIdent as quoteIdent } from './lib/script-utils.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -218,9 +219,7 @@ export function buildPlan(ctx) {
 }
 
 /** 标识符加引号:演练库名已过 ^[a-z0-9_]+$ 形状校验,加引号只为形态严谨 */
-export function quoteIdent(name) {
-  return `"${String(name).replace(/"/g, '""')}"`
-}
+export { quoteIdent }
 
 /**
  * 执行计划。**allowWrites=false 时任何写步骤到达执行器前即抛** ——

@@ -57,7 +57,7 @@ import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { git } from './lib/bypass-git.mjs'
-import { requireFlagValue } from './lib/flag-value.mjs'
+import { flagLookupRaw, requireFlagValue } from './lib/flag-value.mjs'
 import { localDayKey as localDay } from './lib/today.mjs'
 import { BYPASS_KIND, COMMITTED_KIND, readLedgerRecords } from './lib/commit-attestation.mjs'
 // G-1059139:批次留痕(kind=gate-batch-run)的读侧与同一份 treeDigest 归一出口。
@@ -702,10 +702,7 @@ export function countMerges({
  * —— 实测 `--since 2026-09-29` 用 ms 判据得 0 枚,而同一窗口按日字符串判有数百枚。
  */
 function resolveWindow(argv) {
-  const get = (name) => {
-    const i = argv.indexOf(name)
-    return i >= 0 ? argv[i + 1] : null
-  }
+  const get = flagLookupRaw(argv)
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
   const since = get('--since')
   const until = get('--until')

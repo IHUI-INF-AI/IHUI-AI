@@ -7,12 +7,11 @@
  * 凭据字段出现在指针里就拒绝；指纹没量到是未判定，不退回“没有密钥”。
  */
 
+import { hasText as nonEmpty } from './script-utils.mjs'
+
 const SECRET_FIELDS = ['apiKey', 'token', 'secret', 'password', 'accessToken']
 const LOOPBACK = new Set(['127.0.0.1', 'localhost'])
 
-function nonEmpty(value) {
-  return typeof value === 'string' && value.trim() !== ''
-}
 
 export function judgeLocalRoute(record) {
   if (record === null || typeof record !== 'object' || Array.isArray(record)) {

@@ -35,6 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { __test__ as gate, declarationContext, moduleContractArtifacts, resolveEntrypoint, auditDeclarations } from './check-architecture-policy.mjs'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { flagLookupRaw } from './lib/flag-value.mjs'
 
 const ROOT = pResolve(pDirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 180000
@@ -83,10 +84,7 @@ function main(argv) {
   const strict = argv.includes('--strict')
   const badFlag = argv.find((a) => a.startsWith('--') && !['--json', '--files', '--list', '--strict', '--face', '--policy'].includes(a))
   if (badFlag) return fail(`未知开关「${badFlag}」:只认 --json / --files / --list / --strict / --face <head|index> / --policy <绝对路径>`)
-  const at = (name) => {
-    const i = argv.indexOf(name)
-    return i >= 0 ? argv[i + 1] : null
-  }
+  const at = flagLookupRaw(argv)
   // G-322:--face / --policy 给了旗标却没收到合法值(被下一旗标顶掉/结尾无值/空串)
   // ⇒ 用法错,不得把缺值读成"没给"落默认面/默认策略表。
   for (const name of ['--face', '--policy']) {

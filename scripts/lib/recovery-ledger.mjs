@@ -7,13 +7,9 @@
  * 缺阵不是空账。恢复行缺身份或时刻时，整本未判定，不把坏行跳过当成已核对。
  */
 
-function nonEmpty(value) {
-  return typeof value === 'string' && value.trim() !== ''
-}
+import { hasText as nonEmpty, isFiniteNumber as finiteNumber } from './script-utils.mjs'
 
-function finiteNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value)
-}
+
 
 export function judgeRecoveryLedger(input) {
   const unread = (reason) => ({ disposition: 'unjudged', reason, failures: null, recoveries: null })

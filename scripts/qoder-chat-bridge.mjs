@@ -58,6 +58,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeModelCatalogFrame } from './lib/qoder-model-catalog.mjs'
 import { resolveQoderRuntimeRoot } from './lib/qoder-runtime.mjs'
+import { isDirectoryPath as isDir, isFilePath as isFile } from './lib/script-utils.mjs'
 
 // ───────────────────────────── 参数 ─────────────────────────────
 function arg(name, fallback) {
@@ -90,21 +91,7 @@ const APP_DIR_CANDIDATES = [
   'C:/Program Files (x86)/Qoder CN',
 ].filter(Boolean)
 
-function isDir(p) {
-  try {
-    return fs.statSync(p).isDirectory()
-  } catch {
-    return false
-  }
-}
 
-function isFile(p) {
-  try {
-    return fs.statSync(p).isFile()
-  } catch {
-    return false
-  }
-}
 
 
 // 2026-12-05:仓内便携档 —— 目标机没有装任何 Qoder 客户端时,SDK 就在

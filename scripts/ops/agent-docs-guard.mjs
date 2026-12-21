@@ -20,13 +20,11 @@
 // 退出码：0 通过；1 违规；2 自检失败。
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { flagLookup } from '../lib/flag-value.mjs'
 
 const argv = process.argv.slice(2)
 const has = (f) => argv.includes(f)
-const val = (f, d) => {
-  const i = argv.indexOf(f)
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : d
-}
+const val = flagLookup(argv)
 
 export function inspectDocs(agentsText, agentText) {
   const bad = []

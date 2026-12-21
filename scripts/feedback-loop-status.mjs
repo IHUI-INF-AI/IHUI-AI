@@ -70,6 +70,7 @@ import { identityOf } from './lib/incident-cluster.mjs'
 import { keyOfRow } from './lib/plan-task-index.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { textSummary } from './lib/text-summary.mjs'
+import { writeJsonLines as writeLines } from './lib/json-file.mjs'
 export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -1124,8 +1125,6 @@ export function selfTest() {
     boxes.push(dir)
     return dir
   }
-  const writeLines = (path, rows) =>
-    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8')
   const now = new Date('2026-10-26T12:00:00.000Z')
   const sha = 'a'.repeat(40)
   const at = (h) => `2026-10-26T${String(h).padStart(2, '0')}:00:00.000Z`

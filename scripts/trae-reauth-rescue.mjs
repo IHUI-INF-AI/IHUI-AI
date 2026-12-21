@@ -32,6 +32,7 @@ import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
+import { flagLookupNoDash } from './lib/flag-value.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -46,10 +47,7 @@ const DEFAULT_PORT = 47856
 
 const argv = process.argv.slice(2)
 const has = (n) => argv.includes(n)
-const arg = (n, d = null) => {
-  const i = argv.indexOf(n)
-  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d
-}
+const arg = flagLookupNoDash(argv)
 const asJson = has('--json')
 const dryRun = has('--dry-run')
 const probeOnly = has('--probe')

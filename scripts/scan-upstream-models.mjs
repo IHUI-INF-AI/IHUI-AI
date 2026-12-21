@@ -26,6 +26,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { normalizeModelId } from './lib/model-names.mjs'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))  // scripts/ 的上一级 = 项目根,换盘自动跟随
 
@@ -36,10 +37,7 @@ const postgres = require('postgres')
 // ===== CLI 参数解析 =====
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
-const providerFilter = (() => {
-  const i = args.indexOf('--provider')
-  return i >= 0 ? args[i + 1] : null
-})()
+const providerFilter = flagArgValue(args, '--provider', null)
 
 // ===== 加载加密密钥(优先 env,其次 .env 文件) =====
 function loadEncryptionKey() {

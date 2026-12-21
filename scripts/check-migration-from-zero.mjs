@@ -54,6 +54,7 @@ import { locatePsqlClient, psqlLocateMissText } from './lib/psql-client-locate.m
 // readWorktreeFile(磁盘面),不再散写 readFileSync + 仓库锚点。readdirSync/statSync/existsSync
 // 是枚举/存在性探测,不取内容,不在该判据面内。
 import { readWorktreeFile } from './lib/face-reader.mjs'
+import { quotePgIdent as quoteIdent } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DRIZZLE_DIR = join(ROOT, 'packages/database/drizzle')
@@ -573,9 +574,6 @@ function dropTempDatabase(url, password, maintenanceDb, dbName) {
   return true
 }
 
-function quoteIdent(name) {
-  return `"${String(name).replace(/"/g, '""')}"`
-}
 
 /**
  * 复用 packages/database 的从零库形状守卫(判据单点,不复制):以子进程跑

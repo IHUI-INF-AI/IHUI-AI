@@ -35,6 +35,7 @@ import { argv, env } from 'node:process'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const args = argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -42,10 +43,7 @@ const jwtFlag = (() => {
   const i = args.indexOf('--jwt')
   return i >= 0 ? args[i + 1] : env.API_PUBLISH_JWT || ''
 })()
-const apiUrl = (() => {
-  const i = args.indexOf('--api-url')
-  return i >= 0 ? args[i + 1] : env.API_URL || 'http://localhost:8802'
-})()
+const apiUrl = flagArgValue(args, '--api-url', env.API_URL || 'http://localhost:8802')
 
 // 项目根目录(从 import.meta.url 推导,不硬编码绝对路径,AGENTS.md §15)
 const __dirname = fileURLToPath(new URL('.', import.meta.url))

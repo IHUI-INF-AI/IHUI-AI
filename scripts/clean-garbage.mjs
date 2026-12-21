@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url'
 
 import { gitRaw } from './lib/face-reader.mjs'
 import { removePaths } from './lib/clean-delete.mjs'
+import { formatGiB as toGB } from './lib/script-utils.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -78,9 +79,6 @@ async function dirSizeBytes(dir) {
   return total
 }
 
-function toGB(bytes) {
-  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
-}
 
 function toMB(bytes) {
   return (bytes / 1024 / 1024).toFixed(0) + ' MB'

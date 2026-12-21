@@ -4,6 +4,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { isDirectoryPath as isDir, isFilePath as isFile } from './script-utils.mjs'
 
 /**
  * 找到本机 Qoder CN 的运行时根(优先 `.qoder-versions/<semver>` 里带 exe 的那一档)。
@@ -14,20 +15,6 @@ import path from 'node:path'
  * @returns {{root: string, version: string}|null}
  */
 export function resolveQoderRuntimeRoot(appDirCandidates) {
-  const isDir = (p) => {
-    try {
-      return fs.statSync(p).isDirectory()
-    } catch {
-      return false
-    }
-  }
-  const isFile = (p) => {
-    try {
-      return fs.statSync(p).isFile()
-    } catch {
-      return false
-    }
-  }
   for (const dir of appDirCandidates) {
     if (!isDir(dir)) continue
     const versionsDir = path.join(dir, '.qoder-versions')

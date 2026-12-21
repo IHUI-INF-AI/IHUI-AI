@@ -35,6 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { textSummary } from './lib/text-summary.mjs'
 import { hasOwn, isFullSha } from './lib/decision-log.mjs'
+import { writeJsonLines as writeLines } from './lib/json-file.mjs'
 
 export { isFullSha }
 export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
@@ -585,8 +586,6 @@ function selfTest() {
   const sha = 'a'.repeat(40)
   const prev = 'b'.repeat(40)
   const face = '- [ ]（进行中@2026-10-25/r5b）〔归:自进化〕(2026-10-25) 可审计决策链 G-9001'
-  const writeLines = (path, rows) =>
-    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8')
   try {
     mkdirSync(state, { recursive: true })
     writeLines(join(state, 'auto-evolve-ledger.jsonl'), [

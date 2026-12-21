@@ -29,6 +29,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { isFilePath as existsFile } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -113,13 +114,6 @@ export function extractCandidates(buf, keywords = ENDPOINT_KEYWORDS) {
   return out
 }
 
-function existsFile(p) {
-  try {
-    return fs.statSync(p).isFile()
-  } catch {
-    return false
-  }
-}
 
 function listFilesRecursive(dir, depth, out) {
   if (depth > 6) return out

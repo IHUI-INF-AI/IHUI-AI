@@ -38,6 +38,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
 import { maskComments, maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
+import { makeSelfExemptChecker } from './lib/face-rel-paths.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -126,10 +127,7 @@ function findSites(text) {
   return out
 }
 
-function isSelfExempt(rel) {
-  const norm = rel.split(path.sep).join('/')
-  return SELF_EXEMPT.some((p) => norm === p || norm.startsWith(p))
-}
+const isSelfExempt = makeSelfExemptChecker(SELF_EXEMPT)
 
 /** 取景:扩展名 + 测试面排除 + 出口自身 + 门自身(判定函数只吃 contents,取景口径必须与真面同一条) */
 function scanSet(contents) {

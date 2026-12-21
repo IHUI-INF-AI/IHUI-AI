@@ -9,7 +9,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -104,4 +104,52 @@ export function sha256FileHex(filePath) {
 export function loadWorkspacePlaywright(root) {
   const p = join(root, 'apps/web/node_modules/@playwright/test/index.mjs')
   return import(pathToFileURL(p).href)
+}
+
+/** 路径存在且为目录(statSync 失败按不存在处理)。 */
+export function isDirectoryPath(p) {
+  try {
+    return statSync(p).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/** 路径存在且为普通文件(statSync 失败按不存在处理)。 */
+export function isFilePath(p) {
+  try {
+    return statSync(p).isFile()
+  } catch {
+    return false
+  }
+}
+
+/** 有限数判定(NaN / Infinity / 非 number 均为 false)。 */
+export function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+/** 含可见内容的字符串判定(空白串不算)。 */
+export function hasText(value) {
+  return typeof value === 'string' && value.trim() !== ''
+}
+
+/** 非空字符串判定(不裁剪;空白串也算有长度)。 */
+export function isFilledString(value) {
+  return typeof value === 'string' && value.length > 0
+}
+
+/** 顺序敏感的字符串数组逐项相等判定。 */
+export function sameStringArray(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+/** 安全包裹 PostgreSQL 标识符(双引号翻倍)。 */
+export function quotePgIdent(name) {
+  return `"${String(name).replace(/"/g, '""')}"`
+}
+
+/** 字节数转 GiB 文本(保留两位小数)。 */
+export function formatGiB(bytes) {
+  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
 }

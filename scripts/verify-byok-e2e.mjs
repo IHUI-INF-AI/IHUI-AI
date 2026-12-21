@@ -50,6 +50,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const args = argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -58,10 +59,7 @@ const apiKeyFlag = (() => {
   const i = args.indexOf('--api-key')
   return i >= 0 ? args[i + 1] : env.API_BYOK_KEY || ''
 })()
-const apiUrl = (() => {
-  const i = args.indexOf('--api-url')
-  return i >= 0 ? args[i + 1] : env.API_URL || 'http://localhost:8802'
-})()
+const apiUrl = flagArgValue(args, '--api-url', env.API_URL || 'http://localhost:8802')
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const projectRoot = resolve(__dirname, '..')

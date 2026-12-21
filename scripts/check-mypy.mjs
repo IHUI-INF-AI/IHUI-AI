@@ -70,6 +70,7 @@ import {
   listFacePathsFor,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { faceSpecPrefix } from './lib/face-rel-paths.mjs'
 
 /** ROOT 由脚本自身位置推导(AGENTS §15)。旧写法按调用者的当前目录取根,让"扫哪棵树"随站位漂 —— 守门 70 的镜像测试 13/14 恒红就是这一型。 */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -148,11 +149,7 @@ export function isMaterializable(rel) {
 }
 
 /** 面上的 blob 规格前缀:索引面 `:path`、HEAD 面 `HEAD:path`(与守门 105/118 同一条写法)。 */
-export function faceSpecPrefix(face) {
-  if (face === 'staged') return ':'
-  if (face === 'head') return 'HEAD:'
-  return null
-}
+export { faceSpecPrefix }
 
 /**
  * mypy 的"实检 N 个源文件" —— 两种版式都要认(纯函数):

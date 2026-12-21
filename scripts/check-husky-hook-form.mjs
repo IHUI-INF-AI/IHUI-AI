@@ -59,6 +59,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -98,9 +99,6 @@ const SH_SHEBANGS = [
   '#!/usr/bin/env bash',
 ]
 
-function specOf(face, p) {
-  return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p
-}
 
 /** 纯函数:某面的清单文本(NUL 分隔)→ 钩子相对路径数组(只取 .husky 直属、且名字是 git 钩子)。 */
 function filterHookPaths(nulListText) {

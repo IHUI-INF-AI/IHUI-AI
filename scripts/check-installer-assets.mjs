@@ -34,6 +34,7 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
+import { sameStringArray as eq } from './lib/script-utils.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // IHUI_NSI_PATH 仅用于门禁自测(喂一份「故意缺 File 行」的副本,验证拦截有效)
@@ -419,7 +420,6 @@ export function checkAnchorsMatchTicks({ installerSrc, genSrc }) {
   if (!ticksM || !unM) return ['生成器里解析不到 PB_TICKS / meterTrack([...]) 刻度集合']
   const instTicks = ticksM[1].split(',').map((s) => Number(s.trim()))
   const unTicks = unM[1].split(',').map((s) => Number(s.trim()))
-  const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
   const v = []
   if (!eq(inst, instTicks))
     v.push(`安装埋点集合 [${inst.join(',')}] != 轨道刻度 [${instTicks.join(',')}]`)

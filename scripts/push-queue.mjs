@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url'
 
 import { checkAttestation, ATTESTATION_PATH } from './lib/push-attestation.mjs'
 import { resolveGitBin } from './lib/gitdir.mjs'
+import { readJsonOrEmptyObject } from './lib/json-file.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -69,13 +70,6 @@ function tryNode(scriptArgs, { timeout = 120_000, env = process.env } = {}) {
   }
 }
 
-function readState() {
-  try {
-    return JSON.parse(readFileSync(STATE, 'utf8'))
-  } catch {
-    return {}
-  }
-}
 
 function writeState(patch) {
   let prev = {}
@@ -259,7 +253,7 @@ function once(gateTimeoutSec) {
     // 2026-12-11 实测:并发会话每几十秒推一次,单轮被抢窗(non-fast-forward)是竞争不是故障。
     // 旧写法一律 return 1 ⇒ 计划任务每 2 分钟报一次红 = 误报/重复报(机主明令禁止)。
     // 口径:连续 3 轮都推不上去才算真故障;1~2 轮记 push-retry,只留 streak 不判红。
-    const prev = readState()
+    const prev = readJsonOrEmptyObject(STATE)
     const streak = Number(prev.pushFailStreak || 0) + 1
     writeState({ stage: streak >= 3 ? 'push-failed' : 'push-retry', head: gatedHead, remote, where: pushed.where, pushFailStreak: streak })
     return streak >= 3 ? 1 : 0
