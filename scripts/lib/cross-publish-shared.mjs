@@ -10,8 +10,16 @@
  * 地址一旦改，两边不同步就会出现"dev.to 指新站、Hashnode 指旧站"的分叉。
  */
 
+import { existsSync, readdirSync } from 'node:fs'
+
 export const SITE_URL = process.env.SITE_URL || 'https://aizhs.top'
 export const GITHUB_URL = 'https://github.com/IHUI-INF-AI/IHUI-AI'
+
+/** 列出目录下 .md 文件并排序(目录不存在时返回空数组)。 */
+export function listMarkdownFiles(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter((f) => f.endsWith('.md')).sort()
+}
 
 /** 文末英文署名：原文出处指向本站博客 + GitHub 仓库。 */
 export function buildFooter(slug) {

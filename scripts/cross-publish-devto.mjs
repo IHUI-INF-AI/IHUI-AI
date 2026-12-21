@@ -22,12 +22,13 @@
  *
  * 退出码: 0=成功(或 dry-run); 1=配置错误/部分或全部发布失败。
  */
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseFrontmatter } from './lib/frontmatter.mjs'
 import { fileToSlug, matchFile } from './lib/blog-file-match.mjs'
-import { SITE_URL, buildFooter } from './lib/cross-publish-shared.mjs'
+import { SITE_URL, buildFooter, listMarkdownFiles } from './lib/cross-publish-shared.mjs'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -39,10 +40,7 @@ const API_KEY = process.env.DEV_TO_API_KEY
 
 // ---------- 参数解析 ----------
 const argv = process.argv.slice(2)
-function argValue(name) {
-  const i = argv.indexOf(name)
-  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : null
-}
+const argValue = (name) => flagArgValue(argv, name)
 const DRY_RUN = argv.includes('--dry-run')
 const PUBLISH = argv.includes('--publish')
 const FILE_FILTER = argValue('--file')
@@ -69,10 +67,7 @@ function toDevToTags(tags) {
 // ---------- 4. footer(英文,带 GitHub 链接) ----------
 
 // ---------- 5. 列出 blog 文件 ----------
-function listBlogFiles() {
-  if (!existsSync(BLOG_DIR)) return []
-  return readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).sort()
-}
+const listBlogFiles = () => listMarkdownFiles(BLOG_DIR)
 
 // ---------- 6. 构造单篇 payload ----------
 function buildArticlePayload(file) {

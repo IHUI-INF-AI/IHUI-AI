@@ -9,6 +9,11 @@ export function stripUtf8Bom(text) {
   return typeof text === 'string' && text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text
 }
 
+/** 读取 UTF-8 文本文件并去除开头可能存在的 BOM。 */
+export function readTextFile(filePath) {
+  return stripUtf8Bom(readFileSync(filePath, 'utf8'))
+}
+
 /** 解析 JSON 文本，并容忍 Windows 编辑器常见的 UTF-8 BOM。 */
 export function parseJsonText(text) {
   return JSON.parse(stripUtf8Bom(text))

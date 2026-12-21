@@ -62,9 +62,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
-import { appendLanding, readLanding } from './lib/cross-end-landing-ledger.mjs'
+import { appendLanding, readLanding, worktreeBlobOidFor } from './lib/cross-end-landing-ledger.mjs'
 import { ownershipGate } from './lib/git-paths.mjs'
-import { gitRaw } from './lib/face-reader.mjs'
 // ── code-fallback 面的取材件(全部是仓内既有唯一实现,本层不另造第二把尺,§0.6/§22c)──
 import { catBatch } from './lib/face-reader.mjs'
 import { scanSpans } from './lib/code-mask.mjs'
@@ -73,15 +72,7 @@ import { STATIC_T_RE, headScannableRels } from './_i18n-scan-helpers.mjs'
 import { pickByPath } from './lib/rn-carried-keys.mjs'
 
 /** 实测工作树 blob 的 oid;取不到返回 null(调用方不得把 null 当"已核验")。命令借单源 gitRaw。 */
-export function worktreeBlobOid(rel, root = ROOT) {
-  try {
-    return String(gitRaw(['hash-object', '--', rel], root))
-      .trim()
-      .toLowerCase()
-  } catch {
-    return null
-  }
-}
+export const worktreeBlobOid = worktreeBlobOidFor
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const ROOT = resolve(HERE, '..')

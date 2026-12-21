@@ -57,20 +57,11 @@ const OUT_REL = 'apps/miniapp-taro/src/rn-compat/icons-generated.tsx'
  * 立因:本器写的是两份派生产物,而多会话共享工作区里这些产物常年被并发会话/守护轮持有现场;
  * 没有归属闸就自动写档 = 覆盖别人的未提交工作(§12/§16 事故型),与本仓"提交链不代摘他人暂存"同条禁令。
  */
-import { appendLanding } from './lib/cross-end-landing-ledger.mjs'
+import { appendLanding, worktreeBlobOidFor } from './lib/cross-end-landing-ledger.mjs'
 import { isCleanOwned, ownershipGate } from './lib/git-paths.mjs'
-import { gitRaw } from './lib/face-reader.mjs'
 
 /** 实测工作树 blob 的 oid;取不到返回 null(调用方不得把 null 当"已核验")。 */
-export function worktreeBlobOid(rel, root = ROOT) {
-  try {
-    return String(gitRaw(['hash-object', '--', rel], root))
-      .trim()
-      .toLowerCase()
-  } catch {
-    return null
-  }
-}
+export const worktreeBlobOid = worktreeBlobOidFor
 
 /** 在册短名:与 parity-auto 的 stage id / 守护腿标签同一族命名(逐字取既有自称,不自立新名)。 */
 export const CROSS_END_LEG = 'rn-compat'

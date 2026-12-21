@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { readFacePairs } from './lib/face-reader.mjs'
+import { lineAt } from './lib/script-utils.mjs'
 export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -79,11 +80,6 @@ export const SAMPLES_MUST_PREFILTER = [
 ]
 // ─── 通用小工具(导出给镜像测试直喂构造面)────────────────────────────────────
 
-function lineAt(src, idx) {
-  let n = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') n += 1
-  return n
-}
 function clip(s, n = 150) {
   const one = String(s ?? '').replace(/\s+/g, ' ').trim()
   return one.length > n ? `${one.slice(0, n)}…` : one

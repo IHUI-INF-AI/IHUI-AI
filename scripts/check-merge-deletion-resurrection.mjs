@@ -96,6 +96,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { commitExists } from './lib/git-query.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import {
   ALLOWLIST_FILE,
@@ -469,16 +470,7 @@ export function readMarker(p) {
   return readMarkerFile(p)
 }
 
-/** 该 sha 在本仓对象库里能不能解析成提交(多机同仓 / 被 GC / 残值来自别台 ⇒ 常不可)。 */
-export function commitExists(sha, cwd = ROOT) {
-  if (!sha) return false
-  try {
-    git(['cat-file', '-e', `${sha}^{commit}`], cwd)
-    return true
-  } catch {
-    return false
-  }
-}
+export { commitExists }
 
 /**
  * 区间左端(纯函数,三态都能构造证明;联网才能走到的分支不可单测):

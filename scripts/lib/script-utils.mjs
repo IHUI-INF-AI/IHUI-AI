@@ -30,6 +30,16 @@ export function lineNumberAt(text, index) {
   return line
 }
 
+/** 每行起始字符下标表(首项恒为 0),供按行切分/定位复用。 */
+export function lineStartsOf(text) {
+  const starts = [0]
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1)
+  return starts
+}
+
+/** 兼容既有脚本命名:lineAt 与 lineNumberAt 同尺(字符下标 → 1 起始行号)。 */
+export const lineAt = lineNumberAt
+
 /** 进程是否存活:非法 pid 判死;本进程判活;EPERM 说明存在但无权发信号,判活。 */
 export function isPidAlive(pid) {
   const n = Number(pid)
@@ -61,4 +71,13 @@ export function gitText(args, cwd) {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })
+}
+
+/** kebab → Pascal:bottom-action-bar ⇒ BottomActionBar(小程序壳命名口径)。 */
+export function pascalOf(kebab) {
+  return kebab
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('')
 }
