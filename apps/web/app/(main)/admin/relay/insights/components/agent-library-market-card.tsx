@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
-import * as React from 'react'
 import { Download, Heart, Share2, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { LibraryMarketItem } from './agent-library-types'
