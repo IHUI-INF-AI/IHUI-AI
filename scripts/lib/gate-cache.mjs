@@ -33,7 +33,7 @@
  *   ⑦ rc !== 0 的记录可以命中,但 `green` 恒为 false —— rc=2(未判定)绝不被当成绿。
  */
 
-import { sha256Hex as sha256HexShared } from './script-utils.mjs'
+import { sha256Hex as sha256HexShared, sleepSync as sleepSyncShared } from './script-utils.mjs'
 import { createHash, randomBytes } from 'node:crypto'
 import {
   closeSync,
@@ -70,17 +70,16 @@ export const RECORD_FIELDS = Object.freeze([
 
 const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4))
 
-/** 同步短等待:锁的重试/回收路径是同步的,不能靠定时器把窗口让出去。 */
-export function sleepSync(ms) {
-  if (!(ms > 0)) return
-  Atomics.wait(SLEEP_CELL, 0, 0, ms)
-}
+const sleepSync = sleepSyncShared
+export { sleepSync }
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 // ── 哈希与规范化 ────────────────────────────────────────────────────────────
+
+
 
 /** 键序无关的确定性 JSON:同一逻辑对象永远得到同一字节串。 */
 export function canonicalJson(value) {
@@ -213,10 +212,7 @@ export function lookup({ key, treeSha, gateId, toolVersion, ...rest }) {
   try {
     record = JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
-    return {
-      status: 'miss',
-      reason: `unreadable-or-corrupt:${error?.code ?? error?.name ?? 'parse'}`,
-    }
+    return { status: 'miss', reason: `unreadable-or-corrupt:${error?.code ?? error?.name ?? 'parse'}` }
   }
   const verdict = verifyRecord(record, { key, treeSha, gateId, toolVersion })
   if (!verdict.ok) return { status: 'miss', reason: verdict.reason }
@@ -228,10 +224,7 @@ export function writeRecord({ record, ...rest }) {
   const dir = cacheDirFor(rest)
   mkdirSync(dir, { recursive: true })
   const target = recordPathFor({ key: record?.key, ...rest })
-  const tmp = join(
-    dir,
-    `.tmp-${process.pid}-${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`,
-  )
+  const tmp = join(dir, `.tmp-${process.pid}-${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`)
   writeFileSync(tmp, `${canonicalJson(record)}\n`, { encoding: 'utf8', flag: 'wx' })
   try {
     renameSync(tmp, target)
@@ -462,8 +455,7 @@ export async function withGateCache({
       if (again.status === 'hit') return { ...again, source: 'waiter' }
       const snap = readLock(lockPath)
       const holder = snap.ok ? snap.data : null
-      const holderDead =
-        holder && (!holder.host || holder.host === hostname()) && !pidAlive(holder.pid)
+      const holderDead = holder && (!holder.host || holder.host === hostname()) && !pidAlive(holder.pid)
       if (!snap.ok || holderDead) {
         lock = tryAcquireLock({ lockPath, now })
         if (lock.acquired) break

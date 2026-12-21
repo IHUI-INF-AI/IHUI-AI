@@ -9,13 +9,69 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** 任意值转字符串并去首尾空白(null/undefined 视为空串)。 */
 export function asTrimmedText(v) {
   return (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
+}
+
+/** 仅接受字符串并去首尾空白(非字符串一律空串;凭据提取/文本归一化共用)。 */
+export function asStringTrimmed(v) {
+  return typeof v === 'string' ? v.trim() : ''
+}
+
+/** 规范化 ISO 时间串:无效或非字符串一律空串,有效保持原串不改写时区。 */
+export function asIsoString(v) {
+  const s = asStringTrimmed(v)
+  if (!s) return ''
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? '' : s
+}
+
+/** 构造状态台账追加器:写入前确保目录存在,一行一条 JSON。 */
+export function makeLedgerAppender(stateDir, ledgerPath) {
+  return (row) => {
+    mkdirSync(stateDir, { recursive: true })
+    appendFileSync(ledgerPath, `${JSON.stringify(row)}\n`, 'utf8')
+  }
+}
+
+/** 静默删除目录(仅用于锁目录自释等可忽略失败场景)。 */
+export function removeDirQuiet(dir) {
+  try {
+    rmSync(dir, { recursive: true, force: true })
+  } catch {
+    /* 忽略 */
+  }
+}
+
+/** CLI 用法错误出口:逐行打到 stderr 后以 exit 2 退出。 */
+export function exitWithErrorLines(lines) {
+  for (const line of lines) console.error(line)
+  process.exit(2)
+}
+
+/** 取子进程输出(stdout + stderr 合并去首尾空白)。 */
+export function combinedOutput(r) {
+  return ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
+}
+
+/** 当前 UTC 日期(YYYY-MM-DD)。 */
+export function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+/** 按取材面生成 git 对象规格:暂存面读索引条目,其余读 HEAD blob。 */
+export function gitFaceSpec(face, rel) {
+  return face === 'staged' ? `:${rel}` : `HEAD:${rel}`
+}
+
+/** 有限数值透传,其余一律 null(配置/统计读数共用)。 */
+export function finiteNumberOrNull(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
 /** 构造进程内唯一 nonce 生成器(pid + 时间 + 序号 + 随机字节)。 */

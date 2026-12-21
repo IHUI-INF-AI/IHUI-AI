@@ -32,7 +32,7 @@
  * mtime 在文件被挪走时会 `ENOENT`,恰好是"我已失去锁"的最硬证据。
  */
 
-import { isPidAlive as isPidAliveShared, makeNonceGenerator } from './script-utils.mjs'
+import { isPidAlive as isPidAliveShared, makeNonceGenerator, sleepSync } from './script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
@@ -72,12 +72,6 @@ const nodeFs = {
 const nonce = makeNonceGenerator()
 
 const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4))
-/** 同步短退避:守护轮内不能起定时器等异步窗口(等下去别的轮次就挤进来了)。 */
-function sleepSync(ms) {
-  if (!(ms > 0)) return
-  Atomics.wait(SLEEP_CELL, 0, 0, ms)
-}
-
 export function lockMode(env = process.env) {
   const v = String(env?.[MODE_ENV] ?? '').trim().toLowerCase()
   return v === 'off' || v === '0' || v === 'false' || v === 'disabled' || v === 'none' ? 'off' : 'on'

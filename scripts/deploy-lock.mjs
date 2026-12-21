@@ -121,6 +121,7 @@ import {
   utimesSync,
 } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
+import { removeDirQuiet } from './lib/script-utils.mjs'
 import { hostname, uptime } from 'node:os'
 // G-696(2026-09-29):owner token 的生成源。释放侧归属核验的凭据必须不可预测,
 // 否则"第二条 CLI 按猜就能删掉第一条正在用的锁"只是换了个更便宜的门。
@@ -401,13 +402,7 @@ function holderIdentity(meta) {
  *
  * ⚠️ 抢占路径一律不得用它(2026-09-26 根治):见 `claimStaleLock()` 的注释。
  */
-function removeLock(dir) {
-  try {
-    rmSync(dir, { recursive: true, force: true })
-  } catch {
-    /* 忽略:仅用于持有者自释;抢占路径根本不该走到这里 */
-  }
-}
+const removeLock = removeDirQuiet
 
 /** 同一把锁的指纹:判据比对用的四字段 + 判据本身的状态 kind */
 function lockIdentity(state) {

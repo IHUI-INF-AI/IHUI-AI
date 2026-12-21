@@ -27,12 +27,10 @@
  * CODEX_HOME)若指向别处会在派生 env 里剔除,免得把落点又带回系统账户。
  */
 import fs from 'node:fs'
+import { asStringTrimmed as cstr } from './script-utils.mjs'
 import os from 'node:os'
 import path from 'node:path'
 
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** 服务身份家目录:systemprofile / ServiceProfiles\(LocalService/NetworkService/…) */
 export function isServiceProfileHome(home) {

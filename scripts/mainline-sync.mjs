@@ -19,21 +19,9 @@
  * 心跳：.ihui-agent/state/mainline-sync.heartbeat.json
  * 台账：.ihui-agent/state/mainline-sync.jsonl
  */
-import { sleepSync } from './lib/script-utils.mjs'
+import { sleepSync, combinedOutput as out } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
-import {
-  appendFileSync,
-  closeSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,16 +51,9 @@ const CONVERGE_MAX_ATTEMPTS = 2
 mkdirSync(STATE_DIR, { recursive: true })
 
 function sh(cmd, args, timeout = 180_000) {
-  return spawnSync(cmd, args, {
-    cwd: REPO,
-    encoding: 'utf8',
-    windowsHide: true,
-    timeout,
-    maxBuffer: 30 * 1024 * 1024,
-  })
+  return spawnSync(cmd, args, { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 30 * 1024 * 1024 })
 }
 const git = (args, timeout = 180_000) => sh('git', ['-C', REPO, ...args], timeout)
-const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
 
 function pidAlive(pid) {
   if (!Number.isFinite(pid) || pid <= 0) return false
@@ -104,10 +85,7 @@ function acquireLock(lockPath = LOCK) {
   }
   try {
     const fd = openSync(lockPath, 'wx')
-    writeFileSync(
-      lockPath,
-      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }),
-    )
+    writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
     closeSync(fd)
   } catch (e) {
     return { ok: false, why: `lock create failed: ${e.message}` }
@@ -125,10 +103,7 @@ function releaseLock(lockPath = LOCK) {
 }
 
 function commit(payload) {
-  writeFileSync(
-    HEARTBEAT,
-    JSON.stringify({ ts: new Date().toISOString(), pid: process.pid, ...payload }, null, 2),
-  )
+  writeFileSync(HEARTBEAT, JSON.stringify({ ts: new Date().toISOString(), pid: process.pid, ...payload }, null, 2))
   appendFileSync(LEDGER, JSON.stringify({ ts: new Date().toISOString(), ...payload }) + '\n')
 }
 
@@ -153,6 +128,8 @@ function shouldRetryConverge({ rc, attempt, maxAttempts }) {
   return attempt < maxAttempts
 }
 
+
+
 function fetchRemote(remote) {
   const r = git(['fetch', '--prune', remote, BRANCH], 240_000)
   return { remote, ok: r.status === 0, error: r.status === 0 ? undefined : out(r).slice(-400) }
@@ -168,10 +145,7 @@ function pushSha(remote, sha) {
     return { remote, sha, ok: false, detail: `写锁等待超时，本轮跳过推送：${e.message}` }
   }
   try {
-    const r = git(
-      ['push', '--no-verify', '--porcelain', remote, `${sha}:refs/heads/${BRANCH}`],
-      300_000,
-    )
+    const r = git(['push', '--no-verify', '--porcelain', remote, `${sha}:refs/heads/${BRANCH}`], 300_000)
     return { remote, sha, ok: r.status === 0, detail: out(r).slice(-500) }
   } finally {
     releaseSync(REPO)
@@ -189,21 +163,13 @@ function mergeRemoteTips(a, b) {
   if (!/^[0-9a-f]{40,64}$/.test(tree)) {
     return { ok: false, conflict: true, detail: treeRaw.slice(0, 600) }
   }
-  const m = out(
-    git(
-      ['commit-tree', tree, '-p', a, '-p', b, '-m', 'mirror: 双远端主线合一（对象空间）'],
-      60_000,
-    ),
-  ).trim()
+  const m = out(git(['commit-tree', tree, '-p', a, '-p', b, '-m', 'mirror: 双远端主线合一（对象空间）'], 60_000)).trim()
   if (!m) return { ok: false, conflict: false, detail: 'commit-tree failed' }
   return { ok: true, sha: m }
 }
 
 function remoteTips() {
-  return {
-    origin: rev(`refs/remotes/origin/${BRANCH}`),
-    gitee: rev(`refs/remotes/gitee/${BRANCH}`),
-  }
+  return { origin: rev(`refs/remotes/origin/${BRANCH}`), gitee: rev(`refs/remotes/gitee/${BRANCH}`) }
 }
 
 function syncRemotePair() {
@@ -266,12 +232,7 @@ function runOnce(localMerge = false) {
       const pair = syncRemotePair()
       actions.push(...pair.acts)
       if (pair.conflict) {
-        const res = {
-          ...payload,
-          actions,
-          status: 'remote-diverged-needs-human',
-          detail: pair.detail,
-        }
+        const res = { ...payload, actions, status: 'remote-diverged-needs-human', detail: pair.detail }
         commit(res)
         return res
       }
@@ -297,31 +258,16 @@ function runOnce(localMerge = false) {
               note: `工作树在 ${headBranch},只移动 ${BRANCH} 引用,不 checkout`,
             })
           } else {
-            actions.push({
-              action: 'local-behind',
-              note: `fast-forward 失败 rc=${u.status}`,
-              to: tips.origin,
-            })
+            actions.push({ action: 'local-behind', note: `fast-forward 失败 rc=${u.status}`, to: tips.origin })
           }
         } else {
-          actions.push({
-            action: 'local-behind',
-            note: dirty > 0 ? `dirty=${dirty}，不改 HEAD` : 'main 已检出，留给部署/人工 ff',
-            to: tips.origin,
-          })
+          actions.push({ action: 'local-behind', note: dirty > 0 ? `dirty=${dirty}，不改 HEAD` : 'main 已检出，留给部署/人工 ff', to: tips.origin })
         }
       } else if (isAncestor(tips.origin, local)) {
-        actions.push({
-          action: 'push-local',
-          origin: pushSha('origin', local),
-          gitee: pushSha('gitee', local),
-        })
+        actions.push({ action: 'push-local', origin: pushSha('origin', local), gitee: pushSha('gitee', local) })
       } else {
         if (!localMerge) {
-          actions.push({
-            action: 'local-diverged-skip',
-            note: '默认只守远端镜像；本地合并走 --local-merge',
-          })
+          actions.push({ action: 'local-diverged-skip', note: '默认只守远端镜像；本地合并走 --local-merge' })
         } else {
           // 2026-12-08 实测事故: 本地 main 有一枚未推提交时收敛器把 main 直接挪到 origin,
           // 那枚提交只留在 reflog 里(01:55:24 提交 de11fb3286 → 01:55:36 被挪回 471109910b)。
@@ -346,8 +292,7 @@ function runOnce(localMerge = false) {
               elapsedMs: Date.now() - t0,
               tail: out(r).slice(-800),
             })
-            if (!shouldRetryConverge({ rc: r.status, attempt, maxAttempts: CONVERGE_MAX_ATTEMPTS }))
-              break
+            if (!shouldRetryConverge({ rc: r.status, attempt, maxAttempts: CONVERGE_MAX_ATTEMPTS })) break
             actions.push({
               action: 'converge-retry',
               attempt,
@@ -357,12 +302,7 @@ function runOnce(localMerge = false) {
             sleepSync(5_000)
           }
           const mainAfter = rev(`refs/heads/${BRANCH}`)
-          if (
-            mainBefore &&
-            mainAfter &&
-            mainBefore !== mainAfter &&
-            !isAncestor(mainBefore, mainAfter)
-          ) {
+          if (mainBefore && mainAfter && mainBefore !== mainAfter && !isAncestor(mainBefore, mainAfter)) {
             const rescueRef = `refs/heads/rescue/main-dropped-${mainBefore.slice(0, 12)}`
             const r = git(['update-ref', rescueRef, mainBefore], 30_000)
             actions.push({
@@ -403,12 +343,7 @@ function runOnce(localMerge = false) {
       ...payload,
       remotes: tips,
       actions,
-      status:
-        remoteParity && localParity
-          ? 'in-sync'
-          : remoteParity
-            ? 'remote-synced-local-lag'
-            : 'remote-out-of-sync',
+      status: remoteParity && localParity ? 'in-sync' : remoteParity ? 'remote-synced-local-lag' : 'remote-out-of-sync',
       elapsedMs: Date.now() - t0,
     }
     commit(res)
@@ -439,19 +374,11 @@ function runSelfTest() {
     } catch {
       holder = {}
     }
-    ok(
-      'lock-records-own-pid',
-      Number(holder.pid) === process.pid,
-      `pid=${holder.pid} expected=${process.pid}`,
-    )
+    ok('lock-records-own-pid', Number(holder.pid) === process.pid, `pid=${holder.pid} expected=${process.pid}`)
 
     // 2) 拒绝：锁被同一存活 pid 持有时不得重复获取
     const second = acquireLock(lockPath)
-    ok(
-      'acquire-when-held-rejected',
-      second.ok === false && /held by pid=/.test(second.why || ''),
-      JSON.stringify(second),
-    )
+    ok('acquire-when-held-rejected', second.ok === false && /held by pid=/.test(second.why || ''), JSON.stringify(second))
 
     // 3) 幂等：释放锁后文件消失；重复释放不抛异常；释放后再次获取成功
     releaseLock(lockPath)
@@ -468,10 +395,7 @@ function runSelfTest() {
     releaseLock(lockPath)
 
     // 4) stale 回收：死 pid(极大且不存活) 的锁应被回收并可重新获取
-    writeFileSync(
-      lockPath,
-      JSON.stringify({ pid: 2147483646, startedAt: new Date(0).toISOString() }),
-    )
+    writeFileSync(lockPath, JSON.stringify({ pid: 2147483646, startedAt: new Date(0).toISOString() }))
     ok('stale-pid-not-alive', pidAlive(2147483646) === false, 'sanity')
     const stale = acquireLock(lockPath)
     ok('stale-lock-reclaimed', stale.ok === true, JSON.stringify(stale))
@@ -483,22 +407,10 @@ function runSelfTest() {
     ok('corrupt-lock-reclaimed', broken.ok === true, JSON.stringify(broken))
     releaseLock(lockPath)
     // 6) 收敛重试判据(2026-12-09):成功不重试 / 失败在额度内重试 / 到上限不重试
-    ok(
-      'converge-retry-success-no',
-      shouldRetryConverge({ rc: 0, attempt: 1, maxAttempts: 2 }) === false,
-    )
-    ok(
-      'converge-retry-fail-yes',
-      shouldRetryConverge({ rc: 1, attempt: 1, maxAttempts: 2 }) === true,
-    )
-    ok(
-      'converge-retry-limit-no',
-      shouldRetryConverge({ rc: 1, attempt: 2, maxAttempts: 2 }) === false,
-    )
-    ok(
-      'converge-retry-nan-no',
-      shouldRetryConverge({ rc: null, attempt: 'x', maxAttempts: 2 }) === false,
-    )
+    ok('converge-retry-success-no', shouldRetryConverge({ rc: 0, attempt: 1, maxAttempts: 2 }) === false)
+    ok('converge-retry-fail-yes', shouldRetryConverge({ rc: 1, attempt: 1, maxAttempts: 2 }) === true)
+    ok('converge-retry-limit-no', shouldRetryConverge({ rc: 1, attempt: 2, maxAttempts: 2 }) === false)
+    ok('converge-retry-nan-no', shouldRetryConverge({ rc: null, attempt: 'x', maxAttempts: 2 }) === false)
   } catch (e) {
     ok('no-unexpected-throw', false, e && e.stack ? e.stack : String(e))
   } finally {
@@ -512,9 +424,7 @@ function runSelfTest() {
   for (const r of results) {
     console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.name}${r.detail ? ' :: ' + r.detail : ''}`)
   }
-  console.log(
-    `\n${failed.length === 0 ? 'ALL GREEN' : 'FAILED'} ${results.length - failed.length}/${results.length}`,
-  )
+  console.log(`\n${failed.length === 0 ? 'ALL GREEN' : 'FAILED'} ${results.length - failed.length}/${results.length}`)
   return failed.length === 0 ? 0 : 1
 }
 
@@ -522,10 +432,7 @@ function main() {
   const argv = process.argv.slice(2)
   const loop = argv.includes('--loop')
   const localMerge = argv.includes('--local-merge')
-  const interval = Math.max(
-    20,
-    Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60,
-  )
+  const interval = Math.max(20, Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60)
   if (argv.includes('--self-test')) process.exit(runSelfTest())
   if (!loop) {
     const res = runOnce(localMerge)

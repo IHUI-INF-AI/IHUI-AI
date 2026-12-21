@@ -58,7 +58,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { gitRaw } from './lib/face-reader.mjs'
-import { normalizeRelDirPath as normalizeDir } from './lib/script-utils.mjs'
+import { normalizeRelDirPath as normalizeDir, exitWithErrorLines as fatalUsage } from './lib/script-utils.mjs'
 
 const ROOT = process.cwd()
 const isCheck = process.argv.includes('--check')
@@ -309,11 +309,6 @@ function resolveTarget(raw, root, explicit, onFatal) {
 }
 
 /** CLI 出口:打印到 stderr 并以用法错误码退出(exit 2,与头注一致)。 */
-function fatalUsage(lines) {
-  for (const line of lines) console.error(line)
-  process.exit(2)
-}
-
 const TARGET_CFG = resolveTarget(TARGET, ROOT, TARGET_IS_EXPLICIT, fatalUsage).cfg
 
 /**

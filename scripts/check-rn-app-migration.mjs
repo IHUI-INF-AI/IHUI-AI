@@ -41,6 +41,7 @@
  * 集成位置:guardian-runner.mjs 第 39 项(blocking)。
  */
 import { pickFaceFlags as pickFace } from './lib/scan-utils.mjs'
+import { todayIsoDate as isoToday } from './lib/script-utils.mjs'
 import { makeTickCaseLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -247,9 +248,7 @@ export const WHITELIST_ENTRIES = new Map(
 /** 兼容导出(镜像测试与历史调用方按名字集合取用);权威带期限的那一份是 WHITELIST_ENTRIES。 */
 export const WHITELIST = new Set(WHITELIST_ENTRIES.keys())
 
-export function isoToday() {
-  return new Date().toISOString().slice(0, 10)
-}
+export { isoToday }
 
 /**
  * ④ 的判据本体:文本内容里有没有真的 import 了 @ihui/rn-app。

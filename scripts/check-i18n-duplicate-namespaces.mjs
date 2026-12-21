@@ -46,20 +46,13 @@
  * 调用方:scripts/guardian-runner.mjs 第 2f 项(blocking)
  * 跳过:HUSKY_SKIP_I18N_DUP_NS=1
  */
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, describeScanError as known } from './lib/scan-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层(绝对路径 git / safe.directory / quotepath / windowsHide / maxBuffer /
 // "输出被截断 ⇒ 无法判定"),各门自己写一遍就会各漏一遍 —— 口径同守门 36/124/56/60。
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFaceStrict,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { listJsonFilesDeep } from './lib/json-dir-walk.mjs'
 
@@ -110,8 +103,7 @@ export function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
  * 同面同轮读满整份清单:一次 `cat-file --batch`。
  * 任一文件取不到 ⇒ 抛 `Undetermined`(调用方折成 exit 2,**不回落**到磁盘或另一个面)。
  */
-export const readFaceInputs = (root, face, rels) =>
-  readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
+export const readFaceInputs = (root, face, rels) => readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
 
 /**
  * 纯函数:argv → 扫描根。`--root <dir>` 是显式**测试通道**(镜像测试用它把夹具指到临时目录),
@@ -148,7 +140,7 @@ const C = {
  * 「无法判定」是预期结论,一句话足够;**其他异常**必须带栈落地 ——
  * 匿名 exit 2 = 不可诊断(守门 36/93 同型教训:一个编码/权限错误不得伪装成业务结论)。
  */
-const known = (e) => (e instanceof Undetermined ? e.message : (e?.stack ?? String(e)))
+
 
 /**
  * 字符级重复键检测。

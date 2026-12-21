@@ -51,7 +51,7 @@ import { collectVars } from './lib/design-token-blocks.mjs'
 // web 腿工具类 → 声明体/px 的**唯一取源**(票 O67):类名到声明的映射由 Tailwind 编译器算,
 // 主题值取自编译产物,本门不手敲第二份类名字典(否则两张表必然漂开成"这张认得、那张不认")。
 import { WEB_UTILITY_CLOSURE_EXTRA, webUtilityDeclarations } from './lib/web-utility-classes.mjs'
-import { pascalToKebabCase as pascalToKebab } from './lib/script-utils.mjs'
+import { pascalToKebabCase as pascalToKebab, todayIsoDate as allowedDiffTodayISO } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -3631,9 +3631,6 @@ const STYLE_TIER_KEY_RE =
   /^styleTier:(?:spacing|fontSize|radius):[A-Za-z][A-Za-z0-9]*:\d+(?:\.\d+)?$/
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-function allowedDiffTodayISO() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 /** 日期必须是真实存在的 YYYY-MM-DD:2026-02-30 会被 Date 滚到 3 月,不能当有效到期日。 */
 function allowedDiffBadExpiry(v) {

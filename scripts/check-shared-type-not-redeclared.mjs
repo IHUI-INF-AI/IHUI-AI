@@ -44,6 +44,7 @@
  * 同真同假",这条注释一旦与注册表脱节即红。
  */
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gitFaceSpec as specOf } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
 import { catBatch, gitRaw, readWorktreeFile, selectFace, readFaceMap } from './lib/face-reader.mjs'
 
@@ -59,7 +60,6 @@ const TEST_PATH_RE = /(^|\/)(?:tests?|__tests__|__mocks__|e2e)\//
 const TOP_DECL_RE = /^(?:export\s+)?(?:declare\s+)?(interface|type)\s+([A-Za-z_$][\w$]*)\b(.*)$/
 const IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g
 
-const specOf = (face, rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
 const keep = (rel) => TS_RE.test(rel) && !SKIP_FILE_RE.test(rel) && !TEST_PATH_RE.test(rel)
 
 function gitZ(args) {
@@ -490,14 +490,9 @@ export function subpathsToFiles(pkgJsonText, srcDir) {
  */
 export function shapeKey(shape) {
   if (!shape || shape.kind === 'unknown') return null
-  if (shape.kind === 'union') return 'union:' + [...shape.literals].sort().join('|')
-  return (
-    'obj:' +
-    [...shape.fields.entries()]
-      .sort()
-      .map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`)
-      .join(',')
-  )
+  if (shape.kind === 'union')
+    return 'union:' + [...shape.literals].sort().join('|')
+  return 'obj:' + [...shape.fields.entries()].sort().map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`).join(',')
 }
 
 const END_OF_PATH = (p) => (p.startsWith('apps/') ? p.split('/')[1] : p.split('/')[0])
@@ -1028,7 +1023,7 @@ function main() {
     )
     const sameNameGroups = queue.crossEnd.filter((g) => g.tier === 'sameName')
     console.log(
-      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${queue.crossEnd.length - sameNameGroups.length} 组(后者只是形状撞车,不得当"同一件事")`,
+      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${(queue.crossEnd.length - sameNameGroups.length)} 组(后者只是形状撞车,不得当"同一件事")`,
     )
     for (const q of sameNameGroups.slice(0, 6))
       console.log(

@@ -28,6 +28,7 @@
  *   node scripts/security/check-audit-policy.mjs --alert         # breach 时发信
  */
 import { execFileSync } from 'node:child_process'
+import { makeLedgerAppender } from '../lib/script-utils.mjs'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -107,10 +108,7 @@ function applySet(commands) {
   return { applied, failed }
 }
 
-function appendLedger(row) {
-  mkdirSync(STATE_DIR, { recursive: true })
-  appendFileSync(LEDGER, `${JSON.stringify(row)}\n`, 'utf8')
-}
+const appendLedger = makeLedgerAppender(STATE_DIR, LEDGER)
 
 function sendAlert(result, remediation) {
   const tsx = join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'cli.mjs')

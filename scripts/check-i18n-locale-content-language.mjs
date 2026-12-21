@@ -126,19 +126,12 @@
  *   ·(原 2026-09-26 的写法是"**尚未接入 guardian-runner / package.json**(由主会话统一注册;
  *     本头注不声称已接线)" —— 保留作历史,当时的接线确实是空的。)
  */
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, describeScanError as known } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFaceStrict,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
   FAMILY_NAMES,
@@ -275,8 +268,7 @@ export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
 }
 
 /** 同面同轮读满:任一文件取不到 ⇒ 抛 Undetermined(调用方折成 exit 2,不回落磁盘也不回落另一个面) */
-export const readFaceTexts = (root, face, rels) =>
-  readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
+export const readFaceTexts = (root, face, rels) => readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
 
 /**
  * L2 棘轮锚点:该文件在 **HEAD** 的 L2 存量数。
@@ -314,12 +306,7 @@ export function readL2Anchors(root, rels) {
 export function loadJoyo(root, face) {
   const finish = (raw, source, missingText) => {
     if (raw === null || raw === undefined)
-      return {
-        set: null,
-        proper: null,
-        source: null,
-        error: missingText || `${JOYO_REL} 在该面取不到`,
-      }
+      return { set: null, proper: null, source: null, error: missingText || `${JOYO_REL} 在该面取不到` }
     const set = joyoSetFromRaw(raw)
     if (!set)
       return {
@@ -575,7 +562,7 @@ export function scanLocaleContent(rel, obj, opts) {
     res.undetermined.push(
       foreign === null
         ? `${rel}:locale「${locale}」在 LOCALE_MATRIX 里被显式声明为 L1 整门不判(逃生舱);L2 仍判。` +
-            `若这是有意的设计决策,应改走 E1~E4 豁免(只报数)而不是留在未判定清单里`
+          `若这是有意的设计决策,应改走 E1~E4 豁免(只报数)而不是留在未判定清单里`
         : `${rel}:locale「${locale}」不在 LOCALE_MATRIX 里 ⇒ 本门对它一条判据都没有,判死而不记绿`,
     )
     return res
@@ -773,7 +760,7 @@ export function decide(s, { strict } = {}) {
 }
 
 const clip = (t, n = 80) => String(t).replace(/\s+/g, ' ').slice(0, n)
-const known = (e) => (e instanceof Undetermined ? e.message : (e?.stack ?? String(e)))
+
 
 function printList(label, arr, fmt, showAll) {
   if (!arr.length) return
@@ -1324,13 +1311,7 @@ function runSelfTest() {
   // 唯一区别是一个是专名正字形、一个是没翻译的专名 ⇒ 分派不生效时这两个读数必须一模一样。
   const pnOk = mk(
     'ja',
-    {
-      aboutIcprecord: {
-        r1: '吉ICP備2025027274号',
-        r2: '吉林省愛智匯人工智能科技有限公司',
-        p1: '吉ICP備2025027274号-7A',
-      },
-    },
+    { aboutIcprecord: { r1: '吉ICP備2025027274号', r2: '吉林省愛智匯人工智能科技有限公司', p1: '吉ICP備2025027274号-7A' } },
     { joyo: REAL_JOYO, proper: REAL_PROPER },
   )
   A(
@@ -1447,11 +1428,7 @@ function runSelfTest() {
     ['AI （智汇）', true, '全角括号内的中文标注'],
     ['(unclosed 智汇', false, '括号没合上 ⇒ 不猜'],
     ['会话 (organize) 整理', false, '括号内外都有汉字'],
-    [
-      'IHUI AI (智汇 AI) 出品',
-      false,
-      '⚠️括号外还有汉字 ⇒ 不是"英文句子夹一句中文对照"(写夹具时踩过)',
-    ],
+    ['IHUI AI (智汇 AI) 出品', false, '⚠️括号外还有汉字 ⇒ 不是"英文句子夹一句中文对照"(写夹具时踩过)'],
   ]
   const e4Miss = E4_CASES.filter(([v, want]) => e4(v) !== want).map(
     ([v, want]) => `${JSON.stringify(v)}⇒${e4(v)}(期望${want})`,

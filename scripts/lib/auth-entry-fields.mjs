@@ -12,11 +12,10 @@
  */
 
 import crypto from 'node:crypto'
+import { asStringTrimmed } from './script-utils.mjs'
 
 /** 凭据字段取字符串：非字符串一律空串，前后空白不算值。 */
-export function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
+export const cstr = asStringTrimmed
 
 /** 凭据指纹：sha256 十六进制前 12 位。只用于比对与展示，绝不回显原值。 */
 export function fingerprintOf(token) {

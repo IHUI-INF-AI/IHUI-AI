@@ -54,6 +54,11 @@ export function stripBlockComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, '')
 }
 
+/** 统一未判定/异常文本(Undetermined 只取人话,其他取栈或字面量)。 */
+export function describeScanError(e) {
+  return e instanceof Undetermined ? e.message : (e?.stack ?? String(e))
+}
+
 /** 剥块注释与 `//` 行注释（行注释只剥行首起算的整行，不碰 `http://` 这类字符串内的双斜杠）。 */
 export function stripLineAndBlockComments(text) {
   return stripBlockComments(text).replace(/(^|\n)\s*\/\/[^\n]*/g, '$1')

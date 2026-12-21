@@ -45,7 +45,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decryptCredential } from './lib/raccoon-crypto.mjs'
-import { base64UrlJson as b64 } from './lib/script-utils.mjs'
+import { base64UrlJson as b64, todayIsoDate as today } from './lib/script-utils.mjs'
 
 /** 积分口径(与线上流水实测一致:注册礼包 3000 / 桌面端 3000 / 移动端 3000 / 每日 300) */
 export const POINTS = Object.freeze({
@@ -66,9 +66,6 @@ const DEFAULT_SEED_PHONES = Object.freeze(['13100000000'])
 // 状态与账号
 // =============================================================================
 
-function today() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function nowIso() {
   return new Date().toISOString()

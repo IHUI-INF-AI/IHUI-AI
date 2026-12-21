@@ -32,6 +32,7 @@
  * 退出码:0 = 通过 / 1 = 发现违规 / 2 = 无法判定(取材面不可用或判据失去输入)
  */
 import { dirname, join } from 'node:path'
+import { gitFaceSpec as specOf } from './lib/script-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -254,7 +255,6 @@ function grepPaths(face, pattern) {
     .filter(Boolean)
 }
 
-const specOf = (face, rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
 
 /** 读指定面上的一份必需文件;取不到 ⇒ 抛 Undetermined(由调用方折成 exit 2)。 */
 function readRequired(face, rel) {

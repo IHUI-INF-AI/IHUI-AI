@@ -47,6 +47,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { todayIsoDate as isoToday } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -66,9 +67,6 @@ const checkMode = argv.includes('--check') || !applyMode
 const decisionsArg = argv.find((a) => a.startsWith('--decisions='))
 const decisionsInput = decisionsArg ? decisionsArg.slice('--decisions='.length) : null
 
-function isoToday() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 const TIER_FIELD = { spacing: 'spacing', fontSize: 'type', radius: 'radius' }
 

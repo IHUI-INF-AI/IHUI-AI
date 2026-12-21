@@ -42,6 +42,7 @@
  * 登记:scripts/guardian-runner.mjs id 205(2026-10-13 主会话接线,见文末)。
  */
 import { readdirSync } from 'node:fs'
+import { gitFaceSpec as specOf } from './lib/script-utils.mjs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -575,7 +576,6 @@ function listGitPaths(face) {
 }
 
 /** 判据取材规格:全量档 HEAD blob、`--staged` 索引 blob —— 与 70/77/83/98 同口径。 */
-const specOf = (face, rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
 
 /** 显式路径命中(相对仓库根):整文件相等,或目录前缀。 */
 const hitPath = (rel, paths) =>

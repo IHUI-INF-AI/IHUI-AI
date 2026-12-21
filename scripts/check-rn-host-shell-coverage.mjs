@@ -41,6 +41,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { todayIsoDate as isoToday } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -59,10 +60,6 @@ const jsonMode = argv.includes('--json')
 const gateMode = argv.includes('--gate')
 
 /** 本仓日期口径与既有脚本一致:ISO(UTC) 的 YYYY-MM-DD;到期日当天仍算在期。 */
-function isoToday() {
-  return new Date().toISOString().slice(0, 10)
-}
-
 /**
  * 从 RN 壳正文里抽「值导入自 @ihui/rn-app」的绑定名。
  * 返回 { names:Set<string>, namespaces:string[] };默认导入与 `import type` 一律不收。

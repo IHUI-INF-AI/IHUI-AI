@@ -23,7 +23,7 @@
  *   node scripts/guardian-pacemaker.mjs --loop [--interval=60] [--stale-min=10]
  *   node scripts/guardian-pacemaker.mjs --self-test   # 纯函数自检：零网络、零子进程、不写盘；失败退出码 1
  */
-import { sleepSync } from './lib/script-utils.mjs'
+import { sleepSync, combinedOutput as out } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -63,7 +63,7 @@ const PAUSED_RECHECK = join(REPO, 'apps', 'api', 'scripts', 'paused-account-rech
 const PAUSED_RECHECK_STAMP = join(STATE_DIR, 'paused-recheck.heartbeat.json')
 const PAUSED_RECHECK_INTERVAL_MS = 30 * 60 * 1000
 // 2026-12-09 互看门:起搏器盯看门狗的台账,看门狗盯起搏器的心跳;任一方死,另一方拉它。
-// 台账 15 分钟一条,30 分钟没新行才算失联,避开任务正在跑/机器短暂休眠的误判。
+ // 台账 15 分钟一条,30 分钟没新行才算失联,避开任务正在跑/机器短暂休眠的误判。
 const WATCHDOG_LEDGER = join(STATE_DIR, 'pacemaker-watchdog.jsonl')
 const WATCHDOG_TASK = 'IHUI-Guardian-Pacemaker-Watchdog'
 const WATCHDOG_STALE_SEC = 30 * 60
@@ -127,6 +127,7 @@ function isGuardianUp(state) {
 }
 
 /** 同步睡眠:tick 是同步函数,不引入 async 传染。 */
+
 
 // ── 自检（--self-test）：纯函数断言，零网络、不起子进程、不动状态目录 ──
 /**
@@ -295,7 +296,6 @@ function run(cmd, args, timeout = 120_000) {
     maxBuffer: 20 * 1024 * 1024,
   })
 }
-const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
 
 function serviceState() {
   const r = run('sc.exe', ['query', SERVICE])
@@ -351,12 +351,7 @@ function guardStateDirs() {
   try {
     const r = spawnSync(
       'reg',
-      [
-        'query',
-        `HKLM\\SYSTEM\\CurrentControlSet\\Services\\${SERVICE}\\Parameters`,
-        '/v',
-        'AppDirectory',
-      ],
+      ['query', `HKLM\\SYSTEM\\CurrentControlSet\\Services\\${SERVICE}\\Parameters`, '/v', 'AppDirectory'],
       { windowsHide: true, encoding: 'utf8' },
     )
     const m = String(r.stdout ?? '').match(/AppDirectory\s+REG_\w+\s+([^\r\n]+)/i)
@@ -571,14 +566,7 @@ function waitForGuardian(timeoutMs, stepMs) {
 /** 失联状态只写两种结论:ok=在位 / down=不在位。写失败不阻断主流程。 */
 function writeDownState(up, extra) {
   try {
-    writeFileSync(
-      DOWN,
-      JSON.stringify(
-        { ts: new Date().toISOString(), status: up ? 'ok' : 'down', ...extra },
-        null,
-        2,
-      ),
-    )
+    writeFileSync(DOWN, JSON.stringify({ ts: new Date().toISOString(), status: up ? 'ok' : 'down', ...extra }, null, 2))
   } catch {
     /* 状态盘写失败不阻断心跳 */
   }

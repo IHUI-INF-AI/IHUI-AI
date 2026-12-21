@@ -27,6 +27,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
+import { exitWithErrorLines as usageError } from './lib/script-utils.mjs'
 import { existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -50,11 +51,6 @@ const args = process.argv.slice(2)
 const specFlag = flagValue(args, '--spec')
 const specFilter = specFlag.value
 const checkServerOnly = args.includes('--check-server')
-
-function usageError(lines) {
-  for (const line of lines) console.error(line)
-  process.exit(2)
-}
 
 if (specFlag.present && !specFlag.valid) {
   usageError([

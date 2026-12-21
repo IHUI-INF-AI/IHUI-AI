@@ -77,22 +77,12 @@
 // 注意:未登记进守门 108 的存活期表(该文件不在本票清单内),届时由 108 的"未登记族"
 // 报数点名后补档 —— 这一点如实登记,不装作已被管住。
 
-import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { lineNumberAt as lineOf, todayIsoDate as isoToday } from './lib/script-utils.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readdirSync, statSync } from 'node:fs'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  selectFace,
-  readWorktreeFile,
-  FACE_LABEL,
-  FACE_NOTE,
-  assertRepoRoot,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, selectFace, readWorktreeFile, FACE_LABEL, FACE_NOTE, assertRepoRoot, readFace as readFaceShared } from './lib/face-reader.mjs'
 import {
   blobNewRels,
   deltaParents,
@@ -297,6 +287,8 @@ function readStringValue(text, at) {
   return null
 }
 
+
+
 /**
  * `execute` 的值是否像可执行体:排除标量字面量与对象/数组字面量。
  *
@@ -330,14 +322,10 @@ function looksLikeExecutableValue(masked, valueStart) {
 export function isTypeDeclarationBody(masked, start) {
   const before = masked.slice(Math.max(0, start - 200), start)
   return (
-    /(?:^|\s)(?:export\s+)?(?:declare\s+)?interface\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?\s*$/.test(
-      before,
-    ) ||
-    /(?:^|\s)(?:export\s+)?(?:declare\s+)?type\s+[\w$]+(?:\s*<[^{}]*>)?\s*=\s*$/.test(before) ||
-    /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?class\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?(?:\s+implements\s+[^{}]+)?\s*$/.test(
-      before,
-    ) ||
-    /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[\w$]+\s*$/.test(before)
+    /(?:^|\s)(?:export\s+)?(?:declare\s+)?interface\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?\s*$/.test(before)
+    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?type\s+[\w$]+(?:\s*<[^{}]*>)?\s*=\s*$/.test(before)
+    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?class\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?(?:\s+implements\s+[^{}]+)?\s*$/.test(before)
+    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[\w$]+\s*$/.test(before)
   )
 }
 
@@ -397,9 +385,9 @@ export function extractToolLiterals(text) {
     // 三件套同时成立才跳过 ⇒ 给一个名字是字面量的真工具加 approvalExemption 不会把它豁免掉
     // (反例见自检 ST11f)。
     if (
-      toolName === '(non-literal)' &&
-      members.some((m) => m.name === 'approvalExemption') &&
-      members.some((m) => m.name === 'registrationOwner')
+      toolName === '(non-literal)'
+      && members.some((m) => m.name === 'approvalExemption')
+      && members.some((m) => m.name === 'registrationOwner')
     ) {
       thirdPartyDynamic += 1
       continue
@@ -496,9 +484,7 @@ function contractGroupsOf(text, masked, ranges, valueStart) {
       axisMandate = kids.some(
         (k) =>
           (k.name === 'alwaysAsk' || k.name === 'requiresApproval') &&
-          /^\s*true\s*(?:,|$)/.test(
-            masked.slice(k.valueStart, Math.min(childEnd, k.valueStart + 40)),
-          ),
+          /^\s*true\s*(?:,|$)/.test(masked.slice(k.valueStart, Math.min(childEnd, k.valueStart + 40))),
       )
       const readStr = (name) => {
         const k = kids.find((x) => x.name === name)
@@ -595,11 +581,7 @@ export function violationsOf(tools) {
           kind: `TC5-confirmation-unknown-mode:${c.mode === null ? '(absent)' : c.mode}`,
         })
       } else if (c.mode === 'explicit-flag' && !(typeof c.flag === 'string' && c.flag.trim())) {
-        out.push({
-          toolName: tool.toolName,
-          line: tool.line,
-          kind: 'TC5-confirmation-flag-missing',
-        })
+        out.push({ toolName: tool.toolName, line: tool.line, kind: 'TC5-confirmation-flag-missing' })
       } else if (c.mode === 'none' && !(typeof c.reason === 'string' && c.reason.trim())) {
         out.push({
           toolName: tool.toolName,
@@ -772,10 +754,6 @@ function isoDay(value) {
 }
 
 /** 系统当日(仅供默认档使用;取证一律走 `--today` 注入,不得依赖它)。 */
-function isoToday() {
-  return new Date().toISOString().slice(0, 10)
-}
-
 /**
  * 宽限状态(纯函数,`today` 可注入 ⇒ 取证能同时构造"宽限内"与"已过期"两档)。
  *
@@ -1216,7 +1194,9 @@ function main(argv) {
       `${excludedViewStubs} 个审批闸只读视图桩(execute 恒为失败空桩,从不注册)`,
       `${excludedThirdParty} 个第三方动态装配面(运行期名 + approvalExemption 两轴 + registrationOwner,契约判据不适用)`,
     ]
-    console.log(`ℹ️ 抽取口径:排除 ${parts.join(' + ')} —— 它们不进入工具计数,也不得读成"已核"。`)
+    console.log(
+      `ℹ️ 抽取口径:排除 ${parts.join(' + ')} —— 它们不进入工具计数,也不得读成"已核"。`,
+    )
   }
   // ---- TC4 权限轴字段级消费对账(D142,2026-09-29)----
   // 宿主清单恒取**本面全量** SCAN_DIRS,不随 --staged 收窄:消费点在不在位与"本次暂存了
@@ -1531,7 +1511,10 @@ function selfTest() {
   name: 'arrow_tool',
   execute: async () => ({ success: true, output: 'ok' }),
 }`
-  ok('ST11d 箭头函数真工具仍被识别(死桩判据不误伤)', extractToolLiterals(arrowToolSrc).length === 1)
+  ok(
+    'ST11d 箭头函数真工具仍被识别(死桩判据不误伤)',
+    extractToolLiterals(arrowToolSrc).length === 1,
+  )
 
   const thirdPartySrc = `export function toTool(conn: Conn): Tool {
   return {
@@ -1868,12 +1851,8 @@ function selfTest() {
   ok(
     'ST34 TC5 阴性对照成对:write+interactive ⇒ 零 TC5;把 riskLevel 换成 read 且无 confirmation ⇒ 也零 TC5(判据不得恒红)',
     confKinds(CONF_BASE).length === 0 &&
-      confKinds(
-        CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(
-          /riskLevel: 'write'/,
-          "riskLevel: 'read'",
-        ),
-      ).length === 0,
+      confKinds(CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(/riskLevel: 'write'/, "riskLevel: 'read'"))
+        .length === 0,
   )
   ok(
     'ST35 封闭三档各自有牙:none 无 reason ⇒ 红;none 带 reason ⇒ 绿;unknown mode ⇒ 红;confirmation 不是对象字面量 ⇒ 红;explicit-flag 缺/空 flag ⇒ 红',
@@ -1911,10 +1890,7 @@ function selfTest() {
     "  name: 'demo',",
     "  // contract-confirm-exempt: 批准由宿主 danger-gate 统一发起，本处只补契约声明\n  name: 'demo',",
   )
-  const exemptBare = exemptPrevLine.replace(
-    ' 批准由宿主 danger-gate 统一发起，本处只补契约声明',
-    '',
-  )
+  const exemptBare = exemptPrevLine.replace(' 批准由宿主 danger-gate 统一发起，本处只补契约声明', '')
   const exemptInString = CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(
     "  name: 'demo',",
     "  name: 'contract-confirm-exempt: 不该由字符串发放豁免',",

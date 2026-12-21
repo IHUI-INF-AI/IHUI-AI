@@ -18,9 +18,11 @@
  * 取不到/形态坏 ⇒ 调用方整轮 blocked —— 失效方向是"多要一次定向说明",不是"多放一次跳门",§0.10)。
  */
 
+import { finiteNumberOrNull } from './script-utils.mjs'
+
 export const CAPACITY_REL = 'scripts/data/cross-end-subpackage-capacity.json'
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const num = finiteNumberOrNull
 
 /** 读形态校验:任何一项取不到就整表判坏(不逐项回落默认值 —— 默认值会让坏表读成"容量很足")。 */
 export function parseCapacity(text) {

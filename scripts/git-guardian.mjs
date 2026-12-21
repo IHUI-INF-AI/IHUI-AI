@@ -5,7 +5,7 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
-import { sleepSync } from './lib/script-utils.mjs'
+import { finiteNumberOrNull, sleepSync } from './lib/script-utils.mjs'
 import { isNestedRef } from './lib/git-paths.mjs'
 import { LOG, log as guardianLog, makeTickStamper } from './lib/git-guardian-log.mjs'
 export const log = guardianLog
@@ -15534,7 +15534,7 @@ export function healCrossEndMirror(opts = {}) {
     return { ran: true, ok: false, state: 'unparsed' }
   }
   settleCrossEndLeg('mirror-heal', { logger, file: undetFile })
-  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const num = finiteNumberOrNull
   const findings = num(summary.findings) ?? 0
   const applied = num(summary.applied) ?? 0
   const refused = num(summary.refused) ?? 0

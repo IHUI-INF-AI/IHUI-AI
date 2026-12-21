@@ -44,6 +44,7 @@
  *   2 = 用法错误(未知 --target / --target 指向的目录不存在 / --output 没收到有效路径)
  */
 import fs from 'node:fs'
+import { exitWithErrorLines as fatalUsage } from './lib/script-utils.mjs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execSync } from 'node:child_process'
@@ -163,11 +164,6 @@ function resolveTarget(raw, root, explicit, onFatal) {
 }
 
 /** CLI 出口:打印到 stderr 并以用法错误码退出(exit 2,与头注一致)。 */
-function fatalUsage(lines) {
-  for (const line of lines) console.error(line)
-  process.exit(2)
-}
-
 // --output 收到了一个不是值的 token(其后没有参数 / 空串 / 是另一个旗标)⇒ 大声拒绝,不静默回落。
 // 刻意不回落 DEFAULT_OUTPUT:那会把"没收到路径"伪装成"按默认路径写好了",而调用方以为自己指定过;
 // 默认档(不带 --output)的行为与默认输出路径 DEFAULT_OUTPUT 一字未改,三道 2f-* blocking 门照旧读它。

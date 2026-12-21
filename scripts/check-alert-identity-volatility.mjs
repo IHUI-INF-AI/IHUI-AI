@@ -55,7 +55,7 @@
  * 因此它对无关提交不构成红(§12e 禁的是恒红门,不是"拦新增")。自检 `--self-test`(条数现读,
  * 别在本文钉数),镜像 `scripts/tests/check-alert-identity-volatility.test.mjs`。
  */
-import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { lineNumberAt as lineOf, gitFaceSpec as specOf } from './lib/script-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -74,11 +74,7 @@ const MAIL_FACES_LEDGER = 'scripts/data/alert-mail-faces.json'
  * 全读一遍既慢又让"射程"名不副实(真正的发信点是个位数)。
  */
 export function listProducerPaths(face) {
-  const greps = {
-    head: ['grep', '-l', '-E', PRODUCER_GREP, 'HEAD', '--', ...SCOPE_PREFIXES],
-    staged: ['grep', '--cached', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES],
-    worktree: ['grep', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES],
-  }
+  const greps = { head: ['grep', '-l', '-E', PRODUCER_GREP, 'HEAD', '--', ...SCOPE_PREFIXES], staged: ['grep', '--cached', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES], worktree: ['grep', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES] }
   let raw
   try {
     raw = gitRaw(greps[face] || greps.head, ROOT)
@@ -94,16 +90,11 @@ export function listProducerPaths(face) {
     .filter((p) => p && LANG_RE.test(p) && !SKIP_PATH_RE.test(p))
 }
 
-const specOf = (face, rel) => (face === 'staged' ? `:${rel}` : `HEAD:${rel}`)
 
 function readFaceTexts(face, paths) {
   if (!paths.length) return []
-  if (face === 'worktree')
-    return paths.map((p) => ({ path: p, text: readWorktreeFile(ROOT, p) ?? '' }))
-  const map = catBatch(
-    ROOT,
-    paths.map((p) => specOf(face, p)),
-  )
+  if (face === 'worktree') return paths.map((p) => ({ path: p, text: readWorktreeFile(ROOT, p) ?? '' }))
+  const map = catBatch(ROOT, paths.map((p) => specOf(face, p)))
   return paths.map((p) => ({ path: p, text: map.get(specOf(face, p)) ?? '' }))
 }
 
@@ -114,39 +105,27 @@ const SANCTIONED_RE =
 /** 每轮都变的量:sha 类 / 时刻类 / 原始计数与时长类 / 异常原文类。 */
 const VOLATILE_RULES = [
   { kind: 'sha', re: /(Sha\b|sha\b|commit|HEAD\b|builtSha|tipSha|liveSha)/ },
-  {
-    kind: '时刻',
-    re: /(Iso\b|ISO|toISOString|Date\.now|Get-Date|lastSuccess|\bts\b|timestamp|elapsed|heldMs|At\b)/,
-  },
-  {
-    kind: '原始计数',
-    re: /(\.length\b|\.Count\b|\.count\s*\(|count\(|\bfails\b|repeatNo|Math\.min\s*\()/,
-  },
+  { kind: '时刻', re: /(Iso\b|ISO|toISOString|Date\.now|Get-Date|lastSuccess|\bts\b|timestamp|elapsed|heldMs|At\b)/ },
+  { kind: '原始计数', re: /(\.length\b|\.Count\b|\.count\s*\(|count\(|\bfails\b|repeatNo|Math\.min\s*\()/ },
   { kind: '异常原文', re: /(\$_|\$\(\s*\$_|\berr\b\.message|e\.message)/ },
 ]
 
 /** 状态量白名单:这些插值是"类别/码",不是抖动。 */
-const STATE_RE =
-  /^(?:after\.code|applied\.code|name|stallClass|whyTags|level|kind|code|tier|bucket|source|n)$/
+const STATE_RE = /^(?:after\.code|applied\.code|name|stallClass|whyTags|level|kind|code|tier|bucket|source|n)$/
 
 /** 射程:会产出"到人发信身份"的文件类型与路径前缀(测试夹具与运行副本不在面内)。 */
 const LANG_RE = /\.(mjs|cjs|js|ts|ps1)$/
 // `apps/api/scripts/` 是发信**唯一出口**所在层(§5e),必须算射程:V3 会把"声明 inScope:true 却
 // 不在射程里"判成假覆盖 —— 2026-10-18 立台账当天就被自己这一维抓到过一次的正是这一格。
 const SCOPE_PREFIXES = ['scripts/', 'deploy/win/', 'apps/api/src/', 'apps/api/scripts/']
-const SKIP_PATH_RE =
-  /(\.test\.|\.spec\.|\.d\.ts$|node_modules|[/\\]tests?[/\\]|[/\\]__tests__[/\\])/
+const SKIP_PATH_RE = /(\.test\.|\.spec\.|\.d\.ts$|node_modules|[/\\]tests?[/\\]|[/\\]__tests__[/\\])/
 
 /** 一个文件是不是发信生产者:命中任一构造词才进射程(不命中 = 与身份无关,不判也不报)。 */
-const PRODUCER_RE =
-  /notifyGuardRed\(|dedupKey|Invoke-FailNotify|Send-EmailNotify|\$sig\s*=|fingerprint\(|--alert-id|Send-FailureAlert/
-const PRODUCER_GREP =
-  'notifyGuardRed\\(|dedupKey|Invoke-FailNotify|Send-EmailNotify|\\$sig[[:space:]]*=|fingerprint\\(|--alert-id|Send-FailureAlert'
+const PRODUCER_RE = /notifyGuardRed\(|dedupKey|Invoke-FailNotify|Send-EmailNotify|\$sig\s*=|fingerprint\(|--alert-id|Send-FailureAlert/
+const PRODUCER_GREP = 'notifyGuardRed\\(|dedupKey|Invoke-FailNotify|Send-EmailNotify|\\$sig[[:space:]]*=|fingerprint\\(|--alert-id|Send-FailureAlert'
 /** V4 发现集用的两段 ERE(git grep 侧)与上面的 JS 正则同义,只按其一并存修改。 */
-const TRANSPORT_SRC =
-  'createTransport|sendMail\\(|Send-MailMessage|RESEND_API_KEY|api\\.resend\\.com'
-const OPS_SRC =
-  'ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:[[:space:]]*["\'](critical|warning)'
+const TRANSPORT_SRC = 'createTransport|sendMail\\(|Send-MailMessage|RESEND_API_KEY|api\\.resend\\.com'
+const OPS_SRC = "ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:[[:space:]]*[\"'](critical|warning)"
 
 /** 抽 JS/TS 侧的身份表达式:`dedupKey: <值>` 与 `fingerprint(...)` 的种子。 */
 export function jsIdentityExprs(text) {
@@ -182,12 +161,12 @@ function extractValue(rest) {
 /** 抽 ps1 侧的身份表达式:`$sig = <右侧整行>` 与 `Fail "<文案>"`。 */
 export function psIdentityExprs(text) {
   const out = []
-  for (const m of text.matchAll(/\$sig\s*=\s*(.+)/gi))
-    out.push({ raw: m[1], line: lineOf(text, m.index) })
-  for (const m of text.matchAll(/\bFail\s+"([^"]*)"/g))
-    out.push({ raw: m[1], line: lineOf(text, m.index) })
+  for (const m of text.matchAll(/\$sig\s*=\s*(.+)/gi)) out.push({ raw: m[1], line: lineOf(text, m.index) })
+  for (const m of text.matchAll(/\bFail\s+"([^"]*)"/g)) out.push({ raw: m[1], line: lineOf(text, m.index) })
   return out
 }
+
+
 
 /** 取一段身份表达式里所有"会变的插值"(JS 的 `${...}`;ps1 直接看整串)。 */
 export function interpolations(raw) {
@@ -200,8 +179,7 @@ export function classifyExpr(expr) {
   const s = String(expr)
   if (SANCTIONED_RE.test(s)) return { verdict: '归一' }
   if (STATE_RE.test(s.trim())) return { verdict: '状态量' }
-  for (const rule of VOLATILE_RULES)
-    if (rule.re.test(s)) return { verdict: '抖动', kind: rule.kind }
+  for (const rule of VOLATILE_RULES) if (rule.re.test(s)) return { verdict: '抖动', kind: rule.kind }
   return { verdict: '中性' }
 }
 
@@ -230,8 +208,7 @@ export function judgeFile(path, text) {
     for (const e of psIdentityExprs(src)) {
       for (const tok of e.raw.match(/\$\([^)]*\)|\$\{[^}]*\}|\$[A-Za-z_]\w*/g) || []) {
         const c = classifyExpr(tok)
-        if (c.verdict === '抖动')
-          hits.push({ file: path, line: e.line, kind: `V1/${c.kind}`, detail: tok.slice(0, 90) })
+        if (c.verdict === '抖动') hits.push({ file: path, line: e.line, kind: `V1/${c.kind}`, detail: tok.slice(0, 90) })
       }
     }
   } else {
@@ -240,29 +217,18 @@ export function judgeFile(path, text) {
       const line = lineOf(src, m.index)
       for (const expr of interpolations(raw)) {
         const c = classifyExpr(expr)
-        if (c.verdict === '抖动')
-          hits.push({ file: path, line, kind: `V1/${c.kind}`, detail: expr.slice(0, 90) })
+        if (c.verdict === '抖动') hits.push({ file: path, line, kind: `V1/${c.kind}`, detail: expr.slice(0, 90) })
       }
     }
     if (secondTierRuler(src, /alertCountTier/.test(src)))
-      hits.push({
-        file: path,
-        line: 1,
-        kind: 'V2/第二份折档',
-        detail: '本地 tier() 与 alertCountTier 并存(§0.6)',
-      })
+      hits.push({ file: path, line: 1, kind: 'V2/第二份折档', detail: '本地 tier() 与 alertCountTier 并存(§0.6)' })
     // V1b:自带指纹去重的实现层(TS 侧 `function fingerprint(f)` 那一族)。同一层里 `detail` 是
     // 给人看的正文(含时刻、原因原文、"连续 N 次"),把它并进指纹 ⇒ 每轮新指纹,冷却形同虚设
     // (2026-10-18 实测 ops-watch-reader 的"未送达标记"那一格就是这么绕开 :362 冷却的)。
     for (const m of src.matchAll(/function\s+fingerprint\s*\([^)]*\)\s*(?::\s*string\s*)?\{/g)) {
       const body = src.slice(m.index, m.index + 400)
       if (/\.detail\b/.test(body) && !/\.identity\b/.test(body))
-        hits.push({
-          file: path,
-          line: lineOf(src, m.index),
-          kind: 'V1b/明细进指纹',
-          detail: 'fingerprint 吃 detail 而没有稳定的 identity 种子',
-        })
+        hits.push({ file: path, line: lineOf(src, m.index), kind: 'V1b/明细进指纹', detail: 'fingerprint 吃 detail 而没有稳定的 identity 种子' })
     }
   }
   return hits
@@ -286,8 +252,7 @@ export function readExemptions(nowMs = Date.now(), file = join(ROOT, EXEMPTION_L
     return { active: [], expired: [], badLedger: true }
   }
   if (!Array.isArray(rows)) return { active: [], expired: [], badLedger: true }
-  const alive = (r) =>
-    Number.isFinite(Date.parse(String(r?.until || ''))) && Date.parse(String(r.until)) >= nowMs
+  const alive = (r) => Number.isFinite(Date.parse(String(r?.until || ''))) && Date.parse(String(r.until)) >= nowMs
   return { active: rows.filter(alive), expired: rows.filter((r) => !alive(r)), badLedger: false }
 }
 
@@ -313,60 +278,28 @@ export function judgeMailFaces(rows, headFiles, { nowMs, prefixes = SCOPE_PREFIX
   for (const r of rows) {
     const path = String(r?.producerPath || '')
     if (!path) {
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V3/台账形状',
-        detail: '有一条 producerPath 为空',
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/台账形状', detail: '有一条 producerPath 为空' })
       continue
     }
     if (!headFiles.has(path)) {
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V3/清单腐烂',
-        detail: `${path} 在被审面已不存在`,
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/清单腐烂', detail: `${path} 在被审面已不存在` })
       continue
     }
     if (r.inScope === true) {
       if (!prefixes.some((p) => path.startsWith(p)))
-        hits.push({
-          file: MAIL_FACES_LEDGER,
-          line: 1,
-          kind: 'V3/假覆盖',
-          detail: `${path} 声明在射程内,但射程里没有它(= 拿没装好的尺子冒充覆盖)`,
-        })
+        hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/假覆盖', detail: `${path} 声明在射程内,但射程里没有它(= 拿没装好的尺子冒充覆盖)` })
       continue
     }
-    const gap = [!r.gapReason && '缺口理由', !r.ticket && '出处', !r.until && '到期日'].filter(
-      Boolean,
-    )
+    const gap = [!r.gapReason && '缺口理由', !r.ticket && '出处', !r.until && '到期日'].filter(Boolean)
     if (gap.length) {
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V3/静默缺口',
-        detail: `${path} 声明不在射程却缺 ${gap.join('/')}(§0.10:方向是多要一次说明,绝不是安静放行)`,
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/静默缺口', detail: `${path} 声明不在射程却缺 ${gap.join('/')}(§0.10:方向是多要一次说明,绝不是安静放行)` })
       continue
     }
     const untilMs = Date.parse(String(r.until))
     if (!Number.isFinite(untilMs)) {
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V3/到期日不可解',
-        detail: `${path} 的 until=${r.until} ⇒ 等于永久豁免`,
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/到期日不可解', detail: `${path} 的 until=${r.until} ⇒ 等于永久豁免` })
     } else if (untilMs < nowMs) {
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V3/缺口到期回队列',
-        detail: `${path} 的射程缺口已于 ${r.until} 到期,须补判据或重登记`,
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V3/缺口到期回队列', detail: `${path} 的射程缺口已于 ${r.until} 到期,须补判据或重登记` })
     }
   }
   return hits
@@ -415,28 +348,18 @@ function collectMailFaces(face, nowMs = Date.now()) {
   try {
     rows = JSON.parse(text)
   } catch {
-    return {
-      hits: [],
-      undetermined: [
-        `${MAIL_FACES_LEDGER} 解不开(形状坏 ⇒ 既不放行也不冒红,与第三方台账同一条判序)`,
-      ],
-    }
+    return { hits: [], undetermined: [`${MAIL_FACES_LEDGER} 解不开(形状坏 ⇒ 既不放行也不冒红,与第三方台账同一条判序)`] }
   }
-  if (!Array.isArray(rows) || !rows.length)
-    return { hits: [], undetermined: [`${MAIL_FACES_LEDGER} 枚举到 0 条 ⇒ 判死不记绿`] }
+  if (!Array.isArray(rows) || !rows.length) return { hits: [], undetermined: [`${MAIL_FACES_LEDGER} 枚举到 0 条 ⇒ 判死不记绿`] }
   // 路径全集恒取 HEAD:"这条路径还在不在仓里"问的是仓库事实,与被审面是不是索引无关
   // (索引面判的是内容,不是存在性)。
   const listed = String(gitRaw(['ls-tree', '-r', '--name-only', 'HEAD'], ROOT) || '').split(/\r?\n/)
   if (!listed.length || (listed.length === 1 && !listed[0]))
     return { hits: [], undetermined: ['被审面路径全集取不到 ⇒ 无从判"清单是否腐烂",不记绿'] }
   const discovered = discoverFaceCandidates(face)
-  if (discovered === null)
-    return { hits: [], undetermined: ['V4 发现集 git grep 失败 ⇒ 看不见新面就等于没这一维,不记绿'] }
+  if (discovered === null) return { hits: [], undetermined: ['V4 发现集 git grep 失败 ⇒ 看不见新面就等于没这一维,不记绿'] }
   return {
-    hits: [
-      ...judgeMailFaces(rows, new Set(listed), { nowMs }),
-      ...judgeFaceCoverage(rows, discovered),
-    ],
+    hits: [...judgeMailFaces(rows, new Set(listed), { nowMs }), ...judgeFaceCoverage(rows, discovered)],
     undetermined: [],
   }
 }
@@ -455,8 +378,7 @@ function collectMailFaces(face, nowMs = Date.now()) {
  * 否则提交者没动台账文件,差值棘轮看不见这条红,规矩就成了摆设。
  */
 const TRANSPORT_RE = /createTransport|sendMail\(|Send-MailMessage|RESEND_API_KEY|api\.resend\.com/
-const OPS_RE =
-  /ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:\s*['"](critical|warning)['"]/
+const OPS_RE = /ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:\s*['"](critical|warning)['"]/
 export const FACE_ROLES = ['producer', 'exit', 'measurer', 'guard', 'asset', 'config', 'other']
 
 /** 从 git grep 输出去掉 `HEAD:` 前缀、剔测试夹具,返回相对路径数组。 */
@@ -490,11 +412,7 @@ export function discoverFaceCandidates(face) {
   const o = grepPaths(ops[face] || ops.head, face)
   if (t === null || o === null) return null
   const oSet = new Set(o)
-  return [
-    ...new Set(
-      t.filter((p) => oSet.has(p)).concat(o.filter((p) => /notify-deploy-failure/.test(p))),
-    ),
-  ].sort()
+  return [...new Set(t.filter((p) => oSet.has(p)).concat(o.filter((p) => /notify-deploy-failure/.test(p))))].sort()
 }
 
 export function judgeFaceCoverage(rows, discovered) {
@@ -502,21 +420,10 @@ export function judgeFaceCoverage(rows, discovered) {
   const paths = new Set(rows.map((r) => r?.producerPath))
   for (const r of rows) {
     if (!FACE_ROLES.includes(String(r?.role || '')))
-      hits.push({
-        file: MAIL_FACES_LEDGER,
-        line: 1,
-        kind: 'V4/缺角色',
-        detail: `${r?.producerPath} 没有合法的 role(${FACE_ROLES.join('|')})`,
-      })
+      hits.push({ file: MAIL_FACES_LEDGER, line: 1, kind: 'V4/缺角色', detail: `${r?.producerPath} 没有合法的 role(${FACE_ROLES.join('|')})` })
   }
   for (const d of discovered) {
-    if (!paths.has(d))
-      hits.push({
-        file: d,
-        line: 1,
-        kind: 'V4/未登记发信面',
-        detail: '命中"投递构造 + 运维告警标记",但 alert-mail-faces.json 里没有这一行',
-      })
+    if (!paths.has(d)) hits.push({ file: d, line: 1, kind: 'V4/未登记发信面', detail: '命中"投递构造 + 运维告警标记",但 alert-mail-faces.json 里没有这一行' })
   }
   return hits
 }
@@ -524,10 +431,7 @@ export function judgeFaceCoverage(rows, discovered) {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) process.exit(runSelfTest())
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-  })
+  const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
   if (sel.error) {
     console.log(`❌ ${sel.error} ⇒ 未判定(§0.4)`)
     process.exit(2)
@@ -543,14 +447,11 @@ function main() {
   // 所以"补台账时顺手把一条过期缺口带进来"会被拦,而"别人那格的历史缺口"不会挡住本次提交。
   const facesNow = collectMailFaces(face)
   if (facesNow.undetermined.length) {
-    console.log(
-      `未判定:发信面台账这一维取不到 ⇒ ${facesNow.undetermined.join(' ; ')}(不记绿也不冒红)`,
-    )
+    console.log(`未判定:发信面台账这一维取不到 ⇒ ${facesNow.undetermined.join(' ; ')}(不记绿也不冒红)`)
     process.exit(2)
   }
   if (Array.isArray(full.hits)) full.hits.push(...facesNow.hits)
-  if (Array.isArray(head.hits))
-    head.hits.push(...(face === 'head' ? facesNow.hits : collectMailFaces('head').hits))
+  if (Array.isArray(head.hits)) head.hits.push(...(face === 'head' ? facesNow.hits : collectMailFaces('head').hits))
   const { active, expired, badLedger } = readExemptions()
   if (badLedger) {
     console.log('未判定:豁免台账形状不可解(既不放行也不冒红)')
@@ -562,51 +463,29 @@ function main() {
   for (const h of live) byFile.set(h.file, (byFile.get(h.file) || 0) + 1)
   const headByFile = new Map()
   for (const h of head.hits || []) headByFile.set(h.file, (headByFile.get(h.file) || 0) + 1)
-  const touched =
-    face === 'staged'
-      ? new Set(
-          (gitRaw(['diff', '--cached', '--name-only'], ROOT, { allowEmpty: true }) || '')
-            .split(/\r?\n/)
-            .filter(Boolean),
-        )
-      : new Set(byFile.keys())
+  const touched = face === 'staged' ? new Set((gitRaw(['diff', '--cached', '--name-only'], ROOT, { allowEmpty: true }) || '').split(/\r?\n/).filter(Boolean)) : new Set(byFile.keys())
   const newly = ratchet(byFile, headByFile, touched)
   const strict = argv.includes('--strict')
 
   const FACE_PRINT = { staged: '索引', head: 'HEAD', worktree: '工作树(人工逃生舱)' }
-  console.log(
-    `[身份抖动门] 面=${FACE_PRINT[face] || face} 发信点 ${full.producers.length} 个 / 抖动身份命中 ${live.length} 条(豁免 ${exempt.length} 条)`,
-  )
+  console.log(`[身份抖动门] 面=${FACE_PRINT[face] || face} 发信点 ${full.producers.length} 个 / 抖动身份命中 ${live.length} 条(豁免 ${exempt.length} 条)`)
   for (const h of live) console.log(`  · ${h.file}:${h.line} ${h.kind} ⇒ ${h.detail}`)
   if (exempt.length) console.log(`  豁免中:${exempt.map((h) => `${h.file}:${h.kind}`).join(' , ')}`)
-  if (expired.length)
-    console.log(`  ⚠️ 豁免已到期回队列:${expired.map((r) => `${r.file}(${r.until})`).join(' , ')}`)
-  if (head.undetermined?.length)
-    console.log(`  ℹ️ HEAD 面对账未判定:${head.undetermined.join(' ; ')}`)
-  if (full.undetermined.length)
-    console.log(
-      `  ℹ️ 被审面逐文件未判定:${full.undetermined.slice(0, 3).join(' ; ')}${full.undetermined.length > 3 ? ` …共 ${full.undetermined.length} 条` : ''}`,
-    )
+  if (expired.length) console.log(`  ⚠️ 豁免已到期回队列:${expired.map((r) => `${r.file}(${r.until})`).join(' , ')}`)
+  if (head.undetermined?.length) console.log(`  ℹ️ HEAD 面对账未判定:${head.undetermined.join(' ; ')}`)
+  if (full.undetermined.length) console.log(`  ℹ️ 被审面逐文件未判定:${full.undetermined.slice(0, 3).join(' ; ')}${full.undetermined.length > 3 ? ` …共 ${full.undetermined.length} 条` : ''}`)
 
   if (newly.length) {
-    console.log(
-      `❌ 本次把抖动身份加回来了 ${newly.length} 个文件(棘轮锚点 = 该文件 HEAD 自身命中数):`,
-    )
+    console.log(`❌ 本次把抖动身份加回来了 ${newly.length} 个文件(棘轮锚点 = 该文件 HEAD 自身命中数):`)
     for (const n of newly) console.log(`   ${n.file}: HEAD ${n.base} 条 → 现在 ${n.cur} 条`)
-    console.log(
-      '   出路:身份只留「类别 × 折档」(alertCountTier/alertHeldTier/classifyAlertIdentity),实时读数进正文;或按 §5e-1 补具名豁免(带原因+到期)。',
-    )
+    console.log('   出路:身份只留「类别 × 折档」(alertCountTier/alertHeldTier/classifyAlertIdentity),实时读数进正文;或按 §5e-1 补具名豁免(带原因+到期)。')
     process.exit(1)
   }
   if (strict && live.length) {
     console.log(`❌ --strict 问责存量 ${live.length} 条`)
     process.exit(1)
   }
-  console.log(
-    live.length
-      ? `✅ 本次未新增;存量 ${live.length} 条只报数(升 blocking 前置 = 存量归零,§12e)`
-      : '✅ 全清',
-  )
+  console.log(live.length ? `✅ 本次未新增;存量 ${live.length} 条只报数(升 blocking 前置 = 存量归零,§12e)` : '✅ 全清')
   process.exit(0)
 }
 
@@ -617,73 +496,48 @@ function runSelfTest() {
   t('V1:tip 进身份判红(2026-10-18 那一型)', () => {
     const src = "notify('x', d, { dedupKey: `stall;tip=${String(p.tipSha || '').slice(0, 12)}` })"
     const hits = judgeFile('scripts/a.mjs', src)
-    if (hits.length !== 1 || !hits[0].kind.startsWith('V1'))
-      throw new Error(`应 1 条 V1,实测 ${JSON.stringify(hits)}`)
+    if (hits.length !== 1 || !hits[0].kind.startsWith('V1')) throw new Error(`应 1 条 V1,实测 ${JSON.stringify(hits)}`)
   })
   t('V1 反向:同一插值走 alertCountTier ⇒ 不判', () => {
-    const src = "notify('x', d, { dedupKey: `orphan;tier=${alertCountTier(parsed.hits.length)}` })"
+    const src = 'notify(\'x\', d, { dedupKey: `orphan;tier=${alertCountTier(parsed.hits.length)}` })'
     if (judgeFile('scripts/a.mjs', src).length) throw new Error('折档器物输出被误判成抖动')
   })
   t('V1:heldMs 直算 bucket 判红(30 分钟一档那种)', () => {
     const src = 'notifyGuardRed(n, d, { dedupKey: `bucket=${Math.floor(heldMs / 3)} + ${heldMs}` })'
-    if (
-      !judgeFile('scripts/a.mjs', src).some(
-        (h) => h.kind.includes('原始计数') || h.kind.includes('时刻'),
-      )
-    )
-      throw new Error('未抓到 heldMs/Math.min 型')
+    if (!judgeFile('scripts/a.mjs', src).some((h) => h.kind.includes('原始计数') || h.kind.includes('时刻'))) throw new Error('未抓到 heldMs/Math.min 型')
   })
   t('V1:时刻进身份判红', () => {
     const src = 'notifyGuardRed(n, d, { dedupKey: `a;at=${p.lastSuccessIso}` })'
-    if (!judgeFile('scripts/a.mjs', src).some((h) => h.kind === 'V1/时刻'))
-      throw new Error('lastSuccessIso 未判红')
+    if (!judgeFile('scripts/a.mjs', src).some((h) => h.kind === 'V1/时刻')) throw new Error('lastSuccessIso 未判红')
   })
   t('状态量放过:exit 码 / 类别 / 排序后名称集合', () => {
-    const src =
-      "notifyGuardRed(n, d, { dedupKey: `home-heal-exit=${after.code};why=${whyTags};svcs=${names.sort().join('+')}` })"
+    const src = "notifyGuardRed(n, d, { dedupKey: `home-heal-exit=${after.code};why=${whyTags};svcs=${names.sort().join('+')}` })"
     const hits = judgeFile('scripts/a.mjs', src)
     if (hits.length) throw new Error(`状态量被误判:${JSON.stringify(hits)}`)
   })
   t('V2:tier() 与 alertCountTier 并存判红', () => {
     const src = 'function tier(n){return 1}\nconst k = alertCountTier(3)'
-    if (!judgeFile('scripts/a.mjs', src).some((h) => h.kind.startsWith('V2')))
-      throw new Error('第二份尺子没抓到')
+    if (!judgeFile('scripts/a.mjs', src).some((h) => h.kind.startsWith('V2'))) throw new Error('第二份尺子没抓到')
   })
   t('ps1:Fail 文案含异常原文判红,$Detail 分流后判绿;常量文案提到"sha"不算', () => {
     const bad = 'Fail "构建失败($_) → 保持当前在线版本"'
     const good = 'Fail "构建失败 → 保持当前在线版本" -Detail "原始报错:$_"'
     const constant = 'Fail "无法固化本轮远端 sha,fetch 结论不可用则不部署"'
     if (!judgeFile('deploy/win/a.ps1', bad).length) throw new Error('$_ 进签名未判红')
-    if (judgeFile('deploy/win/a.ps1', good).length)
-      throw new Error('Detail 位被误判(明细本就只进正文)')
-    if (judgeFile('deploy/win/a.ps1', constant).length)
-      throw new Error('固定措辞里出现 sha 一词被误判成抖动')
+    if (judgeFile('deploy/win/a.ps1', good).length) throw new Error('Detail 位被误判(明细本就只进正文)')
+    if (judgeFile('deploy/win/a.ps1', constant).length) throw new Error('固定措辞里出现 sha 一词被误判成抖动')
   })
   t('差值棘轮:HEAD 已有同样命中 ⇒ 不判本次', () => {
-    const out = ratchet(
-      new Map([['scripts/a.mjs', 2]]),
-      new Map([['scripts/a.mjs', 2]]),
-      new Set(['scripts/a.mjs']),
-    )
+    const out = ratchet(new Map([['scripts/a.mjs', 2]]), new Map([['scripts/a.mjs', 2]]), new Set(['scripts/a.mjs']))
     if (out.length) throw new Error('存量被算成本次新增(恒红门之始)')
-    const out2 = ratchet(
-      new Map([['scripts/a.mjs', 3]]),
-      new Map([['scripts/a.mjs', 2]]),
-      new Set(['scripts/a.mjs']),
-    )
+    const out2 = ratchet(new Map([['scripts/a.mjs', 3]]), new Map([['scripts/a.mjs', 2]]), new Set(['scripts/a.mjs']))
     if (out2.length !== 1) throw new Error('真新增没抓到')
   })
   t('豁免台账:到期即回队列,不可解即拒绝判定', () => {
     const now = Date.parse('2026-10-18T00:00:00.000Z')
     const dir = mkScratch('alert-id-ledger-')
     const f = join(dir, 'ledger.json')
-    writeFileSync(
-      f,
-      JSON.stringify([
-        { file: 'scripts/a.mjs', kind: 'V1/sha', reason: 'x', ticket: 'G-1', until: '2026-10-01' },
-      ]),
-      'utf8',
-    )
+    writeFileSync(f, JSON.stringify([{ file: 'scripts/a.mjs', kind: 'V1/sha', reason: 'x', ticket: 'G-1', until: '2026-10-01' }]), 'utf8')
     const r = readExemptions(now, f)
     if (r.active.length || r.expired.length !== 1) throw new Error('到期豁免没回队列')
     writeFileSync(f, 'not json', 'utf8')
@@ -691,8 +545,7 @@ function runSelfTest() {
     rmScratch(dir)
   })
   t('射程:识别器只认发信构造,路径黑名单挡测试夹具', () => {
-    if (!PRODUCER_RE.test('notifyGuardRed(') || !PRODUCER_RE.test('dedupKey'))
-      throw new Error('生产者识别失效')
+    if (!PRODUCER_RE.test('notifyGuardRed(') || !PRODUCER_RE.test('dedupKey')) throw new Error('生产者识别失效')
     if (PRODUCER_RE.test('# 一段散文')) throw new Error('散文被当成发信点')
     if (!SKIP_PATH_RE.test('scripts/tests/a.test.mjs')) throw new Error('夹具没被排除')
   })
@@ -700,50 +553,30 @@ function runSelfTest() {
     const code = 'notifyGuardRed(n, d, { dedupKey: `x;tip=${p.tipSha}` })'
     const asComment = `// 立因:${code}\nconst a = 1\n`
     if (!judgeFile('scripts/a.mjs', code).length) throw new Error('代码位没判红(夹具本身失效)')
-    if (judgeFile('scripts/a.mjs', asComment).length)
-      throw new Error('注释里的同一段被当成实现判红')
+    if (judgeFile('scripts/a.mjs', asComment).length) throw new Error('注释里的同一段被当成实现判红')
     const psCode = 'Fail "构建失败($_) → 保持当前在线版本"\n'
     const psComment = '# ' + psCode
     if (!judgeFile('deploy/win/a.ps1', psCode).length) throw new Error('ps1 代码位没判红')
     if (judgeFile('deploy/win/a.ps1', psComment).length) throw new Error('ps1 注释被当实现')
   })
   t('V1b:自带指纹那一层把 detail 并进指纹判红;改走 identity 种子后判绿', () => {
-    const bad =
-      'function fingerprint(f: WatchFinding): string {\n  return `${f.title}|${f.detail}`\n}'
-    const good =
-      'function fingerprint(f: WatchFinding): string {\n  return `${f.title}|${f.identity ?? f.title}`\n}'
-    if (!judgeFile('apps/api/src/jobs/a.ts', bad).some((h) => h.kind === 'V1b/明细进指纹'))
-      throw new Error('detail 进指纹没抓到(ops-watch 那一型)')
-    if (judgeFile('apps/api/src/jobs/a.ts', good).length)
-      throw new Error('走 identity 种子仍被误判')
+    const bad = 'function fingerprint(f: WatchFinding): string {\n  return `${f.title}|${f.detail}`\n}'
+    const good = 'function fingerprint(f: WatchFinding): string {\n  return `${f.title}|${f.identity ?? f.title}`\n}'
+    if (!judgeFile('apps/api/src/jobs/a.ts', bad).some((h) => h.kind === 'V1b/明细进指纹')) throw new Error('detail 进指纹没抓到(ops-watch 那一型)')
+    if (judgeFile('apps/api/src/jobs/a.ts', good).length) throw new Error('走 identity 种子仍被误判')
   })
   t('夹具串不算实现,真模板字面量必须仍被抓到(遮罩引号而留反引号的分界)', () => {
     const fixture = 'const case1 = "dedupKey: `x;tip=${p.tipSha}`"'
-    if (judgeFile('scripts/a.mjs', fixture).length)
-      throw new Error('自检夹具被当实现判红(门咬自己的解释文字)')
+    if (judgeFile('scripts/a.mjs', fixture).length) throw new Error('自检夹具被当实现判红(门咬自己的解释文字)')
     const real = 'notifyGuardRed(n, d, { dedupKey: `x;tip=${p.tipSha}` })'
-    if (!judgeFile('scripts/a.mjs', real).length)
-      throw new Error('真模板字面量读不到 = 门被做瞎(用 blankStrings 就是这一型)')
+    if (!judgeFile('scripts/a.mjs', real).length) throw new Error('真模板字面量读不到 = 门被做瞎(用 blankStrings 就是这一型)')
   })
   t('V3 射程声明对账:假覆盖/静默缺口/到期缺口/清单腐烂四型都红,合规条目不红', () => {
-    const files = new Set([
-      'scripts/git-guardian.mjs',
-      'monitoring/x.cjs',
-      'monitoring/y.cjs',
-      'monitoring/z.cjs',
-      'monitoring/w.cjs',
-      'apps/ai-service/app/services/a.py',
-    ])
+    const files = new Set(['scripts/git-guardian.mjs', 'monitoring/x.cjs', 'monitoring/y.cjs', 'monitoring/z.cjs', 'monitoring/w.cjs', 'apps/ai-service/app/services/a.py'])
     const now = Date.parse('2026-10-18T00:00:00.000Z')
     const ok = [
       { producerPath: 'scripts/git-guardian.mjs', inScope: true },
-      {
-        producerPath: 'monitoring/x.cjs',
-        inScope: false,
-        gapReason: '词法未装',
-        ticket: 'G-1',
-        until: '2026-12-31',
-      },
+      { producerPath: 'monitoring/x.cjs', inScope: false, gapReason: '词法未装', ticket: 'G-1', until: '2026-12-31' },
     ]
     if (judgeMailFaces(ok, files, { nowMs: now }).length) throw new Error('合规条目被误判')
     const bad = [
@@ -752,13 +585,7 @@ function runSelfTest() {
       // 声明不在射程却不写理由/出处/到期 ⇒ 静默缺口
       { producerPath: 'monitoring/z.cjs', inScope: false },
       // 缺口到期 ⇒ 回队列
-      {
-        producerPath: 'apps/ai-service/app/services/a.py',
-        inScope: false,
-        gapReason: 'x',
-        ticket: 't',
-        until: '2026-01-01',
-      },
+      { producerPath: 'apps/ai-service/app/services/a.py', inScope: false, gapReason: 'x', ticket: 't', until: '2026-01-01' },
       // 台账指向 HEAD 面已不存在的路径 ⇒ 清单腐烂
       { producerPath: 'scripts/gone.mjs', inScope: true },
     ]
@@ -766,21 +593,8 @@ function runSelfTest() {
     for (const want of ['V3/假覆盖', 'V3/静默缺口', 'V3/缺口到期回队列', 'V3/清单腐烂'])
       if (!kinds.includes(want)) throw new Error(`漏判 ${want},实测 ${kinds.join(' | ')}`)
     // 到期日写成人眼看不懂的形式(比如裸月份)⇒ 等于永久豁免,必须单独红
-    const unparse = judgeMailFaces(
-      [
-        {
-          producerPath: 'monitoring/w.cjs',
-          inScope: false,
-          gapReason: 'x',
-          ticket: 't',
-          until: '31/12',
-        },
-      ],
-      new Set(['monitoring/w.cjs']),
-      { nowMs: now },
-    )
-    if (!unparse.some((h) => h.kind === 'V3/到期日不可解'))
-      throw new Error('不可解的到期日没被拦(=静默永久豁免)')
+    const unparse = judgeMailFaces([{ producerPath: 'monitoring/w.cjs', inScope: false, gapReason: 'x', ticket: 't', until: '31/12' }], new Set(['monitoring/w.cjs']), { nowMs: now })
+    if (!unparse.some((h) => h.kind === 'V3/到期日不可解')) throw new Error('不可解的到期日没被拦(=静默永久豁免)')
   })
   t('V4 发现集:没登过的新面必须红,且命中记在新文件身上(否则棘轮看不见)', () => {
     const rows = [{ producerPath: 'scripts/known.mjs', role: 'producer', inScope: true }]
@@ -788,28 +602,14 @@ function runSelfTest() {
     const miss = hits.find((h) => h.kind === 'V4/未登记发信面')
     if (!miss) throw new Error('没登记的新面没被抓到')
     if (miss.file !== 'monitoring/brand-new.cjs')
-      throw new Error(
-        `命中必须落在那个新文件身上(实测 ${miss.file});落在台账文件上的话,提交者没改台账 ⇒ 差值棘轮看不见这条红,规矩成摆设`,
-      )
+      throw new Error(`命中必须落在那个新文件身上(实测 ${miss.file});落在台账文件上的话,提交者没改台账 ⇒ 差值棘轮看不见这条红,规矩成摆设`)
     const both = [
       ...rows,
-      {
-        producerPath: 'monitoring/brand-new.cjs',
-        role: 'producer',
-        inScope: false,
-        gapReason: 'x',
-        ticket: 't',
-        until: '2099-01-01',
-      },
+      { producerPath: 'monitoring/brand-new.cjs', role: 'producer', inScope: false, gapReason: 'x', ticket: 't', until: '2099-01-01' },
     ]
     const after = judgeFaceCoverage(both, ['scripts/known.mjs', 'monitoring/brand-new.cjs'])
     if (after.length) throw new Error(`全登记了还判红 = 恒红门之始:${JSON.stringify(after)}`)
-    if (
-      !judgeFaceCoverage(
-        [{ producerPath: 'scripts/norole.mjs', inScope: true }],
-        ['scripts/norole.mjs'],
-      ).some((h) => h.kind === 'V4/缺角色')
-    )
+    if (!judgeFaceCoverage([{ producerPath: 'scripts/norole.mjs', inScope: true }], ['scripts/norole.mjs']).some((h) => h.kind === 'V4/缺角色'))
       throw new Error('没有 role 的条目必须红(否则"这条到底发不发信"读不出来)')
   })
   let pass = 0
@@ -826,8 +626,7 @@ function runSelfTest() {
   return pass === cases.length ? 0 : 1
 }
 
-const isDirectRun =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) main()
 
 export const __test__ = {

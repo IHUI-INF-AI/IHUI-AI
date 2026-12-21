@@ -33,6 +33,7 @@
  * 退出码:0 绿 / 1 红 / 2 未判定。
  */
 import { pickFaceFlags as pickFace } from './lib/scan-utils.mjs'
+import { todayIsoDate as isoToday } from './lib/script-utils.mjs'
 import { makeTickCaseLogger } from './lib/selftest-registrant.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -50,9 +51,7 @@ const GATE_LABEL = '[check-no-nested-git-sites-durability]'
 export const SITES_REL = 'scripts/data/no-nested-git-sites.jsonl'
 export const EXEMPTIONS_REL = 'scripts/data/no-nested-git-exemptions.json'
 
-export function isoToday() {
-  return new Date().toISOString().slice(0, 10)
-}
+export { isoToday }
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(main 落 exit 2,§0.4)。 */
 export { pickFace }

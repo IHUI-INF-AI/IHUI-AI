@@ -25,6 +25,7 @@
  *   node scripts/security/check-account-lockout.mjs --window-min 30
  */
 import { execFileSync } from 'node:child_process'
+import { makeLedgerAppender } from '../lib/script-utils.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -122,10 +123,7 @@ function collect(windowMin) {
   return { events, pidMap, fetchError: null }
 }
 
-function appendLedger(row) {
-  mkdirSync(STATE_DIR, { recursive: true })
-  appendFileSync(LEDGER, `${JSON.stringify(row)}\n`, 'utf8')
-}
+const appendLedger = makeLedgerAppender(STATE_DIR, LEDGER)
 
 /** 复用单一发信出口(与 scheduler-health / account-watch 同一条腿)。 */
 function sendAlert(result, remediation) {
