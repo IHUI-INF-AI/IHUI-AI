@@ -53,7 +53,7 @@ import { fileURLToPath } from 'node:url'
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let ROOT = DEFAULT_ROOT
 const SCOPE_PREFIXES = ['apps/web/src/components/marketing/', 'apps/web/app/(marketing)/', 'apps/web/app/en/', 'apps/web/app/(main)/en/', 'apps/web/app/(main)/enterprise/']
-const SCOPE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.json', '.svg']
+const SCOPE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.mdx', '.json', '.svg']
 const BASELINE_REL = 'scripts/data/marketing-visual-language-baseline.json'
 const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -81,7 +81,8 @@ const NAMED_COLOR_DECL_RE = new RegExp(
   'i',
 )
 const HEX_TOKEN_RE = /#([0-9a-fA-F]{3,8})\b/g
-const COLOR_FN_RE = /(rgba?|hsla?|oklch|oklab)\(([^)]*)\)/gi
+const COLOR_FN_RE = /(rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\(([^)]*)\)/gi
+const JSX_COLOR_ATTR_RE = /(?:color|fill|stroke|stopColor|stop-color|floodColor|flood-color|lightingColor|lighting-color)\s*=\s*["']([^"']*)["']/gi
 const GRADIENT_FN_RE = /(?:linear|radial|conic)-gradient\(([^)]*)\)/gi
 const LARGE_BLUR_RE = /\bblur-(?:2xl|3xl|4xl)\b/
 const ARBITRARY_BLUR_RE = /\bblur-\[([^\]]+)\]/g
@@ -165,11 +166,21 @@ function hasLargeGlow(line) {
   return false
 }
 
+/** JSX/HTML 里的 color/fill/stroke 等属性写 CSS 颜色名(如 fill="tomato");url(#...) 引用不算。 */
+function hasChromaticSvgAttrColor(line) {
+  const namedRe = new RegExp(`\\b(?:${CHROMATIC_NAMED.join('|')})\\b`, 'i')
+  for (const m of String(line).matchAll(JSX_COLOR_ATTR_RE)) {
+    if (!/url\(/i.test(m[1]) && namedRe.test(m[1])) return true
+  }
+  return false
+}
+
 function hasRawChromaticColor(line) {
   return (
     hasChromaticHex(line) ||
     hasChromaticColorFunction(line) ||
     hasChromaticGradientNamedColor(line) ||
+    hasChromaticSvgAttrColor(line) ||
     NAMED_COLOR_DECL_RE.test(line)
   )
 }
@@ -375,6 +386,9 @@ function selfTest() {
   t('S25 拦截 CSS 颜色名', rulesOf('  background: linear-gradient(90deg, purple, pink);', 'apps/web/src/components/marketing/x.css').includes('raw-color'))
   t('S26 拦截彩色 rgb', rulesOf('style={{ color: "rgb(139, 92, 246)" }}').includes('raw-color'))
   t('S27 排放中性 rgba', rulesOf("boxShadow: '0 2px 8px rgba(0,0,0,0.08)'").length === 0)
+  t('S28 拦截 SVG 属性里的颜色名', rulesOf('<path fill="none" stroke="tomato" />').includes('raw-color'))
+  t('S29 拦截 CSS hwb/lab/lch/color 函数', rulesOf('  background: hwb(262 20% 30%);', 'apps/web/src/components/marketing/x.css').includes('raw-color'))
+  t('S30 放行 SVG currentColor 与 url 引用', rulesOf('<path fill="currentColor" stroke="url(#red)" />').length === 0)
 
   const pass = out.filter(([, v]) => v).length
   for (const [name, ok] of out) console.log(`${ok ? '✅' : '❌'} ${name}`)
