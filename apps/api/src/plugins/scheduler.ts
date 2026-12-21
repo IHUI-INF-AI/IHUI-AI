@@ -50,6 +50,7 @@ export type ScheduledJobName =
   | 'ai-feed-process'
   | 'ai-feed-drain'
   | 'aihot-news-sync'
+  | 'aihot-resets-sync'
   | 'news-engine-ingest'
   | 'budget-alert-check'
   | 'edu-arrear-remind-daily'
@@ -197,8 +198,15 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
   },
   {
     name: 'aihot-news-sync',
-    pattern: '*/10 * * * *',
-    description: 'AIHOT v1 精选 + 24h 实时资讯同步（每10分钟）',
+    pattern: '*/30 * * * *',
+    description: 'AIHOT v1 精选 + 24h 实时资讯同步（每30分钟，守住上游 150 次/小时配额）',
+  },
+  {
+    // 五家额度重置监控快照（codex / antigravity / claude / grok-bot / minimax）：
+    // 错开主同步的 0/30 分起点，改为 5 分位起每 15 分钟，避开上游 150 次/小时限流高峰。
+    name: 'aihot-resets-sync',
+    pattern: '5-59/15 * * * *',
+    description: 'AIHOT 五家额度重置监控快照同步（每15分钟，错峰 5 分起）',
   },
   {
     name: 'news-engine-ingest',

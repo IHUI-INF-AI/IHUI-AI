@@ -148,6 +148,22 @@ export const newsArticleChangeLog = pgTable(
   }),
 )
 
+/**
+ * 额度重置监控快照（2026-12-21 立）：五家（codex / antigravity / claude / grok-bot / minimax）各一行。
+ * payload 存归一化快照（events/activities/monitor）；上游限流或抖动时保留上次成功快照，
+ * last_attempt_at / last_error 记录最近一次尝试，供页面展示「监控状态」。
+ */
+export const newsResetSnapshots = pgTable('news_reset_snapshots', {
+  provider: varchar('provider', { length: 24 }).primaryKey(),
+  payload: jsonb('payload').default('{}').notNull(),
+  fullFetchedAt: timestamp('full_fetched_at', { withTimezone: true }),
+  sourceCheckedAt: timestamp('source_checked_at', { withTimezone: true }),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).defaultNow().notNull(),
+  lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+  lastError: varchar('last_error', { length: 300 }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
 export type NewsCategory = typeof newsCategories.$inferSelect
 export type NewNewsCategory = typeof newsCategories.$inferInsert
 export type NewsArticle = typeof newsArticles.$inferSelect
@@ -155,4 +171,5 @@ export type NewNewsArticle = typeof newsArticles.$inferInsert
 export type NewsHotTopic = typeof newsHotTopics.$inferSelect
 export type NewsReport = typeof newsReports.$inferSelect
 export type NewsArticleChangeLog = typeof newsArticleChangeLog.$inferSelect
+export type NewsResetSnapshotRow = typeof newsResetSnapshots.$inferSelect
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

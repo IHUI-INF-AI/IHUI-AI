@@ -4,6 +4,12 @@
 
 // AIHOT v1 情报接入:精选/实时/热点/日报。旧 /api/public 已下线,本文件只使用 /api/v1。
 
+import {
+  aihotCooldownState,
+  assertAihotNotCoolingDown,
+  isAihotCoolingDown,
+  noteAihotRateLimitStatus,
+} from './aihot-rate-gate.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sql } from 'drizzle-orm'
 import { Agent, fetch as undiciFetch } from 'undici'
@@ -401,6 +407,7 @@ function timeout(ms: number): AbortSignal {
 }
 
 async function aihotGet<T>(path: string, params?: Record<string, string | number>): Promise<T> {
+  assertAihotNotCoolingDown()
   const qs = new URLSearchParams()
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined && value !== null && value !== '') qs.set(key, String(value))
@@ -411,18 +418,25 @@ async function aihotGet<T>(path: string, params?: Record<string, string | number
     signal: timeout(12_000),
     dispatcher: aihotDispatcher,
   })
-  if (!res.ok) throw new Error(`AIHOT ${path} HTTP ${res.status}`)
+  if (!res.ok) {
+    noteAihotRateLimitStatus(res.status, res.headers.get('retry-after'), path)
+    throw new Error(`AIHOT ${path} HTTP ${res.status}`)
+  }
   return (await res.json()) as T
 }
 
 async function aihotSiteGet<T>(path: string): Promise<T> {
+  assertAihotNotCoolingDown()
   const url = `${AIHOT_SITE_API_BASE}${path}`
   const res = await undiciFetch(url, {
     headers: { 'User-Agent': AIHOT_UA, Accept: 'application/json' },
     signal: timeout(12_000),
     dispatcher: aihotDispatcher,
   })
-  if (!res.ok) throw new Error(`AIHOT site ${path} HTTP ${res.status}`)
+  if (!res.ok) {
+    noteAihotRateLimitStatus(res.status, res.headers.get('retry-after'), path)
+    throw new Error(`AIHOT site ${path} HTTP ${res.status}`)
+  }
   return (await res.json()) as T
 }
 
@@ -545,6 +559,11 @@ export async function syncAihotIntelligence(): Promise<{
     weekly: false,
     monthly: false,
   }
+  // 上游限流冷却期内整轮跳过：一次都不再发请求，直接用库里的上一份快照兜底。
+  if (isAihotCoolingDown()) {
+    errors.push(`cooldown: ${aihotCooldownState().reason || 'AIHOT 限流冷却中'}`)
+    return { hotTopics, storiesEnriched, storyArchive, reports, errors }
+  }
   try {
     const [v1Topics, siteHot] = await Promise.all([
       fetchAihotHotTopics(10),
@@ -598,6 +617,10 @@ export async function syncAihotIntelligence(): Promise<{
         .map((t) => t.storyPublicId?.trim())
         .filter((id): id is string => Boolean(id))
       for (let i = 0; i < storyIds.length; i += 4) {
+        if (isAihotCoolingDown()) {
+          errors.push(`story-details skipped: ${aihotCooldownState().reason}`)
+          break
+        }
         const batch = storyIds.slice(i, i + 4)
         const settled = await Promise.allSettled(
           batch.map(async (id) => {
@@ -622,6 +645,10 @@ export async function syncAihotIntelligence(): Promise<{
     errors.push(`hot-topics: ${errorMessage(err)}`)
   }
   for (const kind of ['daily', 'weekly', 'monthly'] as const) {
+    if (isAihotCoolingDown()) {
+      errors.push(`reports skipped: ${aihotCooldownState().reason}`)
+      break
+    }
     try {
       const report = await fetchAihotReport(kind)
       reports[kind] = await syncReportToDb(kind, report)
@@ -633,7 +660,7 @@ export async function syncAihotIntelligence(): Promise<{
   try {
     const fetchedAt = await findNewsReportFetchedAt(newsStoryArchiveReportKey())
     const stale = !fetchedAt || Date.now() - fetchedAt.getTime() > 6 * 60 * 60_000
-    if (stale) storyArchive = await ensureAihotStoryArchiveSnapshot()
+    if (stale && !isAihotCoolingDown()) storyArchive = await ensureAihotStoryArchiveSnapshot()
   } catch (err) {
     errors.push(`story-archive: ${errorMessage(err)}`)
   }

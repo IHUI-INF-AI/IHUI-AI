@@ -26,11 +26,12 @@ const ITEMS: ReadonlyArray<{
   { href: '/news/subscriptions', label: '订阅', prefixes: ['/news/subscriptions'] },
   { href: '/news/sources', label: '信源', prefixes: ['/news/sources'] },
   { href: '/news/daily', label: '日报' },
+  { href: '/news/reset', label: '重置', prefixes: ['/news/reset'] },
   { href: '/news/ai-news#leaderboard', label: '模型榜', requiresHash: '#leaderboard' },
   { href: '/news/ai-news', label: '情报台', exact: true },
 ]
 
-/** AI 资讯子产品导航：精选 / 热点 / 事件库 / 主题 / 订阅 / 信源 / 日报 / 模型榜 / 情报台。 */
+/** AI 资讯子产品导航：精选 / 热点 / 事件库 / 主题 / 订阅 / 信源 / 日报 / 重置 / 模型榜 / 情报台。 */
 export function NewsDeskNav() {
   const pathname = usePathname() || ''
   const [hash, setHash] = useState('')

@@ -57,6 +57,7 @@ import {
 } from '../services/ai-feed-service.js'
 import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import { syncAihotNews } from '../jobs/aihot-news.js'
+import { syncAihotResets } from '../jobs/aihot-resets-sync.js'
 import { runNewsEngineIngest } from '../services/news-engine.js'
 import {
   externalDeliveryMissed,
@@ -964,6 +965,43 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               return result
             } finally {
               await locker.release(aihotLock.name, aihotLock.token).catch(() => false)
+            }
+          }
+          case 'aihot-resets-sync': {
+            // 五家额度重置监控快照（codex / antigravity / claude / grok-bot / minimax）。
+            // 互斥锁防多实例叠加；上游限流时任务自己停手并保留上次成功快照。
+            const locker = new DistributedLock(server.redis)
+            const resetsLock = await locker.tryLock(
+              'aihot-resets-sync:mutex',
+              'scheduler-worker',
+              { ttlMs: 5 * 60 * 1000 },
+            )
+            if (!resetsLock) {
+              server.log.info(
+                { jobId: job.id, jobName: name },
+                'aihot-resets-sync skipped: another sync running',
+              )
+              return { skipped: true, reason: 'another-sync-running' }
+            }
+            try {
+              const result = await syncAihotResets()
+              if (result.updated > 0) {
+                await server.redis
+                  .set('aihot-resets-sync:last-success', String(Date.now()), 'PX', 7 * 24 * 3600 * 1000)
+                  .catch(() => undefined)
+              }
+              server.log.info(result, 'aihot resets synced')
+              if (result.errors.length > 0) {
+                server.log.warn({ errors: result.errors }, 'aihot resets sync partial errors')
+              }
+              try {
+                server.recordJobExecution(name, result.updated > 0 ? 'success' : 'failed')
+              } catch {
+                /* 指标采集失败不影响业务 */
+              }
+              return result
+            } finally {
+              await locker.release(resetsLock.name, resetsLock.token).catch(() => false)
             }
           }
           case 'news-engine-ingest': {
