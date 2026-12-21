@@ -31,6 +31,14 @@ if TYPE_CHECKING:
 #: 表现为“模型全部 401”却看不出是配置问题。
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
+#: 与主 API 共享的 JWT 配置权威文件（唯一真相源）。
+#: 2026-12-21 根治生产 /api/llm/complete 恒 401：NSSM 服务环境里残留的旧
+#: JWT_SECRET/JWT_ISSUER 会压过 pydantic 对 apps/ai-service/.env 的读取，导致本服务
+#: 拒绝主 API 现签发的全部令牌（健康问答等链路静默退回本地知识兜底）。
+#: 同机存在 apps/api/.env 时，它才是主 API 实际签发与部署自签探测共用的那一份；
+#: 文件/键缺失时保持原配置不变，不改变 fail-closed 语义，也不打印密钥本体。
+API_ENV_FILE = ENV_FILE.parent.parent / "api" / ".env"
+
 
 class Settings(BaseSettings):
     """AI 服务配置,从环境变量加载。"""
@@ -565,6 +573,37 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def sync_jwt_from_api_env(target: "Settings", api_env_file: Path | None = None) -> bool:
+    """把目标配置的 JWT_SECRET/JWT_ISSUER 对齐到主 API 的 .env（唯一真相源）。
+
+    返回是否命中并完成对齐；主 API .env 缺失或 JWT_SECRET 为空时返回 False，保持原值。
+    issuer 对齐固定值 ihui-ai —— apps/api 签发端写死该 issuer，残留的旧进程变量不能放行。
+    """
+    path = api_env_file if api_env_file is not None else API_ENV_FILE
+    try:
+        from dotenv import dotenv_values
+
+        values = dotenv_values(str(path))
+    except (ImportError, OSError, ValueError):
+        return False
+    secret = str((values or {}).get("JWT_SECRET") or "").strip()
+    if not secret:
+        return False
+    target.jwt_secret = secret
+    target.jwt_issuer = "ihui-ai"
+    return True
+
+
+def _sync_runtime_jwt_from_api_env() -> None:
+    """进程启动时执行一次：同步 settings 与 os.environ 给直读环境变量的模块。"""
+    if sync_jwt_from_api_env(settings):
+        os.environ["JWT_SECRET"] = settings.jwt_secret
+        os.environ["JWT_ISSUER"] = settings.jwt_issuer
+
+
+_sync_runtime_jwt_from_api_env()
 
 
 def _sync_env_file_to_os() -> None:
