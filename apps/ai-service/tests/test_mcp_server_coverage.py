@@ -1514,8 +1514,15 @@ class TestDesktopBrowserTool:
             "fileNameContains",
             "pathContains",
             "timeoutMs",
+            "fromX",
+            "fromY",
         ):
             assert key in props, f"schema 缺少 {key}"
+        assert "fromX" in props["x"]["description"] or "拖拽起点" in props["x"]["description"]
+        assert "fromY" in props["fromX"]["description"] and "不自动滚动" in props["fromX"]["description"]
+        assert "fromX" in props["fromY"]["description"] or "起点" in props["fromY"]["description"]
+        assert "不自动滚动" in props["toX"]["description"]
+        assert "fromX" in str(browser_tool.description)
         assert "inspect" in props["ref"]["description"]
         assert "audit" in props["action"]["description"]
         assert "audit" in props["frameId"]["description"]

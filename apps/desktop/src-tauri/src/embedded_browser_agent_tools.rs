@@ -1301,6 +1301,53 @@ fn timeline_lock() -> std::sync::MutexGuard<'static, Timeline> {
 /// 给时间线生成“可追责但不泄密”的目标摘要：只留定位条件/URL 去查询串，绝不记录输入文本/密码。
 pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
     let obj = params.as_object()?;
+    if action == "drag" {
+        let num = |v: Option<&Value>| -> Option<f64> {
+            v.and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok())))
+        };
+        let from_obj = obj.get("from").and_then(Value::as_object);
+        let to_obj = obj.get("to").and_then(Value::as_object);
+        let mut parts: Vec<String> = Vec::new();
+        if let (Some(fx), Some(fy)) = (
+            num(obj.get("fromX").or_else(|| from_obj.and_then(|o| o.get("x")))),
+            num(obj.get("fromY").or_else(|| from_obj.and_then(|o| o.get("y")))),
+        ) {
+            parts.push(format!("from={fx:.0},{fy:.0}"));
+        } else if let Some(s) = obj
+            .get("fromSelector")
+            .and_then(Value::as_str)
+            .or_else(|| from_obj.and_then(|o| o.get("selector")).and_then(Value::as_str))
+            .or_else(|| obj.get("selector").and_then(Value::as_str))
+            .or_else(|| from_obj.and_then(|o| o.get("ref")).and_then(Value::as_str))
+            .or_else(|| obj.get("ref").and_then(Value::as_str))
+            .or_else(|| obj.get("xpath").and_then(Value::as_str))
+            .or_else(|| obj.get("textMatch").and_then(Value::as_str))
+        {
+            if !s.trim().is_empty() {
+                parts.push(format!("from={}", clip(s.trim(), 70)));
+            }
+        }
+        if let (Some(tx), Some(ty)) = (
+            num(obj.get("toX").or_else(|| to_obj.and_then(|o| o.get("x")))),
+            num(obj.get("toY").or_else(|| to_obj.and_then(|o| o.get("y")))),
+        ) {
+            parts.push(format!("to={tx:.0},{ty:.0}"));
+        } else if let Some(s) = obj
+            .get("toSelector")
+            .and_then(Value::as_str)
+            .or_else(|| obj.get("targetSelector").and_then(Value::as_str))
+            .or_else(|| to_obj.and_then(|o| o.get("selector")).and_then(Value::as_str))
+            .or_else(|| obj.get("toRef").and_then(Value::as_str))
+            .or_else(|| to_obj.and_then(|o| o.get("ref")).and_then(Value::as_str))
+        {
+            if !s.trim().is_empty() {
+                parts.push(format!("to={}", clip(s.trim(), 70)));
+            }
+        }
+        if !parts.is_empty() {
+            return Some(clip(&parts.join(" "), 140));
+        }
+    }
     for key in ["ref", "selector", "xpath", "textMatch", "roleName", "label", "placeholder", "title", "alt"] {
         if let Some(v) = obj.get(key) {
             if let Some(s) = v.as_str() {
@@ -2647,6 +2694,22 @@ mod tests {
         assert_eq!(
             safe_target("click", &json!({ "x": 12.4, "y": 88.6 })),
             Some("x=12,y=89".to_string())
+        );
+        assert_eq!(
+            safe_target("drag", &json!({ "fromX": 10.2, "fromY": 20.8, "toX": 300.4, "toY": 180.6 })),
+            Some("from=10,21 to=300,181".to_string())
+        );
+        assert_eq!(
+            safe_target("drag", &json!({ "fromSelector": "#canvas", "toX": "200", "toY": 90 })),
+            Some("from=#canvas to=200,90".to_string())
+        );
+        assert_eq!(
+            safe_target("drag", &json!({ "from": { "x": 15, "y": 25 }, "to": { "selector": "#drop" } })),
+            Some("from=15,25 to=#drop".to_string())
+        );
+        assert_eq!(
+            safe_target("drag", &json!({ "fromX": 10, "fromY": 20, "toSelector": ".target", "secret": "不会透出" })),
+            Some("from=10,20 to=.target".to_string())
         );
         assert_eq!(safe_target("history", &json!({})), None);
         assert_eq!(

@@ -306,6 +306,12 @@
         (Number.isFinite(Number(spec.x)) && Number.isFinite(Number(spec.y)) && spec.x !== undefined && spec.y !== undefined));
     }
 
+    // 纯坐标定位：只给 x/y 时按用户落点精确操作（不滚动、不吸附元素中心），用于画布/地图/PDF/封闭 Shadow DOM。
+    function isPurePoint(spec) {
+      if (!spec || spec.x === undefined || spec.y === undefined) return false;
+      return !(spec.ref || spec.selector || spec.xpath || spec.textMatch || spec.role || spec.label || spec.placeholder || spec.title || spec.alt);
+    }
+
     function fail(code, error, extra) {
       var out = { ok: false, code: code, error: error };
       if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
@@ -973,14 +979,37 @@
 
     function prepareDrag(fromSpec, toSpec, opts) {
       opts = opts || {};
-      var fromFound = resolve(fromSpec);
-      if (!fromFound.ok) return { ok: false, code: fromFound.code, error: fromFound.error, from: fromFound };
-      var fromEl = fromFound.el;
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var fromPoint = isPurePoint(fromSpec);
+      var fromPx = 0, fromPy = 0;
+      var fromEl = null, fromFound;
+      if (fromPoint) {
+        fromPx = Number(fromSpec.x);
+        fromPy = Number(fromSpec.y);
+        if (!Number.isFinite(fromPx) || !Number.isFinite(fromPy)) return fail('PARAM_INVALID', '拖拽起点坐标必须是数字');
+        if (fromPx < 0 || fromPy < 0 || fromPx > vw || fromPy > vh) return fail('COORD_OUT_OF_BOUNDS', '拖拽起点坐标不在视口内');
+        fromEl = document.elementFromPoint(fromPx, fromPy);
+        if (!fromEl) return fail('NO_ELEMENT_AT_POINT', '拖拽起点坐标没有元素');
+        fromFound = { ok: true, el: fromEl, via: 'coord' };
+      } else {
+        fromFound = resolve(fromSpec);
+        if (!fromFound.ok) return { ok: false, code: fromFound.code, error: fromFound.error, from: fromFound };
+        fromEl = fromFound.el;
+      }
       if (fromEl.disabled === true || (fromEl.getAttribute && fromEl.getAttribute('aria-disabled') === 'true')) {
         return { ok: false, code: 'ELEMENT_DISABLED', error: '拖拽起点处于禁用状态', from: { meta: metaOf(fromEl) } };
       }
       var toEl = null, toX = 0, toY = 0;
-      if (toSpec && hasLocator(toSpec)) {
+      var toPoint = isPurePoint(toSpec);
+      if (toPoint) {
+        toX = Number(toSpec.x);
+        toY = Number(toSpec.y);
+        if (!Number.isFinite(toX) || !Number.isFinite(toY)) return fail('PARAM_INVALID', '拖拽终点坐标必须是数字', { from: { meta: metaOf(fromEl) } });
+        if (toX < 0 || toY < 0 || toX > vw || toY > vh) return fail('COORD_OUT_OF_BOUNDS', '拖拽目标坐标不在视口内', { from: { meta: metaOf(fromEl) } });
+        toEl = document.elementFromPoint(toX, toY);
+        if (!toEl) return fail('NO_ELEMENT_AT_POINT', '拖拽终点坐标没有元素', { from: { meta: metaOf(fromEl) } });
+      } else if (toSpec && hasLocator(toSpec)) {
         var toFound = resolve(toSpec);
         if (!toFound.ok) return { ok: false, code: toFound.code, error: toFound.error, from: { meta: metaOf(fromEl) }, to: toFound };
         toEl = toFound.el;
@@ -988,15 +1017,17 @@
         toX = Number(opts.toX);
         toY = Number(opts.toY);
         if (!Number.isFinite(toX) || !Number.isFinite(toY)) return fail('PARAM_INVALID', 'drag 需要目标定位(to 的 ref/selector/...)或 toX/toY 坐标');
+        toPoint = true;
       }
-      // 两个元素必须按“同一次滚动后的视口坐标”一起算：旧实现先算起点、再为终点滚一次页，
+      // 坐标起点/坐标终点按“当前视口”理解：不自动滚动，避免落点在滚动后失准。
+      // 只有元素到元素才做“同一次滚动后的视口坐标”居中：旧实现先算起点、再为终点滚一次页，
       // 起点坐标会立刻过期，mousedown 落到空白处（真机验收已复现）。
-      try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {
-        try { fromEl.scrollIntoView(); } catch (e2) {}
+      if (!fromPoint && !toPoint) {
+        try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {
+          try { fromEl.scrollIntoView(); } catch (e2) {}
+        }
       }
-      var vw = window.innerWidth;
-      var vh = window.innerHeight;
-      if (toEl && !(toSpec && toSpec.x !== undefined && toSpec.y !== undefined)) {
+      if (!fromPoint && !toPoint && toEl) {
         var fr0 = rectOf(fromEl);
         var tr0 = rectOf(toEl);
         var sx = window.scrollX || 0;
@@ -1009,26 +1040,31 @@
         var ty = (minY + maxY) / 2 - vh / 2;
         try { window.scrollTo({ left: tx, top: ty, behavior: 'instant' }); } catch (e) { window.scrollTo(tx, ty); }
       }
-      var fr = rectOf(fromEl);
-      var fc = dragCenter(fromEl);
-      if (!(fr.w > 0 && fr.h > 0) || fc.x < 0 || fc.y < 0 || fc.x > vw || fc.y > vh) {
-        // 两端离得太远时至少让起点可抓，再把终点真实坐标交给 CDP（视口外由浏览器忽略或报错）
-        try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {}
-        fr = rectOf(fromEl);
-        fc = dragCenter(fromEl);
+      var fc = fromPoint ? { x: fromPx, y: fromPy } : dragCenter(fromEl);
+      if (!fromPoint) {
+        var fr = rectOf(fromEl);
         if (!(fr.w > 0 && fr.h > 0) || fc.x < 0 || fc.y < 0 || fc.x > vw || fc.y > vh) {
-          return fail('ELEMENT_NOT_VISIBLE', '拖拽起点滚动后仍不在视口内', { meta: metaOf(fromEl) });
+          if (toPoint) {
+            return fail('ELEMENT_NOT_VISIBLE', '拖拽起点不在视口内；坐标终点按当前视口计算，请先滚动让起点可见', { meta: metaOf(fromEl) });
+          }
+          // 两端离得太远时至少让起点可抓，再把终点真实坐标交给 CDP（视口外由浏览器忽略或报错）
+          try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {}
+          fr = rectOf(fromEl);
+          fc = dragCenter(fromEl);
+          if (!(fr.w > 0 && fr.h > 0) || fc.x < 0 || fc.y < 0 || fc.x > vw || fc.y > vh) {
+            return fail('ELEMENT_NOT_VISIBLE', '拖拽起点滚动后仍不在视口内', { meta: metaOf(fromEl) });
+          }
         }
       }
-      if (toEl) {
+      if (!toPoint && toEl) {
         var tc = dragCenter(toEl);
         toX = tc.x;
         toY = tc.y;
         if (toX < 0 || toY < 0 || toX > vw || toY > vh) {
           return fail('ELEMENT_NOT_VISIBLE', '拖拽起点与目标无法同时位于视口内，请先滚动页面让二者同屏', { from: { meta: metaOf(fromEl) }, to: { meta: metaOf(toEl) } });
         }
-      } else if (toX < 0 || toY < 0 || toX > vw || toY > vh) {
-        return fail('COORD_OUT_OF_BOUNDS', '拖拽目标坐标不在视口内');
+      } else if (toPoint && (toX < 0 || toY < 0 || toX > vw || toY > vh)) {
+        return fail('COORD_OUT_OF_BOUNDS', '拖拽目标坐标不在视口内', { from: { meta: metaOf(fromEl) } });
       }
       return {
         ok: true,

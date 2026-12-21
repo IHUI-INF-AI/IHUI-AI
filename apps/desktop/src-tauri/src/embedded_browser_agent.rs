@@ -4177,7 +4177,17 @@ async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Res
 }
 
 async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
-    let from_spec = if params.get("from").map(|v| v.is_object()).unwrap_or(false) {
+    let has_from_x = params.get("fromX").map(|v| !v.is_null()).unwrap_or(false);
+    let has_from_y = params.get("fromY").map(|v| !v.is_null()).unwrap_or(false);
+    let from_spec = if has_from_x || has_from_y {
+        // 坐标起点优先于元素定位：任意视口坐标都可起拖（画布/地图/PDF/封闭 Shadow DOM）。
+        let x = p_f64(params, "fromX");
+        let y = p_f64(params, "fromY");
+        match (x, y) {
+            (Some(x), Some(y)) if x.is_finite() && y.is_finite() => json!({ "x": x, "y": y }),
+            _ => return Err("drag 的 fromX 与 fromY 需同时提供且为数字（视口 CSS 像素）".to_string()),
+        }
+    } else if params.get("from").map(|v| v.is_object()).unwrap_or(false) {
         params["from"].clone()
     } else if let Some(sel) = p_str(params, "fromSelector") {
         json!({ "selector": sel })
@@ -4185,7 +4195,7 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
         locator_from_params(params)
     };
     if from_spec.as_object().map(|o| o.is_empty()).unwrap_or(true) {
-        return Err("drag 缺少起点定位：可用 selector/ref 或 from 对象".to_string());
+        return Err("drag 缺少起点定位：可用 selector/ref、fromX/fromY 坐标或 from 对象".to_string());
     }
     let to_spec = if params.get("to").map(|v| v.is_object()).unwrap_or(false) {
         params["to"].clone()

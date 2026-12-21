@@ -17363,7 +17363,7 @@ _TOOLS: list[MCPTool] = [
             "高级交互:click 支持 button=right(右键)/middle、clickCount=2(双击)、modifiers(如 Control/Shift)、坐标 x/y、force;"
             "hover 悬停;press_key 按键(支持 Enter/Tab/Escape/方向键/空格/单字符/F1-F12 及 Ctrl+A 等组合);"
             "select_option 选下拉项(value/label/optionLabel/values/index);get_attribute 读白名单属性;"
-            "drag 拖拽(selector/ref 为起点,toSelector/toRef 或 toX/toY 为终点);"
+            "drag 拖拽(起点用 selector/ref/fromSelector 或 fromX/fromY 任意视口坐标；终点用 toSelector/toRef、toX/toY 或 to={x,y}；坐标均为视口 CSS 像素，传入坐标起点或坐标终点时不自动滚动，适合画布/地图/PDF/封闭 Shadow DOM);"
             "upload_file 上传本机文件(必须先 confirm 并带 preApproved=true);"
             "wait_for 支持任意组合等待(selector/ref+state visible|hidden|attached|detached、text、urlContains、urlRegex、readyState、networkIdle);"
             "wait_for_response 等待指定网络接口完成并断言响应内容(可按 urlContains/urlRegex/method/status/statusMin/statusMax 匹配,按 bodyContains/bodyRegex 断言响应体;默认也会命中观测缓冲中最近完成的匹配响应,传 includeExisting=false 只等新响应;超时前无匹配返回 WAIT_TIMEOUT,匹配到但响应体断言失败返回 RESPONSE_ASSERTION_FAILED 并附 lastResponse;默认返回 response,includeBody=false 不返回响应体);"
@@ -17494,8 +17494,10 @@ _TOOLS: list[MCPTool] = [
                 "title": {"type": "string", "description": "按 title 属性定位;library bookmarks add/update 的书签标题"},
                 "alt": {"type": "string", "description": "按图片 alt 文本定位"},
                 "exact": {"type": "boolean", "default": False, "description": "语义定位(roleName/textMatch/label/placeholder/title/alt)是否精确匹配"},
-                "x": {"type": "number", "description": "坐标点击/悬停的 X(视口 CSS 像素;或与 y 一起作定位条件)"},
-                "y": {"type": "number", "description": "坐标点击/悬停的 Y"},
+                "x": {"type": "number", "description": "坐标点击/悬停/拖拽起点的 X(视口 CSS 像素;或与 y 一起作定位条件);传 frameId 时为该框架内坐标"},
+                "y": {"type": "number", "description": "坐标点击/悬停/拖拽起点的 Y"},
+                "fromX": {"type": "number", "description": "drag:起点视口 X 坐标(与 fromY 一起传,可替代 selector/ref 起拖;不自动滚动)"},
+                "fromY": {"type": "number", "description": "drag:起点视口 Y 坐标"},
                 "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left", "description": "click 鼠标键"},
                 "clickCount": {"type": "integer", "default": 1, "description": "click 次数:1 单击、2 双击"},
                 "modifiers": {
@@ -17587,8 +17589,8 @@ _TOOLS: list[MCPTool] = [
                 "files": {"type": "array", "items": {"type": "string"}, "maxItems": 10, "description": "upload_file:本机文件绝对路径数组(最多 10 个,须目标 input 支持 multiple)"},
                 "toSelector": {"type": "string", "description": "drag:终点元素 CSS 选择器(不传则用 toRef 或 toX/toY)"},
                 "toRef": {"type": "string", "description": "drag:终点元素 ref 句柄"},
-                "toX": {"type": "number", "description": "drag:终点视口 X 坐标"},
-                "toY": {"type": "number", "description": "drag:终点视口 Y 坐标"},
+                "toX": {"type": "number", "description": "drag:终点视口 X 坐标(按当前视口计算,不自动滚动)"},
+                "toY": {"type": "number", "description": "drag:终点视口 Y 坐标(按当前视口计算,不自动滚动)"},
                 "steps": {"type": "integer", "default": 10, "description": "drag 分步移动次数(3-24)"},
                 "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
                 "tabId": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的目标标签 id(state 或 tabs list 里可见);tabs duplicate/mute/pin 等不传时默认当前活动标签"},
@@ -17675,7 +17677,7 @@ _TOOLS: list[MCPTool] = [
                 "prefersContrast": {"type": ["string", "null"], "description": "emulate 对比度偏好:more 更高对比 / less 更低对比 / no-preference(空字符串或 null 清除)"},
                 "geolocation": {
                     "type": ["object", "null"],
-                    "description": "emulate 地理位置覆盖(只改页面读到的坐标,仍需 permissions 放行站点定位权限);传 null 清除覆盖",
+                    "description": "emulate 地理位置覆盖:latitude 纬度(-90~90)、longitude 经度(-180~180)、accuracy 精度米(1~100000,默认 20);只改页面读到的坐标,仍需 permissions 放行站点定位权限;传 null 清除覆盖",
                     "properties": {
                         "latitude": {"type": "number", "minimum": -90, "maximum": 90},
                         "longitude": {"type": "number", "minimum": -180, "maximum": 180},
