@@ -33,6 +33,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { usePageNavigator } from '../hooks/use-page-navigator'
 import { useI18n } from '../i18n'
+import { createDateFormatter } from '@ihui/shared/utils/date-format'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -77,11 +78,7 @@ export default function UserArticlesScreen() {
       if (!iso) return '—'
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return '—'
-      return new Intl.DateTimeFormat(locale, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(d)
+      return createDateFormatter(locale, 'yearMonthDay').format(d)
     },
     [locale],
   )

@@ -16,7 +16,7 @@
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
-import { tokens as tk } from '../theme/active-tokens'
+import { currentRnTheme, tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   floatingBarFace,
@@ -140,6 +140,103 @@ export function tabBarDockSpacer(
  * 顶栏与底栏现在共用 `theme/bar-surface.ts` 的不透明 `surface.card` 停靠面。
  */
 
+/**
+ * 选中态底托内凹阴影(效果性内阴影,不是悬浮投影档位):
+ * 2026-12-19 李总「凹下去的深度不够 不自然」——在「白底干净 + 棱角分明」基础上补足真实凹槽体积:
+ * - 1dp 实边内圈(spread 1 / blur 0):沿圆角一圈收出清晰按键边界,不晕开、不发脏;
+ * - 1dp 上缘实唇 + 6dp/10dp 主内影:上内壁明显压暗并向下自然渐隐,占按钮上半纵深,不是一条死线;
+ * - 左内壁 2dp/5dp 轻遮蔽:补上侧壁环境遮蔽,光从左上打下来更自然;
+ * - 2dp/3dp 下缘亮唇:底边收出锅底反光,暗档尤其明显;亮档只做贴边高光不抢白底。
+ * 底托面仍取干净卡面 tk.surface.card(亮纯白 / 暗深底),不用灰底或压暗层,深浅全由光走。
+ * 豁免类别:效果性内阴影(inset 凹槽质感,不占悬浮投影档位)。
+ */
+const TAB_BACKDROP_INSET_SHADOW: NonNullable<ViewStyle['boxShadow']> =
+  currentRnTheme() === 'dark'
+    ? [
+        {
+          offsetX: 0,
+          offsetY: 1,
+          blurRadius: 0,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.55)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: 6,
+          blurRadius: 10,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.58)',
+          inset: true,
+        },
+        {
+          offsetX: 2,
+          offsetY: 0,
+          blurRadius: 5,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.45)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: -2,
+          blurRadius: 3,
+          spreadDistance: 0,
+          color: 'rgba(255,255,255,0.24)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: 0,
+          blurRadius: 0,
+          spreadDistance: 1,
+          color: 'rgba(255,255,255,0.12)',
+          inset: true,
+        },
+      ]
+    : [
+        {
+          offsetX: 0,
+          offsetY: 1,
+          blurRadius: 0,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.10)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: 6,
+          blurRadius: 10,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.22)',
+          inset: true,
+        },
+        {
+          offsetX: 2,
+          offsetY: 0,
+          blurRadius: 5,
+          spreadDistance: 0,
+          color: 'rgba(0,0,0,0.07)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: -2,
+          blurRadius: 3,
+          spreadDistance: 0,
+          color: 'rgba(255,255,255,0.95)',
+          inset: true,
+        },
+        {
+          offsetX: 0,
+          offsetY: 0,
+          blurRadius: 0,
+          spreadDistance: 1,
+          color: 'rgba(0,0,0,0.11)',
+          inset: true,
+        },
+      ]
+
 export const tabBarStyles = {
   /**
    * 透明定位根:负责以屏幕底为基准叠放渐隐遮罩与悬浮胶囊,自身不设底色、不设高度、
@@ -171,7 +268,7 @@ export const tabBarStyles = {
     ...floatingBarShell(tk, TAB_BAR_RADIUS),
   } satisfies ViewStyle,
 
-  /** 内容裁剪层:与顶栏同一份圆角卡面,底部让出 3dp(露出 2dp 灰唇 + 1dp 描边)。 */
+  /** 内容裁剪层:与顶栏同一份圆角卡面,底部让出 2dp 实体厚度层。 */
   clip: {
     flex: 1,
     flexDirection: 'row',
@@ -180,7 +277,7 @@ export const tabBarStyles = {
     ...floatingBarFace(tk, TAB_BAR_RADIUS),
   } satisfies ViewStyle,
 
-  /** 实体厚度底座:同宽同圆角下移 3dp,扣掉描边后仍露出 2dp 灰唇并连续包住下圆角。 */
+  /** 实体厚度底座:同宽同圆角下移 2dp,露出的下沿连续包住下圆角。 */
   thicknessBase: floatingBarThicknessBase(tk, TAB_BAR_RADIUS),
 
   /** 外轮廓描边:罩住卡面 + 厚度并集,下圆角描边与厚度共用同一条圆弧。 */
@@ -226,6 +323,7 @@ export const tabBarStyles = {
   } satisfies ViewStyle,
 
   webContent: {
+    position: 'relative',
     flexGrow: 1,
     minWidth: '100%',
     flexDirection: 'row',
@@ -241,7 +339,7 @@ export const tabBarStyles = {
    * 栅格化后错位糊在图标左侧(李总截图那团灰黑斑);改两层几何圆后,真机又出现
    * "选中图标顶上一截 44×6px 的实色蓝条"(圆被父级裁剪后的残片)。两次都是
    * "叠几何发光"这条路在安卓上不可控,故彻底停用,槽内只留图标本体。
-   * 选中区分由"图标与标签同取 brandAccent.deep + 标签加粗 + 字号 +1"承担。
+   * 选中区分由「整项中性灰底托 + 三色无外圈轻立体图标 + 纯墨加粗标签 + 字号 +1」承担。
    * 2026-12-14:位图 Image 档(icon/iconCompact)随图标语言统一退役,槽宽高保持不变。
    */
   iconSlot: {
@@ -252,25 +350,28 @@ export const tabBarStyles = {
   } satisfies ViewStyle,
 
   /**
-   * 选中态图标底托(2026-12-17):纯色中性底(surface.muted),不使用模糊/发光/投影,
-   * 仅给选中图标一块可辨的落点,与暖金品牌主卡同属克制语言。
+   * 选中态整项底托(2026-12-19 李总定案扩大;同日二次定案「背景统一浅灰/深灰适配主题,
+   * 颜色只在图标上」;三次定案「做一点稍微凹陷、像按下去了似的」;四次定案「凹下去背景也得白,
+   * 不要压灰发脏」):
+   * 铺满选中项并包住图标 + 标签,上下比胶囊外框内缩 xs(4dp),
+   * 圆角与外框同心(panel 12 − 4 = card 8)。整栏只此一枚,left/width 由 TabBar 用
+   * 弹簧动画在 Tab 间平滑滑动;底托面取干净卡面 tk.surface.card(亮纯白 / 暗深底),
+   * 只用白面上的内向阴影收出凹槽,不压灰、不描外框。
+   * 豁免类别:效果性内阴影(inset 凹槽质感,不占悬浮投影档位)。
    */
-  iconBackdrop: {
+  itemBackdrop: {
     position: 'absolute',
-    width: 30,
-    height: 26,
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tk.surface.muted,
+    top: rnSpacing.xs,
+    bottom: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: tk.surface.card,
+    overflow: 'hidden',
+    boxShadow: TAB_BACKDROP_INSET_SHADOW,
   } satisfies ViewStyle,
 
   /** 矮屏（手机横屏）图标槽：22 够装缩一号的图标，横排下给标签让宽度 */
   iconSlotCompact: {
     width: 22,
-    height: 22,
-  } satisfies ViewStyle,
-
-  iconBackdropCompact: {
-    width: 24,
     height: 22,
   } satisfies ViewStyle,
 
@@ -300,13 +401,13 @@ export const tabBarStyles = {
   } satisfies TextStyle,
 
   /**
-   * 选中态文字:浅蓝强调档(brandAccent.deep,亮 #4a7a96 / 暗 #a3c4d6)+ 粗体。
-   * 2026-10-20 用户定稿:选中图标改用素材自带的浅紫 + 浅蓝发光,文字与指示条随强调档,
-   * 「色 + 重」双重区分(此前整栏走深色中性,把彩色素材压成了近黑)。
+   * 选中态文字(2026-12-19 李总定案):纯墨主文字色(text.primary,亮 #0A0A0A / 暗 #FAFAFA)
+   * + 粗体 700 + 字号 +1,不再走灰蓝强调档;不加文字投影(小字号投影会糊边发脏)。
+   * 彩色与 3D 表达集中在图标上,文字保持利落高对比。
    */
   labelActive: {
-    color: tk.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
+    color: tk.text.primary,
+    fontWeight: FONT_WEIGHTS.bold,
     fontSize: TAB_BAR_FONT_SIZE_ACTIVE,
     lineHeight: TAB_BAR_FONT_SIZE_ACTIVE + 2,
   } satisfies TextStyle,

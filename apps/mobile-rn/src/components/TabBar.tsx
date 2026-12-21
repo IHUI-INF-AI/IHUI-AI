@@ -30,9 +30,10 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
+import { Defs, LinearGradient, Stop } from 'react-native-svg'
 
-import { ICON_SIZES } from '@ihui/design-tokens'
-import { tokens } from '../theme/active-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
 import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import {
@@ -43,11 +44,15 @@ import {
   TAB_BAR_FLOAT_MARGIN_H,
   TAB_BAR_RADIUS,
 } from './TabBar.styles'
+import { tabBarAccentFor, type TabBarAccent, type TabBarAccentTone } from './tab-bar-accent'
 // 底栏图标(2026-12-14 图标语言统一,李总点名「图标与配色不统一」):
 // 原实现混用两套素材 —— AI应用/我的走内联 PNG 位图(data URI),社区/公司/资讯走 lucide
 // 线稿;选中态更是三色并存:位图自带浅紫、线稿染 brand.DEFAULT 纯黑、标签文字取
 // brandAccent.deep 深青。同一排底栏出现三种图标语言与三种强调色,读不出同一套设计。
-// 现统一为 lucide 矢量线稿,选中态图标与文字同取 brandAccent.deep(既有文字档,不动基调)。
+// 2026-12-19 李总定案:两态共用全项目同一套 lucide 圆角线稿(圆头圆角,不换素材、不换根图),
+// 选中态把颜色集中在图标上:天蓝/浅紫/牙黄三色无外圈轻立体 —— 实心同色渐变填充
+// + 同色系极浅内雕线勾回 lucide 细节 + 底部约 1.7dp 低透明厚度边(见 tab-bar-accent.ts);
+// 未选中维持中性灰线稿,不加粗笔重。
 // 上一版注释已写明「要清这层,请在**下一次真正改动本文件的票**里顺带替换」——本票即那次,
 // 位图产物与生成器随之退役(tabbarIconData.ts / gen-mobile-tabbar-icon-data.mjs)。
 import { useI18n } from '../i18n'
@@ -59,12 +64,14 @@ import { Tappable } from '@ihui/ui-native'
 /** Tab 标识符(2026-12-09 三端统一:AI应用/社区/公司/资讯/我的) */
 export type TabBarKey = 'aiShop' | 'home' | 'company' | 'news' | 'mine'
 
-/** Tab 渲染数据(2026-12-14 起统一矢量线稿,不再持有双图 data URI) */
+/** Tab 渲染数据(2026-12-14 起统一矢量线稿,2026-12-19 起带三色无外圈轻立体色调) */
 export interface TabBarItemConfig {
   key: TabBarKey
   label: string
-  /** 底栏图标:lucide 矢量线稿;选中/未选中只换颜色,不换素材 */
+  /** 底栏图标:lucide 矢量线稿;选中/未选中同一根图,只换颜色与淡染填充 */
   glyph: LucideIcon
+  /** 选中态粉彩色调(天蓝/浅紫/牙黄中心对称:天蓝-浅紫-牙黄-浅紫-天蓝) */
+  tone: TabBarAccentTone
 }
 
 export interface TabBarProps {
@@ -96,11 +103,12 @@ const TABS: readonly TabBarItemConfig[] = [
   // 2026-12-09 三端统一顺序:AI应用/社区/公司/资讯/我的
   // 2026-12-14 图标语言统一:五个 tab 全取 lucide 矢量线稿,语义与小程序在册名
   // (shopping-cart / users / building-2 / file-text / user)逐一对应,不再有位图插画。
-  { key: 'aiShop', label: 'tabBar.market', glyph: ShoppingCart },
-  { key: 'home', label: 'tabBar.chat', glyph: Users },
-  { key: 'company', label: 'tabBar.company', glyph: Building2 },
-  { key: 'news', label: 'tabBar.feed', glyph: FileText },
-  { key: 'mine', label: 'tabBar.me', glyph: User },
+  // 2026-12-19 三色淡染:天蓝-浅紫-牙黄-浅紫-天蓝,中心对称,任一时刻只亮当前项。
+  { key: 'aiShop', label: 'tabBar.market', glyph: ShoppingCart, tone: 'sky' },
+  { key: 'home', label: 'tabBar.chat', glyph: Users, tone: 'lavender' },
+  { key: 'company', label: 'tabBar.company', glyph: Building2, tone: 'butter' },
+  { key: 'news', label: 'tabBar.feed', glyph: FileText, tone: 'lavender' },
+  { key: 'mine', label: 'tabBar.me', glyph: User, tone: 'sky' },
 ] as const
 
 export default function TabBar({
@@ -129,6 +137,9 @@ export default function TabBar({
    */
   const scrollRef = useRef<ScrollView | null>(null)
   const itemLayoutsRef = useRef<Partial<Record<TabBarKey, { x: number; width: number }>>>({})
+  const [itemLayouts, setItemLayouts] = useState<
+    Partial<Record<TabBarKey, { x: number; width: number }>>
+  >({})
   const [scrollViewportWidth, setScrollViewportWidth] = useState(0)
 
   const scrollToActive = useCallback(() => {
@@ -143,6 +154,78 @@ export default function TabBar({
     const timer = setTimeout(scrollToActive, 0)
     return () => clearTimeout(timer)
   }, [scrollToActive])
+
+  /**
+   * 选中态整项底托的滑动过渡(2026-12-19 李总定案「背景容器切换按钮时要有平滑过渡动画」):
+   * 全栏只保留一枚绝对定位的底托,切 Tab 时 left/width 用弹簧从旧项滑到新项,
+   * 不再每项各画一块导致底托原地闪现/硬切;首次出现淡入,activeTab 为空时淡出。
+   * 底托统一中性灰(tk.surface.muted),亮浅灰/暗深灰随主题自适应。
+   */
+  const pillLeft = useRef(new Animated.Value(0)).current
+  const pillWidth = useRef(new Animated.Value(0)).current
+  const pillOpacity = useRef(new Animated.Value(0)).current
+  const pillInitializedRef = useRef(false)
+  const pillAnimRef = useRef<Animated.CompositeAnimation | null>(null)
+  const activeLayout = activeTab ? itemLayouts[activeTab] : undefined
+
+  useEffect(() => {
+    // 同一个 Animated.View 同时挂 left/width（布局属性，只能走 JS 驱动）和 opacity：
+    // 一旦其中一项用 useNativeDriver: true，整个节点会被原生驱动接管，之后再跑 JS 驱动的
+    // 弹簧就会抛 "Attempting to run JS driven animation on animated node that has been
+    // moved to native" 并让真机整屏白屏（2026-12-20 真机复现）。三项必须统一走 JS 驱动。
+    pillAnimRef.current?.stop()
+    if (!activeTab) {
+      pillInitializedRef.current = false
+      const fadeOut = Animated.timing(pillOpacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: false,
+      })
+      pillAnimRef.current = fadeOut
+      fadeOut.start()
+      return () => fadeOut.stop()
+    }
+    if (!activeLayout) return
+    const targetLeft = activeLayout.x + rnSpacing.xs
+    const targetWidth = Math.max(0, activeLayout.width - rnSpacing.xs * 2)
+    if (!pillInitializedRef.current) {
+      pillInitializedRef.current = true
+      pillLeft.setValue(targetLeft)
+      pillWidth.setValue(targetWidth)
+      const fadeIn = Animated.timing(pillOpacity, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: false,
+      })
+      pillAnimRef.current = fadeIn
+      fadeIn.start()
+      return () => fadeIn.stop()
+    }
+    const move = Animated.parallel([
+      Animated.spring(pillLeft, {
+        toValue: targetLeft,
+        damping: 18,
+        stiffness: 190,
+        mass: 0.7,
+        useNativeDriver: false,
+      }),
+      Animated.spring(pillWidth, {
+        toValue: targetWidth,
+        damping: 18,
+        stiffness: 190,
+        mass: 0.7,
+        useNativeDriver: false,
+      }),
+      Animated.timing(pillOpacity, {
+        toValue: 1,
+        duration: 120,
+        useNativeDriver: false,
+      }),
+    ])
+    pillAnimRef.current = move
+    move.start()
+    return () => move.stop()
+  }, [activeTab, activeLayout, pillLeft, pillWidth, pillOpacity])
 
   const handlePress = useCallback(
     (key: TabBarKey) => () => {
@@ -161,8 +244,20 @@ export default function TabBar({
   // 以下平台区由遮罩铺满 —— 滚到胶囊附近的内容柔和消失,不会在胶囊上沿/下沿硬切。
   const capsuleTopOffset = floatGap + barHeight
 
+  const isDark = currentRnTheme() === 'dark'
+  const activeBackdrop = (
+    <Animated.View
+      pointerEvents="none"
+      testID="tabbar-active-backdrop"
+      style={[
+        tabBarStyleSheet.itemBackdrop,
+        { left: pillLeft, width: pillWidth, opacity: pillOpacity },
+      ]}
+    />
+  )
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
+    const accent = tabBarAccentFor(tab.tone, isDark)
     return (
       <Tappable
         key={tab.key}
@@ -171,10 +266,18 @@ export default function TabBar({
         accessibilityLabel={t(tab.label)}
         onPress={handlePress(tab.key)}
         onLayout={(event) => {
-          itemLayoutsRef.current[tab.key] = {
+          const next = {
             x: event.nativeEvent.layout.x,
             width: event.nativeEvent.layout.width,
           }
+          itemLayoutsRef.current[tab.key] = next
+          setItemLayouts((prev) => {
+            const cur = prev[tab.key]
+            if (cur && Math.abs(cur.x - next.x) < 0.5 && Math.abs(cur.width - next.width) < 0.5) {
+              return prev
+            }
+            return { ...prev, [tab.key]: next }
+          })
         }}
         style={[
           tabBarStyleSheet.item,
@@ -182,10 +285,10 @@ export default function TabBar({
           tabBarScrollable && tabBarStyleSheet.itemWeb,
         ]}
       >
-        {/* 2026-12-09 移除选中态顶部蓝条:液态玻璃胶囊里一条 3px 实色横杠会画在
-            圆角外沿(真机截图可见"胶囊左上角一条蓝色浮线"),且与玻璃材质不搭。
-            选中态已由"图标光晕 + 强调色加粗标签 + 字号 +1"三重区分,足够清晰。 */}
-        <TabBarIcon tab={tab} isActive={isActive} compact={compact} />
+        {/* 2026-12-19 李总定案:底托从图标小块扩大到整项(包住图标 + 标签),
+            四边比胶囊外框内缩 xs(4dp),统一中性灰随主题适配;改由上层单枚
+            activeBackdrop 承担,切 Tab 时平滑滑动到当前项。 */}
+        <TabBarIcon tab={tab} accent={accent} isActive={isActive} compact={compact} />
         <Text
           style={[
             tabBarStyleSheet.label,
@@ -213,10 +316,14 @@ export default function TabBar({
       }}
       onContentSizeChange={scrollToActive}
     >
+      {activeBackdrop}
       {tabItems}
     </ScrollView>
   ) : (
-    tabItems
+    <>
+      {activeBackdrop}
+      {tabItems}
+    </>
   )
 
   return (
@@ -241,8 +348,9 @@ export default function TabBar({
         testID="tabbar-wrapper"
         style={[tabBarStyleSheet.wrapper, { bottom: floatGap }]}
       >
-        {/* 悬浮胶囊:与顶栏共用共享厚度壳几何 + 统一悬浮投影(FLOATING_BAR_ELEVATION,
-            见 TabBar.styles container);投影在容器层,裁剪在子层 clip,阴影不被圆角硬切。 */}
+        {/* 悬浮胶囊:实底(theme/bar-surface.ts)+ 与顶栏统一的悬浮投影
+            (FLOATING_BAR_ELEVATION,见 TabBar.styles container);投影在容器层、
+            圆角裁剪在子层 clip,阴影不被自身圆角硬切。 */}
         <View
           pointerEvents="box-none"
           testID="tabbar-capsule"
@@ -265,20 +373,26 @@ export default function TabBar({
 
 interface TabBarIconProps {
   tab: TabBarItemConfig
+  /** 当前 Tab 的三色无外圈轻立体色阶(天蓝/浅紫/牙黄,暗色自动换亮档) */
+  accent: TabBarAccent
   isActive: boolean
   /** 矮屏（手机横屏）紧凑档：图标槽 30 代替 32，给 50 高胶囊让出 2dp */
   compact?: boolean
 }
 
-function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
+function TabBarIcon({ tab, accent, isActive, compact = false }: TabBarIconProps) {
   // 选中弹簧(0.96→1.03),用 RN 内置 Animated 走原生线程 ——
   // 真机 APK 尚未编译 reanimated 原生模块,直接引它会崩;内置 Animated 可热更新且等价。
-  // 2026-12-14 图标语言统一:五个 tab 共用同一套 lucide 线稿,选中态图标与标签同取
-  // brandAccent.deep;位图素材自带的浅紫与线稿的纯黑一并退役,tintColor 分支随之删除。
-  const scale = useRef(new Animated.Value(isActive ? 1.03 : 0.96)).current
+  // 2026-12-19 李总定案:两态共用全项目同一套 lucide 圆角线稿(圆头圆角、不换根图),
+  // 选中态不加粗笔重,把颜色与轻立体集中在图标上:
+  //   ① 下方垫一层下移约 1.5dp 的低透明深色「厚度边」,只露底缘,不做重影;
+  //   ② 主层用实心同色渐变填充(填充与描边同一条渐变,不画一圈对比色外框);
+  //   ③ 上面叠一条更细的同色系极浅色内雕线,勾回 lucide 原本的线条细节;
+  //   未选中维持中性灰线稿。按 2026-12-19 李总「激活态不用非得有外圈线型」去掉外圈描边。
+  const scale = useRef(new Animated.Value(isActive ? 1.05 : 0.96)).current
   useEffect(() => {
     Animated.spring(scale, {
-      toValue: isActive ? 1.03 : 0.96,
+      toValue: isActive ? 1.05 : 0.96,
       damping: 15,
       stiffness: 170,
       mass: 0.6,
@@ -286,21 +400,69 @@ function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
     }).start()
   }, [isActive, scale])
   const GlyphIcon = tab.glyph
+  const size = compact ? ICON_SIZES.xl : ICON_SIZES['2xl']
+  // 厚度边下移约 1.7dp(28dp × 0.06),让底部立体厚度在真机小尺寸下也看得见
+  const depthOffset = size * 0.06
   return (
     <View style={[tabBarStyleSheet.iconSlot, compact && tabBarStyleSheet.iconSlotCompact]}>
-      {isActive ? (
-        <View
-          pointerEvents="none"
-          testID="tabbar-active-backdrop"
-          style={[tabBarStyleSheet.iconBackdrop, compact && tabBarStyleSheet.iconBackdropCompact]}
-        />
-      ) : null}
       <Animated.View style={{ transform: [{ scale }] }}>
-        <GlyphIcon
-          size={compact ? ICON_SIZES.xl : ICON_SIZES['2xl']}
-          color={isActive ? tokens.brandAccent.deep : tokens.text.secondary}
-          strokeWidth={1.9}
-        />
+        {isActive ? (
+          <View testID="tabbar-active-icon-3d" style={{ width: size, height: size }}>
+            {/* 底部厚度边:同形下移约 1dp 的低透明深色收底,只露出底缘 */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                transform: [{ translateY: depthOffset }],
+              }}
+            >
+              <GlyphIcon
+                size={size}
+                color={accent.edge}
+                fill={accent.fillTo}
+                fillOpacity={0.92}
+                strokeOpacity={accent.edgeOpacity}
+                strokeWidth={1.9}
+              />
+            </View>
+            {/* 主图标层:实心同色渐变,填充与描边共用同一渐变,不画对比色外圈 */}
+            <GlyphIcon
+              size={size}
+              color={`url(#${accent.fillGradientId})`}
+              fill={`url(#${accent.fillGradientId})`}
+              strokeWidth={1.9}
+            >
+              <Defs>
+                <LinearGradient
+                  id={accent.fillGradientId}
+                  x1="12"
+                  y1="3"
+                  x2="12"
+                  y2="21"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0" stopColor={accent.fillFrom} />
+                  <Stop offset="0.5" stopColor={accent.fillMid} />
+                  <Stop offset="1" stopColor={accent.fillTo} />
+                </LinearGradient>
+              </Defs>
+            </GlyphIcon>
+            {/* 内部浅色雕线:同色系极浅色细线(非纯白,避免发雾),只在实体面上勾出 lucide 原有细节 */}
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+              <GlyphIcon
+                size={size}
+                color={accent.highlight}
+                fill="none"
+                strokeOpacity={accent.highlightOpacity}
+                strokeWidth={1.05}
+              />
+            </View>
+          </View>
+        ) : (
+          <GlyphIcon size={size} color={tokens.text.secondary} fill="none" strokeWidth={1.9} />
+        )}
       </Animated.View>
     </View>
   )
