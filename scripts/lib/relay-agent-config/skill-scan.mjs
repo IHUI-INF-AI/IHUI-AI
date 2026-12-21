@@ -350,10 +350,12 @@ function walkFiles(root, maxFiles = SCAN_MAX_FILES) {
 
 export function scanSkillDirectory(dir, options = {}) {
   const name = String(options.name ?? basename(dir))
-  const report = makeReport(name, { kind: 'skill' })
+  const kind = options.kind === 'plugin' ? 'plugin' : 'skill'
+  const label = kind === 'plugin' ? '插件' : '技能'
+  const report = makeReport(name, { kind })
   if (!existsSync(dir)) {
     report.missing = true
-    report.summary.skipped.push('技能源目录不存在')
+    report.summary.skipped.push(`${label}源目录不存在`)
     return summarize(report)
   }
   let top
@@ -364,7 +366,7 @@ export function scanSkillDirectory(dir, options = {}) {
     return summarize(report)
   }
   if (!top.isDirectory() || top.isSymbolicLink()) {
-    report.summary.skipped.push('技能源不是普通目录')
+    report.summary.skipped.push(`${label}源不是普通目录`)
     return summarize(report)
   }
   const files = walkFiles(dir)
@@ -575,6 +577,177 @@ export function scanLibraryMcpServers(options = {}) {
   const targets = pickTargets(doc.mcpServers, options.name, 'MCP 服务器')
   const items = targets.map((s) => scanMcpConfig(s, { name: s.name }))
   return { off: false, items }
+}
+
+function assertSafePluginName(name) {
+  if (
+    !name ||
+    name.length > 128 ||
+    name.includes('/') ||
+    name.includes('\\') ||
+    name === '.' ||
+    name === '..' ||
+    name.includes('..') ||
+    /[\u0000-\u001f\u007f]/.test(name)
+  ) {
+    throw new Error(`插件名称不合法：${String(name).slice(0, 80)}`)
+  }
+  return name
+}
+
+/** 扫描一个 Claude/Codex 插件目录（与技能同一套本地静态规则，不执行插件代码）。 */
+export function scanPluginDirectory(dir, options = {}) {
+  const name = assertSafePluginName(String(options.name ?? basename(dir)))
+  return scanSkillDirectory(dir, { ...options, name, kind: 'plugin' })
+}
+
+/** 扫描 Library 独立 plugins 目录：<library>/plugins/<name>（对标 Magpie skillscan plugin 模式）。 */
+export function scanLibraryPlugins(options = {}) {
+  const doc = loadLibrary(options)
+  if (doc.skillCheckOff === true) return { off: true, items: [] }
+  const { libraryDir } = resolveLibraryPaths(options)
+  const pluginsRoot = join(libraryDir, 'plugins')
+  if (!existsSync(pluginsRoot)) return { off: false, items: [] }
+  let entries = []
+  try {
+    entries = readdirSync(pluginsRoot, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )
+  } catch {
+    return { off: false, items: [] }
+  }
+  const names = entries
+    .filter((ent) => ent.isDirectory() && !ent.isSymbolicLink())
+    .map((ent) => ent.name)
+  let targets = names
+  if (options.name !== undefined && options.name !== null && String(options.name).trim()) {
+    const wanted = assertSafePluginName(String(options.name).trim())
+    if (!names.includes(wanted)) throw new Error(`插件不存在：${wanted}`)
+    targets = [wanted]
+  }
+  const items = targets.map((name) => {
+    const report = scanPluginDirectory(join(pluginsRoot, name), { name })
+    return { ...report, id: name, source: { type: 'plugin', dir: `plugins/${name}` } }
+  })
+  return { off: false, items }
+}
+
+function safeInlinePath(rawPath) {
+  const rel = String(rawPath ?? '')
+    .replace(/\\/g, '/')
+    .trim()
+  if (!rel || rel.startsWith('/') || /^[A-Za-z]:/.test(rel) || rel.includes('\u0000')) return null
+  const parts = rel.split('/')
+  if (parts.some((part) => !part || part === '.' || part === '..')) return null
+  return rel.slice(0, 300)
+}
+
+/** 扫描调用方已取回的远程文件内容（不联网、不写盘；供下载前预检使用）。 */
+export function scanInlineFiles(name, files, options = {}) {
+  const report = makeReport(name, { kind: options.kind ?? 'plugin', remote: true })
+  if (!Array.isArray(files)) return summarize(report)
+  for (const file of files) {
+    if (report.summary.files >= SCAN_MAX_FILES || report.summary.bytes >= SCAN_MAX_BYTES) {
+      report.summary.skipped.push('达到 400 个文件 / 16 MiB 上限，其余文件已跳过')
+      break
+    }
+    const rel = safeInlinePath(file?.path)
+    if (!rel) {
+      report.summary.skipped.push('非法或不安全文件路径已跳过')
+      continue
+    }
+    const content = file?.content
+    if (typeof content !== 'string') {
+      report.summary.skipped.push(`${rel} 缺少文本内容，已跳过`)
+      continue
+    }
+    const size = Buffer.byteLength(content)
+    if (report.summary.bytes + size > SCAN_MAX_BYTES) {
+      report.summary.skipped.push(`${rel} 超出 16 MiB 上限，已跳过`)
+      continue
+    }
+    report.summary.files += 1
+    report.summary.bytes += size
+    report.findings.push(...scanTextContent(content, rel))
+  }
+  return summarize(report)
+}
+
+const REMOTE_KIND_ALIASES = new Map([
+  ['skill', 'skills'],
+  ['skills', 'skills'],
+  ['plugin', 'skills'],
+  ['plugins', 'skills'],
+  ['subagent', 'subagents'],
+  ['subagents', 'subagents'],
+  ['agent', 'subagents'],
+  ['mcp', 'mcp'],
+  ['mcp-server', 'mcp'],
+  ['server', 'mcp'],
+  ['servers', 'mcp'],
+  ['instruction', 'instructions'],
+  ['instructions', 'instructions'],
+  ['command', 'instructions'],
+  ['commands', 'instructions'],
+  ['rule', 'instructions'],
+  ['rules', 'instructions'],
+])
+
+/**
+ * 远程市场条目下载前预检（独立入口，对标 Magpie 市场条目文本检查）。
+ * 只检查调用方传入的条目文本或文件内容，不联网、不下载、不写盘。
+ */
+export function scanRemoteMarketItem(item, options = {}) {
+  const doc = loadLibrary(options)
+  if (doc.skillCheckOff === true) return { off: true, items: [] }
+  if (!item || typeof item !== 'object' || Array.isArray(item)) {
+    throw new Error('远程市场条目必须是 JSON 对象')
+  }
+  const name = String(item.name ?? item.id ?? '').trim()
+  if (!name) throw new Error('远程市场条目缺少名称')
+  if (name.length > 128) throw new Error('远程市场条目名称过长')
+  const rawKind = String(item.kind ?? item.marketKind ?? '')
+    .trim()
+    .toLowerCase()
+  const kind = REMOTE_KIND_ALIASES.get(rawKind)
+  if (!kind) throw new Error(`不支持的远程条目类型：${rawKind || '未填写'}`)
+  const id = String(item.id ?? name).slice(0, 128)
+  const payload =
+    item.payload && typeof item.payload === 'object' && !Array.isArray(item.payload)
+      ? item.payload
+      : {}
+  const rawFiles = Array.isArray(payload.files)
+    ? payload.files
+    : Array.isArray(item.files)
+      ? item.files
+      : null
+  let report
+  if (rawFiles) {
+    report = scanInlineFiles(name, rawFiles, { kind: 'plugin' })
+    if (report.summary.files === 0) {
+      throw new Error('远程条目没有可检测的文本文件（只支持文本内容，不下载或执行）')
+    }
+  } else if (kind === 'mcp') {
+    report = scanMcpConfig(payload, { name, file: 'mcp.json' })
+  } else {
+    const normalized = { ...item, kind, name, payload }
+    report = scanMarketItem(normalized)
+    if (report.summary.files === 0) {
+      throw new Error('远程条目没有可检测的文本内容')
+    }
+  }
+  return {
+    off: false,
+    items: [
+      {
+        ...report,
+        id,
+        name,
+        marketKind: kind,
+        remote: true,
+      },
+    ],
+  }
 }
 
 export function scanMarketItem(item) {

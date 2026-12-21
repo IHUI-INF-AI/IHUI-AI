@@ -48,9 +48,11 @@ import {
 import {
   scanLibraryCommands,
   scanLibraryMcpServers,
+  scanLibraryPlugins,
   scanLibrarySkills,
   scanLibrarySubagents,
   scanMarket,
+  scanRemoteMarketItem,
 } from './lib/relay-agent-config/skill-scan.mjs'
 
 const USAGE = `用法:
@@ -75,6 +77,8 @@ const USAGE = `用法:
   relay-library-cli check subagents [--name <n>] [--json]
   relay-library-cli check commands [--name <n>] [--json]
   relay-library-cli check servers [--name <n>] [--json]
+  relay-library-cli check plugins [--name <n>] [--json]
+  relay-library-cli check remote-market --input <json文件|-> [--json]
   relay-library-cli check market [--id <id>] [--json]
   relay-library-cli library-key list [--json]
   relay-library-cli library-key create [--label <文字>] [--scope local|any] [--json]
@@ -421,9 +425,14 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       else if (sub === 'subagents') res = scanLibrarySubagents(scanOpts)
       else if (sub === 'commands') res = scanLibraryCommands(scanOpts)
       else if (sub === 'servers') res = scanLibraryMcpServers(scanOpts)
+      else if (sub === 'plugins') res = scanLibraryPlugins(scanOpts)
+      else if (sub === 'remote-market') res = scanRemoteMarketItem(readInput(values.input), opts)
       else if (sub === 'market')
         res = scanMarket({ ...opts, ...(values.id ? { id: values.id } : {}) })
-      else throw new Error('check 只支持 skills / subagents / commands / servers / market')
+      else
+        throw new Error(
+          'check 只支持 skills / subagents / commands / servers / plugins / remote-market / market',
+        )
       if (values.json) {
         process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
       } else if (res.off) {

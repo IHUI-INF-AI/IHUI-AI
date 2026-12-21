@@ -435,7 +435,7 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  const checkKinds = new Set(['skills', 'subagents', 'commands', 'servers'])
+  const checkKinds = new Set(['skills', 'subagents', 'commands', 'servers', 'plugins'])
   server.get<{ Params: { kind: string }; Querystring: { name?: string } }>(
     '/relay/library/check/:kind',
     async (request, reply) => {
@@ -452,6 +452,52 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
       }
     },
   )
+
+  server.post('/relay/library/check/remote-market', async (request, reply) => {
+    const raw = request.body ?? {}
+    const item =
+      raw &&
+      typeof raw === 'object' &&
+      !Array.isArray(raw) &&
+      'item' in raw &&
+      raw.item &&
+      typeof raw.item === 'object' &&
+      !Array.isArray(raw.item)
+        ? raw.item
+        : raw
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return reply.status(400).send(error(400, '远程市场条目必须是 JSON 对象'))
+    }
+    const name =
+      typeof (item as Record<string, unknown>).name === 'string'
+        ? String((item as Record<string, unknown>).name).trim()
+        : ''
+    const kind =
+      typeof (item as Record<string, unknown>).kind === 'string'
+        ? String((item as Record<string, unknown>).kind).trim()
+        : ''
+    if (!name || name.length > 128) {
+      return reply.status(400).send(error(400, '远程市场条目缺少合法名称'))
+    }
+    if (!kind) {
+      return reply.status(400).send(error(400, '远程市场条目缺少类型 kind'))
+    }
+    let serialized = ''
+    try {
+      serialized = JSON.stringify(item)
+    } catch {
+      return reply.status(400).send(error(400, '远程市场条目无法序列化'))
+    }
+    if (serialized.length > 2_000_000) {
+      return reply.status(400).send(error(400, '远程市场条目内容过大'))
+    }
+    try {
+      const out = await runWithJsonInput(['check', 'remote-market'], item, 60_000)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
 
   server.post('/relay/library/check/market', async (request, reply) => {
     const raw = request.body ?? {}
