@@ -895,6 +895,28 @@ export interface CollectLocalSessionsOptions {
   now?: number
   maxFilesPerStore?: number
   maxScanBytes?: number
+  /** 轮询模式：同一路径的 mtime/size 未变则跳过读取（默认关闭，手动采集仍全量重读）。 */
+  skipUnchanged?: boolean
+}
+
+/** 文件头缓存键 = 路径，值 = mtimeMs:size；供常驻轮询复用，避免每 2 秒重读未变化文件。 */
+const fileStampCache = new Map<string, string>()
+
+function sqliteStoreStamp(dbPath: string): string {
+  const parts: string[] = []
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      const st = statSync(`${dbPath}${suffix}`)
+      parts.push(`${suffix}:${st.mtimeMs}:${st.size}`)
+    } catch {
+      if (suffix === '') return ''
+    }
+  }
+  return parts.join('|')
+}
+
+export function resetLocalSessionFileCacheForTest(): void {
+  fileStampCache.clear()
 }
 
 export interface CollectLocalSessionsResult {
@@ -906,6 +928,7 @@ export interface CollectLocalSessionsResult {
   byAgent: Record<string, number>
   writtenTo: string | null
   limited: boolean
+  unchanged: number
 }
 
 /** 扫描本地会话文件，把新增用量追加到 direct-usage.jsonl；只写脱敏元数据，可重复执行不重复记账。 */
@@ -934,6 +957,7 @@ export function collectLocalSessionUsage(
   let skipped = 0
   let skippedLines = 0
   let limited = false
+  let unchanged = 0
   const adapters: Array<Exclude<LocalSessionAdapter, 'opencode'>> = [
     'claude-code',
     'codex',
@@ -967,6 +991,12 @@ export function collectLocalSessionUsage(
     for (const f of files) unique.set(resolve(f.path), f)
     const ordered = [...unique.values()].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, maxFiles)
     for (const file of ordered) {
+      const absPath = resolve(file.path)
+      const stamp = `${file.mtimeMs}:${file.size}`
+      if (options.skipUnchanged && fileStampCache.get(absPath) === stamp) {
+        unchanged += 1
+        continue
+      }
       if (budget <= 0) {
         limited = true
         break
@@ -981,9 +1011,10 @@ export function collectLocalSessionUsage(
       } catch {
         continue
       }
+      fileStampCache.set(absPath, stamp)
       budget -= Buffer.byteLength(content, 'utf8')
       scannedFiles += 1
-      const result = parseLocalSessionText(adapter, content, resolve(file.path))
+      const result = parseLocalSessionText(adapter, content, absPath)
       parsed += result.entries.length
       skippedLines += result.skippedLines
       consumeEntries(adapter, result.entries)
@@ -995,7 +1026,14 @@ export function collectLocalSessionUsage(
   const openCodeEntries = new Map<string, LocalSessionUsageEntry>()
   for (const dbPath of openCodeDbPaths) {
     if (!existsSync(dbPath)) continue
+    const dbKey = `sqlite:${resolve(dbPath)}`
+    const stamp = options.skipUnchanged ? sqliteStoreStamp(dbPath) : ''
+    if (stamp && fileStampCache.get(dbKey) === stamp) {
+      unchanged += 1
+      continue
+    }
     const result = parseOpenCodeSqlite(dbPath)
+    if (stamp && !result.unavailable && !result.error) fileStampCache.set(dbKey, stamp)
     scannedFiles += 1
     parsed += result.entries.length
     skippedLines += result.skippedLines
@@ -1029,6 +1067,7 @@ export function collectLocalSessionUsage(
     byAgent,
     writtenTo,
     limited,
+    unchanged,
   }
 }
 

@@ -33,6 +33,7 @@ import {
   verifyUpdatePush,
 } from '../services/relay-magpie-update-verify.js'
 import { collectLocalSessionUsage } from '../services/relay-magpie-local-sessions.js'
+import { getMagpieLocalSessionPollerStatus } from '../services/relay-magpie-local-session-poller.js'
 import {
   addMagpieGatewayKey,
   getMagpieGatewayKey,
@@ -890,11 +891,18 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
         skippedLines: result.skippedLines,
         byAgent: result.byAgent,
         limited: result.limited,
+        unchanged: result.unchanged,
         wrote: Boolean(result.writtenTo),
       }
     } catch (err) {
       return sendError(reply, err)
     }
+  })
+
+  // 本地会话用量常驻轮询状态（第 205 批）：只读遥测计数，不返回会话路径/正文。
+  app.get(`${BASE}/usage/session-poller`, { preHandler: preAdmin }, async (_request, reply) => {
+    setNoStore(reply)
+    return getMagpieLocalSessionPollerStatus()
   })
 
   // Magpie 签名更新包校验（第 197 批）：只验签与核对版本/清单/文件，不下载、不安装。

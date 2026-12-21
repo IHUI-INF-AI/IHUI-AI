@@ -93,6 +93,10 @@ import {
   startMagpieDailyWarmupScheduler,
   stopMagpieDailyWarmupScheduler,
 } from './services/relay-magpie-daily-warmup.js'
+import {
+  startMagpieLocalSessionPoller,
+  stopMagpieLocalSessionPoller,
+} from './services/relay-magpie-local-session-poller.js'
 // Trae 上游目录自动同步(2026-12-20):直连云端 batch_get_detail_param 获取真实倍率/上下文并更新目录
 import { startTraeUpstreamCatalogSyncScheduler } from './jobs/trae-upstream-catalog-sync.js'
 // 门 121 接线(2026-11-01):四族「写了保留策略却从未有人执行」的清理作业 ——
@@ -422,6 +426,9 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // Magpie Daily warm-up（每 5 分钟检查是否到点；默认关闭，由管理 API 开启）
   startMagpieDailyWarmupScheduler()
 
+  // Magpie 本地会话用量常驻轮询（每 2 秒；ENABLE_MAGPIE_LOCAL_SESSION_POLLER=false 禁用）
+  startMagpieLocalSessionPoller()
+
   // 启动 Trae 云端目录同步(每 15 分钟,错开 7/22/37/52 分;直连上游接口,真实倍率/上下文写回 DB)
   startTraeUpstreamCatalogSyncScheduler()
 
@@ -615,6 +622,7 @@ async function start() {
       // 与上面的 startRelayModelsSyncScheduler 对称:node-cron 任务不显式 stop 会跟着进程残留
       syncStopPhase('stopRelayModelsSyncScheduler', stopRelayModelsSyncScheduler),
       syncStopPhase('stopMagpieDailyWarmupScheduler', stopMagpieDailyWarmupScheduler),
+      syncStopPhase('stopMagpieLocalSessionPoller', stopMagpieLocalSessionPoller),
       syncStopPhase('stopImageTaskWorker', stopImageTaskWorker),
       syncStopPhase('stopBackupCronScheduler', stopBackupCronScheduler),
       syncStopPhase('stopHrJobsScheduler', stopHrJobsScheduler),

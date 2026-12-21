@@ -682,8 +682,17 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
         skippedLines: 0,
         byAgent: { 'claude-code': 1 },
         limited: false,
+        unchanged: 0,
         wrote: true,
       })
+      const poller = await server.inject({
+        method: 'GET',
+        url: '/v1/magpie/admin/usage/session-poller',
+        headers: { authorization: 'Bearer x' },
+      })
+      expect(poller.statusCode).toBe(200)
+      expect(poller.headers['cache-control']).toBe('no-store')
+      expect(poller.json()).toMatchObject({ enabled: expect.any(Boolean), intervalMs: 2000 })
       const text = readFileSync(directFile, 'utf8')
       expect(text).not.toContain('TOP SECRET PROMPT BODY')
       expect(JSON.parse(text.trim())).toMatchObject({
