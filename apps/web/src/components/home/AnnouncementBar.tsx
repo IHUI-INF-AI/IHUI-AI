@@ -12,7 +12,6 @@ import { CloseButton, Dialog, DialogContent, DialogHeader, DialogTitle } from '@
 import { useEducationAnnouncements } from '@/hooks/use-education-announcements'
 import {
   educationAnnouncementSignature,
-  type EducationAnnouncementItem,
   type EducationAnnouncementKind,
 } from '@/lib/education-announcements'
 
@@ -56,7 +55,7 @@ export function AnnouncementBar() {
   const [dismissedSignature, setDismissedSignature] = React.useState<string | null>(null)
   const [index, setIndex] = React.useState(0)
   const [paused, setPaused] = React.useState(false)
-  const [openNotice, setOpenNotice] = React.useState<EducationAnnouncementItem | null>(null)
+  const [openNotice, setOpenNotice] = React.useState<DisplayItem | null>(null)
 
   React.useEffect(() => {
     try {
