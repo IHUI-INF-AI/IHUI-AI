@@ -11,6 +11,7 @@
  * 处理(exit 2),绝不静默回落到别的解释器。
  */
 import fs from 'node:fs'
+import { spawn } from 'node:child_process'
 import path from 'node:path'
 
 /**
@@ -28,3 +29,36 @@ export function resolveTsxCli(root) {
   return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 用 tsx 派发落库脚本并透传退出码:空参/--help 打印用法,找不到 tsx 或子进程异常按未判定返回 2。
+ */
+export async function runTsxCliScript({
+  argv,
+  usage,
+  root,
+  scriptPath,
+  apiDir = path.join(root, 'apps', 'api'),
+}) {
+  if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
+    process.stdout.write(usage)
+    return argv.length === 0 ? 2 : 0
+  }
+  const tsx = resolveTsxCli(root)
+  if (!tsx) {
+    process.stderr.write('❌ 未找到 tsx(apps/api/node_modules/tsx);先在仓根 pnpm install\n')
+    return 2
+  }
+  return await new Promise((resolve) => {
+    const child = spawn(process.execPath, [tsx, scriptPath, ...argv], {
+      cwd: apiDir,
+      windowsHide: true,
+      stdio: 'inherit',
+    })
+    child.on('error', (e) => {
+      process.stderr.write(`❌ 派发失败(未判定): ${e.message}\n`)
+      resolve(2)
+    })
+    child.on('exit', (code, signal) => resolve(signal ? 2 : (code ?? 2)))
+  })
+}

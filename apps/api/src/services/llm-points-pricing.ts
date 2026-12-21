@@ -66,7 +66,7 @@ export function clearLlmPointsRatesCache(): void {
   cache.clear()
 }
 
-function candidateModelIds(modelId: string): string[] {
+export function candidateModelIds(modelId: string): string[] {
   const raw = modelId.trim()
   if (!raw) return []
   const lower = raw.toLowerCase()
@@ -75,6 +75,18 @@ function candidateModelIds(modelId: string): string[] {
   const out = new Set<string>([raw, lower, bare, colonBare])
   // 某些目录是 `provider:model`，ai_pricing 里只存裸模型名。
   if (lower.includes(':')) out.add(lower.replace(/^[^:]+:/, ''))
+  // 带多级命名空间的目录 id（如 openrouter/thinkingmachines/inkling-small:batch）
+  // 在 ai_pricing / config 里常去掉第一段前缀，需逐级补齐后缀候选，
+  // 否则会漏掉 `thinkingmachines/inkling-small:batch` 这项精确费率。
+  const parts = lower.split('/').filter(Boolean)
+  for (let i = 1; i < parts.length; i++) {
+    const suffix = parts.slice(i).join('/')
+    out.add(suffix)
+    if (suffix.includes(':')) {
+      const afterColon = suffix.slice(suffix.indexOf(':') + 1)
+      if (afterColon) out.add(afterColon)
+    }
+  }
   return [...out].filter(Boolean)
 }
 

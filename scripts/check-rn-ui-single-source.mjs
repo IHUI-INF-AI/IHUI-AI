@@ -76,7 +76,9 @@
  * 退出码:0 通过(或只报数) / 1 有新增 / 2 未判定(取不到输入,绝不冒绿)
  * 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据确有误报时用,须在提交信息里写定向说明)
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
+import { judgeAddedByRule, readBaselineJson } from './lib/single-source-ratchet.mjs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { lineOf } from './lib/scan-utils.mjs'
 import { join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -3374,15 +3376,11 @@ function repoRoot() {
 }
 
 /** 该面待扫的相对路径(相对仓根,跨 SCAN_ROOTS),排除测试与 node_modules */
-function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
-  const inScope = (p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/'))
-  return all
-    .filter((p) => inScope(p) && CODE_RE.test(p))
-    .filter(
-      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
-    )
-}
+const faceRelPaths = makeFaceRelPaths({
+  scanRoots: SCAN_ROOTS,
+  codeRe: CODE_RE,
+  isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),
+})
 
 /**
  * 读某一面的正文。四面同词法,差别只在"从哪儿取字节":
@@ -3421,13 +3419,7 @@ function loadFaceTexts(root, face) {
 }
 
 function readBaseline(root) {
-  const p = join(root, BASELINE_PATH)
-  if (!existsSync(p)) return null
-  try {
-    return JSON.parse(readFileSync(p, 'utf8'))
-  } catch {
-    return null
-  }
+  return readBaselineJson(root, BASELINE_PATH)
 }
 
 function buildBaselineFromHead(root) {
@@ -3446,16 +3438,7 @@ function buildBaselineFromHead(root) {
 
 /** 判定:返回新增清单(空数组 = 通过) */
 function judge(current, baseline) {
-  const added = []
-  for (const r of RULES) {
-    const baseFiles = baseline.files?.[r.id] ?? {}
-    const curFiles = current.files[r.id] ?? {}
-    for (const [file, n] of Object.entries(curFiles)) {
-      const before = baseFiles[file] ?? 0
-      if (n > before) added.push({ rule: r, file, before, now: n })
-    }
-  }
-  return added
+  return judgeAddedByRule(current, baseline, RULES)
 }
 
 function selfTest() {

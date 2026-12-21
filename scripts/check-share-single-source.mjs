@@ -42,8 +42,8 @@
  */
 import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { judgeAddedByRule, readBaselineJson } from './lib/single-source-ratchet.mjs'
+import { writeFileSync } from 'node:fs'
 
 import {
   Undetermined,
@@ -296,26 +296,11 @@ function tally(texts) {
 }
 
 function readBaseline(root) {
-  const p = join(root, BASELINE_PATH)
-  if (!existsSync(p)) return null
-  try {
-    return JSON.parse(readFileSync(p, 'utf8'))
-  } catch {
-    return null
-  }
+  return readBaselineJson(root, BASELINE_PATH)
 }
 
 function judge(current, baseline) {
-  const added = []
-  for (const r of RULES) {
-    const baseFiles = baseline.files?.[r.id] ?? {}
-    const curFiles = current.files?.[r.id] ?? {}
-    for (const [file, n] of Object.entries(curFiles)) {
-      const before = baseFiles[file] ?? 0
-      if (n > before) added.push({ rule: r, file, before, now: n })
-    }
-  }
-  return added
+  return judgeAddedByRule(current, baseline, RULES)
 }
 
 function selfTest() {

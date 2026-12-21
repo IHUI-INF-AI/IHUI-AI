@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 // ============================================================
 // packages/app(RN 共享屏)文字/图标 token 对比度审计(**常设只读尺子,未接提交链**)
 // ============================================================
@@ -52,6 +51,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { relativeLuminance } from './lib/color-luminance.mjs'
 import { selectFace, listFaceFiles, Undetermined } from './lib/face-reader.mjs'
 import { blobsAtFace } from './lib/gate-body-provenance.mjs'
 
@@ -70,10 +70,18 @@ const SURFACES = ['surface.bg', 'surface.card', 'surface.muted']
 
 /** 反白族:本义是压在某品牌/状态底上的字或图,单列待确认,不参与承载面穷举。 */
 export const INVERSE_FG = new Set([
-  'brand.ctaForeground', 'brand.foreground', 'surface.onBrand', 'text.inverse',
-  'selection.foreground', 'brandAccent.foreground',
-  'error.onBg', 'success.onGreen', 'success.deepText',
-  'warning.onAmber', 'warning.amberText', 'danger.deepText',
+  'brand.ctaForeground',
+  'brand.foreground',
+  'surface.onBrand',
+  'text.inverse',
+  'selection.foreground',
+  'brandAccent.foreground',
+  'error.onBg',
+  'success.onGreen',
+  'success.deepText',
+  'warning.onAmber',
+  'warning.amberText',
+  'danger.deepText',
 ])
 
 /** 底色族:它是"底"不是"字",即使写在 return / 变量里也不当前景判。 */
@@ -99,7 +107,12 @@ export function toRgba(v) {
   const hex6 = s.match(/^#([0-9a-f]{6})$/i)
   if (hex6) {
     const h = hex6[1]
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1]
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+      1,
+    ]
   }
   const hex3 = s.match(/^#([0-9a-f]{3})$/i)
   if (hex3) {
@@ -108,7 +121,10 @@ export function toRgba(v) {
   }
   const rgba = s.match(/^rgba?\(([^)]+)\)$/i)
   if (rgba) {
-    const p = rgba[1].split(/[,\s/]+/).filter(Boolean).map(Number)
+    const p = rgba[1]
+      .split(/[,\s/]+/)
+      .filter(Boolean)
+      .map(Number)
     if (p.length >= 3 && p.slice(0, 3).every((n) => Number.isFinite(n))) {
       return [p[0], p[1], p[2], p.length >= 4 && Number.isFinite(p[3]) ? p[3] : 1]
     }
@@ -116,13 +132,7 @@ export function toRgba(v) {
   return null
 }
 
-function relLum(c) {
-  const f = (v) => {
-    v /= 255
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-  }
-  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
-}
+const relLum = relativeLuminance
 
 /** WCAG 相对亮度比;任一解不出 ⇒ null(不得当成 0,也不得当成通过)。 */
 export function contrast(fg, bg) {
@@ -152,7 +162,10 @@ export function parseRnTokenTables(ts) {
       if (ts[i] === '{') depth += 1
       else if (ts[i] === '}') {
         depth -= 1
-        if (depth === 0) { end = i; break }
+        if (depth === 0) {
+          end = i
+          break
+        }
       }
     }
     if (end < 0) return null
@@ -165,14 +178,31 @@ export function parseRnTokenTables(ts) {
       let i = pos + 1
       while (i < src.length) {
         while (i < src.length) {
-          if (/\s/.test(src[i])) { i += 1; continue }
-          if (src[i] === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i += 1; continue }
-          if (src[i] === '/' && src[i + 1] === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1; i += 2; continue }
+          if (/\s/.test(src[i])) {
+            i += 1
+            continue
+          }
+          if (src[i] === '/' && src[i + 1] === '/') {
+            while (i < src.length && src[i] !== '\n') i += 1
+            continue
+          }
+          if (src[i] === '/' && src[i + 1] === '*') {
+            i += 2
+            while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1
+            i += 2
+            continue
+          }
           break
         }
         if (i >= src.length) break
-        if (src[i] === '}') { i += 1; break }
-        if (src[i] === ',') { i += 1; continue }
+        if (src[i] === '}') {
+          i += 1
+          break
+        }
+        if (src[i] === ',') {
+          i += 1
+          continue
+        }
         let key = null
         const q = src[i]
         if (q === '"' || q === "'") {
@@ -182,7 +212,10 @@ export function parseRnTokenTables(ts) {
           i = close + 1
         } else {
           const k = /^[A-Za-z_$][\w$]*/.exec(src.slice(i))
-          if (!k) { i += 1; continue }
+          if (!k) {
+            i += 1
+            continue
+          }
           key = k[0]
           i += k[0].length
         }
@@ -203,8 +236,10 @@ export function parseRnTokenTables(ts) {
           let d = 0
           while (i < src.length) {
             if (src[i] === '{') d += 1
-            else if (src[i] === '}') { if (d === 0) break; d -= 1 }
-            else if (src[i] === ',' && d === 0) break
+            else if (src[i] === '}') {
+              if (d === 0) break
+              d -= 1
+            } else if (src[i] === ',' && d === 0) break
             i += 1
           }
         }
@@ -237,8 +272,14 @@ export function extractTokenUses(line, fileHint, prevLine) {
   while ((m = re.exec(line))) {
     const prefix = m[1]
     const path = m[2]
-    if (!/^(tk|tokens|baseTokens|rnTokens|rnDarkTokens|rnLightTokens|theme|colors)$/.test(prefix)) continue
-    if (!/^(text|surface|brand|brandAccent|success|danger|warning|error|border|vip|glass|selection|modelType|agentName|gray)\./.test(path)) continue
+    if (!/^(tk|tokens|baseTokens|rnTokens|rnDarkTokens|rnLightTokens|theme|colors)$/.test(prefix))
+      continue
+    if (
+      !/^(text|surface|brand|brandAccent|success|danger|warning|error|border|vip|glass|selection|modelType|agentName|gray)\./.test(
+        path,
+      )
+    )
+      continue
 
     // 只看"这个 token 的键"本身:回溯到最近的 `键:` / `键=`,中间不许跨越逗号/分号
     // (否则会把同一行前一个键的形态套到当前取值上 —— 实测踩过)。
@@ -248,13 +289,22 @@ export function extractTokenUses(line, fileHint, prevLine) {
     // 都要能穿透到真正的键上,否则会把"带 alpha 的底"当成纯前景色(实测踩过)。
     const wrapped = /(?:withAlpha|rgba?|hsla?)\(\s*$/.test(seg) || /`[^`]*\$\{\s*$/.test(seg)
     const segKey = wrapped
-      ? (() => { const b = line.slice(0, Math.max(0, m.index)); const w = b.lastIndexOf('('); const t = b.lastIndexOf('`'); const cut = Math.max(w, t); return b.slice(Math.max(b.lastIndexOf(',', cut), b.lastIndexOf(';', cut)) + 1, cut) })()
+      ? (() => {
+          const b = line.slice(0, Math.max(0, m.index))
+          const w = b.lastIndexOf('(')
+          const t = b.lastIndexOf('`')
+          const cut = Math.max(w, t)
+          return b.slice(Math.max(b.lastIndexOf(',', cut), b.lastIndexOf(';', cut)) + 1, cut)
+        })()
       : seg
     const keyCtx = /([A-Za-z_$][\w$]*)\s*[:=]\s*\{?\s*(?:\([^)]*\)\s*=>\s*)?$/.exec(segKey)
     // 三元/嵌套对象:`backgroundColor: cond ? A : B` 里 A、B 都是"这个底色键"的候选值。
     // 段内只要出现过底色键,且本取值不与任何前景键相邻,就按"底"处理 —— 不猜具体分支。
     const bgKeyInSeg = /(?:backgroundColor|bgColor|bg|borderColor|trackColor|fill)\s*[:=]/.test(seg)
-    const fgKeyInSeg = /(?:^|[^A-Za-z0-9_$])(?:color|placeholderTextColor|tintColor|inactiveColor|iconColor)\s*[:=](?![A-Za-z0-9_$])/.test(seg) && !/trackColor\s*=/.test(seg)
+    const fgKeyInSeg =
+      /(?:^|[^A-Za-z0-9_$])(?:color|placeholderTextColor|tintColor|inactiveColor|iconColor)\s*[:=](?![A-Za-z0-9_$])/.test(
+        seg,
+      ) && !/trackColor\s*=/.test(seg)
     const keyName = keyCtx ? keyCtx[1] : null
 
     // 底色位:显式底色键 / `xxxBg` 变量名 / withAlpha 包裹 —— 它在做"底",不当前景判。
@@ -263,19 +313,34 @@ export function extractTokenUses(line, fileHint, prevLine) {
     const targetIsBg = !!varName && /(?:Bg|Background)$/.test(varName[1])
     // 纯赋值行(`const X = tk.y` / `X: tk.y` 无其它修饰)是"别名定义",不是使用处;
     // 它的角色由引用处决定 —— 在定义处判红等于把"还没决定怎么用"当成"用错了"。
-    const isBareAlias = /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*[A-Za-z_$][\w$]*\.[A-Za-z_$.]+\s*$/.test(line)
-    const keyIsBg = !!keyName && (/^(bg|shadowColor|border|borderColor|backgroundColor|bgColor|trackColor|thumbColor)$/.test(keyName)
-      || /(?:Bg|Background)$/.test(keyName))
+    const isBareAlias =
+      /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*[A-Za-z_$][\w$]*\.[A-Za-z_$.]+\s*$/.test(line)
+    const keyIsBg =
+      !!keyName &&
+      (/^(bg|shadowColor|border|borderColor|backgroundColor|bgColor|trackColor|thumbColor)$/.test(
+        keyName,
+      ) ||
+        /(?:Bg|Background)$/.test(keyName))
     // 容器型底色 prop:`trackColor={{ false, true }}` 里的两个分支都是轨道色,不是字
-    const inContainerBgProp = /(?:trackColor|thumbColor|StyleSheet)\s*=\s*\{\{/.test(line) && /trackColor/.test(line)
-    if (isBareAlias || targetIsBg || keyIsBg || inContainerBgProp || /withAlpha\s*\(\s*$/.test(seg) || (bgKeyInSeg && !fgKeyInSeg)) {
+    const inContainerBgProp =
+      /(?:trackColor|thumbColor|StyleSheet)\s*=\s*\{\{/.test(line) && /trackColor/.test(line)
+    if (
+      isBareAlias ||
+      targetIsBg ||
+      keyIsBg ||
+      inContainerBgProp ||
+      /withAlpha\s*\(\s*$/.test(seg) ||
+      (bgKeyInSeg && !fgKeyInSeg)
+    ) {
       out.push({ field: path, kind: 'bg', offset: m.index })
       continue
     }
 
     // 豁免项:装饰性渐变/光晕、二维码模块、第三方品牌色 —— 都不属 WCAG 文本与控件对比度射程
     const isDecorativeSvg = /(?:stopColor|stop-color|fill|stroke)\s*[=:]\s*\{?\s*$/.test(seg)
-    const isDecorative = /pointerEvents\s*=\s*"none"/.test(line) || /pointerEvents\s*=\s*"none"/.test(String(prevLine || ''))
+    const isDecorative =
+      /pointerEvents\s*=\s*"none"/.test(line) ||
+      /pointerEvents\s*=\s*"none"/.test(String(prevLine || ''))
     const isQrModule = (() => {
       if (!fileHint || !/qr/i.test(fileHint)) return false
       const tail = seg.trimEnd()
@@ -288,10 +353,20 @@ export function extractTokenUses(line, fileHint, prevLine) {
     }
 
     let kind = 'graphic'
-    if (keyName === 'placeholderTextColor' || keyName === 'inactiveColor' || keyName === 'activeColor') kind = 'text'
+    if (
+      keyName === 'placeholderTextColor' ||
+      keyName === 'inactiveColor' ||
+      keyName === 'activeColor'
+    )
+      kind = 'text'
     else if (keyName === 'color') kind = /color\s*=?\s*\{\s*$/.test(seg) ? 'graphic' : 'text'
-    else if (keyName && /^(tintColor|iconColor|thumbColor|trackColor|inactiveTintColor)$/.test(keyName)) kind = 'graphic'
-    else if (keyName && /^(text|label|title|subtitle|placeholder|message|hint)\w*$/i.test(keyName)) kind = 'text'
+    else if (
+      keyName &&
+      /^(tintColor|iconColor|thumbColor|trackColor|inactiveTintColor)$/.test(keyName)
+    )
+      kind = 'graphic'
+    else if (keyName && /^(text|label|title|subtitle|placeholder|message|hint)\w*$/i.test(keyName))
+      kind = 'text'
     out.push({ field: path, kind, offset: m.index })
   }
   return out
@@ -314,8 +389,9 @@ export function buildReturnRoleMap(src) {
 
   // 收集本文件里声明过的函数 / 变量名(它们的返回值角色由调用点决定)
   for (const line of lines) {
-    const fn = /function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line)
-      || /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^=]*=>/.exec(line)
+    const fn =
+      /function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line) ||
+      /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^=]*=>/.exec(line)
     if (fn) declared.add(fn[1])
     // 间接赋值:`const dotColor = f(...)` —— 角色要看 dotColor 怎么用
     const alias = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*\(/.exec(line)
@@ -413,7 +489,8 @@ export function enclosingFunctionOf(src, lineIndex) {
     const line = lines[i]
     const fn = /function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line)
     if (fn) return fn[1]
-    const arrow = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/.exec(line)
+    const arrow =
+      /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/.exec(line)
     if (arrow) return arrow[1]
   }
   return null
@@ -445,16 +522,23 @@ export function judge(field, kind, light, dark, surfaces = SURFACES) {
   for (const s of surfaces) {
     const bgL = light[s]
     const bgD = dark[s]
-    if (!bgL || !bgD) { unknown += 1; continue }
+    if (!bgL || !bgD) {
+      unknown += 1
+      continue
+    }
     const cL = contrast(fgL, bgL)
     const cD = contrast(fgD, bgD)
-    if (cL === null || cD === null) { unknown += 1; continue }
+    if (cL === null || cD === null) {
+      unknown += 1
+      continue
+    }
     values[s] = { light: cL, dark: cD }
     // 该承载面分浅/深两档:两档都达标才算这个承载面通过
     if (cL >= th && cD >= th) pass += 1
     else fail += 1
   }
-  if (!pass && !fail) return { allFail: false, someFail: false, undetermined: true, values, threshold: th }
+  if (!pass && !fail)
+    return { allFail: false, someFail: false, undetermined: true, values, threshold: th }
   return {
     allFail: fail > 0 && pass === 0 && unknown === 0,
     someFail: fail > 0 && pass > 0,
@@ -492,11 +576,13 @@ function run() {
       .filter((rel) => /\.(tsx?)$/.test(rel) && !/\.test\.tsx?$/.test(rel) && !/\.d\.ts$/.test(rel))
       .map((rel) => rel.replace(/\\/g, '/'))
   } catch (e) {
-    console.error(`未判定: 枚举不到被审面 ${SCAN_DIRS.join(", ")}(${face}) —— ${e.message}`)
+    console.error(`未判定: 枚举不到被审面 ${SCAN_DIRS.join(', ')}(${face}) —— ${e.message}`)
     process.exit(2)
   }
   if (!files.length) {
-    console.error(`未判定: ${SCAN_DIRS.join(", ")}(${face}) 下枚举到 0 个源码文件(消费面消失 ⇒ 尺子成摆设)`)
+    console.error(
+      `未判定: ${SCAN_DIRS.join(', ')}(${face}) 下枚举到 0 个源码文件(消费面消失 ⇒ 尺子成摆设)`,
+    )
     process.exit(2)
   }
 
@@ -526,7 +612,8 @@ function run() {
   let pairText
   try {
     pairText = blobsAtFace(ROOT, face, [PAIRS_SRC]).get(PAIRS_SRC)?.text
-    if (pairText === null || pairText === undefined) throw new Undetermined(`${PAIRS_SRC} 不在 ${face} 面`)
+    if (pairText === null || pairText === undefined)
+      throw new Undetermined(`${PAIRS_SRC} 不在 ${face} 面`)
   } catch (e) {
     console.error(`未判定: 取不到反白配底合同 ${PAIRS_SRC}(${face}) —— ${e.message}`)
     process.exit(2)
@@ -581,15 +668,33 @@ function run() {
         const returnsIt = /\breturn\b/.test(line) || /^\s*\?/.test(line) || /^\s*:/.test(line)
         if (returnsIt && retFn && returnRoles.get(retFn) === 'bg') continue
         const declared = declaredPairOf(u.field, light, dark)
-        const rec = { file: rel, line: i + 1, field: u.field, kind: u.kind, themeBranch: themeBranchy, snippet: line.trim().slice(0, 150) }
+        const rec = {
+          file: rel,
+          line: i + 1,
+          field: u.field,
+          kind: u.kind,
+          themeBranch: themeBranchy,
+          snippet: line.trim().slice(0, 150),
+        }
         if (u.kind === 'bg' || u.kind === 'exempt' || isBackgroundFamily(u.field)) continue
         if (isInverseFamily(u.field)) {
           const pair = pairs.get(u.field)
-          if (!pair) { inverse.push(rec); continue }
-          const pj = judge(u.field, pair.kind === 'graphic' ? 'graphic' : 'text', light, dark, [pair.bg])
+          if (!pair) {
+            inverse.push(rec)
+            continue
+          }
+          const pj = judge(u.field, pair.kind === 'graphic' ? 'graphic' : 'text', light, dark, [
+            pair.bg,
+          ])
           const paired = { ...rec, pairBg: pair.bg, threshold: pj.threshold, surfaces: pj.values }
-          if (pj.undetermined) { undetermined.push({ ...paired, reason: 'inverse-pair-unparseable' }); continue }
-          if (pj.allFail) { failures.push({ ...paired, reason: 'inverse-pair-fail' }); continue }
+          if (pj.undetermined) {
+            undetermined.push({ ...paired, reason: 'inverse-pair-unparseable' })
+            continue
+          }
+          if (pj.allFail) {
+            failures.push({ ...paired, reason: 'inverse-pair-fail' })
+            continue
+          }
           inversePaired.push(paired)
           continue
         }
@@ -597,7 +702,10 @@ function run() {
         const j = declared
           ? judge(u.field, u.kind, light, dark, [declared])
           : judge(u.field, u.kind, light, dark)
-        if (j.undetermined) { undetermined.push({ ...rec, reason: 'token-or-surface-unparseable' }); continue }
+        if (j.undetermined) {
+          undetermined.push({ ...rec, reason: 'token-or-surface-unparseable' })
+          continue
+        }
         if (j.allFail) {
           const key = `${rel}:${i + 1}:${u.field}`
           if (seen.has(key)) continue
@@ -611,11 +719,15 @@ function run() {
   }
 
   if (scanned === 0) {
-    console.error(`未判定: ${SCAN_DIRS.join(", ")} 下枚举到 0 处 token 取值(尺子成摆设)`)
+    console.error(`未判定: ${SCAN_DIRS.join(', ')} 下枚举到 0 处 token 取值(尺子成摆设)`)
     process.exit(2)
   }
 
-  const tally = (arr) => arr.reduce((acc, f) => { acc[f.field] = (acc[f.field] || 0) + 1; return acc }, {})
+  const tally = (arr) =>
+    arr.reduce((acc, f) => {
+      acc[f.field] = (acc[f.field] || 0) + 1
+      return acc
+    }, {})
   const byField = tally(failures)
   const report = {
     scannedFiles: files.length,
@@ -636,11 +748,15 @@ function run() {
   console.log('')
   console.log(`① 确定缺陷(全部承载面皆不达标): ${failures.length}`)
   console.log(`② 窄位预警(部分承载面不达标,需人工确认): ${narrow.length}`)
-  console.log(`   反白族已按配合底配对: ${inversePaired.length}    未配对: ${inverse.length}    未判定: ${undetermined.length}`)
+  console.log(
+    `   反白族已按配合底配对: ${inversePaired.length}    未配对: ${inverse.length}    未判定: ${undetermined.length}`,
+  )
 
   if (failures.length) {
     console.log('\n--- ① 确定缺陷 按 token ---')
-    Object.entries(byField).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${v}`))
+    Object.entries(byField)
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${v}`))
     console.log('\n--- ① 明细 ---')
     const sorted = [...failures].sort((a, b) => {
       const wa = Math.min(...Object.values(a.surfaces).map((s) => Math.min(s.light, s.dark)))
@@ -648,23 +764,33 @@ function run() {
       return wa - wb
     })
     sorted.slice(0, verbose ? sorted.length : 40).forEach((f) => {
-      const vals = Object.entries(f.surfaces).map(([s, v]) => `${s.split('.')[1]}:L${v.light}/D${v.dark}`).join(' ')
+      const vals = Object.entries(f.surfaces)
+        .map(([s, v]) => `${s.split('.')[1]}:L${v.light}/D${v.dark}`)
+        .join(' ')
       console.log(`  ${f.file}:${f.line}  ${f.field} (${f.kind}, 阈值 ${f.threshold})`)
       console.log(`      ${vals}`)
       console.log(`      ${f.snippet}`)
     })
-    if (!verbose && failures.length > 40) console.log(`  ... 其余 ${failures.length - 40} 条加 --verbose 或看 --json`)
+    if (!verbose && failures.length > 40)
+      console.log(`  ... 其余 ${failures.length - 40} 条加 --verbose 或看 --json`)
   } else {
     console.log('\n① 无确定缺陷。')
   }
 
   if (narrow.length) {
     console.log('\n--- ② 窄位预警 按 token(前 20) ---')
-    Object.entries(tally(narrow)).sort((a, b) => b[1] - a[1]).slice(0, 20).forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${v}`))
+    Object.entries(tally(narrow))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 20)
+      .forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${v}`))
   }
 
   if (jsonOut) {
-    writeFileSync(resolve(ROOT, jsonOut), JSON.stringify({ report, failures, narrow, inverse, inversePaired, undetermined }, null, 2), 'utf8')
+    writeFileSync(
+      resolve(ROOT, jsonOut),
+      JSON.stringify({ report, failures, narrow, inverse, inversePaired, undetermined }, null, 2),
+      'utf8',
+    )
     console.log(`\nJSON: ${jsonOut}`)
   }
 
@@ -686,14 +812,28 @@ function selfTest() {
   t('white on black CTA = 21:1 (not 1.09)', contrast(toRgba('#FFFFFF'), toRgba('#000000')) === 21)
 
   // 形态识别:非 style 形态必须被扫到
-  t('icon prop color={} -> graphic',
-    extractTokenUses('  <Search color={tk.text.tertiary} />').some((u) => u.field === 'text.tertiary' && u.kind === 'graphic'))
-  t('placeholderTextColor -> text',
-    extractTokenUses('  placeholderTextColor={tk.text.tertiary}').some((u) => u.field === 'text.tertiary' && u.kind === 'text'))
-  t('style color: -> text',
-    extractTokenUses('  color: tk.text.tertiary,').some((u) => u.field === 'text.tertiary' && u.kind === 'text'))
-  t('bg: arrow still captured',
-    extractTokenUses('    bg: (tk) => tk.warning.light,').some((u) => u.field === 'warning.light'))
+  t(
+    'icon prop color={} -> graphic',
+    extractTokenUses('  <Search color={tk.text.tertiary} />').some(
+      (u) => u.field === 'text.tertiary' && u.kind === 'graphic',
+    ),
+  )
+  t(
+    'placeholderTextColor -> text',
+    extractTokenUses('  placeholderTextColor={tk.text.tertiary}').some(
+      (u) => u.field === 'text.tertiary' && u.kind === 'text',
+    ),
+  )
+  t(
+    'style color: -> text',
+    extractTokenUses('  color: tk.text.tertiary,').some(
+      (u) => u.field === 'text.tertiary' && u.kind === 'text',
+    ),
+  )
+  t(
+    'bg: arrow still captured',
+    extractTokenUses('    bg: (tk) => tk.warning.light,').some((u) => u.field === 'warning.light'),
+  )
 
   // 语义分族
   t('warning.amberLight is background family', isBackgroundFamily('warning.amberLight'))
@@ -704,7 +844,10 @@ function selfTest() {
 
   const realTs = readFileSync(resolve(ROOT, TOKENS_SRC), 'utf8')
   const real = parseRnTokenTables(realTs)
-  const R = { light: Object.fromEntries(Object.entries(real.light).map(([k, v]) => [k, toRgba(v)])), dark: Object.fromEntries(Object.entries(real.dark).map(([k, v]) => [k, toRgba(v)])) }
+  const R = {
+    light: Object.fromEntries(Object.entries(real.light).map(([k, v]) => [k, toRgba(v)])),
+    dark: Object.fromEntries(Object.entries(real.dark).map(([k, v]) => [k, toRgba(v)])),
+  }
   t('parses real rn-tokens.ts (light non-empty)', Object.keys(real.light).length > 40)
   t('does not mistake type declaration for value', real.light['surface.bg'] === '#F5F5F5')
 
@@ -712,7 +855,10 @@ function selfTest() {
   const jt = judge('text.tertiary', 'graphic', R.light, R.dark)
   t('tertiary fails on ALL surfaces (confirmed defect)', jt.allFail === true)
   const js = judge('text.secondary', 'text', R.light, R.dark)
-  t('secondary passes on ALL surfaces (not a defect)', js.allFail === false && js.someFail === false)
+  t(
+    'secondary passes on ALL surfaces (not a defect)',
+    js.allFail === false && js.someFail === false,
+  )
   const jg = judge('vip.gold', 'graphic', R.light, R.dark)
   t('vip.gold fails all light surfaces (real 1.29 defect)', jg.allFail === true)
 

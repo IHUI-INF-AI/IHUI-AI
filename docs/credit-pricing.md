@@ -4,19 +4,19 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
-# 模型积分计价方案（2026-11-26 全收费·成本加成版）
+# 模型智汇值计价方案（2026-12-21 WorkBuddy 倍率版）
 
-> 本文只写**线上真实生效**的口径。产品原则：**不提供免费模型，所有 AI/媒体调用都必须收费；未定价的模型一律不卖（fail-closed）**。
+> 本文只写**线上真实生效**的口径。产品原则：**不提供免费模型，所有 AI/媒体调用都必须收费；未定价的模型一律不卖（fail-closed）**。当前用户侧扣费分三种：普通 LLM 按模型倍率（WorkBuddy 口径）；TTS / `:batch` 等输出远贵于输入的模型按输入、输出分项费率；图片/视频/语音等媒体按 `ai_pricing` 单位价。
 
 ## 一、三条单位
 
 | 单位 | 含义 | 用在哪 |
 | --- | --- | --- |
-| **积分** | 1 积分 = 1 分钱（¥0.01） | 用户侧扣费、流水、余额展示 |
+| **智汇值** | 1 智汇值 = 1 分钱（¥0.01），1 元 = 100 智汇值 | 用户侧扣费、流水、余额展示（代码与接口字段沿用 points / 积分命名） |
 | **分** | 人民币分 | 钱包充值/提现/兑换、平台成本账 |
 | **token** | LLM 输入 + 输出 token | LLM 按 token 计费 |
 
-积分与人民币固定 1:1，不存在“倍率乘总 token”的旧换算。
+智汇值与人民币固定换算：**1 元 = 100 智汇值**（即 1 智汇值 = 1 分钱）。扣费为整数，不足 1 智汇值向上取整。
 
 ---
 
@@ -24,27 +24,36 @@
 
 ### 2.1 公式
 
-\[
-\text{扣分} = \left\lceil \frac{\text{prompt\_tokens}}{1000} \times \text{input\_points\_per\_1k} + \frac{\text{completion\_tokens}}{1000} \times \text{output\_points\_per\_1k} \right\rceil
-\]
-
-- 输入、输出**分开计价**，输出贵不会被输入价稀释。
-- 费率来自**采购成本**，不是 `ai_pricing.input_token_price`（那是对客零售价）：
+**普通模型（WorkBuddy 倍率口径）**：
 
 \[
-\text{input\_points\_per\_1k} = \max(0.1,\ \text{cost\_input\_price\_per\_1k} \times 3)
+\text{智汇值} = \left\lceil \frac{\text{prompt\_tokens} + \text{completion\_tokens}}{1000} \times \text{points\_multiplier} \right\rceil
+\]
+
+- `points_multiplier` 来自后台模型配置 `ai_model_config_models.points_multiplier`，是活跃计费字段，也是模型选择器展示的唯一来源（展示与扣费同源）。`1x` = 1 智汇值 / 千 token = 10 元 / 百万 token。
+- 有 token 且倍率 > 0 时最低扣 1 智汇值；`0` 为后台显式设置的免费档。
+- **同模型跨通道统一倍率**：`points-multiplier.ts` 按模型 id、去前缀裸名与展示名把同一逻辑模型并组；组内存在 WorkBuddy 行时以它的倍率为统一基准，其余通道共用同一基准值。
+
+**输出远贵于输入的专用模型（输入/输出分项计费）**：
+
+命中 TTS（模型名含 `tts` 段）或 `:batch` 后缀时，改用 `ai_pricing` 零售价与采购成本 ×3 的高值作为分项费率：
+
+\[
+\text{智汇值} = \max\left(1,\ \left\lceil \frac{\text{prompt\_tokens}}{1000} \times \text{input\_points\_per\_1k} + \frac{\text{completion\_tokens}}{1000} \times \text{output\_points\_per\_1k} \right\rceil\right)
+\]
+
+\[
+\text{input\_points\_per\_1k} = \max(0.1,\ \text{cost\_input\_price\_per\_1k} \times 3,\ \text{ai\_pricing.input\_token\_price})
 \]
 \[
-\text{output\_points\_per\_1k} = \max(0.1,\ \text{cost\_output\_price\_per\_1k} \times 3)
+\text{output\_points\_per\_1k} = \max(0.1,\ \text{cost\_output\_price\_per\_1k} \times 3,\ \text{ai\_pricing.output\_token\_price})
 \]
 
 - 成本取 `ai_model_config_models.cost_input_price_per_1k` / `cost_output_price_per_1k`；同一 model_id 多渠道时取**最高成本**，避免低价渠道把用户价压穿。
-- `3×` 是最低毛利线；`0.1 积分/千 token`（¥1/百万 token）是收费地板，成本为 0 的模型也不能免费。
-- 成本列为 `NULL`（未知）的模型：**预检直接 503，不卖**，直到管理员补齐成本价。
-- 有 token 至少扣 1 积分；零 token 才返回 0。
-- `points_multiplier` 已退出计费链路，仅作为历史字段保留；迁移已把所有 `<=0` 的倍率清零/回填。
-
-实现：`apps/api/src/services/llm-points-pricing.ts` 负责成本→费率，`ai-points-billing.ts` 负责换算、冻结、结算；`proxy-llm.ts`、`/ai/llm/chat`、对话压缩、WS capability/provider、AI 回调 worker、Crew 子 LLM、股票分析、生涯建议、Agent workflow、移动端 Agent 聊天与流式聊天共用同一份。
+- 分项费率命中失败时回落到普通模型的平铺倍率，不白送。
+- 成本列为 `NULL` 且无零售价的模型：不卖，直到管理员补齐成本价。
+- 零 token 返回 0。
+- `llm-points-pricing.ts` 负责分项费率（同时用于平台成本估算）；`ai-points-billing.ts` 负责换算、冻结、结算；`proxy-llm.ts`、`/ai/llm/chat`、对话压缩、WS capability/provider、AI 回调 worker、Crew 子 LLM、股票分析、生涯建议、Agent workflow、移动端 Agent 聊天与流式聊天共用同一份。
 
 ### 2.2 预检与冻结
 
@@ -55,7 +64,7 @@
 - 冻结时把当次费率写入 `point_holds.pricing_snapshot`（输入/输出积分每千 token、`pricing_model_id`、冻结时间）；结算优先按快照算，管理员在 15 分钟窗口内调价不会改变在途请求的扣费。
 - 运维观测：`GET /admin/ai-pricing/point-holds` 返回当前 held 笔数/积分、最老冻结时长、过期未回收、近 24h 结算/释放/过期、按 source 分布、`reserved_points` 与 held 汇总的账面偏差；`POST /admin/ai-pricing/point-holds/cleanup` 可手动触发同一套回收逻辑。
 - 预检结果：
-  - 无成本价 → `503 MODEL_PRICING_MISSING`，不发起上游；
+  - TTS/`:batch` 分项模型既无可用成本/零售费率又无倍率兜底 → `503 MODEL_PRICING_MISSING`，不发起上游；
   - 定价异常 → `503 MODEL_PRICING_INVALID`；
   - 余额不足 → `402 INSUFFICIENT_POINTS`，带 `required / balance / maxCompletionTokens / 费率`；
   - 同一 `referenceId` 已结算 → `409 DUPLICATE_REQUEST`；正在跑 → `409 REQUEST_IN_PROGRESS`。
@@ -99,7 +108,8 @@
 - `per_video` → `per_unit_price` 为 **分/次或分/秒**，由 `video_unit` 决定；
 - `per_call` → 覆盖语音、声纹、视频合成；
 - `cost_unit_price` 是平台上游成本（分/单位），只用于成本账，不参与用户扣分；
-- 1 积分 = 1 分钱，`per_unit_price` 1:1 转积分，不再乘模型倍率。
+- 1 智汇值 = 1 分钱，`per_unit_price` 1:1 转智汇值（底层字段仍沿用 points/积分命名），不再乘模型倍率。
+- 模型选择器展示真实单位价（如「43.2 智汇值/张」）：`chat-model-catalog.ts` 从 `ai_pricing` 读取生效的图片/视频/按次单位价下发给前端 (`billing_mode` / `per_unit_price` / `video_unit`)，前端 `ModelTierTags` 优先显示单位价，缺失时才回落倍率；平台图片模型不再出现「假 1x」。
 
 **没有兜底价**：无匹配定价行、`billing_mode` 不匹配、单价 `<=0` 一律返回 `null`，预检 `503 MEDIA_PRICING_MISSING`，不发起上游。旧文档里的 20/20/2/2/30 兜底价和“免费模型 0 积分”已全部删除。
 
@@ -221,7 +231,9 @@
 
 ## 六、管理端与排查
 
-- 模型倍率字段已不参与计费；新模型上线只需补 `cost_input_price_per_1k` / `cost_output_price_per_1k`。
+- 普通模型倍率以 `ai_model_config_models.points_multiplier` 为准（后台模型列表可改，展示与扣费同源）；同模型跨通道统一倍率由 `points-multiplier.ts` 处理；`1.00x` 为标准价，`1 元 = 100 智汇值`。
+- TTS / `:batch` 模型按输入输出分项费率（`ai_pricing` 零售价与 `cost_*_price_per_1k × 3` 取高）；新增这类模型至少要补成本价或零售价。
+- 图片/视频/语音媒体按 `ai_pricing` 的 `billing_mode + per_unit_price` 扣费，模型列表显示真实单位价，不叠加 `points_multiplier`。
 - 积分流水：`/admin/points/records`。
 - LLM 调用日志：`/admin/llm/call-logs`。
 - 媒体定价：`ai_pricing` 表；新模型必须先补 `billing_mode + per_unit_price (+ cost_unit_price)`，否则 503。
@@ -244,4 +256,6 @@
 | 2026-11-26 | 清理与准入：删除 32 个缺价聊天候选；数据库触发器拒绝未定价登记行入库；上架 7 个已补价模型；公开面零成本/缺成本行全部下架（本机 41 行） |
 | 2026-11-26 | 生产落地：`ai_pricing` 零售价修正、动态成本/媒体例外、补齐 `DeepSeek-V4-Pro-Official`；生产库已应用 478-484，32 个模型清零、7 个全部公开、触发器生效 |
 | 2026-12-03 | 号池聊天接入平台积分：本人号池 0 积分，运营池/共享号按平台同一套成本定价结算；续接/续答使用独立计费引用，避免同 messageId 重复结算 409；无容量统一 HTTP 503 `POOL_NO_CAPACITY` |
+| 2026-12-21 | 恢复 WorkBuddy 风格倍率计费：普通 LLM 按 `ceil((prompt+completion)/1000 × points_multiplier)`；智汇值统一为 1 元 = 100 智汇值（1 智汇值 = 1 分钱）；同模型跨平台/个人号池统一倍率（WorkBuddy 行为基准） |
+| 2026-12-21 | 输出远贵于输入的 TTS 与 `:batch` 模型改为输入/输出分项费率（`ai_pricing` 与成本×3 取高），普通模型仍沿用倍率；图片等媒体模型在选择器展示真实单位价（如 43.2 智汇值/张），不再显示假 1x；平台渠道目标模型倍率写入 `platform-points-multiplier-seed.ts` 固化 |
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

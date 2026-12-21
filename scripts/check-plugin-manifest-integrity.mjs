@@ -82,6 +82,7 @@ import {
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { looseFlagValue } from './lib/flag-value.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 // 比对判据复用装机资产门(§0.6 单一真相源):missing / unlisted / mismatch 三分类的尺子住在那里,
@@ -1153,12 +1154,7 @@ export function main(argv = process.argv.slice(2)) {
     return EXIT.UNDETERMINED
   }
 
-  const flagValue = (name) => {
-    const eq = argv.find((a) => a.startsWith(`--${name}=`))
-    if (eq) return eq.slice(name.length + 3)
-    const i = argv.indexOf(`--${name}`)
-    return i >= 0 ? argv[i + 1] : undefined
-  }
+  const flagValue = (name) => looseFlagValue(argv, name)
 
   const undetermined = (line) => {
     console.log(`${PREFIX} ${line}`)

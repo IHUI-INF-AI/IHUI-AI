@@ -90,7 +90,10 @@ export function maskText(src, { blankStrings = true } = {}) {
     // 下一行首词,如 `raw\nreturn` ⇒ `rawreturn`),不能当"上一个词";否则 `return /re/`
     // 在跨行处被判成除法,正则体里的引号又开出一个假字符串 ⇒ 整份文件词法残留(门 243
     // 在 skill-*-csv.ts 上实测两枚)。这里只修"取词"这一个点,不动分词状态机语义。
-    const beforeWord = (src.slice(Math.max(0, i - 24), i).trimEnd().match(/[\w$]+$/) || [''])[0]
+    const beforeWord = (src
+      .slice(Math.max(0, i - 24), i)
+      .trimEnd()
+      .match(/[\w$]+$/) || [''])[0]
     if (c === '/' && regexMayStartHere(lastSig, beforeWord)) {
       const end = scanRegexLiteral(src, i)
       if (end > 0) {
@@ -246,7 +249,7 @@ export function scanRegexLiteral(src, i) {
 
 /* ------------------------------- 结构扫描 ------------------------------- */
 
-function closePair(src, openIdx, o, c) {
+export function closePair(src, openIdx, o, c) {
   let depth = 0
   for (let i = openIdx; i < src.length; i++) {
     if (src[i] === o) depth++
@@ -457,7 +460,8 @@ export function resolveConfirmed(code, span, name, depth, scope = null) {
     if (DB_CONFIRMED_RE.test(rhs.text)) return true
     if (depth >= 2) continue
     for (const mm of rhs.text.matchAll(/[A-Za-z_$][\w$]*/g)) {
-      if (!NOT_IDENT.has(mm[0]) && resolveConfirmed(code, span, mm[0], depth + 1, scope)) return true
+      if (!NOT_IDENT.has(mm[0]) && resolveConfirmed(code, span, mm[0], depth + 1, scope))
+        return true
     }
   }
   return false

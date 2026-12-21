@@ -16,6 +16,7 @@ import { seedCourses } from './courses-seed.js'
 import { seedAiCostRecords } from './ai-cost-records-seed.js'
 import { seedRelayPricing } from './relay-pricing-seed.js'
 import { seedMediaCostPricing } from './media-cost-pricing-seed.js'
+import { seedPlatformPointsMultiplier } from './platform-points-multiplier-seed.js'
 import { seedLegacyVideos } from './legacy-videos.js'
 import { seedTools } from './tools-seed.js'
 
@@ -140,6 +141,12 @@ const STEPS: SeedStep[] = [
     name: '媒体上游成本价',
     description: '24 条媒体定价行的 cost_unit_price 回填(官方价目折算;幂等 UPDATE)',
     fn: seedMediaCostPricing,
+  },
+  {
+    index: 17,
+    name: '平台模型智汇值倍率基线',
+    description: '24 条平台渠道目标模型倍率固化(TTS/:batch/免费档/按张媒体;幂等 UPDATE)',
+    fn: seedPlatformPointsMultiplier,
   },
 ]
 

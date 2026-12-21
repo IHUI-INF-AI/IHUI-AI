@@ -29,7 +29,15 @@
  * 前提:远端 origin 健康(本脚本依赖远端恢复;工作区文件始终保留,不会丢失)。
  */
 import { execSync } from 'node:child_process'
-import { cpSync, existsSync, readFileSync, rmSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  mkdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gitdirArchivePath } from './lib/gitdir.mjs'
@@ -37,6 +45,7 @@ import { gitdirArchivePath } from './lib/gitdir.mjs'
 // 可能仍钉在 C 盘(§26 实测:盘根 `C:\c` 就是这样套出 515MB 的 origin 克隆)。
 // scratch 根与真 gitdir 同盘、在仓库树外,且带 IHUI_SCRATCH_DIR 逃生舱。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { runTrimmedCommand as run } from './lib/exec-utils.mjs'
 
 /**
  * 外部 gitdir 的真值由仓库根推导,不得硬编码盘符:
@@ -45,17 +54,6 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
  */
 function externalGitDir(root) {
   return join(root, '..', `${basename(root)}-git-repo`)
-}
-
-function run(cmd, allowFail = false) {
-  try {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    // 返回值被消费(.trim() 后 return)⇒ stdout 仍须 pipe,只把 stdin 切掉
-    return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim()
-  } catch (e) {
-    if (allowFail) return null
-    throw e
-  }
 }
 
 const CHECK_ONLY = process.argv.includes('--check')
@@ -334,13 +332,14 @@ function main() {
         // 宿主清空的空壳目录。照它走会让 clone 落回工作区内的 .git(正是 §5b 要防的
         // "把实体拉回工作区→被 safe-delete 整体删掉"),并再次产出同一个坏指针。
         const selfRef = join(repoRoot, '.git').toLowerCase() === join(cand).toLowerCase()
-        const looksLikeGitDir =
-          existsSync(join(cand, 'HEAD')) || existsSync(join(cand, 'objects'))
+        const looksLikeGitDir = existsSync(join(cand, 'HEAD')) || existsSync(join(cand, 'objects'))
         if (!selfRef && looksLikeGitDir) {
           targetGitDir = cand
           isSeparate = true
         } else {
-          console.error(`⚠️  .git 指针不可信(自指=${selfRef} 像 gitdir=${looksLikeGitDir}): ${cand}`)
+          console.error(
+            `⚠️  .git 指针不可信(自指=${selfRef} 像 gitdir=${looksLikeGitDir}): ${cand}`,
+          )
           console.error(`   回退外部 gitdir 布局,不再照指针走`)
           targetGitDir = externalGitDir(repoRoot)
           isSeparate = true
@@ -423,7 +422,10 @@ function main() {
 
   // 2. 把克隆出的 .git 落到真 gitdir;工作区 .git 指针形态保持不变
   console.log('   ② 落盘到真 gitdir(工作区 .git 指针不变)')
-  execSync(`mv "${join(cloneDir, '.git')}" "${targetGitDir}"`, { stdio: 'ignore', windowsHide: true })
+  execSync(`mv "${join(cloneDir, '.git')}" "${targetGitDir}"`, {
+    stdio: 'ignore',
+    windowsHide: true,
+  })
   if (isSeparate) {
     // 确保工作区 .git 仍是指针文件(指向外部 gitdir),而非 544MB 目录
     writeFileSync(dotGit, `gitdir: ${targetGitDir}\n`)

@@ -520,13 +520,13 @@ export function UserCard() {
 
 ## 14. 官网营销页视觉语言(强制,2026-12-21 李总定规)
 
-适用范围:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**` 全部 `.ts/.tsx/.js/.jsx/.css/.scss`。
+适用范围:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`、`apps/web/app/en/**`、`apps/web/app/(main)/en/**` 与企业官网落地页 `apps/web/app/(main)/enterprise/**` 全部 `.ts/.tsx/.js/.jsx/.css/.scss`。
 
 - **只用语义令牌与品牌黑白语言**:`bg-card`、`text-foreground`、`text-muted-foreground`、`bg-secondary`、`bg-muted`、`border-line-*`、`bg-primary`/`text-primary-foreground`、语义状态色;允许中性/语义渐变(如 `from-card/70 via-transparent to-transparent`)与中性灰阶点阵/蒙版(`#000`/`#fff` 或 `var(--color-line-*)`)。
 - **禁止自创彩色视觉**:① Tailwind 名色调色板(violet/indigo/fuchsia/emerald/blue/amber 等 `50/x00/950` 或无档位,含 `/opacity`、侧边变体与状态/暗色变体);② 任意色值类(`bg-[#7c3aed]`、`from-[rgb(...)]`、`bg-[linear-gradient(...)]`、`bg-[purple]`、彩色 `shadow-[...]`);③ 硬编码颜色(CSS/TSX/SVG 里的非中性 `#hex`、`rgb()/hsl()/oklch()`、CSS 颜色名、彩色内联渐变);④ `blur-2xl/3xl/4xl`、大尺寸 `blur-[≥24px]`、CSS `filter: blur(≥24px)` 极光光晕;⑤ 渐变文字(`bg-clip-text` + `text-transparent`)。中性灰阶 `#000/#fff` 蒙版/阴影、`var(--color-*)` 与语义令牌放行。
 - **高级感来自版式、间距、层次与黑白对比**,不是加色、发光或渐变;卡片/标签沿用 `Card`、`rounded-*` 规范档位与既有 hover 反黑模式。
 - **流程**:"继续优化美化"不等于自由创作授权;视觉风格方向改变前必须先向李总说明方案并获明确同意,改完用真实页面截图请李总确认。既有历史彩色装饰不顺手重写,存量只减不增。
-- **守门(四道独立通道,无放行开关)**:`scripts/check-marketing-visual-language.mjs --staged` 已接入 `scripts/lib/pre-commit-hook.js` 与 `scripts/land-file.mjs`(`--no-guard` 也绕不过);`scripts/object-space-land.mjs` 在造树阶段直调 `--rev --base --only --root`;推送中继 `scripts/lib/push-gate-check.mjs` 在服务端 pre-receive 按 `oldrev..newrev` 复核,`--no-verify` 跳不过。HEAD 全量基线 `scripts/data/marketing-visual-language-baseline.json`,存量下降后跑 `node scripts/check-marketing-visual-language.mjs --update-baseline` 缩表。规则变更须李总书面确认后,同步改脚本与本文档。
+- **守门(四道独立通道,无放行开关)**:`scripts/check-marketing-visual-language.mjs --staged` 已接入 `scripts/lib/pre-commit-hook.js` 与 `scripts/land-file.mjs`(`--no-guard` 也绕不过);`scripts/object-space-land.mjs` 在造树阶段直调 `--rev --base --only --root`;推送中继 `scripts/lib/push-gate-check.mjs` 在服务端 pre-receive 按 `oldrev..newrev` 复核,`--no-verify` 跳不过;全局 `pushInsteadOf` 同时覆盖 https/http/SSH 地址,直连远端 URL 也会被改写进中继。HEAD 全量基线 `scripts/data/marketing-visual-language-baseline.json`,存量下降后跑 `node scripts/check-marketing-visual-language.mjs --update-baseline` 缩表。规则变更须李总书面确认后,同步改脚本与本文档。
 
 ---
 

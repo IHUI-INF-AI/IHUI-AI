@@ -60,6 +60,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 import { catBatch, listFaceFiles, readWorktreeFile } from './lib/face-reader.mjs'
+import { countDivergingLines } from './lib/mirror-divergence.mjs'
 import { shellExportShapeOf } from './lib/rn-shell-refs.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { walkClosure, aliasKeysOf, uncoveredNativePackages } from './lib/rn-shell-closure.mjs'
@@ -618,7 +619,9 @@ export function rendersSharedIn(text, symbol) {
   // 2026-11-14:消费方已全面迁到深子路径导入(`@ihui/rn-app/features/x/X`),桶导入 `@ihui/rn-app`
   // 与深子路径导入都要认,否则共享屏的真实承载体被漏判(门302 aligned 虚降)。锚仍要求
   // `@ihui/rn-app` 后紧跟引号或 `/`(深子路径),不误吞 `@ihui/rn-app-xxx` 之类无关包。
-  for (const m of src.matchAll(/(?:^|\n)\s*import\s*\{([^}]*)\}\s*from\s*['"]@ihui\/rn-app(?:\/[^'"]*)?['"]/g)) {
+  for (const m of src.matchAll(
+    /(?:^|\n)\s*import\s*\{([^}]*)\}\s*from\s*['"]@ihui\/rn-app(?:\/[^'"]*)?['"]/g,
+  )) {
     for (const piece of m[1].split(',')) {
       const p = piece.trim().replace(/^type\s+/, '')
       if (!p) continue
@@ -678,7 +681,11 @@ export function buildShellPage({
   // (如 AssistantScreen 壳实际渲染 chat-room/ChatRoomScreen),按「同名壳=渲染同名共享屏」
   // 假设写出的「渲染 = spec」标记就是假声明(R1 凭据),镜像页上线而真相错位。此处现读壳的
   // import 面,共享屏名不在其中 ⇒ 打点警告(不阻断:壳可能经再导出二跳承载,由人工轮裁决)。
-  const sharedName = spec.split('/').pop()?.replace(/\.tsx$/, '') ?? ''
+  const sharedName =
+    spec
+      .split('/')
+      .pop()
+      ?.replace(/\.tsx$/, '') ?? ''
   const importsShared =
     sharedName.length > 0 &&
     new RegExp(`import\\s+[^;]*\\b${sharedName}\\b[^;]*from\\s+['"][^'"]+['"]`).test(shellText)
@@ -698,7 +705,9 @@ export function buildShellPage({
   // 收藏字段口径(2026-11-01 补):favorites 壳承载页虽不写正文,但数据经 RN 壳透传
   // resourceType / resourceId(取消收藏与跳详情靠它);契约见 packages/api-client/tests/favorites-field-contract.test.ts。
   if (shellSymbol === 'FavoriteScreen') {
-    L.push(' *   收藏字段口径:经本壳透传 resourceType / resourceId(取消收藏与跳详情靠它;契约见 packages/api-client/tests/favorites-field-contract.test.ts)。')
+    L.push(
+      ' *   收藏字段口径:经本壳透传 resourceType / resourceId(取消收藏与跳详情靠它;契约见 packages/api-client/tests/favorites-field-contract.test.ts)。',
+    )
   }
   L.push(' */')
   const rootSymbol = customNav ? 'RnShellPage' : 'ThemeRoot'
@@ -807,7 +816,9 @@ export function buildPage({ spec, fnName, titleKey, subtitleKey, pairs, singles 
   L.push(
     '// 本稿先钉死「镜像声明 + 路由在册 + 词包同键」的声明链;**本头注不声明任何待办**:这一页的功能对齐',
   )
-  L.push('// 状态由判定台账的 evidence 分桶单源给出(report-rn-miniapp-gaps.mjs 文末),不在这里各写一份。')
+  L.push(
+    '// 状态由判定台账的 evidence 分桶单源给出(report-rn-miniapp-gaps.mjs 文末),不在这里各写一份。',
+  )
   // 键表必须显式给元素类型:`[] as const` 推成 readonly [],解构元素为 never ⇒ TS2488。
   if (pairs.length === 0) L.push('const PAIR_KEYS: readonly (readonly [string, string])[] = []')
   else {
@@ -905,9 +916,7 @@ function faceReadMap(rootDir, rels) {
 
 /** 工作树副本相对 HEAD blob 是否有"他席在飞"的行(非空行且不在 HEAD 行集)。 */
 export function workDiverges(headText, workText) {
-  if (workText === null) return 0
-  const headLines = new Set((headText || '').split('\n'))
-  return workText.split('\n').filter((l) => l.trim() !== '' && !headLines.has(l)).length
+  return countDivergingLines(headText, workText)
 }
 
 function listMiniappPages(rootDir) {

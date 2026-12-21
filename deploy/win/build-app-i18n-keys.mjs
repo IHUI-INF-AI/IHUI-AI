@@ -9,6 +9,7 @@
 // 生成本页白名单，边缘据此裁剪 initialMessages；未列入的命名空间若后续交互取到，
 // 客户端 /i18n-messages?ns= 缺词定向补丁仍会自愈。
 // 用法：node deploy/win/build-app-i18n-keys.mjs
+import { tryResolveSource as tryResolve } from './lib/i18n-source-resolve.mjs'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -87,27 +88,26 @@ const ROUTES = [
 ]
 // 第五轮：把站点其余 327 条可直出页一并纳入（清单与单包构建器共用同一份文件）。
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
-const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE) ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8')) : []
+const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE)
+  ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8'))
+  : []
 // 第八轮：动态详情模板（源目录带 [id]/[slug]）的白名单同样按模板键生成，边缘命中正则后按模板键取词库。
 const PATTERN_ROUTE_FILE = join(HERE, 'edge-bundle-pattern-routes.json')
 const PATTERN_KEYS = existsSync(PATTERN_ROUTE_FILE)
-  ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8')).map((p) => p && p.key).filter((k) => typeof k === 'string')
+  ? JSON.parse(readFileSync(PATTERN_ROUTE_FILE, 'utf8'))
+      .map((p) => p && p.key)
+      .filter((k) => typeof k === 'string')
   : []
 const ALL_ROUTES = Array.from(new Set([...ROUTES, ...EXTRA_ROUTES, ...PATTERN_KEYS]))
 // 全局壳/AI 侧栏/模型选择器/用户菜单常驻组件会取词的小命名空间，统一保留避免首屏缺词。
 const GLOBAL_APP_NS = ['ai', 'models', 'user', 'llmSettings']
 
-const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
+const NS_RE =
+  /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
 const QUALIFIED_KEY_RE = /\bt\(\s*['"]([A-Za-z0-9_-]+)\./g
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
 const DYN_RE = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 
-function tryResolve(base) {
-  for (const cand of [base, `${base}.tsx`, `${base}.ts`, join(base, 'index.tsx'), join(base, 'index.ts')]) {
-    if (existsSync(cand) && statSync(cand).isFile()) return cand
-  }
-  return null
-}
 const resolveCache = new Map()
 function resolveImport(spec, fromFile) {
   const cacheKey = fromFile + '\0' + spec
@@ -200,7 +200,9 @@ indexAppDir(APP_DIR, [])
 // 不再把 (main)/layout 深 12 层闭包 + 公开营销页壳（publicShell）全量灌进每个应用页 ——
 // 旧口径 /chat 放行 285 个命名空间（合并词典约 558KB），改写后只剩约 105 个（约 404KB）。
 // 动态路由模板键（/news/[id]）按通配键（/news/*）查映射。
-const routeNsMap = JSON.parse(readFileSync(join(REPO, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'))
+const routeNsMap = JSON.parse(
+  readFileSync(join(REPO, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+)
 const shellNs = JSON.parse(readFileSync(join(REPO, 'apps/web/src/i18n/shell-ns.json'), 'utf8'))
 const layout = join(APP_DIR, '(main)/layout.tsx')
 const rootLayout = join(APP_DIR, 'layout.tsx')
@@ -216,7 +218,9 @@ for (const route of ALL_ROUTES) {
   // 映射缺失时的兜底（旧口径闭包）：正常两份扫描产物应覆盖全部路由，缺失会点名告警
   const dir = routeDirIndex.get(route)
   const candidates = dir
-    ? ['page.tsx', 'layout.tsx', 'loading.tsx', 'error.tsx'].map((f) => join(dir, f)).filter(existsSync)
+    ? ['page.tsx', 'layout.tsx', 'loading.tsx', 'error.tsx']
+        .map((f) => join(dir, f))
+        .filter(existsSync)
     : []
   const namespaces = collectNamespaces([layout, rootLayout, ...candidates], 12)
   routes[route] = [...new Set([...shellNs, ...GLOBAL_APP_NS, ...namespaces])].sort()
@@ -228,5 +232,7 @@ const json = JSON.stringify({ version: 1, builtAt: new Date().toISOString(), rou
 writeFileSync(OUT, json)
 const routeKeys = Object.keys(routes)
 const avgNs = (routeKeys.reduce((a, k) => a + routes[k].length, 0) / routeKeys.length).toFixed(1)
-console.log(`app-keys.json ${json.length} bytes, routes ${routeKeys.length}, avg ns ${avgNs}, fallback ${fallbackRoutes}`)
+console.log(
+  `app-keys.json ${json.length} bytes, routes ${routeKeys.length}, avg ns ${avgNs}, fallback ${fallbackRoutes}`,
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

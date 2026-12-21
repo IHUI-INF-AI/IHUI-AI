@@ -56,18 +56,14 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { looseFlagValue } from './lib/flag-value.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 
 // ═══════════════════════════════════ CLI ═══════════════════════════════════
 const argv = process.argv.slice(2)
-function flagOf(name) {
-  const eq = argv.find((a) => a.startsWith(`--${name}=`))
-  if (eq) return eq.slice(name.length + 3)
-  const i = argv.indexOf(`--${name}`)
-  return i >= 0 ? argv[i + 1] : undefined
-}
+const flagOf = (name) => looseFlagValue(argv, name)
 function envOr(names, fallback = '') {
   for (const n of names) if (process.env[n]) return process.env[n]
   return fallback
@@ -218,7 +214,7 @@ function evalRealJudges() {
     windowsHide: true,
     maxBuffer: 16 << 20,
     timeout: 60_000,
-    stdio: ['ignore', 'pipe', 'pipe']
+    stdio: ['ignore', 'pipe', 'pipe'],
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
   })
   const line = (r.stdout || '').trim().split('\n').filter(Boolean).pop()
@@ -742,8 +738,15 @@ async function runOfflineChecks() {
   const guard = spawnSync(
     process.execPath,
     [resolve(ROOT, 'scripts/check-capability-catalog.mjs'), '--json'],
-// 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    { cwd: ROOT, encoding: 'utf8', windowsHide: true, maxBuffer: 32 << 20, timeout: 300_000, stdio: ['ignore', 'pipe', 'pipe'] },
+    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+      maxBuffer: 32 << 20,
+      timeout: 300_000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
   )
   let guardReport = null
   try {
@@ -789,8 +792,14 @@ async function runOfflineChecks() {
   const selfTest = spawnSync(
     process.execPath,
     [resolve(ROOT, 'scripts/check-capability-catalog.mjs'), '--self-test'],
-// 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120_000, stdio: ['ignore', 'pipe', 'pipe'] },
+    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 120_000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
   )
   add(
     G,

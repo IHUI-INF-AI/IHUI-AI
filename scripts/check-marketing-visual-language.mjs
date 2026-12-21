@@ -11,7 +11,7 @@
  * 旧守门只管圆角/描边/令牌同步与 .css 文件验证,TSX 里的 Tailwind 彩色渐变类无人拦;
  * land-file 又绕过 git 钩子,且 --no-guard 能跳过它仅有的两道检查 —— 等于全程裸奔。
  *
- * 规则(适用范围:官网营销页 `apps/web/src/components/marketing/**` 与 `apps/web/app/(marketing)/**`):
+ * 规则(适用范围:官网营销页 `apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`、英文官网 `apps/web/app/en/**` 与 `apps/web/app/(main)/en/**`、企业官网落地页 `apps/web/app/(main)/enterprise/**`):
  *   1. 新增/改动的代码行不得使用品牌外 Tailwind 调色板(violet/indigo/fuchsia/blue/emerald/amber…,
  *      含 border-t-/ring-offset-/divide-y- 等侧边变体与 hover:/dark:/max-lg: 等变体)。
  *   2. 不得写任意色值类(bg-[#xxx] / from-[rgb(...)] / bg-[linear-gradient(...)] / bg-[purple] /
@@ -52,8 +52,8 @@ import { fileURLToPath } from 'node:url'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let ROOT = DEFAULT_ROOT
-const SCOPE_PREFIXES = ['apps/web/src/components/marketing/', 'apps/web/app/(marketing)/']
-const SCOPE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.json', '.svg']
+const SCOPE_PREFIXES = ['apps/web/src/components/marketing/', 'apps/web/app/(marketing)/', 'apps/web/app/en/', 'apps/web/app/(main)/en/', 'apps/web/app/(main)/enterprise/']
+const SCOPE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.mdx', '.json', '.svg']
 const BASELINE_REL = 'scripts/data/marketing-visual-language-baseline.json'
 const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -81,7 +81,8 @@ const NAMED_COLOR_DECL_RE = new RegExp(
   'i',
 )
 const HEX_TOKEN_RE = /#([0-9a-fA-F]{3,8})\b/g
-const COLOR_FN_RE = /(rgba?|hsla?|oklch|oklab)\(([^)]*)\)/gi
+const COLOR_FN_RE = /(rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\(([^)]*)\)/gi
+const JSX_COLOR_ATTR_RE = /(?:color|fill|stroke|stopColor|stop-color|floodColor|flood-color|lightingColor|lighting-color)\s*=\s*["']([^"']*)["']/gi
 const GRADIENT_FN_RE = /(?:linear|radial|conic)-gradient\(([^)]*)\)/gi
 const LARGE_BLUR_RE = /\bblur-(?:2xl|3xl|4xl)\b/
 const ARBITRARY_BLUR_RE = /\bblur-\[([^\]]+)\]/g
@@ -165,11 +166,21 @@ function hasLargeGlow(line) {
   return false
 }
 
+/** JSX/HTML 里的 color/fill/stroke 等属性写 CSS 颜色名(如 fill="tomato");url(#...) 引用不算。 */
+function hasChromaticSvgAttrColor(line) {
+  const namedRe = new RegExp(`\\b(?:${CHROMATIC_NAMED.join('|')})\\b`, 'i')
+  for (const m of String(line).matchAll(JSX_COLOR_ATTR_RE)) {
+    if (!/url\(/i.test(m[1]) && namedRe.test(m[1])) return true
+  }
+  return false
+}
+
 function hasRawChromaticColor(line) {
   return (
     hasChromaticHex(line) ||
     hasChromaticColorFunction(line) ||
     hasChromaticGradientNamedColor(line) ||
+    hasChromaticSvgAttrColor(line) ||
     NAMED_COLOR_DECL_RE.test(line)
   )
 }
@@ -357,7 +368,7 @@ function selfTest() {
   t('S10 拦截内联彩色渐变', rulesOf("style={{ background: 'linear-gradient(90deg, #a855f7, #22d3ee)' }}").includes('raw-color'))
   t('S11 注释行放行', rulesOf('// 禁止 bg-violet-500 这类自创颜色').length === 0)
   t('S12 中性蒙版径向渐变放行', rulesOf("maskImage: 'radial-gradient(ellipse 68% 60% at 50% 45%, #000 25%, transparent 100%)'").length === 0)
-  t('S13 作用域只认官网营销页', isInScope('apps/web/src/components/marketing/HomeCapabilityAtlas.tsx') && !isInScope('apps/web/src/components/chat/Foo.tsx'))
+  t('S13 作用域只认官网营销页(含英文官网与企业落地页)', isInScope('apps/web/src/components/marketing/HomeCapabilityAtlas.tsx') && isInScope('apps/web/app/en/page.tsx') && isInScope('apps/web/app/(main)/enterprise/EnterpriseContent.tsx') && !isInScope('apps/web/src/components/chat/Foo.tsx'))
   const parsed = parseAddedLines('@@ -1,0 +2,2 @@\n+bg-violet-500\n+text-card\n-old\n@@ -9 +10 @@\n+blur-3xl\n')
   t('S14 解析新增行号与内容', parsed.length === 3 && parsed[0].line === 2 && parsed[1].line === 3 && parsed[2].line === 10)
   const cmp = compareToBaseline({ a: 2, b: 0, c: 1 }, { a: 1, b: 0, c: 1 })
@@ -375,6 +386,9 @@ function selfTest() {
   t('S25 拦截 CSS 颜色名', rulesOf('  background: linear-gradient(90deg, purple, pink);', 'apps/web/src/components/marketing/x.css').includes('raw-color'))
   t('S26 拦截彩色 rgb', rulesOf('style={{ color: "rgb(139, 92, 246)" }}').includes('raw-color'))
   t('S27 排放中性 rgba', rulesOf("boxShadow: '0 2px 8px rgba(0,0,0,0.08)'").length === 0)
+  t('S28 拦截 SVG 属性里的颜色名', rulesOf('<path fill="none" stroke="tomato" />').includes('raw-color'))
+  t('S29 拦截 CSS hwb/lab/lch/color 函数', rulesOf('  background: hwb(262 20% 30%);', 'apps/web/src/components/marketing/x.css').includes('raw-color'))
+  t('S30 放行 SVG currentColor 与 url 引用', rulesOf('<path fill="currentColor" stroke="url(#red)" />').length === 0)
 
   const pass = out.filter(([, v]) => v).length
   for (const [name, ok] of out) console.log(`${ok ? '✅' : '❌'} ${name}`)

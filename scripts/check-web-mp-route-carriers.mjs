@@ -44,8 +44,15 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
-import { mergeVerdictRows, parseVerdictRows, serializeVerdicts, verdictKey, readVerdicts } from './lib/cross-end-verdicts.mjs'
+import {
+  mergeVerdictRows,
+  parseVerdictRows,
+  serializeVerdicts,
+  verdictKey,
+  readVerdicts,
+} from './lib/cross-end-verdicts.mjs'
 import { Undetermined } from './lib/face-reader.mjs'
+import { parseJsonLines } from './lib/jsonl-rows.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(here, '..')
@@ -88,18 +95,7 @@ function rowKey(shared, verdict) {
 
 /** web-rn-screen-map.jsonl:JSONL,坏行不静默丢 */
 export function parseWebMap(text) {
-  const rows = []
-  const bad = []
-  for (const line of String(text || '').split('\n')) {
-    const s = line.trim()
-    if (!s) continue
-    try {
-      rows.push(JSON.parse(s))
-    } catch {
-      bad.push({ raw: s.slice(0, 120), why: '非 JSON' })
-    }
-  }
-  return { rows, bad }
+  return parseJsonLines(text)
 }
 
 /** 口径:web 是否承载该共享屏(status=excluded 不算承载) */
@@ -119,7 +115,14 @@ function webCarriersOf(webMap, spec) {
  * @param {object[]} input.webMap       web-rn-screen-map 行
  * @returns {{rows:object[], legalRows:object[], readouts:object}}
  */
-export function judgeCarriers({ shared, registryRows, verdictRows, mpPages, webMap, at = '2026-11-05' }) {
+export function judgeCarriers({
+  shared,
+  registryRows,
+  verdictRows,
+  mpPages,
+  webMap,
+  at = '2026-11-05',
+}) {
   const idx = cov.buildSharedIndex(shared)
   const routeIndex = new Map(mpPages.map((p) => [p.route, p]))
   const legalBySpec = new Map()
@@ -128,7 +131,12 @@ export function judgeCarriers({ shared, registryRows, verdictRows, mpPages, webM
     if (!v) continue
     if (v.verdict === 'not-applicable') legalBySpec.set(v.shared, v)
     // 「声明错配」按 (shared, route) 收:它只撤销那一条声明,不是整屏判决(不折合法差异)。
-    if (v.verdict === 'declared-object-mismatch' && typeof v.route === 'string' && v.route && v.route !== '-') {
+    if (
+      v.verdict === 'declared-object-mismatch' &&
+      typeof v.route === 'string' &&
+      v.route &&
+      v.route !== '-'
+    ) {
       if (!mismatchBySpec.has(v.shared)) mismatchBySpec.set(v.shared, new Set())
       mismatchBySpec.get(v.shared).add(v.route)
     }
@@ -206,7 +214,11 @@ export function judgeCarriers({ shared, registryRows, verdictRows, mpPages, webM
     }
 
     const duplicate =
-      conflictRoutes.length > 0 ? 'route-shared' : regRoutes.length > 1 ? 'multi-route-alias' : 'none'
+      conflictRoutes.length > 0
+        ? 'route-shared'
+        : regRoutes.length > 1
+          ? 'multi-route-alias'
+          : 'none'
 
     const row = {
       shared: spec,
@@ -228,7 +240,8 @@ export function judgeCarriers({ shared, registryRows, verdictRows, mpPages, webM
     if (verdict === VERDICTS.legalAbsence || duplicate === 'multi-route-alias') {
       legalRows.push({
         shared: spec,
-        legalKind: verdict === VERDICTS.legalAbsence ? 'platform-does-not-carry' : 'multi-route-alias',
+        legalKind:
+          verdict === VERDICTS.legalAbsence ? 'platform-does-not-carry' : 'multi-route-alias',
         mpRoutes: regRoutes,
         owner: 'scripts/check-web-mp-route-carriers.mjs',
         reason:
@@ -252,7 +265,7 @@ export function judgeCarriers({ shared, registryRows, verdictRows, mpPages, webM
     // 被「声明错配」剔除的登记路由总条数(逐条可见:行内 mismatchRoutes)。
     mismatchIgnored: rows.reduce((n, r) => n + (r.mismatchRoutes?.length || 0), 0),
     // 声明了 mismatch 但路由不在该屏 registry 里的条数(拼错路由不得静默无声 —— 不算剔除,只点名)。
-    mismatchUnmatched: rows.reduce((n, r) => n + ((r.mismatchUnmatched || []).length), 0),
+    mismatchUnmatched: rows.reduce((n, r) => n + (r.mismatchUnmatched || []).length, 0),
   }
   return { rows, legalRows, readouts }
 }
@@ -340,14 +353,21 @@ export function parseLegalLedger(text) {
  */
 export function judgeCarrierRatchet(readouts, baselineRows, baselineLegalRows) {
   const want = new Map()
-  for (const r of baselineRows || []) want.set(rowKey(r.shared, r.verdict), (want.get(rowKey(r.shared, r.verdict)) || 0) + 1)
-  const legalWant = new Set((baselineLegalRows || []).map((r) => String(r.shared).replace(/\\/g, '/')))
+  for (const r of baselineRows || [])
+    want.set(rowKey(r.shared, r.verdict), (want.get(rowKey(r.shared, r.verdict)) || 0) + 1)
+  const legalWant = new Set(
+    (baselineLegalRows || []).map((r) => String(r.shared).replace(/\\/g, '/')),
+  )
 
   const current = [
     ...readouts.missingCarrier,
     ...readouts.routeNotInConfig,
     ...readouts.undetermined,
-    ...readouts.duplicateConflict.map((r) => ({ ...r, verdict: VERDICTS.missingCarrier, _conflict: true })),
+    ...readouts.duplicateConflict.map((r) => ({
+      ...r,
+      verdict: VERDICTS.missingCarrier,
+      _conflict: true,
+    })),
   ]
   const newRows = current.filter((r) => {
     const k = rowKey(r.shared, r.verdict)
@@ -379,12 +399,33 @@ function selfTestFn() {
     { spec: `${SHARED}/legal/LegalScreen.tsx`, domain: 'legal', name: 'LegalScreen' },
     { spec: `${SHARED}/vip/VipScreen.tsx`, domain: 'vip', name: 'VipScreen' },
   ]
-  const mirrorText = (name) => `/* 对齐 RN Shared${name}(packages/app/src/features/x):dp × 2 = rpx */`
+  const mirrorText = (name) =>
+    `/* 对齐 RN Shared${name}(packages/app/src/features/x):dp × 2 = rpx */`
   const mpPages = [
-    { route: 'pages/demo/demo', file: 'apps/miniapp-taro/src/pages/demo/demo.tsx', text: mirrorText('DemoScreen'), cssText: '' },
-    { route: 'pages/gone/gone', file: 'apps/miniapp-taro/src/pages/gone/gone.tsx', text: 'export default {}', cssText: '' },
-    { route: 'pkg-vip/a/index', file: 'apps/miniapp-taro/src/pkg-vip/a/index.tsx', text: mirrorText('VipScreen'), cssText: '' },
-    { route: 'pkg-vip/b/index', file: 'apps/miniapp-taro/src/pkg-vip/b/index.tsx', text: mirrorText('VipScreen'), cssText: '' },
+    {
+      route: 'pages/demo/demo',
+      file: 'apps/miniapp-taro/src/pages/demo/demo.tsx',
+      text: mirrorText('DemoScreen'),
+      cssText: '',
+    },
+    {
+      route: 'pages/gone/gone',
+      file: 'apps/miniapp-taro/src/pages/gone/gone.tsx',
+      text: 'export default {}',
+      cssText: '',
+    },
+    {
+      route: 'pkg-vip/a/index',
+      file: 'apps/miniapp-taro/src/pkg-vip/a/index.tsx',
+      text: mirrorText('VipScreen'),
+      cssText: '',
+    },
+    {
+      route: 'pkg-vip/b/index',
+      file: 'apps/miniapp-taro/src/pkg-vip/b/index.tsx',
+      text: mirrorText('VipScreen'),
+      cssText: '',
+    },
   ]
   const registryRows = [
     { shared: `${SHARED}/demo/DemoScreen.tsx`, miniapp: 'pages/demo/demo' },
@@ -393,7 +434,11 @@ function selfTestFn() {
     { shared: `${SHARED}/vip/VipScreen.tsx`, miniapp: 'pkg-vip/b/index' },
   ]
   const verdictRows = [
-    { shared: `${SHARED}/legal/LegalScreen.tsx`, verdict: 'not-applicable', evidence: 'apps/web/x.tsx:10 平台不承载' },
+    {
+      shared: `${SHARED}/legal/LegalScreen.tsx`,
+      verdict: 'not-applicable',
+      evidence: 'apps/web/x.tsx:10 平台不承载',
+    },
   ]
   const webMap = [
     { web: '/demo', rn: `${SHARED}/demo/DemoScreen.tsx`, status: 'aligned' },
@@ -421,7 +466,11 @@ function selfTestFn() {
     mpPages: [],
     webMap: [webMap[0]],
   })
-  push('反例 web 有而小程序无', noReg.rows[0]?.verdict === VERDICTS.missingCarrier, noReg.rows[0]?.verdict)
+  push(
+    '反例 web 有而小程序无',
+    noReg.rows[0]?.verdict === VERDICTS.missingCarrier,
+    noReg.rows[0]?.verdict,
+  )
 
   // 未判定:registry 无条目 + web 映射也没有 ⇒ 不许折 0
   const und = base.rows.find((r) => r.shared === `${SHARED}/und/UndScreen.tsx`)
@@ -432,12 +481,18 @@ function selfTestFn() {
   push('合法差异 不混缺口', legal?.verdict === VERDICTS.legalAbsence, legal?.verdict)
   push(
     '合法差异 单独行',
-    base.legalRows.some((r) => r.shared === legal.shared && r.legalKind === 'platform-does-not-carry'),
+    base.legalRows.some(
+      (r) => r.shared === legal.shared && r.legalKind === 'platform-does-not-carry',
+    ),
     base.legalRows.length,
   )
 
   // 判重:同屏两条路由 = 合法别名,单独立账
-  push('判重 多路入口别名', base.readouts.duplicateAlias.length === 1, base.readouts.duplicateAlias.length)
+  push(
+    '判重 多路入口别名',
+    base.readouts.duplicateAlias.length === 1,
+    base.readouts.duplicateAlias.length,
+  )
   const dupReg = judgeCarriers({
     shared: [
       { spec: `${SHARED}/a/AScreen.tsx`, domain: 'a', name: 'AScreen' },
@@ -448,10 +503,16 @@ function selfTestFn() {
       { shared: `${SHARED}/b/BScreen.tsx`, miniapp: 'pages/x/x' },
     ],
     verdictRows: [],
-    mpPages: [{ route: 'pages/x/x', file: 'apps/miniapp-taro/src/pages/x/x.tsx', text: '', cssText: '' }],
+    mpPages: [
+      { route: 'pages/x/x', file: 'apps/miniapp-taro/src/pages/x/x.tsx', text: '', cssText: '' },
+    ],
     webMap: [],
   })
-  push('判重 一槽多账冲突', dupReg.readouts.duplicateConflict.length === 2, dupReg.readouts.duplicateConflict.length)
+  push(
+    '判重 一槽多账冲突',
+    dupReg.readouts.duplicateConflict.length === 2,
+    dupReg.readouts.duplicateConflict.length,
+  )
 
   // 棘轮:台账无账 ⇒ 红;台账有账 ⇒ 绿;合法差异无账 ⇒ 红
   const empty = judgeCarrierRatchet(base.readouts, [], [])
@@ -461,8 +522,16 @@ function selfTestFn() {
     base.rows.map((r) => ({ shared: r.shared, verdict: r.verdict })),
     base.legalRows,
   )
-  push('棘轮 全量台账在位 ⇒ 不红', recorded.newRows.length === 0 && recorded.newLegal.length === 0, `${recorded.newRows.length}/${recorded.newLegal.length}`)
-  const noLegal = judgeCarrierRatchet(base.readouts, base.rows.map((r) => ({ shared: r.shared, verdict: r.verdict })), [])
+  push(
+    '棘轮 全量台账在位 ⇒ 不红',
+    recorded.newRows.length === 0 && recorded.newLegal.length === 0,
+    `${recorded.newRows.length}/${recorded.newLegal.length}`,
+  )
+  const noLegal = judgeCarrierRatchet(
+    base.readouts,
+    base.rows.map((r) => ({ shared: r.shared, verdict: r.verdict })),
+    [],
+  )
   push('棘轮 新合法差异无账判红', noLegal.newLegal.length === 1, noLegal.newLegal.length)
 
   // ---- 「声明错配」(declared-object-mismatch):只撤销一条 (shared, route) 声明 ----
@@ -486,13 +555,20 @@ function selfTestFn() {
     evidence: mismEvidence('pkg-mism/b/index'),
   }
   const mismPagesOne = [
-    { route: 'pkg-mism/a/index', file: 'apps/miniapp-taro/src/pkg-mism/a/index.tsx', text: mirrorText('MismScreen'), cssText: '' },
-    { route: 'pkg-mism/b/index', file: 'apps/miniapp-taro/src/pkg-mism/b/index.tsx', text: 'export default {}', cssText: '' },
+    {
+      route: 'pkg-mism/a/index',
+      file: 'apps/miniapp-taro/src/pkg-mism/a/index.tsx',
+      text: mirrorText('MismScreen'),
+      cssText: '',
+    },
+    {
+      route: 'pkg-mism/b/index',
+      file: 'apps/miniapp-taro/src/pkg-mism/b/index.tsx',
+      text: 'export default {}',
+      cssText: '',
+    },
   ]
-  const mismPagesBoth = [
-    mismPagesOne[0],
-    { ...mismPagesOne[1], text: mirrorText('MismScreen') },
-  ]
+  const mismPagesBoth = [mismPagesOne[0], { ...mismPagesOne[1], text: mirrorText('MismScreen') }]
 
   // 正例:两条登记路由,其中一条被声明错配剔除 ⇒ 剩一条有效 ⇒ 仍承载(不折整屏缺口)
   const oneMism = judgeCarriers({
@@ -502,13 +578,21 @@ function selfTestFn() {
     mpPages: mismPagesOne,
     webMap: [],
   })
-  push('正例 一条声明错配剔除后仍承载', oneMism.rows[0]?.verdict === VERDICTS.carried, oneMism.rows[0]?.verdict)
+  push(
+    '正例 一条声明错配剔除后仍承载',
+    oneMism.rows[0]?.verdict === VERDICTS.carried,
+    oneMism.rows[0]?.verdict,
+  )
   push(
     '正例 mismatchRoutes 逐条记账',
     JSON.stringify(oneMism.rows[0]?.mismatchRoutes) === JSON.stringify(['pkg-mism/b/index']),
     oneMism.rows[0]?.mismatchRoutes,
   )
-  push('读数 mismatchIgnored 计价', oneMism.readouts.mismatchIgnored === 1, oneMism.readouts.mismatchIgnored)
+  push(
+    '读数 mismatchIgnored 计价',
+    oneMism.readouts.mismatchIgnored === 1,
+    oneMism.readouts.mismatchIgnored,
+  )
 
   // 校验:声明里的 route 不在该屏 registry ⇒ 不算剔除(不得静默生效),单独点名 mismatchUnmatched
   const typoRoute = judgeCarriers({
@@ -561,13 +645,29 @@ function selfTestFn() {
 
   // 校验:合法行被接受;缺 route / route='-' / 缺 evidence / evidence 无 文件:行 ⇒ 归 bad
   const okMism = parseVerdictRows(JSON.stringify(mismatchB))
-  push('校验 合法 mismatch 行被接受', okMism.bad.length === 0 && okMism.rows.length === 1, okMism.bad.length)
+  push(
+    '校验 合法 mismatch 行被接受',
+    okMism.bad.length === 0 && okMism.rows.length === 1,
+    okMism.bad.length,
+  )
   const noRoute = parseVerdictRows(JSON.stringify({ ...mismatchB, route: '' }))
-  push('校验 缺 route 归 bad', noRoute.bad.length === 1 && /route/.test(noRoute.bad[0].why), noRoute.bad[0]?.why)
+  push(
+    '校验 缺 route 归 bad',
+    noRoute.bad.length === 1 && /route/.test(noRoute.bad[0].why),
+    noRoute.bad[0]?.why,
+  )
   const dashRoute = parseVerdictRows(JSON.stringify({ ...mismatchB, route: '-' }))
-  push('校验 route="-" 归 bad', dashRoute.bad.length === 1 && /route/.test(dashRoute.bad[0].why), dashRoute.bad[0]?.why)
+  push(
+    '校验 route="-" 归 bad',
+    dashRoute.bad.length === 1 && /route/.test(dashRoute.bad[0].why),
+    dashRoute.bad[0]?.why,
+  )
   const noEv = parseVerdictRows(JSON.stringify({ ...mismatchB, evidence: '' }))
-  push('校验 缺 evidence 归 bad', noEv.bad.length === 1 && /evidence/.test(noEv.bad[0].why), noEv.bad[0]?.why)
+  push(
+    '校验 缺 evidence 归 bad',
+    noEv.bad.length === 1 && /evidence/.test(noEv.bad[0].why),
+    noEv.bad[0]?.why,
+  )
   const noLoc = parseVerdictRows(JSON.stringify({ ...mismatchB, evidence: '页面实为另一业务对象' }))
   push(
     '校验 evidence 无 文件:行 归 bad',
@@ -578,7 +678,12 @@ function selfTestFn() {
   // 互斥:同屏 not-applicable 与 mismatch 不能共存 ⇒ 涉事行全部归 bad(不静默丢)
   const conflictRows = parseVerdictRows(
     [
-      JSON.stringify({ shared: MISM, route: '-', verdict: 'not-applicable', evidence: 'apps/web/x.tsx:1 不承载' }),
+      JSON.stringify({
+        shared: MISM,
+        route: '-',
+        verdict: 'not-applicable',
+        evidence: 'apps/web/x.tsx:1 不承载',
+      }),
       JSON.stringify(mismatchB),
     ].join('\n'),
   )
@@ -586,7 +691,9 @@ function selfTestFn() {
     '互斥 同屏 not-applicable + mismatch 判 bad',
     conflictRows.rows.length === 0 &&
       conflictRows.bad.length === 2 &&
-      conflictRows.bad.every((b) => /同屏 not-applicable 与 declared-object-mismatch 语义冲突/.test(b.why)),
+      conflictRows.bad.every((b) =>
+        /同屏 not-applicable 与 declared-object-mismatch 语义冲突/.test(b.why),
+      ),
     `${conflictRows.rows.length}/${conflictRows.bad.length}`,
   )
 
@@ -602,7 +709,8 @@ function selfTestFn() {
   )
   push(
     '键 verdictKey 按 (shared,route) 区分',
-    verdictKey(mismatchA) !== verdictKey(mismatchB) && verdictKey(mismatchA) === verdictKey({ ...mismatchA }),
+    verdictKey(mismatchA) !== verdictKey(mismatchB) &&
+      verdictKey(mismatchA) === verdictKey({ ...mismatchA }),
     verdictKey(mismatchA),
   )
 
@@ -618,7 +726,9 @@ function selfTestFn() {
   let bad = 0
   for (const c of cases) {
     if (!c.pass) bad++
-    console.log(`${c.pass ? '✓' : '✗'} ${c.name}${c.got !== undefined ? ` — ${JSON.stringify(c.got)}` : ''}`)
+    console.log(
+      `${c.pass ? '✓' : '✗'} ${c.name}${c.got !== undefined ? ` — ${JSON.stringify(c.got)}` : ''}`,
+    )
   }
   console.log(`\n自检 ${cases.length} 例,失败 ${bad}`)
   return bad === 0 ? 0 : 1
@@ -646,7 +756,9 @@ function loadInputs(face) {
   if (!Array.isArray(registryRows)) throw new Undetermined(`${REGISTRY}.entries 不是数组`)
   const verdicts = readVerdicts(face, ROOT)
   if (verdicts.bad.length)
-    throw new Undetermined(`verdict 台账有 ${verdicts.bad.length} 行读不出(首行:${verdicts.bad[0].why})`)
+    throw new Undetermined(
+      `verdict 台账有 ${verdicts.bad.length} 行读不出(首行:${verdicts.bad[0].why})`,
+    )
   return { shared, mpPages, webMap, registryRows, verdictRows: verdicts.rows }
 }
 
@@ -654,7 +766,8 @@ function loadRateText(face, rel, parse = parseLedger) {
   const text = cov.faceRead(face, rel)
   if (text === null) throw new Undetermined(`台账 ${rel} 在 ${face} 面取不到 ⇒ 棘轮无输入`)
   const { rows, bad } = parse(text)
-  if (bad.length) throw new Undetermined(`台账 ${rel} 有 ${bad.length} 行读不出(首行:${bad[0].why})`)
+  if (bad.length)
+    throw new Undetermined(`台账 ${rel} 有 ${bad.length} 行读不出(首行:${bad[0].why})`)
   return rows
 }
 
@@ -725,7 +838,9 @@ function main() {
       }
     }
     for (const row of ratchet.newRows) {
-      console.log(`  ❌ 新增缺口/新未判定  ${row.shared}  ${VERDICT_LABEL[row.verdict] || row.verdict}`)
+      console.log(
+        `  ❌ 新增缺口/新未判定  ${row.shared}  ${VERDICT_LABEL[row.verdict] || row.verdict}`,
+      )
     }
     for (const row of ratchet.newLegal) {
       console.log(`  ❌ 新增合法差异无账  ${row.shared}  需补 ${LEGAL_LEDGER}`)
@@ -744,7 +859,9 @@ if (isDirectRun) {
     process.exit(main())
   } catch (err) {
     if (err instanceof Undetermined || /取不到|未判定/.test(String(err?.message))) {
-      console.error(`[check-web-mp-route-carriers] 未判定(§0.3): ${err?.message || err}(不记绿也不冒红)`)
+      console.error(
+        `[check-web-mp-route-carriers] 未判定(§0.3): ${err?.message || err}(不记绿也不冒红)`,
+      )
       process.exit(2)
     }
     throw err

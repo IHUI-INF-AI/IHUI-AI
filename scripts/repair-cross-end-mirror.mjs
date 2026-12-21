@@ -45,8 +45,14 @@ import { hasMirrorMarker, insertMirrorMarker } from './lib/cross-end-mirror-writ
 import { insertConfigPage, parseMiniappRoutes } from './gen-miniapp-mirror.mjs'
 // 判定台账(单源 lib):本器物顺带把「已造页但台账仍写缺页」这一族对平(§0.6 路径与口径单源)。
 import { readVerdicts, writeVerdictRows, VERDICTS_PATH } from './lib/cross-end-verdicts.mjs'
+import { countDivergingLines as divergingLines } from './lib/mirror-divergence.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
+import {
+  appendLanding,
+  isRowComplete,
+  readLanding,
+  crossEndLandingFor,
+} from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
 import { gitRaw } from './lib/face-reader.mjs'
@@ -93,11 +99,6 @@ function safeRead(rel) {
 }
 
 /** 工作树副本里有几行不在 HEAD(他席在飞 ⇒ 本次不动这个文件)。 */
-function divergingLines(headText, workText) {
-  if (workText === null) return 0
-  const headLines = new Set((headText || '').split('\n'))
-  return workText.split('\n').filter((l) => l.trim() !== '' && !headLines.has(l)).length
-}
 
 /**
  * 找出这条路由该落在哪个分包 root 下。
@@ -127,14 +128,23 @@ function mainPackageCloseIndex(text) {
 /** 往主包 pages 数组末尾插一行(缩进 = 闭括号行缩进 + 2,与分包同形)。 */
 function insertMainPackagePage(text, page) {
   const close = mainPackageCloseIndex(text)
-  if (close === null) return { ok: false, why: 'app.config.ts 主包 pages 数组形态异常(找不到 pages: [ 或 subPackages)' }
+  if (close === null)
+    return {
+      ok: false,
+      why: 'app.config.ts 主包 pages 数组形态异常(找不到 pages: [ 或 subPackages)',
+    }
   let lineStart = close
   while (lineStart > 0 && text[lineStart - 1] !== '\n') lineStart--
   const gap = text.slice(lineStart, close)
-  if (gap.trim() !== '') return { ok: false, why: '主包 pages 数组闭括号行形态异常(同行有别的内容)' }
+  if (gap.trim() !== '')
+    return { ok: false, why: '主包 pages 数组闭括号行形态异常(同行有别的内容)' }
   const indent = `${gap}  `
   const inserted = `${indent}'${page}',\n`
-  return { ok: true, text: text.slice(0, lineStart) + inserted + text.slice(lineStart), insertedLine: `${indent}'${page}',` }
+  return {
+    ok: true,
+    text: text.slice(0, lineStart) + inserted + text.slice(lineStart),
+    insertedLine: `${indent}'${page}',`,
+  }
 }
 
 function selfTest() {
@@ -243,7 +253,11 @@ const { blocks } = parseMiniappRoutes(cfgText)
 
 /** 小程序页文件候选(与门 128 的 collectMiniapp 同形)。 */
 function pageFileFor(route) {
-  const cands = [`${MP_SRC}/${route}.tsx`, `${MP_SRC}/${route}/index.tsx`, `${MP_SRC}/${route}/index.jsx`]
+  const cands = [
+    `${MP_SRC}/${route}.tsx`,
+    `${MP_SRC}/${route}/index.tsx`,
+    `${MP_SRC}/${route}/index.jsx`,
+  ]
   for (const c of cands) if (existsSync(R(c))) return c
   return null
 }
@@ -254,15 +268,31 @@ for (const e of entries) {
   const sharedSpec = e.shared
   const route = e.miniapp
   if (!sharedSpec || !route) {
-    findings.push({ kind: 'malformed-entry', shared: sharedSpec, route, why: '登记项缺 shared 或 miniapp 键' })
+    findings.push({
+      kind: 'malformed-entry',
+      shared: sharedSpec,
+      route,
+      why: '登记项缺 shared 或 miniapp 键',
+    })
     continue
   }
   if (!sharedSpecs.has(sharedSpec)) {
-    findings.push({ kind: 'shared-missing', shared: sharedSpec, route, why: '登记项指向的共享屏在 HEAD 不存在(登记腐烂,需人工裁行)' })
+    findings.push({
+      kind: 'shared-missing',
+      shared: sharedSpec,
+      route,
+      why: '登记项指向的共享屏在 HEAD 不存在(登记腐烂,需人工裁行)',
+    })
     continue
   }
   if (e.rn && !rnFiles.has(e.rn)) {
-    findings.push({ kind: 'rn-missing', shared: sharedSpec, route, rn: e.rn, why: '登记项指向的 RN 壳在 HEAD 不存在(登记腐烂,需人工裁行)' })
+    findings.push({
+      kind: 'rn-missing',
+      shared: sharedSpec,
+      route,
+      rn: e.rn,
+      why: '登记项指向的 RN 壳在 HEAD 不存在(登记腐烂,需人工裁行)',
+    })
     continue
   }
   const mpEntry = mpByRoute.get(route)
@@ -284,7 +314,13 @@ for (const e of entries) {
 
   const pageHead = cov.faceRead(FACE, file)
   if (pageHead === null) {
-    findings.push({ kind: 'page-unreadable', shared: sharedSpec, route, file, why: 'HEAD 面取不到该页' })
+    findings.push({
+      kind: 'page-unreadable',
+      shared: sharedSpec,
+      route,
+      file,
+      why: 'HEAD 面取不到该页',
+    })
     continue
   }
   // 该页已被**别**屏声明 ⇒ 不覆盖
@@ -311,7 +347,14 @@ for (const e of entries) {
       })
       continue
     }
-    findings.push({ kind: 'route-missing', shared: sharedSpec, route, file, root: loc.root, page: loc.page })
+    findings.push({
+      kind: 'route-missing',
+      shared: sharedSpec,
+      route,
+      file,
+      root: loc.root,
+      page: loc.page,
+    })
     continue
   }
   findings.push({ kind: 'marker-missing', shared: sharedSpec, route, file })
@@ -365,7 +408,9 @@ if (applyMode) {
       const fixed = []
       for (const f of routeFixes) {
         const isMain = f.root === 'pages' || !blocks.some((b) => b[1] === f.root)
-        const r = isMain ? insertMainPackagePage(cur, f.page) : insertConfigPage(cur, f.root, f.page)
+        const r = isMain
+          ? insertMainPackagePage(cur, f.page)
+          : insertConfigPage(cur, f.root, f.page)
         if (!r.ok) {
           refused.push({ ...f, why: `路由插行失败:${r.why}` })
           ok = false
@@ -377,7 +422,10 @@ if (applyMode) {
       if (ownPending && ok && cur === cfgWork) {
         // 待收编副本与本批判定的目标正文逐字节相同 ⇒ 本轮无需重写,报 skipLanded
         for (const f of routeFixes)
-          skipLanded.push({ ...f, why: `${MP_CONFIG} 是本腿已登记待收编的产出(工作树 blob 未动)⇒ 本轮跳过` })
+          skipLanded.push({
+            ...f,
+            why: `${MP_CONFIG} 是本腿已登记待收编的产出(工作树 blob 未动)⇒ 本轮跳过`,
+          })
       } else {
         for (const a of fixed) applied.push(a)
         if (ok && cur !== cfgText) {
@@ -405,7 +453,10 @@ if (applyMode) {
       continue
     }
     if (ownPending && r.text === work) {
-      skipLanded.push({ ...f, why: `${f.file} 是本腿已登记待收编的产出(工作树 blob 未动)⇒ 本轮跳过` })
+      skipLanded.push({
+        ...f,
+        why: `${f.file} 是本腿已登记待收编的产出(工作树 blob 未动)⇒ 本轮跳过`,
+      })
       continue
     }
     writeFileSync(R(f.file), r.text)
@@ -418,9 +469,17 @@ if (applyMode) {
     try {
       const wr = writeVerdictRows(ROOT, verdictPatches)
       writtenPaths.add(VERDICTS_PATH)
-      applied.push({ kind: 'verdict-patch', shared: `${verdictPatches.length} 条台账行`, how: `missing → generated(台账改档,total=${wr.total},added=${wr.added})` })
+      applied.push({
+        kind: 'verdict-patch',
+        shared: `${verdictPatches.length} 条台账行`,
+        how: `missing → generated(台账改档,total=${wr.total},added=${wr.added})`,
+      })
     } catch (e) {
-      refused.push({ kind: 'verdict-patch', shared: `${verdictPatches.length} 条台账行`, why: `台账写盘失败:${e && e.message ? e.message : e}` })
+      refused.push({
+        kind: 'verdict-patch',
+        shared: `${verdictPatches.length} 条台账行`,
+        why: `台账写盘失败:${e && e.message ? e.message : e}`,
+      })
     }
   }
   // 批末申报:写了盘的文件逐枚实测 oid 进账本(落库交给「账本在册 ∧ blob 相符 ∧ 超静默期」的收编侧)。
@@ -454,7 +513,9 @@ if (jsonMode) {
 }
 
 console.log(`\n台账→代码 对账(判定面 ${FACE === 'head' ? 'HEAD blob' : '工作树(人工)'})`)
-console.log(`登记表条目 ${summary.registryEntries} / 需处理 ${summary.findings} / 台账改档候选 ${summary.verdictPatches}`)
+console.log(
+  `登记表条目 ${summary.registryEntries} / 需处理 ${summary.findings} / 台账改档候选 ${summary.verdictPatches}`,
+)
 for (const [k, v] of Object.entries(summary.byKind)) console.log(`  ${k}: ${v}`)
 console.log(
   `两尺对照: wide=${summary.mirrorRuler.wide} legacy=${summary.mirrorRuler.legacy}(判定档=宽尺;legacy 只报差不判红)`,
@@ -466,7 +527,9 @@ else {
   for (const f of findings) console.log(`  [${f.kind}] ${f.shared} → ${f.route}  ${f.why || ''}`)
 }
 if (applyMode) {
-  console.log(`\n✅ 已落地 ${applied.length} 条 / 拒落 ${refused.length} 条 landing=${landingInfo.landing} skipLanded=${skipLanded.length}${landingInfo.landingError ? ` landingError=${landingInfo.landingError}` : ''}${landedRead.ok ? '' : ' ledger=unjudged'}`)
+  console.log(
+    `\n✅ 已落地 ${applied.length} 条 / 拒落 ${refused.length} 条 landing=${landingInfo.landing} skipLanded=${skipLanded.length}${landingInfo.landingError ? ` landingError=${landingInfo.landingError}` : ''}${landedRead.ok ? '' : ' ledger=unjudged'}`,
+  )
   for (const a of applied) console.log(`  [落] ${a.shared} → ${a.route}  ${a.how}`)
   for (const r of refused) console.log(`  [拒] ${r.shared} → ${r.route}  ${r.why}`)
   for (const s of skipLanded) console.log(`  [挂账] ${s.shared} → ${s.route}  ${s.why}`)

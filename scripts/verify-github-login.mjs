@@ -34,6 +34,7 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import { envValueOf, maskId } from './verify-oidc-self-idp.mjs'
+import { recordVerdict } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -47,11 +48,7 @@ const DEVICE_FLOW_KEYS = ['GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET'
 
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
-function check(id, verdict, detail) {
-  results.push({ id, verdict, detail })
-  const mark = { PASS: '✅', FAIL: '❌', SKIP: '⏭️ ', UNJUDGED: '❔' }[verdict]
-  console.log(`${mark} ${id.padEnd(4)} ${verdict.padEnd(8)} ${detail}`)
-}
+const check = (id, verdict, detail) => recordVerdict(results, id, verdict, detail)
 const note = (line) => console.log(`   ${line}`)
 
 /** secret 脱敏:有/无 + 前4***后2 + 长度(任务口径,禁止整值)。 */
@@ -186,7 +183,8 @@ async function probeGithubCredentials(clientId, clientSecret) {
   } catch {
     // GitHub 在 Accept 未生效时会回 form-encoded;仍只取 error 字段
     const q = new URLSearchParams(text)
-    if (q.get('error')) json = { error: q.get('error'), error_description: q.get('error_description') }
+    if (q.get('error'))
+      json = { error: q.get('error'), error_description: q.get('error_description') }
   }
   return { kind: 'http', status: res.status, json, textLen: text.length }
 }
@@ -217,7 +215,11 @@ async function main() {
   try {
     envText = fs.readFileSync(envPath, 'utf8')
   } catch (e) {
-    check('G0', 'UNJUDGED', `读不到 ${path.relative(ROOT, envPath)}:${e.code || e.message} ⇒ 后续全部未判定`)
+    check(
+      'G0',
+      'UNJUDGED',
+      `读不到 ${path.relative(ROOT, envPath)}:${e.code || e.message} ⇒ 后续全部未判定`,
+    )
     return finish(2)
   }
   note(`env 文件 = ${path.relative(ROOT, envPath)}(键名现读，值不打印)`)
@@ -236,7 +238,9 @@ async function main() {
     'PASS',
     `登录键齐:${LOGIN_KEYS.map((k) => `${k}=${maskSecretForm(values[k])}`).join(' ｜ ')}`,
   )
-  note(`读取点:${envReadSites('GITHUB_CLIENT_ID').join(', ') || '(未找到)'} / ${envReadSites('GITHUB_CLIENT_SECRET').join(', ') || '(未找到)'}`)
+  note(
+    `读取点:${envReadSites('GITHUB_CLIENT_ID').join(', ') || '(未找到)'} / ${envReadSites('GITHUB_CLIENT_SECRET').join(', ') || '(未找到)'}`,
+  )
 
   const devicePresent = DEVICE_FLOW_KEYS.filter((k) => (envValueOf(envText, k) || '').length > 0)
   note(
@@ -259,7 +263,11 @@ async function main() {
   }
   const err = typeof probe.json?.error === 'string' ? probe.json.error : null
   if (err === 'incorrect_client_credentials') {
-    check('G2', 'FAIL', `GitHub 明确判 client_id/client_secret 不正确(HTTP ${probe.status}, error=${err})`)
+    check(
+      'G2',
+      'FAIL',
+      `GitHub 明确判 client_id/client_secret 不正确(HTTP ${probe.status}, error=${err})`,
+    )
   } else if (err === 'bad_verification_code') {
     check(
       'G2',
@@ -286,7 +294,10 @@ async function main() {
   const webConfig = readRepo('apps/web/src/lib/third-party-config.ts')
   const webAuthUrl = grab(webConfig, /https:\/\/github\.com\/login\/oauth\/authorize/)
   const webDefaultRedirect = grab(webConfig, /`\$\{getOrigin\(\)\}(\/callback\?platform=github)`/)
-  const webOriginFn = grab(webConfig, /function getOrigin\(\)[^{]*\{[\s\S]*?window\.location\.origin/)
+  const webOriginFn = grab(
+    webConfig,
+    /function getOrigin\(\)[^{]*\{[\s\S]*?window\.location\.origin/,
+  )
   note(
     webAuthUrl && webDefaultRedirect
       ? `Web 授权端点 = ${webAuthUrl}；redirect 默认 = {window.origin}${webDefaultRedirect}（third-party-config.ts:188-194${webOriginFn ? '，getOrigin=window.location.origin' : ''}）`
@@ -319,10 +330,7 @@ async function main() {
   )
 
   const rnConfig = readRepo('apps/mobile-rn/src/lib/config.ts')
-  const rnBaseDefault = grab(
-    rnConfig,
-    /EXPO_PUBLIC_WEB_URL\s*\|\|\s*'([^']+)'/,
-  )
+  const rnBaseDefault = grab(rnConfig, /EXPO_PUBLIC_WEB_URL\s*\|\|\s*'([^']+)'/)
   const rnRedirect = grab(
     readRepo('apps/mobile-rn/src/lib/oauth-redirect.ts'),
     /`\$\{WEB_BASE_URL\}(\/callback\?platform=github&redirect=mobile-rn)`/,
@@ -346,8 +354,11 @@ async function main() {
   const rnBase = rnBaseDefault
   const callbackList = buildCallbackList({ webProd, webDev, rnSuffix: rnRedirect, rnBase })
 
-  const extractedOk = Boolean(apiRoute && webAuthUrl && webDefaultRedirect && rnRedirect && desktopProd && desktopDev)
-  if (extractedOk) check('G3', 'PASS', `各端回调全部从代码现读成功(共 ${callbackList.length} 条 GitHub 回调)`)
+  const extractedOk = Boolean(
+    apiRoute && webAuthUrl && webDefaultRedirect && rnRedirect && desktopProd && desktopDev,
+  )
+  if (extractedOk)
+    check('G3', 'PASS', `各端回调全部从代码现读成功(共 ${callbackList.length} 条 GitHub 回调)`)
   else check('G3', 'UNJUDGED', '至少一端回调未能从代码读取 ⇒ 清单不完整(见上方逐条「未判定」)')
 
   const oidcIssuer = envValueOf(envText, 'OIDC_ISSUER') || ''
@@ -355,7 +366,9 @@ async function main() {
 
   console.log('')
   console.log('── 回调地址清单(必须在后台逐字登记;查询串参与精确匹配) ──')
-  console.log('GitHub OAuth App → Settings → Developer settings → OAuth Apps → Authorization callback URL:')
+  console.log(
+    'GitHub OAuth App → Settings → Developer settings → OAuth Apps → Authorization callback URL:',
+  )
   if (callbackList.length === 0) console.log('  未判定:无法从代码读取任何回调地址')
   else callbackList.forEach((u) => console.log(`  - ${u}`))
   console.log('微信小程序 / mobile-cap:无 GitHub 登录入口 ⇒ 无回调需登记')
@@ -382,13 +395,25 @@ function finish(forced) {
       .map((r) => `${r.id}:${r.verdict}`)
       .join(' ')}`,
   )
-  if (forced === 2 || fails.length === 0 && unj.length > 0) {
-    console.log('❔ 末行现读:未判定(§0.3 不记绿也不冒红)⇒ ' + unj.map((u) => `${u.id} ${u.detail}`).join(' ｜ ').slice(0, 700))
+  if (forced === 2 || (fails.length === 0 && unj.length > 0)) {
+    console.log(
+      '❔ 末行现读:未判定(§0.3 不记绿也不冒红)⇒ ' +
+        unj
+          .map((u) => `${u.id} ${u.detail}`)
+          .join(' ｜ ')
+          .slice(0, 700),
+    )
     process.exitCode = 2
     return
   }
   if (fails.length > 0) {
-    console.log('❌ 末行现读:FAIL ⇒ ' + fails.map((f) => `${f.id} ${f.detail}`).join(' ｜ ').slice(0, 700))
+    console.log(
+      '❌ 末行现读:FAIL ⇒ ' +
+        fails
+          .map((f) => `${f.id} ${f.detail}`)
+          .join(' ｜ ')
+          .slice(0, 700),
+    )
     process.exitCode = 1
     return
   }

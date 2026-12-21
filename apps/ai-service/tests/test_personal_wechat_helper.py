@@ -118,6 +118,15 @@ def test_collect_telemetry_reports_version_and_errors_without_token(tmp_path, mo
     assert config['token'] not in str(telemetry)
 
 
+def test_collect_telemetry_sends_explicit_null_to_clear_old_errors(tmp_path, monkeypatch):
+    monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
+    helper = _load_helper()
+    telemetry = helper.collect_telemetry(_config())
+    assert telemetry['lastError'] is None
+    assert telemetry['lastErrorAt'] is None
+    assert telemetry['lastKeepaliveError'] is None
+
+
 def test_maybe_keepalive_sends_telemetry_with_ping(tmp_path, monkeypatch):
     monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
     helper = _load_helper()
