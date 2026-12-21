@@ -10,6 +10,7 @@ import {
   getFreeTokenSummary,
   listFreeTokenOffers,
   revokeFreeTokenClaim,
+  type FreeTokenCardLevel,
   type FreeTokenOffer,
   type FreeTokenOffersResponse,
 } from '@ihui/api-client'
@@ -22,6 +23,7 @@ import {
   openExternal,
 } from '@ihui/ui-native'
 import { getTokens } from '../../theme/tokens'
+import { NewsFreeTokenClaimModal } from './NewsFreeTokenClaimModal'
 import { NewsFreeTokenOfferCard } from './NewsFreeTokenOfferCard'
 import { createNewsFreeTokensStyles } from './news-free-tokens-styles'
 import {
@@ -70,6 +72,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
   const [reportNote, setReportNote] = useState('')
   const [reportBusy, setReportBusy] = useState(false)
   const [reportMsg, setReportMsg] = useState('')
+  const [agentOffer, setAgentOffer] = useState<FreeTokenOffer | null>(null)
 
   const openUrl = useCallback(
     (url: string) => {
@@ -163,6 +166,14 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
       } finally {
         setBusyId(null)
       }
+    },
+    [patchOffer, refreshSummary],
+  )
+
+  const handleAgentClaimed = useCallback(
+    (offerId: string, cardLevel: FreeTokenCardLevel, streakCount: number) => {
+      patchOffer(offerId, true, cardLevel, streakCount)
+      void refreshSummary()
     },
     [patchOffer, refreshSummary],
   )
@@ -341,6 +352,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
               }
               onToggleClaim={() => void toggleClaim(offer)}
               onOpenUrl={openUrl}
+              onAgentClaim={() => setAgentOffer(offer)}
             />
           ))}
         </View>
@@ -369,6 +381,16 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
             />
           ))}
         </View>
+      ) : null}
+
+      {agentOffer ? (
+        <NewsFreeTokenClaimModal
+          offer={agentOffer}
+          colorScheme={colorScheme}
+          onClose={() => setAgentOffer(null)}
+          onClaimed={(level, streak) => handleAgentClaimed(agentOffer.id, level, streak)}
+          onOpenUrl={openUrl}
+        />
       ) : null}
     </ScrollView>
   )

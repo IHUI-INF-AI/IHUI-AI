@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]: news-free-token-offer-card-20261222
 
 import { ActivityIndicator, Text, View } from 'react-native'
-import { ChevronDown, ChevronRight, ExternalLink, Gift, RotateCcw } from 'lucide-react-native'
+import { Bot, ChevronDown, ChevronRight, ExternalLink, Gift, RotateCcw } from 'lucide-react-native'
 import type { FreeTokenOffer } from '@ihui/api-client'
 import { Button, Tappable, buttonForeground } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -23,6 +23,7 @@ interface Props {
   onToggleQuote: () => void
   onToggleClaim: () => void
   onOpenUrl: (url: string) => void
+  onAgentClaim?: () => void
 }
 
 /** 单条免费额度羊毛：官方原话、核验状态、领取入口与个人账本标记（标记不代点厂商按钮）。 */
@@ -35,12 +36,16 @@ export function NewsFreeTokenOfferCard({
   onToggleQuote,
   onToggleClaim,
   onOpenUrl,
+  onAgentClaim,
 }: Props) {
   const ended = offer.status !== 'active'
   const verified = offer.verifyStatus === 'verified' && Boolean(offer.verifiedAt)
   const primaryLink = offer.deepLink || offer.claimUrl
   const claimVariant = offer.claimed ? 'secondary' : 'default'
   const claimInk = buttonForeground(tk, offer.claimed ? 'secondary' : 'primary')
+  const agentInk = buttonForeground(tk, 'secondary')
+  const agentAvailable =
+    Boolean(offer.agentClaim?.available) && !offer.claimed && !ended && onAgentClaim
   return (
     <View
       style={[
@@ -147,6 +152,19 @@ export function NewsFreeTokenOfferCard({
         </View>
         {!ended ? (
           <View style={styles.claimButtonRow}>
+            {agentAvailable ? (
+              <Button
+                variant="secondary"
+                size="mini"
+                onPress={onAgentClaim}
+                accessibilityLabel="让 AI 帮我领"
+              >
+                <View style={styles.claimButtonRow}>
+                  <Bot size={12} color={agentInk} />
+                  <Text style={[styles.actionText, { color: agentInk }]}>让 AI 帮我领</Text>
+                </View>
+              </Button>
+            ) : null}
             <Button
               variant={claimVariant}
               size="mini"
