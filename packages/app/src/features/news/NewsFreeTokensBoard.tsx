@@ -1,0 +1,375 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]: news-free-tokens-board-rn-20261222
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+import {
+  claimFreeTokenOffer,
+  createFreeTokenReport,
+  getFreeTokenSummary,
+  listFreeTokenOffers,
+  revokeFreeTokenClaim,
+  type FreeTokenOffer,
+  type FreeTokenOffersResponse,
+} from '@ihui/api-client'
+import {
+  Button,
+  Input,
+  OptionChip,
+  Refreshable,
+  buttonForeground,
+  openExternal,
+} from '@ihui/ui-native'
+import { getTokens } from '../../theme/tokens'
+import { NewsFreeTokenOfferCard } from './NewsFreeTokenOfferCard'
+import { createNewsFreeTokensStyles } from './news-free-tokens-styles'
+import {
+  FREE_TOKEN_CADENCE_LABELS,
+  FREE_TOKEN_FILTERS,
+  formatFreeTokenUntil,
+  formatFreeTokenYuan,
+  groupFreeTokenOffers,
+  type FreeTokenFilter,
+} from './news-free-tokens-utils'
+
+interface Props {
+  colorScheme?: 'light' | 'dark'
+  header?: ReactNode
+  onOpenLink?: (url: string) => void
+}
+
+const LOGIN_HINT_RE = /登录|401|unauthor|forbidden/i
+const EMPTY_SUMMARY = {
+  todayCents: 0,
+  unpricedCount: 0,
+  activeCount: 0,
+  myMonthCents: 0,
+  nextRefreshAt: '',
+}
+
+/**
+ * RN 版「Token 羊毛」：与 Web 免费额度雷达同一份接口与展示纪律。
+ * 折不出人民币的条目照原文额度展示；标记已领只记个人账本，不代点厂商按钮；已结束条目保留并置灰。
+ */
+export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink }: Props) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createNewsFreeTokensStyles(tk), [tk])
+  const secondaryInk = buttonForeground(tk, 'secondary')
+  const primaryInk = buttonForeground(tk, 'primary')
+  const [data, setData] = useState<FreeTokenOffersResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [needLogin, setNeedLogin] = useState(false)
+  const [filter, setFilter] = useState<FreeTokenFilter>('all')
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportUrl, setReportUrl] = useState('')
+  const [reportProvider, setReportProvider] = useState('')
+  const [reportNote, setReportNote] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
+  const [reportMsg, setReportMsg] = useState('')
+
+  const openUrl = useCallback(
+    (url: string) => {
+      if (!url) return
+      if (onOpenLink) onOpenLink(url)
+      else void openExternal(url)
+    },
+    [onOpenLink],
+  )
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    const res = await listFreeTokenOffers({ status: 'all', limit: 200 })
+    if (!res.success || !res.data) {
+      const msg = res.success ? '' : (res.error ?? '')
+      setNeedLogin(LOGIN_HINT_RE.test(msg))
+      setError(msg || '加载失败，请稍后重试')
+      setLoading(false)
+      return
+    }
+    setNeedLogin(false)
+    setData(res.data)
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const nextRefreshAt = data?.summary?.nextRefreshAt
+  useEffect(() => {
+    if (!nextRefreshAt) return
+    const due = new Date(nextRefreshAt).getTime() - Date.now() + 5000
+    if (!Number.isFinite(due) || due <= 0) return
+    const timer = setTimeout(() => void load(), Math.min(due, 24 * 3600_000))
+    return () => clearTimeout(timer)
+  }, [nextRefreshAt, load])
+
+  const offers = useMemo(() => data?.offers ?? [], [data])
+  const summary = data?.summary ?? EMPTY_SUMMARY
+  const grouped = useMemo(() => groupFreeTokenOffers(offers, filter), [offers, filter])
+
+  const refreshSummary = useCallback(async () => {
+    const res = await getFreeTokenSummary()
+    if (!res.success || !res.data) return
+    setData((prev) => (prev ? { ...prev, summary: res.data ?? prev.summary } : prev))
+  }, [])
+
+  const patchOffer = useCallback(
+    (id: string, claimed: boolean, cardLevel: FreeTokenOffer['cardLevel'], streakCount: number) => {
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              offers: prev.offers.map((offer) =>
+                offer.id === id ? { ...offer, claimed, cardLevel, streakCount } : offer,
+              ),
+            }
+          : prev,
+      )
+    },
+    [],
+  )
+
+  const toggleClaim = useCallback(
+    async (offer: FreeTokenOffer) => {
+      setBusyId(offer.id)
+      setError('')
+      try {
+        if (offer.claimed) {
+          const res = await revokeFreeTokenClaim(offer.id)
+          if (!res.success || !res.data) {
+            const msg = res.success ? '' : (res.error ?? '')
+            setNeedLogin(LOGIN_HINT_RE.test(msg))
+            setError(msg || '撤销失败，请稍后重试')
+            return
+          }
+          patchOffer(offer.id, false, res.data.cardLevel ?? 'paper', res.data.streakCount)
+        } else {
+          const res = await claimFreeTokenOffer(offer.id)
+          if (!res.success || !res.data) {
+            const msg = res.success ? '' : (res.error ?? '')
+            setNeedLogin(LOGIN_HINT_RE.test(msg))
+            setError(msg || '标记失败，请稍后重试')
+            return
+          }
+          patchOffer(offer.id, true, res.data.cardLevel, res.data.streakCount)
+        }
+        await refreshSummary()
+      } finally {
+        setBusyId(null)
+      }
+    },
+    [patchOffer, refreshSummary],
+  )
+
+  const submitReport = useCallback(async () => {
+    const url = reportUrl.trim()
+    if (!url) return
+    setReportBusy(true)
+    setReportMsg('')
+    const res = await createFreeTokenReport({
+      url,
+      note: reportNote.trim() || undefined,
+      providerHint: reportProvider.trim() || undefined,
+    })
+    setReportBusy(false)
+    if (!res.success) {
+      const msg = res.error ?? '提报失败，请稍后重试'
+      setNeedLogin(LOGIN_HINT_RE.test(msg))
+      setReportMsg(msg)
+      return
+    }
+    setReportMsg(res.data.message)
+    setReportUrl('')
+    setReportProvider('')
+    setReportNote('')
+  }, [reportNote, reportProvider, reportUrl])
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <Refreshable refreshing={loading && Boolean(data)} onRefresh={() => void load()} />
+      }
+    >
+      {header}
+      <View style={styles.hero}>
+        <Text style={styles.title}>Token 羊毛</Text>
+        <Text style={styles.desc}>
+          每日免费额度与赠金雷达：每条额度保留官方原话、核验状态与截止日期；标记已领只记个人账本，不代点厂商按钮。
+        </Text>
+        <View style={styles.actionRow}>
+          <Button variant="secondary" size="mini" onPress={() => setReportOpen((open) => !open)}>
+            <Text style={[styles.actionText, { color: secondaryInk }]}>
+              {reportOpen ? '收起提报' : '提报羊毛'}
+            </Text>
+          </Button>
+          <Button variant="tertiary" size="mini" disabled={loading} onPress={() => void load()}>
+            <Text style={styles.actionText}>{loading ? '刷新中…' : '刷新'}</Text>
+          </Button>
+        </View>
+      </View>
+
+      {data ? (
+        <View style={styles.section}>
+          <View style={styles.metricGrid}>
+            <View style={styles.metricCard}>
+              <Text style={[styles.metricValue, styles.metricValueGold]}>
+                ¥{formatFreeTokenYuan(summary.todayCents)}
+              </Text>
+              <Text style={styles.metricLabel}>今日可领</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricValue}>{summary.activeCount} 条</Text>
+              <Text style={styles.metricLabel}>在架羊毛</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricValue}>{summary.unpricedCount} 条</Text>
+              <Text style={styles.metricLabel}>未能折价</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={[styles.metricValue, styles.metricValueSuccess]}>
+                ¥{formatFreeTokenYuan(summary.myMonthCents)}
+              </Text>
+              <Text style={styles.metricLabel}>我本月已领</Text>
+            </View>
+          </View>
+          <View style={styles.tagRow}>
+            {FREE_TOKEN_FILTERS.map((item) => (
+              <OptionChip
+                key={item.value}
+                selected={filter === item.value}
+                role="tab"
+                variant="soft"
+                bordered={false}
+                label={item.label}
+                onPress={() => setFilter(item.value)}
+              />
+            ))}
+          </View>
+          {summary.nextRefreshAt ? (
+            <Text style={styles.meta}>下次刷新：{formatFreeTokenUntil(summary.nextRefreshAt)}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {reportOpen ? (
+        <View style={styles.reportForm}>
+          <Text style={styles.formTitle}>提报一条羊毛线索</Text>
+          <Text style={styles.meta}>
+            提报要登录，方便后续告诉你「为什么没收录」。提报只进队列，不等于收录。
+          </Text>
+          <Input
+            value={reportUrl}
+            onChangeText={setReportUrl}
+            placeholder="活动官方链接（必填）"
+            accessibilityLabel="活动官方链接"
+            autoCapitalize="none"
+          />
+          <Input
+            value={reportProvider}
+            onChangeText={setReportProvider}
+            placeholder="厂商或服务名（可选）"
+            accessibilityLabel="厂商或服务名"
+            autoCapitalize="none"
+          />
+          <Input
+            value={reportNote}
+            onChangeText={setReportNote}
+            placeholder="补充说明（可选）"
+            accessibilityLabel="补充说明"
+            multiline
+          />
+          <View style={styles.actionRow}>
+            <Button
+              variant="default"
+              size="mini"
+              disabled={reportBusy || !reportUrl.trim()}
+              onPress={() => void submitReport()}
+            >
+              <Text style={[styles.actionText, { color: primaryInk }]}>
+                {reportBusy ? '提交中…' : '提交提报'}
+              </Text>
+            </Button>
+            {reportMsg ? <Text style={styles.meta}>{reportMsg}</Text> : null}
+          </View>
+        </View>
+      ) : null}
+
+      {error ? (
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            {needLogin ? '请先登录后再使用 Token 羊毛的标记领取与提报功能。' : error}
+          </Text>
+        </View>
+      ) : null}
+
+      {loading && !data ? (
+        <View style={styles.stateCard}>
+          <Text style={styles.stateTitle}>正在加载免费额度…</Text>
+        </View>
+      ) : null}
+
+      {!loading && data && offers.length === 0 ? (
+        <View style={styles.stateCard}>
+          <Text style={styles.stateTitle}>暂时没有在架羊毛</Text>
+          <Text style={styles.emptyText}>有新的免费额度线索时，可以点上方“提报羊毛”告诉我们。</Text>
+        </View>
+      ) : null}
+
+      {grouped.active.map((group) => (
+        <View key={group.cadence} style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{FREE_TOKEN_CADENCE_LABELS[group.cadence]}</Text>
+            <Text style={styles.meta}>{group.items.length} 条</Text>
+          </View>
+          {group.items.map((offer) => (
+            <NewsFreeTokenOfferCard
+              key={offer.id}
+              offer={offer}
+              tk={tk}
+              styles={styles}
+              expanded={expandedId === offer.id}
+              busy={busyId === offer.id}
+              onToggleQuote={() =>
+                setExpandedId((current) => (current === offer.id ? null : offer.id))
+              }
+              onToggleClaim={() => void toggleClaim(offer)}
+              onOpenUrl={openUrl}
+            />
+          ))}
+        </View>
+      ))}
+
+      {grouped.ended.length > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>已结束</Text>
+            <Text style={styles.meta}>{grouped.ended.length} 条</Text>
+          </View>
+          <Text style={styles.meta}>已结束的条目保留在列表里并置灰，不偷偷消失。</Text>
+          {grouped.ended.map((offer) => (
+            <NewsFreeTokenOfferCard
+              key={offer.id}
+              offer={offer}
+              tk={tk}
+              styles={styles}
+              expanded={expandedId === offer.id}
+              busy={false}
+              onToggleQuote={() =>
+                setExpandedId((current) => (current === offer.id ? null : offer.id))
+              }
+              onToggleClaim={() => undefined}
+              onOpenUrl={openUrl}
+            />
+          ))}
+        </View>
+      ) : null}
+    </ScrollView>
+  )
+}

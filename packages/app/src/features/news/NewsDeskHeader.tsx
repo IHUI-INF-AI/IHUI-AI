@@ -20,6 +20,7 @@ export type NewsDeskView =
   | 'agent'
   | 'leaderboard'
   | 'daily'
+  | 'freeTokens'
   | 'favorites'
   | 'subscriptions'
 
@@ -90,6 +91,7 @@ export function NewsDeskHeader({
     'agent',
     'leaderboard',
     'daily',
+    'freeTokens',
     'favorites',
     'subscriptions',
   ]
@@ -103,6 +105,7 @@ export function NewsDeskHeader({
     agent: '接入',
     leaderboard: '模型榜',
     daily: t('newsDesk.viewDaily'),
+    freeTokens: 'Token 羊毛',
     favorites: t('newsDesk.viewFavorites'),
     subscriptions: '订阅',
   }
