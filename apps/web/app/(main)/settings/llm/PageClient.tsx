@@ -188,10 +188,22 @@ export default function UserLlmConfigsPage() {
   const enabledCount = allProviders.filter((p) => p.enabled).length
 
   function openCreateProvider() {
+    setPrefill(null)
+    setEditingProvider(null)
+    setProvDialogOpen(true)
+  }
+  function openCreateProviderWithTemplate(tpl: PlatformTemplate) {
+    setPrefill({
+      providerCode: tpl.code,
+      name: tpl.name,
+      baseUrlOverride: tpl.baseUrl,
+      apiFormat: tpl.apiFormat ?? 'openai_chat',
+    })
     setEditingProvider(null)
     setProvDialogOpen(true)
   }
   function openEditProvider(prov: UserLlmProvider) {
+    setPrefill(null)
     setEditingProvider(prov)
     setProvDialogOpen(true)
   }
@@ -460,7 +472,6 @@ export default function UserLlmConfigsPage() {
                 </div>
                 <Button
                   onClick={openCreateProvider}
-                  variant="outline"
                   size="sm"
                   className="shrink-0 whitespace-nowrap"
                 >
@@ -486,11 +497,8 @@ export default function UserLlmConfigsPage() {
                           <button
                             key={tpl.code}
                             type="button"
-                            onClick={() => {
-                              setEditingProvider(null)
-                              setProvDialogOpen(true)
-                            }}
-                            className="rounded-md border border-input px-3 py-1 text-label transition-colors hover:border-brand-accent-deep hover:bg-primary/5"
+                            onClick={() => openCreateProviderWithTemplate(tpl)}
+                            className="rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
                           >
                             {tpl.name}
                           </button>

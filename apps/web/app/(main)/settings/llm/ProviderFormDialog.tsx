@@ -21,12 +21,13 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ClipboardPaste, Loader2, Star } from 'lucide-react'
+import { ChevronDown, ClipboardPaste, Loader2, Star } from 'lucide-react'
 
 import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -115,8 +116,11 @@ export function ProviderFormDialog({
       return createProviderV2(f)
     },
     onSuccess: (res) => {
+      const displayName = 'name' in res && res.name ? `「${res.name}」` : null
       toast.success(form.id ? t('saved') : t('created'), {
-        description: 'name' in res && res.name ? `「${res.name}」` : undefined,
+        description: form.id
+          ? (displayName ?? undefined)
+          : [displayName, t('createdNextHint')].filter(Boolean).join(' '),
       })
       onSaved()
       onClose()
@@ -150,7 +154,10 @@ export function ProviderFormDialog({
         description: invalid.map((f) => t(f.labelKey)).join(', '),
       })
       const first = invalid[0]
-      if (first) document.getElementById(first.field)?.focus()
+      if (invalid.some((f) => f.field === 'name' || f.field === 'baseUrlOverride')) {
+        setAdvancedOpen(true)
+      }
+      if (first) requestAnimationFrame(() => document.getElementById(first.field)?.focus())
       return
     }
     saveMut.mutate(form)
@@ -160,12 +167,18 @@ export function ProviderFormDialog({
   const isEdit = !!form.id
   const isPending = saveMut.isPending
   const [showKey, setShowKey] = React.useState(false)
+  const [advancedOpen, setAdvancedOpen] = React.useState(false)
+
+  React.useEffect(() => {
+    if (open) setAdvancedOpen(!!provider)
+  }, [open, provider])
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEdit ? t('editTitle') : t('newTitle')}</DialogTitle>
+          {!isEdit ? <DialogDescription>{t('createHint')}</DialogDescription> : null}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           {/* 平台选择(只在新建时可改) */}
@@ -202,7 +215,7 @@ export function ProviderFormDialog({
                     providerCode: v,
                     baseUrlOverride: next?.baseUrl ?? '',
                     apiFormat: next?.apiFormat ?? 'openai_chat',
-                    name: form.name || next?.name || '',
+                    name: next?.name || form.name || '',
                   })
                 }}
                 disabled={isEdit}
@@ -230,17 +243,6 @@ export function ProviderFormDialog({
                 {t('docs')} ↗
               </a>
             ) : null}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="name">{t('name')}</Label>
-            <Input
-              id="name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder={t('namePlaceholder')}
-              required
-            />
           </div>
 
           <div className="space-y-1.5">
@@ -287,6 +289,31 @@ export function ProviderFormDialog({
               <p className="text-label text-muted-foreground">{t('keyKeepEmpty')}</p>
             ) : null}
           </div>
+
+          <div className="rounded-md border border-line-divider bg-muted/20">
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              className="flex w-full items-center justify-between px-3 py-2 text-left text-label font-medium text-foreground"
+              aria-expanded={advancedOpen}
+            >
+              {t('advancedSettings')}
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {advancedOpen ? (
+              <div className="space-y-3 border-t border-line-divider p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name">{t('name')}</Label>
+                  <Input
+                    id="name"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder={t('namePlaceholder')}
+                    required
+                  />
+                </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="baseUrlOverride">
@@ -375,6 +402,9 @@ export function ProviderFormDialog({
               onCheckedChange={(v) => setForm({ ...form, enabled: v })}
               className="shrink-0"
             />
+          </div>
+              </div>
+            ) : null}
           </div>
 
           <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
