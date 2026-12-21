@@ -9,12 +9,14 @@
  * 2026-11-05:全部端点改走 @ihui/api-client(共享 fetchApi 统一处理 401/续期/超时)。
  */
 import {
+  autoConfigureUserLlmProvider,
   createUserLlmGroup,
   createUserLlmModel,
   createUserLlmProvider,
   deleteUserLlmGroup,
   deleteUserLlmModel,
   deleteUserLlmProvider,
+  fetchUserLlmProviderBalance,
   fetchUserLlmTemplates,
   fetchUserLlmUpstreamModels,
   getUserLlmProvider,
@@ -31,23 +33,27 @@ import {
 import type { ApiResult } from '@ihui/types'
 import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types.js'
 import type {
-  UserLlmProvider,
-  UserLlmModel,
-  ProviderFormState,
+  AutoConfigureProviderResult,
   ModelFormState,
+  ProviderBalanceInfo,
+  ProviderFormState,
   ProviderListData,
   GroupListData,
+  UserLlmModel,
+  UserLlmProvider,
 } from './llm-settings-types-v2.js'
 
 export type {
-  UserLlmProvider,
-  UserLlmModel,
-  ProviderFormState,
+  AutoConfigureProviderResult,
   ModelFormState,
+  ProviderBalanceInfo,
+  ProviderFormState,
   ProviderListData,
   GroupListData,
   TestResult,
   UpstreamModel,
+  UserLlmModel,
+  UserLlmProvider,
 } from './llm-settings-types-v2.js'
 
 export { EMPTY_PROVIDER_FORM, EMPTY_MODEL_FORM } from './llm-settings-types-v2.js'
@@ -109,6 +115,17 @@ export function fetchUpstreamModelsV2(id: number) {
   return unwrap(
     fetchUserLlmUpstreamModels<{ total: number; models: UpstreamModel[]; message?: string }>(id),
   )
+}
+
+export function autoConfigureProviderV2(id: number) {
+  return unwrap(autoConfigureUserLlmProvider<AutoConfigureProviderResult>(id))
+}
+
+export async function fetchProviderBalanceV2(id: number): Promise<ProviderBalanceInfo> {
+  const data = await unwrap(
+    fetchUserLlmProviderBalance<{ providerId: number; balance: ProviderBalanceInfo }>(id),
+  )
+  return data.balance
 }
 
 // =============================================================================

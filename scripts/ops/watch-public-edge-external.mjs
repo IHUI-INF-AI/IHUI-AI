@@ -4,15 +4,15 @@
  *
  * 由计划任务 IHUI-PublicEdgeExternalWatch 每 10 分钟以 SYSTEM 静默运行（无窗口）。
  * 探点逻辑复用 scripts/ops/check-public-edge-external.mjs（同一份真相源，零复算）：
- *   - 国内 2 + 海外 1 个公共探点访问 https://fast.aizhs.top:8443/api/health
+ *   - 国内 2 + 海外 1 个公共探点，分别走 IPv4 与 IPv6 访问 https://fast.aizhs.top:8443/api/health
  *   - 告警口径（遵守「生产告警只允许真实故障发信，禁止误报/错报/重复报」）：
- *       1) 只有「探点都跑完但全部失败」才算一次不可达；探点服务自身失败=未判定，
- *          不计入失败连击、不发告警；
- *       2) 连续 2 次不可达（约 20 分钟）才发一封告警信（经 scripts/notify-alertmanager.mjs
+ *       1) 双栈都成功=ok；一栈失败/两栈都失败=真实故障（degraded/unreachable）；探点服务自身
+ *          失败=未判定，不计入失败连击、不发告警；
+ *       2) 连续 2 次故障（约 20 分钟）才发一封告警信（经 scripts/notify-alertmanager.mjs
  *          投本机 Alertmanager 按既有路由寄出）；
- *       3) 同一次故障只发一封：恢复（出现一次可达）后才会重新武装；
+ *       3) 同一次故障只发一封：恢复（两栈都可达）后才会重新武装；
  *       4) 告警正文带本机健康检查结果（127.0.0.1:8445），用来区分「本机服务挂了」还是
- *          「只有外网进不来(光猫/运营商)」。
+ *          「只有外网进不来(光猫/运营商/单栈链路)」。
  *
  * 用法：
  *   node scripts/ops/watch-public-edge-external.mjs               # 巡检一次（计划任务用的就是它）
@@ -25,7 +25,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { runExternalProbe } from './check-public-edge-external.mjs'
+import { runDualStackProbe } from './check-public-edge-external.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -42,7 +42,7 @@ export const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', 
 
 /**
  * 巡检状态机（纯函数，便于自检）：
- *   verdict: 'ok' | 'unreachable' | 'undetermined'
+ *   verdict: 'ok' | 'degraded' | 'unreachable' | 'undetermined'
  * 返回 { state, shouldAlert }。
  */
 export function nextWatchState(prev, verdict, nowMs, opts = {}) {
@@ -70,10 +70,10 @@ export function nextWatchState(prev, verdict, nowMs, opts = {}) {
       recovered,
     }
   }
-  // verdict === 'unreachable'
+  // verdict === 'unreachable' 或 'degraded'（任一栈真实不可达）
   const streak = Number(p.failStreak || 0) + 1
   const shouldAlert = streak >= threshold && p.alertedForIncident !== true
-  const st = { ...p, lastCheckAt: nowIso, lastVerdict: 'unreachable', failStreak: streak }
+  const st = { ...p, lastCheckAt: nowIso, lastVerdict: verdict, lastFailKind: verdict, failStreak: streak }
   if (shouldAlert) st.alertedForIncident = true
   return { state: st, shouldAlert, recovered: false }
 }
@@ -112,26 +112,38 @@ async function localHealth() {
   }
 }
 
-function summarizeDetail(res) {
-  const p = res.probes || []
+function summarizeFamily(label, fam) {
+  const p = fam?.probes || []
   const ok = p.filter((x) => x.status === 'finished' && Number(x.statusCode || 0) >= 200 && Number(x.statusCode || 0) < 500).length
   const sample = p.find((x) => !(x.status === 'finished' && Number(x.statusCode || 0) >= 200 && Number(x.statusCode || 0) < 500))
-  return `${ok}/${p.length} 探点成功${sample ? `；失败样例 ${sample.city}: ${sample.raw || sample.status}` : ''}`
+  return `${label} ${ok}/${p.length}${sample ? `(${sample.city}: ${sample.raw || sample.status})` : ''}`
+}
+
+function summarizeDetail(res) {
+  if (res.error && res.verdict === 'undetermined') return res.error
+  const parts = [
+    summarizeFamily('IPv4', res.families?.[4]),
+    summarizeFamily('IPv6', res.families?.[6]),
+  ]
+  return `${res.verdict}；${parts.join('；')}`
 }
 
 export async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = STATE_FILE } = {}) {
   const prev = readState(stateFile)
-  const res = await runExternalProbe({ locations: WATCH_LOCATIONS })
+  const res = await runDualStackProbe({ locations: WATCH_LOCATIONS })
   const { state, shouldAlert, recovered } = nextWatchState(prev, res.verdict, nowMs)
-  state.lastDetail = res.error || summarizeDetail(res)
-  if (res.id) state.lastMeasurementId = res.id
+  state.lastDetail = res.error && res.verdict === 'undetermined' ? res.error : summarizeDetail(res)
+  state.lastVerdict = res.verdict
+  const measurementIds = [res.families?.[4]?.id, res.families?.[6]?.id].filter(Boolean)
+  if (measurementIds.length) state.lastMeasurementIds = measurementIds
 
   if (shouldAlert) {
     const h = await localHealth()
-    const summary = `直连快线 fast.aizhs.top:8443 外网不可达（连续 ${state.failStreak} 次外网探点失败）`
+    const kindLabel = state.lastFailKind === 'degraded' ? '双栈部分不可达（一栈故障）' : '外网不可达'
+    const summary = `直连快线 fast.aizhs.top:8443 ${kindLabel}（连续 ${state.failStreak} 次外网探点失败）`
     const description =
       `外网探点: ${state.lastDetail}；本机健康检查 ${LOCAL_HEALTH_URL}: ${h}。` +
-      ` 若本机正常而仅外网进不来：检查光猫 IPv6 防火墙(Ipv6spi)是否被重置/运营商是否封了 TCP 8443；` +
+      ` 若本机正常而仅外网进不来：检查光猫 IPv4/IPv6 防火墙与端口转发(8443)、运营商链路或单栈地址同步是否异常；` +
       ` 复验命令 node scripts/ops/check-public-edge-external.mjs 。`
     state.notify = { at: new Date(nowMs).toISOString(), alertName: WATCH_ALERT_NAME, ok: false, dryRun }
     if (!existsSync(NOTIFY_SCRIPT)) {
@@ -151,9 +163,9 @@ export async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = 
       state.notify.exitCode = r.status
       if (r.status !== 0) state.notify.error = String(r.stderr || r.stdout || '').slice(0, 200)
     }
-    logLine(`ALERT streak=${state.failStreak} ${state.lastDetail} notifyOk=${state.notify.ok}${dryRun ? ' (dry-run)' : ''}`)
-  } else if (res.verdict === 'unreachable') {
-    logLine(`unreachable streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : '未到阈值'})`)
+    logLine(`ALERT streak=${state.failStreak} verdict=${res.verdict} ${state.lastDetail} notifyOk=${state.notify.ok}${dryRun ? ' (dry-run)' : ''}`)
+  } else if (res.verdict === 'unreachable' || res.verdict === 'degraded') {
+    logLine(`${res.verdict} streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : '未到阈值'})`)
   } else if (recovered) {
     logLine(`RECOVERED 外网探点恢复可达（${state.lastDetail}）`)
   }
@@ -191,7 +203,14 @@ function selfTest() {
   let q = nextWatchState({}, 'unreachable', t0)
   q = nextWatchState(q.state, 'ok', t0 + 600000)
   assert(q.recovered === true && q.shouldAlert === false && q.state.failStreak === 0, '单次抖动不告警')
-  console.log('watch-public-edge-external self-test: 全绿 (7/7)')
+  // 8) 双栈部分降级（一栈真实不可达）：同样二连败才告警，恢复后清零
+  let d = nextWatchState({}, 'degraded', t0)
+  assert(d.shouldAlert === false && d.state.failStreak === 1 && d.state.lastFailKind === 'degraded', '单栈首次降级不告警')
+  d = nextWatchState(d.state, 'degraded', t0 + 600000)
+  assert(d.shouldAlert === true && d.state.failStreak === 2 && d.state.lastVerdict === 'degraded', '单栈二连败告警')
+  d = nextWatchState(d.state, 'ok', t0 + 1200000)
+  assert(d.recovered === true && d.state.failStreak === 0 && d.state.alertedForIncident === false, '单栈恢复清零重新武装')
+  console.log('watch-public-edge-external self-test: 全绿 (10/10)')
 }
 
 async function main() {
@@ -202,9 +221,9 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run')
   const { res, state, shouldAlert } = await runOnce({ dryRun })
   console.log(
-    `verdict=${res.verdict}${res.error ? ' error=' + res.error : ''} failStreak=${state.failStreak} alerted=${state.alertedForIncident}${shouldAlert ? (dryRun ? ' => 已触发告警(dry-run)' : ' => 已触发告警') : ''} detail=${state.lastDetail || ''}`,
+    `verdict=${res.verdict} ipv4=${res.v4Verdict || '-'} ipv6=${res.v6Verdict || '-'}${res.error ? ' error=' + res.error : ''} failStreak=${state.failStreak} alerted=${state.alertedForIncident}${shouldAlert ? (dryRun ? ' => 已触发告警(dry-run)' : ' => 已触发告警') : ''} detail=${state.lastDetail || ''}`,
   )
-  if (res.verdict === 'unreachable') process.exit(1)
+  if (res.verdict === 'degraded' || res.verdict === 'unreachable') process.exit(1)
   if (res.verdict === 'undetermined') process.exit(2)
   process.exit(0)
 }

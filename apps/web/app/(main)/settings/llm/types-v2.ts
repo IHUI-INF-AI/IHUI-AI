@@ -24,6 +24,8 @@ import type {
   ProviderFormState,
   ModelDefaultParamsStructured,
   ModelFormState,
+  ProviderBalanceInfo,
+  AutoConfigureProviderResult,
 } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 
 export {
@@ -47,4 +49,6 @@ export type {
   ProviderFormState,
   ModelDefaultParamsStructured,
   ModelFormState,
+  ProviderBalanceInfo,
+  AutoConfigureProviderResult,
 }

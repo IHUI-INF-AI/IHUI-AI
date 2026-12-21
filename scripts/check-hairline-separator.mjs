@@ -96,7 +96,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_HAIRLINE_SEPARATOR=1 git commit ...
  */
-import { assertOk as ok } from './lib/script-utils.mjs'
+import { assertOk as ok, makeCheckCasePusher } from './lib/script-utils.mjs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -685,7 +685,7 @@ export async function run({ staged, worktree }) {
  */
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeCheckCasePusher(cases)
   const scan = (body, rel = 'apps/web/src/components/x.tsx') => scanSource(rel, body)
   const kindOf = (body, rel) => scan(body, rel).hits[0]
 

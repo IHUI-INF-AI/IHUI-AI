@@ -23,6 +23,7 @@ import { resolveAgentHome } from './agents.mjs'
 import { withMcpNoTrack } from './mcp-notrack.mjs'
 import { deleteJsonPath, setJsonPath } from './surgical-json.mjs'
 import { deleteTomlKey, getTomlRaw, setTomlValue } from './surgical-toml.mjs'
+import { nowIso as isoNow } from '../script-utils.mjs'
 
 export const LIBRARY_AGENT_IDS = ['claude-code', 'codex', 'gemini-cli', 'opencode', 'qwen-code']
 export const LIBRARY_AGENT_LABELS = {
@@ -57,10 +58,6 @@ const RESERVED_SUBAGENT_NAMES = new Set([
 
 function isRecord(v) {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
-
-function isoNow() {
-  return new Date().toISOString()
 }
 
 function envOf(opts = {}) {

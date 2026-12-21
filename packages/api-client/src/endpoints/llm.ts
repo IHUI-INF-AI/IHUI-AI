@@ -896,6 +896,16 @@ export async function fetchUserLlmUpstreamModels<T = unknown>(id: number): Promi
   return fetchApi<T>(`/api/v2/user/llm-providers/${id}/fetch-models`, { method: 'POST' })
 }
 
+/** 查询供应商上游余额 — GET /api/v2/user/llm-providers/:id/balance */
+export async function fetchUserLlmProviderBalance<T = unknown>(id: number): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/v2/user/llm-providers/${id}/balance`)
+}
+
+/** 一键自动配置供应商（补全可用模型 + 测试代表模型 + 查询余额） — POST /api/v2/user/llm-providers/:id/auto-configure */
+export async function autoConfigureUserLlmProvider<T = unknown>(id: number): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/v2/user/llm-providers/${id}/auto-configure`, { method: 'POST' })
+}
+
 /** 供应商模型列表 — GET /api/v2/user/llm-providers/:id/models */
 export async function listUserLlmModels<T = { list: unknown[]; total: number }>(
   providerId: number,

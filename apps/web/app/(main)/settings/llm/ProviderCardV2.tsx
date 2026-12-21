@@ -45,7 +45,9 @@ import {
   deleteModelV2,
   deleteProviderV2,
   fetchModelsV2,
+  fetchProviderBalanceV2,
   fetchUpstreamModelsV2,
+  formatProviderBalance,
   testModelV2,
   testProviderV2,
   toggleProviderV2,
@@ -118,6 +120,7 @@ export function ProviderCardV2({
   const qc = useQueryClient()
   const [showUpstream, setShowUpstream] = React.useState(false)
   const [upstreamModels, setUpstreamModels] = React.useState<UpstreamModel[]>([])
+  const [showAllModels, setShowAllModels] = React.useState(false)
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['v2-providers'] })
 
@@ -133,6 +136,17 @@ export function ProviderCardV2({
       : undefined,
   })
   const models = modelsData?.list ?? provider.models ?? []
+
+  // 上游剩余额度（只读、不计费；仅平台支持且配置了密钥时查询）
+  const { data: balance } = useQuery({
+    queryKey: ['v2-provider-balance', provider.id],
+    queryFn: () => fetchProviderBalanceV2(provider.id),
+    enabled: allow && provider.hasApiKey,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+  const balanceText = balance ? formatProviderBalance(balance) : ''
 
   // Provider 级测试
   const testProvMut = useMutation({
@@ -313,6 +327,22 @@ export function ProviderCardV2({
               </span>
             </>
           )}
+          {balance && balance.supported ? (
+            <>
+              <span className="shrink-0 text-muted-foreground/40">·</span>
+              {balance.ok && balanceText ? (
+                <span className="whitespace-nowrap tabular-nums text-foreground">
+                  {t('balanceLabel')} <span className="font-mono">{balanceText}</span>
+                </span>
+              ) : (
+                <Tooltip content={balance.error ?? t('balanceUnavailable')}>
+                  <span className="cursor-help whitespace-nowrap text-muted-foreground">
+                    {t('balanceUnavailable')}
+                  </span>
+                </Tooltip>
+              )}
+            </>
+          ) : null}
         </div>
 
         {/* Failed error message */}
@@ -358,7 +388,7 @@ export function ProviderCardV2({
             </div>
           ) : (
             <ul className="space-y-1">
-              {models.map((m) => (
+              {(showAllModels ? models : models.slice(0, 3)).map((m) => (
                 <li
                   key={m.id}
                   className={`flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-2 py-1.5 text-label ${
@@ -445,6 +475,21 @@ export function ProviderCardV2({
                   </div>
                 </li>
               ))}
+              {models.length > 3 ? (
+                <li className="flex justify-center pt-0.5">
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-label"
+                    onClick={() => setShowAllModels((v) => !v)}
+                  >
+                    {showAllModels
+                      ? t('collapseModels')
+                      : t('showAllModels', { count: models.length })}
+                  </Button>
+                </li>
+              ) : null}
             </ul>
           )}
         </div>

@@ -4,15 +4,12 @@
 import { existsSync, readFileSync, writeFileSync, renameSync, copyFileSync, unlinkSync, appendFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { argOfValue as argOf } from '../../scripts/lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
 const LOG_FILE = join(REPO_ROOT, 'logs', 'edge-bundle-prebuild.log')
 
-function argOf(name) {
-  const i = process.argv.indexOf(name)
-  return i >= 0 ? String(process.argv[i + 1] || '').trim() : ''
-}
 function log(msg) {
   const line = `[${new Date().toISOString()}] ${msg}`
   console.log(line)

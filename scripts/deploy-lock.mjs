@@ -121,7 +121,7 @@ import {
   utimesSync,
 } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
-import { removeDirQuiet } from './lib/script-utils.mjs'
+import { lockMetaFile as metaFile, removeDirQuiet } from './lib/script-utils.mjs'
 import { hostname, uptime } from 'node:os'
 // G-696(2026-09-29):owner token 的生成源。释放侧归属核验的凭据必须不可预测,
 // 否则"第二条 CLI 按猜就能删掉第一条正在用的锁"只是换了个更便宜的门。
@@ -189,10 +189,6 @@ const FUTURE_TS_TOLERANCE_MS = 5 * 60_000
 /** 锁目录(默认路径:项目根 .deploy.lock,不随 cwd 变化) */
 function lockDir() {
   return join(repoRoot, '.deploy.lock')
-}
-
-function metaFile(dir) {
-  return join(dir, 'meta.json')
 }
 
 /**

@@ -13,6 +13,7 @@
 import http from 'node:http'
 import http2 from 'node:http2'
 import https from 'node:https'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import net from 'node:net'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -46,6 +47,11 @@ const HOST = process.env.IHUI_LOCAL_EDGE_HOST || 'www.aizhs.top'
 const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
 const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
 const ALT_SVC = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
+// HTTP/3(QUIC/UDP 8444) 目前只有 IPv6 公网与局域网可直达，公网 IPv4 未做 UDP 端口转发；
+// 按连接地址族决定是否下发 Alt-Svc，避免 IPv4 客户端白试一轮不可达的 UDP 8444 增加首包等待。
+// 将来光猫补上 UDP 8444 转发后，把 IHUI_LOCAL_EDGE_ALT_SVC_V4=1 即可让 IPv4 也通告 HTTP/3。
+const ALT_SVC_V4_ENABLED = process.env.IHUI_LOCAL_EDGE_ALT_SVC_V4 === '1'
+const altSvcContext = new AsyncLocalStorage()
 // 2026-12-18 R16：Caddy HTTP/3 反代只走本机明文回环，去掉 Caddy→Edge 的内层 TLS 握手与加解密。
 // 0 表示不启用（默认不改变其他本机边缘部署的监听面）。
 const INTERNAL_HTTP_PORT = Number(process.env.IHUI_LOCAL_EDGE_INTERNAL_PORT || 0)
@@ -1322,7 +1328,8 @@ function retargetFlightLinkHeader(headers, raw) {
 }
 
 function applyAltSvc(headers) {
-  if (ALT_SVC) headers['alt-svc'] = ALT_SVC
+  const store = altSvcContext.getStore()
+  if (ALT_SVC && store?.allowAltSvc !== false) headers['alt-svc'] = ALT_SVC
   return headers
 }
 
@@ -4593,6 +4600,8 @@ function attachServerGuards(server) {
 
 function createServer(host) {
   const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
+  const allowAltSvc = String(host).includes(':') || ALT_SVC_V4_ENABLED
+  const serverHandle = (req, res) => altSvcContext.run({ allowAltSvc }, () => handle(req, res))
   const server = USE_H2
     ? http2.createSecureServer({
         ...tls,
@@ -4601,8 +4610,8 @@ function createServer(host) {
         // 放大初始窗口与并发流上限，让大资源按 TCP 拥塞窗口连续下发。
         settings: { initialWindowSize: 4 * 1024 * 1024, maxConcurrentStreams: 128 },
         maxSessionMemory: 64,
-      }, handle)
-    : https.createServer(tls, handle)
+      }, serverHandle)
+    : https.createServer(tls, serverHandle)
   // 会话级（连接级）流控窗口默认同样只有 64KB，且被所有并发流共享：
   // 高延迟链路上单个大资源就能把整条连接卡在 64KB/RTT。放大到 4MB 与流窗口对齐。
   server.on('session', (session) => {
@@ -4610,7 +4619,12 @@ function createServer(host) {
   })
   attachServerGuards(server)
   server.on('secureConnection', (socket) => { try { socket.setNoDelay(true) } catch {} })
-  server.listen(LISTEN_PORT, host, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
+  // 通配 IPv6 监听必须显式 ipv6Only：同端口还有 LAN IPv4 监听（IHUI_LOCAL_EDGE_HOST_V4），
+  // 双栈绑定会与 IPv4 监听撞端口；只开 IPv6 即可同时接住本机所有公网 IPv6（换网/换前缀免重启）。
+  const listenOpts = host === '::'
+    ? { port: LISTEN_PORT, host, ipv6Only: true }
+    : { port: LISTEN_PORT, host }
+  server.listen(listenOpts, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server
 }
 
@@ -4618,7 +4632,7 @@ function createServer(host) {
 // 外部仍然只看到 8443(TCP/TLS)/8444(UDP/QUIC) 的 HTTPS，不新增公网明文面。
 function createInternalServer() {
   if (!(INTERNAL_HTTP_PORT > 0)) return null
-  const server = http.createServer(handle)
+  const server = http.createServer((req, res) => altSvcContext.run({ allowAltSvc: true }, () => handle(req, res)))
   attachServerGuards(server)
   server.listen(INTERNAL_HTTP_PORT, '127.0.0.1', () => console.log(`IHUI edge internal http://127.0.0.1:${INTERNAL_HTTP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
   return server

@@ -9,6 +9,7 @@
  * 既有导入路径与类型出口，避免 web 与共享客户端各维护一份请求/表单转换逻辑。
  */
 import {
+  autoConfigureProviderV2,
   createGroupV2,
   createModelV2,
   createProviderV2,
@@ -19,6 +20,7 @@ import {
   EMPTY_PROVIDER_FORM,
   fetchGroupsV2,
   fetchModelsV2,
+  fetchProviderBalanceV2,
   fetchProviderV2,
   fetchProvidersV2,
   fetchTemplatesV2,
@@ -33,8 +35,10 @@ import {
   updateProviderV2,
 } from '@ihui/api-client'
 import type {
+  AutoConfigureProviderResult,
   UserLlmProvider,
   UserLlmModel,
+  ProviderBalanceInfo,
   ProviderFormState,
   ModelFormState,
   ProviderListData,
@@ -55,7 +59,18 @@ export function sortTemplatesForNovice(templates: PlatformTemplate[]): PlatformT
   return [...templates].sort((a, b) => rank(a.code) - rank(b.code))
 }
 
+export function formatProviderBalance(info: ProviderBalanceInfo): string {
+  if (!info.ok || info.total === null || info.total === undefined) return ''
+  const n = Number(info.total)
+  if (!Number.isFinite(n)) return ''
+  const currency = String(info.currency ?? '').toUpperCase()
+  if (currency === 'CNY' || currency === 'RMB') return `¥${n.toFixed(2)}`
+  if (currency === 'USD') return `$${n.toFixed(2)}`
+  return `${n.toFixed(2)} ${currency}`.trim()
+}
+
 export {
+  autoConfigureProviderV2,
   createGroupV2,
   createModelV2,
   createProviderV2,
@@ -66,6 +81,7 @@ export {
   EMPTY_PROVIDER_FORM,
   fetchGroupsV2,
   fetchModelsV2,
+  fetchProviderBalanceV2,
   fetchProviderV2,
   fetchProvidersV2,
   fetchTemplatesV2,
@@ -81,8 +97,10 @@ export {
 }
 
 export type {
+  AutoConfigureProviderResult,
   UserLlmProvider,
   UserLlmModel,
+  ProviderBalanceInfo,
   ProviderFormState,
   ModelFormState,
   ProviderListData,

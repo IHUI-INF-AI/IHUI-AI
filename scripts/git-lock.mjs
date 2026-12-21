@@ -58,7 +58,7 @@
  *   - .husky/post-commit:IHUI_GIT_LOCK_UNIT 未设置时(直接 git commit 场景)acquire
  *   - scripts/safe-gc.mjs:手动 gc 前必须 acquire(杜绝 gc 与写操作并发)
  */
-import { isPidAlive as isPidAliveShared, removeDirQuiet } from './lib/script-utils.mjs'
+import { isPidAlive as isPidAliveShared, lockMetaFile as metaFile, removeDirQuiet } from './lib/script-utils.mjs'
 // 导出绑定必须先于脚本末尾的 CLI 分发初始化，否则 main() 会在 TDZ 中读取 isPidAlive
 import { runTrimmedCommand } from './lib/exec-utils.mjs'
 import { execSync } from 'node:child_process'
@@ -142,10 +142,6 @@ function lockDir() {
   const dir = resolveWriteLockDir(root)
   assertLockDirInsideRepoTree(dir, { repoRoot: root })
   return dir
-}
-
-function metaFile(dir) {
-  return join(dir, 'meta.json')
 }
 
 function readMeta(dir) {
