@@ -298,4 +298,95 @@ def test_recover_generic_call_xml_and_label_equals_action_xml():
     assert len(calls2) == 1
     assert calls2[0]["function"]["name"] == "agent_registry"
     assert json.loads(calls2[0]["function"]["arguments"]) == {"action": "list"}
+
+
+def test_recover_chinese_bracket_bare_dotted_and_nested_label_xml():
+    close_param = "</" + "parameter>"
+    close_fn = "</" + "function>"
+    close_tool = "</" + "tool_call>"
+    tools = [
+        {"type": "function", "function": {"name": "agent_ops"}},
+        {"type": "function", "function": {"name": "agent_registry"}},
+    ]
+    bracket = "【调用工具 任务派发】参数: action=health, windowDays=7\n健康状态正常。"
+    calls = _recover_text_tool_calls(bracket, tools)
+    assert len(calls) == 1
+    assert calls[0]["function"]["name"] == "agent_ops"
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "action": "health",
+        "windowDays": 7,
+    }
+
+    bare = _recover_text_tool_calls("任务派发.chat_list", tools)
+    assert len(bare) == 1
+    assert bare[0]["function"]["name"] == "agent_ops"
+    assert json.loads(bare[0]["function"]["arguments"]) == {"action": "chat_list"}
+
+    nested = (
+        "<tool_call>\n<parameter=智能体管理>\n<parameter=action>\nlist\n"
+        + close_param
+        + "\n<parameter=source>\nuser\n"
+        + close_param
+        + "\n"
+        + close_fn
+        + "\n"
+        + close_tool
+    )
+    calls3 = _recover_text_tool_calls(nested, tools)
+    assert len(calls3) == 1
+    assert calls3[0]["function"]["name"] == "agent_registry"
+    assert json.loads(calls3[0]["function"]["arguments"]) == {
+        "action": "list",
+        "source": "user",
+    }
+
+    wrapped = (
+        "<tool_call>\n"
+        '{"任务派发": {"action": "run_summary", "days": 7}}\n'
+        + close_fn
+        + "\n"
+        + close_tool
+    )
+    calls4 = _recover_text_tool_calls(wrapped, tools)
+    assert len(calls4) == 1
+    assert calls4[0]["function"]["name"] == "agent_ops"
+    assert json.loads(calls4[0]["function"]["arguments"]) == {
+        "action": "run_summary",
+        "days": 7,
+    }
+
+
+def test_recover_dsml_invoke_format():
+    d = "｜｜"
+    tools = [
+        {"type": "function", "function": {"name": "agent_ops"}},
+        {"type": "function", "function": {"name": "agent_registry"}},
+    ]
+    text = (
+        "<" + d + " calls>\n"
+        "<" + d + ' invoke name="任务派发">\n'
+        "<" + d + ' parameter name="action" string="true">chat_list</' + d + " parameter>\n"
+        "<" + d + ' parameter name="limit" string="false">5</' + d + " parameter>\n"
+        "</" + d + " invoke>\n</" + d + " calls>"
+    )
+    calls = _recover_text_tool_calls(text, tools)
+    assert len(calls) == 1
+    assert calls[0]["function"]["name"] == "agent_ops"
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "action": "chat_list",
+        "limit": 5,
+    }
+
+    inspect_text = (
+        "<" + d + ' invoke name="智能体管理.inspect">\n'
+        "<" + d + ' parameter name="name" string="true">数据助手-通用</' + d + " parameter>\n"
+        "</" + d + " invoke>"
+    )
+    calls2 = _recover_text_tool_calls(inspect_text, tools)
+    assert len(calls2) == 1
+    assert calls2[0]["function"]["name"] == "agent_registry"
+    assert json.loads(calls2[0]["function"]["arguments"]) == {
+        "action": "inspect",
+        "name": "数据助手-通用",
+    }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
