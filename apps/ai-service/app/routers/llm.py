@@ -64,7 +64,7 @@ from ..core.approval_replay import (
     record_approval_expiry,
 )
 from ..core.background_tasks import spawn
-from ..core.config import settings
+from ..core.config import get_runtime_jwt_sync_state, settings
 from ..core.context_compaction import SUMMARY_MARKER, compress_messages_if_needed
 from ..core.jwt_auth import require_request_user_id, resolve_request_user_id
 from ..core.llm_gateway import llm_gateway, moa_router
@@ -4686,6 +4686,7 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 2026-11-11 立:实测能力(流式/工具调用/长上下文),null=未测/未知。
         # 仅标注,不参与 filter_available 的 down 判定(不支持不等于隐藏)。
         m["caps_verified"] = model_health.get_caps_verified(str(mid))
+    jwt_sync_state = get_runtime_jwt_sync_state()
     result = {
         "models": default_models,
         "default": settings.litellm_model,
@@ -4694,6 +4695,12 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 但个人号池(/api/account-pool/models)不走本服务、也不在目录里,前端据此
         # 按 id 精确命中,把号池里同样会失败的行走成"额度已尽/密钥失效"并禁用。
         "unavailable": model_health.list_unavailable(),
+        # 运行时共享 JWT 密钥校准的公开诊断（只含状态与时间，不含来源路径/密钥）：
+        # 用于确认生产 ai-service 是否已加载新代码以及是否锁定主 API 当前签发密钥。
+        "jwt_sync": {
+            "status": jwt_sync_state.get("status"),
+            "at": jwt_sync_state.get("at"),
+        },
     }
     _model_catalog_response_cache[cache_key] = (time.monotonic(), result)
     return result

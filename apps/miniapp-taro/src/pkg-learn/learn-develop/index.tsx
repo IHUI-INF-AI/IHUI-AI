@@ -24,6 +24,7 @@ import { PressableCard } from '@/components/ScreenStates.taro'
 import { LearnDevelopScreen } from '@ihui/rn-app/features/learn-develop/LearnDevelopScreen'
 import { useAppTheme } from '@/lib/theme'
 import type { LearnDevelopCourseCard, LearnDevelopEntry } from '@ihui/types'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 const aiallIcon = aizhsUrl('remote-images/aiall.png')
 const rankoneIcon = aizhsUrl('remote-images/rankone.png')
@@ -122,7 +123,7 @@ export default function LearnDevelop() {
       <LearnDevelopScreen
         t={t}
         onBack={() => Taro.navigateBack()}
-        onNavigate={(url) => Taro.navigateTo({ url })}
+        onNavigate={navigateToPage}
         onContact={onContact}
         entries={LEARN_PATHS(tt)}
         entriesTitle={tt('learnDevelop.pathTitle', '学习路径')}

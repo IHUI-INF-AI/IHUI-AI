@@ -17,6 +17,7 @@ import { WEB_BASE_URL } from '@/constants/web-portal'
 import { AboutScreen } from '@ihui/rn-app/features/about/AboutScreen'
 import { ABOUT_MENUS } from './aboutSections'
 import { onToast } from '@/host/on-toast'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 export default function AboutIndexPage() {
   const { t } = useI18n()
@@ -49,7 +50,7 @@ export default function AboutIndexPage() {
       <AboutScreen
         t={t}
         onBack={goBack}
-        onNavigate={(url) => Taro.navigateTo({ url })}
+        onNavigate={navigateToPage}
         onToast={onToast}
         onRegister={goRegister}
         onOpenPortal={openDeveloper}
