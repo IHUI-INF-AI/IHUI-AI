@@ -799,8 +799,8 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
                 default_params, enabled, is_default, sort_order,
                 created_at, updated_at
               )
-              SELECT ${p.data.id}, v.model_id, v.model_id, v.context_length,
-                '0', '0', '{}'::jsonb, TRUE, v.is_default, v.sort_order,
+              SELECT ${p.data.id}, v.model_id, v.model_id, v.context_length::integer,
+                '0', '0', '{}'::jsonb, TRUE, v.is_default::boolean, v.sort_order::integer,
                 NOW(), NOW()
               FROM (VALUES ${values}) AS v(model_id, context_length, is_default, sort_order)
               ON CONFLICT DO NOTHING
