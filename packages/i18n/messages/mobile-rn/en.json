@@ -3024,6 +3024,21 @@
     "markFailed": "Failed to mark",
     "loadMore": "Load more"
   },
+  "dailyCheckin": {
+    "title": "Daily Check-in",
+    "subtitle": "Check in every day to earn points. Keep your streak for bigger rewards.",
+    "rewardLabel": "Today's check-in reward",
+    "streak": "{days}-day check-in streak",
+    "streakStart": "Check in today to start a streak",
+    "signInNow": "Check in now",
+    "signing": "Checking in…",
+    "later": "Later",
+    "successTitle": "Checked in!",
+    "successBody": "Earned {points} points · {days}-day streak",
+    "gotIt": "Got it",
+    "failed": "Check-in failed. Please try again later.",
+    "already": "Already checked in today"
+  },
   "points": {
     "title": "Points center",
     "subtitle": "Points, level and daily check-in",

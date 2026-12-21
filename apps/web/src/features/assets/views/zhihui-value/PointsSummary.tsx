@@ -100,7 +100,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
               data-testid="daily-credit-expiry"
             >
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
+              <span className="break-keep">
                 {t('dailyCreditHint', {
                   remaining: formatZhihui(points.dailyRemaining ?? 0),
                   granted: formatZhihui(points.dailyGranted ?? 0),

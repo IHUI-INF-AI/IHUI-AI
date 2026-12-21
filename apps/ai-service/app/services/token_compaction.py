@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import time
 from array import array
 from dataclasses import dataclass, field
 from enum import Enum
@@ -76,6 +77,11 @@ _DEFAULT_STOPWORDS: frozenset[str] = frozenset({
 
 # 模块级 encoder 缓存(与 context_compaction.py 一致,cl100k_base)
 _encoder: tiktoken.Encoding | None = None
+# R62:与 context_compaction 同款失败冷却,避免下游反复同步下载 tiktoken 阻塞事件循环
+_encoder_retry_after: float = 0.0
+_ENCODER_RETRY_COOLDOWN_SECONDS = max(
+    30.0, float(os.environ.get("IHUI_TIKTOKEN_RETRY_COOLDOWN_SECONDS", "300"))
+)
 
 # 批58(接线):远端压缩 v2 保留历史截断开关 —— 默认 off(行为与接线前逐字节等价)。
 # 开启:REMOTE_COMPACT_V2_ENABLED=1;预算:REMOTE_COMPACT_MAX_TOKENS=<int>(默认 64000,
@@ -121,14 +127,27 @@ def _log_remote_compact_warning(msg: str, exc: BaseException) -> None:
 
 def _get_encoder() -> tiktoken.Encoding:
     """获取 tiktoken encoder(cl100k_base,与 context_compaction.py 一致)。"""
-    global _encoder
-    if _encoder is None:
-        try:
-            _encoder = tiktoken.get_encoding("cl100k_base")
-        except Exception as e:
-            logger.warning("Failed to load tiktoken cl100k_base: %s, fallback to p50k", e)
-            _encoder = tiktoken.get_encoding("p50k_base")
-    return _encoder
+    global _encoder, _encoder_retry_after
+    if _encoder is not None:
+        return _encoder
+    if time.monotonic() < _encoder_retry_after:
+        raise RuntimeError("tiktoken encoder unavailable (retry cooldown)")
+    try:
+        _encoder = tiktoken.get_encoding("cl100k_base")
+        return _encoder
+    except Exception as e:
+        logger.warning("Failed to load tiktoken cl100k_base: %s, fallback to p50k", e)
+    try:
+        _encoder = tiktoken.get_encoding("p50k_base")
+        return _encoder
+    except Exception as e2:
+        _encoder_retry_after = time.monotonic() + _ENCODER_RETRY_COOLDOWN_SECONDS
+        logger.warning(
+            "Failed to load tiktoken p50k_base fallback: %s; fallback len//4 for %ss",
+            e2,
+            int(_ENCODER_RETRY_COOLDOWN_SECONDS),
+        )
+        raise RuntimeError("tiktoken encoder unavailable") from e2
 
 
 class CompactionStrategy(str, Enum):  # noqa: UP042 — 与项目其他 5 个 services 文件保持一致(combo_router 等)

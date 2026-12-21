@@ -3024,6 +3024,21 @@
     "markFailed": "更新に失敗しました",
     "loadMore": "さらに読み込む"
   },
+  "dailyCheckin": {
+    "title": "デイリーチェックイン",
+    "subtitle": "毎日チェックインしてポイント獲得。連続チェックインで報酬アップ。",
+    "rewardLabel": "本日のチェックイン報酬",
+    "streak": "{days}日連続チェックイン中",
+    "streakStart": "今日チェックインして連続記録をスタート",
+    "signInNow": "今すぐチェックイン",
+    "signing": "チェックイン中…",
+    "later": "あとで",
+    "successTitle": "チェックイン成功",
+    "successBody": "{points}ポイント獲得・{days}日連続",
+    "gotIt": "受け取る",
+    "failed": "チェックインに失敗しました。後でもう一度お試しください。",
+    "already": "本日はチェックイン済みです"
+  },
   "points": {
     "title": "ポイントセンター",
     "subtitle": "ポイント、レベル、チェックインを確認",

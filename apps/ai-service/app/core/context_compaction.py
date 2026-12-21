@@ -62,6 +62,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import time
 from typing import Any
@@ -123,6 +124,14 @@ _DATA_IMAGE_RE = re.compile(r"data:image/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+"
 _encoder: tiktoken.Encoding | None = None
 # 实际使用的表名(正常 cl100k_base;降级 p50k_base(fallback))—— 让故障期可见
 _encoder_name: str | None = None
+# 2026-12-21(R62):加载失败后的冷却截止时间(monotonic)。
+# 此前 _encoder 失败后仍为 None,下一次 token 估算会再次同步调 tiktoken 下载;
+# 下载走网络且无超时,会在事件循环线程里卡住整个 ai-service(实测全部 HTTP 挂死)。
+# 现在失败后进入冷却,期间直接抛错给调用方走 len//4 降级,不再反复阻塞事件循环。
+_encoder_retry_after: float = 0.0
+_ENCODER_RETRY_COOLDOWN_SECONDS = max(
+    30.0, float(os.environ.get("IHUI_TIKTOKEN_RETRY_COOLDOWN_SECONDS", "300"))
+)
 
 
 def _get_encoder() -> tiktoken.Encoding:
@@ -144,16 +153,29 @@ def _get_encoder() -> tiktoken.Encoding:
     另注:下面的 except 分支会 warning 并切到 **p50k_base**(第三张表);
     `runtime_encoding_name()` 会如实返回 `p50k_base(fallback)`,不再静默。
     """
-    global _encoder, _encoder_name
-    if _encoder is None:
-        try:
-            _encoder = tiktoken.get_encoding("cl100k_base")
-            _encoder_name = "cl100k_base"
-        except Exception as e:
-            logger.warning("Failed to load tiktoken cl100k_base: %s, fallback to p50k", e)
-            _encoder = tiktoken.get_encoding("p50k_base")
-            _encoder_name = "p50k_base(fallback)"
-    return _encoder
+    global _encoder, _encoder_name, _encoder_retry_after
+    if _encoder is not None:
+        return _encoder
+    if time.monotonic() < _encoder_retry_after:
+        raise RuntimeError("tiktoken encoder unavailable (retry cooldown)")
+    try:
+        _encoder = tiktoken.get_encoding("cl100k_base")
+        _encoder_name = "cl100k_base"
+        return _encoder
+    except Exception as e:
+        logger.warning("Failed to load tiktoken cl100k_base: %s, fallback to p50k", e)
+    try:
+        _encoder = tiktoken.get_encoding("p50k_base")
+        _encoder_name = "p50k_base(fallback)"
+        return _encoder
+    except Exception as e2:
+        _encoder_retry_after = time.monotonic() + _ENCODER_RETRY_COOLDOWN_SECONDS
+        logger.warning(
+            "Failed to load tiktoken p50k_base fallback: %s; fallback len//4 for %ss",
+            e2,
+            int(_ENCODER_RETRY_COOLDOWN_SECONDS),
+        )
+        raise RuntimeError("tiktoken encoder unavailable") from e2
 
 
 def runtime_encoding_name() -> str:

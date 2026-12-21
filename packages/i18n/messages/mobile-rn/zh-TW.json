@@ -3029,6 +3029,21 @@
     "markFailed": "標記失敗",
     "loadMore": "載入更多"
   },
+  "dailyCheckin": {
+    "title": "每日簽到",
+    "subtitle": "每天簽到領智匯值，連續簽到獎勵更多",
+    "rewardLabel": "今日簽到獎勵",
+    "streak": "已連續簽到 {days} 天",
+    "streakStart": "今天簽到即可開啟連續簽到",
+    "signInNow": "立即簽到",
+    "signing": "簽到中…",
+    "later": "稍後再說",
+    "successTitle": "簽到成功",
+    "successBody": "獲得 {points} 智匯值，已連續簽到 {days} 天",
+    "gotIt": "收下獎勵",
+    "failed": "簽到失敗，請稍後重試",
+    "already": "今天已經簽過了"
+  },
   "points": {
     "title": "智匯值中心",
     "subtitle": "查看智匯值、等級與簽到",

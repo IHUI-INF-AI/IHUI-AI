@@ -3024,6 +3024,21 @@
     "markFailed": "표시하지 못했습니다",
     "loadMore": "더 불러오기"
   },
+  "dailyCheckin": {
+    "title": "매일 체크인",
+    "subtitle": "매일 출석하고 포인트를 받으세요. 연속 출석하면 보상이 커집니다.",
+    "rewardLabel": "오늘의 출석 보상",
+    "streak": "{days}일 연속 출석 중",
+    "streakStart": "오늘 출석하고 연속 기록을 시작하세요",
+    "signInNow": "지금 출석하기",
+    "signing": "출석 중…",
+    "later": "나중에",
+    "successTitle": "출석 완료",
+    "successBody": "{points} 포인트 획득 · {days}일 연속 출석",
+    "gotIt": "받기",
+    "failed": "출석에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "already": "오늘은 이미 출석했습니다"
+  },
   "points": {
     "title": "포인트 센터",
     "subtitle": "포인트, 레벨, 출석을 확인하세요",

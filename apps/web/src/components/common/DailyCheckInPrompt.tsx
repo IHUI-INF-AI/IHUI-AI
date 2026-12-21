@@ -116,8 +116,7 @@ export function DailyCheckInPrompt() {
 
   const now = useMinuteNow(open && (dailyCredit?.remaining ?? 0) > 0)
   const countdown = dailyCredit?.expiresAt ? dailyCreditCountdown(dailyCredit.expiresAt, now) : null
-  const showExpiry =
-    !!dailyCredit && dailyCredit.remaining > 0 && !!countdown && !countdown.expired
+  const showExpiry = !!dailyCredit && dailyCredit.remaining > 0 && !!countdown && !countdown.expired
 
   const handleClose = () => {
     markDismissed()
@@ -217,9 +216,7 @@ export function DailyCheckInPrompt() {
 
             <div className="flex items-center gap-1.5 text-label text-muted-foreground">
               <Flame className="h-4 w-4 shrink-0 text-orange-500" />
-              {streakDays > 0
-                ? t('streak', { days: streakDays })
-                : t('streakStart')}
+              {streakDays > 0 ? t('streak', { days: streakDays }) : t('streakStart')}
             </div>
 
             {showExpiry && dailyCredit && countdown && (
@@ -228,7 +225,7 @@ export function DailyCheckInPrompt() {
                 data-testid="daily-checkin-expiry"
               >
                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
+                <span className="break-keep">
                   {tPoints('dailyCreditHint', {
                     granted: formatZhihui(dailyCredit.granted),
                     remaining: formatZhihui(dailyCredit.remaining),
