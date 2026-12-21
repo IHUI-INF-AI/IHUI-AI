@@ -56,6 +56,7 @@ interface CardItem {
   title: string
   href?: string
   coverImage?: string | null
+  summary?: string
   tag: string
   meta: string
   date?: string
@@ -71,22 +72,42 @@ type PlatformTagKey =
   | 'platformTagNotice'
   | 'platformTagUpdate'
 
+type PlatformHintKey =
+  | 'platformHintVersion'
+  | 'platformHintFeature'
+  | 'platformHintUpdate'
+  | 'platformHintWarning'
+  | 'platformHintMaintenance'
+  | 'platformHintNotice'
+
 const PLATFORM_KIND_VISUALS: Record<
   PlatformUpdateKind,
-  { tagKey: PlatformTagKey; icon: React.ComponentType<{ className?: string }> }
+  {
+    tagKey: PlatformTagKey
+    hintKey: PlatformHintKey
+    icon: React.ComponentType<{ className?: string }>
+  }
 > = {
-  'app-update': { tagKey: 'platformTagVersion', icon: Smartphone },
-  feature: { tagKey: 'platformTagFeature', icon: Sparkles },
-  update: { tagKey: 'platformTagUpdate', icon: Megaphone },
-  warning: { tagKey: 'platformTagWarning', icon: AlertTriangle },
-  maintenance: { tagKey: 'platformTagMaintenance', icon: Wrench },
-  notice: { tagKey: 'platformTagNotice', icon: Info },
+  'app-update': {
+    tagKey: 'platformTagVersion',
+    hintKey: 'platformHintVersion',
+    icon: Smartphone,
+  },
+  feature: { tagKey: 'platformTagFeature', hintKey: 'platformHintFeature', icon: Sparkles },
+  update: { tagKey: 'platformTagUpdate', hintKey: 'platformHintUpdate', icon: Megaphone },
+  warning: { tagKey: 'platformTagWarning', hintKey: 'platformHintWarning', icon: AlertTriangle },
+  maintenance: {
+    tagKey: 'platformTagMaintenance',
+    hintKey: 'platformHintMaintenance',
+    icon: Wrench,
+  },
+  notice: { tagKey: 'platformTagNotice', hintKey: 'platformHintNotice', icon: Info },
 }
 
-function cardLinkClass(interactive: boolean): string {
-  return `group relative flex overflow-hidden rounded-lg border border-line-container bg-card${
-    interactive ? ' transition-colors hover:bg-primary/5' : ''
-  }`
+function cardLinkClass(interactive: boolean, surface: 'card' | 'muted' = 'card'): string {
+  return `group relative flex overflow-hidden rounded-lg border border-line-container ${
+    surface === 'muted' ? 'bg-muted' : 'bg-card'
+  }${interactive ? ' transition-colors hover:bg-primary/5' : ''}`
 }
 
 /** 外部封面图可能因防盗链/源站失效加载失败;失败时降级为中性图标卡,不露出破图与 alt 文本。 */
@@ -171,16 +192,24 @@ function HeroCard({ item }: { item: CardItem }) {
     </>
   ) : (
     <div className="relative z-10 flex h-full w-full flex-col p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-label font-semibold tracking-wider text-foreground/80">
+      <Icon
+        className="pointer-events-none absolute -right-2 top-1/2 h-32 w-32 -translate-y-1/2 text-foreground/5"
+        aria-hidden="true"
+      />
+      <div className="relative flex items-start justify-between gap-2">
+        <span className="inline-flex w-fit items-center rounded-md bg-card px-2.5 py-1 text-label font-semibold tracking-wider text-foreground/80">
           {item.tag}
         </span>
-        <Icon className="h-8 w-8 text-muted-foreground/25" aria-hidden="true" />
       </div>
-      <div className="mt-auto flex flex-col gap-1.5">
+      <div className="relative mt-auto flex flex-col gap-2">
         <h3 className="line-clamp-3 text-lg font-bold leading-tight text-foreground min-[1024px]:text-heading">
           {item.title}
         </h3>
+        {item.summary && (
+          <p className="line-clamp-2 text-label leading-relaxed text-muted-foreground">
+            {item.summary}
+          </p>
+        )}
         <div className="flex items-center gap-2 text-label text-muted-foreground">
           <span className="truncate">{item.meta}</span>
           {item.date && (
@@ -195,7 +224,7 @@ function HeroCard({ item }: { item: CardItem }) {
       </div>
     </div>
   )
-  const className = `${cardLinkClass(Boolean(item.href))} h-full min-h-[220px]`
+  const className = `${cardLinkClass(Boolean(item.href), image.ok ? 'card' : 'muted')} h-full min-h-[220px]`
   return item.href ? (
     <Link href={item.href} prefetch={false} className={className}>
       {body}
@@ -327,7 +356,6 @@ export function HomePage3Magazine() {
         draftLast24h: number
         publishedLast24h: number
       }>(await fetchApi('/api/admin/news/status')),
-    enabled: !isPlatform,
     retry: 1,
     staleTime: 3 * 60 * 1000,
     refetchInterval: 3 * 60 * 1000,
@@ -360,7 +388,6 @@ export function HomePage3Magazine() {
     //   不因刷新失败把已展示数据闪回"暂无内容"占位。
     // - isError + 重试按钮:仅当从未成功过(api server 未起 / 网络失败,retry 耗尽)时,
     //   展示明确错误提示 + 手动"重试",替代误导性的"暂无内容";api 恢复后点重试即可恢复数据。
-    enabled: !isPlatform,
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
     placeholderData: (prev) => prev,
@@ -434,6 +461,7 @@ export function HomePage3Magazine() {
           id: item.id,
           title: item.title,
           href: item.href,
+          summary: item.summary ?? t(visual.hintKey),
           tag: t(visual.tagKey),
           meta: t('platformAuthor'),
           date: item.publishedAt,
@@ -466,8 +494,8 @@ export function HomePage3Magazine() {
 
   const tabClass = (key: TabKey) =>
     activeTab === key
-      ? 'rounded-md bg-card px-4 py-1.5 text-sm font-medium text-foreground'
-      : 'rounded-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground'
+      ? 'rounded-md bg-card px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm'
+      : 'rounded-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
 
   // 2026-07-20 改(自适应 v4,根因):根容器改 flex flex-1 flex-col,让它在 page4
   // wrapper (flex-1 min-h-0) 内撑开 = 视口 - footer 自然高度。
@@ -515,9 +543,15 @@ export function HomePage3Magazine() {
             </p>
           ) : null}
         </div>
-        <div className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
+        <div
+          className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5"
+          role="group"
+          aria-label={t('title')}
+        >
           <button
             type="button"
+            aria-pressed={activeTab === 'platform'}
+            data-testid="magazine-tab-platform"
             onClick={() => setActiveTab('platform')}
             className={tabClass('platform')}
           >
@@ -525,6 +559,8 @@ export function HomePage3Magazine() {
           </button>
           <button
             type="button"
+            aria-pressed={activeTab === 'external'}
+            data-testid="magazine-tab-external"
             onClick={() => setActiveTab('external')}
             className={tabClass('external')}
           >

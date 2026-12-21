@@ -137,8 +137,26 @@ export interface PlatformUpdateItem {
   id: string
   kind: PlatformUpdateKind
   title: string
+  summary?: string
   publishedAt?: string
   href?: string
+}
+
+/** 把公告 Markdown 正文压成一行纯文本摘要,供平台动态卡片展示 */
+function toPlainExcerpt(text: string | undefined, max = 72): string | undefined {
+  if (!text) return undefined
+  const plain = text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^>\s?/gm, '')
+    .replace(/^[-*+]\s+/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!plain) return undefined
+  return plain.length > max ? `${plain.slice(0, max).trimEnd()}…` : plain
 }
 
 const PLATFORM_ANNOUNCEMENT_KIND: Record<string, PlatformUpdateKind> = {
@@ -178,6 +196,7 @@ export function usePlatformUpdates() {
         id: `announcement-${a.id}`,
         kind: PLATFORM_ANNOUNCEMENT_KIND[a.type] ?? 'notice',
         title: a.title,
+        summary: toPlainExcerpt(a.content),
         publishedAt: a.publishedAt,
         href: `/news/announcements/${a.id}`,
       }))
