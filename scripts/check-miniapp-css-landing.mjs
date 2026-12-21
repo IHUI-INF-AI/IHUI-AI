@@ -283,9 +283,7 @@ function unescapeClassName(s) {
   return s.replace(/\\(.)/g, '$1')
 }
 /** 注释里的假规则不得参与判定(建门时同类假阳记过多次) */
-function stripComments(text) {
-  return stripBlockComments(text)
-}
+const stripComments = stripBlockComments
 
 /* ─────────── weapp-tailwindcss 类名转写:源名 → 产物名的唯一正向表 ─────────── */
 

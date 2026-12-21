@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseFrontmatter } from './lib/frontmatter.mjs'
 import { fileToSlug, matchFile } from './lib/blog-file-match.mjs'
 import { SITE_URL, buildFooter, listMarkdownFiles } from './lib/cross-publish-shared.mjs'
-import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgReader } from './lib/flag-value.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -41,7 +41,7 @@ const PUBLICATION_ID = process.env.HASHNODE_PUBLICATION_ID
 
 // ---------- 参数解析 ----------
 const argv = process.argv.slice(2)
-const argValue = (name) => flagArgValue(argv, name)
+const argValue = flagArgReader(argv)
 const DRY_RUN = argv.includes('--dry-run')
 const FILE_FILTER = argValue('--file')
 const INTERVAL_SEC = parseInt(argValue('--interval') || '5', 10)

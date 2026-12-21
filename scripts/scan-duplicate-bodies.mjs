@@ -87,9 +87,7 @@ function listFiles(dir, out = []) {
 }
 
 /** 去掉注释(行注释 + 块注释),保留字符串内容。 */
-function stripComments(src) {
-  return stripJsCommentsKeepUrl(src)
-}
+const stripComments = stripJsCommentsKeepUrl
 
 const NORMALIZE = (text) => stripComments(text).replace(/\s+/g, ' ').trim()
 

@@ -26,7 +26,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { flagArgValue } from './lib/flag-value.mjs'
+import { flagArgReader } from './lib/flag-value.mjs'
 import { randomBytes } from 'node:crypto'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -35,7 +35,7 @@ const ROOT = resolve(__dirname, '..')
 
 // ---------- 参数解析 ----------
 const argv = process.argv.slice(2)
-const argValue = (name) => flagArgValue(argv, name)
+const argValue = flagArgReader(argv)
 const HOST = argValue('--host') || 'aizhs.top'
 const DRY_RUN = argv.includes('--dry-run')
 const KEY_ARG = argValue('--key')
