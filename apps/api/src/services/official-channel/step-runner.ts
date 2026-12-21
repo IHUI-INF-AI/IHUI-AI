@@ -13,6 +13,8 @@
  */
 import { existsSync } from 'node:fs'
 
+import { pad2 } from '@ihui/shared/utils/pad'
+
 import type { CdpSession } from './cdp-client.js'
 
 /**
@@ -352,7 +354,6 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
       const year = Number(m[1]);
       const month = Number(m[2]);
       const day = Number(m[3]);
-      const pad = (n) => String(n).padStart(2, '0');
       const visibleAll = (selector) => {
         const out = [];
         for (const d of __ihuiDocs) {
@@ -470,7 +471,7 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
             const title = el.getAttribute('title') || '';
             if (title && title.includes(${JSON.stringify(value)})) return true;
             const t = __ihuiClean(el.innerText || el.textContent || '');
-            return t === String(day) || t === pad(day);
+            return t === String(day) || t === pad2(day);
           });
           if (cell) {
             await clickEl(cell, 260);
