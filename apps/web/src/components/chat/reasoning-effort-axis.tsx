@@ -130,8 +130,10 @@ export function ReasoningEffortAxis({
   /** 已选档位不在该模型支持集内(换模型后的遗留值):不画滑块,并显式说明会被调整 */
   const outsideLevels = value !== undefined && activeIndex < 0
   const railDisabled = !selectable || tiers.length === 0
+  /** 只有真正可切换时才给轨道与折叠键:不支持的模型不摆一条亮紫却不可操作的滑轨 */
+  const hasRail = tiers.length > 1 && selectable
   /** 只有一档时没有"切换"这件事,轨道不画(留头行胶囊即可) */
-  const showRail = expanded && tiers.length > 1
+  const showRail = expanded && hasRail
 
   /** 第 i 档在轨道上的百分比位置(首档压左端、末档压右端) */
   const percentOf = (index: number) => (tiers.length > 1 ? (index / (tiers.length - 1)) * 100 : 100)
@@ -153,7 +155,10 @@ export function ReasoningEffortAxis({
     >
       {/* 头行(用户附图样式):模型名 · 当前档位(品牌紫胶囊) · 折叠 · 刷新模型列表 */}
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-subtitle font-semibold">
+        <span
+          className="min-w-0 flex-1 truncate text-subtitle font-semibold"
+          title={modelName ?? t('reasoningEffortLabel')}
+        >
           {modelName ?? t('reasoningEffortLabel')}
         </span>
         <span
@@ -168,18 +173,20 @@ export function ReasoningEffortAxis({
         >
           {value ? t(LABEL_KEY[value]) : t('reasoningEffortDefault')}
         </span>
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          aria-label={t('reasoningEffortLabel')}
-          data-testid="reasoning-effort-toggle"
-          className={HEAD_ACTION_CLASS}
-        >
-          <ChevronDown
-            className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
-          />
-        </button>
+        {hasRail ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-label={t('reasoningEffortLabel')}
+            data-testid="reasoning-effort-toggle"
+            className={HEAD_ACTION_CLASS}
+          >
+            <ChevronDown
+              className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
+            />
+          </button>
+        ) : null}
         {/* 本件是独立可挂的展示件(单测裸渲染、弹层内也自成一体):自带 Provider,
             不依赖宿主的 Tooltip 上下文 —— 缺了它 Radix 会当场抛"must be used within
             TooltipProvider",而这条在真机(Host 有全局 Provider)反而不复现。 */}

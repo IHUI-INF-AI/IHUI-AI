@@ -50,5 +50,21 @@ describe('模型行徽章单一出口', () => {
     const menu = SELECTOR_SRC.slice(SELECTOR_SRC.indexOf('<DropdownMenu.Content'))
     expect(menu.slice(0, 200)).toContain('align="center"')
   })
+
+  it('自动行与自定义配置入口共用 24px 图标容器左对齐,选中勾不再占左侧空位', () => {
+    const settingsAt = SELECTOR_SRC.indexOf("router.push('/settings/llm')")
+    const autoAt = SELECTOR_SRC.indexOf('onChange(AUTO_OPTION.value)')
+    expect(settingsAt).toBeGreaterThan(-1)
+    expect(autoAt).toBeGreaterThan(settingsAt)
+    const settingsRow = SELECTOR_SRC.slice(settingsAt, autoAt)
+    const autoRow = SELECTOR_SRC.slice(autoAt, autoAt + 1400)
+    expect(settingsRow).toContain('inline-flex h-6 w-6 shrink-0')
+    expect(autoRow).toContain('inline-flex h-6 w-6 shrink-0')
+    expect(autoRow).not.toContain('opacity-0')
+  })
+
+  it('详情面板与模型名共用左对齐基线(图标 22px + 间距 10px = pl-8)', () => {
+    expect(PARTS_SRC).toContain('pl-8 pr-1')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

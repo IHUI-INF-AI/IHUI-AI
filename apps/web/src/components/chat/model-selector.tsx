@@ -613,7 +613,10 @@ export function ModelSelector({
             size={18}
             className="shrink-0 text-muted-foreground"
           />
-          <span className="min-w-0 truncate">
+          <span
+            className="min-w-0 truncate"
+            title={resolveVendorDisplayName(platformGroup.vendor, t)}
+          >
             {resolveVendorDisplayName(platformGroup.vendor, t)}
           </span>
           <span className="shrink-0 text-body font-normal tabular-nums text-muted-foreground">
@@ -686,7 +689,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[min(86vh,680px)] w-[400px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[min(86vh,680px)] w-[400px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
@@ -811,14 +814,13 @@ export function ModelSelector({
                 poolScope === 'personal' && 'cursor-not-allowed opacity-40',
               )}
             >
-              <Check
-                className={cn(
-                  'h-4 w-4 shrink-0',
-                  value === AUTO_OPTION.value ? 'opacity-100' : 'opacity-0',
-                )}
-              />
-              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+              <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <Sparkles className="h-4 w-4" />
+              </div>
               <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
+              {value === AUTO_OPTION.value ? (
+                <Check className="h-4 w-4 shrink-0" aria-label={t('modelSelected')} />
+              ) : null}
             </DropdownMenu.Item>
           </DropdownMenu.Group>
           {displayGroups.map(({ label, items }) => {

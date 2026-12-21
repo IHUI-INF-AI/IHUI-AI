@@ -3,7 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
   Check,
@@ -143,7 +142,7 @@ export function ViewTab({
 
       {monitors.length > 1 && (
         <div>
-          <SectionTitle>{t('monitorsTitle')}</SectionTitle>
+          <SectionTitle>{t('monitorsTitle', { count: monitors.length })}</SectionTitle>
           <div className="flex flex-col gap-1.5">
             {monitors.map((m) => {
               const label = t('monitorNumber', {

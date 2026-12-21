@@ -291,7 +291,10 @@ export function ModelOptionRow({
           className="shrink-0 text-muted-foreground"
         />
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-title font-medium">
+          <span
+            className="min-w-0 flex-1 truncate text-title font-medium"
+            title={publicModelLabel(opt.label)}
+          >
             {publicModelLabel(opt.label)}
           </span>
           {active && (
@@ -422,8 +425,8 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
       : null
   return (
     <div
-      // pl-[30px] = 图标 20px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
-      className="mt-2 space-y-2 pl-[30px] pr-1"
+      // pl-8 = 图标 22px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
+      className="mt-2 space-y-2 pl-8 pr-1"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
