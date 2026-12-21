@@ -386,9 +386,10 @@ class NewsScheduler:
             result = await push_daily_secretary_brief(label)
             logger.info("[news_scheduler] 每日秘书简报结果: %s", result)
             pushed = int(result.get("pushed") or 0)
+            queued = int(result.get("queued") or 0)
             suppressed = int(result.get("suppressed") or 0)
             if result.get("skipped") == "already_sent" or (
-                result.get("ok") and (pushed > 0 or suppressed > 0)
+                result.get("ok") and (pushed > 0 or queued > 0 or suppressed > 0)
             ):
                 self._last_brief_date = label
         except Exception as e:  # noqa: BLE001 -- 简报是可选腿，不能拖垮资讯刷新

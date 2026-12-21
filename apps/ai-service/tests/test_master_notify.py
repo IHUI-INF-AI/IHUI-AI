@@ -86,6 +86,41 @@ async def test_im_push_failure_does_not_rollback_session_write(monkeypatch) -> N
     assert result["ok"] is True
     assert result["imPushCount"] == 1
     assert result["imPushOk"] == 0
+    assert result["imQueuedCount"] == 0
+
+
+@pytest.mark.asyncio
+async def test_queue_pending_push_skips_identical_text(monkeypatch) -> None:
+    class PendingQueueRedis:
+        def __init__(self) -> None:
+            self.lists: dict[str, list[str]] = {}
+            self.expired: list[str] = []
+
+        async def lrange(self, key: str, start: int, end: int) -> list[str]:
+            return list(self.lists.get(key, []))
+
+        async def rpush(self, key: str, value: str) -> int:
+            self.lists.setdefault(key, []).append(value)
+            return len(self.lists[key])
+
+        async def ltrim(self, key: str, start: int, end: int) -> bool:
+            return True
+
+        async def expire(self, key: str, ttl: int) -> bool:
+            self.expired.append(key)
+            return True
+
+    redis = PendingQueueRedis()
+    monkeypatch.setattr(master_notify, "_redis_client", lambda: redis)
+
+    first = await master_notify._queue_pending_push("u1", "wechat_hub", "chat", "重复通知", "prepare failed")
+    second = await master_notify._queue_pending_push("u1", "wechat_hub", "chat", "重复通知", "prepare failed")
+    third = await master_notify._queue_pending_push("u1", "wechat_hub", "chat", "另一条通知", "prepare failed")
+
+    key = "im:master:pending:u1:wechat_hub:chat"
+    assert first is True and second is True and third is True
+    assert len(redis.lists[key]) == 2
+    assert "另一条通知" in redis.lists[key][1]
 
 
 @pytest.mark.asyncio
