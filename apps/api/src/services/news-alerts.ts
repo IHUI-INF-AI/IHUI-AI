@@ -37,6 +37,8 @@ import {
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
 import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
+import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
+import { toStringArray } from '@ihui/shared/utils/trim-string'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
@@ -90,30 +92,9 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value
 }
 
-function hostnameOf(url: string | null): string {
-  if (!url) return ''
-  try {
-    return new URL(url).hostname.replace(/^www\./i, '')
-  } catch {
-    return ''
-  }
-}
-
-function stringArray(value: unknown, max = 12): string[] {
-  if (!Array.isArray(value)) return []
-  const out: string[] = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const text = item.trim()
-    if (!text) continue
-    out.push(text)
-    if (out.length >= max) break
-  }
-  return out
-}
-
 function toArticle(row: CandidateRow): NewsAlertArticle {
-  const sourceName = hostnameOf(row.sourceUrl) || row.ingestSource || 'IHUI 情报台'
+  const sourceName =
+    hostnameOfUrl(row.sourceUrl, { stripWww: true }) || row.ingestSource || 'IHUI 情报台'
   return {
     id: String(row.id),
     title: row.title,
@@ -121,7 +102,7 @@ function toArticle(row: CandidateRow): NewsAlertArticle {
     summary: row.summary,
     content: stripHtmlToSingleLine(row.content).slice(0, 6000),
     recommendReason: row.recommendReason,
-    topicTags: stringArray(row.topicTags),
+    topicTags: toStringArray(row.topicTags),
     aiScore: row.aiScore,
     isSelected: row.isSelected,
     sourceName,

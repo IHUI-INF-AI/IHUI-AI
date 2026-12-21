@@ -29,6 +29,8 @@ import {
   type NewsSearchTopicHit,
 } from '@ihui/shared/news'
 import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
+import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
+import { toStringArray } from '@ihui/shared/utils/trim-string'
 import { db } from '../db/index.js'
 
 const ARTICLE_CANDIDATE_LIMIT = 160
@@ -50,28 +52,6 @@ function toIso(value: Date | string | null | undefined): string | null {
   if (!value) return null
   const date = value instanceof Date ? value : new Date(value)
   return Number.isFinite(date.getTime()) ? date.toISOString() : null
-}
-
-function stringArray(value: unknown, max = 12): string[] {
-  if (!Array.isArray(value)) return []
-  const out: string[] = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const text = item.trim()
-    if (!text) continue
-    out.push(text)
-    if (out.length >= max) break
-  }
-  return out
-}
-
-function hostnameOf(url: string | null | undefined): string {
-  if (!url) return ''
-  try {
-    return new URL(url).hostname.replace(/^www\./i, '')
-  } catch {
-    return ''
-  }
 }
 
 function articleSearchCondition(tokens: string[]) {
@@ -120,7 +100,7 @@ async function searchArticles(query: string, tokens: string[]): Promise<NewsSear
   const nowMs = Date.now()
   const scored = rows
     .map((row) => {
-      const tags = stringArray(row.topicTags)
+      const tags = toStringArray(row.topicTags)
       const contentText = stripHtmlToSingleLine(row.content ?? '')
       const matched = scoreNewsSearchText(
         query,
@@ -155,7 +135,10 @@ async function searchArticles(query: string, tokens: string[]): Promise<NewsSear
       title: row.title,
       summary,
       sourceName:
-        row.authorName?.trim() || hostnameOf(sourceUrl) || row.categoryName || 'IHUI 资讯',
+        row.authorName?.trim() ||
+        hostnameOfUrl(sourceUrl, { stripWww: true }) ||
+        row.categoryName ||
+        'IHUI 资讯',
       categoryName: row.categoryName ?? '',
       originalUrl: sourceUrl,
       coverImage: row.coverImage ?? '',
@@ -233,7 +216,7 @@ async function loadTopicCounts(): Promise<Map<string, number>> {
     .limit(300)
   const counts = new Map<string, number>()
   for (const row of rows) {
-    for (const slug of stringArray(row.topicTags, 12)) {
+    for (const slug of toStringArray(row.topicTags, { max: 12 })) {
       const key = slug.toLowerCase()
       counts.set(key, (counts.get(key) ?? 0) + 1)
     }

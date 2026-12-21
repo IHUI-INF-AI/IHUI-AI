@@ -10,6 +10,8 @@
  * 结果统一归并为 `{ id, name, description, url, source, installSpec, stars?, version?, keywords, updatedAt? }`，
  * 5 分钟进程缓存；某个来源异常只在 `sources` 中回报错误，不拖垮另一个来源。
  */
+import { toStringArray } from '@ihui/shared/utils/trim-string'
+
 export interface PluginMarketItem {
   id: string
   name: string
@@ -65,9 +67,7 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-function stringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
-}
+const stringArray = (v: unknown) => toStringArray(v, { trim: false })
 
 function githubItemOf(raw: unknown): PluginMarketItem | null {
   if (!isRecord(raw)) return null
@@ -77,7 +77,10 @@ function githubItemOf(raw: unknown): PluginMarketItem | null {
   return {
     id: `gh:${fullName}`,
     name: fullName,
-    description: typeof raw['description'] === 'string' && raw['description'].trim() ? raw['description'].trim() : '',
+    description:
+      typeof raw['description'] === 'string' && raw['description'].trim()
+        ? raw['description'].trim()
+        : '',
     url,
     source: 'github',
     installSpec: `github:${fullName}`,
@@ -94,7 +97,10 @@ function npmItemOf(raw: unknown): PluginMarketItem | null {
   if (!name) return null
   const links = isRecord(pkg['links']) ? pkg['links'] : {}
   const repoUrl = typeof links['repository'] === 'string' ? links['repository'].trim() : ''
-  const npmUrl = typeof links['npm'] === 'string' && links['npm'].trim() ? links['npm'].trim() : `https://www.npmjs.com/package/${name}`
+  const npmUrl =
+    typeof links['npm'] === 'string' && links['npm'].trim()
+      ? links['npm'].trim()
+      : `https://www.npmjs.com/package/${name}`
   return {
     id: `npm:${name}`,
     name,
@@ -125,7 +131,10 @@ async function fetchJson(
   }
 }
 
-async function fetchGithub(limit: number, opts: Required<PluginMarketSearchOptions>): Promise<{
+async function fetchGithub(
+  limit: number,
+  opts: Required<PluginMarketSearchOptions>,
+): Promise<{
   items: PluginMarketItem[]
   status: PluginMarketSourceStatus
 }> {
@@ -149,7 +158,10 @@ async function fetchGithub(limit: number, opts: Required<PluginMarketSearchOptio
   }
 }
 
-async function fetchNpm(limit: number, opts: Required<PluginMarketSearchOptions>): Promise<{
+async function fetchNpm(
+  limit: number,
+  opts: Required<PluginMarketSearchOptions>,
+): Promise<{
   items: PluginMarketItem[]
   status: PluginMarketSourceStatus
 }> {

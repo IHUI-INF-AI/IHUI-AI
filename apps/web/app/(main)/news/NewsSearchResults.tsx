@@ -5,13 +5,23 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, FileText, Flame, Hash, Newspaper, Radio, Search, Sparkles } from 'lucide-react'
+import {
+  ArrowUpRight,
+  FileText,
+  Flame,
+  Hash,
+  Newspaper,
+  Radio,
+  Search,
+  Sparkles,
+} from 'lucide-react'
 import {
   buildNewsTopicHref,
   newsSearchMatchLabel,
   type NewsSearchResponse,
 } from '@ihui/shared/news'
 import { Button } from '@ihui/ui-react'
+import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
 import { cn } from '@/lib/utils'
 import { formatNewsSearchTime, reportKindLabel, sourceTypeLabel } from './news-search-ui'
 
@@ -26,14 +36,6 @@ function GroupHeading({ label, count }: { label: string; count: number }) {
 
 const resultItemClass =
   'flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none'
-
-function hostnameOf(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./i, '')
-  } catch {
-    return url
-  }
-}
 
 export function NewsSearchResults({
   data,
@@ -142,7 +144,9 @@ export function NewsSearchResults({
                   ) : null}
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
                     <span>{item.sourceName}</span>
-                    {item.publishedAt ? <span>{formatNewsSearchTime(item.publishedAt)}</span> : null}
+                    {item.publishedAt ? (
+                      <span>{formatNewsSearchTime(item.publishedAt)}</span>
+                    ) : null}
                     {item.aiScore !== null ? <span>AI 评分 {item.aiScore}</span> : null}
                   </span>
                 </span>
@@ -258,8 +262,10 @@ export function NewsSearchResults({
                     {source.name}
                   </span>
                   <span className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">
-                    {hostnameOf(source.url)}
-                    {source.lastFetchAt ? ` · 最近抓取 ${formatNewsSearchTime(source.lastFetchAt)}` : ''}
+                    {hostnameOfUrl(source.url, { stripWww: true, fallback: source.url })}
+                    {source.lastFetchAt
+                      ? ` · 最近抓取 ${formatNewsSearchTime(source.lastFetchAt)}`
+                      : ''}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">

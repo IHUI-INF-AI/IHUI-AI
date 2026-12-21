@@ -4,6 +4,7 @@
 
 // AIHOT v1 情报接入:精选/实时/热点/日报。旧 /api/public 已下线,本文件只使用 /api/v1。
 
+import { normalizeSingleLineText } from '@ihui/shared/utils/trim-string'
 import {
   aihotCooldownState,
   assertAihotNotCoolingDown,
@@ -775,9 +776,7 @@ export async function getAihotBrief(): Promise<AihotBrief> {
   return brief
 }
 
-function cleanText(value: string | null | undefined, max: number): string {
-  return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-}
+const cleanText = normalizeSingleLineText
 
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null
