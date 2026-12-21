@@ -8,27 +8,11 @@ import { useTranslations } from 'next-intl'
 import { Check, Copy, Play, Terminal } from 'lucide-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
-
-type PlaygroundEndpoint = 'latest' | 'hot' | 'search' | 'daily' | 'weekly' | 'monthly'
-
-const ENDPOINTS: Array<{ id: PlaygroundEndpoint; labelKey: string }> = [
-  { id: 'latest', labelKey: 'epLatest' },
-  { id: 'hot', labelKey: 'epHot' },
-  { id: 'search', labelKey: 'epSearch' },
-  { id: 'daily', labelKey: 'epDaily' },
-  { id: 'weekly', labelKey: 'epWeekly' },
-  { id: 'monthly', labelKey: 'epMonthly' },
-]
-
-function endpointPath(endpoint: PlaygroundEndpoint, query: string): string {
-  const limit = 'limit=5'
-  if (endpoint === 'latest') return `/api/news/agent/latest?window=24h&${limit}`
-  if (endpoint === 'hot') return `/api/news/agent/hot?${limit}`
-  if (endpoint === 'search') {
-    return `/api/news/agent/search?q=${encodeURIComponent(query.trim())}&window=7d&${limit}`
-  }
-  return `/api/news/agent/${endpoint}`
-}
+import {
+  NEWS_AGENT_PLAYGROUND_ENDPOINTS,
+  newsAgentPlaygroundPath,
+  type NewsAgentPlaygroundEndpoint,
+} from '@ihui/shared/news'
 
 interface RunResult {
   status: number
@@ -42,7 +26,7 @@ interface RunResult {
 /** 在线试跑：直接匿名调用公开 Agent 接口，实时展示状态码、耗时与 Markdown 返回。 */
 export function NewsAgentPlayground() {
   const t = useTranslations('newsAgentHub')
-  const [endpoint, setEndpoint] = React.useState<PlaygroundEndpoint>('latest')
+  const [endpoint, setEndpoint] = React.useState<NewsAgentPlaygroundEndpoint>('latest')
   const [query, setQuery] = React.useState('OpenAI')
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState('')
@@ -55,7 +39,7 @@ export function NewsAgentPlayground() {
       setError(t('playground.searchEmpty'))
       return
     }
-    const url = endpointPath(endpoint, trimmed)
+    const url = newsAgentPlaygroundPath(endpoint, trimmed)
     setLoading(true)
     setError('')
     const startedAt = performance.now()
@@ -117,7 +101,7 @@ export function NewsAgentPlayground() {
         aria-label={t('playground.endpointAria')}
         className="flex flex-wrap gap-1.5"
       >
-        {ENDPOINTS.map((item) => {
+        {NEWS_AGENT_PLAYGROUND_ENDPOINTS.map((item) => {
           const active = endpoint === item.id
           return (
             <button
@@ -158,7 +142,7 @@ export function NewsAgentPlayground() {
           </label>
         ) : (
           <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-muted/55 px-3 py-2 font-mono text-caption text-muted-foreground">
-            GET {endpointPath(endpoint, query)}
+            GET {newsAgentPlaygroundPath(endpoint, query)}
           </code>
         )}
         <button

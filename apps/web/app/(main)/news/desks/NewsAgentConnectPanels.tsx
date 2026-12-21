@@ -7,7 +7,14 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Braces, Code2, Rss, Server } from 'lucide-react'
 import {
+  buildNewsAgentMcpCli,
+  buildNewsAgentMcpConfig,
+  buildNewsAgentMcpCurl,
+  NEWS_AGENT_API_ROWS,
+  NEWS_AGENT_MCP_TOOLS,
+  NEWS_AGENT_MD_LINKS,
   NEWS_AGENT_SKILL_DEFAULT_ORIGIN,
+  newsAgentMcpUrl,
   newsFeedFormatLabel,
   type NewsFeedFormat,
   type NewsFeedsDirectory,
@@ -15,50 +22,6 @@ import {
 import { cn } from '@/lib/utils'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
 
-const MCP_TOOLS = [
-  'news_latest',
-  'news_hot',
-  'news_story',
-  'news_ask',
-  'news_search',
-  'news_topics',
-  'news_trends',
-  'news_daily',
-  'news_weekly',
-  'news_monthly',
-  'news_reports',
-  'news_issues',
-  'news_issue',
-  'news_snapshot',
-  'news_ledger',
-  'news_changes',
-  'news_feeds',
-  'news_overview',
-] as const
-
-const API_ROWS = [
-  { path: '/api/news/agent', key: 'overview' },
-  { path: '/api/news/agent/latest', key: 'latest' },
-  { path: '/api/news/agent/hot', key: 'hot' },
-  { path: '/api/news/agent/search?q=OpenAI', key: 'search' },
-  { path: '/api/news/agent/stories/{id}', key: 'story' },
-  { path: '/api/news/agent/daily · /weekly · /monthly', key: 'reports' },
-  { path: '/api/news/agent/topics', key: 'topics' },
-  { path: '/api/news/agent/reports', key: 'archive' },
-  { path: '/api/news/agent/snapshot · /ledger', key: 'sync' },
-  { path: '/api/news/engine/issues', key: 'issues' },
-] as const
-
-const MD_LINKS = [
-  '/news/latest.md',
-  '/news/hot.md',
-  '/news/daily.md',
-  '/news/weekly.md',
-  '/news/monthly.md',
-  '/news/agent.md',
-  '/news/reset.md',
-  '/news/leaderboard.md',
-] as const
 
 function PanelHeader({
   icon,
@@ -94,10 +57,10 @@ function PanelHeader({
 export function NewsAgentMcpPanel() {
   const t = useTranslations('newsAgentHub')
   const origin = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
-  const mcpUrl = `${origin}/api/news/mcp`
-  const config = JSON.stringify({ mcpServers: { 'ihui-news': { url: mcpUrl } } }, null, 2)
-  const cli = `claude mcp add --transport http ihui-news ${mcpUrl}`
-  const curl = `curl -sS -X POST ${mcpUrl} -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'`
+  const mcpUrl = newsAgentMcpUrl(origin)
+  const config = buildNewsAgentMcpConfig(origin)
+  const cli = buildNewsAgentMcpCli(origin)
+  const curl = buildNewsAgentMcpCurl(origin)
 
   return (
     <section className="space-y-4 rounded-2xl bg-card p-5 shadow-elevation-sm">
@@ -105,7 +68,7 @@ export function NewsAgentMcpPanel() {
         icon={<Server className="h-4.5 w-4.5" aria-hidden />}
         title={t('mcpTitle')}
         desc={t('mcpDesc')}
-        badge={t('mcpBadge', { count: MCP_TOOLS.length })}
+        badge={t('mcpBadge', { count: NEWS_AGENT_MCP_TOOLS.length })}
       />
       <div className="space-y-2">
         <p className="text-caption font-semibold text-muted-foreground">{t('mcpEndpointLabel')}</p>
@@ -126,11 +89,11 @@ export function NewsAgentMcpPanel() {
       </div>
       <div className="space-y-2">
         <p className="text-caption font-semibold text-muted-foreground">
-          {t('mcpToolsTitle', { count: MCP_TOOLS.length })}
+          {t('mcpToolsTitle', { count: NEWS_AGENT_MCP_TOOLS.length })}
         </p>
         <p className="text-caption leading-relaxed text-muted-foreground">{t('mcpToolsDesc')}</p>
         <div className="flex flex-wrap gap-1.5">
-          {MCP_TOOLS.map((tool) => (
+          {NEWS_AGENT_MCP_TOOLS.map((tool) => (
             <code
               key={tool}
               className="rounded-md bg-muted/55 px-1.5 py-0.5 font-mono text-badge text-foreground/85"
@@ -244,7 +207,7 @@ export function NewsAgentApiPanel() {
         desc={t('apiDesc')}
       />
       <div className="overflow-hidden rounded-xl bg-muted/35">
-        {API_ROWS.map((row, index) => (
+        {NEWS_AGENT_API_ROWS.map((row, index) => (
           <div
             key={row.key}
             className={cn(
@@ -272,7 +235,7 @@ export function NewsAgentApiPanel() {
           {t('apiMarkdownTitle')}
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {MD_LINKS.map((path) => (
+          {NEWS_AGENT_MD_LINKS.map((path) => (
             <a
               key={path}
               href={path}
