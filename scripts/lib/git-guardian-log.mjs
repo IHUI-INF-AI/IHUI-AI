@@ -15,19 +15,35 @@
  * LOG 常量随同搬出:主文件余下几处 tick 路径以 dirname(LOG) 作状态目录锚点,经 import
  * 取用同一份,不复制第二份路径字面量(两处各写一条必漂移,本仓记过最多次的失效型)。
  */
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { resolveWorktree } from './gitdir.mjs'
 
 export const LOG = join(resolveWorktree(), '.ihui-agent', 'state', 'git-guardian.log')
 
-export function log(msg) {
+function writeLogLine(logPath, msg) {
   const line = `[${new Date().toISOString()}] ${msg}`
   console.log(line)
   try {
-    mkdirSync(dirname(LOG), { recursive: true })
-    appendFileSync(LOG, line + '\n')
+    mkdirSync(dirname(logPath), { recursive: true })
+    appendFileSync(logPath, line + '\n')
   } catch {
     /* 日志失败不影响守护 */
+  }
+}
+
+export function log(msg) {
+  writeLogLine(LOG, msg)
+}
+
+/** 构造节流戳写入器：把 ms 时刻写成 ISO 文本到 tickFile，写失败不打断守护。 */
+export function makeTickStamper(tickFile) {
+  return (ms) => {
+    try {
+      mkdirSync(dirname(tickFile), { recursive: true })
+      writeFileSync(tickFile, new Date(ms).toISOString(), { encoding: 'utf8' })
+    } catch {
+      /* 戳写失败只意味着下轮多跑一遍,不影响判定 */
+    }
   }
 }

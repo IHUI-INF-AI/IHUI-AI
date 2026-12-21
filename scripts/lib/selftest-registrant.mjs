@@ -209,3 +209,40 @@ export function makeTryCaseRunner({ onPass = () => {}, onFail = () => {}, log = 
     }
   }
 }
+
+/**
+ * 严格布尔条件断言器：cond 必须 === true；传函数当场记红（防恒绿假断言）。
+ */
+export function makeStrictCondRecorder({
+  onRan = () => {},
+  onFail = () => {},
+  log = console,
+} = {}) {
+  return (name, cond) => {
+    onRan()
+    if (typeof cond === 'function') {
+      onFail()
+      log.log(`  ❌ ${name}:cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
+      return
+    }
+    if (cond !== true) {
+      onFail()
+      log.log(`  ❌ ${name}`)
+    } else log.log(`  ✅ ${name}`)
+  }
+}
+
+/**
+ * pass/fail 计数型布尔用例报告器：按 ok 打印并回写调用方计数。
+ */
+export function makePassFailReporter({ onPass = () => {}, onFail = () => {}, log = console } = {}) {
+  return (name, ok, extra = '') => {
+    if (ok) {
+      onPass()
+      log.log(`✅ ${name}`)
+    } else {
+      onFail()
+      log.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
+    }
+  }
+}

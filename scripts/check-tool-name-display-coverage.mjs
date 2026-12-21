@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" 都由层兜住 —— 各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
 import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { extractToolDisplayKeyMap } from './lib/tool-display-keys.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
@@ -108,15 +109,7 @@ export function extractRegisteredToolNames(pyText) {
 }
 
 /** 从 tool-display.ts 取 工具名 → display key 映射(只认对象字面量里的 `name: 'key',` 行) */
-export function extractDisplayKeyMap(tsText) {
-  const start = tsText.indexOf('const TOOL_DISPLAY_KEYS')
-  if (start === -1) throw new Error('找不到 TOOL_DISPLAY_KEYS')
-  const end = tsText.indexOf('\n}', start)
-  const block = tsText.slice(start, end === -1 ? tsText.length : end)
-  const map = new Map()
-  for (const m of block.matchAll(/^\s*([a-z0-9_]+):\s*'([A-Za-z0-9_]+)'/gm)) map.set(m[1], m[2])
-  return map
-}
+export const extractDisplayKeyMap = extractToolDisplayKeyMap
 
 async function main() {
   const argv = process.argv.slice(2)

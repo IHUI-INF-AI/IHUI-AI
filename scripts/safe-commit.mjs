@@ -62,7 +62,7 @@
  *   2  环境错误(非 git 仓库/无 origin 等);2026-10-29 起也用于归因**未判定**
  *      (commit-msg 阶段复跑取不到输入 ⇒ 拒绝按 not-ours 跳门,§0.3)
  */
-import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   appendFileSync,
   closeSync,
@@ -164,6 +164,7 @@ import { lineDeltaMaps, tallyLines } from './lib/stale-content-analysis.mjs'
 // git 派生走层的唯一 transport(绝对路径 + 显式 stdio + windowsHide + 数字 timeout + maxBuffer);
 // 在本器里自拼 execFileSync 就是守门 118 定性的"半接线"—— 管子没共用,面也就没共用。
 import { gitRaw } from './lib/face-reader.mjs'
+import { runTrimmedCommand } from './lib/exec-utils.mjs'
 
 // 本脚本所在仓的根(AGENTS §15:由自身位置推导,不得写死盘符)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -212,19 +213,7 @@ function log(level, msg) {
 }
 
 function run(cmd, opts = {}) {
-  try {
-    return execSync(cmd, {
-      encoding: 'utf8',
-      // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-      // (三通道 pipe 会让 stdin 也建管道,与"不写 stdio"同病;返回值被 .trim() 消费故不能给裸 ignore)
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      ...opts,
-    }).trim()
-  } catch (e) {
-    if (opts.allowFail) return null
-    throw e
-  }
+  return runTrimmedCommand(cmd, opts)
 }
 
 // ─── 参数解析 ────────────────────────────────────────────
@@ -254,7 +243,9 @@ for (let i = 0; i < args.length; i++) {
   } else if (a.startsWith('--allow-skip-hooks=')) {
     const reason = a.slice('--allow-skip-hooks='.length).trim()
     if (!reason) {
-      console.error(`${C.red}❌ --allow-skip-hooks 必须带原因:--allow-skip-hooks="<原因>"${C.reset}`)
+      console.error(
+        `${C.red}❌ --allow-skip-hooks 必须带原因:--allow-skip-hooks="<原因>"${C.reset}`,
+      )
       process.exit(2)
     }
     allowSkipHooks = reason
@@ -273,7 +264,9 @@ for (let i = 0; i < args.length; i++) {
       process.exit(2)
     }
     if (filesFrom !== null) {
-      console.error(`${C.red}❌ --files-from 只能给一次(清单不拼接,避免"以为读了 A 实际读了 B")${C.reset}`)
+      console.error(
+        `${C.red}❌ --files-from 只能给一次(清单不拼接,避免"以为读了 A 实际读了 B")${C.reset}`,
+      )
       process.exit(2)
     }
     filesFrom = v
@@ -284,7 +277,9 @@ for (let i = 0; i < args.length; i++) {
       process.exit(2)
     }
     if (filesFrom !== null) {
-      console.error(`${C.red}❌ --files-from 只能给一次(清单不拼接,避免"以为读了 A 实际读了 B")${C.reset}`)
+      console.error(
+        `${C.red}❌ --files-from 只能给一次(清单不拼接,避免"以为读了 A 实际读了 B")${C.reset}`,
+      )
       process.exit(2)
     }
     filesFrom = v
@@ -295,7 +290,9 @@ for (let i = 0; i < args.length; i++) {
       console.log('用法: node scripts/safe-commit.mjs -m "<msg>" -- <file1> [file2 ...]')
       console.log('      node scripts/safe-commit.mjs -m "<msg>" --files-from <path|->')
       console.log('  --dry-run       只校验不 commit')
-      console.log('  --files-from    从 UTF-8 清单读路径(一行一个;`-` = stdin);与 `--` 后路径取并集')
+      console.log(
+        '  --files-from    从 UTF-8 清单读路径(一行一个;`-` = stdin);与 `--` 后路径取并集',
+      )
       console.log('  --allow-skip-hooks=<原因>  人工显式授权跳钩(正文写入醒目说明)')
       console.log('  --forbid-skip-hooks  退回 2026-11-03 旧口径:归因非 mine 也一律不落地')
       console.log('  --scope <dir>   限定本 agent 范围(可用环境变量 AGENT_SCOPE)')
@@ -477,7 +474,11 @@ function validateManifest({ source, root, cwd, cliFiles = [] }) {
       if (r.error) throw r.error
       // 0 = 有条目被忽略;1 = 一条都没被忽略;其余 = git 自己报错(照实列成问题)
       if (r.status !== 0 && r.status !== 1)
-        throw new Error(String(r.stderr || '').trim().slice(0, 200) || `exit ${r.status}`)
+        throw new Error(
+          String(r.stderr || '')
+            .trim()
+            .slice(0, 200) || `exit ${r.status}`,
+        )
       ignoredOut = String(r.stdout || '')
     } catch (e) {
       problems.push(`无法判定 .gitignore(git check-ignore 失败):${e?.message || e}`)
@@ -493,7 +494,12 @@ function validateManifest({ source, root, cwd, cliFiles = [] }) {
 if (filesFrom !== null) {
   let manifest
   try {
-    manifest = validateManifest({ source: filesFrom, root: repoRoot, cwd: INVOCATION_CWD, cliFiles: expectedFiles })
+    manifest = validateManifest({
+      source: filesFrom,
+      root: repoRoot,
+      cwd: INVOCATION_CWD,
+      cliFiles: expectedFiles,
+    })
   } catch (e) {
     console.error(`${C.red}❌ --files-from 清单不可用:${e?.message || e}${C.reset}`)
     process.exit(2)
@@ -506,7 +512,9 @@ if (filesFrom !== null) {
     process.exit(2)
   }
   if (manifest.paths.length === 0) {
-    console.error(`${C.red}❌ --files-from 清单为空:至少需要一个路径(空清单不等于"没有可提交内容")${C.reset}`)
+    console.error(
+      `${C.red}❌ --files-from 清单为空:至少需要一个路径(空清单不等于"没有可提交内容")${C.reset}`,
+    )
     process.exit(2)
   }
   expectedFiles.push(...manifest.paths)
@@ -952,7 +960,9 @@ log(
 const resetResult = resetScoped(expectedFiles, 'git reset HEAD -- <声明集>')
 if (resetResult.status !== 0) {
   log('err', `git reset HEAD -- <声明集> 失败: ${resetResult.stderr}`)
-  if (isGitLockFailure(resetResult.status, `${resetResult.stdout ?? ''}${resetResult.stderr ?? ''}`))
+  if (
+    isGitLockFailure(resetResult.status, `${resetResult.stdout ?? ''}${resetResult.stderr ?? ''}`)
+  )
     log('err', LOCK_EXHAUSTED_ADVICE)
   process.exit(2)
 }
@@ -1045,7 +1055,8 @@ if (readmeDeclared.length > 0 && process.env.IHUI_SKIP_README_NUMBERS_SYNC !== '
   // 现在重算改用 `gen-doc-numbers --markdown --staged`,写完立刻 `git add` 同一批声明路径,
   // 让"重算 → 重新暂存 → 判门"三步落在同一个面上。判据/阈值/门 173/块外散文一律不动。
   try {
-    const GEN_BEGIN = '<!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->'
+    const GEN_BEGIN =
+      '<!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->'
     const GEN_END = '<!-- END GENERATED NUMBERS -->'
     // 剥掉"最后核对日期"行:仅日期滚动不算变化(与 sync-readme-numbers 的幂等语义一致)。
     const stripDateLine = (s) =>
@@ -1244,17 +1255,16 @@ log('ok', `暂存区精确匹配预期 ${C.cyan}${stagedFiles.length}${C.reset} 
           'warn',
           `  ① 确实要把它用回来 ⇒ node scripts/heal-worktree-tracked.mjs --revoke-deletion <path>(撤回通知书,下一次提交即放行)`,
         )
-        log('warn', `  ② 确认是误带进来 ⇒ git restore --staged -- <path>,把工作树副本交给 healer 判据处置`)
         log(
           'warn',
-          `台账:scripts/data/intentional-file-deletions.jsonl(写入只走 CLI,不要手改)`,
+          `  ② 确认是误带进来 ⇒ git restore --staged -- <path>,把工作树副本交给 healer 判据处置`,
         )
+        log('warn', `台账:scripts/data/intentional-file-deletions.jsonl(写入只走 CLI,不要手改)`)
         process.exit(1)
       }
     }
   }
 }
-
 
 // ─── 3g. 索引面基线取样(G-920 前置护栏的 T1 端)────────────────────────────
 // 只取样、不裁决。裁决在 Step 4 发令前那一瞬做(4-pre),且只认 **相对本快照的新增量**。
@@ -1278,8 +1288,14 @@ const LIVE_DOCS = ['README.md', 'AGENTS.md', 'PROJECT_PLAN.md']
 // 3e 只对**派生区之外**要求"工作树 ⊇ HEAD"。
 // (2026-10-22 实证:回写后的 README 每次裁旧/换代都会被原判据判红,自动收编因此每 3 分钟空转一轮。)
 const DERIVED_BLOCKS = [
-  ['<!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->', '<!-- END RECENT UPDATES -->'],
-  ['<!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->', '<!-- END GENERATED NUMBERS -->'],
+  [
+    '<!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->',
+    '<!-- END RECENT UPDATES -->',
+  ],
+  [
+    '<!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->',
+    '<!-- END GENERATED NUMBERS -->',
+  ],
 ]
 function outsideDerivedBlocks(text) {
   let out = text
@@ -1304,7 +1320,10 @@ if (liveDocsStaged.length && process.env.IHUI_SKIP_LIVE_DOC_CHECK !== '1') {
       const a = outsideDerivedBlocks(gitRaw(['show', `HEAD:${f}`], ROOT))
       const b = outsideDerivedBlocks(readFileSync(join(ROOT, f), 'utf8'))
       if (a !== null && b !== null && a === b) {
-        log('info', `活文档对账通过:${C.cyan}${f}${C.reset} 派生区之外逐字一致(「最近更新」/「生成数字」归脚本)`)
+        log(
+          'info',
+          `活文档对账通过:${C.cyan}${f}${C.reset} 派生区之外逐字一致(「最近更新」/「生成数字」归脚本)`,
+        )
         continue
       }
     } catch {
@@ -1513,7 +1532,11 @@ function reportUndeclaredStaged() {
     const extra = partitionUndeclaredStaged(staged, expectedFiles)
     const line = formatUndeclaredLine(extra)
     if (line) log('warn', line)
-    else log('ok', `索引归属对账:${staged.length} 个已暂存件全部属于本票声明集(${expectedFiles.length} 个)`)
+    else
+      log(
+        'ok',
+        `索引归属对账:${staged.length} 个已暂存件全部属于本票声明集(${expectedFiles.length} 个)`,
+      )
   } catch (e) {
     log('warn', `索引归属对账取不到索引(未判定,不拦发令):${e?.message ?? e}`)
   }
@@ -1541,7 +1564,17 @@ if (dryRun) {
 function readStagedInIndexFile(idx) {
   const r = spawnSync(
     'git',
-    ['-c', 'safe.directory=*', '-C', repoRoot, 'diff', '--cached', '--name-only', '--no-renames', '-z'],
+    [
+      '-c',
+      'safe.directory=*',
+      '-C',
+      repoRoot,
+      'diff',
+      '--cached',
+      '--name-only',
+      '--no-renames',
+      '-z',
+    ],
     {
       encoding: 'utf8',
       windowsHide: true,
@@ -1602,7 +1635,10 @@ const commitIndexFile = (() => {
     return idx
   } catch (e) {
     log('err', `外来暂存隔离失败,拒绝发令(不许把别人的在途件打进本枚提交):${e?.message ?? e}`)
-    log('warn', '出路:等外来暂存归属会话自行提交/撤走后重跑,或改走 `node scripts/object-space-land.mjs`')
+    log(
+      'warn',
+      '出路:等外来暂存归属会话自行提交/撤走后重跑,或改走 `node scripts/object-space-land.mjs`',
+    )
     process.exit(2)
   }
 })()
@@ -1687,7 +1723,9 @@ const rejectIfForeignEnteredIndex = (phase) => {
       ' 事后只能靠四型分类器回读,且其上一旦叠了他人提交就不能 rewind(§22)。',
   )
   for (const p of d.newEntries.slice(0, 8))
-    console.log(`     ${C.red}✗ ${p}${C.reset}  ${C.yellow}[${statusMap.get(p) ?? '?'}]${C.reset} ${lastTouchOf(p)}`)
+    console.log(
+      `     ${C.red}✗ ${p}${C.reset}  ${C.yellow}[${statusMap.get(p) ?? '?'}]${C.reset} ${lastTouchOf(p)}`,
+    )
   if (d.newEntries.length > 8) console.log(`     …另 ${d.newEntries.length - 8} 条`)
   for (const line of foreignEntryAdvice().lines) log('err', line)
   process.exit(1)
@@ -1728,7 +1766,11 @@ if (IDENTITY_CFG_ARGS.length) {
 }
 
 /** 把"钩子路径 + 身份 + 提交参数"拼成一枚完整 argv;两个发令点共用一份,禁止各拼各的。 */
-const commitArgv = (skipHooks, extraCfg = []) => [...extraCfg, ...IDENTITY_CFG_ARGS, ...commitArgs(skipHooks)]
+const commitArgv = (skipHooks, extraCfg = []) => [
+  ...extraCfg,
+  ...IDENTITY_CFG_ARGS,
+  ...commitArgs(skipHooks),
+]
 
 const commitArgs = (skipHooks) => [
   'commit',
@@ -1775,9 +1817,17 @@ function spawnStreaming(cmd, args, opts) {
       }
     })
     child.on('error', (err) =>
-      done({ status: null, signal: null, stdout: '', stderr: '', combined: text + String(err?.message ?? err) }),
+      done({
+        status: null,
+        signal: null,
+        stdout: '',
+        stderr: '',
+        combined: text + String(err?.message ?? err),
+      }),
     )
-    child.on('close', (status, signal) => done({ status, signal, stdout: '', stderr: '', combined: text }))
+    child.on('close', (status, signal) =>
+      done({ status, signal, stdout: '', stderr: '', combined: text }),
+    )
   })
 }
 
@@ -1828,7 +1878,10 @@ async function launchCommitWithHooks() {
   )
   return spawnStreaming(
     'git',
-    commitArgv(false, hookWindowGuard.hooksDir ? ['-c', `core.hooksPath=${hookWindowGuard.hooksDir}`] : []),
+    commitArgv(
+      false,
+      hookWindowGuard.hooksDir ? ['-c', `core.hooksPath=${hookWindowGuard.hooksDir}`] : [],
+    ),
     {
       encoding: 'utf8',
       cwd: repoRoot,
@@ -1877,7 +1930,9 @@ for (let attempt = 1; attempt <= LOCK_RETRIES + 1; attempt++) {
     log(
       'err',
       `git 报**确定性致命因**(重试修不了,已停止重试,不冒充锁争用):${first}` +
-        (IDENTITY_CFG_ARGS.length ? '' : ' —— 身份若取不到,由 scripts/lib/bypass-git.mjs 的唯一出口补,不在端内硬编码'),
+        (IDENTITY_CFG_ARGS.length
+          ? ''
+          : ' —— 身份若取不到,由 scripts/lib/bypass-git.mjs 的唯一出口补,不在端内硬编码'),
     )
     hookFailed = false // 没有任何门被跳过:钩子根本没轮到,绝不进入"跳门归因"那条链
     process.exit(1)
@@ -2001,7 +2056,10 @@ if (hookFailed && commitResult.status !== 0) {
     }
     let tracked = ''
     try {
-      tracked = gitRaw(['for-each-ref', '--format=%(refname) %(objectname)', 'refs/remotes'], repoRoot)
+      tracked = gitRaw(
+        ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/remotes'],
+        repoRoot,
+      )
     } catch {
       tracked = ''
     }
@@ -2316,8 +2374,7 @@ if (hookFailed && commitResult.status !== 0) {
   }
   const runGateForeignFace = (script) => {
     const tree = ensureForeignTree()
-    if (!tree)
-      return { ran: false, status: null, output: '', why: foreignWhy || '他人面不可用' }
+    if (!tree) return { ran: false, status: null, output: '', why: foreignWhy || '他人面不可用' }
     const gatePath = join(tree.dir, 'scripts', script)
     if (!existsSync(gatePath))
       return { ran: false, status: null, output: '', why: `他人面里没有该门脚本:${script}` }
@@ -2800,8 +2857,10 @@ if (hookFailed && commitResult.status !== 0) {
       if (onDisk.length) recovered = stageDeclared(onDisk, 'git add (retry: 在场文件)').status === 0
       if (deleted.length && recovered)
         recovered =
-          gitStep(['rm', '--cached', '--ignore-unmatch', ...pathspecArgs(deleted)], 'git add (retry: 删除态)')
-            .status === 0
+          gitStep(
+            ['rm', '--cached', '--ignore-unmatch', ...pathspecArgs(deleted)],
+            'git add (retry: 删除态)',
+          ).status === 0
       if (!recovered) {
         // 返回给调用方分诊(2026-11-02):not-ours 的退避重试里,`git add` 撞索引锁同样属于
         // "还没拿到钩子"的瞬时争用 —— 该等下一个退避窗口,而不是在这里以"重新暂存失败"截断。
@@ -2866,7 +2925,10 @@ if (hookFailed && commitResult.status !== 0) {
       const rs = restageDeclaredForRetry(`钩子退避重试 ${retry}/${HOOK_RETRIES}`)
       if (!rs.ok) {
         if (isGitLockFailure(rs.status, rs.stderr)) {
-          log('warn', `…钩子退避重试 ${retry}/${HOOK_RETRIES} 的重新暂存也撞锁 —— 本轮不发令,等下一个退避窗口`)
+          log(
+            'warn',
+            `…钩子退避重试 ${retry}/${HOOK_RETRIES} 的重新暂存也撞锁 —— 本轮不发令,等下一个退避窗口`,
+          )
           continue
         }
         log('err', `重新暂存失败: ${rs.stderr}`)
@@ -2880,7 +2942,10 @@ if (hookFailed && commitResult.status !== 0) {
       commitResult = rr
       if (rr.status === 0) {
         landedWithHooks = true
-        log('info', `✅ 钩子退避重试 ${retry}/${HOOK_RETRIES} 拿到了钩子并落地(本次钩子**真的跑了**)`)
+        log(
+          'info',
+          `✅ 钩子退避重试 ${retry}/${HOOK_RETRIES} 拿到了钩子并落地(本次钩子**真的跑了**)`,
+        )
         break
       }
       if (retryOut.includes(GUARD_MARK)) {
@@ -2892,11 +2957,17 @@ if (hookFailed && commitResult.status !== 0) {
         process.exit(1)
       }
       if (GIT_DETERMINISTIC_FATAL.test(retryOut)) {
-        log('err', `⛔ 钩子退避重试 ${retry} 命中确定性致命因(exit ${rr.status})—— 重试修不好,当场退出`)
+        log(
+          'err',
+          `⛔ 钩子退避重试 ${retry} 命中确定性致命因(exit ${rr.status})—— 重试修不好,当场退出`,
+        )
         process.exit(1)
       }
       if (rr.status === 129) {
-        log('err', `⛔ 钩子退避重试 ${retry} 被钩子以 129 拒绝(疑似钩子内部调用 git 失败)—— 拒绝跳门`)
+        log(
+          'err',
+          `⛔ 钩子退避重试 ${retry} 被钩子以 129 拒绝(疑似钩子内部调用 git 失败)—— 拒绝跳门`,
+        )
         process.exit(1)
       }
       if (isGitLockFailure(rr.status, retryOut)) {
@@ -2929,7 +3000,8 @@ if (hookFailed && commitResult.status !== 0) {
     if (!landedWithHooks) {
       const lockLine = (() => {
         const rows = hookOutput.split(/\r?\n/)
-        for (let i = rows.length - 1; i >= 0; i--) if (GIT_LOCK_MISS.test(rows[i])) return rows[i].trim()
+        for (let i = rows.length - 1; i >= 0; i--)
+          if (GIT_LOCK_MISS.test(rows[i])) return rows[i].trim()
         return ''
       })()
       log(
@@ -3052,7 +3124,9 @@ if (newShas.length === 0) {
     filesOf: filesOfCommit,
     expected: expectedNorm,
     subjectOf: subjectOfCommit,
-    ourSubject: String(message ?? '').split('\n')[0].trim(),
+    ourSubject: String(message ?? '')
+      .split('\n')[0]
+      .trim(),
   })
   if (verdict.kind === 'polluted-ours') {
     log(
@@ -3115,7 +3189,10 @@ if (!payloadVerdict.ok) {
         : `本枚提交只落地了 ${payloadVerdict.actual.length}/${payloadVerdict.expected.length} 个声明路径`
   log('err', `${C.red}严重!${what}${C.reset}(本枚 ${committedSha.slice(0, 9)})`)
   if (payloadVerdict.missing.length > 0)
-    log('err', `未落地的声明路径 ${payloadVerdict.missing.length} 个: ${payloadVerdict.missing.join(', ')}`)
+    log(
+      'err',
+      `未落地的声明路径 ${payloadVerdict.missing.length} 个: ${payloadVerdict.missing.join(', ')}`,
+    )
   log(
     'err',
     '判据:实到集合必须等于声明集合且非空。最常见成因 = 暂存面在提交窗口内被清空/改动 —— ' +
@@ -3166,7 +3243,9 @@ try {
 // AI 代码归属写 git notes(遵循统一工程规范)。fail-open:会话主体缺失
 // ⇒ recordForCommit 自回 undetermined 不写(§0.3);任何异常都不得影响本枚提交(绝不在提交后抛)。
 try {
-  const authorshipSession = String(process.env.IHUI_AGENT_SESSION_ID ?? process.env.AGENT_NAME ?? '')
+  const authorshipSession = String(
+    process.env.IHUI_AGENT_SESSION_ID ?? process.env.AGENT_NAME ?? '',
+  )
   if (authorshipSession) {
     const note = recordForCommit({
       repoDir: repoRoot,
@@ -3176,8 +3255,10 @@ try {
       model: String(process.env.IHUI_AI_MODEL ?? ''),
       tool: 'safe-commit',
     })
-    if (note && note.state === 'recorded') log('ok', `AI 归属 notes 已写入(${note.ref ?? 'refs/notes/ihui-ai'})`)
-    else if (note && note.state !== 'recorded') log('warn', `⚠️ AI 归属 notes 未判定:${(note.reasons || []).join(',')}`)
+    if (note && note.state === 'recorded')
+      log('ok', `AI 归属 notes 已写入(${note.ref ?? 'refs/notes/ihui-ai'})`)
+    else if (note && note.state !== 'recorded')
+      log('warn', `⚠️ AI 归属 notes 未判定:${(note.reasons || []).join(',')}`)
   } else {
     // 主体缺失也要出声。此前这一格整段静默跳过 ⇒ 接线看似在、实际零落笔(全史 43246 枚 0 带记录),
     // 而读侧尺子 ai-authorship-report 把它记成 unjudged。"没判"绝不能安静地变成"像是没参与"(§0.3)。

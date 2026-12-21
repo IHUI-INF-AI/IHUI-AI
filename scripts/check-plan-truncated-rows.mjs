@@ -58,6 +58,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { FACE_LABEL, assertRepoRoot } from './lib/face-reader.mjs'
 import { keyOfRow, parseTaskRows } from './lib/plan-task-index.mjs'
+import { makePassFailReporter } from './lib/selftest-registrant.mjs'
 import {
   DOC,
   TYPE_EMPTY,
@@ -282,15 +283,10 @@ function printJson(view) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, ok, extra = '') => {
-    if (ok) {
-      pass += 1
-      console.log(`✅ ${name}`)
-    } else {
-      fail += 1
-      console.log(`❌ ${name}${extra ? `:${extra}` : ''}`)
-    }
-  }
+  const t = makePassFailReporter({
+    onPass: () => (pass += 1),
+    onFail: () => (fail += 1),
+  })
   const EMPTY = '- [ ]（认领已释放@2026-10-23/stale-claim-strip#fixture-27）'
   const HEALTHY_LEAD = '- [ ]（认领已释放@2026-10-23/x） **本项遗留** ① 补 SMTP ② 补退信钩子'
   const TRUNC = '- [ ] G-9002 确认旁路仍在调用方(`commands/agent.ts:1757`),'
