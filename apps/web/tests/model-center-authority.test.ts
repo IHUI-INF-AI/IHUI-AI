@@ -140,10 +140,24 @@ describe('权威榜五语覆盖', () => {
             resolve(__dirname, `../../../packages/i18n/messages/web/${locale}.json`),
             'utf8',
           ),
-        ) as { aiNews: { authority: Record<string, string> } }
+        ) as { aiNews: { authority: Record<string, unknown> } }
       ).aiNews.authority,
     ]),
-  ) as Record<(typeof LOCALES)[number], Record<string, string>>
+  ) as Record<(typeof LOCALES)[number], Record<string, unknown>>
+  const resolveMessage = (tree: Record<string, unknown>, key: string): unknown =>
+    key.split('.').reduce<unknown>((node, part) => {
+      if (!node || typeof node !== 'object') return undefined
+      return (node as Record<string, unknown>)[part]
+    }, tree)
+  const flatStrings = (node: Record<string, unknown>, prefix = ''): Array<[string, string]> =>
+    Object.entries(node).flatMap(([key, value]) => {
+      const path = prefix ? `${prefix}.${key}` : key
+      if (typeof value === 'string') return [[path, value] as [string, string]]
+      if (value && typeof value === 'object') {
+        return flatStrings(value as Record<string, unknown>, path)
+      }
+      return []
+    })
 
   it('分榜、列名、分类、单元格与来源指标在五种语言都有译文', () => {
     const needed = new Set<string>()
@@ -189,10 +203,12 @@ describe('权威榜五语覆盖', () => {
 
     for (const locale of LOCALES) {
       for (const key of needed) {
-        expect(messages[locale][key], `${locale} ${key}`).toBeTruthy()
+        const value = resolveMessage(messages[locale], key)
+        expect(typeof value === 'string' && value.trim(), `${locale} ${key}`).toBeTruthy()
       }
+      expect(Object.keys(messages[locale]).filter((key) => key.includes('.'))).toEqual([])
     }
-    for (const [key, value] of Object.entries(messages.en)) {
+    for (const [key, value] of flatStrings(messages.en)) {
       if (!TRANSLATED_PREFIXES.some((prefix) => key.startsWith(prefix))) continue
       expect(CJK.test(value), `en ${key} should not contain CJK`).toBe(false)
     }
