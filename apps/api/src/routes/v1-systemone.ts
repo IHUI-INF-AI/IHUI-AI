@@ -12,7 +12,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import { selectChannelCandidates } from '../services/relay-channel-router.js'
-import { getProviderSystemOneUrl } from '../services/relay-magpie-admin-providers.js'
+import {
+  getProviderFirstDecisionModel,
+  getProviderSystemOneUrl,
+} from '../services/relay-magpie-admin-providers.js'
 import { detectDecisionModel } from '../services/relay-decision-models.js'
 import {
   SystemOneError,
@@ -46,6 +49,12 @@ function callerOf(request: FastifyRequest, reply: FastifyReply): ApiKeyLike | nu
   return apiKey
 }
 
+async function resolveRequestedModel(model: string): Promise<string> {
+  if (model.includes('/')) return model
+  const first = await getProviderFirstDecisionModel(model)
+  return first || model
+}
+
 async function handleDecisions(
   reply: FastifyReply,
   apiKey: ApiKeyLike,
@@ -63,14 +72,15 @@ async function handleDecisions(
   if (allowed.length > 0 && !allowed.includes('*') && !allowed.includes(model)) {
     return sendError(reply, 403, 'gateway_key_held', '该网关 Key 无权使用此模型')
   }
-  const candidates = await selectChannelCandidates(model, apiKey.userId, apiKey.id, 3)
+  const resolvedModel = await resolveRequestedModel(model)
+  const candidates = await selectChannelCandidates(resolvedModel, apiKey.userId, apiKey.id, 3)
   if (candidates.length === 0) {
     return sendError(reply, 404, 'model_not_found', `没有可用的渠道提供模型 ${model}`)
   }
   let lastError: unknown = null
   for (const candidate of candidates) {
     try {
-      const upstreamModel = candidate.upstreamModel || model
+      const upstreamModel = candidate.upstreamModel || resolvedModel
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       if (detectDecisionModel(upstreamModel)) {
         const conversion = buildDecisionsPayload(raw, upstreamModel)
@@ -127,7 +137,8 @@ async function handleSystemOne(
   if (allowed.length > 0 && !allowed.includes('*') && !allowed.includes(model)) {
     return sendError(reply, 403, 'gateway_key_held', '该网关 Key 无权使用此模型')
   }
-  const candidates = await selectChannelCandidates(model, apiKey.userId, apiKey.id, 3)
+  const resolvedModel = await resolveRequestedModel(model)
+  const candidates = await selectChannelCandidates(resolvedModel, apiKey.userId, apiKey.id, 3)
   if (candidates.length === 0) {
     return sendError(reply, 404, 'model_not_found', `没有可用的渠道提供模型 ${model}`)
   }
@@ -137,7 +148,7 @@ async function handleSystemOne(
     try {
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
-      const payload = buildSystemOnePayload(raw, candidate.upstreamModel || model)
+      const payload = buildSystemOnePayload(raw, candidate.upstreamModel || resolvedModel)
       const result = await callSystemOne({ url, apiKey: candidate.apiKey, body: payload })
       return reply.send(result)
     } catch (err) {

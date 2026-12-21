@@ -24,6 +24,11 @@ import {
   type RemoteMagpieRoutingGroup,
 } from './relay-magpie-remote.js'
 import { readModelWireConfig, setProviderWire } from './relay-model-wire.js'
+import {
+  detectDecisionModel,
+  normalizeStoredModelKind,
+  type StoredModelKind,
+} from './relay-decision-models.js'
 
 type ConfigRow = typeof aiModelConfig.$inferSelect
 type ModelRow = typeof aiModelConfigModels.$inferSelect
@@ -66,6 +71,7 @@ interface MagpieAdminSettings {
   freeOnly?: boolean
   listOff?: boolean
   modelPrefs?: Record<string, ModelPref>
+  modelKinds?: Record<string, StoredModelKind>
   defaultKey?: DefaultKeyMeta
   budget?: { period?: string; spend?: unknown }
   accountOrder?: string[]
@@ -90,6 +96,7 @@ interface ModelInput {
   name?: string
   enabled?: boolean
   isRelayPublic?: boolean
+  kind?: StoredModelKind
 }
 
 interface UpstreamModel {
@@ -457,6 +464,7 @@ function modelViews(snap: ProviderSnapshot): {
       images: pref.images,
       output: pref.output,
       compact: pref.compact,
+      ...(admin.modelKinds?.[modelId] ? { kind: admin.modelKinds[modelId] } : {}),
       ...extra,
     })
   }
@@ -792,6 +800,32 @@ export async function getProviderSystemOneUrl(providerCode: string): Promise<str
   return typeof admin.systemOneUrl === 'string' ? admin.systemOneUrl.trim() : ''
 }
 
+/**
+ * 裸 Provider id（如 `office`）在 System One 路由里自动选第一个决策模型：
+ * 优先读取保存的 kind=decision，其次按模型名识别；只找启停且公开的模型，找不到返回 null。
+ */
+export async function getProviderFirstDecisionModel(
+  providerCodeRaw: string,
+): Promise<string | null> {
+  const code = slugifyProviderId(providerCodeRaw)
+  if (!code) return null
+  let provider: MagpieProviderView
+  try {
+    provider = await getMagpieProvider(code)
+  } catch {
+    return null
+  }
+  for (const row of provider.models ?? []) {
+    const id = typeof row.id === 'string' ? row.id.trim() : ''
+    if (!id) continue
+    if (row.enabled === false || row.isRelayPublic === false || row.exposed === false) continue
+    const kind = normalizeStoredModelKind(row.kind)
+    const bare = id.startsWith(`${code}/`) ? id.slice(code.length + 1) : id
+    if (kind === 'decision' || detectDecisionModel(bare) || detectDecisionModel(id)) return id
+  }
+  return null
+}
+
 function normalizeModelsInput(raw: unknown): ModelInput[] {
   if (!Array.isArray(raw)) return []
   const out: ModelInput[] = []
@@ -820,6 +854,9 @@ function normalizeModelsInput(raw: unknown): ModelInput[] {
           : typeof obj.exposed === 'boolean'
             ? obj.exposed
             : undefined,
+      ...(normalizeStoredModelKind(obj.kind)
+        ? { kind: normalizeStoredModelKind(obj.kind) as StoredModelKind }
+        : {}),
     })
   }
   return out
@@ -1082,6 +1119,16 @@ async function saveProvider(body: JsonRecord): Promise<MagpieProvidersState> {
     const entries = normalizeModelsInput(body.models)
     const exact = body.exactModels !== false
     await saveProviderModels(configId, entries, exact)
+    if (entries.some((e) => e.kind !== undefined)) {
+      await patchProviderAdmin(configId, (admin) => {
+        const next: Record<string, StoredModelKind> = { ...(admin.modelKinds ?? {}) }
+        for (const entry of entries) {
+          if (entry.kind) next[entry.id] = entry.kind
+          else delete next[entry.id]
+        }
+        admin.modelKinds = next
+      })
+    }
   }
   if (typeof body.keyName === 'string' && body.keyName.trim()) {
     await patchProviderAdmin(configId, (admin) => {
@@ -1128,12 +1175,16 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
     apiFormat: 'openai_chat',
     key: apiKey,
     models: [
-      ...discovery.models.map((m) => ({
-        id: namespacedRemoteModelId(code, m.id),
-        ...(m.name ? { name: m.name } : {}),
-        enabled: true,
-        isRelayPublic: true,
-      })),
+      ...discovery.models.map((m) => {
+        const remoteKind = normalizeStoredModelKind(m.kind)
+        return {
+          id: namespacedRemoteModelId(code, m.id),
+          ...(m.name ? { name: m.name } : {}),
+          ...(remoteKind ? { kind: remoteKind } : {}),
+          enabled: true,
+          isRelayPublic: true,
+        }
+      }),
       ...remoteGroupModelEntries(code, remoteGroups),
     ],
     remoteMagpieRoot: discovery.rootUrl,
@@ -1225,9 +1276,11 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
       ...discovery.models.map((m) => {
         const id = namespacedRemoteModelId(code, m.id)
         const prev = prevById.get(id)
+        const remoteKind = normalizeStoredModelKind(m.kind)
         return {
           id,
           ...(m.name ? { name: m.name } : {}),
+          ...(remoteKind ? { kind: remoteKind } : {}),
           enabled: typeof prev?.enabled === 'boolean' ? prev.enabled : true,
           isRelayPublic: typeof prev?.isRelayPublic === 'boolean' ? prev.isRelayPublic : true,
         }

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 const spies = vi.hoisted(() => ({
   candidates: vi.fn(),
   systemOneUrl: vi.fn(),
+  firstDecision: vi.fn(),
   call: vi.fn(),
   callDecisions: vi.fn(),
 }))
@@ -33,6 +34,7 @@ vi.mock('../src/services/relay-channel-router.js', () => ({
 }))
 vi.mock('../src/services/relay-magpie-admin-providers.js', () => ({
   getProviderSystemOneUrl: spies.systemOneUrl,
+  getProviderFirstDecisionModel: spies.firstDecision,
 }))
 vi.mock('../src/services/relay-systemone.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
@@ -57,6 +59,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     spies.systemOneUrl.mockReset()
     spies.call.mockReset()
     spies.callDecisions.mockReset()
+    spies.firstDecision.mockReset()
   })
 
   const headers = { 'x-test-key': '1' }
@@ -278,6 +281,66 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     })
     expect(bad.statusCode).toBe(400)
     expect(bad.json().errorCode).toBe('decisions_provider_unsupported')
+  })
+
+  it('裸 Provider id 自动选第一个决策模型，且受限 Key 仍按原请求名拦截', async () => {
+    spies.firstDecision.mockResolvedValueOnce('office/decision-model')
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k1',
+        apiKey: 'sk-office',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        providerCode: 'office',
+        upstreamModel: 'office/decision-model',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    spies.call.mockResolvedValueOnce({ answers: { intent: 'ok' } })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/v1/systemone',
+      headers,
+      payload: { model: 'office', state: { text: 'hi' }, questions: { intent: 'ok?' } },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(spies.firstDecision).toHaveBeenCalledWith('office')
+    expect(spies.candidates).toHaveBeenCalledWith('office/decision-model', 'user-1', 'key-1', 3)
+    expect(spies.call.mock.calls[0][0].body.model).toBe('office/decision-model')
+
+    const held = await server.inject({
+      method: 'POST',
+      url: '/v1/systemone',
+      headers: { ...headers, 'x-held': '1' },
+      payload: { model: 'office', state: {}, questions: { intent: 'ok?' } },
+    })
+    expect(held.statusCode).toBe(403)
+    expect(held.json().errorCode).toBe('gateway_key_held')
+
+    // Decisions 形状同样走裸 Provider id 解析
+    spies.firstDecision.mockResolvedValueOnce('office/decision-model')
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k1',
+        apiKey: 'sk-office',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        providerCode: 'office',
+        upstreamModel: 'office/decision-model',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    spies.call.mockResolvedValueOnce({ answers: { ok: true } })
+    const dec = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: 'office',
+        input: 'hi',
+        questions: [{ type: 'predicate', name: 'ok' }],
+      },
+    })
+    expect(dec.statusCode).toBe(200)
+    expect(spies.call.mock.calls[1][0].body.model).toBe('office/decision-model')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,7 +5,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   detectDecisionModel,
+  modelKindsFromExtraConfig,
   normalizeDecisionModelAlias,
+  normalizeStoredModelKind,
+  storedModelKindOf,
 } from '../src/services/relay-decision-models.js'
 import { modelMatchesKindFilter } from '../src/services/relay-retrieval-service.js'
 
@@ -66,6 +69,28 @@ describe('System One 决策模型分类（对标 Magpie 目录 decision 标记�
     expect(modelMatchesKindFilter('bailian/decision-model', 'all')).toBe(true)
     expect(modelMatchesKindFilter('gpt-4o', 'chat')).toBe(true)
     expect(modelMatchesKindFilter('text-embedding-3-small', 'decision')).toBe(false)
+  })
+
+  it('Provider 存储的模型类别：只接受 decision/embedding/rerank，非法配置按空表处理', () => {
+    const extra = JSON.stringify({
+      magpieAdmin: {
+        modelKinds: {
+          'office/custom-jev': 'decision',
+          'office/embed-custom': 'embedding',
+          'office/bad': 'chat',
+        },
+      },
+    })
+    expect(normalizeStoredModelKind(' DECISION ')).toBe('decision')
+    expect(normalizeStoredModelKind('chat')).toBeNull()
+    expect(modelKindsFromExtraConfig(extra)).toEqual({
+      'office/custom-jev': 'decision',
+      'office/embed-custom': 'embedding',
+    })
+    expect(storedModelKindOf('office/custom-jev', extra)).toBe('decision')
+    expect(storedModelKindOf('office/unknown', extra)).toBeNull()
+    expect(modelKindsFromExtraConfig('not-json')).toEqual({})
+    expect(modelKindsFromExtraConfig(null)).toEqual({})
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

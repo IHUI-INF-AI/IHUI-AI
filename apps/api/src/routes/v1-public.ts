@@ -156,7 +156,7 @@ import {
   modelMatchesKindFilter,
   type ModelsKindFilter,
 } from '../services/relay-retrieval-service.js'
-import { detectDecisionModel } from '../services/relay-decision-models.js'
+import { detectDecisionModel, storedModelKindOf } from '../services/relay-decision-models.js'
 // 文件上传安全校验(CWE-434 防护:magic number + 扩展名白名单 + 大小限制)
 import {
   validateUploadFile,
@@ -509,6 +509,7 @@ async function fetchModels(
               providerCode: aiModelConfig.providerCode,
               configName: aiModelConfig.name,
               baseUrl: aiModelConfig.baseUrl,
+              extraConfig: aiModelConfig.extraConfig,
             })
             .from(aiModelConfigModels)
             .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -530,7 +531,12 @@ async function fetchModels(
               ),
             )
             .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
-        ).filter((row) => detectRetrievalKind(row.id) === null && !detectDecisionModel(row.id))
+        ).filter(
+          (row) =>
+            detectRetrievalKind(row.id) === null &&
+            !detectDecisionModel(row.id) &&
+            storedModelKindOf(row.id, row.extraConfig) === null,
+        )
       : []
     const retrievalRows = includeRetrieval
       ? (
@@ -543,6 +549,7 @@ async function fetchModels(
               providerCode: aiModelConfig.providerCode,
               configName: aiModelConfig.name,
               baseUrl: aiModelConfig.baseUrl,
+              extraConfig: aiModelConfig.extraConfig,
             })
             .from(aiModelConfigModels)
             .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -554,12 +561,14 @@ async function fetchModels(
                 isNull(aiModelConfig.ownerUuid),
                 eq(aiModelConfigModels.lastTestStatus, 'PASS'),
                 sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
-                sql`${aiModelConfigModels.modelId} ~* '(embed|rerank|bge|voyage|e5|gte|jina|nomic|arctic|clip)'`,
               ),
             )
             .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
         ).filter((row) => {
-          const kind = detectRetrievalKind(row.id)
+          const stored = storedModelKindOf(row.id, row.extraConfig)
+          if (stored === 'decision') return false
+          const kind =
+            stored === 'embedding' || stored === 'rerank' ? stored : detectRetrievalKind(row.id)
           if (kindFilter === 'embedding') return kind === 'embedding'
           if (kindFilter === 'rerank') return kind === 'rerank'
           return kind !== null
@@ -577,6 +586,7 @@ async function fetchModels(
               providerCode: aiModelConfig.providerCode,
               configName: aiModelConfig.name,
               baseUrl: aiModelConfig.baseUrl,
+              extraConfig: aiModelConfig.extraConfig,
             })
             .from(aiModelConfigModels)
             .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -588,11 +598,14 @@ async function fetchModels(
                 isNull(aiModelConfig.ownerUuid),
                 eq(aiModelConfigModels.lastTestStatus, 'PASS'),
                 sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
-                sql`${aiModelConfigModels.modelId} ~* '(decision|decider|doubao-seed-2-1-lite)'`,
               ),
             )
             .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
-        ).filter((row) => detectDecisionModel(row.id))
+        ).filter((row) => {
+          const stored = storedModelKindOf(row.id, row.extraConfig)
+          if (stored) return stored === 'decision'
+          return detectDecisionModel(row.id)
+        })
       : []
 
     // BYOK 平台模式(2026-07-30):鉴权用户额外查其私有 BYOK 配置下的 models,
@@ -713,7 +726,11 @@ async function fetchModels(
             (m) => !(health.known && isProviderHardUnavailable(m.providerCode, health.providers)),
           )
           .map(async (m) => {
-            const kind = detectRetrievalKind(m.id) as 'embedding' | 'rerank'
+            const storedKind = storedModelKindOf(m.id, m.extraConfig)
+            const kind =
+              storedKind === 'embedding' || storedKind === 'rerank'
+                ? storedKind
+                : (detectRetrievalKind(m.id) as 'embedding' | 'rerank')
             const availability = resolveProviderAvailability(m.providerCode, health)
             return {
               id: toLiteLLMModelId(m.id, m.providerCode, m.baseUrl),
@@ -786,6 +803,7 @@ async function fetchModels(
               providerCode: aiModelConfig.providerCode,
               configName: aiModelConfig.name,
               baseUrl: aiModelConfig.baseUrl,
+              extraConfig: aiModelConfig.extraConfig,
               enabled: aiModelConfigModels.enabled,
               isRelayPublic: aiModelConfigModels.isRelayPublic,
               lastTestStatus: aiModelConfigModels.lastTestStatus,
@@ -804,7 +822,12 @@ async function fetchModels(
             .limit(200)
           for (const row of rows) {
             // 决策模型只在 ?kind=decision|all 出现，不混入普通模型的不可用清单。
-            if (detectDecisionModel(row.id)) continue
+            if (
+              detectDecisionModel(row.id) ||
+              storedModelKindOf(row.id, row.extraConfig) !== null
+            ) {
+              continue
+            }
             const explain = explainModelAvailability({
               enabled: row.enabled,
               configEnabled: row.configEnabled,
