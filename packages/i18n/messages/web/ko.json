@@ -19658,7 +19658,7 @@
         "hfDesc": "huggingface/ · 무료, HF 토큰 사용",
         "pollinationsDesc": "pollinations/ · 무료, API Key 불필요",
         "llm7Desc": "llm7/ · 무료, API Key 불필요",
-        "freeNote": "위 채널은 모두 무료 한도가 있습니다. ‘키 불필요’ 표시는 바로 사용할 수 있고, 나머지는 각 제공사 공식 사이트에서 키를 신청해야 합니다. 어떤 채널도 플랫폼 수수료가 없습니다.",
+        "freeNote": "목록을 위아래로 스크롤해 전체를 확인하세요. ‘키 불필요’는 바로 사용할 수 있고, 나머지는 각 제공사 공식 사이트에서 키를 신청해야 합니다. 어떤 채널도 플랫폼 수수료가 없습니다.",
         "stepsTitle": "이용 방법",
         "step1": "왼쪽의 'Provider 추가' 버튼을 클릭하세요",
         "step2": "제조사(예: OpenAI / DeepSeek / Zhipu AI) 또는 무료 provider(예: cloudflare)를 선택하세요",

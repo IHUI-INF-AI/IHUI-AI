@@ -527,7 +527,7 @@ export default function UserLlmConfigsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       title={ch.name}
-                      className="group flex min-w-0 flex-col gap-0.5 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 transition-colors hover:border-line-container hover:bg-muted/40"
+                      className="group flex min-w-0 flex-col gap-0 rounded-lg border border-line-divider bg-card px-2.5 py-1 transition-colors hover:border-line-container hover:bg-muted/40"
                     >
                       <span className="truncate text-label font-medium text-foreground">
                         {ch.name}

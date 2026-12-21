@@ -19658,7 +19658,7 @@
         "hfDesc": "huggingface/ · 無料、HF トークン使用",
         "pollinationsDesc": "pollinations/ · 無料、API Key 不要",
         "llm7Desc": "llm7/ · 無料、API Key 不要",
-        "freeNote": "上記はいずれも無料枠があります。「キー不要」のものはそのまま利用でき、それ以外は各ベンダーの公式サイトでキーの申請が必要です。いずれもプラットフォームの手数料はかかりません。",
+        "freeNote": "一覧はスクロールで全件確認できます。「キー不要」はそのまま利用でき、それ以外は各ベンダーの公式サイトでキーの申請が必要です。いずれもプラットフォームの手数料はかかりません。",
         "stepsTitle": "操作手順",
         "step1": "左側の「Provider を追加」ボタンをクリック",
         "step2": "ベンダー(例:OpenAI / DeepSeek / Zhipu AI)または無料 provider(例:cloudflare)を選択",

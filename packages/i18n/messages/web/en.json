@@ -19624,7 +19624,7 @@
         "hfDesc": "huggingface/ · free, with an HF token",
         "pollinationsDesc": "pollinations/ · free, no API key required",
         "llm7Desc": "llm7/ · free, no API key required",
-        "freeNote": "All providers above offer a free tier. Those marked “No key” work directly; others need a key from the vendor website. The platform charges no service fee for any of them.",
+        "freeNote": "Scroll the list to see all providers. Those marked “No key” work directly; others need a key from the vendor website. The platform charges no service fee for any of them.",
         "stepsTitle": "Steps",
         "step1": "Click the 'Add Provider' button on the left",
         "step2": "Choose a vendor (e.g. OpenAI / DeepSeek / Zhipu AI) or a free provider (e.g. cloudflare)",

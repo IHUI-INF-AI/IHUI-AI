@@ -19625,7 +19625,7 @@
         "hfDesc": "huggingface/ · 免費，使用 HuggingFace 令牌",
         "pollinationsDesc": "pollinations/ · 免費，無需模型金鑰",
         "llm7Desc": "llm7/ · 免費，無需模型金鑰",
-        "freeNote": "以上渠道均有免費額度；標「無需金鑰」的可直接使用，其餘需到廠商官網申請金鑰。所有渠道平臺均不收服務費。",
+        "freeNote": "列表可上下滑動查看全部；標「無需金鑰」的可直接使用，其餘到廠商官網申請金鑰，所有渠道平臺均不收服務費。",
         "stepsTitle": "操作步驟",
         "step1": "點擊左側「新增服務商」按鈕",
         "step2": "選擇模型廠商（如 OpenAI / DeepSeek / 智譜）或免費渠道（如 Cloudflare）",
