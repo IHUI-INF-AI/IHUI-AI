@@ -16,10 +16,10 @@ import {
 } from '../src/utils/news-mcp.js'
 
 describe('news-mcp 工具目录', () => {
-  it('提供 18 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更/订阅/自动成刊工具', () => {
+  it('提供 20 个只读工具，覆盖 AIHOT 全部 7 类能力并额外提供直答/趋势/全景/镜像/变更/订阅/自动成刊/额度重置工具', () => {
     const names = NEWS_MCP_TOOLS.map((tool) => tool.name)
-    expect(names).toHaveLength(18)
-    expect(new Set(names).size).toBe(18)
+    expect(names).toHaveLength(20)
+    expect(new Set(names).size).toBe(20)
     expect(names).toEqual(
       expect.arrayContaining([
         'news_latest',
@@ -38,6 +38,8 @@ describe('news-mcp 工具目录', () => {
         'news_feeds',
         'news_issues',
         'news_issue',
+        'news_resets',
+        'news_reset',
       ]),
     )
     for (const tool of NEWS_MCP_TOOLS) {
@@ -186,6 +188,27 @@ describe('news-mcp 参数映射到站内 Agent 接口', () => {
     )
   })
 
+  it('news_resets / news_reset 映射到 Agent 重置监控接口并校验五家服务标识', () => {
+    expect(buildNewsMcpToolRequest('news_resets', {})).toEqual({
+      tool: 'news_resets',
+      method: 'GET',
+      url: '/api/news/agent/resets?format=json',
+    })
+    expect(buildNewsMcpToolRequest('news_reset', { provider: 'codex' }).url).toBe(
+      '/api/news/agent/resets/codex?format=json',
+    )
+    expect(buildNewsMcpToolRequest('news_reset', { provider: 'grok-bot' }).url).toBe(
+      '/api/news/agent/resets/grok-bot?format=json',
+    )
+    expect(() => buildNewsMcpToolRequest('news_reset', {})).toThrow('缺少必填参数: provider')
+    expect(() => buildNewsMcpToolRequest('news_reset', { provider: 'unknown' })).toThrow(
+      '参数 provider 仅支持',
+    )
+    expect(() => buildNewsMcpToolRequest('news_resets', { provider: 'codex' })).toThrow(
+      '不支持的参数',
+    )
+  })
+
   it('拒绝未知工具、未知参数、越界数值与非法枚举', () => {
     expect(() => buildNewsMcpToolRequest('news_unknown', {})).toThrow('未知工具')
     expect(() => buildNewsMcpToolRequest('news_latest', { foo: 'bar' })).toThrow('不支持的参数')
@@ -251,7 +274,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
       { jsonrpc: '2.0', id: 3, method: 'tools/list' },
       okRunner,
     )
-    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(18)
+    expect((list?.result as { tools: unknown[] }).tools).toHaveLength(20)
   })
 
   it('tools/call 调用 runner 并返回 content + structuredContent', async () => {
@@ -352,7 +375,7 @@ describe('news-mcp JSON-RPC 协议分发', () => {
 })
 
 describe('news-mcp 服务自描述卡片', () => {
-  it('暴露匿名只读端点、18 个工具与客户端接入示例', () => {
+  it('暴露匿名只读端点、20 个工具与客户端接入示例', () => {
     const card = buildNewsMcpServerCard()
     expect(card).toMatchObject({
       name: 'ihui-ai-news',
@@ -365,9 +388,9 @@ describe('news-mcp 服务自描述卡片', () => {
         readOnly: true,
       },
       capabilities: { tools: { listChanged: false } },
-      toolCount: 18,
+      toolCount: 20,
     })
-    expect((card.tools as unknown[]).length).toBe(18)
+    expect((card.tools as unknown[]).length).toBe(20)
     expect((card.quickstart as Array<{ client: string }>)[0]?.client).toBe('Claude Code')
     expect(card.notice).toContain('外部资讯内容仅作情报')
   })
