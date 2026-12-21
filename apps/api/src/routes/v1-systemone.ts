@@ -13,10 +13,16 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import { selectChannelCandidates } from '../services/relay-channel-router.js'
 import { getProviderSystemOneUrl } from '../services/relay-magpie-admin-providers.js'
+import { detectDecisionModel } from '../services/relay-decision-models.js'
 import {
   SystemOneError,
+  buildDecisionsPayload,
   buildSystemOnePayload,
+  callOpenAIDecisions,
   callSystemOne,
+  convertSystemOneToDecisions,
+  isOpenAIDecisionsShapeRequest,
+  resolveOpenAIDecisionsUrl,
   resolveSystemOneUrl,
 } from '../services/relay-systemone.js'
 
@@ -40,7 +46,61 @@ function callerOf(request: FastifyRequest, reply: FastifyReply): ApiKeyLike | nu
   return apiKey
 }
 
-async function handleSystemOne(request: FastifyRequest, reply: FastifyReply) {
+async function handleDecisions(
+  reply: FastifyReply,
+  apiKey: ApiKeyLike,
+  raw: unknown,
+  model: string,
+): Promise<unknown> {
+  try {
+    buildDecisionsPayload(raw, model)
+  } catch (err) {
+    if (err instanceof SystemOneError)
+      return sendError(reply, err.statusCode, err.code, err.message)
+    return sendError(reply, 400, 'invalid_decisions_request', 'Decisions 请求参数错误')
+  }
+  const allowed = Array.isArray(apiKey.allowedModels) ? apiKey.allowedModels : []
+  if (allowed.length > 0 && !allowed.includes('*') && !allowed.includes(model)) {
+    return sendError(reply, 403, 'gateway_key_held', '该网关 Key 无权使用此模型')
+  }
+  const candidates = await selectChannelCandidates(model, apiKey.userId, apiKey.id, 3)
+  if (candidates.length === 0) {
+    return sendError(reply, 404, 'model_not_found', `没有可用的渠道提供模型 ${model}`)
+  }
+  let lastError: unknown = null
+  for (const candidate of candidates) {
+    try {
+      const upstreamModel = candidate.upstreamModel || model
+      const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
+      if (detectDecisionModel(upstreamModel)) {
+        const conversion = buildDecisionsPayload(raw, upstreamModel)
+        const url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
+        const result = await callSystemOne({
+          url,
+          apiKey: candidate.apiKey,
+          body: conversion.payload,
+        })
+        return reply.send(convertSystemOneToDecisions(result, conversion.questions, upstreamModel))
+      }
+      const url = resolveOpenAIDecisionsUrl(candidate.baseUrl, systemOneUrl)
+      const body = { ...(raw as Record<string, unknown>), model: upstreamModel }
+      const result = await callOpenAIDecisions({ url, apiKey: candidate.apiKey, body })
+      return reply.send(result)
+    } catch (err) {
+      lastError = err
+    }
+  }
+  if (lastError instanceof SystemOneError) {
+    return sendError(reply, lastError.statusCode, lastError.code, lastError.message)
+  }
+  return sendError(reply, 502, 'decisions_upstream_failed', 'Decisions 上游调用失败')
+}
+
+async function handleSystemOne(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  endpoint: 'systemone' | 'decisions' = 'systemone',
+) {
   const apiKey = callerOf(request, reply)
   if (!apiKey) return reply
   reply.header('Cache-Control', 'no-store')
@@ -53,6 +113,9 @@ async function handleSystemOne(request: FastifyRequest, reply: FastifyReply) {
       ? String((raw as Record<string, unknown>).model).trim()
       : ''
   if (!model) return sendError(reply, 400, 'model_required', '缺少 model')
+  if (endpoint === 'decisions' && isOpenAIDecisionsShapeRequest(raw)) {
+    return handleDecisions(reply, apiKey, raw, model)
+  }
   try {
     buildSystemOnePayload(raw, model)
   } catch (err) {
@@ -89,7 +152,11 @@ async function handleSystemOne(request: FastifyRequest, reply: FastifyReply) {
 
 export async function v1SystemOneRoutes(server: FastifyInstance): Promise<void> {
   const preHandler = [requireApiKeyAuth]
-  server.post('/v1/systemone', { preHandler }, handleSystemOne)
-  server.post('/v1/decisions', { preHandler }, handleSystemOne)
+  server.post('/v1/systemone', { preHandler }, (request, reply) =>
+    handleSystemOne(request, reply, 'systemone'),
+  )
+  server.post('/v1/decisions', { preHandler }, (request, reply) =>
+    handleSystemOne(request, reply, 'decisions'),
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -9,6 +9,7 @@ const spies = vi.hoisted(() => ({
   candidates: vi.fn(),
   systemOneUrl: vi.fn(),
   call: vi.fn(),
+  callDecisions: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -35,7 +36,7 @@ vi.mock('../src/services/relay-magpie-admin-providers.js', () => ({
 }))
 vi.mock('../src/services/relay-systemone.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
-  return { ...actual, callSystemOne: spies.call }
+  return { ...actual, callSystemOne: spies.call, callOpenAIDecisions: spies.callDecisions }
 })
 
 import { SystemOneError } from '../src/services/relay-systemone.js'
@@ -55,6 +56,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     spies.candidates.mockReset()
     spies.systemOneUrl.mockReset()
     spies.call.mockReset()
+    spies.callDecisions.mockReset()
   })
 
   const headers = { 'x-test-key': '1' }
@@ -137,7 +139,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     expect(res.json()).toEqual({ answers: { intent: '退款' } })
     expect(spies.call).toHaveBeenCalledTimes(2)
     expect(spies.call.mock.calls[0][0]).toMatchObject({
-      url: 'https://a.example/systemone',
+      url: 'https://a.example/v1/systemone',
       apiKey: 'sk-a',
       body: { model: 'decision-model', state: { text: '我要退款' } },
     })
@@ -170,6 +172,112 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     })
     expect(res.statusCode).toBe(502)
     expect(res.json().errorCode).toBe('systemone_upstream_failed')
+  })
+
+  it('OpenAI Decisions 请求命中决策模型：转 System One 并还原 Decisions 形状与 token', async () => {
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k1',
+        apiKey: 'sk-a',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        providerCode: 'provider-a',
+        upstreamModel: 'decision-model',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    spies.call.mockResolvedValueOnce({
+      answers: { damaged: { probability: 0.82 }, level: { score: 2 } },
+      usage: { input_tokens: 12, output_tokens: 3 },
+    })
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: 'qwen-decision',
+        input: 'The parcel arrived torn open.',
+        questions: [
+          { type: 'predicate', name: 'damaged', instructions: 'Was it damaged?' },
+          { type: 'score', name: 'level', levels: [{ value: 3 }, { value: 1 }, { value: 2 }] },
+        ],
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(spies.call.mock.calls[0][0]).toMatchObject({
+      url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/systemone',
+      body: {
+        model: 'decision-model',
+        state: 'The parcel arrived torn open.',
+        questions: {
+          damaged: { type: 'noul', instructions: 'Was it damaged?' },
+          level: { type: 'criteria', criteria: [{ value: 1 }, { value: 2 }, { value: 3 }] },
+        },
+      },
+    })
+    // 结果按问题原顺序还原成 Decisions 形状并带 token
+    expect(res.json()).toEqual({
+      object: 'decisions',
+      model: 'decision-model',
+      decisions: [
+        { type: 'predicate', name: 'damaged', probability: 0.82 },
+        { type: 'score', name: 'level', score: 2 },
+      ],
+      usage: { input_tokens: 12, output_tokens: 3 },
+    })
+    expect(spies.call).toHaveBeenCalledTimes(1)
+  })
+
+  it('OpenAI Decisions 请求命中 OpenAI 模型：原样直通并改写上游模型名；非支持 Provider 返回 400', async () => {
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k1',
+        apiKey: 'sk-openai',
+        baseUrl: 'https://api.openai.com/v1',
+        providerCode: 'openai',
+        upstreamModel: 'gpt-6-luna',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    spies.callDecisions.mockResolvedValueOnce({ object: 'decisions', decisions: [] })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: 'gpt-6-luna',
+        input: 'hello',
+        questions: [{ type: 'predicate', name: 'ok' }],
+      },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(spies.callDecisions.mock.calls[0][0]).toMatchObject({
+      url: 'https://api.openai.com/v1/decisions',
+      apiKey: 'sk-openai',
+      body: { model: 'gpt-6-luna', input: 'hello' },
+    })
+
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k2',
+        apiKey: 'sk-x',
+        baseUrl: 'https://a.example/v1',
+        providerCode: 'provider-a',
+        upstreamModel: 'gpt-6-luna',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    const bad = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: 'openai/gpt-6-luna',
+        input: 'hello',
+        questions: [{ type: 'predicate', name: 'ok' }],
+      },
+    })
+    expect(bad.statusCode).toBe(400)
+    expect(bad.json().errorCode).toBe('decisions_provider_unsupported')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

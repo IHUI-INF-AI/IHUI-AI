@@ -46,8 +46,9 @@ export function resolveSystemOneUrl(systemOneUrl: string | null | undefined, bas
   if (!base)
     throw new SystemOneError('Provider 未配置 System One 地址', 400, 'systemone_not_configured')
   if (/\/systemone$/i.test(base) || /\/decisions$/i.test(base)) return base
-  const withoutV1 = base.replace(/\/v1$/i, '')
-  return `${withoutV1}/systemone`
+  // Magpie 口径：不是 /systemone 或 /decisions 结尾的地址一律直接追加 /systemone；
+  // 不能剥掉 /v1（百炼 /compatible-mode/v1/systemone 就带 /v1）。
+  return `${base}/systemone`
 }
 
 /** 校验并克隆请求体：必须指定模型，state/questions 至少有一个对象；不改调用方原对象。 */
@@ -90,6 +91,367 @@ export function systemOneHeaders(url: string, apiKey: string): Record<string, st
     // URL 合法性由上游安全校验负责，这里只做可选头判断。
   }
   return headers
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** 请求体是 System One 原生形状：`state` + `questions` 对象映射。 */
+export function isSystemOneShapeRequest(raw: unknown): boolean {
+  return (
+    isPlainObject(raw) &&
+    raw.state !== undefined &&
+    raw.state !== null &&
+    isPlainObject(raw.questions)
+  )
+}
+
+/** 请求体是 OpenAI Decisions 形状：`input` + `questions` 数组。 */
+export function isOpenAIDecisionsShapeRequest(raw: unknown): boolean {
+  return (
+    isPlainObject(raw) &&
+    raw.input !== undefined &&
+    raw.input !== null &&
+    Array.isArray(raw.questions)
+  )
+}
+
+const UNSUPPORTED_DECISIONS_FIELDS = new Set([
+  'tool_calls',
+  'tool_call',
+  'function_call',
+  'tool_call_id',
+  'reasoning',
+  'reasoning_content',
+])
+
+function findUnsupportedDecisionsField(value: unknown, fieldPath = ''): string | null {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const hit = findUnsupportedDecisionsField(value[i], `${fieldPath}[${i}]`)
+      if (hit) return hit
+    }
+    return null
+  }
+  if (!isPlainObject(value)) return null
+  for (const [key, child] of Object.entries(value)) {
+    const path = fieldPath ? `${fieldPath}.${key}` : key
+    if (UNSUPPORTED_DECISIONS_FIELDS.has(key)) return path
+    const hit = findUnsupportedDecisionsField(child, path)
+    if (hit) return hit
+  }
+  return null
+}
+
+function normalizeDecisionsInput(input: unknown): unknown {
+  const unsupported = findUnsupportedDecisionsField(input, 'input')
+  if (unsupported) {
+    throw new SystemOneError(
+      `Decisions 的 input 含有 System One 无法表达的内容：${unsupported}`,
+      400,
+      'decisions_unsupported_field',
+    )
+  }
+  if (typeof input === 'string') return input
+  if (Array.isArray(input)) return { messages: JSON.parse(JSON.stringify(input)) as unknown }
+  if (isPlainObject(input) && Array.isArray(input.messages)) {
+    return { messages: JSON.parse(JSON.stringify(input.messages)) as unknown }
+  }
+  return JSON.parse(JSON.stringify(input)) as unknown
+}
+
+function criteriaValuesOf(question: Record<string, unknown>): unknown[] {
+  for (const key of ['values', 'choices', 'options', 'criteria', 'levels']) {
+    const value = question[key]
+    if (Array.isArray(value)) return [...value]
+  }
+  return []
+}
+
+function sortScoreLevels(levels: unknown[]): unknown[] {
+  const numeric = (v: unknown): number | null => {
+    if (typeof v === 'number' && Number.isFinite(v)) return v
+    if (isPlainObject(v)) {
+      for (const key of ['value', 'score', 'level', 'amount']) {
+        const n = v[key]
+        if (typeof n === 'number' && Number.isFinite(n)) return n
+      }
+    }
+    return null
+  }
+  const allNumeric = levels.every((v) => numeric(v) !== null)
+  if (!allNumeric) return levels
+  return levels
+    .map((v, index) => ({ v, index, n: numeric(v) as number }))
+    .sort((a, b) => a.n - b.n || a.index - b.index)
+    .map((item) => item.v)
+}
+
+export interface DecisionsQuestionMeta {
+  name: string
+  type: 'predicate' | 'choice' | 'score'
+}
+
+export interface DecisionsConversion {
+  payload: Record<string, unknown>
+  questions: DecisionsQuestionMeta[]
+}
+
+/**
+ * OpenAI Decisions → System One：predicate 转 noul；choice 的候选值、score 的等级
+ * 按从小到大转 criteria；input 作为 state（字符串原样，消息数组包成 `{messages}`）。
+ */
+export function buildDecisionsPayload(raw: unknown, upstreamModel: string): DecisionsConversion {
+  if (!isPlainObject(raw)) {
+    throw new SystemOneError('Decisions 请求体必须是 JSON 对象', 400, 'invalid_decisions_request')
+  }
+  const model = typeof raw.model === 'string' ? raw.model.trim() : ''
+  if (!model) throw new SystemOneError('缺少 model', 400, 'model_required')
+  if (raw.input === undefined || raw.input === null) {
+    throw new SystemOneError('缺少 input', 400, 'invalid_decisions_request')
+  }
+  if (!Array.isArray(raw.questions) || raw.questions.length === 0) {
+    throw new SystemOneError('questions 必须是非空数组', 400, 'invalid_decisions_request')
+  }
+  const state = normalizeDecisionsInput(raw.input)
+  const systemOneQuestions: Record<string, unknown> = {}
+  const questions: DecisionsQuestionMeta[] = []
+  raw.questions.forEach((item, index) => {
+    if (!isPlainObject(item)) {
+      throw new SystemOneError(
+        `第 ${index + 1} 个问题必须是 JSON 对象`,
+        400,
+        'invalid_decisions_request',
+      )
+    }
+    const type = typeof item.type === 'string' ? item.type.trim().toLowerCase() : ''
+    if (type !== 'predicate' && type !== 'choice' && type !== 'score') {
+      throw new SystemOneError(
+        `第 ${index + 1} 个问题 type 仅支持 predicate/choice/score`,
+        400,
+        'invalid_decisions_request',
+      )
+    }
+    const rawName = typeof item.name === 'string' ? item.name.trim() : ''
+    const name = rawName || `question_${index + 1}`
+    if (systemOneQuestions[name] !== undefined) {
+      throw new SystemOneError(`问题名重复：${name}`, 400, 'invalid_decisions_request')
+    }
+    const instructions =
+      typeof item.instructions === 'string'
+        ? item.instructions
+        : typeof item.prompt === 'string'
+          ? item.prompt
+          : ''
+    if (type === 'predicate') {
+      systemOneQuestions[name] = {
+        type: 'noul',
+        ...(instructions ? { instructions } : {}),
+      }
+    } else if (type === 'choice') {
+      const values = criteriaValuesOf(item)
+      if (values.length === 0) {
+        throw new SystemOneError(`choice 问题 ${name} 缺少候选值`, 400, 'invalid_decisions_request')
+      }
+      systemOneQuestions[name] = {
+        type: 'criteria',
+        criteria: values,
+        ...(instructions ? { instructions } : {}),
+      }
+    } else {
+      const levels = criteriaValuesOf(item)
+      const sorted = sortScoreLevels(levels)
+      if (sorted.length === 0) {
+        throw new SystemOneError(
+          `score 问题 ${name} 缺少评分等级`,
+          400,
+          'invalid_decisions_request',
+        )
+      }
+      systemOneQuestions[name] = {
+        type: 'criteria',
+        criteria: sorted,
+        ...(instructions ? { instructions } : {}),
+      }
+    }
+    questions.push({ name, type })
+  })
+  const payload: Record<string, unknown> = {
+    model: upstreamModel.trim() || model,
+    state,
+    questions: systemOneQuestions,
+  }
+  if (Array.isArray(raw.images)) payload.images = raw.images
+  if (Array.isArray(raw.audio)) payload.audio = raw.audio
+  return { payload, questions }
+}
+
+function normalizeUsage(usage: unknown): Record<string, number> {
+  const out: Record<string, number> = { input_tokens: 0, output_tokens: 0 }
+  if (!isPlainObject(usage)) return out
+  const pick = (...keys: string[]): number | null => {
+    for (const key of keys) {
+      const n = usage[key]
+      if (typeof n === 'number' && Number.isFinite(n)) return n
+    }
+    return null
+  }
+  out.input_tokens = pick('input_tokens', 'prompt_tokens', 'inputTokens') ?? 0
+  out.output_tokens = pick('output_tokens', 'completion_tokens', 'outputTokens') ?? 0
+  return out
+}
+
+function decisionProbability(answer: unknown): number {
+  if (typeof answer === 'boolean') return answer ? 1 : 0
+  if (typeof answer === 'number' && Number.isFinite(answer)) return answer
+  if (isPlainObject(answer)) {
+    for (const key of ['probability', 'score', 'value', 'confidence']) {
+      const n = answer[key]
+      if (typeof n === 'number' && Number.isFinite(n)) return n
+      if (typeof n === 'boolean') return n ? 1 : 0
+    }
+  }
+  return 0
+}
+
+function decisionAnswerOf(answers: unknown, meta: DecisionsQuestionMeta, index: number): unknown {
+  if (Array.isArray(answers)) {
+    const byName = answers.find((item) => isPlainObject(item) && item.name === meta.name)
+    return byName ?? answers[index]
+  }
+  if (isPlainObject(answers)) return answers[meta.name]
+  return undefined
+}
+
+/** System One 回答 → OpenAI Decisions 形状，按问题原顺序输出并带输入/输出 token。 */
+export function convertSystemOneToDecisions(
+  result: unknown,
+  questions: DecisionsQuestionMeta[],
+  model: string,
+): Record<string, unknown> {
+  const source = isPlainObject(result) ? result : {}
+  const answers = source.answers ?? source.decisions ?? source.results ?? source.outputs
+  const decisions = questions.map((meta, index) => {
+    const answer = decisionAnswerOf(answers, meta, index)
+    const base = isPlainObject(answer) ? answer : {}
+    const reason = typeof base.reason === 'string' ? base.reason : undefined
+    if (meta.type === 'predicate') {
+      return {
+        type: 'predicate',
+        name: meta.name,
+        probability: decisionProbability(answer),
+        ...(reason ? { reason } : {}),
+      }
+    }
+    if (meta.type === 'choice') {
+      const choice =
+        base.choice ??
+        base.value ??
+        base.answer ??
+        (typeof answer === 'string' || typeof answer === 'number' ? answer : null)
+      const probabilities = isPlainObject(base.probabilities) ? base.probabilities : undefined
+      return {
+        type: 'choice',
+        name: meta.name,
+        choice,
+        ...(probabilities ? { probabilities } : {}),
+        ...(reason ? { reason } : {}),
+      }
+    }
+    const scoreRaw = base.score ?? base.value ?? answer
+    return {
+      type: 'score',
+      name: meta.name,
+      score: typeof scoreRaw === 'number' && Number.isFinite(scoreRaw) ? scoreRaw : null,
+      ...(reason ? { reason } : {}),
+    }
+  })
+  return {
+    object: 'decisions',
+    model,
+    decisions,
+    usage: normalizeUsage(source.usage),
+  }
+}
+
+/** OpenAI / Azure / 显式 `/decisions` 地址解析；其他 Provider 按 Magpie 口径拒绝 400。 */
+export function resolveOpenAIDecisionsUrl(
+  baseUrl: string,
+  explicitUrl: string | null | undefined = '',
+): string {
+  const explicit = typeof explicitUrl === 'string' ? explicitUrl.trim().replace(/\/+$/, '') : ''
+  if (explicit && /\/decisions$/i.test(explicit)) return explicit
+  const base = baseUrl.trim().replace(/\/+$/, '')
+  if (!base)
+    throw new SystemOneError('Provider 未配置 Decisions 地址', 400, 'decisions_not_configured')
+  let parsed: URL
+  try {
+    parsed = new URL(base)
+  } catch {
+    throw new SystemOneError('Provider 地址非法', 400, 'decisions_provider_unsupported')
+  }
+  const host = parsed.hostname.toLowerCase()
+  const isOpenAI = host === 'api.openai.com'
+  const isAzure =
+    host.endsWith('.openai.azure.com') || host.endsWith('.cognitiveservices.azure.com')
+  if (!isOpenAI && !isAzure) {
+    throw new SystemOneError(
+      `该 Provider（${host}）不支持 OpenAI Decisions 直通，请改用决策模型或 OpenAI/Azure`,
+      400,
+      'decisions_provider_unsupported',
+    )
+  }
+  if (/\/decisions$/i.test(base)) return base
+  if (/\/v1$/i.test(base) || /\/openai\/v1$/i.test(base)) return `${base}/decisions`
+  return isAzure ? `${base}/openai/v1/decisions` : `${base}/v1/decisions`
+}
+
+/** OpenAI / Azure Decisions 直通调用（保持请求体原样，仅 model 已替换）。 */
+export async function callOpenAIDecisions(options: SystemOneCallOptions): Promise<unknown> {
+  const { url, apiKey, body } = options
+  if (!apiKey.trim())
+    throw new SystemOneError('Provider 缺少可用 Key', 503, 'decisions_key_missing')
+  const fetcher = options.fetcher ?? safeFetch
+  const timeoutMs = options.timeoutMs ?? 30_000
+  const maxBytes = options.maxBytes ?? MAX_RESPONSE_BYTES
+  let res: Response
+  try {
+    res = await fetcher(url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    throw new SystemOneError(
+      `Decisions 上游请求失败：${message}`,
+      502,
+      'decisions_upstream_unreachable',
+    )
+  }
+  const text = await res.text()
+  if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+    throw new SystemOneError('Decisions 上游响应过大', 502, 'decisions_response_too_large')
+  }
+  if (!res.ok) {
+    const snippet = text.slice(0, 300)
+    throw new SystemOneError(
+      `Decisions 上游返回 HTTP ${res.status}${snippet ? `：${snippet}` : ''}`,
+      502,
+      'decisions_upstream_failed',
+    )
+  }
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new SystemOneError('Decisions 上游返回了非法 JSON', 502, 'decisions_invalid_response')
+  }
 }
 
 /** 调用上游 System One / Decisions 接口，返回解析后的 JSON（响应上限 4MB）。 */

@@ -5,8 +5,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   SystemOneError,
+  buildDecisionsPayload,
   buildSystemOnePayload,
+  callOpenAIDecisions,
   callSystemOne,
+  convertSystemOneToDecisions,
+  resolveOpenAIDecisionsUrl,
   resolveSystemOneUrl,
   systemOneHeaders,
 } from '../src/services/relay-systemone.js'
@@ -23,7 +27,7 @@ describe('System One 服务', () => {
       'https://dashscope.aliyuncs.com/compatible-mode/v1/systemone',
     )
     expect(resolveSystemOneUrl('', 'https://dashscope.aliyuncs.com/compatible-mode/v1/')).toBe(
-      'https://dashscope.aliyuncs.com/compatible-mode/systemone',
+      'https://dashscope.aliyuncs.com/compatible-mode/v1/systemone',
     )
     expect(resolveSystemOneUrl('', 'https://example.com/custom/decisions')).toBe(
       'https://example.com/custom/decisions',
@@ -115,6 +119,138 @@ describe('System One 服务', () => {
         maxBytes: 50,
       }),
     ).rejects.toMatchObject({ statusCode: 502, code: 'systemone_response_too_large' })
+  })
+
+  it('Decisions→System One：字符串/消息 input、choice 候选值、score 等级从小到大、重复名与缺候选拒绝', () => {
+    const converted = buildDecisionsPayload(
+      {
+        model: 'gpt-6-luna',
+        input: [{ role: 'user', content: '包裹破了' }],
+        questions: [
+          { type: 'predicate', name: 'damaged', instructions: '是否破损？' },
+          { type: 'choice', name: 'severity', values: ['low', 'high'] },
+          { type: 'score', name: 'risk', levels: [5, 1, 3] },
+        ],
+        images: ['https://example.com/a.png'],
+      },
+      'decision-model',
+    )
+    expect(converted.payload).toEqual({
+      model: 'decision-model',
+      state: { messages: [{ role: 'user', content: '包裹破了' }] },
+      questions: {
+        damaged: { type: 'noul', instructions: '是否破损？' },
+        severity: { type: 'criteria', criteria: ['low', 'high'] },
+        risk: { type: 'criteria', criteria: [1, 3, 5] },
+      },
+      images: ['https://example.com/a.png'],
+    })
+    expect(converted.questions.map((q) => q.name)).toEqual(['damaged', 'severity', 'risk'])
+    expect(() =>
+      buildDecisionsPayload(
+        {
+          model: 'x',
+          input: 'hi',
+          questions: [
+            { type: 'predicate', name: 'a' },
+            { type: 'predicate', name: 'a' },
+          ],
+        },
+        'x',
+      ),
+    ).toThrow('问题名重复')
+    expect(() =>
+      buildDecisionsPayload(
+        { model: 'x', input: 'hi', questions: [{ type: 'choice', name: 'c' }] },
+        'x',
+      ),
+    ).toThrow('缺少候选值')
+    expect(() =>
+      buildDecisionsPayload(
+        {
+          model: 'x',
+          input: [{ role: 'assistant', content: null, tool_calls: [{ id: 't1' }] }],
+          questions: [{ type: 'predicate', name: 'ok' }],
+        },
+        'x',
+      ),
+    ).toThrow('input[0].tool_calls')
+    expect(() =>
+      buildDecisionsPayload(
+        { model: 'x', input: 'hi', questions: [{ type: 'weird', name: 'w' }] },
+        'x',
+      ),
+    ).toThrow('仅支持 predicate/choice/score')
+  })
+
+  it('System One 回答→Decisions：按问题顺序、数组回答按名匹配、缺字段保守为空并归一 usage', () => {
+    const out = convertSystemOneToDecisions(
+      {
+        answers: [
+          { name: 'severity', choice: 'high', reason: '明显破损' },
+          { name: 'damaged', probability: 0.9 },
+          { name: 'risk', score: 4 },
+        ],
+        usage: { prompt_tokens: 20, completion_tokens: 4 },
+      },
+      [
+        { name: 'damaged', type: 'predicate' },
+        { name: 'severity', type: 'choice' },
+        { name: 'risk', type: 'score' },
+      ],
+      'decision-model',
+    )
+    expect(out).toEqual({
+      object: 'decisions',
+      model: 'decision-model',
+      decisions: [
+        { type: 'predicate', name: 'damaged', probability: 0.9 },
+        { type: 'choice', name: 'severity', choice: 'high', reason: '明显破损' },
+        { type: 'score', name: 'risk', score: 4 },
+      ],
+      usage: { input_tokens: 20, output_tokens: 4 },
+    })
+    const empty = convertSystemOneToDecisions({}, [{ name: 'ok', type: 'predicate' }], 'm')
+    expect(empty.usage).toEqual({ input_tokens: 0, output_tokens: 0 })
+    expect((empty.decisions as Array<Record<string, unknown>>)[0].probability).toBe(0)
+  })
+
+  it('OpenAI Decisions 地址解析与直通调用错误映射', async () => {
+    expect(resolveOpenAIDecisionsUrl('https://api.openai.com/v1')).toBe(
+      'https://api.openai.com/v1/decisions',
+    )
+    expect(resolveOpenAIDecisionsUrl('https://api.openai.com')).toBe(
+      'https://api.openai.com/v1/decisions',
+    )
+    expect(resolveOpenAIDecisionsUrl('https://my.openai.azure.com')).toBe(
+      'https://my.openai.azure.com/openai/v1/decisions',
+    )
+    expect(resolveOpenAIDecisionsUrl('https://my.openai.azure.com/openai/v1')).toBe(
+      'https://my.openai.azure.com/openai/v1/decisions',
+    )
+    expect(
+      resolveOpenAIDecisionsUrl('https://a.example/v1', 'https://shared.example/v1/decisions'),
+    ).toBe('https://shared.example/v1/decisions')
+    expect(() => resolveOpenAIDecisionsUrl('https://a.example/v1')).toThrow(SystemOneError)
+
+    const badStatus = vi.fn(async () => new Response('nope', { status: 429 }))
+    await expect(
+      callOpenAIDecisions({
+        url: 'https://api.openai.com/v1/decisions',
+        apiKey: 'sk-test',
+        body: { model: 'gpt-6-luna', input: 'hi' },
+        fetcher: badStatus as never,
+      }),
+    ).rejects.toMatchObject({ statusCode: 502, code: 'decisions_upstream_failed' })
+    const badJson = vi.fn(async () => new Response('x', { status: 200 }))
+    await expect(
+      callOpenAIDecisions({
+        url: 'https://api.openai.com/v1/decisions',
+        apiKey: 'sk-test',
+        body: {},
+        fetcher: badJson as never,
+      }),
+    ).rejects.toMatchObject({ code: 'decisions_invalid_response' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
