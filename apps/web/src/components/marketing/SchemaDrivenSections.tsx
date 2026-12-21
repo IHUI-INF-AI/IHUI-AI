@@ -8,8 +8,6 @@ import * as React from 'react'
 import { Globe, ShieldCheck, Zap } from 'lucide-react'
 import { AnimatedNumber } from '@/components/common/AnimatedNumber'
 import { RevealOnView } from '@/components/common/RevealOnView'
-import { Marquee } from '@/components/marketing/Marquee'
-import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
 import { BrandMarquee } from '@/components/marketing/BrandMarquee'
 import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
 import { HomeScenarios } from '@/components/marketing/HomeScenarios'
@@ -77,7 +75,7 @@ interface SectionProps {
   pageIndex: number
 }
 
-/** Page 1: Hero typewriter + 信任徽章 + 能力速览(10 大领域) + 通知跑马灯 */
+/** Page 1: Hero 主标 + 信任徽章 + 能力速览(10 大领域) */
 function HeroSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
   const platforms = DOWNLOADS.length
@@ -90,11 +88,7 @@ function HeroSection({ pageIndex }: SectionProps) {
   const earlyBirdText = entryPrice ? t('welcome.earlyBird', { price: entryPrice }) : null
   return (
     <HomeSectionFrame page={pageIndex} ariaLabel={t('indicator.page1', { fallback: 'Hero' })}>
-      <div className="relative z-10 flex w-full flex-col gap-2 px-4 pt-4 min-[768px]:px-8 min-[768px]:pt-6">
-        <Marquee />
-        <GithubStarBanner />
-      </div>
-      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center gap-4 px-4 py-2 min-[768px]:gap-5 min-[768px]:py-3">
+      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center gap-4 px-4 py-6 min-[768px]:gap-5 min-[768px]:py-8">
         <TypewriterHeroSection />
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 text-size-caption text-muted-foreground min-[768px]:text-label">
           <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
