@@ -81,15 +81,15 @@ function TrendPill({ topic }: { topic: NewsHotTopic }) {
   const view = newsHotTopicTrendView(topic)
   if (!view) return null
   const badges = topic.badges ?? []
-  const labelKey = badges.includes('surge')
-    ? 'trendSurge'
+  const label = badges.includes('surge')
+    ? ht('newsHot.trendSurge')
     : badges.includes('new') || topic.trend === 'new'
-      ? 'trendNew'
+      ? ht('newsHot.trendNew')
       : badges.includes('rising') || topic.trend === 'up'
-        ? 'trendRising'
+        ? ht('newsHot.trendRising')
         : topic.trend === 'down'
-          ? 'trendDown'
-          : 'trendFlat'
+          ? ht('newsHot.trendDown')
+          : ht('newsHot.trendFlat')
   const tone =
     view.tone === 'up'
       ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
@@ -114,7 +114,7 @@ function TrendPill({ topic }: { topic: NewsHotTopic }) {
       )}
     >
       <Icon className="h-3 w-3" aria-hidden />
-      {ht(`newsHot.${labelKey}`)}
+      {label}
       {view.pctText && <span className="tabular-nums">{view.pctText}</span>}
     </span>
   )

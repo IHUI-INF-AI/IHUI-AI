@@ -11,12 +11,6 @@ import type { NewsEngineSource, NewsEngineSourceTier } from '@ihui/shared/news'
 import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
 
-const MODE_KEYS: Record<NewsEngineSource['participationMode'], string> = {
-  editorial: 'sourceModeEditorial',
-  hot_signal: 'sourceModeHotSignal',
-  isolated: 'sourceModeIsolated',
-}
-
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
@@ -31,6 +25,14 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
   const ok = source.status === 'active' && source.lastFetchStatus !== 'error'
   const isCrawlable =
     source.kind === 'rss' || source.kind === 'web_list' || source.kind === 'json_list'
+  const sourceKindLabels: Record<string, string> = {
+    rss: t('newsEngine.sourceTypes.rss.label'),
+    web_list: t('newsEngine.sourceTypes.web_list.label'),
+    json_list: t('newsEngine.sourceTypes.json_list.label'),
+    x_search: t('newsEngine.sourceTypes.x_search.label'),
+    mp_account: t('newsEngine.sourceTypes.mp_account.label'),
+    external: t('newsEngine.sourceTypes.external.label'),
+  }
   const KindIcon = isCrawlable ? Rss : Send
   return (
     <article className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm">
@@ -65,9 +67,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
       <div className="flex flex-wrap items-center gap-1.5 text-caption">
         <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
           <KindIcon className="h-2.5 w-2.5" aria-hidden />
-          {t.has(`newsEngine.sourceTypes.${source.kind}.label`)
-            ? t(`newsEngine.sourceTypes.${source.kind}.label`)
-            : source.kind}
+          {sourceKindLabels[source.kind] ?? source.kind}
         </span>
         <span
           className={cn(
@@ -77,7 +77,11 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
           )}
         >
-          {t(`newsEngine.${MODE_KEYS[source.participationMode]}`)}
+          {source.participationMode === 'editorial'
+            ? t('newsEngine.sourceModeEditorial')
+            : source.participationMode === 'hot_signal'
+              ? t('newsEngine.sourceModeHotSignal')
+              : t('newsEngine.sourceModeIsolated')}
         </span>
       </div>
 
@@ -90,9 +94,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
         </div>
         <div className="rounded-lg bg-muted/50 px-2 py-1.5">
           <dt className="text-muted-foreground">{t('newsEngine.sourceLastFetch')}</dt>
-          <dd className="mt-0.5 font-medium text-foreground">
-            {time.time(source.lastFetchAt)}
-          </dd>
+          <dd className="mt-0.5 font-medium text-foreground">{time.time(source.lastFetchAt)}</dd>
         </div>
       </dl>
 

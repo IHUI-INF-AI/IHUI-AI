@@ -159,7 +159,13 @@ export default function TeamKnowledgePage() {
                       <Library className="text-muted-foreground size-4" />
                       <span className="flex-1 truncate text-body font-medium">{space.name}</span>
                       <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-label">
-                        {t(`role.${space.myRole}`)}
+                        {space.myRole === 'owner'
+                          ? t('role.owner')
+                          : space.myRole === 'editor'
+                            ? t('role.editor')
+                            : space.myRole === 'viewer'
+                              ? t('role.viewer')
+                              : space.myRole}
                       </span>
                     </div>
                     <div className="text-muted-foreground flex items-center gap-2 text-label">

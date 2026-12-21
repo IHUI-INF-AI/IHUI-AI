@@ -10,14 +10,6 @@ import { cn } from '@/lib/utils'
 import type { NewsResetEvent, NewsResetPost } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'
 
-const STATUS_KEYS: Record<string, string> = {
-  confirmed: 'statusConfirmed',
-  scheduled: 'statusScheduled',
-  rumored: 'statusRumored',
-  expired: 'statusExpired',
-  unknown: 'statusUnknown',
-}
-
 function formatDay(day: string | null, locale: string, fallback: string): string {
   if (!day) return fallback
   const [y, m, d] = day.split('-').map((part) => Number(part))
@@ -39,7 +31,9 @@ function PostBlock({ post }: { post: NewsResetPost }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
         {post.author ? <span className="font-medium text-foreground">@{post.author}</span> : null}
         {post.stage ? (
-          <span className="rounded-md bg-background px-1.5 py-0.5 text-foreground">{post.stage}</span>
+          <span className="rounded-md bg-background px-1.5 py-0.5 text-foreground">
+            {post.stage}
+          </span>
         ) : null}
         {post.publishedAt ? (
           <span className="tabular-nums">{formatNewsDateTime(post.publishedAt)}</span>
@@ -83,8 +77,19 @@ function PostBlock({ post }: { post: NewsResetPost }) {
 export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
   const t = useTranslations('aiNews')
   const locale = useLocale()
-  const kindLabel = t(event.kind === 'credit' ? 'resetMonitor.kindCredit' : 'resetMonitor.kindReset')
-  const statusLabel = t(`resetMonitor.${STATUS_KEYS[event.statusKey] ?? 'statusUnknown'}`)
+  const kindLabel = t(
+    event.kind === 'credit' ? 'resetMonitor.kindCredit' : 'resetMonitor.kindReset',
+  )
+  const statusLabel =
+    event.statusKey === 'confirmed'
+      ? t('resetMonitor.statusConfirmed')
+      : event.statusKey === 'scheduled'
+        ? t('resetMonitor.statusScheduled')
+        : event.statusKey === 'rumored'
+          ? t('resetMonitor.statusRumored')
+          : event.statusKey === 'expired'
+            ? t('resetMonitor.statusExpired')
+            : t('resetMonitor.statusUnknown')
   const title = event.displayLabel ?? event.title ?? kindLabel
   const statusTone =
     event.statusKey === 'confirmed'

@@ -9,11 +9,7 @@ import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN, NEWS_AGENT_SKILL_VERSION } from '@ihui
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
 
 /** Agent 接入中心 · Skill 面板：安装提示词、验证问题、命令行与手动回退。 */
-export function NewsAgentSkillPanel({
-  onOpenMcp,
-}: {
-  onOpenMcp: () => void
-}) {
+export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
   const t = useTranslations('newsAgentHub')
   const origin = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
   const skillUrl = `${origin}/api/news/agent/skill`
@@ -22,7 +18,14 @@ export function NewsAgentSkillPanel({
   const installSh = `${origin}/news/agent/install.sh`
   const installPs1 = `${origin}/news/agent/install.ps1`
   const prompt = t('skillPrompt', { skillUrl, latestUrl })
-  const samples = [1, 2, 3, 4, 5, 6].map((n) => t(`sample${n}`))
+  const samples = [
+    t('sample1'),
+    t('sample2'),
+    t('sample3'),
+    t('sample4'),
+    t('sample5'),
+    t('sample6'),
+  ]
 
   return (
     <section className="space-y-4 rounded-2xl bg-card p-5 shadow-elevation-sm">

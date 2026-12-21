@@ -77,6 +77,25 @@ export function NewsAgentPlayground() {
     window.setTimeout(() => setCopied((prev) => (prev ? false : prev)), 1600)
   }
 
+  const endpointLabel = (labelKey: string) => {
+    switch (labelKey) {
+      case 'epLatest':
+        return t('playground.epLatest')
+      case 'epHot':
+        return t('playground.epHot')
+      case 'epSearch':
+        return t('playground.epSearch')
+      case 'epDaily':
+        return t('playground.epDaily')
+      case 'epWeekly':
+        return t('playground.epWeekly')
+      case 'epMonthly':
+        return t('playground.epMonthly')
+      default:
+        return labelKey
+    }
+  }
+
   return (
     <section
       aria-label={t('playground.title')}
@@ -119,7 +138,7 @@ export function NewsAgentPlayground() {
                   : 'bg-muted/55 text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
-              {t(`playground.${item.labelKey}`)}
+              {endpointLabel(item.labelKey)}
             </button>
           )
         })}
@@ -172,7 +191,9 @@ export function NewsAgentPlayground() {
             <span className="font-semibold text-foreground">
               {t('playground.status', { status: runResult.status, ms: runResult.ms })}
             </span>
-            <span>{t('playground.size', { kb: Math.max(1, Math.round(runResult.bytes / 102.4) / 10) })}</span>
+            <span>
+              {t('playground.size', { kb: Math.max(1, Math.round(runResult.bytes / 102.4) / 10) })}
+            </span>
             <code className="truncate font-mono text-badge">{runResult.url}</code>
             <button
               type="button"

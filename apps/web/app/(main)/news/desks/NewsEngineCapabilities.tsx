@@ -22,6 +22,30 @@ export function NewsEngineCapabilities({
   sourceTypes: readonly NewsEngineSourceTypeMeta[]
 }) {
   const t = useTranslations('aiNews')
+  const sourceTypeLabels: Record<string, string> = {
+    rss: t('newsEngine.sourceTypes.rss.label'),
+    web_list: t('newsEngine.sourceTypes.web_list.label'),
+    json_list: t('newsEngine.sourceTypes.json_list.label'),
+    x_search: t('newsEngine.sourceTypes.x_search.label'),
+    mp_account: t('newsEngine.sourceTypes.mp_account.label'),
+    external: t('newsEngine.sourceTypes.external.label'),
+  }
+  const sourceTypeDescriptions: Record<string, string> = {
+    rss: t('newsEngine.sourceTypes.rss.description'),
+    web_list: t('newsEngine.sourceTypes.web_list.description'),
+    json_list: t('newsEngine.sourceTypes.json_list.description'),
+    x_search: t('newsEngine.sourceTypes.x_search.description'),
+    mp_account: t('newsEngine.sourceTypes.mp_account.description'),
+    external: t('newsEngine.sourceTypes.external.description'),
+  }
+  const sourceTypeCostNotes: Record<string, string> = {
+    rss: t('newsEngine.sourceTypes.rss.costNote'),
+    web_list: t('newsEngine.sourceTypes.web_list.costNote'),
+    json_list: t('newsEngine.sourceTypes.json_list.costNote'),
+    x_search: t('newsEngine.sourceTypes.x_search.costNote'),
+    mp_account: t('newsEngine.sourceTypes.mp_account.costNote'),
+    external: t('newsEngine.sourceTypes.external.costNote'),
+  }
   const curlExample = CURL_TEMPLATE(
     t('newsEngine.capCurlSourceName'),
     t('newsEngine.capCurlTitle'),
@@ -47,9 +71,7 @@ export function NewsEngineCapabilities({
                   <Send className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" aria-hidden />
                 )}
                 <h3 className="text-body-sm font-semibold tracking-tight text-foreground">
-                  {t.has(`newsEngine.sourceTypes.${type.id}.label`)
-                    ? t(`newsEngine.sourceTypes.${type.id}.label`)
-                    : type.label}
+                  {sourceTypeLabels[type.id] ?? type.label}
                 </h3>
               </div>
               <span
@@ -60,20 +82,14 @@ export function NewsEngineCapabilities({
                     : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
                 )}
               >
-                {type.fetchMode === 'active'
-                  ? t('newsEngine.capActive')
-                  : t('newsEngine.capPush')}
+                {type.fetchMode === 'active' ? t('newsEngine.capActive') : t('newsEngine.capPush')}
               </span>
             </div>
             <p className="mt-1.5 text-caption leading-relaxed text-muted-foreground">
-              {t.has(`newsEngine.sourceTypes.${type.id}.description`)
-                ? t(`newsEngine.sourceTypes.${type.id}.description`)
-                : type.description}
+              {sourceTypeDescriptions[type.id] ?? type.description}
             </p>
             <p className="mt-1.5 text-badge text-muted-foreground/80">
-              {t.has(`newsEngine.sourceTypes.${type.id}.costNote`)
-                ? t(`newsEngine.sourceTypes.${type.id}.costNote`)
-                : type.costNote}
+              {sourceTypeCostNotes[type.id] ?? type.costNote}
             </p>
           </article>
         ))}

@@ -16,9 +16,10 @@
  *   3. check-i18n-namespace-passing.mjs       apps/web/src + apps/web/app 命名空间传递
  *   4. check-i18n-data-keys.mjs --worktree    数据表/共享常量动态键(五语)
  *   5. check-i18n-route-ns-coverage.mjs       路由/壳词库命名空间覆盖(页面取词 ⊆ 映射)
+ *   6. check-i18n-placeholder-arity.mjs --worktree  模板拼接键防新增(差值棘轮,基线外即阻断)
  *
- * 说明:check-i18n-placeholder-arity.mjs 在当前 origin/main 上仍有存量基线外模板键(49 条),
- * 按 §12e 恒红门禁令不得把存量恒红门挂进发布阻断链,待存量归零后再纳入本预检。
+ * 说明:check-i18n-placeholder-arity.mjs 现有存量已收进 baseline,只拦本次新增的模板拼接键;
+ * 任何新写 `t(\`${...}\`)` 动态键都会被本预检直接阻断,避免运行时缺词/缺占位符参数裸键上线。
  *
  * 用法:node scripts/check-i18n-production-preflight.mjs [--self-test]
  * 退出码:0 全绿 / 1 有必过项失败 / 2 未判定(缺目录/缺脚本/参数不识别)
@@ -51,6 +52,11 @@ export function buildSteps(t) {
       script: 'check-i18n-route-ns-coverage.mjs',
       args: [],
     },
+    {
+      label: '模板拼接键防新增(差值棘轮)',
+      script: 'check-i18n-placeholder-arity.mjs',
+      args: ['--worktree'],
+    },
   ];
 }
 
@@ -77,6 +83,10 @@ function selfTest() {
     [
       '路由/壳词库覆盖步骤在位',
       steps.some((s) => s.script === 'check-i18n-route-ns-coverage.mjs'),
+    ],
+    [
+      '模板拼接键防新增步骤在位',
+      steps.some((s) => s.script === 'check-i18n-placeholder-arity.mjs'),
     ],
     ['关键输入目录清单非空', REQUIRED_DIRS.length >= 5],
   ];

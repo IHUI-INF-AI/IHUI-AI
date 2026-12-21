@@ -87,7 +87,10 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
           title={tf('refresh')}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
-          <RefreshCw className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')} aria-hidden />
+          <RefreshCw
+            className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')}
+            aria-hidden
+          />
         </button>
       ) : null}
       <NewsSearchCommand />
@@ -101,12 +104,39 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
 export function NewsDeskNav() {
   const t = useTranslations('aiNews')
   const pathname = usePathname() || ''
+  const navLabel = (labelKey: string) => {
+    switch (labelKey) {
+      case 'featured':
+        return t('newsDeskNav.featured')
+      case 'hot':
+        return t('newsDeskNav.hot')
+      case 'stories':
+        return t('newsDeskNav.stories')
+      case 'topics':
+        return t('newsDeskNav.topics')
+      case 'subscriptions':
+        return t('newsDeskNav.subscriptions')
+      case 'sources':
+        return t('newsDeskNav.sources')
+      case 'daily':
+        return t('newsDeskNav.daily')
+      case 'freeTokens':
+        return t('newsDeskNav.freeTokens')
+      case 'reset':
+        return t('newsDeskNav.reset')
+      case 'agent':
+        return t('newsDeskNav.agent')
+      case 'leaderboard':
+        return t('newsDeskNav.leaderboard')
+      case 'desk':
+        return t('newsDeskNav.desk')
+      default:
+        return labelKey
+    }
+  }
 
   return (
-    <nav
-      aria-label={t('newsDeskNav.aria')}
-      className="flex min-w-0 flex-wrap items-center gap-0.5"
-    >
+    <nav aria-label={t('newsDeskNav.aria')} className="flex min-w-0 flex-wrap items-center gap-0.5">
       {ITEMS.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -125,7 +155,7 @@ export function NewsDeskNav() {
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
             )}
           >
-            {t(`newsDeskNav.${item.labelKey}`)}
+            {navLabel(item.labelKey)}
           </Link>
         )
       })}

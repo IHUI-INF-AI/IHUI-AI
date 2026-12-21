@@ -121,7 +121,13 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
                   : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
             >
-              {ht(`newsHot.${item.labelKey}`)}
+              {item.labelKey === 'filterAll'
+                ? ht('newsHot.filterAll')
+                : item.labelKey === 'filterRising'
+                  ? ht('newsHot.filterRising')
+                  : item.labelKey === 'filterNew'
+                    ? ht('newsHot.filterNew')
+                    : ht('newsHot.filterCovered')}
               <span
                 className={cn(
                   'tabular-nums',

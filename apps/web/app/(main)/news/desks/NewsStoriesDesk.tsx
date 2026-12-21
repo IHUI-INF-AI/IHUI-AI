@@ -9,7 +9,11 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Layers, Search, X } from 'lucide-react'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
-import { useNewsStoriesFilters, type NewsStoriesArchiveSort as ArchiveSort, type NewsStoriesStatusFilter as StatusFilter } from '@ihui/shared/hooks/use-news-stories-filters'
+import {
+  useNewsStoriesFilters,
+  type NewsStoriesArchiveSort as ArchiveSort,
+  type NewsStoriesStatusFilter as StatusFilter,
+} from '@ihui/shared/hooks/use-news-stories-filters'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -76,7 +80,6 @@ export function NewsStoriesDesk() {
     return chips
   }, [data.topTopics, topic])
 
-
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
 
   return (
@@ -136,14 +139,22 @@ export function NewsStoriesDesk() {
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
-                  {t(`newsStories.${item.labelKey}`)}
+                  {item.labelKey === 'sortLatest'
+                    ? t('newsStories.sortLatest')
+                    : item.labelKey === 'sortReports'
+                      ? t('newsStories.sortReports')
+                      : t('newsStories.sortSources')}
                 </button>
               )
             })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('newsStories.statusAria')}>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label={t('newsStories.statusAria')}
+        >
           {STATUS_OPTIONS.map((item) => {
             const active = status === item.key
             return (
@@ -159,7 +170,13 @@ export function NewsStoriesDesk() {
                     : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                 )}
               >
-                {t(`newsStories.${item.labelKey}`)}
+                {item.labelKey === 'statusAll'
+                  ? t('newsStories.statusAll')
+                  : item.labelKey === 'statusActive'
+                    ? t('newsStories.statusActive')
+                    : item.labelKey === 'statusWatching'
+                      ? t('newsStories.statusWatching')
+                      : t('newsStories.statusSettled')}
                 <span
                   className={cn(
                     'tabular-nums',
@@ -253,14 +270,10 @@ export function NewsStoriesDesk() {
         <Empty
           icon={Layers}
           title={
-            hasActiveFilter
-              ? t('newsStories.emptyFilteredTitle')
-              : t('newsStories.emptyNoneTitle')
+            hasActiveFilter ? t('newsStories.emptyFilteredTitle') : t('newsStories.emptyNoneTitle')
           }
           description={
-            hasActiveFilter
-              ? t('newsStories.emptyFilteredDesc')
-              : t('newsStories.emptyNoneDesc')
+            hasActiveFilter ? t('newsStories.emptyFilteredDesc') : t('newsStories.emptyNoneDesc')
           }
         />
       ) : (

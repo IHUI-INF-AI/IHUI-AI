@@ -72,7 +72,16 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
       />
 
       <p className="px-1 text-caption text-muted-foreground">
-        {detail.provider.service} · {t(`resetMonitor.${PROVIDER_DESC_KEYS[provider]}`)}
+        {detail.provider.service} ·{' '}
+        {provider === 'codex'
+          ? t('resetMonitor.providerDescCodex')
+          : provider === 'antigravity'
+            ? t('resetMonitor.providerDescAntigravity')
+            : provider === 'claude'
+              ? t('resetMonitor.providerDescClaude')
+              : provider === 'grok-bot'
+                ? t('resetMonitor.providerDescGrok')
+                : t('resetMonitor.providerDescMinimax')}
       </p>
 
       {error ? (
@@ -85,7 +94,12 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
 
       <div className="grid gap-3 @4xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="space-y-3">
-          <NewsResetCalendar locale={locale} events={events} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
+          <NewsResetCalendar
+            locale={locale}
+            events={events}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+          />
           <NewsResetActivityList activities={detail.snapshot.activities} />
         </div>
 

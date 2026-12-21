@@ -321,7 +321,15 @@ export default function WorkflowDetailPage() {
                 <SelectContent>
                   {TRIGGER_OPTIONS.map((opt) => (
                     <SelectItem key={opt} value={opt}>
-                      {t(`triggers.${opt}`)}
+                      {opt === 'manual'
+                        ? t('triggers.manual')
+                        : opt === 'schedule'
+                          ? t('triggers.schedule')
+                          : opt === 'event'
+                            ? t('triggers.event')
+                            : opt === 'webhook'
+                              ? t('triggers.webhook')
+                              : t('triggers.unknown')}
                     </SelectItem>
                   ))}
                 </SelectContent>

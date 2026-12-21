@@ -8,10 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Compass, Search } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
-import {
-  NEWS_TOPIC_GROUPS,
-  buildNewsTopicOverview,
-} from '@ihui/shared/news'
+import { NEWS_TOPIC_GROUPS, buildNewsTopicOverview } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskTop } from './NewsDeskTop'
 import { TopicChronicleDialog } from '../TopicChronicleDialog'
@@ -80,16 +77,7 @@ export function NewsTopicsDesk() {
         groupLabelFor: groupLabel,
         groupDescriptionFor: groupDescription,
       }),
-    [
-      data,
-      groupDescription,
-      groupFilter,
-      groupLabel,
-      query,
-      rangeDays,
-      sort,
-      topicLabel,
-    ],
+    [data, groupDescription, groupFilter, groupLabel, query, rangeDays, sort, topicLabel],
   )
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
   const warmingCount = data.topicCatalog.filter((topic) => (topic.momentum?.delta ?? 0) > 0).length
@@ -186,7 +174,11 @@ export function NewsTopicsDesk() {
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {t(`newsTopics.${option.labelKey}`)}
+                    {option.labelKey === 'sortHot'
+                      ? t('newsTopics.sortHot')
+                      : option.labelKey === 'sortRising'
+                        ? t('newsTopics.sortRising')
+                        : t('newsTopics.sortLatest')}
                   </button>
                 )
               })}

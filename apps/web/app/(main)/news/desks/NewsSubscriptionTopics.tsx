@@ -10,12 +10,6 @@ import { NEWS_TOPIC_GROUPS, type NewsFeedFormat, type NewsFeedTopicGroup } from 
 import { cn } from '@/lib/utils'
 import { NewsFeedTopicCard } from './NewsSubscriptionStreamCards'
 
-const GROUP_MSG_KEYS: Record<string, { label: string; desc: string }> = {
-  companies: { label: 'groupCompanies', desc: 'groupCompaniesDesc' },
-  directions: { label: 'groupDirections', desc: 'groupDirectionsDesc' },
-  formats: { label: 'groupFormats', desc: 'groupFormatsDesc' },
-}
-
 interface Props {
   groups: readonly NewsFeedTopicGroup[]
   groupFilter: string
@@ -42,6 +36,16 @@ export function NewsSubscriptionTopics({
 }: Props) {
   const t = useTranslations('aiNews')
   const topicTotal = NEWS_TOPIC_GROUPS.reduce((sum, g) => sum + g.topics.length, 0)
+  const groupLabels: Record<string, string> = {
+    companies: t('subscriptionTopics.groupCompanies'),
+    directions: t('subscriptionTopics.groupDirections'),
+    formats: t('subscriptionTopics.groupFormats'),
+  }
+  const groupDescriptions: Record<string, string> = {
+    companies: t('subscriptionTopics.groupCompaniesDesc'),
+    directions: t('subscriptionTopics.groupDirectionsDesc'),
+    formats: t('subscriptionTopics.groupFormatsDesc'),
+  }
   return (
     <section aria-label={t('subscriptionTopics.aria')} className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -59,32 +63,32 @@ export function NewsSubscriptionTopics({
             aria-label={t('subscriptionTopics.groupAria')}
             className="flex flex-wrap items-center gap-1"
           >
-            {[{ id: 'all', label: t('subscriptionTopics.all') }, ...NEWS_TOPIC_GROUPS].map((group) => {
-              const active = groupFilter === group.id
-              const msgKeys = GROUP_MSG_KEYS[group.id]
-              const label = msgKeys
-                ? t(`subscriptionTopics.${msgKeys.label}`)
-                : group.id === 'all'
-                  ? t('subscriptionTopics.all')
-                  : group.label
-              return (
-                <button
-                  key={group.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => onGroupFilterChange(group.id)}
-                  className={cn(
-                    'shrink-0 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
-                    active
-                      ? 'bg-foreground text-background shadow-sm'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              )
-            })}
+            {[{ id: 'all', label: t('subscriptionTopics.all') }, ...NEWS_TOPIC_GROUPS].map(
+              (group) => {
+                const active = groupFilter === group.id
+                const label =
+                  group.id === 'all'
+                    ? t('subscriptionTopics.all')
+                    : (groupLabels[group.id] ?? group.label)
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onGroupFilterChange(group.id)}
+                    className={cn(
+                      'shrink-0 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                      active
+                        ? 'bg-foreground text-background shadow-sm'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              },
+            )}
           </div>
           <label className="relative inline-flex items-center">
             <Search
@@ -122,15 +126,13 @@ export function NewsSubscriptionTopics({
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {
-            const msgKeys = GROUP_MSG_KEYS[group.id]
+            const groupLabelText = groupLabels[group.id] ?? group.label
             return (
               <div key={group.id} className="space-y-2">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h3 className="text-body-sm font-semibold text-foreground">
-                    {msgKeys ? t(`subscriptionTopics.${msgKeys.label}`) : group.label}
-                  </h3>
+                  <h3 className="text-body-sm font-semibold text-foreground">{groupLabelText}</h3>
                   <span className="text-caption text-muted-foreground">
-                    {msgKeys ? t(`subscriptionTopics.${msgKeys.desc}`) : group.description}
+                    {groupDescriptions[group.id] ?? group.description}
                   </span>
                   <span className="ml-auto text-caption tabular-nums text-muted-foreground">
                     {t('subscriptionTopics.count', { count: group.topics.length })}

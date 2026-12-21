@@ -43,14 +43,6 @@ import {
   ModelCell,
   type Data,
 } from './benchmark-shared'
-import {
-  AA_BENCH_KEYS,
-  BOARD_KEYS,
-  CELL_VALUE_KEYS,
-  COLUMN_KEYS,
-  LM_CATEGORY_KEYS,
-  SOURCE_METRIC_KEYS,
-} from './authority-labels'
 
 export function OverallAllTable({ data }: { data: Data }) {
   const t = useTranslations('aiNews.authority')
@@ -290,6 +282,11 @@ function DetailMetric({ label, value }: { label: string; value: string | null })
 
 export function AaTable({ data }: { data: Data }) {
   const t = useTranslations('aiNews.authority')
+  const aaBenchLabels: Record<string, string> = {
+    'AA 长上下文推理': t('benchLabel.aaLongContext'),
+    通识准确率: t('benchLabel.generalAccuracy'),
+    通识不幻觉: t('benchLabel.generalNoHallucination'),
+  }
   const [selected, setSelected] = React.useState<Data['aa'][number] | null>(null)
   return (
     <div className="space-y-2">
@@ -433,9 +430,7 @@ export function AaTable({ data }: { data: Data }) {
                       <Tooltip key={b.key} content={b.key}>
                         <div className="flex items-center justify-between gap-2 rounded bg-muted/20 px-2 py-1.5">
                           <span className="truncate text-caption text-muted-foreground">
-                            {AA_BENCH_KEYS[b.label]
-                              ? t(`benchLabel.${AA_BENCH_KEYS[b.label]}`)
-                              : b.label}
+                            {aaBenchLabels[b.label] ?? b.label}
                           </span>
                           <span className="shrink-0 text-caption font-medium tabular-nums">
                             {b.score.toFixed(1)}
@@ -459,6 +454,42 @@ export function AaTable({ data }: { data: Data }) {
 
 export function LmarenaTable({ data }: { data: Data }) {
   const t = useTranslations('aiNews.authority')
+  const lmCatLabels: Record<string, string> = {
+    overall: t('lmCat.overall'),
+    chinese: t('lmCat.chinese'),
+    english: t('lmCat.english'),
+    coding: t('lmCat.coding'),
+    math: t('lmCat.math'),
+    creative_writing: t('lmCat.creative_writing'),
+    instruction_following: t('lmCat.instruction_following'),
+    hard_prompts: t('lmCat.hard_prompts'),
+    hard_prompts_english: t('lmCat.hard_prompts_english'),
+    multi_turn: t('lmCat.multi_turn'),
+    longer_query: t('lmCat.longer_query'),
+    expert: t('lmCat.expert'),
+    non_english: t('lmCat.non_english'),
+    russian: t('lmCat.russian'),
+    german: t('lmCat.german'),
+    spanish: t('lmCat.spanish'),
+    french: t('lmCat.french'),
+    korean: t('lmCat.korean'),
+    japanese: t('lmCat.japanese'),
+    polish: t('lmCat.polish'),
+    industry_software_and_it_services: t('lmCat.industry_software_and_it_services'),
+    industry_writing_and_literature_and_language: t(
+      'lmCat.industry_writing_and_literature_and_language',
+    ),
+    industry_entertainment_and_sports_and_media: t(
+      'lmCat.industry_entertainment_and_sports_and_media',
+    ),
+    industry_life_and_physical_and_social_science: t(
+      'lmCat.industry_life_and_physical_and_social_science',
+    ),
+    industry_mathematical: t('lmCat.industry_mathematical'),
+    industry_legal_and_government: t('lmCat.industry_legal_and_government'),
+    industry_medicine_and_healthcare: t('lmCat.industry_medicine_and_healthcare'),
+    exclude_ties: t('lmCat.exclude_ties'),
+  }
   const locale = useLocale()
   const categories =
     data.lmarena.categories && data.lmarena.categories.length > 0
@@ -498,7 +529,7 @@ export function LmarenaTable({ data }: { data: Data }) {
         >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {LM_CATEGORY_KEYS[c.id] ? t(`lmCat.${LM_CATEGORY_KEYS[c.id]}`) : c.label} ({c.count})
+              {lmCatLabels[c.id] ?? c.label} ({c.count})
             </option>
           ))}
         </NativeSelect>
@@ -624,6 +655,13 @@ export function OpenRouterTable({ data }: { data: Data }) {
 
 function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
   const t = useTranslations('aiNews.authority')
+  const cellValueLabels: Record<string, string> = {
+    闭源: t('cellValue.closed'),
+    开源: t('cellValue.openSource'),
+    即将开源: t('cellValue.openSoon'),
+    '552B 主干': t('cellValue.param552bBackbone'),
+    '输入 8B、输出 16B': t('cellValue.paramIn8Out16'),
+  }
   if (value === null || value === undefined || value === '') {
     return <span className="text-muted-foreground">—</span>
   }
@@ -637,7 +675,7 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
   if (typeof value === 'string') {
     return (
       <span className="font-[weight:inherit] text-label text-muted-foreground">
-        {CELL_VALUE_KEYS[value] ? t(`cellValue.${CELL_VALUE_KEYS[value]}`) : value}
+        {cellValueLabels[value] ?? value}
       </span>
     )
   }
@@ -685,6 +723,80 @@ function BoardValue({ value, kind }: { value: unknown; kind?: string }) {
 
 export function BoardsTable({ data }: { data: Data }) {
   const t = useTranslations('aiNews.authority')
+  const boardDescLabels: Record<string, string> = {
+    helm: t('boardDesc.helm'),
+    opencompass: t('boardDesc.openCompass'),
+    superclue: t('boardDesc.superClue'),
+    livebench: t('boardDesc.liveBench'),
+    swebench: t('boardDesc.sweBench'),
+    epoch: t('boardDesc.epoch'),
+    'aa-variants': t('boardDesc.aaVariants'),
+  }
+
+  const boardNoteLabels: Record<string, string> = {
+    helm: t('boardNote.helm'),
+    opencompass: t('boardNote.openCompass'),
+    superclue: t('boardNote.superClue'),
+    livebench: t('boardNote.liveBench'),
+    swebench: t('boardNote.sweBench'),
+    epoch: t('boardNote.epoch'),
+    'aa-variants': t('boardNote.aaVariants'),
+  }
+
+  const columnLabels: Record<string, string> = {
+    平均耗时: t('colLabel.avgTime'),
+    'MMLU-Pro 题数': t('colLabel.mmluCount'),
+    'MMLU-Pro 输入 tok': t('colLabel.mmluInput'),
+    'MMLU-Pro 输出 tok': t('colLabel.mmluOutput'),
+    参数量: t('colLabel.params'),
+    可得性: t('colLabel.access'),
+    模型发布: t('colLabel.releaseDate'),
+    平均分: t('colLabel.average'),
+    知识: t('colLabel.knowledge'),
+    抽象: t('colLabel.abstraction'),
+    推理: t('colLabel.reasoning'),
+    交互: t('colLabel.interaction'),
+    安全: t('colLabel.safety'),
+    智能体: t('colLabel.agentic'),
+    '开/闭源': t('colLabel.license'),
+    评测时间: t('colLabel.evalDate'),
+    总分: t('colLabel.total'),
+    智能体编程: t('colLabel.agenticCoding'),
+    数理推理: t('colLabel.mathReasoning'),
+    幻觉控制: t('colLabel.hallucination'),
+    指令遵循: t('colLabel.instructionFollowing'),
+    长上下文: t('colLabel.longContext'),
+    总参数: t('colLabel.totalParams'),
+    激活参数: t('colLabel.activeParams'),
+    '平均输入 tok': t('colLabel.avgInput'),
+    '平均输出 tok': t('colLabel.avgOutput'),
+    '输入 $/M': t('colLabel.inputPrice'),
+    '输出 $/M': t('colLabel.outputPrice'),
+    平均任务成本: t('colLabel.avgTaskCost'),
+    '单题 $': t('colLabel.avgCost'),
+    '总 $': t('colLabel.totalCost'),
+    平均调用: t('colLabel.avgCalls'),
+    提交日期: t('colLabel.date'),
+    '90% CI 低': t('colLabel.ciLow'),
+    '90% CI 高': t('colLabel.ciHigh'),
+    '训练算力 FLOP': t('colLabel.trainingCompute'),
+    发布: t('colLabel.release'),
+    '国家/地区': t('colLabel.country'),
+    智能: t('colLabel.intelligence'),
+    推理档: t('colLabel.reasoningLevel'),
+    单项评测数: t('colLabel.benchmarkCount'),
+    通识: t('colLabel.omniscience'),
+    上下文: t('colLabel.contextWindow'),
+    '缓存命中 $/M': t('colLabel.cacheHitPrice'),
+    '缓存写入 $/M': t('colLabel.cacheWritePrice'),
+    '输出 tok/s': t('colLabel.outputSpeed'),
+    '首 token s': t('colLabel.ttft'),
+    '首答案 s': t('colLabel.ttfa'),
+    '单任务 $': t('colLabel.costPerTask'),
+    '单任务 s': t('colLabel.timePerTask'),
+    参数档: t('colLabel.paramClass'),
+    价格档: t('colLabel.priceClass'),
+  }
   const boards = data.boards ?? []
   const [boardId, setBoardId] = React.useState(boards[0]?.id ?? '')
   const [query, setQuery] = React.useState('')
@@ -748,7 +860,7 @@ export function BoardsTable({ data }: { data: Data }) {
         </a>
       </div>
       <p className="text-label leading-relaxed text-muted-foreground">
-        {BOARD_KEYS[active.id] ? t(`boardDesc.${BOARD_KEYS[active.id]}`) : active.description}
+        {boardDescLabels[active.id] ?? active.description}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -776,9 +888,7 @@ export function BoardsTable({ data }: { data: Data }) {
               </TableHead>
               {active.columns.map((column) => (
                 <TableHead key={column.key} className="whitespace-nowrap">
-                  {COLUMN_KEYS[column.label]
-                    ? t(`colLabel.${COLUMN_KEYS[column.label]}`)
-                    : column.label}
+                  {columnLabels[column.label] ?? column.label}
                 </TableHead>
               ))}
             </TableRow>
@@ -823,7 +933,7 @@ export function BoardsTable({ data }: { data: Data }) {
         </Button>
       ) : null}
       <p className="text-badge leading-relaxed text-muted-foreground">
-        {BOARD_KEYS[active.id] ? t(`boardNote.${BOARD_KEYS[active.id]}`) : active.note}
+        {boardNoteLabels[active.id] ?? active.note}
       </p>
       {active.dataset ? (
         <a
@@ -841,6 +951,17 @@ export function BoardsTable({ data }: { data: Data }) {
 
 export function SourcesFooter({ data }: { data: Data }) {
   const t = useTranslations('aiNews.authority')
+  const sourceMetricLabels: Record<string, string> = {
+    aa: t('sourceMetric.aa'),
+    lmarena: t('sourceMetric.lmarena'),
+    openrouter: t('sourceMetric.openrouter'),
+    helm: t('sourceMetric.helm'),
+    opencompass: t('sourceMetric.opencompass'),
+    superclue: t('sourceMetric.superclue'),
+    livebench: t('sourceMetric.livebench'),
+    swebench: t('sourceMetric.swebench'),
+    epoch: t('sourceMetric.epoch'),
+  }
   // 2026-12-06:来源卡已经链到官方榜单页,底部不再重复同一 href 的“榜单”链;
   // 只保留真正指向数据集的第二入口,消除同页同一地址出现两次。
   const datasetSources = data.sources.filter((s) => Boolean(s.dataset))
@@ -866,7 +987,7 @@ export function SourcesFooter({ data }: { data: Data }) {
               <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground group-hover:text-foreground" />
             </div>
             <div className="mt-0.5 truncate text-badge text-muted-foreground">
-              {SOURCE_METRIC_KEYS[s.id] ? t(`sourceMetric.${SOURCE_METRIC_KEYS[s.id]}`) : s.metric}
+              {sourceMetricLabels[s.id] ?? s.metric}
             </div>
             <div className="mt-1 text-badge tabular-nums text-muted-foreground">
               {t('sourceDataDate', { date: s.asOf })}
