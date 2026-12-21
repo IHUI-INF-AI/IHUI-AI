@@ -12,6 +12,7 @@ import {
   newsCrawlerSources,
   newsEngineClusterDecisions,
   newsEngineClusterOverrides,
+  newsEngineIngestRuns,
   type NewsCrawlerArticle,
   type NewsCrawlerSource,
 } from '@ihui/database'
@@ -54,6 +55,10 @@ export interface NewsEngineSourceConfig {
   defaultSummary?: string
   allowUrlPrefixes?: string[]
   denyUrlPrefixes?: string[]
+  since?: string
+  maxItemsPerFetch?: number
+  adaptiveIntervalMinutes?: number
+  adaptive?: boolean
 }
 
 export interface NewsEngineSeedSource {
@@ -222,6 +227,7 @@ export function parseNewsEngineConfig(raw: unknown): NewsEngineSourceConfig {
     'publishedAtPath',
     'externalIdPath',
     'defaultSummary',
+    'since',
   ]
   for (const key of stringKeys) {
     const value = asString(r[key])
@@ -232,6 +238,15 @@ export function parseNewsEngineConfig(raw: unknown): NewsEngineSourceConfig {
   config.authorPaths = asStringArray(r.authorPaths)
   config.allowUrlPrefixes = asStringArray(r.allowUrlPrefixes)
   config.denyUrlPrefixes = asStringArray(r.denyUrlPrefixes)
+  const maxItems = typeof r.maxItemsPerFetch === 'number' && Number.isFinite(r.maxItemsPerFetch)
+    ? Math.max(1, Math.min(200, Math.floor(r.maxItemsPerFetch)))
+    : undefined
+  if (maxItems !== undefined) config.maxItemsPerFetch = maxItems
+  const interval = typeof r.adaptiveIntervalMinutes === 'number' && Number.isFinite(r.adaptiveIntervalMinutes)
+    ? Math.max(5, Math.min(720, Math.floor(r.adaptiveIntervalMinutes)))
+    : undefined
+  if (interval !== undefined) config.adaptiveIntervalMinutes = interval
+  if (typeof r.adaptive === 'boolean') config.adaptive = r.adaptive
   return config
 }
 
@@ -571,6 +586,43 @@ function rowToPublicSource(row: NewsCrawlerSource, counts: Map<string, number>):
   }
 }
 
+/** 按信源配置抓取并返回待入库条目；供试抓、补抓与正式采集复用同一抓取链路。 */
+export async function fetchNewsEngineSourceItems(source: NewsCrawlerSource): Promise<NormalizedCrawledItem[]> {
+  const config = parseNewsEngineConfig(source.selectorConfig)
+  const kind = resolveKind(source, config)
+  let items: NormalizedCrawledItem[]
+  if (kind === 'rss') items = await fetchRssItems(source, config)
+  else if (kind === 'web_list') items = await fetchWebListItems(source, config)
+  else items = await fetchJsonListItems(source, config)
+  const sinceMs = config.since ? Date.parse(config.since) : Number.NaN
+  let output = Number.isFinite(sinceMs)
+    ? items.filter((item) => !item.publishedAt || item.publishedAt.getTime() >= sinceMs)
+    : items
+  if (config.maxItemsPerFetch) output = output.slice(0, config.maxItemsPerFetch)
+  return output
+}
+
+/** 按产出自动调频：高产 15 分钟、稳定 30 分钟、低产 60 分钟、零产出降到 180 分钟；失败固定 60 分钟。 */
+export function computeAdaptiveFetchIntervalMinutes(input: {
+  inserted: number
+  fetchFailed: boolean
+}): number {
+  if (input.fetchFailed) return 60
+  if (input.inserted >= 5) return 15
+  if (input.inserted >= 2) return 30
+  if (input.inserted >= 1) return 60
+  return 180
+}
+
+/** 依据上次抓取时间与自适应间隔判断当前是否到期。 */
+export function isNewsEngineSourceDue(source: NewsCrawlerSource, now = new Date()): boolean {
+  const config = parseNewsEngineConfig(source.selectorConfig)
+  if (config.adaptive === false) return true
+  if (!source.lastFetchAt) return true
+  const interval = config.adaptiveIntervalMinutes ?? 30
+  return now.getTime() - new Date(source.lastFetchAt).getTime() >= interval * 60_000
+}
+
 export async function ensureNewsEngineSeedSources(): Promise<NewsCrawlerSource[]> {
   const existing = await db.select().from(newsCrawlerSources).orderBy(newsCrawlerSources.createdAt)
   const existingNames = new Set(existing.map((row) => row.name))
@@ -599,7 +651,7 @@ export async function ensureNewsEngineSeedSources(): Promise<NewsCrawlerSource[]
   return db.select().from(newsCrawlerSources).orderBy(newsCrawlerSources.createdAt)
 }
 
-interface IngestSourceResult {
+export interface IngestSourceResult {
   sourceId: string
   sourceName: string
   status: 'ok' | 'error' | 'skipped'
@@ -617,6 +669,10 @@ export interface NewsEngineIngestSummary {
   skipped: number
   failed: number
   results: IngestSourceResult[]
+  budgetLimit: number
+  budgetExhausted: boolean
+  durationMs: number
+  trigger: string
 }
 
 async function insertCrawledItems(
@@ -712,7 +768,10 @@ async function insertCrawledItems(
   return { inserted: inserted.length, skipped: skipped + (fresh.length - inserted.length) }
 }
 
-async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSourceResult> {
+export async function ingestNewsEngineSource(
+  source: NewsCrawlerSource,
+  options: { updateAdaptive?: boolean } = {},
+): Promise<IngestSourceResult> {
   const config = parseNewsEngineConfig(source.selectorConfig)
   const kind = resolveKind(source, config)
   if (kind === 'external' || kind === 'x_search' || kind === 'mp_account') {
@@ -726,12 +785,12 @@ async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSour
     }
   }
   try {
-    let items: NormalizedCrawledItem[]
-    if (kind === 'rss') items = await fetchRssItems(source, config)
-    else if (kind === 'web_list') items = await fetchWebListItems(source, config)
-    else items = await fetchJsonListItems(source, config)
-
+    const items = await fetchNewsEngineSourceItems(source)
     const { inserted, skipped } = await insertCrawledItems(source, items)
+    const adaptiveIntervalMinutes =
+      options.updateAdaptive !== false && config.adaptive !== false
+        ? computeAdaptiveFetchIntervalMinutes({ inserted, fetchFailed: false })
+        : undefined
     await db
       .update(newsCrawlerSources)
       .set({
@@ -741,6 +800,9 @@ async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSour
         lastError: null,
         status: 'active',
         updatedAt: new Date(),
+        ...(adaptiveIntervalMinutes !== undefined
+          ? { selectorConfig: { ...asRecord(source.selectorConfig), adaptiveIntervalMinutes } }
+          : {}),
       })
       .where(eq(newsCrawlerSources.id, source.id))
     return {
@@ -753,6 +815,10 @@ async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSour
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : '采集失败'
+    const adaptiveIntervalMinutes =
+      options.updateAdaptive !== false && config.adaptive !== false
+        ? computeAdaptiveFetchIntervalMinutes({ inserted: 0, fetchFailed: true })
+        : undefined
     await db
       .update(newsCrawlerSources)
       .set({
@@ -762,6 +828,9 @@ async function ingestSingleSource(source: NewsCrawlerSource): Promise<IngestSour
         lastError: message.trim().slice(0, 500),
         status: 'error',
         updatedAt: new Date(),
+        ...(adaptiveIntervalMinutes !== undefined
+          ? { selectorConfig: { ...asRecord(source.selectorConfig), adaptiveIntervalMinutes } }
+          : {}),
       })
       .where(eq(newsCrawlerSources.id, source.id))
     return {
@@ -780,8 +849,13 @@ export async function runNewsEngineIngest(
   options: {
     sourceNames?: string[]
     concurrency?: number
+    force?: boolean
+    budgetLimit?: number
+    trigger?: string
   } = {},
 ): Promise<NewsEngineIngestSummary> {
+  const startedAt = Date.now()
+  const now = new Date()
   const allSources = await ensureNewsEngineSeedSources()
   const nameFilter = options.sourceNames?.length ? new Set(options.sourceNames) : null
   // 只主动抓取 rss / web_list / json_list 三类可抓取信源;external(外部推送)、
@@ -790,31 +864,70 @@ export async function runNewsEngineIngest(
     if (!source.enabled) return false
     if (nameFilter && !nameFilter.has(source.name)) return false
     const kind = resolveKind(source, parseNewsEngineConfig(source.selectorConfig))
-    return kind === 'rss' || kind === 'web_list' || kind === 'json_list'
+    if (kind !== 'rss' && kind !== 'web_list' && kind !== 'json_list') return false
+    return options.force === true || isNewsEngineSourceDue(source, now)
   })
+  const envBudget = Number(process.env.NEWS_ENGINE_INGEST_BUDGET ?? 400)
+  const budgetLimit = Math.max(0, Math.min(5000, Math.floor(options.budgetLimit ?? (Number.isFinite(envBudget) ? envBudget : 400))))
   const concurrency = Math.max(1, Math.min(6, options.concurrency ?? 4))
   const results: IngestSourceResult[] = []
   let cursor = 0
+  let insertedTotal = 0
+  let budgetExhausted = false
 
   async function worker(): Promise<void> {
     while (cursor < targets.length) {
+      if (budgetLimit > 0 && insertedTotal >= budgetLimit) {
+        budgetExhausted = true
+        break
+      }
       const current = targets[cursor]
       cursor += 1
-      results.push(await ingestSingleSource(current))
+      const result = await ingestNewsEngineSource(current)
+      insertedTotal += result.inserted
+      results.push(result)
+      if (budgetLimit > 0 && insertedTotal >= budgetLimit && cursor < targets.length) {
+        budgetExhausted = true
+        break
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
 
   const ranAt = new Date().toISOString()
-  return {
+  const summary: NewsEngineIngestSummary = {
     ranAt,
     sources: results.length,
     fetched: results.reduce((sum, item) => sum + item.fetched, 0),
-    inserted: results.reduce((sum, item) => sum + item.inserted, 0),
+    inserted: insertedTotal,
     skipped: results.reduce((sum, item) => sum + item.skipped, 0),
     failed: results.filter((item) => item.status === 'error').length,
     results,
+    budgetLimit,
+    budgetExhausted,
+    durationMs: Date.now() - startedAt,
+    trigger: options.trigger ?? 'scheduler',
   }
+  try {
+    await db.insert(newsEngineIngestRuns).values({
+      trigger: summary.trigger,
+      sources: summary.sources,
+      fetched: summary.fetched,
+      inserted: summary.inserted,
+      skipped: summary.skipped,
+      failed: summary.failed,
+      durationMs: summary.durationMs,
+      budgetLimit: summary.budgetLimit,
+      budgetExhausted: summary.budgetExhausted,
+      summary: {
+        ranAt,
+        errors: results.filter((item) => item.error).map((item) => ({ source: item.sourceName, error: item.error })),
+      },
+    })
+  } catch {
+    /* 运行留痕失败不影响采集结果 */
+  }
+  return summary
 }
 
 export interface ExternalNewsIngestItem {

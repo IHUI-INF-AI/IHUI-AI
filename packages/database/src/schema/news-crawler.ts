@@ -187,7 +187,54 @@ export const newsEngineClusterDecisions = pgTable(
   }),
 )
 
+/** 自有引擎自动成刊（日报/周报/月报）：规则编排或模型总述后的完整刊物。 */
+export const newsEngineIssues = pgTable(
+  'news_engine_issues',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    kind: varchar('kind', { length: 16 }).notNull(),
+    period: varchar('period', { length: 32 }).notNull(),
+    title: varchar('title', { length: 300 }).notNull(),
+    overview: text('overview'),
+    itemCount: integer('item_count').default(0).notNull(),
+    sourceCount: integer('source_count').default(0).notNull(),
+    model: varchar('model', { length: 160 }),
+    triggeredBy: varchar('triggered_by', { length: 100 }),
+    payload: jsonb('payload').notNull().default({}),
+    generatedAt: timestamp('generated_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    kindPeriodUniq: unique('news_engine_issues_kind_period_uniq').on(t.kind, t.period),
+    generatedIdx: index('news_engine_issues_generated_idx').on(t.generatedAt),
+  }),
+)
+
+/** 信源采集运行记录：预算熔断、失败源与耗时留痕，用于运营诊断与告警。 */
+export const newsEngineIngestRuns = pgTable(
+  'news_engine_ingest_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    trigger: varchar('trigger', { length: 48 }).default('scheduler').notNull(),
+    sources: integer('sources').default(0).notNull(),
+    fetched: integer('fetched').default(0).notNull(),
+    inserted: integer('inserted').default(0).notNull(),
+    skipped: integer('skipped').default(0).notNull(),
+    failed: integer('failed').default(0).notNull(),
+    durationMs: integer('duration_ms').default(0).notNull(),
+    budgetLimit: integer('budget_limit').default(0).notNull(),
+    budgetExhausted: boolean('budget_exhausted').default(false).notNull(),
+    summary: jsonb('summary').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    createdIdx: index('news_engine_ingest_runs_created_idx').on(t.createdAt),
+  }),
+)
+
 export type NewsEnginePipelineSetting = typeof newsEnginePipelineSettings.$inferSelect
+export type NewsEngineIssueRow = typeof newsEngineIssues.$inferSelect
 export type NewsEnginePipelineRun = typeof newsEnginePipelineRuns.$inferSelect
 export type NewsEngineArticleFeedback = typeof newsEngineArticleFeedback.$inferSelect
 export type NewsEngineClusterOverride = typeof newsEngineClusterOverrides.$inferSelect

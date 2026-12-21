@@ -52,6 +52,7 @@ export type ScheduledJobName =
   | 'aihot-news-sync'
   | 'aihot-resets-sync'
   | 'news-engine-ingest'
+  | 'news-engine-issues'
   | 'budget-alert-check'
   | 'edu-arrear-remind-daily'
   | 'llm-call-log-purge-daily'
@@ -212,6 +213,11 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     name: 'news-engine-ingest',
     pattern: '15,45 * * * *',
     description: '自有信源雷达采集、清洗去重与事件聚簇（每30分钟，错峰15/45分）',
+  },
+  {
+    name: 'news-engine-issues',
+    pattern: '25 0 * * *',
+    description: '自有信源引擎自动出刊：上一日日报、周一上一周周报、每月1日上一月月报（北京时间08:25）',
   },
   // P0-3e 预算告警扫描：每 30 分钟聚合 aiBudgets(scope='user') 用户的今日 token / 本月成本,
   // 命中 80% warning / 100% critical 阈值时通过 notificationQueue 推站内信 + sendEmail 发邮件,

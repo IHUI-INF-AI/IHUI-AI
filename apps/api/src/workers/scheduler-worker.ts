@@ -59,6 +59,7 @@ import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import { syncAihotNews } from '../jobs/aihot-news.js'
 import { syncAihotResets } from '../jobs/aihot-resets-sync.js'
 import { runNewsEngineIngest } from '../services/news-engine.js'
+import { runScheduledNewsIssues } from '../services/news-issues.js'
 import {
   externalDeliveryMissed,
   parseRemindChannels,
@@ -1042,6 +1043,19 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
             } finally {
               await locker.release(engineLock.name, engineLock.token).catch(() => false)
             }
+          }
+          case 'news-engine-issues': {
+            const result = await runScheduledNewsIssues()
+            server.log.info(
+              { generated: result.generated.length, skipped: result.skipped.length },
+              'news engine issues scheduled',
+            )
+            try {
+              server.recordJobExecution(name, 'success')
+            } catch {
+              /* 指标采集失败不影响业务 */
+            }
+            return result
           }
           case 'budget-alert-check': {
             const result = await checkBudgetAlerts(server)
