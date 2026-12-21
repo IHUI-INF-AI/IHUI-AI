@@ -5,13 +5,14 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { SidebarChatHistory } from '@/components/sidebar-chat-history'
+import type { SidebarChatHistoryProps } from '@/components/sidebar-chat-history'
 import {
   NAV_GROUPS,
   FLAT_NAV_ITEMS,
@@ -45,6 +46,28 @@ import { TapTarget } from '@ihui/ui-react'
 //   - SidebarChatHistory(639 行,会话列表,侧栏最重子组件)
 //   - SidebarQuickActions / SidebarUserRow / SidebarHeader
 // memo 后仅在自身 props 或自身 store/context 订阅变化时才重渲染;Context 更新可穿透 memo,不会漏更新。
+// R64:侧栏会话历史按需分包。折叠态(窄屏/用户折叠)完全不加载;展开态先展示与原加载态同形的骨架卡,
+// 分包到位后原地替换,不产生布局跳动。会话导出/分享卡片/分组弹窗等只在历史组件内部用到的重依赖随之移出核心包。
+function SidebarChatHistoryFallback() {
+  const t = useTranslations('chatHistory')
+  const tc = useTranslations('aiChat')
+  return (
+    <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+      <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
+        <span>{tc('history')}</span>
+      </div>
+      <div className="flex items-center gap-1.5 px-2 py-3 font-[weight:inherit] text-label text-muted-foreground">
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+        <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
+      </div>
+    </div>
+  )
+}
+
+const SidebarChatHistory = dynamic<SidebarChatHistoryProps>(
+  () => import('@/components/sidebar-chat-history').then((m) => m.SidebarChatHistory),
+  { ssr: false, loading: () => <SidebarChatHistoryFallback /> },
+)
 const SidebarChatHistoryMemo = React.memo(SidebarChatHistory)
 const SidebarQuickActionsMemo = React.memo(SidebarQuickActions)
 const SidebarUserRowMemo = React.memo(SidebarUserRow)
@@ -432,8 +455,8 @@ const Sidebar = React.memo(function Sidebar({
         {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}
         <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
 
-        {/* 侧边栏任务列表卡片(展开态显示) */}
-        <SidebarChatHistoryMemo collapsed={collapsedState} />
+        {/* 侧边栏任务列表卡片(展开态显示;折叠态不挂载,不拉取按需分包) */}
+        {!collapsedState && <SidebarChatHistoryMemo collapsed={false} />}
 
         {/* 2026-12-18 李总定稿侧栏顺序:自定义 → 下方菜单栏(主导航首格「全部功能」与各域入口) */}
         {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}

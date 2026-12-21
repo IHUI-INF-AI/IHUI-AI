@@ -272,14 +272,19 @@ export function filterConversationsByKeyword<T extends SearchableConversation>(
  * - 空状态:图标 + 文案 + "新建任务"引导按钮
  * - 折叠态完全不渲染(避免无文字宽度)
  */
-export function SidebarChatHistory({
-  collapsed,
-  attentionById,
-}: {
+export type SidebarChatHistoryProps = {
   collapsed: boolean
   /** D53 注意力覆盖表(可选,派生输入,不碰 store) */
   attentionById?: ConversationAttentionById
-}) {
+}
+
+/** 折叠态零 Hook 早退:侧栏折叠时不订阅查询/Store,按需分包也不会被拉取 */
+export function SidebarChatHistory(props: SidebarChatHistoryProps) {
+  if (props.collapsed) return null
+  return <SidebarChatHistoryContent {...props} collapsed={false} />
+}
+
+function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHistoryProps) {
   const t = useTranslations('chatHistory')
   const tc = useTranslations('aiChat')
   // D188:运行中徽标文案复用 shared taskStatus.activityRunning(既有词汇,不新建键)
