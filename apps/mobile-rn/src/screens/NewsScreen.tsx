@@ -67,6 +67,7 @@ import {
   NewsDailyBoard,
   NewsDeskHeader,
   NewsEngineBoard,
+  NewsFreeTokensBoard,
   NewsHotBoard,
   NewsLeaderboardBoard,
   NewsResetsBoard,
@@ -107,6 +108,7 @@ const NEWS_DESK_VIEWS: readonly NewsDeskView[] = [
   'agent',
   'leaderboard',
   'daily',
+  'freeTokens',
   'favorites',
   'subscriptions',
 ]
@@ -715,6 +717,18 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsLeaderboardBoard colorScheme={resolvedTheme} header={deskHeader} />
+          </View>
+        ) : deskView === 'freeTokens' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsFreeTokensBoard colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'subscriptions' ? (
           <View
