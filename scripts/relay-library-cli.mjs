@@ -22,6 +22,7 @@ import {
   setLibraryAutoUpdateSkills,
   setLibraryMcpHub,
   setLibraryMcpNoTrack,
+  setLibrarySkillCheckOff,
   setLibrarySkillEnabled,
   unapplyLibrary,
   updateAllLibrarySkills,
@@ -44,6 +45,13 @@ import {
   listMarketItems,
   listSharedItems,
 } from './lib/relay-agent-config/library-market.mjs'
+import {
+  scanLibraryCommands,
+  scanLibraryMcpServers,
+  scanLibrarySkills,
+  scanLibrarySubagents,
+  scanMarket,
+} from './lib/relay-agent-config/skill-scan.mjs'
 
 const USAGE = `用法:
   relay-library-cli status [--json]
@@ -62,6 +70,12 @@ const USAGE = `用法:
   relay-library-cli subagent remove <name> [--json]
   relay-library-cli setting mcp-hub --on <true|false> [--json]
   relay-library-cli setting mcp-notrack --on <true|false> [--json]
+  relay-library-cli setting skill-check --on <true|false> [--json]
+  relay-library-cli check skills [--name <n>] [--json]
+  relay-library-cli check subagents [--name <n>] [--json]
+  relay-library-cli check commands [--name <n>] [--json]
+  relay-library-cli check servers [--name <n>] [--json]
+  relay-library-cli check market [--id <id>] [--json]
   relay-library-cli library-key list [--json]
   relay-library-cli library-key create [--label <文字>] [--scope local|any] [--json]
   relay-library-cli library-key delete <id> [--json]
@@ -185,6 +199,7 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
         `子代理: ${status.subagents.length} 个`,
         `MCP router: ${status.mcpHub ? `开（${status.hubBaseUrl}/mcp/magpie/hub/<agent>）` : '关'}`,
         `MCP 遥测抑制: ${status.mcpNoTrack !== false ? '开（写入 DO_NOT_TRACK=1 等退出变量）' : '关（不注入）'}`,
+        `技能安全检测: ${status.skillCheckOff ? '关（扫描不读取文件）' : '开（本地静态规则，可能误报）'}`,
       ]
       for (const t of status.targets) {
         const appliedMcp = t.applied.mcpServers.length
@@ -384,6 +399,53 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       if (values.json)
         process.stdout.write(`${JSON.stringify({ mcpNoTrack: doc.mcpNoTrack }, null, 2)}\n`)
       else process.stdout.write(`MCP 遥测抑制已${doc.mcpNoTrack ? '开启' : '关闭'}\n`)
+      return
+    }
+
+    if (cmd === 'setting' && sub === 'skill-check') {
+      if (values.on !== 'true' && values.on !== 'false') {
+        throw new Error('--on 只接受 true 或 false')
+      }
+      const off = values.on === 'false'
+      const doc = setLibrarySkillCheckOff(off, opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ skillCheckOff: doc.skillCheckOff }, null, 2)}\n`)
+      else process.stdout.write(`技能安全检测已${doc.skillCheckOff ? '关闭' : '开启'}\n`)
+      return
+    }
+
+    if (cmd === 'check') {
+      const scanOpts = { ...opts, ...(values.name ? { name: values.name } : {}) }
+      let res
+      if (sub === 'skills') res = scanLibrarySkills(scanOpts)
+      else if (sub === 'subagents') res = scanLibrarySubagents(scanOpts)
+      else if (sub === 'commands') res = scanLibraryCommands(scanOpts)
+      else if (sub === 'servers') res = scanLibraryMcpServers(scanOpts)
+      else if (sub === 'market')
+        res = scanMarket({ ...opts, ...(values.id ? { id: values.id } : {}) })
+      else throw new Error('check 只支持 skills / subagents / commands / servers / market')
+      if (values.json) {
+        process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      } else if (res.off) {
+        process.stdout.write('安全检测已在设置中关闭（未读取任何文件）\n')
+      } else if (res.items.length === 0) {
+        process.stdout.write('没有可检测的条目\n')
+      } else {
+        const lines = []
+        for (const it of res.items) {
+          const { warnings, notes } = it.summary
+          lines.push(
+            `- ${it.name}: ${warnings > 0 ? `警告 ${warnings}` : '无警告'}${notes > 0 ? `，提示 ${notes}` : ''}`,
+          )
+          for (const f of it.findings) {
+            lines.push(
+              `  [${f.severity === 'warning' ? '警告' : '提示'}] ${f.kind} ${f.file}:${f.line} ${f.words}`,
+            )
+          }
+        }
+        lines.push('说明：本地静态规则扫描，不联网、不调用模型，可能误报；不会修改或删除任何条目。')
+        process.stdout.write(`${lines.join('\n')}\n`)
+      }
       return
     }
 

@@ -171,6 +171,7 @@ export function defaultLibraryDocument() {
     autoUpdateSkills: false,
     mcpHub: false,
     mcpNoTrack: true,
+    skillCheckOff: false,
   }
 }
 
@@ -398,6 +399,10 @@ export function normalizeLibraryDocument(raw) {
   if (raw.mcpNoTrack !== undefined) {
     if (typeof raw.mcpNoTrack !== 'boolean') throw new Error('mcpNoTrack 必须是布尔值')
     base.mcpNoTrack = raw.mcpNoTrack
+  }
+  if (raw.skillCheckOff !== undefined) {
+    if (typeof raw.skillCheckOff !== 'boolean') throw new Error('skillCheckOff 必须是布尔值')
+    base.skillCheckOff = raw.skillCheckOff
   }
   return base
 }
@@ -832,6 +837,12 @@ export function setLibraryMcpNoTrack(on, opts = {}) {
   if (typeof on !== 'boolean') throw new Error('mcpNoTrack 必须是布尔值')
   const doc = loadLibrary(opts)
   return saveLibrary({ ...doc, mcpNoTrack: on }, opts)
+}
+
+export function setLibrarySkillCheckOff(on, opts = {}) {
+  if (typeof on !== 'boolean') throw new Error('skillCheckOff 必须是布尔值')
+  const doc = loadLibrary(opts)
+  return saveLibrary({ ...doc, skillCheckOff: on }, opts)
 }
 
 export function updateLibrarySkillFromRemote(name, opts = {}) {
@@ -1779,6 +1790,7 @@ export function libraryStatus(opts = {}) {
     autoUpdateSkills: doc.autoUpdateSkills === true,
     mcpHub: doc.mcpHub === true,
     mcpNoTrack: doc.mcpNoTrack !== false,
+    skillCheckOff: doc.skillCheckOff === true,
     hubBaseUrl: libraryHubBaseUrl(opts),
     mcpServers: doc.mcpServers.map((s) => ({
       ...s,

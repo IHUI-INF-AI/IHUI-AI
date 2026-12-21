@@ -4,7 +4,7 @@
 'use client'
 
 import * as React from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@ihui/ui-react'
@@ -15,6 +15,9 @@ import {
   type LibraryStatus,
   type LibrarySubagent,
 } from './agent-library-types'
+import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
+import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
+import { ScanLegend, ScanTags } from './agent-library-scan-ui'
 
 export function AgentLibrarySubagents({
   status,
@@ -26,7 +29,23 @@ export function AgentLibrarySubagents({
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<LibrarySubagent | null>(null)
   const [formKey, setFormKey] = React.useState(0)
+  const [scanView, setScanView] = React.useState<LibraryScanReport | null>(null)
   const subagents = status.subagents ?? []
+  const scanQ = useQuery({
+    queryKey: [
+      'admin',
+      'relay',
+      'library',
+      'scan',
+      'subagents',
+      subagents.map((s) => s.name).join(','),
+    ],
+    queryFn: () => libraryRequest<LibraryScanList>('/api/admin/relay/library/check/subagents'),
+    enabled: status.skillCheckOff !== true,
+    staleTime: 30000,
+  })
+  const reportByName = new Map((scanQ.data?.items ?? []).map((r) => [r.name, r]))
+  const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
   const refresh = () => {
     onSaved()
     void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
@@ -57,6 +76,7 @@ export function AgentLibrarySubagents({
           一次编写，按 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code
           各自原生格式写入；你手改过的文件不会被覆盖或删除。
         </p>
+        <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
       {subagents.length === 0 ? (
         <p className="text-label text-muted-foreground">还没有子代理。</p>
@@ -70,6 +90,7 @@ export function AgentLibrarySubagents({
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium">{s.name}</span>
+                  <ScanTags report={reportByName.get(s.name)} onOpen={setScanView} />
                   {s.model && (
                     <span className="rounded bg-muted px-2 py-0.5 text-label">{s.model}</span>
                   )}
@@ -118,6 +139,7 @@ export function AgentLibrarySubagents({
           setFormKey((n) => n + 1)
         }}
       />
+      <AgentLibraryScanSheet report={scanView} onClose={() => setScanView(null)} />
     </section>
   )
 }

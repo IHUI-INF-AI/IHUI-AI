@@ -5,10 +5,14 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Heart, Loader2, Search, Share2, Trash2 } from 'lucide-react'
+import { Loader2, Search, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Input } from '@ihui/ui-react'
+import { Input } from '@ihui/ui-react'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
+import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
+import { AgentLibraryMarketCard } from './agent-library-market-card'
+import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
+import { ScanLegend } from './agent-library-scan-ui'
 
 const KINDS: Array<{ value: string; label: string }> = [
   { value: '', label: '全部类型' },
@@ -31,6 +35,23 @@ export function AgentLibraryMarket() {
   const [kind, setKind] = React.useState('')
   const [sort, setSort] = React.useState('popular')
   const [q, setQ] = React.useState('')
+  const [viewReport, setViewReport] = React.useState<LibraryScanReport | null>(null)
+  const [pendingInstall, setPendingInstall] = React.useState<{
+    item: LibraryMarketItem
+    report: LibraryScanReport
+  } | null>(null)
+
+  const scanQ = useQuery({
+    queryKey: ['admin', 'relay', 'library', 'scan', 'market'],
+    queryFn: () =>
+      libraryRequest<LibraryScanList>('/api/admin/relay/library/check/market', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
+    staleTime: 30000,
+  })
+  const reportById = new Map((scanQ.data?.items ?? []).map((r) => [r.id ?? r.name, r]))
+  const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
 
   const listQ = useQuery({
     queryKey: ['admin', 'relay', 'library', 'market', tab, kind, sort, q],
@@ -60,11 +81,21 @@ export function AgentLibraryMarket() {
       return item
     },
     onSuccess: (item) => {
+      setPendingInstall(null)
       toast.success(`已安装到 Library：${item.name}（${item.kind}）`)
       refresh()
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : '安装失败'),
   })
+
+  const handleInstall = (item: LibraryMarketItem) => {
+    const report = reportById.get(item.id)
+    if (report && !report.off && report.summary.warnings > 0) {
+      setPendingInstall({ item, report })
+      return
+    }
+    installMut.mutate(item)
+  }
 
   const shareMut = useMutation({
     mutationFn: async (item: LibraryMarketItem) =>
@@ -118,6 +149,7 @@ export function AgentLibraryMarket() {
           内置零付费目录（指令 / MCP / 技能 / 子代理）可一键安装；也可把条目登记到本地分享，再导入到
           Library。MCP 分享不会写入密钥或认证头。
         </p>
+        <ScanLegend off={scanQ.data?.off} hasWarnings={hasWarnings} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg bg-muted p-0.5">
@@ -182,62 +214,35 @@ export function AgentLibraryMarket() {
       ) : (
         <div className="grid gap-2 min-[900px]:grid-cols-2">
           {items.map((item) => (
-            <div key={item.id} className="space-y-1.5 rounded-lg bg-muted/40 p-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-body font-medium">{item.name}</span>
-                <span className="rounded bg-muted px-1.5 py-0.5 text-label">{item.kind}</span>
-                <span className="text-label text-muted-foreground">
-                  用 {item.uses ?? 0} · 赞 {item.likes ?? 0}
-                </span>
-              </div>
-              <p className="text-label text-muted-foreground">{item.description}</p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => installMut.mutate(item)}
-                  disabled={installMut.isPending}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden />
-                  安装
-                </Button>
-                {tab === 'market' ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => shareMut.mutate(item)}
-                    disabled={shareMut.isPending}
-                  >
-                    <Share2 className="h-3.5 w-3.5" aria-hidden />
-                    分享到本地
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => likeMut.mutate(item.id)}
-                      disabled={likeMut.isPending}
-                    >
-                      <Heart className="h-3.5 w-3.5" aria-hidden />
-                      点赞
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteMut.mutate(item.id)}
-                      disabled={deleteMut.isPending}
-                      aria-label={`删除分享 ${item.name}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+            <AgentLibraryMarketCard
+              key={item.id}
+              item={item}
+              tab={tab}
+              scanReport={reportById.get(item.id)}
+              busy={
+                installMut.isPending ||
+                shareMut.isPending ||
+                likeMut.isPending ||
+                deleteMut.isPending
+              }
+              onInstall={handleInstall}
+              onShare={(it) => shareMut.mutate(it)}
+              onLike={(id) => likeMut.mutate(id)}
+              onDelete={(id) => deleteMut.mutate(id)}
+              onViewScan={setViewReport}
+            />
           ))}
         </div>
       )}
+      <AgentLibraryScanSheet report={viewReport} onClose={() => setViewReport(null)} />
+      <AgentLibraryScanSheet
+        report={pendingInstall?.report ?? null}
+        title={pendingInstall ? `${pendingInstall.item.name}（确认安装前先看安全提醒）` : undefined}
+        onClose={() => setPendingInstall(null)}
+        actionLabel="仍然安装"
+        actionPending={installMut.isPending}
+        onAction={() => pendingInstall && installMut.mutate(pendingInstall.item)}
+      />
     </section>
   )
 }

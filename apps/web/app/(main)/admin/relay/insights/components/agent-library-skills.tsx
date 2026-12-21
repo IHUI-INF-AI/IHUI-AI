@@ -1,11 +1,18 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryStatus } from './agent-library-types'
+import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
+import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
+import { ScanLegend, ScanTags } from './agent-library-scan-ui'
 
 export function AgentLibrarySkills({
   status,
@@ -19,6 +26,22 @@ export function AgentLibrarySkills({
   const [description, setDescription] = React.useState('')
   const [content, setContent] = React.useState('')
   const [source, setSource] = React.useState('')
+  const [scanView, setScanView] = React.useState<LibraryScanReport | null>(null)
+  const scanQ = useQuery({
+    queryKey: [
+      'admin',
+      'relay',
+      'library',
+      'scan',
+      'skills',
+      status.skills.map((s) => s.name).join(','),
+    ],
+    queryFn: () => libraryRequest<LibraryScanList>('/api/admin/relay/library/check/skills'),
+    enabled: status.skillCheckOff !== true,
+    staleTime: 30000,
+  })
+  const reportByName = new Map((scanQ.data?.items ?? []).map((r) => [r.name, r]))
+  const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
 
   const refresh = () => {
     onSaved()
@@ -85,6 +108,7 @@ export function AgentLibrarySkills({
           技能源统一存放在 Library，应用时复制到各 Agent 的 skills
           目录；已存在的同名用户技能不会被覆盖。
         </p>
+        <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
 
       {status.skills.length === 0 ? (
@@ -99,6 +123,7 @@ export function AgentLibrarySkills({
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium">{s.name}</span>
+                  <ScanTags report={reportByName.get(s.name)} onOpen={setScanView} />
                   {s.enabled === false && (
                     <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
                       已停用
@@ -206,6 +231,8 @@ export function AgentLibrarySkills({
           </Button>
         </div>
       </div>
+      <AgentLibraryScanSheet report={scanView} onClose={() => setScanView(null)} />
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

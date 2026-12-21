@@ -423,6 +423,58 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  server.post('/relay/library/settings/skill-check', async (request, reply) => {
+    const b = boolOnBodySchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runCli(['setting', 'skill-check', '--on', String(b.data.on), '--json'])
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  const checkKinds = new Set(['skills', 'subagents', 'commands', 'servers'])
+  server.get<{ Params: { kind: string }; Querystring: { name?: string } }>(
+    '/relay/library/check/:kind',
+    async (request, reply) => {
+      const kind = String(request.params.kind ?? '').trim()
+      if (!checkKinds.has(kind)) return reply.status(400).send(error(400, '不支持的检测类型'))
+      const name = String(request.query?.name ?? '').trim()
+      if (name.length > 128) return reply.status(400).send(error(400, '名称过长'))
+      try {
+        const args = ['check', kind, ...(name ? ['--name', name] : []), '--json']
+        const out = await runCli(args)
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post('/relay/library/check/market', async (request, reply) => {
+    const raw = request.body ?? {}
+    const parsed = z
+      .object({ id: z.string().trim().min(1).max(128).optional() })
+      .strict()
+      .safeParse(raw)
+    if (!parsed.success)
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const args = [
+        'check',
+        'market',
+        ...(parsed.data.id ? ['--id', parsed.data.id] : []),
+        '--json',
+      ]
+      const out = await runCli(args)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
   server.get('/relay/library/api-keys', async (_request, reply) => {
     try {
       const out = await runCli(['library-key', 'list', '--json'])

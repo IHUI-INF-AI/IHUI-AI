@@ -14,6 +14,7 @@ import {
   type LibraryApiKey,
   type LibraryStatus,
 } from './agent-library-types'
+import { AgentLibraryCheckSetting } from './agent-library-check-setting'
 
 const KEYS_QUERY_KEY = ['admin', 'relay', 'library', 'api-keys'] as const
 
@@ -132,6 +133,8 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
           />
         </div>
       </div>
+
+      <AgentLibraryCheckSetting status={status} />
 
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
         <div>

@@ -74,6 +74,7 @@ export interface LibraryStatus {
   autoUpdateSkills?: boolean
   mcpHub?: boolean
   mcpNoTrack?: boolean
+  skillCheckOff?: boolean
   hubBaseUrl?: string
   mcpServers: LibraryMcpServer[]
   skills: LibrarySkill[]
