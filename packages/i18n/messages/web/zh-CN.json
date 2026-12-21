@@ -19440,7 +19440,7 @@
       "templateLabel": "平台模板"
     },
     "importCliConfig": "导入 CLI 配置",
-    "infoDesc": "① 选择平台 → ② 粘贴模型密钥 → ③ 保存后点「拉取上游模型」并测试连通。密钥加密保存、仅自己可见。",
+    "infoDesc": "① 选平台 → ② 粘贴密钥 → ③ 保存后点「拉取上游模型」并测试连通。密钥加密保存，仅自己可见。",
     "infoTitle": "三步完成 API 配置",
     "listCount": "共 {total} 个配置 · {enabledCount} 个已启用",
     "loading": "加载中...",

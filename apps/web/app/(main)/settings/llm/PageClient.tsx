@@ -462,29 +462,39 @@ export default function UserLlmConfigsPage() {
             </Card>
           ) : visibleProviders.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-                <div className="rounded-md bg-primary/10 p-3">
-                  <MagicIcon className="h-6 w-6 text-primary" />
+              <CardContent className="space-y-3 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="shrink-0 rounded-md bg-primary/10 p-2.5">
+                      <MagicIcon className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-body font-medium">{tV2('emptyTitle')}</p>
+                      <p className="mt-0.5 text-label text-muted-foreground">
+                        {tV2('emptyDesc')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <AiAssistButton
+                      ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }}
+                    />
+                    <Button
+                      onClick={openCreateProvider}
+                      size="sm"
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
+                      {tV2('firstProvider')}
+                    </Button>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-body font-medium">{tV2('emptyTitle')}</p>
-                  <p className="mt-1 text-label text-muted-foreground">{tV2('emptyDesc')}</p>
-                </div>
-                <Button
-                  onClick={openCreateProvider}
-                  size="sm"
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
-                  {tV2('firstProvider')}
-                </Button>
-                <AiAssistButton ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }} />
                 {templates.length > 0 && (
-                  <div className="mt-4 w-full">
+                  <div className="border-t border-line-divider pt-3">
                     <p className="mb-2 text-label text-muted-foreground">
                       {tV2('quickStartTitle')}
                     </p>
-                    <div className="flex flex-wrap justify-center gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {templates
                         .filter(
                           (tpl) =>

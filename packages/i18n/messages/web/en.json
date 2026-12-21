@@ -19435,7 +19435,7 @@
       "templateLabel": "Platform Template"
     },
     "importCliConfig": "Import CLI Config",
-    "infoDesc": "① Pick a platform → ② Paste your model key → ③ Save, then click “Fetch upstream models” and test the connection. Keys are encrypted and visible only to you.",
+    "infoDesc": "① Pick a platform → ② Paste your key → ③ Save, then click “Fetch upstream models” and test the connection. Keys are encrypted and visible only to you.",
     "infoTitle": "Set up your API in 3 steps",
     "listCount": "{total} configs · {enabledCount} enabled",
     "loading": "Loading...",
