@@ -21,7 +21,7 @@ import { Button } from '@ihui/ui-react'
 import { UnifiedTaskDashboard } from '@/components/agents/UnifiedTaskDashboard'
 import { AgentTaskCenter } from './agent-task-center'
 
-export function TaskCenterPanel() {
+export function TaskCenterPanel({ hideHeader = false }: { hideHeader?: boolean } = {}) {
   const t = useTranslations('agentTaskCenter')
   const [technical, setTechnical] = React.useState(false)
 
@@ -42,7 +42,11 @@ export function TaskCenterPanel() {
 
   return (
     <div data-testid="task-center-panel">
-      <AgentTaskCenter variant="panel" onToggleTechnical={() => setTechnical(true)} />
+      <AgentTaskCenter
+        variant="panel"
+        hideHeader={hideHeader}
+        onToggleTechnical={() => setTechnical(true)}
+      />
     </div>
   )
 }

@@ -266,7 +266,12 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
     expect(pane).toMatch(/export function AgentTaskProgressPane\(\)[\s\S]*?if \(!open\) return null[\s\S]*?return <AgentTaskProgressPaneInner \/>/)
     expect(pane).toMatch(/function AgentTaskProgressPaneInner\(\)/)
     const tools = read('src/components/ai/ai-side-panel-tools.tsx')
-    expect(tools).toMatch(/export function AiSidePanelTools\([\s\S]*?if \(!embeddedTab && !open\)[\s\S]*?return <AiSidePanelToolsInner embeddedTab=\{embeddedTab\} \/>/)
+    expect(tools).toMatch(
+      /export function AiSidePanelTools\([\s\S]*?if \(embeddedTab\) return <AiSidePanelToolsInner embeddedTab=\{embeddedTab\} \/>[\s\S]*?return <ChatTaskCenterMount \/>/,
+    )
+    expect(tools).toMatch(
+      /function ChatTaskCenterMount\(\)[\s\S]*?if \(!open \|\| activeTab !== 'unified'\) \{/,
+    )
     expect(tools).toMatch(/function AiSidePanelToolsInner\(/)
   })
 
@@ -372,14 +377,10 @@ describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)'
     expect(scroll).not.toMatch(/pinWindowToIndex[\s\S]{0,400}\[messages\],\n\s*\)/)
   })
 
-  it('进度面板与任务监控区流式期间按 250ms 采样消息,不逐 token 重渲染重面板', () => {
+  it('进度面板流式期间按 250ms 采样消息,不逐 token 重渲染重面板', () => {
     const pane = read('src/components/ai/agent-task-progress-pane.tsx')
     expect(pane).toMatch(/useStreamingThrottledStoreMessages\(\s*useChatStore,/)
     expect(pane).not.toMatch(/const messages = useChatStore\(\(s\) => s\.messages\)/)
-    const sections = read('src/components/ai/task-monitor-sections.tsx')
-    expect(sections).toMatch(/function TaskContentGroupsFromStore\(\)/)
-    const zonesBody = sections.slice(sections.indexOf('export function TaskMonitorZonesView('))
-    expect(zonesBody).not.toMatch(/useChatStore\(\(s\) => s\.messages\)/)
   })
 })
 

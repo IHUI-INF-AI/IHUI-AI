@@ -74,12 +74,18 @@ export interface AgentTaskCenterProps {
   variant?: 'page' | 'panel'
   /** panel 模式下打开既有技术视图（四源聚合看板），只在明确点击时进入 */
   onToggleTechnical?: () => void
+  /** 外层浮层已经展示标题时隐藏重复标题，仅保留操作按钮 */
+  hideHeader?: boolean
 }
 
-export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTaskCenterProps) {
+export function AgentTaskCenter({
+  variant = 'page',
+  onToggleTechnical,
+  hideHeader = false,
+}: AgentTaskCenterProps) {
   const t = useTranslations('agentTaskCenter')
   const ta = useTranslations('agentTasks')
-  const { allow } = useAuthGate()
+  const { allow, ready } = useAuthGate()
   const toast = useToast()
   const isPanel = variant === 'panel'
   const activeWorkspace = useAiPanelStore((state) => state.activeWorkspace)
@@ -372,11 +378,13 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
       data-variant={variant}
     >
       {isPanel ? (
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-label font-semibold">{t('panelTitle')}</p>
-            <p className="mt-0.5 text-caption text-muted-foreground">{t('panelSubtitle')}</p>
-          </div>
+        <div className={cn('flex items-center justify-between gap-2', hideHeader && 'justify-end')}>
+          {!hideHeader ? (
+            <div className="min-w-0">
+              <p className="text-label font-semibold">{t('panelTitle')}</p>
+              <p className="mt-0.5 text-caption text-muted-foreground">{t('panelSubtitle')}</p>
+            </div>
+          ) : null}
           {allow ? (
             <div className="flex shrink-0 items-center gap-1">
               {onToggleTechnical ? (
@@ -412,7 +420,15 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
         />
       )}
 
-      {!allow ? (
+      {!ready ? (
+        <div
+          data-testid="agent-task-auth-pending"
+          className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-muted/10 text-label text-muted-foreground"
+        >
+          <Loader2 className="h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} className="my-auto" />
       ) : (
         <>
