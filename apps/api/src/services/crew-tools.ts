@@ -17,6 +17,7 @@
  * 6. knowledge_search  — RAG 知识库检索
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import { execFile } from 'node:child_process'
 import { mkdirSync, realpathSync } from 'node:fs'
 import * as os from 'node:os'
@@ -280,12 +281,7 @@ export const CREW_TOOLS: CrewTool[] = [
       if (!resp.ok) return { success: false, error: `HTTP ${resp.status}`, duration: 0 }
       const html = await resp.text()
       // 剥离 script/style/标签
-      const text = html
-        .replace(/<script[\s\S]*?<\/script>/gi, '')
-        .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
+      const text = stripHtmlToSingleLine(html)
       return {
         success: true,
         output: text.slice(0, maxLen),

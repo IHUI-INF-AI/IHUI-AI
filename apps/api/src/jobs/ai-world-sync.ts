@@ -21,7 +21,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import cron, { type ScheduledTask } from 'node-cron'
 import RSSParser from 'rss-parser'
 import * as cheerio from 'cheerio'
@@ -505,9 +505,7 @@ function getSyncProxyAgent(proxyUrl: string): ProxyAgent | null {
 /** 清洗 HTML 标签 + 截断 */
 function cleanText(html: string | undefined, maxLen = 1000): string | undefined {
   if (!html) return undefined
-  const text = decodeHtmlEntities(html.replace(/<[^>]+>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim()
+  const text = stripHtmlToSingleLine(html)
   return text ? text.slice(0, maxLen) : undefined
 }
 

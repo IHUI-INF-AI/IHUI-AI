@@ -36,6 +36,7 @@ import {
   type NewsAlertRule,
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
@@ -111,15 +112,6 @@ function stringArray(value: unknown, max = 12): string[] {
   return out
 }
 
-function stripHtml(value: string): string {
-  return value
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
 function toArticle(row: CandidateRow): NewsAlertArticle {
   const sourceName = hostnameOf(row.sourceUrl) || row.ingestSource || 'IHUI 情报台'
   return {
@@ -127,7 +119,7 @@ function toArticle(row: CandidateRow): NewsAlertArticle {
     title: row.title,
     originalTitle: row.originalTitle,
     summary: row.summary,
-    content: stripHtml(row.content).slice(0, 6000),
+    content: stripHtmlToSingleLine(row.content).slice(0, 6000),
     recommendReason: row.recommendReason,
     topicTags: stringArray(row.topicTags),
     aiScore: row.aiScore,
