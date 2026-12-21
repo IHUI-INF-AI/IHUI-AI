@@ -390,6 +390,11 @@ export function findMarketOrSharedItem(id, opts = {}) {
 export function installMarketItem(id, opts = {}) {
   const item = findMarketOrSharedItem(id, opts)
   if (!item) throw new Error(`市场条目不存在：${id}`)
+  return installResolvedMarketItem(item, opts)
+}
+
+/** 把已解析条目（内置市场 / 本地分享 / 远程市场）写入 Library。 */
+export function installResolvedMarketItem(item, opts = {}) {
   const payload = item.payload || {}
   if (item.kind === 'instructions') {
     const doc = loadLibrary(opts)
@@ -410,11 +415,17 @@ export function installMarketItem(id, opts = {}) {
     delete server.headers
     upsertLibraryMcpServer(server, opts)
   } else if (item.kind === 'skills') {
+    const files = Array.isArray(payload.files) ? payload.files : []
+    const skillFile = files.find(
+      (f) => typeof f?.path === 'string' && /(^|\/)skills?\.md$/i.test(f.path),
+    )
+    const content = String(payload.content || skillFile?.content || '')
+    if (!content.trim()) throw new Error('技能条目缺少 SKILL.md 内容')
     createLibrarySkill(
       {
         name: String(payload.name || item.id).slice(0, 64),
         description: String(payload.description || item.description || '').slice(0, 500),
-        content: String(payload.content || ''),
+        content,
       },
       opts,
     )
@@ -430,4 +441,255 @@ export function installMarketItem(id, opts = {}) {
     }
   }
   return { item, installed: true }
+}
+
+// =============================================================================
+// 远程市场（2026-12-21 第 173 批，对标 Magpie 远程市场下载安装）
+// =============================================================================
+
+const REMOTE_MARKET_MAX_BYTES = 2_000_000
+const REMOTE_MARKET_MAX_ITEMS = 200
+const REMOTE_MARKET_TIMEOUT_MS = 10_000
+const REMOTE_MARKET_MAX_REDIRECTS = 3
+const REMOTE_ID_RE = /^[a-z0-9][a-z0-9._-]{1,79}$/
+const REMOTE_KIND_ALIASES = new Map([
+  ['skill', 'skills'],
+  ['skills', 'skills'],
+  ['plugin', 'skills'],
+  ['plugins', 'skills'],
+  ['subagent', 'subagents'],
+  ['subagents', 'subagents'],
+  ['agent', 'subagents'],
+  ['mcp', 'mcp'],
+  ['mcp-server', 'mcp'],
+  ['server', 'mcp'],
+  ['servers', 'mcp'],
+  ['instruction', 'instructions'],
+  ['instructions', 'instructions'],
+  ['command', 'instructions'],
+  ['commands', 'instructions'],
+  ['rule', 'instructions'],
+  ['rules', 'instructions'],
+])
+
+function isLoopbackHost(hostname) {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname === '[::1]'
+  )
+}
+
+/**
+ * 校验远程市场登记地址：默认只允许 HTTPS；本机回环地址允许 HTTP 便于本地调试。
+ * 拒绝 URL 中携带账号密码，去掉片段（不把 fragment 发给服务器）。
+ */
+export function normalizeRemoteMarketUrl(raw) {
+  let parsed
+  try {
+    parsed = new URL(String(raw ?? '').trim())
+  } catch {
+    throw new Error('远程市场地址不是合法 URL')
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('远程市场地址不能携带账号密码')
+  }
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && isLoopbackHost(parsed.hostname))
+  ) {
+    throw new Error('远程市场地址必须使用 HTTPS（本机调试可用 http://localhost）')
+  }
+  parsed.hash = ''
+  if (parsed.toString().length > 2048) throw new Error('远程市场地址过长')
+  return parsed.toString()
+}
+
+function normalizeRemoteKind(raw) {
+  const kind = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+  const mapped = REMOTE_KIND_ALIASES.get(kind)
+  if (!mapped) throw new Error(`不支持的远程条目类型：${kind || '未填写'}`)
+  return mapped
+}
+
+function validateRemoteItem(raw, registryUrl, index) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`远程市场第 ${index + 1} 条不是 JSON 对象`)
+  }
+  const id = String(raw.id ?? '')
+    .trim()
+    .toLowerCase()
+  if (!REMOTE_ID_RE.test(id)) {
+    throw new Error(
+      `远程市场第 ${index + 1} 条 id 不合法（只允许小写字母、数字、点、下划线和短横线）`,
+    )
+  }
+  const kind = normalizeRemoteKind(raw.kind ?? raw.marketKind)
+  const name = String(raw.name ?? '').trim()
+  if (!name || name.length > 120) {
+    throw new Error(`远程条目 ${id} 缺少合法名称`)
+  }
+  const description = String(raw.description ?? '')
+    .trim()
+    .slice(0, 1000)
+  const author = String(raw.author ?? '')
+    .trim()
+    .slice(0, 80)
+  const version = String(raw.version ?? '')
+    .trim()
+    .slice(0, 40)
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags
+        .filter((t) => typeof t === 'string')
+        .map((t) => t.trim().slice(0, 30))
+        .filter(Boolean)
+        .slice(0, 12)
+    : []
+  if (!raw.payload || typeof raw.payload !== 'object' || Array.isArray(raw.payload)) {
+    throw new Error(`远程条目 ${id} 缺少 payload 对象`)
+  }
+  const payload = { ...raw.payload }
+  // 与本地分享同口径：MCP 条目一律剥离 env / headers，绝不保存或下发凭据
+  if (kind === 'mcp') {
+    delete payload.env
+    delete payload.headers
+  }
+  if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > 1_000_000) {
+    throw new Error(`远程条目 ${id} 内容过大`)
+  }
+  return {
+    id,
+    kind,
+    name,
+    description,
+    author,
+    version,
+    tags,
+    updatedAt: String(raw.updatedAt ?? '').slice(0, 40),
+    payload,
+    source: 'remote',
+    registryUrl,
+  }
+}
+
+function validateRemoteRegistry(raw, registryUrl) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('远程市场返回内容不是 JSON 对象')
+  }
+  if (!Array.isArray(raw.items)) throw new Error('远程市场缺少 items 数组')
+  if (raw.items.length > REMOTE_MARKET_MAX_ITEMS) {
+    throw new Error(`远程市场条目超过 ${REMOTE_MARKET_MAX_ITEMS} 条上限`)
+  }
+  const seen = new Set()
+  const items = raw.items.map((rawItem, index) => {
+    const item = validateRemoteItem(rawItem, registryUrl, index)
+    if (seen.has(item.id)) throw new Error(`远程市场存在重复条目 id：${item.id}`)
+    seen.add(item.id)
+    return item
+  })
+  return { version: 1, items }
+}
+
+/** 拉取并校验远程市场目录（逐跳校验重定向地址，限制 2MB / 10 秒 / 200 条）。 */
+export async function fetchRemoteMarketRegistry(rawUrl, opts = {}) {
+  let current = normalizeRemoteMarketUrl(rawUrl)
+  const fetchImpl = opts.fetchImpl ?? globalThis.fetch
+  if (typeof fetchImpl !== 'function') throw new Error('当前运行环境不支持远程市场下载')
+  const timeoutMs = Number.isFinite(opts.timeoutMs)
+    ? Number(opts.timeoutMs)
+    : REMOTE_MARKET_TIMEOUT_MS
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    let response = null
+    for (let hop = 0; hop <= REMOTE_MARKET_MAX_REDIRECTS; hop++) {
+      let res
+      try {
+        res = await fetchImpl(current, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: { accept: 'application/json' },
+        })
+      } catch (e) {
+        if (controller.signal.aborted) throw new Error('远程市场下载超时')
+        throw new Error(`远程市场下载失败：${e instanceof Error ? e.message : String(e)}`)
+      }
+      if ([301, 302, 303, 307, 308].includes(res.status)) {
+        const location = res.headers?.get?.('location')
+        if (!location) throw new Error('远程市场重定向缺少 Location')
+        if (hop === REMOTE_MARKET_MAX_REDIRECTS) throw new Error('远程市场重定向次数过多')
+        current = normalizeRemoteMarketUrl(new URL(location, current).toString())
+        continue
+      }
+      response = res
+      break
+    }
+    if (!response) throw new Error('远程市场未返回响应')
+    if (!response.ok) throw new Error(`远程市场返回 HTTP ${response.status}`)
+    const buf = Buffer.from(await response.arrayBuffer())
+    if (buf.length > REMOTE_MARKET_MAX_BYTES) throw new Error('远程市场目录超过 2MB 上限')
+    let raw
+    try {
+      raw = JSON.parse(buf.toString('utf8'))
+    } catch {
+      throw new Error('远程市场返回内容不是合法 JSON')
+    }
+    const registry = validateRemoteRegistry(raw, current)
+    return { url: current, fetchedAt: new Date().toISOString(), ...registry }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 列出远程市场条目（按 kind / q / sort 过滤，规则与内置市场一致）。 */
+export async function listRemoteMarketItems(filter = {}, opts = {}) {
+  const url = normalizeRemoteMarketUrl(filter.url ?? process.env.IHUI_LIBRARY_REMOTE_MARKET_URL)
+  const registry = await fetchRemoteMarketRegistry(url, opts)
+  const kind = filter.kind ? normalizeRemoteKind(filter.kind) : ''
+  const q = String(filter.q ?? '')
+    .trim()
+    .toLowerCase()
+  let items = registry.items
+  if (kind) items = items.filter((x) => x.kind === kind)
+  if (q) {
+    items = items.filter((x) =>
+      [x.name, x.description, x.id, x.author, ...(x.tags || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    )
+  }
+  return {
+    url: registry.url,
+    fetchedAt: registry.fetchedAt,
+    items: sortItems(items, String(filter.sort ?? 'popular')),
+  }
+}
+
+/** 按 id 从远程市场目录取回单条（找不到返回 null）。 */
+export async function fetchRemoteMarketItem(id, rawUrl, opts = {}) {
+  const target = String(id ?? '')
+    .trim()
+    .toLowerCase()
+  if (!REMOTE_ID_RE.test(target)) throw new Error(`远程市场条目 id 不合法：${id}`)
+  const url = normalizeRemoteMarketUrl(rawUrl ?? process.env.IHUI_LIBRARY_REMOTE_MARKET_URL)
+  const registry = await fetchRemoteMarketRegistry(url, opts)
+  return registry.items.find((x) => x.id === target) ?? null
+}
+
+/** 安装已经取回并校验过的远程条目（与内置 / 分享安装共用同一套写入规则）。 */
+export function installRemoteResolvedItem(item, opts = {}) {
+  if (!item || item.source !== 'remote') throw new Error('不是远程市场条目')
+  return installResolvedMarketItem(item, opts)
+}
+
+/** 下载并安装远程市场条目（不绕过调用方安全预检；CLI/API 层负责先扫描再调用）。 */
+export async function installRemoteMarketItem(id, rawUrl, opts = {}) {
+  const item = await fetchRemoteMarketItem(id, rawUrl, opts)
+  if (!item) throw new Error(`远程市场条目不存在：${id}`)
+  return installResolvedMarketItem(item, opts)
 }

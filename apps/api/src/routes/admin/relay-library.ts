@@ -595,6 +595,84 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  server.get<{ Querystring: { url?: string; kind?: string; sort?: string; q?: string } }>(
+    '/relay/library/market/remote',
+    async (request, reply) => {
+      const rawUrl = String(request.query.url ?? '').trim()
+      let parsedUrl: URL
+      try {
+        parsedUrl = new URL(rawUrl)
+      } catch {
+        return reply.status(400).send(error(400, '远程市场地址不是合法 URL'))
+      }
+      const loopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsedUrl.hostname)
+      if (parsedUrl.username || parsedUrl.password) {
+        return reply.status(400).send(error(400, '远程市场地址不能携带账号密码'))
+      }
+      if (parsedUrl.protocol !== 'https:' && !(parsedUrl.protocol === 'http:' && loopback)) {
+        return reply
+          .status(400)
+          .send(error(400, '远程市场地址必须使用 HTTPS（本机调试可用 http://localhost）'))
+      }
+      const args = ['market', 'remote-list', '--url', rawUrl.slice(0, 2048), '--json']
+      if (request.query.kind) args.push('--kind', String(request.query.kind).slice(0, 30))
+      if (request.query.sort) args.push('--sort', String(request.query.sort).slice(0, 30))
+      if (request.query.q) args.push('--q', String(request.query.q).slice(0, 80))
+      try {
+        const out = await runCli(args, 30000)
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post('/relay/library/market/remote/install', async (request, reply) => {
+    const parsed = z
+      .object({
+        url: z.string().trim().min(8).max(2048),
+        id: z
+          .string()
+          .trim()
+          .regex(/^[a-z0-9][a-z0-9._-]{1,79}$/, '远程市场条目 id 不合法'),
+        force: z.boolean().optional(),
+      })
+      .strict()
+      .safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const target = new URL(parsed.data.url)
+      const loopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(target.hostname)
+      if (target.username || target.password) {
+        return reply.status(400).send(error(400, '远程市场地址不能携带账号密码'))
+      }
+      if (target.protocol !== 'https:' && !(target.protocol === 'http:' && loopback)) {
+        return reply
+          .status(400)
+          .send(error(400, '远程市场地址必须使用 HTTPS（本机调试可用 http://localhost）'))
+      }
+    } catch {
+      return reply.status(400).send(error(400, '远程市场地址不是合法 URL'))
+    }
+    const args = [
+      'market',
+      'remote-install',
+      parsed.data.id,
+      '--url',
+      parsed.data.url,
+      ...(parsed.data.force ? ['--force'] : []),
+      '--json',
+    ]
+    try {
+      const out = await runCli(args, 45000)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
   server.get<{ Querystring: { kind?: string; sort?: string; q?: string } }>(
     '/relay/library/shares',
     async (request, reply) => {

@@ -111,7 +111,9 @@ export interface LibraryMarketItem {
   uses?: number
   likes?: number
   updatedAt?: string
-  source?: 'market' | 'shared'
+  version?: string
+  source?: 'market' | 'shared' | 'remote'
+  registryUrl?: string
   payload?: Record<string, unknown>
 }
 

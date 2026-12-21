@@ -40,9 +40,12 @@ import {
 import {
   addSharedItem,
   deleteSharedItem,
+  fetchRemoteMarketItem,
   installMarketItem,
+  installRemoteResolvedItem,
   likeSharedItem,
   listMarketItems,
+  listRemoteMarketItems,
   listSharedItems,
 } from './lib/relay-agent-config/library-market.mjs'
 import {
@@ -86,6 +89,8 @@ const USAGE = `用法:
   relay-library-cli library-key verify --input <json文件|-> [--json]
   relay-library-cli market list [--kind <k>] [--sort <popular|most-used|liked|newest>] [--q <词>] [--json]
   relay-library-cli market install <id> [--json]
+  relay-library-cli market remote-list --url <https地址> [--kind <k>] [--sort <...>] [--q <词>] [--json]
+  relay-library-cli market remote-install <id> --url <https地址> [--force] [--json]
   relay-library-cli share list [--kind <k>] [--sort <...>] [--json]
   relay-library-cli share add --input <json文件|-> [--json]
   relay-library-cli share import <id> [--json]
@@ -168,6 +173,8 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
         kind: { type: 'string' },
         sort: { type: 'string' },
         q: { type: 'string' },
+        url: { type: 'string' },
+        force: { type: 'boolean', default: false },
         'content-file': { type: 'string' },
         'dry-run': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -526,6 +533,68 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       const res = installMarketItem(id, opts)
       if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
       else process.stdout.write(`已从市场安装：${res.item.name}（${res.item.kind}）\n`)
+      return
+    }
+
+    if (cmd === 'market' && sub === 'remote-list') {
+      if (!values.url) throw new Error('缺少 --url <远程市场地址>')
+      const listed = await listRemoteMarketItems(
+        { url: values.url, kind: values.kind, sort: values.sort, q: values.q },
+        opts,
+      )
+      const scans = []
+      const scanErrors = {}
+      let off = false
+      for (const item of listed.items) {
+        try {
+          const scanned = scanRemoteMarketItem(item, opts)
+          if (scanned.off) {
+            off = true
+            break
+          }
+          const report = scanned.items[0]
+          if (report) scans.push(report)
+        } catch (e) {
+          scanErrors[item.id] = e instanceof Error ? e.message : String(e)
+        }
+      }
+      const result = {
+        url: listed.url,
+        fetchedAt: listed.fetchedAt,
+        items: listed.items,
+        scans,
+        scanErrors,
+        off,
+      }
+      if (values.json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+      else {
+        const lines = listed.items.map((x) => {
+          const report = scans.find((s) => s.id === x.id)
+          const warn = report?.summary?.warnings ?? 0
+          return `- ${x.id} [${x.kind}] ${x.name}${warn > 0 ? `（安全提醒 ${warn}）` : ''}`
+        })
+        process.stdout.write(`${lines.join('\n') || '远程市场没有匹配的条目'}\n`)
+        if (off) process.stdout.write('安全检测已在设置中关闭\n')
+      }
+      return
+    }
+
+    if (cmd === 'market' && sub === 'remote-install') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少远程市场条目 id')
+      if (!values.url) throw new Error('缺少 --url <远程市场地址>')
+      const item = await fetchRemoteMarketItem(id, values.url, opts)
+      if (!item) throw new Error(`远程市场条目不存在：${id}`)
+      const scanned = scanRemoteMarketItem(item, opts)
+      const report = scanned.off ? null : (scanned.items[0] ?? null)
+      const warnings = report?.summary?.warnings ?? 0
+      if (warnings > 0 && !values.force) {
+        throw new Error(`远程条目安全检测有 ${warnings} 条警告，确认后才允许安装（CLI 加 --force）`)
+      }
+      const res = installRemoteResolvedItem(item, opts)
+      const result = { ...res, scan: report }
+      if (values.json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+      else process.stdout.write(`已从远程市场安装：${res.item.name}（${res.item.kind}）\n`)
       return
     }
 

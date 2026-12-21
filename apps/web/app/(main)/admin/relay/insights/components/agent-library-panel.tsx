@@ -18,6 +18,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { AgentLibraryInstructions } from './agent-library-instructions'
 import { AgentLibraryKeys } from './agent-library-keys'
 import { AgentLibraryMarket } from './agent-library-market'
+import { AgentLibraryRemoteMarket } from './agent-library-remote-market'
 import { AgentLibraryMcp } from './agent-library-mcp'
 import { AgentLibrarySkillSync } from './agent-library-skill-sync'
 import { AgentLibrarySkills } from './agent-library-skills'
@@ -129,6 +130,7 @@ export function AgentLibraryPanel() {
             <AgentLibrarySubagents status={status} onSaved={() => undefined} />
             <AgentLibraryKeys status={status} />
             <AgentLibraryMarket />
+            <AgentLibraryRemoteMarket />
 
             <section className="space-y-3" data-testid="agent-library-apply">
               <div>
