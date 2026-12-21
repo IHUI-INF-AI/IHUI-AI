@@ -26,7 +26,10 @@ import {
   type ModelOption,
   type ModelCapabilityKey,
 } from '@/components/chat/model-tier-utils'
-import { formatMediaUnitPrice, formatMediaUnitPriceLabel } from '@/components/chat/model-price-display'
+import {
+  formatMediaUnitPrice,
+  formatMediaUnitPriceLabel,
+} from '@/components/chat/model-price-display'
 
 export function isBlockingReason(reason: string): boolean {
   return reason === 'quota' || reason === 'auth' || reason === 'model_missing'
@@ -216,6 +219,8 @@ export function formatMultiplier(value: number): string {
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
  * 2026-12-15:整行放大(名称 18px、图标 24px、徽章 12px/24px、详情钮 36px)。
+ * 2026-12-22:随弹层收窄统一字号层级(名称 14px、次级信息 12px、图标 20px、详情钮 32px),
+ * 行内只保留 12/13/14 三档,避免 10px 提示与 18px 名称混排。
  * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
  * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
  */
@@ -270,22 +275,22 @@ export function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-3 py-3.5 text-title outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-2 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
-      <div className="flex w-full min-w-0 items-center gap-3">
+      <div className="flex w-full min-w-0 items-center gap-2.5">
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
-          size={24}
+          size={20}
           className="shrink-0 text-muted-foreground"
         />
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="min-w-0 flex-1 truncate text-lg font-medium">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-body font-medium">
             {publicModelLabel(opt.label)}
           </span>
           {active && (
@@ -330,7 +335,7 @@ export function ModelOptionRow({
             避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-sm"
           variant="ghost"
           className={cn(
             'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -354,7 +359,7 @@ export function ModelOptionRow({
           }}
         >
           <ChevronDown
-            className={cn('h-6 w-6 transition-transform', detailsOpen && 'rotate-180')}
+            className={cn('h-4 w-4 transition-transform', detailsOpen && 'rotate-180')}
             aria-hidden
           />
         </Button>
@@ -416,8 +421,8 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
       : null
   return (
     <div
-      // pl-8 = 图标 20px + 行内间距 12px,展开后的能力徽章与模型名左对齐。
-      className="mt-2.5 space-y-2.5 pl-8 pr-2"
+      // pl-[30px] = 图标 20px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
+      className="mt-2 space-y-2 pl-[30px] pr-1"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
@@ -486,13 +491,13 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const value = opt.pointsMultiplier
   const mediaUnitPrice = formatMediaUnitPrice(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
-  const mediaUnitPriceLabel = formatMediaUnitPriceLabel(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
-  const promo = opt.promotion
-  const mediaBasePrice = formatMediaUnitPrice(
-    opt.basePerUnitPrice,
+  const mediaUnitPriceLabel = formatMediaUnitPriceLabel(
+    opt.perUnitPrice,
     opt.billingMode,
     opt.videoUnit,
   )
+  const promo = opt.promotion
+  const mediaBasePrice = formatMediaUnitPrice(opt.basePerUnitPrice, opt.billingMode, opt.videoUnit)
   const hasMediaPromo =
     Boolean(promo) &&
     Boolean(mediaBasePrice) &&
@@ -542,26 +547,23 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
         >
           <span
             className={cn(
-              'text-body tabular-nums',
+              'text-body-sm tabular-nums',
               hasMediaPromo ? 'font-medium text-foreground' : 'text-muted-foreground',
             )}
           >
             {mediaUnitPrice}
           </span>
           {hasMediaPromo && mediaBasePrice ? (
-            <span className="text-size-badge tabular-nums text-muted-foreground line-through">
+            <span className="text-label tabular-nums text-muted-foreground line-through">
               日常{mediaBasePrice}
             </span>
           ) : null}
         </span>
       ) : value !== undefined ? (
-        <span
-          className="flex shrink-0 items-baseline gap-1.5"
-          title={promoTitle ?? undefined}
-        >
+        <span className="flex shrink-0 items-baseline gap-1.5" title={promoTitle ?? undefined}>
           <span
             className={cn(
-              'text-body tabular-nums',
+              'text-body-sm tabular-nums',
               value === 0
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : hasMultiplierPromo
@@ -572,7 +574,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
             {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
           </span>
           {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
-            <span className="text-size-badge tabular-nums text-muted-foreground line-through">
+            <span className="text-label tabular-nums text-muted-foreground line-through">
               日常{formatMultiplier(opt.basePointsMultiplier)}x
             </span>
           ) : null}

@@ -14,8 +14,8 @@
  * (见 apps/miniapp-taro/config/index.ts 的 rnShellReplacements)。
  */
 import { useCallback, useState } from 'react'
-import type { ReactNode } from 'react'
 
+import { CompatPassthrough } from './passthrough'
 import { getThemePreference, setThemePreference, useResolvedTheme } from '@/lib/theme'
 
 type ThemeMode = 'light' | 'dark' | 'system'
@@ -51,9 +51,7 @@ export function useTheme(): {
 }
 
 /** RN 的 ThemeProvider 承担"把偏好落到 NativeWind/原生窗口";小程序由 applyThemeChrome 承担,这里透传 */
-export function ThemeProvider({ children }: { children?: ReactNode }) {
-  return <>{children}</>
-}
+export const ThemeProvider = CompatPassthrough
 
 export const themeStore = {
   useThemeStore: <T,>(

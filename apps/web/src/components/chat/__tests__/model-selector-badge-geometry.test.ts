@@ -41,7 +41,8 @@ describe('模型行徽章单一出口', () => {
   it('所有模型行徽章都走 ModelRowBadge', () => {
     const opens = (PARTS_SRC.match(/<ModelRowBadge\b/g) ?? []).length
     const closes = (PARTS_SRC.match(/<\/ModelRowBadge>/g) ?? []).length
-    expect(opens).toBeGreaterThanOrEqual(8)
+    // 2026-12-22:用途大分类后每行用途徽章已撤掉,当前共 7 处模型行徽章
+    expect(opens).toBeGreaterThanOrEqual(7)
     expect(closes).toBe(opens)
   })
 
