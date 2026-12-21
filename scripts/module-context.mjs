@@ -30,6 +30,7 @@
  *        (未知 id 不得 exit 0 —— 本仓刚在 sync-lost-commit-tags.mjs 上踩过"静默走默认分支")
  */
 import { readFileSync } from 'node:fs'
+import { makeGitRaw } from './lib/scan-utils.mjs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -41,7 +42,7 @@ const ROOT = pResolve(pDirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 180000
 const FACES = ['head', 'index']
 
-const git = (args) => gitRaw(args, ROOT, { timeout: GIT_TIMEOUT, maxBuffer: 1 << 29 })
+const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: 1 << 29 })
 const revOf = (face) => (face === 'head' ? 'HEAD' : face === 'index' ? '' : null)
 
 /** 路径清单:恒取 HEAD(工作树档只把**内容**换成磁盘,清单跟着 HEAD 走才不会漏判失踪文件) */

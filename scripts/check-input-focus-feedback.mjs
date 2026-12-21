@@ -111,6 +111,7 @@
  * 紧急跳过:HUSKY_SKIP_INPUT_FOCUS_FEEDBACK=1
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -1188,9 +1189,7 @@ export function judgeText(rel, text) {
 
 // ─── 取材:清单与内容同面同轮 ────────────────────────────────────────────
 
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 function readFace(paths, face) {
   return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })

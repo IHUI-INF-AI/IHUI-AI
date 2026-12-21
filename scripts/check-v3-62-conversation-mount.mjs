@@ -273,9 +273,6 @@ function grepCandidates(root, face, names) {
   return [...new Set(rows)].sort()
 }
 
-function readFace(root, face, files) {
-  return readFaceShared(root, files, face)
-}
 
 /** 生产面(非测试、非本门自身)的文件清单。 */
 function productionOnly(files) {
@@ -340,7 +337,7 @@ function useLineCount(maskedText, symbol) {
  */
 export function collectEvidence(root, face, patterns) {
   const candidates = grepCandidates(root, face, patterns)
-  const texts = readFace(root, face, candidates)
+  const texts = readFaceShared(root, candidates, face)
   const loose = new Map()
   const strict = new Map()
   for (const rel of candidates) {
@@ -493,7 +490,7 @@ export function auditOrphanFiles(root, face) {
     throw new Undetermined(
       `${FACE_LABEL[face] ?? face} 面在 ${AUDIT_DIRS.join(' + ')} 枚举到 0 个文件`,
     )
-  const texts = readFace(root, face, all)
+  const texts = readFaceShared(root, all, face)
   const referenced = new Set()
   for (const rel of all) {
     const raw = texts.get(rel)

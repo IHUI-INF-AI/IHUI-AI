@@ -71,6 +71,7 @@
 //   接线那一笔必须同把 `inbound-strict-exempt` 挂进守门 108 的豁免存活期表(否则豁免只有出生没有死亡)。
 
 import { faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -488,9 +489,7 @@ export function exemptNear(rawLines, lineNo) {
 }
 
 // ── 面取材 ─────────────────────────────────────────────────────────────────────
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 export function inScope(p) {
   if (!SCAN_EXT.test(p) || TEST_NOISE.test(p)) return false

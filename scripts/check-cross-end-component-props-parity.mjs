@@ -39,6 +39,7 @@
  * 应急: HUSKY_SKIP_CROSS_END_PROPS_PARITY=1 git commit ...(跳门必须留痕,守门 89 同款纪律)
  */
 import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
+import { failWithCross as die } from './lib/script-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -397,10 +398,6 @@ if (process.env.HUSKY_SKIP_CROSS_END_PROPS_PARITY) {
 }
 const log = (...a) => {
   if (!jsonMode && !quietMode) console.log(...a)
-}
-const die = (msg, code = 1) => {
-  console.error(`❌ ${msg}`)
-  process.exit(code)
 }
 
 /** 与引擎 pairDelta 输出对齐的纯判定(台账 vs 本轮):返回 {bad:[], warn:[], shrunk:[], adjudicated:[]} */

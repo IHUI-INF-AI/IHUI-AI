@@ -32,6 +32,7 @@
  * 退出码:0 成功(含"无需补")/ 1 业务失败 / 2 未判定。
  */
 import path from 'node:path'
+import { resolveModuleUrl } from './lib/script-utils.mjs'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -170,15 +171,15 @@ export async function ensureProfiles(rows, deps, { dryRun = false } = {}) {
 
 async function loadDeps() {
   const requireApi = createRequire(path.join(API_DIR, 'package.json'))
-  const resolveApi = (s) => pathToFileURL(requireApi.resolve(s)).href
+  
   try {
-    const dotenv = await import(resolveApi('dotenv'))
+    const dotenv = await import(resolveModuleUrl(requireApi, 'dotenv'))
     dotenv.config({ path: path.join(API_DIR, '.env') })
   } catch (e) {
     process.stderr.write(`⚠️ .env 加载失败:${e.message}\n`)
   }
-  const { eq } = await import(resolveApi('drizzle-orm'))
-  const { aiRelayAccountPool } = await import(resolveApi('@ihui/database'))
+  const { eq } = await import(resolveModuleUrl(requireApi, 'drizzle-orm'))
+  const { aiRelayAccountPool } = await import(resolveModuleUrl(requireApi, '@ihui/database'))
   const { decryptField, encryptField } = await import(
     pathToFileURL(path.join(API_DIR, 'src', 'utils', 'crypto.js')).href
   )

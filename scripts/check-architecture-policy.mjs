@@ -74,6 +74,7 @@
  * 紧急跳过:HUSKY_SKIP_ARCH_POLICY=1 git commit ...
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeGitRaw } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -203,7 +204,7 @@ const MODULE_DOC_NAMES = ['README.md', 'AGENTS.md', 'CONTEXT.md', 'CONTRACT.md']
  * 并且 timeout / maxBuffer / quotepath / windowsHide 都在同一处封顶(本门一次要读 512MB 量级)。
  * 预算保持不变:180s / 1<<29,与原实现逐字同档,免得收口顺带把超时口径改了。
  */
-const git = (args) => gitRaw(args, ROOT, { timeout: GIT_TIMEOUT, maxBuffer: 1 << 29 })
+const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: 1 << 29 })
 
 // ── 受限 YAML 子集解析器 ───────────────────────────────────────────────────────────────
 // 只支持策略表实际用到的形态:缩进块、`key: value`、`key:` + 子块、`- 标量`、`- key: value`、

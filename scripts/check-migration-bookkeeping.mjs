@@ -134,6 +134,7 @@
  *       13/14 恒红、13c 的 11/13 例其实在审真仓 —— 同一型)。生产路径不带这个参数。
  */
 import { sha256Hex as sha256HexShared } from './lib/script-utils.mjs'
+import { stripAnsiCodes } from './lib/script-utils.mjs'
 import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -1054,7 +1055,7 @@ export function runGateAt(dir, extra = [], extraEnv = {}) {
     // `extraEnv` 同理必须**显式**能覆盖 DATABASE_URL —— 取证一律不得连生产库(AGENTS §5 测试隔离铁律)。
     env: { ...process.env, HUSKY_SKIP_MIGRATION_BOOKKEEPING: '', ...extraEnv },
   })
-  const strip = (s) => String(s ?? '').replace(/\x1b\[[0-9;]*m/g, '')
+  const strip = stripAnsiCodes
   return { code: r.status, out: strip(r.stdout), err: strip(r.stderr) }
 }
 

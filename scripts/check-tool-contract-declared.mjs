@@ -972,9 +972,6 @@ function stagedFilesInScope(root) {
     .filter((l) => l.endsWith(FILE_EXT))
 }
 
-function readFace(root, face, files) {
-  return readFaceShared(root, files, face)
-}
 
 // ==================== 主流程 ====================
 
@@ -1034,7 +1031,7 @@ function main(argv) {
   if (face === 'head') {
     const anchorTexts = new Map()
     try {
-      for (const [k, v] of readFace(root, 'head', anchorFiles)) anchorTexts.set(k, v)
+      for (const [k, v] of readFaceShared(root, anchorFiles, 'head')) anchorTexts.set(k, v)
     } catch (e) {
       console.error(`❌ 无法判定(锚点面):${e.message}`)
       return 2
@@ -1069,7 +1066,7 @@ function main(argv) {
   }
   const judgedTexts = new Map()
   try {
-    for (const [k, v] of readFace(root, face, judged)) judgedTexts.set(k, v)
+    for (const [k, v] of readFaceShared(root, judged, face)) judgedTexts.set(k, v)
   } catch (e) {
     console.error(`❌ 无法判定(判定面):${e.message}`)
     return 2
@@ -1205,9 +1202,9 @@ function main(argv) {
   let tc4
   try {
     const axisHosts = face === 'worktree' ? listWorktreeFiles(root) : listTrackedFiles(root, face)
-    const axisTexts = readFace(root, face, [...new Set([...axisHosts, AXIS_PROJECTION_REL])])
+    const axisTexts = readFaceShared(root, [...new Set([...axisHosts, AXIS_PROJECTION_REL])], face)
     // HEAD 侧只需要**那一份**投影文件:它判的是"这套接线在历史上存不存在"(区分摘线 vs 未落地)。
-    const headProjection = readFace(root, 'head', [AXIS_PROJECTION_REL]).get(AXIS_PROJECTION_REL)
+    const headProjection = readFaceShared(root, [AXIS_PROJECTION_REL], 'head').get(AXIS_PROJECTION_REL)
     const hostTexts = axisHosts.map((f) => [f, axisTexts.get(f) ?? null])
     let axisDeclared = 0
     let axisUndetermined = 0
@@ -1953,7 +1950,7 @@ function realSourceSmoke() {
   try {
     const root = ROOT
     const files = listTrackedFiles(root, 'head')
-    const texts = readFace(root, 'head', files.slice(0, 12))
+    const texts = readFaceShared(root, files.slice(0, 12), 'head')
     let tools = 0
     for (const [, text] of texts) {
       if (!text) continue

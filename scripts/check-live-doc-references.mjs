@@ -65,6 +65,7 @@
  * 退出码:0 通过(可含 warning)/ 1 检出红格 / 2 无法判定(取材失败、枚举到 0、零点名)
  */
 import { existsSync } from 'node:fs'
+import { makeSimpleTester } from './lib/selftest-registrant.mjs'
 import { join } from 'node:path'
 import { gitRaw, selectFace } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -576,10 +577,7 @@ export function selfTest() {
   // 旧本地写法 `rows.push({ name, ok: !!cond })` 布尔强制(函数恒真)—— 已由共用出口结构封死。
   // 逐条即时打印 ✓/✗ 的既有观感由这层薄壳保留(结论值在调用侧即已算出,thunk 语义不受影响)。
   const { t: reg, report } = makeRegistrar()
-  const t = (name, cond) => {
-    reg(name, cond)
-    console.log(`${cond ? '✓' : '✗'} ${name}`)
-  }
+  const t = makeSimpleTester(reg)
   const mk = (pairs) => {
     const refs = new Map()
     for (const [k, form] of pairs) refs.set(k, { form, docs: new Set(['D.md']) })

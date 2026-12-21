@@ -43,6 +43,7 @@
  * 退出码:0 三段全绿 / 1 缺凭据或对方拒绝(点名缺哪一枚) / 2 未判定(形态取不到、网络不可达、产物缺失)
  */
 import { createHash, createSign, createVerify, generateKeyPairSync, constants as cryptoConstants } from 'node:crypto'
+import { pickPairValue } from './lib/script-utils.mjs'
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -124,11 +125,11 @@ export function parseCredentialText(text) {
       .filter((m) => m.length >= 2)
       .map((m) => ({ k: clean(m[0]), v: clean(m.slice(1).join(':')) }))
   }
-  const pick = (re) => (pairs.find((p) => re.test(p.k)) ?? {}).v ?? null
-  const clientId = pick(/^client[_\s-]?id$/i)
-  const clientSecret = pick(/^client[_\s-]?secret$/i)
-  const appId = pick(/应用\s*ID|app_?id/i)
-  const legacySecret = pick(/密钥|secret|private/i)
+  
+  const clientId = pickPairValue(pairs, /^client[_\s-]?id$/i)
+  const clientSecret = pickPairValue(pairs, /^client[_\s-]?secret$/i)
+  const appId = pickPairValue(pairs, /应用\s*ID|app_?id/i)
+  const legacySecret = pickPairValue(pairs, /密钥|secret|private/i)
   const kind = clientId && clientSecret ? 'connect-api' : appId && legacySecret ? 'hms-legacy' : 'none'
   return { kind, clientId, clientSecret, appId, secretFp: fp(clientSecret ?? legacySecret), fields: pairs.map((p) => p.k) }
 }

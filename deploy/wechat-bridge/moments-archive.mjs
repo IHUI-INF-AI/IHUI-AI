@@ -9,14 +9,13 @@
  */
 
 import { createHash } from 'node:crypto'
+import { asStringTrimmed } from '../../scripts/lib/script-utils.mjs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 const DEFAULT_MAX = 5000
 
-function textOf(value) {
-  return typeof value === 'string' ? value.trim() : ''
-}
+const textOf = asStringTrimmed
 
 function numberOrNull(value) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null

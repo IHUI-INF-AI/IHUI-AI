@@ -594,14 +594,11 @@ export function listEvidenceFiles(root, face, names) {
   return [...new Set(normLines(out))].sort()
 }
 
-function readFace(root, face, files) {
-  return readFaceShared(root, files, face)
-}
 
 export function analyze(root, face) {
   assertRepoRoot(root, '工具族注册对账')
   const toolFiles = listToolsFiles(root, face)
-  const toolTexts = readFace(root, face, toolFiles)
+  const toolTexts = readFaceShared(root, toolFiles, face)
   const decls = []
   for (const rel of toolFiles) {
     const text = toolTexts.get(rel)
@@ -611,7 +608,7 @@ export function analyze(root, face) {
   }
   const names = new Set(decls.map((d) => d.name))
   const candFiles = listEvidenceFiles(root, face, [...names])
-  const candTexts = readFace(root, face, candFiles)
+  const candTexts = readFaceShared(root, candFiles, face)
   const prodEvid = new Map()
   const mentions = new Map()
   let nonCode = 0

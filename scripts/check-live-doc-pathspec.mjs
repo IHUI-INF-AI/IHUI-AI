@@ -70,6 +70,7 @@
  * 这道门会以"脚本找不到"失败并挡住整批门。这是 README 表格门立项当夜撞到的事故,照它的前车办。
  */
 import { dirname, resolve } from 'node:path'
+import { makeSimpleTester } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { classifyMissing } from './lib/live-doc-classify.mjs'
@@ -464,10 +465,7 @@ function report(res, { json }) {
  */
 export function selfTest() {
   const { t: reg, report } = makeRegistrar()
-  const t = (name, cond) => {
-    reg(name, cond)
-    console.log(`${cond ? '✓' : '✗'} ${name}`)
-  }
+  const t = makeSimpleTester(reg)
   const base = [
     '# 头',
     '- **闸门甲**(7):旧口径把 merge 与 cherry-pick 一起整轮放行,取证 8 例',

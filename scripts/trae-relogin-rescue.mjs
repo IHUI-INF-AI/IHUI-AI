@@ -4,6 +4,7 @@
 
 // Trae 短信/授权登录补跑:浏览器会话已存在 ⇒ 直接拿 AuthCode 换票并回写池(全程 tsx 运行)
 import fs from 'node:fs'
+import { resolveModuleUrl } from './lib/script-utils.mjs'
 import http from 'node:http'
 import path, { dirname, join } from 'node:path'
 import crypto from 'node:crypto'
@@ -98,9 +99,9 @@ if (!payload?.token) { console.log('❌ 无 Token'); await browser.close(); serv
 console.log('✅ 新票 BOUND=' + (receipt?.boundDeviceId ?? '-') + ' ' + (receipt?.bindStatus ?? ''))
 
 
-const resolveApi = (s) => pathToFileURL(requireApi.resolve(s)).href
-const { eq } = await import(resolveApi('drizzle-orm'))
-const { aiRelayAccountPool } = await import(resolveApi('@ihui/database'))
+
+const { eq } = await import(resolveModuleUrl(requireApi, 'drizzle-orm'))
+const { aiRelayAccountPool } = await import(resolveModuleUrl(requireApi, '@ihui/database'))
 const { decryptField, encryptField } = await import(pathToFileURL(path.join(API_DIR, 'src/utils/crypto.js')).href)
 const { db } = await import(pathToFileURL(path.join(API_DIR, 'src/db/index.js')).href)
 

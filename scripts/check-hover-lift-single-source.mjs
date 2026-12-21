@@ -40,6 +40,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { makeSegmentSkipper } from './lib/exclude-dirs.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -58,7 +59,7 @@ const SCAN_GLOBS = ['apps/web/**/*.ts', 'apps/web/**/*.tsx', 'packages/ui-react/
 const PREFILTER_RE = 'hover.{0,120}(translate-y|shadow)'
 
 const SKIP_DIRS = withExcludes(['tests', '__tests__', 'e2e'])
-const skipSegmentTest = (seg) => SKIP_DIRS.has(seg) || isExcludedDirName(seg)
+const skipSegmentTest = makeSegmentSkipper(SKIP_DIRS)
 
 const TAILWIND_SEG = String.raw`[a-zA-Z0-9:/.\[\]_%-]*`
 /** `hover:` 变体链(group-hover / sm:hover / 任意前置变体)后接 translate-y 族。 */

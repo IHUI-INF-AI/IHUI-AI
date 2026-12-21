@@ -16,7 +16,7 @@
 
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { Undetermined, gitRaw, selectFace } from './face-reader.mjs'
+import { Undetermined, gitRaw, listFaceFiles, listFacePathsFor, selectFace } from './face-reader.mjs'
 
 /**
  * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
@@ -439,4 +439,20 @@ export function stripTsComments(text) {
 export function stripLineComment(line) {
   const idx = line.indexOf('//')
   return idx >= 0 ? line.slice(0, idx) : line
+}
+
+
+/** 构造按根目录与选项绑定的 gitRaw 读取器(读取器返回 args,cwd=root)。 */
+export function makeGitRaw(root, opts = {}) {
+  return (args, cwd = root) => gitRaw(args, cwd, opts)
+}
+
+/** 构造按默认根与选项绑定的面清单读取器(只接受 face)。 */
+export function makeFacePathLister(root, opts = {}) {
+  return (face) => listFacePathsFor(root, face, opts)
+}
+
+/** 构造带射程过滤的面文件清单读取器。 */
+export function makeScopedFaceLister(timeout, filterFn) {
+  return (root, face) => listFaceFiles(root, face, { timeout }).filter(filterFn)
 }

@@ -93,6 +93,7 @@
  */
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
+import { makeScopedFaceLister } from './lib/scan-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -340,10 +341,7 @@ export function inScanRoot(p) {
 }
 
 /** 各面的文件清单(head=ls-tree / staged=ls-files;内容一律 catBatch)。 */
-export function listFace(root, face) {
-  // 清单取法与 listFaceFiles 同源(head=ls-tree / staged=worktree=ls-files),本门只加自己的射程过滤。
-  return listFaceFiles(root, face, { timeout: GIT_TIMEOUT }).filter(inScanRoot)
-}
+export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
 export function readFace(root, face, paths) {
   return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })

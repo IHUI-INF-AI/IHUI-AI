@@ -429,6 +429,22 @@ export function hmacSha256Digest(key, message) {
   return createHmac('sha256', key).update(message, 'utf8').digest()
 }
 
+/** 把 require.resolve 的结果转成 file:// URL(供动态 import 使用)。 */
+export function resolveModuleUrl(requireApi, spec) {
+  return pathToFileURL(requireApi.resolve(spec)).href
+}
+
+/** 从键值对列表里按正则取第一个命中键的值(无命中返回 null)。 */
+export function pickPairValue(pairs, re) {
+  return (pairs.find((p) => re.test(p.k)) ?? {}).v ?? null
+}
+
+/** 打印带 ❌ 前缀的错误信息并以指定退出码结束进程。 */
+export function failWithCross(msg, code = 1) {
+  console.error(`❌ ${msg}`)
+  process.exit(code)
+}
+
 /** 构造统一分节标题渲染器(带 ANSI 颜色对象 C)。 */
 export function makeSectionHeader(C) {
   return (label) => `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`

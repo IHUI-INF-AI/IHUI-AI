@@ -37,6 +37,7 @@
 //        3 = 未判定(写入窗口内被并发改过,已放弃写入)。
 // ─────────────────────────────────────────────────────────────────────────
 import { execFileSync } from 'node:child_process'
+import { makeGitRaw } from './lib/scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -111,9 +112,7 @@ const END = '<!-- END GENERATED NUMBERS -->'
 
 /** 跑 git 命令,返回 stdout(utf8)。maxBuffer 放大到 64MB:README 等文件超 1MB 默认缓冲会 ENOBUFS。
  * 取材统一走层(scripts/lib/face-reader.mjs):绝对 git + quotepath + 显式 stdio 由 gitRaw 同源提供。 */
-function git(args) {
-  return gitRaw(args, ROOT, { maxBuffer: 64 * 1024 * 1024 })
-}
+const git = makeGitRaw(ROOT, { maxBuffer: 64 * 1024 * 1024 })
 
 /**
  * 重新生成 README 生成块(含 BEGIN/END 标记)。

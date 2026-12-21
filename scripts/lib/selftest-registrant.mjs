@@ -477,3 +477,12 @@ export function makeFailRecorder(onFail) {
     console.error(`✗ ${msg}`)
   }
 }
+
+
+/** 构造逐条即时打印 ✓/✗ 的自检登记器(底层 reg(name, cond))。 */
+export function makeSimpleTester(reg) {
+  return (name, cond) => {
+    reg(name, cond)
+    console.log(`${cond ? '✓' : '✗'} ${name}`)
+  }
+}

@@ -47,6 +47,7 @@
 // 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了。紧急跳过:HUSKY_SKIP_TURN_ORDINAL_LOCK=1
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
+import { makeScopedFaceLister } from './lib/scan-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -237,10 +238,7 @@ export function inScanRoot(p) {
 }
 
 /** 各面的文件清单与 blob 预取(head=ls-tree / staged=ls-files;取材一律 catBatch)。 */
-export function listFace(root, face) {
-  // 清单取法与 listFaceFiles 同源(head=ls-tree / staged=worktree=ls-files),本门只加自己的射程过滤。
-  return listFaceFiles(root, face, { timeout: GIT_TIMEOUT }).filter(inScanRoot)
-}
+export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
 export function readFace(root, face, paths) {
   return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })

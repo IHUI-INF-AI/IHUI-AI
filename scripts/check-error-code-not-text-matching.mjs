@@ -6,6 +6,7 @@
 // (守门 102 的"预筛必须是判据字面量超集"同一条对账)。
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -319,9 +320,7 @@ function detectOutletsOnFace(face) {
   return { selfLanded, outlet, per }
 }
 
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 function readFace(paths, face) {
   return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })

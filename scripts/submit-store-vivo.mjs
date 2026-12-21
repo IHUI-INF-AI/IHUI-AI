@@ -43,6 +43,7 @@
  * 退出码:0 全绿 / 1 缺件 / 2 未判定
  */
 import { readFileSync } from 'node:fs'
+import { pickPairValue } from './lib/script-utils.mjs'
 import { createHash, createHmac } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -77,9 +78,9 @@ export function parseCredentialText(text) {
     .map((l) => l.split(/[:：]/))
     .filter((m) => m.length >= 2)
     .map((m) => ({ k: m[0].trim(), v: m.slice(1).join(':').trim() }))
-  const pick = (re) => (pairs.find((p) => re.test(p.k)) ?? {}).v ?? null
-  const accessKey = pick(/access[_\s-]?key|应用\s*id|appid/i)
-  const accessSecret = pick(/access[_\s-]?secret|密\s*钥|secret|private/i)
+  
+  const accessKey = pickPairValue(pairs, /access[_\s-]?key|应用\s*id|appid/i)
+  const accessSecret = pickPairValue(pairs, /access[_\s-]?secret|密\s*钥|secret|private/i)
   return { accessKey, accessSecret, fields: pairs.map((p) => p.k), secretFp: fp(accessSecret) }
 }
 

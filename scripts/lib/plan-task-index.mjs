@@ -40,6 +40,11 @@ import { fieldsFor } from './plan-fields.mjs'
  *  ⚠ 与 `check-task-claims.mjs` 的 `CLAIM_MARKER_SRC` 同义 —— 接线完成后那边必须改为 import
  *  本常量(方向:门 → 本层)。两处各写一份迟早漂成"一边判租约、一边判无人认领"。 */
 import { catBatch, gitRaw } from './face-reader.mjs'
+/** 是否为 PROJECT_PLAN.md 登记行(含残缺行 `[ ]`,排除 `<!-- -->` 占位注释)。 */
+export function isPlanTaskRow(l) {
+  return /^\s*(?:[-*]\s*)?\[[ xX]\]/.test(l) && !/^\s*<!--/.test(l)
+}
+
 const ARCHIVE_DIR = '.ihui-agent/archive'
 const ANCHOR_RE = /^PROJECT_PLAN_.*\.md$/
 

@@ -79,6 +79,7 @@
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
 import { readMarkerFile } from './lib/merge-marker.mjs'
+import { makeGitRaw } from './lib/scan-utils.mjs'
 import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -127,8 +128,7 @@ const GIT_MAX_BUFFER = 256 * 1048576
  * tree / commit 一律回 `null`。所以"正文面"在本门结构上不存在 —— 唯一真按路径读正文的那一处是
  * 运行态台账(见 `readMarker`),它走层的磁盘面读取入口 `readWorktreeFile`。
  */
-const git = (args, cwd = ROOT) =>
-  gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
 
 /** 某提交树下的路径集合。
  *  缓存键**必须先剥到 tree oid**:按符号名('HEAD')缓存会让"ref 移动之后"读到移动前的树 ——

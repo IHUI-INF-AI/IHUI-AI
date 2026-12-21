@@ -55,7 +55,7 @@ const PLAN = 'PROJECT_PLAN.md'
 const C = { red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', cyan: '\x1b[36m', reset: '\x1b[0m' }
 
 /** 登记行(与 13d 同形:含残缺行 `[ ]`,排除 `<!-- -->` 占位注释)。 */
-const isRow = (l) => /^\s*(?:[-*]\s*)?\[[ xX]\]/.test(l) && !/^\s*<!--/.test(l)
+const isRow = idx.isPlanTaskRow
 
 /**
  * 一面上的"超池声明"清单:取每行**声明位**号(keyOfRow 那一份判据),按 ID_HEAD_RE 取族与数字段,

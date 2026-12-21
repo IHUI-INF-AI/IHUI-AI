@@ -43,6 +43,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { makeSegmentSkipper } from './lib/exclude-dirs.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -59,7 +60,7 @@ const SCAN_GLOBS = ['apps/web/**/*.ts', 'apps/web/**/*.tsx']
 const PREFILTER_RE = 'Safe(NavigationTarget|RedirectTarget)'
 
 const SKIP_DIRS = withExcludes(['tests', '__tests__', 'e2e'])
-const skipSegmentTest = (seg) => SKIP_DIRS.has(seg) || isExcludedDirName(seg)
+const skipSegmentTest = makeSegmentSkipper(SKIP_DIRS)
 
 /** 被判的两个出口。第三枚 `resolveSafeRedirectTarget` 内部就调它,不重复计。 */
 const CALL_RE = /\b(resolveSafeRedirectTarget|isSafeNavigationTarget)\s*\(/g

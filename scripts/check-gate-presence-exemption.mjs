@@ -94,6 +94,7 @@
  */
 
 import { dirname, resolve } from 'node:path'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { lineOf, faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -471,9 +472,7 @@ export function inScope(p) {
   return NAME_RE.test(base)
 }
 
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 function readFace(paths, face) {
   return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })

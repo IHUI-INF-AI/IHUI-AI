@@ -22,6 +22,7 @@
  * 退出码: 0 成功 / 1 参数或产物问题 / 2 缺密钥或依赖(未执行上传)
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { failWithCross as fail } from './lib/script-utils.mjs'
 import { createRequire } from 'node:module'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,10 +76,6 @@ function parseArgs(argv) {
   return out
 }
 
-function fail(msg, code = 1) {
-  console.error(`❌ ${msg}`)
-  process.exit(code)
-}
 
 const args = parseArgs(process.argv.slice(2))
 

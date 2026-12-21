@@ -115,7 +115,7 @@ const C = {
   reset: '\x1b[0m',
 }
 
-const isRow = (l) => /^\s*(?:[-*]\s*)?\[[ xX]\]/.test(l) && !/^\s*<!--/.test(l)
+const isRow = idx.isPlanTaskRow
 /** 该行是否命中任一指针注记判据(实现来自 plan-task-index 单一实现)。 */
 export const hitsNote = (l) => idx.DUP_POINTER_RE.test(l) || idx.SELF_DEDISPATCH_RE.test(l)
 /** 一段文本里命中注记的登记行数。 */

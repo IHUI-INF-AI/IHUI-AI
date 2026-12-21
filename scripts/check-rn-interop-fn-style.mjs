@@ -56,6 +56,7 @@
  * 紧急跳过:HUSKY_SKIP_RN_INTEROP_FN_STYLE=1
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -301,9 +302,7 @@ export function findNamedFnStyleHits(text, registry) {
   return { hits, undetermined }
 }
 
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 function readFace(paths, face) {
   return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })

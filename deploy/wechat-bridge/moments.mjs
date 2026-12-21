@@ -9,10 +9,9 @@
  */
 
 import { createHash } from 'node:crypto'
+import { asStringTrimmed } from '../../scripts/lib/script-utils.mjs'
 
-function textOf(value) {
-  return typeof value === 'string' ? value.trim() : ''
-}
+const textOf = asStringTrimmed
 
 function stripXml(value) {
   return textOf(value)

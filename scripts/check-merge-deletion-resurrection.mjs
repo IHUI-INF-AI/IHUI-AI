@@ -81,6 +81,7 @@
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
 import { readMarkerFile } from './lib/merge-marker.mjs'
+import { makeGitRaw } from './lib/scan-utils.mjs'
 import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -125,8 +126,7 @@ const DELETE_LOOKUP_CAP = 200
  * 本门读的是 commit / tree 对象与路径清单,不读 blob 正文;唯一真按路径读正文的是台账
  * (见 `readAllowlist`),它走层的 `catBatch` / `readWorktreeFile`。
  */
-const git = (args, cwd = ROOT) =>
-  gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
 
 /** 某提交有几个父。`rev-list --parents` 第一个 token 是提交**自己**,父从 index 1 起
  *  (取 slice(2) 会把第一父当自己 ⇒ 合并被误判成单父 ⇒ 整门恒绿;守门 100 自检第一轮就栽在这)。 */

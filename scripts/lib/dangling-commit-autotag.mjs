@@ -48,6 +48,7 @@
  */
 /* eslint-disable no-console -- 保活器为 CLI 工具,结论行(AUTOTAG-RESULT)与点名行必须由 console 打到 stdout 给派发层读 */
 import { escapeRegExp as escapeRe } from './escape-regex.mjs'
+import { stripAnsiCodes } from './script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -106,7 +107,7 @@ export const STATES = Object.freeze([
 
 const OID_RE = /^[0-9a-f]{40}$/
 /** ANSI 转义剔除:结论清单要能机读,而 30a 的横幅带色码(oid 行本身不带)。 */
-const stripAnsi = (s) => String(s ?? '').replace(/\x1b\[[0-9;]*m/g, '')
+const stripAnsi = stripAnsiCodes
 
 /** 悬空 commit → 本器专用 tag 短名(纯函数,判据唯一定名处)。 */
 export function tagNameFor(sha) {

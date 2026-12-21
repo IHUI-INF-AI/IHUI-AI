@@ -79,6 +79,7 @@
  *   即**一条写出来跑不通的出路**。现已让代码认下注册表声明的那个名字。
  */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -429,9 +430,7 @@ function todayIso(now = new Date()) {
   return localDayKey(now)
 }
 
-function listFacePaths(face) {
-  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
-}
+const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
 function readFace(paths, face) {
   return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
