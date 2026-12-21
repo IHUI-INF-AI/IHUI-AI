@@ -268,7 +268,13 @@ vi.mock('../src/db/index.js', () => {
 })
 
 import { gamificationRoutes } from '../src/routes/gamification'
-import { todayString, calcSignInReward } from '../src/utils/checkin-helpers.js'
+import {
+  todayString,
+  calcSignInReward,
+  signInCycleDay,
+  SIGN_IN_CYCLE_LENGTH,
+  SIGN_IN_CYCLE_REWARDS,
+} from '../src/utils/checkin-helpers.js'
 
 const USER_ID = '00000000-0000-4000-8000-0000000000f37'
 
@@ -417,10 +423,20 @@ describe('F-37 签到与积分流水原子性', () => {
 })
 
 describe('签到奖励档位（仅当日有效）', () => {
-  it('第 1 天 100 起，逐日 +50，第 7 天起 500 封顶', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 30].map((d) => calcSignInReward(d))).toEqual([
-      100, 150, 200, 250, 300, 350, 500, 500, 500,
+  it('7 天一轮：100/100/120/150/180/220/300，第 7 天最高 300，第 8 天回到第 1 天', () => {
+    expect(SIGN_IN_CYCLE_LENGTH).toBe(7)
+    expect([...SIGN_IN_CYCLE_REWARDS]).toEqual([100, 100, 120, 150, 180, 220, 300])
+    expect(Math.max(...SIGN_IN_CYCLE_REWARDS)).toBe(300)
+    expect(Array.from({ length: 15 }, (_, i) => calcSignInReward(i + 1))).toEqual([
+      100, 100, 120, 150, 180, 220, 300, 100, 100, 120, 150, 180, 220, 300, 100,
     ])
+    expect(calcSignInReward(30)).toBe(100)
+    expect([0, -3, Number.NaN].map((d) => signInCycleDay(d))).toEqual([1, 1, 1])
+  })
+
+  it('一轮 7 天合计 1170（月成本受控），不再出现旧版第 7 天起永久 500', () => {
+    expect([...SIGN_IN_CYCLE_REWARDS].reduce((a, b) => a + b, 0)).toBe(1170)
+    expect([7, 14, 70, 700].map((d) => calcSignInReward(d))).toEqual([300, 300, 300, 300])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

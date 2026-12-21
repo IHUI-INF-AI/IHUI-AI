@@ -23,7 +23,14 @@ import {
 } from '../db/gamification-queries.js'
 import { dailyCreditStateOf, availableOf } from '../services/daily-credits.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
-import { calcSignInReward, todayString, shiftDate } from '../utils/checkin-helpers.js'
+import {
+  calcSignInReward,
+  todayString,
+  shiftDate,
+  signInCycleDay,
+  SIGN_IN_CYCLE_LENGTH,
+  SIGN_IN_CYCLE_REWARDS,
+} from '../utils/checkin-helpers.js'
 import { buildResponseSchema } from '../utils/api-schemas.js'
 
 // =============================================================================
@@ -149,6 +156,7 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
       consecutiveDays = yesterdayRecord?.consecutiveDays ?? 0
     }
     const todayReward = signedIn ? record!.rewardPoints : calcSignInReward(consecutiveDays + 1)
+    const cycleDay = signInCycleDay(signedIn ? consecutiveDays : consecutiveDays + 1)
     const [totals] = await db
       .select({
         totalDays: sql<number>`count(*)::int`,
@@ -165,7 +173,11 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
       const d = new Date(date + 'T00:00:00Z')
       const reward =
         r?.rewardPoints ??
-        calcSignInReward(consecutiveDays - (6 - i) > 0 ? consecutiveDays - (6 - i) : 1)
+        calcSignInReward(
+          date === today
+            ? consecutiveDays + 1
+            : Math.max(1, consecutiveDays - (6 - i)),
+        )
       return { date, day: d.getUTCDay(), reward, signed: !!r }
     })
     return reply.send(
@@ -174,6 +186,9 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
         signedIn,
         consecutiveDays,
         todayReward,
+        cycleDay,
+        cycleLength: SIGN_IN_CYCLE_LENGTH,
+        cycleRewards: [...SIGN_IN_CYCLE_REWARDS],
         week,
         record,
         todaySigned: signedIn,

@@ -15,6 +15,12 @@ export interface SignInToday {
   consecutiveDays: number
   /** 单位：智汇值（账内整数，1 单位 = 1 智汇值） */
   todayReward: number
+  /** 当前 7 天循环中的第几天（1-7） */
+  cycleDay?: number
+  /** 每轮天数 */
+  cycleLength?: number
+  /** 一轮内每天的奖励档位 */
+  cycleRewards?: number[]
   week?: { date: string; day: number; reward: number; signed: boolean }[]
   todaySigned?: boolean
   streak?: number
