@@ -228,8 +228,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     ctaBtn: {
       gap: rnSpacing['xs-loose'],
     },
-    ctaBtnDisabled: { opacity: 0.5 },
-    ctaText: {
+        ctaText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

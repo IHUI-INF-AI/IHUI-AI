@@ -371,7 +371,7 @@ export default function SecurityCenterScreen() {
               <Button
                 variant="default"
                 size="touch"
-                style={[styles.button, recoveryBusy && styles.buttonDisabled]}
+                style={styles.button}
                 disabled={recoveryBusy}
                 onPress={onRegenRecoveryCodes}
               >
@@ -391,7 +391,7 @@ export default function SecurityCenterScreen() {
               <Button
                 variant="destructive-outline"
                 size="touch"
-                style={[styles.button, busy && styles.buttonDisabled]}
+                style={styles.button}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
               >
@@ -425,7 +425,7 @@ export default function SecurityCenterScreen() {
               <Button
                 variant="default"
                 size="touch"
-                style={[styles.button, busy && styles.buttonDisabled]}
+                style={styles.button}
                 onPress={onVerify2fa}
                 disabled={busy}
               >
@@ -438,7 +438,7 @@ export default function SecurityCenterScreen() {
               <Button
                 variant="default"
                 size="touch"
-                style={[styles.button, busy && styles.buttonDisabled]}
+                style={styles.button}
                 onPress={onEnable2fa}
                 disabled={busy}
               >
@@ -593,7 +593,6 @@ function makeStyles() {
     button: {
       marginTop: rnSpacing.xs,
     },
-    buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,

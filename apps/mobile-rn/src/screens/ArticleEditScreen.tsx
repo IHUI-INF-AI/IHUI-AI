@@ -277,8 +277,7 @@ function makeStyles() {
       justifyContent: 'space-between',
       marginTop: rnSpacing['md-loose'],
     },
-    submitDisabled: { opacity: 0.5 },
-    submitText: {
+        submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,

@@ -162,7 +162,6 @@ export function AiCareerScreen({
               <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
               {onExport ? (
                 <Button
-                  style={!result || exporting ? styles.exportBtnDisabled : undefined}
                   onPress={onExport}
                   disabled={!result || exporting}
                 >
@@ -328,7 +327,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    exportBtnDisabled: { opacity: 0.5 },
     exportBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

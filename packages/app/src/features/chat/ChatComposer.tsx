@@ -290,7 +290,7 @@ export function ChatComposer({
             <OptionChip
               role="tab"
               key={tg.key}
-              style={[styles.toggleChip, tg.disabled && styles.toggleChipDisabled]}
+              style={styles.toggleChip}
               selected={tg.active === true}
               disabled={tg.disabled === true}
               onPress={() => onToggle?.(tg.key, !tg.active)}
@@ -635,7 +635,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
     },
-    toggleChipDisabled: { opacity: 0.5 },
     toggleText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

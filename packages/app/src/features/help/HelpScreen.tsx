@@ -235,10 +235,7 @@ export function HelpScreen({
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
                 <Button
                   variant="default"
-                  style={[
-                    styles.feedbackBtn,
-                    feedbackStatus === 'submitting' && styles.feedbackBtnOff,
-                  ]}
+                  style={styles.feedbackBtn}
                   onPress={onSubmitFeedback}
                   disabled={feedbackStatus === 'submitting'}
                 >
@@ -471,7 +468,6 @@ function createStyles(tk: AppThemeTokens) {
     feedbackBtn: {
       marginTop: rnSpacing.md,
     },
-    feedbackBtnOff: { opacity: 0.5 },
     feedbackBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

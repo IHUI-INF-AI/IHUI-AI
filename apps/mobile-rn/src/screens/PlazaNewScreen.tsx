@@ -184,7 +184,6 @@ export default function PlazaNewScreen() {
         <Button
           variant="default"
           size="touch"
-          style={saving && styles.submitDisabled}
           onPress={() => void onSubmit()}
           disabled={saving}
         >
@@ -234,7 +233,6 @@ function makeStyles() {
     },
     row: { flexDirection: 'row', gap: rnSpacing.md },
     rowCell: { flex: 1 },
-    submitDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

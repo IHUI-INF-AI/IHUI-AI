@@ -129,7 +129,7 @@ export function IdentityVerifyScreen({
             ))}
             <Button
               variant="default"
-              style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+              style={styles.submitBtn}
               onPress={onSubmit}
               disabled={submitting}
             >
@@ -193,7 +193,6 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.md,
     },
-    submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,

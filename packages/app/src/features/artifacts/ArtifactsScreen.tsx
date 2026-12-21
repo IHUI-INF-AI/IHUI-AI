@@ -184,7 +184,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    actionBtnDisabled: { opacity: 0.5 },
     actionText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -317,7 +316,7 @@ export function ArtifactsScreen({
             variant="outline"
             size="mini"
             testID={`download-artifact-${item.id}`}
-            style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
+            style={styles.actionBtn}
             accessibilityLabel={t('artifacts.download')}
             disabled={!canDownload || downloading}
             onPress={() => canDownload && onDownload?.(item)}

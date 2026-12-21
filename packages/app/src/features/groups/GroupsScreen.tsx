@@ -256,7 +256,7 @@ export function GroupsScreen({
         <FieldError message={createError} colorScheme={colorScheme} />
         <Button
           variant="default"
-          style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
+          style={styles.button}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
         >
@@ -288,7 +288,7 @@ export function GroupsScreen({
             <Button
               variant="tertiary"
               size="md"
-              style={[styles.secondaryButton, saving && styles.buttonDisabled]}
+              style={styles.secondaryButton}
               onPress={() => setEditing(null)}
               disabled={saving}
             >
@@ -296,11 +296,7 @@ export function GroupsScreen({
             </Button>
             <Button
               variant="default"
-              style={[
-                styles.button,
-                styles.actionGrow,
-                (saving || !editName.trim()) && styles.buttonDisabled,
-              ]}
+              style={[styles.button, styles.actionGrow]}
               onPress={() => void handleUpdate()}
               disabled={saving || !editName.trim()}
             >
@@ -410,10 +406,7 @@ export function GroupsScreen({
                         <Button
                           variant="outline"
                           size="md"
-                          style={[
-                            styles.smallButton,
-                            (adding || !memberId.trim()) && styles.buttonDisabled,
-                          ]}
+                          style={styles.smallButton}
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
                         >
@@ -450,11 +443,7 @@ export function GroupsScreen({
                     <Button
                       variant="outline"
                       size="md"
-                      style={[
-                        styles.secondaryButton,
-                        styles.iconSquare,
-                        busy && styles.buttonDisabled,
-                      ]}
+                      style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => void handleDelete(group)}
                       disabled={busy}
                       accessibilityLabel={t('eduAi.groups.delete')}
@@ -509,7 +498,6 @@ function createStyles(tk: AppThemeTokens) {
     button: {
       gap: rnSpacing['xs-loose'],
     },
-    buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
