@@ -92,6 +92,7 @@ const SCAN_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', 
 /** 单文件体积护栏:超过此字节数不判,如实报名(不静默跳过) */
 export const MAX_BYTES = 1_500_000
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** `transaction(` 的出现点(在视图B 上找,注释/字符串/正则体已遮) */
 export const TX_TOKEN_RE = /transaction\s*\(/g
@@ -465,9 +466,6 @@ export function listFace(root, face) {
 }
 
 /** 内容一律经 face-reader 的 catBatch(守门 118:引了层却自己 git show/读盘 = half-wired) */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 汇总判定:unreadable⇒2;strict 且有未判定⇒2;命中⇒1(全档零容忍);否则 0 */
 export function decide({ perFile, unreadable, mode, strict = false }) {

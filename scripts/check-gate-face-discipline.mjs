@@ -81,6 +81,7 @@ export const GATE_GLOB = /^scripts\/(check|scan|guard)[^/]*\.mjs$/
 /** 本门自己与取材层必然出现这些标识符(判据模式串),按文件名前缀跳过 */
 const SELF_EXEMPT = ['scripts/check-gate-face-discipline.mjs', 'scripts/lib/face-reader.mjs']
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** 只是"引了这层"的证据 —— **不再单独构成合规**(判序见 classify) */
 const FACE_IMPORT_RE = /from\s*['"][^'"]*lib\/face-reader\.mjs['"]/
@@ -530,9 +531,6 @@ export function decide({ verdicts, mode, pending = [] }) {
 }
 
 /** 取材(与守门 113/77/83 同形):全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 逃生舱 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * 清单取材按面选命令(2026-09-30 立,本门自身的同面纪律缺陷)。

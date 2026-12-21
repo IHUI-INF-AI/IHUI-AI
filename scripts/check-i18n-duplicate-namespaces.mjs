@@ -46,7 +46,7 @@
  * 调用方:scripts/guardian-runner.mjs 第 2f 项(blocking)
  * 跳过:HUSKY_SKIP_I18N_DUP_NS=1
  */
-import { faceFromArgvOf, describeScanError as known } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, describeScanError as known, readFaceBig } from './lib/scan-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -103,7 +103,7 @@ export function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
  * 同面同轮读满整份清单:一次 `cat-file --batch`。
  * 任一文件取不到 ⇒ 抛 `Undetermined`(调用方折成 exit 2,**不回落**到磁盘或另一个面)。
  */
-export const readFaceInputs = (root, face, rels) => readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
+export const readFaceInputs = readFaceBig
 
 /**
  * 纯函数:argv → 扫描根。`--root <dir>` 是显式**测试通道**(镜像测试用它把夹具指到临时目录),

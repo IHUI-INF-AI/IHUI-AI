@@ -235,6 +235,7 @@ const ROOT = resolve(HERE, '..')
 
 export const SELF_SKIP = 'HUSKY_SKIP_DECLARED_POLICY_CONSUMER'
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 export const FACE_NAME = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /**
@@ -1582,9 +1583,6 @@ export function listFace(root, face) {
 }
 
 /** 一次 `cat-file --batch` 预取整个面;worktree 面逐盘读(仅逃生舱)。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(root, face, opts = {}) {
   let effFace = face

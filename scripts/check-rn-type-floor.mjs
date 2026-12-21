@@ -32,7 +32,7 @@
  * 紧急跳过:HUSKY_SKIP_RN_TYPE_FLOOR=1 git commit ...(须留痕,§0.10)
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { listScopedSourceFiles } from './lib/scan-utils.mjs'
+import { listScopedSourceFiles, makeRootScopedLister } from './lib/scan-utils.mjs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -91,9 +91,7 @@ function scanText(text, steps) {
   return { t1, t2 }
 }
 
-function listFiles(f) {
-  return listScopedSourceFiles(ROOT, SRC_RELS, f)
-}
+const listFiles = makeRootScopedLister(ROOT, SRC_RELS)
 
 const FIXTURE = `export const TYPE_STEPS = {
   /** 徽章 */

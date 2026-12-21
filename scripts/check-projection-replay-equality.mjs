@@ -35,12 +35,13 @@ import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selec
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { readFacePairs } from './lib/face-reader.mjs'
 import { lineAt } from './lib/script-utils.mjs'
-export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
+import { makePairFaceReader } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 站点清单的打印截断(`--all` 解开;`--json` 面永远是全量)。 */
 export const LIST_CAP = 40
 const GIT_TIMEOUT = 180_000
+export const readFace = makePairFaceReader(GIT_TIMEOUT)
 /** 判据要整文件配平,超这个体量一律不判 ⇒ 未判定点名,不"取一段"凑结论。 */
 export const MAX_FILE_CHARS = 256 * 1024
 /**

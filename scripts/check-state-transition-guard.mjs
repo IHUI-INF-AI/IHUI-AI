@@ -148,6 +148,7 @@ const FILE_RE = /\.(ts|mts|cts)$/
 const TEST_RE = /(^|\/)(?:tests?|__tests__|e2e)\//
 const SPEC_RE = /(?:from|require\()\s*['"][^'"]*utils\/batch-outcome(?:\.js)?['"]/
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /**
  * 判据层的**重新导出**:定义只在 lib 那一份,门体把同名出口原样递回去 —— 镜像测试与 `__test__`
@@ -343,9 +344,6 @@ export function inScanRoot(p) {
 /** 各面的文件清单(head=ls-tree / staged=ls-files;内容一律 catBatch)。 */
 export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(root, face, { strict = false, maxSites = 0 } = {}) {
   let effFace = face

@@ -92,6 +92,7 @@ const TS_FILE_RE = /\.(ts|mts|cts)$/
 const PY_FILE_RE = /\.py$/
 const TEST_RE = /(^|\/)(?:tests?|__tests__|e2e|test)\//
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** 计数/总量型兄弟键词表(G-998101 (a)):名字以这些词结尾 + 数值型才算"伴随计数"。 */
 export const COUNT_NAME_RE =
@@ -201,9 +202,6 @@ export function listFace(root, face) {
     .filter((p) => inTsRoots(p) || inPyRoots(p))
 }
 
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 汇总判定:--staged 咬到的文件里有站点/绊线 ⇒ 1;未判定 ⇒ 2;全量只报数 ⇒ 0。 */
 export function decide({ perFile, undetermined, mode, filesScanned }) {

@@ -95,6 +95,7 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 /** 入站候选面(票面点名的四处)。`apps/cli|extension|desktop` 现读 0 个 `z.object(`,
  *  但**必须留在表里** —— 本门立项的那一型就是"一条门只管自己立项那一型"(守门 102 左向箭头同族)。 */
@@ -497,9 +498,6 @@ export function inScope(p) {
   return SCAN_ROOTS.some((d) => p.startsWith(d))
 }
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * 暂存档的"无射程内文件 ⇒ 回退全量"判定(纯函数,四路各有正反例):

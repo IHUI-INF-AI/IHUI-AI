@@ -45,6 +45,7 @@ import { dirname, resolve } from 'node:path'
 import { gitRaw } from './lib/face-reader.mjs'
 // 存续层期望清单的读写出口(唯一一份住在 git-refs-heal;本器只问它要,不另抄形状)
 import { readManifest, saveManifest, REFS_MANIFEST_PATH } from './git-refs-heal.mjs'
+import { failWithCross } from './lib/script-utils.mjs'
 
 const ROOT = resolve(process.cwd())
 
@@ -62,24 +63,20 @@ function git(args, opts = {}) {
   })
 }
 
-function die(code, msg) {
-  console.error(`❌ ${msg}`)
-  process.exit(code)
-}
 
 // ── 1. 基线可达集 ────────────────────────────────────────────────
 let baseSha
 try {
   baseSha = git(['rev-parse', '--verify', `${BASE}^{commit}`]).trim()
 } catch (e) {
-  die(2, `基线 \`${BASE}\` 解析失败，未判定：${String(e.stderr || e.message).split('\n')[0].slice(0, 160)}`)
+  failWithCross(`基线 \`${BASE}\` 解析失败，未判定：${String(e.stderr || e.message).split('\n')[0].slice(0, 160)}`, 2)
 }
 
 const reachable = new Set()
 for (const sha of git(['rev-list', baseSha]).split('\n')) {
   if (sha) reachable.add(sha)
 }
-if (reachable.size === 0) die(2, `基线 ${BASE} 的可达集为 0，未判定`)
+if (reachable.size === 0) failWithCross(`基线 ${BASE} 的可达集为 0，未判定`, 2)
 
 // ── 2. 枚举 tag ─────────────────────────────────────────────────
 // 2026-11-04 性能票:`%(refname:short)` 的短名消歧 O(n²)(912 ref 315ms / 23,115 ref 28,591ms);
@@ -93,7 +90,7 @@ try {
     ...ROOTS,
   ])
 } catch (e) {
-  die(2, `枚举 tag 失败，未判定：${String(e.stderr || e.message).split('\n')[0].slice(0, 160)}`)
+  failWithCross(`枚举 tag 失败，未判定：${String(e.stderr || e.message).split('\n')[0].slice(0, 160)}`, 2)
 }
 
 /**
@@ -202,7 +199,7 @@ if (!LOCAL_ONLY) {
       const msg = String(e.stderr || e.message || '')
       // 远端已不存在（被别席删过）不算失败
       if (!/remote ref does not exist|stale info/i.test(msg)) {
-        die(2, `推远端删除失败（已删 ${pushed}/${redundant.length}），未判定：${msg.split('\n')[0].slice(0, 200)}`)
+        failWithCross(`推远端删除失败（已删 ${pushed}/${redundant.length}），未判定：${msg.split('\n')[0].slice(0, 200)}`, 2)
       }
       pushed += chunk.length
     }
@@ -225,7 +222,7 @@ if (!LOCAL_ONLY) {
       STATE_FILE.replace(/\.json$/, '.leftover.json'),
       JSON.stringify(stillThere.map((x) => x.name), null, 2) + '\n'
     )
-    die(1, `远端回读仍有 ${stillThere.length} 枚残留（清单见 ${STATE_FILE.replace(/\.json$/, '.leftover.json')}）`)
+    failWithCross(`远端回读仍有 ${stillThere.length} 枚残留（清单见 ${STATE_FILE.replace(/\.json$/, '.leftover.json')}）`, 1)
   }
   console.log('远端回读确认：可删集已全部不在远端')
 }

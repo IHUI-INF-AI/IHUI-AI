@@ -16,7 +16,16 @@
 
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
-import { Undetermined, gitRaw, listFaceFiles, listFacePathsFor, selectFace } from './face-reader.mjs'
+import {
+  Undetermined,
+  gitRaw,
+  listFaceFiles,
+  listFacePathsFor,
+  readFace as readFaceShared,
+  readFacePairs,
+  readFaceStrict,
+  selectFace,
+} from './face-reader.mjs'
 
 /**
  * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
@@ -455,4 +464,37 @@ export function makeFacePathLister(root, opts = {}) {
 /** 构造带射程过滤的面文件清单读取器。 */
 export function makeScopedFaceLister(timeout, filterFn) {
   return (root, face) => listFaceFiles(root, face, { timeout }).filter(filterFn)
+}
+
+/** 构造接收 (root, face, paths) 的读面包装器(超时统一绑定)。 */
+export function makeFaceReader(timeout) {
+  return (root, face, paths) => readFaceShared(root, paths, face, { timeout })
+}
+
+/** 构造绑定默认根与超时的读面包装器(形参 (paths, face))。 */
+export function makeRootFaceReader(root, timeout) {
+  return (paths, face) => readFaceShared(root, paths, face, { timeout })
+}
+
+/** 构造带 maxBuffer 选项的严格读面包装器(形参 (root, face, rels))。 */
+export function makeStrictFaceReader(opts) {
+  return (root, face, rels) => readFaceStrict(root, face, rels, opts)
+}
+
+/** 大文件整读入口(4MB×256 = 1GiB 上限),供 i18n 等全量读面场景共用。 */
+export const readFaceBig = makeStrictFaceReader({ maxBuffer: 1 << 28 })
+
+/** 构造按面读路径对内容的包装器(形参 (root, face, files))。 */
+export function makePairFaceReader(timeout) {
+  return (root, face, files) => readFacePairs(root, face, files, timeout)
+}
+
+/** 构造绑定根与源码目录清单的 listFiles 读取器(形参 (face))。 */
+export function makeRootScopedLister(root, rels) {
+  return (face) => listScopedSourceFiles(root, rels, face)
+}
+
+/** 构造接收 (root, face) 且带路径过滤选项的面清单读取器。 */
+export function makeFacePathListerWithOpts(opts) {
+  return (root, face) => listFacePathsFor(root, face, opts)
 }

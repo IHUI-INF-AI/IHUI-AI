@@ -141,6 +141,7 @@ export const SELF_ROUTE = 'scripts/lib/selftest-registrant.mjs'
 /** 射程:仓库根一级 `scripts/*.mjs`。见头注"射程边界"①。 */
 export const SCOPE_RE = /^scripts\/[^/]+\.mjs$/
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 const DELIMS = { '(': ')', '[': ']', '{': '}' }
 
@@ -676,9 +677,6 @@ export function listScopeFiles(root, face) {
 }
 
 /** 取材:全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 仅人工(经 face-reader,不散写 git)。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(root, face) {
   const files = listScopeFiles(root, face)

@@ -68,6 +68,7 @@ export const NAME_SOURCE = 'packages/types/src/tool-contract.ts'
 export const PROJECTION_SOURCE = 'packages/types/src/schema-projection.ts'
 export const BASELINE_REL = 'scripts/tool-arg-routing-identity-baseline.json'
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 /** 值对象字面量的第 1 层键 = 会进模型可见 schema 的参数名(两处同形:`parameters` 映射与 `properties` 映射) */
 export const HOLDER_KEYS = new Set(['parameters', 'properties'])
 /**
@@ -641,9 +642,6 @@ export function listFace(root, face) {
 }
 
 /** 一次 `cat-file --batch` 预取整个面;未预取即 read 会抛错而非静默跳过。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * **尺子输入**(键清单源 + 投影出口源)的取材:按档定向 + 大声降级。

@@ -126,7 +126,7 @@
  *   ·(原 2026-09-26 的写法是"**尚未接入 guardian-runner / package.json**(由主会话统一注册;
  *     本头注不声称已接线)" —— 保留作历史,当时的接线确实是空的。)
  */
-import { faceFromArgvOf, describeScanError as known } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, describeScanError as known, readFaceBig } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -268,7 +268,7 @@ export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
 }
 
 /** 同面同轮读满:任一文件取不到 ⇒ 抛 Undetermined(调用方折成 exit 2,不回落磁盘也不回落另一个面) */
-export const readFaceTexts = (root, face, rels) => readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
+export const readFaceTexts = readFaceBig
 
 /**
  * L2 棘轮锚点:该文件在 **HEAD** 的 L2 存量数。

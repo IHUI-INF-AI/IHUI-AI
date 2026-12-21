@@ -132,6 +132,7 @@ import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SELF_SKIP = 'HUSKY_SKIP_INPUT_FOCUS_FEEDBACK'
 const EXEMPT = /input-focus-exempt:\s*\S/
 /** 与 lib/jsx-scope 的 `MAX_TAG_SPAN_LINES` 同值;本门只用它写措辞,不另起一份窗口实现。 */
@@ -1191,9 +1192,6 @@ export function judgeText(rel, text) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(face) {
   const all = listFacePaths(face)
