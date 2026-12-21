@@ -514,6 +514,13 @@ def maybe_keepalive(config: dict[str, Any]) -> bool:
     if maybe_auto_update(config, info):
         return False
     if not info.get("keepaliveNeeded"):
+        # 即使平台上下文仍新鲜，也把本机配置里的版本号对齐到当前脚本，避免升级后本地状态仍显示旧版本。
+        if config.get("helperVersion") != HELPER_VERSION:
+            config["helperVersion"] = HELPER_VERSION
+            try:
+                _save_config(config)
+            except OSError:
+                pass
         return False
     reason = str(info.get("keepaliveReason") or "keepalive")
     title = str(info.get("keepaliveChatTitle") or KEEPALIVE_DEFAULT_TITLE)
@@ -580,6 +587,7 @@ def upload_once(config: dict[str, Any], *, date_label: str | None = None) -> dic
         raise
     config["lastUploadAt"] = _now_iso()
     config["lastUploadDate"] = label
+    config["helperVersion"] = HELPER_VERSION
     for key in ("lastError", "lastErrorAt"):
         config.pop(key, None)
     try:
@@ -742,6 +750,7 @@ def cmd_run(args: argparse.Namespace) -> int:
                 try:
                     config = _load_config()
                     config["lastLoopAt"] = _now_iso()
+                    config["helperVersion"] = HELPER_VERSION
                     try:
                         _save_config(config)
                     except OSError:

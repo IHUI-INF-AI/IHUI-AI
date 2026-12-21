@@ -4493,10 +4493,3 @@ main[data-workspace-has-frame] {
     grid-template-columns: repeat(28, minmax(0, 1fr));
   }
 }
-
-/* 2026-12-21 首页首屏提速:首屏之外的超长分屏只渲染视口附近,往下滚动时再逐屏布局/绘制。
-   auto 关键字会记住每屏实际高度,回滚时滚动条不跳动;页内查找与无障碍仍可访问。 */
-#home-scroll-container > section:not(:first-child) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 720px;
-}

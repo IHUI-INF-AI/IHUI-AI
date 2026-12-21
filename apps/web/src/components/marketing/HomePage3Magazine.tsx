@@ -55,6 +55,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
             alt={item.title}
             fill
             unoptimized
+            loading="eager"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             sizes="(min-width: 1024px) 60vw, 100vw"
           />
@@ -102,6 +103,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
             alt={item.title}
             fill
             unoptimized
+            loading="eager"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             sizes="(min-width: 1024px) 40vw, 100vw"
           />
@@ -145,6 +147,7 @@ function MiniCard({ item }: { item: NewsItem }) {
             alt={item.title}
             fill
             unoptimized
+            loading="eager"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             sizes="(min-width: 1024px) 25vw, 50vw"
           />

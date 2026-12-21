@@ -41,6 +41,18 @@ def test_maybe_keepalive_does_nothing_when_platform_says_ready(tmp_path, monkeyp
     assert called == []
 
 
+def test_maybe_keepalive_aligns_stale_config_version_even_when_ready(tmp_path, monkeypatch):
+    monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
+    helper = _load_helper()
+    monkeypatch.setattr(helper, 'ping_platform', lambda *_: {'keepaliveNeeded': False})
+    config = _config()
+    config['helperVersion'] = '1.1.0'
+    assert helper.maybe_keepalive(config) is False
+    assert config['helperVersion'] == helper.HELPER_VERSION
+    saved = helper._load_config()
+    assert saved['helperVersion'] == helper.HELPER_VERSION
+
+
 def test_maybe_keepalive_sends_heartbeat_and_persists_cooldown(tmp_path, monkeypatch):
     monkeypatch.setenv('IHUI_PERSONAL_HELPER_HOME', str(tmp_path))
     helper = _load_helper()
