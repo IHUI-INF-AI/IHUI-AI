@@ -32,6 +32,7 @@ describe('PreviewBanner 统一悬浮提示条', () => {
     expect(hostClass).toContain('justify-center')
     expect(hostClass).not.toContain('top-20')
     expect(String(FLOATING_BANNER_ANCHOR_STYLE.left)).toContain('--work-area-left')
+    expect(String(FLOATING_BANNER_ANCHOR_STYLE.left)).toContain('--topbar-tags-right')
 
     const cls = el?.getAttribute('class') ?? ''
     expect(cls).toContain('bg-card')

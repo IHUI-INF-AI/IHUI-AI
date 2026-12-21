@@ -17,10 +17,10 @@
  */
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common'
 import { Gauge, Loader2, RotateCcw } from 'lucide-react'
 
-import { Badge, Button, Input, Label, Loader2 as LoaderIcon, Switch } from '@ihui/ui-react'
+import { Badge, Button, Input, Label, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -243,6 +243,14 @@ export default function KeySchedulingPage() {
 
   const patchBusy = patchMut.isPending
 
+  // 2026-12-21 提示体系统一:写入中的右下角手写小卡片收口为全站 Sonner 加载提示,
+  // 与成功/失败提示同一位置、同一组件,不再单独维护第二套悬浮胶囊。
+  React.useEffect(() => {
+    if (!patchBusy) return
+    toast.loading('正在写入...', { id: 'key-scheduling-patch' })
+    return () => toast.dismiss('key-scheduling-patch')
+  }, [patchBusy])
+
   const setDraft = (id: string, patch: Partial<Draft>) => {
     setDrafts((prev) => ({
       ...prev,
@@ -314,13 +322,7 @@ export default function KeySchedulingPage() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
         </div>
       )}
-      {patchBusy && (
-        <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-2 text-label">
-          <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
-          正在写入...
-        </div>
-      )}
-    </AdminPageContainer>
+          </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

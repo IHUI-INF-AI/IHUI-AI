@@ -11,20 +11,21 @@ import { cn } from '@/lib/utils'
  * 全站统一悬浮提示条(2026-12-21 收口)。
  *
  * 与 ConnectivityBanner、RN FloatBox、小程序 NetworkBanner 同一张脸:
- * - 覆盖层固定在顶部工作区居中(距视口顶 6px,落在 36px 顶栏的空白中段,不压首页标签),
- *   不占文档流,出现/消失不推挤页面;横向左边界取 GlobalTopBar 实测的 `--work-area-left`,
- *   自动避让侧栏宽度、AI 面板展开与折叠;
+ * - 覆盖层固定在顶部、居中于顶栏已开标签右侧的空白区(距视口顶 6px),
+ *   不占文档流,出现/消失不推挤页面;横向左边界取 max(GlobalTopBar 实测的
+ *   `--topbar-tags-right`,工作区左界 `--work-area-left`),既避让侧栏/AI 面板,
+ *   也不遮住可点击的顶栏标签(窄视口下不再压到「首页」);
  * - 不透明 `bg-card` 实底 + 12px 圆角(`rounded-xl`) + `line-container` 细描边 + `elevation-lg` 投影;
  * - 语义差异只落在图标颜色,文字统一 `text-foreground`。
  *
  * 同类提示(连通性、草稿预览等)一律复用本组件,禁止再手写第二套通栏/胶囊样式。
  */
 export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
-  left: 'var(--work-area-left, var(--sidebar-width, 160px))',
+  left: 'max(var(--topbar-tags-right, 0px), var(--work-area-left, var(--sidebar-width, 160px)))',
 }
 
 export const FLOATING_BANNER_SURFACE_CLASS =
-  'animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg'
+  'animate-error-slide-down flex max-w-full items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg'
 
 export function FloatingBanner({
   className,

@@ -324,7 +324,28 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       // 2026-12-21:工作区真实左边界(已扣除 Sidebar 与 AISidePanel),供 FloatingBanner
       // 等覆盖层在工作区居中,避免按整视口居中时压到顶栏首页标签;随 ResizeObserver 实时更新。
       // 放在搜索按钮判空之前:搜索按钮懒挂载期间也要先有正确的悬浮条锚点。
-      document.documentElement.style.setProperty('--work-area-left', `${Math.round(innerRect.left)}px`)
+      const workAreaLeft = Math.round(innerRect.left)
+      document.documentElement.style.setProperty('--work-area-left', `${workAreaLeft}px`)
+      // 2026-12-21 补:顶栏已打开标签的右边缘(含 8px 间距)。悬浮提示条在窄视口/多标签时
+      // 若仍按工作区居中,会压在「首页」等标签上;FloatingBanner 以 max(本值, 工作区左界)
+      // 作为横向锚点,只在标签右侧的顶栏空白区居中,任何宽度都不遮住可点击标签。
+      const tagsRoot = inner.querySelector('[data-tagsview]')
+      let bannerLeft = workAreaLeft
+      if (tagsRoot instanceof HTMLElement) {
+        const scroller = tagsRoot.firstElementChild
+        const scrollerRect =
+          scroller instanceof HTMLElement ? scroller.getBoundingClientRect() : tagsRoot.getBoundingClientRect()
+        let tagRight = workAreaLeft
+        tagsRoot.querySelectorAll('a').forEach((node) => {
+          const r = node.getBoundingClientRect()
+          if (r.width <= 0) return
+          const visibleLeft = Math.max(r.left, scrollerRect.left)
+          const visibleRight = Math.min(r.right, scrollerRect.right)
+          if (visibleRight > visibleLeft) tagRight = Math.max(tagRight, visibleRight)
+        })
+        bannerLeft = Math.max(workAreaLeft, Math.round(tagRight) + 8)
+      }
+      document.documentElement.style.setProperty('--topbar-tags-right', `${bannerLeft}px`)
       const searchBtn = inner.querySelector('[data-topbar-search-btn]')
       if (!(searchBtn instanceof HTMLElement)) return
       const searchRect = searchBtn.getBoundingClientRect()
@@ -340,6 +361,18 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     const t2 = setTimeout(measure, 500)
     const ro = new ResizeObserver(measure)
     ro.observe(inner)
+    // 标签增删/切换不改变顶栏总宽,ResizeObserver 不会触发;监听顶栏子节点变化重算
+    // 标签右边界,保证悬浮提示条不会在新标签展开后压住它。rAF 去重避免高频 DOM 变动抖动。
+    let raf = 0
+    const scheduleMeasure = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        measure()
+      })
+    }
+    const mo = new MutationObserver(scheduleMeasure)
+    mo.observe(inner, { childList: true, subtree: true })
     // 2026-09-07 阈值 1024→768,2026-10-11 再下调 768→640(原因:Trae IDE 内置浏览器
     // ~718px 窄面板落在 768 断点内,桌面侧栏被 CSS 整条隐藏、只剩顶栏汉堡):mobileMenu
     // 汉堡按钮 min-[640px]:hidden,测量重算触发点需与按钮可见性切换点一致(<640px 才有 46px 偏移)
@@ -349,6 +382,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       clearTimeout(t1)
       clearTimeout(t2)
       ro.disconnect()
+      mo.disconnect()
+      if (raf) cancelAnimationFrame(raf)
       mql.removeEventListener('change', measure)
     }
   }, [])

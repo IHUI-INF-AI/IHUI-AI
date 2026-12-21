@@ -113,6 +113,7 @@ describe('票85④ / ConnectivityBanner 四档', () => {
     expect(hostClass).toContain('justify-center')
     expect(hostClass).not.toContain('top-20')
     expect(FLOATING_BANNER_ANCHOR_STYLE.left).toContain('--work-area-left')
+    expect(FLOATING_BANNER_ANCHOR_STYLE.left).toContain('--topbar-tags-right')
   })
 
   it('面是不透明卡片底:bg-card + 12px 圆角 + 细描边 + 同档投影(2026-12-14 纯色化)', () => {
