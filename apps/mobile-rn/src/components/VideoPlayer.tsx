@@ -29,7 +29,7 @@ import { StyleSheet, Text, View, type LayoutChangeEvent, type View as ViewType }
 import Video, { type VideoRef, type OnProgressData, type OnLoadData } from 'react-native-video'
 import { useI18n } from '../i18n'
 import type { VideoPlayerMinimalProps } from '@ihui/types'
-import { rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnCssLight, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import {
   VP_CONTROL_BUTTON_HIT_SLOP_PX,
   VP_CONTROL_GAP_PX,
@@ -346,7 +346,7 @@ export function VideoPlayer({
             value={Math.round(progressRatio * 100)}
             height={VP_TRACK_HEIGHT_PX}
             radius={rnRadius.lg}
-            trackColor="rgba(255,255,255,0.2)"
+            trackColor={rnCssLight.white20}
             fillColor={tokens.success.deepText}
           />
         </Tappable>

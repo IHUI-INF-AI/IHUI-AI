@@ -30,6 +30,7 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
+  rnCssLight,
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
@@ -52,10 +53,10 @@ const CARD_WIDTH_RATIO = '88%'
 const CARD_PADDING_HORIZONTAL = rnSpacing.xl
 const CARD_PADDING_VERTICAL = rnSpacing.lg
 const SHIELD_SIZE = 44
-const SHIELD_BG = 'rgba(0,0,0,0.08)'
+const SHIELD_BG = rnCssLight.black8
 const TITLE_FONT_SIZE = rnType.titleLg.size
 const SUBTITLE_FONT_SIZE = rnType.label.size
-const SAFE_BAR_BG = 'rgba(0,0,0,0.04)'
+const SAFE_BAR_BG = rnCssLight.black4
 const SAFE_BAR_FONT_SIZE = rnType.caption.size
 const PARAGRAPH_FONT_SIZE = rnType.bodySm.size
 const PARAGRAPH_LINE_HEIGHT = 20

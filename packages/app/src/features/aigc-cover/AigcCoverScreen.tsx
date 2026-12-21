@@ -168,7 +168,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       bottom: 8,
       left: 8,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: rnCssLight.scrim,
     },
     previewBadgeText: {
       ...badgeTextStyle,
