@@ -244,6 +244,18 @@ describe('Magpie 远端只读服务纯构造', () => {
     expect(line.model).toBeNull()
     expect(line.accounts).toEqual(cards)
     expect(line.text).toBe('claude acct 5h 12% 7d 33% | relay k1 余额 4.2')
+
+    const withModel = buildMagpieStatusline(cards, {
+      model: { display_name: 'Claude Opus 5', id: 'claude-opus-5' },
+    })
+    expect(withModel.model).toBe('Claude Opus 5')
+    expect(withModel.text).toBe(line.text)
+    expect(buildMagpieStatusline(cards, { model: 'gpt-6-luna' }).model).toBe('gpt-6-luna')
+    expect(buildMagpieStatusline(cards, { session: { model: 'codex-5' } }).model).toBe('codex-5')
+    expect(buildMagpieStatusline(cards, { model: { id: 'sonnet-6' } }).model).toBe('sonnet-6')
+    expect(buildMagpieStatusline(cards, { model: { display_name: '  ' } }).model).toBeNull()
+    expect(buildMagpieStatusline(cards, { model: 42 }).model).toBeNull()
+    expect(buildMagpieStatusline(cards, { model: { name: '' } }).model).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

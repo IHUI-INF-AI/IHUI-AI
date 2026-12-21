@@ -238,7 +238,11 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
           }
         }
       }
-      const payload = await getMagpieStatuslineForCaller(caller, { only })
+      const opts: { only: string[]; model?: unknown; session?: unknown } = { only }
+      const model = body.model ?? q.model
+      if (model !== undefined) opts.model = model
+      if (body.session !== undefined) opts.session = body.session
+      const payload = await getMagpieStatuslineForCaller(caller, opts)
       const format = queryText(q.format ?? body.format, 20).toLowerCase()
       if (format === 'json') return reply.send(payload)
       return reply.type('text/plain; charset=utf-8').send(`${payload.text}\n`)

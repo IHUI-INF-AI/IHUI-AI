@@ -331,6 +331,23 @@ describe('Magpie 远端只读接口 HTTP', () => {
       only: ['claude', 'codex'],
     })
 
+    const withModel = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/statusline?format=json',
+      headers: { authorization: 'Bearer test' },
+      payload: {
+        only: 'claude',
+        model: { display_name: 'Claude Opus 5' },
+        session: { model: 'claude-opus-5' },
+      },
+    })
+    expect(withModel.statusCode).toBe(200)
+    expect(mocks.statusline).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'key-1' }), {
+      only: ['claude'],
+      model: { display_name: 'Claude Opus 5' },
+      session: { model: 'claude-opus-5' },
+    })
+
     const anon = await api.inject({ method: 'GET', url: '/v1/magpie/statusline' })
     expect(anon.statusCode).toBe(401)
   })

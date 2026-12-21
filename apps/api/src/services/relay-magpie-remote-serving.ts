@@ -436,12 +436,36 @@ function cardAccountLabel(card: JsonRecord): string {
   return name || String(card.id ?? '')
 }
 
+/**
+ * 从状态栏调用方（Claude Code / Codex CLI 传入的会话 JSON）解析当前模型名。
+ * 依次认 model 字符串、model.display_name/name/id、model_id/modelId 与 session.model。
+ */
+export function resolveStatuslineModel(input: unknown): string | null {
+  const root = asRecord(input)
+  const candidates: unknown[] = [root.model, root.model_id, root.modelId]
+  const session = asRecord(root.session)
+  candidates.push(session.model, session.model_id, session.modelId)
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim()
+    const rec = asRecord(candidate)
+    for (const key of ['display_name', 'displayName', 'name', 'id', 'model']) {
+      const value = rec[key]
+      if (typeof value === 'string' && value.trim()) return value.trim()
+    }
+  }
+  return null
+}
+
 /** 纯构造：`/v1/magpie/statusline` 的文本与结构化结果。 */
-export function buildMagpieStatusline(cards: JsonRecord[]): {
+export function buildMagpieStatusline(
+  cards: JsonRecord[],
+  input?: { model?: unknown; session?: unknown } | null,
+): {
   text: string
-  model: null
+  model: string | null
   accounts: JsonRecord[]
 } {
+  const model = resolveStatuslineModel(input ?? null)
   const parts: string[] = []
   for (const card of cards) {
     const provider = String(card.provider ?? '').trim()
@@ -462,13 +486,13 @@ export function buildMagpieStatusline(cards: JsonRecord[]): {
       parts.push(`${provider} ${account} ${note.trim()}`)
     }
   }
-  return { text: parts.join(' | '), model: null, accounts: cards }
+  return { text: parts.join(' | '), model, accounts: cards }
 }
 
 export async function getMagpieStatuslineForCaller(
   caller: MagpieGatewayCaller,
-  opts: { only?: string[] } = {},
-): Promise<{ text: string; model: null; accounts: JsonRecord[] }> {
+  opts: { only?: string[]; model?: unknown; session?: unknown } = {},
+): Promise<{ text: string; model: string | null; accounts: JsonRecord[] }> {
   const cards = await listMagpieQuotasForCaller(caller, 'cards')
   const only = new Set(
     (opts.only ?? []).map((s) => s.trim().toLowerCase()).filter((s) => s.length > 0),
@@ -483,7 +507,7 @@ export async function getMagpieStatuslineForCaller(
           ),
         )
       : cards
-  return buildMagpieStatusline(filtered)
+  return buildMagpieStatusline(filtered, { model: opts.model, session: opts.session })
 }
 
 export function quotaRefreshDecision(

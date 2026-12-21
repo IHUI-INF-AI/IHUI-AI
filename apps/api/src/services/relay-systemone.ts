@@ -475,7 +475,224 @@ export function adaptSystemOneBodyForUrl(
   return body
 }
 
-/** 调用上游 System One / Decisions 接口，返回解析后的 JSON（响应上限 4MB）。 */
+function systemOneRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function systemOneString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function systemOneContentText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === 'string') return part
+        const rec = systemOneRecord(part)
+        if (!rec) return ''
+        return (
+          systemOneString(rec.text) ||
+          systemOneString(rec.content) ||
+          systemOneContentText(rec.parts)
+        )
+      })
+      .join('')
+  }
+  const rec = systemOneRecord(content)
+  if (rec) {
+    return (
+      systemOneString(rec.text) || systemOneString(rec.content) || systemOneContentText(rec.parts)
+    )
+  }
+  return ''
+}
+
+/**
+ * 从各厂商非标准响应中抽取文本：OpenAI Chat（choices[].message/delta）、
+ * OpenAI Responses（output_text / output[].content）、Gemini（candidates[].content.parts）、
+ * Anthropic（content[].text / delta.text）与通用 text/result/response 字段。
+ */
+export function extractSystemOneText(raw: unknown): string {
+  const root = systemOneRecord(raw)
+  if (!root) return typeof raw === 'string' ? raw : ''
+  if (Array.isArray(root.answers)) return ''
+  const direct = systemOneString(root.output_text) || systemOneString(root.text)
+  if (direct) return direct
+  if (Array.isArray(root.choices) && root.choices.length > 0) {
+    const choice = systemOneRecord(root.choices[0])
+    if (choice) {
+      const message = systemOneRecord(choice.message) ?? systemOneRecord(choice.delta)
+      const text = message
+        ? systemOneContentText(message.content) ||
+          systemOneString(message.text) ||
+          systemOneString(message.reasoning_content)
+        : systemOneContentText(choice.text)
+      if (text) return text
+    }
+  }
+  if (Array.isArray(root.candidates) && root.candidates.length > 0) {
+    const candidate = systemOneRecord(root.candidates[0])
+    const content = candidate ? systemOneRecord(candidate.content) : null
+    const parts = content && Array.isArray(content.parts) ? content.parts : []
+    const text = parts
+      .map((part) => systemOneString(systemOneRecord(part)?.text))
+      .filter(Boolean)
+      .join('')
+    if (text) return text
+  }
+  if (Array.isArray(root.output) && root.output.length > 0) {
+    const text = root.output
+      .map((item) => {
+        const rec = systemOneRecord(item)
+        return rec ? systemOneContentText(rec.content) || systemOneString(rec.text) : ''
+      })
+      .filter(Boolean)
+      .join('')
+    if (text) return text
+  }
+  if (Array.isArray(root.content)) {
+    const text = systemOneContentText(root.content)
+    if (text) return text
+  }
+  const delta = systemOneRecord(root.delta)
+  if (delta) {
+    const text = systemOneString(delta.text) || systemOneContentText(delta.content)
+    if (text) return text
+  }
+  return (
+    systemOneString(root.result) || systemOneString(root.response) || systemOneString(root.answer)
+  )
+}
+
+/** 把各厂商 usage 字段归一成 `{input_tokens, output_tokens, total_tokens}`。 */
+export function normalizeSystemOneUsage(raw: unknown): Record<string, number> | undefined {
+  const root = systemOneRecord(raw)
+  const usage = root ? (systemOneRecord(root.usage) ?? root) : null
+  if (!usage) return undefined
+  const pick = (...keys: string[]): number | undefined => {
+    for (const key of keys) {
+      const value = usage[key]
+      if (typeof value === 'number' && Number.isFinite(value)) return value
+    }
+    return undefined
+  }
+  const input = pick('prompt_tokens', 'input_tokens')
+  const output = pick('completion_tokens', 'output_tokens')
+  const total = pick('total_tokens')
+  if (input === undefined && output === undefined && total === undefined) return undefined
+  const out: Record<string, number> = {}
+  if (input !== undefined) out.input_tokens = input
+  if (output !== undefined) out.output_tokens = output
+  if (total !== undefined) out.total_tokens = total
+  return out
+}
+
+function parseJsonLoose(text: string): unknown {
+  const trimmed = text.trim()
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
+  const candidate = fenced ? fenced[1].trim() : trimmed
+  if (!candidate.startsWith('{') && !candidate.startsWith('[')) return undefined
+  try {
+    return JSON.parse(candidate)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 把厂商响应归一成 System One 可消费结构：已有 answers/decisions 的原样返回；
+ * 文本响应若包裹了 JSON 决策对象则合并 usage 后返回；其余包装为 `{ answers: { answer } }`。
+ * 图片/音频等附加字段原样保留（`images` / `audio` / `audio_base64` 等），不丢厂商媒体结果。
+ */
+export function normalizeSystemOneResponse(raw: unknown): unknown {
+  const root = systemOneRecord(raw)
+  if (!root) return raw
+  if (Array.isArray(root.answers) || Array.isArray(root.decisions)) return raw
+  if (root.answers && typeof root.answers === 'object') return raw
+  const text = extractSystemOneText(raw).trim()
+  const usage = normalizeSystemOneUsage(root)
+  if (text) {
+    const parsed = systemOneRecord(parseJsonLoose(text))
+    if (
+      parsed &&
+      ('answers' in parsed ||
+        'decisions' in parsed ||
+        'score' in parsed ||
+        'probability' in parsed ||
+        'choice' in parsed ||
+        'label' in parsed)
+    ) {
+      return usage && !parsed.usage ? { ...parsed, usage } : parsed
+    }
+  }
+  const hasMedia = ['images', 'audio', 'audio_base64', 'b64_json'].some((key) => key in root)
+  if (!text && !hasMedia) return raw
+  const result: Record<string, unknown> = { answers: { answer: text }, text }
+  if (usage) result.usage = usage
+  if (hasMedia) {
+    for (const key of ['images', 'audio', 'audio_base64', 'b64_json']) {
+      if (key in root) result[key] = root[key]
+    }
+  }
+  return result
+}
+
+/** 汇总 System One 上游 SSE 流：拼接增量文本、记录 usage，遇到完整 answers/decisions 帧优先采用。 */
+export function collectSystemOneSse(text: string): unknown {
+  let accumulated = ''
+  let lastStructured: Record<string, unknown> | null = null
+  let usage: unknown
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) continue
+    const data = trimmed.slice(5).trim()
+    if (!data || data === '[DONE]') continue
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(data)
+    } catch {
+      continue
+    }
+    const rec = systemOneRecord(parsed)
+    if (!rec) continue
+    if (rec.usage) usage = rec.usage
+    if (rec.answers || rec.decisions) {
+      lastStructured = rec
+      continue
+    }
+    const delta = extractSystemOneText(rec)
+    if (delta) accumulated += delta
+  }
+  if (lastStructured) {
+    return usage && !lastStructured.usage ? { ...lastStructured, usage } : lastStructured
+  }
+  if (!accumulated) {
+    throw new SystemOneError('System One 上游返回了空的流式响应', 502, 'systemone_invalid_response')
+  }
+  const parsedObject = systemOneRecord(parseJsonLoose(accumulated))
+  if (
+    parsedObject &&
+    ('answers' in parsedObject ||
+      'decisions' in parsedObject ||
+      'score' in parsedObject ||
+      'probability' in parsedObject ||
+      'choice' in parsedObject ||
+      'label' in parsedObject)
+  ) {
+    return usage && !parsedObject.usage ? { ...parsedObject, usage } : parsedObject
+  }
+  const result: Record<string, unknown> = {
+    answers: { answer: accumulated },
+    text: accumulated,
+  }
+  if (usage) result.usage = usage
+  return result
+}
+
+/** 调用上游 System One / Decisions 接口，返回解析后的 JSON（响应上限 4MB；SSE 自动汇总）。 */
 export async function callSystemOne(options: SystemOneCallOptions): Promise<unknown> {
   const { url, apiKey } = options
   const body = adaptSystemOneBodyForUrl(url, options.body)
@@ -512,8 +729,12 @@ export async function callSystemOne(options: SystemOneCallOptions): Promise<unkn
       'systemone_upstream_failed',
     )
   }
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase()
+  if (contentType.includes('text/event-stream') || /^\s*(?:data|event):/m.test(text)) {
+    return collectSystemOneSse(text)
+  }
   try {
-    return JSON.parse(text)
+    return normalizeSystemOneResponse(JSON.parse(text))
   } catch {
     throw new SystemOneError('System One 上游返回了非法 JSON', 502, 'systemone_invalid_response')
   }

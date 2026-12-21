@@ -10,7 +10,11 @@ import {
   buildSystemOnePayload,
   callOpenAIDecisions,
   callSystemOne,
+  collectSystemOneSse,
   convertSystemOneToDecisions,
+  extractSystemOneText,
+  normalizeSystemOneResponse,
+  normalizeSystemOneUsage,
   resolveOpenAIDecisionsUrl,
   resolveSystemOneUrl,
   systemOneHeaders,
@@ -269,6 +273,167 @@ describe('System One 服务', () => {
       }).state,
     ).toBe('text')
     expect(adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', body)).toBe(body)
+  })
+
+  it('厂商响应抽取：OpenAI Chat/Responses、Gemini、Anthropic 与通用字段', () => {
+    expect(extractSystemOneText({ choices: [{ message: { content: 'chat-text' } }] })).toBe(
+      'chat-text',
+    )
+    expect(
+      extractSystemOneText({
+        choices: [{ delta: { content: [{ type: 'text', text: 'part-a' }, { text: 'part-b' }] } }],
+      }),
+    ).toBe('part-apart-b')
+    expect(
+      extractSystemOneText({
+        candidates: [{ content: { parts: [{ text: 'gem-' }, { text: 'ini' }] } }],
+      }),
+    ).toBe('gem-ini')
+    expect(
+      extractSystemOneText({
+        output: [{ content: [{ type: 'output_text', text: 'resp-' }] }, { text: 'text' }],
+      }),
+    ).toBe('resp-text')
+    expect(extractSystemOneText({ output_text: 'direct' })).toBe('direct')
+    expect(extractSystemOneText({ content: [{ type: 'text', text: 'anth' }] })).toBe('anth')
+    expect(extractSystemOneText({ delta: { text: 'delta-text' } })).toBe('delta-text')
+    expect(extractSystemOneText({ result: 'legacy' })).toBe('legacy')
+    expect(extractSystemOneText({ answer: 'plain' })).toBe('plain')
+    expect(extractSystemOneText({ answers: [{ name: 'q', choice: 'a' }] })).toBe('')
+    expect(extractSystemOneText('raw-string')).toBe('raw-string')
+    expect(normalizeSystemOneUsage({ usage: { prompt_tokens: 3, completion_tokens: 4 } })).toEqual({
+      input_tokens: 3,
+      output_tokens: 4,
+    })
+    expect(
+      normalizeSystemOneUsage({ usage: { input_tokens: 5, output_tokens: 6, total_tokens: 11 } }),
+    ).toEqual({ input_tokens: 5, output_tokens: 6, total_tokens: 11 })
+    expect(normalizeSystemOneUsage({ usage: { foo: 1 } })).toBeUndefined()
+    expect(normalizeSystemOneUsage(null)).toBeUndefined()
+  })
+
+  it('厂商响应归一：标准结构透传、JSON 文本合并 usage、媒体字段保留、无文本原样返回', () => {
+    const standard = { answers: [{ name: 'a', choice: 'x' }], usage: { input_tokens: 1 } }
+    expect(normalizeSystemOneResponse(standard)).toBe(standard)
+    expect(normalizeSystemOneResponse({ decisions: [] })).toEqual({ decisions: [] })
+    expect(normalizeSystemOneResponse({ answers: { a: 'b' } })).toEqual({ answers: { a: 'b' } })
+
+    expect(
+      normalizeSystemOneResponse({
+        choices: [{ message: { content: '{"answers":[{"name":"ok","probability":0.8}]}' } }],
+        usage: { prompt_tokens: 7, completion_tokens: 2 },
+      }),
+    ).toEqual({
+      answers: [{ name: 'ok', probability: 0.8 }],
+      usage: { input_tokens: 7, output_tokens: 2 },
+    })
+
+    expect(
+      normalizeSystemOneResponse({
+        candidates: [{ content: { parts: [{ text: '```json\n{"score": 0.4}\n```' }] } }],
+      }),
+    ).toEqual({ score: 0.4 })
+
+    expect(
+      normalizeSystemOneResponse({
+        choices: [{ message: { content: '普通文本回答' } }],
+        usage: { prompt_tokens: 1, completion_tokens: 2 },
+      }),
+    ).toEqual({
+      answers: { answer: '普通文本回答' },
+      text: '普通文本回答',
+      usage: { input_tokens: 1, output_tokens: 2 },
+    })
+
+    expect(
+      normalizeSystemOneResponse({
+        result: '',
+        images: ['https://img.example/a.png'],
+        audio_base64: 'AAA',
+      }),
+    ).toEqual({
+      answers: { answer: '' },
+      text: '',
+      images: ['https://img.example/a.png'],
+      audio_base64: 'AAA',
+    })
+
+    expect(normalizeSystemOneResponse({ unknown: true })).toEqual({ unknown: true })
+  })
+
+  it('SSE 汇总：增量拼接与 usage，结构化帧优先，空流显式报错', () => {
+    expect(
+      collectSystemOneSse(
+        [
+          'data: {"choices":[{"delta":{"content":"你"}}]}',
+          'data: {"choices":[{"delta":{"content":"好"}}],"usage":{"prompt_tokens":2,"completion_tokens":1}}',
+          'data: [DONE]',
+        ].join('\n'),
+      ),
+    ).toEqual({
+      answers: { answer: '你好' },
+      text: '你好',
+      usage: { prompt_tokens: 2, completion_tokens: 1 },
+    })
+
+    expect(
+      collectSystemOneSse(
+        [
+          'event: message',
+          'data: {"candidates":[{"content":{"parts":[{"text":"A"}]}}]}',
+          'data: not-json',
+          'data: {"candidates":[{"content":{"parts":[{"text":"B"}]}}]}',
+        ].join('\n'),
+      ),
+    ).toEqual({ answers: { answer: 'AB' }, text: 'AB' })
+
+    expect(
+      collectSystemOneSse(
+        'data: {"answers":[{"name":"q","choice":"yes"}],"usage":{"prompt_tokens":1}}\n',
+      ),
+    ).toEqual({ answers: [{ name: 'q', choice: 'yes' }], usage: { prompt_tokens: 1 } })
+    expect(() => collectSystemOneSse('data: [DONE]\n')).toThrow(SystemOneError)
+  })
+
+  it('callSystemOne：SSE 上游自动汇总，OpenAI Chat JSON 自动归一', async () => {
+    const sseFetch = vi.fn(
+      async () =>
+        new Response(
+          'data: {"choices":[{"delta":{"content":"{\\"answers\\":{\\"x\\":1}}"}}]}\n\ndata: [DONE]\n',
+          { status: 200, headers: { 'content-type': 'text/event-stream' } },
+        ),
+    )
+    await expect(
+      callSystemOne({
+        url: 'https://api.example/v1/systemone',
+        apiKey: 'sk-test',
+        body: { model: 'm', questions: [], stream: true },
+        fetcher: sseFetch as never,
+      }),
+    ).resolves.toEqual({ answers: { x: 1 } })
+
+    const chatFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '归一文本' } }],
+            usage: { prompt_tokens: 2, completion_tokens: 3 },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    await expect(
+      callSystemOne({
+        url: 'https://api.example/v1/systemone',
+        apiKey: 'sk-test',
+        body: { model: 'm' },
+        fetcher: chatFetch as never,
+      }),
+    ).resolves.toEqual({
+      answers: { answer: '归一文本' },
+      text: '归一文本',
+      usage: { input_tokens: 2, output_tokens: 3 },
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
