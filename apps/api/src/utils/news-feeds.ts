@@ -8,7 +8,7 @@
  * 纯函数层：只负责把调用方归一好的订阅文档渲染成三种格式与生成订阅目录，
  * 不直接访问数据库；路由层（routes/news-feeds.ts）负责查库与条件缓存。
  */
-import { escapeXml as escapeXmlShared } from '@ihui/shared/utils/xml-escape'
+import { escapeXmlText as escapeXml } from '@ihui/shared/utils/xml-escape'
 import { NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 
 export type NewsFeedStream = 'selected' | 'all' | 'full' | 'daily' | 'weekly' | 'monthly'
@@ -219,9 +219,7 @@ function entryTags(entry: NewsFeedEntry): string[] {
   return tags
 }
 
-export function escapeXml(value: string): string {
-  return escapeXmlShared(value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''))
-}
+export { escapeXml }
 
 /** 把文章正文（可能为 HTML 或 Markdown）转成适合订阅输出的纯文本。 */
 export function toFeedPlainText(value: string | null | undefined): string {

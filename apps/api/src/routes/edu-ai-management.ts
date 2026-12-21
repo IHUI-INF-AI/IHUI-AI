@@ -1973,7 +1973,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const header = ['学生ID', '日期', '状态', '签到时间', '签退时间', '签到方式', '备注']
-    const lines = [header.map(toCsvCell).join(',')]
+    const lines = [header.map((cell) => toCsvCell(cell)).join(',')]
     for (const r of rows) {
       // 时间列写 ISO 8601(UTC):导出是数据交换格式而非 UI 展示档,
       // 用 Intl 反而把"读的人的时区"钉进文件里,跨机对账会二次错位。
@@ -1987,7 +1987,7 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
           r.checkInMethod,
           r.remark ?? '',
         ]
-          .map(toCsvCell)
+          .map((cell) => toCsvCell(cell))
           .join(','),
       )
     }

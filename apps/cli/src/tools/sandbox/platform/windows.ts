@@ -14,6 +14,7 @@
  *   - denyPaths 在策略层(evaluateCommand)强制拒绝,OS 层不做 ACL 改写
  */
 
+import { sleep as delay } from '@ihui/shared/utils/async'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -40,10 +41,6 @@ const TASKKILL_WAIT_MS = 5_000
 const CHILD_EXIT_GRACE_MS = 3_000
 
 /** 定时等待(有限等待/重试共用,不抛不取消) */
-function delay(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms))
-}
-
 /**
  * Windows 整树终止(F-019):派生独立 taskkill 进程按 pid 打整棵树,等它真的退出再返回。
  *

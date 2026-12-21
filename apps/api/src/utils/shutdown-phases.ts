@@ -23,6 +23,7 @@
  * 5. 结束时经既有 logger 打**一行**结构化摘要(相位/结果/耗时),不新建 metrics 体系。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { logger } from './logger.js'
 
 export type PhaseStatus = 'ok' | 'failed' | 'timedOut' | 'notRun'
@@ -77,10 +78,6 @@ export function defaultShutdownBudgetMs(phases: readonly ShutdownPhase[]): numbe
     if (p.timeoutMs > max) max = p.timeoutMs
   }
   return sum + max
-}
-
-function errorMessage(e: unknown): string {
-  return e instanceof Error && e.message ? e.message : String(e)
 }
 
 /**

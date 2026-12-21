@@ -10,7 +10,7 @@
  * ZIP 采用 store(不压缩),避免引入 zip 依赖;DOCX 体积小,足够用。
  */
 
-import { escapeXml as escapeXmlChars } from './xml-escape.js'
+import { escapeXmlText } from './xml-escape.js'
 import { Buffer } from 'node:buffer'
 
 export interface DocxSection {
@@ -134,10 +134,6 @@ function xmlText(value: string): string {
   return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
 }
 
-function escapeXml(value: string): string {
-  return escapeXmlChars(xmlText(value))
-}
-
 function normalizeColor(value: string | undefined, fallback: string): string {
   const normalized = (value ?? '').replace(/^#/, '').toUpperCase()
   return /^[0-9A-F]{6}$/.test(normalized) ? normalized : fallback
@@ -155,7 +151,7 @@ function run(text: string, options: RunOptions = {}): string {
   return (
     `<w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/>` +
     `${options.bold ? '<w:b/>' : ''}${color}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr>` +
-    `<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`
+    `<w:t xml:space="preserve">${escapeXmlText(text)}</w:t></w:r>`
   )
 }
 
@@ -258,7 +254,7 @@ function coreXml(options: BuildDocxOptions, generatedAt: Date): string {
     '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"' +
     ' xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"' +
     ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-    `<dc:title>${escapeXml(options.title)}</dc:title>` +
+    `<dc:title>${escapeXmlText(options.title)}</dc:title>` +
     '<dc:creator>IHUI AI</dc:creator><cp:lastModifiedBy>IHUI AI</cp:lastModifiedBy>' +
     `<dcterms:created xsi:type="dcterms:W3CDTF">${timestamp}</dcterms:created>` +
     `<dcterms:modified xsi:type="dcterms:W3CDTF">${timestamp}</dcterms:modified>` +
