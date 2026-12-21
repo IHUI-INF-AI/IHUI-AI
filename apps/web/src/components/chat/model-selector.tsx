@@ -607,16 +607,16 @@ export function ModelSelector({
     const health = healthByVendor[platformGroup.vendor]
     return (
       <React.Fragment key={platformGroup.label}>
-        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-body font-semibold text-foreground">
+        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-title font-semibold text-foreground">
           <BrandIconDeferred
             vendor={platformGroup.vendor}
-            size={16}
+            size={18}
             className="shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 truncate">
             {resolveVendorDisplayName(platformGroup.vendor, t)}
           </span>
-          <span className="shrink-0 text-label font-normal tabular-nums text-muted-foreground">
+          <span className="shrink-0 text-body font-normal tabular-nums text-muted-foreground">
             · {platformGroup.items.length}
           </span>
           {health && <ProviderHealthDot health={health} count={platformGroup.items.length} />}
@@ -639,14 +639,14 @@ export function ModelSelector({
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
             '',
-            'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
+            'inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium transition-colors',
             'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
           <BrandIconDeferred
             vendor={resolvedMeta?.vendor ?? currentIconVendor}
             iconUrl={resolvedMeta?.iconUrl ?? current?.iconUrl}
-            size={16}
+            size={18}
             className="shrink-0 text-muted-foreground"
           />
           {loading ? (
@@ -686,13 +686,13 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[min(84vh,640px)] w-[380px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[min(86vh,680px)] w-[400px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
           {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
           {activePromotions.length > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-label text-orange-600 dark:text-orange-400">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
               <span className="min-w-0 truncate font-medium">
                 {singlePromotion
                   ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
@@ -758,7 +758,7 @@ export function ModelSelector({
                       else onChange(AUTO_OPTION.value, 'platform', item.value)
                     }}
                     className={cn(
-                      'flex-1 rounded-md px-2 py-1.5 text-body font-medium transition-colors',
+                      'flex-1 rounded-md px-2 py-1.5 text-title font-medium transition-colors',
                       active
                         ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -770,7 +770,7 @@ export function ModelSelector({
                 )
               })}
             </div>
-            <p className="mt-1.5 px-2.5 text-label leading-snug text-muted-foreground">
+            <p className="mt-1.5 px-2.5 text-body leading-snug text-muted-foreground">
               {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
             </p>
           </div>
@@ -786,13 +786,13 @@ export function ModelSelector({
             <DropdownMenu.Item
               onSelect={() => router.push('/settings/llm')}
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
                 'focus:bg-accent focus:text-accent-foreground',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
               )}
             >
               <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <Settings className="h-3.5 w-3.5" />
+                <Settings className="h-4 w-4" />
               </div>
               <span className="flex-1 truncate font-medium">{t('manageModels')}</span>
             </DropdownMenu.Item>
@@ -805,7 +805,7 @@ export function ModelSelector({
               disabled={poolScope === 'personal'}
               title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
                 'focus:bg-accent focus:text-accent-foreground',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
                 poolScope === 'personal' && 'cursor-not-allowed opacity-40',
@@ -817,7 +817,7 @@ export function ModelSelector({
                   value === AUTO_OPTION.value ? 'opacity-100' : 'opacity-0',
                 )}
               />
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
             </DropdownMenu.Item>
           </DropdownMenu.Group>
@@ -845,19 +845,19 @@ export function ModelSelector({
                     toggleVendorCollapsed(label)
                   }}
                   className={cn(
-                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-2 text-title font-semibold outline-none',
+                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-1.5 text-subtitle font-semibold outline-none',
                     'text-foreground focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
                   <span className="min-w-0 shrink truncate">{groupName}</span>
                   {activeInGroup ? (
-                    <span className="min-w-0 flex-1 truncate text-label font-normal text-foreground/70">
+                    <span className="min-w-0 flex-1 truncate text-body font-normal text-foreground/70">
                       · {activeInGroup.label}
                     </span>
                   ) : (
                     <span aria-hidden className="flex-1" />
                   )}
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label font-normal tabular-nums text-muted-foreground">
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-body font-normal tabular-nums text-muted-foreground">
                     {items.length}
                   </span>
                   {collapsed ? (
@@ -892,20 +892,20 @@ export function ModelSelector({
                   setHistoryQuery('')
                 }}
                 className={cn(
-                  'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-2 text-body outline-none',
+                  'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
                   'focus:bg-accent focus:text-accent-foreground',
                   '[&>span]:translate-y-[var(--text-vcenter-offset)]',
                 )}
               >
                 <History className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="flex-1 truncate font-medium">{t('modelHistoryToggle')}</span>
-                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-label tabular-nums text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-body tabular-nums text-muted-foreground">
                   {archived.length}
                 </span>
                 {historyExpanded ? (
-                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
                 ) : (
-                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                 )}
               </DropdownMenu.Item>
 
@@ -939,7 +939,7 @@ export function ModelSelector({
                             toggleCapFilter(key)
                           }}
                           className={cn(
-                            'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-label font-medium outline-none',
+                            'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
                             'focus:bg-accent focus:text-accent-foreground',
                             on
                               ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
@@ -952,7 +952,7 @@ export function ModelSelector({
                     })}
                   </div>
                   {archivedGroups.length === 0 ? (
-                    <div className="px-2.5 py-3 text-center text-label text-muted-foreground">
+                    <div className="px-2.5 py-3 text-center text-body text-muted-foreground">
                       {t('modelHistoryEmpty')}
                     </div>
                   ) : (
@@ -961,7 +961,7 @@ export function ModelSelector({
                         <DropdownMenu.Label
                           className={cn(
                             'flex items-center gap-1.5 bg-card px-2.5 py-1.5',
-                            'text-body font-semibold text-muted-foreground',
+                            'text-title font-semibold text-muted-foreground',
                           )}
                         >
                           <span className="flex-1 truncate">

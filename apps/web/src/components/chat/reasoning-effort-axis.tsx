@@ -88,7 +88,7 @@ const LABEL_KEY = {
 
 /** 头行小动作的共用基座(与工具栏图标按钮同档 24×24,不做第三套尺寸)。 */
 const HEAD_ACTION_CLASS =
-  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground ' +
+  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground ' +
   'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none ' +
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-40'
 
@@ -153,12 +153,12 @@ export function ReasoningEffortAxis({
     >
       {/* 头行(用户附图样式):模型名 · 当前档位(品牌紫胶囊) · 折叠 · 刷新模型列表 */}
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-title font-semibold">
+        <span className="min-w-0 flex-1 truncate text-subtitle font-semibold">
           {modelName ?? t('reasoningEffortLabel')}
         </span>
         <span
           className={cn(
-            'shrink-0 rounded-md px-1.5 py-0.5 text-label font-semibold leading-none transition-colors',
+            'shrink-0 rounded-md px-2 py-1 text-body-sm font-semibold leading-none transition-colors',
             value
               ? 'bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300'
               : 'bg-muted text-muted-foreground',
@@ -177,10 +177,7 @@ export function ReasoningEffortAxis({
           className={HEAD_ACTION_CLASS}
         >
           <ChevronDown
-            className={cn(
-              'h-3.5 w-3.5 transition-transform duration-200',
-              expanded && 'rotate-180',
-            )}
+            className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
           />
         </button>
         {/* 本件是独立可挂的展示件(单测裸渲染、弹层内也自成一体):自带 Provider,
@@ -197,7 +194,7 @@ export function ReasoningEffortAxis({
                 data-testid="reasoning-effort-refresh-models"
                 className={HEAD_ACTION_CLASS}
               >
-                <RefreshCw className={cn('h-3.5 w-3.5', refreshingModels && 'animate-spin')} />
+                <RefreshCw className={cn('h-4 w-4', refreshingModels && 'animate-spin')} />
               </button>
             </Tooltip>
           </TooltipProvider>
@@ -296,7 +293,7 @@ export function ReasoningEffortAxis({
       {/* 回落可见:后端把选定档位钉回时,轴上必须显式写出来 —— 静默降档是本票点名的病 */}
       {notice?.fallback ? (
         <p
-          className="mt-1.5 text-label text-amber-600 dark:text-amber-400"
+          className="mt-1.5 text-body text-amber-600 dark:text-amber-400"
           data-testid="reasoning-effort-fallback"
           role="status"
         >
@@ -307,14 +304,14 @@ export function ReasoningEffortAxis({
         </p>
       ) : railDisabled ? (
         <p
-          className="mt-1.5 text-label text-muted-foreground"
+          className="mt-1.5 text-body text-muted-foreground"
           data-testid="reasoning-effort-unsupported"
         >
           {t('reasoningEffortUnsupported')}
         </p>
       ) : outsideLevels ? (
         <p
-          className="mt-1.5 text-label text-muted-foreground"
+          className="mt-1.5 text-body text-muted-foreground"
           data-testid="reasoning-effort-outside-levels"
         >
           {t('reasoningEffortFallback', {
