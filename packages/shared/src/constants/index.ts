@@ -40,6 +40,7 @@ export * from './points-multiplier-rules'
 export * from './vip-benefits'
 // 2026-12-13 营业执照法定信息单一真相源:Web 售卖页/营业执照页与 RN 共享屏同读,禁止端内再抄一份
 export * from './company-license'
+export * from './relay-web-login'
 // 2026-11-26 撤除 './aigc-metadata' 的再导出:该模块从未入库(树上与工作树都没有这个文件),
 // 只留了一行 `export * from`,@ihui/shared 的 tsc 直接 TS2307 卡死 ⇒ 部署环连续多轮 build-fail,
 // 线上停在旧构建。补该特性时须把 aigc-metadata.ts 与本行同枚提交,不许分家。

@@ -332,28 +332,11 @@ export async function handleMagpieLoginAction(
   }
 }
 
-export async function startMagpieSignIn(bodyRaw: Record<string, unknown>): Promise<never> {
-  const body = toJsonRecord(bodyRaw)
-  const agent = String(body.agent ?? '').trim()
-  if (!agent) throw new MagpieAdminError('缺少智能体 id', 400, 'agent_required')
-  throw new MagpieAdminError(
-    '当前平台未接入该智能体的浏览器 OAuth 登录流程，请使用账号池导入或 API Key',
-    400,
-    'signin_not_supported',
-  )
-}
-
-export async function getMagpieSignInStatus(id: string): Promise<never> {
-  throw new MagpieAdminError(`登录会话不存在：${id}`, 404, 'signin_not_found')
-}
-
-export function cancelMagpieSignIn(_id: string): void {
-  // 当前没有可取消的 OAuth 登录会话；与 Magpie 行为一致，返回 204。
-}
-
-export async function submitMagpieSignInCallback(
-  id: string,
-  _body: Record<string, unknown>,
-): Promise<never> {
-  throw new MagpieAdminError(`登录会话不存在：${id}`, 404, 'signin_not_found')
-}
+// 登录会话实现见 relay-magpie-signin.ts（2026-12-21 第 172 批：接入内置浏览器 + 号池）。
+export {
+  startMagpieSignIn,
+  getMagpieSignInStatus,
+  cancelMagpieSignIn,
+  submitMagpieSignInCallback,
+  listMagpieSignInSessions,
+} from './relay-magpie-signin.js'
