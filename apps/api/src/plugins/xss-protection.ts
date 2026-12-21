@@ -10,6 +10,7 @@ import type {
   FastifyReply,
 } from 'fastify'
 import fp from 'fastify-plugin'
+import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
 /**
  * XSS 防护插件。
@@ -20,23 +21,6 @@ import fp from 'fastify-plugin'
  * 设计为防御纵深：Fastify 默认对 JSON 响应已做正确转义，本插件额外处理
  * 被回显到 HTML 上下文（如富文本、邮件模板）的存储型 XSS 风险。
  */
-
-const HTML_ENTITIES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/&/g, '&amp;'],
-  [/</g, '&lt;'],
-  [/>/g, '&gt;'],
-  [/"/g, '&quot;'],
-  [/'/g, '&#x27;'],
-]
-
-/** 将字符串中的 HTML 特殊字符转为实体编码。 */
-function encodeHtmlEntities(input: string): string {
-  let out = input
-  for (const [re, entity] of HTML_ENTITIES) {
-    out = out.replace(re, entity)
-  }
-  return out
-}
 
 /** 危险模式：脚本标签 / 内联事件处理器 / 脚本协议 / data URI 脚本。 */
 const DANGEROUS_PATTERNS = [
@@ -63,7 +47,7 @@ function sanitizeString(input: string): string {
       out = out.replace(pattern, '')
     }
   }
-  return encodeHtmlEntities(out)
+  return escapeHtml(out)
 }
 
 /** 递归净化对象/数组中的字符串值，返回新对象（不改原对象）。 */

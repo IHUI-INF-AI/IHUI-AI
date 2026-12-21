@@ -74,6 +74,7 @@ import { isPrivateIPv6Literal as isPrivateIPv6 } from '../utils/ssrf-guard.js'
 
 import { fetch as undiciFetch } from 'undici'
 import { ssrfGuardedDispatcher } from '../utils/ssrf-guard.js'
+import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
 
 function isForbiddenHost(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
@@ -127,23 +128,13 @@ async function defaultResolveForbidden(hostname: string): Promise<boolean> {
 // 标题/描述提取(轻正则,只面向预览卡展示,不做全文解析)
 // ─────────────────────────────────────────────────────────────
 
-function decodeHtmlEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-}
-
 function collapseSpace(s: string): string {
   return s.replace(/\s+/g, ' ').trim()
 }
 
 function extractTitle(html: string): string | undefined {
   const m = /<title[^>]*>([\s\S]{0,300}?)<\/title>/i.exec(html)
-  const raw = m?.[1] ? collapseSpace(decodeHtmlEntities(m[1])) : ''
+  const raw = m?.[1] ? collapseSpace(decodeNewsHtmlEntities(m[1])) : ''
   return raw.length > 0 ? raw : undefined
 }
 
@@ -163,7 +154,7 @@ function extractMetaContent(
   ]
   for (const re of patterns) {
     const m = re.exec(html)
-    const raw = m?.[1] ? collapseSpace(decodeHtmlEntities(m[1])) : ''
+    const raw = m?.[1] ? collapseSpace(decodeNewsHtmlEntities(m[1])) : ''
     if (raw.length > 0) return raw
   }
   return undefined
