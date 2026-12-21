@@ -58,6 +58,38 @@ function Write-Log {
     }
 }
 
+function Start-WalGuard {
+    # 2026-12-21 补全:开机/每轮备份后拉起 WAL 守护常驻(单实例锁在守护脚本内),
+    # 保证重启后 pg_receivewal 与网盘 WAL 同步尽快恢复,不必等到下一班 03:00。
+    $guardScript = Join-Path $Root 'scripts\pg-wal-guard.mjs'
+    if (-not (Test-Path -LiteralPath $guardScript)) {
+        Write-Log "[WARN] WAL 守护脚本不在: $guardScript"
+        return
+    }
+    $node = $null
+    foreach ($cand in @(
+        (Join-Path $DevEnvRoot 'runtimes\node22-lts\node.exe'),
+        (Join-Path $DevEnvRoot 'runtimes\node\node.exe')
+    )) {
+        if (Test-Path -LiteralPath $cand) { $node = $cand; break }
+    }
+    if (-not $node) {
+        $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
+        if ($cmd -and $cmd.Source) { $node = $cmd.Source }
+    }
+    if (-not $node) {
+        Write-Log "[WARN] WAL 守护未启动:找不到 node.exe"
+        return
+    }
+    try {
+        # 已有守护在跑时,新进程拿不到单实例锁会自行退出,不会双开。
+        $null = Start-Process -FilePath $node -ArgumentList @($guardScript) -WindowStyle Hidden -ErrorAction Stop
+        Write-Log "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] WAL 守护已拉起(或已有实例在跑)"
+    } catch {
+        Write-Log "[ERROR] WAL 守护拉起失败: $($_.Exception.Message)"
+    }
+}
+
 function Test-WalArchiveCleanupAllowed {
     param([bool]$RoundSucceeded)
     # 本轮备份成功才允许删过期 WAL。失败仍按 7 天 cutoff 删,会拆掉 PITR 所需的归档链。
@@ -111,8 +143,10 @@ function Run-Backup {
     }
 }
 
+Start-WalGuard
 Write-Log "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] 备份调度器启动,先执行一次备份"
 Run-Backup
+Start-WalGuard
 
 while ($true) {
     $now = Get-Date
@@ -136,5 +170,6 @@ while ($true) {
     Write-Log "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] 下次备份: $($next.ToString('yyyy-MM-dd HH:mm:ss'))(等待 ${waitSec}s)"
     Start-Sleep -Seconds $waitSec
     Run-Backup
+    Start-WalGuard
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

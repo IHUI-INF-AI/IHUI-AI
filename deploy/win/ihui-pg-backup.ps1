@@ -11,6 +11,9 @@
 #       网盘侧只存密文(<名>.dump.enc / *.zip.enc,AES-256-CBC 加密):本机留明文档供快速恢复,同步盘不放明文
 #       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进配置小包;另存一份到网盘 密钥\backup_encryption_key.txt(2026-12-21 机主定)
 #       清单 = ihui_dev + keycloak(2026-09-28 起;为何是这两个、为何不含测试库,见下方 $backupDatabases 注释)
+# PITR:每 6 天 pg_basebackup → <DevEnv>\backups\pg-base\ihui_base_YYYYMMDD_HHMMSS(本机留 14 天),三件套加密上云 prod-base(永久不删);
+#       WAL 由 scripts\pg-wal-guard.mjs 守护:pg_receivewal 持续落到 <DevEnv>\pg_archives,已完成段加密同步网盘 prod-wal(永久不删);
+#       按时间点恢复步骤见 docs\engineering\backup-recovery.md 第 3.3 节与网盘 IHUI-PG-BACKUP\恢复说明.txt
 # 清理:本地保留 7 天轮转($retentionDays),云侧(百度网盘同步目录)不轮转、永久保留不删
 #       (2026-12-21 机主定规:网盘空间 10T,一直存不删;$cloudRetentionDays = 0)。
 #       仅本轮导出成功且零失败才删本地过期旧档;失败则旧档全部保留且失败仍可见。
@@ -108,8 +111,23 @@ function Resolve-NodeExe {
     # `D:\DevEnv\runtimes\node\node.exe`,服务身份读不到 ⇒ 只靠 Get-Command 会在自动轮次里静默落空,
     # 表现为"手动跑用专用角色、服务跑退回应用账号")。候选与 ihui-deploy.ps1:120 / ihui-monitor.ps1:108
     # 同源 —— 那两处也是为同一个坑写了绝对路径兜底。全落空返回 $null,由调用方如实喊出来。
+    # 2026-12-21 补:本机生产运行时真身是 <DevEnvRoot>\runtimes\node22-lts\node.exe,旧候选写死 D:\ 且未覆盖
+    # 该目录 ⇒ SYSTEM 自动轮次取不到 node,告警发信与 WAL 守护都会静默落空;改为按 $DevEnvRoot 现派生。
+    foreach ($p in @(
+        (Join-Path $DevEnvRoot 'runtimes\node22-lts\node.exe'),
+        (Join-Path $DevEnvRoot 'runtimes\node\node.exe')
+    )) {
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    $runtimesDir = Join-Path $DevEnvRoot 'runtimes'
+    if (Test-Path -LiteralPath $runtimesDir) {
+        foreach ($d in @(Get-ChildItem -LiteralPath $runtimesDir -Directory -Filter 'node*' -ErrorAction SilentlyContinue)) {
+            $cand = Join-Path $d.FullName 'node.exe'
+            if (Test-Path -LiteralPath $cand) { return $cand }
+        }
+    }
     $cmd = Get-Command node.exe -ErrorAction SilentlyContinue
-    if ($cmd -and (Test-Path -LiteralPath $cmd.Source)) { return $cmd.Source }
+    if ($cmd -and $cmd.Source -and (Test-Path -LiteralPath $cmd.Source)) { return $cmd.Source }
     foreach ($p in @('D:\DevEnv\runtimes\node\node.exe', 'C:\Program Files\nodejs\node.exe')) {
         if (Test-Path -LiteralPath $p) { return $p }
     }
@@ -255,6 +273,20 @@ function Invoke-BackupCipher {
         if ($out) { $out.Dispose() }
         if ($in) { $in.Dispose() }
         if ($aes) { $aes.Dispose() }
+    }
+}
+
+function Get-IhuiFileSha256Hex {
+    # 用 .NET 直接算 SHA-256,不依赖 Get-FileHash 的模块自动加载(PS5.1 在继承 PowerShell 7
+    # 的 PSModulePath 时会认不出该 cmdlet;计划任务环境虽干净,但脚本不该押在这上面)。
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $fs = [System.IO.File]::OpenRead($Path)
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash($fs)) -replace '-', '')
+    } finally {
+        $fs.Dispose()
+        $sha.Dispose()
     }
 }
 
@@ -693,6 +725,43 @@ if (-not (Test-Path -LiteralPath $psql)) {
     }
 }
 
+# ── PITR 增量链:WAL 守护(不重启 PG,pg_receivewal 走复制协议持续归档)──────────────
+# 2026-12-21 补全:archive_mode 仍是 off(改它要重启 PG 服务,本机当前会话无提权;且重启生产库
+# 属高风险动作),改用 pg_receivewal + 复制槽 ihui_wal_slot 把 WAL 段持续落到 <DevEnvRoot>\pg_archives。
+# 这一步既补齐本机"随时刻点恢复",也把已完成 WAL 段加密同步到网盘 prod-wal(只增不删,与库档同规)。
+# 单次同步同步完成才记成功;失败计入整轮失败 ⇒ 告警 + exit 1,绝不静默断链。
+$walGuardScript = Join-Path $ProjectRoot 'scripts\pg-wal-guard.mjs'
+$walGuardNode = Resolve-NodeExe
+if ((-not $walGuardNode) -or (-not (Test-Path -LiteralPath $walGuardScript))) {
+    Write-Host "[ERROR] PITR WAL 守护缺运行件: node=$walGuardNode guard=$walGuardScript" -ForegroundColor Red
+    $failures += 'WAL 守护'
+} else {
+    Write-Host "[PITR] WAL 归档单次同步..." -ForegroundColor Cyan
+    $prevGuardEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $guardOut = & $walGuardNode $walGuardScript --once 2>&1
+        $guardRc = $LASTEXITCODE
+    } catch {
+        $guardOut = "派生异常: $($_.Exception.Message)"
+        $guardRc = -1
+    } finally {
+        $ErrorActionPreference = $prevGuardEap
+    }
+    if ($guardRc -eq 0) {
+        Write-Host "[OK] WAL 归档单次同步通过(接收进程在跑、已完成段已补齐网盘)" -ForegroundColor Green
+        try {
+            # 常驻守护由单实例锁兜底:已有守护在跑时,新进程会自行退出,不会双开。
+            $null = Start-Process -FilePath $walGuardNode -ArgumentList @($walGuardScript) -WindowStyle Hidden -ErrorAction Stop
+        } catch {
+            Write-Host "[WARN] WAL 常驻守护拉起失败(单次同步已通过): $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "[ERROR] WAL 归档同步失败(exit=$guardRc): $(($guardOut | Out-String).Trim())" -ForegroundColor Red
+        $failures += 'WAL 归档同步'
+    }
+}
+
 # ── 备份清单的「库存在性」预检(2026-10-25 立)──────────────────────────────────
 # 清单里的库名是跨机共用的决定(本机 2026-09-28 加入 keycloak),但"清单写着"不等于
 # "这个集群有"。实测本机 PG18 只有 ihui/ihui_dev/ihui_e2e/ihui_test/postgres,无 keycloak
@@ -1028,8 +1097,8 @@ try {
     # 加密完当场回读解密,sha256 必须与 zip 逐字节一致 ⇒ 钥匙不对/写坏当场暴露,不留假密文
     $verifyPath = "$encPath.verify.tmp"
     $null = Invoke-BackupCipher -Mode Decrypt -InFile $encPath -OutFile $verifyPath
-    $shaZip = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
-    $shaBack = (Get-FileHash -LiteralPath $verifyPath -Algorithm SHA256).Hash
+    $shaZip = Get-IhuiFileSha256Hex -Path $zipPath
+    $shaBack = Get-IhuiFileSha256Hex -Path $verifyPath
     if ($shaZip -ne $shaBack) { throw '加密回读校验不一致(sha256 不相等)⇒ 不保留这份密文' }
     Remove-Item -LiteralPath $verifyPath -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
@@ -1062,6 +1131,150 @@ try {
         if ($p -and (Test-Path -LiteralPath $p)) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
     }
     $failures += '配置小包'
+}
+
+# ── PITR 基础备份(pg_basebackup;每 6 天一份,加密上云 prod-base,只增不删)──────
+# 作用:与 WAL 归档组成完整 PITR 链 —— 恢复时先解出基础备份,再用本机/网盘 prod-wal 的 WAL 段
+# 重放到任意时刻。基础备份不带超级用户口令以外的任何新凭据:本机 secrets/pg_password.txt 就是
+# 现有超管口令文件,用完立刻恢复 PGPASSWORD 为备份角色口令,不打印、不写新文件。
+# 基础备份走复制协议,同样不需要重启 PG;pg_basebackup -Ft -z -X stream 产出 base.tar.gz /
+# pg_wal.tar.gz / backup_manifest 三件套(backup_manifest 用于校验基础备份内容未被改坏)。
+$baseBackupDir = Join-Path $DevEnvRoot 'backups\pg-base'
+$baseIntervalDays = 6
+$baseRetentionDays = 14
+$baseRequiredFiles = @('base.tar.gz', 'pg_wal.tar.gz', 'backup_manifest')
+$latestBaseDir = $null
+if (Test-Path -LiteralPath $baseBackupDir) {
+    foreach ($d in @(Get-ChildItem -LiteralPath $baseBackupDir -Directory -Filter 'ihui_base_*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+        $allThere = $true
+        foreach ($rf in $baseRequiredFiles) {
+            $rp = Join-Path $d.FullName $rf
+            if (-not (Test-Path -LiteralPath $rp -PathType Leaf) -or (Get-Item -LiteralPath $rp).Length -le 0) { $allThere = $false; break }
+        }
+        if ($allThere) { $latestBaseDir = $d; break }
+    }
+}
+$baseAgeDays = $null
+$baseFresh = $false
+if ($latestBaseDir) {
+    $baseAgeDays = ((Get-Date) - $latestBaseDir.LastWriteTime).TotalDays
+    if ($baseAgeDays -lt $baseIntervalDays) { $baseFresh = $true }
+}
+$baseToSync = $null
+if ($baseFresh) {
+    Write-Host "[OK] PITR 基础备份:沿用最近一份 $($latestBaseDir.Name)(距今 $([math]::Round($baseAgeDays,1)) 天,< $baseIntervalDays 天)" -ForegroundColor Green
+    $baseToSync = $latestBaseDir.FullName
+} else {
+    $pgBaseBackup = Join-Path $pgBinDir 'pg_basebackup.exe'
+    $pgSuperPwFile = Join-Path $DevEnvRoot 'secrets\pg_password.txt'
+    if (-not (Test-Path -LiteralPath $pgBaseBackup)) {
+        Write-Host "[ERROR] PITR 基础备份缺少 pg_basebackup.exe: $pgBaseBackup" -ForegroundColor Red
+        $failures += '基础备份'
+    } elseif (-not (Test-Path -LiteralPath $pgSuperPwFile)) {
+        Write-Host "[ERROR] PITR 基础备份缺少超管口令文件: $pgSuperPwFile" -ForegroundColor Red
+        $failures += '基础备份'
+    } else {
+        $baseName = "ihui_base_$((Get-Date).ToString('yyyyMMdd_HHmmss'))"
+        if (-not (Test-Path -LiteralPath $baseBackupDir)) { New-Item -ItemType Directory -Force -Path $baseBackupDir | Out-Null }
+        $baseTmp = Join-Path $baseBackupDir ".tmp_$baseName"
+        $baseFinal = Join-Path $baseBackupDir $baseName
+        $superPw = $null
+        try {
+            if (Test-Path -LiteralPath $baseTmp) { Remove-Item -LiteralPath $baseTmp -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Force -Path $baseTmp | Out-Null
+            $superPw = ([System.IO.File]::ReadAllText($pgSuperPwFile)).Trim()
+            if (-not $superPw) { throw "超管口令文件为空: $pgSuperPwFile" }
+            $savedPgPw = $env:PGPASSWORD
+            $prevBbEap = $ErrorActionPreference
+            try {
+                $ErrorActionPreference = 'Continue'
+                $env:PGPASSWORD = $superPw
+                Write-Host "[PITR] 开始基础备份 $baseName(pg_basebackup -Ft -z -X stream)..." -ForegroundColor Cyan
+                $bbSw = [System.Diagnostics.Stopwatch]::StartNew()
+                $bbOut = & $pgBaseBackup -w -h localhost -p $dbPort -U ihui -D $baseTmp -Ft -z -X stream --checkpoint=fast --manifest-checksums=SHA256 -l $baseName 2>&1
+                $bbRc = $LASTEXITCODE
+                $bbSw.Stop()
+            } finally {
+                $env:PGPASSWORD = $savedPgPw
+                $ErrorActionPreference = $prevBbEap
+            }
+            if ($bbRc -ne 0) { throw "pg_basebackup exit=${bbRc}: $(($bbOut | Out-String).Trim())" }
+            foreach ($rf in $baseRequiredFiles) {
+                $rp = Join-Path $baseTmp $rf
+                if (-not (Test-Path -LiteralPath $rp -PathType Leaf) -or (Get-Item -LiteralPath $rp).Length -le 0) {
+                    throw "基础备份缺文件或为空: $rf"
+                }
+            }
+            Move-Item -LiteralPath $baseTmp -Destination $baseFinal
+            $baseTotalBytes = (Get-ChildItem -LiteralPath $baseFinal -File | Measure-Object -Property Length -Sum).Sum
+            Write-Host "[OK] PITR 基础备份完成: $baseFinal($([math]::Round($baseTotalBytes / 1MB, 1)) MB,耗时 $([math]::Round($bbSw.Elapsed.TotalSeconds, 1))s)" -ForegroundColor Green
+            $baseToSync = $baseFinal
+        } catch {
+            Write-Host "[ERROR] PITR 基础备份失败: $($_.Exception.Message)" -ForegroundColor Red
+            if (Test-Path -LiteralPath $baseTmp) { Remove-Item -LiteralPath $baseTmp -Recurse -Force -ErrorAction SilentlyContinue }
+            $failures += '基础备份'
+        } finally {
+            $superPw = $null
+        }
+    }
+}
+
+$baseCloudOk = $false
+if ($baseToSync) {
+    if ($cloudDir) {
+        $baseLeaf = Split-Path -Leaf $baseToSync
+        $baseStagingDir = Join-Path $baseBackupDir '.cloud-staging'
+        try {
+            $cloudBaseParent = Join-Path (Split-Path -Parent $cloudDir) 'prod-base'
+            $cloudBaseSub = Join-Path $cloudBaseParent $baseLeaf
+            if (-not (Test-Path -LiteralPath $cloudBaseSub)) { New-Item -ItemType Directory -Force -Path $cloudBaseSub | Out-Null }
+            if (-not (Test-Path -LiteralPath $baseStagingDir)) { New-Item -ItemType Directory -Force -Path $baseStagingDir | Out-Null }
+            foreach ($rf in $baseRequiredFiles) {
+                $src = Join-Path $baseToSync $rf
+                $dst = Join-Path $cloudBaseSub "$rf.enc"
+                $srcLen = (Get-Item -LiteralPath $src).Length
+                $wantLen = 40 + $srcLen + (16 - ($srcLen % 16))
+                if ((Test-Path -LiteralPath $dst) -and ((Get-Item -LiteralPath $dst).Length -eq $wantLen)) {
+                    Write-Host "[OK] 基础备份密文已在网盘: $dst" -ForegroundColor Green
+                    continue
+                }
+                $stagingPath = Join-Path $baseStagingDir "$baseLeaf.$rf.enc.staging"
+                if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Force -ErrorAction SilentlyContinue }
+                $null = Invoke-BackupCipher -Mode Encrypt -InFile $src -OutFile $stagingPath
+                $gotLen = if (Test-Path -LiteralPath $stagingPath) { (Get-Item -LiteralPath $stagingPath).Length } else { -1 }
+                if ($gotLen -ne $wantLen) { throw "基础备份密文长度不对(期望 $wantLen 实得 $gotLen): $stagingPath" }
+                if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue }
+                Move-Item -LiteralPath $stagingPath -Destination $dst -Force
+                if (-not (Test-Path -LiteralPath $dst)) { throw "基础备份密文移动后回读失败: $dst" }
+                if ((Get-Item -LiteralPath $dst).Length -ne $wantLen) { throw "基础备份网盘密文长度不对: $dst" }
+                Write-Host "[OK] 基础备份已同步网盘(密文): $dst" -ForegroundColor Green
+            }
+            $baseCloudOk = $true
+            $cloudBaseCount = @(Get-ChildItem -LiteralPath $cloudBaseParent -Directory -Filter 'ihui_base_*' -ErrorAction SilentlyContinue).Count
+            Write-Host "[OK] 网盘基础备份(永久保留): $cloudBaseCount 份" -ForegroundColor Green
+        } catch {
+            Write-Host "[ERROR] 基础备份同步网盘失败: $($_.Exception.Message)" -ForegroundColor Red
+            $failures += '基础备份同步'
+            if (Test-Path -LiteralPath $baseStagingDir) {
+                foreach ($sf in @(Get-ChildItem -LiteralPath $baseStagingDir -File -Filter '*.staging' -ErrorAction SilentlyContinue)) {
+                    Remove-Item -LiteralPath $sf.FullName -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    } else {
+        Write-Host "[WARN] 未配置网盘目录:基础备份仅本地保留" -ForegroundColor Yellow
+        $baseCloudOk = $true
+    }
+}
+
+# 本地基础备份轮转:只在本次基础备份已完整上云(或未配置网盘)后才删过期旧份,失败绝不删。
+if ($baseCloudOk -and (Test-Path -LiteralPath $baseBackupDir)) {
+    $baseCutoff = (Get-Date).AddDays(-$baseRetentionDays)
+    foreach ($oldBase in @(Get-ChildItem -LiteralPath $baseBackupDir -Directory -Filter 'ihui_base_*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt $baseCutoff -and $_.FullName -ne $baseToSync })) {
+        Remove-Item -LiteralPath $oldBase.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除本地过期基础备份:$($oldBase.Name)"
+    }
 }
 
 Write-Host "`n备份目录: $backupDir" -ForegroundColor Cyan
