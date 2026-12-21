@@ -82,14 +82,12 @@ import { gitRaw } from './lib/face-reader.mjs'
 // 夹具一律走 §15b 唯一出口,不在仓树里手搓临时目录。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { parseArgvBoolSet } from './lib/dash-args.mjs'
+import { readJsonFile as readJson } from './lib/json-file.mjs'
 const parseArgv = (argv) => parseArgvBoolSet(argv)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
-function readJson(p) {
-  return JSON.parse(readFileSync(p, 'utf8'))
-}
 
 /** 规范化路径便于前缀比较:统一 / 分隔、去尾分隔符。 */
 function normPath(p) {

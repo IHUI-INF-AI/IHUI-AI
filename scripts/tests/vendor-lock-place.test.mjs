@@ -97,8 +97,10 @@ function makeTarGz(files) {
 function makeStage(dir) {
   const repo = join(dir, 'repo')
   mkdirSync(join(repo, 'scripts', 'ops'), { recursive: true })
+  mkdirSync(join(repo, 'scripts', 'lib'), { recursive: true })
   mkdirSync(join(repo, 'deploy', 'machine'), { recursive: true })
   copyFileSync(SCRIPT, join(repo, 'scripts', 'ops', 'vendor-lock-place.mjs'))
+  copyFileSync(join(ROOT, 'scripts', 'lib', 'script-utils.mjs'), join(repo, 'scripts', 'lib', 'script-utils.mjs'))
   const devenv = join(dir, 'DevEnv')
   mkdirSync(join(devenv, 'tools', 'vendor'), { recursive: true })
   return {

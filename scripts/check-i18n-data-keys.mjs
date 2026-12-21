@@ -50,6 +50,7 @@ import {
 import { FACES, FACE_LABEL } from './lib/face-reader.mjs'
 import { stagedFilesOf } from './lib/staged-files.mjs'
 import { mergeMessages } from './lib/i18n-tree.mjs'
+import { readJsonFile as readJson } from './lib/json-file.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -151,9 +152,6 @@ if (argv.includes('--self-test')) {
   process.exit(cases.every(([, ok]) => ok) ? 0 : 1)
 }
 
-function readJson(p) {
-  return JSON.parse(fs.readFileSync(p, 'utf8'))
-}
 
 /** shared + web 合并的消息集(与 apps/web/src/providers/i18n-provider.tsx 的取数口径同源) */
 function loadMessages(locale) {

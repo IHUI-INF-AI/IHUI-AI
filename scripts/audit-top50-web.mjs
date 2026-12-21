@@ -19,14 +19,14 @@
  */
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { loadWorkspacePlaywright } from './lib/script-utils.mjs'
+import { namedFlagLookup } from './lib/flag-value.mjs'
+import { readJsonFile as readJson } from './lib/json-file.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
-const arg = (name, fallback) => {
-  const i = args.indexOf(`--${name}`)
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
-}
+const arg = namedFlagLookup(args)
 const BASE = arg('base', 'http://localhost:3000').replace(/\/$/, '')
 const OUT = resolve(ROOT, arg('out', '.ihui-agent/tmp/top50-web-audit'))
 const ACCOUNT = process.env.IHUI_AUDIT_ACCOUNT || 'reviewer'
@@ -37,14 +37,7 @@ const COURSE_ID = arg('course-id', '11111111-1111-4111-8111-111111111111')
 
 const nowId = () => new Date().toISOString().replace(/[:.]/g, '-')
 
-function loadPlaywright() {
-  const p = join(ROOT, 'apps/web/node_modules/@playwright/test/index.mjs')
-  return import(pathToFileURL(p).href)
-}
 
-function readJson(p) {
-  return JSON.parse(readFileSync(p, 'utf8'))
-}
 
 function buildTargets() {
   const top = readJson(join(ROOT, 'scripts/data/top50-screens-a11y.json')).entries
@@ -337,7 +330,7 @@ async function main() {
     .filter((e) => !targets.some((t) => t.id === e.id))
     .map((e) => ({ name: e.name, shared: e.shared }))
 
-  const { chromium } = await loadPlaywright()
+  const { chromium } = await loadWorkspacePlaywright(ROOT)
   const browser = await chromium.launch({ headless: true })
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },

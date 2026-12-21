@@ -144,6 +144,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskComments } from './lib/code-mask.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { readJsonFile as readJson } from './lib/json-file.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_REL = 'apps/miniapp-taro'
@@ -1134,9 +1135,6 @@ function majorOf(version) {
   return `v${String(version || '').split('.')[0]}`
 }
 
-function readJson(p) {
-  return JSON.parse(readFileSync(p, 'utf8'))
-}
 
 /** v4 的入口在 exports['.'] 的 import/default 里(v4 的 main 导出会**主动报错拒绝**被当 postcss 插件用) */
 function esmEntryOf(pkgDir, pkg) {

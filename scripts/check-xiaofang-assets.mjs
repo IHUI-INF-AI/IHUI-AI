@@ -33,10 +33,10 @@
  *   node scripts/check-xiaofang-assets.mjs --json                # 单行 JSON 结果,便于 CI 解析
  */
 
-import { createHash } from 'node:crypto'
 import { readFileSync, statSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 /** 2026-11-26 修复版 GIF 的 sha256(唯一放行白名单值;B2 是给「同形但非逐字节」的合法重出留的路) */
 export const WAVE_GIF_SHA256 = '5edadbd982954989a2863042aeb2962e5859d290f5c355809b944cd2e10cc371'
@@ -44,7 +44,6 @@ export const WAVE_GIF_SHA256 = '5edadbd982954989a2863042aeb2962e5859d290f5c35580
 export const MIN_WAVE_BYTES = 900 * 1024
 const REQUIRED_PNG = ['xiaofang.png', 'xiaofang-face.png', 'xiaofang-lost.png']
 
-const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const isWebp = (buf) => buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP'
 const isGif = (buf) => buf.length > 6 && buf.toString('ascii', 0, 6) === 'GIF89a'
 

@@ -24,6 +24,7 @@
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { listFaceFiles, selectFace, faceTextMap, Undetermined } from './lib/face-reader.mjs'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = ['apps/web/app', 'apps/web/src', 'packages/ui-react/src']
@@ -272,9 +273,6 @@ function selfTest() {
 
 function hasFlag(name) {
   return process.argv.includes(name)
-}
-function specOf(face, rel) {
-  return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
 }
 function main() {
   const picked = selectFace({

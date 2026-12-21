@@ -22,7 +22,6 @@
  * PowerShell 的 Compress-Archive，产物由客户端 Rust 侧的真实解压器验收。
  * 非 Windows 主机直接拒绝，避免发出一个布局不同的包。
  */
-import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
@@ -38,6 +37,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sha256FileHex as sha256File } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -51,9 +51,6 @@ function take(args, name, fallback = '') {
   return value
 }
 
-function sha256File(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex')
-}
 
 function psQuote(value) {
   return `'${String(value).replace(/'/g, "''")}'`

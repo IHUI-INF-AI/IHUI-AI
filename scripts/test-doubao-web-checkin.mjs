@@ -11,6 +11,7 @@ import postgres from 'postgres'
 import { readAccountForRefresh } from '../apps/api/src/services/relay-account-pool-scheduler.ts'
 import { decryptAccountCredentials } from '../apps/api/src/services/relay-account-pool-service.ts'
 import { buildCookieHeader } from '../apps/api/src/services/upstream-adapters/doubao-adapter.ts'
+import { sleep } from './lib/script-utils.mjs'
 
 const chrome = 'C:/Users/Administrator/AppData/Local/ms-playwright/chromium-1255/chrome-win64/chrome.exe'
 const port = 19000 + Math.floor(Math.random() * 1000)
@@ -23,7 +24,6 @@ const cookie = buildCookieHeader({ row, credentials: decryptAccountCredentials(r
 writeFileSync(cookieFile, cookie, 'utf8')
 console.log('account', r.name, 'cookieLen', cookie.length)
 const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
-const sleep = (ms) => new Promise((res) => setTimeout(res, ms))
 let ok = false
 for (let i = 0; i < 40; i += 1) {
   try { const res = await fetch(`http://127.0.0.1:${port}/json/version`); if (res.ok) { ok = true; break } } catch {}

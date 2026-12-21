@@ -20,6 +20,9 @@
  * @param {string} prefix 递归用的前缀(调用方一般不传)
  * @returns {Map<string, unknown>}
  */
+import { readJsonFile } from './json-file.mjs'
+import { join } from 'node:path'
+
 export function collectLeafValues(obj, prefix = '') {
   const map = new Map()
   for (const [k, v] of Object.entries(obj)) {
@@ -103,4 +106,9 @@ export function mergeMessages(base, over) {
     }
   }
   return out
+}
+
+/** 读取某语言的原始 JSON 语言包文件(语言包目录唯一取数出口)。 */
+export function loadLocaleJson(msgDir, lang) {
+  return readJsonFile(join(msgDir, `${lang}.json`))
 }

@@ -23,10 +23,10 @@
  *       # 缺参 / 点名不在 PAIRS / 点名多于一对 ⇒ 拒绝写盘,exit 2,一个字节都不改。
  * 退出码:0=所处理的对已逐字节等值(或已清偿完毕) 1=--check 下仍有漂移 2=无法判定或 --only 拒绝写盘
  */
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sha1Hex as sha1 } from './lib/script-utils.mjs'
 
 // check 脚本顶层有 HUSKY_SKIP_PROD_BUNDLE_SHADOW 的早退分支;动态 import 前先清掉,
 // 免得被 import 的那道门把本清偿器一起 exit(0) —— 那会是一次静默假绿。
@@ -35,7 +35,6 @@ const { PAIRS } = await import('./check-prod-bundle-shadow.mjs')
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE_PREFIX = 'deploy/prod-bundle/'
-const sha1 = (buf) => createHash('sha1').update(buf).digest('hex')
 
 /** 点名路径归一:反斜杠、./ 前缀、以及落在 repo 下的绝对路径都收成登记表里的正斜杠相对路径。 */
 export function normalizePairToken(token, repo) {

@@ -45,6 +45,7 @@ import {
   FeedbackLoopShapeError,
 } from './lib/feedback-loop.mjs'
 import { readRegistry } from './gate-grow.mjs'
+import { readJsonOrNull as readJson } from './lib/json-file.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TMP_REL = join('.ihui-agent', 'tmp', 'feedback-loop')
@@ -62,13 +63,6 @@ function withinTmp(absPath) {
   )
 }
 
-function readJson(path) {
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'))
-  } catch {
-    return null
-  }
-}
 
 function readJsonl(path) {
   let text

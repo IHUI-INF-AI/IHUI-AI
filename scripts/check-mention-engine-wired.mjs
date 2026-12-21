@@ -42,6 +42,7 @@ import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { isTestSurfacePath } from './lib/face-rel-paths.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120_000
@@ -166,14 +167,7 @@ export function maskNoise(text) {
   return out.join('')
 }
 
-export function isTestSurface(rel) {
-  return (
-    /(^|\/)tests?\//.test(rel) ||
-    rel.includes('__tests__/') ||
-    /(^|\/)e2e\//.test(rel) ||
-    /\.(test|spec)\.[cm]?[jt]sx?$/i.test(rel)
-  )
-}
+export const isTestSurface = isTestSurfacePath
 
 /** 含 needle 的非声明行(掩噪后)。多行 JSX 属性形态下 `<MentionChips` 与标签同行即可。 */
 export function findCallLines(text, needle, declRe) {

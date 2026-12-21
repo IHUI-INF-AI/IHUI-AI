@@ -30,11 +30,11 @@
  * 结论行:`GITEE-BACKFILL state=ok|partial|undetermined added=… skipped=… failed=…`
  * 退出码:0=无需补或全部补齐 / 1=有失败 / 2=未判定(缺 token、取不到清单、CI 正在传)
  */
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { keyFile } from './lib/key-dir.mjs'
+import { sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GH_REPO = 'IHUI-INF-AI/IHUI-AI'
@@ -146,9 +146,6 @@ async function download(name, size, url, dest) {
   return merged
 }
 
-function sha256(buf) {
-  return createHash('sha256').update(buf).digest('hex')
-}
 
 /** 上传到 Gitee release;同名已存在不传(幂等,绝不制造第二份同名附件)。 */
 async function upload(releaseId, token, filePath, name) {

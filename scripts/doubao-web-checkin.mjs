@@ -16,12 +16,9 @@
 
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { flagArgValueOr as argOf } from './lib/flag-value.mjs'
 
 const argv = process.argv.slice(2)
-const argOf = (flag, dflt) => {
-  const i = argv.indexOf(flag)
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt
-}
 
 const cookieFile = argOf('--cookie-file')
 const chrome = argOf('--chrome')

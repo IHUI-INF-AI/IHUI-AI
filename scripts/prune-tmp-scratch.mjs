@@ -72,12 +72,11 @@ const ARCHIVE_ROOT = (() => {
   return env ? resolve(env) : defaultArchiveRoot(ROOT)
 })()
 
-const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
 const APPLY = process.argv.includes('--apply')
 const SELF_TEST = process.argv.includes('--self-test')
-const AGE_DAYS = argOf('--age-days', 14)
-const FAMILY_DAYS = argOf('--family-days', 3)
-const BATCH = argOf('--batch', 400)
+const AGE_DAYS = positiveIntArgOf(process.argv, '--age-days', 14)
+const FAMILY_DAYS = positiveIntArgOf(process.argv, '--family-days', 3)
+const BATCH = positiveIntArgOf(process.argv, '--batch', 400)
 
 /** 一次性记号族：只收名字本身就是「临时/备份/快照」的形态。 */
 export const SCRATCH_FAMILY_RE = [

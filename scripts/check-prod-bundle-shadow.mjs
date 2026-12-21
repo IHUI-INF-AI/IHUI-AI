@@ -73,12 +73,12 @@
  * 紧急跳过:HUSKY_SKIP_PROD_BUNDLE_SHADOW=1
  */
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitBinary } from './lib/face-reader.mjs'
 import { mkScratch } from './lib/scratch-dir.mjs'
+import { sha1Hex as sha1, sha256Hex as sha256 } from './lib/script-utils.mjs'
 
 if (process.env.HUSKY_SKIP_PROD_BUNDLE_SHADOW === '1') {
   console.log('⏭  HUSKY_SKIP_PROD_BUNDLE_SHADOW=1 — 跳过 prod-bundle 影子副本对账')
@@ -254,8 +254,6 @@ export const PAIRS = [
   },
 ]
 
-const sha1 = (buf) => createHash('sha1').update(buf).digest('hex')
-const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 
 /** a 相对 b 的**多重集**差(a 有而 b 没有的行数,重复行按份数算)。S3 的诚实读数用它。 */
 export function multisetCountDiff(aLines, bLines) {

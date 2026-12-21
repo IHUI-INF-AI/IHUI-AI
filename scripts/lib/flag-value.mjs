@@ -163,3 +163,17 @@ export function flagArgValue(argv, name, fallback = null) {
   const i = argv.indexOf(name)
   return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback
 }
+
+/** 取旗标紧邻值;缺失、位于末尾或值为空串时回落 fallback(兼容旧脚本真值回退口径)。 */
+export function flagArgValueOr(argv, name, fallback = null) {
+  const i = argv.indexOf(name)
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback
+}
+
+/** 按「不带前导 -- 的名字」查 argv 的取值器:返回 (name, fallback) => value。 */
+export function namedFlagLookup(argv) {
+  return (name, fallback) => {
+    const i = argv.indexOf(`--${name}`)
+    return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback
+  }
+}

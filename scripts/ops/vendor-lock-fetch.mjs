@@ -15,6 +15,7 @@ import https from 'node:https'
 import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
+import { sha256Hex as sha256 } from '../lib/script-utils.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.resolve(here, '..', '..')
@@ -27,7 +28,6 @@ const devenv =
 const verifyOnly = process.argv.includes('--verify')
 const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
 const DIRECT = /\.(zip|exe|msi|tar\.gz)(\?.*)?$/i
-const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 const fileSha256 = (file) =>
   new Promise((resolve, reject) => {
     const h = crypto.createHash('sha256')

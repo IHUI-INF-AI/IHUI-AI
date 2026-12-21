@@ -52,6 +52,7 @@ import {
   sleepSync,
   tryAcquireLock,
 } from './gate-cache.mjs'
+import { readJsonOrNull as safeJson } from './json-file.mjs'
 
 export const TREE_CACHE_REL = join('ihui-gate-cache', 'trees', 'v1')
 export const READY_SUFFIX = '.ready'
@@ -355,13 +356,6 @@ export function otherLiveLease(entryDir) {
   })
 }
 
-function safeJson(path) {
-  try {
-    return JSON.parse(readFileSync(path, 'utf8'))
-  } catch {
-    return null
-  }
-}
 
 function summarizeDir(dir) {
   let files = 0

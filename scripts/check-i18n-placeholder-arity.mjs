@@ -61,6 +61,7 @@ import { mergeMessages } from './lib/i18n-tree.mjs'
 // 判面层单一源(守门 312:注册门必须接 face-reader,面名不得各写一份)
 import { FACES, FACE_LABEL } from './lib/face-reader.mjs'
 import { stagedFilesOf } from './lib/staged-files.mjs'
+import { readJsonFile as readJson } from './lib/json-file.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -151,9 +152,6 @@ if (argv.includes('--self-test')) {
   process.exit(cases.every(([, c]) => c) ? 0 : 1)
 }
 
-function readJson(p) {
-  return JSON.parse(fs.readFileSync(p, 'utf8'))
-}
 
 /** 每语言 merged 树(shared + web,与 apps/web/src/providers/i18n-provider.tsx 同源) */
 const messagesByLocale = {}
