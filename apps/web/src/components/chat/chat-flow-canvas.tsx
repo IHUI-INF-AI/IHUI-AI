@@ -489,7 +489,6 @@ export function ChatFlowCanvas({
     [],
   )
 
-  const gridSize = 24 * transform.scale
   const hasContent = hasNodes
 
   if (!hasContent && !isStreaming) {
@@ -511,6 +510,7 @@ export function ChatFlowCanvas({
     }
     return (
       <div
+        // 空态透明:面板 aside 已铺纯白/纯黑画布底与连续点阵,空态不再自带背景色块。
         className={cn('relative h-full min-h-0 w-full overflow-hidden', className)}
         data-testid="chat-flow-canvas-empty"
       >
@@ -555,16 +555,11 @@ export function ChatFlowCanvas({
         fitView()
       }}
       className={cn(
-        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus',
+        // 透明画布:底色与点阵统一由 AI 面板 aside 铺,画布自己不再叠第二层背景色与点阵。
+        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus',
         className,
       )}
-      style={{
-        backgroundImage:
-          'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
-        backgroundSize: `${gridSize}px ${gridSize}px`,
-        backgroundPosition: `${transform.x}px ${transform.y}px`,
-        cursor: 'grab',
-      }}
+      style={{ cursor: 'grab' }}
     >
       <div
         ref={worldRef}

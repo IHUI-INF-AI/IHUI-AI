@@ -159,6 +159,34 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.getByTestId('flow-empty').textContent).toContain('开始:提问')
   })
 
+  it('画布全态透明透出面板画布底，不叠第二层背景色与点阵', () => {
+    const { container, rerender } = render(
+      <ChatFlowCanvas messages={[]} isStreaming={false} emptyTitle="开始" emptyHint="提问" />,
+    )
+    let box: HTMLElement | null = screen.getByTestId('chat-flow-canvas-empty')
+    expect(box.className).not.toContain('bg-background')
+    expect(box.getAttribute('style')).toBeNull()
+
+    rerender(
+      <ChatFlowCanvas
+        messages={[]}
+        isStreaming={false}
+        emptyTitle="开始"
+        emptyHint="提问"
+        compact
+      />,
+    )
+    box = container.firstElementChild as HTMLElement | null
+    expect(box?.className).not.toContain('bg-background')
+    expect(box?.getAttribute('style')).toBeNull()
+
+    const user = { id: 'u1', role: 'user', content: '你好', createdAt: 1 } as ChatMessage
+    rerender(<ChatFlowCanvas messages={[user]} isStreaming={false} />)
+    const canvas = screen.getByTestId('chat-flow-canvas')
+    expect(canvas.className).not.toContain('bg-background')
+    expect(canvas.style.backgroundImage).toBe('')
+  })
+
   it('流式新增内容会多落出一个框,最后一个框保持流式态', () => {
     const user = { id: 'u1', role: 'user', content: '写一段话', createdAt: 1 } as ChatMessage
     const { rerender } = render(
