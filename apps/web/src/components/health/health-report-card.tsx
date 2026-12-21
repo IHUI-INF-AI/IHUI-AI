@@ -7,8 +7,19 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { FileText } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { FileText, TriangleAlert } from 'lucide-react'
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Section,
+  SelectableChip,
+  StatCard,
+  StatGrid,
+} from '@ihui/ui-react'
 import {
   HEALTH_METRIC_BY_KEY,
   type HealthMetricStatus,
@@ -37,12 +48,19 @@ function statusVariant(status: HealthMetricStatus): 'destructive' | 'secondary' 
   return 'outline'
 }
 
+function metricVariant(status: HealthMetricStatus): 'default' | 'danger' | 'warning' {
+  if (status === 'high') return 'danger'
+  if (status === 'low') return 'warning'
+  return 'default'
+}
+
+/** 报告内分区统一使用全站 Section + CardTitle，不另立标题/容器样式。 */
 function ReportSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-1">
-      <h3 className="font-[weight:inherit] text-label font-medium text-foreground">{title}</h3>
+    <Section aria-label={title} className="gap-1.5">
+      <CardTitle className="text-label font-medium text-muted-foreground">{title}</CardTitle>
       {children}
-    </section>
+    </Section>
   )
 }
 
@@ -102,16 +120,16 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
 
             <ReportSection title={t('reportFocus')}>
               {active.alerts.length ? (
-                <ul className="space-y-1">
-                  {active.alerts.map((alert, i) => (
-                    <li
-                      key={i}
-                      className="font-[weight:inherit] rounded-md bg-warning/10 px-2 py-1 text-label text-warning"
-                    >
-                      {alert}
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-label leading-5 text-warning">
+                  <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <ul className="space-y-1">
+                    {active.alerts.map((alert, i) => (
+                      <li key={i} className="font-[weight:inherit]">
+                        {alert}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : (
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
                   {t('reportNoFocus')}
@@ -142,31 +160,40 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
             </ReportSection>
 
             {active.metrics.length ? (
-              <ReportSection title={t('reportMetrics')}>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+              <Section
+                surface="muted"
+                aria-label={t('reportMetrics')}
+                className="gap-2"
+              >
+                <CardTitle className="text-label font-medium text-muted-foreground">
+                  {t('reportMetrics')}
+                </CardTitle>
+                <StatGrid cols={2}>
                   {active.metrics.map((metric) => {
                     const def = HEALTH_METRIC_BY_KEY[metric.metric]
                     return (
-                      <div key={metric.metric} className="rounded-md bg-muted/40 p-2">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-[weight:inherit] text-[11px] text-muted-foreground">
-                            {def?.zhName ?? metric.metric}
+                      <StatCard
+                        key={metric.metric}
+                        variant={metricVariant(metric.status)}
+                        label={
+                          <span className="flex w-full items-center justify-between gap-1">
+                            <span className="font-[weight:inherit]">
+                              {def?.zhName ?? metric.metric}
+                            </span>
+                            {metric.status !== 'unknown' ? (
+                              <Badge variant={statusVariant(metric.status)}>
+                                {t(`status.${metric.status}`)}
+                              </Badge>
+                            ) : null}
                           </span>
-                          {metric.status !== 'unknown' ? (
-                            <Badge variant={statusVariant(metric.status)}>
-                              {t(`status.${metric.status}`)}
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 text-body font-semibold text-foreground">
-                          {metric.value}
-                          {metric.unit || def?.unit || ''}
-                        </div>
-                      </div>
+                        }
+                        value={metric.value}
+                        hint={metric.unit || def?.unit || ''}
+                      />
                     )
                   })}
-                </div>
-              </ReportSection>
+                </StatGrid>
+              </Section>
             ) : null}
 
             {active.profileNotes.length ? (
@@ -197,25 +224,26 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
               </ul>
             </ReportSection>
 
-            <p className="font-[weight:inherit] rounded-md bg-muted/40 px-2.5 py-1.5 text-[11px] leading-4 text-muted-foreground">
+            <CardDescription className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-2 text-label leading-5">
               {t('reportDisclaimer')}
-            </p>
+            </CardDescription>
 
             {reports.length > 1 ? (
               <div className="space-y-1.5 border-t border-line-divider pt-3">
-                <h3 className="font-[weight:inherit] text-label font-medium text-foreground">
+                <CardTitle className="text-label font-medium text-muted-foreground">
                   {t('reportHistory')}
-                </h3>
+                </CardTitle>
                 <div className="flex flex-wrap gap-1.5">
                   {reports.slice(0, 8).map((report) => (
-                    <Button
+                    <SelectableChip
                       key={report.id}
-                      size="xs"
-                      variant={report.id === active.id ? 'default' : 'outline'}
+                      size="sm"
+                      variant="outline"
+                      selected={report.id === active.id}
                       onClick={() => setSelectedId(report.id)}
                     >
                       {formatTime(report.createdAt)}
-                    </Button>
+                    </SelectableChip>
                   ))}
                 </div>
               </div>
