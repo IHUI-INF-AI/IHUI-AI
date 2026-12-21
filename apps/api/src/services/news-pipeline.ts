@@ -31,6 +31,7 @@ import {
   parseNewsPipelineScorePass,
   parseNewsPipelineWritingPayload,
   prefilterNewsItem,
+  rankNewsSelectBenchModels,
   scoreNewsPassHeuristic,
   validateNewsPipelineWriting,
   type NewsEngineSourceTier,
@@ -802,7 +803,7 @@ export interface NewsSelectBenchReport extends NewsSelectBenchResult {
   synthetic?: { total: number; accuracy: number }
 }
 
-export async function runNewsSelectBench(): Promise<NewsSelectBenchReport> {
+async function loadNewsSelectBenchSamples(limit = 500): Promise<NewsSelectBenchSample[]> {
   const feedbackRows = await db
     .select()
     .from(newsEngineArticleFeedback)
@@ -848,8 +849,119 @@ export async function runNewsSelectBench(): Promise<NewsSelectBenchReport> {
       expectedSelected: expected,
     })
   }
+  return samples.slice(0, Math.max(1, Math.min(500, limit)))
+}
+
+export async function runNewsSelectBench(limit = 500): Promise<NewsSelectBenchReport> {
+  const samples = await loadNewsSelectBenchSamples(limit)
   const result = evaluateNewsSelectBench(samples)
   return { ...result, sampleSource: 'human_feedback' }
+}
+
+export interface NewsSelectBenchModelEntry {
+  model: string
+  rank: number
+  f1GapFromBest: number
+  report: NewsSelectBenchResult
+  attempted: number
+  evaluated: number
+  prefilterRejected: number
+  failed: number
+  calls: number
+  callFailures: number
+  durationMs: number
+}
+
+export interface NewsSelectBenchModelComparison {
+  generatedAt: string
+  sampleCount: number
+  sampleSource: 'human_feedback' | 'provided'
+  entries: NewsSelectBenchModelEntry[]
+}
+
+/**
+ * SelectBench 多模型并排对比：同一批样本用相同双评提示词分别评分，
+ * 模型调用失败或输出无法解析的样本不计入该模型指标，并单独统计失败数。
+ */
+export async function runNewsSelectBenchModelComparison(input: {
+  models: string[]
+  limit?: number
+  samples?: NewsSelectBenchSample[]
+}): Promise<NewsSelectBenchModelComparison> {
+  const models = [...new Set(input.models.map((m) => m.trim()).filter((m) => m.length > 0))].slice(0, 4)
+  if (models.length === 0) throw new Error('至少指定一个用于对比的模型')
+  const limit = Math.max(1, Math.min(20, Math.round(input.limit ?? 8)))
+  const provided = input.samples && input.samples.length > 0
+  const samples = provided ? input.samples!.slice(0, limit) : await loadNewsSelectBenchSamples(limit)
+  const ranked: NewsSelectBenchModelEntry[] = []
+  for (const model of models) {
+    const startedAt = Date.now()
+    const evaluatedSamples: NewsSelectBenchSample[] = []
+    const predictions: Array<{ score: number; prefilterPassed: boolean; selected?: boolean; threshold?: number }> = []
+    let calls = 0
+    let callFailures = 0
+    let failed = 0
+    let prefilterRejected = 0
+    for (const sample of samples) {
+      const sampleInput: NewsPipelineInput = {
+        title: sample.title,
+        summary: sample.summary,
+        sourceName: 'SelectBench',
+        sourceTier: sample.sourceTier,
+        participationMode: 'editorial',
+      }
+      const prefilter = prefilterNewsItem(sampleInput)
+      if (!prefilter.passed) {
+        prefilterRejected += 1
+        evaluatedSamples.push(sample)
+        predictions.push({ score: 0, prefilterPassed: false, selected: false })
+        continue
+      }
+      calls += 2
+      const firstPrompt = scorePrompt(sampleInput, 'first')
+      const secondPrompt = scorePrompt(sampleInput, 'second')
+      const [firstResult, secondResult] = await Promise.all([
+        callNewsPipelineModel(model, firstPrompt.system, firstPrompt.user, 300, 'scoreFirst'),
+        callNewsPipelineModel(model, secondPrompt.system, secondPrompt.user, 300, 'scoreSecond'),
+      ])
+      if (!firstResult) callFailures += 1
+      if (!secondResult) callFailures += 1
+      const firstPass = firstResult ? parseNewsPipelineScorePass(firstResult.text, 'first', 'model') : null
+      const secondPass = secondResult ? parseNewsPipelineScorePass(secondResult.text, 'second', 'model') : null
+      if (!firstPass || !secondPass) {
+        failed += 1
+        continue
+      }
+      const dual = combineNewsPipelineDualScore(sample.sourceTier, firstPass, secondPass)
+      evaluatedSamples.push(sample)
+      predictions.push({
+        score: dual.score,
+        prefilterPassed: true,
+        selected: dual.selected,
+        threshold: dual.threshold,
+      })
+    }
+    const report = evaluateNewsSelectBench(evaluatedSamples, predictions)
+    ranked.push({
+      model,
+      rank: 0,
+      f1GapFromBest: 0,
+      report,
+      attempted: samples.length,
+      evaluated: evaluatedSamples.length,
+      prefilterRejected,
+      failed,
+      calls,
+      callFailures,
+      durationMs: Date.now() - startedAt,
+    })
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    sampleCount: samples.length,
+    sampleSource: provided ? 'provided' : 'human_feedback',
+    entries: rankNewsSelectBenchModels(ranked),
+  }
 }
 
 export function classifyPipelineCategoryForTest(text: string): string {

@@ -12,6 +12,7 @@
  * GET  /api/admin/news/pipeline/articles      最近条目与诊断/人工评分
  * POST /api/admin/news/pipeline/feedback      保存人工评分更正
  * GET  /api/admin/news/pipeline/select-bench  SelectBench 人工反馈校准（含门槛扫描）
+ * POST /api/admin/news/pipeline/select-bench/models  SelectBench 同批样本多模型并排对比
  * POST /api/admin/news/pipeline/relation-bench 关系评测（JSONL 金标 / 结构化样本，输出混淆矩阵与门槛扫描）
  * POST /api/admin/news/pipeline/prefilter-bench 预筛评测（pass/reject/either，准确率/覆盖率/F1）
  * POST /api/admin/news/pipeline/writing-bench 写作质量评测（防编造核验/分类/必含事实/禁用词/翻译/长度）
@@ -25,6 +26,7 @@ import {
   listNewsPipelineRuns,
   runNewsPipeline,
   runNewsSelectBench,
+  runNewsSelectBenchModelComparison,
   saveNewsPipelineConfig,
   submitNewsArticleFeedback,
 } from '../services/news-pipeline.js'
@@ -72,6 +74,24 @@ const feedbackSchema = z.object({
 
 const limitQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(80).optional(),
+})
+
+const selectBenchModelsSchema = z.object({
+  models: z.array(z.string().trim().min(1).max(120)).min(1).max(4),
+  limit: z.coerce.number().int().min(1).max(20).optional(),
+  samples: z
+    .array(
+      z.object({
+        id: z.string().max(120).optional(),
+        title: z.string().min(1).max(400),
+        summary: z.string().max(4000).default(''),
+        sourceTier: z.enum(['T1', 'T1_5', 'T2']),
+        expectedSelected: z.boolean().optional(),
+        expectedDecision: z.enum(['select', 'reject', 'either']).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
 })
 
 const relationLabelSchema = z.enum(['SAME_OCCURRENCE', 'SAME_STORY', 'UNRELATED', 'ROUNDUP'])
@@ -328,6 +348,26 @@ export const adminNewsPipelineRoutes: FastifyPluginAsync = async (server) => {
       server.log.error({ err }, 'news select bench failed')
       reply.code(500)
       return error(500, 'SelectBench 校准失败')
+    }
+  })
+
+  server.post('/news/pipeline/select-bench/models', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = selectBenchModelsSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '多模型对比参数无效')
+    }
+    try {
+      const comparison = await runNewsSelectBenchModelComparison({
+        models: parsed.data.models,
+        limit: parsed.data.limit,
+        samples: parsed.data.samples,
+      })
+      return success({ comparison })
+    } catch (err) {
+      server.log.error({ err }, 'news select bench model comparison failed')
+      reply.code(500)
+      return error(500, err instanceof Error ? err.message : 'SelectBench 多模型对比失败')
     }
   })
 

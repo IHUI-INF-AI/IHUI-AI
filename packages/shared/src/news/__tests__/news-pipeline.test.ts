@@ -15,6 +15,7 @@ import {
   parseNewsPipelineScorePass,
   parseNewsPipelineWritingPayload,
   prefilterNewsItem,
+  rankNewsSelectBenchModels,
   scoreNewsPipelineHeuristic,
   validateNewsPipelineWriting,
   type NewsPipelineInput,
@@ -147,6 +148,35 @@ describe('资讯生产流水线共享规则', () => {
     expect(withEither.eitherCount).toBe(1)
     expect(withEither.predictions).toHaveLength(3)
     expect(withEither.thresholdSweep.every((point) => point.truePositive + point.falsePositive + point.trueNegative + point.falseNegative === 2)).toBe(true)
+  })
+
+  it('SelectBench 支持注入外部模型预测并按 F1/准确率排序', () => {
+    const samples = [
+      { id: 'a', title: '强事件', summary: '', sourceTier: 'T1' as const, expectedDecision: 'select' as const },
+      { id: 'b', title: '弱事件', summary: '', sourceTier: 'T2' as const, expectedDecision: 'reject' as const },
+    ]
+    const good = evaluateNewsSelectBench(samples, [
+      { score: 85, prefilterPassed: true, selected: true },
+      { score: 50, prefilterPassed: true, selected: false },
+    ])
+    expect(good.total).toBe(2)
+    expect(good.accuracy).toBe(1)
+    expect(good.predictions[0]?.score).toBe(85)
+    expect(good.predictions[0]?.threshold).toBe(84)
+    const bad = evaluateNewsSelectBench(samples, [
+      { score: 50, prefilterPassed: true, selected: false },
+      { score: 90, prefilterPassed: true, selected: true },
+    ])
+    expect(bad.accuracy).toBe(0)
+    const ranked = rankNewsSelectBenchModels([
+      { model: 'bad', report: bad },
+      { model: 'good', report: good },
+    ])
+    expect(ranked.map((entry) => entry.model)).toEqual(['good', 'bad'])
+    expect(ranked[0]?.rank).toBe(1)
+    expect(ranked[0]?.f1GapFromBest).toBe(0)
+    expect(ranked[1]?.rank).toBe(2)
+    expect(ranked[1]?.f1GapFromBest).toBe(1)
   })
 
   it('配置归一化带边界与默认值', () => {

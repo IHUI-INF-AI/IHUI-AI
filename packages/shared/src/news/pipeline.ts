@@ -592,28 +592,58 @@ export interface NewsSelectBenchResult {
   configHash: string
 }
 
-export function evaluateNewsSelectBench(samples: NewsSelectBenchSample[]): NewsSelectBenchResult {
+export interface NewsSelectBenchPredictionInput {
+  score: number
+  prefilterPassed: boolean
+  selected?: boolean
+  threshold?: number
+}
+
+export function evaluateNewsSelectBench(
+  samples: NewsSelectBenchSample[],
+  providedPredictions?: NewsSelectBenchPredictionInput[],
+): NewsSelectBenchResult {
   const predictions = samples.map((sample, index) => {
-    const input: NewsPipelineInput = {
-      title: sample.title,
-      summary: sample.summary,
-      sourceName: 'SelectBench',
-      sourceTier: sample.sourceTier,
-      participationMode: 'editorial',
-    }
-    const prefilter = prefilterNewsItem(input)
-    const dual = scoreNewsPipelineHeuristic(input)
     const expectedDecision: NewsSelectBenchExpectedDecision =
       sample.expectedDecision ?? (sample.expectedSelected ? 'select' : 'reject')
+    let prefilterPassed: boolean
+    let score: number
+    let threshold: number
+    let predictedSelected: boolean
+    const provided = providedPredictions?.[index]
+    if (provided) {
+      score = Math.max(0, Math.min(100, Math.round(provided.score)))
+      threshold =
+        typeof provided.threshold === 'number' && Number.isFinite(provided.threshold)
+          ? provided.threshold
+          : NEWS_PIPELINE_TIER_THRESHOLDS[sample.sourceTier]
+      prefilterPassed = provided.prefilterPassed
+      predictedSelected =
+        typeof provided.selected === 'boolean' ? provided.selected : prefilterPassed && score >= threshold
+    } else {
+      const input: NewsPipelineInput = {
+        title: sample.title,
+        summary: sample.summary,
+        sourceName: 'SelectBench',
+        sourceTier: sample.sourceTier,
+        participationMode: 'editorial',
+      }
+      const prefilter = prefilterNewsItem(input)
+      const dual = scoreNewsPipelineHeuristic(input)
+      prefilterPassed = prefilter.passed
+      score = dual.score
+      threshold = dual.threshold
+      predictedSelected = prefilterPassed && dual.selected
+    }
     return {
       index,
       id: sample.id ?? `sample-${index + 1}`,
       expectedSelected: expectedDecision === 'select',
       expectedDecision,
-      predictedSelected: prefilter.passed && dual.selected,
-      prefilterPassed: prefilter.passed,
-      score: dual.score,
-      threshold: dual.threshold,
+      predictedSelected,
+      prefilterPassed,
+      score,
+      threshold,
     }
   })
   let truePositive = 0
@@ -704,4 +734,37 @@ export function evaluateNewsSelectBench(samples: NewsSelectBenchSample[]): NewsS
     predictions,
     configHash,
   }
+}
+
+export interface NewsSelectBenchRankable {
+  model: string
+  report: NewsSelectBenchResult
+}
+
+export interface NewsSelectBenchRankedEntry extends NewsSelectBenchRankable {
+  rank: number
+  f1GapFromBest: number
+}
+
+/** 多模型同批样本对比排序：先比 F1，再比准确率、查准率、查全率，仍相同保持传入顺序。 */
+export function rankNewsSelectBenchModels<T extends NewsSelectBenchRankable>(
+  entries: T[],
+): Array<T & { rank: number; f1GapFromBest: number }> {
+  const bestF1 = entries.reduce((max, entry) => Math.max(max, entry.report.f1), 0)
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => {
+      const ar = a.entry.report
+      const br = b.entry.report
+      if (br.f1 !== ar.f1) return br.f1 - ar.f1
+      if (br.accuracy !== ar.accuracy) return br.accuracy - ar.accuracy
+      if (br.precision !== ar.precision) return br.precision - ar.precision
+      if (br.recall !== ar.recall) return br.recall - ar.recall
+      return a.index - b.index
+    })
+    .map(({ entry }, index) => ({
+      ...entry,
+      rank: index + 1,
+      f1GapFromBest: Math.round((bestF1 - entry.report.f1) * 10000) / 10000,
+    }))
 }
