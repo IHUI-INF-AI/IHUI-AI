@@ -19,6 +19,7 @@ import { db, dbRead } from '../db/index.js'
 import { aiModelConfig, aiModelConfigModels, aiRelayKeyPool } from '@ihui/database'
 import { encryptJSON } from '../utils/crypto.js'
 import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
+import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
 
 export interface ImportEndpoints {
   chat?: string
@@ -254,6 +255,9 @@ export function createRelayImportStore(): RelayImportStore {
               enabled: true,
               /** 平台全收费闸门：导入只登记模型与 provider，不自动公开上架；补齐价格后再上架。 */
               isRelayPublic: false,
+              /** 全收费闸门要求模型必须有正价才能入库，先落最小正数兜底价，后续可在定价里改。 */
+              inputPricePer1k: FALLBACK_MODEL_PRICE_PER_1K,
+              outputPricePer1k: FALLBACK_MODEL_PRICE_PER_1K,
               sortOrder: i,
             })
             .returning({ id: aiModelConfigModels.id })
