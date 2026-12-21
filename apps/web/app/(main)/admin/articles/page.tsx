@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
@@ -88,9 +88,7 @@ export default function AdminArticlesPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(a: Article) {
     openEditFormDialog({
       item: a,

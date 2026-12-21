@@ -5,7 +5,7 @@
 'use client'
 
 import {
-  openFormDialog,
+  makeOpenFormHandler,
   closeFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
@@ -66,9 +66,7 @@ export default function AdminOssPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'oss', 'drivers'] }),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(c: OssDriver) {
     openEditFormDialog({
       item: c,

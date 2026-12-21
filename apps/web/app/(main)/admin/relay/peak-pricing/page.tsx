@@ -15,7 +15,7 @@
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
 import { formatDate } from '@/lib/date-utils'
-import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -234,14 +234,7 @@ export default function PeakPricingPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const openCreate = () => {
-    openFormDialog({
-      setEditing,
-      setForm,
-      form: emptyForm,
-      setOpen: setDialogOpen,
-    })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })
   const openEdit = (rule: PeakRule) => {
     openEditFormDialog({
       item: rule,

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
@@ -56,9 +56,7 @@ export default function AdminResourcesPage() {
   const total = data?.total ?? 0
   const resources = data?.list ?? []
 
-  function openCreate() {
-    openFormDialog({ setEditing, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setOpen })
   function openEdit(res: Resource) {
     setEditing(res)
     setOpen(true)

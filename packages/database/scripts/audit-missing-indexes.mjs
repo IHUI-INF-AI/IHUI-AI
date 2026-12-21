@@ -12,18 +12,14 @@
 //
 // 用法：node scripts/audit-missing-indexes.mjs            （仅打印对账报告）
 //       node scripts/audit-missing-indexes.mjs --write    （同时生成补齐迁移 .sql）
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const pkgDir = fileURLToPath(new URL('..', import.meta.url))
 const schemaDir = resolve(pkgDir, 'src/schema')
 const drizzleDir = resolve(pkgDir, 'drizzle')
-
-const walk = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(resolve(dir, e.name)) : [resolve(dir, e.name)],
-  )
 
 // ---- 从第一个 '(' 起提取括号配平的片段 ----
 function balancedFromParen(s, start) {
@@ -44,7 +40,7 @@ function balancedFromParen(s, start) {
 const tableVarToName = new Map()
 const tables = [] // { file, varName, name, columns:[{var,db,isUserId}], fkCols:Map(db-> {refTable,refCol,onDelete}), indexedCols:Set, declaredIdx:Set }
 
-const schemaFiles = walk(schemaDir).filter((f) => f.endsWith('.ts'))
+const schemaFiles = walkFiles(schemaDir).filter((f) => f.endsWith('.ts'))
 for (const f of schemaFiles) {
   const txt = readFileSync(f, 'utf-8')
   // var -> 表名
@@ -153,7 +149,7 @@ function parseTable(block, table) {
 const declaredIdxAll = new Map() // name -> file
 for (const t of tables) for (const n of t.declaredIdx) declaredIdxAll.set(n, t.file)
 const createdIdx = new Set()
-for (const f of walk(drizzleDir).filter((f) => f.endsWith('.sql'))) {
+for (const f of walkFiles(drizzleDir).filter((f) => f.endsWith('.sql'))) {
   const txt = readFileSync(f, 'utf-8')
   for (const m of txt.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?['"]?([\w]+)/gi)) createdIdx.add(m[1])
   for (const m of txt.matchAll(/ADD\s+CONSTRAINT\s+['"]?([\w]+)['"]?\s+UNIQUE/gi)) createdIdx.add(m[1])
@@ -166,7 +162,7 @@ const addCov = (table, cols) => {
   if (!migrationCovered.has(table)) migrationCovered.set(table, new Set())
   for (const c of cols) migrationCovered.get(table).add(c)
 }
-for (const f of walk(drizzleDir).filter((f) => f.endsWith('.sql'))) {
+for (const f of walkFiles(drizzleDir).filter((f) => f.endsWith('.sql'))) {
   const txt = readFileSync(f, 'utf-8')
   for (const m of txt.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?['"]?[\w]+['"]?\s+ON\s+['"]?(\w+)['"]?\s*\(([^)]+)\)/gi)) {
     const tbl = m[1]

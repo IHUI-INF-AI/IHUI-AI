@@ -4,6 +4,7 @@
 
 'use client'
 
+import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, KeyRound } from 'lucide-react'
@@ -88,11 +89,7 @@ export default function AdminOAuthAppsPage() {
     createMut.mutate()
   }
 
-  function openCreate() {
-    setForm(EMPTY_FORM)
-    setErr(null)
-    setOpen(true)
-  }
+  const openCreate = makeOpenFormHandler({ setForm, form: EMPTY_FORM, setErr, setOpen })
   function closeCreate() {
     setOpen(false)
     setErr(null)

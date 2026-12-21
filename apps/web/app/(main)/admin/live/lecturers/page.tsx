@@ -5,8 +5,8 @@
 'use client'
 
 import {
+  makeOpenFormHandler,
   closeFormDialog,
-  openFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -84,9 +84,7 @@ export default function AdminLiveLecturersPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(l: Lecturer) {
     openEditFormDialog({
       item: l,
