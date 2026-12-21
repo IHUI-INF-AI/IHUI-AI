@@ -12,14 +12,13 @@
  * 轻量化设计:纯 CSS 骨架,无 JS 依赖,浏览器可立即渲染。
  * 50ms 渐入延迟,导航快(<50ms)时完全不显示,防止"闪一下"。
  */
+import { RouteLoadingHeader } from '@/components/common/route-loading'
+
 export default function AdminLoading() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 opacity-0 transition-opacity duration-200 delay-50">
       {/* 标题骨架 */}
-      <div className="space-y-2">
-        <div className="skeleton h-7 w-40 rounded" />
-        <div className="skeleton h-4 w-64 rounded-xs" />
-      </div>
+      <RouteLoadingHeader titleHeight="h-7" titleClass="w-40" subtitleClass="w-64" />
 
       {/* 内容卡片骨架 */}
       <div className="rounded-lg">

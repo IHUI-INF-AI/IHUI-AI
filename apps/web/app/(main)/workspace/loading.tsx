@@ -8,13 +8,12 @@
  * workspace page.tsx 是 'use client' 组件,导入 Dialog/ProjectCard 等组件,
  * 骨架屏提供即时视觉反馈。
  */
+import { RouteLoadingHeader } from '@/components/common/route-loading'
+
 export default function WorkspaceLoading() {
   return (
     <div className="space-y-4 py-4">
-      <div className="space-y-2">
-        <div className="skeleton h-7 w-40 rounded" />
-        <div className="skeleton h-4 w-64 rounded-xs" />
-      </div>
+      <RouteLoadingHeader titleHeight="h-7" titleClass="w-40" subtitleClass="w-64" />
 
       {/* 项目卡片网格骨架 */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
