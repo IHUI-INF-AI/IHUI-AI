@@ -25,7 +25,8 @@ param(
     [int]$WritebackWindowMinutes = 20,
     [string]$AiServiceName = '',
     [string]$AiLogOut = '',
-    [string]$AiLogErr = ''
+    [string]$AiLogErr = '',
+    [switch]$SkipCheckinMidnight
 )
 
 $ErrorActionPreference = 'Continue'
@@ -201,7 +202,12 @@ $undetLines = @()
 
 # ── a) checkin_midnight ──────────────────────────────────────────────────────────
 $idA = 'checkin_midnight'
-if (-not $facts.Readable) {
+if ($SkipCheckinMidnight) {
+    # 2026-12-21:本轮 AI 服务源码未变、跳过重启 ⇒ 日志里不会出现新的启动注册行;
+    # 写「未判定(不适用)」而不是 fail,避免把"没重启"误报成"签到没注册"。
+    Emit-Pass $idA 'undetermined' 'not_applicable; reason=ai_service_not_restarted_this_deploy'
+    $undetCount++; $undetLines += $idA
+} elseif (-not $facts.Readable) {
     Emit-Pass $idA 'undetermined' "logs_unreadable; paths=$(@($logPaths) -join ',')"
     $undetCount++; $undetLines += $idA
 } elseif (@($facts.Checkin).Count -eq 0) {
