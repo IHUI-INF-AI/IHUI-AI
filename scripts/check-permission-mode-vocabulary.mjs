@@ -25,6 +25,7 @@
 // 只扫 KNOWN_CONSUMERS 清单内的显式模式,不做全仓模糊匹配。
 
 import { readFileSync } from 'node:fs'
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
@@ -137,9 +138,8 @@ export function parsePyRegistry(src) {
  */
 export function collectConsumerLiterals(relPath, src, profile) {
   const found = []
-  const lineOf = (index) => src.slice(0, index).split('\n').length
   const canonicalOnly = profile?.kind === 'canonical'
-  const push = (value, index, why) => found.push({ value, line: lineOf(index), why, canonicalOnly })
+  const push = (value, index, why) => found.push({ value, line: lineNumberAt(src, index), why, canonicalOnly })
 
   // ① 比较位:只抓档案里登记的变量名 —— 通用 `mode ==` 会把 MoA 的 debate/vote/critique
   //    这类无关档位一起咬进来(上一版实测 3 处误报),判据一宽就没人信。

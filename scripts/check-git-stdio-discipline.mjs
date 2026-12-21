@@ -112,7 +112,7 @@
  *   node scripts/check-git-stdio-discipline.mjs --self-test
  */
 import { readCallSpan, faceFromArgvOf } from './lib/scan-utils.mjs'
-import { toPosixPath as norm } from './lib/script-utils.mjs'
+import { toPosixPath as norm, lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { markHiddenRange } from './lib/code-mask.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -243,8 +243,6 @@ export const STDIO_PROP = /(^|[{,\s])stdio\s*:|(?:^|[{,])\s*stdio\s*[,}]/
 
 /** `shell: true` / `shell: 'cmd.exe'` —— 经 cmd.exe 的另一副面孔,同源同修法。 */
 export const SHELL_PROP = /(^|[{,\s])shell\s*:\s*(?:true\b|['"`])/
-
-const lineOf = (src, idx) => src.slice(0, idx).split('\n').length
 
 /**
  * 从 `(` 起做括号配平(**跳过字符串内的括号**),返回整个调用文本。

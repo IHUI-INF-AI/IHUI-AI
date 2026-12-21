@@ -50,6 +50,7 @@
  *   node scripts/web-adopt-shared-screen.mjs --self-test
  */
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -145,10 +146,9 @@ function importsOf(files, read = readBatch) {
   for (const file of files) {
     const text = texts.get(file)
     if (typeof text !== 'string') continue
-    const lineAt = (idx) => text.slice(0, idx).split('\n').length
     for (const m of text.matchAll(IMPORT_RE)) {
       for (const name of importedNames(m[1])) {
-        out.push({ name, spec: m[2], file, line: lineAt(m.index ?? 0) })
+        out.push({ name, spec: m[2], file, line: lineNumberAt(text, m.index ?? 0) })
       }
     }
   }

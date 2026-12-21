@@ -91,6 +91,7 @@
  */
 
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
 import { makeTextFileWriter } from './lib/script-utils.mjs'
@@ -713,7 +714,6 @@ function isLineIconEscapeHatch(raw) {
 /** 从(已剥注释的)源码提取全部 <LineIcon name=…> 调用点。 */
 function extractLineIconNameExprs(text) {
   const sites = []
-  const lineAt = (idx) => text.slice(0, idx).split('\n').length
   const re = /<LineIcon\b/g
   let m
   while ((m = re.exec(text))) {
@@ -757,11 +757,11 @@ function extractLineIconNameExprs(text) {
         }
       }
       if (d !== 0) continue // 括号不配平(截断),防御性放过
-      sites.push({ line: lineAt(m.index), expr: tag.slice(j + 1, k) })
+      sites.push({ line: lineNumberAt(text, m.index), expr: tag.slice(j + 1, k) })
     } else if (tag[j] === '"' || tag[j] === "'") {
       const q = tag[j]
       const close = tag.indexOf(q, j + 1)
-      if (close > j) sites.push({ line: lineAt(m.index), expr: tag.slice(j, close + 1) })
+      if (close > j) sites.push({ line: lineNumberAt(text, m.index), expr: tag.slice(j, close + 1) })
     }
   }
   return sites

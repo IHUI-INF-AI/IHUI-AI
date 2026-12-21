@@ -60,6 +60,7 @@
 // 退出码:0 判据通过 / 1 判据失败 / 2 无法判定(输入取不到或非法,显式说明,绝不记绿)
 
 import { readFileSync, readdirSync } from 'node:fs'
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 判定面取材的原语(绝对路径 git、cat-file --batch 批量读、仓库根校验、磁盘面单文件读)统一来自
@@ -427,14 +428,13 @@ export function collectFiles(reader, extraFiles = [], root = ROOT) {
 /** 从单个源文本里抽出 errorCode 字面量(带行号,便于报错定位)。 */
 export function extractCodes(relPath, src, lang) {
   const found = []
-  const lineOf = (index) => src.slice(0, index).split('\n').length
   for (const m of src.matchAll(CODE_RE)) {
-    found.push({ code: m[1], relPath, line: lineOf(m.index), why: 'errorCode 字面量' })
+    found.push({ code: m[1], relPath, line: lineNumberAt(src, m.index), why: 'errorCode 字面量' })
   }
   if (lang === 'ts') {
     for (const m of src.matchAll(CONST_RE)) {
       if (!CONST_NAME_RE.test(m[1])) continue
-      found.push({ code: m[2], relPath, line: lineOf(m.index), why: `常量 ${m[1]}` })
+      found.push({ code: m[2], relPath, line: lineNumberAt(src, m.index), why: `常量 ${m[1]}` })
     }
   }
   return found

@@ -67,6 +67,7 @@
  * 退出码:0 全绿(advisory 不折;--strict 时折) · 1 blocking 违规/账本到期 · 2 取不到输入(未判定)
  */
 import { execFileSync } from 'node:child_process'
+import { lineNumberAt as lineAt } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -537,8 +538,6 @@ export function matchBrace(src, openIdx) {
   }
   return -1
 }
-
-const lineAt = (src, idx) => src.slice(0, idx).split('\n').length
 
 /** A3 台账(submitted 豁免)的最短挂账期:豁免不是销账,至少挂到该日再复核。 */
 export const ADVISORY_MIN_EXPIRES = '2027-01-31'

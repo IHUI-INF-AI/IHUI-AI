@@ -72,6 +72,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { lineNumberAt as lineAt } from './lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, catBatch, readWorktreeFile, selectFace, gitRaw, FACE_LABEL, FACE_NOTE } from './lib/face-reader.mjs'
@@ -285,12 +286,6 @@ function hasFocusSignal(line) {
 }
 
 /** 字符偏移 → 1-based 行号(线性,不 split 全文)。 */
-function lineAt(s, idx) {
-  let n = 1
-  for (let i = 0; i < idx; i++) if (s.charCodeAt(i) === 10) n++
-  return n
-}
-
 /**
  * 对一个样式/组件源跑 W1 → [{line, rule, text}]。
  * **射程 = 聚焦态描边**:注释先遮(maskComments),字符串仍读得到。

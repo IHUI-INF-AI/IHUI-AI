@@ -31,6 +31,7 @@
  *   node scripts/check-git-read-timeout.mjs --self-test
  */
 import { readCallSpan, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { markHiddenRange } from './lib/code-mask.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -206,8 +207,6 @@ const TIMEOUT_OK = /\btimeout\s*:/
 
 /** 从 `(` 起做括号配平(跳过字符串内的括号),返回整个调用文本 */
 export const callSpan = readCallSpan
-
-const lineOf = (src, idx) => src.slice(0, idx).split('\n').length
 
 /**
  * 标记"落在字符串字面量或注释里"的字节位置(1=隐藏)。
