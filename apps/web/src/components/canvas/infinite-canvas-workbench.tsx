@@ -766,12 +766,13 @@ export function InfiniteCanvasWorkbench() {
       }
       setAiFlashNodeBadges(flashBadges)
       const aiLinked = aiActivityRef.current || chatStreamingRef.current || remoteFresh
-      if (aiLinked) {
+      const fallbackId = changes.changedNodeIds[0]
+      if (aiLinked && fallbackId) {
         const failedId = changes.changedNodeIds.find(
           (id) => changes.nodeChangeKinds[id] === 'failed',
         )
         setAiFlashOutcome({
-          nodeId: failedId ?? changes.changedNodeIds[0],
+          nodeId: failedId ?? fallbackId,
           state: failedId ? 'error' : 'done',
         })
       } else {

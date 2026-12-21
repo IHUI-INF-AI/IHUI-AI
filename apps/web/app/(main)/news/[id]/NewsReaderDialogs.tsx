@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { ListTree, RotateCcw, Settings2 } from 'lucide-react'
 import {
   Button,
