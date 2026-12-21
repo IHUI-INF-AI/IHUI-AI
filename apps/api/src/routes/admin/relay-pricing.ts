@@ -9,10 +9,10 @@
  * 端点清单:
  * 1. GET    /admin/relay/pricing/history         — 价格历史(趋势曲线,?modelId=xxx&days=30)
  * 2. POST   /admin/relay/pricing/history         — 记录调价(改倍率时调,写历史快照)
- * 3. GET    /admin/relay/pricing/discounts       — 列限时折扣(?enabled=&modelId=)
- * 4. POST   /admin/relay/pricing/discounts       — 建折扣(预设)
- * 5. PATCH  /admin/relay/pricing/discounts/:id   — 改折扣
- * 6. DELETE /admin/relay/pricing/discounts/:id   — 删折扣
+ * 3. GET    /api/admin/relay/pricing/discounts     — 列限时折扣(?enabled=&modelId=)
+ * 4. POST   /api/admin/relay/pricing/discounts     — 建折扣(预设)
+ * 5. PATCH  /api/admin/relay/pricing/discounts/:id — 改折扣
+ * 6. DELETE /api/admin/relay/pricing/discounts/:id — 删折扣
  * 7. GET    /admin/relay/pricing/suggestions     — 动态调价建议(按 7d 利润率)
  *
  * 全部 requireAdmin。复用 model_price_history + price_discount_schedules 表 +
@@ -102,7 +102,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
   // ===== 1. GET /admin/relay/pricing/history — 价格历史 =====
-  server.get('/admin/relay/pricing/history', async (request, reply) => {
+  server.get('/relay/pricing/history', async (request, reply) => {
     const q = historyQuerySchema.safeParse(request.query)
     if (!q.success) {
       return reply.status(400).send(error(400, q.error.issues[0]?.message ?? '参数错误'))
@@ -118,7 +118,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 2. POST /admin/relay/pricing/history — 记录调价 =====
-  server.post('/admin/relay/pricing/history', async (request, reply) => {
+  server.post('/relay/pricing/history', async (request, reply) => {
     const parsed = recordHistoryBodySchema.safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -141,7 +141,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 3. GET /admin/relay/pricing/discounts — 列限时折扣 =====
-  server.get('/admin/relay/pricing/discounts', async (request, reply) => {
+  server.get('/relay/pricing/discounts', async (request, reply) => {
     const q = listDiscountsQuerySchema.safeParse(request.query)
     if (!q.success) {
       return reply.status(400).send(error(400, q.error.issues[0]?.message ?? '参数错误'))
@@ -160,7 +160,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 4. POST /admin/relay/pricing/discounts — 建折扣 =====
-  server.post('/admin/relay/pricing/discounts', async (request, reply) => {
+  server.post('/relay/pricing/discounts', async (request, reply) => {
     const parsed = createDiscountBodySchema.safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -192,7 +192,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 5. PATCH /admin/relay/pricing/discounts/:id — 改折扣 =====
-  server.patch('/admin/relay/pricing/discounts/:id', async (request, reply) => {
+  server.patch('/relay/pricing/discounts/:id', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '无效的 ID'))
     if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
@@ -230,7 +230,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 6. DELETE /admin/relay/pricing/discounts/:id — 删折扣 =====
-  server.delete('/admin/relay/pricing/discounts/:id', async (request, reply) => {
+  server.delete('/relay/pricing/discounts/:id', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '无效的 ID'))
     // 形状闸(2026-09-28 普查收口):下面这些 :id 最终会被喂进 uuid 列,非 uuid 字面量让 Postgres
@@ -250,7 +250,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===== 7. GET /admin/relay/pricing/suggestions — 动态调价建议 =====
-  server.get('/admin/relay/pricing/suggestions', async (request, reply) => {
+  server.get('/relay/pricing/suggestions', async (request, reply) => {
     try {
       const list = await getPricingSuggestions()
       return reply.send(success({ list, total: list.length }))

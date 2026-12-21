@@ -7,7 +7,7 @@
  *
  * 覆盖面(PROJECT_PLAN 第五十一波·续五 (relay 管理面) 格逐字点名的四个):
  *  1. DELETE /api/admin/relay/peak-pricing/rules/:id        (admin/relay-peak-pricing.ts)
- *  2. DELETE /api/admin/admin/relay/pricing/discounts/:id   (admin/relay-pricing.ts,插件挂 /api/admin 前缀)
+ *  2. DELETE /api/admin/relay/pricing/discounts/:id        (admin/relay-pricing.ts,插件挂 /api/admin 前缀)
  *  3. DELETE /api/admin/relay/prompt-audit/rules/:id        (admin/relay-prompt-audit.ts)
  *  4. DELETE /api/admin/relay/user-attributes/:userId/:key  (admin/relay-user-attributes.ts)
  *
@@ -226,9 +226,9 @@ const ENDPOINTS: ReadonlyArray<{
     hitRow: { id: PEAK_RULE_ID },
   },
   {
-    name: 'DELETE /api/admin/admin/relay/pricing/discounts/:id',
+    name: 'DELETE /api/admin/relay/pricing/discounts/:id',
     plugin: adminRelayPricingRoutes,
-    url: `/api/admin/admin/relay/pricing/discounts/${DISCOUNT_ID}`,
+    url: `/api/admin/relay/pricing/discounts/${DISCOUNT_ID}`,
     hitRow: { id: DISCOUNT_ID },
   },
   {
