@@ -851,8 +851,23 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       // 结构化 deep 才算有效深度报告；否则走本地深度整理，保证响应和报告都有内容。
       const rawText = data.content?.trim() || data.text?.trim() || data.output?.trim() || ''
       const parsed = parseHealthChatResponse(rawText)
-      const content = parsed?.answer.trim() || ''
-      const deep = parsed?.deep ?? null
+      let content = parsed?.answer.trim() || ''
+      let deep = parsed?.deep ?? null
+      // 免费号池偶发切到纯文本模型（实测 agnes-3.0-flash 直接回健康建议、不包 JSON）：
+      // 保留模型回答本身，不把用户打发到“服务繁忙”；七分区深度结构用同一份本地知识补齐，
+      // 至少保证回答可用、报告仍完整可读（仍按正常模型调用记账）。
+      if (parsed && content && !deep && content.length >= 20) {
+        deep = buildLocalHealthDeepAnalysis({
+          question: message,
+          brief,
+          profileContext: profileContext || undefined,
+          alerts: reportSummary.alerts.map((a) => a.text),
+        })
+        request.log.warn(
+          { model: data.model ?? model, answerLen: content.length },
+          'health-chat deep_localized: plain_text_or_missing_deep',
+        )
+      }
       if (!parsed || !content || !deep) {
         await fallback('unparsable_or_missing_deep', { data })
         return
