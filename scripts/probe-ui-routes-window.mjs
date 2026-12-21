@@ -32,6 +32,7 @@
  */
 
 import { resolve, dirname } from 'node:path'
+import { sleep } from './lib/sleep.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { __test__ as gate } from './check-miniapp-generated.mjs'
@@ -140,7 +141,6 @@ function printDiffs(diffs, log) {
   }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function parseArgv(argv) {
   const opts = {

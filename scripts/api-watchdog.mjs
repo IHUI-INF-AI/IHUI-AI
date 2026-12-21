@@ -31,6 +31,7 @@
 // ⚠ 与 `dev-stack --watch`、`pnpm dev:safe` 二选一:那两条链路各自也会拉起/重启 8802,
 //   同时在跑会抢端口。本脚本只在「端口没人听」或「判定卡死」时才动手。
 import { spawn, spawnSync } from 'node:child_process';
+import { sleep } from './lib/sleep.mjs'
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -77,7 +78,6 @@ function log(msg) {
   }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** 端口是否有人在听(TCP 连上即算,不看应答)。 */
 function isListening() {

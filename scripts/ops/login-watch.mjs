@@ -12,6 +12,7 @@
 // 防误杀：服务 START_PENDING/STOP_PENDING 时跳过；连续 3 轮不达标才动服务；
 //         每次重启后冷却 150 秒。单实例锁：已有存活实例则直接退出。
 import { execFile } from 'node:child_process';
+import { sleep } from '../lib/sleep.mjs'
 import fs from 'node:fs';
 
 const LOG = 'D:\\DevEnv\\logs\\login-health-watch.log';
@@ -98,7 +99,6 @@ function readState() {
   }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 while (true) {
   const state = readState();

@@ -39,6 +39,7 @@
 //
 // 用法: node dev-stack-launch.mjs <name> <logDir> <cwd> <exe> [args...]
 import './env-pin.mjs';
+import { sleep } from './lib/sleep.mjs'
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,7 +119,6 @@ function buildCmdInvocation(exe, args, outPath, errPath) {
   return `"${inner}"`;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 2026-10-12 关键修正:本脚本**绝不持有日志文件的 fd 跨 spawn**。旧实现
 // (先同步 open 拿 out/err 两个句柄再派生)在隐藏控制台链下整树必死且日志恒空——
 // 2x2 矩阵实证(G:/tmp-probe,持 fd 的 D/E 两组 2s 内全灭、日志 0 字节;

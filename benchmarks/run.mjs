@@ -14,6 +14,7 @@
 //   BENCH_TRIALS       每任务重复次数(默认 1)。报告保留每一次成败，不折叠成 best-of-N。
 //   BENCH_MODEL        agent 模型(如 agnes/agnes-2.5-flash),缺省用 CLI 默认模型
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { sleep } from '../scripts/lib/sleep.mjs'
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -107,7 +108,6 @@ async function run(ids) {
   // 任务间隔。重复次数由 BENCH_TRIALS 决定，每一次都写入报告；失败不会被后一次成功替换掉。
   const gapMs = Number(process.env.BENCH_GAP_MS || 5000);
   const cooldownMs = Number(process.env.BENCH_COOLDOWN_MS || 15000);
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function runOne(id) {
     const taskDir = join(TASKS_DIR, id);
     const prompt = readFileSync(join(taskDir, 'task.md'), 'utf8').trim();

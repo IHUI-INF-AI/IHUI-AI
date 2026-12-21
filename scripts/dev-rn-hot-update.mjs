@@ -20,6 +20,7 @@
  *       会先结束占用 8081 的旧 dev server。生产包不受影响。
  */
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, watch } from 'node:fs'
+import { sleep } from './lib/sleep.mjs'
 import http from 'node:http'
 import path from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
@@ -44,7 +45,6 @@ const value = (name) => {
   return i >= 0 ? args[i + 1] : undefined
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const log = (...m) => console.log(`[rn-hot ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}]`, ...m)
 
 function run(file, argv, opts = {}) {

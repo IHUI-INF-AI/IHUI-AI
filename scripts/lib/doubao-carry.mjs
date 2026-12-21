@@ -33,6 +33,7 @@
  *  - 翻页有双闸:`has_more` 为假 或 `index` 不前进即停 + `maxPages` 硬上限。
  */
 import crypto from 'node:crypto'
+import { sleep } from './sleep.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -1134,7 +1135,6 @@ async function postReplayChunk({ cookieHeader, text, conversationId = '', device
   return { code: 'ok', newConversationId: newId }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** 分块回放块间/会话间节流(2026-11-28):连发过频实测触发风控 710022004,给每块留间隔 */
 export const REPLAY_CHUNK_INTERVAL_MS = 2500

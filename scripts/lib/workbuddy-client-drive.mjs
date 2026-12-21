@@ -40,11 +40,12 @@
  * 的 `listWorkbuddyMainProcesses`(单一真相源,§0.6)。
  */
 import { listWorkbuddyMainProcesses } from './workbuddy-auth-extract.mjs'
+import { sleep } from './sleep.mjs'
+export { sleep }
 
 const INSPECTOR_PORT = 9229
 const INSPECTOR_BASE = `http://127.0.0.1:${INSPECTOR_PORT}`
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** 客户端主进程在跑吗(取唯一带 user-data-dir 的那个) */
 export function findClientMain() {
@@ -258,7 +259,6 @@ export async function searchExperts(target, keyword, winIndex = 0) {
     target,
     winIndex,
     `(async()=>{
-      const sleep=(ms)=>new Promise(r=>setTimeout(r,ms))
       const q=${JSON.stringify(keyword)}
       const box=[...document.querySelectorAll('input')].find((i)=>i.type==='text'||!i.type)
       if(!box) return JSON.stringify({ok:false,reason:'无搜索框'})
@@ -314,7 +314,6 @@ export async function summonExpert(target, expertName, winIndex = 0) {
     target,
     winIndex,
     `(async()=>{
-      const sleep=(ms)=>new Promise(r=>setTimeout(r,ms))
       const q=${JSON.stringify(expertName)}
       const cands=[...document.querySelectorAll('button[aria-label="召唤'+q+'"]')]
       if(!cands.length){

@@ -412,7 +412,6 @@ export async function searchExperts(target, keyword, { winIndex = 0 } = {}) {
     target,
     winIndex,
     `(async()=>{
-      const sleep=(ms)=>new Promise(r=>setTimeout(r,ms))
       const q=${JSON.stringify(keyword)}
       const box=[...document.querySelectorAll('input')].find((i)=>i.type==='text'||!i.type)
       if(!box) return JSON.stringify({ok:false,reason:'无搜索框'})
@@ -463,7 +462,6 @@ export async function summonAndConfirm(
     target,
     winIndex,
     `(async()=>{
-      const sleep=(ms)=>new Promise(r=>setTimeout(r,ms))
       const eid=${JSON.stringify(marketExpertId)}, local=${JSON.stringify(localName)}, want=${JSON.stringify(expertName)}
       const srcOf=(el)=>{ const p=el.getAttribute&&el.getAttribute('data-track-props'); if(!p) return ''
         try{ return JSON.parse(p).source||'' }catch(e){ return '' } }

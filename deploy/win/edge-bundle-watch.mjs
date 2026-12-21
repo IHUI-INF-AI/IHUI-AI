@@ -10,6 +10,7 @@
 // 零弹窗：由 run-edge-bundle-watch.vbs 以隐藏窗口拉起。
 
 import http from 'node:http'
+import { sleep } from '../../scripts/lib/sleep.mjs'
 import net from 'node:net'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
@@ -224,7 +225,6 @@ async function queryServiceState(serviceName) {
   return 'pending'
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // 2026-12-21：服务启停别再起 PowerShell（高负载下启动慢且曾把 Stop-Service 拖到 60s 超时，令本地加速器中断 100s+）。
 // 直接用系统自带 sc.exe 发停止/启动指令 + 轮询状态；NSSM 停止超过 12s 未完成时定点清理服务进程树，最坏十几秒收口。
