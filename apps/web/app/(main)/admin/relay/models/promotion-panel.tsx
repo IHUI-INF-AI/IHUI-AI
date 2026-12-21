@@ -90,7 +90,7 @@ export function PromotionPanel() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['admin', 'relay', 'pricing', 'discounts'],
     queryFn: async () => {
       const r = await fetchApi<{ list: DiscountSchedule[]; total: number }>(
@@ -226,6 +226,10 @@ export function PromotionPanel() {
             <Loader2 className="h-4 w-4 animate-spin" />
             加载活动…
           </div>
+        ) : isError ? (
+          <p role="alert" className="py-3 text-label text-destructive">
+            活动列表加载失败：{error instanceof Error ? error.message : '请稍后重试'}
+          </p>
         ) : list.length === 0 ? (
           <p className="py-3 text-label text-muted-foreground">
             暂无活动，当前所有模型按日常倍率（成本×3）展示并扣费。
