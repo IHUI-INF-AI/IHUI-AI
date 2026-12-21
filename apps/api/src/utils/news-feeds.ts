@@ -8,7 +8,7 @@
  * 纯函数层：只负责把调用方归一好的订阅文档渲染成三种格式与生成订阅目录，
  * 不直接访问数据库；路由层（routes/news-feeds.ts）负责查库与条件缓存。
  */
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { htmlToPlainText } from '@ihui/shared/utils/html-to-text'
 import { escapeXmlText as escapeXml } from '@ihui/shared/utils/xml-escape'
 import { NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 
@@ -225,17 +225,28 @@ export { escapeXml }
 /** 把文章正文（可能为 HTML 或 Markdown）转成适合订阅输出的纯文本。 */
 export function toFeedPlainText(value: string | null | undefined): string {
   if (!value) return ''
-  return decodeHtmlEntities(
-    value
-      .replace(/<\s*br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|li|h[1-6]|tr|section|blockquote)>/gi, '\n')
-      .replace(/<li[^>]*>/gi, '- ')
-      .replace(/<[^>]+>/g, ''),
-  )
-    .replace(/\r\n/g, '\n')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  return htmlToPlainText(value, {
+    br: '\n',
+    listItemOpening: '- ',
+    openBlockReplacement: '',
+    closeBlockReplacement: '\n',
+    blockTags: [
+      'p',
+      'div',
+      'li',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'tr',
+      'section',
+      'blockquote',
+    ],
+    trimTrailingSpaces: true,
+    maxConsecutiveNewlines: 2,
+  })
 }
 
 function documentUpdatedAt(doc: NewsFeedDocument): string {

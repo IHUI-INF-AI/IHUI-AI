@@ -11,6 +11,7 @@
  */
 
 import { decodeHtmlEntities as decodeNewsHtmlEntities } from '../utils/html-entities'
+import { htmlToPlainText } from '../utils/html-to-text'
 
 export { decodeNewsHtmlEntities }
 
@@ -63,26 +64,35 @@ export function normalizeNewsReadingPreferences(raw: unknown): NewsReadingPrefer
 /** 把资讯富文本转成可读纯文本：块级标签换行、列表项留 `- ` 前缀，丢弃脚本/样式噪音。 */
 export function newsHtmlToPlainText(html: string): string {
   if (!html) return ''
-  const withoutNoise = html
-    .replace(/<(script|style|noscript|template|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '\n- ')
-    .replace(
-      /<\/(p|div|section|article|header|footer|h[1-6]|li|blockquote|tr|pre|table|ul|ol)>/gi,
-      '\n',
-    )
-    .replace(
-      /<(p|div|section|article|header|footer|h[1-6]|blockquote|tr|pre|table|ul|ol)\b[^>]*>/gi,
-      '\n',
-    )
-    .replace(/<[^>]+>/g, ' ')
-  return decodeNewsHtmlEntities(withoutNoise)
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => line.replace(/[ \t\f\v\u00a0]+/g, ' ').trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  return htmlToPlainText(html, {
+    removeTags: ['script', 'style', 'noscript', 'template', 'svg'],
+    br: '\n',
+    listItemOpening: '\n- ',
+    blockTags: [
+      'p',
+      'div',
+      'section',
+      'article',
+      'header',
+      'footer',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'li',
+      'blockquote',
+      'tr',
+      'pre',
+      'table',
+      'ul',
+      'ol',
+    ],
+    otherTagsReplacement: ' ',
+    normalizeLineWhitespace: true,
+    maxConsecutiveNewlines: 2,
+  })
 }
 
 /** 把资讯富文本转成轻量 Markdown：保留标题、链接、强调与列表，未知标签退化为纯文本。 */
