@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Sparkles, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan } from '@/lib/display-currency'
 import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -180,7 +180,7 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
                         agent.isFree ? 'text-emerald-600 dark:text-emerald-500' : 'text-primary',
                       )}
                     >
-                      {agent.isFree ? t('free') : formatCnyCents(agent.price, { digits: 2 })}
+                      {agent.isFree ? t('free') : formatYuan(agent.price)}
                     </span>
                     <span>{fmt(agent.updatedAt)}</span>
                   </div>

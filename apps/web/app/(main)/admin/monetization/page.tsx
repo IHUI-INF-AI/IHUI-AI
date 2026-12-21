@@ -12,7 +12,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan } from '@/lib/display-currency'
 
 interface MarginProduct {
   id: string
@@ -50,13 +50,13 @@ export default function AdminMonetizationMarginPage() {
     {
       key: 'priceCents',
       title: '售价',
-      render: (product) => formatCnyCents(product.priceCents, { digits: 2 }),
+      render: (product) => formatYuan(product.priceCents),
     },
     { key: 'pointsIncluded', title: '随赠智汇值', render: (product) => product.pointsIncluded },
     {
       key: 'estimatedCostCents',
       title: '估算成本',
-      render: (product) => formatCnyCents(product.estimatedCostCents, { digits: 2 }),
+      render: (product) => formatYuan(product.estimatedCostCents),
     },
     {
       key: 'grossMarginBps',
@@ -110,7 +110,7 @@ export default function AdminMonetizationMarginPage() {
                 <CardTitle className="text-label text-muted-foreground">价目表年化收入</CardTitle>
               </CardHeader>
               <CardContent className="p-3 pt-0 text-heading font-bold">
-                {formatCnyCents(data.summary.catalogRevenueCents, { digits: 2 })}
+                {formatYuan(data.summary.catalogRevenueCents)}
               </CardContent>
             </Card>
             <Card>

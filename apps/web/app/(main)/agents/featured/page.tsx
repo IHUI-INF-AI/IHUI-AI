@@ -13,7 +13,7 @@ import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, Sparkles, Star } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
@@ -129,7 +129,7 @@ export default function FeaturedAgentsPage() {
                         agent.isFree ? 'text-emerald-600 dark:text-emerald-500' : 'text-primary',
                       )}
                     >
-                      {agent.isFree ? '免费' : formatCnyCents(agent.price, { digits: 2 })}
+                      {agent.isFree ? '免费' : formatYuan(agent.price)}
                     </span>
                     <span>{fmt(agent.createdAt)}</span>
                   </div>

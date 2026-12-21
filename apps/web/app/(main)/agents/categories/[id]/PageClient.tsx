@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan } from '@/lib/display-currency'
 import { Avatar, Badge, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
@@ -192,9 +192,7 @@ export default function AgentCategoryDetailPage() {
                                   : 'text-primary',
                               )}
                             >
-                              {agent.isFree
-                                ? t('free')
-                                : formatCnyCents(agent.price, { digits: 2 })}
+                              {agent.isFree ? t('free') : formatYuan(agent.price)}
                             </span>
                           </div>
                         </div>

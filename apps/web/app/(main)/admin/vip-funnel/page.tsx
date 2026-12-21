@@ -12,7 +12,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan } from '@/lib/display-currency'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -105,9 +105,7 @@ export default function AdminVipFunnelPage() {
                         <span className="font-medium">{labelOf(row.stage)}</span>
                         <span className="tabular-nums text-text-secondary">
                           {row.events} 次
-                          {row.amountCents > 0
-                            ? ` · ${formatCnyCents(row.amountCents, { digits: 2 })}`
-                            : ''}
+                          {row.amountCents > 0 ? ` · ${formatYuan(row.amountCents)}` : ''}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-md bg-muted">
@@ -121,7 +119,7 @@ export default function AdminVipFunnelPage() {
               <div className="space-y-2">{renderConversions(data)}</div>
 
               <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-3 text-body text-text-secondary">
-                {days} 天内共收 {formatCnyCents(data?.totalAmountCents ?? 0, { digits: 2 })}
+                {days} 天内共收 {formatYuan(data?.totalAmountCents ?? 0)}
                 。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，
                 所以后三层不会因前端漏点而失真。
               </div>

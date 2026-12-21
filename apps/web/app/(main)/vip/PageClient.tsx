@@ -19,7 +19,7 @@ import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { formatCnyCents, getActiveCurrency } from '@/lib/display-currency'
+import { getActiveCurrency, formatYuan as formatCNY } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
@@ -57,8 +57,6 @@ interface BillingPlan {
   billingPeriod?: string
   trialDays?: number
 }
-
-const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 interface RenewalReminderRow {
   userVipId: string

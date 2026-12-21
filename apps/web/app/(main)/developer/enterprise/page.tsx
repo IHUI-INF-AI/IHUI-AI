@@ -27,7 +27,7 @@ import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan as yuan } from '@/lib/display-currency'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface OrderLite {
@@ -66,8 +66,6 @@ interface Voucher {
   payerCompany: string
   status: string
 }
-
-const yuan = (c: number) => formatCnyCents(c, { digits: 2 })
 
 const BADGE: Record<string, string> = {
   pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
