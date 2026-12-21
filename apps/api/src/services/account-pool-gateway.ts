@@ -35,6 +35,16 @@ export function isAccountPoolOnly(headers: object | null | undefined): boolean {
   return value === '1'
 }
 
+/** 账号池失败后禁止再回打 ai-service 兜底（内部评测/回环保护请求头）。 */
+export const NO_AI_FALLBACK_HEADER = 'x-ihui-no-ai-fallback'
+
+export function isNoAiFallback(headers: object | null | undefined): boolean {
+  if (!headers) return false
+  const raw = (headers as Record<string, unknown>)[NO_AI_FALLBACK_HEADER]
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return value === '1'
+}
+
 /**
  * 挂在 /v1/chat/completions 的 preHandler 最前面。
  * 没有「只走账号池」头时什么都不做，后面的 API Key 鉴权照旧。

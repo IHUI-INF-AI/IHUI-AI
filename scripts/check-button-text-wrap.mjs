@@ -67,6 +67,7 @@ import { mkdirSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeColorizer } from './lib/script-utils.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -159,7 +160,7 @@ const C = {
   reset: '\x1b[0m',
 }
 const isTTY = process.stdout.isTTY
-const c = (color, s) => (isTTY ? `${C[color]}${s}${C.reset}` : String(s))
+const c = makeColorizer(C, isTTY)
 
 // ─── Playwright 加载(fallback 多路径,使用 file:// URL 避开
 // ─── ESM directory import 限制)────────────────────────

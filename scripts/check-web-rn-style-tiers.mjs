@@ -79,9 +79,8 @@ import { buildEntries, parseTokenTables } from './sync-css-tokens.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 // 取材面一律经统一层(§0.4 / 守门 118):自己派生 git 取 blob 正文 = 第二份取材实现,必然漂移。
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
-import { listTierFiles } from './lib/scan-utils.mjs'
+import { listTierFiles, makeFaceTextFetcher } from './lib/scan-utils.mjs'
 import { fetchTextsFace } from './lib/face-reader.mjs'
-export const fetchTexts = (paths) => fetchTextsFace(ROOT, FACE, paths, SPEC_PREFIX)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -96,6 +95,7 @@ if (faceSel.error) {
 }
 export const FACE = faceSel.face
 const SPEC_PREFIX = FACE === 'head' ? 'HEAD:' : FACE === 'staged' ? ':' : ''
+export const fetchTexts = makeFaceTextFetcher(ROOT, FACE, SPEC_PREFIX)
 
 export const RN_DIRS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 export const WEB_DIRS = ['apps/web/src', 'apps/web/app', 'packages/ui-react/src']

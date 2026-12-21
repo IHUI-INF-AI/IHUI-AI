@@ -70,6 +70,11 @@ const GATE_TIMEOUT_FALLBACK_MS = 300000
 const GATE_BUDGETS_REL = 'scripts/data/land-gate-budgets.json'
 
 /** 纯函数:预算表文本 → { ok, byScript: Map<文件名, ms>, defaultMs, problems[] }。坏条目只剔该条。 */
+/** 从门禁条目里取 stagedTriggersOmitted 豁免说明(去首尾空白)。 */
+export function omittedReasonOf(entry) {
+  return String(entry.stagedTriggersOmitted ?? '').trim()
+}
+
 export function parseGateBudgets(text) {
   if (typeof text !== 'string')
     return { ok: false, byScript: new Map(), defaultMs: null, problems: ['表取不到'] }
@@ -418,9 +423,8 @@ export function countUntriggered(entries) {
   // 理由长度门槛与通知书同一口径(≥10 字):写一句"略"不算交代。
   const judges = (entries ?? []).filter((e) => e && e.script && e.mode !== 'info')
   const noTrig = judges.filter((e) => !e.stagedTriggers || e.stagedTriggers.length === 0)
-  const reasonOf = (e) => String(e.stagedTriggersOmitted ?? '').trim()
-  const exempt = noTrig.filter((e) => reasonOf(e).length >= 10)
-  const missing = noTrig.filter((e) => reasonOf(e).length < 10)
+  const exempt = noTrig.filter((e) => omittedReasonOf(e).length >= 10)
+  const missing = noTrig.filter((e) => omittedReasonOf(e).length < 10)
   return {
     judges: judges.length,
     missing: missing.length,
@@ -428,10 +432,10 @@ export function countUntriggered(entries) {
     ids: missing.map((e) => String(e.id)),
     exempt: exempt.length,
     exemptIds: exempt.map((e) => String(e.id)),
-    exemptReasons: exempt.map((e) => `${String(e.id)}:${reasonOf(e)}`),
+    exemptReasons: exempt.map((e) => `${String(e.id)}:${omittedReasonOf(e)}`),
     // 写了理由却同时写了 stagedTriggers(自相矛盾)⇒ 单列,免得"两套声明"静默共存
     conflicting: judges.filter(
-      (e) => (e.stagedTriggers?.length ?? 0) > 0 && reasonOf(e).length >= 10,
+      (e) => (e.stagedTriggers?.length ?? 0) > 0 && omittedReasonOf(e).length >= 10,
     ).length,
   }
 }

@@ -18,10 +18,13 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import {
   Undetermined,
+  fetchTextsFace,
   gitRaw,
   listFaceFiles,
   listFacePathsFor,
+  readContentsOf,
   readFace as readFaceShared,
+  readFaceMap,
   readFacePairs,
   readFaceStrict,
   selectFace,
@@ -497,4 +500,25 @@ export function makeRootScopedLister(root, rels) {
 /** 构造接收 (root, face) 且带路径过滤选项的面清单读取器。 */
 export function makeFacePathListerWithOpts(opts) {
   return (root, face) => listFacePathsFor(root, face, opts)
+}
+
+/** 构造按固定文件值表整读的读面入口(形参 (root, face))。 */
+export function makeContentsReader(files, opts) {
+  const rels = Object.values(files)
+  return (root, face) => readContentsOf(root, face, rels, opts)
+}
+
+/** 构造接收 (root, paths, face) 的 faceMap 读取器(超时/缓冲统一绑定)。 */
+export function makeFaceMapReader(opts) {
+  return (root, paths, face) => readFaceMap(root, face, paths, opts)
+}
+
+/** 构造绑定根/被审面/前缀的文本批量读取器(形参 (paths))。 */
+export function makeFaceTextFetcher(root, face, prefix) {
+  return (paths) => fetchTextsFace(root, face, paths, prefix)
+}
+
+/** 共享屏模块判定(RN 共享包或 apps 共享壳路径)。 */
+export function isSharedAppSpec(spec) {
+  return spec.startsWith('@ihui/rn-app') || spec.startsWith('packages/app/src')
 }

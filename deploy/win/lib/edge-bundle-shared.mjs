@@ -1,6 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import zlib from 'node:zlib'
 
 /**
@@ -29,20 +31,31 @@ export function brotliQ11(buf) {
   })
 }
 
-/**
- * 并发受限映射：按输入顺序返回结果，避免一次性打满上游/本机句柄。
- */
+/** 固定并发映射:按共享游标领取下标,保持结果顺序稳定。 */
 export async function mapLimit(items, limit, fn) {
-  const list = Array.from(items)
-  const results = new Array(list.length)
-  const concurrency = Math.max(1, Math.min(Math.floor(limit) || 1, list.length || 1))
+  const results = new Array(items.length)
   let cursor = 0
-  async function worker() {
-    while (cursor < list.length) {
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (cursor < items.length) {
       const index = cursor++
-      results[index] = await fn(list[index], index)
+      results[index] = await fn(items[index], index)
     }
-  }
-  await Promise.all(Array.from({ length: concurrency }, () => worker()))
+  })
+  await Promise.all(workers)
   return results
+}
+
+/** 读取当前活跃 Web 构建(蓝绿配色 + 构建 SHA + 目录 + 端口);缺失/异常返回空值对象。 */
+export function readActiveBuildInfo(repoRoot) {
+  try {
+    const state = JSON.parse(readFileSync(join(repoRoot, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    if (!color) return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
+    const dir = join(repoRoot, 'apps', 'web', `.next-${color}`)
+    const sha = readFileSync(join(dir, 'IHUI_BUILD_SHA'), 'utf8').trim()
+    const port = Number(state[color]) > 0 ? Number(state[color]) : 0
+    return { color, sha, snapshot: `${color}:${sha}`, dir, port }
+  } catch {
+    return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
+  }
 }

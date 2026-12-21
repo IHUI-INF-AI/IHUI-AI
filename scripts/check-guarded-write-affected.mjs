@@ -57,6 +57,7 @@ import { findWriteChains, findFunctionBodies, maskText, closeParen, closeBrace }
 import { maskComments } from './lib/code-mask.mjs'
 // 被审面取材一律走面读取层(§0.4/§5b:绝对路径 git + 显式 stdio + quotepath + 数字 timeout)
 import { gitRaw, gitErrText, catBatch, revTextsOf } from './lib/face-reader.mjs'
+import { makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE = 'apps/api/src'
@@ -349,10 +350,7 @@ function faceFiles(face) {
 }
 
 /** 工作树面取正文(人工逃生舱);git 面一律走 `revTexts` 整面批取。取不到返回 null。 */
-function readWorktree(file) {
-  const p = path.join(ROOT, file)
-  return existsSync(p) ? readFileSync(p, 'utf8') : null
-}
+const readWorktree = makeRootTextReader(ROOT)
 
 const FACE_REV = { head: 'HEAD', staged: ':', worktree: null }
 

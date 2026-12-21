@@ -31,7 +31,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
-import { runCapturedCommand } from '../lib/exec-utils.mjs'
+import { makeRootCapturedRunner } from '../lib/exec-utils.mjs'
 
 import {
   judgeAccountLockout,
@@ -53,9 +53,7 @@ const LEDGER = join(STATE_DIR, 'account-lockout.jsonl')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 
 /** 显式 stdio:门 193 要求派生进程写清三根管道,不靠继承。 */
-function run(file, args, timeoutMs) {
-  return runCapturedCommand(file, args, { cwd: ROOT, timeoutMs })
-}
+const run = makeRootCapturedRunner(ROOT)
 
 /**
  * 直读 Security 日志。返回 { events, pidMap, fetchError }。

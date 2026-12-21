@@ -38,7 +38,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
-import { importedNames } from './lib/scan-utils.mjs'
+import { importedNames, isSharedAppSpec } from './lib/scan-utils.mjs'
 import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
 const ROOT = process.cwd()
@@ -62,8 +62,6 @@ const IMPORT_RE =
   /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
 
 /** 从 import 子句里取绑定名(默认/命名/别名都收;`type` 前缀剥掉)。 */
-const isSharedSpec = (spec) => spec.startsWith('@ihui/rn-app') || spec.startsWith('packages/app/src')
-
 /**
  * 壳正文里"已委托"的唯一判据:import 了共享模块里的 `*Screen` 绑定,并且**在 JSX 里渲染它**。
  * 只 import 不渲染(类型、常量、局部组件)不算委托,避免把"引了共享工具"误记成"接了共享屏"。
@@ -72,7 +70,7 @@ export function sharedScreenOf(text) {
   const src = String(text ?? '')
   const symbols = []
   for (const m of src.matchAll(IMPORT_RE)) {
-    if (!isSharedSpec(m[2])) continue
+    if (!isSharedAppSpec(m[2])) continue
     for (const name of importedNames(m[1])) symbols.push({ name, spec: m[2] })
   }
   const screens = symbols.filter((s) => /^[A-Z][A-Za-z0-9]*Screen$/.test(s.name))

@@ -34,6 +34,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readJsonFileOrNull } from './lib/script-utils.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 export const GATE = 'mobile-release-artifact-check'
@@ -242,14 +243,6 @@ export function judgeSize({ bytes, baseBytes, warn = WARN_RATIO, fail = FAIL_RAT
   return { level: 'ok', delta }
 }
 
-function readBaseline(file) {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
 function fmtMB(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MiB`
 }
@@ -337,7 +330,7 @@ function main() {
 
   // 体积基线:签名全过之后才允许写(签名不过的产物不该成为基线)
   const baselineFile = join(ROOT, BASELINE_REL)
-  const baseline = readBaseline(baselineFile) ?? { entries: {} }
+  const baseline = readJsonFileOrNull(baselineFile) ?? { entries: {} }
   const artifacts = [['apk', apk], ...(aab ? [['aab', aab]] : [])]
   const sizes = {}
   for (const [kind, path] of artifacts) {

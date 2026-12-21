@@ -50,3 +50,8 @@ export function runNodeArgs(args, { cwd, timeoutMs = 120000 } = {}) {
     out: ((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => l.trim()),
   }
 }
+
+/** 构造绑定仓库根目录的捕获执行器(形参 file,args,timeoutMs)。 */
+export function makeRootCapturedRunner(root) {
+  return (file, args, timeoutMs) => runCapturedCommand(file, args, { cwd: root, timeoutMs })
+}

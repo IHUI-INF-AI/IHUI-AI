@@ -5,7 +5,7 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
-import { finiteNumberOrNull, sleepSync } from './lib/script-utils.mjs'
+import { finiteNumberOrNull, sleepSync, isDryRunChannelReady, packAllRefs } from './lib/script-utils.mjs'
 import { isNestedRef } from './lib/git-paths.mjs'
 import { LOG, log as guardianLog, makeTickStamper } from './lib/git-guardian-log.mjs'
 export const log = guardianLog
@@ -1886,9 +1886,6 @@ function missingRefs() {
 }
 
 /** 把松散 ref 固化进 packed-refs(顶层单文件, 宿主清理不到) */
-function packRefs() {
-  git(['pack-refs', '--all', '--prune'], true)
-}
 
 // 〈原 7 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l1220(门 103 C1 收口)〉首意: 直写松散 ref:`git update-ref` 对嵌套命名空间静默不落盘,故用 node fs。
 function writeLooseRef(ref, sha) {
@@ -1976,7 +1973,7 @@ function healRefs() {
       log(`refs 清单剔除死值失败: ${String(e.message || e)}`)
     }
   }
-  packRefs()
+  packAllRefs(git)
   // 复检口径与旧逐条档一致:旧写法问的是"这条 ref 现在解析得到吗"(值不符也算过),
   // 所以这里按"快照里没有这条"判,不得换成 refExpectationSatisfied —— 那会把 origin/main
   // 这类"清单值取 FETCH_HEAD、packed 值还在滞后"的正常形态每轮报成未达标,连到人通知一起刷。
@@ -2935,9 +2932,7 @@ export function buildGuardMailArgv({
 export { redactChildOutput }
 
 /** dry-run 通道判定:派发器自报"至少一条通道齐备"才算可用(与 check-credential-health 同判据) */
-export function judgeDryRunChannel(stdout) {
-  return /通道判定 (?:SMTP|Resend): 可用/.test(String(stdout ?? ''))
-}
+export const judgeDryRunChannel = isDryRunChannelReady
 
 /**
  * 出口 exit 0 的结论判定(纯函数,2026-11-02)。

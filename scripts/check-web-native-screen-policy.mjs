@@ -43,6 +43,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { tsNodeLine } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCAN_ROOTS = [
@@ -94,7 +95,6 @@ export function collectViolationsFromSource(source, fileName = 'file.tsx') {
     fileName.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   )
   const out = []
-  const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
 
   const visit = (node) => {
     if (
@@ -104,14 +104,14 @@ export function collectViolationsFromSource(source, fileName = 'file.tsx') {
     ) {
       const typeOnly = Boolean(node.importClause?.isTypeOnly)
       const spec = node.moduleSpecifier.text
-      if (!typeOnly && isForbidden(spec)) out.push({ line: lineOf(node), spec })
+      if (!typeOnly && isForbidden(spec)) out.push({ line: tsNodeLine(sf, node), spec })
     } else if (
       ts.isExportDeclaration(node) &&
       node.moduleSpecifier &&
       ts.isStringLiteral(node.moduleSpecifier)
     ) {
       const spec = node.moduleSpecifier.text
-      if (!node.isTypeOnly && isForbidden(spec)) out.push({ line: lineOf(node), spec })
+      if (!node.isTypeOnly && isForbidden(spec)) out.push({ line: tsNodeLine(sf, node), spec })
     } else if (ts.isCallExpression(node) && node.expression && node.arguments?.length) {
       const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
       const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
@@ -122,7 +122,7 @@ export function collectViolationsFromSource(source, fileName = 'file.tsx') {
         ts.isStringLiteralLike(arg) &&
         isForbidden(arg.text)
       ) {
-        out.push({ line: lineOf(node), spec: arg.text })
+        out.push({ line: tsNodeLine(sf, node), spec: arg.text })
       }
     }
     ts.forEachChild(node, visit)

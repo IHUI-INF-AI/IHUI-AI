@@ -45,9 +45,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { buildEntries, cssStepName, parseTokenTables } from './sync-css-tokens.mjs'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
-import { listTierFiles } from './lib/scan-utils.mjs'
+import { listTierFiles, makeFaceTextFetcher } from './lib/scan-utils.mjs'
 import { fetchTextsFace } from './lib/face-reader.mjs'
-const fetchTexts = (paths) => fetchTextsFace(ROOT, FACE, paths, SPEC_PREFIX)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -62,6 +61,7 @@ if (faceSel.error) {
 }
 const FACE = faceSel.face
 const SPEC_PREFIX = FACE === 'head' ? 'HEAD:' : FACE === 'staged' ? ':' : ''
+const fetchTexts = makeFaceTextFetcher(ROOT, FACE, SPEC_PREFIX)
 
 const MINIAPP_DIRS = ['apps/miniapp-taro/src']
 const SPACING_REL = 'packages/design-tokens/src/spacing.ts'
