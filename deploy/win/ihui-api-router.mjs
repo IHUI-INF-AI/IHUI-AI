@@ -22,18 +22,29 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-import { createIpRateLimiter, isLoopbackAddress, resolveRateLimitConfig } from './lib/ip-rate-limit.mjs'
+import {
+  createIpRateLimiter,
+  isLoopbackAddress,
+  resolveRateLimitConfig,
+} from './lib/ip-rate-limit.mjs'
 import { decideEdgeGuard, resolveEdgeGuardMode } from './lib/edge-origin-guard.mjs'
 import {
   bgStatusVisibleTo,
   buildForwardHeaders,
   buildRejectionFrame,
+  createRemoteWsPin,
   decideUpgradeAdmission,
+  isRemotePath,
   resolveRouterMaxConnections,
   resolveUpgradeTarget,
 } from './lib/edge-admission.mjs'
 import { applySecurityHeaders, resolveSecurityHeaderMode } from './lib/response-security.mjs'
-import { inspectBody, inspectRequest, resolveWafMode, summarizeHits } from './lib/waf-signatures.mjs'
+import {
+  inspectBody,
+  inspectRequest,
+  resolveWafMode,
+  summarizeHits,
+} from './lib/waf-signatures.mjs'
 import { shouldSniff, sniffBody, createRollingScanner } from './lib/body-sniff.mjs'
 import { buildNotice, renderNotice, renderMinimal } from './lib/block-notice.mjs'
 import { createNoticeLedger, createNoticeWriter } from './lib/notice-ledger.mjs'
@@ -79,14 +90,9 @@ const HEALTH_MATCH = process.env.IHUI_BG_HEALTH_MATCH || '"status":"ok"'
 // 本机回环建连成本可忽略 ⇒ 关闭复用 + 主动探活,比"猜连接还活着"更可靠。
 const UPSTREAM_AGENT = new http.Agent({ keepAlive: false })
 const UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_BG_UPSTREAM_TIMEOUT_MS || 8000)
-// 社保医保官方网厅自动查询需要真浏览器逐页读取,单次可能超过默认 8s 上游超时;
-// 只对该前缀放宽到 120s,避免同步接口被路由器提前 504(前端仍可立即断开)。
-const SOCIAL_INSURANCE_TIMEOUT_MS = Number(
-  process.env.IHUI_BG_SOCIAL_INSURANCE_TIMEOUT_MS || 120000,
+const LONG_RUNNING_UPSTREAM_TIMEOUT_MS = Number(
+  process.env.IHUI_LONG_RUNNING_UPSTREAM_TIMEOUT_MS || 180000,
 )
-// 健康问答深度报告是单次长耗时模型调用(服务端上游 120s + 本地兜底),8s 响应头超时会把它
-// 拦腰截成 504;仅对 upstream-timeout.mjs 登记的长耗时路径放宽到 180s,其余接口保持原值。
-const LONG_RUNNING_UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_LONG_RUNNING_UPSTREAM_TIMEOUT_MS || 180000)
 const HEALTH_PROBE_TIMEOUT_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_TIMEOUT_MS || 3000)
 const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVAL_MS || 10000)
 
@@ -127,7 +133,10 @@ function probeOnePort(port) {
           // 只探 health 的熔断永远发现不了「业务路由卡死」的实例,用户侧仍会撞上。
           // 探 me 时无 cookie 必然 401,那是**正常业务响应**,代表实例在正常处理路由;
           // 只有超时/连接错误才判不健康。彻底不依赖 body 内容。
-          done((res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 500, `status=${res.statusCode}`),
+          done(
+            (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 500,
+            `status=${res.statusCode}`,
+          ),
         )
       },
     )
@@ -143,6 +152,8 @@ function probeOnePort(port) {
 async function probeUpstreams() {
   const ports = [state.blue, state.green].filter(Boolean)
   await Promise.all(ports.map((p) => probeOnePort(p)))
+  // 远控房间是进程内状态：蓝绿切换/故障转移必须成组踢线，让 host 与 viewer 重连同一实例。
+  syncRemotePin()
 }
 
 let healthTimer = null
@@ -301,7 +312,9 @@ function logWaf(ip, waf, url) {
     mode: WAF_MODE,
     ip,
     rules: summarizeHits(waf.hits),
-    path: String(url ?? '').split('?')[0].slice(0, 200),
+    path: String(url ?? '')
+      .split('?')[0]
+      .slice(0, 200),
     blockedTotal: wafBlocked,
   })
 }
@@ -318,7 +331,8 @@ process.on('exit', () => noticeWriter.flush())
 // 封禁台账 60s 缓存:在册是"终局信息",告诉对方"你已在册、到期 X"比任何劝阻都实。
 // 反直觉但真实:被封的 IP 在防火墙层就被丢了,理论上到不了这里 —— 一旦它到了,
 // 说明规则没生效或只生效了一半,那更该把这件事明说。
-const BLOCKLIST_PATH = process.env.IHUI_BLOCKLIST_PATH || 'D:\\IHUI-AI\\.ihui-agent\\state\\attack-blocklist.json'
+const BLOCKLIST_PATH =
+  process.env.IHUI_BLOCKLIST_PATH || 'D:\\IHUI-AI\\.ihui-agent\\state\\attack-blocklist.json'
 const BLOCKLIST_TTL_MS = 60_000
 let blocklistCache = { at: 0, entries: {} }
 
@@ -395,7 +409,12 @@ function denyUpgrade(socket, status, reason, retryAfterSec = 0) {
     notice.minimal = true
     noticeLedger.commit(ip, notice.ref)
     recordNotice(notice, ip, '(ws-upgrade)')
-    socket.end(buildRejectionFrame(status, reason, retryAfterSec, { text: out.body.toString('utf8'), headers: out.headers }))
+    socket.end(
+      buildRejectionFrame(status, reason, retryAfterSec, {
+        text: out.body.toString('utf8'),
+        headers: out.headers,
+      }),
+    )
   } catch {
     try {
       socket.end(buildRejectionFrame(status, reason))
@@ -442,11 +461,16 @@ function denyWithNotice(req, res, status, reason, extraHeaders = {}) {
     res.end(out.body)
   } catch {
     const fallback = Buffer.from(
-      status === 429 ? '{"code":429,"message":"too many requests"}' : '{"code":403,"message":"forbidden"}',
+      status === 429
+        ? '{"code":429,"message":"too many requests"}'
+        : '{"code":403,"message":"forbidden"}',
     )
     try {
       if (!res.headersSent) {
-        res.writeHead(status, { 'content-type': 'application/json', 'content-length': fallback.length })
+        res.writeHead(status, {
+          'content-type': 'application/json',
+          'content-length': fallback.length,
+        })
       }
       res.end(fallback)
     } catch {
@@ -457,7 +481,8 @@ function denyWithNotice(req, res, status, reason, extraHeaders = {}) {
 
 log('info', 'router started', {
   listen: `${LISTEN_HOST}:${LISTEN_PORT}`,
-  state: STATE_FILE,  active: state.active,
+  state: STATE_FILE,
+  active: state.active,
   upstream: state[state.active],
   source: state.source,
   rateLimit: RATE_LIMIT.enabled ? `${RATE_LIMIT.rps}rps/${RATE_LIMIT.burst}burst` : 'off',
@@ -487,6 +512,7 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
       to: `${next.active}:${next[next.active]}`,
     })
     state = next
+    syncRemotePin({ force: true })
   }
 })
 
@@ -503,7 +529,8 @@ function upstreams() {
     /* 2026-12-01:状态文件若在切色途中写坏两色同端口,旧实现只重试同一个死端口,
        8801 会 502 五分钟(svc-web-router.log 实测 primary=8851 secondary=8851)。
        此时用环境基线里的另一色端口兜底,绝不让热切换窗口变成全站故障。 */
-    const defaultSecondary = state[state.active] === 'blue' ? DEFAULT_PORTS.green : DEFAULT_PORTS.blue
+    const defaultSecondary =
+      state[state.active] === 'blue' ? DEFAULT_PORTS.green : DEFAULT_PORTS.blue
     if (defaultSecondary && defaultSecondary !== primary) candidates = [primary, defaultSecondary]
     else candidates = [primary, secondary]
   }
@@ -517,6 +544,50 @@ function upstreams() {
     return Date.now() - h.checkedAt <= staleAfter ? 2 : 1
   }
   return [...candidates].sort((a, b) => rank(a) - rank(b))
+}
+
+// 远控单实例钉子（2026-12-22）：/ws/remote 与 /api/remote/* 全走 remotePin.port。
+// 切换时成组断开旧连接，host 与 viewer 自动重连到同一实例，不再各连各的蓝/绿进程。
+const remotePin = createRemoteWsPin({
+  onSwitch: (from, to, kicked) => {
+    log('info', 'remote ws pinned upstream switched', { from, to, kicked })
+  },
+})
+let remoteAltTarget = 0
+let remoteAltStreak = 0
+/**
+ * @param {{force?: boolean}} [opts] force=状态文件切色时立即切；普通健康探测要连续 2 次
+ *   偏向另一色才切，避免一次探活超时就把所有远控连接成组打断。
+ */
+function syncRemotePin({ force = false } = {}) {
+  const preferred = upstreams()[0]
+  if (!preferred) return remotePin.port
+  if (!remotePin.port) {
+    remotePin.ensure(preferred)
+    return remotePin.port
+  }
+  if (preferred === remotePin.port) {
+    remoteAltTarget = 0
+    remoteAltStreak = 0
+    return remotePin.port
+  }
+  if (force) {
+    remoteAltTarget = 0
+    remoteAltStreak = 0
+    remotePin.ensure(preferred)
+    return remotePin.port
+  }
+  if (remoteAltTarget === preferred) remoteAltStreak += 1
+  else {
+    remoteAltTarget = preferred
+    remoteAltStreak = 1
+  }
+  if (remoteAltStreak >= 2) {
+    remoteAltTarget = 0
+    remoteAltStreak = 0
+    remotePin.ensure(preferred)
+  }
+  return remotePin.port
 }
 
 function sendJson(res, status, body) {
@@ -535,7 +606,6 @@ function sendJson(res, status, body) {
   res.end(buf)
 }
 
-
 // ── 证据编号公开核验(2026-11-25 立,第二十件)──────────────────────────────
 //
 // 为什么必须是公开端点:对外文案写着「编号可被任何第三方核验」。此前只有内部能验,
@@ -548,8 +618,10 @@ function sendJson(res, status, body) {
 //      不需要把攻击内容再投递他一次
 //   ③ 读不到链文件回 503,**绝不**回 found:false —— "不知道"和"没有"是两件事,
 //      把取不到说成"查无此号"等于替篡改打掩护
-const EVIDENCE_CHAIN_PATH = process.env.IHUI_EVIDENCE_CHAIN || 'D:/IHUI-AI/.ihui-agent/state/evidence-chain.jsonl'
-const EVIDENCE_ANCHOR_PATH = process.env.IHUI_EVIDENCE_ANCHORS || 'D:/IHUI-AI/.ihui-agent/state/evidence-anchors.jsonl'
+const EVIDENCE_CHAIN_PATH =
+  process.env.IHUI_EVIDENCE_CHAIN || 'D:/IHUI-AI/.ihui-agent/state/evidence-chain.jsonl'
+const EVIDENCE_ANCHOR_PATH =
+  process.env.IHUI_EVIDENCE_ANCHORS || 'D:/IHUI-AI/.ihui-agent/state/evidence-anchors.jsonl'
 /**
  * 拦截瞬间的编号内存环(2026-11-25 实测补上)。
  *
@@ -680,7 +752,13 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 404, { code: 404, message: 'not found' })
       return
     }
-    sendJson(res, 200, { ok: true, active: state.active, upstream: state[state.active] })
+    sendJson(res, 200, {
+      ok: true,
+      active: state.active,
+      upstream: state[state.active],
+      remotePort: remotePin.port,
+      remoteSockets: remotePin.size,
+    })
     return
   }
   // 国内零成本提速:匿名首页优先命中源站热缓存,不再改地址、不再 301。
@@ -712,7 +790,10 @@ const server = http.createServer(async (req, res) => {
   // 原生支持这些 API,polyfills 对它是空需求;这里直接回同 URL 的空实现,既解开
   // 解析器,又省掉一个 112KB 的阻塞请求。老浏览器仍走正常 Next 产物(路由只服务
   // 本项目的现代 WebView2/Chrome)。
-  if (req.method === 'GET' && /^\/_next\/static\/chunks\/polyfills-[^/]+\.js$/.test(req.url.split('?')[0])) {
+  if (
+    req.method === 'GET' &&
+    /^\/_next\/static\/chunks\/polyfills-[^/]+\.js$/.test(req.url.split('?')[0])
+  ) {
     res.writeHead(200, {
       'content-type': 'application/javascript; charset=utf-8',
       'content-length': '0',
@@ -771,7 +852,10 @@ const server = http.createServer(async (req, res) => {
       anchors: loaded.anchors,
       ev,
       /* 三源依次:内存环(零延迟) → 告知日志(已落盘) → 都没有才是真没记录过 */
-      noticedAt: recentRefs.get(String(ev).trim().toUpperCase()) ?? loaded.notices?.[String(ev).trim().toUpperCase()] ?? null,
+      noticedAt:
+        recentRefs.get(String(ev).trim().toUpperCase()) ??
+        loaded.notices?.[String(ev).trim().toUpperCase()] ??
+        null,
     })
     if (out.state === VERIFY_STATE.INVALID) {
       sendJson(res, 400, { code: 400, message: out.reason })
@@ -876,7 +960,9 @@ const server = http.createServer(async (req, res) => {
       const verdict = limiter.check(ip)
       if (!verdict.allowed) {
         logRateLimited(ip, verdict)
-        denyWithNotice(req, res, 429, 'rate-limit', { 'retry-after': String(verdict.retryAfterSec) })
+        denyWithNotice(req, res, 429, 'rate-limit', {
+          'retry-after': String(verdict.retryAfterSec),
+        })
         return
       }
     }
@@ -886,6 +972,17 @@ const server = http.createServer(async (req, res) => {
   if (isV1DirectPath(req.url)) {
     proxyHttp(req, res, 0, edgeReason, bodyReplay, bodyScanner, V1_DIRECT_TARGET)
     return
+  }
+  // 远控在线设备/唤醒等接口必须读 host 所在实例的房间表，不能落到另一色空表上。
+  if (isRemotePath(req.url)) {
+    const pinnedPort = syncRemotePin()
+    if (pinnedPort > 0) {
+      proxyHttp(req, res, 0, edgeReason, bodyReplay, bodyScanner, {
+        host: UPSTREAM_HOST,
+        port: pinnedPort,
+      })
+      return
+    }
   }
   proxyHttp(req, res, 0, edgeReason, bodyReplay, bodyScanner)
 })
@@ -964,7 +1061,10 @@ function htmlCacheKey(req, encodingOverride = '') {
   // 只缓存匿名流量;登录用户、后台、API、RSC 预取一律走原链路。
   if (req.headers.cookie || req.headers.authorization) return ''
   if (req.headers.rsc || req.headers['next-router-prefetch']) return ''
-  const host = String(req.headers.host || '').split(':')[0].trim().toLowerCase()
+  const host = String(req.headers.host || '')
+    .split(':')[0]
+    .trim()
+    .toLowerCase()
   if (host !== 'www.aizhs.top' && host !== 'fast.aizhs.top') return ''
   return `${host}|${path}|${encodingOverride || pickEncoding(req)}`
 }
@@ -1010,7 +1110,8 @@ function maybeStoreHtmlCache(req, status, headers, body, encodingOverride = '') 
   }
 }
 
-function shouldCompress(req, upRes) {  if (req.method !== 'GET') return false
+function shouldCompress(req, upRes) {
+  if (req.method !== 'GET') return false
   if (String(req.url || '').startsWith('/api/')) return false
   if (/\b(?:no-transform)\b/i.test(String(upRes.headers['cache-control'] || ''))) return false
   if (upRes.headers['content-encoding']) return false
@@ -1056,7 +1157,10 @@ function bufferHtmlResponse(req, res, upRes, key) {
     size += chunk.length
     if (size > COMPRESS_MAX_BYTES) {
       abandoned = true
-      const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+      const headers = applyStaticCachePolicy(
+        req,
+        applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS),
+      )
       res.writeHead(upRes.statusCode || 200, headers)
       for (const c of chunks) res.write(c)
       upRes.pipe(res)
@@ -1065,8 +1169,17 @@ function bufferHtmlResponse(req, res, upRes, key) {
   upRes.on('end', () => {
     if (abandoned) return
     const body = Buffer.concat(chunks, size)
-    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
-    maybeStoreHtmlCache(req, upRes.statusCode || 200, headers, body, String(upRes.headers['content-encoding'] || ''))
+    const headers = applyStaticCachePolicy(
+      req,
+      applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS),
+    )
+    maybeStoreHtmlCache(
+      req,
+      upRes.statusCode || 200,
+      headers,
+      body,
+      String(upRes.headers['content-encoding'] || ''),
+    )
     res.writeHead(upRes.statusCode || 200, headers)
     res.end(body)
   })
@@ -1100,7 +1213,10 @@ function sendUpstreamResponse(req, res, upRes) {
       bufferHtmlResponse(req, res, upRes, htmlKey)
       return
     }
-    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    const headers = applyStaticCachePolicy(
+      req,
+      applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS),
+    )
     res.writeHead(upRes.statusCode || 502, headers)
     upRes.pipe(res)
     return
@@ -1110,7 +1226,10 @@ function sendUpstreamResponse(req, res, upRes) {
   const cacheKey = cacheable ? `${encoding}:${req.url}` : ''
   const cached = cacheKey ? COMPRESS_CACHE.get(cacheKey) : null
   if (cached) {
-    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    const headers = applyStaticCachePolicy(
+      req,
+      applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS),
+    )
     headers['content-encoding'] = encoding
     headers['content-length'] = String(cached.length)
     headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
@@ -1163,7 +1282,10 @@ function sendUpstreamResponse(req, res, upRes) {
       res.end(body)
       return
     }
-    const headers = applyStaticCachePolicy(req, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
+    const headers = applyStaticCachePolicy(
+      req,
+      applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS),
+    )
     headers['content-encoding'] = encoding
     headers['content-length'] = String(out.length)
     headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding'
@@ -1183,13 +1305,25 @@ function sendUpstreamResponse(req, res, upRes) {
   })
 }
 
-function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodyScanner = null, fixed = null) {
+function proxyHttp(
+  req,
+  res,
+  attempt,
+  edgeReason = 'off',
+  replay = null,
+  bodyScanner = null,
+  fixed = null,
+) {
   const ports = fixed ? [fixed.port] : upstreams()
   const port = ports[attempt]
   if (!port) {
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
     return
   }
+  const upstreamTimeoutMs = upstreamTimeoutMsFor(req.url, {
+    defaultTimeoutMs: UPSTREAM_TIMEOUT_MS,
+    longTimeoutMs: LONG_RUNNING_UPSTREAM_TIMEOUT_MS,
+  })
 
   // 体流式判定命中后,这条请求已经"判死":后面的代理错误、上游响应都不该再改判。
   // 声明在 upReq 之前 —— 它的监听器全都要看见这个标志。
@@ -1227,12 +1361,6 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   // 直接 504 让客户端快速失败(配合上方健康熔断,正常不会走到这条路)。
   // 必须用一次性计时器从"发出请求"计到"收到响应头",不能对 socket 用 setTimeout ——
   // socket 级空闲计时会误杀复用中的连接。
-  const upstreamTimeoutMs = String(req.url ?? '').startsWith('/api/social-insurance/')
-    ? SOCIAL_INSURANCE_TIMEOUT_MS
-    : upstreamTimeoutMsFor(req.url, {
-        defaultTimeoutMs: UPSTREAM_TIMEOUT_MS,
-        longTimeoutMs: LONG_RUNNING_UPSTREAM_TIMEOUT_MS,
-      })
   const respTimer = setTimeout(() => {
     if (wafMidBlocked || settled) return
     if (res.headersSent) {
@@ -1423,7 +1551,11 @@ server.on('upgrade', (req, socket, head) => {
   }
   // observe 档下不拦,但要留下「这条握手是直连来的」证据 —— 与 HTTP 分支同一口径。
   // 不记的话,直连攻击者只要改走 WS 就能在 observe 统计里彻底隐身。
-  if (EDGE_MODE !== 'off' && admission.edgeReason !== 'match' && admission.edgeReason !== 'loopback') {
+  if (
+    EDGE_MODE !== 'off' &&
+    admission.edgeReason !== 'match' &&
+    admission.edgeReason !== 'loopback'
+  ) {
     logEdgeGuard(admission.edgeReason, req.socket.remoteAddress || '')
   }
 
@@ -1448,13 +1580,19 @@ server.on('upgrade', (req, socket, head) => {
     }
   }
 
-  const target = resolveUpgradeTarget({
-    url: req.url,
-    activePort: upstreams()[0],
-    browserWsPort: BROWSER_WS_PORT,
-    upstreamHost: UPSTREAM_HOST,
-  })
+  const isRemote = isRemotePath(req.url)
+  const pinnedPort = isRemote ? syncRemotePin() : 0
+  const target =
+    isRemote && pinnedPort > 0
+      ? { port: pinnedPort, host: UPSTREAM_HOST, target: 'remote-pinned' }
+      : resolveUpgradeTarget({
+          url: req.url,
+          activePort: upstreams()[0],
+          browserWsPort: BROWSER_WS_PORT,
+          upstreamHost: UPSTREAM_HOST,
+        })
   const port = target.port
+  if (isRemote) remotePin.track(socket)
   // WS 握手同样要过 IP 归一:API 侧的 ws-guard 拿这个头当单 IP 并发/握手的限流键,
   // 原样透传客户端头就等于把限流开关交出去。
   const forwardHeaders = buildForwardHeaders({
@@ -1476,7 +1614,26 @@ server.on('upgrade', (req, socket, head) => {
     socket.pipe(upSocket)
   })
   upSocket.on('error', (err) => {
-    log('warn', 'ws upstream error', { port, host: target.host, target: target.target, code: err.code, url: req.url })
+    log('warn', 'ws upstream error', {
+      port,
+      host: target.host,
+      target: target.target,
+      code: err.code,
+      url: req.url,
+    })
+    // 钉住的实例明确拒绝连接：立刻把钉子挪到另一色并成组重连，而不是让远控一直重试死端口。
+    if (isRemote && (err.code === 'ECONNREFUSED' || err.code === 'ECONNRESET')) {
+      upstreamHealth.set(port, { ok: false, checkedAt: Date.now(), detail: `ws:${err.code}` })
+      const next = upstreams()[0]
+      if (next && next !== port) {
+        remoteAltTarget = 0
+        remoteAltStreak = 0
+        remotePin.ensure(next)
+      }
+    }
+    socket.destroy()
+  })
+  upSocket.on('close', () => {
     socket.destroy()
   })
   socket.on('close', () => {
@@ -1492,6 +1649,8 @@ server.on('error', (err) => {
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   log('info', 'listening', { addr: `${LISTEN_HOST}:${LISTEN_PORT}` })
   void reconcileActiveAtBoot()
+  // 起手先把远控钉在活跃色；之后随状态切换/健康变化成组迁移。
+  syncRemotePin({ force: true })
   // 2026-12-09:起健康探测循环 —— 死实例(端口在、应用不响应)不再吃流量。
   startHealthProbe()
   // 2026-12-14:起首页热缓存预热。只对 web 路由(8801)生效,API 路由不参与。
@@ -1576,18 +1735,15 @@ async function reconcileActiveAtBoot() {
 
 function probeHealth(port) {
   return new Promise((resolve) => {
-    const req = http.get(
-      { host: UPSTREAM_HOST, port, path: HEALTH_PATH, timeout: 2000 },
-      (res) => {
-        let body = ''
-        res.setEncoding('utf8')
-        res.on('data', (chunk) => {
-          body += chunk
-          if (body.length > 4096) body = body.slice(0, 4096)
-        })
-        res.on('end', () => resolve(res.statusCode === 200 && body.includes(HEALTH_MATCH)))
-      },
-    )
+    const req = http.get({ host: UPSTREAM_HOST, port, path: HEALTH_PATH, timeout: 2000 }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', (chunk) => {
+        body += chunk
+        if (body.length > 4096) body = body.slice(0, 4096)
+      })
+      res.on('end', () => resolve(res.statusCode === 200 && body.includes(HEALTH_MATCH)))
+    })
     req.on('timeout', () => {
       req.destroy()
       resolve(false)
@@ -1615,11 +1771,8 @@ function writeStateFile(active, ports) {
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.once(sig, () => {
     log('info', 'shutting down', { signal: sig })
-    // 2026-12-21:入口层重启先主动断开存量连接(含 keep-alive / 长连接)，避免 server.close
-    // 一直等连接自然结束；2s 兜底定时器不 unref，确保即使 close 回调不触发也按时退出。
     server.close(() => process.exit(0))
-    if (typeof server.closeAllConnections === 'function') server.closeAllConnections()
-    setTimeout(() => process.exit(0), 2000)
+    setTimeout(() => process.exit(0), 5000).unref()
   })
 }
 

@@ -52,12 +52,75 @@ export function resolveUpgradeTarget({
   upstreamHost = '127.0.0.1',
 }) {
   const path = String(url || '').split('?')[0]
-  const isBrowserWs =
-    path === '/api/browser/ws' || path.startsWith('/api/browser/ws/')
+  const isBrowserWs = path === '/api/browser/ws' || path.startsWith('/api/browser/ws/')
   if (isBrowserWs && Number.isInteger(browserWsPort) && browserWsPort > 0) {
     return { port: browserWsPort, host: upstreamHost, target: 'browser-ws' }
   }
   return { port: activePort, host: upstreamHost, target: 'active-color' }
+}
+
+/**
+ * 远控信令与在线设备必须落到同一个 API 实例。
+ *
+ * 立因（2026-12-22 真机实报「连接总是有各种问题」）：API 蓝绿双实例并存，
+ * host（被控端）长期挂在旧色的进程内房间表里；部署切色后，新打开的 viewer
+ * 与 `/api/remote/devices` 被路由到新色，看到的是一张空房间表 ——
+ * 设备列表偶发为空、控制页一直等画面、重新进入才偶尔恢复。
+ * 远程视频是 60fps 大流量，不能靠 Redis 跨实例搬运，故把 `/ws/remote`
+ * 与远控 HTTP 统一钉在同一个实例；切换实例时成组断开旧连接，让 host 与
+ * viewer 一起重连到新色，避免两边各说各话。
+ */
+export function isRemotePath(url) {
+  const path = String(url || '').split('?')[0]
+  return path === '/ws/remote' || path.startsWith('/api/remote/')
+}
+
+/**
+ * 单实例钉子：记住当前钉住的端口；要换端口时先踢掉旧连接再返回新端口。
+ * @param {{ onSwitch?: (from: number, to: number, kicked: number) => void }} [opts]
+ */
+export function createRemoteWsPin(opts = {}) {
+  let port = 0
+  const sockets = new Set()
+  return {
+    ensure(nextPort) {
+      const n = Number(nextPort)
+      if (!Number.isInteger(n) || n <= 0) return port
+      if (!port) {
+        port = n
+        return port
+      }
+      if (port !== n) {
+        const prev = port
+        port = n
+        let kicked = 0
+        for (const socket of [...sockets]) {
+          try {
+            socket.destroy()
+            kicked += 1
+          } catch {
+            // 已断的 socket 不计入
+          }
+        }
+        sockets.clear()
+        opts.onSwitch?.(prev, n, kicked)
+      }
+      return port
+    },
+    track(socket) {
+      if (!socket) return
+      sockets.add(socket)
+      if (typeof socket.once === 'function') {
+        socket.once('close', () => sockets.delete(socket))
+      }
+    },
+    get port() {
+      return port
+    },
+    get size() {
+      return sockets.size
+    },
+  }
 }
 
 /**
@@ -154,7 +217,10 @@ export function buildRejectionFrame(status, reason, retryAfterSec = 0, opts = {}
   const body =
     typeof opts.text === 'string' && opts.text
       ? opts.text
-      : JSON.stringify({ code: status, message: status === 403 ? 'forbidden' : 'too many requests' })
+      : JSON.stringify({
+          code: status,
+          message: status === 403 ? 'forbidden' : 'too many requests',
+        })
   const lines = [`HTTP/1.1 ${status} ${status === 403 ? 'Forbidden' : 'Too Many Requests'}`]
   if (opts.headers) {
     for (const [k, v] of Object.entries(opts.headers)) {
@@ -163,8 +229,10 @@ export function buildRejectionFrame(status, reason, retryAfterSec = 0, opts = {}
     }
   }
   // content-type 不能漏:漏了 WS/脚本客户端会把 body 当二进制,反而看不出我们说了什么
-  const hasCt = opts.headers && Object.keys(opts.headers).some((k) => k.toLowerCase() === 'content-type')
-  if (!hasCt) lines.push(`content-type: ${opts.text ? 'text/plain; charset=utf-8' : 'application/json'}`)
+  const hasCt =
+    opts.headers && Object.keys(opts.headers).some((k) => k.toLowerCase() === 'content-type')
+  if (!hasCt)
+    lines.push(`content-type: ${opts.text ? 'text/plain; charset=utf-8' : 'application/json'}`)
   lines.push(`content-length: ${Buffer.byteLength(body)}`, 'connection: close')
   // 429 必须带 Retry-After(带 0 等于教客户端立刻重试,所以 0 不写)
   if (retryAfterSec > 0) lines.push(`retry-after: ${retryAfterSec}`)
@@ -341,7 +409,9 @@ export function buildForwardHeaders({
   // 2026-12-14 国内加速：边缘回源时 Host=www 但 x-forwarded-proto/cf-visitor 可能仍是 http，
   // Next 代理层会再 301 一次，和 CDN 的 HTTPS 形成自循环。站点对外只有标准 443，
   // 回源侧统一标记 https，源站不再做协议跳转（机主要求零 301）。
-  const fwdHost = String(Array.isArray(out.host) ? out.host[0] : out.host || out['x-forwarded-host'] || '')
+  const fwdHost = String(
+    Array.isArray(out.host) ? out.host[0] : out.host || out['x-forwarded-host'] || '',
+  )
     .split(':')[0]
     .trim()
     .toLowerCase()
@@ -370,9 +440,7 @@ export function buildForwardHeaders({
 
   // 本机直连内部跳:对端回环 ∧ 入站零代理足迹 ⇒ 没有客户端身份可归一,不制造转发头
   // (理由与反向对照见 INBOUND_PROXY_FOOTPRINT 头注;否则 denyProxied 会把自家机机调用 403)。
-  const hasInboundFootprint = INBOUND_PROXY_FOOTPRINT.some(
-    (name) => headers?.[name] !== undefined,
-  )
+  const hasInboundFootprint = INBOUND_PROXY_FOOTPRINT.some((name) => headers?.[name] !== undefined)
   const directLocalHop = loopbackPeer && !hasInboundFootprint
 
   for (const name of IP_HEADERS_TO_DROP) delete out[name]

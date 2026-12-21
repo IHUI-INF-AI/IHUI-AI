@@ -1,0 +1,172 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  Check,
+  Maximize2,
+  Minimize2,
+  Minus,
+  MonitorPlay,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Shield,
+  ShieldOff,
+} from 'lucide-react'
+
+import { QUALITY_PRESETS, type QualityKey } from '../remote-shared'
+import type { MobileTabProps } from './remote-mobile-types'
+import { RowTile, SectionTitle, StackTile } from './remote-mobile-ui'
+
+const QUALITY_KEYS = ['smooth', 'hd', 'uhd', 'origin'] as const
+
+/** 画面页：画质、缩放、全屏、旋转、隐私屏与多显示器切换。 */
+export function ViewTab({
+  quality,
+  onApplyQuality,
+  zoom,
+  onZoomChange,
+  onResetView,
+  fullscreen,
+  onToggleFullscreen,
+  cssRotate,
+  onToggleRotate,
+  privacyOn,
+  onTogglePrivacy,
+  monitors,
+  monitor,
+  onApplyMonitor,
+  flashHint,
+}: MobileTabProps) {
+  const t = useTranslations('remoteUi')
+  const pct = Math.round(zoom * 100)
+  const privacyNext = !privacyOn
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <SectionTitle>{t('quality')}</SectionTitle>
+        <div className="grid grid-cols-2 gap-1.5">
+          {QUALITY_KEYS.map((key) => {
+            const preset = QUALITY_PRESETS[key as Exclude<QualityKey, 'custom'>]
+            const active = quality === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  onApplyQuality(key)
+                  flashHint(t(preset.labelKey))
+                }}
+                className={
+                  'flex h-[3.15rem] flex-col items-start justify-center gap-1 rounded-xl px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
+                  (active
+                    ? 'bg-white text-black shadow-sm'
+                    : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
+                }
+              >
+                <span className="flex w-full items-center justify-between text-xs font-semibold leading-none">
+                  <span>{t(preset.labelKey)}</span>
+                  {active && <Check className="h-3.5 w-3.5" />}
+                </span>
+                <span
+                  className={
+                    'text-[0.625rem] leading-none ' + (active ? 'text-black/55' : 'text-white/40')
+                  }
+                >
+                  {t(preset.hintKey)}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div>
+        <SectionTitle>{t('screenSection')}</SectionTitle>
+        <div className="grid grid-cols-3 gap-1.5">
+          <StackTile
+            icon={<Minus />}
+            label={t('zoomOut')}
+            disabled={zoom <= 1.001}
+            onClick={() => onZoomChange(Math.max(1, Math.round((zoom - 0.25) * 100) / 100))}
+          />
+          <button
+            type="button"
+            aria-label={t('reset')}
+            onClick={() => {
+              onResetView()
+              flashHint(t('reset'))
+            }}
+            className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-xl bg-white/[0.06] text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
+          >
+            <span className="text-[0.8125rem] font-semibold leading-none">{pct}%</span>
+            <RotateCcw className="h-3 w-3 text-white/45" />
+          </button>
+          <StackTile
+            icon={<Plus />}
+            label={t('zoomIn')}
+            disabled={zoom >= 2.999}
+            onClick={() => onZoomChange(Math.min(3, Math.round((zoom + 0.25) * 100) / 100))}
+          />
+        </div>
+
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+          <StackTile
+            icon={fullscreen ? <Minimize2 /> : <Maximize2 />}
+            label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
+            active={fullscreen}
+            onClick={onToggleFullscreen}
+          />
+          <StackTile
+            icon={<RotateCw />}
+            label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
+            active={cssRotate}
+            onClick={onToggleRotate}
+          />
+          <StackTile
+            icon={privacyOn ? <Shield /> : <ShieldOff />}
+            label={t('privacyScreen')}
+            active={privacyOn}
+            onClick={() => {
+              onTogglePrivacy()
+              flashHint(`${t('privacyScreen')} · ${t(privacyNext ? 'on' : 'off')}`)
+            }}
+          />
+        </div>
+      </div>
+
+      {monitors.length > 1 && (
+        <div>
+          <SectionTitle>{t('monitorsTitle')}</SectionTitle>
+          <div className="flex flex-col gap-1.5">
+            {monitors.map((m) => {
+              const label = t('monitorNumber', {
+                index: m.index + 1,
+                width: m.width,
+                height: m.height,
+              })
+              return (
+                <RowTile
+                  key={m.index}
+                  icon={<MonitorPlay />}
+                  label={label}
+                  active={monitor === m.index}
+                  onClick={() => {
+                    onApplyMonitor(m.index)
+                    flashHint(label)
+                  }}
+                />
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

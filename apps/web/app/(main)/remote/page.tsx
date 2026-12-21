@@ -385,11 +385,12 @@ export default function RemotePage() {
         return
       }
       if (retryCountRef.current >= 15) {
-        if (phaseRef.current !== 'error') {
+        // 连接码模式没有票据、无法自动重取；票据模式则一直自愈到用户手动断开，
+        // 不能因一次部署/网络波动重试 60 秒就把人永久按在「连接异常」上。
+        if (connectModeRef.current === 'pair' && phaseRef.current !== 'error') {
           setPhase('error')
           setMessage(tr('reconnectExhausted'))
         }
-        return
       }
       if (Date.now() - lastAttemptAtRef.current < 4000) return
       lastAttemptAtRef.current = Date.now()
@@ -399,6 +400,42 @@ export default function RemotePage() {
       void connectRef.current(targetDeviceIdRef.current || undefined)
     }, 1000)
     return () => window.clearInterval(timer)
+  }, [])
+
+  // 回前台/网络恢复时立刻自愈：WebView 在后台会暂停或节流定时器，回到前台若
+  // 此时连接已断或画面已静默，不等下一个定时器节拍，马上换票重连。
+  const trRef = React.useRef(tr)
+  trRef.current = tr
+  React.useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === 'hidden') return
+      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const cur = wsRef.current
+      const wsDead =
+        !cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING
+      const silentlyFrozen =
+        phaseRef.current === 'streaming' &&
+        linkRef.current !== 'p2p' &&
+        Date.now() - lastFrameAtRef.current > 2500
+      if (!wsDead && !silentlyFrozen) return
+      if (reconnectTimerRef.current) {
+        window.clearTimeout(reconnectTimerRef.current)
+        reconnectTimerRef.current = 0
+      }
+      lastAttemptAtRef.current = Date.now()
+      setPhase('waiting')
+      setMessage(trRef.current('reconnectInProgress'))
+      void connectRef.current(targetDeviceIdRef.current || undefined)
+    }
+    window.addEventListener('online', wake)
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      window.removeEventListener('online', wake)
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
   }, [])
 
   const teardown = React.useCallback(() => {
@@ -691,11 +728,8 @@ export default function RemotePage() {
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
   const [keyboardOpen, setKeyboardOpen] = React.useState(false)
   const [compose, setCompose] = React.useState('')
-  // UU 远程同款交互：远控页不常驻工具栏，功能收进可拖动的侧边悬浮球面板。
+  // 手机横屏操作台：右侧常驻工具栏 + 控制中心面板，点画面时自动收起面板。
   const [panelOpen, setPanelOpen] = React.useState(false)
-  // 悬浮球位置（相对默认右下角锚点的像素偏移），拖动后记住本次会话内位置。
-  const [fabPos, setFabPos] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const fabDrag = React.useRef({ dragging: false, sx: 0, sy: 0, ox: 0, oy: 0, moved: 0 })
   React.useEffect(() => {
     touchModeRef.current = touchMode
   }, [touchMode])
@@ -872,7 +906,22 @@ export default function RemotePage() {
     >
       <RemoteHeaderSection
         bar={{
-          immersive, isPhoneUi, phase, busy, link, stats, latency, fullscreen, privacyOn, cssRotate, sessionMenu, clipboardOn, audioOn, termOpen, miniOn, padPanel,
+          immersive,
+          isPhoneUi,
+          phase,
+          busy,
+          link,
+          stats,
+          latency,
+          fullscreen,
+          privacyOn,
+          cssRotate,
+          sessionMenu,
+          clipboardOn,
+          audioOn,
+          termOpen,
+          miniOn,
+          padPanel,
           // 不带 deviceId 时服务端按「第一台在线设备」配对；多设备时要求用户显式选择，避免画面跑到别的电脑上
           onConnect: () => {
             const only = devices.length === 1 ? devices[0] : undefined
@@ -880,24 +929,57 @@ export default function RemotePage() {
             if (devices.length > 1) return setMessage(tr('multiDevicePick'))
             void connect()
           },
-          onDisconnect: disconnect, onToggleFullscreen: toggleFullscreen, onSendCombo: sendCombo, onSendKey: sendKey,
-          onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
-          onToggleRotate: () => setCssRotate((v) => !v), onToggleSessionMenu: (menu) => setSessionMenu(sessionMenu === menu ? '' : menu),
-          onToggleClipboard: toggleClipboard, onToggleAudio: toggleAudio, onToggleTerm: () => setTermOpen((v) => !v),
-          onToggleMini: () => void toggleMini(), onTogglePad: () => setPadPanel((v) => !v),
+          onDisconnect: disconnect,
+          onToggleFullscreen: toggleFullscreen,
+          onSendCombo: sendCombo,
+          onSendKey: sendKey,
+          onTogglePrivacy: () => {
+            const next = !privacyOn
+            setPrivacyOn(next)
+            sendInput({ type: 'privacy', on: next })
+          },
+          onToggleRotate: () => setCssRotate((v) => !v),
+          onToggleSessionMenu: (menu) => setSessionMenu(sessionMenu === menu ? '' : menu),
+          onToggleClipboard: toggleClipboard,
+          onToggleAudio: toggleAudio,
+          onToggleTerm: () => setTermOpen((v) => !v),
+          onToggleMini: () => void toggleMini(),
+          onTogglePad: () => setPadPanel((v) => !v),
         }}
         terminal={
           termOpen && immersive && phase === 'streaming'
-            ? { lines: termLines, input: termInput, onInputChange: setTermInput, onSubmit: runTerm, onClose: () => setTermOpen(false) }
+            ? {
+                lines: termLines,
+                input: termInput,
+                onInputChange: setTermInput,
+                onSubmit: runTerm,
+                onClose: () => setTermOpen(false),
+              }
             : null
         }
         session={
           sessionMenu && immersive && phase === 'streaming'
             ? {
-                menu: sessionMenu, quality, latency, monitors, monitor, caps, privacyOn, transfer, downloadPath, fileInputRef,
-                onApplyQuality: applyQuality, onApplyMonitor: applyMonitor,
-                onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
-                onPushClipboard: () => void pushClipboard(), onDownloadPathChange: setDownloadPath, onDownloadFile: downloadFile,
+                menu: sessionMenu,
+                quality,
+                latency,
+                monitors,
+                monitor,
+                caps,
+                privacyOn,
+                transfer,
+                downloadPath,
+                fileInputRef,
+                onApplyQuality: applyQuality,
+                onApplyMonitor: applyMonitor,
+                onTogglePrivacy: () => {
+                  const next = !privacyOn
+                  setPrivacyOn(next)
+                  sendInput({ type: 'privacy', on: next })
+                },
+                onPushClipboard: () => void pushClipboard(),
+                onDownloadPathChange: setDownloadPath,
+                onDownloadFile: downloadFile,
               }
             : null
         }
@@ -906,16 +988,40 @@ export default function RemotePage() {
       />
 
       <RemoteDeviceSections
-        showDevicePicker={showDevicePicker} devices={devices} devicesKnown={devicesKnown} devicesError={devicesError}
-        offlineKnown={offlineKnown} phase={phase} pairCode={pairCode} setPairCode={setPairCode}
-        connect={connect} connectWithCode={connectWithCode} wakeDevice={wakeDevice} wakeMsg={wakeMsg} wakingId={wakingId} tr={tr}
+        showDevicePicker={showDevicePicker}
+        devices={devices}
+        devicesKnown={devicesKnown}
+        devicesError={devicesError}
+        offlineKnown={offlineKnown}
+        phase={phase}
+        pairCode={pairCode}
+        setPairCode={setPairCode}
+        connect={connect}
+        connectWithCode={connectWithCode}
+        wakeDevice={wakeDevice}
+        wakeMsg={wakeMsg}
+        wakingId={wakingId}
+        tr={tr}
       />
 
       {desktop && (
-        <RemoteHostStandbyPanel hostState={hostState} hostInfo={hostInfo} hostOnline={hostOnline} hostOffline={hostOffline} tr={tr} />
+        <RemoteHostStandbyPanel
+          hostState={hostState}
+          hostInfo={hostInfo}
+          hostOnline={hostOnline}
+          hostOffline={hostOffline}
+          tr={tr}
+        />
       )}
 
-      <RemoteMessageBanner message={message} phase={phase} connect={connect} setDevices={setDevices} setDevicesKnown={setDevicesKnown} tr={tr} />
+      <RemoteMessageBanner
+        message={message}
+        phase={phase}
+        connect={connect}
+        setDevices={setDevices}
+        setDevicesKnown={setDevicesKnown}
+        tr={tr}
+      />
 
       <RemoteStage
         immersive={immersive}
@@ -966,7 +1072,14 @@ export default function RemotePage() {
         cursorRef={cursorRef}
         game={
           padPanel && immersive
-            ? { padOn, padInfo, gameKeys, onTogglePad: () => setPadOn((v) => !v), onToggleGameKeys: () => setGameKeys((v) => !v), onClose: () => setPadPanel(false) }
+            ? {
+                padOn,
+                padInfo,
+                gameKeys,
+                onTogglePad: () => setPadOn((v) => !v),
+                onToggleGameKeys: () => setGameKeys((v) => !v),
+                onClose: () => setPadPanel(false),
+              }
             : null
         }
         mini={
@@ -975,15 +1088,57 @@ export default function RemotePage() {
             : null
         }
         floating={{
-          visible: immersive && isPhoneUi, panelOpen, onPanelOpenChange: setPanelOpen, fabPos, onFabPosChange: setFabPos, fabDrag,
-          touchMode, onTouchModeChange: setTouchMode, zoom, onZoomChange: setZoom, onResetView: () => { setZoom(1); setPan({ x: 0, y: 0 }) },
-          keyboardOpen, onToggleKeyboard: () => setKeyboardOpen((v) => !v), fullscreen, onToggleFullscreen: toggleFullscreen,
-          onSendCombo: sendCombo, onSendKey: sendKey, cssRotate, onToggleRotate: () => setCssRotate((v) => !v),
-          privacyOn, onTogglePrivacy: () => { const next = !privacyOn; setPrivacyOn(next); sendInput({ type: 'privacy', on: next }) },
-          quality, onApplyQuality: applyQuality, clipboardOn, onToggleClipboard: toggleClipboard, audioOn, onToggleAudio: toggleAudio,
-          termOpen, onToggleTerm: () => setTermOpen((v) => !v), fileInputRef, miniOn, onToggleMini: () => void toggleMini(),
-          downloadPath, onDownloadPathChange: setDownloadPath, onDownloadFile: downloadFile, monitors, monitor, onApplyMonitor: applyMonitor,
-          transfer, latency, onPushClipboard: () => void pushClipboard(), onDisconnect: disconnect,
+          visible: immersive && isPhoneUi,
+          panelOpen,
+          onPanelOpenChange: setPanelOpen,
+          phase,
+          link,
+          stats,
+          touchMode,
+          onTouchModeChange: setTouchMode,
+          zoom,
+          onZoomChange: setZoom,
+          onResetView: () => {
+            setZoom(1)
+            setPan({ x: 0, y: 0 })
+          },
+          keyboardOpen,
+          onToggleKeyboard: () => setKeyboardOpen((v) => !v),
+          fullscreen,
+          onToggleFullscreen: toggleFullscreen,
+          onSendCombo: sendCombo,
+          onSendKey: sendKey,
+          cssRotate,
+          onToggleRotate: () => setCssRotate((v) => !v),
+          privacyOn,
+          onTogglePrivacy: () => {
+            const next = !privacyOn
+            setPrivacyOn(next)
+            sendInput({ type: 'privacy', on: next })
+          },
+          quality,
+          onApplyQuality: applyQuality,
+          clipboardOn,
+          onToggleClipboard: toggleClipboard,
+          audioOn,
+          onToggleAudio: toggleAudio,
+          padPanel,
+          onTogglePad: () => setPadPanel((v) => !v),
+          termOpen,
+          onToggleTerm: () => setTermOpen((v) => !v),
+          fileInputRef,
+          miniOn,
+          onToggleMini: () => void toggleMini(),
+          downloadPath,
+          onDownloadPathChange: setDownloadPath,
+          onDownloadFile: downloadFile,
+          monitors,
+          monitor,
+          onApplyMonitor: applyMonitor,
+          transfer,
+          latency,
+          onPushClipboard: () => void pushClipboard(),
+          onDisconnect: disconnect,
         }}
       />
     </div>

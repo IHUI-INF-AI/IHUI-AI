@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -130,10 +130,16 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     [onMessage, sendStart],
   )
 
+  // 每次 connect/disconnect 递增：取票是异步的，若用户在等待期间点了断开，
+  // 迟到的票据不能又偷偷建出一条连接（此前会出现「断开后又连上」的怪现象）。
+  const connectSeqRef = React.useRef(0)
+
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
       connectModeRef.current = 'ticket'
       if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
+      connectSeqRef.current += 1
+      const seq = connectSeqRef.current
       teardown()
       // teardown 会把「手动断开」标记置位（用于压住旧 socket 的 onclose），
       // 这次是自动/主动重连，取票据失败时也要让下方巡检能继续接手重试。
@@ -143,14 +149,15 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       try {
         const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
           method: 'POST',
+          // 切流/上游无响应时不能永远卡在「连接中」：8 秒拿不到票就交给自愈巡检下一轮重试。
+          timeoutMs: 8000,
         })
+        if (seq !== connectSeqRef.current) return
         // 未登录/票据被拒时后端可能回 `{code:0,data:null}`：必须判空再取，
         // 否则这里抛 `Cannot read properties of null`，界面只剩一句看不懂的英文报错。
         const ticket = res.success ? res.data?.wsToken : undefined
         if (!ticket) {
-          throw new Error(
-            res.success ? tr('ticketNeedsLogin') : res.error || tr('ticketFailed'),
-          )
+          throw new Error(res.success ? tr('ticketNeedsLogin') : res.error || tr('ticketFailed'))
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
         openViewer(
@@ -158,6 +165,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
           tr('connectionErrorHint'),
         )
       } catch (e) {
+        if (seq !== connectSeqRef.current) return
         setPhase('error')
         setMessage(friendlyError(e) || tr('connectFailed'))
       }
@@ -173,6 +181,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   const connectWithCode = React.useCallback(
     (raw: string) => {
       connectModeRef.current = 'pair'
+      connectSeqRef.current += 1
       const code = raw.trim().toUpperCase()
       if (!/^[A-Z0-9]{6,10}$/.test(code)) {
         setPhase('error')
@@ -191,6 +200,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   )
 
   const disconnect = React.useCallback(() => {
+    connectSeqRef.current += 1
     const ws = wsRef.current
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'stop' }))
@@ -205,3 +215,4 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
 
   return { connect, connectWithCode, disconnect }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
