@@ -549,6 +549,41 @@ function dedupeTraeCalls(calls: TraeParsedToolCall[] | null): TraeParsedToolCall
 }
 
 /**
+ * 识别工具模式下的“结构化收尾总结”JSON。
+ *
+ * Trae 自带的内置 agent 提示词会让模型在拿到工具回执后输出
+ * `{"summary":"...","next_action":"..."}` 这类总结对象，而不是调用方要求的
+ * `{"tool_calls":[...]}`。这种对象是完整的最终答复，不是工具调用；更关键的是
+ * 上游事件流在它之后常常不发送 done 事件也不关闭连接，若一直等 SSE 空闲看门狗
+ * 会把一条已完成的回答拖到 180 秒。识别到它即可主动收口。
+ *
+ * 返回 null 表示不是收尾总结（包括所有工具调用形状与流式中途的半截 JSON）。
+ */
+export function extractTraeFinalSummary(text: string): string | null {
+  const clean = stripWrappers(text).trim()
+  if (!clean.startsWith('{') || !clean.endsWith('}')) return null
+  const parsed = relaxJson(clean)
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+  const obj = parsed as Record<string, unknown>
+  // 工具调用形状交给 parseTraeToolCalls 处理，避免把带 name 的单调用误认成总结。
+  if (Array.isArray(obj.tool_calls) || Array.isArray(obj.calls)) return null
+  if (typeof obj.name === 'string' && obj.name.trim() !== '') return null
+  const fn = obj.function
+  if (fn !== null && typeof fn === 'object' && !Array.isArray(fn)) {
+    if (typeof (fn as Record<string, unknown>).name === 'string') return null
+  }
+  for (const key of ['summary', 'final_answer', 'answer', 'final'] as const) {
+    const value = obj[key]
+    if (typeof value === 'string' && value.trim() !== '') return value.trim()
+    if (value !== undefined && value !== null && typeof value === 'object')
+      return JSON.stringify(value)
+  }
+  // summary 为空但仍有 next_action / plan 等收尾字段时保留原始 JSON，不吞模型输出。
+  if ('summary' in obj || 'next_action' in obj || 'plan' in obj) return clean
+  return null
+}
+
+/**
  * 解析模型输出中的工具调用请求。
  * 返回 null 表示"不是工具调用"(调用方应把原文当普通 content 返回)。
  */

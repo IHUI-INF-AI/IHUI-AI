@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildTraeToolProtocolHint,
+  extractTraeFinalSummary,
   parseTraeToolCalls,
 } from '../src/services/upstream-adapters/trae-tool-protocol.js'
 import { flattenQuery } from '../src/services/upstream-adapters/trae-protocol.js'
@@ -203,6 +204,27 @@ describe('Trae 工具协议桥', () => {
     expect(
       parseTraeToolCalls('说明：grep(file_name=某个变量) 不是一次调用', new Set(['grep'])),
     ).toBeNull()
+  })
+
+  it('工具回执后的 {"summary","next_action"} 收尾对象 → 提取 summary 并提前收口', () => {
+    const text = '{"summary":"北京今天晴，气温 3 到 12 度。","next_action":"无需继续查询"}'
+    expect(extractTraeFinalSummary(text)).toBe('北京今天晴，气温 3 到 12 度。')
+    // 半截 JSON（流式输出中途）必须返回 null，不能过早截断。
+    expect(extractTraeFinalSummary('{"summary":"北京今天晴')).toBeNull()
+  })
+
+  it('工具调用形状不会被误认成收尾总结', () => {
+    expect(
+      extractTraeFinalSummary(
+        '{"tool_calls":[{"name":"get_weather","arguments":{"city":"北京"}}]}',
+      ),
+    ).toBeNull()
+    expect(extractTraeFinalSummary('{"name":"get_weather","arguments":{"city":"北京"}}')).toBeNull()
+  })
+
+  it('summary 为空但带 next_action 的收尾对象 → 保留原文，不吞输出', () => {
+    const text = '{"summary":"","next_action":"请确认是否继续"}'
+    expect(extractTraeFinalSummary(text)).toBe(text)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

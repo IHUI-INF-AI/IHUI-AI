@@ -32,7 +32,7 @@ const seen: Seen[] = []
 let createStatus = 200
 /** 创建会话前 N 次返回 409 operation_in_progress(测临时锁退避重试) */
 let createInProgressRemaining = 0
-let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' = 'ok'
+let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' | 'tool_summary' = 'ok'
 /** 健康检查端点剧本(测三态定级):500 = 上游故障,401 = 凭据被拒 */
 let modelListStatus = 200
 let userTokenStatus = 200
@@ -180,19 +180,30 @@ beforeAll(async () => {
     }
     // 新版设备证明换票:按剧本模拟"产品线不匹配"(10101)与成功
     if (url.startsWith('/trae/api/v3/oauth/ExchangeToken')) {
-      const parsed = JSON.parse(body || '{}') as { ClientID?: string; DeviceInfo?: { PlatformCode?: string } }
+      const parsed = JSON.parse(body || '{}') as {
+        ClientID?: string
+        DeviceInfo?: { PlatformCode?: string }
+      }
       if (proofMode === 'reject') {
         return json(res, 400, {
-          ResponseMetadata: { Error: { Code: 10101, Message: 'refresh token is not matched to the client' } },
+          ResponseMetadata: {
+            Error: { Code: 10101, Message: 'refresh token is not matched to the client' },
+          },
         })
       }
       if (proofMode === 'solo-only' && parsed.DeviceInfo?.PlatformCode !== 'SOLO_PC') {
         return json(res, 400, {
-          ResponseMetadata: { Error: { Code: 10101, Message: 'refresh token is not matched to the client' } },
+          ResponseMetadata: {
+            Error: { Code: 10101, Message: 'refresh token is not matched to the client' },
+          },
         })
       }
       return json(res, 200, {
-        Result: { Token: proofMode === 'solo-only' ? 'jwt-proof-solo' : 'jwt-proof-ide', RefreshToken: 'rt-proof-2', TokenExpireAt: 1_893_456_000 },
+        Result: {
+          Token: proofMode === 'solo-only' ? 'jwt-proof-solo' : 'jwt-proof-ide',
+          RefreshToken: 'rt-proof-2',
+          TokenExpireAt: 1_893_456_000,
+        },
       })
     }
     // web 官网 cookie 换票(线上实证:credentials:'include',无 body;有 cookie → 新 JWT)
@@ -232,6 +243,17 @@ beforeAll(async () => {
       }
       if (eventsFrames === 'real') return sse(res, REAL_SHAPE_FRAMES)
       if (eventsFrames === 'tool') return sse(res, TOOL_SHAPE_FRAMES)
+      if (eventsFrames === 'tool_summary') {
+        // 复现线上实况:模型输出完 {"summary","next_action"} 后上游既不 done 也不关流。
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
+        res.write(
+          `event: message\ndata: ${JSON.stringify({ delta: '{"summary":"北京今天晴，' })}\n\n`,
+        )
+        res.write(
+          `event: message\ndata: ${JSON.stringify({ delta: '气温 3 到 12 度。","next_action":"无需继续查询"}' })}\n\n`,
+        )
+        return
+      }
       return sse(res, [
         'event: message\ndata: {"delta":"你好"}\n\n',
         'event: message\ndata: {"delta":"，世界"}\n\n',
@@ -404,8 +426,7 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
         Array.isArray((ch.delta as { tool_calls?: unknown } | undefined)?.tool_calls),
       )
       expect(toolDelta).toBeTruthy()
-      const calls = (toolDelta!.delta as { tool_calls: Array<Record<string, unknown>> })
-        .tool_calls
+      const calls = (toolDelta!.delta as { tool_calls: Array<Record<string, unknown>> }).tool_calls
       expect(calls).toHaveLength(1)
       expect((calls[0]!.function as { name: string }).name).toBe('get_weather')
       expect(JSON.parse((calls[0]!.function as { arguments: string }).arguments)).toEqual({
@@ -437,7 +458,10 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       expect(nonStream.completion).toBeTruthy()
       const completion = nonStream.completion as {
         choices: Array<{
-          message: { content: string; tool_calls?: Array<{ function: { name: string; arguments: string } }> }
+          message: {
+            content: string
+            tool_calls?: Array<{ function: { name: string; arguments: string } }>
+          }
           finish_reason: string
         }>
       }
@@ -447,6 +471,66 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       expect(message.tool_calls![0]!.function.name).toBe('get_weather')
       expect(JSON.parse(message.tool_calls![0]!.function.arguments)).toEqual({ city: '北京' })
       expect(completion.choices[0]!.finish_reason).toBe('tool_calls')
+    } finally {
+      eventsFrames = 'ok'
+    }
+  })
+
+  it('工具回执后输出 {"summary","next_action"} 且上游不关流 → 立即提取 summary 并 stop 收口', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    eventsFrames = 'tool_summary'
+    const tools = [
+      {
+        type: 'function',
+        function: {
+          name: 'search_engine_query',
+          description: '网页搜索',
+          parameters: {
+            type: 'object',
+            properties: { query: { type: 'string' } },
+            required: ['query'],
+          },
+        },
+      },
+    ]
+    const req = {
+      model: 'auto',
+      messages: [{ role: 'user', content: '查一下北京天气' }],
+      stream: true,
+      tools,
+      toolChoice: 'auto',
+    } as never
+    try {
+      const started = Date.now()
+      const res = await traeAdapter.executeChat!(makeCtx(), req, {})
+      const chunks: Array<Record<string, unknown>> = []
+      for await (const c of res.stream!) chunks.push(c as Record<string, unknown>)
+      expect(Date.now() - started).toBeLessThan(5000)
+      const choices = chunks.flatMap((c) =>
+        Array.isArray(c.choices) ? (c.choices as Array<Record<string, unknown>>) : [],
+      )
+      const content = choices
+        .map((ch) => (ch.delta as { content?: string } | undefined)?.content ?? '')
+        .join('')
+      expect(content).toBe('北京今天晴，气温 3 到 12 度。')
+      expect(
+        choices.some((ch) => Array.isArray((ch.delta as { tool_calls?: unknown })?.tool_calls)),
+      ).toBe(false)
+      expect(choices.some((ch) => ch.finish_reason === 'stop')).toBe(true)
+
+      // 非流式同样走提前收口
+      const nonStream = await traeAdapter.executeChat!(
+        makeCtx(),
+        { ...(req as Record<string, unknown>), stream: false } as never,
+        {},
+      )
+      const completion = nonStream.completion as {
+        choices: Array<{ message: { content: string }; finish_reason: string }>
+      }
+      expect(completion.choices[0]!.message.content).toBe('北京今天晴，气温 3 到 12 度。')
+      expect(completion.choices[0]!.finish_reason).toBe('stop')
     } finally {
       eventsFrames = 'ok'
     }
@@ -584,7 +668,9 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       }
       await expect(traeAdapter.refreshToken!(ctx, {})).resolves.toBeTruthy()
       // 旧通道(假上游恒 200)兜底成功 —— 证明全拒时确实落回旧通道
-      expect(seen.filter((s) => s.path.startsWith('/trae/api/v3/oauth/ExchangeToken'))).toHaveLength(2)
+      expect(
+        seen.filter((s) => s.path.startsWith('/trae/api/v3/oauth/ExchangeToken')),
+      ).toHaveLength(2)
       expect(seen.some((s) => s.path.startsWith('/oauth/ExchangeToken'))).toBe(true)
     } finally {
       proofMode = 'ide-ok'

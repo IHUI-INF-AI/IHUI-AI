@@ -73,6 +73,7 @@ import {
 import { fetchTraeUpstreamCatalog, type TraeUpstreamModelEntry } from './trae-upstream-catalog.js'
 import {
   buildTraeToolProtocolHint,
+  extractTraeFinalSummary,
   extractTraeToolSpecs,
   parseTraeToolCalls,
   type TraeParsedToolCall,
@@ -511,6 +512,9 @@ async function* translateUpstreamEvents(
   // 中途按字符吐出去会把 {"tool_calls":...} 拆碎,客户端无法拼回合法 JSON。
   let contentBuffer = ''
   let pendingUsage: OpenAiUsage | null = null
+  // 工具模式下模型有时输出 {"summary":"...","next_action":"..."} 作为最终总结；
+  // 上游在该对象之后可能不发 done 也不关流。识别到完整总结就记下并提前收口。
+  let terminalSummary: string | null = null
   // 线上实证(2026-10-23 真号抓帧):reasoning_content 与 thought 都是**累积快照**——
   // 每帧携带当前全文并随事件重发,不能当增量 append。记录已发长度,只放差量;
   // 快照回退(变短)按全量重发兜底。
@@ -574,8 +578,14 @@ async function* translateUpstreamEvents(
       if (inc !== '') {
         const filtered = stopFilter ? stopFilter.feed(inc) : { emit: inc, hit: false }
         if (filtered.emit !== '') {
-          if (toolMode) contentBuffer += filtered.emit
-          else
+          if (toolMode) {
+            contentBuffer += filtered.emit
+            const summary = extractTraeFinalSummary(contentBuffer)
+            if (summary !== null) {
+              terminalSummary = summary
+              break
+            }
+          } else
             yield {
               ...chunkBase(meta),
               choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
@@ -590,8 +600,14 @@ async function* translateUpstreamEvents(
     if (text !== null) {
       const filtered = stopFilter ? stopFilter.feed(text) : { emit: text, hit: false }
       if (filtered.emit !== '') {
-        if (toolMode) contentBuffer += filtered.emit
-        else
+        if (toolMode) {
+          contentBuffer += filtered.emit
+          const summary = extractTraeFinalSummary(contentBuffer)
+          if (summary !== null) {
+            terminalSummary = summary
+            break
+          }
+        } else
           yield {
             ...chunkBase(meta),
             choices: [{ index: 0, delta: { content: filtered.emit }, finish_reason: null }],
@@ -638,19 +654,22 @@ async function* translateUpstreamEvents(
       }
     } else {
       // 模型没按协议输出 JSON → 原文当普通正文,不让用户看到空气。
-      // 同时留下截断日志,便于定位是“根本没输出 JSON”还是“JSON 被长正文撑坏”。
-      console.warn(
-        '[trae] tool JSON 解析失败',
-        JSON.stringify({
-          length: contentBuffer.length,
-          head: contentBuffer.slice(0, 160),
-          tail: contentBuffer.slice(-160),
-        }),
-      )
-      if (contentBuffer !== '') {
+      // 结构化收尾总结({"summary":...})是正常最终答复,不记为解析失败。
+      if (terminalSummary === null) {
+        console.warn(
+          '[trae] tool JSON 解析失败',
+          JSON.stringify({
+            length: contentBuffer.length,
+            head: contentBuffer.slice(0, 160),
+            tail: contentBuffer.slice(-160),
+          }),
+        )
+      }
+      const finalContent = terminalSummary ?? contentBuffer
+      if (finalContent !== '') {
         yield {
           ...chunkBase(meta),
-          choices: [{ index: 0, delta: { content: contentBuffer }, finish_reason: null }],
+          choices: [{ index: 0, delta: { content: finalContent }, finish_reason: null }],
         }
       }
       yield {
