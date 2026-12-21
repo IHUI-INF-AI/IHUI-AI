@@ -25,7 +25,7 @@
  *        [--audit-json <path>] [--ledger <path>] [--dry-run] [--register] [--self-test]
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
-import { parseDashArgs } from './lib/dash-args.mjs'
+import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { appendFileSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -415,7 +415,6 @@ function appendLedger(path, entry) {
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
   const { checks, t } = makeThrowingCaseCollector()

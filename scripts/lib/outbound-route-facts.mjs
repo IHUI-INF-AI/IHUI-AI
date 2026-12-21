@@ -1,3 +1,5 @@
+import { escapeRegExp as escapeRe } from './escape-regex.mjs'
+export { escapeRe }
 import { lineNumberAt } from './script-utils.mjs'
 import { regexLiteralEnd } from './js-regex.mjs'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
@@ -48,9 +50,6 @@ export const ANY_URL_RE = /^https?:\/\//
 export const API_PATH_RE = /^\/api\/[^\s'"`]*$/
 export const EMPTY_SET = new Set()
 
-export function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 export function countOf(s, re) {
   return (s.match(re) || []).length
 }

@@ -90,6 +90,7 @@
  * 镜像测试:node --test scripts/tests/check-miniapp-generated.test.mjs
  */
 
+import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
 import { spawnSync } from 'node:child_process'
@@ -298,7 +299,6 @@ function walkDir(abs, relPrefix, out) {
 
 /* ─────────────────────────── i18n 离线包 ─────────────────────────── */
 
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 /**
  * 与 packages/i18n/src/loader.ts:80 的 mergeMessages 同语义(该文件即单一真相源;

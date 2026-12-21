@@ -45,6 +45,7 @@
  * 白名单口径与 --staged 判据需要先观察一轮误报率(如动态拼出的 roleId 判定),
  * 稳定后升 blocking。紧急跳过:HUSKY_SKIP_ADMIN_GATE_GUARD=1(不建议)。
  */
+import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -144,7 +145,6 @@ const AUTH_PROVENANCE_RE =
 // 明确来自请求载荷 ⇒ 入参校验
 const PARAM_PROVENANCE_RE = /\b(?:request|req)\s*\.\s*(?:params|query|body|searchParams|headers)\b/
 
-const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * 找 `<name>` 的初始化表达式 RHS。三种形态都要认:

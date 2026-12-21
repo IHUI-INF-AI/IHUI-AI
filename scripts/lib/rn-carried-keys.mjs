@@ -14,6 +14,7 @@
  *
  * 本文件只算,不写盘、不判定红绿;写盘在 gen-i18n-compressed,判定在门 251 —— 两边 import 同一份。
  */
+import { isPlainRecord as isPlain } from './plain-object.mjs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { walkClosure } from './rn-shell-closure.mjs'
@@ -360,7 +361,6 @@ export function flattenKeys(obj, pre = '') {
   return out
 }
 
-const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export const __test__ = {
   extractTKeys,

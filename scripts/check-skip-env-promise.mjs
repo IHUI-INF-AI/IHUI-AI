@@ -111,6 +111,8 @@
  *   node scripts/check-skip-env-promise.mjs --self-test     # 构造面成对正反例
  * 退出码:0 = 无新增假承诺;1 = 判红;2 = **无法判定**(含"枚举到 0 个承诺")。
  */
+import { escapeRegExp as escapeRe } from './lib/escape-regex.mjs'
+export { escapeRe }
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -183,9 +185,6 @@ export const READ_GRAMMARS = [
 ]
 
 /** 具体在前的顺序很重要:`process.env.X` 同时会命中通用的 `env\\.X`。 */
-export function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 export function grammarRe(g, name) {
   const src = g.src.replace('%NAME%', escapeRe(name))
   return new RegExp(src, g.flags ? `g${g.flags}` : 'g')

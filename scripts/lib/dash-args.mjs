@@ -61,6 +61,11 @@ export function parseDashArgs(argv, opts = {}) {
   return out
 }
 
+/** 通用 dash 切分 + 保留位置参数(旧 8 处一行包装的唯一出口)。 */
+export function parseDashArgsPositional(argv) {
+  return parseDashArgs(argv, { positional: true })
+}
+
 /**
  * 客户端会话同步族的参数:`--dry-run` / `--json` / `--help|-h`;`--` 是 pnpm 透传的裸分隔符,不算错。
  * 未知参数记进 `error`(不抛),由调用方打印用法并以非 0 退出。
