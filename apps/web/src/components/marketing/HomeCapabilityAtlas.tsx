@@ -176,7 +176,8 @@ export function HomeCapabilityAtlas() {
                         {t('itemsUnit')}
                       </span>
                     </h3>
-                    <p className="truncate text-size-badge text-muted-foreground min-[768px]:text-size-caption">
+                    {/* 2026-12-21 独立成页后「全部列出来」：领域一句话与能力描述一律换行完整显示，禁止截断省略 */}
+                    <p className="text-size-badge text-muted-foreground min-[768px]:text-size-caption">
                       {domain.tagline}
                     </p>
                   </div>
@@ -191,10 +192,10 @@ export function HomeCapabilityAtlas() {
                         className="group -mx-1 flex items-start gap-1 rounded-md px-1 py-1 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-line-focus"
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-label font-medium leading-5 text-foreground">
+                          <span className="block break-words text-label font-medium leading-5 text-foreground">
                             {item.name}
                           </span>
-                          <span className="block truncate text-size-badge leading-4 text-muted-foreground min-[768px]:text-size-caption">
+                          <span className="block break-words text-size-badge leading-4 text-muted-foreground min-[768px]:text-size-caption">
                             {item.desc}
                           </span>
                         </span>
