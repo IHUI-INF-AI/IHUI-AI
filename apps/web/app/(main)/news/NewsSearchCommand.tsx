@@ -49,6 +49,7 @@ function isAbortError(error: unknown): boolean {
 
 export function NewsSearchCommand() {
   const t = useTranslations('aiNews')
+  const tSearch = useTranslations('newsSearch')
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
   const [data, setData] = React.useState<NewsSearchResponse | null>(null)
@@ -99,12 +100,12 @@ export function NewsSearchCommand() {
         const result = await getNewsSearch(activeQuery, controller.signal)
         if (cancelled) return
         if (!result.success || !result.data) {
-          throw new Error(result.error || '搜索失败，请稍后重试')
+          throw new Error(result.error || tSearch('errorFallback'))
         }
         setData(normalizeNewsSearchResponse(result.data))
       } catch (err) {
         if (cancelled || isAbortError(err)) return
-        setError(err instanceof Error ? err.message : '搜索失败，请稍后重试')
+        setError(err instanceof Error ? err.message : tSearch('errorFallback'))
         setData(null)
       } finally {
         if (!cancelled) setIsLoading(false)
@@ -115,7 +116,7 @@ export function NewsSearchCommand() {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [activeQuery, open, reloadToken])
+  }, [activeQuery, open, reloadToken, tSearch])
 
   const recordQuery = React.useCallback((raw: string) => {
     const normalized = normalizeNewsSearchQuery(raw)
@@ -193,7 +194,7 @@ export function NewsSearchCommand() {
           }}
           onKeyDown={handleContentKeyDown}
         >
-          <DialogTitle className="sr-only">资讯全局搜索</DialogTitle>
+          <DialogTitle className="sr-only">{tSearch('dialogTitle')}</DialogTitle>
           <form onSubmit={handleSubmit} className="border-b border-line-divider">
             <div className="flex items-center gap-2 px-4 py-3 pr-11">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -201,8 +202,8 @@ export function NewsSearchCommand() {
                 ref={inputRef}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                aria-label="搜索资讯"
-                placeholder="搜索资讯、热点事件、主题、日报与信源…"
+                aria-label={tSearch('inputAria')}
+                placeholder={tSearch('placeholder')}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={NEWS_SEARCH_QUERY_MAX}
@@ -217,7 +218,7 @@ export function NewsSearchCommand() {
               {query ? (
                 <button
                   type="button"
-                  aria-label="清空搜索关键词"
+                  aria-label={tSearch('clearAria')}
                   onClick={() => {
                     setQuery('')
                     inputRef.current?.focus()
@@ -239,11 +240,11 @@ export function NewsSearchCommand() {
                   size="sm"
                   onClick={() => setReloadToken((value) => value + 1)}
                 >
-                  重新搜索
+                  {tSearch('retry')}
                 </Button>
               </div>
             ) : isLoading && !data ? (
-              <div className="space-y-2 px-4 py-4 sm:px-5" aria-label="正在加载">
+              <div className="space-y-2 px-4 py-4 sm:px-5" aria-label={tSearch('loading')}>
                 {[0, 1, 2, 3].map((row) => (
                   <div key={row} className="h-14 animate-pulse rounded-xl bg-muted" />
                 ))}
@@ -276,11 +277,11 @@ export function NewsSearchCommand() {
             <span className="hidden items-center gap-1.5 sm:flex">
               <kbd className="rounded-md bg-muted px-1">↑</kbd>
               <kbd className="rounded-md bg-muted px-1">↓</kbd>
-              选择
+              {tSearch('hintNavigate')}
               <kbd className="ml-1 rounded-md bg-muted px-1">Enter</kbd>
-              打开
+              {tSearch('hintOpen')}
               <kbd className="ml-1 rounded-md bg-muted px-1">Esc</kbd>
-              关闭
+              {tSearch('hintClose')}
             </span>
             {activeQuery && data && data.total > 0 && data.answerHref ? (
               <Link
@@ -289,11 +290,11 @@ export function NewsSearchCommand() {
                 onClick={handleItemSelect}
                 className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
               >
-                查看全部 {data.total} 条结果
+                {tSearch('viewAll', { total: data.total })}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ) : (
-              <span>IHUI 资讯 · 全域聚合搜索</span>
+              <span>{tSearch('footerBrand')}</span>
             )}
           </div>
         </DialogContent>

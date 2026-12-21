@@ -4,12 +4,12 @@
 
 export const NEWS_SEARCH_ITEM_ATTR = 'data-news-search-item'
 
-export function formatNewsSearchTime(iso: string | null | undefined): string {
+export function formatNewsSearchTime(iso: string | null | undefined, locale = 'zh-CN'): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (!Number.isFinite(date.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
+    return new Intl.DateTimeFormat(locale, {
       month: 'numeric',
       day: 'numeric',
       hour: '2-digit',
@@ -21,13 +21,41 @@ export function formatNewsSearchTime(iso: string | null | undefined): string {
   }
 }
 
-export function reportKindLabel(kind: string): string {
+export interface ReportKindLabels {
+  daily: string
+  weekly: string
+  monthly: string
+}
+
+export function reportKindLabel(kind: string, labels?: ReportKindLabels): string {
+  if (labels) {
+    if (kind === 'weekly') return labels.weekly
+    if (kind === 'monthly') return labels.monthly
+    return labels.daily
+  }
   if (kind === 'weekly') return '周报'
   if (kind === 'monthly') return '月报'
   return '日报'
 }
 
-export function sourceTypeLabel(sourceType: string): string {
+const SOURCE_TYPE_LABEL_KEYS: Record<string, string> = {
+  rss: 'sourceTypeRss',
+  json_list: 'sourceTypeJsonList',
+  html_list: 'sourceTypeHtmlList',
+  html: 'sourceTypeHtml',
+  api: 'sourceTypeApi',
+}
+
+export function sourceTypeLabelKey(sourceType: string): string | null {
+  return SOURCE_TYPE_LABEL_KEYS[sourceType] ?? null
+}
+
+export function sourceTypeLabel(sourceType: string, labels?: Record<string, string>): string {
+  if (labels) {
+    const key = SOURCE_TYPE_LABEL_KEYS[sourceType]
+    if (key && labels[key]) return labels[key]
+    return sourceType.toUpperCase()
+  }
   const map: Record<string, string> = {
     rss: 'RSS',
     json_list: 'JSON 列表',
@@ -36,5 +64,18 @@ export function sourceTypeLabel(sourceType: string): string {
     api: 'API',
   }
   return map[sourceType] ?? sourceType.toUpperCase()
+}
+
+const MATCH_LABEL_KEYS: Record<string, string> = {
+  title: 'matchTitle',
+  originalTitle: 'matchOriginalTitle',
+  summary: 'matchSummary',
+  content: 'matchContent',
+  topicTags: 'matchTopicTags',
+  recommendReason: 'matchRecommendReason',
+}
+
+export function newsSearchMatchLabelKey(field: string): string {
+  return MATCH_LABEL_KEYS[field] ?? field
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

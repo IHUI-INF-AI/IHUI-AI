@@ -74,7 +74,39 @@ const mocks = vi.hoisted(() => ({
   getNewsFavorites: vi.fn(),
 }))
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const messages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+  const read = (key: string): string | undefined => {
+    const found = key.split('.').reduce<unknown>((node, part) => {
+      if (node && typeof node === 'object' && part in (node as Record<string, unknown>)) {
+        return (node as Record<string, unknown>)[part]
+      }
+      return undefined
+    }, messages)
+    return typeof found === 'string' ? found : undefined
+  }
+  return {
+    useLocale: () => 'zh-CN',
+    useTranslations: (namespace?: string) => {
+      const translate = (key: string, vars?: Record<string, unknown>) => {
+        const template = (namespace ? read(`${namespace}.${key}`) : undefined) ?? read(key) ?? key
+        return vars
+          ? template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`))
+          : template
+      }
+      translate.has = (key: string) =>
+        (namespace ? read(`${namespace}.${key}`) !== undefined : false) || read(key) !== undefined
+      return translate
+    },
+  }
+})
 vi.mock('next/navigation', () => ({
   usePathname: () => '/news',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -243,7 +275,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.calls[0]).toEqual({ page: 1, pageSize: 20, selected: '1' })
     expect(mocks.calls.every((q) => !('keyword' in q))).toBe(true)
     expect(mocks.capture.sidebar?.options).toEqual([
-      { id: 'all', label: 'allCategories' },
+      { id: 'all', label: '全部分类' },
       { id: 'CAT1', label: 'AI' },
     ])
     expect(mocks.capture.bar?.options).toEqual(mocks.capture.sidebar?.options)
@@ -372,7 +404,7 @@ describe('Web 资讯首页 × 共享资讯模型', () => {
     expect(mocks.getNewsFavorites).toHaveBeenCalledWith(['a1', 'p1'])
 
     mocks.capture.list = null
-    fireEvent.click(screen.getByRole('tab', { name: 'viewFavorites' }))
+    fireEvent.click(screen.getByRole('tab', { name: '我的收藏' }))
     await waitFor(() =>
       expect(mocks.capture.list?.items.map((item) => item.id)).toEqual(['a1', 'p1']),
     )

@@ -5,25 +5,17 @@
 'use client'
 
 import Link from 'next/link'
-import {
-  ArrowUpRight,
-  FileText,
-  Flame,
-  Hash,
-  Newspaper,
-  Radio,
-  Search,
-  Sparkles,
-} from 'lucide-react'
-import {
-  buildNewsTopicHref,
-  newsSearchMatchLabel,
-  type NewsSearchResponse,
-} from '@ihui/shared/news'
+import { useLocale, useTranslations } from 'next-intl'
+import { ArrowUpRight, FileText, Flame, Hash, Newspaper, Radio, Search, Sparkles } from 'lucide-react'
+import { buildNewsTopicHref, type NewsSearchResponse } from '@ihui/shared/news'
 import { Button } from '@ihui/ui-react'
-import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
 import { cn } from '@/lib/utils'
-import { formatNewsSearchTime, reportKindLabel, sourceTypeLabel } from './news-search-ui'
+import {
+  formatNewsSearchTime,
+  newsSearchMatchLabelKey,
+  reportKindLabel,
+  sourceTypeLabelKey,
+} from './news-search-ui'
 
 function GroupHeading({ label, count }: { label: string; count: number }) {
   return (
@@ -36,6 +28,14 @@ function GroupHeading({ label, count }: { label: string; count: number }) {
 
 const resultItemClass =
   'flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none'
+
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '')
+  } catch {
+    return url
+  }
+}
 
 export function NewsSearchResults({
   data,
@@ -50,32 +50,33 @@ export function NewsSearchResults({
   onReset: () => void
   onRetry?: () => void
 }) {
+  const t = useTranslations('newsSearch')
+  const locale = useLocale()
+  const reportLabels = { daily: t('kindDaily'), weekly: t('kindWeekly'), monthly: t('kindMonthly') }
   const { counts } = data
   if (data.total === 0) {
     return (
       <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
         <Search className="h-6 w-6 text-muted-foreground" aria-hidden />
         <div className="space-y-1">
-          <p className="text-body font-medium text-foreground">没有找到与「{query}」相关的结果</p>
-          <p className="text-caption text-muted-foreground">
-            试试更短的关键词，或让 AI 汇总资讯给出直接回答
-          </p>
+          <p className="text-body font-medium text-foreground">{t('noResults', { query })}</p>
+          <p className="text-caption text-muted-foreground">{t('noResultsHint')}</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {data.answerHref ? (
             <Button asChild size="sm">
               <Link href={data.answerHref} data-news-search-item="" onClick={onItemSelect}>
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                AI 直答
+                {t('aiAnswer')}
               </Link>
             </Button>
           ) : null}
           <Button variant="secondary" size="sm" onClick={onReset}>
-            清空关键词
+            {t('clearQuery')}
           </Button>
           {onRetry ? (
             <Button variant="ghost" size="sm" onClick={onRetry}>
-              重新搜索
+              {t('retry')}
             </Button>
           ) : null}
         </div>
@@ -96,9 +97,9 @@ export function NewsSearchResults({
             <Sparkles className="h-4 w-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="line-clamp-1 text-body-sm font-semibold">AI 直答「{query}」</span>
+            <span className="line-clamp-1 text-body-sm font-semibold">{t('aiAnswerTitle', { query })}</span>
             <span className="mt-0.5 line-clamp-1 text-caption text-background/70">
-              汇总相关资讯、事件与趋势，先给结论再列依据
+              {t('aiAnswerDesc')}
             </span>
           </span>
           <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -106,8 +107,8 @@ export function NewsSearchResults({
       ) : null}
 
       {counts.articles > 0 ? (
-        <section aria-label="资讯结果">
-          <GroupHeading label="资讯" count={counts.articles} />
+        <section aria-label={t('sectionArticlesAria')}>
+          <GroupHeading label={t('articles')} count={counts.articles} />
           <div className="space-y-0.5">
             {data.articles.slice(0, 6).map((item) => (
               <Link
@@ -125,7 +126,7 @@ export function NewsSearchResults({
                     </span>
                     {item.isSelected ? (
                       <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-caption font-medium text-emerald-700 dark:text-emerald-300">
-                        精选
+                        {t('selected')}
                       </span>
                     ) : null}
                     {item.matchedIn.slice(0, 2).map((field) => (
@@ -133,7 +134,7 @@ export function NewsSearchResults({
                         key={field}
                         className="rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground"
                       >
-                        命中{newsSearchMatchLabel(field)}
+                        {t('matchedIn', { field: t(newsSearchMatchLabelKey(field)) })}
                       </span>
                     ))}
                   </span>
@@ -144,10 +145,8 @@ export function NewsSearchResults({
                   ) : null}
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
                     <span>{item.sourceName}</span>
-                    {item.publishedAt ? (
-                      <span>{formatNewsSearchTime(item.publishedAt)}</span>
-                    ) : null}
-                    {item.aiScore !== null ? <span>AI 评分 {item.aiScore}</span> : null}
+                    {item.publishedAt ? <span>{formatNewsSearchTime(item.publishedAt, locale)}</span> : null}
+                    {item.aiScore !== null ? <span>{t('aiScore', { score: item.aiScore })}</span> : null}
                   </span>
                 </span>
               </Link>
@@ -157,8 +156,8 @@ export function NewsSearchResults({
       ) : null}
 
       {counts.stories > 0 ? (
-        <section aria-label="热点事件结果">
-          <GroupHeading label="热点事件" count={counts.stories} />
+        <section aria-label={t('sectionStoriesAria')}>
+          <GroupHeading label={t('hotEvents')} count={counts.stories} />
           <div className="space-y-0.5">
             {data.stories.slice(0, 4).map((story) => (
               <Link
@@ -179,8 +178,8 @@ export function NewsSearchResults({
                     </span>
                   ) : null}
                   <span className="mt-1 block text-caption text-muted-foreground">
-                    热度第 {story.rank} · {story.sourceCount} 个信源
-                    {story.latestAt ? ` · ${formatNewsSearchTime(story.latestAt)}` : ''}
+                    {t('storyMeta', { rank: story.rank, count: story.sourceCount })}
+                    {story.latestAt ? ` · ${formatNewsSearchTime(story.latestAt, locale)}` : ''}
                   </span>
                 </span>
               </Link>
@@ -190,8 +189,8 @@ export function NewsSearchResults({
       ) : null}
 
       {counts.topics > 0 ? (
-        <section aria-label="主题结果">
-          <GroupHeading label="主题" count={counts.topics} />
+        <section aria-label={t('sectionTopicsAria')}>
+          <GroupHeading label={t('topicsLabel')} count={counts.topics} />
           <div className="flex flex-wrap gap-1.5">
             {data.topics.map((topic) => (
               <Link
@@ -213,8 +212,8 @@ export function NewsSearchResults({
       ) : null}
 
       {counts.reports > 0 ? (
-        <section aria-label="报告结果">
-          <GroupHeading label="报告" count={counts.reports} />
+        <section aria-label={t('sectionReportsAria')}>
+          <GroupHeading label={t('reports')} count={counts.reports} />
           <div className="space-y-0.5">
             {data.reports.slice(0, 4).map((report) => (
               <Link
@@ -227,7 +226,7 @@ export function NewsSearchResults({
                 <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 text-body-sm font-medium text-foreground">
-                    {report.title || `${reportKindLabel(report.kind)} ${report.period}`}
+                    {report.title || `${reportKindLabel(report.kind, reportLabels)} ${report.period}`}
                   </span>
                   {report.summary ? (
                     <span className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">
@@ -236,7 +235,7 @@ export function NewsSearchResults({
                   ) : null}
                 </span>
                 <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-                  {reportKindLabel(report.kind)} {report.period}
+                  {reportKindLabel(report.kind, reportLabels)} {report.period}
                 </span>
               </Link>
             ))}
@@ -245,8 +244,8 @@ export function NewsSearchResults({
       ) : null}
 
       {counts.sources > 0 ? (
-        <section aria-label="信源结果">
-          <GroupHeading label="信源" count={counts.sources} />
+        <section aria-label={t('sectionSourcesAria')}>
+          <GroupHeading label={t('sources')} count={counts.sources} />
           <div className="space-y-0.5">
             {data.sources.slice(0, 4).map((source) => (
               <Link
@@ -262,14 +261,16 @@ export function NewsSearchResults({
                     {source.name}
                   </span>
                   <span className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">
-                    {hostnameOfUrl(source.url, { stripWww: true, fallback: source.url })}
+                    {hostnameOf(source.url)}
                     {source.lastFetchAt
-                      ? ` · 最近抓取 ${formatNewsSearchTime(source.lastFetchAt)}`
+                      ? ` · ${t('lastFetch', { time: formatNewsSearchTime(source.lastFetchAt, locale) })}`
                       : ''}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-                  {sourceTypeLabel(source.sourceType)}
+                  {sourceTypeLabelKey(source.sourceType)
+                    ? t(sourceTypeLabelKey(source.sourceType)!)
+                    : source.sourceType.toUpperCase()}
                 </span>
               </Link>
             ))}

@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Clock, Flame, Hash, Search, TrendingUp, X } from 'lucide-react'
 import { buildNewsTopicHref, type NewsSearchDiscovery as DiscoveryData } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,8 @@ export function NewsSearchDiscovery({
   onPickQuery: (query: string) => void
   onClearRecent: () => void
 }) {
+  const t = useTranslations('newsSearch')
+  const locale = useLocale()
   const hasDiscovery =
     discovery.hotQueries.length > 0 ||
     discovery.hotStories.length > 0 ||
@@ -33,7 +36,7 @@ export function NewsSearchDiscovery({
     return (
       <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
         <Search className="h-5 w-5 text-muted-foreground" aria-hidden />
-        <p className="text-body-sm text-muted-foreground">输入关键词，搜索资讯、热点事件、主题、日报与信源</p>
+        <p className="text-body-sm text-muted-foreground">{t('emptyHint')}</p>
       </div>
     )
   }
@@ -41,11 +44,11 @@ export function NewsSearchDiscovery({
   return (
     <div className="space-y-4 px-4 py-3 sm:px-5">
       {recent.length > 0 ? (
-        <section aria-label="最近搜索">
+        <section aria-label={t('recent')}>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
               <Clock className="h-3.5 w-3.5" aria-hidden />
-              最近搜索
+              {t('recent')}
             </h3>
             <button
               type="button"
@@ -53,7 +56,7 @@ export function NewsSearchDiscovery({
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="h-3 w-3" aria-hidden />
-              清空
+              {t('clear')}
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -73,10 +76,10 @@ export function NewsSearchDiscovery({
       ) : null}
 
       {discovery.hotQueries.length > 0 ? (
-        <section aria-label="趋势搜索词">
+        <section aria-label={t('hotQueries')}>
           <h3 className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <TrendingUp className="h-3.5 w-3.5" aria-hidden />
-            趋势搜索词
+            {t('hotQueries')}
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {discovery.hotQueries.map((query) => (
@@ -95,10 +98,10 @@ export function NewsSearchDiscovery({
       ) : null}
 
       {discovery.hotStories.length > 0 ? (
-        <section aria-label="正在热议">
+        <section aria-label={t('hotStories')}>
           <h3 className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <Flame className="h-3.5 w-3.5" aria-hidden />
-            正在热议
+            {t('hotStories')}
           </h3>
           <div className="space-y-1">
             {discovery.hotStories.slice(0, 5).map((story, index) => (
@@ -121,9 +124,9 @@ export function NewsSearchDiscovery({
                     {story.title}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
-                    <span>{story.sourceCount} 个信源</span>
-                    <span>{story.signalCount} 条信号</span>
-                    {story.latestAt ? <span>{formatNewsSearchTime(story.latestAt)}</span> : null}
+                    <span>{t('sourceCount', { count: story.sourceCount })}</span>
+                    <span>{t('signalCount', { count: story.signalCount })}</span>
+                    {story.latestAt ? <span>{formatNewsSearchTime(story.latestAt, locale)}</span> : null}
                   </span>
                 </span>
               </Link>
@@ -133,10 +136,10 @@ export function NewsSearchDiscovery({
       ) : null}
 
       {discovery.topics.length > 0 ? (
-        <section aria-label="主题直达">
+        <section aria-label={t('topics')}>
           <h3 className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <Hash className="h-3.5 w-3.5" aria-hidden />
-            主题直达
+            {t('topics')}
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {discovery.topics.slice(0, 10).map((topic) => (
