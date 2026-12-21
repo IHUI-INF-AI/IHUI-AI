@@ -401,6 +401,84 @@ function injectRafFallbackHtml(raw) {
   return Buffer.from(html.slice(0, idx) + RAF_FALLBACK_SCRIPT + html.slice(idx), 'utf8')
 }
 
+// 2026-12-21（李总定规：新联通网络经 Cloudflare 跨境持续丢包，www 入口必须稳定）：
+// 全端直连/代理自动决策启动脚本，与 apps/web/src/lib/direct-route.ts 的 buildDirectRouteBootScript() 同源等值
+// （那份源码已写好、CSP 已放行 https://fast.aizhs.top:8443 的 connect-src，但 layout.tsx 尚未内联 ⇒ 生产 HTML 里没有，
+// 属「造好没装车」；在边缘 HTML 管线统一注入，公开页/登录页/登录后应用页一次覆盖，无需整包重建 Web）。
+// 行为：www 页面异步探测直连入口 fast.aizhs.top:8443 的 /api/health（2s 超时），可达即整页 replace 到直连同路径
+// （保留 query/hash）；fast 页面每 30s 探活，连续 2 次失败写 .aizhs.top 共享冷却 Cookie（ihui_direct_route=proxy，300s）
+// 并整页回退 www；爬虫/iframe/旧版桌面壳跳过；仅 https://www.aizhs.top 与 https://fast.aizhs.top:8443 两个入口生效。
+// CSP 依据：生产 CSP script-src 为 'self' 'unsafe-inline'（无 nonce，见 apps/web/src/config/csp.ts），内联脚本可执行。
+const DIRECT_ROUTE_MARK = 'data-ihui-direct-route="1"'
+const DIRECT_ROUTE_BOOT_SCRIPT = `<script ${DIRECT_ROUTE_MARK}>(function(){try{
+var loc=window.location;
+var FAST="https://fast.aizhs.top:8443";
+var WWW="https://www.aizhs.top";
+var COOKIE="ihui_direct_route";
+var TIMEOUT=2000;
+var INTERVAL=30000;
+var FAILS=2;
+if(window.top!==window)return;
+var ua=String(navigator.userAgent||'');
+if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
+var host=String(loc.hostname||'').toLowerCase();
+if(('__TAURI_INTERNALS__' in window)&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
+if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){
+var p=String(loc.pathname||'/');var q=String(loc.search||'');var h=String(loc.hash||'');
+loc.replace(WWW+p+q+(q?'&':'?')+'_ihui_desktop=1'+h);
+}
+return;
+}
+function isFast(){return loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443';}
+function isProxy(){return loc.protocol==='https:'&&host==='www.aizhs.top'&&(loc.port===''||loc.port==='443');}
+if(!isFast()&&!isProxy())return;
+function domainSuffix(){return (host==='aizhs.top'||host.slice(-10)==='.aizhs.top')?'; Domain=aizhs.top':'';}
+function hasProxyCookie(){try{var parts=String(document.cookie||'').split(';');for(var i=0;i<parts.length;i++){if(parts[i].trim().indexOf(COOKIE+'=proxy')===0)return true;}}catch(e){}return false;}
+function markProxy(){try{document.cookie=COOKIE+'=proxy; Path=/'+domainSuffix()+'; Max-Age=300; Secure; SameSite=Lax';}catch(e){}}
+function clearProxy(){try{document.cookie=COOKIE+'=; Path=/'+domainSuffix()+'; Max-Age=0; Secure; SameSite=Lax';}catch(e){}}
+function switchUrl(base){return base+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||'');}
+function probe(url,sameOrigin,cb){
+var settled=false;
+var ctrl=null;
+function finish(ok){if(settled)return;settled=true;clearTimeout(timer);cb(ok);}
+var timer=setTimeout(function(){try{if(ctrl)ctrl.abort();}catch(e){}finish(false);},TIMEOUT);
+if(typeof fetch!=='function'){finish(false);return;}
+try{ctrl=typeof AbortController==='function'?new AbortController():null;}catch(e){ctrl=null;}
+try{
+fetch(url,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit',cache:'no-store',signal:ctrl?ctrl.signal:undefined}).then(function(){finish(true);},function(){finish(false);});
+}catch(e){finish(false);}
+}
+if(isFast()){
+var failed=0;
+var checking=false;
+function checkFast(){
+if(checking||(document.visibilityState&&document.visibilityState==='hidden'))return;
+checking=true;
+probe('/api/health',true,function(ok){
+checking=false;
+if(ok){failed=0;clearProxy();return;}
+failed+=1;
+if(failed>=FAILS){markProxy();loc.replace(switchUrl(WWW));}
+});
+}
+setTimeout(checkFast,400);
+setInterval(checkFast,INTERVAL);
+if(document.addEventListener){document.addEventListener('visibilitychange',function(){if(!document.hidden)checkFast();});}
+return;
+}
+if(hasProxyCookie())return;
+probe(FAST+'/api/health',false,function(ok){if(ok)loc.replace(switchUrl(FAST));});
+}catch(e){}})();</script>`
+function injectDirectRouteBootHtml(raw) {
+  if (!raw) return raw
+  const html = raw.toString('utf8')
+  if (html.includes(DIRECT_ROUTE_MARK)) return raw
+  const m = /<head\b[^>]*>/i.exec(html)
+  if (!m) return raw
+  const idx = m.index + m[0].length
+  return Buffer.from(html.slice(0, idx) + DIRECT_ROUTE_BOOT_SCRIPT + html.slice(idx), 'utf8')
+}
+
 function rewriteBundleScriptsHtml(raw, routePath) {
   if (!jsBundleManifest) return raw
   const route = jsBundleManifest.routes[routePath]
@@ -859,6 +937,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
           let rewrote = false
           if (compressible) {
+            body = injectDirectRouteBootHtml(body)
             body = shrinkAppPageMessagesHtml(body, bundleKey)
             const next = rewriteBundleScriptsHtml(body, bundleKey)
             if (next !== body) { body = next; rewrote = true }
@@ -3058,6 +3137,7 @@ function requestLoginEntry(url, headers) {
           raw = rewritePublicFontsHtml(raw, bundleKey, requestLocale)
           raw = rewriteCssBundleHtml(raw, routePath)
           raw = rewriteXiaofangResponsiveHtml(raw)
+          raw = injectDirectRouteBootHtml(raw)
           // 动态详情缓存页保留飞行脚本内联：缓存命中/304 后无需再额外拉一次 flight 请求，
           // 首屏总请求数更少；精确公开营销页继续外置以复用跨页不可变脚本。
           if (bundleKey === routePath) raw = externalizeFlightHtml(raw, false, bundleKey)
