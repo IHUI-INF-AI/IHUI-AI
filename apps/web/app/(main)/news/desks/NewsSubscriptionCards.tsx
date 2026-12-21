@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Check, ClipboardCopy, Download, ExternalLink, Sparkles } from 'lucide-react'
 import {
   newsFeedFormatLabel,
@@ -44,28 +45,30 @@ export function NewsFeedsOpmlHero({
   onCopy,
   resolveUrl,
 }: OpmlHeroProps) {
+  const t = useTranslations('aiNews')
   const formatLabel = newsFeedFormatLabel(format)
   const absoluteOpml = newsFeedOpmlUrl(directory, format) || resolveUrl(opmlPath)
   return (
-    <section aria-label="OPML 2.0 全量订阅包" className="rounded-2xl bg-card p-5 shadow-sm">
+    <section aria-label={t('opmlHero.aria')} className="rounded-2xl bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/12 px-2 py-0.5 text-badge font-semibold text-sky-700 dark:text-sky-300">
               <Sparkles className="h-3 w-3" aria-hidden />
-              OPML 2.0 全量订阅包
+              {t('opmlHero.badge')}
             </span>
             <span className="text-caption text-muted-foreground">
-              {directory.opml.outlineCount} 条流 · 当前 {formatLabel}
+              {t('opmlHero.outlineCount', { count: directory.opml.outlineCount, format: formatLabel })}
             </span>
           </div>
           <h2 className="text-body font-semibold tracking-tight text-foreground">
-            一次导入全部 {directory.streams.length} 个内容流 + {directory.topics.items.length}{' '}
-            个主题流
+            {t('opmlHero.heading', {
+              streams: directory.streams.length,
+              topics: directory.topics.items.length,
+            })}
           </h2>
           <p className="max-w-2xl text-caption leading-relaxed text-muted-foreground">
-            {directory.opml.description ||
-              '可直接导入 Feedly、Inoreader、NetNewsWire 等任意支持 OPML 2.0 的阅读器。'}
+            {directory.opml.description || t('opmlHero.desc')}
           </p>
           <p className="truncate rounded-lg bg-muted/60 px-2.5 py-1.5 font-mono text-caption text-muted-foreground">
             {absoluteOpml || opmlPath}
@@ -78,7 +81,7 @@ export function NewsFeedsOpmlHero({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
           >
             <Download className="h-3.5 w-3.5" aria-hidden />
-            下载 OPML
+            {t('opmlHero.download')}
           </a>
           <button
             type="button"
@@ -86,7 +89,7 @@ export function NewsFeedsOpmlHero({
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
           >
             <SubscriptionCopyIcon active={copiedKey === 'opml'} />
-            {copiedKey === 'opml' ? '已复制' : '复制 OPML 地址'}
+            {copiedKey === 'opml' ? t('opmlHero.copied') : t('opmlHero.copy')}
           </button>
         </div>
       </div>
@@ -98,8 +101,8 @@ export function NewsFeedsOpmlHero({
         >
           <SubscriptionCopyIcon active={copiedKey === 'all-links'} />
           {copiedKey === 'all-links'
-            ? `已复制 ${directory.opml.outlineCount} 条地址`
-            : `复制全部 ${directory.opml.outlineCount} 条流地址`}
+            ? t('opmlHero.copiedAll', { count: directory.opml.outlineCount })
+            : t('opmlHero.copyAll', { count: directory.opml.outlineCount })}
         </button>
         <a
           href="/api/news/feeds?format=markdown"
@@ -107,11 +110,11 @@ export function NewsFeedsOpmlHero({
           rel="noreferrer"
           className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
-          Markdown 订阅目录
+          {t('opmlHero.mdCatalog')}
           <ExternalLink className="h-3 w-3" aria-hidden />
         </a>
         <span className="text-caption text-muted-foreground">
-          匿名只读 · 无需 API Key · 支持 ETag 304 条件缓存
+          {t('opmlHero.anonymous')}
         </span>
       </div>
     </section>

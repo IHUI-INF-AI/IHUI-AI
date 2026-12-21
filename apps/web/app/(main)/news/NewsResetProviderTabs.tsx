@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { NewsResetProviderSummary } from '@ihui/shared/news'
 
@@ -22,11 +23,12 @@ interface Props {
 }
 
 export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) {
+  const t = useTranslations('aiNews')
   return (
     <div
       className="flex flex-wrap gap-1.5"
       role="tablist"
-      aria-label="重置监控服务切换"
+      aria-label={t('resetMonitor.tabsAria')}
     >
       {providers.map((item) => {
         const active = item.id === activeId
@@ -59,7 +61,7 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
                   'h-1.5 w-1.5 rounded-full',
                   active ? 'bg-white' : 'bg-orange-500',
                 )}
-                aria-label="有待生效预告"
+                aria-label={t('resetMonitor.pendingAria')}
               />
             ) : null}
           </button>

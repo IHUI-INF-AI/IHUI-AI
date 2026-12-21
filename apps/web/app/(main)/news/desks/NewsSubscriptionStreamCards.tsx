@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ExternalLink, Rss } from 'lucide-react'
 import {
   NEWS_FEED_FORMAT_OPTIONS,
@@ -35,6 +36,7 @@ export function NewsFeedStreamCard({
   onCopy,
   resolveUrl,
 }: StreamCardProps) {
+  const t = useTranslations('aiNews')
   const primary = newsFeedLinkFor(stream, format)
   const copyKey = `stream-${stream.id}`
   const formatLabel = newsFeedFormatLabel(format)
@@ -57,7 +59,7 @@ export function NewsFeedStreamCard({
           </p>
         </div>
         <span className="shrink-0 text-badge tabular-nums text-muted-foreground">
-          上限 {stream.limit.max}
+          {t('feedStream.limit', { count: stream.limit.max })}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -67,7 +69,7 @@ export function NewsFeedStreamCard({
           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
-          {copiedKey === copyKey ? '已复制' : `复制 ${formatLabel}`}
+          {copiedKey === copyKey ? t('feedStream.copied') : t('feedStream.copy', { format: formatLabel })}
         </button>
         <a
           href={primary.path}
@@ -75,7 +77,7 @@ export function NewsFeedStreamCard({
           rel="noreferrer"
           className="inline-flex h-8 items-center gap-1 rounded-lg bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
         >
-          预览
+          {t('feedStream.preview')}
           <ExternalLink className="h-3 w-3" aria-hidden />
         </a>
         <div className="ml-auto flex items-center gap-0.5">
@@ -119,6 +121,7 @@ export function NewsFeedTopicCard({
   onCopy,
   resolveUrl,
 }: TopicCardProps) {
+  const t = useTranslations('aiNews')
   const primary = newsFeedLinkFor(topic, format)
   const copyKey = `topic-${topic.slug}`
   const formatLabel = newsFeedFormatLabel(format)
@@ -150,7 +153,7 @@ export function NewsFeedTopicCard({
         ))}
         <button
           type="button"
-          aria-label={`复制 ${topic.label} 的 ${formatLabel} 订阅地址`}
+          aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
           className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >

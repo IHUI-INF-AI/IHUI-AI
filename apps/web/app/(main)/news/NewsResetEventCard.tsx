@@ -4,22 +4,33 @@
 
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink, Quote } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  NEWS_RESET_STATUS_LABELS,
-  type NewsResetEvent,
-  type NewsResetPost,
-} from '@ihui/shared/news'
+import type { NewsResetEvent, NewsResetPost } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'
 
-function formatDay(day: string | null): string {
-  if (!day) return '时间待定'
-  const [y, m, d] = day.split('-')
-  return `${y} 年 ${Number(m)} 月 ${Number(d)} 日`
+const STATUS_KEYS: Record<string, string> = {
+  confirmed: 'statusConfirmed',
+  scheduled: 'statusScheduled',
+  rumored: 'statusRumored',
+  expired: 'statusExpired',
+  unknown: 'statusUnknown',
+}
+
+function formatDay(day: string | null, locale: string, fallback: string): string {
+  if (!day) return fallback
+  const [y, m, d] = day.split('-').map((part) => Number(part))
+  return new Date(Date.UTC(y ?? 1970, (m || 1) - 1, d || 1)).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 }
 
 function PostBlock({ post }: { post: NewsResetPost }) {
+  const t = useTranslations('aiNews')
   const text = post.text ?? post.originalText ?? ''
   const showOriginal =
     post.originalText && post.originalText.trim() && post.originalText.trim() !== text.trim()
@@ -40,7 +51,7 @@ function PostBlock({ post }: { post: NewsResetPost }) {
             rel="noreferrer noopener"
             className="ml-auto inline-flex items-center gap-1 text-foreground transition-colors hover:text-primary"
           >
-            查看原帖
+            {t('resetMonitor.viewOriginal')}
             <ExternalLink className="h-3 w-3" aria-hidden />
           </a>
         ) : null}
@@ -59,9 +70,10 @@ function PostBlock({ post }: { post: NewsResetPost }) {
           className="mt-1.5 rounded-lg bg-background/70 px-2.5 py-1.5 text-caption text-muted-foreground"
         >
           <span className="font-medium text-foreground">
-            {ctx.relation === 'reply' ? '回复' : '引用'} @{ctx.author ?? '未知'}
+            {t(ctx.relation === 'reply' ? 'resetMonitor.reply' : 'resetMonitor.quote')} @
+            {ctx.author ?? t('resetMonitor.unknownAuthor')}
           </span>
-          ：{ctx.text ?? ctx.originalText ?? ''}
+          : {ctx.text ?? ctx.originalText ?? ''}
         </div>
       ))}
     </div>
@@ -69,8 +81,10 @@ function PostBlock({ post }: { post: NewsResetPost }) {
 }
 
 export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
-  const kindLabel = event.kind === 'credit' ? '重置卡' : '额度重置'
-  const statusLabel = NEWS_RESET_STATUS_LABELS[event.statusKey] ?? '进行中'
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
+  const kindLabel = t(event.kind === 'credit' ? 'resetMonitor.kindCredit' : 'resetMonitor.kindReset')
+  const statusLabel = t(`resetMonitor.${STATUS_KEYS[event.statusKey] ?? 'statusUnknown'}`)
   const title = event.displayLabel ?? event.title ?? kindLabel
   const statusTone =
     event.statusKey === 'confirmed'
@@ -95,7 +109,7 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
           {statusLabel}
         </span>
         <span className="text-caption tabular-nums text-muted-foreground">
-          {formatDay(event.day)}
+          {formatDay(event.day, locale, t('resetMonitor.timeTbd'))}
         </span>
         {event.label && event.label !== title ? (
           <span className="rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
@@ -109,7 +123,7 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
             rel="noreferrer noopener"
             className="ml-auto inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
           >
-            记录页
+            {t('resetMonitor.recordPage')}
             <ExternalLink className="h-3 w-3" aria-hidden />
           </a>
         ) : null}
@@ -117,7 +131,9 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
 
       <h3 className="mt-2 text-body font-semibold text-foreground">{title}</h3>
       {event.scope ? (
-        <p className="mt-0.5 text-caption text-muted-foreground">适用范围：{event.scope}</p>
+        <p className="mt-0.5 text-caption text-muted-foreground">
+          {t('resetMonitor.scope', { scope: event.scope })}
+        </p>
       ) : null}
       {event.schedule?.label ? (
         <p className="mt-0.5 flex items-center gap-1 text-caption text-muted-foreground">

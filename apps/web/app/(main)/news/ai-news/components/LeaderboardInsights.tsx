@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { SelectableChip } from '@ihui/ui-react'
 import {
-  LEADERBOARD_RULES,
   LEADERBOARD_SLICES,
   applyLeaderboardSlice,
   buildLeaderboardVendorIndex,
@@ -15,6 +15,16 @@ import {
   type LeaderboardSliceKey,
 } from '@ihui/shared/news'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
+
+const SLICE_MSG_KEYS: Record<LeaderboardSliceKey, { label: string; desc: string }> = {
+  all: { label: 'sliceAll', desc: 'sliceAllDesc' },
+  'open-source': { label: 'sliceOpen', desc: 'sliceOpenDesc' },
+  domestic: { label: 'sliceDomestic', desc: 'sliceDomesticDesc' },
+  'low-cost': { label: 'sliceLowCost', desc: 'sliceLowCostDesc' },
+  value: { label: 'sliceValue', desc: 'sliceValueDesc' },
+}
+
+const RULE_KEYS = ['rule1', 'rule2', 'rule3', 'rule4', 'rule5', 'rule6'] as const
 
 interface Props {
   /** 全量模型榜条目（用于厂商索引与口径统计） */
@@ -38,6 +48,7 @@ export function LeaderboardSliceBar({
   onVendorSelect,
   visibleCount,
 }: Props) {
+  const t = useTranslations('aiNews')
   const sliceCounts = React.useMemo(() => {
     const map = new Map<LeaderboardSliceKey, number>()
     for (const slice of LEADERBOARD_SLICES) {
@@ -53,7 +64,9 @@ export function LeaderboardSliceBar({
   return (
     <div className="space-y-2 bg-muted/10 px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-0.5 text-size-badge font-medium text-muted-foreground">情报切片</span>
+        <span className="mr-0.5 text-size-badge font-medium text-muted-foreground">
+          {t('leaderboardInsights.sliceBarLabel')}
+        </span>
         {LEADERBOARD_SLICES.map((slice) => (
           <SelectableChip
             key={slice.key}
@@ -62,28 +75,31 @@ export function LeaderboardSliceBar({
             selected={activeSlice === slice.key}
             onClick={() => onSliceChange(slice.key)}
             className="gap-1 px-2 py-0.5 text-size-badge"
-            title={slice.description}
+            title={t(`leaderboardInsights.${SLICE_MSG_KEYS[slice.key].desc}`)}
           >
-            {slice.label}
+            {t(`leaderboardInsights.${SLICE_MSG_KEYS[slice.key].label}`)}
             <span className="tabular-nums opacity-70">{sliceCounts.get(slice.key) ?? 0}</span>
           </SelectableChip>
         ))}
         <span className="ml-auto text-size-badge text-muted-foreground tabular-nums">
-          当前展示 {visibleCount} 条 · 全站 {summary.total} 个模型
+          {t('leaderboardInsights.showing', { visible: visibleCount, total: summary.total })}
         </span>
       </div>
       {activeDef && activeSlice !== 'all' ? (
         <p className="text-size-badge leading-relaxed text-muted-foreground">
-          {activeDef.label}：{activeDef.description}
-          {activeSlice === 'value' ? '（已按性价比分从高到低排序）' : ''}
+          {t(`leaderboardInsights.${SLICE_MSG_KEYS[activeDef.key].label}`)}:{' '}
+          {t(`leaderboardInsights.${SLICE_MSG_KEYS[activeDef.key].desc}`)}
+          {activeSlice === 'value' ? t('leaderboardInsights.valueSorted') : ''}
         </p>
       ) : null}
 
       <div className="space-y-1.5 rounded-lg bg-card p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-1">
-          <span className="text-size-badge font-medium text-foreground">厂商索引</span>
+          <span className="text-size-badge font-medium text-foreground">
+            {t('leaderboardInsights.vendorIndex')}
+          </span>
           <span className="text-size-badge text-muted-foreground">
-            共 {vendorIndex.length} 家厂商，点击即可筛选（再次点击取消）
+            {t('leaderboardInsights.vendorHint', { count: vendorIndex.length })}
           </span>
         </div>
         <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-0.5">
@@ -104,8 +120,14 @@ export function LeaderboardSliceBar({
               >
                 <span className="font-medium">{row.vendor}</span>
                 <span className="tabular-nums opacity-80">{row.count}</span>
-                {row.openCount > 0 ? <span className="opacity-80">开源{row.openCount}</span> : null}
-                {row.domestic ? <span className="opacity-80">国产</span> : null}
+                {row.openCount > 0 ? (
+                  <span className="opacity-80">
+                    {t('leaderboardInsights.openBadge', { count: row.openCount })}
+                  </span>
+                ) : null}
+                {row.domestic ? (
+                  <span className="opacity-80">{t('leaderboardInsights.domesticBadge')}</span>
+                ) : null}
               </button>
             )
           })}
@@ -114,12 +136,12 @@ export function LeaderboardSliceBar({
 
       <details className="rounded-lg bg-card px-2.5 py-2">
         <summary className="cursor-pointer select-none text-size-badge font-medium text-foreground">
-          口径说明与开放格式（模型榜 .md / API）
+          {t('leaderboardInsights.rulesTitle')}
         </summary>
         <div className="mt-2 space-y-2">
           <ul className="list-disc space-y-1 pl-4 text-size-badge leading-relaxed text-muted-foreground">
-            {LEADERBOARD_RULES.map((rule) => (
-              <li key={rule}>{rule}</li>
+            {RULE_KEYS.map((key) => (
+              <li key={key}>{t(`leaderboardInsights.${key}`)}</li>
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +151,7 @@ export function LeaderboardSliceBar({
               rel="noreferrer"
               className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
-              页面 Markdown 版 /news/leaderboard.md
+              {t('leaderboardInsights.mdPage')}
             </a>
             <a
               href="/api/model-leaderboard/markdown"
@@ -137,7 +159,7 @@ export function LeaderboardSliceBar({
               rel="noreferrer"
               className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
-              原始接口 /api/model-leaderboard/markdown
+              {t('leaderboardInsights.mdRaw')}
             </a>
             <a
               href="/api/model-leaderboard/insights"
@@ -145,13 +167,7 @@ export function LeaderboardSliceBar({
               rel="noreferrer"
               className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
-              切片与厂商索引 JSON
-            </a>
-            <a
-              href="/en/news"
-              className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
-            >
-              English edition /en/news
+              {t('leaderboardInsights.jsonApi')}
             </a>
           </div>
         </div>

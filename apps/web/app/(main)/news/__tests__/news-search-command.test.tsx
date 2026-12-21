@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NEWS_SEARCH_RECENT_STORAGE_KEY, type NewsSearchResponse } from '@ihui/shared/news'
 
@@ -24,6 +28,19 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
 })
 
 import { NewsSearchCommand } from '../NewsSearchCommand'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderSearchCommand() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsSearchCommand />
+    </NextIntlClientProvider>,
+  )
+}
 
 function discoveryData(): NewsSearchResponse {
   return {
@@ -123,7 +140,7 @@ describe('NewsSearchCommand', () => {
   it('空状态展示最近搜索与热点发现，Ctrl+K 可打开', async () => {
     window.localStorage.setItem(NEWS_SEARCH_RECENT_STORAGE_KEY, JSON.stringify(['Claude', 'Agent']))
     searchMocks.getNewsSearch.mockResolvedValue({ success: true, data: discoveryData() })
-    render(React.createElement(NewsSearchCommand))
+    renderSearchCommand()
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -141,7 +158,7 @@ describe('NewsSearchCommand', () => {
       success: true,
       data: query ? queryData(query) : discoveryData(),
     }))
-    render(React.createElement(NewsSearchCommand))
+    renderSearchCommand()
     fireEvent.click(screen.getByRole('button', { name: '打开资讯全局搜索' }))
     const input = await screen.findByRole('textbox', { name: '搜索资讯' })
     fireEvent.change(input, { target: { value: 'Claude 编程' } })
@@ -168,7 +185,7 @@ describe('NewsSearchCommand', () => {
 
   it('搜索失败时展示错误与重新搜索按钮', async () => {
     searchMocks.getNewsSearch.mockResolvedValue({ success: false, error: '搜索服务暂时不可用' })
-    render(React.createElement(NewsSearchCommand))
+    renderSearchCommand()
     fireEvent.click(screen.getByRole('button', { name: '打开资讯全局搜索' }))
     expect(await screen.findByText('搜索服务暂时不可用')).toBeTruthy()
     expect(screen.getByRole('button', { name: '重新搜索' })).toBeTruthy()

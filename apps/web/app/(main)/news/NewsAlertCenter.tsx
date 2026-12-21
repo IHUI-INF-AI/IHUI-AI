@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Bell, Play, Plus, RefreshCw } from 'lucide-react'
 import {
   Button,
@@ -20,6 +21,7 @@ import { NewsAlertRuleForm } from './NewsAlertRuleForm'
 import { useNewsAlertCenter } from './useNewsAlertCenter'
 
 export function NewsAlertCenter() {
+  const t = useTranslations('aiNews')
   const {
     open,
     overview,
@@ -48,11 +50,11 @@ export function NewsAlertCenter() {
       <button
         type="button"
         onClick={() => handleOpenChange(true)}
-        aria-label="情报提醒中心"
+        aria-label={t('newsDeskTools.alertAria')}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">情报提醒</span>
+        <span className="hidden sm:inline">{t('newsDeskTools.alert')}</span>
       </button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[86vh] max-w-3xl overflow-y-auto">

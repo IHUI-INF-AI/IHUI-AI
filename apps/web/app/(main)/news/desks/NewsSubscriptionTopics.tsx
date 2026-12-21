@@ -4,10 +4,17 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import { NEWS_TOPIC_GROUPS, type NewsFeedFormat, type NewsFeedTopicGroup } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { NewsFeedTopicCard } from './NewsSubscriptionStreamCards'
+
+const GROUP_MSG_KEYS: Record<string, { label: string; desc: string }> = {
+  companies: { label: 'groupCompanies', desc: 'groupCompaniesDesc' },
+  directions: { label: 'groupDirections', desc: 'groupDirectionsDesc' },
+  formats: { label: 'groupFormats', desc: 'groupFormatsDesc' },
+}
 
 interface Props {
   groups: readonly NewsFeedTopicGroup[]
@@ -33,19 +40,33 @@ export function NewsSubscriptionTopics({
   onCopy,
   resolveUrl,
 }: Props) {
+  const t = useTranslations('aiNews')
+  const topicTotal = NEWS_TOPIC_GROUPS.reduce((sum, g) => sum + g.topics.length, 0)
   return (
-    <section aria-label="主题流" className="space-y-2.5">
+    <section aria-label={t('subscriptionTopics.aria')} className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">主题流</h2>
+          <h2 className="text-body font-semibold tracking-tight text-foreground">
+            {t('subscriptionTopics.title')}
+          </h2>
           <p className="text-caption text-muted-foreground">
-            按公司与模型、技术方向、内容类型追踪 {NEWS_TOPIC_GROUPS.reduce((sum, g) => sum + g.topics.length, 0)} 个主题
+            {t('subscriptionTopics.desc', { count: topicTotal })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="主题分组" className="flex flex-wrap items-center gap-1">
-            {[{ id: 'all', label: '全部' }, ...NEWS_TOPIC_GROUPS].map((group) => {
+          <div
+            role="tablist"
+            aria-label={t('subscriptionTopics.groupAria')}
+            className="flex flex-wrap items-center gap-1"
+          >
+            {[{ id: 'all', label: t('subscriptionTopics.all') }, ...NEWS_TOPIC_GROUPS].map((group) => {
               const active = groupFilter === group.id
+              const msgKeys = GROUP_MSG_KEYS[group.id]
+              const label = msgKeys
+                ? t(`subscriptionTopics.${msgKeys.label}`)
+                : group.id === 'all'
+                  ? t('subscriptionTopics.all')
+                  : group.label
               return (
                 <button
                   key={group.id}
@@ -60,7 +81,7 @@ export function NewsSubscriptionTopics({
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
-                  {group.label}
+                  {label}
                 </button>
               )
             })}
@@ -74,8 +95,8 @@ export function NewsSubscriptionTopics({
               type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="搜索主题 / slug"
-              aria-label="搜索主题流"
+              placeholder={t('subscriptionTopics.searchPlaceholder')}
+              aria-label={t('subscriptionTopics.searchAria')}
               className="h-8 w-44 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
             />
           </label>
@@ -84,7 +105,9 @@ export function NewsSubscriptionTopics({
 
       {groups.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-10 text-center shadow-sm">
-          <p className="text-body-sm text-muted-foreground">没有匹配“{query.trim()}”的主题流</p>
+          <p className="text-body-sm text-muted-foreground">
+            {t('subscriptionTopics.empty', { query: query.trim() })}
+          </p>
           <button
             type="button"
             onClick={() => {
@@ -93,34 +116,41 @@ export function NewsSubscriptionTopics({
             }}
             className="text-caption font-medium text-primary hover:underline"
           >
-            清空搜索
+            {t('subscriptionTopics.clearSearch')}
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          {groups.map((group) => (
-            <div key={group.id} className="space-y-2">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h3 className="text-body-sm font-semibold text-foreground">{group.label}</h3>
-                <span className="text-caption text-muted-foreground">{group.description}</span>
-                <span className="ml-auto text-caption tabular-nums text-muted-foreground">
-                  {group.topics.length} 个主题流
-                </span>
+          {groups.map((group) => {
+            const msgKeys = GROUP_MSG_KEYS[group.id]
+            return (
+              <div key={group.id} className="space-y-2">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h3 className="text-body-sm font-semibold text-foreground">
+                    {msgKeys ? t(`subscriptionTopics.${msgKeys.label}`) : group.label}
+                  </h3>
+                  <span className="text-caption text-muted-foreground">
+                    {msgKeys ? t(`subscriptionTopics.${msgKeys.desc}`) : group.description}
+                  </span>
+                  <span className="ml-auto text-caption tabular-nums text-muted-foreground">
+                    {t('subscriptionTopics.count', { count: group.topics.length })}
+                  </span>
+                </div>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
+                  {group.topics.map((topic) => (
+                    <NewsFeedTopicCard
+                      key={topic.slug}
+                      topic={topic}
+                      format={format}
+                      copiedKey={copiedKey}
+                      onCopy={onCopy}
+                      resolveUrl={resolveUrl}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
-                {group.topics.map((topic) => (
-                  <NewsFeedTopicCard
-                    key={topic.slug}
-                    topic={topic}
-                    format={format}
-                    copiedKey={copiedKey}
-                    onCopy={onCopy}
-                    resolveUrl={resolveUrl}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </section>

@@ -80,9 +80,24 @@ vi.mock('@ihui/shared/hooks/use-news-trends', () => ({
   },
 }))
 
+const NEWS_DESK_NAV_ZH: Record<string, string> = {
+  'newsDeskNav.aria': 'AI 资讯导航',
+  'newsDeskNav.featured': '精选',
+  'newsDeskNav.hot': '热点',
+  'newsDeskNav.stories': '事件库',
+  'newsDeskNav.topics': '主题',
+  'newsDeskNav.subscriptions': '订阅',
+  'newsDeskNav.sources': '信源',
+  'newsDeskNav.daily': '日报',
+  'newsDeskNav.reset': '重置',
+  'newsDeskNav.leaderboard': '模型榜',
+  'newsDeskNav.desk': '情报台',
+}
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, vars?: Record<string, unknown>) =>
-    vars ? `${key}:${JSON.stringify(vars)}` : key,
+  useTranslations: () => (key: string, vars?: Record<string, unknown>) => {
+    if (NEWS_DESK_NAV_ZH[key]) return NEWS_DESK_NAV_ZH[key]
+    return vars ? `${key}:${JSON.stringify(vars)}` : key
+  },
 }))
 vi.mock('next/link', () => ({
   default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) =>

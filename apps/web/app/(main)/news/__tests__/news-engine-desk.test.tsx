@@ -4,6 +4,10 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NEWS_ENGINE_SOURCE_TYPES, type NewsEngineOverview } from '@ihui/shared/news'
 
@@ -29,6 +33,19 @@ vi.mock('@ihui/shared/hooks/use-news-engine', () => ({
 }))
 
 import { NewsEngineDesk } from '../desks/NewsEngineDesk'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderEngineDesk() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsEngineDesk />
+    </NextIntlClientProvider>,
+  )
+}
 
 function sampleOverview(): NewsEngineOverview {
   const sources = [
@@ -165,7 +182,7 @@ afterEach(() => {
 describe('NewsEngineDesk', () => {
   it('展示总览、事件聚簇、可展开报道、最新入库筛选与信源状态', () => {
     engineState.data = sampleOverview()
-    render(React.createElement(NewsEngineDesk))
+    renderEngineDesk()
 
     expect(screen.getByRole('heading', { name: '自有信源雷达' })).toBeTruthy()
     expect(screen.getByText('自有引擎 · 不依赖第三方资讯 API')).toBeTruthy()
@@ -188,7 +205,7 @@ describe('NewsEngineDesk', () => {
   it('接口失败时显示错误并可重新加载', () => {
     engineState.data = null
     engineState.error = '信源雷达加载失败'
-    render(React.createElement(NewsEngineDesk))
+    renderEngineDesk()
     expect(screen.getByText('信源雷达加载失败')).toBeTruthy()
     expect(screen.getByRole('button', { name: '重新加载' })).toBeTruthy()
   })

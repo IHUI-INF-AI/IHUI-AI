@@ -7,6 +7,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { NewsReadingBackupDialog } from './NewsReadingBackupDialog'
 import { NewsSearchCommand } from './NewsSearchCommand'
@@ -14,25 +15,26 @@ import { NewsAlertCenter } from './NewsAlertCenter'
 
 const ITEMS: ReadonlyArray<{
   href: string
-  label: string
+  labelKey: string
   exact?: boolean
   prefixes?: string[]
   requiresHash?: string
 }> = [
-  { href: '/news', label: '精选', exact: true },
-  { href: '/news/hot', label: '热点', prefixes: ['/news/hot', '/news/story'] },
-  { href: '/news/stories', label: '事件库', prefixes: ['/news/stories'] },
-  { href: '/news/topics', label: '主题', prefixes: ['/news/topics'] },
-  { href: '/news/subscriptions', label: '订阅', prefixes: ['/news/subscriptions'] },
-  { href: '/news/sources', label: '信源', prefixes: ['/news/sources'] },
-  { href: '/news/daily', label: '日报' },
-  { href: '/news/reset', label: '重置', prefixes: ['/news/reset'] },
-  { href: '/news/ai-news#leaderboard', label: '模型榜', requiresHash: '#leaderboard' },
-  { href: '/news/ai-news', label: '情报台', exact: true },
+  { href: '/news', labelKey: 'featured', exact: true },
+  { href: '/news/hot', labelKey: 'hot', prefixes: ['/news/hot', '/news/story'] },
+  { href: '/news/stories', labelKey: 'stories', prefixes: ['/news/stories'] },
+  { href: '/news/topics', labelKey: 'topics', prefixes: ['/news/topics'] },
+  { href: '/news/subscriptions', labelKey: 'subscriptions', prefixes: ['/news/subscriptions'] },
+  { href: '/news/sources', labelKey: 'sources', prefixes: ['/news/sources'] },
+  { href: '/news/daily', labelKey: 'daily' },
+  { href: '/news/reset', labelKey: 'reset', prefixes: ['/news/reset'] },
+  { href: '/news/ai-news#leaderboard', labelKey: 'leaderboard', requiresHash: '#leaderboard' },
+  { href: '/news/ai-news', labelKey: 'desk', exact: true },
 ]
 
 /** AI 资讯子产品导航：精选 / 热点 / 事件库 / 主题 / 订阅 / 信源 / 日报 / 重置 / 模型榜 / 情报台。 */
 export function NewsDeskNav() {
+  const t = useTranslations('aiNews')
   const pathname = usePathname() || ''
   const [hash, setHash] = useState('')
 
@@ -57,7 +59,7 @@ export function NewsDeskNav() {
 
   return (
     <div className="flex min-w-0 items-center gap-1.5">
-      <nav aria-label="AI 资讯导航" className="flex items-center gap-1 overflow-x-auto">
+      <nav aria-label={t('newsDeskNav.aria')} className="flex items-center gap-1 overflow-x-auto">
         {ITEMS.map((item) => {
           const leaderboardActive =
             pathname === '/news/leaderboard' ||
@@ -84,7 +86,7 @@ export function NewsDeskNav() {
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
-              {item.label}
+              {t(`newsDeskNav.${item.labelKey}`)}
             </Link>
           )
         })}

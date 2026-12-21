@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type * as ApiClientModule from '@ihui/api-client'
 
@@ -29,6 +33,19 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
 })
 
 import { NewsAlertCenter } from '../NewsAlertCenter'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderAlertCenter() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsAlertCenter />
+    </NextIntlClientProvider>,
+  )
+}
 
 function baseOverview() {
   return {
@@ -87,7 +104,7 @@ describe('NewsAlertCenter', () => {
       },
     })
 
-    render(React.createElement(NewsAlertCenter))
+    renderAlertCenter()
     fireEvent.click(screen.getByRole('button', { name: '情报提醒中心' }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
     expect((await screen.findAllByText('AI 编码动态')).length).toBeGreaterThan(0)
@@ -115,7 +132,7 @@ describe('NewsAlertCenter', () => {
       },
     })
 
-    render(React.createElement(NewsAlertCenter))
+    renderAlertCenter()
     fireEvent.click(screen.getByRole('button', { name: '情报提醒中心' }))
     await screen.findAllByText('AI 编码动态')
     fireEvent.click(screen.getByRole('button', { name: /新建规则/ }))
@@ -150,7 +167,7 @@ describe('NewsAlertCenter', () => {
 
   it('空名称与空关键词给出中文校验错误且不调用接口', async () => {
     alertMocks.getNewsAlerts.mockResolvedValue({ success: true, data: baseOverview() })
-    render(React.createElement(NewsAlertCenter))
+    renderAlertCenter()
     fireEvent.click(screen.getByRole('button', { name: '情报提醒中心' }))
     await screen.findAllByText('AI 编码动态')
     fireEvent.click(screen.getByRole('button', { name: /新建规则/ }))

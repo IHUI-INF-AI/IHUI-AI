@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import {
   buildNewsResetOverview,
@@ -38,6 +42,19 @@ vi.mock('@ihui/shared/hooks/use-news-resets', () => ({
 }))
 
 import { NewsResetDesk } from '../desks/NewsResetDesk'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderResetDesk() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsResetDesk />
+    </NextIntlClientProvider>,
+  )
+}
 
 function eventOf(id: string, day: string) {
   return {
@@ -89,7 +106,7 @@ function buildFixtures() {
   })
   // 补一条带原帖的卡片事件便于断言渲染
   snapshot.events.unshift({
-    ...snapshot.events[0],
+    ...snapshot.events[0]!,
     id: 'rich-1',
     day: '2026-12-10',
     posts: [
@@ -131,7 +148,7 @@ describe('NewsResetDesk 重置监控中心', () => {
 
   it('渲染五家切换、统计、推算窗口、待生效预告与月历/事件卡片', () => {
     buildFixtures()
-    render(<NewsResetDesk />)
+    renderResetDesk()
     expect(screen.getByRole('heading', { name: 'AI 额度重置监控' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: /Codex/ })).toBeTruthy()
     expect(screen.getByRole('tab', { name: /MiniMax/ })).toBeTruthy()
@@ -151,7 +168,7 @@ describe('NewsResetDesk 重置监控中心', () => {
 
   it('点月历里的事件日会筛选下方事件，清空恢复全部', () => {
     buildFixtures()
-    render(<NewsResetDesk />)
+    renderResetDesk()
     const dayButton = screen.getByRole('button', { name: /2026-12-10，1 条动态/ })
     fireEvent.click(dayButton)
     expect(screen.getByText('2026-12-10 的重置记录')).toBeTruthy()
@@ -162,7 +179,7 @@ describe('NewsResetDesk 重置监控中心', () => {
 
   it('切换服务 tab 会把新 provider 交给共享 hook', () => {
     buildFixtures()
-    render(<NewsResetDesk />)
+    renderResetDesk()
     expect(state.lastProvider).toBe('codex')
     fireEvent.click(screen.getByRole('tab', { name: /Claude/ }))
     expect(state.lastProvider).toBe('claude')

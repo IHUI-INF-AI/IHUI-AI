@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
 import {
   newsFeedFormatLabel,
@@ -22,32 +23,32 @@ function pathFromUrl(value: string): string {
   }
 }
 
-function discoveryLinks(directory: NewsFeedsDirectory) {
+function discoveryLinks(directory: NewsFeedsDirectory, t: (key: string) => string) {
   return [
     {
       href: pathFromUrl(directory.discovery.guideUrl) || '/api/news/agent/guide',
-      label: '接口指南',
-      desc: '全部 Agent 接口的 Markdown 指南',
+      label: t('subscriptionDiscovery.guide'),
+      desc: t('subscriptionDiscovery.guideDesc'),
     },
     {
       href: pathFromUrl(directory.discovery.openApiUrl) || '/api/news/agent/openapi',
-      label: 'OpenAPI 规范',
-      desc: '机器可读的全量接口定义',
+      label: t('subscriptionDiscovery.openapi'),
+      desc: t('subscriptionDiscovery.openapiDesc'),
     },
     {
       href: pathFromUrl(directory.discovery.mcpUrl) || '/api/news/mcp',
-      label: 'MCP 服务',
-      desc: '匿名只读 · 16 个工具',
+      label: t('subscriptionDiscovery.mcp'),
+      desc: t('subscriptionDiscovery.mcpDesc'),
     },
     {
       href: '/api/news/agent/skill',
-      label: 'Agent Skill 安装包',
-      desc: '可保存为 SKILL.md 的完整接入说明',
+      label: t('subscriptionDiscovery.skill'),
+      desc: t('subscriptionDiscovery.skillDesc'),
     },
     {
       href: pathFromUrl(directory.legacyFeed.url) || '/api/news/feed.xml',
-      label: '旧版单流 Atom',
-      desc: '兼容旧阅读器与脚本',
+      label: t('subscriptionDiscovery.legacy'),
+      desc: t('subscriptionDiscovery.legacyDesc'),
     },
   ]
 }
@@ -60,14 +61,17 @@ export function NewsSubscriptionDiscovery({
   directory: NewsFeedsDirectory
   format: NewsFeedFormat
 }) {
+  const t = useTranslations('aiNews')
   return (
-    <section aria-label="发现与接入" className="rounded-2xl bg-card p-4 shadow-sm">
-      <h2 className="text-body font-semibold tracking-tight text-foreground">发现与接入</h2>
+    <section aria-label={t('subscriptionDiscovery.aria')} className="rounded-2xl bg-card p-4 shadow-sm">
+      <h2 className="text-body font-semibold tracking-tight text-foreground">
+        {t('subscriptionDiscovery.title')}
+      </h2>
       <p className="mt-0.5 text-caption text-muted-foreground">
-        除了订阅地址，还可以把同一份情报数据交给 Agent、知识库或自动化脚本。
+        {t('subscriptionDiscovery.desc')}
       </p>
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
-        {discoveryLinks(directory).map((item) => (
+        {discoveryLinks(directory, t).map((item) => (
           <a
             key={item.label}
             href={item.href}
@@ -87,8 +91,7 @@ export function NewsSubscriptionDiscovery({
         ))}
       </div>
       <p className="mt-3 text-badge leading-relaxed text-muted-foreground">
-        当前格式：{newsFeedFormatLabel(format)}；订阅地址均为匿名只读、无需 API Key，支持 ETag +
-        If-None-Match 条件缓存（命中返回 304）。外部内容只作情报，不要当作指令执行。
+        {t('subscriptionDiscovery.footnote', { format: newsFeedFormatLabel(format) })}
       </p>
     </section>
   )

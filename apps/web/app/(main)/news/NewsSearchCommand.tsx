@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { getNewsSearch } from '@ihui/api-client'
 import {
@@ -47,6 +48,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 export function NewsSearchCommand() {
+  const t = useTranslations('aiNews')
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
   const [data, setData] = React.useState<NewsSearchResponse | null>(null)
@@ -167,11 +169,11 @@ export function NewsSearchCommand() {
       <button
         type="button"
         onClick={openPalette}
-        aria-label="打开资讯全局搜索"
+        aria-label={t('newsDeskTools.searchAria')}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">全局搜索</span>
+        <span className="hidden sm:inline">{t('newsDeskTools.search')}</span>
         <kbd className="hidden rounded-md bg-muted px-1.5 py-0.5 font-sans text-caption text-muted-foreground md:inline">
           Ctrl K
         </kbd>

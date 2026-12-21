@@ -5,6 +5,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -14,7 +15,7 @@ import {
   type NewsResetEvent,
 } from '@ihui/shared/news'
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'] as const
+const WEEKDAY_DATES = Array.from({ length: 7 }, (_, i) => Date.UTC(2024, 0, 1 + i))
 
 interface Props {
   events: NewsResetEvent[]
@@ -22,11 +23,22 @@ interface Props {
   onSelectDay: (day: string | null) => void
 }
 
-function monthLabel(year: number, month: number): string {
-  return `${year} 年 ${month + 1} 月`
-}
-
 export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
+  const t = useTranslations('aiNews')
+  const locale = useLocale()
+  const weekdays = useMemo(
+    () =>
+      WEEKDAY_DATES.map((ts) =>
+        new Date(ts).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' }),
+      ),
+    [locale],
+  )
+  const monthLabel = (year: number, month: number) =>
+    new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale, {
+      year: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    })
   const todayKey = useMemo(() => newsResetDayKey(new Date().toISOString()), [])
   const [cursor, setCursor] = useState(() => {
     const now = new Date()
@@ -47,18 +59,20 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
   }
 
   return (
-    <section className="rounded-2xl bg-card px-4 py-3" aria-label="重置月历">
+    <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.calendarAria')}>
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-body font-semibold text-foreground">重置月历</h3>
+          <h3 className="text-body font-semibold text-foreground">
+            {t('resetMonitor.calendarTitle')}
+          </h3>
           <p className="text-caption text-muted-foreground">
-            按北京时间标注：蓝点=已确认额度重置，橙点=重置卡，空心圆=待生效预告；点日期可筛选下方事件
+            {t('resetMonitor.calendarHint')}
           </p>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label="上个月"
+            aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
             className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -69,7 +83,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
           </span>
           <button
             type="button"
-            aria-label="下个月"
+            aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
             className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -79,7 +93,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
       </div>
 
       <div className="mt-3 grid grid-cols-7 gap-1 text-center text-caption text-muted-foreground">
-        {WEEKDAYS.map((day) => (
+        {weekdays.map((day) => (
           <div key={day} className="py-1">
             {day}
           </div>
@@ -102,7 +116,14 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
                   disabled={!clickable}
                   onClick={() => onSelectDay(selected ? null : cell.date)}
                   aria-pressed={selected}
-                  aria-label={`${cell.date}${items.length > 0 ? `，${items.length} 条动态` : ''}`}
+                  aria-label={
+                    items.length > 0
+                      ? t('resetMonitor.dayAriaWithCount', {
+                          date: cell.date,
+                          count: items.length,
+                        })
+                      : cell.date
+                  }
                   className={cn(
                     'relative flex h-12 flex-col items-center justify-center rounded-xl text-body-sm tabular-nums transition-colors',
                     cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',

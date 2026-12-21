@@ -237,6 +237,14 @@ const shellDeferredNs = [...collectNamespaces(shellFileCandidates, 12, true)]
   .filter((ns) => !shellNsSet.has(ns))
   .sort()
 
+// 路由级补词（rewrite 路由的 page 不在扫描面内，按前缀补齐首屏命名空间）。
+const ROUTE_NS_EXTRAS = {
+  '/news/*': ['aiAssist', 'aiNews', 'aiNewsFeed'],
+}
+for (const [route, extra] of Object.entries(ROUTE_NS_EXTRAS)) {
+  map[route] = [...new Set([...(map[route] ?? []), ...extra])].sort()
+}
+
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
 fs.writeFileSync(MAP_OUT, JSON.stringify(sorted, null, 0))
 fs.writeFileSync(SHELL_OUT, JSON.stringify(shellNs, null, 0))

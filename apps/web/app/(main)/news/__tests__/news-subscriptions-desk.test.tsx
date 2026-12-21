@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { NewsFeedsDirectory } from '@ihui/shared/news'
 
@@ -26,6 +30,19 @@ vi.mock('@ihui/shared/hooks/use-news-feeds', () => ({
 }))
 
 import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderSubscriptionsDesk() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsSubscriptionsDesk />
+    </NextIntlClientProvider>,
+  )
+}
 
 function link(path: string, ext: string) {
   return {
@@ -143,7 +160,7 @@ afterEach(() => {
 describe('NewsSubscriptionsDesk', () => {
   it('展示 OPML 全量包、内容流卡片与分组主题流', () => {
     feedState.data = sampleDirectory()
-    render(<NewsSubscriptionsDesk />)
+    renderSubscriptionsDesk()
     expect(screen.getByRole('heading', { name: 'AI 订阅中心' })).toBeTruthy()
     expect(
       screen.getByRole('heading', { name: /一次导入全部 2 个内容流 \+ 3 个主题流/ }),
@@ -158,7 +175,7 @@ describe('NewsSubscriptionsDesk', () => {
 
   it('切换 RSS 格式后 OPML 与流地址同步切换', () => {
     feedState.data = sampleDirectory()
-    render(<NewsSubscriptionsDesk />)
+    renderSubscriptionsDesk()
     const download = screen.getByRole('link', { name: /下载 OPML/ })
     expect(download.getAttribute('href')).toBe('/api/news/feeds.opml')
     fireEvent.click(screen.getByRole('button', { name: 'RSS 2.0' }))
@@ -179,7 +196,7 @@ describe('NewsSubscriptionsDesk', () => {
       value: { writeText },
       configurable: true,
     })
-    render(<NewsSubscriptionsDesk />)
+    renderSubscriptionsDesk()
     fireEvent.click(screen.getByRole('button', { name: /复制 OPML 地址/ }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     expect(writeText.mock.calls[0]?.[0]).toContain('/api/news/feeds.opml')
@@ -188,7 +205,7 @@ describe('NewsSubscriptionsDesk', () => {
 
   it('主题搜索与分组页签过滤主题流', () => {
     feedState.data = sampleDirectory()
-    render(<NewsSubscriptionsDesk />)
+    renderSubscriptionsDesk()
     fireEvent.change(screen.getByLabelText('搜索主题流'), { target: { value: 'openai' } })
     expect(screen.getByText('OpenAI')).toBeTruthy()
     expect(screen.queryByText('Agent 智能体')).toBeNull()

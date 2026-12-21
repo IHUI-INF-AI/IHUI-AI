@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Radio, RefreshCw } from 'lucide-react'
 import { useNewsFeeds } from '@ihui/shared/hooks/use-news-feeds'
 import {
@@ -24,6 +25,7 @@ import { NewsSubscriptionTopics } from './NewsSubscriptionTopics'
 
 /** AI 订阅中心：6 个内容流 + 44 个主题流 + OPML 2.0 全量包，可复制、可下载、可筛选。 */
 export function NewsSubscriptionsDesk() {
+  const t = useTranslations('aiNews')
   const [format, setFormat] = React.useState<NewsFeedFormat>('atom')
   const [groupFilter, setGroupFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
@@ -74,9 +76,11 @@ export function NewsSubscriptionsDesk() {
             <Radio className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h1 className="text-title font-semibold tracking-tight">AI 订阅中心</h1>
+            <h1 className="text-title font-semibold tracking-tight">
+              {t('subscriptionDesk.title')}
+            </h1>
             <p className="text-caption text-muted-foreground">
-              把内容流、主题流与 OPML 2.0 全量包接入你的阅读器、知识库或自动化
+              {t('subscriptionDesk.subtitle')}
             </p>
           </div>
         </div>
@@ -84,7 +88,7 @@ export function NewsSubscriptionsDesk() {
       </div>
 
       {isLoading && !data ? (
-        <div className="space-y-3" role="status" aria-label="订阅目录加载中">
+        <div className="space-y-3" role="status" aria-label={t('subscriptionDesk.loading')}>
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
           <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -100,7 +104,7 @@ export function NewsSubscriptionsDesk() {
             onClick={refresh}
             className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
           >
-            重新加载
+            {t('subscriptionDesk.retry')}
           </button>
         </div>
       ) : data ? (
@@ -108,7 +112,7 @@ export function NewsSubscriptionsDesk() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
               role="group"
-              aria-label="订阅格式"
+              aria-label={t('subscriptionDesk.formatAria')}
               className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5"
             >
               {NEWS_FEED_FORMAT_OPTIONS.map((option) => {
@@ -133,20 +137,15 @@ export function NewsSubscriptionsDesk() {
             </div>
             <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <span>
-                共{' '}
-                <span className="font-semibold tabular-nums text-foreground">
-                  {data.streams.length}
-                </span>{' '}
-                个内容流 +{' '}
-                <span className="font-semibold tabular-nums text-foreground">
-                  {data.topics.items.length}
-                </span>{' '}
-                个主题流
+                {t('subscriptionDesk.count', {
+                  streams: data.streams.length,
+                  topics: data.topics.items.length,
+                })}
               </span>
               <button
                 type="button"
                 onClick={refresh}
-                aria-label="刷新订阅目录"
+                aria-label={t('subscriptionDesk.refreshAria')}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
@@ -164,16 +163,18 @@ export function NewsSubscriptionsDesk() {
             resolveUrl={resolveUrl}
           />
 
-          <section aria-label="内容流" className="space-y-2.5">
+          <section aria-label={t('subscriptionDesk.streamsAria')} className="space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-body font-semibold tracking-tight text-foreground">内容流</h2>
+                <h2 className="text-body font-semibold tracking-tight text-foreground">
+                  {t('subscriptionDesk.streamsTitle')}
+                </h2>
                 <p className="text-caption text-muted-foreground">
-                  精选、全部、精选全文与日报 / 周报 / 月报，每条流同时提供 Atom、RSS 与 JSON Feed
+                  {t('subscriptionDesk.streamsDesc')}
                 </p>
               </div>
               <span className="text-caption tabular-nums text-muted-foreground">
-                {data.streams.length} 个内容流
+                {t('subscriptionDesk.streamsCount', { count: data.streams.length })}
               </span>
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">

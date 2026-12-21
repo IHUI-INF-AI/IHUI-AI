@@ -4,21 +4,23 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Radio } from 'lucide-react'
 import type { NewsResetActivity } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'
 
 export function NewsResetActivityList({ activities }: { activities: NewsResetActivity[] }) {
+  const t = useTranslations('aiNews')
   const visible = activities.slice(0, 8)
   if (visible.length === 0) return null
   return (
-    <section className="rounded-2xl bg-card px-4 py-3" aria-label="最近监控动态">
+    <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.activityAria')}>
       <h3 className="flex items-center gap-1.5 text-body font-semibold text-foreground">
         <Radio className="h-4 w-4 text-emerald-600" aria-hidden />
-        最近监控动态
+        {t('resetMonitor.activityTitle')}
       </h3>
       <p className="mt-0.5 text-caption text-muted-foreground">
-        来自公开监控账号的原始帖与事件更新记录（按时间倒序，最多展示 8 条）
+        {t('resetMonitor.activityDesc')}
       </p>
       <ol className="mt-2 space-y-2">
         {visible.map((item) => (
@@ -38,7 +40,7 @@ export function NewsResetActivityList({ activities }: { activities: NewsResetAct
                   rel="noreferrer noopener"
                   className="ml-auto text-foreground hover:text-primary"
                 >
-                  原帖
+                  {t('resetMonitor.originalPost')}
                 </a>
               ) : null}
             </div>

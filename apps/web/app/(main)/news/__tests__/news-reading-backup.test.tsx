@@ -2,8 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   NEWS_FAVORITE_IDS_STORAGE_KEY,
@@ -17,6 +21,19 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { NewsReadingBackupDialog } from '../NewsReadingBackupDialog'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderReadingBackup() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <NewsReadingBackupDialog />
+    </NextIntlClientProvider>,
+  )
+}
 
 afterEach(() => {
   cleanup()
@@ -34,7 +51,7 @@ describe('NewsReadingBackupDialog', () => {
       recentSearches: ['Claude', 'OpenAI'],
     })
 
-    render(React.createElement(NewsReadingBackupDialog))
+    renderReadingBackup()
     fireEvent.click(screen.getByRole('button', { name: '阅读档案备份与恢复' }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(screen.getByText('已读')).toBeTruthy()
@@ -54,7 +71,7 @@ describe('NewsReadingBackupDialog', () => {
   })
 
   it('拒绝非法备份文件并提示原因', async () => {
-    render(React.createElement(NewsReadingBackupDialog))
+    renderReadingBackup()
     fireEvent.click(screen.getByRole('button', { name: '阅读档案备份与恢复' }))
     const input = await screen.findByLabelText('选择阅读档案备份文件')
     const file = {

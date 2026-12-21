@@ -5,6 +5,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CalendarClock, RefreshCw } from 'lucide-react'
 import { PageShell } from '@/components/common'
 import { useNewsResets } from '@ihui/shared/hooks/use-news-resets'
@@ -18,7 +19,16 @@ import { NewsResetActivityList } from '../NewsResetActivityList'
 import { NewsResetCrossTimeline } from '../NewsResetCrossTimeline'
 import { NewsResetRules } from '../NewsResetRules'
 
+export const PROVIDER_DESC_KEYS: Record<NewsResetProviderId, string> = {
+  codex: 'providerDescCodex',
+  antigravity: 'providerDescAntigravity',
+  claude: 'providerDescClaude',
+  'grok-bot': 'providerDescGrok',
+  minimax: 'providerDescMinimax',
+}
+
 export function NewsResetDesk() {
+  const t = useTranslations('aiNews')
   const [provider, setProvider] = useState<NewsResetProviderId>('codex')
   const { overview, detail, isLoading, error, refresh } = useNewsResets(provider)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
@@ -52,9 +62,11 @@ export function NewsResetDesk() {
             <CalendarClock className="h-4 w-4" aria-hidden />
           </span>
           <div>
-            <h1 className="text-title font-semibold tracking-tight">AI 额度重置监控</h1>
+            <h1 className="text-title font-semibold tracking-tight">
+              {t('resetMonitor.title')}
+            </h1>
             <p className="text-caption text-muted-foreground">
-              Codex / Antigravity / Claude / Grok Bot / MiniMax 五家额度重置与重置卡：月历、90 天统计、待生效预告与下次窗口推算
+              {t('resetMonitor.subtitle')}
             </p>
           </div>
         </div>
@@ -69,7 +81,7 @@ export function NewsResetDesk() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="text-caption text-muted-foreground">
-          {detail.provider.service} · {detail.provider.description}
+          {detail.provider.service} · {t(`resetMonitor.${PROVIDER_DESC_KEYS[provider]}`)}
         </p>
         <button
           type="button"
@@ -78,13 +90,13 @@ export function NewsResetDesk() {
           className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
         >
           <RefreshCw className={isLoading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} aria-hidden />
-          {isLoading ? '加载中…' : '刷新'}
+          {isLoading ? t('resetMonitor.loading') : t('resetMonitor.refresh')}
         </button>
       </div>
 
       {error ? (
         <div className="rounded-2xl bg-orange-500/10 px-4 py-3 text-body-sm text-orange-700 dark:text-orange-300">
-          {error}（保留上一次成功加载的数据；可点「刷新」重试）
+          {t('resetMonitor.errorRetry', { error })}
         </div>
       ) : null}
 
@@ -96,14 +108,16 @@ export function NewsResetDesk() {
           <NewsResetActivityList activities={detail.snapshot.activities} />
         </div>
 
-        <section className="space-y-2.5" aria-label="重置事件列表">
+        <section className="space-y-2.5" aria-label={t('resetMonitor.eventsAria')}>
           <div className="flex flex-wrap items-end justify-between gap-2 px-1">
             <div>
               <h2 className="text-title font-semibold tracking-tight text-foreground">
-                {selectedDay ? `${selectedDay} 的重置记录` : '全部重置记录'}
+                {selectedDay
+                  ? t('resetMonitor.recordsForDay', { day: selectedDay })
+                  : t('resetMonitor.allRecords')}
               </h2>
               <p className="mt-0.5 text-caption text-muted-foreground">
-                共 {visibleEvents.length} 条 · 按归属日倒序，含官方原帖、中文译文、确认状态与适用范围
+                {t('resetMonitor.recordsSummary', { count: visibleEvents.length })}
               </p>
             </div>
             {selectedDay ? (
@@ -112,22 +126,20 @@ export function NewsResetDesk() {
                 onClick={() => setSelectedDay(null)}
                 className="rounded-md bg-muted px-2 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
               >
-                清空日期筛选
+                {t('resetMonitor.clearDateFilter')}
               </button>
             ) : null}
           </div>
 
           {isLoading && events.length === 0 ? (
-            <div className="space-y-2.5" role="status" aria-label="加载中">
+            <div className="space-y-2.5" role="status" aria-label={t('resetMonitor.loadingAria')}>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-32 animate-pulse rounded-2xl bg-muted" />
               ))}
             </div>
           ) : visibleEvents.length === 0 ? (
             <div className="rounded-2xl bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
-              {selectedDay
-                ? '这一天没有重置记录，可清空日期筛选查看全部。'
-                : '该服务的重置快照尚未同步，或近 90 天暂无记录；稍后点「刷新」再试。'}
+              {selectedDay ? t('resetMonitor.emptyDay') : t('resetMonitor.emptyAll')}
             </div>
           ) : (
             <div className="space-y-2.5">

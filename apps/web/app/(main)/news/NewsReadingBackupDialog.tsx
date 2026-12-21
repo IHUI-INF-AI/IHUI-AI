@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Archive, Download, Upload } from 'lucide-react'
 import {
   NEWS_FAVORITE_IDS_STORAGE_KEY,
@@ -91,6 +92,7 @@ function CountTile({ label, value }: { label: string; value: number }) {
 }
 
 export function NewsReadingBackupDialog() {
+  const t = useTranslations('aiNews')
   const [open, setOpen] = React.useState(false)
   const [snapshot, setSnapshot] = React.useState<NewsReadingSnapshot>({
     readIds: [],
@@ -176,11 +178,11 @@ export function NewsReadingBackupDialog() {
       <button
         type="button"
         onClick={() => handleOpenChange(true)}
-        aria-label="阅读档案备份与恢复"
+        aria-label={t('newsDeskTools.backupAria')}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Archive className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">阅读档案</span>
+        <span className="hidden sm:inline">{t('newsDeskTools.backup')}</span>
       </button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-lg">
