@@ -19659,7 +19659,7 @@
         "name": "プロバイダー名",
         "namePlaceholder": "私の OpenAI",
         "nameRequired": "プロバイダー名は必須です",
-        "newTitle": "新規プロバイダー",
+        "newTitle": "API を設定",
         "optional": "オプション",
         "pasteEmpty": "クリップボードが空です",
         "pasteFailed": "クリップボードの読み取りに失敗しました。手動で貼り付けてください。",

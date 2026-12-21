@@ -19625,7 +19625,7 @@
         "name": "Provider name",
         "namePlaceholder": "My OpenAI",
         "nameRequired": "Provider name is required",
-        "newTitle": "New Provider",
+        "newTitle": "Configure API",
         "optional": "optional",
         "pasteEmpty": "Clipboard is empty",
         "pasteFailed": "Clipboard read failed, please paste manually",

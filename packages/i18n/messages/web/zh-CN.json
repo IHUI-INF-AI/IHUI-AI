@@ -19636,7 +19636,7 @@
         "name": "配置名称",
         "namePlaceholder": "我的 OpenAI",
         "nameRequired": "请填写服务商名称",
-        "newTitle": "新增服务商",
+        "newTitle": "配置 API",
         "optional": "可选",
         "pasteEmpty": "剪贴板为空",
         "pasteFailed": "剪贴板读取失败，请手动粘贴",
