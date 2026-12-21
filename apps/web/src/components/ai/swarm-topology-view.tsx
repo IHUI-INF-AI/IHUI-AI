@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useSwarmTopology } from '@/hooks/use-subagent-dispatch'
@@ -152,9 +153,7 @@ function getNodeStyle(node: RichTopologyNode): {
 }
 
 function formatDuration(ms?: number): string {
-  if (ms === undefined || ms === null) return '-'
-  if (ms < 1000) return `${ms}ms`
-  return `${(ms / 1000).toFixed(1)}s`
+  return formatDurationCompactMs(ms, { empty: '-' })
 }
 
 function formatTokens(tokens?: number): string {

@@ -18,6 +18,7 @@
  * 说明:所有 reducer 均为纯函数(除默认参数 Date.now() 外无副作用),
  * 便于在无 React 环境(vitest)中直接断言。
  */
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { describeMcpToolActivity } from '@ihui/shared/chat'
 import { ELEMENT_PACK_NAMESPACE } from '@ihui/shared/chat/element-pack'
 import type { ElementPackFrame } from '@ihui/shared/chat/element-pack-history'
@@ -548,9 +549,7 @@ export function applyAssistantExecutionFrame(
 
 /** 格式化耗时:缺失/非法 → '';<1000ms → 'Nms';否则 'N.Ns' */
 export function formatDurationMs(durationMs: number | undefined): string {
-  if (durationMs === undefined || !Number.isFinite(durationMs) || durationMs < 0) return ''
-  if (durationMs < 1000) return `${Math.round(durationMs)}ms`
-  return `${(durationMs / 1000).toFixed(1)}s`
+  return formatDurationCompactMs(durationMs, { roundSubMs: true })
 }
 
 /** 参数/结果结构化文本:字符串原样返回,对象缩进序列化,空值返回 '' */

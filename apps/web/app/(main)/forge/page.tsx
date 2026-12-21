@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
@@ -208,9 +209,7 @@ function formatTime(ts?: string): string {
 }
 
 function formatDuration(ms: number): string {
-  if (!ms) return '-'
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${(ms / 1000).toFixed(1)}s`
+  return formatDurationCompactMs(ms, { empty: '-', emptyOnZero: true, roundSubMs: true })
 }
 
 export default function ForgePage() {

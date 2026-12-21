@@ -15,6 +15,7 @@
  * - 所有函数对 NaN / Infinity / 非法日期一视同仁，返回 empty。
  */
 
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 import { padNumber } from '@ihui/shared/utils/pad'
 
@@ -437,9 +438,7 @@ export function formatMs(ms?: number | null): string {
  * 超过 1 分钟按 `1.5min` 展示，与 `formatMs` 的 `1m30s` 区分，保持原页面读数不变。
  */
 export function formatDurationMinute(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
-  return `${(ms / 60_000).toFixed(1)}min`
+  return formatDurationCompactMs(ms, { includeMinutes: true })
 }
 
 /**

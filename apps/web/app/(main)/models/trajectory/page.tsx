@@ -4,6 +4,7 @@
 
 'use client'
 
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -81,9 +82,7 @@ interface TraceDetail {
 /* ─── Helpers ─── */
 
 function formatDuration(ms: number): string {
-  if (ms >= 60_000) return `${(ms / 60_000).toFixed(1)}min`
-  if (ms >= 1_000) return `${(ms / 1_000).toFixed(1)}s`
-  return `${ms}ms`
+  return formatDurationCompactMs(ms, { includeMinutes: true })
 }
 
 function formatTimestamp(ts: string): string {

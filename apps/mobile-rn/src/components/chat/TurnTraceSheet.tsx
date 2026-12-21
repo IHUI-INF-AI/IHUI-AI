@@ -11,6 +11,7 @@
  *
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
+import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import { CloseButton, Button, Tappable } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
@@ -349,9 +350,12 @@ function formatArgs(args: Record<string, unknown>): string {
 }
 
 function formatDuration(ms: number): string {
-  if (!ms) return '—'
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s`
+  return formatDurationCompactMs(ms, {
+    empty: '—',
+    emptyOnZero: true,
+    roundSubMs: true,
+    secondsFractionDigits: (value) => (value < 10_000 ? 1 : 0),
+  })
 }
 
 function formatTokens(n: number): string {
