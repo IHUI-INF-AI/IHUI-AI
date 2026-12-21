@@ -157,3 +157,9 @@ export function takeFlagValue(args, name, fallback = '') {
   if (!value || value.startsWith('-')) throw new Error(`${name} 缺值`)
   return value
 }
+
+/** 按旗标名取紧邻值(不认 --name=value);旗标缺失或位于末尾时返回 fallback。 */
+export function flagArgValue(argv, name, fallback = null) {
+  const i = argv.indexOf(name)
+  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback
+}

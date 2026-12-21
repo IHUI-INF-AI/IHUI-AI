@@ -64,6 +64,7 @@
 import { readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lineStartsOf } from './lib/script-utils.mjs'
 
 import {
   Undetermined,
@@ -161,12 +162,6 @@ export function maskSql(text) {
     }
   }
   return out
-}
-
-function lineStartsOf(text) {
-  const starts = [0]
-  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1)
-  return starts
 }
 
 function lineAt(starts, index) {

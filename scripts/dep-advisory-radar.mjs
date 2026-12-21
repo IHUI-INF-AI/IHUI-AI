@@ -33,6 +33,7 @@ import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 // 登记行守卫(与 auto-triage 共用):hex 串在台账行里会被守门 117 当短 sha 拒落。
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
+import { scalarText } from './lib/scalar-text.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_LEDGER = join(ROOT, '.ihui-agent', 'state', 'dep-advisory-ledger.jsonl')
@@ -48,8 +49,7 @@ const SEVERITY_RANK = Object.freeze({ critical: 4, high: 3, moderate: 2, low: 1,
 
 export class RadarShapeError extends Error {}
 
-const asText = (v) =>
-  typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim()
+const asText = scalarText
 
 /** "可修"判据:没有补丁范围或补丁起点是 <0.0.0 ⇒ 不派死票。 */
 export function isFixable(patchedVersions) {

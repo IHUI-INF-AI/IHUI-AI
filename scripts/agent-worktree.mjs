@@ -61,6 +61,7 @@ import {
 } from 'node:fs'
 import { join, dirname, resolve, basename, relative, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flagArgValue } from './lib/flag-value.mjs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { gitRaw } from './lib/face-reader.mjs'
@@ -1213,10 +1214,7 @@ function selfTest() {
 
 function main(argv) {
   const has = (f) => argv.includes(f)
-  const val = (f, d = null) => {
-    const i = argv.indexOf(f)
-    return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d
-  }
+  const val = (f, d = null) => flagArgValue(argv, f, d)
   if (has('--self-test')) return selfTest()
   const apply = has('--apply')
 

@@ -116,6 +116,7 @@
 
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lineAt } from './lib/script-utils.mjs'
 
 import {
   Undetermined,
@@ -430,12 +431,6 @@ const SH_WRITE_FIRST = new Set(['cp', 'mv', 'mkdir', 'ln', 'rsync', 'touch', 'in
 const SH_READ_FIRST = new Set(['cat', 'test', '[', 'ls', 'stat', 'file', 'readlink', 'head', 'tail', 'grep', 'find', 'du', 'md5sum', 'sha256sum', 'wc', 'cmp', 'diff', 'realpath'])
 
 // ───────────────────────────── 纯函数:字面量解析 ─────────────────────────────
-
-function lineAt(src, idx) {
-  let n = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') n += 1
-  return n
-}
 
 /** literal 的首段;裸根(无段)回 null。 */
 export function segOf(lit) {

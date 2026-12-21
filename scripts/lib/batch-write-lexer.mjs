@@ -12,6 +12,9 @@
  * 取用面只有一份:门体 import 本文件,禁止再抄第二份扫描器(§0.6 单一真相源)。
  */
 
+import { lineAt } from './script-utils.mjs'
+export { lineAt }
+
 export const WRITE_RECEIVERS = new Set(['db', 'tx', 'trx'])
 /* ------------------------------- 词法遮噪 ------------------------------- */
 
@@ -163,12 +166,6 @@ export function maskText(src, { blankStrings = true } = {}) {
     out += kill[k] && ch !== '\n' && ch !== '\r' ? ' ' : ch
   }
   return { text: out, leaks }
-}
-
-export function lineAt(src, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') line++
-  return line
 }
 
 const REGEX_AFTER = new Set([

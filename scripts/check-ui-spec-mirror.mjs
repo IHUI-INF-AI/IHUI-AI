@@ -48,7 +48,9 @@
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectRun } from './lib/direct-run.mjs'
+import { pascalOf } from './lib/script-utils.mjs'
 
 import {
   catBatch,
@@ -69,14 +71,8 @@ const RN_DIR = 'packages/ui-native/src'
 const MP_DIR = 'apps/miniapp-taro/src/components'
 const SPEC_DIR = 'packages/shared/src/ui'
 
-/** kebab → Pascal:bottom-action-bar ⇒ BottomActionBar(小程序壳的命名口径)。 */
-export function pascalOf(kebab) {
-  return kebab
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join('')
-}
+/** kebab → Pascal:bottom-action-bar ⇒ BottomActionBar(唯一实现见 lib/script-utils.mjs)。 */
+export { pascalOf }
 
 /** spec 的导出面:现场从源码解析 `export const X` / `export type X`(不手抄清单)。 */
 export function exportNamesOf(specSrc) {
@@ -418,13 +414,7 @@ function main(argv) {
   return broken.length > 0 ? 1 : 0
 }
 
-const invokedDirectly = (() => {
-  try {
-    return pathToFileURL(process.argv[1] ?? '').href === import.meta.url
-  } catch {
-    return false
-  }
-})()
+const invokedDirectly = isDirectRun(import.meta.url, process.argv[1])
 
 if (invokedDirectly) process.exitCode = main(process.argv.slice(2))
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

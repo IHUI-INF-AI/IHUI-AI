@@ -31,7 +31,8 @@
  *   node scripts/check-adapter-style-parity.mjs --help            # 帮助
  */
 
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { readTextFile } from './lib/json-file.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
@@ -86,13 +87,6 @@ check-adapter-style-parity.mjs — miniapp-taro adapter 层硬编码颜色守门
 
 // ─── 工具函数 ───
 
-/** 读取文本并去除 BOM。 */
-function readText(p) {
-  let s = readFileSync(p, 'utf8')
-  if (s.charCodeAt(0) === 0xfeff) s = s.slice(1)
-  return s
-}
-
 /** 去除 TS/JS 行注释与块注释(避免把注释里的示例色值当硬编码)。 */
 function stripTsComments(text) {
   return text
@@ -115,7 +109,7 @@ const COLOR_RES = [
 
 /** 扫描单文件,返回 { file(相对 adapters 目录,正斜杠), colors(小写去重排序) }。 */
 function scanFile(f) {
-  const clean = stripTsComments(readText(f))
+  const clean = stripTsComments(readTextFile(f))
   const colors = new Set()
   for (const src of COLOR_RES) {
     const re = new RegExp(src.source, src.flags.includes('g') ? src.flags : src.flags + 'g')
@@ -160,7 +154,7 @@ function main() {
 
   let baseline
   try {
-    baseline = JSON.parse(readText(BASELINE_PATH))
+    baseline = JSON.parse(readTextFile(BASELINE_PATH))
   } catch (e) {
     console.error(`[FAIL] 基线文件解析失败: ${e.message}`)
     return 1

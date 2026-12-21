@@ -93,6 +93,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { commitExists } from './lib/git-query.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -629,16 +630,6 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
  *  历史里那枚已入库的事故(`9a0f7610e9`)不该把后来每一次提交都钉红 —— 一道按规矩写就红的门
  *  只会逼人 `--no-verify`,连带废掉其余全部守门。要回看历史用 `--limit N` 手工取证,
  *  要连别人推来的合并也覆盖用 `--all-new`(增量台账,由守护巡检调)。 */
-/** 该 sha 在本仓对象库里能不能解析成提交(多机同仓 / 被 GC / 残值来自别台 ⇒ 常不可)。 */
-function commitExists(sha, cwd = ROOT) {
-  if (!sha) return false
-  try {
-    git(['cat-file', '-e', `${sha}^{commit}`], cwd)
-    return true
-  } catch {
-    return false
-  }
-}
 
 /**
  * 区间左端怎么选 —— 纯函数,好让三种情形都能被构造面证明(联网才能走到的 pendingMerges 本身不可单测)。

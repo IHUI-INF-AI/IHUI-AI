@@ -53,6 +53,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 import { parseAudit } from './dep-advisory-radar.mjs'
+import { scalarText } from './lib/scalar-text.mjs'
 // 取材面纪律(守门 118):政策文件是**仓库内容**,必须经统一取材层 ——
 // 全量判 HEAD blob、--staged 判索引 blob、取不到即 exit 2,绝不回落另一个面(§0.4)。
 // 审计快照(.ihui-agent/state/)是**运行时状态、不入库**,不在取材面内,按磁盘读。
@@ -71,8 +72,7 @@ const WAIVER_WARN_DAYS = 30
 
 const SEVERITY_RANK = Object.freeze({ critical: 4, high: 3, moderate: 2, low: 1, info: 0 })
 
-const asText = (v) =>
-  typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim()
+const asText = scalarText
 
 // ============================================================================
 // 纯函数区(判据全在这里,main 只做 I/O —— 便于单测钉死)
