@@ -103,6 +103,7 @@ describe('Remote magpie 地址规范化与模型探测', () => {
               { id: 'claude-sonnet-5', name: 'Claude Sonnet 5' },
               { id: 'gpt-5.5' },
               { id: 'claude-sonnet-5' },
+              { id: 'bailian/decision-model', kind: 'decision' },
             ],
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
@@ -119,9 +120,13 @@ describe('Remote magpie 地址规范化与模型探测', () => {
     expect(result).toEqual({
       rootUrl: 'http://192.168.1.20:3425',
       baseUrl: 'http://192.168.1.20:3425/v1',
-      models: [{ id: 'claude-sonnet-5', name: 'Claude Sonnet 5' }, { id: 'gpt-5.5' }],
+      models: [
+        { id: 'claude-sonnet-5', name: 'Claude Sonnet 5' },
+        { id: 'gpt-5.5' },
+        { id: 'bailian/decision-model', kind: 'decision' },
+      ],
     })
-    expect(ensureSafe).toHaveBeenCalledWith('http://192.168.1.20:3425/v1/models', {
+    expect(ensureSafe).toHaveBeenCalledWith('http://192.168.1.20:3425/v1/models?kind=all', {
       allowPrivate: true,
       allowCustomPort: true,
     })
@@ -130,7 +135,7 @@ describe('Remote magpie 地址规范化与模型探测', () => {
       RequestInit,
       Record<string, unknown>,
     ]
-    expect(url).toBe('http://192.168.1.20:3425/v1/models')
+    expect(url).toBe('http://192.168.1.20:3425/v1/models?kind=all')
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer sk-magpie-secret')
     expect(opts).toEqual({ allowPrivate: true, allowCustomPort: true })
   })
@@ -361,7 +366,10 @@ describe('Remote magpie 地址规范化与模型探测', () => {
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
       calls.push(url)
       const auth = (init?.headers as Record<string, string> | undefined)?.authorization
-      if (url === 'http://192.168.1.42:3425/v1/models' && auth === 'Bearer sk-magpie-same') {
+      if (
+        url === 'http://192.168.1.42:3425/v1/models?kind=all' &&
+        auth === 'Bearer sk-magpie-same'
+      ) {
         return new Response(JSON.stringify({ data: [{ id: 'office/gpt-5.5' }] }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
@@ -385,7 +393,7 @@ describe('Remote magpie 地址规范化与模型探测', () => {
       baseUrl: 'http://192.168.1.42:3425/v1',
       models: [{ id: 'office/gpt-5.5' }],
     })
-    expect(calls).toContain('http://192.168.1.42:3425/v1/models')
+    expect(calls).toContain('http://192.168.1.42:3425/v1/models?kind=all')
     expect(calls.length).toBeLessThan(253)
 
     const none = await rediscoverRemoteMagpieOnLan(

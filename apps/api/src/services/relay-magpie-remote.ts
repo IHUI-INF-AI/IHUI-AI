@@ -26,6 +26,8 @@ export class RemoteMagpieError extends Error {
 export interface RemoteMagpieModel {
   id: string
   name?: string
+  /** 远端目录里的模型类别（decision / embedding / rerank / chat 等），缺失即普通对话模型。 */
+  kind?: string
 }
 
 /**
@@ -136,15 +138,24 @@ function parseModels(payload: unknown): RemoteMagpieModel[] {
     if (out.length >= 5000) break
     let id = ''
     let name: string | undefined
+    let kind: string | undefined
     if (typeof item === 'string') id = item.trim()
     else if (item && typeof item === 'object') {
       const row = item as Record<string, unknown>
       id = String(row.id ?? row.model ?? '').trim()
       if (typeof row.name === 'string' && row.name.trim()) name = row.name.trim()
+      if (typeof row.kind === 'string') {
+        const k = row.kind.trim().toLowerCase()
+        if (k === 'decision' || k === 'embedding' || k === 'rerank') kind = k
+      }
     }
     if (!id || seen.has(id)) continue
     seen.add(id)
-    out.push(name && name !== id ? { id, name } : { id })
+    out.push({
+      id,
+      ...(name && name !== id ? { name } : {}),
+      ...(kind ? { kind } : {}),
+    })
   }
   return out
 }
@@ -158,7 +169,8 @@ export async function discoverRemoteMagpieModels(
   const apiKey = String(input.apiKey ?? '').trim()
   if (!apiKey)
     throw new RemoteMagpieError('缺少远程 Magpie 的网关 Key', 400, 'remote_magpie_key_required')
-  const modelsUrl = `${rootUrl}/v1/models`
+  // 拉全量目录（含决策/检索模型）：默认 chat 目录会隐藏它们，Remote magpie 需要镜像完整列表。
+  const modelsUrl = `${rootUrl}/v1/models?kind=all`
   const ensureSafe = deps.ensureSafe ?? ensureSafeFetchUrl
   const fetcher = deps.fetcher ?? safeFetch
   try {
