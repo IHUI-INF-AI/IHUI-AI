@@ -23956,6 +23956,8 @@
     "desktopHomeWallpaperOn": "켜짐: 홈 화면이 바탕화면에 상주합니다 (트레이 아이콘으로 메인 창 복원 가능)",
     "desktopHomeWallpaperOff": "꺼짐: 홈 화면이 일반 창으로 복원되었습니다",
     "desktopHomeWallpaperFailed": "설정에 실패했습니다. 잠시 후 다시 시도하세요",
+    "desktopKeepAwakeTitle": "절전 방지",
+    "desktopKeepAwakeDesc": "켜면 작업이 실행되는 동안 컴퓨터가 자동으로 절전 모드로 들어가거나 화면이 꺼지지 않습니다. 긴 작업 중 임시 잠금과 함께 적용되며 서로 해제하지 않습니다.",
     "desktopMenuTitle": "트레이 메뉴 항목",
     "desktopMenuNewChat": "새 대화",
     "desktopMenuShow": "메인 창 표시",

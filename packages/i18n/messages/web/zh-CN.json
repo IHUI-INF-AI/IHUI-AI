@@ -24137,6 +24137,8 @@
     "desktopHomeWallpaperOn": "已开启：首页已常驻桌面",
     "desktopHomeWallpaperOff": "已关闭：桌面端窗口已恢复",
     "desktopHomeWallpaperFailed": "设置失败，请重试",
+    "desktopKeepAwakeTitle": "保持唤醒",
+    "desktopKeepAwakeDesc": "开启后，即使长时间运行任务，电脑也不会自动休眠或熄屏（与任务期间的临时保持唤醒叠加，互不干扰）",
     "desktopMenuTitle": "托盘菜单项",
     "desktopMenuNewChat": "新建对话",
     "desktopMenuShow": "显示主窗口",

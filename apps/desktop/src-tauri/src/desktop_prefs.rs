@@ -178,6 +178,8 @@ pub struct DesktopPrefs {
     /// 与 admin 专属的监控大屏壁纸(系统服务自动装配,注入 10 年 admin 令牌)是两套东西:
     /// 本开关面向所有用户,仅本机、自助开启/关闭。
     pub home_wallpaper_mode: bool,
+    /// 对标 Magpie Keep awake:开着时桌面端持续阻止系统自动睡眠(长任务锁之外再多一层持久锁)。
+    pub keep_awake: bool,
 }
 
 /// 手写 Default:见上面那段 —— bool 的派生 Default 是 false,会把两个默认「开」的开关
@@ -199,6 +201,7 @@ impl Default for DesktopPrefs {
             always_on_top: false,
             // 首页常驻桌面默认关:只有用户显式开启才生效(普通用户自助功能)
             home_wallpaper_mode: false,
+            keep_awake: false,
         }
     }
 }
@@ -226,6 +229,8 @@ pub struct DesktopPrefsPatch {
     pub always_on_top: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub home_wallpaper_mode: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_awake: Option<bool>,
 }
 
 impl DesktopPrefsPatch {
@@ -240,6 +245,7 @@ impl DesktopPrefsPatch {
             tray_menu_items: self.tray_menu_items.unwrap_or(base.tray_menu_items),
             always_on_top: self.always_on_top.unwrap_or(base.always_on_top),
             home_wallpaper_mode: self.home_wallpaper_mode.unwrap_or(base.home_wallpaper_mode),
+            keep_awake: self.keep_awake.unwrap_or(base.keep_awake),
         }
     }
 }
@@ -503,6 +509,7 @@ mod tests {
         );
         // 置顶是"盖住别人"的开关:默认必须是关,不能有第二个默认值(2026-11-18 立)
         assert!(!d.always_on_top, "always_on_top 默认必须是 false");
+        assert!(!d.keep_awake, "保持唤醒默认必须是 false(不替用户改系统电源行为)");
     }
 
     #[test]
@@ -563,6 +570,7 @@ mod tests {
             "tray_single_click",
             "unread_badge",
             "tray_menu_items",
+            "keep_awake",
         ] {
             assert!(text.contains(key), "JSON 里缺少 snake_case 键 {key}");
         }

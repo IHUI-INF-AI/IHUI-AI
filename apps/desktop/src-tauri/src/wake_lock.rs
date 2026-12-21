@@ -19,7 +19,10 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-static ACTIVE: AtomicBool = AtomicBool::new(false);
+static TASK_ACTIVE: AtomicBool = AtomicBool::new(false);
+static KEEP_AWAKE: AtomicBool = AtomicBool::new(false);
+/// 上一次真正落到系统上的状态(系统调用失败时不翻,便于下次重试)。
+static APPLIED: AtomicBool = AtomicBool::new(false);
 
 /// 一次设置穿回前端的报告(可直接跨 Tauri 边界)。
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -79,22 +82,50 @@ fn set_native(active: bool) -> bool {
     }
 }
 
-/// Tauri command:幂等地设置保持唤醒。`classify` 用真实平台,失败时 ACTIVE 不翻。
-pub fn set_sleep_prevention(active: bool) -> SleepPreventionReport {
-    if ACTIVE.load(Ordering::SeqCst) == active {
-        return classify_sleep_prevention(std::env::consts::OS, cfg!(target_os = "windows"), active);
+/// 两个来源任一要求保持唤醒,系统锁就应当生效:
+/// - `task` = 前端长任务 owner 引用计数合计(临时);
+/// - `keep_awake` = 设置里的「保持唤醒」持久开关。
+///
+/// 拆开记账的原因:长任务全部结束调用 `set_sleep_prevention(false)` 时,若持久开关仍开着,
+/// 系统锁不能被一起放掉;反过来关掉持久开关时,仍在跑的长任务也必须继续被保护。
+pub fn desired_active(task: bool, keep_awake: bool) -> bool {
+    task || keep_awake
+}
+
+fn apply_desired() -> SleepPreventionReport {
+    let desired = desired_active(
+        TASK_ACTIVE.load(Ordering::SeqCst),
+        KEEP_AWAKE.load(Ordering::SeqCst),
+    );
+    let applied = APPLIED.load(Ordering::SeqCst);
+    if applied == desired {
+        return classify_sleep_prevention(std::env::consts::OS, cfg!(target_os = "windows"), desired);
     }
-    let ok = set_native(active);
+    let ok = set_native(desired);
     if ok {
-        ACTIVE.store(active, Ordering::SeqCst);
+        APPLIED.store(desired, Ordering::SeqCst);
     }
-    classify_sleep_prevention(std::env::consts::OS, ok, active)
+    classify_sleep_prevention(std::env::consts::OS, ok, desired)
+}
+
+/// Tauri command:幂等地设置长任务保持唤醒。`classify` 用真实平台,失败时状态不翻。
+pub fn set_sleep_prevention(active: bool) -> SleepPreventionReport {
+    TASK_ACTIVE.store(active, Ordering::SeqCst);
+    apply_desired()
+}
+
+/// 持久「保持唤醒」开关(桌面偏好的副作用):与长任务锁合成后落到系统。
+pub fn set_keep_awake(enabled: bool) -> SleepPreventionReport {
+    KEEP_AWAKE.store(enabled, Ordering::SeqCst);
+    apply_desired()
 }
 
 /// 仅供测试/进程退出兜底:强制清标志(不调系统 API,避免测试间互相污染)。
 #[cfg(test)]
 pub fn reset_for_tests() {
-    ACTIVE.store(false, Ordering::SeqCst);
+    TASK_ACTIVE.store(false, Ordering::SeqCst);
+    KEEP_AWAKE.store(false, Ordering::SeqCst);
+    APPLIED.store(false, Ordering::SeqCst);
 }
 
 #[cfg(test)]
@@ -121,5 +152,27 @@ mod tests {
         let released = classify_sleep_prevention("windows", true, false);
         assert!(!released.active);
         assert_eq!(released.state, "supported");
+    }
+
+    #[test]
+    fn task_lock_and_keep_awake_combine_by_or() {
+        assert!(!desired_active(false, false));
+        assert!(desired_active(true, false), "只有长任务持锁时也要保持唤醒");
+        assert!(desired_active(false, true), "长任务结束后持久开关仍要保持唤醒");
+        assert!(desired_active(true, true));
+    }
+
+    #[test]
+    fn keep_awake_can_stay_on_after_task_release_and_turn_off_cleanly() {
+        reset_for_tests();
+        // 在非 Windows 测试机上系统调用不生效,只断言状态机语义(不冒充已持锁)。
+        let _ = set_keep_awake(true);
+        assert!(KEEP_AWAKE.load(Ordering::SeqCst));
+        let _ = set_sleep_prevention(true);
+        let _ = set_sleep_prevention(false);
+        assert!(KEEP_AWAKE.load(Ordering::SeqCst), "任务释放不得清掉持久开关");
+        let _ = set_keep_awake(false);
+        assert!(!KEEP_AWAKE.load(Ordering::SeqCst));
+        reset_for_tests();
     }
 }

@@ -12,6 +12,7 @@ import {
   Info,
   Keyboard,
   Cloud,
+  Coffee,
   RotateCcw,
   Bell,
   Minimize,
@@ -172,7 +173,21 @@ export function DesktopSettingsCard() {
               读不到宿主偏好时**不能**把本地默认档摆出去冒充现状 —— 旧安装器没有这套命令,
               用户拨完什么也不会发生(表现就是"设置无效"却零提示)。改成明说需要更新版本。 */}
           {desktopPrefsSupported ? (
-            <DesktopPrefsSection prefs={desktopPrefs} disabled={busy} onPatch={onPatch} />
+            <>
+              <DesktopPrefsSection prefs={desktopPrefs} disabled={busy} onPatch={onPatch} />
+              {/* 对标 Magpie Keep awake:持久保持唤醒与前端长任务锁在宿主侧合成为一把系统锁,
+                  任务结束不会误释放持久开关。 */}
+              <SwitchRow
+                icon={Coffee}
+                title={t('desktopKeepAwakeTitle')}
+                desc={t('desktopKeepAwakeDesc')}
+                checked={desktopPrefs.keepAwake}
+                disabled={busy}
+                onCheckedChange={(checked) => {
+                  onPatch({ keepAwake: checked })
+                }}
+              />
+            </>
           ) : (
             <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-body text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
