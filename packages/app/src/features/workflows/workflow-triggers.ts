@@ -9,7 +9,9 @@
  * `TRIGGER_KEYS`(四键映射)与 `TRIGGER_OPTIONS`(四值顺序),逐字相同;
  * 加一种触发方式要改两处,漏一处就是「列表能筛、详情筛不了」。
  */
-export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
+import { WORKFLOW_TRIGGER_TYPES, type WorkflowTriggerType } from '@ihui/types'
+
+export type WfTriggerType = WorkflowTriggerType
 
 /** 触发类型 → i18n 键 */
 export const TRIGGER_KEYS: Record<WfTriggerType, string> = {
@@ -20,5 +22,5 @@ export const TRIGGER_KEYS: Record<WfTriggerType, string> = {
 }
 
 /** 筛选/选择器的选项顺序(与后端枚举一致) */
-export const TRIGGER_OPTIONS: WfTriggerType[] = ['manual', 'schedule', 'event', 'webhook']
+export const TRIGGER_OPTIONS: WfTriggerType[] = [...WORKFLOW_TRIGGER_TYPES]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

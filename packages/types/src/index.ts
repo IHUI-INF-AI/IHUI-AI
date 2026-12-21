@@ -53,6 +53,7 @@ export * from './reasoning-effort.js'
 // 全站语言/地区基础清单单一真相源(2026-12-21 第242批)
 export * from './locale.js'
 export * from './phone-area-codes.js'
+export * from './workflow.js'
 // L14:ACP 方法表与错误码单一真相源(agent-sdk / api-client / 三端共用,2026-11-26)
 export * from './agent-protocol.js'
 

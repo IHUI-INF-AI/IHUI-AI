@@ -33,6 +33,7 @@ import {
   triggerWorkflow,
   updateWorkflow,
 } from '@ihui/api-client'
+import { WORKFLOW_TRIGGER_TYPES, type WorkflowTriggerType } from '@ihui/types'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -58,7 +59,7 @@ import { WorkflowEditor } from '../editor/WorkflowEditor'
 import type { WorkflowStep } from '../editor/types'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
-type TriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
+type TriggerType = WorkflowTriggerType
 type InstStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 interface Workflow {
   id: string
@@ -85,7 +86,7 @@ const STATUS_BADGE: Record<InstStatus, string> = {
   cancelled: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
 }
 
-const TRIGGER_OPTIONS: TriggerType[] = ['manual', 'schedule', 'event', 'webhook']
+const TRIGGER_OPTIONS: TriggerType[] = [...WORKFLOW_TRIGGER_TYPES]
 
 export default function WorkflowDetailPage() {
   const { id } = useParams<{ id: string }>()
