@@ -69,7 +69,7 @@ export function ledgerPath(root = REPO_ROOT) {
   return resolve(root, DECISION_LEDGER_REL)
 }
 
-function hasOwn(obj, key) {
+export function hasOwn(obj, key) {
   return Object.prototype.hasOwnProperty.call(obj, key)
 }
 

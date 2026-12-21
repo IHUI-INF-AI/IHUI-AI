@@ -10,6 +10,10 @@ export function readBaselineJson(root, baselinePath) {
 }
 
 /** 按规则 + 文件对比基线,只返回本次比基线多出来的命中。 */
+export function judgeForRules(rules) {
+  return (current, baseline) => judgeAddedByRule(current, baseline, rules)
+}
+
 export function judgeAddedByRule(current, baseline, rules) {
   const added = []
   for (const r of rules) {

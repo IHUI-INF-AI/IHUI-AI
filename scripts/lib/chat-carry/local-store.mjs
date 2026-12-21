@@ -52,6 +52,15 @@ export function pickExisting(candidates, env = process.env) {
   return ''
 }
 
+/** 读 SQLite 表的列名(读不到按空列表,不抛错)。 */
+export function tableCols(db, table) {
+  try {
+    return db.prepare(`PRAGMA table_info(\`${table}\`)`).all().map((c) => String(c.name))
+  } catch {
+    return []
+  }
+}
+
 /**
  * SQLite 会话库探针。
  *

@@ -26,6 +26,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { isSqliteFile } from './sqlite-file.mjs'
+import { pickExisting as firstExisting, tableCols } from './chat-carry/local-store.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -58,21 +59,6 @@ export function findOpenCodeInstall(env = process.env) {
     if (fs.existsSync(file)) return { installed: true, path: file }
   }
   return { installed: false, path: '' }
-}
-
-function firstExisting(candidates) {
-  for (const file of candidates) {
-    if (file && fs.existsSync(file)) return file
-  }
-  return ''
-}
-
-function tableCols(db, table) {
-  try {
-    return db.prepare(`PRAGMA table_info(\`${table}\`)`).all().map((c) => String(c.name))
-  } catch {
-    return []
-  }
 }
 
 /**

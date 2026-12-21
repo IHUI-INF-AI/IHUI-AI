@@ -16,15 +16,14 @@
 import { makeFaceRelPaths } from './face-rel-paths.mjs'
 import { judgeAddedByRule, readBaselineJson } from './single-source-ratchet.mjs'
 
-import { Undetermined, catBatch, gitRaw, listFaceFiles, readWorktreeFile } from './face-reader.mjs'
+import { Undetermined, catBatch, listFaceFiles, readWorktreeFile } from './face-reader.mjs'
+import { repoRoot } from './repo-root.mjs'
+
+export { repoRoot }
 
 /** 两个单源门扫的是同一批 Web 源码。 */
 export const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
 export const CODE_RE = /\.tsx$/
-
-export function repoRoot() {
-  return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
-}
 
 export const faceRelPaths = makeFaceRelPaths({
   scanRoots: SCAN_ROOTS,

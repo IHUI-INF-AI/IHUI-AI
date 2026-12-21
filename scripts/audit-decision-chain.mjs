@@ -34,6 +34,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { textSummary } from './lib/text-summary.mjs'
+import { hasOwn, isFullSha } from './lib/decision-log.mjs'
+
+export { isFullSha }
 export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -44,10 +47,6 @@ const FULL_SHA_RE = /^[0-9a-f]{40}$/
 const EPOCH_MS_FLOOR = 1e11
 
 export class InputError extends Error {}
-
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key)
-}
 
 /** 语义槽取值:按候选键优先级取第一个非空值(空串/空数组/null 都算没取到)。 */
 export function pickSlot(raw, keys) {
@@ -78,10 +77,6 @@ export function normalizeAt(v) {
   if (/^\d{10,}$/.test(s)) return normalizeAt(Number(s))
   const t = Date.parse(s)
   return Number.isFinite(t) ? new Date(t).toISOString() : null
-}
-
-export function isFullSha(v) {
-  return typeof v === 'string' && FULL_SHA_RE.test(v.trim().toLowerCase())
 }
 
 /**

@@ -3,6 +3,11 @@
 
 import { listFaceFiles } from './face-reader.mjs'
 
+/** 路径是否属于测试文件(测试目录或 .test/.spec 扩展名)。 */
+export function isTestPath(p) {
+  return p.includes('/__tests__/') || p.includes('/tests/') || /\.(test|spec)\.(tsx?|jsx?)$/.test(p)
+}
+
 /**
  * 构造「某取材面下、扫描根内、非测试源码」枚举器(代码文件口径唯一实现)。
  * 调用方给各自扫描根/扩展名/测试路径判定,过滤顺序与旧实现逐字一致。

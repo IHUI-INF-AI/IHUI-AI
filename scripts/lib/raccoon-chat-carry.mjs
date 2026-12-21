@@ -36,6 +36,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { decodeJwtPayload } from './jwt-payload.mjs'
 import { isSqliteFile } from './sqlite-file.mjs'
+import { pickExisting as firstExisting } from './chat-carry/local-store.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -111,13 +112,6 @@ export function raccoonAuthCandidates(env = process.env) {
   out.push('D:\\SOFTWARE\\商汤小浣熊\\_data\\box-agent\\config\\auth.json')
   out.push('D:\\SOFTWARE\\商汤小浣熊\\_data\\office-raccoon\\agent\\config\\auth.json')
   return out
-}
-
-function firstExisting(candidates) {
-  for (const file of candidates) {
-    if (file && fs.existsSync(file)) return file
-  }
-  return ''
 }
 
 function readJson(file) {

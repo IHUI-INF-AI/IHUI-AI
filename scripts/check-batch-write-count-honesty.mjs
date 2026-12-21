@@ -351,10 +351,12 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 import {
   closeBrace,
   closeParen,
+  enclosingBody,
   findWriteChains,
+  lineAt,
+  regexMayStartHere,
   scanRegexLiteral,
   statementEnd,
-  enclosingBody,
 } from './lib/batch-write-lexer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -520,51 +522,6 @@ export function maskText(src, { blankStrings = true } = {}) {
     out += kill[k] && ch !== '\n' && ch !== '\r' ? ' ' : ch
   }
   return { text: out, leaks }
-}
-
-function lineAt(src, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') line++
-  return line
-}
-
-const REGEX_AFTER = new Set([
-  '(',
-  ',',
-  '=',
-  ':',
-  '[',
-  '!',
-  '&',
-  '|',
-  '?',
-  '{',
-  '}',
-  ';',
-  '>',
-  '<',
-  '+',
-  '*',
-  '%',
-  '^',
-  '~',
-  '',
-])
-const REGEX_WORDS = new Set([
-  'return',
-  'typeof',
-  'case',
-  'in',
-  'of',
-  'do',
-  'else',
-  'yield',
-  'await',
-  'delete',
-  'void',
-])
-function regexMayStartHere(lastSig, word) {
-  return REGEX_WORDS.has(word) || lastSig === '' || REGEX_AFTER.has(lastSig)
 }
 
 /** 扫一个正则字面量(含字符类里的 `/` 与尾随 flag)。本行没有收尾的 `/` ⇒ 返回 -1,按普通字符走。 */

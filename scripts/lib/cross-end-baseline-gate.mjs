@@ -31,7 +31,7 @@ export function readBaseline(absPath) {
 }
 
 /** 现读值不是有限数 ⇒ 该维本轮没判(不得写 0) */
-function finiteOrNull(v) {
+export function finiteOrNull(v) {
   if (v === null || v === undefined || v === '') return null
   const n = Number(v)
   return Number.isFinite(n) ? n : null

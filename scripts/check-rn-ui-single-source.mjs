@@ -77,7 +77,7 @@
  * 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据确有误报时用,须在提交信息里写定向说明)
  */
 import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
-import { judgeAddedByRule, readBaselineJson } from './lib/single-source-ratchet.mjs'
+import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { lineOf } from './lib/scan-utils.mjs'
 import { join, posix } from 'node:path'
@@ -86,11 +86,11 @@ import ts from 'typescript'
 import {
   Undetermined,
   catBatch,
-  gitRaw,
   listFaceFiles,
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { repoRoot } from './lib/repo-root.mjs'
 
 const BASELINE_PATH = 'scripts/data/rn-ui-single-source-baseline.json'
 // 扫描面 2026-12-11 从单根扩为三根:共享屏 @ihui/rn-app 与 @ihui/ui-native 被
@@ -3371,10 +3371,6 @@ function tally(texts) {
   return { files, totals }
 }
 
-function repoRoot() {
-  return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
-}
-
 /** 该面待扫的相对路径(相对仓根,跨 SCAN_ROOTS),排除测试与 node_modules */
 const faceRelPaths = makeFaceRelPaths({
   scanRoots: SCAN_ROOTS,
@@ -3418,10 +3414,6 @@ function loadFaceTexts(root, face) {
   return texts
 }
 
-function readBaseline(root) {
-  return readBaselineJson(root, BASELINE_PATH)
-}
-
 function buildBaselineFromHead(root) {
   const texts = loadFaceTexts(root, 'head')
   const t = tally(texts)
@@ -3437,9 +3429,7 @@ function buildBaselineFromHead(root) {
 }
 
 /** 判定:返回新增清单(空数组 = 通过) */
-function judge(current, baseline) {
-  return judgeAddedByRule(current, baseline, RULES)
-}
+const judge = judgeForRules(RULES)
 
 function selfTest() {
   const cases = [
@@ -5274,7 +5264,7 @@ function main() {
     return 0
   }
 
-  const baseline = readBaseline(root)
+  const baseline = readBaselineJson(root, BASELINE_PATH)
   if (!baseline) {
     console.error(`❌ 未判定:缺基线 ${BASELINE_PATH}(先跑 --update-baseline)`)
     return 2

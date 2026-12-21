@@ -40,20 +40,20 @@
  *   node scripts/check-share-single-source.mjs --update-baseline 从 HEAD 重算基线
  *   node scripts/check-share-single-source.mjs --self-test      判据自检
  */
-import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
+import { isTestPath, makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { judgeAddedByRule, readBaselineJson } from './lib/single-source-ratchet.mjs'
+import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { writeFileSync } from 'node:fs'
 
 import {
   Undetermined,
   catBatch,
-  gitRaw,
   hideComments,
   listFaceFiles,
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { repoRoot } from './lib/repo-root.mjs'
 
 const BASELINE_PATH = 'scripts/data/share-single-source-baseline.json'
 
@@ -129,14 +129,6 @@ const SHARE_ICON_FILES = new Set([
 
 const EXEMPT_RE = /share-single-source-exempt:\s*(\S.{3,})/
 const CODE_RE = /\.(tsx?|jsx?)$/
-
-function repoRoot() {
-  return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
-}
-
-function isTestPath(p) {
-  return p.includes('/__tests__/') || p.includes('/tests/') || /\.(test|spec)\.(tsx?|jsx?)$/.test(p)
-}
 
 function isWeb(p) {
   return p.startsWith('apps/web/') || p.startsWith('apps/extension/')
@@ -295,13 +287,7 @@ function tally(texts) {
   return { totals, files, hitFiles }
 }
 
-function readBaseline(root) {
-  return readBaselineJson(root, BASELINE_PATH)
-}
-
-function judge(current, baseline) {
-  return judgeAddedByRule(current, baseline, RULES)
-}
+const judge = judgeForRules(RULES)
 
 function selfTest() {
   const cases = [
@@ -590,7 +576,7 @@ function main() {
   }
 
   const current = tally(texts)
-  const baseline = readBaseline(root)
+  const baseline = readBaselineJson(root, BASELINE_PATH)
   if (!baseline) {
     console.error(`[UNDETERMINED] 未判定:基线 ${BASELINE_PATH} 不存在`)
     process.exit(2)

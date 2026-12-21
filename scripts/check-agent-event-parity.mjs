@@ -73,6 +73,7 @@ import {
   judgeEndCoverage,
   loadEndProfile,
   scanEndConsumption,
+  stripTsComments,
 } from './lib/agent-event-coverage.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -156,15 +157,6 @@ function walk(dir, exts, out = []) {
 }
 
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
-
-/** 剥 TS 注释(块注释置空白保换行 + 纯行注释行清空), 防注释示例误报 */
-function stripTsComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .split('\n')
-    .map((l) => (l.trim().startsWith('//') ? '' : l))
-    .join('\n');
-}
 
 /** 事件名 → 来源文件集合 */
 const backendEvents = new Map();

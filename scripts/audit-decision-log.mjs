@@ -53,10 +53,6 @@ const MAX_TEXT = 200
 
 export class InputError extends Error {}
 
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key)
-}
-
 /** 单行截断(报告用,不做判据)。 */
 export function clip(v, max = MAX_TEXT) {
   const s = String(v ?? '').replace(/\s+/g, ' ').trim()

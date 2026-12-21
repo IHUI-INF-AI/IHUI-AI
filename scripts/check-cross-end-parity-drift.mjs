@@ -55,7 +55,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 裁决台账单源(§0.6):镜像数减少的唯一豁免凭据,判据不在此复算。
 import { readVerdicts } from './lib/cross-end-verdicts.mjs'
 // 回归制判定单源(§0.6):本文件不自己比基线,只把现读值交给纯函数。
-import { describeRegressions, judgeBaseline, readBaseline } from './lib/cross-end-baseline-gate.mjs'
+import { describeRegressions, finiteOrNull, judgeBaseline, readBaseline } from './lib/cross-end-baseline-gate.mjs'
 // 取材层(§5a):绝对 git + stdio 接管 + timeout;本文件不自拼裸 git。
 import { gitRaw } from './lib/face-reader.mjs'
 
@@ -243,16 +243,6 @@ export function notApplicableSince(rows, sinceIso) {
   }).length
 }
 
-/**
- * 取不到 ⇒ null(未判定),绝不折成 0(§0.3:没判不能写成"没有")。
- * 注意 `Number(null) === 0` —— 直接 Number() 会把"没有基线"读成"基线是零",
- * 于是"本轮第一次量到"被当成"净增"喊出去(实测:旧快照没有新维时 0 → 28 假净增)。
- */
-function finiteOrNull(v) {
-  if (v === null || v === undefined || v === '') return null
-  const n = Number(v)
-  return Number.isFinite(n) ? n : null
-}
 /**
  * 数组长度即该维计数;未判定标记非空 ⇒ 同样 null(那一维本轮没判,不冒红也不记 0)。
  * 口径来源只有尺子一处(§0.6):本文件不自己解析台账、不自己数"几行坏了"。

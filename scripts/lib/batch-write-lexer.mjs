@@ -206,7 +206,7 @@ const REGEX_WORDS = new Set([
   'delete',
   'void',
 ])
-function regexMayStartHere(lastSig, word) {
+export function regexMayStartHere(lastSig, word) {
   return REGEX_WORDS.has(word) || lastSig === '' || REGEX_AFTER.has(lastSig)
 }
 
