@@ -419,6 +419,13 @@ function lineOf(sf, node) {
   try { return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1; } catch { return 1; }
 }
 
+async function typeAwareHasExport(snap, target, name, typeOnly) {
+  const v = await snap.hasExport(target, name);
+  if (v !== false || !typeOnly || !/\.(js|jsx|mjs|cjs)$/i.test(target)) return v;
+  const dts = target.replace(/\.(js|jsx|mjs|cjs)$/i, '.d.ts');
+  return snap.exists(dts) ? snap.hasExport(dts, name) : v;
+}
+
 async function checkFileImports(snap, p, errors) {
   const parsed = await snap.parseNew(p);
   if (!parsed.sf) return;
@@ -443,14 +450,14 @@ async function checkFileImports(snap, p, errors) {
     if (kind === 'import') {
       const clause = node.importClause;
       if (!clause) continue;
-      if (clause.name && (await snap.hasExport(res.path, 'default')) === false) {
+      if (clause.name && (await typeAwareHasExport(snap, res.path, 'default', clause.isTypeOnly === true)) === false) {
         errors.push(`${p}:${lineOf(sf, node)} 默认导入不存在于 “${res.path}”`);
       }
       const nb = clause.namedBindings;
       if (nb && TS.isNamedImports(nb)) {
         for (const el of nb.elements) {
           const imported = (el.propertyName || el.name).text;
-          if ((await snap.hasExport(res.path, imported)) === false) {
+          if ((await typeAwareHasExport(snap, res.path, imported, clause.isTypeOnly === true || el.isTypeOnly === true)) === false) {
             errors.push(`${p}:${lineOf(sf, el)} 导入的 “${imported}” 不存在于 “${res.path}”（模块导出的名字里没有它）`);
           }
         }
@@ -460,7 +467,7 @@ async function checkFileImports(snap, p, errors) {
       if (clause && TS.isNamedExports(clause)) {
         for (const el of clause.elements) {
           const imported = (el.propertyName || el.name).text;
-          if ((await snap.hasExport(res.path, imported)) === false) {
+          if ((await typeAwareHasExport(snap, res.path, imported, node.isTypeOnly === true || clause.isTypeOnly === true || el.isTypeOnly === true)) === false) {
             errors.push(`${p}:${lineOf(sf, el)} 再导出的 “${imported}” 不存在于 “${res.path}”`);
           }
         }
