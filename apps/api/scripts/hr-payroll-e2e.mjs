@@ -10,10 +10,7 @@ const dsn = process.env.DATABASE_URL
 if (!dsn) throw new Error('DATABASE_URL 未设置')
 const sql = postgres(dsn, { max: 1 })
 
-function assert(cond, msg) {
-  if (!cond) throw new Error('断言失败: ' + msg)
-  console.log('  ✓ ' + msg)
-}
+import { assertE2e as assert } from '../../../scripts/lib/e2e-assert.mjs'
 
 const deptId = '11111111-1111-4111-8111-111111111111'
 const emp1 = '22222222-2222-4222-8222-222222222221'

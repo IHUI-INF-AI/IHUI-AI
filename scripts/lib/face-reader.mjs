@@ -24,6 +24,7 @@
  * 91 要 `.tsx` 枚举)—— 强行统一对外形状会让三门的镜像测试一起改语义,那是重构事故不是收口。
  */
 
+import { makeOnceSettler } from './once-settler.mjs'
 import { sleepSync } from './script-utils.mjs'
 export { sleepSync }
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
@@ -929,7 +930,6 @@ export function batchExecFileAsync(file, args, opts = {}) {
   return new Promise((resolve) => {
     let child = null
     let timer = null
-    let settled = false
     /**
      * `binary` 档(2026-11-20 补,门 30a 的整面 raw 读数要用它):
      * 同步孪生 `batchExecFileSync` 的 binary 档返回 **Buffer**(`encoding:null`),异步档原先
@@ -943,12 +943,9 @@ export function batchExecFileAsync(file, args, opts = {}) {
     let stderr = ''
     let bytes = 0
     const outSoFar = () => (binary ? Buffer.concat(chunks) : stdout)
-    const finish = (v) => {
-      if (settled) return
-      settled = true
+    const finish = makeOnceSettler(resolve, () => {
       if (timer) clearTimeout(timer)
-      resolve(v)
-    }
+    })
     const kill = () => {
       try {
         if (child) child.kill()

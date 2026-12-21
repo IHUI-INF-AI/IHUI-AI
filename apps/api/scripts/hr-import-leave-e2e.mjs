@@ -16,10 +16,7 @@ const dsn = process.env.DATABASE_URL
 if (!dsn) throw new Error('DATABASE_URL 未设置')
 const sql = postgres(dsn, { max: 1 })
 
-function assert(cond, msg) {
-  if (!cond) throw new Error('断言失败: ' + msg)
-  console.log('  ✓ ' + msg)
-}
+import { assertE2e as assert } from '../../../scripts/lib/e2e-assert.mjs'
 
 async function cleanup() {
   await sql`DELETE FROM hr_import_batch WHERE file_name LIKE 'e2e-lv%' OR file_name LIKE 'e2e-ot%'`
