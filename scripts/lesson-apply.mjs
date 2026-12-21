@@ -50,7 +50,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { WRITE_BACK, parseFrontmatter, validateDraft } from './check-lesson-draft.mjs'
 import { fingerprintOf, loadLessonPolicy } from './evolution-retro.mjs'
 import { mkScratch } from './lib/scratch-dir.mjs'
-import { formatResultLine } from './lib/lesson-result-line.mjs'
+import { makeResultLineBuilder } from './lib/lesson-result-line.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -386,9 +386,7 @@ function rollback(fs, target) {
 }
 
 /** 末行(机读):与 `lesson-draft.mjs` 的 `LESSON-DRAFT-RESULT` 同形(格式在 lib 里唯一)。 */
-export function buildResultLine(fields) {
-  return formatResultLine(RESULT_TAG, fields)
-}
+export const buildResultLine = makeResultLineBuilder(RESULT_TAG)
 
 /** 人读预览:一枚一行,跳过项必须带原因(不静默丢弃)。 */
 export function formatHuman(result, { tmpDir, lessonsDir }) {

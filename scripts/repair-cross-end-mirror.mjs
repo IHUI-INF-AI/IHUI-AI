@@ -56,9 +56,11 @@ import {
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const R = (...p) => join(ROOT, ...p)
+const safeRead = makeRootTextReader(ROOT)
 const REGISTRY_PATH = 'scripts/data/cross-end-screen-registry.json'
 const MP_CONFIG = 'apps/miniapp-taro/src/app.config.ts'
 const MP_SRC = 'apps/miniapp-taro/src'
@@ -90,13 +92,6 @@ const { worktreeBlobOid, landedOidMap, landedSkips, registerLandings } = crossEn
 // 追写申报行;收编侧只认「账本在册 ∧ 工作树 blob 逐字节等于登记 oid ∧ 超静默期 ∧ 非 ignored」。
 // 失效方向:账本读不到 ⇒ 照旧全量尝试 + ledger=unjudged(多要一次,不少做一次,§0.3)。
 /** 读工作树副本;取不到 = null(该面没有这份件)。 */
-function safeRead(rel) {
-  try {
-    return readFileSync(R(rel), 'utf8')
-  } catch {
-    return null
-  }
-}
 
 /** 工作树副本里有几行不在 HEAD(他席在飞 ⇒ 本次不动这个文件)。 */
 

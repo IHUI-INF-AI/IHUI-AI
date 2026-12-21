@@ -30,11 +30,7 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { normalizeModelId } from './lib/model-names.mjs'
-import {
-  credentialEncryptionKey,
-  encryptJsonEnvelope,
-  encryptJsonPayload,
-} from './lib/aes-gcm-json.mjs'
+import { makeCredentialCrypto } from './lib/aes-gcm-json.mjs'
 import { readEnvValue } from './lib/env-file.mjs'
 
 const require = createRequire(import.meta.url)
@@ -69,22 +65,7 @@ const sql = postgres(databaseUrl, { max: 4, prepare: false })
 // ============================================================================
 // 加密(AES-256-GCM,与 apps/api/src/utils/crypto.ts 的 encryptJSON 兼容)
 // ============================================================================
-function getEncKey() {
-  return credentialEncryptionKey(credentialsKey)
-}
-
-function encryptJSON(data) {
-  return encryptJsonPayload(data, getEncKey())
-}
-
-/**
- * 加密明文 apiKey,返回存储格式 JSON 字符串。
- * 存储格式 = JSON.stringify({iv, ciphertext, tag}),
- * decryptApiKey 解密流程:JSON.parse → decryptJSON → JSON.parse('"xxx"') → "xxx"。
- */
-function encryptApiKey(plainKey) {
-  return encryptJsonEnvelope(plainKey, getEncKey())
-}
+const crypto = makeCredentialCrypto(credentialsKey)
 
 /** 生成 key_prefix(与 admin/relay-key-pool.ts 的 makeKeyPrefix 一致) */
 function makeKeyPrefix(key) {
@@ -161,7 +142,7 @@ async function seedFreeProviders(db, isDryRun) {
   for (const p of FREE_PROVIDERS) {
     // --- 步骤 1:ai_model_config upsert(按 provider_code)---
     // 加密 api_key(与 ai_relay_key_pool 共用同一加密 key,保证 _resolve_from_db 能解密)
-    const encKey = encryptApiKey(p.api_key)
+    const encKey = crypto.encryptApiKey(p.api_key)
     const existing = await db`SELECT id FROM ai_model_config WHERE provider_code = ${p.provider_code}`
     let configId = existing[0]?.id
 
@@ -417,9 +398,9 @@ if (isDirectRun) {
 
 export const __test__ = {
   readEnv,
-  getEncKey,
-  encryptJSON,
-  encryptApiKey,
+  getEncKey: crypto.getEncKey,
+  encryptJSON: crypto.encryptJSON,
+  encryptApiKey: crypto.encryptApiKey,
   makeKeyPrefix,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
