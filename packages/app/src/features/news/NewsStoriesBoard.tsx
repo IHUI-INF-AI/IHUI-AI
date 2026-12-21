@@ -2,10 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-stories-board-rn-20261221
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
+import { useNewsStoriesFilters, type NewsStoriesArchiveSort as ArchiveSort, type NewsStoriesStatusFilter as StatusFilter } from '@ihui/shared/hooks/use-news-stories-filters'
 import {
   NEWS_STORY_STATUS_LABELS,
   newsTopicLabel,
@@ -15,9 +16,6 @@ import {
 import { getTokens } from '../../theme/tokens'
 import { createNewsStoriesStyles } from './news-stories-styles'
 import { NewsStoryDetailModal } from './NewsStoryDetailModal'
-
-type StatusFilter = 'all' | 'active' | 'watching' | 'settled'
-type ArchiveSort = 'latest' | 'reports' | 'sources'
 
 const STATUS_OPTIONS: StatusFilter[] = ['all', 'active', 'watching', 'settled']
 const STATUS_LABELS: Record<StatusFilter, string> = {
@@ -47,24 +45,21 @@ function topicText(slug: string, fallback: string): string {
 export function NewsStoriesBoard({ colorScheme = 'light', header, onOpenArticle }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsStoriesStyles(tk), [tk])
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [topic, setTopic] = useState('')
-  const [sort, setSort] = useState<ArchiveSort>('latest')
-  const [searchInput, setSearchInput] = useState('')
-  const [q, setQ] = useState('')
+  const {
+    page,
+    setPage,
+    status,
+    topic,
+    sort,
+    searchInput,
+    setSearchInput,
+    q,
+    changeStatus,
+    changeTopic,
+    changeSort,
+    resetFilters,
+  } = useNewsStoriesFilters()
   const [storyId, setStoryId] = useState<string | null>(null)
-
-  useEffect(() => {
-    const next = searchInput.trim()
-    const timer = setTimeout(() => {
-      if (next !== q) {
-        setQ(next)
-        setPage(1)
-      }
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchInput, q])
 
   const archive = useNewsStoriesArchive({
     page,
@@ -91,26 +86,6 @@ export function NewsStoriesBoard({ colorScheme = 'light', header, onOpenArticle 
     return chips
   }, [data.topTopics, topic])
 
-  const changeStatus = (next: StatusFilter) => {
-    setStatus(next)
-    setPage(1)
-  }
-  const changeTopic = (next: string) => {
-    setTopic((current) => (current === next ? '' : next))
-    setPage(1)
-  }
-  const changeSort = (next: ArchiveSort) => {
-    setSort(next)
-    setPage(1)
-  }
-  const resetFilters = () => {
-    setStatus('all')
-    setTopic('')
-    setSort('latest')
-    setSearchInput('')
-    setQ('')
-    setPage(1)
-  }
 
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
 
