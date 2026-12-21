@@ -6274,6 +6274,16 @@ if ($webBg) {
         $bgGate = ($gateParts -join ' ')
         Log "切流前置闸:--contrast(基线=$(if ($oldBuildId) { $oldBuildId } else { if ($coldStart) { '冷启动无旧色' } else { '取不到' } }) 候选=$(if ($candBuildId) { $candBuildId } else { '取不到' }))"
     }
+    # 切流前零等待优化：目标色已健康、旧色仍全量服务时，先把目标色 JS/CSS 合并包预构建到独立清单，
+    # 不触碰当前活跃色 manifest，切流后立即提升，避免切流后 6~26 秒退回原始分片。预构建脚本恒返回 0，不影响对照闸结论。
+    $edgePreScript = Join-Path $Root 'deploy\win\edge-bundle-prebuild.mjs'
+    $edgeTargetPort = [int]$WebBgPorts[$webTarget]
+    if ($bgGate -and (Test-Path -LiteralPath $edgePreScript) -and ($buildSha -match '^[0-9a-f]{7,40}$') -and $edgeTargetPort -gt 0) {
+        $edgePreSha = $buildSha.ToLowerInvariant()
+        $edgePreCmd = ('"{0}" "{1}" --color {2} --sha {3} --port {4}' -f $bgNode, $edgePreScript, $webTarget, $edgePreSha, $edgeTargetPort)
+        $bgGate = "$edgePreCmd && $bgGate"
+        Log "[EDGE-PREBUILD] 切流前预构建并入前置闸:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length))) port=$edgeTargetPort"
+    }
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '300') }
     # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。
@@ -6322,6 +6332,20 @@ if ($webBg) {
                     if ($sj.active -eq $webTarget) {
                         $webSwitchSeen = $true
                         Log "OK    web 蓝绿状态已切换 active=$webTarget(旧色排空与 ai-service 重启并行进行)"
+                        # 切流后立刻把切流前预构建清单提升为标准 manifest.json：边缘 500ms 轮询随即热加载新合并包，
+                        # 几乎零窗口；缺失/不匹配时静默跳过，由下方守望按既有路径重建兜底。
+                        try {
+                            $edgePromoteScript = Join-Path $Root 'deploy\win\edge-bundle-promote.mjs'
+                            $edgePromoteNode = $bgNode
+                            if ($edgePromoteNode -and (Test-Path -LiteralPath $edgePromoteScript) -and ($buildSha -match '^[0-9a-f]{7,40}$')) {
+                                $edgePromoteOut = (& $edgePromoteNode $edgePromoteScript --color $webTarget --sha $buildSha.ToLowerInvariant() 2>&1 | Out-String).Trim()
+                                foreach ($pLine in ($edgePromoteOut -split "`r?`n")) {
+                                    if ($pLine.Trim()) { Log "[EDGE-PROMOTE] $($pLine.Trim())" }
+                                }
+                            } else {
+                                Log "[EDGE-PROMOTE] WARN 跳过提升(取不到 node/脚本或 sha 不可用:$edgePromoteNode / $edgePromoteScript / $buildSha)"
+                            }
+                        } catch { Log "[EDGE-PROMOTE] WARN 提升失败(不阻断,守望会兜底重建):$($_.Exception.Message)" }
                         # 切流一完成就写构建标记：edge-bundle-watch 以该文件 mtime 判定 manifest 新鲜度，
                         # 若等到部署收尾才写，守望会被提前触发却看到 nosha 直接放行，随后边缘判陈旧退回原始分片。
                         try { Set-BuildMarker -Sha $buildSha } catch { Log "WARN  切流后提前写构建标记失败(不阻断):$($_.Exception.Message)" }

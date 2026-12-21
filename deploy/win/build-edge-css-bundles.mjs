@@ -245,9 +245,10 @@ function buildOfflineCssResolver(buildDir) {
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const client = null
-  const manifestPath = join(OUT_DIR, 'manifest.json')
-  const existing = existsSync(manifestPath)
-    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const manifestName = process.env.IHUI_EDGE_CSS_MANIFEST_NAME || 'manifest.json'
+  const manifestPath = join(OUT_DIR, manifestName)
+  const existing = existsSync(join(OUT_DIR, 'manifest.json'))
+    ? JSON.parse(readFileSync(join(OUT_DIR, 'manifest.json'), 'utf8'))
     : { routes: {} }
   const linksByRoute = new Map()
   const builtRoutes = []
@@ -410,14 +411,24 @@ async function main() {
   const manifest = { version: 1, build: startBuild.snapshot, builtAt: new Date().toISOString(), routes: routeMeta }
   // R50：时间戳取实际写盘时刻，避免压缩/写文件期间活跃构建标记更新后清单被误判过期。
   manifest.builtAt = new Date().toISOString()
-  writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 1))
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 1))
+  const keep = new Set(outputs.keys())
   for (const file of readdirSync(OUT_DIR)) {
-    if (!/^css-[0-9a-f]{12}\.css(?:\.br|\.gz)?$/.test(file)) continue
-    const base = file.replace(/\.(?:br|gz)$/, '')
-    if (!outputs.has(base)) {
-      try {
-        unlinkSync(join(OUT_DIR, file))
-      } catch {}
+    if (!/^manifest\.prebuild-(?:blue|green)\.json$/.test(file)) continue
+    try {
+      const pre = JSON.parse(readFileSync(join(OUT_DIR, file), 'utf8'))
+      for (const r of Object.values(pre.routes || {})) if (r && r.bundle) keep.add(r.bundle)
+    } catch {}
+  }
+  if (manifestName === 'manifest.json') {
+    for (const file of readdirSync(OUT_DIR)) {
+      if (!/^css-[0-9a-f]{12}\.css(?:\.br|\.gz)?$/.test(file)) continue
+      const base = file.replace(/\.(?:br|gz)$/, '')
+      if (!keep.has(base)) {
+        try {
+          unlinkSync(join(OUT_DIR, file))
+        } catch {}
+      }
     }
   }
   for (const [name, data] of outputs) {
