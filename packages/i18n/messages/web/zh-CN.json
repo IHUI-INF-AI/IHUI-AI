@@ -37885,6 +37885,7 @@
     "testDone": "测试完成：{details}",
     "testChannelsOk": "提醒渠道可用",
     "testPartialFailed": "部分渠道发送失败",
-    "listSeparator": "；"
+    "listSeparator": "；",
+    "authExpired": "登录已过期，请重新登录"
   }
 }

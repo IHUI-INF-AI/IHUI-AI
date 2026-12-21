@@ -47,13 +47,20 @@ export function useNewsAlertCenter() {
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [formOpen, setFormOpen] = React.useState(false)
   const [formInitial, setFormInitial] = React.useState<NewsAlertRuleInput>(emptyNewsAlertInput)
+  const localizeApiError = React.useCallback(
+    (raw: string | undefined, fallback: string) => {
+      if (!raw) return fallback
+      return /登录/.test(raw) ? t('authExpired') : raw
+    },
+    [t],
+  )
 
   const loadOverview = React.useCallback(async () => {
     setLoading(true)
     try {
       const result = await getNewsAlerts()
       if (!result.success || !result.data) {
-        throw new Error(result.error || t('loadError'))
+        throw new Error(localizeApiError(result.error, t('loadError')))
       }
       setOverview(extractNewsAlertOverview(result.data) ?? emptyNewsAlertOverview())
     } catch (error) {
@@ -100,7 +107,7 @@ export function useNewsAlertCenter() {
         ? await updateNewsAlertRule(editingId, input)
         : await createNewsAlertRule(input)
       if (!result.success || !result.data) {
-        throw new Error(result.error || t('saveError'))
+        throw new Error(localizeApiError(result.error, t('saveError')))
       }
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setFormOpen(false)
@@ -124,7 +131,7 @@ export function useNewsAlertCenter() {
         ...alertRuleToDraft(rule),
         enabled: !rule.enabled,
       })
-      if (!result.success || !result.data) throw new Error(result.error || t('updateError'))
+      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('updateError')))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setStatus({
         tone: 'success',
@@ -144,7 +151,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await deleteNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.error || t('deleteError'))
+      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('deleteError')))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       if (editingId === rule.id) {
         setFormOpen(false)
@@ -163,7 +170,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await runNewsAlerts(ruleId)
-      if (!result.success || !result.data) throw new Error(result.error || t('scanError'))
+      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('scanError')))
       const data = result.data as Record<string, unknown>
       const summary =
         data.summary && typeof data.summary === 'object'
@@ -203,7 +210,7 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await testNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(result.error || t('testError'))
+      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('testError')))
       const data = result.data as Record<string, unknown>
       const next = extractNewsAlertOverview(data)
       if (next) setOverview(next)

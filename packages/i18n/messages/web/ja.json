@@ -37879,6 +37879,7 @@
     "testDone": "テスト完了：{details}",
     "testChannelsOk": "通知チャネルは利用可能です",
     "testPartialFailed": "一部のチャネル送信に失敗しました",
-    "listSeparator": "；"
+    "listSeparator": "；",
+    "authExpired": "セッションの有効期限が切れました。再度ログインしてください。"
   }
 }

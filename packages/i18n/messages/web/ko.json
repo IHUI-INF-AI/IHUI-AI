@@ -37879,6 +37879,7 @@
     "testDone": "테스트 완료: {details}",
     "testChannelsOk": "알림 채널을 사용할 수 있습니다",
     "testPartialFailed": "일부 채널 전송에 실패했습니다",
-    "listSeparator": "; "
+    "listSeparator": "; ",
+    "authExpired": "세션이 만료되었습니다. 다시 로그인해 주세요."
   }
 }

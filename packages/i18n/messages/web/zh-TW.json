@@ -37885,6 +37885,7 @@
     "testDone": "測試完成：{details}",
     "testChannelsOk": "提醒渠道可用",
     "testPartialFailed": "部分渠道發送失敗",
-    "listSeparator": "；"
+    "listSeparator": "；",
+    "authExpired": "登入已過期，請重新登入"
   }
 }
