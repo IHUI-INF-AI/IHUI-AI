@@ -119,6 +119,23 @@ export const PLAN_STEP_STATUS_OPTIONS: Array<{
  * 两端一起演进必然漂移（比如一处改成 splice、另一处忘了边界），现收口到此，
  * 两端只保留一行 setSteps((s) => moveStepInList(s, i, dir))。
  */
+/** 追加一个步骤到列表末尾（返回新数组，不修改原数组）。 */
+export function addStepToList<T>(list: T[], step: T): T[] {
+  return [...list, step]
+}
+
+/** 按下标移除步骤（越界时原样返回）。 */
+export function removeStepFromList<T>(list: T[], index: number): T[] {
+  if (!Number.isInteger(index) || index < 0 || index >= list.length) return list
+  return list.filter((_, idx) => idx !== index)
+}
+
+/** 按下标合并步骤字段（越界时原样返回，不修改原数组）。 */
+export function updateStepInList<T>(list: T[], index: number, patch: Partial<T>): T[] {
+  if (!Number.isInteger(index) || index < 0 || index >= list.length) return list
+  return list.map((step, idx) => (idx === index ? { ...step, ...patch } : step))
+}
+
 export function moveStepInList<T>(list: T[], index: number, dir: -1 | 1): T[] {
   const target = index + dir
   if (target < 0 || target >= list.length) return list
