@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'

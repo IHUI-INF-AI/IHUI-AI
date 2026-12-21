@@ -15,17 +15,25 @@
 | --- | --- | --- |
 | 数据库 `ihui`（pg_dump 全量） | `C:\DevEnv\backups\pg\ihui_YYYYMMDD_HHMMSS.dump` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily\ihui_YYYYMMDD_HHMMSS.dump.enc` |
 | 配置小包（`.env` + `secrets` + 上传文件 + 隧道配置/git 凭据/Redis 快照） | `C:\DevEnv\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` |
+| PITR 基础备份（`pg_basebackup`，每 6 天一份，约 1.5GB） | `C:\DevEnv\backups\pg-base\ihui_base_YYYYMMDD_HHMMSS\`（`base.tar.gz` / `pg_wal.tar.gz` / `backup_manifest`，保留 14 天） | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-base\ihui_base_YYYYMMDD_HHMMSS\*.enc`（永久保留） |
+| PITR 增量 WAL（`pg_receivewal` 持续归档，每段 16MB） | `C:\DevEnv\pg_archives\000000010000000D00000034`（24 位十六进制段名，保留 7 天） | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-wal\<段名>.enc`（守护每 20 秒巡检同步，永久保留） |
 
 - 每份数据库备份都是**独立的完整全量**：任意挑一份就能把整个库恢复到备份那一刻，不需要拼链条。
+- **PITR（精确到某一刻）** = 基础备份打底 + WAL 段回放：每日全量只能回到每天 ~03:00；有了基础备份和 WAL 归档，就能恢复到任意时刻（例如误删数据前 1 分钟）。普通恢复仍优先用 3.1 的每日全量（最简单）；需要精确时点才用 3.3。
+- WAL 归档不依赖修改 `archive_mode`（改它要重启 PG）：守护进程用 `pg_receivewal` 走复制协议、复制槽 `ihui_wal_slot` 持续接收 WAL，由计划任务 `\IHUI-PG-BACKUP` 在开机/每轮备份时拉起；`max_slot_wal_keep_size=64GB` 是防磁盘被撑满的上限。守护每 20 秒巡检一次，把结果写入 `C:\DevEnv\logs\pg-wal-guard.state.json`（最近成功时间、复制槽是否活跃）；备份脚本每轮调 `--once` 检查，**如果守护进程在跑但状态超过 15 分钟没成功、带错误、或复制槽不活跃，同样算失败**（告警 + 退出码 1），不会因为进程活着就假装正常。
+- 本机已实跑 PITR 恢复演练（2026-12-21）：网盘 `prod-base` 的 `base.tar.gz.enc` 解密后与本地 sha256 一致，解出后 `pg_verifybackup` 判定 `backup successfully verified`；分别验证了「回放到 WAL 最新」和「按 `recovery_target_time='2026-12-21 20:12:00+08'` 停下并提升」两条路径，临时实例在 8819 端口可写、`ihui` 库 967 张 public 表可查；演练实例已停库清理。
 - 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`、审计签名密钥 `apps\api\.audit-keys`、平台证书 `apps\api\cert`、`apps\ai-service\data` 运行密钥、Let's Encrypt 证书 `deploy\win\public-edge\lego`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置与凭据、git 推送凭据 `.git-credentials/.gitconfig`、PG 集群配置 `postgres\*`、监控配置 `monitor\*`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径；`apps\web\updates` 等构建产物可重建，不在包内。
-- 本机保留 7 天（自动轮转）；网盘**只增不删**（2026-12-21 机主定规，网盘 10T）。
-- 每天大约新增：数据库 ≈ 650 MB、配置小包 ≈ 0.6 MB。
-- 任何一步失败都会发告警邮件并让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次）。
+- 本机保留：每日全量 7 天、配置小包 7 天、WAL 归档 7 天（只在本轮备份成功后清理）、基础备份 14 天；网盘**只增不删**（2026-12-21 机主定规，网盘 10T）。
+- 每天大约新增：数据库 ≈ 650 MB、配置小包 ≈ 0.6 MB、WAL 按写入量增长（每段 16 MB，写完切段后 20 秒内加密同步到网盘）、基础备份 ≈ 1.5 GB / 6 天。
+- 每日全量 / 配置小包 / PITR 基础备份 / WAL 归档都走同一把钥匙、同一种 `IHUIBAK1` 密文格式；
+  `prod-wal`、`prod-base` 同样只增不删（网盘 10T）。查当前 WAL 守护状态看 `C:\DevEnv\logs\pg-wal-guard.state.json`
+  与 `C:\DevEnv\logs\pg-wal-guard.log`、`C:\DevEnv\logs\pg-wal-receiver.log`；看调度日志看 `C:\DevEnv\logs\pg-backup-scheduler.log`。
+- 任何一步失败（库导出、本地清理、云同步、配置小包、WAL 同步、基础备份）都会发告警邮件并让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次）。
 
 ## 2. 加密与钥匙（最重要）
 
 - 算法：AES-256-CBC（PBKDF2-HMAC-SHA256 迭代 10 万次派生密钥，随机盐 + 随机 IV）。
-- 文件格式：`IHUIBAK1`(8B) + 盐(16B) + IV(16B) + 密文。`.dump.enc` 解密后就是标准 pg_dump 文件，`.zip.enc` 解密后就是标准 zip。
+- 文件格式：`IHUIBAK1`(8B) + 盐(16B) + IV(16B) + 密文。`.dump.enc` 解密后就是标准 pg_dump 文件，`.zip.enc` 解密后就是标准 zip，`prod-wal\*.enc` 解密后就是 PostgreSQL WAL 段，`prod-base\*.enc` 解密后就是基础备份文件。
 - 钥匙文件：本机 `C:\DevEnv\secrets\backup_encryption_key.txt`（64 位十六进制 = 32 字节）；网盘同步目录另存一份 `C:\Users\admin\Documents\BaiduSyncdisk\密钥\backup_encryption_key.txt`（2026-12-21 机主指示由 agent 放入，换机/电脑坏了直接从网盘取回这一份）。
   - 钥匙**不进配置小包**（`ihui_config_*.zip.enc` 里没有它）。
   - 钥匙与密文同在一个网盘 ⇒ 百度网盘账号本身要守好（开二次验证、不外借）；账号失守则备份可被解密。
@@ -36,7 +44,7 @@
 
 > 不确定就交回 agent：说「用某天那份恢复」即可。以下命令自己也能跑（PowerShell，逐段复制）。
 
-### 3.0 解密（两种文件通用）
+### 3.0 解密（所有密文通用）
 
 > 换了电脑、本机钥匙没了：先把网盘 `密钥\backup_encryption_key.txt` 拷到 `C:\DevEnv\secrets\backup_encryption_key.txt`，或把下面函数第一行路径改成网盘那份。
 
@@ -92,6 +100,69 @@ Expand-Archive 'C:\DevEnv\backups\restore\config.zip' 'C:\DevEnv\backups\restore
 #    Caddy 配置在仓库里（deploy\win\Caddyfile-quic），随代码恢复，不在小包内
 Get-Content 'C:\DevEnv\backups\restore\config\MANIFEST.txt'
 ```
+
+### 3.3 精确到某一刻（PITR）恢复
+
+> 适合「误删了数据，想回到误删前 1 分钟」。先执行 3.0 的 `Unprotect-IhuiFile` 定义。
+> 下面用临时端口 **8819** 和临时目录，不动正在运行的 8810 生产库；确认数据对后再由 agent 切回生产。
+
+```powershell
+$bin = 'C:\DevEnv\runtimes\pgsql\bin'
+$rest = 'C:\DevEnv\backups\restore\pitr'
+New-Item -ItemType Directory -Force $rest | Out-Null
+
+# ① 选一份基础备份并解密三件套（时间按实际的改；网盘 prod-base 下）
+$base = 'C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-base\ihui_base_20261221_200838'
+Unprotect-IhuiFile "$base\base.tar.gz.enc" "$rest\base.tar.gz"
+Unprotect-IhuiFile "$base\pg_wal.tar.gz.enc" "$rest\pg_wal.tar.gz"
+Unprotect-IhuiFile "$base\backup_manifest.enc" "$rest\backup_manifest"
+
+# ② 解出基础备份（约 20 秒）并校验完整性（应显示 backup successfully verified）
+New-Item -ItemType Directory -Force "$rest\data" | Out-Null
+tar.exe -xzf "$rest\base.tar.gz" -C "$rest\data"
+New-Item -ItemType Directory -Force "$rest\data\pg_wal" | Out-Null
+tar.exe -xzf "$rest\pg_wal.tar.gz" -C "$rest\data\pg_wal"
+Copy-Item "$rest\backup_manifest" "$rest\data\backup_manifest" -Force
+& "$bin\pg_verifybackup.exe" "$rest\data"
+
+# ③ 准备 WAL 目录：本机 7 天内直接拷；网盘 prod-wal 中更早的逐个解密补齐
+New-Item -ItemType Directory -Force "$rest\wal" | Out-Null
+Get-ChildItem 'C:\DevEnv\pg_archives' -File |
+  Where-Object { $_.Name -match '^[0-9A-F]{24}$' } |
+  ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$rest\wal\$($_.Name)" -Force }
+Get-ChildItem 'C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-wal' -Filter '*.enc' |
+  ForEach-Object {
+    $walDst = Join-Path "$rest\wal" ($_.Name -replace '\.enc$', '')
+    if (-not (Test-Path -LiteralPath $walDst)) { Unprotect-IhuiFile $_.FullName $walDst }
+  }
+
+# ④ 写恢复配置（恢复目标时间按需要改；想回到 WAL 最新就删掉 recovery_target_time 那行）
+Add-Content -LiteralPath "$rest\data\postgresql.auto.conf" -Value @'
+port = 8819
+listen_addresses = 'localhost'
+restore_command = 'copy /y "C:\\DevEnv\\backups\\restore\\pitr\\wal\\%f" "%p"'
+recovery_target_time = '2026-12-21 20:12:00+08'
+recovery_target_action = 'promote'
+'@
+New-Item -ItemType File -Force "$rest\data\recovery.signal" | Out-Null
+
+# ⑤ 启动临时实例（8819），等恢复真正结束（pg_is_in_recovery 从 true 变 false）再查数据
+& "$bin\pg_ctl.exe" -D "$rest\data" -l "$rest\pg.log" -w -t 120 start
+$env:PGPASSWORD = (Get-Content 'C:\DevEnv\secrets\pg_password.txt' -Raw).Trim()
+$inRec = 't'
+for ($i = 0; $i -lt 60; $i++) {
+  $inRec = (& "$bin\psql.exe" -w -h localhost -p 8819 -U ihui -d ihui -At -c "select pg_is_in_recovery();" 2>$null | Out-String).Trim()
+  if ($inRec -eq 'f') { break }
+  Start-Sleep -Seconds 2
+}
+"in_recovery=$inRec"
+& "$bin\psql.exe" -w -h localhost -p 8819 -U ihui -d ihui -At -c "select count(*) from information_schema.tables where table_schema='public';"
+# 用完停掉临时实例：& "$bin\pg_ctl.exe" -D "$rest\data" -m fast -w stop
+```
+
+- 日志里出现 `last completed transaction was at log time ...` / `archive recovery complete` / `database system is ready to accept connections` 即回放成功；`in_recovery=false` 后可查数据（若一直 `true`，看 `pg.log` 是不是缺某个 WAL 段）。
+- 两个常见报错：① 目标时间早于这份基础备份完成时刻 → `requested recovery stop point is before consistent recovery point`，把目标时间改到基础备份完成之后（例如 `ihui_base_20261221_200838` 这份要 ≥ 20:10:45）；② 目标时间晚于最后一段可用 WAL → 恢复日志会一直等缺失的 WAL 段（或报 `recovery ended before configured recovery target was reached`），把目标时间改到已归档段范围内，或等最新 WAL 段切出并同步后再试。
+- WAL 只把**写完切出的整段**（24 位十六进制）加密同步；正在写的活动段是 `.partial`，要等约 5 分钟/写满 16MB 切段后才可回放（这是 PostgreSQL 整段归档的固有粒度）。目标时间请避开最近这几分钟内还在 `.partial` 里的时刻。
 
 ## 4. 健康检查（巡检 P7 自动看）
 
