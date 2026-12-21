@@ -27,6 +27,7 @@
  *   node scripts/convert-declared-to-reuse.mjs --json
  *   node scripts/convert-declared-to-reuse.mjs --self-test
  */
+import { gitRaw } from './lib/face-reader.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -67,14 +68,7 @@ const WECHAT_ONLY = [
   'chooseMessageFile',
 ]
 
-const git = (args) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  })
+const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
 
 /** 端点字面量集合:去掉模板插值段,只比静态前缀(否则 `/a/${id}` 与 `/a/${b}` 会被当成两条) */
 function endpointSet(text) {

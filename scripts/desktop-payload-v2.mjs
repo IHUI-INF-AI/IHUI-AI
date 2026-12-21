@@ -37,7 +37,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { sha256FileHex as sha256File } from './lib/script-utils.mjs'
+import { quoteSingleLiteral, sha256FileHex as sha256File } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -52,9 +52,7 @@ function take(args, name, fallback = '') {
 }
 
 
-function psQuote(value) {
-  return `'${String(value).replace(/'/g, "''")}'`
-}
+const psQuote = quoteSingleLiteral
 
 function runCompressArchive(sourceDir, outFile) {
   const script = [

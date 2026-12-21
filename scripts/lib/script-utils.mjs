@@ -622,3 +622,23 @@ export function removeFileQuiet(file) {
     /* 文件已不存在 */
   }
 }
+
+/** 统一失败结果对象(仅 ok/why 两字段)。 */
+export function failResult(why) {
+  return { ok: false, why }
+}
+
+/** 生成「名称 + 布尔」二元用例记录器(返回 push 结果)。 */
+export function makeNamedCheckPusher(rows) {
+  return (name, cond) => rows.push([name, !!cond])
+}
+
+/** 打印「未判定」原因(守门脚本统一出口)。 */
+export function printUndetermined(why) {
+  console.error(`❌ 未判定:${why}`)
+}
+
+/** 取一行文本的前导空白长度(缩进层级)。 */
+export function leadingIndent(s) {
+  return (s || '').match(/^\s*/)[0].length
+}

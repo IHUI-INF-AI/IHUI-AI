@@ -35,6 +35,7 @@
  *   (psql/DSN/库/journal 取不到、账本 0 行、journal 空或形状坏)。
  * 密码纪律:DSN 只经 PGPASSWORD 传给子进程,绝不进 argv/日志;任何输出都不打印 DSN。
  */
+import { makeNamedCheckPusher } from './lib/script-utils.mjs'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -315,7 +316,7 @@ export const __test__ = {
 
 function selfTest() {
   const checks = []
-  const ok = (name, cond) => checks.push([name, !!cond])
+  const ok = makeNamedCheckPusher(checks)
   const journal = {
     entries: [
       { tag: 'a_applied', when: 100 },

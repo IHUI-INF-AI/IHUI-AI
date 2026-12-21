@@ -55,6 +55,7 @@ import ts from 'typescript'
 import {
   catBatch,
   describeProbe,
+  gitRaw,
   probeFaceSpec,
   readWorktreeFile,
   selectFace,
@@ -67,14 +68,7 @@ const STAR_DEPTH = 8
 
 const argv = process.argv.slice(2)
 const SELF_TEST = argv.includes('--self-test')
-const git = (args) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  })
+const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
 
 /** 面读取器:枚举走 ls-tree/ls-files,正文一律批量 catBatch(逐枚取会顶穿超时,门 251 实测)。 */
 function makeReader(face) {

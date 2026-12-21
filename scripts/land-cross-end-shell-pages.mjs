@@ -32,6 +32,7 @@
  *   node scripts/land-cross-end-shell-pages.mjs --cap=3 --apply
  *   node scripts/land-cross-end-shell-pages.mjs --self-test
  */
+import { gitRaw } from './lib/face-reader.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -63,15 +64,7 @@ const DEFAULT_CAP = 5
 // 一轮里"装配 → 提交"最多试几次。节拍旋钮,不是容量判据(容量判据 = 单分包 2 MiB)。
 const LAND_ATTEMPTS = 3
 
-const git = (args, input) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-    stdio: input === undefined ? ['ignore', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe'],
-    input,
-    windowsHide: true,
-  })
+const git = (args, input) => gitRaw(args, ROOT, { maxBuffer: 1 << 28, input })
 const headBlob = (rel) => {
   try {
     return git(['show', `HEAD:${rel}`])

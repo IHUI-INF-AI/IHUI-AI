@@ -197,7 +197,7 @@
  */
 
 import { escapeRegExp as escapeRegExp } from './lib/escape-regex.mjs'
-import { toLfText as norm } from './lib/script-utils.mjs'
+import { makeErrorFirstLine, toLfText as norm } from './lib/script-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -337,10 +337,7 @@ function remoteTarget() {
   }
 }
 
-const oneLine = (e) =>
-  String(e?.message ?? e)
-    .split(/\r?\n/)[0]
-    .slice(0, 200)
+const oneLine = makeErrorFirstLine(200)
 
 /**
  * 远端读取的传输面(唯一一处派生)。三个 git 调用各自带数字 `timeout`(本仓实测过无超时挂 80 分钟),

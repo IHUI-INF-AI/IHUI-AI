@@ -55,6 +55,7 @@
  * 退出码:0 = 无缺口 / 落地并自证幂等成功;1 = 有缺登记或漂移(check)、有 BREACH(两条路径抢同一行)、
  * 有 COEXIST(两条路径抢同一 provider)、落地后复算仍要写(apply);2 = 未判定。
  */
+import { printUndetermined } from './lib/script-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -90,7 +91,7 @@ const SECOND_WRITER_SOURCES = [
   },
 ]
 
-const miss = (why) => console.error(`❌ 未判定:${why}`)
+const miss = printUndetermined
 
 /**
  * 从被点名脚本源码抽 providerCode(纯判据)。抄字面量必然漂移(改一处忘另一处),故按源文本解析。

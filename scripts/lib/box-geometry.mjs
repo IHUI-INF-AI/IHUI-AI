@@ -80,7 +80,6 @@ export function ownAttributeArea(allLines, idx) {
     if (findTagClose([self], 0).end === null) return { text: '', confident: false }
     return { text: self, confident: true }
   }
-  const indentOf = (s) => (s || '').match(/^\s*/)[0].length
   const myIndent = indentOf(allLines[idx])
   let back = 2
   for (let up = 1; up <= 30 && idx - up >= 0; up++) {
@@ -110,7 +109,6 @@ export function boxDimsOwn(allLines, idx, consts) {
  * 需要"只算自己属性区"的判据(C6 胶囊)走 `ownAttributeArea`,那条路要求能确定闭合才下结论。
  */
 export function elementWindow(allLines, idx) {
-  const indentOf = (s) => (s || '').match(/^\s*/)[0].length
   const myIndent = indentOf(allLines[idx])
   let back = 2
   for (let up = 1; up <= 30 && idx - up >= 0; up++) {
@@ -404,6 +402,7 @@ export function ownShortSidePx(lines, idx, consts) {
  * 一遍单位换算必然漂开。本轮"除法半径读成被除数 / `width: 96rpx` 不折半"就是同一笔债的两半,
  * 而只修一半会产出自洽的假阳(半径 8 配上量不到的 16×16 盒 ⇒ 把圆钮判成"该取 sm")。
  */
+import { leadingIndent as indentOf } from './script-utils.mjs'
 import { lengthToPx, constantMapOf, constExprPx } from './length-units.mjs'
 
 /**

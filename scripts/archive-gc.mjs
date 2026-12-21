@@ -116,6 +116,7 @@
  *             或 apply 被「入库文件硬门」拦下 —— 一律零删除且不记绿)。
  */
 
+import { failResult } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -518,7 +519,7 @@ export function planGc({
  * @returns {{ok:boolean, why?:string}}
  */
 export function removeEntry({ root, name, path, now = Date.now() }) {
-  const fail = (why) => ({ ok: false, why })
+  const fail = failResult
   const p = path || join(root, name)
   if (isInsideStateDir(p)) return fail('C-s 目标落在 .ihui-agent/state 内,拒绝删除')
   if (!isInsideRoot(root, p)) return fail('P-b 越界:目标规范路径不在归档根之内,拒绝删除')

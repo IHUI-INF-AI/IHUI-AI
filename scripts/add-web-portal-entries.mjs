@@ -22,7 +22,7 @@
  *   node scripts/add-web-portal-entries.mjs --self-test
  * 清单每行:`{"path":"/rules","key":"agentRules","section":"more","labels":{"zh-CN":"运行规则","zh-TW":"運行規則","en":"Agent Rules","ja":"実行ルール","ko":"실행 규칙"}}`
  */
-import { execFileSync } from 'node:child_process'
+import { gitRaw } from './lib/face-reader.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -33,14 +33,7 @@ const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
 const TARGETS = ['mobile-rn', 'miniapp-taro']
 const packRel = (t, l) => `packages/i18n/messages/${t}/${l}.json`
 
-const git = (args) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 26 })
 
 /** 被审面取 blob(不读工作树);取不到 ⇒ null(调用方落未判定,不回落另一个面) */
 function faceBlob(face, rel) {

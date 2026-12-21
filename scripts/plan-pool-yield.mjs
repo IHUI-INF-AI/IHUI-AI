@@ -46,6 +46,7 @@
  *
  * §5c 溯源水印:本文件受 `scripts/watermark.mjs` 管理。
  */
+import { makeErrorFirstLine } from './lib/script-utils.mjs'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -101,10 +102,7 @@ export function yieldLedgerRelOf(family) {
  */
 export const ARCHIVED_TOMBSTONE_RE = /<!--\s*已归档\(\s*(\d{4}-\d{2}-\d{2})\s*\)/
 
-const oneLine = (e) =>
-  String(e?.message ?? e)
-    .split(/\r?\n/)[0]
-    .slice(0, 200)
+const oneLine = makeErrorFirstLine(200)
 
 const isoDay = (d) => new Date(d).toISOString().slice(0, 10)
 

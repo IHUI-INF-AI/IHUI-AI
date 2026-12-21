@@ -118,15 +118,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 export const landingKeys = makeLandingKeys(LEDGER_REL)
 
 const argv = process.argv.slice(2)
-const git = (args, input) =>
-  execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-    stdio: input === undefined ? ['ignore', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe'],
-    input,
-    windowsHide: true,
-  })
+const git = (args, input) => gitRaw(args, ROOT, { maxBuffer: 1 << 28, input })
 
 /** 建"归一色值 → 候选档"表:覆盖面块优先(它就是源),再补 RN 表里已有的同名同值档。 */
 function buildIndex(rnText, cssText) {

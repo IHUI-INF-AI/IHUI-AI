@@ -35,6 +35,7 @@
 // 残余漏判方向:① 的 event 名若以常量/模板拼接而非引号字面量出现则读不到;② 只看声明所在文件,
 // 跨文件包装派发时读不到;③ 只比词元,同义词('新建'vs'create')判不出。三者都只放过真缺陷。
 
+import { makeNamedCheckPusher } from './lib/script-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { resolve, relative, join, dirname } from 'node:path'
@@ -816,7 +817,7 @@ function d(raw, kind = 'field') {
 function runSelfTest() {
   const handlers = fixtureHandlers()
   const cases = []
-  const check = (name, cond) => cases.push([name, Boolean(cond)])
+  const check = makeNamedCheckPusher(cases)
   check('夹具解析出 5 个按键处理器', handlers.length === 5)
 
   const ok = reconcile([d('Ctrl+Shift+U')], handlers, '{}')

@@ -43,6 +43,7 @@
  *   1 = 存在基线外问题
  *   2 = 未判定(语言包读不到 / 代码目录读不到 / 参数不识别)
  */
+import { makeNamedCheckPusher } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -88,7 +89,7 @@ const isUpdate = argv.includes('--update-baseline')
 
 if (argv.includes('--self-test')) {
   const cases = []
-  const ok = (name, cond) => cases.push([name, Boolean(cond)])
+  const ok = makeNamedCheckPusher(cases)
 
   ok('占位符提取-简单', JSON.stringify(placeholdersOf('{a} 与 {b}')) === '["a","b"]')
   ok(

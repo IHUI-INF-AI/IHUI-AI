@@ -53,6 +53,7 @@
  *   node scripts/check-relay-model-dual-writers.mjs --self-test
  *   可选 --registry <path> / --workbuddy <path> / --env-file <path> / --dsn <url> / --worktree
  */
+import { printUndetermined } from './lib/script-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -100,7 +101,7 @@ export function readRepoInput({ face, rel, explicit }) {
   }
 }
 
-const miss = (why) => console.error(`❌ 未判定:${why}`)
+const miss = printUndetermined
 
 /**
  * 登记表 → provider 集合(纯判据)。只取 providerCode 这一格:登记器的完整契约校验属于

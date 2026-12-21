@@ -26,6 +26,7 @@
  * 无 BOM、LF(禁 CRLF);leg/path 允许非 ASCII 原值,由 JSON.stringify 保证不破行形态。
  */
 
+import { makeNamedCheckPusher } from './script-utils.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -573,7 +574,7 @@ async function main() {
 /** 纯判据自检(零 git、零写盘);真正的行为锁在 scripts/tests/cross-end-landing-ledger.test.mjs。 */
 function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push([name, !!cond])
+  const ok = makeNamedCheckPusher(cases)
   ok('LEDGER_FIELDS 恰为 5 键', LEDGER_FIELDS.join(',') === 'at,leg,path,blobOid,landedSha')
   ok(
     'LEDGER_PATH 由 import.meta.url 推导(绝对路径 + 末三段齐)',

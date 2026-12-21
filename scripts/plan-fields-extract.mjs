@@ -79,6 +79,7 @@
  * 默认 dry-run 只报数,`--apply` 才写盘;写盘走临时件 + rename,回读再断言
  * 「退场行数 + 剩余行数 == 退场前总行数」,不成立 ⇒ `state=refused` 并 exit 2。
  */
+import { makeNamedCheckPusher } from './lib/script-utils.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1432,7 +1433,7 @@ function printVerdict(p, { listLimit = 0 }) {
 
 function selfTest() {
   const checks = []
-  const ok = (name, cond) => checks.push([name, !!cond])
+  const ok = makeNamedCheckPusher(checks)
   const owned = '- [ ] G-1 甲 —— 归属:门 130 持有人,细节'
   const r = extractFromLine(owned)
   ok('S1 归属行抽出 owner', r && r.owner === '门 130 持有人')

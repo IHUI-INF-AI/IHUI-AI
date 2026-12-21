@@ -53,7 +53,7 @@ import {
   writeConclusion,
 } from './lib/gate-conclusion-cache.mjs'
 import { COLORS as C } from './lib/logger.mjs'
-import { makeRootTextReader } from './lib/script-utils.mjs'
+import { leadingIndent as indentOf, makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -143,7 +143,6 @@ function isExempt(line, file, allLines, idx) {
   // 一个标记救整棵子树。起始行的认法 = 往上第一行缩进严格小于被点行、且开着 JSX 标签;
   // 找不到就退回 5 行的旧窗口(不放大成无限回溯)。
   if (file && allLines) {
-    const indentOf = (s) => (s || '').match(/^\s*/)[0].length
     const myIndent = indentOf(allLines[idx])
     let bound = 5
     for (let back = 1; idx - back >= 0 && back <= 30; back++) {

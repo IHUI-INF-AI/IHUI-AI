@@ -63,6 +63,7 @@
  * (仍只报数),这样别的腿不会被存量 dup 打断;strict 档是给清偿/写盘器的判据,不是新的恒红门。
  * `orphan`(侧车记录在台账里找不到对应行)与 `midform`(语义同、形态未收敛)都只报数、不进 verdict。
  */
+import { makeNamedCheckPusher } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -556,7 +557,7 @@ function run({ root = ROOT, face = 'head', strict = false } = {}) {
  */
 function selfTest() {
   const checks = []
-  const ok = (name, cond) => checks.push([name, !!cond])
+  const ok = makeNamedCheckPusher(checks)
   const mk = (raw, line = 1) => ({ line, state: 'open', raw, key: compositeKeyOf(raw) })
   const fresh = '- [ ] G-1 甲 细节'
   const leased = '- [ ] （进行中@2026-10-22/holder-x） G-2 乙 细节'

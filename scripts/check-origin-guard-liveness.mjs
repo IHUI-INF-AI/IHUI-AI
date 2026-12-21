@@ -34,7 +34,7 @@ import { existsSync, openSync, readSync, closeSync, statSync, readdirSync, write
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { makeHoursAgoIso } from './lib/script-utils.mjs'
+import { makeHoursAgoIso, makeNamedCheckPusher } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -298,7 +298,7 @@ function main() {
 /** 构造面正反例:判据是纯函数,不碰真实日志、不派生子进程。 */
 function runSelfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push([name, !!cond])
+  const ok = makeNamedCheckPusher(cases)
   const started = (g) => `{"time":"2026-10-30T01:00:00.000Z","level":"info","msg":"router started","edgeGuard":"${g}"}`
   const probe = (t, ip, mode = 'enforce') =>
     `{"time":"${t}","level":"warn","msg":"edge guard","mode":"${mode}","reason":"missing","ip":"${ip}"}`

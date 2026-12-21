@@ -120,6 +120,7 @@
  * `-c safe.directory=*` + timeout + windowsHide),不做任何 git 写操作。
  */
 
+import { failResult } from './lib/script-utils.mjs'
 import {
   appendFileSync,
   copyFileSync,
@@ -435,7 +436,7 @@ export function planRetirement({
  * 返回 {ok, why};失败绝不静默(§5e 同一条禁令)。
  */
 export function removeEntry({ root, path, name, now = Date.now(), baseNames }) {
-  const fail = (why) => ({ ok: false, why })
+  const fail = failResult
   if (!isInsideRoot(root, path)) return fail('P-b 越界:目标规范路径不在归档根之内,拒绝删除')
   let st
   try {
