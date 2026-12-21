@@ -19,6 +19,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { AgentScreen as SharedAgentScreen } from '@ihui/rn-app/features/agent-screen/AgentScreen'
 import type { AgentScreenItem } from '@ihui/rn-app/features/agent-screen/AgentScreen'
 import { resolveAvatarUrl } from '@/utils/web-asset-url'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 /** GET /agents 单行 → 共享屏条目(只映射后端真回的字段;uses=0 不下发,保持"未使用不显示") */
 function toItem(raw: Record<string, unknown>): AgentScreenItem {
@@ -79,7 +80,7 @@ export default function AiGroup() {
         onBack={() => Taro.navigateBack()}
         onRetry={() => void loadData()}
         colorScheme={resolvedTheme}
-        onNavigate={(target) => void Taro.navigateTo({ url: target })}
+        onNavigate={navigateToPage}
       />
     </ThemeRoot>
   )

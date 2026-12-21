@@ -28,6 +28,7 @@ import { chatStream, getChatHistory, type ChatMessage } from '@/api'
 import { logger } from '@/utils/logger'
 import { onToast } from '@/host/on-toast'
 import type { ChatScreenMessage, MessageInputFile } from '@ihui/types'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 /** Taro.chooseImage 返回类型(避免 any) */
 interface ChooseImageRes {
@@ -373,7 +374,7 @@ export default function AiChatDetail() {
         }}
         renderListHeader={listHeader}
         colorScheme={resolvedTheme}
-        onNavigate={(target) => void Taro.navigateTo({ url: target })}
+        onNavigate={navigateToPage}
         onToast={onToast}
       />
     </ThemeRoot>

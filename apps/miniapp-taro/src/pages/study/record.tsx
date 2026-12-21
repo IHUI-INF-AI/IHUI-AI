@@ -24,6 +24,7 @@ import { useAppTheme } from '@/lib/theme'
 import type { StudyStats } from './record-stats'
 import { RecordCard, statusOf, type RecordStatus, type StudyRecordRow } from './record-card'
 import { onToast } from '@/host/on-toast'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 type FilterTab = 'all' | RecordStatus
 
@@ -176,7 +177,7 @@ export default function StudyRecord() {
         }}
         onBack={() => Taro.navigateBack()}
         colorScheme={resolved}
-        onNavigate={(url) => Taro.navigateTo({ url })}
+        onNavigate={navigateToPage}
         onToast={onToast}
         onEndReached={() => {
           void load()

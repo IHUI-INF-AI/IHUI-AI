@@ -1159,32 +1159,43 @@ if ($Mode -eq 'switch') {
     }
   }
   if ($listLine) {
-    $hitX = $left + [int][Math]::Round([Math]::Min($listLine.x + $listLine.w / 2, $width * 0.3))
-    $hitY = $top + [int][Math]::Round($listLine.y + $listLine.h / 2)
-    [void][WeChatOcrWin]::Click($hitX, $hitY)
-    Start-Sleep -Milliseconds 1500
-    [WeChatOcrWin]::Untop($h)
     $rectPath = $ImagePath
     if (-not $rectPath) { $rectPath = Join-Path $env:TEMP 'wechat-ocr-switch.png' }
     $dir = Split-Path -Parent $rectPath
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    [void][WeChatOcrWin]::Capture($h, $rectPath)
-    $lines = Read-OcrLines $rectPath
-    # 列表点击必须确认聊天标题真的切到目标，不能凭点击成功就当作打开。
-    $opened = [bool]($lines | Where-Object {
-      $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
-      $_.y -lt ($height * 0.12) -and $_.x -gt ($width * 0.08) -and
-        ($norm -eq $matchKey -or ($norm.StartsWith($matchKey) -and $norm.Length -le ($matchKey.Length + 6)) -or ($asciiKey -and $norm.Contains($asciiKey)))
-    })
-    if (-not $opened) {
-      Write-Payload ([ordered]@{ ok = $false; reason = '已点击会话列表但未打开目标会话'; image = $rectPath; listImage = $listPath; hitX = $hitX; hitY = $hitY; lines = $lines; listLines = $listLines })
-      exit 4
+    $lines = @()
+    $hitX = 0
+    $hitY = 0
+    $clicked = $false
+    # 第一次点击可能被其他窗口抢走焦点或列表仍在动画中；重新置前再点一次，打不通才判失败。
+    for ($attempt = 0; $attempt -lt 2; $attempt++) {
+      [void][WeChatOcrWin]::Focus($h, $true)
+      Start-Sleep -Milliseconds 250
+      $hitX = $left + [int][Math]::Round([Math]::Min($listLine.x + $listLine.w / 2, $width * 0.3))
+      $centerY = [Math]::Round($listLine.y + $listLine.h / 2)
+      $hitY = $top + [int][Math]::Min([Math]::Max($centerY, 16), $height - 18)
+      $clicked = [WeChatOcrWin]::Click($hitX, $hitY)
+      Start-Sleep -Milliseconds 1500
+      [void][WeChatOcrWin]::Capture($h, $rectPath)
+      $lines = Read-OcrLines $rectPath
+      # 列表点击必须确认聊天标题真的切到目标，不能凭点击成功就当作打开。
+      $opened = [bool]($lines | Where-Object {
+        $norm = ($_.text -replace '[^\p{L}\p{N}]', '').ToLower() -replace '0', 'o' -replace '1', 'l'
+        $_.y -lt ($height * 0.12) -and $_.x -gt ($width * 0.08) -and
+          ($norm -eq $matchKey -or ($norm.StartsWith($matchKey) -and $norm.Length -le ($matchKey.Length + 6)) -or ($asciiKey -and $norm.Contains($asciiKey)))
+      })
+      if ($opened) {
+        [WeChatOcrWin]::Untop($h)
+        Write-Payload ([ordered]@{
+          ok = $true; opened = $true; method = 'list'; image = $rectPath; listImage = $listPath
+          typed = $Title; hitX = $hitX; hitY = $hitY; attempts = ($attempt + 1); lines = $lines
+        })
+        exit 0
+      }
     }
-    Write-Payload ([ordered]@{
-      ok = $true; opened = $true; method = 'list'; image = $rectPath; listImage = $listPath
-      typed = $Title; hitX = $hitX; hitY = $hitY; lines = $lines
-    })
-    exit 0
+    [WeChatOcrWin]::Untop($h)
+    Write-Payload ([ordered]@{ ok = $false; reason = '已点击会话列表但未打开目标会话'; image = $rectPath; listImage = $listPath; hitX = $hitX; hitY = $hitY; clicked = $clicked; listLines = $listLines; lines = $lines })
+    exit 4
   }
 
   $searchX = $left + 277

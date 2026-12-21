@@ -13,11 +13,10 @@
  * 这些在小程序里没有对应物;搬 RN 壳到小程序时由 webpack 按路径替换接住
  * (见 apps/miniapp-taro/config/index.ts 的 rnShellReplacements)。
  */
-import Taro from '@tarojs/taro'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { THEME_EVENT, getThemePreference, resolveTheme, setThemePreference } from '@/lib/theme'
+import { getThemePreference, setThemePreference, useResolvedTheme } from '@/lib/theme'
 
 type ThemeMode = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
@@ -41,21 +40,7 @@ export function useTheme(): {
   setThemeMode: (next: ThemeMode) => void
 } {
   const [themeMode, setMode] = useState<ThemeMode>(() => toThemeMode(getThemePreference()))
-  const [resolvedTheme, setResolved] = useState<ResolvedTheme>(() =>
-    resolveTheme(getThemePreference()),
-  )
-
-  useEffect(() => {
-    const handler = (next: unknown) => {
-      if (next === 'dark' || next === 'light') setResolved(next)
-    }
-    Taro.eventCenter.on(THEME_EVENT, handler)
-    // 清理函数必须返回 void:Taro.eventCenter.off 自己返回 Events 对象,
-    // 直接 `return () => off(...)` 会把那个返回值当成 cleanup 的产物(React 判 EffectCallback 不合法)
-    return () => {
-      Taro.eventCenter.off(THEME_EVENT, handler)
-    }
-  }, [])
+  const resolvedTheme = useResolvedTheme()
 
   const setThemeMode = useCallback((next: ThemeMode) => {
     setMode(next)

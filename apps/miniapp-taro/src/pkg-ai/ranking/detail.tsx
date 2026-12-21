@@ -18,6 +18,7 @@ import { useAppTheme } from '@/lib/theme'
 import { COLORS } from '@/constants/style'
 import './detail.css'
 import { onToast } from '@/host/on-toast'
+import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
 
 /** 排行榜详情数据(字段从列表项中筛选,后端无单条详情接口时走列表 find) */
 interface RankingDetail {
@@ -82,14 +83,7 @@ export default function RankingDetailPage() {
   // 抽屉列表边缘淡出(2026-11-10 多端一致规格,与 Web ScrollEdgeFades 同族):
   // 该 ScrollView 本端直接掌控 ⇒ onScroll 节流(≥150ms)并入 depKey,手指滑动即时重测显隐。
   const { resolved } = useAppTheme()
-  const [drawerScrollTick, setDrawerScrollTick] = useState(0)
-  const drawerScrollTsRef = useRef(0)
-  const bumpDrawerScroll = () => {
-    const now = Date.now()
-    if (now - drawerScrollTsRef.current < 150) return
-    drawerScrollTsRef.current = now
-    setDrawerScrollTick((v) => v + 1)
-  }
+  const { scrollTick: drawerScrollTick, bumpScroll: bumpDrawerScroll } = useDrawerScrollBump()
 
   const load = useCallback(async () => {
     const id = router.params.id
