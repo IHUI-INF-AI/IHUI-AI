@@ -349,17 +349,21 @@ import {
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
+  DB_CONFIRMED_RE,
+  WRITE_RECEIVERS,
   closeBrace,
   closeParen,
   enclosingBody,
   findFunctionBodies,
   findWriteChains,
   lineAt,
+  maskText,
   regexMayStartHere,
+  resolveConfirmed,
   scanRegexLiteral,
   statementEnd,
 } from './lib/batch-write-lexer.mjs'
-export { findFunctionBodies }
+export { findFunctionBodies, maskText }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -372,7 +376,6 @@ export const EXEMPT_TOKEN = 'batch-count-exempt'
 /** B1 的行内豁免族(守门 108 FAMILY_LIFETIME_DAYS 取 30 天:待偿的迁移债,不是结构性定性)。 */
 export const DELETE_ACK_EXEMPT_TOKEN = 'delete-ack-exempt'
 export const UNIQUE_OUTLET = 'utils/batch-outcome'
-const WRITE_RECEIVERS = new Set(['db', 'tx', 'trx'])
 const COUNT_KEYS = 'deleted|affected|restored|removed|count'
 const FILE_RE = /\.(ts|mts|cts)$/
 const SKIP_RE = /(^|\/)(?:tests?|__tests__|e2e)\//
@@ -382,151 +385,6 @@ const SPEC_RE = /(?:from|require\()\s*['"][^'"]*utils\/batch-outcome(?:\.js)?['"
 const RETURNING_IN_BODY_RE = /\.\s*returning\s*\(/
 const BATCH_OUTCOME_IN_BODY_RE = /\bbatchWriteOutcome\s*\(/
 
-/* ------------------------------- 词法遮噪 ------------------------------- */
-
-/**
- * 剥注释(两档都剥);`blankStrings` 档另把字符串/模板字面量的内容与引号抹成空格。
- * 逐字符保位(换行原样),所以"遮蔽后的下标"仍能映射回原始行号 —— 行内豁免要吃原始行,靠这一点。
- * 为什么这一档要抹字符串:被抹掉的 token(inArray(、deleted: x.length)没有一个会合法地出现在
- * 字符串里;反过来保留字符串,一句 OpenAPI 描述就会替门产出一个"从字符串里 harvest 出来的假用量"
- * (守门 93 R6 正是栽在这一格)。唯一反例是 E2 的模块说明符 —— 它必须在字符串里才读得到。
- * 正则字面量按"值位置才是正则"的启发式跳过:不认它,里面的引号会把整份文件读盲
- * (实测真仓 13 个文件因此失明,判据看不见存量却一路报绿)。
- * @returns {{text:string, leaks:string[]}} leaks 非空 ⇒ 状态机没走干净(见 U2)
- */
-export function maskText(src, { blankStrings = true } = {}) {
-  const n = src.length
-  const kill = new Uint8Array(n)
-  const K = (i) => {
-    if (blankStrings) kill[i] = 1
-  }
-  const stack = [{ kind: 'root', depth: 0 }]
-  const leaks = []
-  let lastSig = '' // 上一个有意义的代码字符:判 `/` 是除法还是正则开头
-  let word = ''
-  let i = 0
-  while (i < n) {
-    const top = stack[stack.length - 1]
-    const c = src[i]
-    const d = src[i + 1]
-    if (top.kind === 'tpl') {
-      if (c === '\\') {
-        K(i)
-        K(i + 1)
-        i += 2
-        continue
-      }
-      if (c === '`') {
-        stack.pop()
-        K(i)
-        lastSig = '`'
-        i++
-        continue
-      }
-      if (c === '$' && d === '{') {
-        stack.push({ kind: 'interp', depth: 1 })
-        K(i)
-        K(i + 1)
-        i += 2
-        continue
-      }
-      K(i)
-      i++
-      continue
-    }
-    if (c === '/' && d === '/') {
-      let j = i
-      while (j < n && src[j] !== '\n') kill[j++] = 1
-      i = j
-      continue
-    }
-    if (c === '/' && d === '*') {
-      let j = i
-      while (j < n && !(src[j] === '*' && src[j + 1] === '/')) kill[j++] = 1
-      if (j < n) {
-        kill[j] = 1
-        kill[j + 1] = 1
-        i = j + 2
-      } else {
-        leaks.push('块注释未闭合')
-        i = n
-      }
-      continue
-    }
-    // 正则字面量按"值位置才是正则"的启发式跳过:不认它,里面的引号会把整份文件读盲
-    // (实测真仓 13 个文件因此失明,判据看不见存量却一路报绿)。
-    if (c === '/' && regexMayStartHere(lastSig, word)) {
-      const end = scanRegexLiteral(src, i)
-      if (end > 0) {
-        for (let j = i; j < end; j++) K(j)
-        lastSig = '/'
-        i = end
-        continue
-      }
-    }
-    if (c === "'" || c === '"') {
-      let j = i + 1
-      let closed = false
-      while (j < n) {
-        if (src[j] === '\\') {
-          K(j)
-          K(j + 1)
-          j += 2
-          continue
-        }
-        if (src[j] === '\n') break
-        if (src[j] === c) {
-          closed = true
-          break
-        }
-        K(j)
-        j++
-      }
-      if (closed) {
-        K(i)
-        K(j)
-        lastSig = c
-        i = j + 1
-      } else {
-        leaks.push(`第 ${lineAt(src, i)} 行的 ${c} 未闭合(疑正则字面量)`)
-        i = j
-      }
-      continue
-    }
-    if (c === '`') {
-      stack.push({ kind: 'tpl', depth: 0 })
-      K(i)
-      i++
-      continue
-    }
-    if (top.kind === 'interp') {
-      if (c === '{') top.depth++
-      else if (c === '}') {
-        top.depth--
-        if (top.depth === 0) {
-          stack.pop()
-          K(i)
-          i++
-          continue
-        }
-      }
-    }
-    if (!/\s/.test(c)) {
-      lastSig = c
-      word = /[\w$]/.test(c) ? (word + c).slice(-12) : ''
-    }
-    i++
-  }
-  if (stack.length > 1) leaks.push(`模板/插值嵌套未收平(残留 ${stack.length - 1} 层)`)
-  let out = ''
-  for (let k = 0; k < n; k++) {
-    const ch = src[k]
-    out += kill[k] && ch !== '\n' && ch !== '\r' ? ' ' : ch
-  }
-  return { text: out, leaks }
-}
-
-/** 扫一个正则字面量(含字符类里的 `/` 与尾随 flag)。本行没有收尾的 `/` ⇒ 返回 -1,按普通字符走。 */
 /* ------------------------------- 结构扫描 ------------------------------- */
 
 /**
@@ -537,98 +395,6 @@ export function maskText(src, { blankStrings = true } = {}) {
  */
 
 
-
-const DB_CONFIRMED_RE =
-  /\.(?:returning|select|execute|insert|update|delete)\s*\(|\bawait\s+[\w$.]*\bdb\b|dbRead|dbWrite/
-const CONTINUE_CHARS = new Set([
-  '.',
-  ',',
-  '+',
-  '-',
-  '*',
-  '/',
-  '%',
-  '&',
-  '|',
-  '^',
-  '?',
-  ':',
-  ')',
-  '}',
-  ']',
-  '=',
-  '<',
-  '>',
-  '`',
-])
-const NOT_IDENT = new Set([
-  'const',
-  'let',
-  'var',
-  'await',
-  'async',
-  'return',
-  'if',
-  'else',
-  'for',
-  'of',
-  'in',
-  'new',
-  'map',
-  'filter',
-  'from',
-  'where',
-  'and',
-  'or',
-  'eq',
-  'inArray',
-  'set',
-  'then',
-  'length',
-  'ids',
-  'String',
-  'Number',
-  'Boolean',
-  'Array',
-  'Object',
-  'JSON',
-  'Math',
-  'Date',
-  'size',
-  'join',
-  'split',
-  'includes',
-  'some',
-  'every',
-  'push',
-])
-
-/** 语句结尾:深度 0 处的 `;`,或深度 0 处换行且下一行不是续行。 */
-function initializersOf(code, span, name) {
-  const re = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=`, 'g')
-  const out = []
-  let m
-  while ((m = re.exec(code)) !== null) {
-    if (m.index < span.start || m.index >= span.end) continue
-    const eq = m.index + m[0].length - 1
-    out.push(code.slice(eq + 1, statementEnd(code, eq + 1, span.end)))
-  }
-  return out
-}
-
-/** E1b:计数根标识符是否可追到库确认的集合(≤2 跳)。查不到声明 ⇒ 不放过(参数/请求侧解构都是这种)。 */
-function resolveConfirmed(code, span, name, depth) {
-  if (depth > 2) return false
-  for (const rhs of initializersOf(code, span, name)) {
-    if (rhs.length > 4000) continue
-    if (DB_CONFIRMED_RE.test(rhs)) return true
-    if (depth >= 2) continue
-    for (const mm of rhs.matchAll(/[A-Za-z_$][\w$]*/g)) {
-      if (!NOT_IDENT.has(mm[0]) && resolveConfirmed(code, span, mm[0], depth + 1)) return true
-    }
-  }
-  return false
-}
 
 /** `.send(<X>success({ … }))` 的对象字面量 —— 违规判据与两份惯例计数**共用这一遍取材**。
  *  为什么必须共用:两处各扫一遍 send 形态,一处改了另一处不会跟着改,惯例数就会和违规数说不同的话
@@ -2609,7 +2375,7 @@ export function analyze(root, face, opts = {}) {
           'head',
           need,
           readCandidates(root, 'head', need),
-          listFacePaths(root, 'head'),
+          new Set(listFacePaths(root, 'head')),
         )
       : []
     const headByFile = new Map(headPer.map((r) => [r.file, r]))
