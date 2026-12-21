@@ -90,6 +90,10 @@ export interface UsageRow {
   req?: string
   served?: string
   err?: string
+  usage_unknown?: true
+  asked_effort?: string
+  upstream_status?: number
+  request_type?: 'stream' | 'sync'
   seq: number
   conversationId: string
   original_ids: Record<string, string>
@@ -153,6 +157,64 @@ export function usageRowId(logId: string): string {
   return `u_${logId.replace(/[^a-zA-Z0-9]/g, '')}`
 }
 
+/** 从元数据取数值（兼容数字与数字字符串），缺省/非法返回 null。 */
+function metaNumber(meta: JsonRecord, keys: string[]): number | null {
+  for (const key of keys) {
+    const v = meta[key]
+    if (typeof v === 'number' && Number.isFinite(v)) return v
+    if (typeof v === 'string' && v.trim()) {
+      const n = Number(v.trim())
+      if (Number.isFinite(n)) return n
+    }
+  }
+  return null
+}
+
+/** 请求体当时要的推理强度（在路由组/模型档位改写之前），按其 API 原词保留。 */
+function metaAskedEffort(meta: JsonRecord): string {
+  const direct = metaText(meta, [
+    'asked_effort',
+    'askedEffort',
+    'requested_reasoning_effort',
+    'requestedReasoningEffort',
+    'reasoning_effort',
+  ])
+  if (direct) return direct
+  for (const nestedKey of ['reasoning', 'output_config', 'outputConfig']) {
+    const nested = asRecord(meta[nestedKey])
+    const effort = metaText(nested, ['effort', 'level'])
+    if (effort) return effort
+  }
+  const budget = metaNumber(meta, ['thinking_budget', 'thinkingBudget'])
+  if (budget !== null && budget > 0) {
+    if (budget <= 2048) return 'low'
+    if (budget <= 8192) return 'medium'
+    return 'high'
+  }
+  return ''
+}
+
+/** 客户端是否要求流式回复：stream / sync，无法判定时留空。 */
+function metaRequestType(
+  meta: JsonRecord,
+  callType: string | null | undefined,
+): 'stream' | 'sync' | undefined {
+  const direct = metaText(meta, ['request_type', 'requestType', 'stream_mode']).toLowerCase()
+  if (direct === 'stream') return 'stream'
+  if (direct === 'sync') return 'sync'
+  if (meta.stream === true || meta.streaming === true || meta.streamed === true) return 'stream'
+  if (meta.stream === false || meta.streaming === false || meta.streamed === false) return 'sync'
+  if (typeof meta.stream === 'string') {
+    const s = meta.stream.trim().toLowerCase()
+    if (s === 'true' || s === 'stream') return 'stream'
+    if (s === 'false' || s === 'sync') return 'sync'
+  }
+  const ct = (callType ?? '').trim().toLowerCase()
+  if (ct === 'stream') return 'stream'
+  if (ct === 'sync' || ct === 'non-stream' || ct === 'nonstream') return 'sync'
+  return undefined
+}
+
 export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const meta = asRecord(log.metadata)
   const time = log.createdAt instanceof Date ? log.createdAt.toISOString() : String(log.createdAt)
@@ -167,6 +229,26 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const conversationId = (log.conversationId ?? metaText(meta, ['session_id', 'sessionId'])).trim()
   const originalIds: Record<string, string> = { request_id: log.id }
   if (conversationId) originalIds.session_id = conversationId
+  const usageUnknown =
+    meta.usage_unknown === true ||
+    meta.usageUnknown === true ||
+    meta.no_usage === true ||
+    meta.noUsage === true
+  const askedEffort = metaAskedEffort(meta)
+  const upstreamStatusRaw = metaNumber(meta, [
+    'upstream_status',
+    'upstreamStatus',
+    'upstream_http_status',
+    'upstreamHttpStatus',
+  ])
+  const upstreamStatus =
+    upstreamStatusRaw !== null &&
+    Number.isInteger(upstreamStatusRaw) &&
+    upstreamStatusRaw >= 100 &&
+    upstreamStatusRaw <= 599
+      ? upstreamStatusRaw
+      : undefined
+  const requestType = metaRequestType(meta, log.callType)
   return {
     id: usageRowId(log.id),
     time,
@@ -190,6 +272,10 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     ttft_ms: typeof log.ttftMs === 'number' ? log.ttftMs : null,
     status: httpStatus ?? log.status ?? null,
     origin: 'gateway',
+    ...(usageUnknown ? { usage_unknown: true as const } : {}),
+    ...(askedEffort ? { asked_effort: askedEffort } : {}),
+    ...(upstreamStatus !== undefined ? { upstream_status: upstreamStatus } : {}),
+    ...(requestType ? { request_type: requestType } : {}),
     seq: 1,
     conversationId,
     original_ids: originalIds,

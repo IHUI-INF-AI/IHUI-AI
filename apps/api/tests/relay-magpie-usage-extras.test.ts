@@ -374,5 +374,42 @@ describe('Magpie 直连与上报用量补充账本（第 198/199/200 批）', ()
     expect((summary.total as { requests: number }).requests).toBe(3)
     expect((summary.total as { tokens: number }).tokens).toBe(65)
   })
+
+  it('扩展账本行保留 usage_unknown/asked_effort/upstream_status/request_type', () => {
+    const row = storedExtraRecordToUsageRow(
+      {
+        t: '2026-12-22T02:00:00.000Z',
+        agent: 'codex',
+        provider: 'openai',
+        model: 'gpt-5',
+        rid: 'extra-field-1',
+        usage_unknown: true,
+        asked_effort: 'high',
+        upstream_status: 502,
+        request_type: 'stream',
+      },
+      'session',
+    )
+    expect(row).toMatchObject({
+      usage_unknown: true,
+      asked_effort: 'high',
+      upstream_status: 502,
+      request_type: 'stream',
+    })
+    const bad = storedExtraRecordToUsageRow(
+      {
+        t: '2026-12-22T02:00:00.000Z',
+        agent: 'codex',
+        provider: 'openai',
+        model: 'gpt-5',
+        rid: 'extra-field-2',
+        upstream_status: 42,
+        request_type: 'bogus',
+      },
+      'session',
+    )
+    expect('upstream_status' in bad!).toBe(false)
+    expect('request_type' in bad!).toBe(false)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -63,6 +63,59 @@ describe('Magpie 用量账本纯函数', () => {
     )
   })
 
+  it('网关调用行输出 usage_unknown/asked_effort/upstream_status/request_type，缺省不输出', () => {
+    const row = mapCallLogToUsageRow(
+      log('extra-fields', '2026-12-22T01:30:00.000Z', {
+        metadata: {
+          agent: 'codex',
+          usage_unknown: true,
+          asked_effort: 'high',
+          upstream_status: '503',
+          stream: true,
+        },
+      }),
+    )
+    expect(row).toMatchObject({
+      usage_unknown: true,
+      asked_effort: 'high',
+      upstream_status: 503,
+      request_type: 'stream',
+    })
+    const nested = mapCallLogToUsageRow(
+      log('nested-fields', '2026-12-22T01:31:00.000Z', {
+        metadata: {
+          agent: 'claude-code',
+          output_config: { effort: 'low' },
+          upstreamStatus: 200,
+          stream: false,
+        },
+      }),
+    )
+    expect(nested).toMatchObject({
+      asked_effort: 'low',
+      upstream_status: 200,
+      request_type: 'sync',
+    })
+    expect('usage_unknown' in nested).toBe(false)
+    const budget = mapCallLogToUsageRow(
+      log('budget-fields', '2026-12-22T01:32:00.000Z', {
+        metadata: { agent: 'claude-code', thinkingBudget: 4096, stream: 'true' },
+      }),
+    )
+    expect(budget).toMatchObject({ asked_effort: 'medium', request_type: 'stream' })
+    const plain = mapCallLogToUsageRow(log('plain', '2026-12-22T01:33:00.000Z'))
+    expect('asked_effort' in plain).toBe(false)
+    expect('upstream_status' in plain).toBe(false)
+    expect('request_type' in plain).toBe(false)
+    const badStatus = mapCallLogToUsageRow(
+      log('bad-status', '2026-12-22T01:34:00.000Z', {
+        metadata: { upstream_status: 999, stream: '1' },
+      }),
+    )
+    expect('upstream_status' in badStatus).toBe(false)
+    expect('request_type' in badStatus).toBe(false)
+  })
+
   it('调用日志映射为脱敏行，支持筛选、汇总与按会话归并', () => {
     const rows = [
       mapCallLogToUsageRow(log('a', '2026-12-22T01:00:00.000Z')),

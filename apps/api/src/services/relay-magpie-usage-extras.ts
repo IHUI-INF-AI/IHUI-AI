@@ -162,6 +162,19 @@ export function storedExtraRecordToUsageRow(
   if (conversationId) originalIds.session_id = conversationId
   if (nativeSessionId) originalIds.native_session_id = nativeSessionId
   const cacheWrite1h = num(obj.cache_write_1h ?? obj.cacheWrite1h)
+  const usageUnknown = obj.usage_unknown === true || obj.usageUnknown === true
+  const askedEffort = text(obj.asked_effort ?? obj.askedEffort, 80)
+  const upstreamStatusRaw = numOrNull(obj.upstream_status ?? obj.upstreamStatus)
+  const upstreamStatus =
+    upstreamStatusRaw !== null &&
+    Number.isInteger(upstreamStatusRaw) &&
+    upstreamStatusRaw >= 100 &&
+    upstreamStatusRaw <= 599
+      ? upstreamStatusRaw
+      : undefined
+  const requestTypeRaw = text(obj.request_type ?? obj.requestType, 20).toLowerCase()
+  const requestType =
+    requestTypeRaw === 'stream' || requestTypeRaw === 'sync' ? requestTypeRaw : undefined
   return {
     id,
     time,
@@ -195,6 +208,10 @@ export function storedExtraRecordToUsageRow(
     ...(text(obj.req) ? { req: text(obj.req) } : {}),
     ...(text(obj.served) ? { served: text(obj.served) } : {}),
     ...(text(obj.err) ? { err: text(obj.err) } : {}),
+    ...(usageUnknown ? { usage_unknown: true as const } : {}),
+    ...(askedEffort ? { asked_effort: askedEffort } : {}),
+    ...(upstreamStatus !== undefined ? { upstream_status: upstreamStatus } : {}),
+    ...(requestType ? { request_type: requestType } : {}),
     ...(origin === 'reported' ? { source: 'reported' as const } : {}),
     origin,
     seq: 1,
