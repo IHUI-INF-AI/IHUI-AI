@@ -51,6 +51,7 @@
  */
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -128,7 +129,8 @@ export function maskPyNoise(src) {
 const TASK_TYPE_KW = /task_type\s*=\s*"([a-z0-9_]+)"/
 const SPEC_OPEN = /ExecutorSpec\s*\(/g
 const STUB_KW = /,\s*stub\s*=\s*True\b/
-const LITERAL_IMPLEMENTED = /IMPLEMENTED_TASK_TYPES\s*:\s*Final\[tuple\[str,\s*\.\.\.\]\]\s*=\s*\(([\s\S]*?)\n\)/
+const LITERAL_IMPLEMENTED =
+  /IMPLEMENTED_TASK_TYPES\s*:\s*Final\[tuple\[str,\s*\.\.\.\]\]\s*=\s*\(([\s\S]*?)\n\)/
 const LITERAL_STUB = /STUB_TASK_TYPES\s*:\s*Final\[tuple\[str,\s*\.\.\.\]\]\s*=\s*\(([\s\S]*?)\)/
 // 注:注解里嵌套了 dict[...] / Callable[...] 的 `]`,所以整行只认 `= {`,不再试图描述注解。
 const ADVERTISED = /_BG_TASK_IMPLS\s*:[^\n]*=\s*\{([\s\S]*?)\n\}/
@@ -219,7 +221,9 @@ export function parseProseWhitelist(rawMcp) {
   }
   const callsHelper = BG_TASK_TYPES_PROSE_CALL_RE.test(block)
   const helperDef = /def _bg_task_types_prose\([\s\S]*?\n(?=\S)/.exec(src)
-  const helperReadsRegistry = Boolean(helperDef && /RUN_IN_BACKGROUND_TASK_TYPES/.test(helperDef[0]))
+  const helperReadsRegistry = Boolean(
+    helperDef && /RUN_IN_BACKGROUND_TASK_TYPES/.test(helperDef[0]),
+  )
   return {
     found: true,
     tokens: [...tokens].sort(),
@@ -293,35 +297,50 @@ export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
     )
   }
   const ghostStubs = (reg.stubs.literal || []).filter((t) => !reg.implemented.includes(t))
-  if (ghostStubs.length) violations.push(`P1 stub 名单里有不存在的类型(清单腐烂):${ghostStubs.join(', ')}`)
+  if (ghostStubs.length)
+    violations.push(`P1 stub 名单里有不存在的类型(清单腐烂):${ghostStubs.join(', ')}`)
 
   const dispatch = parseDispatchSurface(inputs[PY_BACKGROUND])
   if (!dispatch.importsRegistry) {
-    violations.push('P2 background_tasks 未从 task_executors 引入 get_spec ⇒ 工具层可能又内联了一份白名单(第二个真相)')
+    violations.push(
+      'P2 background_tasks 未从 task_executors 引入 get_spec ⇒ 工具层可能又内联了一份白名单(第二个真相)',
+    )
   }
-  if (!dispatch.definesTool) violations.push('P2 background_tasks.run_in_background 不在了 ⇒ 工具入口被摘线')
-  if (!dispatch.callsGetSpec) violations.push('P2 run_in_background 未经注册表分派 ⇒ 退化成自判白名单')
-  if (!dispatch.exposesDeclaredAlias) violations.push('P2 声明面别名 RUN_IN_BACKGROUND_TASK_TYPES 不见了')
+  if (!dispatch.definesTool)
+    violations.push('P2 background_tasks.run_in_background 不在了 ⇒ 工具入口被摘线')
+  if (!dispatch.callsGetSpec)
+    violations.push('P2 run_in_background 未经注册表分派 ⇒ 退化成自判白名单')
+  if (!dispatch.exposesDeclaredAlias)
+    violations.push('P2 声明面别名 RUN_IN_BACKGROUND_TASK_TYPES 不见了')
 
   const advertisedInfo = parseAdvertised(inputs[PY_MCP])
   const advertised = advertisedInfo.kind === 'own-whitelist' ? advertisedInfo.keys : null
   if (advertisedInfo.kind === 'unresolved') {
-    violations.push('P3 mcp_server 既没有 _BG_TASK_IMPLS,也没有把 arguments 交给 background_tasks.run_in_background ⇒ 广告面失明,不得记为通过')
+    violations.push(
+      'P3 mcp_server 既没有 _BG_TASK_IMPLS,也没有把 arguments 交给 background_tasks.run_in_background ⇒ 广告面失明,不得记为通过',
+    )
   } else if (advertisedInfo.kind === 'delegated') {
     // 已接线:广告面 === 注册表。账本里再留任何一行都是腐烂。
     if (ledger.length) {
-      violations.push(`P4 工具已改为整体委托 background_tasks.run_in_background,欠账账本仍挂着 ${ledger.length} 行(清单腐烂):${ledger.join(', ')}`)
+      violations.push(
+        `P4 工具已改为整体委托 background_tasks.run_in_background,欠账账本仍挂着 ${ledger.length} 行(清单腐烂):${ledger.join(', ')}`,
+      )
     }
     notes.push('P4 广告面 = 注册表(mcp_server 已委托);未接线 0 类')
   } else {
     const ghosts = advertised.filter((t) => !reg.implemented.includes(t))
-    if (ghosts.length) violations.push(`P3 工具广告了却没实现的任务类型(真幽灵):${ghosts.join(', ')}`)
+    if (ghosts.length)
+      violations.push(`P3 工具广告了却没实现的任务类型(真幽灵):${ghosts.join(', ')}`)
     const unwired = reg.implemented.filter((t) => !advertised.includes(t))
     const extra = unwired.filter((t) => !ledger.includes(t))
     const stale = ledger.filter((t) => !unwired.includes(t))
-    if (extra.length) violations.push(`P4 新增未接线类型未登记欠账(先接线,或显式入账):${extra.join(', ')}`)
-    if (stale.length) violations.push(`P4 欠账清单腐烂(这些类型已接线,请删掉账本行):${stale.join(', ')}`)
-    notes.push(`P4 在账未接线 ${unwired.length} 类(${unwired.join(', ') || '无'});广告面已接线 ${advertised.length} 类`)
+    if (extra.length)
+      violations.push(`P4 新增未接线类型未登记欠账(先接线,或显式入账):${extra.join(', ')}`)
+    if (stale.length)
+      violations.push(`P4 欠账清单腐烂(这些类型已接线,请删掉账本行):${stale.join(', ')}`)
+    notes.push(
+      `P4 在账未接线 ${unwired.length} 类(${unwired.join(', ') || '无'});广告面已接线 ${advertised.length} 类`,
+    )
   }
 
   // P6 —— 模型可见的**声明文字**那一面。此前这判据是个"造好没装车"的死函数
@@ -330,33 +349,56 @@ export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
   // 模型压根不知道有 test_suite/patrol 可用,"接了线也调不到"。
   const prose = parseProseWhitelist(inputs[PY_MCP])
   if (!prose.found) {
-    violations.push('P6 mcp_server 的 run_in_background schema 解析不到 ⇒ 模型可见声明面失明,不得记为通过')
+    violations.push(
+      'P6 mcp_server 的 run_in_background schema 解析不到 ⇒ 模型可见声明面失明,不得记为通过',
+    )
   } else if (prose.derived) {
     notes.push('P6 广告清单派生自注册表别名 RUN_IN_BACKGROUND_TASK_TYPES(结构上不可漂移)')
   } else {
     if (prose.derivesUnproven) {
-      violations.push('P6 schema 调了 _bg_task_types_prose 而该函数并未读 RUN_IN_BACKGROUND_TASK_TYPES ⇒ 假同源表(派生是名字不是事实)')
+      violations.push(
+        'P6 schema 调了 _bg_task_types_prose 而该函数并未读 RUN_IN_BACKGROUND_TASK_TYPES ⇒ 假同源表(派生是名字不是事实)',
+      )
     }
     const proseGhosts = prose.tokens.filter((t) => !reg.implemented.includes(t))
     const proseHidden = reg.implemented.filter((t) => !prose.tokens.includes(t))
-    if (proseGhosts.length) violations.push(`P6 schema 文字广告了未实现的类型(模型会提交不存在的任务):${proseGhosts.join(', ')}`)
-    if (proseHidden.length) violations.push(`P6 已实现的类型没进 schema 文字 ⇒ 模型无法发现(接线了也没人调得到):${proseHidden.join(', ')}`)
+    if (proseGhosts.length)
+      violations.push(
+        `P6 schema 文字广告了未实现的类型(模型会提交不存在的任务):${proseGhosts.join(', ')}`,
+      )
+    if (proseHidden.length)
+      violations.push(
+        `P6 已实现的类型没进 schema 文字 ⇒ 模型无法发现(接线了也没人调得到):${proseHidden.join(', ')}`,
+      )
   }
 
   const dag = parseDagWiring(inputs[PY_DAG_SCHED], inputs[PY_DAG_API])
   if (!dag.hasDefaultExecutorFn) {
     violations.push('P5 dag_scheduler._default_executor 解析不到 ⇒ 判据失明,不得记为通过')
   }
-  if (dag.echoReturns.length) violations.push(`P5 默认 executor 仍在回显:${dag.echoReturns.join(' | ')}`)
+  if (dag.echoReturns.length)
+    violations.push(`P5 默认 executor 仍在回显:${dag.echoReturns.join(' | ')}`)
   if (!dag.delegatesToRegistry) {
     violations.push('P5 默认 executor 未走 execute_for_kanban ⇒ 与工具面分叉(两条入口必须同一出口)')
   }
-  if (!dag.apiDelegatesToRegistry) violations.push('P5 /dag/execute 节点未走 execute_task ⇒ DAG 面回到回显')
+  if (!dag.apiDelegatesToRegistry)
+    violations.push('P5 /dag/execute 节点未走 execute_task ⇒ DAG 面回到回显')
   if (!dag.apiSelfProvesStub) {
-    violations.push('P5 /dag/execute 未声明类型的节点不再自证 executed:False ⇒ 桩可以重新伪装成成功')
+    violations.push(
+      'P5 /dag/execute 未声明类型的节点不再自证 executed:False ⇒ 桩可以重新伪装成成功',
+    )
   }
 
-  return { violations, notes, reg, dispatch, advertised, advertisedKind: advertisedInfo.kind, prose, dag }
+  return {
+    violations,
+    notes,
+    reg,
+    dispatch,
+    advertised,
+    advertisedKind: advertisedInfo.kind,
+    prose,
+    dag,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -364,11 +406,7 @@ export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
 // ---------------------------------------------------------------------------
 
 export function pickFace(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 export function readInputs(root, face) {
@@ -376,7 +414,8 @@ export function readInputs(root, face) {
   if (face === 'worktree') {
     for (const rel of INPUTS) {
       const text = readWorktreeFile(root, rel)
-      if (text === null || text === undefined) throw new Undetermined(`${rel} 在磁盘上不存在(工作树档)`)
+      if (text === null || text === undefined)
+        throw new Undetermined(`${rel} 在磁盘上不存在(工作树档)`)
       out[rel] = text
     }
     return out
@@ -551,72 +590,129 @@ function selfTest() {
 
   const clean = judge(fixtureInputs(), FIXTURE_LEDGER)
   check('S0a 干净夹具必须零违规(否则本门一出生就恒红)', clean.violations.length === 0)
-  check('S0b docstring 里的 echo 字面量不得被判成回显(遮噪有牙)', !has(clean, 'P5 默认 executor 仍在回显'))
+  check(
+    'S0b docstring 里的 echo 字面量不得被判成回显(遮噪有牙)',
+    !has(clean, 'P5 默认 executor 仍在回显'),
+  )
 
   const dupSource = base[PY_EXECUTORS].replace(
     '    ExecutorSpec(task_type="beta", description="真实", run=_exec_beta),',
     '    ExecutorSpec(task_type="beta", description="真实", run=_exec_beta),\n    ExecutorSpec(task_type="beta", description="副本", run=_exec_beta2),',
   )
-  check('S1a 同一 task_type 重复登记 ⇒ 红',
-    has(judge(fixtureInputs({ [PY_EXECUTORS]: dupSource }), FIXTURE_LEDGER), 'P1 同一 task_type 被重复登记'))
+  check(
+    'S1a 同一 task_type 重复登记 ⇒ 红',
+    has(
+      judge(fixtureInputs({ [PY_EXECUTORS]: dupSource }), FIXTURE_LEDGER),
+      'P1 同一 task_type 被重复登记',
+    ),
+  )
 
   const noImplSource = base[PY_EXECUTORS].replace(
     '    ExecutorSpec(task_type="beta", description="真实", run=_exec_beta),\n',
     '',
   )
-  check('S1b 声明了却没实现 ⇒ 红(判据 6 的一半)',
-    has(judge(fixtureInputs({ [PY_EXECUTORS]: noImplSource }), FIXTURE_LEDGER), 'P1 声明了却没有 executor'))
+  check(
+    'S1b 声明了却没实现 ⇒ 红(判据 6 的一半)',
+    has(
+      judge(fixtureInputs({ [PY_EXECUTORS]: noImplSource }), FIXTURE_LEDGER),
+      'P1 声明了却没有 executor',
+    ),
+  )
 
   const noDeclSource = base[PY_EXECUTORS].replace(
     '    ExecutorSpec(task_type="echo", description="演示", run=_exec_echo, stub=True),',
     '    ExecutorSpec(task_type="echo", description="演示", run=_exec_echo, stub=True),\n    ExecutorSpec(task_type="gamma", description="真实", run=_exec_gamma),',
   )
-  check('S1c 有实现却没进声明面 ⇒ 红(判据 6 的另一半)',
-    has(judge(fixtureInputs({ [PY_EXECUTORS]: noDeclSource }), ['alpha', 'beta', 'echo', 'gamma']),
-      'P1 有 executor 却没进声明面'))
+  check(
+    'S1c 有实现却没进声明面 ⇒ 红(判据 6 的另一半)',
+    has(
+      judge(fixtureInputs({ [PY_EXECUTORS]: noDeclSource }), ['alpha', 'beta', 'echo', 'gamma']),
+      'P1 有 executor 却没进声明面',
+    ),
+  )
 
-  const stubDrift = judge(fixtureInputs({
-    [PY_EXECUTORS]: base[PY_EXECUTORS].replace('run=_exec_alpha)', 'run=_exec_alpha, stub=True)'),
-  }), FIXTURE_LEDGER)
-  check('S1d 只翻一个 stub 位就想把桩洗成真实能力 ⇒ 红', has(stubDrift, 'P1 stub 标记与 STUB_TASK_TYPES 不一致'))
+  const stubDrift = judge(
+    fixtureInputs({
+      [PY_EXECUTORS]: base[PY_EXECUTORS].replace('run=_exec_alpha)', 'run=_exec_alpha, stub=True)'),
+    }),
+    FIXTURE_LEDGER,
+  )
+  check(
+    'S1d 只翻一个 stub 位就想把桩洗成真实能力 ⇒ 红',
+    has(stubDrift, 'P1 stub 标记与 STUB_TASK_TYPES 不一致'),
+  )
 
-  const ghost = judge(fixtureInputs({
-    [PY_MCP]: '_BG_TASK_IMPLS: dict[str, Callable[[dict[str, Any]], Awaitable[Any]]] = {\n    "imaginary": _bg_impl,\n}',
-  }), FIXTURE_LEDGER)
+  const ghost = judge(
+    fixtureInputs({
+      [PY_MCP]:
+        '_BG_TASK_IMPLS: dict[str, Callable[[dict[str, Any]], Awaitable[Any]]] = {\n    "imaginary": _bg_impl,\n}',
+    }),
+    FIXTURE_LEDGER,
+  )
   check('S2 工具广告了却没实现的类型 ⇒ 红', has(ghost, 'P3 工具广告了却没实现'))
 
-  check('S3a 新增未接线类型没入账 ⇒ 红',
-    has(judge(fixtureInputs(), ['beta']), 'P4 新增未接线类型未登记欠账'))
-  check('S3b 账本里已接线的行不删 ⇒ 红(清单腐烂)',
-    has(judge(fixtureInputs(), ['alpha', 'beta', 'already_wired_entry']), 'P4 欠账清单腐烂'))
+  check(
+    'S3a 新增未接线类型没入账 ⇒ 红',
+    has(judge(fixtureInputs(), ['beta']), 'P4 新增未接线类型未登记欠账'),
+  )
+  check(
+    'S3b 账本里已接线的行不删 ⇒ 红(清单腐烂)',
+    has(judge(fixtureInputs(), ['alpha', 'beta', 'already_wired_entry']), 'P4 欠账清单腐烂'),
+  )
 
   // 接线完成后的形态(mcp_server 改为整体委托 + 声明文字派生)必须为绿 ——
   // 否则"修好它"反而制造恒红门(§12e 同型)
   const delClean = judge(fixtureInputs({ [PY_MCP]: FIXTURE_MCP_DELEGATED }), [])
-  check('S3c 工具层已整体委托 + 声明文字派生自注册表 ⇒ 必须为绿(不得因账变而红)',
-    delClean.violations.length === 0 && delClean.advertisedKind === 'delegated')
-  check('S3c2 派生形态必须被认出(否则 P6 会因 tokens 空而误判"没广告")',
-    delClean.prose.derived === true && delClean.prose.tokens.length === 0)
-  check('S3d 委托后账本仍留一行 ⇒ 红(清单腐烂)',
-    has(judge(fixtureInputs({ [PY_MCP]: FIXTURE_MCP_DELEGATED }), ['alpha']), 'P4 工具已改为整体委托'))
-  check('S3e 既无白名单也无委托 ⇒ 判"广告面失明",不得记绿',
-    has(judge(fixtureInputs({ [PY_MCP]: 'x = 1\n' }), []), 'P3 mcp_server 既没有 _BG_TASK_IMPLS'))
+  check(
+    'S3c 工具层已整体委托 + 声明文字派生自注册表 ⇒ 必须为绿(不得因账变而红)',
+    delClean.violations.length === 0 && delClean.advertisedKind === 'delegated',
+  )
+  check(
+    'S3c2 派生形态必须被认出(否则 P6 会因 tokens 空而误判"没广告")',
+    delClean.prose.derived === true && delClean.prose.tokens.length === 0,
+  )
+  check(
+    'S3d 委托后账本仍留一行 ⇒ 红(清单腐烂)',
+    has(
+      judge(fixtureInputs({ [PY_MCP]: FIXTURE_MCP_DELEGATED }), ['alpha']),
+      'P4 工具已改为整体委托',
+    ),
+  )
+  check(
+    'S3e 既无白名单也无委托 ⇒ 判"广告面失明",不得记绿',
+    has(judge(fixtureInputs({ [PY_MCP]: 'x = 1\n' }), []), 'P3 mcp_server 既没有 _BG_TASK_IMPLS'),
+  )
 
-  const inlined = judge(fixtureInputs({
-    [PY_BACKGROUND]: 'ALLOWED = ("alpha", "beta")\n\nasync def run_in_background(a):\n    return {}',
-  }), FIXTURE_LEDGER)
-  check('S4a 工具层重新内联白名单 ⇒ 红', has(inlined, 'P2 background_tasks 未从 task_executors 引入'))
+  const inlined = judge(
+    fixtureInputs({
+      [PY_BACKGROUND]:
+        'ALLOWED = ("alpha", "beta")\n\nasync def run_in_background(a):\n    return {}',
+    }),
+    FIXTURE_LEDGER,
+  )
+  check(
+    'S4a 工具层重新内联白名单 ⇒ 红',
+    has(inlined, 'P2 background_tasks 未从 task_executors 引入'),
+  )
   check('S4b 分派调用被摘 ⇒ 红', has(inlined, 'P2 run_in_background 未经注册表分派'))
 
-  const echoBack = judge(fixtureInputs({
-    [PY_DAG_SCHED]: 'async def _default_executor(task: KanbanTask) -> dict[str, Any]:\n    return {"executed": True, "echo": task.payload}\n\n\nclass WorkerPool:\n    pass\n',
-  }), FIXTURE_LEDGER)
+  const echoBack = judge(
+    fixtureInputs({
+      [PY_DAG_SCHED]:
+        'async def _default_executor(task: KanbanTask) -> dict[str, Any]:\n    return {"executed": True, "echo": task.payload}\n\n\nclass WorkerPool:\n    pass\n',
+    }),
+    FIXTURE_LEDGER,
+  )
   check('S5a 默认 executor 回显复潮 ⇒ 红', has(echoBack, 'P5 默认 executor 仍在回显'))
   check('S5b 同时必须喊「未走注册表」', has(echoBack, 'P5 默认 executor 未走 execute_for_kanban'))
 
-  const apiEcho = judge(fixtureInputs({
-    [PY_DAG_API]: 'async def _executor(context):\n    return {"executed": True, "contextKeys": list(context.keys())}',
-  }), FIXTURE_LEDGER)
+  const apiEcho = judge(
+    fixtureInputs({
+      [PY_DAG_API]:
+        'async def _executor(context):\n    return {"executed": True, "contextKeys": list(context.keys())}',
+    }),
+    FIXTURE_LEDGER,
+  )
   check('S5c /dag/execute 回到回显 ⇒ 红', has(apiEcho, 'P5 /dag/execute 节点未走 execute_task'))
   check('S5d 未声明节点不再自证 ⇒ 红', has(apiEcho, 'P5 /dag/execute 未声明类型的节点不再自证'))
 
@@ -625,8 +721,14 @@ function selfTest() {
   check('S6b 声明面字面量缺失必须红', has(emptyScan, 'P1 IMPLEMENTED_TASK_TYPES 字面量解析不到'))
   const noAdvertised = judge(fixtureInputs({ [PY_MCP]: 'nothing here\n' }), FIXTURE_LEDGER)
   check('S6c 广告面解析不到不得记绿', has(noAdvertised, 'P3 mcp_server 既没有 _BG_TASK_IMPLS'))
-  const noDagFn = judge(fixtureInputs({ [PY_DAG_SCHED]: 'class WorkerPool:\n    pass\n' }), FIXTURE_LEDGER)
-  check('S6d 默认 executor 找不到时不得记绿', has(noDagFn, 'P5 dag_scheduler._default_executor 解析不到'))
+  const noDagFn = judge(
+    fixtureInputs({ [PY_DAG_SCHED]: 'class WorkerPool:\n    pass\n' }),
+    FIXTURE_LEDGER,
+  )
+  check(
+    'S6d 默认 executor 找不到时不得记绿',
+    has(noDagFn, 'P5 dag_scheduler._default_executor 解析不到'),
+  )
 
   const masked = maskPyNoise('# task_type="in_comment"\nREAL = task_type="in_code"\n')
   check('S7a 注释里的 task_type 不得被算成成员', !masked.includes('in_comment'))
@@ -638,32 +740,67 @@ function selfTest() {
   check('S8c --staged 必须是索引面', pickFace(['--staged']).face === 'staged')
   check('S8d --worktree 只是人工逃生舱', pickFace(['--worktree']).face === 'worktree')
 
-  const tailComment = judge(fixtureInputs({
-    [PY_EXECUTORS]: base[PY_EXECUTORS] + '\n# 后面又写了一行提到 task_type="alpha" 的注释\n',
-  }), FIXTURE_LEDGER)
-  check('S9 追加注释不得改变结论(判据不锚行号/字节位)', tailComment.violations.length === clean.violations.length)
+  const tailComment = judge(
+    fixtureInputs({
+      [PY_EXECUTORS]: base[PY_EXECUTORS] + '\n# 后面又写了一行提到 task_type="alpha" 的注释\n',
+    }),
+    FIXTURE_LEDGER,
+  )
+  check(
+    'S9 追加注释不得改变结论(判据不锚行号/字节位)',
+    tailComment.violations.length === clean.violations.length,
+  )
 
   const jsonable = JSON.stringify(buildJson(clean, 'head'))
   check('S10 --json 输出必须可 parse 且含三面', JSON.parse(jsonable).implemented.length === 3)
 
   // ---- P6 与"账本收紧为零容忍"的有牙证明(每条各一对正反) ----
-  check('S11a 账本清空后,handler 只广告 echo ⇒ 必红(零容忍不是口号)',
-    has(judge(fixtureInputs(), []), 'P4 新增未接线类型未登记欠账'))
-  check('S11b 同一条判据在旧账本下为绿 ⇒ 证明 S11a 的红来自收紧而非噪声',
-    judge(fixtureInputs(), FIXTURE_LEDGER).violations.length === 0)
+  check(
+    'S11a 账本清空后,handler 只广告 echo ⇒ 必红(零容忍不是口号)',
+    has(judge(fixtureInputs(), []), 'P4 新增未接线类型未登记欠账'),
+  )
+  check(
+    'S11b 同一条判据在旧账本下为绿 ⇒ 证明 S11a 的红来自收紧而非噪声',
+    judge(fixtureInputs(), FIXTURE_LEDGER).violations.length === 0,
+  )
 
   const proseMissing = FIXTURE_MCP_HALF_WIRED.replace('支持 alpha/beta/echo', '支持 alpha/echo')
-  check('S11c schema 声明文字漏一类 ⇒ 红(接线了但模型发现不了)',
-    has(judge(fixtureInputs({ [PY_MCP]: proseMissing }), FIXTURE_LEDGER), 'P6 已实现的类型没进 schema 文字'))
-  const proseGhost = FIXTURE_MCP_HALF_WIRED.replace('支持 alpha/beta/echo', '支持 alpha/beta/echo/imaginary')
-  check('S11d schema 声明文字多一类 ⇒ 红(模型会提交不存在的任务)',
-    has(judge(fixtureInputs({ [PY_MCP]: proseGhost }), FIXTURE_LEDGER), 'P6 schema 文字广告了未实现的类型'))
-  check('S11e 派生出口名不副实(body 写死)⇒ 红,不得认作派生',
-    has(judge(fixtureInputs({ [PY_MCP]: FIXTURE_MCP_FAKE_DERIVED }), []), 'P6 schema 调了 _bg_task_types_prose'))
-  check('S11f schema 块解析不到 ⇒ 判"声明面失明",不得记绿',
-    has(judge(fixtureInputs({ [PY_MCP]: 'x = 1\n' }), FIXTURE_LEDGER), 'P6 mcp_server 的 run_in_background schema 解析不到'))
-  check('S11g 真派生形态下 prose.tokens 为空**不**算漏广告(S11c 的反向对照)',
-    delClean.violations.every((v) => !v.startsWith('P6')))
+  check(
+    'S11c schema 声明文字漏一类 ⇒ 红(接线了但模型发现不了)',
+    has(
+      judge(fixtureInputs({ [PY_MCP]: proseMissing }), FIXTURE_LEDGER),
+      'P6 已实现的类型没进 schema 文字',
+    ),
+  )
+  const proseGhost = FIXTURE_MCP_HALF_WIRED.replace(
+    '支持 alpha/beta/echo',
+    '支持 alpha/beta/echo/imaginary',
+  )
+  check(
+    'S11d schema 声明文字多一类 ⇒ 红(模型会提交不存在的任务)',
+    has(
+      judge(fixtureInputs({ [PY_MCP]: proseGhost }), FIXTURE_LEDGER),
+      'P6 schema 文字广告了未实现的类型',
+    ),
+  )
+  check(
+    'S11e 派生出口名不副实(body 写死)⇒ 红,不得认作派生',
+    has(
+      judge(fixtureInputs({ [PY_MCP]: FIXTURE_MCP_FAKE_DERIVED }), []),
+      'P6 schema 调了 _bg_task_types_prose',
+    ),
+  )
+  check(
+    'S11f schema 块解析不到 ⇒ 判"声明面失明",不得记绿',
+    has(
+      judge(fixtureInputs({ [PY_MCP]: 'x = 1\n' }), FIXTURE_LEDGER),
+      'P6 mcp_server 的 run_in_background schema 解析不到',
+    ),
+  )
+  check(
+    'S11g 真派生形态下 prose.tokens 为空**不**算漏广告(S11c 的反向对照)',
+    delClean.violations.every((v) => !v.startsWith('P6')),
+  )
 
   const passed = results.filter(([, ok]) => ok).length
   for (const [name, ok] of results) console.log((ok ? 'PASS  ' : 'FAIL  ') + name)
@@ -697,7 +834,10 @@ export function main(argv = args) {
   }
   let inputs
   try {
-    inputs = readInputs(hasRoot && rootArg.value !== null ? resolvePath(rootArg.value) : ROOT_DEFAULT, sel.face)
+    inputs = readInputs(
+      hasRoot && rootArg.value !== null ? resolvePath(rootArg.value) : ROOT_DEFAULT,
+      sel.face,
+    )
   } catch (e) {
     if (e instanceof Undetermined) {
       console.error(`无法判定(面=${sel.face}): ${e.message}`)
@@ -712,7 +852,8 @@ export function main(argv = args) {
   return out.violations.length ? 1 : 0
 }
 
-export const isDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
+export const isDirectRun =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) {
   try {

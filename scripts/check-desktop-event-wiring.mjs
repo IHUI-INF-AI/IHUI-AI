@@ -105,6 +105,7 @@
  *   HUSKY_SKIP_DESKTOP_EVENT_WIRING=1 git commit ...
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readdirSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -231,11 +232,7 @@ const GIT_LS_TIMEOUT = 60000
  * 能被构造面证明,而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_SEL = faceFromArgv(process.argv.slice(2))
@@ -315,7 +312,7 @@ export function readFaceBlobs(repoRoot, face, relPaths) {
   }
   if (missing.length) {
     throw new Undetermined(
-      `${FACE_TXT[face]} 列到了 ${missing.length} 个路径却取不到正文(前 5:${missing.slice(0, 5).join(', ')})`
+      `${FACE_TXT[face]} 列到了 ${missing.length} 个路径却取不到正文(前 5:${missing.slice(0, 5).join(', ')})`,
     )
   }
   return map
@@ -338,20 +335,25 @@ export function buildFaceContents(repoRoot, face) {
   for (const { key, dir, exts } of dirSpecs) {
     const found = listFaceDir(repoRoot, face, dir, exts)
     if (found.length === 0)
-      throw new Undetermined(`${FACE_TXT[face]} 在 ${dir} 下列出 0 个受管文件 ⇒ 覆盖面为空,不记为通过`)
+      throw new Undetermined(
+        `${FACE_TXT[face]} 在 ${dir} 下列出 0 个受管文件 ⇒ 覆盖面为空,不记为通过`,
+      )
     files[key] = found
     listed.push(...found)
   }
   files.web = files.web.filter((p) => p !== BRIDGE_REL)
   listed.push(...SCAN_FILES)
-  return { contents: readFaceBlobs(repoRoot, face, listed), rustFiles: files.rust, webFiles: files.web }
+  return {
+    contents: readFaceBlobs(repoRoot, face, listed),
+    rustFiles: files.rust,
+    webFiles: files.web,
+  }
 }
 
 /** 内容表 → 取文本;面上没有这个路径 ⇒ ''(交判据按"文件不存在/被改名"报红,与旧行为同形) */
 function textOf(contents, relPath) {
   return contents.get(relPath) ?? ''
 }
-
 
 // ============================================================================
 // 规则 E/F 的判据(纯函数)—— 两条链的语义分层 + Rust 进程的状态归属
@@ -422,7 +424,20 @@ function findChainNameMarker(source, chainName, label) {
 const RUST_BUSINESS_STATE_NOUNS =
   /\b(task|session|conversation|chat|message|turn|prompt|thread|goal|agent|todos?)\b/i
 /** 标识符按 `_` 切成词元再比名词 —— `\bsession\b` 匹配不到 `SESSION_QUEUE`(下划线是词字符)。 */
-const BUSINESS_NOUN_TOKENS = ['task', 'session', 'conversation', 'chat', 'message', 'turn', 'prompt', 'thread', 'goal', 'agent', 'todo', 'todos']
+const BUSINESS_NOUN_TOKENS = [
+  'task',
+  'session',
+  'conversation',
+  'chat',
+  'message',
+  'turn',
+  'prompt',
+  'thread',
+  'goal',
+  'agent',
+  'todo',
+  'todos',
+]
 
 function rustStateNounHit(name, typeText) {
   const tokens = name
@@ -498,7 +513,8 @@ const G_DEEP_LINK_NAV_FILE = 'apps/desktop/src-tauri/src/auto_refresh.rs'
 // ============================================================================
 
 /** 渲染端整页导航的四种写法(赋值式与调用式);`href ===` 这类比较刻意不纳 */
-const PAGE_NAV_LOCATION_RE = /\blocation\s*\.\s*(?:href\s*=(?!=)|reload\s*\(|assign\s*\(|replace\s*\()/
+const PAGE_NAV_LOCATION_RE =
+  /\blocation\s*\.\s*(?:href\s*=(?!=)|reload\s*\(|assign\s*\(|replace\s*\()/
 /** Rust 侧注入器:导航载荷在 `.eval(` 的字符串参数里 ⇒ 必须与 location 形态同行 */
 const PAGE_NAV_EVAL_CARRIER_RE = /\.eval\s*\(/
 /** Tauri 侧直接调用的重载/导航 API —— **只在 .rs 上判**:web 端 `store.navigate(url)` 是业务方法,不是页面导航 */
@@ -576,7 +592,9 @@ export function auditPageNavExit(rel, maskedText, rawText) {
     // 变量拼串那一类)。按行扫的判据在这里结构上看不见,所以必须**报名**而不是静默算 0 ——
     // 只报数等于把这一格永久锁死(守门 128 配对名单"报名不得只报数"同一条)。
     probes: maskedLines
-      .map((l, i) => (PAGE_NAV_EVAL_CARRIER_RE.test(l) && !PAGE_NAV_LOCATION_RE.test(l) ? i + 1 : 0))
+      .map((l, i) =>
+        PAGE_NAV_EVAL_CARRIER_RE.test(l) && !PAGE_NAV_LOCATION_RE.test(l) ? i + 1 : 0,
+      )
       .filter((n) => n > 0),
   }
 }
@@ -747,11 +765,15 @@ function auditDeepLinkMechanism(rawRust, rawBridge, rawNav) {
     say(`G1 ${G_DEEP_LINK_RUST_FILE} 里找不到 .on_open_url( 注册点 —— 深链能力被摘线`)
   } else {
     if (!/dispatch_deep_links\s*\(/.test(body))
-      say('G1 on_open_url 回调未调用唯一投递入口 dispatch_deep_links( ⇒ 投递逻辑又回到"就地 emit"的老形态')
+      say(
+        'G1 on_open_url 回调未调用唯一投递入口 dispatch_deep_links( ⇒ 投递逻辑又回到"就地 emit"的老形态',
+      )
     if (/urls\(\)\s*\.\s*first\(\)/.test(body) || /urls\(\)\.first\(\)/.test(body))
       say('G1 on_open_url 回调里重新出现 urls().first() —— 一批多条时第 2 条起静默丢弃')
     if (/\.emit\s*\(/.test(body))
-      say('G1 on_open_url 回调体内不得直接 emit:未就绪的判定与暂存必须在唯一入口里发生,否则又是"发了就当送达"')
+      say(
+        'G1 on_open_url 回调体内不得直接 emit:未就绪的判定与暂存必须在唯一入口里发生,否则又是"发了就当送达"',
+      )
   }
 
   // G2 —— 未就绪 ⇒ 入队(纯函数分支形态);判据即"false 分支产出 Queue"
@@ -759,7 +781,9 @@ function auditDeepLinkMechanism(rawRust, rawBridge, rawNav) {
   if (decide === null) {
     say(`G2 找不到 decide_deep_link_deliveries —— 去向判定被内联回调用处,变异对照就再也跑不动了`)
   } else if (!/DeepLinkDelivery::Queue/.test(decide) || !/DeepLinkDelivery::Emit/.test(decide)) {
-    say('G2 decide_deep_link_deliveries 两个出口不齐(Emit/Queue)—— 少一个出口就意味着某一种状态下 URL 没有去向')
+    say(
+      'G2 decide_deep_link_deliveries 两个出口不齐(Emit/Queue)—— 少一个出口就意味着某一种状态下 URL 没有去向',
+    )
   }
   if (!/enum\s+DeepLinkDelivery\b/.test(rustText)) say('G2 DeepLinkDelivery 枚举被摘走')
 
@@ -786,13 +810,13 @@ function auditDeepLinkMechanism(rawRust, rawBridge, rawNav) {
     const helperNames = [...takeCmd.matchAll(/\b([a-z][a-z0-9_]*)\s*\(/g)].map((m) => m[1])
     const readyViaHelper = helperNames.some((n) => setsReady(extractRustFn(rustText, n) ?? ''))
     if (!setsReady(takeCmd) && !readyViaHelper)
-      say('G4 取回积压时未把闸门置为已就绪(命令体内无 `target_ready = true`,其调用链里也没有) ⇒ 此后每条深链都只会堆进队列,永不直投')
+      say(
+        'G4 取回积压时未把闸门置为已就绪(命令体内无 `target_ready = true`,其调用链里也没有) ⇒ 此后每条深链都只会堆进队列,永不直投',
+      )
     if (!/label\(\)/.test(takeCmd))
       say('G4 取回命令不再按窗口 label 绑定 ⇒ 别的窗口(admin)可以把 main 的登录码取走(串号)')
   }
-  if (
-    !new RegExp(`generate_handler!\\[[\\s\\S]*?${G_DEEP_LINK_TAKE_COMMAND}`).test(rustText)
-  )
+  if (!new RegExp(`generate_handler!\\[[\\s\\S]*?${G_DEEP_LINK_TAKE_COMMAND}`).test(rustText))
     say(`G4 ${G_DEEP_LINK_TAKE_COMMAND} 未注册进 invoke_handler —— 命令存在但前端调不到`)
 
   // G5 —— 销毁清账:不得留跨会话残留
@@ -814,23 +838,41 @@ function auditDeepLinkMechanism(rawRust, rawBridge, rawNav) {
     )
     const invokeAt = bridgeText.search(takeCallRe)
     if (invokeAt < 0)
-      say(`G6 桥接端注册完监听后未取回积压(缺 invoke(${G_DEEP_LINK_TAKE_COMMAND}…))—— 冷启动的登录码仍会留在队列里`)
+      say(
+        `G6 桥接端注册完监听后未取回积压(缺 invoke(${G_DEEP_LINK_TAKE_COMMAND}…))—— 冷启动的登录码仍会留在队列里`,
+      )
     else if (invokeAt < listenAt)
       say('G6 取回积压排在 listen() 之前 —— 先取后订阅等于把补投投给还不存在的监听')
     if (/new\s+Set[<(]/.test(block))
-      say('G6 桥接端自建去重集合 —— 幂等必须来自 Rust 侧「取即清」,在前端补队列就是把实时链改造成隐形重放链(同规则 E1)')
+      say(
+        'G6 桥接端自建去重集合 —— 幂等必须来自 Rust 侧「取即清」,在前端补队列就是把实时链改造成隐形重放链(同规则 E1)',
+      )
     if (!/if\s*\(ok\)\s*\{[\s\S]{0,160}new CustomEvent\(\s*'desktop-sso-success'/.test(block))
-      say("G6 desktop-sso-success 不再受「处理真成功」条件保护(失败也广播成功 = 用户看到已登录而实际未登录)")
+      say(
+        'G6 desktop-sso-success 不再受「处理真成功」条件保护(失败也广播成功 = 用户看到已登录而实际未登录)',
+      )
     if (!/deliverDeepLinkUrl\s*\(/.test(block))
-      say('G6 深链块内找不到统一处理链 deliverDeepLinkUrl( ⇒ 实时事件与补投各走各的,幂等与告警只能漏一半')
+      say(
+        'G6 深链块内找不到统一处理链 deliverDeepLinkUrl( ⇒ 实时事件与补投各走各的,幂等与告警只能漏一半',
+      )
   }
   // G7 —— 事件名/命令名三处同形(字面量对账,改名必须同时改三处)
-  if (!new RegExp(`const\\s+DEEP_LINK_EVENT\\s*:\\s*&str\\s*=\\s*"${G_DEEP_LINK_EVENT}"`).test(rustText))
+  if (
+    !new RegExp(`const\\s+DEEP_LINK_EVENT\\s*:\\s*&str\\s*=\\s*"${G_DEEP_LINK_EVENT}"`).test(
+      rustText,
+    )
+  )
     say(`G7 Rust 侧事件名常量不再是 "${G_DEEP_LINK_EVENT}" —— 与桥接端 listen 的名字已分叉`)
-  if (!new RegExp(`const\\s+DEEP_LINK_TAKE_COMMAND\\s*:\\s*&str\\s*=\\s*"${G_DEEP_LINK_TAKE_COMMAND}"`).test(rustText))
+  if (
+    !new RegExp(
+      `const\\s+DEEP_LINK_TAKE_COMMAND\\s*:\\s*&str\\s*=\\s*"${G_DEEP_LINK_TAKE_COMMAND}"`,
+    ).test(rustText)
+  )
     say(`G7 Rust 侧命令名常量不再是 "${G_DEEP_LINK_TAKE_COMMAND}" —— 与桥接端 invoke 的名字已分叉`)
   if (!bridgeText.includes(`'${G_DEEP_LINK_TAKE_COMMAND}'`))
-    say(`G7 桥接端不再以字面量出现命令名 "${G_DEEP_LINK_TAKE_COMMAND}" —— 名字只写在 Rust 侧就是两边分叉`)
+    say(
+      `G7 桥接端不再以字面量出现命令名 "${G_DEEP_LINK_TAKE_COMMAND}" —— 名字只写在 Rust 侧就是两边分叉`,
+    )
 
   // G8 —— 整页导航发起处必须先复位闸门(2026-09-26 A10C-2:重载期间渲染进程不存在,
   // 而"曾经就绪"若是永久布尔,那条深链会被直投给一个已不存在的 webview 而静默消失)
@@ -932,7 +974,9 @@ const TRAY_ARM_NATIVE_RE =
  */
 export function extractTrayRegistryItems(prefsText) {
   const raw = blankComments(prefsText ?? '', { apostropheIsStringDelimiter: false })
-  const decl = /pub const TRAY_MENU_ITEMS\s*:\s*\[\s*TrayMenuItem\s*;\s*(\d+)\s*\]\s*=\s*\[/.exec(raw)
+  const decl = /pub const TRAY_MENU_ITEMS\s*:\s*\[\s*TrayMenuItem\s*;\s*(\d+)\s*\]\s*=\s*\[/.exec(
+    raw,
+  )
   if (!decl) return null
   const bracketStart = decl.index + decl[0].length - 1
   let depth = 0
@@ -1116,7 +1160,9 @@ function runSelfTest() {
   const cases = []
   const check = (label, got, expectEmpty) => {
     const bad = expectEmpty ? got.length !== 0 : got.length === 0
-    cases.push(`${bad ? '✗' : '✓'} ${label}${got.length ? ' → ' + got.join(' | ').slice(0, 160) : ''}`)
+    cases.push(
+      `${bad ? '✗' : '✓'} ${label}${got.length ? ' → ' + got.join(' | ').slice(0, 160) : ''}`,
+    )
     return !bad
   }
   let ok = true
@@ -1124,7 +1170,9 @@ function runSelfTest() {
   ok =
     check(
       'E1 实时链出现 requestId 去重 ⇒ 判红',
-      findContinuousChainDrift("const processedIds = new Set()\nif (req.requestId) processedIds.add(req.requestId)\n"),
+      findContinuousChainDrift(
+        'const processedIds = new Set()\nif (req.requestId) processedIds.add(req.requestId)\n',
+      ),
       false,
     ) && ok
   ok =
@@ -1166,7 +1214,10 @@ function runSelfTest() {
   ok =
     check(
       'F Rust 持有 session 业务状态 ⇒ 判红',
-      findRustStateViolations('static SESSION_QUEUE: LazyLock<Mutex<Vec<String>>> = x();\n', 'a.rs'),
+      findRustStateViolations(
+        'static SESSION_QUEUE: LazyLock<Mutex<Vec<String>>> = x();\n',
+        'a.rs',
+      ),
       false,
     ) && ok
   ok =
@@ -1271,16 +1322,21 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   const checkHas = (label, got, prefix) => {
     const hit = got.filter((v) => v.startsWith(prefix))
     const bad = hit.length === 0
-    cases.push(`${bad ? '✗' : '✓'} ${label}${bad ? ` —— 无 ${prefix} 违规,实得: ${got.join(' | ').slice(0, 140)}` : ` → ${hit[0].slice(0, 120)}`}`)
+    cases.push(
+      `${bad ? '✗' : '✓'} ${label}${bad ? ` —— 无 ${prefix} 违规,实得: ${got.join(' | ').slice(0, 140)}` : ` → ${hit[0].slice(0, 120)}`}`,
+    )
     return !bad
   }
 
-  ok =
-    check('G 机制齐备的夹具 ⇒ 0 违规(否则下面所有变异用例都无意义)', gCount(), true) && ok
+  ok = check('G 机制齐备的夹具 ⇒ 0 违规(否则下面所有变异用例都无意义)', gCount(), true) && ok
   ok =
     checkHas(
       'G2 未就绪 ⇒ 丢弃(把 Queue 改成什么都不给)必红',
-      gCount(gRust((s) => s.replace('else { DeepLinkDelivery::Queue(url.clone()) }', 'else { return; }'))),
+      gCount(
+        gRust((s) =>
+          s.replace('else { DeepLinkDelivery::Queue(url.clone()) }', 'else { return; }'),
+        ),
+      ),
       'G2',
     ) && ok
   ok =
@@ -1307,7 +1363,10 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
       'G4 take_all 改成不清空(只读不取)必红',
       gCount(
         gRust((s) =>
-          s.replace('std::mem::take(&mut self.urls).into_iter().collect()', 'self.urls.iter().cloned().collect()'),
+          s.replace(
+            'std::mem::take(&mut self.urls).into_iter().collect()',
+            'self.urls.iter().cloned().collect()',
+          ),
         ),
       ),
       'G4',
@@ -1341,7 +1400,10 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   ok =
     checkHas(
       'G6 桥接端自建去重 Set(把实时链改造成隐形重放链)必红',
-      gCount(undefined, gBridge((s) => s.replace('const backlog', 'const seen = new Set<string>()\nconst backlog'))),
+      gCount(
+        undefined,
+        gBridge((s) => s.replace('const backlog', 'const seen = new Set<string>()\nconst backlog')),
+      ),
       'G6',
     ) && ok
   ok =
@@ -1361,7 +1423,14 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   ok =
     checkHas(
       'G7 事件名两边分叉(Rust 侧常量被改名)必红',
-      gCount(gRust((s) => s.replace('const DEEP_LINK_EVENT: &str = "desktop-deep-link";', 'const DEEP_LINK_EVENT: &str = "desktop-deeplink";'))),
+      gCount(
+        gRust((s) =>
+          s.replace(
+            'const DEEP_LINK_EVENT: &str = "desktop-deep-link";',
+            'const DEEP_LINK_EVENT: &str = "desktop-deeplink";',
+          ),
+        ),
+      ),
       'G7',
     ) && ok
   ok =
@@ -1383,12 +1452,7 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
       gCount(null, null, 'fn noop(){ /* 没有导航 */ }'),
       'G8',
     ) && ok
-  ok =
-    checkHas(
-      'G8 未取到导航文件 ⇒ 计未判定(不得记为通过)',
-      gCount(null, null, null),
-      'G8',
-    ) && ok
+  ok = checkHas('G8 未取到导航文件 ⇒ 计未判定(不得记为通过)', gCount(null, null, null), 'G8') && ok
   ok =
     check(
       'G4 "置就绪"提成交给同文件 helper ⇒ 不得判红(门必须认自己产出的形态)',
@@ -1408,7 +1472,9 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
     checkHas(
       'G4 命令体与 helper 都不置就绪 ⇒ 必红(允许一跳不等于放过)',
       gCount(
-        gRust((s) => s.replace('    gate.target_ready = true;\n', '    apply_take_ready(&mut gate);\n')),
+        gRust((s) =>
+          s.replace('    gate.target_ready = true;\n', '    apply_take_ready(&mut gate);\n'),
+        ),
       ),
       'G4',
     ) && ok
@@ -1436,11 +1502,21 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   const g9CommentOnly = '// 这里只是解释热刷新会走 location.reload()\nfn noop() {}\n'
   const g9Exempted =
     'fn boot(w: &tauri::WebviewWindow) {\n    // page-nav-exempt: 冷启动首屏尚未渲染,输入框不可能有草稿\n    let _ = w.eval("location.reload()");\n}\n'
-  const g9BareExempt = 'fn boot(w: &tauri::WebviewWindow) {\n    let _ = w.eval("location.reload()"); // page-nav-exempt:\n}\n'
+  const g9BareExempt =
+    'fn boot(w: &tauri::WebviewWindow) {\n    let _ = w.eval("location.reload()"); // page-nav-exempt:\n}\n'
   const g9RustNativeReload = 'fn r(w: &tauri::WebviewWindow) {\n    let _ = w.reload();\n}\n'
-  const a9 = (rel, text) => auditPageNavExit(rel, blankComments(text, { apostropheIsStringDelimiter: !rel.endsWith('.rs') }), text)
+  const a9 = (rel, text) =>
+    auditPageNavExit(
+      rel,
+      blankComments(text, { apostropheIsStringDelimiter: !rel.endsWith('.rs') }),
+      text,
+    )
   ok =
-    check('G9 两处发起点且本文件无出口 ⇒ 必红', a9('a.rs', g9NoExit).gaps === 2 ? [] : ['实得缺口 != 2'], true) && ok
+    check(
+      'G9 两处发起点且本文件无出口 ⇒ 必红',
+      a9('a.rs', g9NoExit).gaps === 2 ? [] : ['实得缺口 != 2'],
+      true,
+    ) && ok
   ok =
     check(
       'G9 同文件补上 emit("desktop-before-close") ⇒ 必绿',
@@ -1456,7 +1532,9 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   ok =
     check(
       'G9 注释里的该形态不得计入(判据面必须先剥注释)',
-      a9('a.rs', g9CommentOnly).sites === 0 ? [] : ['注释形态被当成发起点 ⇒ 判据会把自己的说明判成违规'],
+      a9('a.rs', g9CommentOnly).sites === 0
+        ? []
+        : ['注释形态被当成发起点 ⇒ 判据会把自己的说明判成违规'],
       true,
     ) && ok
   ok =
@@ -1488,8 +1566,10 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
   ok =
     check(
       'G9 盲区探针:eval 载体行读不出载荷 ⇒ 报名(不得静默算"没有")',
-      a9('a.rs', 'fn x(w: &WebviewWindow) {\n    let _ = w.eval(concat!(\n        "location.reload()"\n    ));\n}\n')
-        .probes.length >= 1
+      a9(
+        'a.rs',
+        'fn x(w: &WebviewWindow) {\n    let _ = w.eval(concat!(\n        "location.reload()"\n    ));\n}\n',
+      ).probes.length >= 1
         ? []
         : ['跨行 eval 没被报成盲区'],
       true,
@@ -1508,7 +1588,9 @@ async function deliverDeepLinkUrl(raw: string): Promise<void> {
       'G9 棘轮:锚点 1 而现读 2 ⇒ 必红且点名新增 1',
       (() => {
         const { reds } = decidePageNavReds([a9('a.rs', g9NoExit)], new Map([['a.rs', 1]]))
-        return reds.length === 1 && reds[0].added === 1 ? [] : ['实得:' + JSON.stringify(reds.map((r) => r.added))]
+        return reds.length === 1 && reds[0].added === 1
+          ? []
+          : ['实得:' + JSON.stringify(reds.map((r) => r.added))]
       })(),
       true,
     ) && ok
@@ -1777,7 +1859,11 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     hTableRun(rust, prefs).violations.filter((v) => v.startsWith(prefix))
 
   ok =
-    check('H 表驱动夹具(登记表 7 项 + format! 构建 + quit 走 exit_application)⇒ 0 违规', hTableRun().violations, true) && ok
+    check(
+      'H 表驱动夹具(登记表 7 项 + format! 构建 + quit 走 exit_application)⇒ 0 违规',
+      hTableRun().violations,
+      true,
+    ) && ok
   ok =
     check(
       'H 表驱动计数如实:emitted 4 / native 3 且 quit 记在 native(证明 exit_application 真被认,不是整片放过)',
@@ -1803,7 +1889,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     checkHas(
       'H3 表驱动形态:quit 分支只剩注释(真调用被删)⇒ 必红 —— 注释提到 exit_application 也不给合格证',
       hTableViolationsOf(
-        hRustTable((s) => s.replace('exit_application(app);', '/* 这里原本调用 exit_application(app) */')),
+        hRustTable((s) =>
+          s.replace('exit_application(app);', '/* 这里原本调用 exit_application(app) */'),
+        ),
         undefined,
         'H3',
       ),
@@ -1840,7 +1928,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     checkHas(
       'H3 表驱动 quit 分支只剩 .close()(关窗 ≠ 退出语义)⇒ 必红(原生族加 exit_application 不放宽 close 判口)',
       hTableViolationsOf(
-        hRustTable((s) => s.replace(H_TABLE_QUIT_ARM, '"tray.quit" => { let _ = window.close(); }')),
+        hRustTable((s) =>
+          s.replace(H_TABLE_QUIT_ARM, '"tray.quit" => { let _ = window.close(); }'),
+        ),
         undefined,
         'H3',
       ),
@@ -1895,7 +1985,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
           const w = textOf(readFaceBlobs(repo, 'worktree', ['src/a.ts']), 'src/a.ts')
           return h === HEAD_TXT && s === INDEX_TXT && w === DISK_TXT
             ? []
-            : [`head=${JSON.stringify(h.slice(-12))} staged=${JSON.stringify(s.slice(-13))} worktree=${JSON.stringify(w.slice(-12))}`]
+            : [
+                `head=${JSON.stringify(h.slice(-12))} staged=${JSON.stringify(s.slice(-13))} worktree=${JSON.stringify(w.slice(-12))}`,
+              ]
         })(),
         true,
       ) && ok
@@ -1906,7 +1998,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
           gitRaw(['rm', '--cached', '-q', '--', 'extra.ts'], repo)
           const listed = listFaceDir(repo, 'staged', '.', ['.ts'])
           const listedHead = listFaceDir(repo, 'head', 'src', ['.ts'])
-          return !listed.includes('extra.ts') && listed.includes('src/a.ts') && listedHead.includes('src/a.ts')
+          return !listed.includes('extra.ts') &&
+            listed.includes('src/a.ts') &&
+            listedHead.includes('src/a.ts')
             ? []
             : [`staged 清单=${JSON.stringify(listed)} head 清单=${JSON.stringify(listedHead)}`]
         })(),
@@ -1949,7 +2043,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
               readFaceBlobs(r2, 'staged', listed)
               return ['未合并却顺利返回内容 ⇒ 少扫被伪装成扫过']
             } catch (e) {
-              return e instanceof Undetermined ? [] : [`抛了非 Undetermined:${String(e?.message ?? e).slice(0, 60)}`]
+              return e instanceof Undetermined
+                ? []
+                : [`抛了非 Undetermined:${String(e?.message ?? e).slice(0, 60)}`]
             }
           } finally {
             rmScratch(r2)
@@ -1991,7 +2087,7 @@ try {
   console.error(
     `[check-desktop-event-wiring] 取不到输入(${FACE_TXT[FACE]})⇒ 无法判定(不记为通过):${
       known ? e.message : (e?.stack ?? e)
-    }`
+    }`,
   )
   process.exit(2)
 }
@@ -2102,7 +2198,9 @@ const LISTEN_RE = /listen(?:<[^>]*>)?\(\s*'([a-z][a-z0-9-]*)'/g
  * 增的是**扫描面**不是阈值:阈值一个不动,让读数回到它本该有的数。
  */
 function localFnBody(name) {
-  const byDecl = new RegExp(`(?:function\\s+${name}\\s*\\(|(?:const|let)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*(?:async\\s*)?\\()`)
+  const byDecl = new RegExp(
+    `(?:function\\s+${name}\\s*\\(|(?:const|let)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*(?:async\\s*)?\\()`,
+  )
   const m = byDecl.exec(bridgeText)
   if (!m) return ''
   const open = bridgeText.indexOf('{', m.index + m[0].length)
@@ -2530,7 +2628,9 @@ if (rustFiles.length > 0 && rustDeclTotal === 0) {
   ruleFErrors++
 }
 if (ruleFErrors === 0) {
-  passed.push(`规则 F: Rust ${rustFiles.length} 个 .rs / ${rustDeclTotal} 处进程级状态,无业务状态持有者`)
+  passed.push(
+    `规则 F: Rust ${rustFiles.length} 个 .rs / ${rustDeclTotal} 处进程级状态,无业务状态持有者`,
+  )
   console.log(
     `  ${C.green}✓ F Rust 进程级状态 ${rustDeclTotal} 处,逐个标识符/类型都不含业务名词(无清单豁免)${C.reset}`,
   )
@@ -2544,7 +2644,9 @@ console.log(`\n${C.cyan}规则 G: 深链就绪闸门机制对账(desktop-deep-li
 
 if (!rustLibText) {
   // 取不到被审文件 ≠ 通过 —— 与本门其余判据同一条规矩
-  errors.push(`规则 G 无法判定: ${G_DEEP_LINK_RUST_FILE} 未在本轮 Rust 扫描中取到内容(改名/搬走?)—— 深链机制不再被看守`)
+  errors.push(
+    `规则 G 无法判定: ${G_DEEP_LINK_RUST_FILE} 未在本轮 Rust 扫描中取到内容(改名/搬走?)—— 深链机制不再被看守`,
+  )
   console.log(`  ${C.red}✗ G ${G_DEEP_LINK_RUST_FILE} 取不到,计「无法判定」${C.reset}`)
 } else if (!bridgeText) {
   errors.push(`规则 G 无法判定: ${G_DEEP_LINK_BRIDGE_FILE} 内容为空 —— 深链机制不再被看守`)
@@ -2556,7 +2658,9 @@ if (!rustLibText) {
     console.log(`  ${C.red}✗ ${v}${C.reset}`)
   }
   if (gViolations.length === 0) {
-    passed.push('规则 G: 深链闸门 7 组判据(唯一出口/未就绪入队/上限计数/取即清/销毁清账/时序/同名)全部在位')
+    passed.push(
+      '规则 G: 深链闸门 7 组判据(唯一出口/未就绪入队/上限计数/取即清/销毁清账/时序/同名)全部在位',
+    )
     console.log(
       `  ${C.green}✓ G 深链闸门机制在位:${C.dim} 未就绪⇒暂存 / 队列有上限且丢弃计数 / 取即清 / Destroyed 清账 / 先 listen 后 take${C.reset}`,
     )
@@ -2609,7 +2713,9 @@ if (!rustLibText) {
 // 即失明"护栏,自己不再复制一条(镜像测试 T9 把这条形状钉死)。
 // ============================================================================
 
-console.log(`\n${C.cyan}规则 G9: 整页导航发起点必须先触发存草稿出口(desktop-before-close)${C.reset}`)
+console.log(
+  `\n${C.cyan}规则 G9: 整页导航发起点必须先触发存草稿出口(desktop-before-close)${C.reset}`,
+)
 
 /**
  * 一批路径在 **HEAD 面**的缺口锚点。三条结论必须分开:
@@ -2623,11 +2729,9 @@ function pageNavHeadAnchors(relPaths) {
   if (relPaths.length === 0) return out
   let listed
   try {
-    listed = gitRaw(
-      ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...relPaths],
-      ROOT,
-      { timeout: GIT_LS_TIMEOUT },
-    )
+    listed = gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...relPaths], ROOT, {
+      timeout: GIT_LS_TIMEOUT,
+    })
       .split('\0')
       .filter(Boolean)
   } catch {
@@ -2639,7 +2743,11 @@ function pageNavHeadAnchors(relPaths) {
   let got = new Map()
   if (toRead.length > 0) {
     try {
-      got = catBatch(ROOT, toRead.map((p) => `HEAD:${p}`), { maxBuffer: 1 << 28 })
+      got = catBatch(
+        ROOT,
+        toRead.map((p) => `HEAD:${p}`),
+        { maxBuffer: 1 << 28 },
+      )
     } catch {
       got = new Map()
     }
@@ -2718,7 +2826,9 @@ for (const r of g9Reds) {
       `补法:导航前 .emit("desktop-before-close", ()) / 调用同一个草稿落盘出口;确属"该导航不涉及草稿",` +
       `在发起点同行或其上一行写 page-nav-exempt: <原因>`,
   )
-  console.log(`  ${C.red}✗ G9 ${r.rel} 新增 ${r.added} 处(锚点 ${r.anchor} → 现读 ${r.gaps})第 ${where} 行${C.reset}`)
+  console.log(
+    `  ${C.red}✗ G9 ${r.rel} 新增 ${r.added} 处(锚点 ${r.anchor} → 现读 ${r.gaps})第 ${where} 行${C.reset}`,
+  )
 }
 if (g9AnchorUndetermined.length > 0) {
   console.log(

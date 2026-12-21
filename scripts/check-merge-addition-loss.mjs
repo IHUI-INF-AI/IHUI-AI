@@ -78,10 +78,19 @@
  * 对象,层的 `catBatch` 头解析只认 blob),所以它没有"索引面 vs HEAD 面"可切 —— 这一点由 `--self-test`
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatchOids, gitRaw, readWorktreeFile, resolveRemoteHead, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatchOids,
+  gitRaw,
+  readWorktreeFile,
+  resolveRemoteHead,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
@@ -116,7 +125,8 @@ const GIT_MAX_BUFFER = 256 * 1048576
  * tree / commit 一律回 `null`。所以"正文面"在本门结构上不存在 —— 唯一真按路径读正文的那一处是
  * 运行态台账(见 `readMarker`),它走层的磁盘面读取入口 `readWorktreeFile`。
  */
-const git = (args, cwd = ROOT) => gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+const git = (args, cwd = ROOT) =>
+  gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
 
 /** 某提交树下的路径集合。
  *  缓存键**必须先剥到 tree oid**:按符号名('HEAD')缓存会让"ref 移动之后"读到移动前的树 ——
@@ -126,7 +136,10 @@ export function treePaths(rev, cwd = ROOT) {
   const oid = git(['rev-parse', '--verify', `${rev}^{tree}`], cwd).trim()
   const key = `${cwd}::${oid}`
   if (!treeCache.has(key))
-    treeCache.set(key, new Set(git(['ls-tree', '-r', '--name-only', oid, '-z'], cwd).split('\0').filter(Boolean)))
+    treeCache.set(
+      key,
+      new Set(git(['ls-tree', '-r', '--name-only', oid, '-z'], cwd).split('\0').filter(Boolean)),
+    )
   return treeCache.get(key)
 }
 
@@ -140,7 +153,10 @@ export function parentsOf(rev, cwd = ROOT) {
 /** 多父的共同基底(两两 merge-base 的公共祖先;git 自己给的 --all 结果就是"独立祖先"集) */
 export function basesOf(parents, cwd = ROOT) {
   if (parents.length < 2) return []
-  return git(['merge-base', '--all', ...parents], cwd).split('\n').map((s) => s.trim()).filter(Boolean)
+  return git(['merge-base', '--all', ...parents], cwd)
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
 }
 
 /** 审计一枚提交:返回被吞掉的新增路径清单。
@@ -155,7 +171,8 @@ export function basesOf(parents, cwd = ROOT) {
  *  atRef 取不到 ⇒ 退回"算 lost"并点名,绝不拿"量不到"冒绿(§0.3)。 */
 export function auditOne(rev, cwd = ROOT, atRef = 'HEAD') {
   const ps = parentsOf(rev, cwd)
-  if (ps.length < 2) return { rev, merge: false, bases: [], lost: [], repaired: [], atRefUndetermined: '' }
+  if (ps.length < 2)
+    return { rev, merge: false, bases: [], lost: [], repaired: [], atRefUndetermined: '' }
   const bases = basesOf(ps, cwd)
   const mine = treePaths(rev, cwd)
   let alive = null
@@ -186,7 +203,8 @@ export function auditOne(rev, cwd = ROOT, atRef = 'HEAD') {
     if (mine.has(path) || seen.has(path)) continue
     if (!rest.every((p) => treePaths(p, cwd).has(path))) continue
     seen.add(path)
-    if (alive && alive.has(path)) repaired.push({ path, addedBy: p0, restoredAt: atRef, byAllParents: true })
+    if (alive && alive.has(path))
+      repaired.push({ path, addedBy: p0, restoredAt: atRef, byAllParents: true })
     else lost.push({ path, addedBy: p0, byAllParents: true })
   }
   return { rev, merge: true, bases, lost, repaired, atRefUndetermined }
@@ -228,7 +246,11 @@ export function presentIn(rev, paths, cwd = ROOT) {
   if (usable.length === 0) return { map, failed: false, skipped: paths.length - usable.length }
   let oids
   try {
-    oids = catBatchOids(cwd, usable.map((p) => `${rev}:${p}`), { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+    oids = catBatchOids(
+      cwd,
+      usable.map((p) => `${rev}:${p}`),
+      { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER },
+    )
   } catch {
     return { map, failed: true, skipped: paths.length - usable.length }
   }
@@ -249,7 +271,11 @@ export function blobMapAt(rev, paths, cwd = ROOT) {
   const map = new Map()
   if (usable.length === 0) return { map, failed: false, skipped: paths.length - usable.length }
   try {
-    const oids = catBatchOids(cwd, usable.map((p) => `${rev}:${p}`), { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+    const oids = catBatchOids(
+      cwd,
+      usable.map((p) => `${rev}:${p}`),
+      { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER },
+    )
     for (const p of usable) map.set(p, oids.get(`${rev}:${p}`) ?? null)
     return { map, failed: false, skipped: paths.length - usable.length }
   } catch {
@@ -270,12 +296,20 @@ export function reflogEntries(cwd = ROOT, limit = REF_MOVE_WINDOW) {
   } catch {
     ref = ''
   }
-  if (!ref) return { ok: false, ref: '', entries: [], why: 'HEAD 不是分支引用(分离头)⇒ 引用位移维未判定' }
+  if (!ref)
+    return { ok: false, ref: '', entries: [], why: 'HEAD 不是分支引用(分离头)⇒ 引用位移维未判定' }
   let out = ''
   try {
     out = git(['reflog', 'show', '--format=%H%x09%gs', ref, '-n', String(limit + 1)], cwd)
   } catch (e) {
-    return { ok: false, ref, entries: [], why: `reflog 取不到(${String(e?.message ?? e).split('\n')[0].slice(0, 80)})⇒ 引用位移维未判定` }
+    return {
+      ok: false,
+      ref,
+      entries: [],
+      why: `reflog 取不到(${String(e?.message ?? e)
+        .split('\n')[0]
+        .slice(0, 80)})⇒ 引用位移维未判定`,
+    }
   }
   const entries = out
     .split('\n')
@@ -297,7 +331,11 @@ export function pairMoves(entries, withIndex = false) {
     const to = entries[i]
     const from = entries[i + 1]
     if (!from.sha || !to.sha || from.sha === to.sha) continue
-    moves.push(withIndex ? { from: from.sha, to: to.sha, msg: to.msg, toIndex: i } : { from: from.sha, to: to.sha, msg: to.msg })
+    moves.push(
+      withIndex
+        ? { from: from.sha, to: to.sha, msg: to.msg, toIndex: i }
+        : { from: from.sha, to: to.sha, msg: to.msg },
+    )
   }
   return moves
 }
@@ -318,7 +356,17 @@ export function refMoves(cwd = ROOT, limit = REF_MOVE_WINDOW) {
  * 位移两端取不到 / 无共同基底 / 树取数问不到 ⇒ 逐条落 `atRefUndetermined`,不冒绿。
  */
 export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
-  const row = { rev: to, kind: 'ref-move', merge: false, from, droppedCommits: 0, bases: [], lost: [], repaired: [], atRefUndetermined: '' }
+  const row = {
+    rev: to,
+    kind: 'ref-move',
+    merge: false,
+    from,
+    droppedCommits: 0,
+    bases: [],
+    lost: [],
+    repaired: [],
+    atRefUndetermined: '',
+  }
   if (!commitExists(from, cwd) || !commitExists(to, cwd)) {
     row.atRefUndetermined = `位移两端在本仓取不到(${String(from).slice(0, 11)} → ${String(to).slice(0, 11)})⇒ 未判定`
     return row
@@ -333,9 +381,15 @@ export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
   let changed = []
   try {
     row.droppedCommits = Number(git(['rev-list', '--count', from, '--not', to], cwd).trim())
-    changed = git(['diff', '--name-only', '-z', `${bases[0]}..${from}`], cwd).split('\0').filter(Boolean)
+    changed = git(['diff', '--name-only', '-z', `${bases[0]}..${from}`], cwd)
+      .split('\0')
+      .filter(Boolean)
   } catch (e) {
-    row.atRefUndetermined = `${from.slice(0, 11)} → ${to.slice(0, 11)} 的位移清单取不到(${String(e?.message ?? e).split('\n')[0].slice(0, 60)})⇒ 未判定`
+    row.atRefUndetermined = `${from.slice(0, 11)} → ${to.slice(0, 11)} 的位移清单取不到(${String(
+      e?.message ?? e,
+    )
+      .split('\n')[0]
+      .slice(0, 60)})⇒ 未判定`
     return row
   }
   const inFrom = blobMapAt(from, changed, cwd)
@@ -347,7 +401,8 @@ export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
   }
   let alive = null
   const atView = blobMapAt(atRef, changed, cwd)
-  if (atView.failed) row.atRefUndetermined = `${atRef} 树取不到 ⇒ 后手补回维不判,退回按位移结果判丢失`
+  if (atView.failed)
+    row.atRefUndetermined = `${atRef} 树取不到 ⇒ 后手补回维不判,退回按位移结果判丢失`
   else alive = atView
   for (const p of changed) {
     const f = inFrom.map.get(p) ?? null
@@ -355,7 +410,8 @@ export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
     const t = inTo.map.get(p) ?? null
     if (!t) {
       // A3:路径被整批丢出祖先链
-      if (alive && alive.map.get(p)) row.repaired.push({ path: p, addedBy: from, restoredAt: atRef })
+      if (alive && alive.map.get(p))
+        row.repaired.push({ path: p, addedBy: from, restoredAt: atRef })
       else row.lost.push({ path: p, addedBy: from })
       continue
     }
@@ -398,13 +454,19 @@ export function parentsBatch(shas, cwd = ROOT) {
  * 逐对派生在本仓实测要 ~2s(120 次进程),批量后压到 ~0.2s。
  */
 export function auditRefMoves(cwd = ROOT, opts = {}) {
-  const mv = opts.moves ? { ok: true, ref: opts.ref ?? '', moves: opts.moves, why: '' } : refMoves(cwd, opts.limit ?? REF_MOVE_WINDOW)
-  if (!mv.ok) return { ok: false, ref: mv.ref, rows: [], judged: 0, skipped: 0, missing: 0, why: mv.why }
+  const mv = opts.moves
+    ? { ok: true, ref: opts.ref ?? '', moves: opts.moves, why: '' }
+    : refMoves(cwd, opts.limit ?? REF_MOVE_WINDOW)
+  if (!mv.ok)
+    return { ok: false, ref: mv.ref, rows: [], judged: 0, skipped: 0, missing: 0, why: mv.why }
   let remote = opts.remote === undefined ? remoteHeadSha(cwd) : opts.remote
   if (remote && !commitExists(remote, cwd)) remote = ''
   let parents = null
   try {
-    parents = parentsBatch(mv.moves.flatMap((m) => [m.from, m.to]), cwd)
+    parents = parentsBatch(
+      mv.moves.flatMap((m) => [m.from, m.to]),
+      cwd,
+    )
   } catch {
     parents = null // 批量取父失败 ⇒ 退回逐枚 commitExists(不拿"取不到"当"没有位移")
   }
@@ -414,7 +476,9 @@ export function auditRefMoves(cwd = ROOT, opts = {}) {
   let missing = 0
   for (const m of mv.moves) {
     // 存在性:批量面里查得到就是存在(根提交的父是空数组,同样查得到)
-    const exists = parents ? parents.has(m.from) && parents.has(m.to) : commitExists(m.from, cwd) && commitExists(m.to, cwd)
+    const exists = parents
+      ? parents.has(m.from) && parents.has(m.to)
+      : commitExists(m.from, cwd) && commitExists(m.to, cwd)
     if (!exists) {
       missing += 1 // 对象不在了 ⇒ 这条位移问不到,不记绿也不冒红(由调用方点名)
       continue
@@ -465,7 +529,8 @@ export function readMoveCursor(p) {
 export function parseMoveSpec(value) {
   const s = String(value ?? '').trim()
   const i = s.indexOf('..')
-  if (i <= 0 || i + 2 >= s.length) return { error: `--move 需要 <from>..<to> 两枚提交规格,实得:${JSON.stringify(s)}` }
+  if (i <= 0 || i + 2 >= s.length)
+    return { error: `--move 需要 <from>..<to> 两枚提交规格,实得:${JSON.stringify(s)}` }
   return { from: s.slice(0, i).trim(), to: s.slice(i + 2).trim() }
 }
 
@@ -486,7 +551,20 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
   const scanLimit = opts.scanLimit ?? MOVE_SCAN_LIMIT
   const cap = opts.maxPairs ?? MOVE_SWEEP_MAX
   const e = reflogEntries(cwd, scanLimit)
-  if (!e.ok) return { ok: false, ref: e.ref, rows: [], judged: 0, skipped: 0, missing: 0, newPairs: 0, pending: 0, degraded: '', cursor: '', why: e.why }
+  if (!e.ok)
+    return {
+      ok: false,
+      ref: e.ref,
+      rows: [],
+      judged: 0,
+      skipped: 0,
+      missing: 0,
+      newPairs: 0,
+      pending: 0,
+      degraded: '',
+      cursor: '',
+      why: e.why,
+    }
   const cursor = opts.cursor === undefined ? readMoveCursor(p) : opts.cursor
   let c = locateMoveCursor(e.entries, cursor)
   let degraded = ''
@@ -501,7 +579,12 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
   const batch = all.length > cap ? all.slice(all.length - cap) : all // 超上界时从**最旧**一段先判
   const pending = all.length - batch.length
   const remote = opts.remote === undefined ? remoteHeadSha(cwd) : opts.remote
-  const audit = auditRefMoves(cwd, { moves: batch, ref: e.ref, remote, atRef: opts.atRef ?? 'HEAD' })
+  const audit = auditRefMoves(cwd, {
+    moves: batch,
+    ref: e.ref,
+    remote,
+    atRef: opts.atRef ?? 'HEAD',
+  })
   /**
    * 游标推进的唯一正解:`all`/`batch` 都是**新→旧**序,`batch[0].toIndex` 才是"本轮判到的最新那条",
    * `batch[last].toIndex` 是最旧那条 —— 拿后者当新游标会把已判过的再判一遍(2026-10-23 首跑现读
@@ -516,12 +599,29 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
   if (nextCursor && nextCursor !== cursor) {
     try {
       mkdirSync(dirname(p), { recursive: true })
-      writeFileSync(p, JSON.stringify({ cursor: nextCursor, at: new Date().toISOString(), swept: batch.length, pending }), 'utf8')
+      writeFileSync(
+        p,
+        JSON.stringify({
+          cursor: nextCursor,
+          at: new Date().toISOString(),
+          swept: batch.length,
+          pending,
+        }),
+        'utf8',
+      )
     } catch {
       /* 台账写不进只影响下轮重复审计,不得影响本轮判定(与合并台账同一条纪律) */
     }
   }
-  return { ...audit, newPairs: batch.length, pending, swept: batch.length, degraded, cursor: nextCursor, why: '' }
+  return {
+    ...audit,
+    newPairs: batch.length,
+    pending,
+    swept: batch.length,
+    degraded,
+    cursor: nextCursor,
+    why: '',
+  }
 }
 
 /** 提交链上的口径:**只审"尚未进入 origin/main 的合并"**。
@@ -616,7 +716,9 @@ export function readMarker(p) {
 }
 export function auditUnseen(limit = 400, cwd = ROOT, p = markerPath(cwd)) {
   const seen = readMarker(p)
-  const all = git(['rev-list', '-n', String(limit), 'HEAD'], cwd).split('\n').filter(Boolean)
+  const all = git(['rev-list', '-n', String(limit), 'HEAD'], cwd)
+    .split('\n')
+    .filter(Boolean)
   const fresh = []
   for (const sha of all) {
     // 必须用 hasOwn 而不是真值判断:记为 0(干净)是最常见的结论,`if (seen[sha])` 会把
@@ -672,7 +774,11 @@ function selfTest() {
     // 正常三路合并 ⇒ 必须放过
     run('merge', '-q', '--no-edit', 'a')
     const good = auditOne('HEAD', dir)
-    ok('正常合并(对侧新增被保住)⇒ 判绿', good.lost.length === 0 && good.merge, JSON.stringify(good.lost))
+    ok(
+      '正常合并(对侧新增被保住)⇒ 判绿',
+      good.lost.length === 0 && good.merge,
+      JSON.stringify(good.lost),
+    )
 
     // 造一次事故:整棵树按"合并前的 B"回写(等价于取某一侧 tree),feature.ts 消失
     const bSide = run('rev-parse', 'HEAD^1^').trim() // B 侧合并前的提交
@@ -693,7 +799,10 @@ function selfTest() {
       JSON.stringify(hit),
     )
     // 反向对照:同一条判据不得把"两侧都没有的路径"算成丢失
-    ok('吞掉清单只含真消失的路径(不含仍存活的 base.txt)', !hit.lost.some((l) => l.path === 'base.txt'))
+    ok(
+      '吞掉清单只含真消失的路径(不含仍存活的 base.txt)',
+      !hit.lost.some((l) => l.path === 'base.txt'),
+    )
     // 反向对照:判据只看"合并",普通提交一律不参与(合法删除的正解是合并之后单独一步显式操作)
     writeFileSync(join(dir, 'base.txt'), 'shared\nlater edit\n', 'utf8')
     run('add', 'base.txt')
@@ -708,7 +817,11 @@ function selfTest() {
         unknownFlags(['--rev', 'abc', '--staged', '--all-new']).length === 0 &&
         unknownFlags(['--limit', '5']).length === 0 &&
         unknownFlags(['--nope', '--json']).join() === '--nope,--json',
-      JSON.stringify([unknownFlags(['--json']), unknownFlags(['--rev', 'abc', '--staged']), unknownFlags(['--nope', '--json'])]),
+      JSON.stringify([
+        unknownFlags(['--json']),
+        unknownFlags(['--rev', 'abc', '--staged']),
+        unknownFlags(['--nope', '--json']),
+      ]),
     )
 
     // 提交链口径必须"抓得住未推的、放得下已推的":
@@ -737,15 +850,31 @@ function selfTest() {
       JSON.stringify(firstRound.map((r) => [r.rev.slice(0, 8), r.lost.length])),
     )
     const secondRound = auditUnseen(400, dir, marker)
-    ok('台账已记过的合并不得每轮重复判红', secondRound.every((r) => r.lost.length === 0) && secondRound.length === 0, JSON.stringify(secondRound.map((r) => [r.rev.slice(0, 8), r.lost.length])))
-    ok('坏台账文件退回空表而非抛(巡检链上抛错等于整轮不判)', JSON.stringify(readMarker(join(dir, 'nope.json'))) === '{}')
+    ok(
+      '台账已记过的合并不得每轮重复判红',
+      secondRound.every((r) => r.lost.length === 0) && secondRound.length === 0,
+      JSON.stringify(secondRound.map((r) => [r.rev.slice(0, 8), r.lost.length])),
+    )
+    ok(
+      '坏台账文件退回空表而非抛(巡检链上抛错等于整轮不判)',
+      JSON.stringify(readMarker(join(dir, 'nope.json'))) === '{}',
+    )
 
     // ── 取材面纪律构造面证明(2026-09-26 迁入 lib/face-reader.mjs 时补，三条一起读) ──
     // ① 两面旗同给 = 自相矛盾 ⇒ 判死，绝不挑一面做出"看起来判过了"的绿。
     const both = faceFromArgv(['--staged', '--worktree'])
-    ok('两面旗同给 ⇒ 判死(不得挑一面的绿)', both.face === null && Boolean(both.error), JSON.stringify(both))
+    ok(
+      '两面旗同给 ⇒ 判死(不得挑一面的绿)',
+      both.face === null && Boolean(both.error),
+      JSON.stringify(both),
+    )
     // ② `--staged` 必须被如实认下(迁移前它整枚被静默忽略，账面读起来像"已按档判")。
-    ok('单面旗如实取档 ⇒ --staged 不再被静默忽略(无旗仍默认 head)', faceFromArgv(['--staged']).face === 'staged' && faceFromArgv([]).face === 'head' && faceFromArgv(['--staged']).error === null)
+    ok(
+      '单面旗如实取档 ⇒ --staged 不再被静默忽略(无旗仍默认 head)',
+      faceFromArgv(['--staged']).face === 'staged' &&
+        faceFromArgv([]).face === 'head' &&
+        faceFromArgv(['--staged']).error === null,
+    )
     // ③ 台账的三面分歧现场：磁盘 / 索引 / HEAD 内容**各不相同** ⇒ 判据必须跟磁盘(运行态)。
     //    方向与"索引优先"的模板**相反**，这是有意的：`.ihui-agent/state/` 被 .gitignore 忽略，
     //    台账结构上不在任何检出面里，而它的价值就是"上一轮写过、这一轮别重判"。
@@ -806,7 +935,16 @@ function selfTest() {
     // 结果树取"pA 的父"那棵(没有 shared-both.txt)—— commit-tree 拿旧基线当结果的形态
     const pAParent = run('rev-parse', `${pA}^`).trim()
     const staleTree = run('rev-parse', `${pAParent}^{tree}`).trim()
-    const a2Merge = run('commit-tree', staleTree, '-p', pA, '-p', pB, '-m', 'A2 事故:结果树取旧基线').trim()
+    const a2Merge = run(
+      'commit-tree',
+      staleTree,
+      '-p',
+      pA,
+      '-p',
+      pB,
+      '-m',
+      'A2 事故:结果树取旧基线',
+    ).trim()
     const a2 = auditOne(a2Merge, dir, a2Merge)
     ok(
       'A2:两父都有的路径在结果树里缺席 ⇒ 必须判红(A1 因"P ∈ 基底"结构上看不见这一型)',
@@ -841,13 +979,20 @@ function selfTest() {
     )
     ok(
       'A3 反向对照:正常前进(from 是 to 的祖先)一律放过(不许把每次提交都读成位移)',
-      auditRefMove(dropTo, keepTip, dir, keepTip).lost.length === 0 && auditRefMove(dropTo, keepTip, dir, keepTip).droppedCommits === 0,
+      auditRefMove(dropTo, keepTip, dir, keepTip).lost.length === 0 &&
+        auditRefMove(dropTo, keepTip, dir, keepTip).droppedCommits === 0,
     )
     const liveCatch = auditRefMoves(dir)
     ok(
       'A3 提交链口径:未被推送的侧移在 reflog 顶部 ⇒ 下一次提交时必须抓到(这是它值钱的那一格)',
-      liveCatch.ok && liveCatch.rows.some((r) => r.from === keepTip && r.rev === dropTo && r.lost.some((x) => x.path === 'dropped.ts')),
-      JSON.stringify(liveCatch.rows.map((r) => [r.from.slice(0, 7), r.rev.slice(0, 7), r.lost.length])),
+      liveCatch.ok &&
+        liveCatch.rows.some(
+          (r) =>
+            r.from === keepTip && r.rev === dropTo && r.lost.some((x) => x.path === 'dropped.ts'),
+        ),
+      JSON.stringify(
+        liveCatch.rows.map((r) => [r.from.slice(0, 7), r.rev.slice(0, 7), r.lost.length]),
+      ),
     )
     writeFileSync(join(dir, 'dropped.ts'), 'export const dropped = 1\n', 'utf8')
     run('add', 'dropped.ts')
@@ -855,7 +1000,8 @@ function selfTest() {
     const relanded = auditRefMove(keepTip, dropTo, dir, 'HEAD')
     ok(
       'A3:后手补回 ⇒ 该路径进 repaired 不再算丢失(与 A1 同口径,不得洗成无声)',
-      relanded.repaired.some((x) => x.path === 'dropped.ts') && !relanded.lost.some((x) => x.path === 'dropped.ts'),
+      relanded.repaired.some((x) => x.path === 'dropped.ts') &&
+        !relanded.lost.some((x) => x.path === 'dropped.ts'),
       JSON.stringify({ lost: relanded.lost, repaired: relanded.repaired }),
     )
     // 两端都已入库 ⇒ 历史,不重判(§12e)。origin/main 指向 keepTip(它同时含两端)。
@@ -909,19 +1055,37 @@ function selfTest() {
     const agedRow = agedSweep.rows.find((r) => r.from === agedKeep && r.rev === agedTo)
     ok(
       'A4:滑出窗口的侧移必须被游标档判到并点名路径(窗口档在这一例上永远读不到它)',
-      Boolean(agedRow) && agedRow.lost.some((x) => x.path === 'aged-out.ts') && agedRow.droppedCommits >= 1,
-      JSON.stringify({ rows: agedSweep.rows.length, swept: agedSweep.swept, pending: agedSweep.pending }),
+      Boolean(agedRow) &&
+        agedRow.lost.some((x) => x.path === 'aged-out.ts') &&
+        agedRow.droppedCommits >= 1,
+      JSON.stringify({
+        rows: agedSweep.rows.length,
+        swept: agedSweep.swept,
+        pending: agedSweep.pending,
+      }),
     )
     ok(
       'A4 幂等:游标推到已判处 ⇒ 同一段位移不得重判(每 30 分钟一轮的巡检重复报警就是噪声)',
       sweepRefMoves(dir, { markerPath: agedMarker, remote: '' }).newPairs === 0,
     )
-    const cappedA = sweepRefMoves(dir, { markerPath: join(dir, 'cap.json'), remote: '', cursor: '', maxPairs: 5, scanLimit: 2000 })
+    const cappedA = sweepRefMoves(dir, {
+      markerPath: join(dir, 'cap.json'),
+      remote: '',
+      cursor: '',
+      maxPairs: 5,
+      scanLimit: 2000,
+    })
     const cappedB = sweepRefMoves(dir, { markerPath: join(dir, 'cap.json'), remote: '' })
     ok(
       'A4 截断:超上界必须点名 pending,且下一轮恰好补上欠的量(不重不漏)',
-      cappedA.swept === 5 && cappedA.pending > 0 && cappedB.newPairs === cappedA.pending && cappedB.pending === 0,
-      JSON.stringify({ a: [cappedA.swept, cappedA.pending], b: [cappedB.newPairs, cappedB.pending] }),
+      cappedA.swept === 5 &&
+        cappedA.pending > 0 &&
+        cappedB.newPairs === cappedA.pending &&
+        cappedB.pending === 0,
+      JSON.stringify({
+        a: [cappedA.swept, cappedA.pending],
+        b: [cappedB.newPairs, cappedB.pending],
+      }),
     )
     ok(
       'A4 反向对照:只走快进的仓整条游标扫描必须 0 行(不许把每次提交读成位移)',
@@ -959,7 +1123,8 @@ function selfTest() {
     )
     ok(
       'A4 游标定位:同一枚 sha 在 reflog 里重复出现时必须取**最旧**那次(方向永远是宁可重判,不可漏判)',
-      locateMoveCursor([{ sha: 'X' }, { sha: 'Y' }, { sha: 'X' }, { sha: 'Z' }], 'X') === 2 && locateMoveCursor([{ sha: 'X' }], '缺') === -1,
+      locateMoveCursor([{ sha: 'X' }, { sha: 'Y' }, { sha: 'X' }, { sha: 'Z' }], 'X') === 2 &&
+        locateMoveCursor([{ sha: 'X' }], '缺') === -1,
       JSON.stringify(locateMoveCursor([{ sha: 'X' }, { sha: 'Y' }, { sha: 'X' }], 'X')),
     )
 
@@ -978,10 +1143,15 @@ function selfTest() {
     const a5 = auditRefMove(cFrom, cBase, dir, cBase)
     ok(
       'A5:路径还在、内容却退回共同基底 ⇒ 必须判红并点名(路径成员性维在该形态上结构失明)',
-      a5.lost.some((x) => x.path === 'content-a.txt' && x.contentReverted === true) && a5.repaired.length === 0 && a5.droppedCommits >= 1,
+      a5.lost.some((x) => x.path === 'content-a.txt' && x.contentReverted === true) &&
+        a5.repaired.length === 0 &&
+        a5.droppedCommits >= 1,
       JSON.stringify({ lost: a5.lost, repaired: a5.repaired, dropped: a5.droppedCommits }),
     )
-    ok('A5 反向对照:正常前进(from 是 to 的祖先)一律放过', auditRefMove(cBase, cFrom, dir, cFrom).lost.length === 0)
+    ok(
+      'A5 反向对照:正常前进(from 是 to 的祖先)一律放过',
+      auditRefMove(cBase, cFrom, dir, cFrom).lost.length === 0,
+    )
     // update-ref 不动索引/工作树 ⇒ 先把夹具对齐,免得下一枚提交把 content-a 的 v1 顺手带进"基底"
     run('reset', '-q', '--hard', cBase)
     // 内容被另一侧演进过(与基底、该线都不同)⇒ 不能归因给这次位移,必须放过(§12e 不误伤)
@@ -1010,7 +1180,8 @@ function selfTest() {
     const healedA = auditRefMove(cFrom, cBase, dir, 'HEAD')
     ok(
       'A5:后手重落 ⇒ 进 repaired 不再判红(内容已离开基底,不重复喊人补)',
-      healedA.repaired.some((x) => x.path === 'content-a.txt' && x.contentReverted === true) && !healedA.lost.some((x) => x.path === 'content-a.txt'),
+      healedA.repaired.some((x) => x.path === 'content-a.txt' && x.contentReverted === true) &&
+        !healedA.lost.some((x) => x.path === 'content-a.txt'),
       JSON.stringify({ lost: healedA.lost, repaired: healedA.repaired }),
     )
   } finally {
@@ -1030,7 +1201,7 @@ function selfTest() {
  *  ② 两面旗同给 = 自相矛盾 ⇒ 判死 exit 2，绝不挑一面的绿（口径与 113/118 同形）。
  */
 export function faceFromArgv(argv) {
-  return selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  return faceFromArgvOf(argv)
 }
 
 /**
@@ -1040,7 +1211,15 @@ export function faceFromArgv(argv) {
  * 与其让人猜"它到底认不认这个旗标",不如当场喊响:它认不得。
  * 纯函数,好让构造面直接证明(含"带值旗标不把值误当旗标"这一条反向对照)。
  */
-const KNOWN_FLAGS = new Set(['--self-test', '--staged', '--worktree', '--all-new', '--rev', '--limit', '--move'])
+const KNOWN_FLAGS = new Set([
+  '--self-test',
+  '--staged',
+  '--worktree',
+  '--all-new',
+  '--rev',
+  '--limit',
+  '--move',
+])
 const VALUE_FLAGS = new Set(['--rev', '--limit', '--move'])
 export function unknownFlags(argv) {
   const unknown = []
@@ -1061,7 +1240,9 @@ async function main() {
   if (argv.includes('--self-test')) return selfTest()
   const unk = unknownFlags(argv)
   if (unk.length) {
-    console.error(`❌ 未判定:本门不认识旗标 ${unk.join(' ')} —— 认不得它 ≠ 判过了(可用:${[...KNOWN_FLAGS].join(' ')})`)
+    console.error(
+      `❌ 未判定:本门不认识旗标 ${unk.join(' ')} —— 认不得它 ≠ 判过了(可用:${[...KNOWN_FLAGS].join(' ')})`,
+    )
     process.exit(2)
   }
   const { face, error } = faceFromArgv(argv)
@@ -1093,7 +1274,9 @@ async function main() {
   }
   // 两枚"单枚档"旗标同给 = 自相矛盾 ⇒ 判死,不挑一面的结论(与 faceFromArgv 同一条纪律)
   if (moveFlag.present && revFlag.present) {
-    console.error(`❌ 无法判定:--move 与 --rev 都是单枚取证档,同给等于问两件事(实得 ${moveFlag.value} / ${revFlag.value})`)
+    console.error(
+      `❌ 无法判定:--move 与 --rev 都是单枚取证档,同给等于问两件事(实得 ${moveFlag.value} / ${revFlag.value})`,
+    )
     process.exit(2)
   }
   let rows
@@ -1106,7 +1289,15 @@ async function main() {
       console.error(`❌ ${spec.error}`)
       process.exit(2)
     }
-    moveAudit = { ok: true, ref: '', rows: [auditRefMove(spec.from, spec.to, ROOT, 'HEAD')], judged: 1, skipped: 0, missing: 0, why: '' }
+    moveAudit = {
+      ok: true,
+      ref: '',
+      rows: [auditRefMove(spec.from, spec.to, ROOT, 'HEAD')],
+      judged: 1,
+      skipped: 0,
+      missing: 0,
+      why: '',
+    }
     rows = [] // 单枚位移档不参与合并口径(没有合并提交可审),但账面仍要能报"审计合并 0 枚"
     // 指名问一次 ⇒ 问不到就是问不到,不得以"没丢"结绿(§0.3)。其余档沿用旧口径(未判定行照常点名)。
     if (moveAudit.rows[0].atRefUndetermined) hardUndetermined = moveAudit.rows[0].atRefUndetermined
@@ -1136,23 +1327,38 @@ async function main() {
           : '未入 origin/main 的合并'
   const bad = rows.filter((r) => r.lost.length)
   const badMoves = moveRows.filter((r) => r.lost.length)
-  const nLost = bad.reduce((s, r) => s + r.lost.length, 0) + badMoves.reduce((s, r) => s + r.lost.length, 0)
+  const nLost =
+    bad.reduce((s, r) => s + r.lost.length, 0) + badMoves.reduce((s, r) => s + r.lost.length, 0)
   const nRepaired =
-    rows.reduce((s, r) => s + ((r.repaired || []).length), 0) + moveRows.reduce((s, r) => s + ((r.repaired || []).length), 0)
+    rows.reduce((s, r) => s + (r.repaired || []).length, 0) +
+    moveRows.reduce((s, r) => s + (r.repaired || []).length, 0)
   console.log(
     `[merge-addition-loss] 口径=${scope} / 面=${face}(判据读提交图) / 审计合并 ${rows.length} 枚 / 吞并 ${bad.length} 枚 / 丢失路径或回退内容 ${nLost} / 已被后手补回 ${nRepaired}(照常点名,不计丢失) / 引用位移 ${moveAudit.judged} 次(判红 ${badMoves.length})${
-      moveAudit.swept === undefined ? '' : ` / 位移游标扫描 ${moveAudit.swept} 对(游标 ${String(moveAudit.cursor || '').slice(0, 11)})`
+      moveAudit.swept === undefined
+        ? ''
+        : ` / 位移游标扫描 ${moveAudit.swept} 对(游标 ${String(moveAudit.cursor || '').slice(0, 11)})`
     } / RESULT lost=${nLost} merges=${rows.length} moved=${badMoves.length}`,
   )
-  for (const r of [...rows, ...moveRows]) for (const l of r.repaired || []) console.log(`  ↻ ${l.path}  —— ${r.rev.slice(0, 11)} 曾吞掉,后手已在 ${l.restoredAt} 面补回`)
-  for (const r of [...rows, ...moveRows]) if (r.atRefUndetermined) console.log(`  ⚠️ ${r.rev.slice(0, 11)}: ${r.atRefUndetermined}`)
+  for (const r of [...rows, ...moveRows])
+    for (const l of r.repaired || [])
+      console.log(`  ↻ ${l.path}  —— ${r.rev.slice(0, 11)} 曾吞掉,后手已在 ${l.restoredAt} 面补回`)
+  for (const r of [...rows, ...moveRows])
+    if (r.atRefUndetermined) console.log(`  ⚠️ ${r.rev.slice(0, 11)}: ${r.atRefUndetermined}`)
   if (!moveAudit.ok) console.log(`  ⚠️ 引用位移维未判定:${moveAudit.why}(不记绿,也不冒红)`)
-  if (moveAudit.missing) console.log(`  ⚠️ 引用位移维有 ${moveAudit.missing} 次位移的对象已不在本仓(问不到,不记绿也不冒红)`)
+  if (moveAudit.missing)
+    console.log(
+      `  ⚠️ 引用位移维有 ${moveAudit.missing} 次位移的对象已不在本仓(问不到,不记绿也不冒红)`,
+    )
   if (moveAudit.degraded) console.log(`  ⚠️ 位移游标档退化:${moveAudit.degraded}`)
-  if (moveAudit.pending) console.log(`  ⚠️ 位移游标档本轮判 ${moveAudit.swept} 对,仍有 ${moveAudit.pending} 对新位移未判 ⇒ 下一轮从最旧那段继续(不静默丢弃)`)
+  if (moveAudit.pending)
+    console.log(
+      `  ⚠️ 位移游标档本轮判 ${moveAudit.swept} 对,仍有 ${moveAudit.pending} 对新位移未判 ⇒ 下一轮从最旧那段继续(不静默丢弃)`,
+    )
   for (const r of bad)
     for (const l of r.lost)
-      console.log(`  ❌ ${l.path}  —— 由 ${l.addedBy.slice(0, 11)} 引入,合并提交 ${r.rev.slice(0, 11)} 的树里没有`)
+      console.log(
+        `  ❌ ${l.path}  —— 由 ${l.addedBy.slice(0, 11)} 引入,合并提交 ${r.rev.slice(0, 11)} 的树里没有`,
+      )
   for (const r of badMoves)
     for (const l of r.lost)
       console.log(

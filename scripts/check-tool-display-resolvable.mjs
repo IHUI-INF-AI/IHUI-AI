@@ -48,14 +48,25 @@
  *   node scripts/check-tool-display-resolvable.mjs --json      机读(含 face 字段)
  * 紧急跳过:HUSKY_SKIP_TOOL_DISPLAY_RESOLVABLE=1 git commit ...
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { gunzipSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace, readFaceInputsOf } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  readFaceInputsOf,
+} from './lib/face-reader.mjs'
 export const readFaceInputs = (repoRoot, face) =>
-  readFaceInputsOf(repoRoot, face, { rels: inputRels(), requiredRels: REQUIRED_RELS, faceText: FACE_TXT })
+  readFaceInputsOf(repoRoot, face, {
+    rels: inputRels(),
+    requiredRels: REQUIRED_RELS,
+    faceText: FACE_TXT,
+  })
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
@@ -87,11 +98,7 @@ export function inputRels() {
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_SEL = faceFromArgv(process.argv.slice(2))

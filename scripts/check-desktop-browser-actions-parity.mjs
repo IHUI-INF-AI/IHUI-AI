@@ -38,7 +38,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 取材一律走共用判面层(守门 312 要求新门必接):git 二进制绝对路径、批量读、
 // 缓冲区不足抛错而不静默降级,这些易错点只在 lib/face-reader.mjs 里实现一次。
-import { catBatch, readWorktreeFile } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -48,11 +48,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * 取不到就抛 —— 由调用方落"未判定",绝不回落到另一个面冒充。
  */
 function readFace(rel, face) {
-  if (face === 'worktree') return readWorktreeFile(ROOT, rel)
-  const spec = face === 'staged' ? `:${rel}` : `HEAD:${rel}`
-  const got = catBatch(ROOT, [spec])
-  const text = got.get(spec)
-  if (text === null || text === undefined) {
+  const text = readFaceMap(ROOT, face, [rel]).get(rel)
+  if (face !== 'worktree' && (text === null || text === undefined)) {
+    const spec = face === 'staged' ? `:${rel}` : `HEAD:${rel}`
     throw new Error(`${spec} 取不到(git cat-file 返回空)`)
   }
   return text
@@ -147,7 +145,7 @@ function selfTest() {
     '    "click",',
     '];',
   ].join('\n')
-  const ts = ["const DESKTOP_BROWSER_ACTIONS = [", "  'state',", "  'click',", ']'].join('\n')
+  const ts = ['const DESKTOP_BROWSER_ACTIONS = [', "  'state',", "  'click',", ']'].join('\n')
   const py = [
     '_DESKTOP_BROWSER_ACTIONS = frozenset(',
     '    {',
@@ -172,11 +170,27 @@ function selfTest() {
   ].join('\n')
   const execGot = [...extractExecPaths(execSrc)].sort()
   const cases = [
-    ['rust', extractActions(rust, SOURCES[0].begin, SOURCES[0].isEnd, SOURCES[0].name), ['state', 'click']],
-    ['web', extractActions(ts, SOURCES[1].begin, SOURCES[1].isEnd, SOURCES[1].name), ['state', 'click']],
-    ['py', extractActions(py, SOURCES[2].begin, SOURCES[2].isEnd, SOURCES[2].name), ['state', 'click']],
+    [
+      'rust',
+      extractActions(rust, SOURCES[0].begin, SOURCES[0].isEnd, SOURCES[0].name),
+      ['state', 'click'],
+    ],
+    [
+      'web',
+      extractActions(ts, SOURCES[1].begin, SOURCES[1].isEnd, SOURCES[1].name),
+      ['state', 'click'],
+    ],
+    [
+      'py',
+      extractActions(py, SOURCES[2].begin, SOURCES[2].isEnd, SOURCES[2].name),
+      ['state', 'click'],
+    ],
     ['执行面接线(if+match)', execGot, ['click', 'control', 'handoff', 'state']],
-    ['抽不到返回 null', extractActions('nothing here', SOURCES[0].begin, SOURCES[0].isEnd, SOURCES[0].name), null],
+    [
+      '抽不到返回 null',
+      extractActions('nothing here', SOURCES[0].begin, SOURCES[0].isEnd, SOURCES[0].name),
+      null,
+    ],
   ]
   let bad = 0
   for (const [label, got, want] of cases) {
@@ -202,7 +216,9 @@ function main() {
         : process.env.IHUI_GATE_FACE.toLowerCase()
 
   if (process.env.HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY === '1') {
-    console.info('⚠️  HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 —— 动作面对账被跳过(仅限抽取器误报)')
+    console.info(
+      '⚠️  HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 —— 动作面对账被跳过(仅限抽取器误报)',
+    )
     return
   }
 
@@ -213,7 +229,9 @@ function main() {
     try {
       text = readFace(s.file, face)
     } catch (e) {
-      undetermined.push(`${s.label}:${face} 面读不到(${s.file}: ${String(e.message).split('\n')[0]})`)
+      undetermined.push(
+        `${s.label}:${face} 面读不到(${s.file}: ${String(e.message).split('\n')[0]})`,
+      )
       continue
     }
     const actions = extractActions(text, s.begin, s.isEnd, s.name)
@@ -229,7 +247,8 @@ function main() {
   try {
     const bridge = readFace(BRIDGE_FILE, face)
     const hit = bridge.split(/\r?\n/).findIndex((l) => BRIDGE_FORBIDDEN.test(l))
-    if (hit >= 0) bridgeViolation = `${BRIDGE_FILE} 第 ${hit + 1} 行又出现自带的 const DESKTOP_BROWSER_ACTIONS`
+    if (hit >= 0)
+      bridgeViolation = `${BRIDGE_FILE} 第 ${hit + 1} 行又出现自带的 const DESKTOP_BROWSER_ACTIONS`
   } catch {
     // 文件读不到不单独判 —— rust 那一路已经会因同一 crate 缺文件报未判定
   }
@@ -291,7 +310,9 @@ function main() {
   if (bridgeViolation) {
     console.error('')
     console.error(`❌ ${bridgeViolation}`)
-    console.error('   上报面必须 import 执行面的 AGENT_ACTIONS,不许自带第二份清单 —— 两份必然漂移。')
+    console.error(
+      '   上报面必须 import 执行面的 AGENT_ACTIONS,不许自带第二份清单 —— 两份必然漂移。',
+    )
   }
 
   if (execViolation) {

@@ -22,6 +22,7 @@
  * Usage: node scripts/check-web-tokens-sync.mjs [--quiet|--staged|--worktree|--self-test]
  * Exit: 0=ok, 1=regression, 2=无法判定(两面旗同给 / 被审面取不到 / 枚举到 0 个被审文件)
  * Template: check-rn-global-css-sync.mjs */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
@@ -41,11 +42,7 @@ const quiet = args.includes('--quiet')
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_TXT = {
@@ -246,9 +243,12 @@ export const BASE_IMPORT_RE = /@import\s+['"][^'"]*design-tokens\/src\/styles\/b
 /**
  * 四条点名的整句话(判据 emit 的就是这一份;自检与镜像测试都按同一份认,不各抄一遍片段)。
  */
-export const MSG_MISSING_TOKENS_IMPORT = '[check-web-tokens-sync] REGRESSION: globals.css missing @import tokens.css!'
-export const MSG_MISSING_BASE_IMPORT = '[check-web-tokens-sync] REGRESSION: globals.css missing @import base.css!'
-export const MSG_DUP_THEME_VARS = '[check-web-tokens-sync] REGRESSION: top-level :root/.dark hand-copies tokens.css @theme vars!'
+export const MSG_MISSING_TOKENS_IMPORT =
+  '[check-web-tokens-sync] REGRESSION: globals.css missing @import tokens.css!'
+export const MSG_MISSING_BASE_IMPORT =
+  '[check-web-tokens-sync] REGRESSION: globals.css missing @import base.css!'
+export const MSG_DUP_THEME_VARS =
+  '[check-web-tokens-sync] REGRESSION: top-level :root/.dark hand-copies tokens.css @theme vars!'
 export const MSG_THEME_VARS_EMPTY = '[check-web-tokens-sync] WARN: tokens.css @theme has no vars'
 
 /**

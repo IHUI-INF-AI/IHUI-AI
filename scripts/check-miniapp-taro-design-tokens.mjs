@@ -65,6 +65,7 @@
  *   —— 三支"未判定"一律在 stdout/stderr 里点名是哪一份输入或哪一对旗子,既不记绿也不冒红(§0.3);
  *   真缺口才 exit 1,真判过才 exit 0。措辞用「无法判定(未判定 …)」与本族守门 36/47/218 同形。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -72,7 +73,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4 / 守门 118)。
-import { Undetermined, catBatch, gitBinary, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  catBatch,
+  gitBinary,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { collectDecls, extractAllBlocks, isDesignTokenVarName } from './lib/design-token-blocks.mjs'
 // 三份输入的路径常量与写回侧生成器同源(§0.6):门里不得再抄第二份 `apps/miniapp-taro/...` 字面量。
 import { APP_CSS_REL, TOKENS_SOURCE_REL } from './sync-miniapp-tokens.mjs'
@@ -120,11 +127,7 @@ const UNDET_TXT = '无法判定(未判定 ⇒ 既不记绿也不冒红)'
  * 而不是等人跑一次真仓看一眼结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /**
@@ -217,7 +220,11 @@ export function extractHardcodedColors(content) {
     while ((m = re.exec(line)) !== null) {
       const before = line.slice(0, m.index).trim()
       const keyMatch = before.match(/(\w+)\s*:\s*$/)
-      results.push({ line: idx + 1, value: m[1], context: keyMatch ? keyMatch[1] : before.slice(-30) })
+      results.push({
+        line: idx + 1,
+        value: m[1],
+        context: keyMatch ? keyMatch[1] : before.slice(-30),
+      })
     }
   })
   return results
@@ -335,13 +342,17 @@ function buildFixture({
     const r = spawnSync(
       gitBinary(),
       [
-        '-c', 'safe.directory=*',
-        '-c', 'core.quotepath=false',
-        '-c', 'core.autocrlf=false',
-        '-C', dir,
+        '-c',
+        'safe.directory=*',
+        '-c',
+        'core.quotepath=false',
+        '-c',
+        'core.autocrlf=false',
+        '-C',
+        dir,
         ...a,
       ],
-      { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+      { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     if (r.status !== 0) throw new Error(`git ${a.join(' ')} 失败:${String(r.stderr ?? '').trim()}`)
     return String(r.stdout ?? '').trim()
@@ -378,7 +389,15 @@ function runCli(dir, args = []) {
     // 于是 F4~F9 全部**假绿**(判据失效的表现永远是安静)。
     env: { ...process.env, [SKIP_ENV]: '' },
   })
-  return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, last: String(`${r.stdout ?? ''}${r.stderr ?? ''}`).trim().split(/\r?\n/).pop() ?? '' }
+  return {
+    code: r.status,
+    out: `${r.stdout ?? ''}${r.stderr ?? ''}`,
+    last:
+      String(`${r.stdout ?? ''}${r.stderr ?? ''}`)
+        .trim()
+        .split(/\r?\n/)
+        .pop() ?? '',
+  }
 }
 
 function selfTest() {
@@ -395,95 +414,179 @@ function selfTest() {
   // ── C 组:纯内存判据,成对 ──
   const base = compare({ tokensCss: FIX_TOKENS, appCss: FIX_APP })
   t('C1 反控(防恒红):副本与源头同形 ⇒ 0 漂移', () => base.diffs.length === 0)
-  t('C1b 夹具真的有档可判(否则 C1 是空转)', () => base.checked === 7 && base.source > 0, `checked=${base.checked}`)
+  t(
+    'C1b 夹具真的有档可判(否则 C1 是空转)',
+    () => base.checked === 7 && base.source > 0,
+    `checked=${base.checked}`,
+  )
 
-  const drift = compare({ tokensCss: FIX_TOKENS, appCss: driftFirstRoot(FIX_APP, '--color-bg', '#eee') })
-  t('C2 阳性:首块某档被改 ⇒ 必红且点名两侧读数', () =>
-    drift.diffs.length === 1 &&
-    drift.diffs[0].name === '--color-bg' &&
-    drift.diffs[0].block === ':root' &&
-    drift.diffs[0].app === '#eee' &&
-    drift.diffs[0].tok === 'white', JSON.stringify(drift.diffs))
+  const drift = compare({
+    tokensCss: FIX_TOKENS,
+    appCss: driftFirstRoot(FIX_APP, '--color-bg', '#eee'),
+  })
+  t(
+    'C2 阳性:首块某档被改 ⇒ 必红且点名两侧读数',
+    () =>
+      drift.diffs.length === 1 &&
+      drift.diffs[0].name === '--color-bg' &&
+      drift.diffs[0].block === ':root' &&
+      drift.diffs[0].app === '#eee' &&
+      drift.diffs[0].tok === 'white',
+    JSON.stringify(drift.diffs),
+  )
 
-  const driftDark = compare({ tokensCss: FIX_TOKENS, appCss: driftInBlock(FIX_APP, '.dark', '--radius', '2px') })
-  t('C3 阳性:.dark 首块被改 ⇒ 必红且点名 .dark 面', () =>
-    driftDark.diffs.length === 1 && driftDark.diffs[0].block === '.dark' &&
-    driftDark.diffs[0].name === '--radius' && driftDark.diffs[0].tok === '8px',
-    JSON.stringify(driftDark.diffs))
+  const driftDark = compare({
+    tokensCss: FIX_TOKENS,
+    appCss: driftInBlock(FIX_APP, '.dark', '--radius', '2px'),
+  })
+  t(
+    'C3 阳性:.dark 首块被改 ⇒ 必红且点名 .dark 面',
+    () =>
+      driftDark.diffs.length === 1 &&
+      driftDark.diffs[0].block === '.dark' &&
+      driftDark.diffs[0].name === '--radius' &&
+      driftDark.diffs[0].tok === '8px',
+    JSON.stringify(driftDark.diffs),
+  )
 
-  const subset = compare({ tokensCss: FIX_TOKENS, appCss: driftFirstRoot(FIX_APP, '--chart-1', '#eeeeee') })
-  t('C4 子集语义:源头独有档(@theme 的 --color-primary)不得被算成本门的红', () =>
-    subset.diffs.length === 1 && !subset.diffs.some((d) => d.name === '--color-primary'),
-    JSON.stringify(subset.diffs))
+  const subset = compare({
+    tokensCss: FIX_TOKENS,
+    appCss: driftFirstRoot(FIX_APP, '--chart-1', '#eeeeee'),
+  })
+  t(
+    'C4 子集语义:源头独有档(@theme 的 --color-primary)不得被算成本门的红',
+    () => subset.diffs.length === 1 && !subset.diffs.some((d) => d.name === '--color-primary'),
+    JSON.stringify(subset.diffs),
+  )
 
-  const extBlock = compare({ tokensCss: FIX_TOKENS, appCss: `${FIX_APP}\n:root {\n  --color-bg: #111111;\n}\n` })
-  t('C5 首块语义(反控):端内第二块的漂移不归本门判 ⇒ 不得因此变红', () => extBlock.diffs.length === 0,
-    JSON.stringify(extBlock.diffs))
+  const extBlock = compare({
+    tokensCss: FIX_TOKENS,
+    appCss: `${FIX_APP}\n:root {\n  --color-bg: #111111;\n}\n`,
+  })
+  t(
+    'C5 首块语义(反控):端内第二块的漂移不归本门判 ⇒ 不得因此变红',
+    () => extBlock.diffs.length === 0,
+    JSON.stringify(extBlock.diffs),
+  )
   const firstBlockLast = compare({
     tokensCss: FIX_TOKENS,
-    appCss: FIX_APP.replace(':root {\n  --color-bg: white;', ':root {\n  --color-bg: #111111;\n  --color-bg: white;'),
+    appCss: FIX_APP.replace(
+      ':root {\n  --color-bg: white;',
+      ':root {\n  --color-bg: #111111;\n  --color-bg: white;',
+    ),
   })
-  t('C5b 首块内同名重复声明取**最后一条**(与 CSS 层叠同形;旧实现按正则先后覆盖,结论一致)', () =>
-    firstBlockLast.diffs.length === 0, JSON.stringify(firstBlockLast.diffs))
+  t(
+    'C5b 首块内同名重复声明取**最后一条**(与 CSS 层叠同形;旧实现按正则先后覆盖,结论一致)',
+    () => firstBlockLast.diffs.length === 0,
+    JSON.stringify(firstBlockLast.diffs),
+  )
   const firstBlockWin = compare({
     tokensCss: FIX_TOKENS,
-    appCss: FIX_APP.replace(':root {\n  --color-bg: white;', ':root {\n  --color-bg: white;\n  --color-bg: #111111;'),
+    appCss: FIX_APP.replace(
+      ':root {\n  --color-bg: white;',
+      ':root {\n  --color-bg: white;\n  --color-bg: #111111;',
+    ),
   })
-  t('C5c 阳性:同一档在首块里被后写的值改坏 ⇒ 必须红(反证 C5b 不是"整块失明")', () =>
-    firstBlockWin.diffs.length === 1 && firstBlockWin.diffs[0].app === '#111111',
-    JSON.stringify(firstBlockWin.diffs))
+  t(
+    'C5c 阳性:同一档在首块里被后写的值改坏 ⇒ 必须红(反证 C5b 不是"整块失明")',
+    () => firstBlockWin.diffs.length === 1 && firstBlockWin.diffs[0].app === '#111111',
+    JSON.stringify(firstBlockWin.diffs),
+  )
 
-  const nonColor = compare({ tokensCss: FIX_TOKENS, appCss: driftInBlock(FIX_APP, ':root', '--radius', '9px') })
-  t('C6 本门独有增量:非 color 档(--radius)必须真的在判定面里', () => nonColor.diffs.length === 1,
-    JSON.stringify(nonColor.diffs))
+  const nonColor = compare({
+    tokensCss: FIX_TOKENS,
+    appCss: driftInBlock(FIX_APP, ':root', '--radius', '9px'),
+  })
+  t(
+    'C6 本门独有增量:非 color 档(--radius)必须真的在判定面里',
+    () => nonColor.diffs.length === 1,
+    JSON.stringify(nonColor.diffs),
+  )
   const notToken = compare({
     tokensCss: FIX_TOKENS,
     appCss: FIX_APP.replace('--radius: 4px;', '--radius: 4px;\n  --spacing-2: 1px;'),
   })
-  t('C6b 反向:非 design-token 档(--spacing-2)不得进判定面', () => notToken.diffs.length === 0,
-    JSON.stringify(notToken.diffs))
+  t(
+    'C6b 反向:非 design-token 档(--spacing-2)不得进判定面',
+    () => notToken.diffs.length === 0,
+    JSON.stringify(notToken.diffs),
+  )
 
   const commentDrift = compare({
     tokensCss: FIX_TOKENS,
     appCss: FIX_APP.replace('--radius: 4px;', '/* --radius: 99px; 说明文字 */\n  --radius: 4px;'),
   })
-  t('C7 注释里的声明散文不得被当数据(两侧都剥注释)', () => commentDrift.diffs.length === 0,
-    JSON.stringify(commentDrift.diffs))
+  t(
+    'C7 注释里的声明散文不得被当数据(两侧都剥注释)',
+    () => commentDrift.diffs.length === 0,
+    JSON.stringify(commentDrift.diffs),
+  )
   const realDecl = compare({
     tokensCss: FIX_TOKENS,
     appCss: FIX_APP.replace('--radius: 4px;', '--radius: 99px;'),
   })
-  t('C7b 阳性对照:同一行去掉注释壳就是真漂移', () => realDecl.diffs.length === 1, JSON.stringify(realDecl.diffs))
+  t(
+    'C7b 阳性对照:同一行去掉注释壳就是真漂移',
+    () => realDecl.diffs.length === 1,
+    JSON.stringify(realDecl.diffs),
+  )
 
   const multiLine = compare({
     tokensCss: FIX_TOKENS,
-    appCss: FIX_APP.replace('--color-grad: linear-gradient( 112deg, red 0% );', '--color-grad: linear-gradient( 112deg, blue 0% );'),
+    appCss: FIX_APP.replace(
+      '--color-grad: linear-gradient( 112deg, red 0% );',
+      '--color-grad: linear-gradient( 112deg, blue 0% );',
+    ),
   })
-  t('C8 跨行档:值内部空白归一后仍按内容比,真改动必红', () => multiLine.diffs.length === 1,
-    JSON.stringify(multiLine.diffs))
-  t('C8b 反控:同一档在源头写成跨行、副本写成单行 ⇒ 归一后等值,不判漂移', () =>
-    !base.diffs.some((d) => d.name === '--color-grad'))
+  t(
+    'C8 跨行档:值内部空白归一后仍按内容比,真改动必红',
+    () => multiLine.diffs.length === 1,
+    JSON.stringify(multiLine.diffs),
+  )
+  t(
+    'C8b 反控:同一档在源头写成跨行、副本写成单行 ⇒ 归一后等值,不判漂移',
+    () => !base.diffs.some((d) => d.name === '--color-grad'),
+  )
 
   const empty = compare({ tokensCss: FIX_TOKENS, appCss: '/* 一个受管档都没有 */' })
-  t('C9 空扫判死:副本无 design-token 档 ⇒ checked=0(调用方据此 exit 2,不得记绿)', () => empty.checked === 0)
+  t(
+    'C9 空扫判死:副本无 design-token 档 ⇒ checked=0(调用方据此 exit 2,不得记绿)',
+    () => empty.checked === 0,
+  )
   const noSource = compare({ tokensCss: ':root { --spacing-1: 4px; }', appCss: FIX_APP })
   t('C9b 空扫判死:源头一个 token 档都没有 ⇒ source=0', () => noSource.source === 0)
 
   const hard = extractHardcodedColors(FIX_CONFIG)
-  t('C10 硬编码色值阳性:夹具里的两枚都必须被抓到', () => hard.length === 2 &&
-    hard.some((h) => h.value === '#ffffff') && hard.some((h) => h.value.startsWith('rgba(')),
-    JSON.stringify(hard))
-  t('C10b 反向:注释行里的色值不算', () => extractHardcodedColors(`// '#ffffff'\n/* '#000000' */\n* '#123123'`).length === 0)
+  t(
+    'C10 硬编码色值阳性:夹具里的两枚都必须被抓到',
+    () =>
+      hard.length === 2 &&
+      hard.some((h) => h.value === '#ffffff') &&
+      hard.some((h) => h.value.startsWith('rgba(')),
+    JSON.stringify(hard),
+  )
+  t(
+    'C10b 反向:注释行里的色值不算',
+    () => extractHardcodedColors(`// '#ffffff'\n/* '#000000' */\n* '#123123'`).length === 0,
+  )
 
-  t('C11 默认面必须是 HEAD(旧默认是磁盘,本条是换锚的反向锁)', () => faceFromArgv([]).face === 'head',
-    JSON.stringify(faceFromArgv([])))
+  t(
+    'C11 默认面必须是 HEAD(旧默认是磁盘,本条是换锚的反向锁)',
+    () => faceFromArgv([]).face === 'head',
+    JSON.stringify(faceFromArgv([])),
+  )
   t('C11b --staged ⇒ 索引面', () => faceFromArgv(['--staged']).face === 'staged')
   t('C11c --worktree ⇒ 人工逃生舱面', () => faceFromArgv(['--worktree']).face === 'worktree')
-  t('C11d 两个面旗同给 ⇒ 判死(取哪一面都会让另一面成为假绿)', () =>
-    !!faceFromArgv(['--staged', '--worktree']).error, JSON.stringify(faceFromArgv(['--staged', '--worktree'])))
-  t('C12 app.config.ts 路径由 app.css 常量派生(不得再抄第二份字面量)', () =>
-    APP_CONFIG_REL === 'apps/miniapp-taro/src/app.config.ts' && APP_CONFIG_REL.includes('/'),
-    APP_CONFIG_REL)
+  t(
+    'C11d 两个面旗同给 ⇒ 判死(取哪一面都会让另一面成为假绿)',
+    () => !!faceFromArgv(['--staged', '--worktree']).error,
+    JSON.stringify(faceFromArgv(['--staged', '--worktree'])),
+  )
+  t(
+    'C12 app.config.ts 路径由 app.css 常量派生(不得再抄第二份字面量)',
+    () => APP_CONFIG_REL === 'apps/miniapp-taro/src/app.config.ts' && APP_CONFIG_REL.includes('/'),
+    APP_CONFIG_REL,
+  )
 
   // ── F 组:真临时 git 仓 + 真 CLI(判定面只能在这里证明) ──
   const drifted = driftFirstRoot(FIX_APP, '--color-bg', '#123456')
@@ -491,65 +594,107 @@ function selfTest() {
   const rHead = runCli(dirOf(okFixture), [])
   const rStaged = runCli(dirOf(okFixture), ['--staged'])
   const rWorktree = runCli(dirOf(okFixture), ['--worktree'])
-  t('F1 三面一致(同步夹具)⇒ 三档全部 exit 0(防恒红门)', () =>
-    rHead.code === 0 && rStaged.code === 0 && rWorktree.code === 0,
-    `head=${rHead.code} staged=${rStaged.code} worktree=${rWorktree.code} :: ${rHead.out.slice(0, 300)}`)
-  t('F1b 结论行必须落在末行且写明取材面(否则报告读不出这句话关于哪个面)', () =>
-    /取材面:HEAD blob/.test(rHead.last) && /取材面:索引 blob/.test(rStaged.last) &&
-    /取材面:工作树/.test(rWorktree.last), `head末行=${rHead.last}`)
-  t('F1c warn 维度不改退出码:app.config.ts 有硬编码色而 CLI 仍 0', () =>
-    extractHardcodedColors(FIX_CONFIG).length > 0 && rHead.code === 0)
+  t(
+    'F1 三面一致(同步夹具)⇒ 三档全部 exit 0(防恒红门)',
+    () => rHead.code === 0 && rStaged.code === 0 && rWorktree.code === 0,
+    `head=${rHead.code} staged=${rStaged.code} worktree=${rWorktree.code} :: ${rHead.out.slice(0, 300)}`,
+  )
+  t(
+    'F1b 结论行必须落在末行且写明取材面(否则报告读不出这句话关于哪个面)',
+    () =>
+      /取材面:HEAD blob/.test(rHead.last) &&
+      /取材面:索引 blob/.test(rStaged.last) &&
+      /取材面:工作树/.test(rWorktree.last),
+    `head末行=${rHead.last}`,
+  )
+  t(
+    'F1c warn 维度不改退出码:app.config.ts 有硬编码色而 CLI 仍 0',
+    () => extractHardcodedColors(FIX_CONFIG).length > 0 && rHead.code === 0,
+  )
 
   // F2 三面分叉正控之一:HEAD 里躺着漂移,索引与盘上已被后手改对 ⇒ 只有默认档该红。
-  const f2 = fx(() => buildFaceFixture({ appCssHead: drifted, appCssIndex: FIX_APP, appCssWorktree: FIX_APP }))
+  const f2 = fx(() =>
+    buildFaceFixture({ appCssHead: drifted, appCssIndex: FIX_APP, appCssWorktree: FIX_APP }),
+  )
   const f2Head = runCli(dirOf(f2), [])
   const f2Staged = runCli(dirOf(f2), ['--staged'])
   const f2Wt = runCli(dirOf(f2), ['--worktree'])
-  t('F2 HEAD 漂而索引/盘已修好 ⇒ 默认档必须翻红并点名(换面正控:摘掉换面即翻绿)', () =>
-    f2Head.code === 1 && /值漂移/.test(f2Head.out) && /--color-bg/.test(f2Head.out) &&
-    /取材面:HEAD blob/.test(f2Head.last), `code=${f2Head.code} :: ${f2Head.out.slice(0, 300)}`)
-  t('F2b 同一夹具下 --staged 与 --worktree 必须绿(只有 HEAD 那一面欠账)', () =>
-    f2Staged.code === 0 && f2Wt.code === 0,
-    `staged=${f2Staged.code} worktree=${f2Wt.code} :: ${f2Staged.out.slice(0, 300)}`)
+  t(
+    'F2 HEAD 漂而索引/盘已修好 ⇒ 默认档必须翻红并点名(换面正控:摘掉换面即翻绿)',
+    () =>
+      f2Head.code === 1 &&
+      /值漂移/.test(f2Head.out) &&
+      /--color-bg/.test(f2Head.out) &&
+      /取材面:HEAD blob/.test(f2Head.last),
+    `code=${f2Head.code} :: ${f2Head.out.slice(0, 300)}`,
+  )
+  t(
+    'F2b 同一夹具下 --staged 与 --worktree 必须绿(只有 HEAD 那一面欠账)',
+    () => f2Staged.code === 0 && f2Wt.code === 0,
+    `staged=${f2Staged.code} worktree=${f2Wt.code} :: ${f2Staged.out.slice(0, 300)}`,
+  )
 
   // F3 反向分叉:索引里躺着漂移(别人 add 了又在盘上改回去)⇒ 只有 --staged 该红。
-  const f3 = fx(() => buildFaceFixture({ appCssHead: FIX_APP, appCssIndex: drifted, appCssWorktree: FIX_APP }))
+  const f3 = fx(() =>
+    buildFaceFixture({ appCssHead: FIX_APP, appCssIndex: drifted, appCssWorktree: FIX_APP }),
+  )
   const f3Staged = runCli(dirOf(f3), ['--staged'])
   const f3Head = runCli(dirOf(f3), [])
-  t('F3 索引漂而 HEAD/盘同步 ⇒ --staged 必须红(盘上随后改对不算修好)', () =>
-    f3Staged.code === 1 && /取材面:索引 blob/.test(f3Staged.last),
-    `code=${f3Staged.code} :: ${f3Staged.out.slice(0, 300)}`)
-  t('F3b 同一夹具默认档必须绿(否则默认读的是索引,不是 HEAD)', () => f3Head.code === 0,
-    `code=${f3Head.code} :: ${f3Head.out.slice(0, 300)}`)
+  t(
+    'F3 索引漂而 HEAD/盘同步 ⇒ --staged 必须红(盘上随后改对不算修好)',
+    () => f3Staged.code === 1 && /取材面:索引 blob/.test(f3Staged.last),
+    `code=${f3Staged.code} :: ${f3Staged.out.slice(0, 300)}`,
+  )
+  t(
+    'F3b 同一夹具默认档必须绿(否则默认读的是索引,不是 HEAD)',
+    () => f3Head.code === 0,
+    `code=${f3Head.code} :: ${f3Head.out.slice(0, 300)}`,
+  )
 
   // F4 取不到 ⇒ exit 2,且不回落到另一个面。
   const noGit = fx(() => buildFixture({ git: false }))
   const ngHead = runCli(dirOf(noGit), [])
   const ngStaged = runCli(dirOf(noGit), ['--staged'])
   const ngWt = runCli(dirOf(noGit), ['--worktree'])
-  t('F4 非 git 目录 + 盘上内容完全正确 ⇒ 默认档与 --staged 一律 exit 2「无法判定」(旧写法在这里冒绿)', () =>
-    ngHead.code === 2 && ngStaged.code === 2 && /无法判定/.test(ngHead.out) && /无法判定/.test(ngStaged.out),
-    `head=${ngHead.code} staged=${ngStaged.code} :: ${ngHead.out.slice(0, 300)}`)
-  t('F4b 逃生舱不依赖 git:同一夹具 --worktree 必须能读到并判绿(反证上面两条红是面取不到,不是判据坏)', () =>
-    ngWt.code === 0, `code=${ngWt.code} :: ${ngWt.out.slice(0, 300)}`)
+  t(
+    'F4 非 git 目录 + 盘上内容完全正确 ⇒ 默认档与 --staged 一律 exit 2「无法判定」(旧写法在这里冒绿)',
+    () =>
+      ngHead.code === 2 &&
+      ngStaged.code === 2 &&
+      /无法判定/.test(ngHead.out) &&
+      /无法判定/.test(ngStaged.out),
+    `head=${ngHead.code} staged=${ngStaged.code} :: ${ngHead.out.slice(0, 300)}`,
+  )
+  t(
+    'F4b 逃生舱不依赖 git:同一夹具 --worktree 必须能读到并判绿(反证上面两条红是面取不到,不是判据坏)',
+    () => ngWt.code === 0,
+    `code=${ngWt.code} :: ${ngWt.out.slice(0, 300)}`,
+  )
 
   const noHead = fx(() => buildFixture({ commit: false }))
   const nh = runCli(dirOf(noHead), [])
   const nhs = runCli(dirOf(noHead), ['--staged'])
-  t('F5 有仓无提交 ⇒ HEAD 面取不到 exit 2;索引面此时是空的 ⇒ 同样 exit 2', () =>
-    nh.code === 2 && nhs.code === 2 && /无法判定/.test(nh.out),
-    `head=${nh.code} staged=${nhs.code} :: ${nh.out.slice(0, 300)}`)
+  t(
+    'F5 有仓无提交 ⇒ HEAD 面取不到 exit 2;索引面此时是空的 ⇒ 同样 exit 2',
+    () => nh.code === 2 && nhs.code === 2 && /无法判定/.test(nh.out),
+    `head=${nh.code} staged=${nhs.code} :: ${nh.out.slice(0, 300)}`,
+  )
 
   const twoFlags = runCli(dirOf(okFixture), ['--staged', '--worktree'])
-  t('F6 两个面旗同给 ⇒ 当场 exit 2 并点名原因(不得任选一面冒充判定)', () =>
-    twoFlags.code === 2 && /无法判定/.test(twoFlags.out), `code=${twoFlags.code} :: ${twoFlags.out.slice(0, 200)}`)
+  t(
+    'F6 两个面旗同给 ⇒ 当场 exit 2 并点名原因(不得任选一面冒充判定)',
+    () => twoFlags.code === 2 && /无法判定/.test(twoFlags.out),
+    `code=${twoFlags.code} :: ${twoFlags.out.slice(0, 200)}`,
+  )
 
   const emptyApp = fx(() => buildFixture({ appCss: '/* 端内一个 design-token 档都没有 */' }))
   const ea = runCli(dirOf(emptyApp), [])
   const eaWt = runCli(dirOf(emptyApp), ['--worktree'])
-  t('F7 空扫 ⇒ exit 2「无法判定」而不是旧写法的 [PASS] 0 variables(HEAD 面与逃生舱两档都要判死)', () =>
-    ea.code === 2 && eaWt.code === 2 && /无法判定/.test(ea.out),
-    `head=${ea.code} worktree=${eaWt.code} :: ${ea.out.slice(0, 300)}`)
+  t(
+    'F7 空扫 ⇒ exit 2「无法判定」而不是旧写法的 [PASS] 0 variables(HEAD 面与逃生舱两档都要判死)',
+    () => ea.code === 2 && eaWt.code === 2 && /无法判定/.test(ea.out),
+    `head=${ea.code} worktree=${eaWt.code} :: ${ea.out.slice(0, 300)}`,
+  )
 
   const missingConfig = fx(() => {
     const one = buildFixture({})
@@ -558,21 +703,31 @@ function selfTest() {
     return one
   })
   const mc = runCli(dirOf(missingConfig), [])
-  t('F8 声明过的输入在面上不存在 ⇒ exit 2 并点名是哪一份(不得悄悄把它当"没有硬编码色")', () =>
-    mc.code === 2 && /app\.config\.ts/.test(mc.out) && /无法判定/.test(mc.out),
-    `code=${mc.code} :: ${mc.out.slice(0, 300)}`)
+  t(
+    'F8 声明过的输入在面上不存在 ⇒ exit 2 并点名是哪一份(不得悄悄把它当"没有硬编码色")',
+    () => mc.code === 2 && /app\.config\.ts/.test(mc.out) && /无法判定/.test(mc.out),
+    `code=${mc.code} :: ${mc.out.slice(0, 300)}`,
+  )
 
   // F9 「未判定」话术锁:四支判死路径(取不到面 / 两面旗同给 / 空扫 / 输入缺件)必须共用
   //   UNDET_TXT 这一份措辞。判据语义不变,只是把"取不到输入"钉成台账用词 ——
   //   一个只 exit 2 而不写"未判定"的门,下游(报告、CI、问责)读到的就只是"门没通过",
   //   分不清是没判还是判了没问题(§0.3)。
-  t('F9 判死话术必须含「未判定」且四支路径同出一源(UNDET_TXT 一份,不许各写各的)', () =>
-    UNDET_TXT.includes('未判定') &&
-    [ngHead, ngStaged, nh, twoFlags, ea, mc].every((r) => r.code === 2 && r.out.includes(UNDET_TXT)),
-    [ngHead, ngStaged, nh, twoFlags, ea, mc].map((r) => `${r.code}:${r.out.includes(UNDET_TXT)}`).join(' '))
+  t(
+    'F9 判死话术必须含「未判定」且四支路径同出一源(UNDET_TXT 一份,不许各写各的)',
+    () =>
+      UNDET_TXT.includes('未判定') &&
+      [ngHead, ngStaged, nh, twoFlags, ea, mc].every(
+        (r) => r.code === 2 && r.out.includes(UNDET_TXT),
+      ),
+    [ngHead, ngStaged, nh, twoFlags, ea, mc]
+      .map((r) => `${r.code}:${r.out.includes(UNDET_TXT)}`)
+      .join(' '),
+  )
 
   const { pass, fail, cases } = report()
-  for (const c of cases) console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ` —— 实得:${c.got}`}`)
+  for (const c of cases)
+    console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ` —— 实得:${c.got}`}`)
   for (const one of fixtures) {
     try {
       rmScratch(dirOf(one), { bestEffort: true })
@@ -616,7 +771,7 @@ function usage() {
 }
 
 export function run(argv) {
-  if (argv.includes('--help') || argv.includes('-h')) return usage(), 0
+  if (argv.includes('--help') || argv.includes('-h')) return (usage(), 0)
   if (argv.includes('--self-test')) return selfTest()
   const quiet = argv.includes('--quiet') || argv.includes('-q')
 
@@ -635,7 +790,7 @@ export function run(argv) {
   const face = sel.face
   if (!quiet)
     console.log(
-      `[${NAME}] Checking ${APP_CSS_REL} vs ${TOKENS_SOURCE_REL}(取材面:${FACE_TXT[face]})...`
+      `[${NAME}] Checking ${APP_CSS_REL} vs ${TOKENS_SOURCE_REL}(取材面:${FACE_TXT[face]})...`,
     )
 
   let inputs
@@ -646,7 +801,7 @@ export function run(argv) {
     // (一个编码/权限错误不得伪装成"该文件不存在"的业务结论)。
     const known = e instanceof Undetermined
     console.error(
-      `[${NAME}] 取不到输入(${FACE_TXT[face]})⇒ ${UNDET_TXT}:${known ? e.message : (e?.stack ?? e)}`
+      `[${NAME}] 取不到输入(${FACE_TXT[face]})⇒ ${UNDET_TXT}:${known ? e.message : (e?.stack ?? e)}`,
     )
     return 2
   }
@@ -658,13 +813,13 @@ export function run(argv) {
   // 枚举到 0 个候选判死不记绿(§0.3):旧写法在这里打印 "[PASS] 0 variables in sync"。
   if (source === 0) {
     console.error(
-      `[${NAME}] 源头 tokens.css 里没有 design-token 档(取材面:${FACE_TXT[face]})⇒ 判据无输入 ${UNDET_TXT}`
+      `[${NAME}] 源头 tokens.css 里没有 design-token 档(取材面:${FACE_TXT[face]})⇒ 判据无输入 ${UNDET_TXT}`,
     )
     return 2
   }
   if (checked === 0) {
     console.error(
-      `[${NAME}] 副本 app.css 首块里没有 design-token 档(取材面:${FACE_TXT[face]})⇒ 空扫 ${UNDET_TXT}(空扫不是同步)`
+      `[${NAME}] 副本 app.css 首块里没有 design-token 档(取材面:${FACE_TXT[face]})⇒ 空扫 ${UNDET_TXT}(空扫不是同步)`,
     )
     return 2
   }
@@ -673,16 +828,17 @@ export function run(argv) {
   const hardcoded = extractHardcodedColors(inputs[APP_CONFIG_REL])
   if (hardcoded.length > 0 && !quiet) {
     console.log(
-      `[WARN] app.config.ts: ${hardcoded.length} 处硬编码色值(原生导航栏/tabBar 无法用 CSS var,warn-only 不改退出码):`
+      `[WARN] app.config.ts: ${hardcoded.length} 处硬编码色值(原生导航栏/tabBar 无法用 CSS var,warn-only 不改退出码):`,
     )
-    for (const c of hardcoded.slice(0, 10)) console.log(`  line ${c.line}: ${c.context} = '${c.value}'`)
+    for (const c of hardcoded.slice(0, 10))
+      console.log(`  line ${c.line}: ${c.context} = '${c.value}'`)
     if (hardcoded.length > 10) console.log(`  ... 另有 ${hardcoded.length - 10} 处`)
   }
 
   if (diffs.length === 0) {
     if (!quiet)
       console.log(
-        `[PASS] app.css 首块 ${checked} 个 design-token 档与 tokens.css 逐位同值(源头并集 ${source} 档,缺档由守门 36 判;取材面:${FACE_TXT[face]})`
+        `[PASS] app.css 首块 ${checked} 个 design-token 档与 tokens.css 逐位同值(源头并集 ${source} 档,缺档由守门 36 判;取材面:${FACE_TXT[face]})`,
       )
     return 0
   }
@@ -694,10 +850,10 @@ export function run(argv) {
       console.error(`    ${d.name}: app.css='${d.app}' vs tokens='${d.tok}' —— 值漂移`)
   }
   console.error(
-    `  修复:pnpm --filter @ihui/miniapp-taro sync-tokens(原位写回,幂等,不动端内自有档与注释)`
+    `  修复:pnpm --filter @ihui/miniapp-taro sync-tokens(原位写回,幂等,不动端内自有档与注释)`,
   )
   console.error(
-    `[${NAME}] 检出 ${diffs.length} 处值漂移(逐位同值 ${checked - diffs.length}/${checked};取材面:${FACE_TXT[face]})`
+    `[${NAME}] 检出 ${diffs.length} 处值漂移(逐位同值 ${checked - diffs.length}/${checked};取材面:${FACE_TXT[face]})`,
   )
   return 1
 }

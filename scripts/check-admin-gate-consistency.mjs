@@ -45,11 +45,21 @@
  * 白名单口径与 --staged 判据需要先观察一轮误报率(如动态拼出的 roleId 判定),
  * 稳定后升 blocking。紧急跳过:HUSKY_SKIP_ADMIN_GATE_GUARD=1(不建议)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、数字 timeout、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  listFacePathsFor,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 import { __test__ as catalogParser } from './check-capability-catalog.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -337,11 +347,7 @@ export function inApiScope(p) {
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /**

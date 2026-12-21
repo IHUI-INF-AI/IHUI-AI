@@ -40,6 +40,7 @@
  *
  * 应急跳过:HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1(必须附定向说明,见 AGENTS §0.10)。
  */
+import { stripJsCommentsKeepUrl } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -117,7 +118,7 @@ function git(args, opts = {}) {
  * 不剥会把 QuickKeyDialog 这类纯注释文件误判成未覆盖。`(^|[^:])` 保护 `https://` 形态。
  */
 export function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+  return stripJsCommentsKeepUrl(src)
 }
 
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */

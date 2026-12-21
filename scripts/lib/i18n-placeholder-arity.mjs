@@ -15,6 +15,7 @@
  *   ③ judgeCalls(calls, messages) — 每处调用的实参是否覆盖该键在那套语言里的必需参数
  */
 
+import { stripJsCommentsLoose } from './scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { mergeMessages } from './i18n-tree.mjs'
@@ -80,7 +81,7 @@ export function translationStems(src) {
 }
 
 function stripComments(s) {
-  return s.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  return stripJsCommentsLoose(s)
 }
 
 /** 剥注释但保留行结构:注释字符换空格、换行原样留 —— 行号仍以原文为准 */

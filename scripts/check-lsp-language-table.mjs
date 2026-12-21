@@ -51,15 +51,10 @@
 //   node scripts/check-lsp-language-table.mjs --self-test     # 构造面取证(零副作用)
 //   node scripts/check-lsp-language-table.mjs --json
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -69,11 +64,7 @@ export const CLIENT_REL = 'apps/cli/src/tools/lsp.ts'
 export const SCAN_PREFIXES = ['apps/cli/src/']
 
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 // ==================== 解析(静态、可被构造面喂) ====================
 
@@ -210,9 +201,12 @@ export function parseLanguageTable(text) {
     const languageIds = objectKeys(obj, 'languageIds')
     const candidatesAt = obj.indexOf('candidates:')
     const candidatesOpen = candidatesAt === -1 ? -1 : obj.indexOf('[', candidatesAt)
-    const candidatesClose = candidatesOpen === -1 ? -1 : matchBrackets(obj, candidatesOpen, '[', ']')
+    const candidatesClose =
+      candidatesOpen === -1 ? -1 : matchBrackets(obj, candidatesOpen, '[', ']')
     const candidateTexts =
-      candidatesOpen === -1 || candidatesClose === -1 ? [] : splitTopLevelObjects(obj.slice(candidatesOpen, candidatesClose + 1))
+      candidatesOpen === -1 || candidatesClose === -1
+        ? []
+        : splitTopLevelObjects(obj.slice(candidatesOpen, candidatesClose + 1))
     const candidates = candidateTexts.map((c) => {
       const resolve = (name) => resolveConstArray(text, name)
       const capPresent = /\bcapabilities:/.test(c)
@@ -259,11 +253,21 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
   const amber = []
   const parsed = parseLanguageTable(tableText)
   if (parsed.entries.length === 0) {
-    return { red, amber, fatal: `语言表枚举到 0 项:${parsed.errors.join(' / ') || '锚点在但数组为空'}`, counts: {} }
+    return {
+      red,
+      amber,
+      fatal: `语言表枚举到 0 项:${parsed.errors.join(' / ') || '锚点在但数组为空'}`,
+      counts: {},
+    }
   }
   const kinds = new Set(parsed.kinds)
   if (kinds.size === 0) {
-    return { red, amber, fatal: 'LSP_REQUEST_KINDS 为空 ⇒ 能力预检与 initialize 投影都无判据可对', counts: {} }
+    return {
+      red,
+      amber,
+      fatal: 'LSP_REQUEST_KINDS 为空 ⇒ 能力预检与 initialize 投影都无判据可对',
+      counts: {},
+    }
   }
 
   // T1 —— 候选结构齐备
@@ -273,7 +277,8 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
     for (const c of entry.candidates) {
       const where = `${entry.language}/${c.binary ?? '(无 binary)'}`
       if (!c.binary) red.push(`T1 ${entry.language}: 有候选没写 binary`)
-      if (!c.installHint) red.push(`T1 ${where}: 没写 installHint —— 诊断文本里没有出路等于让人心算`)
+      if (!c.installHint)
+        red.push(`T1 ${where}: 没写 installHint —— 诊断文本里没有出路等于让人心算`)
       if (!c.args) red.push(`T1 ${where}: 没写 args(启动参数不得靠"空数组默认"混过去)`)
       if (!c.versionArgs) red.push(`T1 ${where}: 没声明 versionArgs(允许为空数组,但必须显式声明)`)
       if (c.capabilities === null) {
@@ -288,7 +293,8 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
         continue
       }
       for (const cap of c.capabilities) {
-        if (!kinds.has(cap)) red.push(`T1 ${where}: capabilities 里的 '${cap}' 不在 LSP_REQUEST_KINDS(拼错即隐形)`)
+        if (!kinds.has(cap))
+          red.push(`T1 ${where}: capabilities 里的 '${cap}' 不在 LSP_REQUEST_KINDS(拼错即隐形)`)
       }
     }
     // T2 —— 扩展名唯一归属(跨语言)
@@ -302,11 +308,14 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
     // T3 —— fileExtensions ↔ languageIds 同形
     const ids = new Set(entry.languageIds ?? [])
     for (const ext of entry.fileExtensions ?? []) {
-      if (!ids.has(ext)) red.push(`T3 ${entry.language}: fileExtensions 有 ${ext} 而 languageIds 没有该键`)
+      if (!ids.has(ext))
+        red.push(`T3 ${entry.language}: fileExtensions 有 ${ext} 而 languageIds 没有该键`)
     }
     for (const key of entry.languageIds ?? []) {
       if (!(entry.fileExtensions ?? []).includes(key)) {
-        red.push(`T3 ${entry.language}: languageIds 有 ${key} 而 fileExtensions 没有(永不命中的第二份清单)`)
+        red.push(
+          `T3 ${entry.language}: languageIds 有 ${key} 而 fileExtensions 没有(永不命中的第二份清单)`,
+        )
       }
     }
   }
@@ -351,7 +360,9 @@ export function judgeTable({ tableText, clientText, otherFiles }) {
       const projected = new RegExp(`has\\(['"]${kind}['"]\\)`).test(clientText)
       const usedAsRequest = new RegExp(`requireCapability\\(['"]${kind}['"]\\)`).test(clientText)
       if (!projected && !usedAsRequest) {
-        red.push(`T5 请求种类 '${kind}' 既没被 buildClientCapabilities 投影、也没被 requireCapability 预检 —— 表里写了却无人消费`)
+        red.push(
+          `T5 请求种类 '${kind}' 既没被 buildClientCapabilities 投影、也没被 requireCapability 预检 —— 表里写了却无人消费`,
+        )
       }
     }
   }
@@ -437,7 +448,8 @@ function listSourceFiles(repoRoot, face) {
 export function readFaceInputs(repoRoot, face) {
   const wanted = new Set([TABLE_REL, CLIENT_REL])
   const listed = listSourceFiles(repoRoot, face)
-  if (listed.length === 0) throw new Undetermined(`${face} 面在 ${SCAN_PREFIXES.join(',')} 下列出 0 个源文件 ⇒ 无法判定`)
+  if (listed.length === 0)
+    throw new Undetermined(`${face} 面在 ${SCAN_PREFIXES.join(',')} 下列出 0 个源文件 ⇒ 无法判定`)
   for (const rel of listed) wanted.add(rel)
   const rels = [...wanted]
   if (face === 'worktree') {
@@ -502,38 +514,98 @@ export const LSP_SERVERS: LspServerConfig[] = [
   const parsed = parseLanguageTable(GOOD)
   ok('1 好表能解析出 1 项', parsed.entries.length === 1)
   ok('2 好表解析无 errors', parsed.errors.length === 0)
-  const good = judgeTable({ tableText: GOOD, clientText: CLIENT, otherFiles: { [TABLE_REL]: GOOD, 'apps/cli/src/a.ts': 'export const x = 1' } })
-  ok('3 好表 + 完整投影 ⇒ 零红', good.red.length === 0 && good.fatal === null, )
+  const good = judgeTable({
+    tableText: GOOD,
+    clientText: CLIENT,
+    otherFiles: { [TABLE_REL]: GOOD, 'apps/cli/src/a.ts': 'export const x = 1' },
+  })
+  ok('3 好表 + 完整投影 ⇒ 零红', good.red.length === 0 && good.fatal === null)
 
   // T1:缺 installHint
   const noHint = GOOD.replace("installHint: 'pnpm add -g it', ", '')
-  ok('4 T1 缺 installHint 必红', judgeTable({ tableText: noHint, clientText: CLIENT, otherFiles: {} }).red.some((r) => r.startsWith('T1')))
+  ok(
+    '4 T1 缺 installHint 必红',
+    judgeTable({ tableText: noHint, clientText: CLIENT, otherFiles: {} }).red.some((r) =>
+      r.startsWith('T1'),
+    ),
+  )
   // T2:同一扩展名两门语言
   const dupExt = GOOD.replace(
     "    candidates: [\n      { binary: 'typescript-language-server', args: ['--stdio'], versionArgs: ['--version'], installHint: 'pnpm add -g it', capabilities: ['definition', 'hover'] },\n    ],\n  },\n]",
     "    candidates: [\n      { binary: 'other-server', args: [], versionArgs: [], installHint: 'x', capabilities: ['hover'] },\n    ],\n  },\n  {\n    language: 'tsx',\n    displayName: 'TSX',\n    fileExtensions: ['.ts'],\n    languageIds: { '.ts': 'tsx' },\n    candidates: [\n      { binary: 'third-server', args: [], versionArgs: [], installHint: 'x', capabilities: ['hover'] },\n    ],\n  },\n]",
   )
   const dup = judgeTable({ tableText: dupExt, clientText: CLIENT, otherFiles: {} })
-  ok('5 T2 扩展名两属必红', dup.red.some((r) => r.startsWith('T2')))
+  ok(
+    '5 T2 扩展名两属必红',
+    dup.red.some((r) => r.startsWith('T2')),
+  )
   // T3:languageIds 少一侧
-  const badIds = GOOD.replace("languageIds: { '.ts': 'typescript' },", "languageIds: { '.dts': 'typescript' },")
+  const badIds = GOOD.replace(
+    "languageIds: { '.ts': 'typescript' },",
+    "languageIds: { '.dts': 'typescript' },",
+  )
   const t3 = judgeTable({ tableText: badIds, clientText: CLIENT, otherFiles: {} })
-  ok('6 T3 两个清单不同形必双向点名', t3.red.some((r) => r.startsWith('T3') && r.includes('fileExtensions 有')) && t3.red.some((r) => r.startsWith('T3') && r.includes('languageIds 有')))
+  ok(
+    '6 T3 两个清单不同形必双向点名',
+    t3.red.some((r) => r.startsWith('T3') && r.includes('fileExtensions 有')) &&
+      t3.red.some((r) => r.startsWith('T3') && r.includes('languageIds 有')),
+  )
   // T4:表外又写一遍服务器名
-  const t4 = judgeTable({ tableText: GOOD, clientText: CLIENT + "\nconst bin = 'typescript-language-server'", otherFiles: { 'apps/cli/src/tools/lsp.ts': CLIENT + "\nconst bin = 'typescript-language-server'" } })
-  ok('7 T4 表外字面量必红', t4.red.some((r) => r.startsWith('T4')))
+  const t4 = judgeTable({
+    tableText: GOOD,
+    clientText: CLIENT + "\nconst bin = 'typescript-language-server'",
+    otherFiles: {
+      'apps/cli/src/tools/lsp.ts': CLIENT + "\nconst bin = 'typescript-language-server'",
+    },
+  })
+  ok(
+    '7 T4 表外字面量必红',
+    t4.red.some((r) => r.startsWith('T4')),
+  )
   // T4 反向对照:注释里提到服务器名不算第二份真相
-  const commentOnly = CLIENT + "\n// 这里解释为什么不用 typescript-language-server 的名字\nconst y = 2"
-  ok('8 T4 注释形态不得判红(门不得判自己的散文)', !judgeTable({ tableText: GOOD, clientText: commentOnly, otherFiles: { 'apps/cli/src/tools/lsp.ts': commentOnly } }).red.some((r) => r.startsWith('T4')))
+  const commentOnly =
+    CLIENT + '\n// 这里解释为什么不用 typescript-language-server 的名字\nconst y = 2'
+  ok(
+    '8 T4 注释形态不得判红(门不得判自己的散文)',
+    !judgeTable({
+      tableText: GOOD,
+      clientText: commentOnly,
+      otherFiles: { 'apps/cli/src/tools/lsp.ts': commentOnly },
+    }).red.some((r) => r.startsWith('T4')),
+  )
   // T5:新增种类忘了投影
-  const kindMissing = GOOD.replace("export const LSP_REQUEST_KINDS = ['definition', 'hover'] as const", "export const LSP_REQUEST_KINDS = ['definition', 'hover', 'rename'] as const")
-  ok('9 T5 未投影的种类必红', judgeTable({ tableText: kindMissing, clientText: CLIENT, otherFiles: {} }).red.some((r) => r.startsWith('T5')))
+  const kindMissing = GOOD.replace(
+    "export const LSP_REQUEST_KINDS = ['definition', 'hover'] as const",
+    "export const LSP_REQUEST_KINDS = ['definition', 'hover', 'rename'] as const",
+  )
+  ok(
+    '9 T5 未投影的种类必红',
+    judgeTable({ tableText: kindMissing, clientText: CLIENT, otherFiles: {} }).red.some((r) =>
+      r.startsWith('T5'),
+    ),
+  )
   // T1:capabilities 拼错一个种类
-  const typoCap = GOOD.replace("capabilities: ['definition', 'hover'] }", "capabilities: ['definition', 'hoverr'] }")
-  ok('10 T1 拼不认识的 capability 必红', judgeTable({ tableText: typoCap, clientText: CLIENT, otherFiles: {} }).red.some((r) => r.includes("不在 LSP_REQUEST_KINDS")))
+  const typoCap = GOOD.replace(
+    "capabilities: ['definition', 'hover'] }",
+    "capabilities: ['definition', 'hoverr'] }",
+  )
+  ok(
+    '10 T1 拼不认识的 capability 必红',
+    judgeTable({ tableText: typoCap, clientText: CLIENT, otherFiles: {} }).red.some((r) =>
+      r.includes('不在 LSP_REQUEST_KINDS'),
+    ),
+  )
   // 判死:空表 / 无锚点
-  ok('11 空枚举判死而非记绿', judgeTable({ tableText: 'export const LSP_SERVERS = []', clientText: CLIENT, otherFiles: {} }).fatal !== null)
-  ok('12 锚点丢失判死', judgeTable({ tableText: 'const unrelated = 1', clientText: CLIENT, otherFiles: {} }).fatal !== null)
+  ok(
+    '11 空枚举判死而非记绿',
+    judgeTable({ tableText: 'export const LSP_SERVERS = []', clientText: CLIENT, otherFiles: {} })
+      .fatal !== null,
+  )
+  ok(
+    '12 锚点丢失判死',
+    judgeTable({ tableText: 'const unrelated = 1', clientText: CLIENT, otherFiles: {} }).fatal !==
+      null,
+  )
   // 面判据:两面旗同给 ⇒ selectFace 报 error(main 折成 exit 2,既不冒红也不记绿)
   ok('13 两个面旗同给必须判死', faceFromArgv(['--staged', '--worktree']).error !== null)
   // 默认档必须是 HEAD(不是磁盘)—— 磁盘档只作人工逃生舱
@@ -544,25 +616,36 @@ export const LSP_SERVERS: LspServerConfig[] = [
 
   // ---- 棘轮(15–19):判据本体不动,只证"归属 + 切分"的五个方向 ----
   const HEAD_RED = [
-    'T4 apps/cli/src/tools/leak.ts:3: 表外又写了一遍 \'pylsp\' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts',
+    "T4 apps/cli/src/tools/leak.ts:3: 表外又写了一遍 'pylsp' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts",
     'T5 apps/cli/src/tools/lsp.ts 里找不到 buildClientCapabilities —— 能力投影这一格无人看守',
   ]
   // 15 pending==head(提交链上 index 与 HEAD 同形)⇒ 零新增、存量计满
   {
     const r = applyHeadRatchet({ redPending: HEAD_RED, redHead: [...HEAD_RED] })
-    ok('15 棘轮:pending 与 head 逐条同形 ⇒ fresh=0 且 tolerated=2', r.fresh.length === 0 && r.tolerated === 2)
+    ok(
+      '15 棘轮:pending 与 head 逐条同形 ⇒ fresh=0 且 tolerated=2',
+      r.fresh.length === 0 && r.tolerated === 2,
+    )
   }
   // 16 正向证明:在全新文件加一条 T4 ⇒ 必判新增并点名该文件(存量不因"有红"而吞掉新增)
   {
-    const extra = 'T4 apps/cli/src/new-leak.ts:9: 表外又写了一遍 \'gopls\' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts'
+    const extra =
+      "T4 apps/cli/src/new-leak.ts:9: 表外又写了一遍 'gopls' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts"
     const r = applyHeadRatchet({ redPending: [...HEAD_RED, extra], redHead: HEAD_RED })
-    ok('16 棘轮:新文件新增一条 T4 ⇒ fresh 恰为 1 并点名该文件', r.fresh.length === 1 && r.fresh[0] === extra)
+    ok(
+      '16 棘轮:新文件新增一条 T4 ⇒ fresh 恰为 1 并点名该文件',
+      r.fresh.length === 1 && r.fresh[0] === extra,
+    )
   }
   // 17 反净零逃逸:删掉 head 的 T5 存量、在同文件换一条 T4 ⇒ 锚点键不同形,T4 必须算新增
   {
-    const swapped = 'T4 apps/cli/src/tools/lsp.ts:9: 表外又写了一遍 \'gopls\' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts'
+    const swapped =
+      "T4 apps/cli/src/tools/lsp.ts:9: 表外又写了一遍 'gopls' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts"
     const r = applyHeadRatchet({ redPending: [HEAD_RED[0], swapped], redHead: HEAD_RED })
-    ok('17 棘轮:同文件跨判据掉包(删 T5 加 T4)⇒ 不得净零逃逸,fresh=1 且是那条 T4', r.fresh.length === 1 && r.fresh[0] === swapped)
+    ok(
+      '17 棘轮:同文件跨判据掉包(删 T5 加 T4)⇒ 不得净零逃逸,fresh=1 且是那条 T4',
+      r.fresh.length === 1 && r.fresh[0] === swapped,
+    )
   }
   // 18 清偿方向:pending ⊂ head(有人修掉了一条)⇒ fresh=0,红线随 HEAD 存量下降自动收紧
   {
@@ -571,14 +654,20 @@ export const LSP_SERVERS: LspServerConfig[] = [
   }
   // 19 同文件同判据超出存量:head 计 1、pending 计 2 ⇒ 恰超出的那条判红(按序切分)
   {
-    const more = 'T4 apps/cli/src/tools/leak.ts:7: 表外又写了一遍 \'rust-analyzer\' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts'
+    const more =
+      "T4 apps/cli/src/tools/leak.ts:7: 表外又写了一遍 'rust-analyzer' —— 服务器名的唯一出处是 apps/cli/src/lsp/language-table.ts"
     const r = applyHeadRatchet({ redPending: [HEAD_RED[0], more, HEAD_RED[1]], redHead: HEAD_RED })
-    ok('19 棘轮:同文件同判据加一条 ⇒ 超出存量的那条判红,存量那条仍免检', r.fresh.length === 1 && r.fresh[0] === more && r.tolerated === 2)
+    ok(
+      '19 棘轮:同文件同判据加一条 ⇒ 超出存量的那条判红,存量那条仍免检',
+      r.fresh.length === 1 && r.fresh[0] === more && r.tolerated === 2,
+    )
   }
   // 20 归属函数本身:表结构判据(T1/T2/T3)归表文件,T5 种类行归客户端,T4 归点名文件
   {
     const kTable = violationAnchorKey('T1 typescript/ts: 没写 installHint —— x')
-    const kT5 = violationAnchorKey("T5 请求种类 'hover' 既没被 buildClientCapabilities 投影、也没被 requireCapability 预检 —— x")
+    const kT5 = violationAnchorKey(
+      "T5 请求种类 'hover' 既没被 buildClientCapabilities 投影、也没被 requireCapability 预检 —— x",
+    )
     const kT4 = violationAnchorKey('T4 apps/cli/src/a.ts:2: 表外又写了一遍 x —— y')
     ok(
       '20 归属:T1/T2/T3⇒表文件、T5⇒客户端、T4⇒点名文件',
@@ -614,7 +703,11 @@ async function main() {
     throw e
   }
   const { red, amber, fatal, counts } = verdict
-  const faceTxt = { head: 'HEAD blob(全量审计)', staged: '索引 blob(本次提交会带走的那一份)', worktree: '工作树(人工逃生舱,提交链不走这档)' }[face]
+  const faceTxt = {
+    head: 'HEAD blob(全量审计)',
+    staged: '索引 blob(本次提交会带走的那一份)',
+    worktree: '工作树(人工逃生舱,提交链不走这档)',
+  }[face]
   if (fatal) {
     console.error(`❌ 无法判定(判据失明不是通过):${fatal}`)
     process.exit(2)
@@ -629,7 +722,9 @@ async function main() {
       headVerdict = judgeFace(ROOT, 'head')
     } catch (e) {
       if (e instanceof Undetermined) {
-        console.error(`⚠️ 无法判定(HEAD 锚点取不到 ⇒ 存量与新增分不开,既不冒红也绝不记绿):${e.message}`)
+        console.error(
+          `⚠️ 无法判定(HEAD 锚点取不到 ⇒ 存量与新增分不开,既不冒红也绝不记绿):${e.message}`,
+        )
         process.exit(2)
       }
       throw e
@@ -648,7 +743,8 @@ async function main() {
       `${JSON.stringify({ face, counts, red, amber, fresh, toleratedStock: stock ? stock.tolerated : 0 }, null, 2)}\n`,
     )
   } else {
-    const ratchetNote = face === 'staged' ? ' · 棘轮锚点=该文件×判据在 HEAD 自身的违规数(存量不记在本次头上)' : ''
+    const ratchetNote =
+      face === 'staged' ? ' · 棘轮锚点=该文件×判据在 HEAD 自身的违规数(存量不记在本次头上)' : ''
     console.log(`语言表结构对账 · 判定面:${faceTxt}${ratchetNote}`)
     console.log(
       `  项 ${counts.entries} · 候选 ${counts.candidates} · 请求种类 ${counts.kinds} · 扩展名 ${counts.extensions} · 扫表外文件 ${counts.scannedFiles} 个 · 未判定 ${counts.undetermined} 项`,
@@ -659,7 +755,9 @@ async function main() {
         for (const r of fresh) console.log(`  - ${r}`)
       }
       if (stock.tolerated > 0) {
-        console.log(`⚠️ 存量 ${stock.tolerated} 处按锚点免检(只报数不判红;全量问责:不带 --staged 跑本门):`)
+        console.log(
+          `⚠️ 存量 ${stock.tolerated} 处按锚点免检(只报数不判红;全量问责:不带 --staged 跑本门):`,
+        )
         for (const [k, n] of stock.toleratedBy) console.log(`  - ${k} ×${n}`)
       }
       if (fresh.length === 0 && stock.tolerated === 0) console.log('✅ T1–T5 全通过')

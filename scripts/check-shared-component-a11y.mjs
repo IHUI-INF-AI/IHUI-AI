@@ -17,7 +17,7 @@
  *
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失)。
  */
-import { readJsxTag } from './lib/scan-utils.mjs'
+import { readJsxTag, stripJsCommentsKeepUrl } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,19 +25,21 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/components')
-const TOUCH = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'])
+const TOUCH = new Set([
+  'Pressable',
+  'TouchableOpacity',
+  'TouchableHighlight',
+  'TouchableWithoutFeedback',
+])
 
 function stripComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^\:])\/\/[^\n]*/g, '$1')
+  return stripJsCommentsKeepUrl(src)
 }
 
 /** 从 `<Tag` 起找到开标签的 `>`,跳过引号与 `{...}`（onPress 的 `=>` 不会误截）。 */
 // JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零);
 // 本门沿用「只要标签原文」的旧契约,故取 .tag。
-const readTag = 
-(src, start) => readJsxTag(src, start)?.tag ?? null/**
+const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null /**
  * @param {{ dir?: string }} [opts]
  */
 export function checkComponentA11y(opts = {}) {
@@ -56,7 +58,8 @@ export function checkComponentA11y(opts = {}) {
     const full = join(dir, name)
     if (!statSync(full).isFile()) continue
     const src = stripComments(readFileSync(full, 'utf8'))
-    const re = /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
+    const re =
+      /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
     let m
     while ((m = re.exec(src))) {
       // TS 泛型/类型位（如 `Ref<TextInput>`）不是 JSX 开标签；其 `<` 紧跟在标识符后。
@@ -97,7 +100,9 @@ function main() {
     process.exit(2)
   }
   if (!result.ok) {
-    console.error(`[shared-component-a11y] ❌ touchables=${result.touchables} textinputs=${result.textInputs} violations=${result.violations.length}`)
+    console.error(
+      `[shared-component-a11y] ❌ touchables=${result.touchables} textinputs=${result.textInputs} violations=${result.violations.length}`,
+    )
     for (const v of result.violations) console.error(`  ${v.file} <${v.tag}> ${v.kind}`)
     process.exit(1)
   }
