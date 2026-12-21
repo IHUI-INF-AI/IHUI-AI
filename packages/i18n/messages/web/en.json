@@ -37749,5 +37749,37 @@
     "matchContent": "content",
     "matchTopicTags": "topic tags",
     "matchRecommendReason": "recommendation reason"
+  },
+  "newsFeedUi": {
+    "heroToday": "Today's briefing",
+    "storyDevelopment": "{count} updates",
+    "storyOtherCoverage": "Also covered by {count} more",
+    "storyChronicle": "Story timeline",
+    "storyViewChronicle": "View story timeline",
+    "aiScoreTooltip": "AI curation score (0-100)",
+    "recommendReason": "Why recommended: ",
+    "sourceLabel": "Source: {name}",
+    "viewOriginal": "View original"
+  },
+  "newsTrend": {
+    "title": "{days}-day intelligence pulse",
+    "rangeAria": "Trend range",
+    "rangeDays": "{days}d",
+    "summary": "{total} items ingested in the last {days} days · {sources} active sources",
+    "summaryWithScore": "{total} items ingested in the last {days} days · {sources} active sources · avg AI score {score}",
+    "compareNone": "No comparison data for the previous {days} days",
+    "compareFlat": "Flat vs. previous {days} days",
+    "compareDelta": "{delta}% vs. previous {days} days",
+    "tooltip": "{date} · {total} items",
+    "tooltipSelected": "{date} · {total} items · {selected} featured",
+    "footer": "Published items ingested over the last {days} days, counted by Beijing calendar day",
+    "peakSuffix": " · Peak {date} ({total} items)",
+    "risingTopics": "Rising topics",
+    "hotTopics": "Popular topics",
+    "noTopics": "No topic-matching items in the last {days} days",
+    "activeSources": "Active sources",
+    "selectedCount": "{count} featured",
+    "sourceCount": "{count} items",
+    "noSources": "No source data yet"
   }
 }

@@ -12,13 +12,7 @@ import { finiteNumberOrZero } from '../utils/number-guard'
  * 后端 `/api/news/intelligence` 等接口实回什么形状、前端怎么容错归一，全部只在这里写一次。
  */
 
-/** 资讯报告类型词表(日报 / 周报 / 月报):Web、RN、API 统一从这里取值 */
-export const NEWS_REPORT_KINDS = ['daily', 'weekly', 'monthly'] as const
-export type NewsReportKind = (typeof NEWS_REPORT_KINDS)[number]
-
-/** 资讯情报台视图词表(资讯流 / 热点 / 日报 / 收藏):Web 与 RN 深链归一统一从这里取值 */
-export const NEWS_DESK_VIEWS = ['feed', 'hot', 'daily', 'favorites'] as const
-export type NewsDeskView = (typeof NEWS_DESK_VIEWS)[number]
+export type NewsReportKind = 'daily' | 'weekly' | 'monthly'
 
 export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
   daily: 'AI 日报',
@@ -362,10 +356,20 @@ export function newsHotTopicHeatTier(heat: number): '爆' | '热' | '升' | '新
   return '新'
 }
 
-export function formatNewsHeat(heat: number): string {
+export function formatNewsHeat(heat: number, locale = 'zh-CN'): string {
   if (!Number.isFinite(heat) || heat <= 0) return '0'
-  if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
-  return (Math.round(heat * 10) / 10).toLocaleString('zh-CN')
+  if (locale.startsWith('zh')) {
+    if (heat >= 10000) return `${(heat / 10000).toFixed(1)} 万`
+    return (Math.round(heat * 10) / 10).toLocaleString('zh-CN')
+  }
+  try {
+    return new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(Math.round(heat * 10) / 10)
+  } catch {
+    return String(Math.round(heat))
+  }
 }
 
 /** 展示用热度：优先使用热点 2.0 热力值，缺失时回落到旧版站内估算公式。 */

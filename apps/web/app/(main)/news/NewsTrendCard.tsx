@@ -5,6 +5,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Activity, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
@@ -20,7 +21,23 @@ interface Props {
  * 7 日情报脉搏：把「每天入库量、升温主题、活跃信源」做成一张轻量趋势卡。
  * 数据来自 GET /news/trends（与 RN NewsTrendPanel 同一共享 Hook / 后端接口）。
  */
+function formatDayLabel(date: string, range: NewsTrendRange, locale: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const parsed = new Date(year || 1970, (month || 1) - 1, day || 1)
+  if (Number.isNaN(parsed.getTime())) return date
+  try {
+    return new Intl.DateTimeFormat(
+      locale,
+      range === 7 ? { weekday: 'short' } : { month: 'numeric', day: 'numeric' },
+    ).format(parsed)
+  } catch {
+    return date
+  }
+}
+
 export function NewsTrendCard({ onSelectTopic }: Props) {
+  const t = useTranslations('newsTrend')
+  const locale = useLocale()
   const [days, setDays] = useState<NewsTrendRange>(7)
   const { data, isLoading, error } = useNewsTrends(days)
 
@@ -28,7 +45,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
   if (isLoading && data.total === 0) {
     return (
       <section
-        aria-label={`${days} 日情报脉搏`}
+        aria-label={t('title', { days })}
         className="rounded-lg bg-card p-4 shadow-elevation-sm"
         role="status"
       >
@@ -45,23 +62,23 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
   const changeText =
     change === null
       ? data.previousTotal === 0
-        ? `${days} 日前期暂无对比数据`
-        : `较前 ${days} 日持平`
+        ? t('compareNone', { days })
+        : t('compareFlat', { days })
       : change === 0
-        ? `较前 ${days} 日持平`
-        : `较前 ${days} 日 ${change > 0 ? '+' : ''}${change}%`
+        ? t('compareFlat', { days })
+        : t('compareDelta', { days, delta: `${change > 0 ? '+' : ''}${change}` })
   const ChangeIcon =
     change === null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown
   const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <section aria-label={`${days} 日情报脉搏`} className="rounded-2xl bg-card p-4 shadow-elevation-sm">
+    <section aria-label={t('title', { days })} className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
           <Activity className="h-4 w-4 text-amber-500" aria-hidden />
-          {days} 日情报脉搏
+          {t('title', { days })}
         </h3>
-        <div className="inline-flex items-center gap-2.5" role="group" aria-label="趋势周期">
+        <div className="inline-flex items-center gap-2.5" role="group" aria-label={t('rangeAria')}>
           {NEWS_TREND_RANGES.map((range) => (
             <button
               key={range}
@@ -75,13 +92,19 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                   : 'font-normal text-muted-foreground hover:text-foreground',
               )}
             >
-              {range} 日
+              {t('rangeDays', { days: range })}
             </button>
           ))}
         </div>
         <span className="text-caption text-muted-foreground">
-          近 {days} 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
-          {data.avgScore !== null ? ` · 平均 AI 评分 ${data.avgScore}` : ''}
+          {data.avgScore !== null
+            ? t('summaryWithScore', {
+                days,
+                total: data.total,
+                sources: data.activeSources,
+                score: data.avgScore,
+              })
+            : t('summary', { days, total: data.total, sources: data.activeSources })}
         </span>
         <span
           className={cn(
@@ -103,7 +126,9 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
           <div className="flex items-end gap-1.5 sm:gap-2">
             {data.daily.map((day, index) => {
               const height = day.total > 0 ? Math.max(8, (day.total / maxDayTotal) * 100) : 4
-              const tooltip = `${day.date} · ${day.total} 条${day.selected ? ` · 精选 ${day.selected}` : ''}`
+              const tooltip = day.selected
+                ? t('tooltipSelected', { date: day.date, total: day.total, selected: day.selected })
+                : t('tooltip', { date: day.date, total: day.total })
               const showCount = days <= 7 || day.total === maxDayTotal
               const showLabel = index % labelStep === 0 || index === data.daily.length - 1
               return (
@@ -127,7 +152,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                         showLabel ? '' : 'invisible',
                       )}
                     >
-                      {day.label}
+                      {formatDayLabel(day.date, days, locale)}
                     </span>
                   </div>
                 </Tooltip>
@@ -135,16 +160,16 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
             })}
           </div>
           <p className="mt-2 text-badge text-muted-foreground">
-            按北京时间自然日统计近 {days} 日已发布资讯入库量
+            {t('footer', { days })}
             {data.hottestDay
-              ? ` · 峰值 ${data.hottestDay.date.slice(5)}（${data.hottestDay.total} 条）`
+              ? t('peakSuffix', { date: data.hottestDay.date.slice(5), total: data.hottestDay.total })
               : ''}
           </p>
         </div>
 
         <div className="min-w-[180px] flex-1 basis-[220px]">
           <div className="mb-1.5 text-caption font-medium text-muted-foreground">
-            {hasBaseline ? '升温主题' : '热门主题'}
+            {hasBaseline ? t('risingTopics') : t('hotTopics')}
           </div>
           {data.topTopics.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -171,14 +196,14 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
               ))}
             </div>
           ) : (
-            <p className="text-caption text-muted-foreground">近 7 日暂无命中主题的资讯</p>
+            <p className="text-caption text-muted-foreground">{t('noTopics', { days })}</p>
           )}
         </div>
 
         <div className="min-w-[150px] flex-1 basis-[180px]">
           <div className="mb-1.5 flex items-center justify-between gap-2 text-caption font-medium text-muted-foreground">
-            <span>活跃信源</span>
-            <span className="font-normal">精选 {data.selectedCount} 条</span>
+            <span>{t('activeSources')}</span>
+            <span className="font-normal">{t('selectedCount', { count: data.selectedCount })}</span>
           </div>
           {data.topSources.length > 0 ? (
             <ul className="space-y-1">
@@ -189,13 +214,13 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                 >
                   <span className="truncate text-foreground/85">{source.name}</span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {source.count} 条
+                    {t('sourceCount', { count: source.count })}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-caption text-muted-foreground">暂无信源数据</p>
+            <p className="text-caption text-muted-foreground">{t('noSources')}</p>
           )}
         </div>
       </div>

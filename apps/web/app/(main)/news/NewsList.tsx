@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowUpRight, Bookmark, Eye, FileText, Flame, Pin, Sparkles } from 'lucide-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
@@ -40,12 +40,12 @@ interface Props {
   emptyDescription?: string
 }
 
-function formatDayHeading(iso: string | null | undefined): string {
+function formatDayHeading(iso: string | null | undefined, locale: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   try {
-    return createDateFormatter('zh-CN', 'monthLongDayWeekdayLong').format(date)
+    return createDateFormatter(locale, 'monthLongDayWeekdayLong').format(date)
   } catch {
     return date.toLocaleDateString()
   }
@@ -75,14 +75,21 @@ function otherCoverageCount(item: NewsListArticle): number {
   return 0
 }
 
+interface StoryLinkLabels {
+  development: (count: number) => string
+  other: (count: number) => string
+  chronicle: string
+  viewChronicle: string
+}
+
 /** 事件脉络入口文案：按已有数据拼「N 条进展 · 另外 N 家也报道了 · 事件脉络」，全无时给通用入口。 */
-function storyLinkLabel(item: NewsListArticle): string {
+function storyLinkLabel(item: NewsListArticle, labels: StoryLinkLabels): string {
   const parts: string[] = []
-  if (item.storyDevelopmentCount > 0) parts.push(`${item.storyDevelopmentCount} 条进展`)
+  if (item.storyDevelopmentCount > 0) parts.push(labels.development(item.storyDevelopmentCount))
   const others = otherCoverageCount(item)
-  if (others > 0) parts.push(`另外 ${others} 家也报道了`)
-  if (parts.length === 0) return '查看事件脉络'
-  parts.push('事件脉络')
+  if (others > 0) parts.push(labels.other(others))
+  if (parts.length === 0) return labels.viewChronicle
+  parts.push(labels.chronicle)
   return parts.join(' · ')
 }
 
@@ -105,6 +112,14 @@ export function NewsList({
   const t = useTranslations('news')
   const tf = useTranslations('aiNewsFeed')
   const tc = useTranslations('common')
+  const ui = useTranslations('newsFeedUi')
+  const locale = useLocale()
+  const storyLabels: StoryLinkLabels = {
+    development: (count) => ui('storyDevelopment', { count }),
+    other: (count) => ui('storyOtherCoverage', { count }),
+    chronicle: ui('storyChronicle'),
+    viewChronicle: ui('storyViewChronicle'),
+  }
   const groups = groupByDay(items)
 
   return (
@@ -145,7 +160,7 @@ export function NewsList({
                   className="shrink-0 text-body-sm font-semibold text-foreground/85"
                   suppressHydrationWarning
                 >
-                  {formatDayHeading(group.items[0]?.publishedAt)}
+                  {formatDayHeading(group.items[0]?.publishedAt, locale)}
                 </h2>
                 <span aria-hidden className="h-px flex-1 bg-line-divider" />
               </div>
@@ -183,7 +198,7 @@ export function NewsList({
                               </span>
                             )}
                             {typeof item.aiScore === 'number' && (
-                              <Tooltip content="AI 精选评分（0-100）">
+                              <Tooltip content={ui('aiScoreTooltip')}>
                                 <span
                                   className={cn(
                                     'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums',
@@ -212,7 +227,7 @@ export function NewsList({
                             )}
                             <span aria-hidden>·</span>
                             <span suppressHydrationWarning>
-                              {formatTimeOfDay(item.originalPublishedAt ?? item.publishedAt)}
+                              {formatTimeOfDay(item.originalPublishedAt ?? item.publishedAt, locale)}
                             </span>
                           </div>
                           <h3 className="mt-2 text-title font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
@@ -227,7 +242,7 @@ export function NewsList({
                             <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/50 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
                               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                               <span className="line-clamp-2">
-                                <span className="font-medium text-foreground">推荐理由：</span>
+                                <span className="font-medium text-foreground">{ui('recommendReason')}</span>
                                 {item.recommendReason}
                               </span>
                             </div>
@@ -273,13 +288,13 @@ export function NewsList({
                               className="mr-auto inline-flex items-center gap-1 rounded-md bg-orange-500/10 px-2 py-0.5 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
                             >
                               <Flame className="h-3 w-3" />
-                              {storyLinkLabel(item)}
+                              {storyLinkLabel(item, storyLabels)}
                               <ArrowUpRight className="h-3 w-3" />
                             </Link>
                           )}
                           {item.authorName && (
                             <span className="truncate text-foreground/60">
-                              来源：{item.authorName}
+                              {ui('sourceLabel', { name: item.authorName })}
                             </span>
                           )}
                           {item.sourceUrl && (
@@ -289,7 +304,7 @@ export function NewsList({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 font-medium text-foreground/70 transition-colors hover:text-primary"
                             >
-                              查看原文
+                              {ui('viewOriginal')}
                               <ArrowUpRight className="h-3 w-3" />
                             </a>
                           )}

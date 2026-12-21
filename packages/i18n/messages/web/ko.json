@@ -37753,5 +37753,37 @@
     "matchContent": "본문",
     "matchTopicTags": "주제 태그",
     "matchRecommendReason": "추천 이유"
+  },
+  "newsFeedUi": {
+    "heroToday": "오늘의 브리핑",
+    "storyDevelopment": "진전 {count}건",
+    "storyOtherCoverage": "다른 {count}곳도 보도",
+    "storyChronicle": "이슈 타임라인",
+    "storyViewChronicle": "이슈 타임라인 보기",
+    "aiScoreTooltip": "AI 추천 점수(0-100)",
+    "recommendReason": "추천 이유: ",
+    "sourceLabel": "출처: {name}",
+    "viewOriginal": "원문 보기"
+  },
+  "newsTrend": {
+    "title": "{days}일 정보 맥박",
+    "rangeAria": "트렌드 기간",
+    "rangeDays": "{days}일",
+    "summary": "최근 {days}일 저장 {total}건 · 활성 소스 {sources}곳",
+    "summaryWithScore": "최근 {days}일 저장 {total}건 · 활성 소스 {sources}곳 · 평균 AI 점수 {score}",
+    "compareNone": "이전 {days}일 비교 데이터 없음",
+    "compareFlat": "이전 {days}일과 동일",
+    "compareDelta": "이전 {days}일 대비 {delta}%",
+    "tooltip": "{date} · {total}건",
+    "tooltipSelected": "{date} · {total}건 · 추천 {selected}",
+    "footer": "베이징 시간 기준 최근 {days}일 동안 저장된 게시 기사 수",
+    "peakSuffix": " · 최고 {date} ({total}건)",
+    "risingTopics": "상승 주제",
+    "hotTopics": "인기 주제",
+    "noTopics": "최근 {days}일 주제 일치 기사 없음",
+    "activeSources": "활성 소스",
+    "selectedCount": "추천 {count}건",
+    "sourceCount": "{count}건",
+    "noSources": "소스 데이터 없음"
   }
 }

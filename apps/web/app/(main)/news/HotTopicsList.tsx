@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Flame } from '@/components/icons/lucide-safe'
 import {
   formatNewsHeat,
@@ -40,6 +40,7 @@ const TIER_LABEL_KEYS: Record<string, string> = {
 export function HotTopicsList({ topics, limit = 10, compact = false, className }: Props) {
   const t = useTranslations('aiNews.newsHot')
   const nd = useTranslations('newsDesk')
+  const locale = useLocale()
   const list = topics.slice(0, limit)
   if (list.length === 0) return null
   return (
@@ -82,7 +83,7 @@ export function HotTopicsList({ topics, limit = 10, compact = false, className }
                   </span>
                   <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                     <Flame className="h-3 w-3" aria-hidden />
-                    {formatNewsHeat(heat)}
+                    {formatNewsHeat(heat, locale)}
                   </span>
                   {topic.sourceCount > 0 && <span>{nd('sources', { n: topic.sourceCount })}</span>}
                   {!compact && topic.signalCount > 0 && (

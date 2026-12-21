@@ -165,7 +165,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
               <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                 <Flame className="h-3.5 w-3.5" aria-hidden />
-                {formatNewsHeat(heat)}
+                {formatNewsHeat(heat, locale)}
               </span>
               {spark.length > 0 && <NewsSparkline values={spark} width={84} height={24} />}
               {sparkPct !== null && (

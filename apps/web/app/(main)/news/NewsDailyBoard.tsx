@@ -1,15 +1,14 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]: news-daily-board-20261219
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowUpRight, Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
-  NEWS_REPORT_KIND_LABELS,
   newsReportToMarkdown,
   type NewsReportKind,
   type NewsReportItem,
@@ -18,7 +17,13 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { formatNewsDateTime as formatDateTime } from './helpers'
 
-function ReportItemRow({ item }: { item: NewsReportItem }) {
+const REPORT_KIND_KEYS: Record<NewsReportKind, string> = {
+  daily: 'kindDaily',
+  weekly: 'kindWeekly',
+  monthly: 'kindMonthly',
+}
+
+function ReportItemRow({ item, viewOriginal }: { item: NewsReportItem; viewOriginal: string }) {
   const href = item.originalUrl || item.aihotUrl
   return (
     <li className="rounded-xl bg-muted/40 p-3">
@@ -51,7 +56,7 @@ function ReportItemRow({ item }: { item: NewsReportItem }) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-0.5 hover:text-foreground"
             >
-              查看原文
+              {viewOriginal}
               <ArrowUpRight className="h-3 w-3" />
             </a>
           )}
@@ -63,6 +68,9 @@ function ReportItemRow({ item }: { item: NewsReportItem }) {
 
 export function NewsDailyBoard() {
   const t = useTranslations('newsDesk')
+  const ts = useTranslations('newsSearch')
+  const ui = useTranslations('newsFeedUi')
+  const locale = useLocale()
   const [kind, setKind] = useState<NewsReportKind>('daily')
   const { data, isLoading, error } = useNewsReport(kind)
   const [copied, setCopied] = useState(false)
@@ -95,7 +103,7 @@ export function NewsDailyBoard() {
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
-              {NEWS_REPORT_KIND_LABELS[item]}
+              {ts(REPORT_KIND_KEYS[item])}
             </button>
           ))}
         </div>
@@ -129,14 +137,14 @@ export function NewsDailyBoard() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                {NEWS_REPORT_KIND_LABELS[report.kind]} · {report.period}
+                {ts(REPORT_KIND_KEYS[report.kind])} · {report.period}
               </span>
               {report.generatedAt && (
-                <span suppressHydrationWarning>{formatDateTime(report.generatedAt)}</span>
+                <span suppressHydrationWarning>{formatDateTime(report.generatedAt, locale)}</span>
               )}
             </div>
             {report.leadTitle && (
-              <h2 className="mt-3 text-xl font-semibold leading-snug tracking-tight text-foreground">
+              <h2 className="mt-3 text-heading font-semibold leading-snug tracking-tight text-foreground">
                 {report.leadTitle}
               </h2>
             )}
@@ -177,7 +185,11 @@ export function NewsDailyBoard() {
               <h3 className="text-title font-semibold text-foreground">{section.label}</h3>
               <ul className="mt-3 space-y-2">
                 {section.items.map((item, index) => (
-                  <ReportItemRow key={item.id || `${item.title}-${index}`} item={item} />
+                  <ReportItemRow
+                    key={item.id || `${item.title}-${index}`}
+                    item={item}
+                    viewOriginal={ui('viewOriginal')}
+                  />
                 ))}
               </ul>
             </div>
@@ -206,7 +218,7 @@ export function NewsDailyBoard() {
                       ) : (
                         <span className="font-medium text-foreground">{flash.title}</span>
                       )}
-                      {flash.summary && <span>：{flash.summary}</span>}
+                      {flash.summary && <span>: {flash.summary}</span>}
                     </li>
                   )
                 })}

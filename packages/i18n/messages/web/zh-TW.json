@@ -37759,5 +37759,37 @@
     "matchContent": "正文",
     "matchTopicTags": "主題標籤",
     "matchRecommendReason": "推薦理由"
+  },
+  "newsFeedUi": {
+    "heroToday": "今日速覽",
+    "storyDevelopment": "{count} 條進展",
+    "storyOtherCoverage": "另外 {count} 家也報道了",
+    "storyChronicle": "事件脈絡",
+    "storyViewChronicle": "查看事件脈絡",
+    "aiScoreTooltip": "AI 精選評分（0-100）",
+    "recommendReason": "推薦理由：",
+    "sourceLabel": "來源：{name}",
+    "viewOriginal": "查看原文"
+  },
+  "newsTrend": {
+    "title": "{days} 日情報脈搏",
+    "rangeAria": "趨勢週期",
+    "rangeDays": "{days} 日",
+    "summary": "近 {days} 日入庫 {total} 條 · {sources} 個活躍信源",
+    "summaryWithScore": "近 {days} 日入庫 {total} 條 · {sources} 個活躍信源 · 平均 AI 評分 {score}",
+    "compareNone": "{days} 日前期暫無對比數據",
+    "compareFlat": "較前 {days} 日持平",
+    "compareDelta": "較前 {days} 日 {delta}%",
+    "tooltip": "{date} · {total} 條",
+    "tooltipSelected": "{date} · {total} 條 · 精選 {selected}",
+    "footer": "按北京時間自然日統計近 {days} 日已發佈資訊入庫量",
+    "peakSuffix": " · 峰值 {date}（{total} 條）",
+    "risingTopics": "升溫主題",
+    "hotTopics": "熱門主題",
+    "noTopics": "近 {days} 日暫無命中主題的資訊",
+    "activeSources": "活躍信源",
+    "selectedCount": "精選 {count} 條",
+    "sourceCount": "{count} 條",
+    "noSources": "暫無信源數據"
   }
 }

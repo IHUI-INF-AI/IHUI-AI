@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import type { NewsIntelligencePayload } from '@ihui/shared/news'
@@ -13,23 +13,27 @@ import { formatNewsHeat, newsHotTopicHeat, newsHotTopicHeatTier } from '@ihui/sh
 import { formatNewsClock as formatClock } from './helpers'
 import { createDateFormatter } from '@/lib/date-format'
 
-const mastheadDateFmt = createDateFormatter('zh-CN', 'monthLongDayWeekdayLong')
-const periodFmt = createDateFormatter('zh-CN', 'monthLongDay')
+const TIER_LABEL_KEYS: Record<string, string> = {
+  爆: 'heatTierBurst',
+  热: 'heatTierHot',
+  升: 'heatTierRising',
+  新: 'heatTierNew',
+}
 
-function formatMastheadDate(): string {
+function formatMastheadDate(locale: string): string {
   try {
-    return mastheadDateFmt.format(new Date())
+    return createDateFormatter(locale, 'monthLongDayWeekdayLong').format(new Date())
   } catch {
     return ''
   }
 }
 
-function formatPeriod(period: string | null | undefined): string {
+function formatPeriod(period: string | null | undefined, locale: string): string {
   if (!period) return ''
   const parsed = new Date(period)
   if (Number.isNaN(parsed.getTime())) return period
   try {
-    return periodFmt.format(parsed)
+    return createDateFormatter(locale, 'monthLongDay').format(parsed)
   } catch {
     return period
   }
@@ -58,9 +62,12 @@ interface Props {
 export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Props) {
   const t = useTranslations('newsDesk')
   const feedT = useTranslations('aiNewsFeed')
+  const ui = useTranslations('newsFeedUi')
+  const hotT = useTranslations('aiNews.newsHot')
+  const locale = useLocale()
   const { stats, hotTopics, reports, updatedAt } = intelligence
   const daily = reports.daily
-  const syncedClock = formatClock(updatedAt)
+  const syncedClock = formatClock(updatedAt, locale)
 
   if (isLoading && hotTopics.length === 0) {
     return (
@@ -80,7 +87,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
-            今日速览
+            {ui('heroToday')}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
             <span className="relative flex h-1.5 w-1.5">
@@ -89,7 +96,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
             </span>
             {t('eyebrow')}
           </span>
-          <span suppressHydrationWarning>{formatMastheadDate()}</span>
+          <span suppressHydrationWarning>{formatMastheadDate(locale)}</span>
           {syncedClock && (
             <span className="text-muted-foreground/80" suppressHydrationWarning>
               {t('updatedAt', { time: syncedClock })}
@@ -118,11 +125,11 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               {t('viewDaily')}
             </span>
-            <span>{daily ? formatPeriod(daily.period) : feedT('briefNotReady')}</span>
+            <span>{daily ? formatPeriod(daily.period, locale) : feedT('briefNotReady')}</span>
           </div>
           {daily ? (
             <>
-              <h3 className="relative mt-3 line-clamp-2 text-lg font-semibold leading-snug text-white lg:text-xl">
+              <h3 className="relative mt-3 line-clamp-2 text-lg font-semibold leading-snug text-white lg:text-heading">
                 {daily.title || feedT('briefTitle')}
               </h3>
               {daily.summary && (
@@ -207,11 +214,11 @@ export function NewsHero({ intelligence, isLoading, onOpenHot, onOpenDaily }: Pr
                         </span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
                           <span className="rounded bg-orange-500/10 px-1 text-badge font-medium text-orange-600 dark:text-orange-400">
-                            {tier}
+                            {hotT(TIER_LABEL_KEYS[tier] ?? 'heatTierNew')}
                           </span>
                           <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
                             <Flame className="h-3 w-3" aria-hidden />
-                            {formatNewsHeat(heat)}
+                            {formatNewsHeat(heat, locale)}
                           </span>
                           {topic.sourceCount > 1 && (
                             <span>{t('sources', { n: topic.sourceCount })}</span>

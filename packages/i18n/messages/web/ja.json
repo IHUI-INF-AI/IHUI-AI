@@ -37753,5 +37753,37 @@
     "matchContent": "本文",
     "matchTopicTags": "トピックタグ",
     "matchRecommendReason": "おすすめ理由"
+  },
+  "newsFeedUi": {
+    "heroToday": "今日の要約",
+    "storyDevelopment": "進展 {count} 件",
+    "storyOtherCoverage": "他 {count} 媒体も報道",
+    "storyChronicle": "事件の流れ",
+    "storyViewChronicle": "事件の流れを見る",
+    "aiScoreTooltip": "AI 注目スコア（0-100）",
+    "recommendReason": "おすすめ理由：",
+    "sourceLabel": "出典：{name}",
+    "viewOriginal": "原文を見る"
+  },
+  "newsTrend": {
+    "title": "{days} 日間インテリジェンス動向",
+    "rangeAria": "トレンド期間",
+    "rangeDays": "{days} 日",
+    "summary": "直近 {days} 日の登録 {total} 件 · 稼働中の情報源 {sources}",
+    "summaryWithScore": "直近 {days} 日の登録 {total} 件 · 稼働中の情報源 {sources} · 平均 AI スコア {score}",
+    "compareNone": "前 {days} 日間の比較データなし",
+    "compareFlat": "前 {days} 日間と横ばい",
+    "compareDelta": "前 {days} 日間比 {delta}%",
+    "tooltip": "{date} · {total} 件",
+    "tooltipSelected": "{date} · {total} 件 · 注目 {selected}",
+    "footer": "北京時間の暦日で直近 {days} 日間に登録された公開記事の件数",
+    "peakSuffix": " · ピーク {date}（{total} 件）",
+    "risingTopics": "上昇中のトピック",
+    "hotTopics": "人気トピック",
+    "noTopics": "直近 {days} 日はトピック該当記事なし",
+    "activeSources": "稼働中の情報源",
+    "selectedCount": "注目 {count} 件",
+    "sourceCount": "{count} 件",
+    "noSources": "情報源データなし"
   }
 }

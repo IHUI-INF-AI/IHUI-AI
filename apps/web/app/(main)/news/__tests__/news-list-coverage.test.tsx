@@ -8,10 +8,39 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { normalizeNewsArticleList } from '@ihui/shared/news'
 import { NewsList } from '../NewsList'
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, vars?: Record<string, unknown>) =>
-    vars ? `${key}:${JSON.stringify(vars)}` : key,
-}))
+vi.mock('next-intl', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const messages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+  const read = (key: string): string | undefined => {
+    const found = key.split('.').reduce<unknown>((node, part) => {
+      if (node && typeof node === 'object' && part in (node as Record<string, unknown>)) {
+        return (node as Record<string, unknown>)[part]
+      }
+      return undefined
+    }, messages)
+    return typeof found === 'string' ? found : undefined
+  }
+  return {
+    useLocale: () => 'zh-CN',
+    useTranslations: (namespace?: string) => {
+      const translate = (key: string, vars?: Record<string, unknown>) => {
+        const template = (namespace ? read(`${namespace}.${key}`) : undefined) ?? read(key) ?? key
+        return vars
+          ? template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`))
+          : template
+      }
+      translate.has = (key: string) =>
+        (namespace ? read(`${namespace}.${key}`) !== undefined : false) || read(key) !== undefined
+      return translate
+    },
+  }
+})
 vi.mock('next/link', () => ({
   default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) =>
     React.createElement('a', { href, ...rest }, children),

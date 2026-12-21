@@ -37759,5 +37759,37 @@
     "matchContent": "正文",
     "matchTopicTags": "主题标签",
     "matchRecommendReason": "推荐理由"
+  },
+  "newsFeedUi": {
+    "heroToday": "今日速览",
+    "storyDevelopment": "{count} 条进展",
+    "storyOtherCoverage": "另外 {count} 家也报道了",
+    "storyChronicle": "事件脉络",
+    "storyViewChronicle": "查看事件脉络",
+    "aiScoreTooltip": "AI 精选评分（0-100）",
+    "recommendReason": "推荐理由：",
+    "sourceLabel": "来源：{name}",
+    "viewOriginal": "查看原文"
+  },
+  "newsTrend": {
+    "title": "{days} 日情报脉搏",
+    "rangeAria": "趋势周期",
+    "rangeDays": "{days} 日",
+    "summary": "近 {days} 日入库 {total} 条 · {sources} 个活跃信源",
+    "summaryWithScore": "近 {days} 日入库 {total} 条 · {sources} 个活跃信源 · 平均 AI 评分 {score}",
+    "compareNone": "{days} 日前期暂无对比数据",
+    "compareFlat": "较前 {days} 日持平",
+    "compareDelta": "较前 {days} 日 {delta}%",
+    "tooltip": "{date} · {total} 条",
+    "tooltipSelected": "{date} · {total} 条 · 精选 {selected}",
+    "footer": "按北京时间自然日统计近 {days} 日已发布资讯入库量",
+    "peakSuffix": " · 峰值 {date}（{total} 条）",
+    "risingTopics": "升温主题",
+    "hotTopics": "热门主题",
+    "noTopics": "近 {days} 日暂无命中主题的资讯",
+    "activeSources": "活跃信源",
+    "selectedCount": "精选 {count} 条",
+    "sourceCount": "{count} 条",
+    "noSources": "暂无信源数据"
   }
 }
