@@ -35,22 +35,26 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { lookup } from 'node:dns/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments } from './lib/code-mask.mjs'
 const DEFAULT_BASE = 'https://www.aizhs.top'
 
 // ── 页面清单：不手写，从「边缘缓存头的唯一真相源」现读 ──────────────────────────
-// 立因（§0.6 单一真相源）：带 s-maxage 的公开页由 apps/web/next.config.ts 登记，
+// 立因（§0.6 单一真相源）：带 s-maxage 的公开页由 apps/web/src/config/public-html-cache.ts
+// 登记（next.config.ts 直接消费同一数组，2026-10-30 起不再在 next.config.ts 内写字面量规则）。
 // 这里若再抄一份路径清单，两份必然漂移（改配置不改清单 = 预热漏页，反之 = 预热 404）。
-// 因此枚举口径 = 解析 next.config.ts 里「同一对象内 source 与含 s-maxage 的 value 成对出现」
+// 因此枚举口径 = 解析该配置里「同一对象内 source 与含 s-maxage 的 value 成对出现」
 // 的条目；取不到（文件缺失/解析出 0 条）时**不冒绿**：落 state=undetermined + exit 2。
-const NEXT_CONFIG_PATH = join(
+const PUBLIC_HTML_CACHE_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
   'apps',
   'web',
-  'next.config.ts',
+  'src',
+  'config',
+  'public-html-cache.ts',
 )
 
 // 兜底清单仅在 --urls 显式给定之外、配置读取**成功但一条都没匹配到**时使用？不 —— 那种
@@ -119,7 +123,7 @@ export function isWarmablePath(p) {
 }
 
 /** 读配置并分桶；读不到 / 枚举为 0 一律 ok=false（不回落另一份清单，§0.4 不跨面）。 */
-export function loadPageList(configPath = NEXT_CONFIG_PATH) {
+export function loadPageList(configPath = PUBLIC_HTML_CACHE_PATH) {
   let text
   try {
     text = readFileSync(configPath, 'utf8')
@@ -146,7 +150,7 @@ export function loadPageList(configPath = NEXT_CONFIG_PATH) {
     ok: true,
     urls,
     patternsSkipped: sources.length - warmable.length,
-    source: 'next.config.ts',
+    source: 'public-html-cache.ts',
   }
 }
 
@@ -258,12 +262,34 @@ function pad(s, n) {
   return String(s).padEnd(n)
 }
 
+async function isLoopbackTarget(base) {
+  try {
+    const u = new URL(base)
+    if (u.protocol !== 'https:') return false
+    const addrs = await lookup(u.hostname, { all: true })
+    return (
+      addrs.length > 0 &&
+      addrs.every((a) => a.address === '127.0.0.1' || a.address === '::1' || a.address === '::ffff:127.0.0.1')
+    )
+  } catch {
+    return false
+  }
+}
+
 async function main() {
   const cfg = parseArgs(process.argv.slice(2))
   const startedAt = Date.now()
   const deadline = cfg.budget > 0 ? startedAt + cfg.budget : Number.POSITIVE_INFINITY
 
-  // —— 清单:显式 --urls 优先,否则从 next.config.ts 现读(§0.6 单一真相源)——
+  // 本机 hosts 把 www.aizhs.top 收敛到 127.0.0.1 的本机边缘(IHUI-LOCAL-EDGE),它用自签证书;
+  // Node fetch 会直接 TLS 拒绝(实测 self-signed certificate in certificate chain)。
+  // 仅当目标解析结果全部是回环地址时,才允许本进程跳过证书校验(只读 GET、不带任何凭据)。
+  if (await isLoopbackTarget(cfg.base)) {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+    console.log('提示: 预热目标解析到本机回环边缘(自签证书),本进程已按回环例外放宽证书校验')
+  }
+
+  // —— 清单:显式 --urls 优先,否则从 public-html-cache.ts 现读(§0.6 单一真相源)——
   let urls,
     listSource,
     patternsSkipped = 0
@@ -422,7 +448,7 @@ export const __test__ = {
   DEFAULT_BASE,
   ASSET_URLS,
   EXTRA_PAGE_URLS,
-  NEXT_CONFIG_PATH,
+  PUBLIC_HTML_CACHE_PATH,
   parseArgs,
   extractEdgeCachedSources,
   isWarmablePath,
