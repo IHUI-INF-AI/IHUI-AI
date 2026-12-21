@@ -63,7 +63,11 @@ import {
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
-import { reportCapabilitySafely, reportResultSafely } from '@/lib/agent-control-reporting'
+import {
+  makeAgentCapabilityReporter,
+  reportCapabilitySafely,
+  reportResultSafely,
+} from '@/lib/agent-control-reporting'
 import { createPrefixedClientId } from '@/lib/client-id'
 
 // ===== Constants =====
@@ -481,10 +485,7 @@ export function useAgentControl(): void {
     let capabilityTimer: number | null = null
     let wsClient: ReturnType<typeof createNotificationClient> | null = null
 
-    const report = () => {
-      if (disposed) return
-      void reportCapability()
-    }
+    const report = makeAgentCapabilityReporter(() => disposed, reportCapability)
     report()
     capabilityTimer = window.setInterval(report, CAPABILITY_INTERVAL_MS)
 

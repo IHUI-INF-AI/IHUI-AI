@@ -40,3 +40,14 @@ export async function reportResultSafely(
     console.warn(`[${logPrefix}] agent-control result report error:`, err)
   }
 }
+
+/** 构造已销毁即跳过的能力上报处理器：每次上报前检查宿主是否已销毁。 */
+export function makeAgentCapabilityReporter(
+  isDisposed: () => boolean,
+  reportCapability: () => Promise<void>,
+): () => void {
+  return () => {
+    if (isDisposed()) return
+    void reportCapability()
+  }
+}
