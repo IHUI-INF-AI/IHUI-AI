@@ -10,8 +10,58 @@
  */
 (function () {
   try {
-    if (window.top !== window) return;
+    if (window.top !== window) window.__ihuiFrameAssist = true;
     if (window.__ihuiAgentTools) return;
+
+    // 跨域框架几何桥：子框架 announce 后，父框架通过 postMessage 的 event.source
+    // 认领对应的 iframe 元素（跨域也能比较 contentWindow 引用），再按需量取矩形。
+    var FRAME_CHILDREN = {};
+    try { window.__ihuiFrameChildEls = FRAME_CHILDREN; } catch (e) {}
+    try {
+      window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (!d || typeof d !== 'object' || !d.__ihuiFrameRegister) return;
+        var fid = String(d.__ihuiFrameRegister);
+        try {
+          var list = document.querySelectorAll('iframe,frame');
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].contentWindow === ev.source) { FRAME_CHILDREN[fid] = list[i]; break; }
+          }
+        } catch (e) {}
+      });
+    } catch (e) {}
+    try {
+      window.__ihuiFrameAnnounce = function (fid) {
+        window.__ihuiFrameFid = String(fid);
+        try { if (window.parent !== window) window.parent.postMessage({ __ihuiFrameRegister: String(fid) }, '*'); } catch (e) {}
+        return { ok: true };
+      };
+      window.__ihuiFrameRectOf = function (fid) {
+        fid = String(fid);
+        if (String(window.__ihuiFrameFid || '') === fid) {
+          return { ok: true, self: true, x: 0, y: 0, w: window.innerWidth, h: window.innerHeight, scrollX: window.scrollX || 0, scrollY: window.scrollY || 0, vw: window.innerWidth, vh: window.innerHeight };
+        }
+        var el = FRAME_CHILDREN[fid];
+        if (!el || !el.isConnected) return { ok: false, code: 'FRAME_NOT_REGISTERED' };
+        var r = el.getBoundingClientRect();
+        var cs = window.getComputedStyle(el);
+        var bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+        var br = parseFloat(cs.borderRightWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
+        var pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
+        var pr = parseFloat(cs.paddingRight) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+        return {
+          ok: true,
+          x: r.left + bl + pl,
+          y: r.top + bt + pt,
+          w: Math.max(0, r.width - bl - br - pl - pr),
+          h: Math.max(0, r.height - bt - bb - pt - pb),
+          scrollX: window.scrollX || 0,
+          scrollY: window.scrollY || 0,
+          vw: window.innerWidth,
+          vh: window.innerHeight
+        };
+      };
+    } catch (e) {}
 
     var INTERACTIVE = 'a[href],button,input,textarea,select,summary,iframe,audio[controls],video[controls],[contenteditable=""],[contenteditable="true"],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"],[role="option"],[role="textbox"],[role="combobox"],[tabindex]:not([tabindex="-1"])';
 
@@ -768,6 +818,7 @@
           }
         }
         if (params.networkIdle === true) {
+          if (window.__ihuiFrameAssist) return fail('PARAM_INVALID', '跨域 iframe 内暂不支持 networkIdle 等待，请在顶层页面使用或改用 selector/text/readyState 条件');
           out.pendingRequests = window.__ihuiAgentObs ? window.__ihuiAgentObs.read().pending : 0;
           var quietMs = Number(params.networkIdleQuietMs) > 0 ? Number(params.networkIdleQuietMs) : 400;
           out.networkIdleQuietMs = quietMs;

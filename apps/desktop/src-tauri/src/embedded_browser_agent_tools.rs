@@ -5,7 +5,7 @@
 //! 内置浏览器 AI 自动操作的底层支撑：页内脚本注入、CDP 真鼠键、脚本弹窗接管、
 //! 动作时间线、文件上传与整页/元素截图。动作分发仍在 `embedded_browser_agent.rs`。
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -183,6 +183,851 @@ pub(crate) async fn call_tool(
 ) -> Result<Value, String> {
     let wv = ensure_assets(app, dock_tabs).await?;
     call_tool_on(&wv, fn_name, args, timeout).await
+}
+
+// ==================== 子框架（含跨域 iframe）支持 ====================
+//
+// WebView2 把跨域 iframe 放进独立的 OOPIF 渲染进程，顶层 CDP 的 Page.getFrameTree
+// 只返回主框架（2026-12-21 实测），因此不能用 CDP 枚举/执行跨域框架。改用 WebView2
+// 原生 Frame API + 页内 postMessage 几何握手：
+// 1) 在停靠浏览器/独立浏览器的 CoreWebView2 上挂 FrameCreated 钩子，把所有框架句柄
+//    （含动态创建/嵌套子框架，Frame7.FrameCreated）登记到 UI 线程注册表；
+// 2) 初始化脚本在全部框架执行（PAGE_API_JS / TOOLS_JS 自动放行子框架），动作脚本经
+//    CoreWebView2Frame2.ExecuteScript 在目标文档内直接求值；
+// 3) 框架内文档跳转后 Frame 句柄仍对应同一框架元素（FrameId 稳定），无需重建上下文；
+// 4) 坐标由子框架 announce + 父框架按 event.source 认领 iframe 元素回报矩形，逐级
+//    累加得到顶层视口偏移，供 CDP 真鼠键与元素截图使用。
+
+#[derive(Clone, Debug)]
+pub(crate) struct FrameTarget {
+    pub frame_id: String,
+    pub url: String,
+    pub offset: (f64, f64),
+    pub depth: usize,
+}
+
+#[cfg(windows)]
+#[derive(Clone)]
+struct FrameRec {
+    frame: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Frame,
+    parent_id: Option<String>,
+    depth: usize,
+}
+
+#[cfg(windows)]
+thread_local! {
+    static FRAME_REG: std::cell::RefCell<HashMap<String, FrameRec>> = std::cell::RefCell::new(HashMap::new());
+    static FRAME_HOOKED: std::cell::RefCell<HashMap<String, usize>> = std::cell::RefCell::new(HashMap::new());
+}
+
+#[derive(Clone, Debug)]
+struct FrameBrief {
+    frame_id: String,
+    parent_id: Option<String>,
+    depth: usize,
+}
+
+fn frame_ref_map() -> &'static Mutex<HashMap<String, String>> {
+    static MAP: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn ref_owner_key(wv: &tauri::webview::Webview, handle: &str) -> String {
+    format!("{}::{}", wv.label(), handle)
+}
+
+/// 顶层请求归一化：空 / main / top / 0 返回 None（=顶层），其余原样返回框架 ID。
+fn normalize_frame_req(raw: Option<&str>) -> Option<String> {
+    let s = raw?.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let lower = s.to_ascii_lowercase();
+    if matches!(lower.as_str(), "main" | "top" | "0") {
+        return None;
+    }
+    Some(s.to_string())
+}
+
+fn url_origin(raw: &str) -> Option<String> {
+    let u = tauri::Url::parse(raw).ok()?;
+    let scheme = u.scheme();
+    if scheme == "file" {
+        return Some("file://".to_string());
+    }
+    if scheme != "http" && scheme != "https" && scheme != "chrome-extension" {
+        return None;
+    }
+    let host = u.host_str()?;
+    let host_port = match u.port() {
+        Some(p) if !((scheme == "http" && p == 80) || (scheme == "https" && p == 443)) => {
+            format!("{host}:{p}")
+        }
+        _ => host.to_string(),
+    };
+    Some(format!("{scheme}://{host_port}"))
+}
+
+/// 对外输出的框架 URL：去掉查询串/片段（避免把 token 带进时间线/结果），并限长。
+pub(crate) fn sanitize_frame_url(raw: &str) -> String {
+    let t = raw.trim();
+    if t.is_empty() {
+        return String::new();
+    }
+    let stripped = t.split(['?', '#']).next().unwrap_or(t);
+    if stripped.chars().count() > 300 {
+        let mut out: String = stripped.chars().take(300).collect();
+        out.push('…');
+        out
+    } else {
+        stripped.to_string()
+    }
+}
+
+/// WebView2 Frame2.ExecuteScript 返回的是「脚本完成值的 JSON 字面量」；若完成值是字符串
+/// （例如脚本里自己 JSON.stringify 了一次），再尝试解一层。
+fn parse_frame_script_result(raw: &str) -> Result<Value, String> {
+    let value: Value = serde_json::from_str(raw)
+        .map_err(|e| format!("框架脚本返回值不是合法 JSON: {e}"))?;
+    if let Value::String(inner) = &value {
+        if let Ok(parsed) = serde_json::from_str::<Value>(inner) {
+            return Ok(parsed);
+        }
+    }
+    Ok(value)
+}
+
+#[cfg(windows)]
+fn register_frame_handle(
+    label: String,
+    frame: webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Frame,
+    parent_id: Option<String>,
+    depth: usize,
+) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Frame5, ICoreWebView2Frame7};
+    use webview2_com::{FrameChildFrameCreatedEventHandler, FrameDestroyedEventHandler};
+    use windows_core::Interface;
+    let Ok(f5) = frame.cast::<ICoreWebView2Frame5>() else {
+        log::warn!("[embedded-browser] 框架不支持 Frame5.FrameId，跳过登记");
+        return;
+    };
+    let mut id: u32 = 0;
+    if let Err(e) = unsafe { f5.FrameId(&mut id) } {
+        log::warn!("[embedded-browser] 读取框架 FrameId 失败: {e}");
+        return;
+    }
+    let fid = format!("f{id}");
+    let key = format!("{label}::{fid}");
+    FRAME_REG.with(|cell| {
+        if let Ok(mut reg) = cell.try_borrow_mut() {
+            reg.insert(
+                key.clone(),
+                FrameRec {
+                    frame: frame.clone(),
+                    parent_id: parent_id.clone(),
+                    depth,
+                },
+            );
+        }
+    });
+    log::info!("[embedded-browser] 登记框架 {key} parent={parent_id:?} depth={depth}");
+
+    let key_gone = key.clone();
+    let destroyed = FrameDestroyedEventHandler::create(Box::new(move |_sender, _args| {
+        FRAME_REG.with(|cell| {
+            if let Ok(mut reg) = cell.try_borrow_mut() {
+                reg.remove(&key_gone);
+            }
+        });
+        Ok(())
+    }));
+    let mut tok_destroyed = 0i64;
+    let _ = unsafe { frame.add_Destroyed(&destroyed, &mut tok_destroyed) };
+
+    // 嵌套框架（Frame7.add_FrameCreated）；运行时不支持时嵌套层仅能由父框架页内遍历覆盖
+    if let Ok(f7) = frame.cast::<ICoreWebView2Frame7>() {
+        let label_child = label.clone();
+        let parent_fid = fid.clone();
+        let child_depth = depth + 1;
+        let child_handler = FrameChildFrameCreatedEventHandler::create(Box::new(move |_sender, args| {
+            if let Some(args) = args {
+                if let Ok(child) = unsafe { args.Frame() } {
+                    register_frame_handle(label_child.clone(), child, Some(parent_fid.clone()), child_depth);
+                }
+            }
+            Ok(())
+        }));
+        let mut tok_child = 0i64;
+        let _ = unsafe { f7.add_FrameCreated(&child_handler, &mut tok_child) };
+    }
+}
+
+#[cfg(windows)]
+fn install_frame_hooks_core(
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    label: &str,
+) -> windows_core::Result<()> {
+    use webview2_com::FrameCreatedEventHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_4;
+    use windows_core::Interface;
+    let core4: ICoreWebView2_4 = core.cast()?;
+    let label = label.to_string();
+    let handler = FrameCreatedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else { return Ok(()); };
+        if let Ok(frame) = unsafe { args.Frame() } {
+            register_frame_handle(label.clone(), frame, None, 1);
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    unsafe { core4.add_FrameCreated(&handler, &mut token)?; }
+    Ok(())
+}
+
+/// 给一个 webview 挂框架钩子（幂等；CoreWebView2 指针变化时重挂）。
+#[cfg(windows)]
+pub(crate) fn install_frame_hooks(wv: &tauri::webview::Webview) {
+    let label = wv.label().to_string();
+    let label_plugin = label.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let core = match unsafe { pw.controller().CoreWebView2() } {
+            Ok(c) => c,
+            Err(e) => {
+                log::warn!("[embedded-browser] 挂框架钩子取 CoreWebView2 失败({label_plugin}): {e}");
+                return;
+            }
+        };
+        let raw = {
+            use windows_core::Interface;
+            core.as_raw() as usize
+        };
+        let need = FRAME_HOOKED.with(|m| {
+            let mut m = m.borrow_mut();
+            if m.get(&label_plugin).copied() == Some(raw) {
+                false
+            } else {
+                m.insert(label_plugin.clone(), raw);
+                true
+            }
+        });
+        if !need {
+            return;
+        }
+        if let Err(e) = install_frame_hooks_core(&core, &label_plugin) {
+            log::warn!("[embedded-browser] 挂 FrameCreated 钩子失败({label_plugin}): {e}");
+        }
+    });
+    if let Err(e) = delivered {
+        log::warn!("[embedded-browser] with_webview 挂框架钩子失败({label}): {e}");
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn install_frame_hooks(_wv: &tauri::webview::Webview) {}
+
+#[cfg(windows)]
+async fn call_frame_exec_on(
+    wv: &tauri::webview::Webview,
+    frame_id: &str,
+    script: String,
+    timeout: Duration,
+) -> Result<Value, String> {
+    use webview2_com::ExecuteScriptCompletedHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Frame2;
+    use windows_core::Interface;
+    let label = wv.label().to_string();
+    let key = format!("{label}::{frame_id}");
+    let frame_id_owned = frame_id.to_string();
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let delivered = wv.with_webview(move |_pw| {
+        let frame = FRAME_REG.with(|cell| {
+            cell.try_borrow()
+                .ok()
+                .and_then(|reg| reg.get(&key).map(|r| r.frame.clone()))
+        });
+        let Some(frame) = frame else {
+            let _ = tx.send(Err(format!("框架 {frame_id_owned} 不可用（可能已销毁或正在跳转）")));
+            return;
+        };
+        let Ok(frame2) = frame.cast::<ICoreWebView2Frame2>() else {
+            let _ = tx.send(Err("当前 WebView2 不支持在框架内执行脚本".to_string()));
+            return;
+        };
+        let tx_cb = tx.clone();
+        let handler = ExecuteScriptCompletedHandler::create(Box::new(move |hr, raw: String| {
+            if let Err(e) = hr {
+                let _ = tx_cb.send(Err(format!("框架脚本执行失败: {e}")));
+            } else {
+                let _ = tx_cb.send(Ok(raw));
+            }
+            Ok(())
+        }));
+        if let Err(e) = unsafe {
+            frame2.ExecuteScript(&windows_core::HSTRING::from(script.as_str()), &handler)
+        } {
+            let _ = tx.send(Err(format!("框架脚本执行失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("无法访问停靠浏览器框架: {e}"));
+    }
+    let timeout_ms = timeout.as_millis().max(1) as u64;
+    let raw = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(Duration::from_millis(timeout_ms)))
+        .await
+        .map_err(|e| format!("等待框架脚本任务失败: {e}"))?
+        .map_err(|_| "等待框架脚本返回超时".to_string())??;
+    parse_frame_script_result(&raw)
+}
+
+#[cfg(not(windows))]
+async fn call_frame_exec_on(
+    _wv: &tauri::webview::Webview,
+    _frame_id: &str,
+    _script: String,
+    _timeout: Duration,
+) -> Result<Value, String> {
+    Err("跨域框架内执行仅支持 Windows WebView2".to_string())
+}
+
+async fn frame_records_on(wv: &tauri::webview::Webview) -> Vec<FrameBrief> {
+    #[cfg(windows)]
+    {
+        let label = wv.label().to_string();
+        let (tx, rx) = std::sync::mpsc::channel::<Vec<FrameBrief>>();
+        let delivered = wv.with_webview(move |_pw| {
+            let prefix = format!("{label}::");
+            let mut list = Vec::new();
+            FRAME_REG.with(|cell| {
+                if let Ok(reg) = cell.try_borrow() {
+                    for (key, rec) in reg.iter() {
+                        if let Some(fid) = key.strip_prefix(prefix.as_str()) {
+                            list.push(FrameBrief {
+                                frame_id: fid.to_string(),
+                                parent_id: rec.parent_id.clone(),
+                                depth: rec.depth,
+                            });
+                        }
+                    }
+                }
+            });
+            let _ = tx.send(list);
+        });
+        if delivered.is_err() {
+            return Vec::new();
+        }
+        let mut list = tauri::async_runtime::spawn_blocking(move || {
+            rx.recv_timeout(Duration::from_millis(2000)).unwrap_or_default()
+        })
+        .await
+        .unwrap_or_default();
+        list.sort_by(|a, b| {
+            let ka = a.frame_id.strip_prefix('f').and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+            let kb = b.frame_id.strip_prefix('f').and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
+            a.depth.cmp(&b.depth).then_with(|| ka.cmp(&kb))
+        });
+        list
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = wv;
+        Vec::new()
+    }
+}
+
+async fn frame_meta_on(wv: &tauri::webview::Webview, frame_id: &str) -> Result<Value, String> {
+    const META_JS: &str = "(function(){try{return {ok:true,url:String(location.href||''),title:String(document.title||''),readyState:String(document.readyState||''),origin:String(location.origin||''),name:String(window.name||''),viewport:{w:Number(window.innerWidth)||0,h:Number(window.innerHeight)||0},scrollX:Number(window.scrollX)||0,scrollY:Number(window.scrollY)||0,tools:!!window.__ihuiAgentTools,page:!!(window.__ihuiPageApiV1&&window.__ihuiPageApiV1.schema===1)};}catch(e){return {ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)};}})()";
+    let v = call_frame_exec_on(wv, frame_id, META_JS.to_string(), Duration::from_millis(4000)).await?;
+    if v.get("ok").and_then(Value::as_bool) == Some(true) {
+        return Ok(v);
+    }
+    Err(v.get("error")
+        .and_then(Value::as_str)
+        .unwrap_or("读取框架信息失败")
+        .to_string())
+}
+
+/// 确保框架文档里装有页内 API / 定位动作脚本（初始化脚本已覆盖常规场景，这里兜底老框架）。
+async fn ensure_frame_asset_on(wv: &tauri::webview::Webview, frame_id: &str) -> Result<(), String> {
+    let meta = frame_meta_on(wv, frame_id).await?;
+    let tools = meta.get("tools").and_then(Value::as_bool).unwrap_or(false);
+    let page = meta.get("page").and_then(Value::as_bool).unwrap_or(false);
+    if tools && page {
+        return Ok(());
+    }
+    if !page {
+        let script = format!("window.__ihuiFrameAssist = true;\n{PAGE_API_JS}");
+        call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await?;
+    }
+    if !tools || !page {
+        let script = format!("window.__ihuiFrameAssist = true;\n{TOOLS_JS}");
+        call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await?;
+    }
+    let meta2 = frame_meta_on(wv, frame_id).await?;
+    if meta2.get("tools").and_then(Value::as_bool) != Some(true) {
+        return Err("框架内页面动作脚本注入失败".to_string());
+    }
+    Ok(())
+}
+
+/// 子框架 announce 自己 → 父框架用 event.source 认领 iframe 元素 → 回报子框架在父视口内的
+/// 内容区矩形（已扣边框/内边距）。返回 (x, y, w, h)。
+async fn frame_announce_and_rect_on(
+    wv: &tauri::webview::Webview,
+    child_fid: &str,
+    parent_fid: Option<&str>,
+) -> Result<(f64, f64, f64, f64), String> {
+    let fid_json = serde_json::to_string(child_fid).unwrap_or_else(|_| "\"\"".to_string());
+    let announce = format!(
+        "(function(){{try{{return window.__ihuiFrameAnnounce ? window.__ihuiFrameAnnounce({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+    );
+    let query = format!(
+        "(function(){{try{{return window.__ihuiFrameRectOf ? window.__ihuiFrameRectOf({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+    );
+    let mut last_err = String::new();
+    for attempt in 0..30 {
+        if attempt == 0 || attempt == 6 || attempt == 14 || attempt == 22 {
+            match call_frame_exec_on(wv, child_fid, announce.clone(), Duration::from_millis(3000)).await {
+                Ok(v) if v.get("ok").and_then(Value::as_bool) == Some(true) => {}
+                Ok(v) => {
+                    last_err = v
+                        .get("error")
+                        .and_then(Value::as_str)
+                        .unwrap_or("框架未响应定位握手")
+                        .to_string();
+                }
+                Err(e) => last_err = e,
+            }
+            if attempt == 0 {
+                // postMessage 是异步任务，留一个事件循环让父页面先认领 iframe 元素
+                tokio::time::sleep(Duration::from_millis(14)).await;
+            }
+        }
+        let looked = match parent_fid {
+            Some(pid) => call_frame_exec_on(wv, pid, query.clone(), Duration::from_millis(3000)).await,
+            None => eval_json_on(wv, &query, Duration::from_millis(3000)).await,
+        };
+        if let Ok(v) = looked {
+            if v.get("ok").and_then(Value::as_bool) == Some(true)
+                && v.get("x").and_then(Value::as_f64).is_some()
+                && v.get("y").and_then(Value::as_f64).is_some()
+            {
+                return Ok((
+                    v.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+                    v.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+                    v.get("w").and_then(Value::as_f64).unwrap_or(0.0),
+                    v.get("h").and_then(Value::as_f64).unwrap_or(0.0),
+                ));
+            }
+            if last_err.is_empty() {
+                last_err = v
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .or_else(|| v.get("code").and_then(Value::as_str))
+                    .unwrap_or("父框架未找到子框架元素")
+                    .to_string();
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(22)).await;
+    }
+    Err(if last_err.is_empty() {
+        format!("无法定位框架 {child_fid} 在父页面中的位置")
+    } else {
+        format!("无法定位框架 {child_fid} 在父页面中的位置: {last_err}")
+    })
+}
+
+/// 逐级累加框架偏移，得到相对顶层视口的 (x, y, 框架盒宽, 框架盒高, depth)。
+async fn frame_offset_on(
+    wv: &tauri::webview::Webview,
+    frame_id: &str,
+) -> Result<(f64, f64, f64, f64, usize), String> {
+    let records = frame_records_on(wv).await;
+    let map: HashMap<&str, &FrameBrief> = records
+        .iter()
+        .map(|r| (r.frame_id.as_str(), r))
+        .collect();
+    let mut chain: Vec<FrameBrief> = Vec::new();
+    let mut cursor = Some(frame_id.to_string());
+    let mut guard = 0usize;
+    while let Some(fid) = cursor {
+        let Some(rec) = map.get(fid.as_str()) else {
+            return Err(format!(
+                "未找到框架 {fid}（可能已销毁或尚未登记，请重新获取 frames 列表）"
+            ));
+        };
+        chain.push((*rec).clone());
+        cursor = rec.parent_id.clone();
+        guard += 1;
+        if guard > 40 {
+            return Err("框架层级过深或出现循环引用".to_string());
+        }
+    }
+    let depth = chain.first().map(|r| r.depth).unwrap_or(1);
+    let mut ox = 0.0f64;
+    let mut oy = 0.0f64;
+    let mut size = (0.0f64, 0.0f64);
+    for rec in chain.iter().rev() {
+        let rect = frame_announce_and_rect_on(wv, &rec.frame_id, rec.parent_id.as_deref()).await?;
+        ox += rect.0;
+        oy += rect.1;
+        size = (rect.2, rect.3);
+    }
+    Ok((ox, oy, size.0, size.1, depth))
+}
+
+fn requested_frame_id(wv: &tauri::webview::Webview, params: &Value) -> Option<String> {
+    let obj = params.as_object()?;
+    if let Some(raw) = obj.get("frameId").and_then(Value::as_str) {
+        return normalize_frame_req(Some(raw));
+    }
+    let ref_id = obj.get("ref").and_then(Value::as_str)?;
+    frame_ref_map()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(&ref_owner_key(wv, ref_id)).cloned())
+}
+
+async fn resolve_frame_target_on(
+    wv: &tauri::webview::Webview,
+    params_hint: &Value,
+) -> Result<Option<FrameTarget>, String> {
+    let Some(requested) = requested_frame_id(wv, params_hint) else {
+        return Ok(None);
+    };
+    let records = frame_records_on(wv).await;
+    if !records.iter().any(|r| r.frame_id == requested) {
+        return Err(format!(
+            "未找到框架 {requested}（可能已销毁或尚未登记，请重新获取 frames 列表）"
+        ));
+    }
+    ensure_frame_asset_on(wv, &requested).await?;
+    let meta = frame_meta_on(wv, &requested).await?;
+    let url = meta
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let (ox, oy, _w, _h, depth) = frame_offset_on(wv, &requested).await?;
+    Ok(Some(FrameTarget {
+        frame_id: requested,
+        url,
+        offset: (ox.round(), oy.round()),
+        depth,
+    }))
+}
+
+/// 记录快照 handle 归属的框架，后续动作只带 ref 不带 frameId 时也能落到正确框架。
+pub(crate) fn remember_frame_refs(wv: &tauri::webview::Webview, frame_id: &str, snapshot: &Value) {
+    let Some(rows) = snapshot.get("rows").and_then(Value::as_array) else {
+        return;
+    };
+    let Ok(mut map) = frame_ref_map().lock() else {
+        return;
+    };
+    if map.len() > 4000 {
+        map.clear();
+    }
+    for row in rows {
+        for key in ["handle", "ref"] {
+            if let Some(handle) = row.get(key).and_then(Value::as_str) {
+                if handle.starts_with("el:") {
+                    map.insert(ref_owner_key(wv, handle), frame_id.to_string());
+                }
+            }
+        }
+    }
+}
+
+fn tool_call_script(fn_name: &str, args: &[Value]) -> Result<String, String> {
+    let args_json = serde_json::to_string(args).map_err(|e| format!("序列化参数失败: {e}"))?;
+    let fn_json = serde_json::to_string(fn_name).unwrap_or_else(|_| "\"\"".to_string());
+    Ok(format!(
+        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架，请稍后重试'}};var fn=t[{fn_json}];if(typeof fn!=='function')return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本缺少方法'}};var args={args_json};return fn.apply(t,args);}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:(e&&e.message)||String(e)}};}}}})();"
+    ))
+}
+
+async fn call_tool_script_on(
+    wv: &tauri::webview::Webview,
+    fn_name: &str,
+    args: &[Value],
+    timeout: Duration,
+) -> Result<Value, String> {
+    let script = tool_call_script(fn_name, args)?;
+    eval_json_on(wv, &script, timeout).await
+}
+
+async fn eval_frame_script_with_retry(
+    wv: &tauri::webview::Webview,
+    _hint: &Value,
+    target: &Option<FrameTarget>,
+    script: &str,
+    timeout: Duration,
+) -> Result<Value, String> {
+    let Some(t) = target else {
+        return eval_json_on(wv, script, timeout).await;
+    };
+    call_frame_exec_on(wv, &t.frame_id, script.to_string(), timeout).await
+}
+
+/// 只解析当前动作的 webview 与目标框架（不调用页内工具），供截图等分支自行选择路径。
+pub(crate) async fn resolve_active_target(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params_hint: &Value,
+) -> Result<(tauri::webview::Webview, Option<FrameTarget>), String> {
+    let wv = ensure_assets(app, dock_tabs).await?;
+    let target = resolve_frame_target_on(&wv, params_hint).await?;
+    Ok((wv, target))
+}
+
+/// 在动作参数指定的目标框架（或顶层）里调用页内工具函数。
+pub(crate) async fn call_tool_for(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params_hint: &Value,
+    fn_name: &str,
+    args: Vec<Value>,
+    timeout: Duration,
+) -> Result<(Value, Option<FrameTarget>, tauri::webview::Webview), String> {
+    let wv = ensure_assets(app, dock_tabs).await?;
+    let mut target = resolve_frame_target_on(&wv, params_hint).await?;
+    let script = tool_call_script(fn_name, &args)?;
+    let value = eval_frame_script_with_retry(&wv, params_hint, &target, &script, timeout).await?;
+    // prepare/prepareDrag/focus 可能把元素 scrollIntoView，连带滚动父页面或父框架；
+    // 必须在页内准备完成后再量一次偏移，否则 CDP 真鼠键会点到滚动前的旧坐标。
+    if let Some(t) = target.as_ref() {
+        if let Ok((ox, oy, _w, _h, _d)) = frame_offset_on(&wv, &t.frame_id).await {
+            if let Ok(meta) = frame_meta_on(&wv, &t.frame_id).await {
+                let url = meta.get("url").and_then(Value::as_str).map(|s| s.to_string());
+                if let Some(t) = target.as_mut() {
+                    t.offset = (ox.round(), oy.round());
+                    if let Some(u) = url {
+                        t.url = u;
+                    }
+                }
+            }
+        }
+    }
+    Ok((value, target, wv))
+}
+
+/// 在动作参数指定的目标框架（或顶层）执行固定 JS 模板并取回 JSON。
+pub(crate) async fn eval_script_for(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params_hint: &Value,
+    script: &str,
+    timeout: Duration,
+) -> Result<(Value, Option<FrameTarget>, tauri::webview::Webview), String> {
+    let wv = ensure_assets(app, dock_tabs).await?;
+    let target = resolve_frame_target_on(&wv, params_hint).await?;
+    let value = eval_frame_script_with_retry(&wv, params_hint, &target, script, timeout).await?;
+    Ok((value, target, wv))
+}
+
+/// `frames` 动作：列出页面所有框架（含跨域 iframe 与嵌套框架）及可操作的 frameId。
+pub(crate) async fn frames_action(app: &AppHandle, dock_tabs: bool) -> Result<Value, String> {
+    let wv = ensure_assets(app, dock_tabs).await?;
+    // 顶层几何助手（__ihuiFrameRectOf）依赖 TOOLS_JS；ensure_assets 已保证安装。
+    let main_info = call_tool_script_on(&wv, "pageInfo", &[], Duration::from_millis(5000))
+        .await
+        .unwrap_or(Value::Null);
+    let main_url = main_info
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let main_origin = url_origin(&main_url).unwrap_or_default();
+    let main_w = main_info
+        .pointer("/viewport/w")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
+    let main_h = main_info
+        .pointer("/viewport/h")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
+    let mut frames = vec![json!({
+        "frameId": "main",
+        "parentFrameId": Value::Null,
+        "isMain": true,
+        "depth": 0,
+        "crossOrigin": false,
+        "url": sanitize_frame_url(&main_url),
+        "origin": main_origin,
+        "name": clip(main_info.get("title").and_then(Value::as_str).unwrap_or(""), 120),
+        "title": main_info.get("title").cloned().unwrap_or(json!("")),
+        "readyState": main_info.get("readyState").cloned().unwrap_or(json!("")),
+        "viewport": main_info.get("viewport").cloned().unwrap_or(json!({"w": 0, "h": 0})),
+        "rect": {"x": 0, "y": 0, "w": main_w, "h": main_h},
+    })];
+    let records = frame_records_on(&wv).await;
+    for rec in &records {
+        let mut entry = json!({
+            "frameId": rec.frame_id,
+            "parentFrameId": rec.parent_id.clone().unwrap_or_else(|| "main".to_string()),
+            "isMain": false,
+            "depth": rec.depth,
+            "crossOrigin": false,
+        });
+        match ensure_frame_asset_on(&wv, &rec.frame_id).await {
+            Ok(()) => {
+                match frame_meta_on(&wv, &rec.frame_id).await {
+                    Ok(meta) => {
+                        let url = meta
+                            .get("url")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let origin = meta
+                            .get("origin")
+                            .and_then(Value::as_str)
+                            .map(|s| s.to_string())
+                            .filter(|s| s != "null" && !s.is_empty())
+                            .or_else(|| url_origin(&url))
+                            .unwrap_or_default();
+                        entry["url"] = json!(sanitize_frame_url(&url));
+                        entry["origin"] = json!(origin);
+                        entry["name"] = json!(clip(
+                            meta.get("name").and_then(Value::as_str).unwrap_or(""),
+                            120
+                        ));
+                        entry["title"] = meta.get("title").cloned().unwrap_or(json!(""));
+                        entry["readyState"] = meta.get("readyState").cloned().unwrap_or(json!(""));
+                        entry["viewport"] = meta
+                            .get("viewport")
+                            .cloned()
+                            .unwrap_or(json!({"w": 0, "h": 0}));
+                        entry["crossOrigin"] = json!(
+                            !main_origin.is_empty()
+                                && !origin.is_empty()
+                                && origin != main_origin
+                        );
+                    }
+                    Err(e) => {
+                        entry["error"] = json!(clip(&e, 200));
+                    }
+                }
+                match frame_offset_on(&wv, &rec.frame_id).await {
+                    Ok((ox, oy, w, h, _d)) => {
+                        entry["rect"] = json!({
+                            "x": ox.round(),
+                            "y": oy.round(),
+                            "w": w.round(),
+                            "h": h.round(),
+                        });
+                    }
+                    Err(e) => {
+                        entry["offsetError"] = json!(clip(&e, 200));
+                    }
+                }
+            }
+            Err(e) => {
+                entry["error"] = json!(clip(&e, 200));
+            }
+        }
+        frames.push(entry);
+    }
+    let cross_count = frames
+        .iter()
+        .filter(|f| f.get("crossOrigin").and_then(Value::as_bool) == Some(true))
+        .count();
+    Ok(json!({
+        "ok": true,
+        "action": "frames",
+        "count": frames.len(),
+        "crossOriginCount": cross_count,
+        "frames": frames,
+        "hint": "在 snapshot/click/type/hover/select_option/get_attribute/wait_for/wait_for_element/extract_dom/scroll/screenshot/upload_file/drag/press_key 等动作里传 frameId（或直接使用该框架 snapshot 返回的 ref）即可操作对应框架；主框架用 main 或省略 frameId",
+    }))
+}
+
+fn frame_upload_mime(name: &str) -> &'static str {
+    let ext = std::path::Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "pdf" => "application/pdf",
+        "txt" => "text/plain",
+        "json" => "application/json",
+        "csv" => "text/csv",
+        "html" | "htm" => "text/html",
+        "zip" => "application/zip",
+        _ => "application/octet-stream",
+    }
+}
+
+/// 跨域框架内文件上传：CDP DOM.setFileInputFiles 只能作用于顶层 target，这里读取文件字节
+/// 以 base64 传进框架文档，用 DataTransfer 构造 File 赋给 input.files 并派发 input/change。
+/// 单次总大小上限 16MB（顶层上传仍走 CDP，不受此限）。
+const FRAME_UPLOAD_MAX_BYTES: u64 = 16 * 1024 * 1024;
+
+async fn set_file_input_files_frame(
+    wv: &tauri::webview::Webview,
+    target: &FrameTarget,
+    locator: &Value,
+    files: &[String],
+) -> Result<(), String> {
+    use base64::Engine as _;
+    let mut total: u64 = 0;
+    let mut payloads: Vec<Value> = Vec::new();
+    for path in files {
+        let meta = std::fs::metadata(path).map_err(|e| format!("读取文件信息失败({path}): {e}"))?;
+        if !meta.is_file() {
+            return Err(format!("不是普通文件: {path}"));
+        }
+        total = total.saturating_add(meta.len());
+        if total > FRAME_UPLOAD_MAX_BYTES {
+            return Err(
+                "跨域框架内文件上传单次总大小上限为 16MB（顶层页面文件上传不受此限）".to_string(),
+            );
+        }
+        let bytes = std::fs::read(path).map_err(|e| format!("读取文件失败({path}): {e}"))?;
+        let name = std::path::Path::new(path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("file.bin")
+            .to_string();
+        let mime = frame_upload_mime(&name);
+        payloads.push(json!({
+            "name": name,
+            "mime": mime,
+            "b64": base64::engine::general_purpose::STANDARD.encode(&bytes),
+        }));
+    }
+    let spec_json = locator.to_string();
+    let files_json = serde_json::to_string(&payloads).map_err(|e| format!("序列化文件失败: {e}"))?;
+    let script = format!(
+        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架'}};var el=t.elementFor({spec_json});if(!el)return {{ok:false,code:'ELEMENT_NOT_FOUND',error:'未找到文件输入框'}};var tag=String(el.tagName||'').toLowerCase();var type=String(el.type||'').toLowerCase();if(tag!=='input'||type!=='file')return {{ok:false,code:'NOT_AN_INPUT',error:'目标不是文件输入框'}};function b64ToBytes(b64){{var bin=atob(b64);var out=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}}var items={files_json};var dt=new DataTransfer();for(var i=0;i<items.length;i++){{var item=items[i];var file=new File([b64ToBytes(item.b64)],item.name,{{type:item.mime}});dt.items.add(file);}}el.files=dt.files;el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}));return {{ok:true,action:'upload_file',count:el.files.length,names:Array.prototype.map.call(el.files,function(f){{return f.name;}})}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+    );
+    let out = call_frame_exec_on(wv, &target.frame_id, script, Duration::from_millis(20000)).await?;
+    if out.get("ok").and_then(Value::as_bool) == Some(true) {
+        return Ok(());
+    }
+    Err(out
+        .get("error")
+        .and_then(Value::as_str)
+        .unwrap_or("框架内文件上传失败")
+        .to_string())
+}
+
+/// 按目标选择上传通道：顶层走 CDP DOM.setFileInputFiles，跨域框架走 DataTransfer 注入。
+pub(crate) async fn set_file_input_files_for(
+    wv: &tauri::webview::Webview,
+    target: Option<&FrameTarget>,
+    locator: &Value,
+    files: &[String],
+) -> Result<(), String> {
+    match target {
+        Some(t) => set_file_input_files_frame(wv, t, locator, files).await,
+        None => set_file_input_files(wv, locator, files).await,
+    }
 }
 
 // ==================== 操作时间线 ====================
@@ -1011,9 +1856,11 @@ pub(crate) fn validate_upload_files(params: &Value) -> Result<Vec<String>, (Stri
 }
 
 /// 通过 CDP Runtime.evaluate 取页面元素对象，再用 DOM.setFileInputFiles 设置文件。
+/// `context_id` 为 `Some` 时在指定框架的隔离世界里取对象（跨域 iframe 文件上传）。
 #[cfg(windows)]
-pub(crate) async fn set_file_input_files(
+pub(crate) async fn set_file_input_files_ctx(
     wv: &tauri::webview::Webview,
+    context_id: Option<i64>,
     locator: &Value,
     files: &[String],
 ) -> Result<(), String> {
@@ -1021,10 +1868,14 @@ pub(crate) async fn set_file_input_files(
     let expr = format!(
         "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return null;return t.elementFor({spec_json});}}catch(e){{return null;}}}})()"
     );
+    let mut params = json!({"expression":expr,"returnByValue":false,"awaitPromise":false,"userGesture":true});
+    if let Some(ctx) = context_id {
+        params["contextId"] = json!(ctx);
+    }
     let evaluated = call_cdp_on(
         wv,
         "Runtime.evaluate",
-        json!({"expression":expr,"returnByValue":false,"awaitPromise":false,"userGesture":true}),
+        params,
         Duration::from_millis(6000),
     )
     .await?;
@@ -1047,6 +1898,25 @@ pub(crate) async fn set_file_input_files(
     )
     .await?;
     Ok(())
+}
+
+#[cfg(windows)]
+pub(crate) async fn set_file_input_files(
+    wv: &tauri::webview::Webview,
+    locator: &Value,
+    files: &[String],
+) -> Result<(), String> {
+    set_file_input_files_ctx(wv, None, locator, files).await
+}
+
+#[cfg(not(windows))]
+pub(crate) async fn set_file_input_files_ctx(
+    _wv: &tauri::webview::Webview,
+    _context_id: Option<i64>,
+    _locator: &Value,
+    _files: &[String],
+) -> Result<(), String> {
+    Err("内置浏览器文件上传仅支持 Windows".to_string())
 }
 
 #[cfg(not(windows))]
@@ -1133,6 +2003,18 @@ pub(crate) async fn wait_until(
     timeout_ms: u64,
     interval_ms: u64,
 ) -> Result<Value, String> {
+    wait_until_target(app, dock_tabs, &Value::Null, probe_params, timeout_ms, interval_ms).await
+}
+
+/// 带框架目标的等待轮询：`target_hint` 里可带 frameId / ref（跨域 iframe 同样可等待）。
+pub(crate) async fn wait_until_target(
+    app: &AppHandle,
+    dock_tabs: bool,
+    target_hint: &Value,
+    probe_params: Value,
+    timeout_ms: u64,
+    interval_ms: u64,
+) -> Result<Value, String> {
     let deadline = Instant::now() + Duration::from_millis(timeout_ms);
     let start = Instant::now();
     let interval = interval_ms.clamp(80, 2000);
@@ -1146,9 +2028,10 @@ pub(crate) async fn wait_until(
                 obj.insert("_reset".to_string(), json!(true));
             }
         }
-        let probe = call_tool(
+        let (probe, _, _) = call_tool_for(
             app,
             dock_tabs,
+            target_hint,
             "waitProbe",
             vec![probe_arg],
             Duration::from_millis(2500),
@@ -1378,6 +2261,58 @@ mod tests {
         assert_eq!(snap["log"][0]["seq"], 7);
         assert_eq!(snap["last"]["seq"], 26);
         let _ = dialog_command(&json!({ "reset": true }));
+    }
+
+    #[test]
+    fn frame_request_normalization_and_url_sanitize() {
+        assert_eq!(normalize_frame_req(None), None);
+        assert_eq!(normalize_frame_req(Some("")), None);
+        assert_eq!(normalize_frame_req(Some("main")), None);
+        assert_eq!(normalize_frame_req(Some("TOP")), None);
+        assert_eq!(normalize_frame_req(Some("0")), None);
+        assert_eq!(normalize_frame_req(Some("f12")), Some("f12".to_string()));
+        assert_eq!(
+            sanitize_frame_url("https://example.com/a/b?token=123#frag"),
+            "https://example.com/a/b"
+        );
+        assert_eq!(sanitize_frame_url(""), "");
+        assert_eq!(
+            url_origin("https://Example.com:443/x"),
+            Some("https://example.com".to_string())
+        );
+        assert_eq!(
+            url_origin("http://127.0.0.1:8782/frame.html"),
+            Some("http://127.0.0.1:8782".to_string())
+        );
+        assert_eq!(
+            url_origin("http://localhost:80/x"),
+            Some("http://localhost".to_string())
+        );
+        assert_eq!(url_origin("file:///C:/a.html"), Some("file://".to_string()));
+        assert_eq!(url_origin("about:blank"), None);
+        assert_eq!(url_origin("javascript:alert(1)"), None);
+    }
+
+    #[test]
+    fn frame_script_result_parses_object_and_nested_json_string() {
+        assert_eq!(
+            parse_frame_script_result("{\"ok\":true,\"n\":1}").unwrap()["n"],
+            json!(1)
+        );
+        assert_eq!(
+            parse_frame_script_result("\"{\\\"ok\\\":true,\\\"code\\\":\\\"X\\\"}\"").unwrap()["code"],
+            json!("X")
+        );
+        assert_eq!(parse_frame_script_result("null").unwrap(), Value::Null);
+        assert!(parse_frame_script_result("not-json").is_err());
+    }
+
+    #[test]
+    fn frame_upload_mime_guesses_common_types() {
+        assert_eq!(frame_upload_mime("a.PNG"), "image/png");
+        assert_eq!(frame_upload_mime("report.pdf"), "application/pdf");
+        assert_eq!(frame_upload_mime("data.json"), "application/json");
+        assert_eq!(frame_upload_mime("noext"), "application/octet-stream");
     }
 
     #[test]
