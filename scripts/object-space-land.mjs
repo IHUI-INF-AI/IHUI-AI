@@ -3548,6 +3548,44 @@ function runWarmBorderGate({ root, tree, paths }) {
   }
 }
 
+/**
+ * 官网营销页视觉语言涉事判据(2026-12-21 李总定规,门体 `--rev <tree> --base <head> --only <清单> --root <root>`)。
+ *
+ * 旁路通道(commit-tree + CAS)结构上不跑 git 钩子与 push-gate 转发,故必须在造树处直接接判据,
+ * 与门 98/231 同处 onTree —— 被拒时不产生任何 commit 对象,不给守门 30a 留 unreachable 地雷。
+ * 不设任何跳过变量;整份声明清单交门体自己的 isInScope 过滤,不在本器复刻第二份射程表。
+ */
+function runMarketingVisualLanguageGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-marketing-visual-language.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_MARKETING_VISUAL_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1)
+      return { pass: false, why: '官网营销页视觉语言涉事判据判红(新增加自创彩色渐变/极光/渐变文字/硬编码颜色),拒绝落盘', out }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `官网营销页视觉语言涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3603,6 +3641,7 @@ async function main() {
   let importGaps = { scanned: 0, missing: [], undetermined: [] }
   let danglingGate = null
   let warmBorderGate = null
+  let marketingVisualGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4112,6 +4151,17 @@ async function main() {
           warmBorderGate = r
           if (!r.pass) return r.why
         }
+        // 官网营销页视觉语言红线(2026-12-21 李总定规):不设跳过变量,任何声明集都交门体按射程过滤。
+        {
+          const r = runMarketingVisualLanguageGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          marketingVisualGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4143,6 +4193,18 @@ async function main() {
             '判据边界见门体头注。应急跳过 IHUI_LAND_SKIP_WARM_BORDER=1(会把跳过那行打进输出留痕)',
         )
         process.exit(warmBorderGate.undetermined ? 2 : 1)
+      }
+      if (marketingVisualGate && !marketingVisualGate.pass) {
+        console.error(`❌ ${marketingVisualGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(marketingVisualGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:把新增的彩色渐变/极光/渐变文字/硬编码颜色改回语义令牌与品牌黑白语言后重落;' +
+            '本门不设跳过变量,视觉风格方向调整须先获李总明确同意并改规则。',
+        )
+        process.exit(marketingVisualGate.undetermined ? 2 : 1)
       }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {
