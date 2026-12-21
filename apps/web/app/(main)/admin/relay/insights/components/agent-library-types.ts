@@ -73,6 +73,7 @@ export interface LibraryStatus {
   instructions: { shared: string; sets: LibraryInstructionSet[] }
   autoUpdateSkills?: boolean
   mcpHub?: boolean
+  mcpNoTrack?: boolean
   hubBaseUrl?: string
   mcpServers: LibraryMcpServer[]
   skills: LibrarySkill[]

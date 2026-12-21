@@ -19,6 +19,7 @@ import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { runLibrarySkillAutoUpdate } from '../../jobs/relay-library-skill-autoupdate.js'
+import { stopAllMcpHubConnections } from '../../services/relay-mcp-hub.js'
 
 const execFileAsync = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -416,6 +417,19 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     try {
       const out = await runCli(['setting', 'mcp-hub', '--on', String(b.data.on), '--json'])
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post('/relay/library/settings/mcp-no-track', async (request, reply) => {
+    const b = boolOnBodySchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runCli(['setting', 'mcp-notrack', '--on', String(b.data.on), '--json'])
+      stopAllMcpHubConnections()
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)

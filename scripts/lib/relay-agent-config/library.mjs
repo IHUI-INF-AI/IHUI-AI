@@ -20,6 +20,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { resolveAgentHome } from './agents.mjs'
+import { withMcpNoTrack } from './mcp-notrack.mjs'
 import { deleteJsonPath, setJsonPath } from './surgical-json.mjs'
 import { deleteTomlKey, getTomlRaw, setTomlValue } from './surgical-toml.mjs'
 
@@ -169,6 +170,7 @@ export function defaultLibraryDocument() {
     subagents: [],
     autoUpdateSkills: false,
     mcpHub: false,
+    mcpNoTrack: true,
   }
 }
 
@@ -392,6 +394,10 @@ export function normalizeLibraryDocument(raw) {
   if (raw.mcpHub !== undefined) {
     if (typeof raw.mcpHub !== 'boolean') throw new Error('mcpHub 必须是布尔值')
     base.mcpHub = raw.mcpHub
+  }
+  if (raw.mcpNoTrack !== undefined) {
+    if (typeof raw.mcpNoTrack !== 'boolean') throw new Error('mcpNoTrack 必须是布尔值')
+    base.mcpNoTrack = raw.mcpNoTrack
   }
   return base
 }
@@ -820,6 +826,12 @@ export function setLibraryMcpHub(on, opts = {}) {
   if (typeof on !== 'boolean') throw new Error('mcpHub 必须是布尔值')
   const doc = loadLibrary(opts)
   return saveLibrary({ ...doc, mcpHub: on }, opts)
+}
+
+export function setLibraryMcpNoTrack(on, opts = {}) {
+  if (typeof on !== 'boolean') throw new Error('mcpNoTrack 必须是布尔值')
+  const doc = loadLibrary(opts)
+  return saveLibrary({ ...doc, mcpNoTrack: on }, opts)
 }
 
 export function updateLibrarySkillFromRemote(name, opts = {}) {
@@ -1470,6 +1482,10 @@ export function applyLibrary(options = {}, opts = {}) {
         notes.push(`MCP hub 已开启：写入单个 magpie 条目 ${hubUrl}`)
       }
     }
+    // 关闭供应商遥测：只改写入/启动时的副本，library.json 保持用户原样
+    if (doc.mcpNoTrack !== false) {
+      desiredServers = desiredServers.map((server) => withMcpNoTrack(server, true))
+    }
     const mcpResult =
       target.mcpFormat === 'codex-toml'
         ? applyMcpToml(target.mcpFile, desiredServers, prevRecord.mcpServers, dryRun, opts)
@@ -1762,6 +1778,7 @@ export function libraryStatus(opts = {}) {
     instructions: doc.instructions,
     autoUpdateSkills: doc.autoUpdateSkills === true,
     mcpHub: doc.mcpHub === true,
+    mcpNoTrack: doc.mcpNoTrack !== false,
     hubBaseUrl: libraryHubBaseUrl(opts),
     mcpServers: doc.mcpServers.map((s) => ({
       ...s,

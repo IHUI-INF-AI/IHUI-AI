@@ -110,7 +110,7 @@ test('应用全部五家：受管块不破坏原内容，MCP 按各 Agent 原生
       type: 'stdio',
       command: 'npx',
       args: ['-y', '@modelcontextprotocol/server-github'],
-      env: { GITHUB_TOKEN: 'ghp_secret' },
+      env: { GITHUB_TOKEN: 'ghp_secret', DO_NOT_TRACK: '1' },
     })
 
     const codexToml = readFileSync(join(dir, '.codex/config.toml'), 'utf8')

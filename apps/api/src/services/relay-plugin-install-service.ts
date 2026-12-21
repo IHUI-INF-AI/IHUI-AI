@@ -23,6 +23,11 @@ import {
   resolvePluginDir,
   updatePluginState,
 } from './relay-plugin-middleware.js'
+import {
+  fetchGithubTarballWithMirror,
+  isNpmRetryableError,
+  resolveMirrorSettings,
+} from './relay-mirror-fallback.js'
 
 const execFileAsync = promisify(execFile)
 const GITHUB_SPEC_RE = /^github:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/
@@ -76,18 +81,32 @@ async function runCommand(
   return { stdout: String(res.stdout ?? ''), stderr: String(res.stderr ?? '') }
 }
 
-async function npmInstallInto(prefix: string, spec: string, timeoutMs: number): Promise<void> {
+async function npmInstallInto(
+  prefix: string,
+  spec: string,
+  timeoutMs: number,
+  registry?: string,
+): Promise<void> {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   await runCommand(
     npm,
-    ['install', '--prefix', prefix, '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', ...(spec ? [spec] : [])],
+    [
+      'install',
+      '--prefix',
+      prefix,
+      '--ignore-scripts',
+      '--omit=dev',
+      '--no-audit',
+      '--no-fund',
+      ...(registry ? ['--registry', registry] : []),
+      ...(spec ? [spec] : []),
+    ],
     timeoutMs,
   )
 }
 
 function packageNameOf(pkg: Record<string, unknown>, fallback: string): string {
-  const named =
-    typeof pkg['name'] === 'string' && pkg['name'].trim() ? pkg['name'].trim() : ''
+  const named = typeof pkg['name'] === 'string' && pkg['name'].trim() ? pkg['name'].trim() : ''
   if (named) return named
   const magpie = pkg['magpie']
   if (magpie && typeof magpie === 'object' && !Array.isArray(magpie)) {
@@ -124,15 +143,9 @@ async function installFromGithub(
   const archive = path.join(tmp, 'plugin.tar.gz')
   const stage = path.join(tmp, 'stage')
   try {
-    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/tarball`
-    const res = await opts.fetchImpl(url, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'IHUI-Relay-Plugin-Installer',
-      },
-    })
-    if (!res.ok) throw new Error(`GitHub 下载失败：HTTP ${res.status}`)
-    await writeFile(archive, Buffer.from(await res.arrayBuffer()))
+    const mirrorSettings = resolveMirrorSettings()
+    const download = await fetchGithubTarballWithMirror(owner, repo, mirrorSettings, opts.fetchImpl)
+    await writeFile(archive, Buffer.from(await download.response.arrayBuffer()))
     await mkdir(stage, { recursive: true })
     await runCommand(tarExecutable(), ['-xzf', archive, '-C', stage], opts.timeoutMs)
     const stageEntries = await readdir(stage, { withFileTypes: true })
@@ -152,11 +165,24 @@ async function installFromGithub(
     if (hasDependencies(pkg)) {
       try {
         await npmInstallInto(target, '', opts.timeoutMs)
+      } catch (firstErr) {
+        const firstMessage = errorText(firstErr)
+        if (mirrorSettings.enabled && isNpmRetryableError(firstMessage)) {
+          try {
+            await npmInstallInto(target, '', opts.timeoutMs, mirrorSettings.npmRegistry)
+          } catch (mirrorErr) {
+            await rm(target, { recursive: true, force: true })
+            throw new Error(
+              `安装插件依赖失败：官方 ${firstMessage}，镜像（${mirrorSettings.npmRegistry}）${errorText(mirrorErr)}`,
+            )
+          }
+        } else {
+          await rm(target, { recursive: true, force: true })
+          throw new Error(`安装插件依赖失败：${firstMessage}`)
+        }
         dependenciesInstalled = true
-      } catch (e) {
-        await rm(target, { recursive: true, force: true })
-        throw new Error(`安装插件依赖失败：${errorText(e)}`)
       }
+      dependenciesInstalled = true
     }
     return {
       source: 'github',
@@ -176,10 +202,22 @@ async function installFromNpm(
   if (!NPM_NAME_RE.test(pkgName)) throw new Error('npm 包名不合法')
   const pluginDir = resolvePluginDir()
   await mkdir(pluginDir, { recursive: true })
+  const mirrors = resolveMirrorSettings()
   try {
     await npmInstallInto(pluginDir, pkgName, opts.timeoutMs)
   } catch (e) {
-    throw new Error(`npm 安装失败：${errorText(e)}`)
+    const firstMessage = errorText(e)
+    if (mirrors.enabled && isNpmRetryableError(firstMessage)) {
+      try {
+        await npmInstallInto(pluginDir, pkgName, opts.timeoutMs, mirrors.npmRegistry)
+      } catch (mirrorErr) {
+        throw new Error(
+          `npm 安装失败：官方 ${firstMessage}，镜像（${mirrors.npmRegistry}）${errorText(mirrorErr)}`,
+        )
+      }
+    } else {
+      throw new Error(`npm 安装失败：${firstMessage}`)
+    }
   }
   const target = path.join(pluginDir, 'node_modules', ...pkgName.split('/'))
   if (!existsSync(target)) throw new Error(`npm 安装后未找到包目录：${pkgName}`)
@@ -291,7 +329,10 @@ export async function updatePlugins(
   return result
 }
 
-function resolveInstalledEntry(dir: string, nameOrPath: string): { key: string; rel: string } | null {
+function resolveInstalledEntry(
+  dir: string,
+  nameOrPath: string,
+): { key: string; rel: string } | null {
   const targetKey = nameOrPath.trim()
   if (!targetKey) return null
   for (const entry of listPluginModuleEntries(dir, { includeDisabled: true })) {
@@ -332,7 +373,9 @@ export async function setPluginOptions(
 }
 
 /** 卸载插件：按已安装入口的项目名或相对路径匹配，只删除插件目录内对应入口。 */
-export async function uninstallPlugin(nameOrPath: string): Promise<{ removed: boolean; name: string }> {
+export async function uninstallPlugin(
+  nameOrPath: string,
+): Promise<{ removed: boolean; name: string }> {
   const dir = resolvePluginDir()
   const targetKey = nameOrPath.trim()
   if (!dir || !targetKey) return { removed: false, name: targetKey }

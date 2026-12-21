@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react'
 import { Text } from './rn'
 import { Tappable } from './tappable'
+import { BUTTON_DISABLED_OPACITY } from './button'
 import { useAppColorScheme } from './color-scheme'
 import {
   STROKE_WIDTH,
@@ -172,7 +173,7 @@ export function OptionChip({
           borderColor: bordered ? palette.borderColor : 'transparent',
         },
         style,
-        disabled && { opacity: 0.5 },
+        disabled && { opacity: BUTTON_DISABLED_OPACITY },
       ]}
     >
       {leading}

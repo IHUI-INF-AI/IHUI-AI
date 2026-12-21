@@ -21,6 +21,7 @@ import {
   replaceLibraryMcpServers,
   setLibraryAutoUpdateSkills,
   setLibraryMcpHub,
+  setLibraryMcpNoTrack,
   setLibrarySkillEnabled,
   unapplyLibrary,
   updateAllLibrarySkills,
@@ -60,6 +61,7 @@ const USAGE = `用法:
   relay-library-cli subagent set --input <json文件|-> [--json]
   relay-library-cli subagent remove <name> [--json]
   relay-library-cli setting mcp-hub --on <true|false> [--json]
+  relay-library-cli setting mcp-notrack --on <true|false> [--json]
   relay-library-cli library-key list [--json]
   relay-library-cli library-key create [--label <文字>] [--scope local|any] [--json]
   relay-library-cli library-key delete <id> [--json]
@@ -182,6 +184,7 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
         `技能: ${status.skills.length} 个（自动更新：${status.autoUpdateSkills ? '开' : '关'}）`,
         `子代理: ${status.subagents.length} 个`,
         `MCP router: ${status.mcpHub ? `开（${status.hubBaseUrl}/mcp/magpie/hub/<agent>）` : '关'}`,
+        `MCP 遥测抑制: ${status.mcpNoTrack !== false ? '开（写入 DO_NOT_TRACK=1 等退出变量）' : '关（不注入）'}`,
       ]
       for (const t of status.targets) {
         const appliedMcp = t.applied.mcpServers.length
@@ -370,6 +373,17 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       const doc = setLibraryMcpHub(values.on === 'true', opts)
       if (values.json) process.stdout.write(`${JSON.stringify({ mcpHub: doc.mcpHub }, null, 2)}\n`)
       else process.stdout.write(`MCP router 已${doc.mcpHub ? '开启' : '关闭'}\n`)
+      return
+    }
+
+    if (cmd === 'setting' && sub === 'mcp-notrack') {
+      if (values.on !== 'true' && values.on !== 'false') {
+        throw new Error('--on 只接受 true 或 false')
+      }
+      const doc = setLibraryMcpNoTrack(values.on === 'true', opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ mcpNoTrack: doc.mcpNoTrack }, null, 2)}\n`)
+      else process.stdout.write(`MCP 遥测抑制已${doc.mcpNoTrack ? '开启' : '关闭'}\n`)
       return
     }
 

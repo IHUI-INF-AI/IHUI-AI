@@ -25,6 +25,7 @@ import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNull, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
+import { captureRelayOtelCall } from './relay-otel-export-service.js'
 import {
   developerApiKeys,
   llmCallLogs,
@@ -1401,6 +1402,39 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
           tokens: input.totalTokens,
           error: errorMessage(err),
         })
+      })
+    }
+    try {
+      const metaProvider =
+        input.metadata && typeof input.metadata['provider_code'] === 'string'
+          ? (input.metadata['provider_code'] as string)
+          : undefined
+      captureRelayOtelCall({
+        apiKeyId: input.apiKeyId,
+        userId: input.userId,
+        model: input.model,
+        providerCode: input.providerCode ?? metaProvider,
+        prompt: input.prompt,
+        response: input.response ?? '',
+        promptTokens: input.promptTokens,
+        completionTokens: input.completionTokens,
+        totalTokens: input.totalTokens,
+        latencyMs: input.latencyMs,
+        status: input.status,
+        errorMessage: input.errorMessage ?? undefined,
+        conversationId: input.conversationId ?? undefined,
+        mode: input.mode ?? 'relay',
+        costCents: result.costCents,
+        httpStatus: input.httpStatus,
+        traceId: input.traceId ?? undefined,
+        callType: input.callType,
+        cacheReadTokens: input.cacheReadTokens,
+        cacheCreationTokens: input.cacheCreationTokens,
+        metadata: input.metadata,
+      })
+    } catch (err) {
+      logger.warn('[otel-export] capture failed', {
+        error: err instanceof Error ? err.message : String(err),
       })
     }
     return result

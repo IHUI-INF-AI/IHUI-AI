@@ -43,6 +43,19 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
     onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
   })
 
+  const noTrackMut = useMutation({
+    mutationFn: async (on: boolean) =>
+      libraryRequest('/api/admin/relay/library/settings/mcp-no-track', {
+        method: 'POST',
+        body: JSON.stringify({ on }),
+      }),
+    onSuccess: (_d, on) => {
+      toast.success(on ? '已开启 MCP 遥测抑制，重新应用后写入 Agent 配置' : '已关闭 MCP 遥测抑制')
+      void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+  })
+
   const createMut = useMutation({
     mutationFn: async () =>
       libraryRequest<{ key: string; record: LibraryApiKey }>('/api/admin/relay/library/api-keys', {
@@ -99,6 +112,25 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             ，按 Agent 过滤用 <code>/mcp/magpie/hub/&lt;agent&gt;</code>；远程访问需网关 API Key。
           </p>
         )}
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-body font-medium">关闭 MCP 服务器遥测</h3>
+            <p className="text-label text-muted-foreground">
+              默认开启：写入 Agent 配置与 router 拉起命令型 MCP 时注入 <code>DO_NOT_TRACK=1</code>{' '}
+              及 18 家已知服务器的退出变量；用户已设的变量或命令行开关优先。
+              切换后重新“应用”即可生效。
+            </p>
+          </div>
+          <Switch
+            checked={status.mcpNoTrack !== false}
+            onCheckedChange={(on) => noTrackMut.mutate(on)}
+            disabled={noTrackMut.isPending}
+            aria-label="开关 MCP 服务器遥测抑制"
+          />
+        </div>
       </div>
 
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
