@@ -1,13 +1,13 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # =============================================================================
 # IHUI-WEB 服务 wrapper — 由 Windows 服务 "IHUI-WEB" 调用(NSSM 托管)
 # 生产模式:next build + next start(2026-08-04 从 next dev 切换)
-# 日志: D:\DevEnv\logs\svc-web-nssm.log / svc-web-nssm-err.log(NSSM 捕获)
+# 日志: C:\DevEnv\logs\svc-web-nssm.log / svc-web-nssm-err.log(NSSM 捕获)
 # =============================================================================
-$env:PATH = "D:\DevEnv\runtimes\node;D:\DevEnv\tools\npm-global;$env:PATH"
+$env:PATH = "C:\DevEnv\runtimes\node;C:\DevEnv\tools\npm-global;D:\DevEnv\runtimes\node;D:\DevEnv\tools\npm-global;$env:PATH"
 
 # =============================================================================
 # 2026-08-04 生产修复:公网登录/模型列表失效根因
@@ -65,7 +65,9 @@ if (-not (Test-Path "$webDist\BUILD_ID")) {
     $sideAbs = Join-Path (Get-Location).Path $sideRel
     Write-Host "[IHUI-WEB] 生产构建中(next build → $sideRel)..."
     $env:IHUI_BUILD_DIST = $sideRel
-    & "D:\DevEnv\tools\npm-global\pnpm.cmd" build
+    $pnpmCmd = @('C:\DevEnv\tools\npm-global\pnpm.cmd', 'D:\DevEnv\tools\npm-global\pnpm.cmd') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $pnpmCmd) { Write-Host "[IHUI-WEB] 找不到 pnpm.cmd(已试 C/D 盘 tools\npm-global),拒绝构建" -ForegroundColor Red; exit 1 }
+    & $pnpmCmd build
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[IHUI-WEB] next build 失败,退出码 $LASTEXITCODE" -ForegroundColor Red
         exit $LASTEXITCODE
@@ -95,5 +97,7 @@ if (-not (Test-Path "$webDist\BUILD_ID")) {
 # 而只绑 127.0.0.1 让 EdgeOne 回源恒 522 —— 2026-10-28 01:30 部署环 8/8 轮 api/llm fail、
 # 判 GATE-ENTRY-BROKEN 并每轮刷 WARN 即此。8802 早已监听 0.0.0.0(防火墙 8801/8802/8803 同一条规则放行),
 # 故这里补成同一口径,不是新增暴露面;Cloudflare 隧道仍走 127.0.0.1:8801,不受影响。
-& "D:\DevEnv\runtimes\node\node.exe" node_modules/next/dist/bin/next start -H $webHost -p $webPort
+$nodeExe = @('C:\DevEnv\runtimes\node\node.exe', 'D:\DevEnv\runtimes\node\node.exe', 'C:\DevEnv\runtimes\node22\node.exe', 'D:\DevEnv\runtimes\node22\node.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $nodeExe) { Write-Host "[IHUI-WEB] 找不到 node.exe(已试 C/D 盘 runtimes),拒绝启动" -ForegroundColor Red; exit 1 }
+& $nodeExe node_modules/next/dist/bin/next start -H $webHost -p $webPort
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
