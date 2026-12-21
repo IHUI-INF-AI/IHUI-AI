@@ -93,6 +93,8 @@ export type DesktopBrowserActionType =
   | 'inspect'
   | 'emulate'
   | 'wait_for_download'
+  // 2026-12-22 整页质量体检（无障碍 / SEO / 性能）
+  | 'audit'
 
 // ================== Browser Control(由 extension 执行)==================
 

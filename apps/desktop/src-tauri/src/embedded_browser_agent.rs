@@ -121,10 +121,11 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "selection",
     "highlight",
     "clipboard",
-    // 2026-12-22 元素样式/布局/对比度检查、设备与环境模拟、等待下载完成。
+    // 2026-12-22 元素样式/布局/对比度检查、设备与环境模拟、等待下载完成、整页质量体检。
     "inspect",
     "emulate",
     "wait_for_download",
+    "audit",
 ];
 
 fn action_enabled() -> bool {
@@ -538,6 +539,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "extract_data"
             | "get_attribute"
             | "inspect"
+            | "audit"
             | "wait_for_response"
             | "console_messages"
             | "network_requests"
@@ -561,6 +563,7 @@ fn is_confirmable_action(action: &str) -> bool {
             | "snapshot"
             | "get_attribute"
             | "inspect"
+            | "audit"
             | "wait_for"
             | "wait_for_response"
             | "wait_for_download"
@@ -2571,6 +2574,86 @@ async fn do_inspect(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<
     )
     .await?;
     out["action"] = json!("inspect");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
+}
+
+fn normalize_audit_categories(raw: Option<&Value>) -> Result<Vec<String>, String> {
+    const KNOWN: [&str; 3] = ["a11y", "seo", "performance"];
+    let default_list = || KNOWN.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    let Some(v) = raw else {
+        return Ok(default_list());
+    };
+    if v.is_null() {
+        return Ok(default_list());
+    }
+    let raw_items: Vec<String> = match v {
+        Value::Array(arr) => {
+            let mut items = Vec::new();
+            for item in arr {
+                let s = item
+                    .as_str()
+                    .ok_or_else(|| "audit 的 categories 只能包含字符串".to_string())?;
+                items.push(s.to_string());
+            }
+            items
+        }
+        Value::String(s) => s.split(',').map(|x| x.to_string()).collect(),
+        _ => return Err("audit 的 categories 支持数组或逗号分隔字符串，可选 a11y / seo / performance".to_string()),
+    };
+    let mut out: Vec<String> = Vec::new();
+    for raw in raw_items {
+        let s = raw.trim().to_ascii_lowercase();
+        if s.is_empty() {
+            continue;
+        }
+        if !KNOWN.contains(&s.as_str()) {
+            return Err(format!(
+                "audit 的 categories 不支持 {}；可用 a11y / seo / performance",
+                s
+            ));
+        }
+        if !out.contains(&s) {
+            out.push(s);
+        }
+    }
+    if out.is_empty() {
+        return Ok(default_list());
+    }
+    Ok(out)
+}
+
+async fn do_audit(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let categories = match normalize_audit_categories(params.get("categories")) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "audit",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let max_examples = p_u64(params, "maxExamples").unwrap_or(2).min(5);
+    let args = json!({
+        "categories": categories,
+        "includePassed": p_bool(params, "includePassed", false),
+        "maxExamples": max_examples,
+    });
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "auditPage",
+        vec![args],
+        Duration::from_millis(12000),
+    )
+    .await?;
+    out["action"] = json!("audit");
     if let Some(t) = &target {
         out["frameId"] = json!(t.frame_id);
         out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
@@ -4694,6 +4777,7 @@ async fn embedded_browser_agent_inner(
         "highlight" => do_highlight(&app, dock_tabs, &params).await,
         "clipboard" => do_clipboard(&params).await,
         "inspect" => do_inspect(&app, dock_tabs, &params).await,
+        "audit" => do_audit(&app, dock_tabs, &params).await,
         "emulate" => {
             if !dock_tabs {
                 return Ok(json!({
@@ -5314,6 +5398,13 @@ mod tests {
         let (same, _, cut) = truncate_clipboard_text("一二三", 4);
         assert_eq!(same, "一二三");
         assert!(!cut);
+        assert_eq!(normalize_audit_categories(None).unwrap(), vec!["a11y", "seo", "performance"]);
+        assert_eq!(normalize_audit_categories(Some(&json!([]))).unwrap(), vec!["a11y", "seo", "performance"]);
+        assert_eq!(normalize_audit_categories(Some(&json!(["seo", "SEO", " a11y "]))).unwrap(), vec!["seo", "a11y"]);
+        assert_eq!(normalize_audit_categories(Some(&json!("performance,a11y"))).unwrap(), vec!["performance", "a11y"]);
+        assert!(normalize_audit_categories(Some(&json!(["seo", "bogus"]))).is_err());
+        assert!(normalize_audit_categories(Some(&json!([1]))).is_err());
+        assert!(normalize_audit_categories(Some(&json!({"a": 1}))).is_err());
         let dom = extract_dom_script(None, &[], 10);
         assert!(dom.contains("el.closest('[id^=\"__ihui_\"]')"));
     }
@@ -5323,7 +5414,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 60);
+        assert_eq!(AGENT_ACTIONS.len(), 61);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -5334,7 +5425,7 @@ mod tests {
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
             "selection", "highlight", "clipboard",
-            "inspect", "emulate", "wait_for_download",
+            "inspect", "audit", "emulate", "wait_for_download",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -5347,6 +5438,7 @@ mod tests {
             "extract_data",
             "get_attribute",
             "inspect",
+            "audit",
             "wait_for",
             "wait_for_response",
             "wait_for_download",
@@ -5385,6 +5477,7 @@ mod tests {
             "extract_data",
             "get_attribute",
             "inspect",
+            "audit",
             "wait_for_response",
             "console_messages",
             "network_requests",

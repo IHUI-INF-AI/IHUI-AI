@@ -781,6 +781,7 @@
       "inspect": "要素のスタイルとレイアウトを検査",
       "emulate": "デバイスと環境をエミュレート",
       "wait_for_download": "ダウンロード完了を待機",
+      "audit": "ページ品質を監査（a11y・SEO・性能）",
       "scroll": "ページをスクロール",
       "wait_for_element": "要素の表示を待機",
       "screenshot": "ページをスクリーンショット",

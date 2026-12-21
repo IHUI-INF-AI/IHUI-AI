@@ -2535,6 +2535,629 @@
       };
     }
 
+    // ==================== 页面体检 audit：无障碍 / 搜索引擎 / 性能 ====================
+    var AUDIT_CATEGORIES = ['a11y', 'seo', 'performance'];
+
+    function auditCss(el) {
+      try {
+        var tag = String(el.tagName || '').toLowerCase();
+        if (!tag) return '';
+        var out = tag;
+        if (el.id) out += '#' + clip(el.id, 60);
+        else {
+          var cls = typeof el.className === 'string' ? el.className : (el.getAttribute && el.getAttribute('class')) || '';
+          var first = collapse(cls).split(' ')[0];
+          if (first) out += '.' + clip(first, 40);
+        }
+        return out;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function auditRef(el, extra) {
+      var out = { selector: auditCss(el) };
+      try {
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+          var ty = el.getAttribute && el.getAttribute('type');
+          var hint = (el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('name'))) || '';
+          out.text = clip((ty ? '[' + ty + '] ' : '') + hint, 80);
+        } else {
+          var txt = el.getAttribute && el.getAttribute('alt');
+          if (!txt) txt = el.innerText || el.textContent || '';
+          out.text = clip(redactValue(el, String(txt)), 80);
+        }
+      } catch (e1) {}
+      if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
+      return out;
+    }
+
+    function auditSkip(el) {
+      try {
+        if (!el || el.nodeType !== 1) return true;
+        if (el.closest && el.closest('[id^="__ihui_"]')) return true;
+        var tag = String(el.tagName || '').toLowerCase();
+        return tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template' || tag === 'head' || tag === 'meta' || tag === 'link' || tag === 'title';
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function auditAccessibleName(el) {
+      var label = labelTextOf(el);
+      if (label) return label;
+      try {
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'img') return collapse(el.getAttribute('alt') || el.getAttribute('title') || '');
+        if (tag === 'input') {
+          var ty = String(el.getAttribute('type') || 'text').toLowerCase();
+          if (ty === 'button' || ty === 'submit' || ty === 'reset') return collapse(el.value || '');
+          if (ty === 'image') return collapse(el.getAttribute('alt') || el.value || '');
+        }
+        if (el.getAttribute && el.getAttribute('title')) return collapse(el.getAttribute('title'));
+        if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+          var txt = collapse(el.innerText || el.textContent || '');
+          if (!txt && el.querySelector) {
+            var im = el.querySelector('img[alt]');
+            if (im) txt = collapse(im.getAttribute('alt') || '');
+          }
+          return txt;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function auditDirectText(el) {
+      try {
+        var parts = [];
+        var nodes = el.childNodes || [];
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i] && nodes[i].nodeType === 3) {
+            var v = collapse(nodes[i].nodeValue || '');
+            if (v) parts.push(v);
+          }
+        }
+        return parts.join(' ');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function auditHeadingLevel(el) {
+      var tag = String(el.tagName || '').toLowerCase();
+      return /^h[1-6]$/.test(tag) ? Number(tag.charAt(1)) : 0;
+    }
+
+    function auditDomStats() {
+      var count = 0;
+      var maxDepth = 0;
+      var guard = 0;
+      function walk(node, depth) {
+        if (!node || guard > 30000) return;
+        var kids = node.children || [];
+        for (var i = 0; i < kids.length; i++) {
+          guard += 1;
+          if (guard > 30000) return;
+          count += 1;
+          if (depth + 1 > maxDepth) maxDepth = depth + 1;
+          var child = kids[i];
+          if (child.shadowRoot) walk(child.shadowRoot, depth + 1);
+          walk(child, depth + 1);
+        }
+      }
+      try { walk(document, 0); } catch (e) {}
+      return { nodes: count, maxDepth: maxDepth };
+    }
+
+    function auditColorContrast(el, view, cs) {
+      var fg = inspectParseColor(cs.color);
+      if (!fg) return null;
+      var bg = inspectBackground(el, view);
+      var fgOver = inspectComposite(fg, bg);
+      var l1 = inspectLuminance(fgOver);
+      var l2 = inspectLuminance(bg);
+      var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      var fontSize = parseFloat(cs.fontSize) || 0;
+      var fontWeight = parseInt(cs.fontWeight, 10) || 400;
+      var largeText = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+      return {
+        ratio: inspectRound2(ratio),
+        required: largeText ? 3 : 4.5,
+        largeText: largeText,
+        foreground: 'rgb(' + Math.round(fgOver.r) + ', ' + Math.round(fgOver.g) + ', ' + Math.round(fgOver.b) + ')',
+        background: 'rgb(' + Math.round(bg.r) + ', ' + Math.round(bg.g) + ', ' + Math.round(bg.b) + ')'
+      };
+    }
+
+    function auditPage(opts) {
+      opts = opts || {};
+      var wanted = Array.isArray(opts.categories) && opts.categories.length ? opts.categories : AUDIT_CATEGORIES.slice();
+      var includePassed = opts.includePassed === true;
+      var maxExamples = Math.floor(Number(opts.maxExamples));
+      if (!Number.isFinite(maxExamples)) maxExamples = 2;
+      maxExamples = Math.max(0, Math.min(5, maxExamples));
+      var known = {};
+      for (var wc = 0; wc < wanted.length; wc++) {
+        if (AUDIT_CATEGORIES.indexOf(wanted[wc]) < 0) {
+          return fail('PARAM_INVALID', 'audit 的 categories 只支持 a11y / seo / performance');
+        }
+        known[wanted[wc]] = true;
+      }
+
+      var all = allElements();
+      var visible = [];
+      for (var ai = 0; ai < all.length; ai++) {
+        var ael = all[ai];
+        if (auditSkip(ael)) continue;
+        if (isVisible(ael)) visible.push(ael);
+      }
+      var doc = document;
+      var view = window;
+      var head = doc.head || doc.documentElement;
+      var htmlEl = doc.documentElement;
+      var checks = { a11y: [], seo: [], performance: [] };
+      var stats = {
+        elements: all.length,
+        visibleElements: visible.length,
+        images: 0,
+        links: 0,
+        buttons: 0,
+        inputs: 0,
+        forms: 0,
+        headings: 0,
+        iframes: 0,
+        videos: 0,
+        scripts: doc.scripts ? doc.scripts.length : 0,
+        stylesheets: 0
+      };
+      var i, el, tag, rect, cls;
+
+      function addCheck(cat, id, title, status, weight, count, detail, examples) {
+        var ex = Array.isArray(examples) ? examples.slice(0, maxExamples) : [];
+        checks[cat].push({
+          id: id,
+          title: title,
+          status: status,
+          weight: weight,
+          count: count || 0,
+          detail: clip(detail || '', 400),
+          examples: ex
+        });
+      }
+
+      function addCountCheck(cat, id, title, severity, weight, count, detail, examples) {
+        addCheck(cat, id, title, count > 0 ? severity : 'pass', weight, count, count > 0 ? detail : '', examples || []);
+      }
+
+      // ---------- 共用统计 ----------
+      var imgs = [], links = [], buttons = [], controls = [], inputs = [], forms = [], headings = [], iframes = [], videos = [], ids = {};
+      var duplicateEls = [];
+      var docs = [];
+      for (i = 0; i < all.length; i++) {
+        el = all[i];
+        if (auditSkip(el)) continue;
+        tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'img') imgs.push(el);
+        if (tag === 'a') links.push(el);
+        if (tag === 'button') buttons.push(el);
+        if (tag === 'form') forms.push(el);
+        if (tag === 'iframe' || tag === 'frame') iframes.push(el);
+        if (tag === 'video') videos.push(el);
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') inputs.push(el);
+        if (tag === 'link' && String(el.getAttribute('rel') || '').toLowerCase().split(/\s+/).indexOf('stylesheet') >= 0) stats.stylesheets += 1;
+        var hl = auditHeadingLevel(el);
+        if (hl) headings.push(el);
+        if (el.id) {
+          var di = docs.indexOf(el.ownerDocument || doc);
+          if (di < 0) { docs.push(el.ownerDocument || doc); di = docs.length - 1; }
+          var key = di + '::' + el.id;
+          ids[key] = (ids[key] || 0) + 1;
+          if (ids[key] === 2) duplicateEls.push(el);
+        }
+      }
+      stats.images = imgs.length;
+      stats.links = links.length;
+      stats.buttons = buttons.length;
+      stats.inputs = inputs.length;
+      stats.forms = forms.length;
+      stats.headings = headings.length;
+      stats.iframes = iframes.length;
+      stats.videos = videos.length;
+
+      // ---------- 无障碍 a11y ----------
+      if (known.a11y) {
+        addCountCheck('a11y', 'html-lang', '页面语言声明', 'warn', 8,
+          htmlEl && !collapse(htmlEl.getAttribute('lang') || '') ? 1 : 0,
+          '缺少 html[lang]，屏幕阅读器无法选择正确发音', [auditRef(htmlEl || doc.body || doc)]);
+
+        var noAlt = [];
+        for (i = 0; i < imgs.length; i++) {
+          el = imgs[i];
+          if (!isVisible(el)) continue;
+          if (el.getAttribute('aria-hidden') === 'true') continue;
+          if (String(el.getAttribute('role') || '').toLowerCase() === 'presentation') continue;
+          if (!el.hasAttribute('alt')) noAlt.push(auditRef(el));
+        }
+        addCountCheck('a11y', 'image-alt', '图片替代文本', 'fail', 12, noAlt.length, '图片缺少 alt 文本，读屏用户无法获知图片含义', noAlt);
+
+        var badControl = [];
+        for (i = 0; i < visible.length; i++) {
+          el = visible[i];
+          tag = String(el.tagName || '').toLowerCase();
+          var role = String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase().split(/\s+/)[0];
+          var interactive = (tag === 'a' && el.hasAttribute('href')) || tag === 'button' || role === 'button' || role === 'link' || role === 'checkbox' || role === 'radio' || role === 'switch' || role === 'tab' || role === 'menuitem' || role === 'option';
+          if (tag === 'input') {
+            var ity = String(el.getAttribute('type') || 'text').toLowerCase();
+            interactive = ity === 'button' || ity === 'submit' || ity === 'reset' || ity === 'image';
+          }
+          if (!interactive) continue;
+          if (el.disabled === true || (el.getAttribute && el.getAttribute('aria-disabled') === 'true')) continue;
+          if (!collapse(auditAccessibleName(el))) badControl.push(auditRef(el));
+        }
+        addCountCheck('a11y', 'control-name', '按钮与链接可访问名称', 'fail', 15, badControl.length, '按钮或链接没有可读名称（文字、aria-label 或 title）', badControl);
+
+        var noLabel = [], placeholderOnly = [];
+        for (i = 0; i < inputs.length; i++) {
+          el = inputs[i];
+          if (!isVisible(el)) continue;
+          tag = String(el.tagName || '').toLowerCase();
+          var ty = String((el.getAttribute && el.getAttribute('type')) || 'text').toLowerCase();
+          if (tag === 'input' && (ty === 'hidden' || ty === 'submit' || ty === 'button' || ty === 'reset' || ty === 'image')) continue;
+          if (tag === 'input' && ty === 'file') continue;
+          if (el.disabled === true) continue;
+          if (collapse(labelTextOf(el)) || collapse(el.getAttribute && el.getAttribute('title') || '')) continue;
+          if (tag === 'input' && (ty === 'button' || ty === 'submit' || ty === 'reset')) continue;
+          if (collapse(el.getAttribute && el.getAttribute('placeholder') || '')) placeholderOnly.push(auditRef(el));
+          else noLabel.push(auditRef(el));
+        }
+        addCountCheck('a11y', 'form-label', '表单控件标签', 'fail', 15, noLabel.length, '输入控件缺少 label、aria-label 或 title，读屏用户无法辨认字段', noLabel);
+        addCountCheck('a11y', 'placeholder-label', '仅用占位提示代替标签', 'warn', 6, placeholderOnly.length, '控件只有 placeholder，输入后提示会消失，建议补充正式标签', placeholderOnly);
+
+        var jumpEls = [], prevLevel = 0;
+        for (i = 0; i < headings.length; i++) {
+          el = headings[i];
+          if (!isVisible(el)) continue;
+          var lv = auditHeadingLevel(el);
+          if (prevLevel > 0 && lv > prevLevel + 1) jumpEls.push(auditRef(el, { from: prevLevel, to: lv }));
+          prevLevel = lv;
+        }
+        addCountCheck('a11y', 'heading-order', '标题层级顺序', 'warn', 6, jumpEls.length, '标题层级出现跳级（例如 h2 直接跳到 h4），会打乱读屏和文档大纲', jumpEls);
+
+        addCountCheck('a11y', 'duplicate-id', '重复的元素 id', 'fail', 8, duplicateEls.length, '同一文档内出现重复 id，会导致标签关联和无障碍属性引用错位', duplicateEls.map(function (x) { return auditRef(x, { id: clip(x.id, 60) }); }));
+
+        var noTitleFrame = [];
+        for (i = 0; i < iframes.length; i++) {
+          el = iframes[i];
+          if (!isVisible(el)) continue;
+          if (!collapse(el.getAttribute('title') || '')) noTitleFrame.push(auditRef(el));
+        }
+        addCountCheck('a11y', 'iframe-title', '内嵌框架标题', 'fail', 8, noTitleFrame.length, 'iframe 缺少 title，读屏用户无法知道框架内容', noTitleFrame);
+
+        var posTab = [];
+        for (i = 0; i < all.length; i++) {
+          el = all[i];
+          if (auditSkip(el)) continue;
+          var ti = el.getAttribute && el.getAttribute('tabindex');
+          if (ti != null && Number(ti) > 0) posTab.push(auditRef(el, { tabindex: Number(ti) }));
+        }
+        addCountCheck('a11y', 'positive-tabindex', '正数 tabindex', 'warn', 5, posTab.length, '正数 tabindex 会打乱自然键盘焦点顺序，建议用 0 或 DOM 顺序控制', posTab);
+
+        var lowContrast = [];
+        var contrastScanned = 0;
+        for (i = 0; i < visible.length && contrastScanned < 800; i++) {
+          el = visible[i];
+          tag = String(el.tagName || '').toLowerCase();
+          if (tag === 'select' || tag === 'option' || tag === 'optgroup' || tag === 'textarea' || tag === 'input') continue;
+          if (el.closest && el.closest('[aria-hidden="true"]')) continue;
+          if (el.disabled === true) continue;
+          var direct = auditDirectText(el);
+          if (!direct) continue;
+          var ownerView = (el.ownerDocument && el.ownerDocument.defaultView) || view;
+          var ecs;
+          try { ecs = ownerView.getComputedStyle(el); } catch (eC) { continue; }
+          if (!ecs || ecs.visibility === 'hidden' || ecs.display === 'none' || Number(ecs.opacity) === 0) continue;
+          contrastScanned += 1;
+          var cc = auditColorContrast(el, ownerView, ecs);
+          if (cc && cc.ratio < cc.required) {
+            lowContrast.push(auditRef(el, { text: clip(direct, 60), ratio: cc.ratio, required: cc.required, largeText: cc.largeText, foreground: cc.foreground, background: cc.background }));
+          }
+        }
+        addCountCheck('a11y', 'contrast', '文字对比度', 'fail', 12, lowContrast.length, '按计算颜色估算，' + lowContrast.length + ' 处文字对比度低于 WCAG 标准（普通文字 4.5:1，大字号 3:1）；背景图不参与计算', lowContrast);
+
+        var smallTap = [];
+        for (i = 0; i < visible.length; i++) {
+          el = visible[i];
+          tag = String(el.tagName || '').toLowerCase();
+          var rl = String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase().split(/\s+/)[0];
+          var tappable = tag === 'button' || tag === 'summary' || tag === 'select' || (tag === 'a' && el.hasAttribute('href')) || rl === 'button' || rl === 'link' || rl === 'checkbox' || rl === 'radio' || rl === 'switch' || rl === 'tab';
+          if (tag === 'input') {
+            var tty = String(el.getAttribute('type') || 'text').toLowerCase();
+            tappable = tty === 'checkbox' || tty === 'radio' || tty === 'button' || tty === 'submit' || tty === 'reset' || tty === 'file';
+          }
+          if (!tappable) continue;
+          if (el.disabled === true) continue;
+          if (tag === 'a') {
+            try {
+              var acs = ((el.ownerDocument && el.ownerDocument.defaultView) || view).getComputedStyle(el);
+              var parentText = el.parentElement ? collapse(el.parentElement.innerText || '') : '';
+              if (acs.display === 'inline' && parentText.length > collapse(textOf(el)).length + 8) continue;
+            } catch (eT) {}
+          }
+          rect = el.getBoundingClientRect();
+          if (!(rect.width > 0 && rect.height > 0)) continue;
+          if (rect.width < 24 || rect.height < 24) {
+            smallTap.push(auditRef(el, { width: inspectRound2(rect.width), height: inspectRound2(rect.height), min: 24 }));
+          }
+        }
+        addCountCheck('a11y', 'tap-target', '触控目标尺寸', 'warn', 6, smallTap.length, '可点击目标小于 24×24 像素（WCAG 2.5.8 最低档），移动端容易误触', smallTap);
+
+        var noTrack = [];
+        for (i = 0; i < videos.length; i++) {
+          el = videos[i];
+          if (!isVisible(el)) continue;
+          var tracks = el.querySelectorAll ? el.querySelectorAll('track') : [];
+          var hasCaption = false;
+          for (var tk = 0; tk < tracks.length; tk++) {
+            var kind = String(tracks[tk].getAttribute('kind') || '').toLowerCase();
+            if ((kind === 'captions' || kind === 'subtitles') && tracks[tk].hasAttribute('src')) { hasCaption = true; break; }
+          }
+          if (!hasCaption) noTrack.push(auditRef(el));
+        }
+        addCountCheck('a11y', 'video-captions', '视频字幕轨道', 'warn', 6, noTrack.length, '视频缺少 captions 或 subtitles 字幕轨道', noTrack);
+      }
+
+      // ---------- 搜索引擎 seo ----------
+      if (known.seo) {
+        var title = collapse(doc.title || '');
+        var titleLen = title.length;
+        if (!title) addCheck('seo', 'title', '页面标题', 'fail', 12, 1, '页面没有 title，搜索结果无法显示标题', []);
+        else if (titleLen < 10 || titleLen > 60) addCheck('seo', 'title', '页面标题', 'warn', 5, 1, '当前标题 ' + titleLen + ' 字，建议控制在 10-60 字：' + clip(title, 80), []);
+        else addCheck('seo', 'title', '页面标题', 'pass', 5, 0, '', []);
+
+        var desc = '';
+        var metas = doc.querySelectorAll ? doc.querySelectorAll('meta') : [];
+        var robots = '';
+        var og = { 'og:title': '', 'og:description': '', 'og:image': '' };
+        for (i = 0; i < metas.length; i++) {
+          var mn = String(metas[i].getAttribute('name') || metas[i].getAttribute('property') || '').toLowerCase();
+          var mc = collapse(metas[i].getAttribute('content') || '');
+          if (mn === 'description') desc = mc;
+          if (mn === 'robots') robots = mc.toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(og, mn) && mc) og[mn] = mc;
+        }
+        var descLen = desc.length;
+        if (!desc) addCheck('seo', 'description', '页面描述', 'fail', 10, 1, '缺少 meta description，搜索摘要可能被随机截取', []);
+        else if (descLen < 20 || descLen > 160) addCheck('seo', 'description', '页面描述', 'warn', 5, 1, '当前描述 ' + descLen + ' 字，建议控制在 20-160 字', []);
+        else addCheck('seo', 'description', '页面描述', 'pass', 5, 0, '', []);
+
+        var h1s = [];
+        for (i = 0; i < headings.length; i++) {
+          if (String(headings[i].tagName || '').toLowerCase() === 'h1' && isVisible(headings[i])) h1s.push(headings[i]);
+        }
+        if (h1s.length === 0) addCheck('seo', 'h1', '页面主标题 h1', 'fail', 8, 1, '页面没有 h1 主标题，主题层级不清晰', []);
+        else if (h1s.length > 1) addCheck('seo', 'h1', '页面主标题 h1', 'warn', 4, h1s.length, '页面有 ' + h1s.length + ' 个 h1，建议保留 1 个主标题', h1s.map(function (x) { return auditRef(x); }));
+        else addCheck('seo', 'h1', '页面主标题 h1', 'pass', 8, 0, '', []);
+
+        var vp = null;
+        for (i = 0; i < metas.length; i++) {
+          if (String(metas[i].getAttribute('name') || '').toLowerCase() === 'viewport') vp = collapse(metas[i].getAttribute('content') || '');
+        }
+        if (!vp) addCheck('seo', 'viewport', '移动端视口配置', 'fail', 8, 1, '缺少 viewport 元信息，移动端会按桌面宽度缩放', []);
+        else if (/user-scalable\s*=\s*no/.test(vp) || /maximum-scale\s*=\s*1(\.0+)?(\s*,|$)/.test(vp)) addCheck('seo', 'viewport', '移动端视口配置', 'warn', 5, 1, 'viewport 禁止或限制缩放：' + vp, []);
+        else addCheck('seo', 'viewport', '移动端视口配置', 'pass', 5, 0, '', []);
+
+        var canon = doc.querySelectorAll ? doc.querySelectorAll('link[rel="canonical"]') : [];
+        if (canon.length === 0) addCheck('seo', 'canonical', '规范链接 canonical', 'info', 0, 1, '未声明 canonical（可选项，多地址同内容站点建议补充）', []);
+        else if (canon.length > 1) addCheck('seo', 'canonical', '规范链接 canonical', 'warn', 3, canon.length, '页面声明了多个 canonical 链接', []);
+        else {
+          var chref = collapse(canon[0].getAttribute('href') || '');
+          if (!/^https?:\/\//i.test(chref)) addCheck('seo', 'canonical', '规范链接 canonical', 'warn', 3, 1, 'canonical 不是绝对地址：' + clip(chref, 100), []);
+          else addCheck('seo', 'canonical', '规范链接 canonical', 'pass', 3, 0, '', []);
+        }
+
+        var missingOg = [];
+        for (var ogKey in og) if (Object.prototype.hasOwnProperty.call(og, ogKey) && !og[ogKey]) missingOg.push(ogKey);
+        addCountCheck('seo', 'social-meta', '社交分享元信息', 'warn', 4, missingOg.length, '缺少 Open Graph 字段：' + missingOg.join('、') + '（分享到社交平台时没有图文预览）', []);
+
+        var jsonLd = doc.querySelectorAll ? doc.querySelectorAll('script[type="application/ld+json"], [itemscope]') : [];
+        if (jsonLd.length > 0) addCheck('seo', 'structured-data', '结构化数据', 'pass', 1, 0, '', []);
+        else addCheck('seo', 'structured-data', '结构化数据', 'info', 0, 1, '未检测到 JSON-LD 或微数据（可选；商品、文章、问答等页面建议补充）', []);
+
+        addCountCheck('seo', 'noindex', '允许搜索引擎收录', 'warn', 6, /noindex/.test(robots) ? 1 : 0, 'meta robots 声明了 noindex，此页面不会被搜索引擎收录', []);
+      }
+
+      // ---------- 性能 performance ----------
+      var metrics = {
+        url: String(location.href || '').split(/[?#]/)[0],
+        readyState: String(doc.readyState || ''),
+        viewport: { width: Number(view.innerWidth) || 0, height: Number(view.innerHeight) || 0, dpr: Number(view.devicePixelRatio) || 1 },
+        ttfbMs: null,
+        fcpMs: null,
+        domContentLoadedMs: null,
+        loadMs: null,
+        resourceCount: 0,
+        transferBytes: 0,
+        slowResourceCount: 0,
+        slowResources: [],
+        domNodes: 0,
+        maxDomDepth: 0,
+        jsHeapUsedMB: null,
+        jsHeapTotalMB: null
+      };
+      try {
+        var navEntries = view.performance && view.performance.getEntriesByType ? view.performance.getEntriesByType('navigation') : [];
+        var nav = navEntries && navEntries.length ? navEntries[0] : null;
+        if (nav) {
+          if (nav.responseStart > 0) metrics.ttfbMs = Math.round(nav.responseStart - nav.startTime);
+          if (nav.domContentLoadedEventEnd > 0) metrics.domContentLoadedMs = Math.round(nav.domContentLoadedEventEnd - nav.startTime);
+          if (nav.loadEventEnd > 0) metrics.loadMs = Math.round(nav.loadEventEnd - nav.startTime);
+        } else if (view.performance && view.performance.timing) {
+          var tm = view.performance.timing;
+          if (tm.responseStart > 0 && tm.navigationStart > 0) metrics.ttfbMs = Math.max(0, tm.responseStart - tm.navigationStart);
+          if (tm.domContentLoadedEventEnd > 0 && tm.navigationStart > 0) metrics.domContentLoadedMs = Math.max(0, tm.domContentLoadedEventEnd - tm.navigationStart);
+          if (tm.loadEventEnd > 0 && tm.navigationStart > 0) metrics.loadMs = Math.max(0, tm.loadEventEnd - tm.navigationStart);
+        }
+        var paints = view.performance && view.performance.getEntriesByType ? view.performance.getEntriesByType('paint') : [];
+        for (i = 0; paints && i < paints.length; i++) {
+          if (paints[i].name === 'first-contentful-paint') metrics.fcpMs = Math.round(paints[i].startTime);
+        }
+        var resEntries = view.performance && view.performance.getEntriesByType ? view.performance.getEntriesByType('resource') : [];
+        metrics.resourceCount = resEntries ? resEntries.length : 0;
+        var slow = [];
+        for (i = 0; resEntries && i < resEntries.length; i++) {
+          var re = resEntries[i];
+          var sz = Number(re.transferSize) || Number(re.encodedBodySize) || 0;
+          if (sz > 0) metrics.transferBytes += sz;
+          if ((Number(re.duration) || 0) > 1000) {
+            slow.push({ url: String(re.name || '').split(/[?#]/)[0].slice(0, 120), durationMs: Math.round(re.duration), type: String(re.initiatorType || '') });
+          }
+        }
+        slow.sort(function (a, b) { return b.durationMs - a.durationMs; });
+        metrics.slowResourceCount = slow.length;
+        metrics.slowResources = slow.slice(0, 3);
+        var domStats = auditDomStats();
+        metrics.domNodes = domStats.nodes;
+        metrics.maxDomDepth = domStats.maxDepth;
+        if (view.performance && view.performance.memory) {
+          var mem = view.performance.memory;
+          if (Number(mem.usedJSHeapSize) > 0) metrics.jsHeapUsedMB = Math.round((Number(mem.usedJSHeapSize) / 1048576) * 10) / 10;
+          if (Number(mem.totalJSHeapSize) > 0) metrics.jsHeapTotalMB = Math.round((Number(mem.totalJSHeapSize) / 1048576) * 10) / 10;
+        }
+      } catch (eP) {}
+
+      if (known.performance) {
+        function perfCheck(id, title, value, goodAt, warnAt, weight, unit, extra) {
+          if (value == null || !Number.isFinite(Number(value))) {
+            addCheck('performance', id, title, 'info', 0, 1, '当前环境未提供该指标', extra || []);
+            return;
+          }
+          var v = Number(value);
+          var status = v <= goodAt ? 'pass' : v <= warnAt ? 'warn' : 'fail';
+          addCheck('performance', id, title, status, weight, status === 'pass' ? 0 : 1, status === 'pass' ? '' : title + ' ' + Math.round(v) + unit + '，建议 ≤ ' + goodAt + unit, extra || []);
+        }
+        perfCheck('ttfb', '首字节时间 TTFB', metrics.ttfbMs, 800, 1800, 10, ' 毫秒', [{ selector: 'document', text: 'TTFB' }]);
+        perfCheck('fcp', '首次内容绘制 FCP', metrics.fcpMs, 1800, 3000, 10, ' 毫秒', [{ selector: 'document', text: 'FCP' }]);
+        perfCheck('load', '页面加载完成时间', metrics.loadMs, 2500, 5000, 8, ' 毫秒', [{ selector: 'document', text: 'load' }]);
+        perfCheck('dom-size', 'DOM 节点数量', metrics.domNodes, 1500, 3000, 6, ' 个', [{ selector: 'document', text: 'DOM' }]);
+        perfCheck('resource-count', '资源请求数量', metrics.resourceCount, 100, 200, 4, ' 个', []);
+        perfCheck('slow-resources', '慢资源数量（>1 秒）', metrics.slowResourceCount, 0, 3, 5, ' 个', metrics.slowResources);
+        if (metrics.transferBytes > 0) {
+          var mb = metrics.transferBytes / 1048576;
+          var rStatus = mb <= 2 ? 'pass' : mb <= 5 ? 'warn' : 'fail';
+          addCheck('performance', 'transfer-bytes', '资源传输体积', rStatus, 6, rStatus === 'pass' ? 0 : 1, rStatus === 'pass' ? '' : '已统计资源传输 ' + Math.round(mb * 10) / 10 + ' MB，建议 ≤ 2 MB（跨域资源可能未提供体积）', []);
+        } else {
+          addCheck('performance', 'transfer-bytes', '资源传输体积', 'info', 0, 1, '当前环境未返回资源传输体积（可能是跨域或缓存资源）', []);
+        }
+        var blocking = 0;
+        if (head) {
+          var headScripts = head.querySelectorAll ? head.querySelectorAll('script[src]') : [];
+          for (i = 0; i < headScripts.length; i++) {
+            var sc = headScripts[i];
+            var stype = String(sc.getAttribute('type') || '').toLowerCase();
+            if (stype === 'module') continue;
+            if (!sc.hasAttribute('async') && !sc.hasAttribute('defer')) blocking += 1;
+          }
+        }
+        addCountCheck('performance', 'render-blocking-scripts', '阻塞渲染的头部脚本', 'warn', 5, blocking, 'head 中有 ' + blocking + ' 个同步外链脚本会阻塞渲染，建议加 defer/async', []);
+      }
+
+      // ---------- 汇总与评分 ----------
+      function buildCategory(cat) {
+        var list = checks[cat] || [];
+        var deduction = 0, passed = 0, warnings = 0, failed = 0, infos = 0;
+        for (var ci = 0; ci < list.length; ci++) {
+          var item = list[ci];
+          if (item.status === 'pass') passed += 1;
+          else if (item.status === 'fail') { failed += 1; deduction += item.weight || 0; }
+          else if (item.status === 'warn') { warnings += 1; deduction += (item.weight || 0) * 0.5; }
+          else infos += 1;
+        }
+        var score = Math.max(0, Math.round(100 - deduction));
+        var outChecks = [];
+        for (var co = 0; co < list.length; co++) {
+          var c = list[co];
+          if (!includePassed && c.status === 'pass') continue;
+          outChecks.push({
+            id: c.id,
+            title: c.title,
+            status: c.status,
+            count: c.count,
+            detail: c.detail,
+            examples: c.examples
+          });
+        }
+        return {
+          score: score,
+          counts: { total: list.length, passed: passed, warnings: warnings, failed: failed, infos: infos },
+          checks: outChecks
+        };
+      }
+
+      var categoryOut = {};
+      var scoreSum = 0, scoreCount = 0;
+      var totalPassed = 0, totalWarnings = 0, totalFailed = 0, totalInfos = 0, totalChecks = 0;
+      var priority = [];
+      for (var ci2 = 0; ci2 < wanted.length; ci2++) {
+        var catName = wanted[ci2];
+        if (catName === 'performance') categoryOut.performance = buildCategory('performance');
+        else categoryOut[catName] = buildCategory(catName);
+        var built = categoryOut[catName];
+        scoreSum += built.score;
+        scoreCount += 1;
+        totalChecks += built.counts.total;
+        totalPassed += built.counts.passed;
+        totalWarnings += built.counts.warnings;
+        totalFailed += built.counts.failed;
+        totalInfos += built.counts.infos;
+        var rawList = checks[catName] || [];
+        for (var pi = 0; pi < rawList.length; pi++) {
+          if (rawList[pi].status === 'fail' || rawList[pi].status === 'warn') {
+            priority.push({
+              category: catName,
+              id: rawList[pi].id,
+              title: rawList[pi].title,
+              status: rawList[pi].status,
+              count: rawList[pi].count,
+              weight: rawList[pi].weight || 0
+            });
+          }
+        }
+      }
+      priority.sort(function (a, b) {
+        if (a.status !== b.status) return a.status === 'fail' ? -1 : 1;
+        return (b.weight || 0) - (a.weight || 0);
+      });
+      var topIds = [];
+      for (var pj = 0; pj < priority.length && topIds.length < 6; pj++) {
+        topIds.push(priority[pj].category + ':' + priority[pj].id);
+      }
+      var overall = scoreCount ? Math.round(scoreSum / scoreCount) : 0;
+      var overallStatus = overall >= 85 ? 'good' : overall >= 60 ? 'fair' : 'poor';
+      return {
+        ok: true,
+        action: 'audit',
+        url: metrics.url,
+        title: collapse(doc.title || ''),
+        generatedAt: Date.now(),
+        categories: wanted.slice(),
+        summary: {
+          overallScore: overall,
+          status: overallStatus,
+          checks: { total: totalChecks, passed: totalPassed, warnings: totalWarnings, failed: totalFailed, infos: totalInfos },
+          scores: (function () {
+            var sc = {};
+            for (var si = 0; si < wanted.length; si++) sc[wanted[si]] = categoryOut[wanted[si]].score;
+            return sc;
+          })(),
+          topIssues: topIds
+        },
+        stats: stats,
+        metrics: metrics,
+        audit: categoryOut
+      };
+    }
+
     function snapshot(budget) {
       var api = pageApi();
       if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装；请刷新页面或等待页面加载完成后重试');
@@ -2598,6 +3221,7 @@
       selection: selectionAction,
       highlight: highlightAction,
       inspectStyle: inspectStyleAction,
+      auditPage: auditPage,
       actHandle: actHandle,
       inspectHandle: inspectHandle,
       resolveLocator: resolve,

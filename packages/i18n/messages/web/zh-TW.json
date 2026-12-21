@@ -781,6 +781,7 @@
       "inspect": "檢查元素樣式與版面",
       "emulate": "模擬裝置與環境",
       "wait_for_download": "等待下載完成",
+      "audit": "對頁面做品質體檢",
       "scroll": "捲動頁面",
       "wait_for_element": "等待元素出現",
       "screenshot": "頁面截圖",

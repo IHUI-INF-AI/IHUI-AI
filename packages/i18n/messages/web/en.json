@@ -781,6 +781,7 @@
       "inspect": "Inspect element style and layout",
       "emulate": "Emulate device and environment",
       "wait_for_download": "Wait for download to finish",
+      "audit": "Audit page quality (a11y, SEO, performance)",
       "scroll": "Scroll page",
       "wait_for_element": "Wait for element",
       "screenshot": "Take screenshot",

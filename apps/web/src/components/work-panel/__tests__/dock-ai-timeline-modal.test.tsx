@@ -65,6 +65,7 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.inspect': '检查元素样式与布局',
     'aiAction.emulate': '模拟设备与环境',
     'aiAction.wait_for_download': '等待下载完成',
+    'aiAction.audit': '对页面做质量体检',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -173,6 +174,7 @@ describe('DockAiTimelineModal', () => {
         { seq: 10, ts: 10000, action: 'inspect', ok: true, durationMs: 11, target: 'selector=#title' },
         { seq: 11, ts: 11000, action: 'emulate', ok: true, durationMs: 19, target: 'operation=set' },
         { seq: 12, ts: 12000, action: 'wait_for_download', ok: true, durationMs: 21, target: 'id=7-1-1' },
+        { seq: 13, ts: 13000, action: 'audit', ok: true, durationMs: 27, target: 'categories=a11y,seo,performance' },
       ],
     }))
     render(
@@ -190,6 +192,7 @@ describe('DockAiTimelineModal', () => {
     expect(screen.getByText('检查元素样式与布局')).toBeTruthy()
     expect(screen.getByText('模拟设备与环境')).toBeTruthy()
     expect(screen.getByText('等待下载完成')).toBeTruthy()
+    expect(screen.getByText('对页面做质量体检')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {

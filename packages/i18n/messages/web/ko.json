@@ -781,6 +781,7 @@
       "inspect": "요소 스타일 및 레이아웃 검사",
       "emulate": "기기 및 환경 에뮬레이션",
       "wait_for_download": "다운로드 완료 대기",
+      "audit": "페이지 품질 진단(a11y·SEO·성능)",
       "scroll": "페이지 스크롤",
       "wait_for_element": "요소 표시 대기",
       "screenshot": "페이지 스크린샷",

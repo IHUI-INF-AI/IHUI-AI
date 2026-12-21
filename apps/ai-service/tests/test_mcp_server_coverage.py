@@ -1292,9 +1292,10 @@ class TestDesktopBrowserTool:
             "inspect",
             "emulate",
             "wait_for_download",
+            "audit",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 60
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 61
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1476,7 +1477,7 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
         assert "pattern" in props and "ruleAction" in props and "note" in props
@@ -1499,6 +1500,9 @@ class TestDesktopBrowserTool:
             "props",
             "ancestors",
             "includeHitTest",
+            "categories",
+            "includePassed",
+            "maxExamples",
             "viewport",
             "colorScheme",
             "reducedMotion",
@@ -1510,6 +1514,9 @@ class TestDesktopBrowserTool:
         ):
             assert key in props, f"schema 缺少 {key}"
         assert "inspect" in props["ref"]["description"]
+        assert "audit" in props["action"]["description"]
+        assert "audit" in props["frameId"]["description"]
+        assert props["categories"]["items"]["enum"] == ["a11y", "seo", "performance"]
         assert "wait_for_download" in props["urlContains"]["description"]
         assert "complete" in props["state"]["enum"] and "finished" in props["state"]["enum"]
         assert props["color"]["enum"] == ["yellow", "green", "blue", "red", "purple", "orange"]
@@ -1822,5 +1829,22 @@ class TestDesktopBrowserTool:
         invalid = await _tool_desktop_browser({"action": "wait_for_download", "timeoutMs": "abc"})
         assert invalid["ok"] is False
         assert invalid["errorCode"] == "INVALID_ARGUMENT"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            audited = await _tool_desktop_browser(
+                {
+                    "action": "audit",
+                    "categories": ["seo", "a11y"],
+                    "includePassed": True,
+                    "maxExamples": 3,
+                    "frameId": "f1",
+                }
+            )
+        assert audited["ok"] is True
+        assert calls[-1]["_action"] == "audit"
+        assert calls[-1]["categories"] == ["seo", "a11y"]
+        assert calls[-1]["includePassed"] is True
+        assert calls[-1]["maxExamples"] == 3
+        assert calls[-1]["frameId"] == "f1"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1315,6 +1315,30 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
             return Some(format!("x={x:.0},y={y:.0}"));
         }
     }
+    if action == "audit" {
+        let scope = match obj.get("categories") {
+            Some(Value::Array(arr)) if !arr.is_empty() => arr
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<String>>()
+                .join(","),
+            Some(Value::String(s)) if !s.trim().is_empty() => s
+                .split(',')
+                .map(|x| x.trim().to_ascii_lowercase())
+                .filter(|x| !x.is_empty())
+                .collect::<Vec<String>>()
+                .join(","),
+            _ => String::new(),
+        };
+        let scope = if scope.is_empty() {
+            "all".to_string()
+        } else {
+            scope
+        };
+        return Some(format!("categories={}", clip(&scope, 80)));
+    }
     if action == "emulate" {
         let op = obj
             .get("operation")
@@ -2620,6 +2644,11 @@ mod tests {
             safe_target("upload_file", &json!({ "selector": "#file", "files": ["C:\\secret.txt"] })),
             Some("selector=#file".to_string())
         );
+        assert_eq!(
+            safe_target("audit", &json!({ "categories": ["seo", "a11y"] })),
+            Some("categories=seo,a11y".to_string())
+        );
+        assert_eq!(safe_target("audit", &json!({})), Some("categories=all".to_string()));
         assert_eq!(
             safe_target("emulate", &json!({ "viewport": { "width": 390, "height": 844 }, "colorScheme": "dark" })),
             Some("operation=set".to_string())
