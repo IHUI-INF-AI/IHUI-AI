@@ -13,7 +13,6 @@ import {
   BOUNDARY_ANCHOR_LABEL_KEYS,
   summarizeCompactBoundary,
   useLatestCompactionBoundary,
-  type BoundarySummaryRow,
 } from '@/hooks/use-chat/compaction-boundary'
 import { TapTarget } from '@ihui/ui-react'
 
