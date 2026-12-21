@@ -171,7 +171,7 @@ export default function EduAiCertificationPage() {
           wrapperClassName="w-full max-w-xs"
         />
         <Select value={level} onValueChange={setLevel}>
-          <SelectTrigger className={cn(selectClass, 'w-36')}>
+          <SelectTrigger className={cn(selectClassNarrow, 'w-36')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

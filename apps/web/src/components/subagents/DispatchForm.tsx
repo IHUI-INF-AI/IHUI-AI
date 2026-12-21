@@ -200,7 +200,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           </label>
           <NativeSelect
             id={`${fid}-role`}
-            className={selectClass}
+            className={selectClassLg}
             value={agentRole}
             onChange={(e) => setAgentRole(e.target.value as AgentRole | '')}
           >
@@ -218,7 +218,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           </label>
           <NativeSelect
             id={`${fid}-orch`}
-            className={selectClass}
+            className={selectClassLg}
             value={orchestration}
             onChange={(e) => setOrchestration(e.target.value as OrchestrationMode | '')}
           >
@@ -236,7 +236,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           </label>
           <NativeSelect
             id={`${fid}-priority`}
-            className={selectClass}
+            className={selectClassLg}
             value={priority}
             onChange={(e) => setPriority(e.target.value as DispatchPriority | '')}
           >
@@ -360,7 +360,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                   }}
                 />
                 <NativeSelect
-                  className={selectClass}
+                  className={selectClassLg}
                   value={node.agentRole}
                   onChange={(e) => {
                     const next = [...dagNodes]
