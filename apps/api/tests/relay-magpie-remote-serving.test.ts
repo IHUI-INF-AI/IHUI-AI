@@ -11,6 +11,10 @@ import {
   buildLimitPayload,
   buildMagpieStatusline,
   buildQuotaCards,
+  buildRoutingGroupView,
+  filterProvidersForQuotaScope,
+  parseRoutingGroupMembersInput,
+  parseRoutingGroupWriteBody,
   buildQuotaEntries,
   filterProvidersForQuotaScope,
   modelAllowed,
@@ -256,6 +260,102 @@ describe('Magpie 远端只读服务纯构造', () => {
     expect(buildMagpieStatusline(cards, { model: { display_name: '  ' } }).model).toBeNull()
     expect(buildMagpieStatusline(cards, { model: 42 }).model).toBeNull()
     expect(buildMagpieStatusline(cards, { model: { name: '' } }).model).toBeNull()
+  })
+
+  it('路由组写入体解析：成员字符串/对象归一、字段校验、包裹解包与非法输入显式报错', () => {
+    expect(
+      parseRoutingGroupWriteBody(
+        {
+          group: {
+            id: 'group/daily',
+            displayName: ' 日常 ',
+            strategy: 'order',
+            enabled: false,
+            stays: 'turn',
+            classifier: 'claude',
+            classifyPrompt: 'p',
+            classifyImage: true,
+            classifyTimeout: 999,
+            rules: [{ when: 'x' }],
+            members: [
+              'gpt-6-luna',
+              { model: 'group/sub', priority: 2.9, weight: 3, enabled: false },
+            ],
+          },
+        },
+        { requireSlug: true },
+      ),
+    ).toEqual({
+      slug: 'daily',
+      displayName: '日常',
+      strategy: 'order',
+      enabled: false,
+      stays: 'turn',
+      classifier: 'claude',
+      classifyPrompt: 'p',
+      classifyImage: true,
+      classifyTimeout: 60,
+      rules: [{ when: 'x' }],
+      members: [
+        { model: 'gpt-6-luna' },
+        { model: 'group/sub', priority: 2, weight: 3, enabled: false },
+      ],
+    })
+
+    expect(parseRoutingGroupMembersInput(['a', { model: 'b' }])).toEqual([
+      { model: 'a' },
+      { model: 'b' },
+    ])
+    expect(parseRoutingGroupMembersInput(['a', '', 'b'])).toBeNull()
+    expect(parseRoutingGroupMembersInput([{ model: ' ' }])).toBeNull()
+    expect(parseRoutingGroupMembersInput('a')).toBeNull()
+    expect(() => parseRoutingGroupWriteBody({}, { requireSlug: true })).toThrow(/slug/)
+    expect(() => parseRoutingGroupWriteBody({ slug: 'bad slug' })).toThrow(/slug/)
+    expect(() => parseRoutingGroupWriteBody({ slug: 'ok', strategy: 1 })).toThrow(/strategy/)
+    expect(() => parseRoutingGroupWriteBody({ slug: 'ok', enabled: 'yes' })).toThrow(/enabled/)
+    expect(() => parseRoutingGroupWriteBody({ slug: 'ok', stays: 3 })).toThrow(/stays/)
+    expect(() => parseRoutingGroupWriteBody({ slug: 'ok', classifyTimeout: 'x' })).toThrow(
+      /classifyTimeout/,
+    )
+    expect(() => parseRoutingGroupWriteBody({ slug: 'ok', members: [{}] })).toThrow(/members/)
+  })
+
+  it('路由组投影：完整权限带策略字段与停用成员，受限 Key 裁剪允许模型并隐藏策略', () => {
+    const group = {
+      id: 'g1',
+      slug: 'daily',
+      displayName: '日常',
+      strategy: 'order',
+      enabled: true,
+      remark: 'r',
+      stays: 'turn',
+      classifier: 'claude',
+      classifyPrompt: 'secret',
+      classifyImage: false,
+      classifyTimeout: 12,
+      rules: [{ when: 'x' }],
+      members: [
+        { model: 'gpt-6-luna', priority: 1, weight: 2, enabled: true },
+        { model: 'group/sub', priority: 0, weight: 1, enabled: false },
+      ],
+    }
+    const full = buildRoutingGroupView(group as never, true, null)
+    expect(full).toMatchObject({
+      id: 'daily',
+      displayName: '日常',
+      stays: 'turn',
+      classifyPrompt: 'secret',
+      rules: [{ when: 'x' }],
+    })
+    expect(full.members).toEqual([
+      { model: 'gpt-6-luna', priority: 1, weight: 2, enabled: true },
+      { model: 'group/sub', priority: 0, weight: 1, enabled: false },
+    ])
+    const restricted = buildRoutingGroupView(group as never, false, new Set(['gpt-6-luna']))
+    expect(restricted.classifyPrompt).toBeUndefined()
+    expect(restricted.classifyImage).toBeUndefined()
+    expect(restricted.members).toEqual([{ model: 'gpt-6-luna', priority: 1, weight: 2 }])
+    expect(buildRoutingGroupView(group as never, false, new Set(['other'])).members).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

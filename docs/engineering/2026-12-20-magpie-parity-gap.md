@@ -427,3 +427,12 @@
 - **System One SSE 流式汇总**：新增 `collectSystemOneSse(text)`，按 `data:` 帧拼接增量文本并记录 usage，遇完整 `answers`/`decisions` 帧优先采用，流式候选文本最终若是决策 JSON 会自动解析；空流显式抛 `systemone_invalid_response`，不冒充成功。`callSystemOne` 检测到 `text/event-stream` 或响应体以 `data:`/`event:` 开头时自动走汇总。
 - **验证读数**：`relay-systemone + v1-systemone-routes + relay-magpie-remote-serving + relay-magpie-remote-api-routes` 4 文件 34 条测试通过；Prettier 6 文件完成；ESLint 6 文件 0 错 0 告警。
 - **仍未落地（不冒称穷尽）**：Daily warm-up 真实调度与发请求策略（参考文档仅提及 agy 切换账号不预热，未给出完整语义，需另行取证）；Codex 厂商真实重置额度调用；`update-push` 真正签名下载/验签/重启；远端路由组本地编辑与策略同步；Agent 版本检测更新；Trae 桌面探针 `checkin_trae_web_login_probe`；用量游标不含 agent 会话文件直读与 reported 上行；Counting users（零付费不接外部遥测）。
+
+### 第 193 批（2026-12-22）：远端路由组可编辑（增删改 + 完整策略同步）
+
+- **远端路由组写入接口**：`v1-magpie-remote.ts` 新增 `POST /v1/magpie/routing-groups`（201）、`PATCH /v1/magpie/routing-groups/:slug`、`DELETE /v1/magpie/routing-groups/:slug`；全部要求完整权限网关 Key（只读/受限 Key 由 `assertMagpieFullAccess` 返回 403）。
+- **写入体解析与显式校验**：`relay-magpie-remote-serving.ts` 新增 `parseRoutingGroupMembersInput`（支持字符串成员或 `{model, priority, weight, enabled}` 对象）、`parseRoutingGroupWriteBody`（兼容 `{group:{...}}` 包裹与 `group/<slug>` 前缀；缺 slug/非法 slug/非字符串 strategy/非布尔 enabled/非字符串 stays/非数字 classifyTimeout/非法 members 一律 400 并给精确错误码，不静默丢弃）；`classifyTimeout` 归一到 1–60。
+- **策略字段双向同步**：`buildRoutingGroupView` 完整权限返回 `remark/stays/classifier/classifyPrompt/classifyImage/classifyTimeout/rules` 与全部成员（含停用成员 enabled 标记）；受限 Key 仍只看到按允许模型裁剪后的启用成员，不泄露提示词与内部策略；`listMagpieRoutingGroupsForCaller` 按 `buildLimitPayload(...).full` 分流。
+- **写入错误映射**：`INVALID_SLUG` 400、`SLUG_IN_USE`/唯一约束 23505 → 409 `routing_group_slug_in_use`、自引用/成环/超过 8 层 400 具名错误码、被引用 `ROUTING_GROUP_IN_USE:` → 409 `routing_group_in_use` 并点名引用方；不存在 → 404 `routing_group_not_found`。
+- **验证读数**：`relay-magpie-remote-serving + relay-magpie-remote-api-routes + relay-magpie-usage` 3 文件 24 条通过；Prettier 4 文件；ESLint 4 文件 0 错 0 告警。
+- **仍未落地（不冒称穷尽）**：Daily warm-up；Codex 厂商真实重置额度调用；`update-push` 真正签名下载/验签/重启；Agent 版本检测更新；Trae 桌面探针 `checkin_trae_web_login_probe`；用量游标不含 agent 会话文件直读与 reported 上行；Counting users（零付费不接外部遥测）。

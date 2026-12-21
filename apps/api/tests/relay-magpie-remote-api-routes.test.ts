@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   listAccounts: vi.fn(),
   listQuotas: vi.fn(),
   listGroups: vi.fn(),
+  createGroup: vi.fn(),
+  updateGroup: vi.fn(),
+  deleteGroup: vi.fn(),
   fullAccess: vi.fn(),
   resetCodex: vi.fn(),
   statusline: vi.fn(),
@@ -47,6 +50,9 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     listMagpieAccountsForCaller: mocks.listAccounts,
     listMagpieQuotasForCaller: mocks.listQuotas,
     listMagpieRoutingGroupsForCaller: mocks.listGroups,
+    createMagpieRoutingGroupForCaller: mocks.createGroup,
+    updateMagpieRoutingGroupForCaller: mocks.updateGroup,
+    deleteMagpieRoutingGroupForCaller: mocks.deleteGroup,
     assertMagpieFullAccess: mocks.fullAccess,
     resetCodexQuotaForCaller: mocks.resetCodex,
     getMagpieStatuslineForCaller: mocks.statusline,
@@ -85,6 +91,9 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.listAccounts.mockReset()
     mocks.listQuotas.mockReset()
     mocks.listGroups.mockReset()
+    mocks.createGroup.mockReset()
+    mocks.updateGroup.mockReset()
+    mocks.deleteGroup.mockReset()
     mocks.fullAccess.mockReset()
     mocks.resetCodex.mockReset()
     mocks.statusline.mockReset()
@@ -482,6 +491,69 @@ describe('Magpie 远端只读接口 HTTP', () => {
     expect(denied.json()).toMatchObject({ error: 'gateway_key_read_only' })
 
     const anon = await api.inject({ method: 'GET', url: '/v1/magpie/concurrency' })
+    expect(anon.statusCode).toBe(401)
+  })
+
+  it('routing-groups 支持完整权限 CRUD，错误映射与未鉴权 401', async () => {
+    const created = { id: 'daily', slug: 'daily', members: [] }
+    mocks.createGroup.mockResolvedValue(created)
+    const post = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/routing-groups',
+      headers: { authorization: 'Bearer test' },
+      payload: { slug: 'daily', members: ['gpt-6-luna'] },
+    })
+    expect(post.statusCode).toBe(201)
+    expect(post.json()).toEqual(created)
+    expect(mocks.createGroup).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }), {
+      slug: 'daily',
+      members: ['gpt-6-luna'],
+    })
+
+    mocks.updateGroup.mockResolvedValue({ id: 'daily', slug: 'daily', enabled: false })
+    const patch = await api.inject({
+      method: 'PATCH',
+      url: '/v1/magpie/routing-groups/daily',
+      headers: { authorization: 'Bearer test' },
+      payload: { enabled: false },
+    })
+    expect(patch.statusCode).toBe(200)
+    expect(mocks.updateGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      'daily',
+      { enabled: false },
+    )
+
+    mocks.deleteGroup.mockResolvedValue({ deleted: true, slug: 'daily' })
+    const del = await api.inject({
+      method: 'DELETE',
+      url: '/v1/magpie/routing-groups/daily',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(del.statusCode).toBe(200)
+    expect(del.json()).toEqual({ deleted: true, slug: 'daily' })
+    expect(mocks.deleteGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      'daily',
+    )
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.createGroup.mockRejectedValueOnce(
+      new MagpieGatewayApiError('路由组 slug 已被占用', 409, 'routing_group_slug_in_use'),
+    )
+    const conflict = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/routing-groups',
+      headers: { authorization: 'Bearer test' },
+      payload: { slug: 'daily' },
+    })
+    expect(conflict.statusCode).toBe(409)
+    expect(conflict.json()).toMatchObject({ error: 'routing_group_slug_in_use' })
+
+    const anon = await api.inject({
+      method: 'DELETE',
+      url: '/v1/magpie/routing-groups/daily',
+    })
     expect(anon.statusCode).toBe(401)
   })
 })

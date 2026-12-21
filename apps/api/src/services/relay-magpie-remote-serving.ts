@@ -16,7 +16,17 @@ import { developerApiKeys } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
 import { permissionsOf } from './relay-magpie-admin-auth.js'
-import { listRoutingGroups } from './relay-routing-group.js'
+import {
+  createRoutingGroup,
+  deleteRoutingGroup,
+  isValidRoutingGroupSlug,
+  listRoutingGroups,
+  updateRoutingGroup,
+  type CreateRoutingGroupInput,
+  type RoutingGroupMemberInput,
+  type RoutingGroupWithMembers,
+  type UpdateRoutingGroupInput,
+} from './relay-routing-group.js'
 
 export class MagpieGatewayApiError extends Error {
   statusCode: number
@@ -692,43 +702,276 @@ export async function listMagpieQuotasForCaller(
 }
 
 /**
- * 远端可共享的路由组（2026-12-22 第 179 批）：
- * 只输出公开标识、策略与成员模型名，不含提示词/内部配置；受限 Key 只看到至少有一个
- * 允许成员的组，且成员按允许模型裁剪。
+ * 远端共享路由组（第 179、193 批）：完整权限 Key 可读写策略字段（stays/classifier/
+ * classifyPrompt/rules 等）并增删改；受限 Key 只看到公开标识、策略与按允许模型裁剪后的启用成员，
+ * 且至少有一个允许成员，不含提示词/内部配置。
  */
+/** 归一输入：字符串成员或 `{model, priority, weight, enabled}`；不合法返回 null。 */
+export function parseRoutingGroupMembersInput(raw: unknown): RoutingGroupMemberInput[] | null {
+  if (!Array.isArray(raw)) return null
+  const out: RoutingGroupMemberInput[] = []
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const model = item.trim()
+      if (!model) return null
+      out.push({ model })
+      continue
+    }
+    const rec = asRecord(item)
+    const model = String(rec.model ?? '').trim()
+    if (!model) return null
+    const member: RoutingGroupMemberInput = { model }
+    const priority = finiteNumber(rec.priority)
+    if (priority !== null) member.priority = Math.trunc(priority)
+    const weight = finiteNumber(rec.weight)
+    if (weight !== null) member.weight = Math.trunc(weight)
+    if (typeof rec.enabled === 'boolean') member.enabled = rec.enabled
+    out.push(member)
+  }
+  return out
+}
+
+/**
+ * 解析远端路由组写入请求体（兼容 `{group:{...}}` 包裹）。
+ * 缺 slug 仅在 requireSlug 时报 400；非法成员/字段一律显式 400，不做静默丢弃。
+ */
+export function parseRoutingGroupWriteBody(
+  body: unknown,
+  opts: { requireSlug?: boolean } = {},
+): UpdateRoutingGroupInput {
+  const raw = asRecord(body)
+  const source = raw.group && typeof raw.group === 'object' ? asRecord(raw.group) : raw
+  const out: UpdateRoutingGroupInput = {}
+  const rawSlug = source.slug ?? source.id
+  if (rawSlug !== undefined && rawSlug !== null) {
+    const slug = String(rawSlug)
+      .trim()
+      .replace(/^group\//, '')
+    if (!isValidRoutingGroupSlug(slug)) {
+      throw new MagpieGatewayApiError('路由组 slug 不合法', 400, 'routing_group_invalid_slug')
+    }
+    out.slug = slug
+  } else if (opts.requireSlug) {
+    throw new MagpieGatewayApiError('缺少路由组 slug', 400, 'routing_group_slug_required')
+  }
+  if (source.displayName !== undefined) {
+    out.displayName =
+      source.displayName === null ? null : String(source.displayName).trim().slice(0, 100)
+  }
+  if (source.strategy !== undefined) {
+    if (typeof source.strategy !== 'string' || !source.strategy.trim()) {
+      throw new MagpieGatewayApiError(
+        'strategy 必须是字符串',
+        400,
+        'routing_group_invalid_strategy',
+      )
+    }
+    out.strategy = source.strategy.trim()
+  }
+  if (source.enabled !== undefined) {
+    if (typeof source.enabled !== 'boolean') {
+      throw new MagpieGatewayApiError('enabled 必须是布尔值', 400, 'routing_group_invalid_enabled')
+    }
+    out.enabled = source.enabled
+  }
+  if (source.remark !== undefined) {
+    out.remark = source.remark === null ? null : String(source.remark).trim().slice(0, 2000)
+  }
+  if (source.stays !== undefined) {
+    if (typeof source.stays !== 'string') {
+      throw new MagpieGatewayApiError('stays 必须是字符串', 400, 'routing_group_invalid_stays')
+    }
+    out.stays = source.stays
+  }
+  if (source.classifier !== undefined) {
+    out.classifier = source.classifier === null ? null : String(source.classifier).trim()
+  }
+  if (source.classifyPrompt !== undefined) {
+    out.classifyPrompt = source.classifyPrompt === null ? null : String(source.classifyPrompt)
+  }
+  if (source.classifyImage !== undefined) out.classifyImage = Boolean(source.classifyImage)
+  if (source.classifyTimeout !== undefined) {
+    const n = finiteNumber(source.classifyTimeout)
+    if (n === null) {
+      throw new MagpieGatewayApiError(
+        'classifyTimeout 必须是数字',
+        400,
+        'routing_group_invalid_timeout',
+      )
+    }
+    out.classifyTimeout = Math.min(60, Math.max(1, Math.trunc(n)))
+  }
+  if (source.rules !== undefined) out.rules = source.rules
+  if (source.members !== undefined) {
+    const members = parseRoutingGroupMembersInput(source.members)
+    if (!members) {
+      throw new MagpieGatewayApiError(
+        'members 必须是模型名或含 model 的对象数组',
+        400,
+        'routing_group_invalid_members',
+      )
+    }
+    out.members = members
+  }
+  return out
+}
+
+/** 路由组对外投影：完整权限带策略字段与全部成员开关；受限 Key 只看到启用成员并按允许模型裁剪。 */
+export function buildRoutingGroupView(
+  group: RoutingGroupWithMembers,
+  full: boolean,
+  allowed: Set<string> | null,
+): JsonRecord {
+  const members = (group.members ?? [])
+    .filter((m) => full || m.enabled !== false)
+    .map((m) => {
+      const model = String(m.model ?? '').trim()
+      const view: JsonRecord = {
+        model,
+        priority: Number.isFinite(m.priority) ? Math.trunc(m.priority) : 0,
+        weight: Number.isFinite(m.weight) ? Math.trunc(m.weight) : 1,
+      }
+      if (full) view.enabled = m.enabled !== false
+      return view
+    })
+    .filter(
+      (m) =>
+        String(m.model) && (full || !allowed || allowed.has('*') || allowed.has(String(m.model))),
+    )
+  const base: JsonRecord = {
+    id: group.slug,
+    slug: group.slug,
+    displayName: group.displayName ?? null,
+    strategy: group.strategy ?? 'order',
+    enabled: group.enabled !== false,
+    members,
+  }
+  if (full) {
+    const rec = group as unknown as JsonRecord
+    base.remark = rec.remark ?? null
+    base.stays = rec.stays ?? null
+    base.classifier = rec.classifier ?? null
+    base.classifyPrompt = rec.classifyPrompt ?? null
+    base.classifyImage = rec.classifyImage === true
+    base.classifyTimeout = finiteNumber(rec.classifyTimeout) ?? 15
+    base.rules = rec.rules ?? null
+  }
+  return base
+}
+
+function rethrowRoutingGroupWriteError(err: unknown): never {
+  const message = err instanceof Error ? err.message : String(err)
+  if (message === 'INVALID_SLUG') {
+    throw new MagpieGatewayApiError('路由组 slug 不合法', 400, 'routing_group_invalid_slug')
+  }
+  if (message === 'SLUG_IN_USE' || (err as { code?: string })?.code === '23505') {
+    throw new MagpieGatewayApiError('路由组 slug 已被占用', 409, 'routing_group_slug_in_use')
+  }
+  if (message === 'ROUTING_GROUP_SELF_REFERENCE') {
+    throw new MagpieGatewayApiError('路由组不能引用自己', 400, 'routing_group_self_reference')
+  }
+  if (message === 'ROUTING_GROUP_CYCLE') {
+    throw new MagpieGatewayApiError('路由组成员形成环', 400, 'routing_group_cycle')
+  }
+  if (message === 'ROUTING_GROUP_TOO_DEEP') {
+    throw new MagpieGatewayApiError('路由组嵌套超过 8 层', 400, 'routing_group_too_deep')
+  }
+  if (message.startsWith('ROUTING_GROUP_IN_USE:')) {
+    throw new MagpieGatewayApiError(
+      `路由组仍被引用：${message.slice('ROUTING_GROUP_IN_USE:'.length)}`,
+      409,
+      'routing_group_in_use',
+    )
+  }
+  throw err
+}
+
 export async function listMagpieRoutingGroupsForCaller(
   caller: MagpieGatewayCaller,
 ): Promise<JsonRecord[]> {
   const row = await getGatewayKeyRow(caller.id)
   const { allowedModels } = policyOf(row)
+  const full = buildLimitPayload(row, []).full === true
   const allowed =
-    Array.isArray(allowedModels) && allowedModels.length > 0
+    !full && Array.isArray(allowedModels) && allowedModels.length > 0
       ? new Set(allowedModels.map((m) => String(m).trim()))
       : null
   const groups = await listRoutingGroups()
   const out: JsonRecord[] = []
   for (const g of groups) {
-    const members = (g.members ?? [])
-      .filter((m) => m.enabled !== false)
-      .map((m) => {
-        const model = String(m.model ?? '').trim()
-        return {
-          model,
-          priority: Number.isFinite(m.priority) ? Math.trunc(m.priority) : 0,
-          weight: Number.isFinite(m.weight) ? Math.trunc(m.weight) : 1,
-        }
-      })
-      .filter((m) => m.model && (!allowed || allowed.has('*') || allowed.has(m.model)))
-    if (allowed && !allowed.has('*') && members.length === 0) continue
-    out.push({
-      id: g.slug,
-      slug: g.slug,
-      displayName: g.displayName ?? null,
-      strategy: g.strategy ?? 'order',
-      enabled: g.enabled !== false,
-      members,
-    })
+    const view = buildRoutingGroupView(g, full, allowed)
+    if (!full && allowed && !allowed.has('*') && (view.members as JsonRecord[]).length === 0) {
+      continue
+    }
+    out.push(view)
   }
   return out
+}
+
+/** 远端新建路由组（完整权限 Key）。校验错误显式 400/409，不静默吞。 */
+export async function createMagpieRoutingGroupForCaller(
+  caller: MagpieGatewayCaller,
+  body: unknown,
+): Promise<JsonRecord> {
+  await assertMagpieFullAccess(caller)
+  const parsed = parseRoutingGroupWriteBody(body, { requireSlug: true })
+  const input: CreateRoutingGroupInput = {
+    ...parsed,
+    slug: parsed.slug as string,
+  }
+  try {
+    const created = await createRoutingGroup(input)
+    return buildRoutingGroupView(created, true, null)
+  } catch (err) {
+    return rethrowRoutingGroupWriteError(err)
+  }
+}
+
+/** 远端更新路由组（按 slug 定位，支持改 slug/策略/成员）。 */
+export async function updateMagpieRoutingGroupForCaller(
+  caller: MagpieGatewayCaller,
+  slug: string,
+  body: unknown,
+): Promise<JsonRecord> {
+  await assertMagpieFullAccess(caller)
+  const groups = await listRoutingGroups()
+  const target = groups.find((g) => g.slug === slug)
+  if (!target) {
+    throw new MagpieGatewayApiError('路由组不存在', 404, 'routing_group_not_found')
+  }
+  const patch = parseRoutingGroupWriteBody(body)
+  try {
+    const updated = await updateRoutingGroup(target.id, patch)
+    if (!updated) {
+      throw new MagpieGatewayApiError('路由组不存在', 404, 'routing_group_not_found')
+    }
+    return buildRoutingGroupView(updated, true, null)
+  } catch (err) {
+    if (err instanceof MagpieGatewayApiError) throw err
+    return rethrowRoutingGroupWriteError(err)
+  }
+}
+
+/** 远端删除路由组（按 slug 定位，被引用时 409 并点名引用方）。 */
+export async function deleteMagpieRoutingGroupForCaller(
+  caller: MagpieGatewayCaller,
+  slug: string,
+): Promise<JsonRecord> {
+  await assertMagpieFullAccess(caller)
+  const groups = await listRoutingGroups()
+  const target = groups.find((g) => g.slug === slug)
+  if (!target) {
+    throw new MagpieGatewayApiError('路由组不存在', 404, 'routing_group_not_found')
+  }
+  try {
+    const deleted = await deleteRoutingGroup(target.id)
+    if (!deleted) {
+      throw new MagpieGatewayApiError('路由组不存在', 404, 'routing_group_not_found')
+    }
+  } catch (err) {
+    if (err instanceof MagpieGatewayApiError) throw err
+    return rethrowRoutingGroupWriteError(err)
+  }
+  return { deleted: true, slug }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

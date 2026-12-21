@@ -14,11 +14,14 @@ import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
   assertMagpieFullAccess,
+  createMagpieRoutingGroupForCaller,
+  deleteMagpieRoutingGroupForCaller,
   getMagpieLimitStatus,
   getMagpieStatuslineForCaller,
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
+  updateMagpieRoutingGroupForCaller,
   quotaRefreshDecision,
   resetCodexQuotaForCaller,
   type MagpieGatewayCaller,
@@ -261,6 +264,51 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       if (!caller) return reply
       try {
         return reply.send(await listMagpieRoutingGroupsForCaller(caller))
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  // 远端路由组增删改（第 193 批）：完整权限 Key 可在远端编辑策略与成员并同步回本地。
+  server.post(
+    '/v1/magpie/routing-groups',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        return reply.status(201).send(await createMagpieRoutingGroupForCaller(caller, request.body))
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  server.patch(
+    '/v1/magpie/routing-groups/:slug',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const slug = String((request.params as { slug?: string }).slug ?? '').trim()
+        return reply.send(await updateMagpieRoutingGroupForCaller(caller, slug, request.body))
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  server.delete(
+    '/v1/magpie/routing-groups/:slug',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const slug = String((request.params as { slug?: string }).slug ?? '').trim()
+        return reply.send(await deleteMagpieRoutingGroupForCaller(caller, slug))
       } catch (err) {
         return sendError(reply, err)
       }
