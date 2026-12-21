@@ -10,8 +10,9 @@
  * HarmonyOS Sans SC；同源字形，不再加载任何独立字体包。
  * 版式只做层级：主句 700、紧字距、大字号；副句 500、宽字距、低对比；
  * 唯一强调色只给 AI。首页与 AI 面板共用这一处实现。
- * 2026-12-21 李总反馈「AI 比汉字小」：同字号下汉字墨迹约 0.94em、拉丁大写仅约 0.74em，
- * AI 按 1.25em 放大后墨迹高与「智汇」齐平（与 RN 启动屏 LaunchScreen 同一口径）。 */
+ * 2026-12-21 李总反馈「AI 比汉字小」：同字号下汉字墨迹约 0.94em、拉丁大写仅约 0.74em。
+ * 按 1.25em 做到墨迹等高后李总反馈「太大了」——拉丁大写笔画粗、视觉面积大，
+ * 最终按「顶线齐平、底部略收」校准为 1.15em（A 顶线 = 汉字顶线，不再冒出字头上方）。 */
 
 .ihui-brand-slogan {
   --ihui-slogan-accent: #087f99;
@@ -24,7 +25,7 @@
   width: min(100%, 520px);
   max-width: 100%;
   color: var(--color-foreground, #0b1118);
-  --ihui-slogan-accent-size: 1.25em;
+  --ihui-slogan-accent-size: 1.15em;
   font-family: var(--font-sans);
   font-synthesis: none;
   line-height: 1;
