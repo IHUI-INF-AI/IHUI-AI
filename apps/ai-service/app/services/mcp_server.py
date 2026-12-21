@@ -8786,6 +8786,7 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "select_option",
         "get_attribute",
         "wait_for",
+        "wait_for_response",
         "console_messages",
         "network_requests",
         "dialog",
@@ -8840,10 +8841,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     # 旧实现把 waitMs 改名成 timeout,结果整单超时恰好等于等元素时长,端侧还没
     # 返回 API 就先判 TIMEOUT。这里保留 waitMs,并保证整单超时至少比它多 5s。
     # 即使模型没传 waitMs,也按端侧默认 10s 落成显式值,避免整单 timeout 比端侧等待短。
-    if action in ("wait_for_element", "wait_for"):
+    if action in ("wait_for_element", "wait_for", "wait_for_response"):
         raw_wait = payload.get("waitMs")
         if raw_wait is None:
-            wait_ms = 10000
+            wait_ms = 15000 if action == "wait_for_response" else 10000
         else:
             try:
                 wait_ms = int(raw_wait)
@@ -17320,6 +17321,7 @@ _TOOLS: list[MCPTool] = [
             "drag 拖拽(selector/ref 为起点,toSelector/toRef 或 toX/toY 为终点);"
             "upload_file 上传本机文件(必须先 confirm 并带 preApproved=true);"
             "wait_for 支持任意组合等待(selector/ref+state visible|hidden|attached|detached、text、urlContains、urlRegex、readyState、networkIdle);"
+            "wait_for_response 等待指定网络接口完成并断言响应内容(可按 urlContains/urlRegex/method/status/statusMin/statusMax 匹配,按 bodyContains/bodyRegex 断言响应体;默认也会命中观测缓冲中最近完成的匹配响应,传 includeExisting=false 只等新响应;超时前无匹配返回 WAIT_TIMEOUT,匹配到但响应体断言失败返回 RESPONSE_ASSERTION_FAILED 并附 lastResponse;默认返回 response,includeBody=false 不返回响应体);"
             "console_messages / network_requests 看控制台报错与网络请求诊断;"
             "dialog 预设字符串弹窗处理策略(默认 dismiss;choice=accept 只作用于下一次弹窗,promptText 用于 prompt;也可查询最近弹窗);"
             "screenshot 默认视口截图,fullPage=true 整页长图,传 selector/ref 截元素;history 看最近动作时间线;"
@@ -17384,6 +17386,7 @@ _TOOLS: list[MCPTool] = [
                         "select_option",
                         "get_attribute",
                         "wait_for",
+                        "wait_for_response",
                         "console_messages",
                         "network_requests",
                         "dialog",
@@ -17409,7 +17412,7 @@ _TOOLS: list[MCPTool] = [
                         "network",
                         "request_rules",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17507,15 +17510,15 @@ _TOOLS: list[MCPTool] = [
                 "value": {"type": "string", "description": "select_option 目标 option 的 value;storage set 要写入的字符串值"},
                 "values": {"type": "array", "items": {"type": "string"}, "description": "select_option 多选(select multiple)时的一组 value/标签"},
                 "optionLabel": {"type": "string", "description": "select_option 按选项可见文字匹配(等价于 value/label,专为避免与定位 label 冲突)"},
-                "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串"},
-                "urlRegex": {"type": "string", "description": "wait_for 等待地址匹配该正则"},
+                "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串;wait_for_response 按响应 URL 包含该子串匹配接口"},
+                "urlRegex": {"type": "string", "description": "wait_for 等待地址匹配该正则;wait_for_response 按响应 URL 匹配该正则"},
                 "readyState": {"type": "string", "enum": ["loading", "interactive", "complete"], "description": "wait_for 等待 document.readyState 达标"},
                 "networkIdle": {"type": "boolean", "default": False, "description": "wait_for 等待在途 fetch/XHR 归零且页面加载完成"},
-                "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element 轮询间隔毫秒(80-2000)"},
+                "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element/wait_for_response 轮询间隔毫秒(80-2000;wait_for_response 默认 120)"},
                 "level": {"type": "string", "enum": ["log", "info", "warn", "error", "debug"], "description": "console_messages 按级别过滤"},
                 "filter": {"type": "string", "description": "network_requests 按 URL/方法/类型/状态码子串过滤"},
                 "failedOnly": {"type": "boolean", "default": False, "description": "network_requests 只看失败请求(网络错误或状态码>=400)"},
-                "status": {"type": "integer", "description": "network_requests 按精确 HTTP 状态码过滤"},
+                "status": {"type": "integer", "description": "network_requests 按精确 HTTP 状态码过滤;wait_for_response 按精确响应状态码匹配"},
                 "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/history 返回条数上限(1-200);library 列表返回条数上限(默认 100,1-500)", "minimum": 1, "maximum": 500},
                 "choice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:只作用于下一次脚本弹窗(alert/confirm/prompt);默认始终 dismiss 防卡死"},
                 "defaultChoice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:设置持久的弹窗默认策略(初始为 dismiss)"},
@@ -17549,7 +17552,7 @@ _TOOLS: list[MCPTool] = [
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
                 "overwrite": {"type": "boolean", "default": False, "description": "print_pdf 目标文件已存在时是否覆盖"},
                 "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id;request_rules remove 的规则 id"},
-                "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options"},
+                "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options;wait_for_response 响应类型 fetch/xhr/beacon/any(默认 fetch,xhr)"},
                 "allowed": {"type": "boolean", "description": "permissions set:true 允许、false 拒绝"},
                 "decision": {"type": "string", "enum": ["allow-once", "always", "deny"], "description": "permissions decide 对页面权限请求条的作答"},
                 "origin": {"type": "string", "description": "站点 origin(scheme://host[:port]);permissions set/clear 与 clear_data target=origin 可用,省略时取当前活动站点"},
@@ -17562,8 +17565,15 @@ _TOOLS: list[MCPTool] = [
                 "pattern": {"type": "string", "maxLength": 300, "description": "request_rules add 的 URL 匹配模式:不含通配符时按大小写不敏感子串匹配;含 *（任意长度）或 ?（单字符）时按整条网址通配（如 */ads/* 或 *://*.example.com/ad/*）;不能为空或只由通配符组成"},
                 "ruleAction": {"type": "string", "enum": ["block", "allow"], "description": "request_rules add 的规则效果:block=拦截,allow=放行(优先级最高,可覆盖自定义拦截与内置广告拦截)"},
                 "note": {"type": "string", "maxLength": 200, "description": "request_rules add 可选备注"},
+                "method": {"type": "string", "description": "wait_for_response 按 HTTP 方法过滤(如 GET/POST,大小写不敏感)"},
+                "statusMin": {"type": "integer", "minimum": 100, "maximum": 599, "description": "wait_for_response 状态码下限(含,如 200)"},
+                "statusMax": {"type": "integer", "minimum": 100, "maximum": 599, "description": "wait_for_response 状态码上限(含,如 299);不得小于 statusMin"},
+                "bodyContains": {"type": "string", "description": "wait_for_response 断言响应体包含该子串(需响应体可读取,单条最多采集 2000 字)"},
+                "bodyRegex": {"type": "string", "description": "wait_for_response 断言响应体匹配该正则"},
+                "includeBody": {"type": "boolean", "default": True, "description": "wait_for_response 是否在返回的 response 中附带响应体(默认 true;false 时剥离 responseBody)"},
+                "includeExisting": {"type": "boolean", "default": True, "description": "wait_for_response 是否允许命中观测缓冲中最近完成的匹配响应(默认 true;false 只等本次调用开始后新完成的响应)"},
                 "reset": {"type": "boolean", "default": False, "description": "network:true 恢复默认网络条件(取消离线/延迟/限速)"},
-                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for 最长等待毫秒(500-60000;服务端整单超时会自动多留 5 秒)"},
+                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for/wait_for_response 最长等待毫秒(500-60000;wait_for_response 默认 15000;服务端整单超时会自动多留 5 秒)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
                 "message": {
                     "type": "string",

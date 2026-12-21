@@ -774,6 +774,7 @@
       "storage": "페이지 저장소 관리",
       "library": "북마크 및 방문 기록 관리",
       "request_rules": "요청 차단 규칙 관리",
+      "wait_for_response": "네트워크 응답 대기",
       "scroll": "페이지 스크롤",
       "wait_for_element": "요소 표시 대기",
       "screenshot": "페이지 스크린샷",

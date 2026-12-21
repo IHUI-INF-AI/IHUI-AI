@@ -58,6 +58,7 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.storage': '管理页面存储',
     'aiAction.library': '管理书签与历史',
     'aiAction.request_rules': '管理请求拦截规则',
+    'aiAction.wait_for_response': '等待网络响应',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -159,6 +160,7 @@ describe('DockAiTimelineModal', () => {
         { seq: 3, ts: 3000, action: 'storage', ok: true, durationMs: 9 },
         { seq: 4, ts: 4000, action: 'library', ok: true, durationMs: 14 },
         { seq: 5, ts: 5000, action: 'request_rules', ok: true, durationMs: 11 },
+        { seq: 6, ts: 6000, action: 'wait_for_response', ok: true, durationMs: 16 },
       ],
     }))
     render(
@@ -169,6 +171,7 @@ describe('DockAiTimelineModal', () => {
     expect(screen.getByText('管理页面存储')).toBeTruthy()
     expect(screen.getByText('管理书签与历史')).toBeTruthy()
     expect(screen.getByText('管理请求拦截规则')).toBeTruthy()
+    expect(screen.getByText('等待网络响应')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {
