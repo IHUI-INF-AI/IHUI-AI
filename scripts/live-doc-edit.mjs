@@ -197,6 +197,7 @@
  */
 
 import { escapeRegExp as escapeRegExp } from './lib/escape-regex.mjs'
+import { toLfText as norm } from './lib/script-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1343,7 +1344,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 const MAX_CAS_ATTEMPTS = 12
 
-const norm = (s) => s.replace(/\r\n/g, '\n')
 
 /** 读 env + 输入文件并判用法;不合法 ⇒ {error}(调用方折 exit 2)。 */
 export function readInputs(env = process.env) {

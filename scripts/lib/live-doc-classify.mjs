@@ -43,8 +43,8 @@ import {
   stripState,
   tokenize,
 } from './live-doc-similarity.mjs'
+import { trimmedString as trim } from './script-utils.mjs'
 
-const trim = (l) => String(l ?? '').trim()
 
 /**
  * 登记锚点:这三份文档里「一件事一行」的写法都有稳定头部(`- **名称**` / `### 标题`),

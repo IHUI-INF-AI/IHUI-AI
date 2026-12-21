@@ -34,6 +34,7 @@
  * 绝不把真吃掉的正文洗成"已归档")。这与 §0.10「失效方向必须是多要一次定向说明」同一条禁令。
  */
 import { readFileSync, readdirSync } from 'node:fs'
+import { trimmedString as norm } from './script-utils.mjs'
 import { join as pathJoin } from 'node:path'
 import { archiveOwnerFor } from './live-doc-classify.mjs'
 import { parseArchivePlaceholders, placeholderKeyOfTitle } from './ledger-move-aware.mjs'
@@ -62,7 +63,6 @@ export const SNAPSHOT_HEADING_HITS = 8
  *  拿它当"这一行是被有意搬走的"证据不成立,而误扣的代价是对侧真加回来的短行被吞。 */
 export const MIN_MOVED_LINE = 8
 
-const norm = (l) => String(l ?? '').trim()
 
 /**
  * 从一批归档件里挑出"移出批次"的行(纯函数,零 IO)。

@@ -46,6 +46,7 @@
  */
 
 import { dirname, join, resolve } from 'node:path'
+import { toLfText as norm } from './lib/script-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -77,7 +78,6 @@ export const DEFAULT_GATE_MODE = 'blocking'
 const ANCHOR_RE = /^\s*\/\/ --- info \(1 项\) ---\s*$/
 const ID_RE = /^\s*id:\s*(['"])(.*?)\1[,\s]*$/
 
-const norm = (s) => s.replace(/\r\n/g, '\n')
 
 /** 单引号 JS 字符串字面量(仓内风格);禁止 JSON.stringify —— 那会产出双引号形态(见头注 ②)。 */
 export function jsQ(s) {

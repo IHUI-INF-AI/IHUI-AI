@@ -70,6 +70,7 @@
  * 这道门会以"脚本找不到"失败并挡住整批门。这是 README 表格门立项当夜撞到的事故,照它的前车办。
  */
 import { dirname, resolve } from 'node:path'
+import { trimmedString as trim } from './lib/script-utils.mjs'
 import { makeSimpleTester } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -102,7 +103,6 @@ const ARCHIVE_BUDGET_BYTES = 24 * 1024 * 1024
  */
 const MISSING_CLASSIFY_CAP = 600
 
-const trim = (l) => String(l ?? '').trim()
 
 /**
  * 「三态判据只准有一份」这条锁的**判据本体**(2026-10-08 批次 J 收口,AGENTS §22c)。

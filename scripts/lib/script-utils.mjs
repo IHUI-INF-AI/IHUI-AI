@@ -382,6 +382,16 @@ export function toPosixPath(p) {
   return String(p).replace(/\\/g, '/')
 }
 
+/** 宽松字符串化并去首尾空白。 */
+export function trimmedString(value) {
+  return String(value ?? '').trim()
+}
+
+/** 统一换行为 LF。 */
+export function toLfText(value) {
+  return String(value).replace(/\r\n/g, '\n')
+}
+
 /** 构造按 keyFn 统计对象频次的计数函数(返回普通对象)。 */
 export function makeCountByKey(keyFn) {
   return (items) => {
