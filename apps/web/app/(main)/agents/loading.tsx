@@ -2,18 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { RouteLoadingHeader, RouteLoadingFilterBar } from '@/components/common/route-loading'
+
 export default function Loading() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-3">
       <div className="skeleton h-5 w-20 rounded" />
-      <div className="space-y-2">
-        <div className="skeleton h-8 w-48 rounded" />
-        <div className="skeleton h-4 w-72 rounded-xs" />
-      </div>
-      <div className="flex gap-2">
-        <div className="skeleton h-9 w-20 rounded" />
-        <div className="skeleton h-9 w-20 rounded" />
-      </div>
+      <RouteLoadingHeader titleClass="w-48" subtitleClass="w-72" />
+      <RouteLoadingFilterBar count={2} chipClass="w-20" withSearch={false} />
       <div className="flex gap-4">
         <div className="skeleton h-10 w-48 rounded" />
         <div className="skeleton h-10 w-32 rounded" />
