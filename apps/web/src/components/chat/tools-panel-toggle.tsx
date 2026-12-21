@@ -23,12 +23,10 @@ export function ToolsPanelToggle(_props: { disabled?: boolean }) {
 }
 
 /**
- * 「+」菜单里的任务中心直达行(2026-11-28 立)。
+ * 「+」菜单里的任务中心直达入口。
  *
- * 缺陷本体:空会话没有消息/会话 id,工具面板默认收起时,用户只能先开「工具面板」
- * 再横滑到第 20 个页签找「任务中心」,实际表现为“空会话看不到任务中心入口”。
- * 这里把 openTaskCenter 提到 + 菜单第一层:一次点击同时展开面板并切到 unified,
- * 与工具面板同一窗格实例,不新建第二套状态。
+ * 空会话没有消息/会话 id 时也能一步进入任务中心,复用同一窗格 store,
+ * 由任务中心浮层承接会话任务与后台执行。
  */
 export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
   const tCenter = useTranslations('agentTaskCenter')

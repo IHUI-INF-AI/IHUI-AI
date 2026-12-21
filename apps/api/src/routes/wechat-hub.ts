@@ -42,6 +42,7 @@ import {
   getPersonalWechatHelperInfo,
   getPersonalWechatStatus,
   readHelperFile,
+  recordPersonalWechatHelperTelemetry,
   renderHelperInstallScript,
   revokePersonalWechatBinding,
   storePersonalWechatReport,
@@ -766,6 +767,23 @@ export const wechatHubRoutes: FastifyPluginAsync = async (server) => {
       const token = request.headers['x-personal-wechat-token']
       return reply.send(
         success(await getPersonalWechatHelperInfo(Array.isArray(token) ? token[0] : token)),
+      )
+    } catch (e) {
+      return answerError(reply, e)
+    }
+  })
+
+  // 小助手心跳上报（公开路由，凭绑定码鉴权）：记录在线状态、版本、自动续约结果与最近报错
+  server.post('/wechat-hub/personal-secretary/helper/ping', async (request, reply) => {
+    try {
+      const token = request.headers['x-personal-wechat-token']
+      return reply.send(
+        success(
+          await recordPersonalWechatHelperTelemetry(
+            Array.isArray(token) ? token[0] : token,
+            request.body,
+          ),
+        ),
       )
     } catch (e) {
       return answerError(reply, e)

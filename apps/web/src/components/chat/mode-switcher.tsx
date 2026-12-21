@@ -38,8 +38,7 @@ import { Button } from '@ihui/ui-react'
  * 五态语义见 stores/mode.ts(ask/build/plan/review/spec)。
  * 文案复用 chat.modeBuild/modePlan/modeReview/modeSpec/modeAsk 现有 i18n 键,不新增键。
  * V3 #53(2026-09-26)补 ask 态:此前 Ctrl+5 能切但 UI 不可见(切换器只列 4 态)。
- *
- * 2026-09-14 合并收口:额外保留「工具面板」入口(menu-tools-panel),见下方注释。
+ * 2026-12-21 收口:工具面板入口已移除,本控件只负责 5 个对话模式。
  */
 
 const MODE_ITEMS: Array<{

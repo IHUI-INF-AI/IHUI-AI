@@ -16,7 +16,9 @@ const {
   mockWorkspaceState,
   mockEnsureDefault,
   mockGetPermission,
+  mockAuthGate,
 } = vi.hoisted(() => ({
+  mockAuthGate: { allow: true, ready: true },
   mockFetchApi: vi.fn(),
   mockToast: { error: vi.fn(), success: vi.fn() },
   mockChatState: {
@@ -38,7 +40,7 @@ vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ error: mockToast.error, success: mockToast.success }),
 }))
 vi.mock('@/hooks/use-auth-gate', () => ({
-  useAuthGate: () => ({ allow: true, ready: true }),
+  useAuthGate: () => mockAuthGate,
 }))
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: () => <div data-testid="auth-gate" />,
@@ -115,6 +117,8 @@ let historyTasks: unknown[] = []
 beforeEach(() => {
   tasks = {}
   historyTasks = []
+  mockAuthGate.allow = true
+  mockAuthGate.ready = true
   mockChatState.conversationId = 'conv-test'
   mockChatState.setConversationId.mockReset()
   mockCreateConversation.mockReset()
@@ -192,7 +196,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
       },
     }
 
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
 
     await waitFor(() => expect(screen.getByTestId('agent-task-row-live')).toBeTruthy())
     expect(screen.getByTestId('agent-task-detail')).toBeTruthy()
@@ -221,7 +229,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
       },
     }
 
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
 
     await waitFor(() => expect(screen.getByTestId('agent-task-row-live')).toBeTruthy())
     expect(screen.queryByTestId('agent-task-row-done')).toBeNull()
@@ -242,7 +254,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
       },
     ]
 
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
     await waitFor(() => expect(screen.getByTestId('agent-task-center')).toBeTruthy())
 
     fireEvent.click(screen.getByTestId('agent-task-mode-history'))
@@ -255,7 +271,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
   })
 
   it('新建任务弹窗提交时带工作区、后台执行与 10 轮上限', async () => {
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
     await waitFor(() => expect(screen.getByTestId('agent-task-center')).toBeTruthy())
 
     fireEvent.click(screen.getByTestId('agent-task-new'))
@@ -291,7 +311,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
       data: { conversation: { id: 'conv-new' } },
     })
 
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
     await waitFor(() => expect(screen.getByTestId('agent-task-center')).toBeTruthy())
 
     fireEvent.click(screen.getByTestId('agent-task-new'))
@@ -328,7 +352,11 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
       data: { path: defaultPath, name: 'AI 默认工作区', permissionMode: 'accept-edits' },
     })
 
-    render(<TooltipProvider><AgentTaskCenter /></TooltipProvider>)
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter />
+      </TooltipProvider>,
+    )
     await waitFor(() => expect(screen.getByTestId('agent-task-center')).toBeTruthy())
 
     fireEvent.click(screen.getByTestId('agent-task-new'))
@@ -347,6 +375,31 @@ describe('AgentTaskCenter 普通用户任务中心', () => {
     const body = JSON.parse(String((runCall?.[1] as RequestInit).body))
     expect(body.workspacePath).toBe(defaultPath)
   })
+
+  it('登录态尚未就绪时显示加载占位，不闪出“请先登录”', () => {
+    mockAuthGate.allow = false
+    mockAuthGate.ready = false
+
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter variant="panel" />
+      </TooltipProvider>,
+    )
+
+    expect(screen.getByTestId('agent-task-auth-pending')).toBeTruthy()
+    expect(screen.queryByTestId('auth-gate')).toBeNull()
+  })
+
+  it('外层浮层已有标题时可隐藏重复标题并保留操作按钮', async () => {
+    render(
+      <TooltipProvider>
+        <AgentTaskCenter variant="panel" hideHeader />
+      </TooltipProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('agent-task-center')).toBeTruthy())
+    expect(screen.queryByText('panelTitle')).toBeNull()
+    expect(screen.getByTestId('agent-task-new')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

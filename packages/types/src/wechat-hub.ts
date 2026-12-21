@@ -1209,6 +1209,28 @@ export interface PersonalWechatSecretaryStatus {
   reportCount: number
   /** 总管汇报设置里的个人微信日报时间 HH:mm（东八区） */
   pushTime: string
+  /** 本机小助手最近一次上报心跳的时间（ISO）；超过 3 分钟视为离线 */
+  helperSeenAt?: string | null
+  /** 小助手是否在线（最近 3 分钟内有心跳） */
+  helperOnline?: boolean
+  /** 本机小助手当前版本 */
+  helperVersion?: string | null
+  /** 平台最新小助手版本 */
+  helperLatestVersion?: string
+  /** 本机小助手是否需要升级 */
+  helperOutdated?: boolean
+  /** 运行小助手的电脑名 */
+  helperHost?: string | null
+  /** 最近一次自动续约尝试时间 */
+  helperLastKeepaliveAt?: string | null
+  /** 最近一次自动续约是否成功 */
+  helperLastKeepaliveOk?: boolean | null
+  /** 最近一次自动续约失败原因 */
+  helperLastKeepaliveError?: string | null
+  /** 小助手最近一次运行报错 */
+  helperLastError?: string | null
+  /** 小助手最近一次运行报错时间 */
+  helperLastErrorAt?: string | null
 }
 
 /** POST /api/wechat-hub/personal-secretary/binding 返回（完整绑定码只出现这一次） */

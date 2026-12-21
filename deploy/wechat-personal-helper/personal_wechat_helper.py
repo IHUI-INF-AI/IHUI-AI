@@ -25,6 +25,7 @@ import json
 import logging
 import logging.handlers
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -35,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-HELPER_VERSION = "1.1.0"
+HELPER_VERSION = "1.2.0"
 CN_TZ = timezone(timedelta(hours=8))
 DEFAULT_INTERVAL_SECONDS = 600
 MIN_INTERVAL_SECONDS = 60
@@ -45,6 +46,9 @@ KEEPALIVE_DEFAULT_TITLE = "微信ClawBot"
 KEEPALIVE_SUCCESS_COOLDOWN_SECONDS = 1800
 KEEPALIVE_FAILURE_COOLDOWN_SECONDS = 300
 KEEPALIVE_CHECK_SECONDS = 90
+AUTO_UPDATE_FAILURE_COOLDOWN_SECONDS = 1800
+WATCHDOG_DEFAULT_INTERVAL_SECONDS = 120
+WATCHDOG_STALE_SECONDS = 600
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 LOG = logging.getLogger("ihui.personal_wechat_helper")
 
@@ -182,12 +186,61 @@ def _request_json(
     return result if isinstance(result, dict) else {}
 
 
-def ping_platform(api_base: str, token: str) -> dict[str, Any]:
-    return _request_json(
-        "GET",
-        f"{api_base}/api/wechat-hub/personal-secretary/helper/ping",
-        token=token,
-    )
+def _now_iso() -> str:
+    return datetime.now(CN_TZ).isoformat(timespec="seconds")
+
+
+def collect_telemetry(config: dict[str, Any]) -> dict[str, Any]:
+    """上报给平台的状态摘要：不含任何聊天内容、wxid 或绑定码。"""
+    data: dict[str, Any] = {
+        "helperVersion": HELPER_VERSION,
+        "host": (platform.node() or "")[:80],
+    }
+    for key in ("lastUploadAt", "lastUploadDate", "lastKeepaliveAt"):
+        value = config.get(key)
+        if isinstance(value, str) and value.strip():
+            data[key] = value.strip()[:64]
+    if "lastKeepaliveOk" in config:
+        data["lastKeepaliveOk"] = bool(config.get("lastKeepaliveOk"))
+    err = config.get("lastKeepaliveError")
+    if isinstance(err, str) and err.strip():
+        data["lastKeepaliveError"] = err.strip()[:300]
+    last_error = config.get("lastError")
+    if isinstance(last_error, str) and last_error.strip():
+        data["lastError"] = last_error.strip()[:300]
+        last_error_at = config.get("lastErrorAt")
+        if isinstance(last_error_at, str) and last_error_at.strip():
+            data["lastErrorAt"] = last_error_at.strip()[:64]
+    return data
+
+
+def ping_platform(api_base: str, token: str, telemetry: dict[str, Any] | None = None) -> dict[str, Any]:
+    path = f"{api_base}/api/wechat-hub/personal-secretary/helper/ping"
+    if telemetry is None:
+        return _request_json("GET", path, token=token)
+    return _request_json("POST", path, token=token, payload=telemetry)
+
+
+def _record_helper_error(config: dict[str, Any], message: str) -> None:
+    config["lastError"] = str(message)[:300]
+    config["lastErrorAt"] = _now_iso()
+    try:
+        _save_config(config)
+    except OSError:
+        pass
+
+
+def _clear_helper_error(config: dict[str, Any]) -> None:
+    changed = False
+    for key in ("lastError", "lastErrorAt"):
+        if key in config:
+            config.pop(key, None)
+            changed = True
+    if changed:
+        try:
+            _save_config(config)
+        except OSError:
+            pass
 
 
 def _find_fetch_script() -> Path:
@@ -341,6 +394,102 @@ def send_wechat_keepalive(title: str) -> dict[str, Any]:
     return payload
 
 
+def _version_tuple(value: Any) -> tuple[int, int, int] | None:
+    if not isinstance(value, str):
+        return None
+    raw = value.strip().lstrip("vV")
+    parts = raw.split(".")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        return None
+    major, minor, patch = (int(part) for part in parts)
+    return major, minor, patch
+
+
+def is_helper_outdated(current: str, latest: Any) -> bool:
+    latest_tuple = _version_tuple(latest)
+    if latest_tuple is None:
+        return False
+    current_tuple = _version_tuple(current) or (0, 0, 0)
+    return current_tuple < latest_tuple
+
+
+def _helper_script_path() -> Path:
+    return Path(__file__).resolve()
+
+
+def _download_helper_source(api_base: str, token: str) -> str:
+    url = f"{api_base}/api/wechat-hub/personal-secretary/helper/files/personal_wechat_helper.py"
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "text/plain",
+            "User-Agent": f"IHUI-PersonalWechatHelper/{HELPER_VERSION}",
+            "X-Personal-Wechat-Token": token,
+            "X-Helper-Version": HELPER_VERSION,
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read(600_000)
+    except urllib.error.HTTPError as exc:
+        raise HelperHttpError(exc.code, f"下载新版本失败 HTTP {exc.code}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise HelperNetworkError(f"下载新版本失败: {exc}") from exc
+    return raw.decode("utf-8", errors="strict")
+
+
+def maybe_auto_update(config: dict[str, Any], info: dict[str, Any]) -> bool:
+    """平台版本更新时自动下载并原地重启；同一版本失败后冷却 30 分钟再试。"""
+    if os.environ.get("IHUI_PERSONAL_AUTO_UPDATE", "1").strip().lower() in ("0", "off", "false", "no"):
+        return False
+    latest = info.get("latestVersion")
+    outdated = bool(info.get("helperOutdated")) or is_helper_outdated(HELPER_VERSION, latest)
+    if not outdated or _version_tuple(latest) is None:
+        return False
+    attempt_raw = str(config.get("lastAutoUpdateAttemptAt") or "").strip()
+    if attempt_raw:
+        try:
+            elapsed = (datetime.now(CN_TZ) - datetime.fromisoformat(attempt_raw)).total_seconds()
+            if 0 <= elapsed < AUTO_UPDATE_FAILURE_COOLDOWN_SECONDS:
+                return False
+        except ValueError:
+            pass
+    api_base = _normalize_api_base(config["apiBaseUrl"])
+    token = str(config["token"])
+    config["lastAutoUpdateAttemptAt"] = _now_iso()
+    try:
+        _save_config(config)
+    except OSError:
+        pass
+    try:
+        source = _download_helper_source(api_base, token)
+        expected_line = f'HELPER_VERSION = "{latest}"'
+        if expected_line not in source or "def main(" not in source:
+            raise RuntimeError("新版本文件校验未通过（缺少版本号或主入口）")
+        helper_path = _helper_script_path()
+        temp_path = helper_path.with_name(helper_path.name + ".new")
+        temp_path.write_text(source, encoding="utf-8")
+        os.replace(temp_path, helper_path)
+        config["helperVersion"] = str(latest)
+        config.pop("lastAutoUpdateError", None)
+        try:
+            _save_config(config)
+        except OSError:
+            pass
+        LOG.info("小助手已自动更新到 %s，正在重启", latest)
+        os.execv(sys.executable, [sys.executable, str(helper_path), *sys.argv[1:]])
+        return True
+    except Exception as exc:  # noqa: BLE001 -- 自动更新失败不能影响主循环
+        config["lastAutoUpdateError"] = str(exc)[:300]
+        try:
+            _save_config(config)
+        except OSError:
+            pass
+        LOG.warning("小助手自动更新到 %s 失败（将继续使用 %s）：%s", latest, HELPER_VERSION, exc)
+        return False
+
+
 def maybe_keepalive(config: dict[str, Any]) -> bool:
     """向平台确认是否需要自动续约；需要时在本机微信向总管会话发固定心跳。
 
@@ -350,7 +499,9 @@ def maybe_keepalive(config: dict[str, Any]) -> bool:
         return False
     api_base = _normalize_api_base(config["apiBaseUrl"])
     token = str(config["token"])
-    info = ping_platform(api_base, token)
+    info = ping_platform(api_base, token, collect_telemetry(config))
+    if maybe_auto_update(config, info):
+        return False
     if not info.get("keepaliveNeeded"):
         return False
     reason = str(info.get("keepaliveReason") or "keepalive")
@@ -395,23 +546,35 @@ def upload_once(config: dict[str, Any], *, date_label: str | None = None) -> dic
     api_base = _normalize_api_base(config["apiBaseUrl"])
     token = str(config["token"])
     owner_name = str(config.get("ownerName") or "")
-    exported = export_daily(label)
-    # 只上传摘要字段：不上传 self wxid、窗口、扫描统计，也不上传原始数据库。
-    payload = {
-        "ok": True,
-        "date": label,
-        "generatedAt": exported.get("generatedAt") or int(time.time()),
-        "transfers": exported.get("transfers") or {},
-        "groups": exported.get("groups") or {},
-    }
-    result = _request_json(
-        "POST",
-        f"{api_base}/api/wechat-hub/personal-secretary/report",
-        token=token,
-        payload=payload,
-        owner_name=owner_name,
-        timeout=45,
-    )
+    try:
+        exported = export_daily(label)
+        # 只上传摘要字段：不上传 self wxid、窗口、扫描统计，也不上传原始数据库。
+        payload = {
+            "ok": True,
+            "date": label,
+            "generatedAt": exported.get("generatedAt") or int(time.time()),
+            "transfers": exported.get("transfers") or {},
+            "groups": exported.get("groups") or {},
+        }
+        result = _request_json(
+            "POST",
+            f"{api_base}/api/wechat-hub/personal-secretary/report",
+            token=token,
+            payload=payload,
+            owner_name=owner_name,
+            timeout=45,
+        )
+    except Exception as exc:  # noqa: BLE001 -- 记录最近一次报错供连接器页显示，再交给主循环重试
+        _record_helper_error(config, str(exc))
+        raise
+    config["lastUploadAt"] = _now_iso()
+    config["lastUploadDate"] = label
+    for key in ("lastError", "lastErrorAt"):
+        config.pop(key, None)
+    try:
+        _save_config(config)
+    except OSError:
+        pass
     transfers = payload["transfers"] if isinstance(payload["transfers"], dict) else {}
     in_count = int((transfers.get("inboundTotals") or {}).get("count") or 0)
     out_count = int((transfers.get("outboundTotals") or {}).get("count") or 0)
@@ -475,6 +638,9 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "lastUploadDate": info.get("lastUploadDate"),
                 "keepaliveNeeded": bool(info.get("keepaliveNeeded")),
                 "keepaliveReason": info.get("keepaliveReason"),
+                "helperVersion": HELPER_VERSION,
+                "latestVersion": info.get("latestVersion"),
+                "helperOutdated": bool(info.get("helperOutdated")),
                 "configPath": str(_config_path()),
                 "logPath": str(_log_path()),
             },
@@ -553,35 +719,155 @@ def cmd_run(args: argparse.Namespace) -> int:
         )
         next_upload = 0.0
         next_keepalive = 0.0
-        while True:
-            now = time.monotonic()
+        pid_path = _config_dir() / "helper.pid"
+        try:
+            pid_path.parent.mkdir(parents=True, exist_ok=True)
+            pid_path.write_text(str(os.getpid()), encoding="utf-8")
+        except OSError:
+            pass
+        try:
+            while True:
+                now = time.monotonic()
+                try:
+                    config = _load_config()
+                    config["lastLoopAt"] = _now_iso()
+                    try:
+                        _save_config(config)
+                    except OSError:
+                        pass
+                    if now >= next_keepalive:
+                        next_keepalive = now + KEEPALIVE_CHECK_SECONDS
+                        _safe_keepalive(config)
+                    if now >= next_upload:
+                        upload_once(config)
+                        next_upload = time.monotonic() + interval
+                except HelperHttpError as exc:
+                    if exc.status in (401, 403):
+                        LOG.error("绑定码无效或已被撤销，小助手停止；请重新生成绑定码并 bind：%s", exc)
+                        return 3
+                    LOG.warning("上传失败，60 秒后重试：%s", exc)
+                    next_upload = time.monotonic() + 60
+                except HelperNetworkError as exc:
+                    LOG.warning("网络异常，60 秒后重试：%s", exc)
+                    next_upload = time.monotonic() + 60
+                    next_keepalive = time.monotonic() + 30
+                except Exception as exc:  # noqa: BLE001 -- 单次失败不退出守护循环
+                    LOG.warning("本轮上传失败，60 秒后重试：%s", exc)
+                    next_upload = time.monotonic() + 60
+                time.sleep(15)
+        finally:
             try:
-                config = _load_config()
-                if now >= next_keepalive:
-                    next_keepalive = now + KEEPALIVE_CHECK_SECONDS
-                    _safe_keepalive(config)
-                if now >= next_upload:
-                    upload_once(config)
-                    next_upload = time.monotonic() + interval
-            except HelperHttpError as exc:
-                if exc.status in (401, 403):
-                    LOG.error("绑定码无效或已被撤销，小助手停止；请重新生成绑定码并 bind：%s", exc)
-                    return 3
-                LOG.warning("上传失败，60 秒后重试：%s", exc)
-                next_upload = time.monotonic() + 60
-            except HelperNetworkError as exc:
-                LOG.warning("网络异常，60 秒后重试：%s", exc)
-                next_upload = time.monotonic() + 60
-                next_keepalive = time.monotonic() + 30
-            except Exception as exc:  # noqa: BLE001 -- 单次失败不退出守护循环
-                LOG.warning("本轮上传失败，60 秒后重试：%s", exc)
-                next_upload = time.monotonic() + 60
-            time.sleep(15)
+                if pid_path.exists() and pid_path.read_text(encoding="utf-8").strip() == str(os.getpid()):
+                    pid_path.unlink()
+            except OSError:
+                pass
     finally:
         try:
             lock.close()
         except OSError:
             pass
+
+
+def _pythonw_executable() -> str:
+    current = Path(sys.executable).resolve()
+    if current.name.lower() == "pythonw.exe":
+        return str(current)
+    candidate = current.with_name("pythonw.exe")
+    return str(candidate) if candidate.exists() else str(current)
+
+
+def _launch_helper_run() -> None:
+    helper_path = _helper_script_path()
+    subprocess.Popen(
+        [_pythonw_executable(), str(helper_path), "run"],
+        cwd=str(helper_path.parent),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=CREATE_NO_WINDOW,
+        close_fds=True,
+    )
+
+
+def _heartbeat_stale() -> bool:
+    try:
+        config = _load_config()
+    except Exception:  # noqa: BLE001
+        return False
+    raw = config.get("lastLoopAt")
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    try:
+        elapsed = (datetime.now(CN_TZ) - datetime.fromisoformat(raw.strip())).total_seconds()
+    except ValueError:
+        return False
+    return elapsed > WATCHDOG_STALE_SECONDS
+
+
+def _kill_stale_helper() -> None:
+    pid_path = _config_dir() / "helper.pid"
+    try:
+        pid = int(pid_path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if pid <= 0 or pid == os.getpid():
+        return
+    LOG.warning("小助手心跳超过 %d 秒未更新，尝试结束卡死进程 PID=%d", WATCHDOG_STALE_SECONDS, pid)
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/F"],
+                capture_output=True,
+                timeout=15,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        else:
+            os.kill(pid, 9)
+    except Exception as exc:  # noqa: BLE001
+        LOG.warning("结束卡死小助手失败：%s", exc)
+    time.sleep(2)
+
+
+def watchdog_check_once() -> bool:
+    """小助手进程不在运行（单实例锁空闲）时静默拉起；进程卡死时结束后再拉起。"""
+    if not _config_path().exists():
+        return False
+    lock = _acquire_single_instance()
+    if lock is None:
+        if not _heartbeat_stale():
+            return False
+        _kill_stale_helper()
+        lock = _acquire_single_instance()
+        if lock is None:
+            return False
+    try:
+        lock.close()
+    except OSError:
+        pass
+    _launch_helper_run()
+    return True
+
+
+def cmd_watchdog(args: argparse.Namespace) -> int:
+    interval = max(
+        15,
+        int(args.interval or os.environ.get("IHUI_PERSONAL_WATCHDOG_INTERVAL") or WATCHDOG_DEFAULT_INTERVAL_SECONDS),
+    )
+    LOG.info("小助手看门狗启动：每 %d 秒检查一次进程是否存活", interval)
+    logged_unbound = False
+    while True:
+        try:
+            if not _config_path().exists():
+                if not logged_unbound:
+                    LOG.info("尚未绑定，看门狗等待绑定后再拉起小助手")
+                    logged_unbound = True
+            else:
+                logged_unbound = False
+                if watchdog_check_once():
+                    LOG.warning("检测到小助手未运行，已自动拉起")
+        except Exception as exc:  # noqa: BLE001 -- 看门狗不能因单次检查失败退出
+            LOG.warning("看门狗检查失败：%s", exc)
+        time.sleep(interval)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -608,6 +894,10 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="常驻运行：启动时立即上传，之后定时上传")
     run.add_argument("--interval", type=int, default=0)
     run.set_defaults(func=cmd_run)
+
+    watchdog = sub.add_parser("watchdog", help="看门狗：定时检查小助手是否存活，掉线自动拉起")
+    watchdog.add_argument("--interval", type=int, default=0)
+    watchdog.set_defaults(func=cmd_watchdog)
     return parser
 
 

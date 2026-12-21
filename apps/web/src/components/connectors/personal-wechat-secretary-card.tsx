@@ -27,6 +27,19 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { PlatformIcon } from './platform-icon'
 
+function formatHelperTime(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+}
+
 /**
  * 个人微信秘书自助开通卡片（连接器页，2026-12-21 立）。
  *
@@ -61,6 +74,16 @@ export function PersonalWechatSecretaryCard() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // 小助手每 90 秒上报一次心跳；卡片每 30 秒静默刷新，让在线/离线与版本状态及时更新。
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void fetchPersonalWechatSecretary()
+        .then((next) => setStatus(next))
+        .catch(() => {})
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const apiBase = useMemo(() => {
     const configured = getBaseUrl().replace(/\/$/, '')
@@ -132,9 +155,16 @@ export function PersonalWechatSecretaryCard() {
           <div className="flex flex-wrap items-center gap-2">
             <p className="section-title-sm">个人微信秘书 · 转账日报与群聊精选</p>
             {status ? (
-              <Badge variant={status.bound ? 'success' : 'default'}>
-                {status.bound ? '已生成绑定' : '未开通'}
-              </Badge>
+              <>
+                <Badge variant={status.bound ? 'success' : 'default'}>
+                  {status.bound ? '已生成绑定' : '未开通'}
+                </Badge>
+                {status.bound && status.helperOnline !== undefined ? (
+                  <Badge variant={status.helperOnline ? 'success' : 'warning'}>
+                    {status.helperOnline ? '小助手在线' : '小助手离线'}
+                  </Badge>
+                ) : null}
+              </>
             ) : null}
           </div>
           <p className="text-label text-muted-foreground">
@@ -162,14 +192,49 @@ export function PersonalWechatSecretaryCard() {
       ) : (
         <div className="space-y-3">
           {status?.bound ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/30 px-3 py-2 text-label">
-              <span className="font-medium">绑定码 {status.tokenPreview}</span>
-              <span className="text-muted-foreground">每天 {status.pushTime} 推送</span>
-              <span className="text-muted-foreground">
-                最近上传：{status.lastUploadDate ?? '还没有上传过'}
-              </span>
-              {status.reportDates.length > 0 ? (
-                <span className="text-muted-foreground">已收到 {status.reportCount} 天摘要</span>
+            <div className="space-y-2 rounded-md bg-muted/30 px-3 py-2 text-label">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">绑定码 {status.tokenPreview}</span>
+                <span className="text-muted-foreground">每天 {status.pushTime} 推送</span>
+                <span className="text-muted-foreground">
+                  最近上传：{status.lastUploadDate ?? '还没有上传过'}
+                </span>
+                {status.reportDates.length > 0 ? (
+                  <span className="text-muted-foreground">已收到 {status.reportCount} 天摘要</span>
+                ) : null}
+              </div>
+              {status.helperOnline !== undefined ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground">
+                  <span className={status.helperOnline ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
+                    {status.helperOnline ? '小助手在线' : '小助手离线（超过 3 分钟没有心跳）'}
+                    {status.helperSeenAt ? ` · 最近心跳 ${formatHelperTime(status.helperSeenAt)}` : ''}
+                  </span>
+                  {status.helperVersion ? (
+                    <span>
+                      版本 {status.helperVersion}
+                      {status.helperOutdated
+                        ? `（最新 ${status.helperLatestVersion}，小助手会自动更新）`
+                        : '（已是最新）'}
+                    </span>
+                  ) : (
+                    <span>小助手还没上报过版本，请确认本机小助手正在运行</span>
+                  )}
+                  {status.helperHost ? <span>电脑：{status.helperHost}</span> : null}
+                  {status.helperLastKeepaliveAt ? (
+                    <span>
+                      自动续约：{status.helperLastKeepaliveOk ? '成功' : '失败'}
+                      {status.helperLastKeepaliveError ? `（${status.helperLastKeepaliveError}）` : ''}
+                      {' · '}
+                      {formatHelperTime(status.helperLastKeepaliveAt)}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {status.helperLastError ? (
+                <p className="text-size-caption text-destructive">
+                  最近报错{status.helperLastErrorAt ? `（${formatHelperTime(status.helperLastErrorAt)}）` : ''}：
+                  {status.helperLastError}
+                </p>
               ) : null}
             </div>
           ) : (
@@ -246,7 +311,7 @@ export function PersonalWechatSecretaryCard() {
               </div>
               <ol className="list-decimal space-y-1 pl-5 text-label text-muted-foreground">
                 <li>小助手需要电脑上已安装 Python 3.10+（免费），脚本会自动建立独立运行环境。</li>
-                <li>安装后会在后台静默运行，每 10 分钟只读导出当天转账统计和群聊候选并上传，不发言、不碰支付。</li>
+                <li>安装后会在后台静默运行并带看门狗：进程掉线自动拉起、平台发新版本自动更新；每 10 分钟只读导出当天转账统计和群聊候选并上传，不发言、不碰支付。</li>
                 <li>电脑离线或未登录微信时不会上传；平台不会伪造空报告，等你电脑恢复后会自动补传并推送。</li>
                 <li>要改推送时间或开关，用下方「总管秘书 · 汇报设置」；撤销绑定会同时删除平台已上传的摘要。</li>
               </ol>

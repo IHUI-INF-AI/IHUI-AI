@@ -90,7 +90,7 @@ function WechatQrConnectDialog({
         <DialogHeader>
           <DialogTitle>用微信扫码连接 AI 总管</DialogTitle>
           <DialogDescription>
-            用微信扫描下方二维码并在手机上确认。确认后点开微信里的「微信ClawBot」，给总管发一句「/master」完成收件绑定。
+            用微信扫描下方二维码并在手机上确认。确认后点开微信里的「微信ClawBot」，给总管发一句「/master」完成收件绑定；只有完成绑定的会话能指挥总管。
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-2">
@@ -253,13 +253,13 @@ export function WechatMasterConnectSection() {
             master.notifyChatId ? (
               <p className="flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-label text-emerald-800 dark:text-emerald-200">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                微信总管在线且已绑定收件会话，通知、每日资讯与秘书汇报会私聊发到这个微信。
+                微信总管在线且已绑定收件会话；只有这个绑定会话能指挥总管，通知、每日资讯与秘书汇报会私聊发到这里。
               </p>
             ) : (
               <div className="space-y-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:text-amber-200">
                 <p className="font-medium">还差最后一步：完成收件绑定</p>
                 <p>
-                  打开微信里的「微信ClawBot」，给总管发一句「/master」。绑定成功后这里会显示「已接入并绑定」，之后才会开始推送。
+                  打开微信里的「微信ClawBot」，给总管发一句「/master」。绑定成功后这里会显示「已接入并绑定」，只有该会话能指挥总管；换绑请先在原会话发「/master off」，再在新会话发「/master」。
                 </p>
               </div>
             )
