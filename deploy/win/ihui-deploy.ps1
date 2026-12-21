@@ -6204,6 +6204,14 @@ if ($webBg) {
         Fail "换位后 $webTargetDist 根上没有 BUILD_ID ⇒ 不切流,保持当前在线版本" -Reason 'swap-marker-missing'
     }
     Log "  [SWAP-RENAME] 换位完成 BUILD_ID=$(((Get-Content -LiteralPath (Join-Path $swapTargetDir 'BUILD_ID') -Raw) | Out-String).Trim())"
+    # 切流前就把构建身份写进目标目录 IHUI_BUILD_SHA：切流瞬间边缘按 active 新色读到的签名就是最终
+    # `<color>:<sha>`（不会经历 `:nosha` 短暂窗口），预构建清单/提升后的标准清单可立即匹配，零等待热切换。
+    try {
+        if ($buildSha -match '^[0-9a-fA-F]{7,40}$') {
+            Set-Content -LiteralPath (Join-Path $swapTargetDir 'IHUI_BUILD_SHA') -Value $buildSha.ToLowerInvariant() -NoNewline -ErrorAction Stop
+            Log "  [SWAP-RENAME] 已预写目标色构建标记 IHUI_BUILD_SHA=$($buildSha.Substring(0,[Math]::Min(10,$buildSha.Length)))"
+        }
+    } catch { Log "  [SWAP-RENAME] WARN 预写目标色构建标记失败(不阻断):$($_.Exception.Message)" }
 
     # ── 灰度对照的"基线/候选"在换流前落盘(2026-11-01 CANARYWIN2)──────────────────
     # 治的是对照判据的 C2 缺口("基线/候选构建身份取不到 ⇒ 没有证据证明对比过")。
