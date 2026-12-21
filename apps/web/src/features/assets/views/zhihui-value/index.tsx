@@ -85,7 +85,7 @@ export default function PointsPage() {
           totalEarned: d.totalEarnedCents,
           totalSpent: d.totalSpentCents,
           dailyRemaining: daily ? daily.remaining : d.dailyCents,
-          dailyGranted: daily ? daily.granted : 0,
+          dailyGranted: daily ? daily.granted : d.dailyCents,
           dailyExpiresAt: daily?.expiresAt ?? null,
           permanentBalance: d.balanceCents,
           reserved: d.reservedCents,

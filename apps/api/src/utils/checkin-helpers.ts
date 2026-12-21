@@ -9,10 +9,10 @@
 
 import { bizDayKey, shiftBizDayKey } from './biz-day.js'
 
-/** 签到奖励:第1天10分,逐日+5,第7天起50分封顶 */
+/** 签到奖励（仅当日有效）：第1天100，逐日+50，第7天起500封顶 */
 export function calcSignInReward(consecutiveDays: number): number {
-  if (consecutiveDays >= 7) return 50
-  return 10 + (consecutiveDays - 1) * 5
+  if (consecutiveDays >= 7) return 500
+  return 100 + (Math.max(1, consecutiveDays) - 1) * 50
 }
 
 /**

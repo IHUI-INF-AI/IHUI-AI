@@ -130,14 +130,22 @@ vi.mock('../src/db/index.js', () => {
     }
   }
 
-  /** 从 drizzle 的 sql 模板片段里取增量(如 points + 10 的 10)。 */
+  /** 从 drizzle 的 sql 模板片段里取增量(如 points + 100 的 100)。 */
   function amountOf(setVals: Row): number {
-    for (const key of ['balanceCents', 'totalEarnedCents', 'experience']) {
-      const chunks = (setVals[key] as { queryChunks?: unknown[] } | undefined)?.queryChunks
-      if (!Array.isArray(chunks)) continue
+    const scan = (value: unknown): number | null => {
+      if (typeof value === 'number') return value
+      if (!value || typeof value !== 'object') return null
+      const chunks = (value as { queryChunks?: unknown[] }).queryChunks
+      if (!Array.isArray(chunks)) return null
       for (const chunk of chunks) {
-        if (typeof chunk === 'number') return chunk
+        const found = scan(chunk)
+        if (found !== null) return found
       }
+      return null
+    }
+    for (const key of ['balanceCents', 'dailyCents', 'totalEarnedCents', 'experience']) {
+      const found = scan(setVals[key])
+      if (found !== null) return found
     }
     return 0
   }
@@ -208,17 +216,20 @@ vi.mock('../src/db/index.js', () => {
               counters.pointsUpdate += 1
               const base = store.points[0]
               const amount = amountOf(vals)
+              const isDailyOnly = vals.dailyCents !== undefined
               const next: Row = {
                 id: base?.id ?? nextId('points'),
                 userId: base?.userId,
-                points: Number(base?.points ?? 0) + amount,
-                dailyPoints: Number(base?.dailyPoints ?? 0),
-                dailyPointsDate: base?.dailyPointsDate ?? null,
+                points: Number(base?.points ?? 0) + (isDailyOnly ? 0 : amount),
+                dailyPoints: Number(base?.dailyPoints ?? 0) + (isDailyOnly ? amount : 0),
+                dailyPointsDate: isDailyOnly
+                  ? (vals.dailyDate as string | null)
+                  : (base?.dailyPointsDate ?? null),
                 reservedPoints: Number(base?.reservedPoints ?? 0),
-                totalEarned: Number(base?.totalEarned ?? 0) + amount,
+                totalEarned: Number(base?.totalEarned ?? 0) + (isDailyOnly ? 0 : amount),
                 totalSpent: Number(base?.totalSpent ?? 0),
                 level: 1,
-                experience: Number(base?.experience ?? 0) + amount,
+                experience: Number(base?.experience ?? 0) + (isDailyOnly ? 0 : amount),
                 updatedAt: new Date(),
               }
               store.points = [next]
@@ -257,7 +268,7 @@ vi.mock('../src/db/index.js', () => {
 })
 
 import { gamificationRoutes } from '../src/routes/gamification'
-import { todayString } from '../src/utils/checkin-helpers.js'
+import { todayString, calcSignInReward } from '../src/utils/checkin-helpers.js'
 
 const USER_ID = '00000000-0000-4000-8000-0000000000f37'
 
@@ -266,7 +277,13 @@ interface SignInResponse {
   message: string
   data: {
     record: { id: string; consecutiveDays: number; rewardPoints: number }
-    points: { points: number; experience: number }
+    points: {
+      balanceCents: number
+      dailyCents: number
+      availableCents: number
+      totalEarnedCents: number
+      experience: number
+    }
   }
 }
 
@@ -343,13 +360,18 @@ describe('F-37 签到与积分流水原子性', () => {
     expect(state.signIns).toHaveLength(1)
     expect(state.txs).toHaveLength(1)
 
-    // 首签:连续 1 天,奖励 10 分;积分入账与签到在同一事务内提交
+    // 首签:连续 1 天，奖励 100（当日有效额度，不进永久余额/累计/经验）；签到与流水同一事务提交
     expect(body.data.record.consecutiveDays).toBe(1)
-    expect(body.data.record.rewardPoints).toBe(10)
-    expect(body.data.points.balanceCents).toBe(10)
+    expect(body.data.record.rewardPoints).toBe(100)
+    expect(body.data.points.balanceCents).toBe(0)
+    expect(body.data.points.dailyCents).toBe(100)
+    expect(body.data.points.availableCents).toBe(100)
+    expect(body.data.points.totalEarnedCents).toBe(0)
+    expect(body.data.points.experience).toBe(0)
     expect(state.txs[0]!.type).toBe('earn')
     expect(state.txs[0]!.source).toBe('signin')
-    expect(state.txs[0]!.amountCents).toBe(10)
+    expect(state.txs[0]!.amountCents).toBe(100)
+    expect(state.txs[0]!.balanceAfterCents).toBe(100)
     expect(state.txs[0]!.referenceId).toBe(state.signIns[0]!.id)
   })
 
@@ -391,6 +413,14 @@ describe('F-37 签到与积分流水原子性', () => {
     expect(state.signIns).toHaveLength(0)
     expect(state.txs).toHaveLength(0)
     expect(state.points[0]!.points).toBe(0)
+  })
+})
+
+describe('签到奖励档位（仅当日有效）', () => {
+  it('第 1 天 100 起，逐日 +50，第 7 天起 500 封顶', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 30].map((d) => calcSignInReward(d))).toEqual([
+      100, 150, 200, 250, 300, 350, 500, 500, 500,
+    ])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
