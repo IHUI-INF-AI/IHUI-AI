@@ -532,7 +532,7 @@ export function judgeFamilies(familyInputs) {
 // ── 取材(清单与内容必须同面同轮 —— 混面取数会产出自洽却错位的尺子) ──────────
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
-const readContents = (root, face, rels) => readContentsOf(root, face, rels)
+const readContents = readContentsOf
 
 /**
  * LV1 预筛:候选 = 含任一四档**裸词**的文件(比判据宽一档:裸词还包括注释与 docstring,

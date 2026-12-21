@@ -356,7 +356,7 @@ function readCriterion(root, face) {
 }
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
-const readContents = (root, face, rels) => readContentsOf(root, face, rels)
+const readContents = readContentsOf
 
 // ── 审计与结论 ──────────────────────────────────────────────────────────
 

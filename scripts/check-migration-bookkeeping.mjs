@@ -227,9 +227,7 @@ const ledgerFromPath = (() => {
  * 看结论行,那行文字会被下一次顺手改写;函数不会 —— 门 124 头注记的同一条理由。
  * 两旗同给的判死交给取材层的 `selectFace`(三门共用一条,免得某道门悄悄少一个面)。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /** 人读的判定面措辞(层里的 FACE_LABEL 是"机制名",这里补一句"它为什么是这一面")。 */
 export const FACE_TXT = {

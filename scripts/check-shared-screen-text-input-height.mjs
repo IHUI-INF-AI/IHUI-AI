@@ -26,9 +26,7 @@ const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 // JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零);
 // 本门沿用「只要标签原文」的旧契约,故取 .tag。
 const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null
-function listFiles(dir) {
-  return listTsxFiles(dir)
-}
+const listFiles = listTsxFiles
 
 function collectInputStyles(src) {
   const used = new Map()

@@ -24,9 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 
-function listFiles(dir) {
-  return listTsxFiles(dir)
-}
+const listFiles = listTsxFiles
 
 /**
  * @param {{ dir?: string }} [opts]

@@ -215,9 +215,7 @@ const FACE_TXT = {
 }
 
 /** 纯函数:argv → 判定面(口径与守门 36/56/60/124 逐字同形) */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /** `--root <dir>` 只作测试夹具通道;缺参数值不得静默退回仓库根(取值判据 = flag-value.mjs 单源) */
 export function rootFromArgv(argv, def = ROOT) {

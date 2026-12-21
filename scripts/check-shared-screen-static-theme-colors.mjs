@@ -108,7 +108,7 @@ export function formatReport(result) {
 export const __test__ = { scanStaticThemeColors, formatReport, DEFAULT_TARGET }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-const parseArgs = (argv) => parseJsonRootArgs(argv)
+const parseArgs = parseJsonRootArgs
 
 const isMain =
   process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))

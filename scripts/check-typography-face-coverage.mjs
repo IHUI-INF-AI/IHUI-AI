@@ -196,9 +196,7 @@ export function referencedFontPaths(faces) {
   return [...out].sort()
 }
 
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 export function readFaceInputs(repoRoot, face) {
   if (face === 'worktree') {

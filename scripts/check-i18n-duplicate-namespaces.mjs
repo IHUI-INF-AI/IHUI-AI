@@ -63,9 +63,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MESSAGES_REL = 'packages/i18n/messages'
 
 /** 纯函数:argv → 判定面。默认 **HEAD blob**;口径与守门 36/56/60/124 逐字同形。 */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',

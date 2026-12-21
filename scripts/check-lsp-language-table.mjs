@@ -63,9 +63,7 @@ export const CLIENT_REL = 'apps/cli/src/tools/lsp.ts'
 /** T4 的扫描面:表外任何一处把某个 servers 的名字再写一遍都算第二份真相。 */
 export const SCAN_PREFIXES = ['apps/cli/src/']
 
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 // ==================== 解析(静态、可被构造面喂) ====================
 
 /** 从 openIdx 起做花括号/方括号配平,返回配对结束位置(找不到返回 -1)。 */

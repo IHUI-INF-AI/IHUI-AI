@@ -151,9 +151,7 @@ export function faceSpec(face, rel) {
 }
 
 /** CLI 旗标 → 判定面;两面旗同给由 selectFace 报错(face=null)。 */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /**
  * 单轮对账(可注入 root 以便自检在真临时仓里端到端跑)。

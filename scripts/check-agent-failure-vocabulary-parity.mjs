@@ -602,7 +602,7 @@ export function decide(faces) {
 // ---------------------------------------------------------------------------
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
-const readContents = (root, face, rels) => readContentsOf(root, face, rels)
+const readContents = readContentsOf
 
 /** 候选修剪(取材层与判定层共用同一条规则,不得两处各写一遍 —— 151 的 pruneScan 同型)。 */
 export function isScanEligible(p) {

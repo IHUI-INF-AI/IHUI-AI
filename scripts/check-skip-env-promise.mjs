@@ -595,9 +595,7 @@ export function evaluate(o) {
 }
 
 /** 从 argv 选面(交给层的 selectFace,三面口径三门共用)。 */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /** 某面下的候选清单(只出路径,**不出正文** —— 正文一律走 catBatch / readWorktreeFile)。 */
 export function listCandidates(face, root = ROOT) {

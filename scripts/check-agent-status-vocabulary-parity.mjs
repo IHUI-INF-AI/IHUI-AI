@@ -923,7 +923,7 @@ export function decide(inputs) {
 // 取材(清单与内容必须同面同轮 —— 混面取数会产出自洽却错位的尺子)
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
-const readContents = (root, face, rels) => readContentsOf(root, face, rels)
+const readContents = readContentsOf
 
 /**
  * 预筛:必须是判据字面量的**严格超集**(判据要求"≥4 个不同成员",故含任一成员即候选)。

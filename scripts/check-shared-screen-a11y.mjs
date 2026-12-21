@@ -25,9 +25,7 @@ const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 const TOUCH = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'])
 
-function listFiles(dir) {
-  return listTsxFiles(dir)
-}
+const listFiles = listTsxFiles
 
 /**
  * @param {{ dir?: string }} [opts]

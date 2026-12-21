@@ -126,9 +126,7 @@ const UNDET_TXT = '无法判定(未判定 ⇒ 既不记绿也不冒红)'
  * 纯函数:argv → 判定面(默认 head)。导出是为了让"默认档不是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看一眼结论行 —— 结论行会被人改,函数不会。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 /**
  * 按判定面取**全部三份**输入,一次 `cat-file --batch` 同面同轮读完。

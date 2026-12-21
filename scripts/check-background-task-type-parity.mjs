@@ -405,9 +405,7 @@ export function judge(inputs, ledger = EXPECTED_UNWIRED_IN_MCP_SERVER) {
 // 取材(面 = HEAD / 索引 / 工作树;同面同轮读满)
 // ---------------------------------------------------------------------------
 
-export function pickFace(argv) {
-  return faceFromArgvOf(argv)
-}
+export const pickFace = faceFromArgvOf
 
 export function readInputs(root, face) {
   const out = {}

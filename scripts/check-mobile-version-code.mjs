@@ -66,9 +66,7 @@ export const VERSION_FILES = [
 /**
  * 纯函数:argv → 判定面(默认 **head**)。导出供镜像测试构造面证明,口径与守门 36/124/93 逐字同形。
  */
-export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
-}
+export const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
