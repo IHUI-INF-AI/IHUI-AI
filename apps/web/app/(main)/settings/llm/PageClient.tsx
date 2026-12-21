@@ -57,6 +57,7 @@ import { BulkImportExportDialog } from './BulkImportExportDialog'
 import { CompareModelsDialog } from './CompareModelsDialog'
 import { CopyModelDialog } from './CopyModelDialog'
 import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
+import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
 import type { ProviderFormState } from './types-v2'
@@ -169,6 +170,20 @@ export default function UserLlmConfigsPage() {
     const idMap = new Map((groupsData?.list ?? []).map((g) => [g.label, g.id]))
     return (data?.groups ?? []).map((g) => ({ ...g, id: idMap.get(g.group) }))
   }, [data, groupsData])
+
+  // 免费渠道清单：与后端免费渠道注册表实时同步，替代页面内硬编码的 5 张卡片
+  const {
+    data: freeChannelsData,
+    isLoading: freeChannelsLoading,
+    isError: freeChannelsError,
+    refetch: refetchFreeChannels,
+  } = useQuery({
+    queryKey: ['llm-free-channels'],
+    queryFn: fetchFreeChannels,
+    staleTime: 10 * 60_000,
+    enabled: allow,
+  })
+  const freeChannels = freeChannelsData ?? FALLBACK_FREE_CHANNELS
   const allProviders: UserLlmProvider[] = React.useMemo(
     () => groups.flatMap((g) => g.providers),
     [groups],
@@ -449,86 +464,103 @@ export default function UserLlmConfigsPage() {
         onSaved={refreshAll}
       />
 
-      {/* BYOK 模式 onboarding:首次访问引导 */}
+      {/* BYOK 模式 onboarding:首次访问引导（紧凑双栏布局） */}
       <Dialog open={mounted && showOnboarding} onOpenChange={(o) => !o && dismissOnboarding()}>
-        <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">
-          <DialogHeader className="space-y-2 p-3">
+        <DialogContent className="max-w-2xl gap-0 p-0 min-[640px]:rounded-xl">
+          <DialogHeader className="space-y-1 border-b border-line-divider p-3 pr-10">
             <DialogTitle className="flex items-center gap-2 text-base">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-500" />
+              <ShieldCheck className="h-5 w-5 shrink-0 text-primary" />
               <span className="whitespace-nowrap">{tV2('byok.welcomeTitle')}</span>
             </DialogTitle>
             <DialogDescription className="text-label">{tV2('byok.welcomeDesc')}</DialogDescription>
           </DialogHeader>
 
-          <div className="max-h-[70vh] space-y-4 overflow-y-auto p-3 text-body">
-            {/* 价值说明 */}
-            <section className="space-y-1.5">
-              <p className="font-medium text-foreground">{tV2('byok.whyTitle')}</p>
-              <p className="text-label leading-relaxed text-muted-foreground">
-                {tV2('byok.whyDesc')}
-              </p>
-            </section>
+          <div className="grid max-h-[72vh] gap-3 overflow-y-auto p-3 text-body min-[640px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div className="space-y-3">
+              {/* 价值说明 */}
+              <section className="space-y-1">
+                <p className="text-label font-medium text-foreground">{tV2('byok.whyTitle')}</p>
+                <p className="text-size-caption leading-relaxed text-muted-foreground">
+                  {tV2('byok.whyDesc')}
+                </p>
+              </section>
 
-            {/* 免费 provider 推荐 */}
-            <section className="space-y-2">
-              <p className="font-medium text-foreground">{tV2('byok.freeProvidersTitle')}</p>
-              <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
-                <Card>
-                  <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
-                    <p className="text-label font-medium">Cloudflare Workers AI</p>
-                    <p className="text-size-caption text-muted-foreground">{tV2('byok.cfDesc')}</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
-                    <p className="text-label font-medium">GitHub Models</p>
-                    <p className="text-size-caption text-muted-foreground">
-                      {tV2('byok.githubDesc')}
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
-                    <p className="text-label font-medium">HuggingFace</p>
-                    <p className="text-size-caption text-muted-foreground">{tV2('byok.hfDesc')}</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
-                    <p className="text-label font-medium">Pollinations</p>
-                    <p className="text-size-caption text-muted-foreground">
-                      {tV2('byok.pollinationsDesc')}
-                    </p>
-                  </CardContent>
-                </Card>
-                <Card className="min-[640px]:col-span-2">
-                  <CardContent className="min-[640px]:p-3 space-y-0.5 p-3">
-                    <p className="text-label font-medium">LLM7</p>
-                    <p className="text-size-caption text-muted-foreground">
-                      {tV2('byok.llm7Desc')}
-                    </p>
-                  </CardContent>
-                </Card>
+              {/* 操作步骤 */}
+              <section className="space-y-1.5">
+                <p className="text-label font-medium text-foreground">{tV2('byok.stepsTitle')}</p>
+                <ol className="list-decimal space-y-1 pl-4 text-size-caption leading-snug text-muted-foreground">
+                  <li>{tV2('byok.step1')}</li>
+                  <li>{tV2('byok.step2')}</li>
+                  <li>{tV2('byok.step3')}</li>
+                  <li>{tV2('byok.step4')}</li>
+                  <li>{tV2('byok.step5')}</li>
+                </ol>
+              </section>
+            </div>
+
+            {/* 免费渠道推荐：与后端注册表实时同步 */}
+            <section className="min-w-0 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-label font-medium text-foreground">
+                  {tV2('byok.freeProvidersTitle')}
+                </p>
+                <span className="flex shrink-0 items-center gap-1 text-size-caption text-muted-foreground">
+                  {freeChannelsLoading && !freeChannelsData ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    tV2('byok.freeProvidersCount', { count: freeChannels.length })
+                  )}
+                </span>
               </div>
-              <p className="text-size-caption text-emerald-600 dark:text-emerald-500">
+
+              {freeChannelsLoading && !freeChannelsData ? (
+                <div className="flex h-[228px] items-center justify-center gap-2 rounded-lg bg-muted/30 text-size-caption text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{tV2('byok.freeProvidersLoading')}</span>
+                </div>
+              ) : (
+                <div className="grid max-h-[228px] grid-cols-2 gap-1.5 overflow-y-auto pr-0.5">
+                  {freeChannels.map((ch) => (
+                    <a
+                      key={ch.code}
+                      href={ch.signupUrl || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={ch.name}
+                      className="group flex min-w-0 flex-col gap-0.5 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 transition-colors hover:border-line-container hover:bg-muted/40"
+                    >
+                      <span className="truncate text-label font-medium text-foreground">
+                        {ch.name}
+                      </span>
+                      <span className="truncate text-size-caption text-muted-foreground">
+                        {ch.zeroCost
+                          ? tV2('byok.noKeyBadge')
+                          : tV2('byok.freeQuotaBadge')}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {freeChannelsError && (
+                <p className="text-size-caption text-muted-foreground">
+                  {tV2('byok.freeProvidersError')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void refetchFreeChannels()}
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    {tc('retry')}
+                  </button>
+                </p>
+              )}
+              <p className="text-size-caption leading-snug text-muted-foreground">
                 {tV2('byok.freeNote')}
               </p>
             </section>
-
-            {/* 操作步骤 */}
-            <section className="space-y-2">
-              <p className="font-medium text-foreground">{tV2('byok.stepsTitle')}</p>
-              <ol className="list-decimal space-y-1 pl-5 text-label leading-relaxed text-muted-foreground">
-                <li>{tV2('byok.step1')}</li>
-                <li>{tV2('byok.step2')}</li>
-                <li>{tV2('byok.step3')}</li>
-                <li>{tV2('byok.step4')}</li>
-                <li>{tV2('byok.step5')}</li>
-              </ol>
-            </section>
           </div>
 
-          <DialogFooter className="p-3">
+          <DialogFooter className="border-t border-line-divider p-2.5">
             <Button
               onClick={dismissOnboarding}
               size="sm"

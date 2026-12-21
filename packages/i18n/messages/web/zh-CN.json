@@ -19635,7 +19635,7 @@
         "hfDesc": "huggingface/ · 免费，使用 HuggingFace 令牌",
         "pollinationsDesc": "pollinations/ · 免费，无需模型密钥",
         "llm7Desc": "llm7/ · 免费，无需模型密钥",
-        "freeNote": "以上免费渠道平台完全不收费（0 服务费）",
+        "freeNote": "以上渠道均有免费额度；标「无需密钥」的可直接使用，其余需到厂商官网申请密钥。所有渠道平台均不收服务费。",
         "stepsTitle": "操作步骤",
         "step1": "点击左侧「新增服务商」按钮",
         "step2": "选择模型厂商（如 OpenAI / DeepSeek / 智谱）或免费渠道（如 Cloudflare）",
@@ -19645,7 +19645,12 @@
         "gotIt": "知道了",
         "modeLabel": "自带密钥模式",
         "modeDesc": "：你填写的密钥会加密保存，调用时直接使用你的密钥访问模型厂商；平台只收 5-20% 服务费，Cloudflare / GitHub Models / HuggingFace 等免费渠道不收费。",
-        "viewGuide": "查看引导"
+        "viewGuide": "查看引导",
+        "freeProvidersCount": "共 {count} 个",
+        "noKeyBadge": "无需密钥",
+        "freeQuotaBadge": "免费额度",
+        "freeProvidersLoading": "正在加载免费渠道…",
+        "freeProvidersError": "完整清单加载失败，先展示常用渠道"
       },
       "groupSidebar": {
         "all": "全部",

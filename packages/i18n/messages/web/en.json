@@ -19624,7 +19624,7 @@
         "hfDesc": "huggingface/ · free, with an HF token",
         "pollinationsDesc": "pollinations/ · free, no API key required",
         "llm7Desc": "llm7/ · free, no API key required",
-        "freeNote": "The free providers above cost nothing on the platform (0% service fee)",
+        "freeNote": "All providers above offer a free tier. Those marked “No key” work directly; others need a key from the vendor website. The platform charges no service fee for any of them.",
         "stepsTitle": "Steps",
         "step1": "Click the 'Add Provider' button on the left",
         "step2": "Choose a vendor (e.g. OpenAI / DeepSeek / Zhipu AI) or a free provider (e.g. cloudflare)",
@@ -19634,7 +19634,12 @@
         "gotIt": "Got it",
         "modeLabel": "BYOK mode:",
         "modeDesc": "Your API keys are stored encrypted (AES-256-GCM) and used directly to access vendors when calling. The platform charges only a 5-20% service fee; free providers such as Cloudflare / GitHub Models / HuggingFace cost nothing.",
-        "viewGuide": "View guide"
+        "viewGuide": "View guide",
+        "freeProvidersCount": "{count} providers",
+        "noKeyBadge": "No key needed",
+        "freeQuotaBadge": "Free tier",
+        "freeProvidersLoading": "Loading free providers…",
+        "freeProvidersError": "Full list unavailable — showing common providers"
       },
       "health": {
         "degraded": "Degraded",
