@@ -49,6 +49,7 @@ import {
   normalizeNewsCategories,
   pickPinnedNewsArticle,
   toArticleListItem,
+  type NewsChannelId,
   type NewsListArticle,
   type NewsNormalizedCategory,
 } from '@ihui/shared/news'
@@ -62,6 +63,7 @@ import {
   BarHaloBlurTarget,
   CategoryMenu,
   NewsAgentBoard,
+  NewsChannelBar,
   NewsDailyBoard,
   NewsDeskHeader,
   NewsEngineBoard,
@@ -140,8 +142,16 @@ export default function NewsScreenWrapper() {
   }
 
   /** 列表状态(items/loading/refreshing/loadingMore/error/page/hasMore)统一由 usePaginatedList 持有 */
-  /** 搜索输入 / 防抖生效词 / 分类筛选 / 请求参数:与 Web 资讯页共用同一个跨端状态 hook */
-  const feed = useNewsFeed()
+  /** 分类选项数据源:`news_categories` 表实回(「全部」由 buildNewsCategoryOptions 统一合成在最前) */
+  const [categories, setCategories] = useState<readonly NewsNormalizedCategory[]>([])
+  /**
+   * 搜索输入 / 防抖生效词 / 频道 / 分类筛选 / 请求参数:与 Web 资讯页共用同一个跨端状态 hook。
+   * 频道（默认「精选」）与 Web /news 的 ?channel= 同一口径，频道→筛选参数唯一源在 @ihui/shared/news。
+   */
+  const feed = useNewsFeed({
+    initialChannel: route.params?.channel,
+    categories,
+  })
   /** 资讯情报台(统计/热点/日报):跨端共享 Hook,Web /news 同一份取数与归一 */
   const intel = useNewsIntelligence()
   const [deskView, setDeskView] = useState<NewsDeskView>(() =>
@@ -151,6 +161,16 @@ export default function NewsScreenWrapper() {
   useEffect(() => {
     setDeskView(normalizeDeskView(route.params?.desk))
   }, [route.params?.desk])
+  /** 深链/通知带 ?channel=paper|first-party 等直达频道（与 Web /news?channel= 同口径，非法值回落「精选」）。 */
+  const routeChannel = typeof route.params?.channel === 'string' ? route.params.channel.trim() : ''
+  const appliedChannelRef = useRef(routeChannel)
+  useEffect(() => {
+    if (appliedChannelRef.current === routeChannel) return
+    appliedChannelRef.current = routeChannel
+    if (!routeChannel) return
+    setDeskView('feed')
+    feed.selectChannel(routeChannel)
+  }, [routeChannel, feed.selectChannel])
   /** 深链/通知带 ?q=<搜索词> 直达搜索态：情报直答卡片与资讯列表同步生效。 */
   const submitSearchRef = useRef(feed.submitSearch)
   submitSearchRef.current = feed.submitSearch
@@ -169,8 +189,6 @@ export default function NewsScreenWrapper() {
     [deskView, favorites.favoriteIds],
   )
   const favoritesFeed = useNewsFavoritesFeed(favoriteFeedIds)
-  /** 分类选项数据源:`news_categories` 表实回(「全部」由 buildNewsCategoryOptions 统一合成在最前) */
-  const [categories, setCategories] = useState<readonly NewsNormalizedCategory[]>([])
   /** 置顶资讯(只认 /api/news/articles/pinned 实回,与 Web 侧栏同源) */
   const [pinnedArticles, setPinnedArticles] = useState<NewsListArticle[]>([])
 
@@ -440,20 +458,43 @@ export default function NewsScreenWrapper() {
     listRef.current?.scrollToOffset({ offset: 0, animated: true })
   }, [])
 
+  /** 频道条切换（与 Web NewsChannelBar 同语义）：切回资讯流，主题/分类清理由共享 hook 统一承担 */
+  const handleSelectChannel = useCallback(
+    (next: NewsChannelId) => {
+      setDeskView('feed')
+      feed.selectChannel(next)
+    },
+    [feed.selectChannel],
+  )
+  /** 另选主题：频道自带主题（模型/论文等）时退出到「全部」，避免频道高亮与实际筛选不一致（与 Web 一致） */
+  const handleSelectTopic = useCallback(
+    (slug: string | null) => {
+      feed.selectTopic(slug)
+      if (slug && feed.channelSpec.topic) feed.setChannel('all')
+    },
+    [feed.selectTopic, feed.setChannel, feed.channelSpec.topic],
+  )
+
   const deskHeader = (
-    <NewsDeskHeader
-      t={t}
-      colorScheme={resolvedTheme}
-      intel={intel.data}
-      view={deskView}
-      onChangeView={setDeskView}
-      onlySelected={feed.onlySelected}
-      onToggleSelected={() => feed.setOnlySelected(!feed.onlySelected)}
-      sort={feed.sort}
-      onToggleSort={() => feed.setSort(feed.sort === 'score' ? 'latest' : 'score')}
-      topic={feed.topic || null}
-      onSelectTopic={feed.selectTopic}
-    />
+    <>
+      <NewsChannelBar
+        t={t}
+        colorScheme={resolvedTheme}
+        active={feed.channel}
+        onChange={handleSelectChannel}
+      />
+      <NewsDeskHeader
+        t={t}
+        colorScheme={resolvedTheme}
+        intel={intel.data}
+        view={deskView}
+        onChangeView={setDeskView}
+        sort={feed.sort}
+        onToggleSort={() => feed.setSort(feed.sort === 'score' ? 'latest' : 'score')}
+        topic={feed.topic || null}
+        onSelectTopic={handleSelectTopic}
+      />
+    </>
   )
 
   const handleOpenArticle = useCallback(
@@ -473,7 +514,7 @@ export default function NewsScreenWrapper() {
             colorScheme={resolvedTheme}
             onSelectTopic={(slug) => {
               setDeskView('feed')
-              feed.selectTopic(slug)
+              handleSelectTopic(slug)
             }}
           />
         </View>
@@ -605,7 +646,7 @@ export default function NewsScreenWrapper() {
               onOpenArticle={handleOpenArticle}
               onSelectTopic={(slug) => {
                 setDeskView('feed')
-                feed.selectTopic(slug)
+                handleSelectTopic(slug)
               }}
             />
           </View>

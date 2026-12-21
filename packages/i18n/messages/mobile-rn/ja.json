@@ -9195,5 +9195,26 @@
   "examRegistration": {
     "title": "試験申込",
     "cancelBtn": "申込キャンセル"
+  },
+  "newsChannels": {
+    "aria": "ニュースチャンネル",
+    "labelSelected": "注目",
+    "captionSelected": "AI が全情報源を確認し、時間をかける価値のある重要ニュースと深掘りだけを残します。",
+    "labelAll": "すべて",
+    "captionAll": "速報やコミュニティの議論を含む、時系列順の全ニュース。",
+    "labelFirstParty": "一次情報",
+    "captionFirstParty": "公式ブログ、お知らせ、一次情報源から当事者の発信を直接確認できます。",
+    "labelModelRelease": "モデル",
+    "captionModelRelease": "新モデルの発表、機能更新、ベンチマーク結果。",
+    "labelProduct": "プロダクト",
+    "captionProduct": "AI プロダクトの新登場、機能更新、体験レビュー。",
+    "labelIndustry": "業界",
+    "captionIndustry": "資金調達、企業、政策、業界動向。",
+    "labelPaper": "論文",
+    "captionPaper": "論文解説、研究の進展、技術レポート。",
+    "labelTutorial": "チュートリアル",
+    "captionTutorial": "実践チュートリアル、オープンソースプロジェクト、ツールの使い方。",
+    "labelOpinion": "オピニオン",
+    "captionOpinion": "業界観察、インタビュー、議論。"
   }
 }

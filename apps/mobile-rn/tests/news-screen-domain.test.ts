@@ -34,6 +34,7 @@ const API_CLIENT_NEWS_CATEGORY = 'packages/api-client/src/endpoints/news-categor
 const API_NEWS_ROUTE = 'apps/api/src/routes/news.ts'
 const SHARED_HOOK = 'packages/shared/src/hooks/use-news-feed.ts'
 const SHARED_FEED = 'packages/shared/src/news/feed.ts'
+const SHARED_CHANNELS = 'packages/shared/src/news/channels.ts'
 
 /** 取 `const articlesQuerySchema = z.object({...})` 这一段源码体(顶层花括号配平,不猜形态) */
 function articlesQuerySchemaSource(): string {
@@ -110,12 +111,18 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(schemaSrc, '服务端不认的键不得被算进认的集合').not.toContain('notARealQueryParam:')
 
     // 2026-12-19 跨端共享收口:参数构造唯一真相源 = shared/news/feed.ts,端内经 useNewsFeed → queryFor 消费。
-    // 沿「RN 屏 → 共享 hook → 共享参数构造器」整条链钉死,防止任一端再手拼第二套参数。
+    // 2026-12-21 频道收口:queryFor 先经 shared/news/channels.ts 的 buildNewsChannelArticlesQuery 组合频道语义,
+    // 再交 buildNewsArticlesQuery 出终参;沿「RN 屏 → 共享 hook → 频道组合器 → 参数构造器」整条链钉死。
     const screen = read(SCREEN)
     expect(screen, 'RN 屏必须消费共享状态 hook').toContain('useNewsFeed')
     expect(screen, 'RN 屏取数必须经共享参数构造(queryFor)').toMatch(/feed\.queryFor\s*\(/)
     const hook = read(SHARED_HOOK)
-    expect(hook, '共享 hook 必须把参数构造委托给唯一构造器').toContain('buildNewsArticlesQuery')
+    expect(hook, '共享 hook 必须把频道+页内筛选委托给唯一组合器').toContain(
+      'buildNewsChannelArticlesQuery',
+    )
+    expect(read(SHARED_CHANNELS), '频道组合器必须委托 buildNewsArticlesQuery 出终参').toContain(
+      'buildNewsArticlesQuery',
+    )
     const feed = read(SHARED_FEED)
     expect(feed, '共享参数构造器必须处理后端认的 categoryId').toContain('categoryId')
     expect(feed, '共享序列化必须发后端认的 search 键').toMatch(/sp\.set\(\s*'search'/)
@@ -232,6 +239,59 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(read('packages/app/src/features/NewsAnswerCard.tsx')).toContain('useNewsAsk')
     expect(read(SCREEN), 'RN 深链 ?q= 必须直达搜索/情报直答态').toContain('route.params?.q')
     expect(read('apps/mobile-rn/src/navigation/tab-utils.ts')).toContain('q?: string')
+  })
+
+  it('资讯频道条同源:目录/文案键/查询参数都取共享层,RN 与 Web 同一套频道目录与文案', () => {
+    const screen = read(SCREEN)
+    const webBar = read('apps/web/app/(main)/news/NewsChannelBar.tsx')
+    const rnBar = read('packages/app/src/features/news/NewsChannelBar.tsx')
+    const sharedChannels = read(SHARED_CHANNELS)
+    const hook = read(SHARED_HOOK)
+
+    // RN 资讯屏必须渲染频道条，且高亮态来自共享 hook 的 feed.channel
+    expect(screen, 'RN 资讯屏必须渲染频道条').toContain('NewsChannelBar')
+    expect(screen).toContain('active={feed.channel}')
+
+    // 频道状态/筛选语义唯一源：RN 只用 useNewsFeed 的 channel/selectChannel，页面内不再自己养一份
+    expect(screen, 'RN 频道状态必须来自 useNewsFeed').not.toMatch(/useState[^\n]*channel/i)
+    expect(screen).toMatch(/useNewsFeed\(\{[\s\S]{0,160}initialChannel/)
+    expect(hook, '共享 hook 必须用频道组合器出参').toContain('buildNewsChannelArticlesQuery')
+    expect(hook, '共享 hook 的频道态必须经 normalize 归一').toContain('normalizeNewsChannelId')
+    expect(sharedChannels, '频道目录唯一源').toContain('NEWS_CHANNELS')
+    expect(sharedChannels, '频道文案键唯一源').toContain('NEWS_CHANNEL_I18N_KEYS')
+    // Web 频道条同样消费共享频道目录（两端同一份 9 频道清单）
+    expect(webBar).toContain('NEWS_CHANNELS')
+
+    // RN 端不得复制频道清单或文案键映射（唯一源在共享层 + 两端同名 i18n 词包）
+    expect(screen, 'RN 屏不得手写频道 id 清单').not.toContain("'first-party'")
+    expect(screen, 'RN 屏不得手写频道文案键').not.toContain('labelSelected')
+    expect(rnBar).toContain('NEWS_CHANNEL_I18N_KEYS')
+    expect(rnBar).not.toContain('labelSelected')
+
+    // 旧「只看精选」开关已被频道条「精选」取代，不得回潮成第二套精选筛选
+    expect(screen).not.toContain('onlySelected')
+    expect(read('packages/app/src/features/news/NewsDeskHeader.tsx')).not.toContain('onlySelected')
+    expect(hook).not.toContain('onlySelected')
+    expect(hook).not.toContain('setOnlySelected')
+
+    // 深链 ?channel= 与 Web /news?channel= 同口径
+    expect(screen).toContain('route.params?.channel')
+    expect(read('apps/mobile-rn/src/navigation/tab-utils.ts')).toContain('channel?: string')
+
+    // RN 五语言词包都具备与 Web 同名的 newsChannels 文案
+    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+      const messages = JSON.parse(read(`packages/i18n/messages/mobile-rn/${locale}.json`)) as {
+        newsChannels?: Record<string, string>
+      }
+      expect(
+        messages.newsChannels?.labelSelected,
+        `${locale} 缺 newsChannels.labelSelected`,
+      ).toBeTruthy()
+      expect(
+        messages.newsChannels?.captionOpinion,
+        `${locale} 缺 newsChannels.captionOpinion`,
+      ).toBeTruthy()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

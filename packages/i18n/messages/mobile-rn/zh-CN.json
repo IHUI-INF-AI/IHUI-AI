@@ -9262,5 +9262,26 @@
   },
   "aiDraft": {
     "toneLabel": "语气"
+  },
+  "newsChannels": {
+    "aria": "资讯频道",
+    "labelSelected": "精选",
+    "captionSelected": "AI 替你看完全部信源，只留值得花时间的要闻与深度。",
+    "labelAll": "全部",
+    "captionAll": "按时间倒序的全部资讯，含快讯与社区讨论。",
+    "labelFirstParty": "一手",
+    "captionFirstParty": "官方博客、公告与原始信源，直接听当事方怎么说。",
+    "labelModelRelease": "模型",
+    "captionModelRelease": "新模型发布、能力更新与基准成绩。",
+    "labelProduct": "产品",
+    "captionProduct": "AI 产品上新、功能更新与体验评测。",
+    "labelIndustry": "行业",
+    "captionIndustry": "融资、公司、政策与产业动向。",
+    "labelPaper": "论文",
+    "captionPaper": "论文解读、研究进展与技术报告。",
+    "labelTutorial": "教程",
+    "captionTutorial": "实战教程、开源项目与工具用法。",
+    "labelOpinion": "观点",
+    "captionOpinion": "行业观察、访谈与争议讨论。"
   }
 }

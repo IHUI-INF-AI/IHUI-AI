@@ -9,6 +9,12 @@
  * 每个频道只描述「筛选语义」，不各自拼请求：页面用 buildNewsArticlesQuery 统一构造参数，
  * 后端只用同一份一手来源名单判定 firstParty，防止两端各写一套口径漂移。
  */
+import {
+  buildNewsArticlesQuery,
+  resolveNewsCategoryFilter,
+  type NewsArticlesQuery,
+  type NewsCategorySourceRow,
+} from './feed'
 
 export type NewsChannelId =
   | 'selected'
@@ -116,6 +122,80 @@ export function buildNewsChannelHref(id: NewsChannelId): string {
   return normalized === NEWS_DEFAULT_CHANNEL_ID ? '/news' : `/news?channel=${normalized}`
 }
 
+/** 频道文案的 i18n 键（namespace 相对键，唯一真相源；两端各自在 `newsChannels` 命名空间里查文案）。 */
+export interface NewsChannelI18nKeys {
+  label: string
+  caption: string
+}
+
+export const NEWS_CHANNEL_I18N_KEYS: Record<NewsChannelId, NewsChannelI18nKeys> = {
+  selected: { label: 'labelSelected', caption: 'captionSelected' },
+  all: { label: 'labelAll', caption: 'captionAll' },
+  'first-party': { label: 'labelFirstParty', caption: 'captionFirstParty' },
+  'model-release': { label: 'labelModelRelease', caption: 'captionModelRelease' },
+  product: { label: 'labelProduct', caption: 'captionProduct' },
+  industry: { label: 'labelIndustry', caption: 'captionIndustry' },
+  paper: { label: 'labelPaper', caption: 'captionPaper' },
+  tutorial: { label: 'labelTutorial', caption: 'captionTutorial' },
+  opinion: { label: 'labelOpinion', caption: 'captionOpinion' },
+}
+
+/**
+ * 「行业」频道按分类名解析动态分类 id（分类接口返回顺序/ID 不写死，Web/RN 同一份解析）。
+ * 解析不到时返回 undefined，让列表回落为不带 categoryId。
+ */
+export function resolveNewsChannelCategoryId(
+  channel: NewsChannelSpec,
+  categories: readonly NewsCategorySourceRow[] | null | undefined,
+): string | undefined {
+  if (!channel.categoryName || !Array.isArray(categories)) return undefined
+  const hit = categories.find(
+    (item) => item && typeof item.name === 'string' && item.name.trim() === channel.categoryName,
+  )
+  if (!hit || hit.id === undefined || hit.id === null) return undefined
+  const id = String(hit.id).trim()
+  return id || undefined
+}
+
+/** 频道 + 页内筛选 → 列表查询参数（Web / RN 唯一组合入口，禁止端内再拼第二套频道筛选语义）。 */
+export interface NewsChannelArticlesQueryInput {
+  /** 频道 id（原样接受 URL/深链/存储值，未识别回落默认「精选」） */
+  channel?: unknown
+  /** 分类表实回行（仅「行业」频道按 categoryName 动态解析分类 id 时需要） */
+  categories?: readonly NewsCategorySourceRow[] | null
+  page?: number
+  pageSize?: number
+  /** 用户手选分类 id（优先级高于频道内建分类解析） */
+  categoryId?: string | null
+  search?: string | null
+  sort?: 'latest' | 'score'
+  /** 用户手选主题 slug（优先级高于频道内建主题） */
+  topic?: string | null
+}
+
+/**
+ * 频道 + 页内筛选 → 列表查询参数。
+ * 语义与 AIHOT 频道对齐：精选→selected、一手→firstParty、模型/产品/论文/教程/观点→topic、
+ * 行业→动态分类 id；其余（搜索/排序/用户手选分类或主题）原样透传。
+ */
+export function buildNewsChannelArticlesQuery(
+  input: NewsChannelArticlesQueryInput = {},
+): NewsArticlesQuery {
+  const spec = getNewsChannel(normalizeNewsChannelId(input.channel))
+  const industryCategoryId = resolveNewsChannelCategoryId(spec, input.categories)
+  const manualTopic = typeof input.topic === 'string' ? input.topic.trim() : ''
+  return buildNewsArticlesQuery({
+    page: input.page,
+    pageSize: input.pageSize,
+    categoryId: resolveNewsCategoryFilter(input.categoryId) ?? industryCategoryId,
+    search: input.search,
+    selected: spec.selected === true,
+    firstParty: spec.firstParty === true,
+    sort: input.sort,
+    topic: manualTopic || spec.topic || '',
+  })
+}
+
 /** 一手来源域名（sourceUrl 命中即视为官方/原始信源，不区分是否带 www）。 */
 export const NEWS_FIRST_PARTY_HOSTS: readonly string[] = [
   'openai.com',
@@ -171,4 +251,3 @@ export const NEWS_FIRST_PARTY_NAME_PATTERNS: readonly string[] = [
   '：News',
   '：Research',
 ]
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

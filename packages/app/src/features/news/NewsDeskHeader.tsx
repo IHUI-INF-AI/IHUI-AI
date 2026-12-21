@@ -29,8 +29,6 @@ export interface NewsDeskHeaderProps {
   intel: NewsIntelligencePayload
   view: NewsDeskView
   onChangeView: (view: NewsDeskView) => void
-  onlySelected: boolean
-  onToggleSelected: () => void
   sort: 'latest' | 'score'
   onToggleSort: () => void
   topic: string | null
@@ -54,15 +52,13 @@ function formatUpdatedAt(value: string): string {
   }
 }
 
-/** RN 资讯情报台头版:统计、视图切换、精选/排序/主题筛选(与 Web /news 同口径) */
+/** RN 资讯情报台头版:统计、视图切换、排序/主题筛选(与 Web /news 同口径;频道切换由 NewsChannelBar 承担) */
 export function NewsDeskHeader({
   t,
   colorScheme = 'light',
   intel,
   view,
   onChangeView,
-  onlySelected,
-  onToggleSelected,
   sort,
   onToggleSort,
   topic,
@@ -197,15 +193,6 @@ export function NewsDeskHeader({
       {view === 'feed' ? (
         <>
           <View style={styles.filters}>
-            <OptionChip
-              selected={onlySelected}
-              role="checkbox"
-              variant="soft"
-              bordered={false}
-              onPress={onToggleSelected}
-              label={t('newsDesk.onlySelected')}
-              palette={accentChipPalette}
-            />
             <OptionChip
               selected={false}
               role="button"

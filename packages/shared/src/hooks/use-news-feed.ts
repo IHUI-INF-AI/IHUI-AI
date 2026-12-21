@@ -15,7 +15,13 @@ import { useCallback, useState } from 'react'
 
 import { resolveNewsSearchKeyword } from '../news/ask'
 import {
-  buildNewsArticlesQuery,
+  buildNewsChannelArticlesQuery,
+  getNewsChannel,
+  normalizeNewsChannelId,
+  type NewsChannelId,
+  type NewsChannelSpec,
+} from '../news/channels'
+import {
   NEWS_ALL_CATEGORY_ID,
   NEWS_PAGE_SIZE,
   NEWS_SEARCH_DEBOUNCE_MS,
@@ -23,6 +29,7 @@ import {
   resolveNewsCategoryFilter,
   resolveNewsSearch,
   type NewsArticlesQuery,
+  type NewsCategorySourceRow,
 } from '../news/feed'
 import { useDebounce } from './use-debounce'
 
@@ -33,6 +40,10 @@ export interface UseNewsFeedOptions {
   initialSearch?: string
   /** 初始主题 slug */
   initialTopic?: string
+  /** 初始频道 id（缺省「精选」，与 Web /news 默认一致；未识别回落默认） */
+  initialChannel?: string
+  /** 分类表实回行（「行业」频道按 categoryName 动态解析真实分类 id 用） */
+  categories?: readonly NewsCategorySourceRow[] | null
   /** 搜索防抖毫秒数,缺省 NEWS_SEARCH_DEBOUNCE_MS */
   debounceMs?: number
 }
@@ -50,11 +61,16 @@ export interface UseNewsFeedResult {
   categoryId: string
   /** 选择分类(「全部」/空 归一为 NEWS_ALL_CATEGORY_ID) */
   selectCategory: (id: string) => void
-  /** 按当前搜索 + 分类 + 筛选构造某页请求参数(唯一参数入口) */
+  /** 按当前频道 + 搜索 + 分类 + 筛选构造某页请求参数(唯一参数入口) */
   queryFor: (page: number, pageSize?: number) => NewsArticlesQuery
-  /** 只看 AI 精选(默认 false：全部最新信息流，用户可一键切精选) */
-  onlySelected: boolean
-  setOnlySelected: (next: boolean) => void
+  /** 当前频道 id（默认「精选」，与 Web /news 的 ?channel= 同一口径） */
+  channel: NewsChannelId
+  /** 当前频道的筛选语义与文案键（唯一目录在 @ihui/shared/news channels.ts） */
+  channelSpec: NewsChannelSpec
+  /** 纯切换频道（不清搜索/分类/主题；「选主题后退出主题型频道」等场景用） */
+  setChannel: (next: NewsChannelId | string) => void
+  /** 用户切频道：切频道并清空主题与分类（Web/RN 频道条点击的统一语义） */
+  selectChannel: (next: NewsChannelId | string) => void
   /** 只看未读（客户端按已读记录过滤，不发后端） */
   onlyUnread: boolean
   setOnlyUnread: (next: boolean) => void
@@ -70,7 +86,11 @@ export interface UseNewsFeedResult {
 }
 
 export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult {
-  const { initialCategoryId = NEWS_ALL_CATEGORY_ID, debounceMs = NEWS_SEARCH_DEBOUNCE_MS } = options
+  const {
+    initialCategoryId = NEWS_ALL_CATEGORY_ID,
+    debounceMs = NEWS_SEARCH_DEBOUNCE_MS,
+    categories = null,
+  } = options
   const initialSearchText =
     typeof options.initialSearch === 'string' ? normalizeNewsSearchText(options.initialSearch) : ''
   const [searchText, setSearchTextState] = useState(initialSearchText)
@@ -100,31 +120,43 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
     setCategoryId(resolveNewsCategoryFilter(id) ?? NEWS_ALL_CATEGORY_ID)
   }, [])
 
-  const [onlySelected, setOnlySelected] = useState(false)
   const [onlyUnread, setOnlyUnread] = useState(false)
   const [sort, setSortState] = useState<'latest' | 'score'>('latest')
   const [topic, setTopic] = useState(() =>
     typeof options.initialTopic === 'string' ? options.initialTopic.trim() : '',
   )
+  const [channel, setChannelState] = useState<NewsChannelId>(() =>
+    normalizeNewsChannelId(options.initialChannel),
+  )
+  const channelSpec = getNewsChannel(channel)
   const setSort = useCallback((next: 'latest' | 'score') => setSortState(next), [])
   const selectTopic = useCallback((slug: string | null | undefined) => {
     setTopic(typeof slug === 'string' ? slug.trim() : '')
   }, [])
+  const setChannel = useCallback((next: NewsChannelId | string) => {
+    setChannelState(normalizeNewsChannelId(next))
+  }, [])
+  const selectChannel = useCallback((next: NewsChannelId | string) => {
+    setChannelState(normalizeNewsChannelId(next))
+    setTopic('')
+    setCategoryId(NEWS_ALL_CATEGORY_ID)
+  }, [])
 
   const queryFor = useCallback(
     (page: number, pageSize: number = NEWS_PAGE_SIZE): NewsArticlesQuery =>
-      buildNewsArticlesQuery({
+      buildNewsChannelArticlesQuery({
+        channel,
+        categories,
         page,
         pageSize,
         categoryId,
         search: resolveNewsSearchKeyword(search),
-        selected: onlySelected,
         sort,
         topic,
       }),
-    [categoryId, search, onlySelected, sort, topic],
+    [channel, categories, categoryId, search, sort, topic],
   )
-  const filterKey = `${search}\u0000${categoryId}\u0000${onlySelected ? '1' : '0'}\u0000${onlyUnread ? '1' : '0'}\u0000${sort}\u0000${topic}`
+  const filterKey = `${search}\u0000${categoryId}\u0000${channel}\u0000${onlyUnread ? '1' : '0'}\u0000${sort}\u0000${topic}`
 
   return {
     searchText,
@@ -134,8 +166,10 @@ export function useNewsFeed(options: UseNewsFeedOptions = {}): UseNewsFeedResult
     categoryId,
     selectCategory,
     queryFor,
-    onlySelected,
-    setOnlySelected,
+    channel,
+    channelSpec,
+    setChannel,
+    selectChannel,
     onlyUnread,
     setOnlyUnread,
     sort,

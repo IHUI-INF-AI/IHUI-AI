@@ -9208,5 +9208,26 @@
   },
   "aiDraft": {
     "toneLabel": "語氣"
+  },
+  "newsChannels": {
+    "aria": "資訊頻道",
+    "labelSelected": "精選",
+    "captionSelected": "AI 替你看完全部信源，只留值得花時間的要聞與深度。",
+    "labelAll": "全部",
+    "captionAll": "按時間倒序的全部資訊，含快訊與社區討論。",
+    "labelFirstParty": "一手",
+    "captionFirstParty": "官方博客、公告與原始信源，直接聽當事方怎麼說。",
+    "labelModelRelease": "模型",
+    "captionModelRelease": "新模型發佈、能力更新與基準成績。",
+    "labelProduct": "產品",
+    "captionProduct": "AI 產品上新、功能更新與體驗評測。",
+    "labelIndustry": "行業",
+    "captionIndustry": "融資、公司、政策與產業動向。",
+    "labelPaper": "論文",
+    "captionPaper": "論文解讀、研究進展與技術報告。",
+    "labelTutorial": "教程",
+    "captionTutorial": "實戰教程、開源項目與工具用法。",
+    "labelOpinion": "觀點",
+    "captionOpinion": "行業觀察、訪談與爭議討論。"
   }
 }

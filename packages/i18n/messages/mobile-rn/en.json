@@ -9249,5 +9249,26 @@
       "weekly": "Weekly",
       "monthly": "Monthly"
     }
+  },
+  "newsChannels": {
+    "aria": "News channels",
+    "labelSelected": "Featured",
+    "captionSelected": "AI reads every source for you, keeping only the headlines and deep reads worth your time.",
+    "labelAll": "All",
+    "captionAll": "All news in reverse chronological order, including flashes and community discussion.",
+    "labelFirstParty": "Primary",
+    "captionFirstParty": "Official blogs, announcements and original sources — hear it straight from the source.",
+    "labelModelRelease": "Models",
+    "captionModelRelease": "New model releases, capability updates and benchmark results.",
+    "labelProduct": "Products",
+    "captionProduct": "AI product launches, feature updates and hands-on reviews.",
+    "labelIndustry": "Industry",
+    "captionIndustry": "Funding, companies, policy and industry moves.",
+    "labelPaper": "Papers",
+    "captionPaper": "Paper breakdowns, research progress and technical reports.",
+    "labelTutorial": "Tutorials",
+    "captionTutorial": "Hands-on tutorials, open-source projects and tool usage.",
+    "labelOpinion": "Opinion",
+    "captionOpinion": "Industry observations, interviews and debate."
   }
 }
