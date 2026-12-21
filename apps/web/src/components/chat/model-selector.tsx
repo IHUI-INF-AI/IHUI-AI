@@ -586,6 +586,31 @@ export function ModelSelector({
     />
   )
 
+  const renderAdminPlatformGroup = (platformGroup: VendorGroup) => {
+    const health = healthByVendor[platformGroup.vendor]
+    return (
+      <React.Fragment key={platformGroup.label}>
+        <DropdownMenu.Label className="flex items-center gap-1.5 px-2 pb-0.5 pt-1 text-size-badge font-normal text-muted-foreground/80">
+          <BrandIconDeferred
+            vendor={platformGroup.vendor}
+            size={12}
+            className="shrink-0 text-muted-foreground/70"
+          />
+          <span className="min-w-0 truncate">
+            {resolveVendorDisplayName(platformGroup.vendor, t)}
+          </span>
+          <span className="shrink-0 tabular-nums text-muted-foreground/60">
+            · {platformGroup.items.length}
+          </span>
+          {health && (
+            <ProviderHealthDot health={health} count={platformGroup.items.length} />
+          )}
+        </DropdownMenu.Label>
+        {platformGroup.items.map((opt) => renderModelRow(opt))}
+      </React.Fragment>
+    )
+  }
+
   return (
     <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenu.Trigger asChild>
@@ -816,30 +841,9 @@ export function ModelSelector({
                 </DropdownMenu.Item>
                 {!collapsed &&
                   (isAdmin
-                    ? groupByVendor(items).map((platformGroup) => (
-                        <React.Fragment key={platformGroup.label}>
-                          <DropdownMenu.Label className="flex items-center gap-1.5 px-2 pb-0.5 pt-1 text-size-badge font-normal text-muted-foreground/80">
-                            <BrandIconDeferred
-                              vendor={platformGroup.vendor}
-                              size={12}
-                              className="shrink-0 text-muted-foreground/70"
-                            />
-                            <span className="min-w-0 truncate">
-                              {resolveVendorDisplayName(platformGroup.vendor, t)}
-                            </span>
-                            <span className="shrink-0 tabular-nums text-muted-foreground/60">
-                              · {platformGroup.items.length}
-                            </span>
-                            {healthByVendor[platformGroup.vendor] && (
-                              <ProviderHealthDot
-                                health={healthByVendor[platformGroup.vendor]}
-                                count={platformGroup.items.length}
-                              />
-                            )}
-                          </DropdownMenu.Label>
-                          {platformGroup.items.map((opt) => renderModelRow(opt))}
-                        </React.Fragment>
-                      ))
+                    ? groupByVendor(items).map((platformGroup) =>
+                        renderAdminPlatformGroup(platformGroup),
+                      )
                     : items.map((opt) => renderModelRow(opt)))}
               </DropdownMenu.Group>
             )
