@@ -70,8 +70,8 @@ try {
       }
       $argList = @(
         $HostPy,
-        '--api', 'https://fast.aizhs.top:8443',
-        '--ws', 'wss://fast.aizhs.top:8443',
+        '--api', 'https://fast.aizhs.top:8443,https://api.aizhs.top',
+        '--ws', 'wss://fast.aizhs.top:8443,wss://api.aizhs.top',
         '--fps', '30', '--bitrate', '8', '--lanes', '3',
         '--name', ('"' + $name + '"'), '--device-id', $deviceId
       )

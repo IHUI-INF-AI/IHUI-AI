@@ -58,6 +58,10 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     private const val FALLBACK_WIDTH = 1280
     private const val FALLBACK_HEIGHT = 720
     private const val MAX_QUEUE_FRAMES = 90
+    // 网络突发会在手机上堆出几十帧陈画面：队列超过上限就临时「只解码不上屏」
+    // 快速把积压压回低水位，解码参考链照常延续，画面仍然按 60Hz 出最新内容。
+    private const val LATENCY_HIGH_FRAMES = 18
+    private const val LATENCY_LOW_FRAMES = 8
 
     private val http: OkHttpClient by lazy {
       OkHttpClient.Builder()
@@ -93,6 +97,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var active = false
   @Volatile private var connectionGen = 0
   private var ws: WebSocket? = null
+
+  // 卡流看门狗（2026-12-22）：被控端停发/代理丢帧时 WS 不会报错，旧画面会一直冻在最后一帧，
+  // 角标还停在旧 FPS 看起来像在线。超过 2.5 秒没收到任何新帧就上报 error，让 JS 重新取票重连。
+  @Volatile private var lastFrameReceivedAt = 0L
+  @Volatile private var readyAtMs = 0L
+  @Volatile private var stallReported = false
+  private val STALL_TIMEOUT_MS = 2500L
+  private val READY_TIMEOUT_MS = 8000L
 
   private var lastState = ""
   private var lastFps = -1
@@ -237,6 +249,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     synchronized(lock) {
       dropUntilKey = true
       queue.clear()
+      lastFrameReceivedAt = 0L
+      readyAtMs = 0L
+      stallReported = false
       decodeRunning = true
       decodeEpoch += 1
       val epoch = decodeEpoch
@@ -363,6 +378,9 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           cfgW = msg.optInt("width", 0)
           cfgH = msg.optInt("height", 0)
           cfgSerial += 1
+          lastFrameReceivedAt = 0L
+          readyAtMs = SystemClock.elapsedRealtime()
+          stallReported = false
           cueOverflowLocked()
           lock.notifyAll()
         }
@@ -403,6 +421,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
       nextPtsUs += 16_667L
       queue.addLast(Frame(payload, key, nextPtsUs))
+      lastFrameReceivedAt = SystemClock.elapsedRealtime()
+      stallReported = false
       lock.notifyAll()
     }
   }
@@ -539,7 +559,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     val info = MediaCodec.BufferInfo()
     var nextPresentNs = 0L
     val frameIntervalNs = 1_000_000_000L / TARGET_FPS
-    var catchingUp = false
+    var droppingBacklog = false
     try {
       // 解码线程按显示优先级跑，避免被 JS/UI 线程抢占造成 1-2 秒停顿后积压几十帧
       Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
@@ -559,12 +579,14 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       val now = SystemClock.elapsedRealtime()
       val elapsed = now - windowStart
       if (elapsed < 1000) return
-      val fps = ((framesInWindow.toLong() * 1000L) / elapsed).toInt()
+      val rawFps = ((framesInWindow.toLong() * 1000L) / elapsed).toInt()
+      // 源流是 60fps，追赶突发放帧时瞬时渲染数可能超过 60；角标只报有效流帧率，封顶 60。
+      val fps = rawFps.coerceIn(0, TARGET_FPS)
       val pending = synchronized(lock) { queue.size }
       framesInWindow = 0
       windowStart = now
       if (streaming) {
-        Log.d(TAG, "render fps=$fps pending=$pending")
+        Log.d(TAG, "render fps=$rawFps shown=$fps pending=$pending")
         emitFromAny(if (fps > 0) "streaming" else "waiting", fps)
       }
     }
@@ -581,23 +603,27 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         if (outIdx < 0) break
         val render = info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
         if (render) {
-          // 网络到达天然会成簇（TCP/Cloudflare 抖动），直接 release 会在卡顿后一次性
-          // 以 90fps 抢帧再停顿；按 60Hz 固定节拍呈现，指标和观感都稳定在 60fps。
-          // 但若系统调度抖动导致真实积压（>12 帧）则暂时放开节拍尽快追平，追到 ≤2 帧再恢复，
-          // 否则按 60 抓 60 永远消化不掉积压，延迟会一直停在 1 秒以上。
+          // 固定 60Hz 节拍呈现：此前「积压 >12 帧就放开节拍追平」在移动网络/WARP 的
+          // 突发到达下会变成 17↔104fps 来回抖（一次追平后立刻又积压）。现在正常时
+          // 每帧至少间隔 1/60 秒；积压超过高水位则只解码不上屏，快速压回低水位，
+          // 既不冻画面、也不让延迟滚到 1 秒以上。
           val pending = synchronized(lock) { queue.size }
-          if (pending > 12) catchingUp = true else if (pending <= 2) catchingUp = false
-          if (!catchingUp) {
-            val now = System.nanoTime()
-            if (nextPresentNs == 0L || now - nextPresentNs > 100_000_000L) {
-              nextPresentNs = now
+          if (pending > LATENCY_HIGH_FRAMES) droppingBacklog = true
+          if (droppingBacklog) {
+            c.releaseOutputBuffer(outIdx, false)
+            if (pending <= LATENCY_LOW_FRAMES) {
+              droppingBacklog = false
+              nextPresentNs = 0L
             }
-            val waitNs = nextPresentNs - now
-            if (waitNs > 0) LockSupport.parkNanos(waitNs)
-            nextPresentNs += frameIntervalNs
-          } else {
-            nextPresentNs = 0L
+            break
           }
+          val now = System.nanoTime()
+          if (nextPresentNs == 0L || now - nextPresentNs > frameIntervalNs) {
+            nextPresentNs = now
+          }
+          val waitNs = nextPresentNs - now
+          if (waitNs > 0) LockSupport.parkNanos(waitNs)
+          nextPresentNs += frameIntervalNs
           c.releaseOutputBuffer(outIdx, true)
           onRendered()
           break
@@ -673,6 +699,18 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         val f = frame
         if (f == null) {
+          // 看门狗：超过 2.5 秒没有新帧（或被控端停发）直接上报 error 触发 JS 重连；
+          // 若只是还没等到 ready，8 秒仍无任何解码配置也重连一次，避免一直转圈假等待。
+          val nowMs = SystemClock.elapsedRealtime()
+          val ref = if (lastFrameReceivedAt > 0L) lastFrameReceivedAt else readyAtMs
+          if (!stallReported && ref > 0L) {
+            val limit = if (lastFrameReceivedAt > 0L) STALL_TIMEOUT_MS else READY_TIMEOUT_MS
+            if (nowMs - ref > limit) {
+              stallReported = true
+              Log.w(TAG, "preview stalled: no frames for ${nowMs - ref}ms")
+              emitFromAny("error", 0)
+            }
+          }
           try {
             drain(c, 0)
             publishFps()

@@ -111,7 +111,7 @@ export function RemoteScreen() {
         setError('设备列表读取失败，稍后自动重试')
       }
     } catch {
-      if (aliveRef.current) setError('网络不通，检查手机与电脑是否在同一网络')
+      if (aliveRef.current) setError('网络异常，稍后自动重试')
     } finally {
       if (aliveRef.current) setKnown(true)
     }

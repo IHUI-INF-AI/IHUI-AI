@@ -1020,6 +1020,11 @@ class CapturePipeline:
         self.sent_ready = False
         self.width = 0
         self.height = 0
+        # 帧事件唤醒：主循环不再靠 20ms 定时轮询取帧（轮询会把 60fps 拆成 50 次/秒的成簇突发，
+        # 手机端队列忽高忽低、帧率忽 110 忽 3）。采集线程每产出 1 帧就唤醒 asyncio 等帧协程。
+        self.last_frame_at = time.time()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._wake: asyncio.Event | None = None
         # AVCC 路径的编码缩放（2026-12-06 补）：此前只有 fMP4 路径按
         # IHUI_ENCODE_WIDTH 缩放，AVCC 把 2560x1440 全量推，线上经 Cloudflare
         # 代理实测只剩 1.5fps；手机屏宽 1080，推 1440p 本来就是浪费带宽。
@@ -1035,8 +1040,39 @@ class CapturePipeline:
         if self.running:
             return
         self.running = True
+        self.last_frame_at = time.time()
+        try:
+            self._loop = asyncio.get_running_loop()
+            self._wake = asyncio.Event()
+        except RuntimeError:
+            self._loop = None
+            self._wake = None
         self.thread = threading.Thread(target=self._run, name="ihui-capture", daemon=True)
         self.thread.start()
+
+    def _notify_frame(self) -> None:
+        """采集线程产出新帧后线程安全唤醒主循环。"""
+        self.last_frame_at = time.time()
+        loop, wake = self._loop, self._wake
+        if loop is not None and wake is not None:
+            try:
+                loop.call_soon_threadsafe(wake.set)
+            except RuntimeError:
+                pass
+
+    def clear_wakeup(self) -> None:
+        if self._wake is not None:
+            self._wake.clear()
+
+    async def wait_frame(self, timeout: float) -> None:
+        wake = self._wake
+        if wake is None:
+            await asyncio.sleep(min(timeout, 0.02))
+            return
+        try:
+            await asyncio.wait_for(wake.wait(), timeout=timeout)
+        except asyncio.TimeoutError:
+            pass
 
     def stop(self) -> None:
         self.running = False
@@ -1151,6 +1187,7 @@ class CapturePipeline:
                     except queue.Full:
                         pass
                 last_sent = time.time()
+                self._notify_frame()
 
         encode(first)
 
@@ -1159,15 +1196,14 @@ class CapturePipeline:
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
         while self.running:
+            # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
+            # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
             frame = cam.grab(new_frame_only=False)
             if frame is not None:
                 last_frame = frame
-            elif time.time() - last_sent > 1.0 and last_frame is not None:
-                # 画面长时间没变化也补一帧，防止新控制端进来看到黑屏
-                frame = last_frame
-            if frame is not None:
+            if last_frame is not None:
                 try:
-                    encode(frame)
+                    encode(last_frame)
                 except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                     print(f"[host] 编码异常：{exc}", flush=True)
             next_tick += interval
@@ -1253,6 +1289,7 @@ class CapturePipeline:
                         header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
                         try:
                             self.frames.put_nowait(header + payload)
+                            self._notify_frame()
                         except queue.Full:
                             pass
                 except Exception as exc:  # noqa: BLE001
@@ -1753,24 +1790,47 @@ def login_for_token(api_base: str, account: str, password: str) -> str:
     return token
 
 
+def login_any(api_bases: list[str], account: str, password: str) -> tuple[str, str]:
+    """依次尝试各 API 入口登录；直连 IPv6 入口失效时自动落到备用入口。
+
+    返回 (access_token, 登录成功的入口)，调用方把成功入口排到连接顺序最前，
+    避免每次启动都先在失效直连入口上白等一轮超时。
+    """
+    last_err: Exception | None = None
+    for base in api_bases:
+        try:
+            return login_for_token(base, account, password), base
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            print(f"[host] 入口 {base} 登录失败（{type(exc).__name__}: {exc}）", flush=True)
+    raise RuntimeError(f"全部 API 入口登录失败：{last_err}")
+
+
 class TokenSource:
-    """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。"""
+    """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。
+
+    api_base 支持逗号分隔的多个入口（如 直连 IPv6 入口,Cloudflare 备用入口），
+    换票时可显式指定本次使用的入口。
+    """
 
     def __init__(self, api_base: str, token: str, account: str = "", password: str = ""):
-        self.api_base = api_base
+        bases = [part.strip().rstrip("/") for part in str(api_base).split(",") if part.strip()]
+        self.api_bases = bases or [api_base.rstrip("/")]
+        self.api_base = self.api_bases[0]
         self.token = token
         self.account = account
         self.password = password
 
-    def ticket(self) -> str:
+    def ticket(self, api_base: str | None = None) -> str:
+        base = (api_base or self.api_base).rstrip("/")
         try:
-            return fetch_ws_ticket(self.api_base, self.token)
+            return fetch_ws_ticket(base, self.token)
         except urllib.error.HTTPError as exc:
             if exc.code not in (401, 403) or not (self.account and self.password):
                 raise
             print(f"[host] 票据失效({exc.code})，用账号重新登录换 token", flush=True)
-            self.token = login_for_token(self.api_base, self.account, self.password)
-            return fetch_ws_ticket(self.api_base, self.token)
+            self.token = login_for_token(base, self.account, self.password)
+            return fetch_ws_ticket(base, self.token)
 
 
 # ────────────────────── P2P 打洞（WebRTC DataChannel，2026-12-07） ──────────────────────
@@ -1926,24 +1986,69 @@ class P2PSession:
         return True
 
 
-async def serve_forever(build_urls, tokens: TokenSource, fps: int, bitrate_mbps: float, lanes: int) -> None:
-    """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。"""
+async def serve_forever(
+    build_urls,
+    tokens: TokenSource,
+    fps: int,
+    bitrate_mbps: float,
+    lanes: int,
+    endpoints: list[tuple[str, str]] | None = None,
+) -> None:
+    """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。
+
+    endpoints 为 [(api_base, ws_base), ...]：某个入口连不上（如家宽 IPv6 直连掉线/前缀变更）
+    就自动轮到下一个入口（Cloudflare 备用入口），连稳后不再频繁切换；秒断才切入口，
+    避免正常的长连接被短暂抖动打断。
+    """
     backoff = [2, 3, 5, 8, 12]
+    if not endpoints:
+        endpoints = [(tokens.api_base, "")]
     attempt = 0
+    index = 0
+    # 连不上的入口冷却 120 秒不再反复试：避免一个失效的直连入口每次都浪费
+    # 4 秒握手超时、把真正可用的备用入口的重连节奏拖长；冷却到期会重新探测。
+    skip_until: dict[int, float] = {}
     while True:
+        now = time.monotonic()
+        if len(endpoints) > 1 and skip_until.get(index, 0.0) > now:
+            # 当前入口在冷却中：优先换一个没冷却的入口；全在冷却就换冷却最早到期的那一个。
+            next_index: int | None = None
+            for step in range(1, len(endpoints)):
+                candidate = (index + step) % len(endpoints)
+                if skip_until.get(candidate, 0.0) <= now:
+                    next_index = candidate
+                    break
+            if next_index is None:
+                next_index = min(
+                    range(len(endpoints)), key=lambda i: skip_until.get(i, 0.0)
+                )
+            index = next_index
+        api_base, ws_base = endpoints[index % len(endpoints)]
+        started = time.monotonic()
         try:
-            urls = build_urls(tokens.ticket())
+            urls = build_urls(ws_base, tokens.ticket(api_base))
             await run(urls, fps, bitrate_mbps, lanes)
             print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
             attempt = 0
+            skip_until.pop(index, None)
             await asyncio.sleep(2)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - 任何异常都不该让被控端死掉
+            # 连接稳定跑过 15 秒后断开视为网络抖动：重置退避并留在原入口重试；
+            # 连不上/秒断才冷却该入口并轮到下一个可用入口。
+            elapsed = time.monotonic() - started
+            stable = elapsed >= 15.0
+            if stable:
+                attempt = 0
+                skip_until.pop(index, None)
+            elif len(endpoints) > 1:
+                skip_until[index] = time.monotonic() + 120.0
             wait = backoff[min(attempt, len(backoff) - 1)]
             attempt += 1
             print(
-                f"[host] 连接断开（{type(exc).__name__}: {exc}），{wait} 秒后第 {attempt} 次重连",
+                f"[host] 连接断开（{type(exc).__name__}: {exc}）"
+                f" via {ws_base or tokens.api_base}（{elapsed:.1f}s），{wait} 秒后第 {attempt} 次重连",
                 flush=True,
             )
             await asyncio.sleep(wait)
@@ -1966,26 +2071,42 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     try:
         for index, url in enumerate(conn_urls):
             # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
-            ws = await websockets.connect(url, max_size=None, ping_interval=20, ping_timeout=45)
+            # open_timeout 收到 4 秒：直连入口不可达时尽快判失败并切到备用入口，
+            # 不再让默认 10 秒握手把一次故障转移拖到十几秒。
+            ws = await asyncio.wait_for(
+                websockets.connect(
+                    url, max_size=None, ping_interval=20, ping_timeout=45, open_timeout=4
+                ),
+                timeout=6.0,
+            )
             conns.append(ws)
             print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
     except Exception:  # noqa: BLE001 - 任何一条失败都整轮重来，避免半套连接
         for ws in conns:
             try:
-                await ws.close()
+                await asyncio.wait_for(ws.close(), timeout=1.0)
             except Exception:  # noqa: BLE001
                 pass
         raise
 
     main_ws = conns[0]
+    # 每条 lane 的发送串行锁：视频帧、控制消息、音频可能并发写同一条 ws，
+    # 串行后帧序稳定，也避免控制消息被某次大帧写入打断。
+    send_locks = [asyncio.Lock() for _ in conns]
 
     # 免密协助（2026-12-08）：生成一次性连接码登记到服务端，未登录的控制端输码即可连本机。
     # 服务端 5 分钟有效且一次性消费；这里每 4 分钟刷新一枚，屏幕上随时读到的都是新码。
     pair_code_holder = {"code": _new_pair_code()}
+    # 专用保活码：不出示给任何人，只用来让服务端每 15 秒回一条 pair_code_ack，
+    # 保证空闲待命时「服务端→被控端」方向也有真实文本帧；不能复用协助码本身，
+    # 否则协助码被用掉后还会被重新登记成可用。
+    keepalive_pair_code = _new_pair_code()
+    keepalive_ack_logged = False
 
     async def announce_pair_code() -> None:
         try:
-            await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            async with send_locks[0]:
+                await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
             _record_pair_code(pair_code_holder["code"])
             print(f"[host] 协助连接码：{pair_code_holder['code']}（5 分钟内有效）", flush=True)
         except Exception:  # noqa: BLE001
@@ -1996,7 +2117,8 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             await asyncio.sleep(240)
             pair_code_holder["code"] = _new_pair_code()
             try:
-                await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+                async with send_locks[0]:
+                    await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
                 _record_pair_code(pair_code_holder["code"])
                 print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
             except Exception:  # noqa: BLE001
@@ -2011,15 +2133,49 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     # 最近一次下发的解码参数：新控制端挂到已在推流的房间时（重复 start 被忽略）
     # 必须补发一份，否则它永远等不到 ready（2026-12-21 手机预览小窗补）。
     last_ready_payload: dict | None = None
+    # 控制面文本（ready / host_ping / 保活探测）走独立队列由单独协程发送：
+    # 2026-12-22 实测主连接拥塞时 pump 里直接 await main_ws.send 会被背压卡死，
+    # 整条帧泵停摆 -> 被控端发送 0.0fps、手机画面冻结，而 WS 还活着看起来像“在线”。
+    control_queue: asyncio.Queue[str] = asyncio.Queue(maxsize=32)
+
+    def queue_control(text: str) -> None:
+        try:
+            control_queue.put_nowait(text)
+        except asyncio.QueueFull:
+            # 清掉最旧的非关键保活，给 ready 让路
+            try:
+                control_queue.get_nowait()
+                control_queue.task_done()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                control_queue.put_nowait(text)
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def control_writer() -> None:
+        while True:
+            text = await control_queue.get()
+            try:
+                async with send_locks[0]:
+                    await main_ws.send(text)
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
+                print("[host] 控制消息发送失败，等待外层重连", flush=True)
+            finally:
+                control_queue.task_done()
+
+    control_task = asyncio.create_task(control_writer())
 
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
         ws = conns[index]
         q = send_queues[index]
+        lock = send_locks[index]
         while True:
             payload = await q.get()
             try:
-                await ws.send(payload)
+                async with lock:
+                    await ws.send(payload)
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
             except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
@@ -2041,39 +2197,132 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
 
     stats_task = asyncio.create_task(stats_loop())
 
+    async def send_watchdog() -> None:
+        """发送通道卡死自愈：采集还在出帧但 6 秒内所有 lane 一帧都没发出去，
+        说明代理/边缘背压把 WS 写堵死了——主动断开让外层换新连接重连。"""
+        last_count = sent["frames"]
+        stall_since = 0.0
+        while True:
+            await asyncio.sleep(2.0)
+            now = time.monotonic()
+            count = sent["frames"]
+            if count != last_count:
+                last_count = count
+                stall_since = 0.0
+                continue
+            cur = pipeline
+            producing = (
+                isinstance(cur, CapturePipeline)
+                and cur.running
+                and time.time() - cur.last_frame_at < 2.0
+            )
+            if viewer_watching and not p2p.active and producing:
+                if stall_since == 0.0:
+                    stall_since = now
+                elif now - stall_since >= 6.0:
+                    print("[host] 画面已产出但发送通道 6 秒无进展，主动断开重连自愈", flush=True)
+                    for ws in conns:
+                        try:
+                            ws.transport.abort()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    return
+            else:
+                stall_since = 0.0
+
+    send_watchdog_task = asyncio.create_task(send_watchdog())
+
+    viewer_watching = False
+    restart_guard = asyncio.Lock()
+    restart_state = {"last": 0.0}
+
+    async def restart_stalled_pipeline(old: CapturePipeline) -> None:
+        """采集/编码线程卡死或静默退出时自动重建管线，避免「在线但画面冻结」。"""
+        nonlocal pipeline, last_ready_payload
+        async with restart_guard:
+            if pipeline is not old:
+                return
+            print("[host] 推流管线超过 3 秒没有产出新帧，自动重建采集管线", flush=True)
+            try:
+                await asyncio.to_thread(old.stop)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] 停止旧管线失败：{exc}", flush=True)
+            if pipeline is not old:
+                return
+            last_ready_payload = None
+            try:
+                newp = CapturePipeline(
+                    old.fps,
+                    old.bitrate_mbps,
+                    getattr(old, "encode_width", None),
+                    getattr(old, "monitor", 0),
+                )
+                pipeline = newp
+                newp.start()
+                print("[host] 推流管线已重建", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                pipeline = None
+                print(f"[host] 重建采集管线失败：{exc}", flush=True)
+
     async def pump_frames():
         nonlocal pipeline, frame_id, last_ready_payload
         last_idle_ping = time.monotonic()
+        last_stall_check = time.monotonic()
         while True:
-            ready = None
-            frames = []
-            pipe = pipeline
-            if pipe is not None:
-                try:
-                    ready = pipe.ready_info.get_nowait()
-                except queue.Empty:
-                    ready = None
-                while True:
+            try:
+                ready = None
+                frames = []
+                pipe = pipeline
+                if isinstance(pipe, CapturePipeline):
+                    # 先清唤醒再取帧，避免「取完刚好来新帧」到等待之间丢唤醒
+                    pipe.clear_wakeup()
+                if pipe is not None:
                     try:
-                        frames.append(pipe.frames.get_nowait())
+                        ready = pipe.ready_info.get_nowait()
                     except queue.Empty:
-                        break
-            if ready is not None:
-                last_ready_payload = ready
-                await main_ws.send(json.dumps(ready))
-                print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
-            for item in frames:
-                # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
-                # 只有通道拥塞/未就绪才回落到 WS 老路。
-                if p2p.active and p2p.send_unit(item):
-                    continue
-                if isinstance(pipe, Fmp4Pipeline):
-                    # fMP4 是连续字节流，P2P 在线时宁可丢片也不能回 WS ——
-                    # 一半 DC 一半 WS 会交错，MSE 解析直接坏掉。
-                    if p2p.active:
+                        ready = None
+                    while True:
+                        try:
+                            frames.append(pipe.frames.get_nowait())
+                        except queue.Empty:
+                            break
+                if ready is not None:
+                    last_ready_payload = ready
+                    queue_control(json.dumps(ready))
+                    print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
+                for item in frames:
+                    # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
+                    # 只有通道拥塞/未就绪才回落到 WS 老路。
+                    if p2p.active and p2p.send_unit(item):
                         continue
-                    # fMP4 有初始化段顺序要求，多连接只用于 AVCC；fMP4 固定走主连接直通
-                    q = send_queues[0]
+                    if isinstance(pipe, Fmp4Pipeline):
+                        # fMP4 是连续字节流，P2P 在线时宁可丢片也不能回 WS ——
+                        # 一半 DC 一半 WS 会交错，MSE 解析直接坏掉。
+                        if p2p.active:
+                            continue
+                        # fMP4 有初始化段顺序要求，多连接只用于 AVCC；fMP4 固定走主连接直通
+                        q = send_queues[0]
+                        if q.full():
+                            try:
+                                q.get_nowait()
+                                q.task_done()
+                            except Exception:  # noqa: BLE001
+                                pass
+                        try:
+                            q.put_nowait(item)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        continue
+                    # AVCC：整帧轮转，首字节 bit7 标分片 + frameId；服务端按 frameId 重排后
+                    # 用原协议转发，控制端完全无感
+                    frame_id = frame_id + 1 if frame_id < 0xFFFFFFFF else 1
+                    packet = (
+                        bytes([item[0] | 0x80])
+                        + bytes(item[1:9])
+                        + frame_id.to_bytes(4, "little")
+                        + bytes(item[9:])
+                    )
+                    q = min(send_queues, key=lambda x: x.qsize())
                     if q.full():
                         try:
                             q.get_nowait()
@@ -2081,52 +2330,56 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                         except Exception:  # noqa: BLE001
                             pass
                     try:
-                        q.put_nowait(item)
+                        q.put_nowait(packet)
                     except Exception:  # noqa: BLE001
                         pass
-                    continue
-                # AVCC：整帧轮转，首字节 bit7 标分片 + frameId；服务端按 frameId 重排后
-                # 用原协议转发，控制端完全无感
-                frame_id = frame_id + 1 if frame_id < 0xFFFFFFFF else 1
-                packet = (
-                    bytes([item[0] | 0x80])
-                    + bytes(item[1:9])
-                    + frame_id.to_bytes(4, "little")
-                    + bytes(item[9:])
-                )
-                q = min(send_queues, key=lambda x: x.qsize())
-                if q.full():
-                    try:
-                        q.get_nowait()
-                        q.task_done()
-                    except Exception:  # noqa: BLE001
-                        pass
-                try:
-                    q.put_nowait(packet)
-                except Exception:  # noqa: BLE001
-                    pass
-            # 无论有没有控制端在观看都必须每 15 秒发一条文本心跳：实测反代/边缘节点按
-            # 「客户端→服务端」方向判空闲，推流时被控端只收帧和回协议 pong，约 80–100 秒必断。
-            # 空闲与推流共用同一节拍，保证文字帧在两个方向都不间断。
-            if time.monotonic() - last_idle_ping >= 15.0:
-                try:
-                    await main_ws.send(
-                        json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)})
-                    )
-                    # 兼容尚未升级服务端的生产环境：边缘节点对「服务端→被控端」方向
-                    # 无数据帧同样会断开（纯协议 pong 不算）。发一条不满足协助码正则的
-                    # 探测（6~10 位大写字母数字才有效），服务端只回一条 pair_code_ack
-                    # 且不写入/不消耗任何协助码，给反方向制造一条真实文字帧保活。
-                    await main_ws.send(json.dumps({"type": "pair_code", "code": "PING"}))
-                except Exception:  # noqa: BLE001
-                    pass
-                last_idle_ping = time.monotonic()
-            # 队列空（编码慢或静态无新帧）才短睡让出事件循环；有积压帧时连续发出，
-            # 不再被固定 4ms 睡眠压低推流上限（2026-12-10 帧率漂移排查）。
-            if not frames:
-                await asyncio.sleep(0.02)
+                # 无论有没有控制端在观看都必须每 15 秒发一条文本心跳：实测反代/边缘节点按
+                # 「客户端→服务端」方向判空闲，推流时被控端只收帧和回协议 pong，约 80–100 秒必断。
+                # 空闲与推流共用同一节拍，保证文字帧在两个方向都不间断。
+                if time.monotonic() - last_idle_ping >= 15.0:
+                    queue_control(json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)}))
+                    # 兼容生产环境：边缘节点对「服务端→被控端」方向无数据帧同样会断开
+                    # （纯协议 pong / 4 位 PING 探测可能被服务端直接忽略不回执）。每 15 秒
+                    # 重报一次当前真实协助码，服务端必回 pair_code_ack 且顺手续期 5 分钟，
+                    # 两个方向都有真实文本帧，空闲待命时也不会被中间层掐线。
+                    queue_control(json.dumps({"type": "pair_code", "code": keepalive_pair_code}))
+                    last_idle_ping = time.monotonic()
+                now_mono = time.monotonic()
+                if now_mono - last_stall_check >= 1.0:
+                    last_stall_check = now_mono
+                    cur = pipeline
+                    if (
+                        viewer_watching
+                        and isinstance(cur, CapturePipeline)
+                        and cur.running
+                        and now_mono - cur.last_frame_at > 3.0
+                        and now_mono - restart_state["last"] > 4.0
+                    ):
+                        restart_state["last"] = now_mono
+                        asyncio.create_task(restart_stalled_pipeline(cur))
+                # 有帧时立即继续取；队列空时等待采集线程唤醒（最长 50ms 兜底），
+                # 不再用固定 20ms 轮询把 60fps 拆成成簇突发。
+                if not frames:
+                    if isinstance(pipe, CapturePipeline):
+                        await pipe.wait_frame(0.05)
+                    else:
+                        await asyncio.sleep(0.02)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 帧泵绝不能因单次异常静默死亡
+                print(f"[host] 帧泵异常（已恢复）：{type(exc).__name__}: {exc}", flush=True)
+                await asyncio.sleep(0.05)
 
     pump = asyncio.create_task(pump_frames())
+
+    def _pump_done(task: asyncio.Task) -> None:
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is not None:
+            print(f"[host] 帧泵意外退出：{type(exc).__name__}: {exc}", flush=True)
+
+    pump.add_done_callback(_pump_done)
 
     clipboard_state = {"watch": False, "last": ""}
     uploads: dict[str, dict] = {}
@@ -2217,11 +2470,20 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             except Exception:  # noqa: BLE001
                 continue
             kind = event.get("type")
+            if kind == "pair_code_ack" and event.get("code") == keepalive_pair_code:
+                if not keepalive_ack_logged:
+                    keepalive_ack_logged = True
+                    print("[host] 空闲保活通道已确认（服务端回执正常）", flush=True)
             # 保活探测的回执每 15 秒一条，不刷日志（真协助码注册仍由下方正常回执）。
-            if not (kind == "pair_code_ack" and event.get("code") == "PING"):
+            if not (
+                kind == "pair_code_ack"
+                and event.get("code") in ("PING", keepalive_pair_code)
+            ):
                 print(f"[host] ← {kind}", flush=True)
             if kind == "host_ready":
                 print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
+            elif kind == "viewer_joined":
+                viewer_watching = True
             elif kind == "ping":
                 # 控制端每 2 秒一次，原样回 t 让它算往返延迟
                 await main_ws.send(json.dumps({"type": "pong", "t": event.get("t")}))
@@ -2279,6 +2541,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 file_id = str(event.get("id") or "")
                 asyncio.ensure_future(send_file(str(event.get("path") or ""), file_id))
             elif kind == "start":
+                viewer_watching = True
                 req_fps = int(event.get("fps") or fps)
                 req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
                 want_fmp4 = str(event.get("transport") or "") == "fmp4"
@@ -2304,7 +2567,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 ):
                     print("[host] 已在推流，忽略重复 start", flush=True)
                     if last_ready_payload is not None:
-                        await main_ws.send(json.dumps(last_ready_payload))
+                        queue_control(json.dumps(last_ready_payload))
                         print("[host] 补发解码参数给新控制端", flush=True)
                     continue
                 if pipeline:
@@ -2376,6 +2639,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
                 )
             elif kind == "viewer_left":
+                viewer_watching = False
                 if pipeline:
                     pipeline.stop()
                     pipeline = None
@@ -2398,6 +2662,8 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     print(f"[host] 输入注入失败：{exc}", flush=True)
     finally:
         pump.cancel()
+        control_task.cancel()
+        send_watchdog_task.cancel()
         stats_task.cancel()
         clipboard_task.cancel()
         audio_task.cancel()
@@ -2461,8 +2727,16 @@ def main() -> int:
     print(f"[host] 虚拟桌面 {_vw}x{_vh} 原点 {_vx},{_vy}（DPI 感知后应为物理分辨率）", flush=True)
     parser = argparse.ArgumentParser(description="IHUI 远程控制 Windows 被控端")
     parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
-    parser.add_argument("--api", default="http://127.0.0.1:8802", help="API 地址")
-    parser.add_argument("--ws", default="ws://127.0.0.1:8802", help="WS 地址")
+    parser.add_argument(
+        "--api",
+        default="http://127.0.0.1:8802",
+        help="API 地址；可用逗号分隔多个入口按顺序故障转移（直连入口,备用入口）",
+    )
+    parser.add_argument(
+        "--ws",
+        default="ws://127.0.0.1:8802",
+        help="WS 地址；可用逗号分隔多个入口，与 --api 一一对应",
+    )
     parser.add_argument("--fps", type=int, default=30)
     # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
     # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
@@ -2491,9 +2765,10 @@ def main() -> int:
         return 2
 
     tokens = TokenSource(args.api, token, account, password)
+    login_base = ""
     if not token:
         try:
-            tokens.token = login_for_token(args.api, account, password)
+            tokens.token, login_base = login_any(tokens.api_bases, account, password)
             print("[host] 已用账号密码换到 access token", flush=True)
         except (urllib.error.URLError, RuntimeError) as exc:
             print(f"登录失败：{exc}", file=sys.stderr)
@@ -2510,9 +2785,20 @@ def main() -> int:
 
     lanes = max(1, min(7, args.lanes))
 
-    def build_urls(ws_token: str) -> list[str]:
+    # 入口列表：--api 与 --ws 支持逗号分隔多个，二者按位置一一对应。
+    api_bases = tokens.api_bases
+    ws_bases = [part.strip().rstrip("/") for part in str(args.ws).split(",") if part.strip()]
+    endpoints: list[tuple[str, str]] = []
+    for idx, api_base in enumerate(api_bases):
+        ws_base = ws_bases[idx] if idx < len(ws_bases) else ws_bases[-1] if ws_bases else ""
+        endpoints.append((api_base, ws_base))
+    if login_base:
+        # 登录成功的入口排最前（稳定排序），启动即连可用入口，不再先撞失效直连
+        endpoints.sort(key=lambda item: 0 if item[0].rstrip("/") == login_base.rstrip("/") else 1)
+
+    def build_urls(ws_base: str, ws_token: str) -> list[str]:
         base = (
-            f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
+            f"{ws_base.rstrip('/')}/ws/remote?role=host&token={ws_token}"
             f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
             f"&platform=windows&width={w}&height={h}&lanes={lanes}"
             f"&mac={quote(mac_addr)}&broadcast={quote(bcast_addr)}"
@@ -2533,7 +2819,7 @@ def main() -> int:
                 print("[host] 已禁止系统/显示器自动休眠（保证随时可被远控与预览）", flush=True)
             except Exception:  # noqa: BLE001
                 pass
-        asyncio.run(serve_forever(build_urls, tokens, args.fps, args.bitrate, lanes))
+        asyncio.run(serve_forever(build_urls, tokens, args.fps, args.bitrate, lanes, endpoints))
     except KeyboardInterrupt:
         print("\n[host] 已退出", flush=True)
     return 0
