@@ -137,6 +137,8 @@ function Resolve-NodeExe {
 # ── 运维邮件的唯一出口(不在本文件自拼传输层)───────────────────────────────
 $BrandTsxEntry     = Join-Path $ProjectRoot 'apps\api\node_modules\tsx\dist\cli.mjs'
 $BrandNotifyScript = Join-Path $ProjectRoot 'apps\api\scripts\notify-deploy-failure.ts'
+# admin 账号 ClawBot（微信智联总管收件会话）通知出口：与邮件并行，故障时双通道到人
+$ClawbotNotifyScript = Join-Path $ProjectRoot 'scripts\notify-admin-clawbot.mjs'
 # §15:临时物一律项目内(.ihui-agent/tmp/ 已被 .gitignore 忽略),不落 C 盘、不落盘根
 $BrandNotifyMsgDir = Join-Path $ProjectRoot '.ihui-agent\tmp\pg-backup-notify'
 # 未送达留痕(.ihui-agent/state/ 已忽略;2026-10-22 运行态目录自 .workbuddy/ 迁至此,
@@ -335,8 +337,47 @@ function Invoke-BrandAlertMail {
     }
 }
 
+function Invoke-ClawbotAlert {
+    # 第二条到人通道：把同一条告警推到 admin 账号的 ClawBot（微信智联总管收件会话）。
+    # 解析目标/签短期内部票/调本机 API 全部收在 scripts\notify-admin-clawbot.mjs，
+    # 本文件不碰 HTTP/密钥；失败只返回 $false 并写日志，绝不改备份退出码。
+    param([string]$Subject, [string]$BodyText)
+    $node = Resolve-NodeExe
+    if (-not $node) { Write-Host "[ERROR] ClawBot 通道不可用:node.exe 未找到" -ForegroundColor Red; return $false }
+    if (-not (Test-Path -LiteralPath $ClawbotNotifyScript)) {
+        Write-Host "[ERROR] ClawBot 通道不可用:出口文件不在 $ClawbotNotifyScript" -ForegroundColor Red
+        return $false
+    }
+    $msgFile = $null
+    try {
+        if (-not (Test-Path -LiteralPath $BrandNotifyMsgDir)) { New-Item -ItemType Directory -Force -Path $BrandNotifyMsgDir | Out-Null }
+        $msgFile = Join-Path $BrandNotifyMsgDir "$((Get-Date).ToString('yyyyMMdd-HHmmss-fff'))-clawbot.txt"
+        [System.IO.File]::WriteAllText($msgFile, $BodyText, [System.Text.UTF8Encoding]::new($false))
+        $argv = @($ClawbotNotifyScript, '--title', $Subject, '--message-file', $msgFile,
+            '--alert-id', $AlertIdentity, '--dedupe-hours', '4')
+        if ($AlertDryRun) { $argv += '--dry-run' }
+        $prevEap = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $out = & $node @argv 2>&1
+            $code = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($code -eq 0) { Write-Host "[ALERT] ClawBot 通道: $(Protect-AlertOutput $out)" -ForegroundColor Yellow; return $true }
+        Write-Host "[ERROR] ClawBot 通道未送达(exit=$code): $(Protect-AlertOutput $out)" -ForegroundColor Red
+        return $false
+    } catch {
+        Write-Host "[ERROR] ClawBot 通道调用异常: $(Protect-AlertOutput $_.Exception.Message)" -ForegroundColor Red
+        return $false
+    } finally {
+        if ($msgFile) { Remove-Item -LiteralPath $msgFile -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Send-FailureAlert {
-    # 失败到人的唯一入口:一次备份失败只寄一条(把逐库失败清单并进正文),两条通道都失败才留痕。
+    # 失败到人的唯一入口:一次备份失败只寄一条(把逐库失败清单并进正文),邮件与 admin ClawBot
+    # 两条通道都失败才留痕。
     # 本入口**从不改退出码、从不抛**,通知失败绝不让备份链的失败原因被盖掉。
     param([string]$Reason, [string[]]$Details = @())
     if ($script:AlertSent) { Write-Host "[ALERT] 本轮已就一次失败寄过告警,跳过重复发送"; return }
@@ -354,27 +395,40 @@ function Send-FailureAlert {
     # 日志落点不写死盘符(2026-10-27 实测:本机 DevEnv 根 = 仓根所在盘派生位,D:\ 字面量是旧机残留)
     $lines += "下一步: 看日志 $DevEnvRoot\logs\pg-backup-scheduler.log;审计节拍跑 node scripts/pg-backup-cadence-audit.mjs"
     $body = $lines -join "`n"
+    $mailSent = $false
+    $clawSent = $false
     if (Invoke-BrandAlertMail -Subject $AlertTitle -BodyText $body) {
         if ($AlertDryRun) {
             Write-Host "[ALERT] 预演:品牌模板通道判定通过,**未发信**(dry-run 不写清、不查去重状态)" -ForegroundColor Yellow
         } else {
             Write-Host "[ALERT] 备份失败告警已寄出(品牌模板)" -ForegroundColor Yellow
+            Clear-AlertUndeliveredMark
         }
-        if (-not $AlertDryRun) { Clear-AlertUndeliveredMark }
-        return
-    }
-    Write-Host "[ALERT] 品牌模板通道失败,转 --plain 降级重试" -ForegroundColor Yellow
-    if (Invoke-BrandAlertMail -Subject $AlertTitle -BodyText $body -Plain) {
-        if ($AlertDryRun) {
-            Write-Host "[ALERT] 预演:降级纯文本通道判定通过,**未发信**" -ForegroundColor Yellow
-        } else {
-            Write-Host "[ALERT] 备份失败告警已寄出(降级纯文本)" -ForegroundColor Yellow
+        $mailSent = $true
+    } else {
+        Write-Host "[ALERT] 品牌模板通道失败,转 --plain 降级重试" -ForegroundColor Yellow
+        if (Invoke-BrandAlertMail -Subject $AlertTitle -BodyText $body -Plain) {
+            if ($AlertDryRun) {
+                Write-Host "[ALERT] 预演:降级纯文本通道判定通过,**未发信**" -ForegroundColor Yellow
+            } else {
+                Write-Host "[ALERT] 备份失败告警已寄出(降级纯文本)" -ForegroundColor Yellow
+                Clear-AlertUndeliveredMark
+            }
+            $mailSent = $true
         }
-        if (-not $AlertDryRun) { Clear-AlertUndeliveredMark }
-        return
     }
-    Write-Host "[ERROR] 备份失败告警未送达:品牌与降级两条通道均未成功 —— 本轮既有备份失败、又没人会被动知晓" -ForegroundColor Red
-    Write-AlertUndeliveredMark -Why "品牌与降级两条通道均未送达(见上方两行 [ERROR])"
+    $clawSent = Invoke-ClawbotAlert -Subject $AlertTitle -BodyText $body
+    if ($clawSent -and -not $mailSent -and -not $AlertDryRun) { Clear-AlertUndeliveredMark }
+    if (-not $mailSent -and -not $clawSent) {
+        Write-Host "[ERROR] 备份失败告警未送达:邮件与 admin ClawBot 两条通道均失败 —— 本轮既有备份失败、又没人会被动知晓" -ForegroundColor Red
+        Write-AlertUndeliveredMark -Why "邮件与 admin ClawBot 两条通道均未送达(见上方 [ERROR])"
+    } elseif (-not $mailSent -and $clawSent) {
+        Write-Host "[ALERT] 备份失败告警已通过 admin ClawBot 送达(邮件通道失败)" -ForegroundColor Yellow
+    } elseif ($mailSent -and -not $clawSent) {
+        Write-Host "[WARN] admin ClawBot 通道失败,但邮件通道已送达" -ForegroundColor Yellow
+    } else {
+        Write-Host "[ALERT] 备份失败告警已通过邮件与 admin ClawBot 双通道处理" -ForegroundColor Yellow
+    }
 }
 
 # 读取数据库配置。`.env` 由 .gitignore 忽略、不入仓也不进聊天记录;本脚本本来就为拿库名/端口读它,

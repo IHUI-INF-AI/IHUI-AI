@@ -60,21 +60,25 @@ export function usePortalPanelPosition({
 
   const update = React.useCallback(() => {
     const panelEl = panelRef.current
-    if (!anchorEl || !panelEl) return
+    const anchorNow = anchorRef.current ?? anchorEl
+    if (!anchorNow || !panelEl) return
     const next = computePortalPanelCoords(
-      anchorEl.getBoundingClientRect(),
+      anchorNow.getBoundingClientRect(),
       panelEl.getBoundingClientRect(),
       { side, align, gap },
     )
     if (next) setCoords(next)
-  }, [anchorEl, panelRef, side, align, gap])
+  }, [anchorRef, anchorEl, panelRef, side, align, gap])
 
-  // open 变化 / 视口布局事件 → rAF 节流重算
+  // open 变化 / 视口布局事件 → 首次同步测量 + rAF 节流重算
   React.useLayoutEffect(() => {
     if (!open) {
       setCoords(null)
       return
     }
+    // 首帧先同步量一次:内嵌 WebView / 后台标签可能暂停 requestAnimationFrame,
+    // 只排 rAF 会让面板长期停在屏外测量位(-9999px),用户点了菜单却看不到内容。
+    update()
     let raf = 0
     const schedule = () => {
       cancelAnimationFrame(raf)

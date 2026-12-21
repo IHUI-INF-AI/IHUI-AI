@@ -37,6 +37,7 @@
 import { dirname } from 'node:path'
 import { joinPrefix, maskComments, normalizePosix } from './outbound-route-facts.mjs'
 import { regexLiteralEnd } from './js-regex.mjs'
+import { skipComment, skipQuotedLiteral as skipQuoted } from './quoted-literal-skip.mjs'
 import { pickExistingKey as pickExisting } from './script-utils.mjs'
 
 /** Fastify/FastAPI 动词面;刻意不含 head/options —— 实测 HEAD 面 0 处 `.head(`/`.options(` 注册 */
@@ -99,94 +100,13 @@ const FASTIFY_FACTORY_SRC =
 
 /* ─────────────────────────── 词法小工具 ─────────────────────────── */
 
-/**
- * 跳过引号/模板串字面量,返回结尾引号下标。
- * 反引号必须认 `${…}` 插值段(2026-10-22 G-962 实证:workspace-ai.ts:445 的
- * `` `git ${…`"…"…}` `` 在插值里套了内层反引号,旧式把内层反引号当闭合 ⇒
- * 模板提前结束 ⇒ 花括号失衡 ⇒ findTopLevelFunctions bodyEnd=-1 ⇒ 整文件 0 条入图,
- * 25 条前端真调用落未判定桶)。插值内的引号/嵌套模板/花括号全部跟踪。
- */
-export function skipQuoted(text, i) {
-  const q = text[i]
-  for (let j = i + 1; j < text.length; j++) {
-    const c = text[j]
-    if (c === '\\') {
-      j++
-      continue
-    }
-    if (q === '`' && c === '$' && text[j + 1] === '{') {
-      j = skipTemplateSubstitution(text, j + 1)
-      continue
-    }
-    if (c === q) return j
-  }
-  return text.length - 1
-}
+export { skipComment, skipQuoted }
 
-/**
- * 从 `${` 的 `{` 下标找到配对 `}`。插值内是**代码态**:引号/嵌套模板(递归回 skipQuoted)/
- * 注释/花括号全部跟踪;正则字面量必须认(workspace-ai.ts:445 的 `/"/g` 带裸引号,
- * 不认正则 ⇒ 引号态错位 ⇒ 配平被带偏)。判据与 maskRegexLiterals 同一套上下文集。
- * 未配平返回末位(漏判退回旧行为,不冒判)。
- */
-function skipTemplateSubstitution(text, i) {
-  let depth = 0
-  let prevSig = '{'
-  let prevWord = ''
-  for (let j = i; j < text.length; j++) {
-    const c = text[j]
-    if (c === '\\') {
-      j++
-      prevSig = '@'
-      prevWord = ''
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') {
-      j = skipQuoted(text, j)
-      prevSig = c
-      prevWord = ''
-      continue
-    }
-    if (c === '/' && (text[j + 1] === '/' || text[j + 1] === '*')) {
-      j = skipComment(text, j)
-      continue
-    }
-    if (c === '/' && (REGEX_KEYWORDS.has(prevWord) || REGEX_ALLOWED_AFTER.has(prevSig))) {
-      const end = regexLiteralEnd(text, j)
-      if (end !== -1) {
-        j = end
-        prevSig = '/'
-        prevWord = ''
-        continue
-      }
-    }
-    if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v') continue
-    if (/[A-Za-z0-9_$]/.test(c)) {
-      prevWord += c
-      prevSig = '@'
-      continue
-    }
-    prevWord = ''
-    prevSig = c
-    if (c === '{') depth++
-    else if (c === '}') {
-      depth--
-      if (depth === 0) return j
-    }
-  }
-  return text.length - 1
-}
+
+
 
 /** `/` 处若是正则字面量,返回结尾 `/` 下标(字符类/转义跟踪,裸换行=未闭合 ⇒ -1 按除法) */
-/** 跳过注释,返回结束下标 */
-export function skipComment(text, i) {
-  if (text[i + 1] === '/') {
-    const nl = text.indexOf('\n', i)
-    return nl === -1 ? text.length : nl
-  }
-  const end = text.indexOf('*/', i + 2)
-  return end === -1 ? text.length : end + 1
-}
+
 
 /**
  * 把正则字面量的**内容**打码成空格(保留定界符/长度/行号)。必须跑在 maskComments **之前**:

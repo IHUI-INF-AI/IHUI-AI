@@ -99,7 +99,13 @@
  * 问责档是 `--strict`。
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { closeBrace, closeParen, enclosingBody, statementEnd } from './lib/batch-write-lexer.mjs'
+import {
+  closeBrace,
+  closeParen,
+  enclosingBody,
+  pushFunctionBody,
+  statementEnd,
+} from './lib/batch-write-lexer.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -294,17 +300,11 @@ export function lineAt(src, idx) {
  */
 export function findFunctionBodies(code) {
   const bodies = []
-  const push = (b) => {
-    if (b >= 0 && code[b] === '{') {
-      const end = closeBrace(code, b)
-      if (end > 0) bodies.push({ start: b, end })
-    }
-  }
   let m
   const arrow = /=>/g
   while ((m = arrow.exec(code)) !== null) {
     const rest = /^\s*\{/.exec(code.slice(m.index + 2, m.index + 12))
-    if (rest) push(m.index + 2 + rest[0].length - 1)
+    if (rest) pushFunctionBody(bodies, code, m.index + 2 + rest[0].length - 1)
   }
   const fn = /\bfunction\b/g
   while ((m = fn.exec(code)) !== null) {
@@ -313,7 +313,7 @@ export function findFunctionBodies(code) {
     if (code[i] !== '(') continue
     const paramsEnd = closeParen(code, i)
     if (paramsEnd < 0) continue
-    push(bodyOpenAfterParams(code, paramsEnd))
+    pushFunctionBody(bodies, code, bodyOpenAfterParams(code, paramsEnd))
   }
   return bodies
 }

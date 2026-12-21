@@ -312,25 +312,27 @@ export function findWriteChains(code) {
  * 为什么必须是函数体而不是"任意最小花括号块":取"同时包住链与 send 的最小块"会让兄弟 handler
  * 互相借链(A 里的链替 B 里的 send 定罪)—— 那等于把判据建立在花括号几何上。
  */
+/** 记录一个平衡函数体区间；调用方传入已定位到的 `{` 下标。 */
+export function pushFunctionBody(bodies, code, b) {
+  if (b >= 0 && code[b] === '{') {
+    const end = closeBrace(code, b)
+    if (end > 0) bodies.push({ start: b, end })
+  }
+}
+
 export function findFunctionBodies(code) {
   const bodies = []
-  const push = (b) => {
-    if (b >= 0 && code[b] === '{') {
-      const end = closeBrace(code, b)
-      if (end > 0) bodies.push({ start: b, end })
-    }
-  }
   let m
   const arrow = /=>/g
   while ((m = arrow.exec(code)) !== null) {
     const rest = /^\s*\{/.exec(code.slice(m.index + 2, m.index + 12))
-    if (rest) push(m.index + 2 + rest[0].length - 1)
+    if (rest) pushFunctionBody(bodies, code, m.index + 2 + rest[0].length - 1)
   }
   const fn = /\bfunction\b/g
   while ((m = fn.exec(code)) !== null) {
     let i = m.index + 8
     while (i < code.length && code[i] !== '{' && code[i] !== ';' && code[i] !== '}') i++
-    push(i)
+    pushFunctionBody(bodies, code, i)
   }
   return bodies
 }

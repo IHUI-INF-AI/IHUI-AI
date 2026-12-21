@@ -88,6 +88,8 @@ export const DOMESTIC_EMAIL_DOMAINS: ReadonlySet<string> = new Set<string>([
   'vip.qq.com',
   'vip.163.com',
   '263.net',
+  // 自有企业邮箱域名（MX 指向腾讯企业邮），告警/事务邮件按中文渲染
+  'aizhs.top',
 ])
 
 /** 判断邮箱是否为国内主流邮箱(域名不在表内 = 海外,走英文)。 */
