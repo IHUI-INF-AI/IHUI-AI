@@ -8,7 +8,7 @@
 # 备份:pg_dump -Fc 逐库导出 → <DevEnv>\backups\pg\<库名>_YYYYMMDD_HHMMSS.dump(并补齐网盘同步目录的缺口)
 #       + 配置/密钥/上传文件小包 → <DevEnv>\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc(2026-12-21 补全)
 #       网盘侧只存密文(<名>.dump.enc / *.zip.enc,AES-256-CBC 加密):本机留明文档供快速恢复,同步盘不放明文
-#       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进包也不进网盘,机主必须另存一份到网盘之外
+#       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进配置小包;另存一份到网盘 密钥\backup_encryption_key.txt(2026-12-21 机主定)
 #       清单 = ihui_dev + keycloak(2026-09-28 起;为何是这两个、为何不含测试库,见下方 $backupDatabases 注释)
 # 清理:本地保留 7 天轮转($retentionDays),云侧(百度网盘同步目录)不轮转、永久保留不删
 #       (2026-12-21 机主定规:网盘空间 10T,一直存不删;$cloudRetentionDays = 0)。
@@ -174,8 +174,8 @@ function Clear-AlertUndeliveredMark {
 # ── 备份加密(AES-256-CBC;2026-12-21 补全:网盘侧不再明文落盘)────────────────────
 # 口径:
 #   · 钥匙 = 32 字节随机数,存 <DevEnvRoot>\secrets\backup_encryption_key.txt(64 位十六进制)。
-#     **不进备份包、不进网盘同步目录**:只拿到密文的人没有这把钥匙解不开;
-#     反过来钥匙丢了密文就永远解不开 ⇒ 机主必须另存一份到网盘之外(手机备忘录/纸上)。
+#     不进配置小包;另存一份到百度网盘同步目录 密钥\backup_encryption_key.txt(2026-12-21 机主定,
+#     换机后可直接从网盘取回);钥匙丢了密文永远解不开,换新钥匙时旧密文仍需旧钥匙。
 #   · 文件格式: 魔数 "IHUIBAK1"(8B) + 随机盐(16B) + 随机 IV(16B) + AES-256-CBC 密文(PKCS7 填充)。
 #     PBKDF2-HMAC-SHA256 10 万次迭代派生密钥,盐与 IV 每次随机 ⇒ 同一明文每次密文都不同。
 #   · 只加密上传网盘的那一份:本机 <DevEnvRoot>\backups\ 里仍留明文档(本机本来就有库和钥匙,恢复更快)。
@@ -193,7 +193,7 @@ function Get-BackupCryptoKey {
         $hex = -join ($raw | ForEach-Object { $_.ToString('x2') })
         [System.IO.File]::WriteAllText($backupKeyFile, $hex, [System.Text.Encoding]::ASCII)
         Write-Host "[WARN] 首次生成备份加密密钥: $backupKeyFile" -ForegroundColor Yellow
-        Write-Host "       请立刻把这份密钥另存一份到网盘之外(手机备忘录/纸上)—— 钥匙丢了密文永远解不开" -ForegroundColor Yellow
+        Write-Host "       请立刻把这份密钥另存一份(手机备忘录/纸上/网盘 密钥 目录)—— 钥匙丢了密文永远解不开" -ForegroundColor Yellow
     }
     $hexKey = ([System.IO.File]::ReadAllText($backupKeyFile)).Trim()
     if ($hexKey -notmatch '^[0-9a-fA-F]{64}$') { throw "备份加密密钥格式不对(应为 64 位十六进制): $backupKeyFile" }
