@@ -64,6 +64,8 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DRILL_PREFIX = 'ihui_restore_drill_'
 export const DRILL_NAME_RE = /^ihui_restore_drill_\d{8}$/
 export const DUMP_NAME_RE = /^ihui_dev_(\d{8})_(\d{6})\.dump$/
+/** 现役主库命名(库名 ihui,`.env` DB_NAME 驱动)：<库名>_<YYYYMMDD>_<HHMMSS>.dump —— 与 DUMP_NAME_RE 并认两族 */
+export const MAIN_DUMP_NAME_RE = /^ihui_(\d{8})_(\d{6})\.dump$/
 
 /** Date → YYYYMMDD(本地时区,与备份文件名同源) */
 export function todayYmd(d = new Date()) {
@@ -108,7 +110,7 @@ export function classifyDump(i) {
 export function resolveLatestDump(names) {
   let best = null
   for (const n of names || []) {
-    const m = DUMP_NAME_RE.exec(n)
+    const m = MAIN_DUMP_NAME_RE.exec(n) || DUMP_NAME_RE.exec(n)
     if (!m) continue
     const stamp = m[1] + m[2]
     if (!best || stamp > best.stamp) best = { name: n, stampYmd: m[1], stampHms: m[2], stamp }
@@ -356,7 +358,7 @@ function probeFileLayer(ctx, out) {
   }
   const latest = resolveLatestDump(files)
   if (!latest) {
-    out.dump = { verdict: 'undetermined', reasons: [`目录里无 ihui_dev_YYYYMMDD_HHMMSS.dump 形态文件: ${ctx.backupDir}`] }
+    out.dump = { verdict: 'undetermined', reasons: [`目录里无 ihui_/ihui_dev_YYYYMMDD_HHMMSS.dump 形态文件: ${ctx.backupDir}`] }
     return out
   }
   const path = join(ctx.backupDir, latest.name)
@@ -492,7 +494,7 @@ function modeDryRun(ctx) {
     const plan = buildPlan({
       bins: ctx.bins,
       conn: ctx.conn,
-      dumpPath: latest ? join(ctx.backupDir, latest.name) : join(ctx.backupDir, '<最新 ihui_dev_YYYYMMDD_HHMMSS.dump>'),
+      dumpPath: latest ? join(ctx.backupDir, latest.name) : join(ctx.backupDir, '<最新 ihui_YYYYMMDD_HHMMSS.dump>'),
       targetDb: target,
       preExtended: ctx.preExtended,
     })
@@ -809,6 +811,7 @@ export const __test__ = {
   DRILL_NAME_RE,
   DRILL_PREFIX,
   DUMP_NAME_RE,
+  MAIN_DUMP_NAME_RE,
   COUNTS_SQL,
   STATS_SQL,
 }
