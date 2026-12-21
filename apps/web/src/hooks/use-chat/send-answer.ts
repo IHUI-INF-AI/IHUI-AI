@@ -34,6 +34,7 @@ import {
 import { logger } from '@/lib/logger'
 // G-248/G-916415 R1 web 腿:帧级 traceId 的错误上报消费点(与 send-message.ts 对称)
 import { buildStreamErrorReport, reportStreamError } from './stream-error-report'
+import { writeAdmissionMeta } from './admission-meta'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
 import { isContextAtCompactionThreshold } from '@/lib/token-estimate'
 import { getBrowserWorkspaceHandle } from '@/lib/workspace-context-loader'
@@ -239,7 +240,7 @@ export function createSendAnswer(
     })
     /** 把准入态落到消息 meta(唯一写点;值等价时 store 侧等价即不写,见其注释)。 */
     const flushAdmission = (): void => {
-      chatStore.getState().updateMessageMeta(assistantId, admission.metaPatch())
+      writeAdmissionMeta(chatStore, assistantId, admission)
     }
     flushAdmission()
     /**

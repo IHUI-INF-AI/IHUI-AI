@@ -29,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createNumberFormatter } from '@/lib/format'
+import { parseNonNegativeNumberInput as parseLimitInput } from '@/lib/parse-number-input'
 
 interface ChannelQuota {
   id: string
@@ -49,13 +50,6 @@ type EditableField = 'dailyCallLimit' | 'monthlyCallLimit' | 'dailyTokenLimit' |
 const fmt = (n: number): string => createNumberFormatter().format(n)
 const usageRate = (used: number, limit: number | null): number =>
   limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : 0
-
-/** 将输入字符串解析为 number | null;非法值回退为 null(防御 NaN)。 */
-const parseLimitInput = (value: string): number | null => {
-  if (value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) && n >= 0 ? n : null
-}
 
 export default function AdminChannelQuotaPage() {
   const qc = useQueryClient()

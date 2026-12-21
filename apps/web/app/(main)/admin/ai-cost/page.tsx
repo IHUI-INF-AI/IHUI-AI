@@ -29,7 +29,7 @@ import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCost
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable } from '@/components/data/DataTable'
-import { createCurrencyFormatter } from '@/lib/format'
+import { createCurrencyFormatter, formatHitRate as hitRate } from '@/lib/format'
 import { createDateFormatter } from '@/lib/date-format'
 
 interface AiCostSummary {
@@ -82,11 +82,6 @@ const EMPTY: AiCostDashboard = {
   byModel: [],
   byDay: [],
   period: { startDate: '', endDate: '' },
-}
-
-const hitRate = (h: number, m: number): string => {
-  const total = h + m
-  return total === 0 ? '—' : `${((h / total) * 100).toFixed(1)}%`
 }
 
 /* ------------------------------------------------------------------ *

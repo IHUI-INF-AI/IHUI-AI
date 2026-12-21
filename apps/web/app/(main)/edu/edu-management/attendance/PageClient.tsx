@@ -66,7 +66,7 @@ import {
   ATTENDANCE_STATUS,
   ATTENDANCE_STATUS_KEY_MAP,
   ATTENDANCE_COLOR_MAP,
-  LEAVE_TYPE_KEY_MAP,
+  formatLeaveTypeLabel,
   LEAVE_STATUS,
   LEAVE_STATUS_KEY_MAP,
   LEAVE_STATUS_COLOR_MAP,
@@ -301,10 +301,6 @@ export default function AttendancePage() {
   const leaveStatusLabel = (status: string): string => {
     const key = LEAVE_STATUS_KEY_MAP.get(status)
     return key ? t(key) : status
-  }
-  const leaveTypeLabel = (leaveType: string): string => {
-    const key = LEAVE_TYPE_KEY_MAP.get(leaveType)
-    return key ? t(key) : leaveType
   }
 
   return (
@@ -863,7 +859,7 @@ export default function AttendancePage() {
                           <td className="px-4 py-3 text-label font-mono">
                             {l.studentId.slice(0, 8)}...
                           </td>
-                          <td className="px-4 py-3 text-label">{leaveTypeLabel(l.leaveType)}</td>
+                          <td className="px-4 py-3 text-label">{formatLeaveTypeLabel(l.leaveType, t)}</td>
                           <td className="px-4 py-3 text-label">
                             {l.startDate} ~ {l.endDate}
                           </td>
