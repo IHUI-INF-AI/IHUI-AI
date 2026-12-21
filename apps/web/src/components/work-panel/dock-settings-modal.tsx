@@ -48,7 +48,7 @@ export interface DockSettingsModalProps {
   onPickDownloadDir: () => Promise<string | null>
   onRepair: () => void
   onClearSiteData: () => void
-  onClearAutofill: () => void
+  onClearAutofill: () => void | Promise<void>
   onClearHistory: () => void
   onClearSitePermissions: () => void
   onClose: () => void
@@ -84,6 +84,7 @@ export function DockSettingsModal({
   )
   const [saving, setSaving] = React.useState(false)
   const [savedDataOpen, setSavedDataOpen] = React.useState(false)
+  const [savedDataVersion, setSavedDataVersion] = React.useState(0)
   const panelRef = React.useRef<HTMLDivElement>(null)
   useDockDialogFocus(panelRef)
 
@@ -366,7 +367,15 @@ export function DockSettingsModal({
                 type="button"
                 size="2xs"
                 variant="tertiary"
-                onClick={onClearAutofill}
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      await onClearAutofill()
+                    } finally {
+                      if (savedDataOpen) setSavedDataVersion((version) => version + 1)
+                    }
+                  })()
+                }}
                 className="gap-1"
               >
                 <Eraser aria-hidden="true" className="h-3.5 w-3.5" />
@@ -387,7 +396,7 @@ export function DockSettingsModal({
             </div>
             {savedDataOpen ? (
               <div id="dock-saved-data-panel-host">
-                <DockSavedDataPanel t={t} />
+                <DockSavedDataPanel t={t} refreshToken={savedDataVersion} />
               </div>
             ) : null}
             <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsRepairHint')}</div>

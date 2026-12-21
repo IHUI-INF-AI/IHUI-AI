@@ -72,6 +72,24 @@ describe('DockSavedDataPanel', () => {
     await waitFor(() => expect(screen.queryByText('alice@example.com')).toBeNull())
   })
 
+  it('外部批量清理后刷新令牌变化会重新读取资料', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        passwords: [{ id: 1, originUrl: 'https://a.example/login', username: 'alice' }],
+        autofill: [],
+      })
+      .mockResolvedValueOnce({ ok: true, passwords: [], autofill: [] })
+
+    const { rerender } = render(<DockSavedDataPanel t={t} deps={{ list }} refreshToken={0} />)
+    expect(await screen.findByText('a.example')).toBeTruthy()
+
+    rerender(<DockSavedDataPanel t={t} deps={{ list }} refreshToken={1} />)
+    expect(await screen.findByText('暂无已保存的密码')).toBeTruthy()
+    expect(list).toHaveBeenCalledTimes(2)
+  })
+
   it('读取失败时显示错误并支持重试', async () => {
     const list = vi
       .fn()

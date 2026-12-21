@@ -4029,7 +4029,7 @@ export function WebWorkPanel() {
             handleRepair()
           }}
           onClearSiteData={() => void handleClearSiteData()}
-          onClearAutofill={() => void handleClearAutofill()}
+          onClearAutofill={handleClearAutofill}
           onClearHistory={() => void handleClearHistory()}
           onClearSitePermissions={() => void handleClearPermissions()}
           onClose={() => setSettingsOpen(false)}

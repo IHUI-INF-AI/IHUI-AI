@@ -50,9 +50,12 @@ function formatLastUsed(ms: number | null | undefined): string {
 export function DockSavedDataPanel({
   t,
   deps,
+  refreshToken = 0,
 }: {
   t: Translate
   deps?: DockSavedDataPanelDeps
+  /** 外部批量清理等操作完成后递增，驱动面板重新读取最新资料。 */
+  refreshToken?: number
 }) {
   const list = deps?.list ?? listDockedBrowserSavedData
   const reveal = deps?.reveal ?? revealDockedBrowserPassword
@@ -85,7 +88,7 @@ export function DockSavedDataPanel({
 
   React.useEffect(() => {
     void refresh()
-  }, [refresh])
+  }, [refresh, refreshToken])
 
   const handleReveal = async (item: DockSavedPassword) => {
     if (revealed[item.id] !== undefined) {
