@@ -15,7 +15,7 @@
  *   - 超时 15s,仅允许 http/https
  */
 
-import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
+import { htmlToPlainText } from '@ihui/shared/utils/html-to-text'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool, ToolResult } from './index.js';
 import { assertSafeFetchUrl, formatSsrfRejection } from '@ihui/shared/utils/ssrf-guard';
@@ -106,23 +106,19 @@ function extractMetadata(html: string): string {
 }
 
 function htmlToText(html: string): string {
-  let text = html;
-  text = text.replace(/<script[\s\S]*?<\/script>/gi, '');
-  text = text.replace(/<style[\s\S]*?<\/style>/gi, '');
-  text = text.replace(/<nav[\s\S]*?<\/nav>/gi, '');
-  text = text.replace(/<header[\s\S]*?<\/header>/gi, '');
-  text = text.replace(/<footer[\s\S]*?<\/footer>/gi, '');
-  text = text.replace(/<noscript[\s\S]*?<\/noscript>/gi, '');
-  text = text.replace(/<!--[\s\S]*?-->/g, '');
-  text = text.replace(/<br\s*\/?>/gi, '\n');
-  text = text.replace(/<\/p>/gi, '\n\n');
-  text = text.replace(/<\/li>/gi, '\n');
-  text = text.replace(/<\/h[1-6]>/gi, '\n\n');
-  text = text.replace(/<[^>]+>/g, '');
-  text = decodeNewsHtmlEntities(text);
-  text = text.replace(/\n{3,}/g, '\n\n');
-  text = text.replace(/[ \t]+/g, ' ');
-  return text.trim();
+  return htmlToPlainText(html, {
+    removeTags: ['script', 'style', 'nav', 'header', 'footer', 'noscript'],
+    removeComments: true,
+    customReplacements: [
+      { pattern: /<\/p>/gi, replacement: '\n\n' },
+      { pattern: /<\/h[1-6]>/gi, replacement: '\n\n' },
+    ],
+    openBlockReplacement: '',
+    closeBlockReplacement: '\n',
+    blockTags: ['li'],
+    collapseHorizontalWhitespace: true,
+    maxConsecutiveNewlines: 2,
+  })
 }
 
 export const fetch_url: Tool = {

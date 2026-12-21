@@ -34,7 +34,7 @@ import { parseXlsx, parseXls, parseCsv } from './xlsx-parser.js'
 import { logger } from '../utils/logger.js'
 import { checkMagicNumber } from '../utils/file-type-validator.js'
 import { extOfMime } from '@ihui/shared/utils/file-mime'
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { htmlToPlainText } from '@ihui/shared/utils/html-to-text'
 import { parseWithRustDocparse } from './docparse-bridge.js'
 
 /**
@@ -225,25 +225,34 @@ function detectByExt(filename: string): string {
 
 /** 把 HTML 转为纯文本(粗粒度,够 RAG 切片用,避免引入 cheerio) */
 function htmlToText(html: string): string {
-  // 1. 去掉 <script>/<style> 整段(包含内容)
-  let s = html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-  // 2. 块级标签换行
-  s = s.replace(
-    /<\/?(p|div|br|li|h[1-6]|tr|td|th|section|article|header|footer|nav|aside|main|blockquote|pre)\b[^>]*>/gi,
-    '\n',
-  )
-  // 3. 去掉其余标签
-  s = s.replace(/<[^>]+>/g, '')
-  // 4. 实体解码（统一复用共享实现）
-  s = decodeHtmlEntities(s)
-  // 5. 收尾:折叠空行
-  return s
-    .split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').trim())
-    .filter((l) => l.length > 0)
-    .join('\n')
+  return htmlToPlainText(html, {
+    removeTags: ['script', 'style'],
+    blockTags: [
+      'p',
+      'div',
+      'li',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'tr',
+      'td',
+      'th',
+      'section',
+      'article',
+      'header',
+      'footer',
+      'nav',
+      'aside',
+      'main',
+      'blockquote',
+      'pre',
+    ],
+    normalizeLineWhitespace: true,
+    dropEmptyLines: true,
+  })
 }
 
 /**
