@@ -130,50 +130,12 @@ export function dispatchToolApprovalRequest(
 // 丢弃 grant_rule,对那条通道展示该选项等于"看起来有、其实没装车"。
 // ---------------------------------------------------------------------------
 
-/** D158 第四档上送的固定口径:按 argv 前 2 个 token 落前缀规则(与后端预填一致)。 */
-export const GRANT_RULE_TOKENS = 2
-
-/** D158:高危命令片段最小表(命令全文命中任一片段即要求二次确认)。 */
-export const DANGEROUS_COMMAND_PATTERNS: readonly string[] = [
-  'rm -rf',
-  'rm -fr',
-  'mkfs',
-  'dd if=',
-  'shutdown',
-  'reboot',
-  'halt',
-  'del /f',
-  'rd /s',
-  ':(){',
-]
-
-/** 从 argsPreview(JSON,可能被 200 字符截断)尽力还原 run_command 的 argv。 */
-export function extractRunCommandArgv(argsPreview: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(argsPreview)
-    if (parsed && typeof parsed === 'object') {
-      const argv = (parsed as { argv?: unknown }).argv
-      if (Array.isArray(argv)) {
-        const tokens = argv.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
-        if (tokens.length > 0) return tokens
-      }
-      const command = (parsed as { command?: unknown }).command
-      if (typeof command === 'string' && command.trim() !== '') {
-        return command.trim().split(/\s+/)
-      }
-    }
-  } catch {
-    // 截断的 JSON 落到这里,退回原文按空白切词兜底
-  }
-  const text = argsPreview.trim()
-  return text === '' ? [] : text.split(/\s+/)
-}
-
-/** 命令全文(小写)是否命中高危片段表。 */
-export function isDangerousCommand(argv: readonly string[]): boolean {
-  const cmdline = argv.join(' ').toLowerCase()
-  return DANGEROUS_COMMAND_PATTERNS.some((p) => cmdline.includes(p))
-}
+export {
+  DANGEROUS_COMMAND_PATTERNS,
+  GRANT_RULE_TOKENS,
+  extractRunCommandArgv,
+  isDangerousCommand,
+} from '@ihui/shared/chat/tool-approval-policy'
 
 // ---------------------------------------------------------------------------
 // D161(2026-09-29 立):审批卡上的四个「决策信息字段」推导层(纯函数)。

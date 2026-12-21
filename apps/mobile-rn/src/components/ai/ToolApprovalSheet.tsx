@@ -26,6 +26,11 @@ import {
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField, ErrorToast } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
+import {
+  GRANT_RULE_TOKENS,
+  extractRunCommandArgv,
+  isDangerousCommand,
+} from '@ihui/shared/chat/tool-approval-policy'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
 import { cardSurface, Button, KeyboardAware, OptionChip, Tappable } from '@ihui/ui-native'
@@ -92,23 +97,6 @@ const SCOPE_OPTIONS: ReadonlyArray<{ value: ToolApprovalScope; labelKey: string 
   { value: 'always', labelKey: 'toolApproval.scopeAlways' },
 ]
 
-/** 第四档上送的固定口径:按 argv 前 2 个 token 落前缀规则(与 web/后端预填同值)。 */
-const GRANT_RULE_TOKENS = 2
-
-/** 高危命令片段最小表:命令全文命中任一片段 ⇒ 勾选第四档时先二次确认(与 web 同表)。 */
-const DANGEROUS_COMMAND_PATTERNS: readonly string[] = [
-  'rm -rf',
-  'rm -fr',
-  'mkfs',
-  'dd if=',
-  'shutdown',
-  'reboot',
-  'halt',
-  'del /f',
-  'rd /s',
-  ':(){',
-]
-
 /** 原因输入上限(与 web textarea 的 maxLength 同值)。 */
 const REASON_MAX_LENGTH = 500
 
@@ -142,33 +130,6 @@ const RISK_LABEL_KEYS: Record<'low' | 'medium' | 'high', string> = {
   low: 'toolApproval.riskLow',
   medium: 'toolApproval.riskMedium',
   high: 'toolApproval.riskHigh',
-}
-
-/** 从 argsPreview(JSON,可能被 200 字符截断)尽力还原 run_command 的 argv。 */
-function extractRunCommandArgv(argsPreview: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(argsPreview)
-    if (parsed && typeof parsed === 'object') {
-      const argv = (parsed as { argv?: unknown }).argv
-      if (Array.isArray(argv)) {
-        const argvTokens = argv.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
-        if (argvTokens.length > 0) return argvTokens
-      }
-      const command = (parsed as { command?: unknown }).command
-      if (typeof command === 'string' && command.trim() !== '') {
-        return command.trim().split(/\s+/)
-      }
-    }
-  } catch {
-    // 截断的 JSON 落到这里,退回原文按空白切词兜底
-  }
-  const text = argsPreview.trim()
-  return text === '' ? [] : text.split(/\s+/)
-}
-
-function isDangerousCommand(argv: readonly string[]): boolean {
-  const cmdline = argv.join(' ').toLowerCase()
-  return DANGEROUS_COMMAND_PATTERNS.some((p) => cmdline.includes(p))
 }
 
 export function useToolApprovalQueue(): UseToolApprovalQueueResult {
