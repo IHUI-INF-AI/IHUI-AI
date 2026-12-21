@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   modalItem: { minWidth: 0 },
-  modalBody: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, lineHeight: 20 },
+  modalBody: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight },
   modalActions: {
     flexDirection: 'row',
     alignItems: 'center',

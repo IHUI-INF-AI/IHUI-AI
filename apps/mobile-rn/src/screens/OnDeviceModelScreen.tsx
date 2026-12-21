@@ -206,7 +206,6 @@ export default function OnDeviceModelScreen() {
         <Button
           variant="secondary"
           size="touch"
-          style={busy && styles.disabledBtn}
           disabled={busy}
           onPress={() => void startImport()}
         >
@@ -216,7 +215,6 @@ export default function OnDeviceModelScreen() {
         <Button
           variant="secondary"
           size="touch"
-          style={(busy || !present) && styles.disabledBtn}
           disabled={busy || !present}
           onPress={() => {
             setMessage('正在重新加载…')
@@ -234,7 +232,6 @@ export default function OnDeviceModelScreen() {
         <Button
           variant="ghost"
           size="md"
-          style={(busy || !present) && styles.disabledBtn}
           disabled={busy || !present}
           onPress={removeModel}
         >
@@ -263,7 +260,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   modelName: { ...rnType.title, color: tokens.text.primary },
-  meta: { ...rnType.caption, color: tokens.text.secondary, lineHeight: 20 },
+  meta: { ...rnType.caption, color: tokens.text.secondary, lineHeight: rnType.body.lineHeight },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   label: { ...rnType.body, color: tokens.text.secondary },
   value: { ...rnType.body, color: tokens.text.primary, flexShrink: 1, textAlign: 'right' },
@@ -271,11 +268,10 @@ const styles = StyleSheet.create({
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   secondaryText: { ...rnType.body, color: tokens.text.primary },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },
-  disabledBtn: { opacity: 0.45 },
   footnote: {
     ...rnType.caption,
     color: tokens.text.secondary,
-    lineHeight: 20,
+    lineHeight: rnType.body.lineHeight,
     marginTop: rnSpacing.sm,
   },
 })

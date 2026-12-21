@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
   },
   panelCloseText: {
     fontSize: rnType.body.size,
-    fontWeight: '500',
+    fontWeight: FONT_WEIGHTS.medium,
   },
   iconButton: {
     width: rnControlHeight.mini,

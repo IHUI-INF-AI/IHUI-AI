@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { PanResponder, StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg'
 import { OptionChip } from '@ihui/ui-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   ANATOMY_ACTIVE_COLOR,
   ANATOMY_BOARD_BG,
@@ -640,7 +640,7 @@ const local = StyleSheet.create({
   selected: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 
