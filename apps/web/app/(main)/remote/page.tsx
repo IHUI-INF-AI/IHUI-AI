@@ -387,7 +387,7 @@ export default function RemotePage() {
       if (retryCountRef.current >= 15) {
         // 连接码模式没有票据、无法自动重取；票据模式则一直自愈到用户手动断开，
         // 不能因一次部署/网络波动重试 60 秒就把人永久按在「连接异常」上。
-        if (connectModeRef.current === 'pair' && phaseRef.current !== 'error') {
+        if (String(connectModeRef.current) === 'pair' && phaseRef.current !== 'error') {
           setPhase('error')
           setMessage(tr('reconnectExhausted'))
         }
