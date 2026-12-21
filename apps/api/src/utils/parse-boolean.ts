@@ -21,6 +21,11 @@
  */
 import { z } from 'zod'
 
+/** 环境变量宽松真值判据(仅 "1" 或大小写不敏感 "true" 为真,其余含 undefined 均为假)。 */
+export function isEnvTruthy(v: string | undefined): boolean {
+  return v === '1' || v?.toLowerCase() === 'true'
+}
+
 const TRUE_LIKE = /^(true|1|yes|on)$/i
 const BOOL_TOKEN_RE = /^(true|false|1|0|yes|no|on|off)$/i
 

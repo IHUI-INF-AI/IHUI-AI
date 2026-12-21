@@ -17,8 +17,8 @@
  * 切换/捕获前当前态自动备份(pre-switch 快照,可逆闭环);临时名+改名+逐文件 sha256 对账;
  * 输出零凭据内容回显。快照格式:<snapDir>/<ide>/<name>/ 存原文件集 + meta.json。
  */
+import { sha256FileHex as sha256 } from '../src/utils/sha256.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
@@ -56,7 +56,6 @@ export interface IdeSwitchPaths {
   snapDir: string
 }
 
-const sha256 = (p: string): string => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 /** 双候选环境根:APPDATA 在沙盒可能被重定向;目录级候选交给 baseDirCandidates 按主文件存在性挑 */
 function firstExisting(candidates: string[]): string {

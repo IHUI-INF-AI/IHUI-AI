@@ -30,6 +30,8 @@
 // ===========================================================================
 
 /** 应用在界面上的落点。前四档与宿主外壳的真实挂载点一一对应。 */
+import { isRecord } from './record-guard.js'
+
 export const CAPABILITY_APP_SLOTS = [
   /** 对话页新增 Tab(与会话绑定的流式输出/交互) */
   'page',
@@ -592,8 +594,6 @@ export type CapabilityAppValidation =
   | { ok: true; value: CapabilityAppDraft; bytes: number }
   | { ok: false; errors: CapabilityAppIssue[] }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function issue(
   path: string,

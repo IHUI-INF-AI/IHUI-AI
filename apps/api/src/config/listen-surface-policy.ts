@@ -25,6 +25,8 @@
  * 区别只在调用方拿到 detail 后怎么处置。
  */
 
+import { isEnvTruthy } from '../utils/parse-boolean.js'
+
 export const LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost', '[::1]'] as const
 
 export type ListenSurfaceViolationCode =
@@ -45,7 +47,6 @@ export interface ListenSurfaceDecision {
   optInNonLoopback: boolean
 }
 
-const truthy = (v: string | undefined): boolean => v === '1' || v?.toLowerCase() === 'true'
 
 export function isLoopbackHost(host: string): boolean {
   return (LOOPBACK_HOSTS as readonly string[]).includes(host.trim().toLowerCase())
@@ -56,10 +57,10 @@ export function assessListenSurface(
 ): ListenSurfaceDecision {
   const host = env.HOST?.trim() || '127.0.0.1'
   const loopback = isLoopbackHost(host)
-  const optInNonLoopback = truthy(env.IHUI_ALLOW_NON_LOOPBACK)
+  const optInNonLoopback = isEnvTruthy(env.IHUI_ALLOW_NON_LOOPBACK)
   const hasTls = Boolean(env.IHUI_TLS_CERT_PATH?.trim()) && Boolean(env.IHUI_TLS_KEY_PATH?.trim())
-  const unixSocket = truthy(env.IHUI_LISTEN_SOCKET)
-  const plaintextBasicAuth = truthy(env.IHUI_BASIC_AUTH)
+  const unixSocket = isEnvTruthy(env.IHUI_LISTEN_SOCKET)
+  const plaintextBasicAuth = isEnvTruthy(env.IHUI_BASIC_AUTH)
 
   if (loopback) {
     return { ok: true, host, code: null, reason: null, optInNonLoopback }

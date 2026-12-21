@@ -20,6 +20,7 @@
  */
 import { API_KEY_PERMISSIONS, type ApiKeyPermission } from './api-key.js'
 import { MODEL_CAPABILITY_TIERS, type ModelCapabilityTier } from './skill-tiers.js'
+import { isRecord } from './record-guard.js'
 
 /** 已知激活事件枚举。新增事件必须同时改这里与消费方,不得在 manifest 里自造。 */
 export const EXTENSION_ACTIVATION_EVENTS = [
@@ -183,8 +184,6 @@ const ACTIVATION_EVENT_SET = new Set<string>(EXTENSION_ACTIVATION_EVENTS)
 const MODEL_TIER_SET = new Set<string>(MODEL_CAPABILITY_TIERS)
 const PERMISSION_SET = new Set<string>(API_KEY_PERMISSIONS)
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function issue(
   path: string,
