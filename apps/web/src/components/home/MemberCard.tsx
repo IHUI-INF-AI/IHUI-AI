@@ -131,8 +131,8 @@ export function MemberCard() {
   ]
 
   return (
-    <aside className="flex w-full shrink-0 flex-col bg-muted/30 min-[1536px]:w-[300px]">
-      <div className="flex h-full flex-col gap-3 p-4 min-[1536px]:gap-4">
+    <aside className="flex w-full shrink-0 flex-col bg-muted/30 min-[960px]:w-[300px]">
+      <div className="flex h-full flex-col gap-3 p-4 min-[960px]:gap-4">
         {isAuthenticated ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -160,7 +160,7 @@ export function MemberCard() {
                 variant={checkedIn ? 'tertiary' : 'default'}
                 onClick={handleCheckIn}
                 disabled={checkedIn || checkInMut.isPending}
-                className="w-full gap-1.5 min-[480px]:w-auto min-[1536px]:w-full"
+                className="w-full gap-1.5 min-[480px]:w-auto min-[960px]:w-full"
               >
                 <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {checkedIn ? t('signedIn') : t('signIn')}
@@ -207,7 +207,7 @@ export function MemberCard() {
                 </div>
               )
             )}
-            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[1536px]:grid-cols-2">
+            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[960px]:grid-cols-2">
               {quickLinks.map((q) => {
                 const QIcon = q.icon
                 return (
@@ -240,7 +240,7 @@ export function MemberCard() {
                 {t('loginNow')}
               </Button>
             </div>
-            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[1536px]:grid-cols-2">
+            <div className="mt-auto grid grid-cols-2 gap-1.5 min-[480px]:grid-cols-4 min-[960px]:grid-cols-2">
               {quickLinks.map((q) => {
                 const QIcon = q.icon
                 return (

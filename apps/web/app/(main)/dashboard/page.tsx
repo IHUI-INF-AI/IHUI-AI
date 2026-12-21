@@ -18,7 +18,7 @@ export default function DashboardPage() {
         <AnnouncementBar />
       </header>
       <Card className="overflow-hidden">
-        <div className="flex flex-col min-[1536px]:flex-row">
+        <div className="flex flex-col min-[960px]:flex-row">
           <HomeBanner />
           <MemberCard />
         </div>

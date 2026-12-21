@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, BookOpen, ClipboardCheck, MonitorPlay, type LucideIcon } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { Xiaofang } from '@/components/brand/Xiaofang'
 
 interface Slide {
   titleKey: string
@@ -68,7 +67,7 @@ export function HomeBanner() {
 
   return (
     <div
-      className="relative flex min-h-[288px] flex-1 flex-col overflow-hidden bg-slate-950"
+      className="relative flex min-h-[184px] flex-1 flex-col overflow-hidden bg-slate-950 min-[640px]:min-h-[192px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-roledescription="carousel"
@@ -86,50 +85,63 @@ export function HomeBanner() {
           >
             <div className={`absolute inset-0 bg-gradient-to-br ${slide.gradient}`} />
             <div
-              className={`pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-2xl blur-3xl ${slide.glow}`}
+              className="pointer-events-none absolute inset-0 opacity-35"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
+                backgroundSize: '16px 16px',
+              }}
+              aria-hidden="true"
             />
             <div
-              className={`pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-2xl opacity-70 blur-3xl ${slide.glow}`}
+              className={`pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-2xl blur-3xl ${slide.glow}`}
+              aria-hidden="true"
             />
-            <div className="relative z-10 flex h-full flex-col justify-center px-6 py-8 pb-12 min-[640px]:px-10 min-[1200px]:pr-44 min-[1536px]:pr-40">
-              <div className="mb-4 flex w-fit items-center gap-2 rounded-md bg-white/10 px-2.5 py-1 text-label font-medium text-white/85 backdrop-blur-sm">
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{`0${idx + 1} / 0${SLIDES.length}`}</span>
+            <div
+              className={`pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-2xl opacity-70 blur-3xl ${slide.glow}`}
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex h-full items-center gap-4 px-5 py-4 min-[640px]:gap-8 min-[640px]:px-8 min-[640px]:py-5">
+              <div className="min-w-0 flex-1">
+                <div className="flex w-fit items-center gap-2 rounded-md bg-white/10 px-2 py-1 text-label font-medium leading-none text-white/85 backdrop-blur-sm">
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{`0${idx + 1} / 0${SLIDES.length}`}</span>
+                </div>
+                <h2 className="mt-2 max-w-[460px] text-heading font-bold leading-tight tracking-tight text-white min-[640px]:text-display">
+                  {t(slide.titleKey)}
+                </h2>
+                <p className="mt-1 line-clamp-1 max-w-[420px] text-body-sm text-white/75 min-[640px]:text-body">
+                  {t(slide.subtitleKey)}
+                </p>
+                <Button
+                  asChild
+                  size="sm"
+                  variant="bare"
+                  className="mt-3 w-fit bg-white px-3.5 text-label font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90"
+                >
+                  <Link href={slide.href}>
+                    <span>{t(slide.ctaKey)}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </Button>
               </div>
-              <h2 className="max-w-[460px] text-display font-bold tracking-tight text-white min-[640px]:text-display-lg">
-                {t(slide.titleKey)}
-              </h2>
-              <p className="mt-3 max-w-[400px] text-body leading-6 text-white/75">
-                {t(slide.subtitleKey)}
-              </p>
-              <Button
-                asChild
-                size="sm"
-                variant="bare"
-                className="mt-6 w-fit bg-white px-4 text-xs font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90"
+              <div
+                className="relative hidden h-28 w-28 shrink-0 items-center justify-center min-[420px]:flex min-[640px]:h-32 min-[640px]:w-40"
+                aria-hidden="true"
               >
-                <Link href={slide.href}>
-                  <span>{t(slide.ctaKey)}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-            {/* 容器够宽时显示轻量图标水印,避免与主文案抢空间 */}
-            <div className="pointer-events-none absolute right-5 top-6 hidden text-white/15 min-[560px]:block min-[1200px]:hidden">
-              <Icon className="h-24 w-24" strokeWidth={1} aria-hidden="true" />
+                <span className="absolute right-1 top-1/2 h-24 w-24 -translate-y-1/2 rotate-12 rounded-2xl border border-white/10 bg-white/[0.04] min-[640px]:right-4 min-[640px]:h-28 min-[640px]:w-28" />
+                <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-white/20 bg-white/[0.06] shadow-elevation-sm backdrop-blur-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white shadow-elevation-sm backdrop-blur-md min-[640px]:h-14 min-[640px]:w-14">
+                  <Icon className="h-6 w-6 min-[640px]:h-7 min-[640px]:w-7" aria-hidden="true" />
+                </span>
+                <span className="absolute right-0 top-3 h-2 w-2 rotate-45 rounded-md bg-white/40" />
+                <span className="absolute bottom-4 left-1 h-1.5 w-6 -rotate-12 rounded-md bg-white/20" />
+              </div>
             </div>
           </div>
         )
       })}
-      {/* 品牌吉祥物:窄容器隐藏,避免与标题/CTA 抢空间 */}
-      <div className="pointer-events-none absolute right-5 bottom-8 z-10 hidden min-[1200px]:block">
-        <Xiaofang variant="full" size={112} alt="" priority />
-      </div>
       {/* 轮播指示器:容器 tablist + 子项 tab + aria-selected,读屏可识别 */}
-      <div
-        className="absolute bottom-4 left-6 z-20 flex items-center gap-1 min-[640px]:left-10"
-        role="tablist"
-      >
+      <div className="absolute bottom-3 right-4 z-20 flex items-center gap-0.5" role="tablist">
         {SLIDES.map((_, idx) => (
           <button
             key={idx}
@@ -142,7 +154,7 @@ export function HomeBanner() {
           >
             <span
               className={`block h-1.5 rounded-md transition-all duration-300 ${
-                idx === current ? 'w-7 bg-white' : 'w-3 bg-white/35'
+                idx === current ? 'w-6 bg-white' : 'w-2.5 bg-white/35'
               }`}
             />
           </button>
