@@ -40,6 +40,13 @@ $Root = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
 
 Set-Location (Join-Path $Root 'apps\api')
 
+# 蓝绿角色桥接:run-api-blue/green.ps1 写的是 IHUI_API_SLOT,API 进程读取的是
+# IHUI_API_COLOR + IHUI_API_BG_STATE;不桥接会让双色都按单实例启动定时任务(重复告警/自动化)。
+if ($env:IHUI_API_SLOT -in @('blue', 'green')) {
+    $env:IHUI_API_COLOR = $env:IHUI_API_SLOT
+}
+$env:IHUI_API_BG_STATE = (Join-Path $Root 'deploy\run\api-bluegreen.json')
+
 # =============================================================================
 # PostgreSQL readiness 前置轮询 —— G-208 留下的第三格(2026-09-27 补)
 # -----------------------------------------------------------------------------
