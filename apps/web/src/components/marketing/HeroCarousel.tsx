@@ -16,7 +16,6 @@ interface Slide {
   subtitleKey: string
   ctaKey: string
   href: string
-  gradient: string
 }
 
 /**
@@ -29,35 +28,30 @@ const DEFAULT_SLIDES: Slide[] = [
     subtitleKey: 'slide1Subtitle',
     ctaKey: 'slide1Cta',
     href: '/enterprise',
-    gradient: 'from-primary/85 via-primary/65 to-emerald-400/50',
   },
   {
     titleKey: 'slide2Title',
     subtitleKey: 'slide2Subtitle',
     ctaKey: 'slide2Cta',
     href: '/learn',
-    gradient: 'from-violet-600/80 via-purple-500/60 to-indigo-400/45',
   },
   {
     titleKey: 'slide3Title',
     subtitleKey: 'slide3Subtitle',
     ctaKey: 'slide3Cta',
     href: '/live',
-    gradient: 'from-sky-600/80 via-blue-500/60 to-cyan-400/45',
   },
   {
     titleKey: 'slide4Title',
     subtitleKey: 'slide4Subtitle',
     ctaKey: 'slide4Cta',
     href: '/agents',
-    gradient: 'from-rose-600/80 via-pink-500/60 to-orange-400/45',
   },
   {
     titleKey: 'slide5Title',
     subtitleKey: 'slide5Subtitle',
     ctaKey: 'slide5Cta',
     href: '/news',
-    gradient: 'from-emerald-600/80 via-teal-500/60 to-green-400/45',
   },
 ]
 
@@ -95,14 +89,14 @@ export function HeroCarousel({
         <div
           key={idx}
           inert={idx !== current}
-          className={`absolute top-4 bottom-4 left-4 right-4 flex flex-col justify-center bg-gradient-to-br ${slide.gradient} px-6 transition-opacity duration-700 min-[768px]:px-16 ${
+          className={`absolute top-4 bottom-4 left-4 right-4 flex flex-col justify-center bg-foreground px-6 text-background transition-opacity duration-700 min-[768px]:px-16 ${
             idx === current ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <h2 className="line-clamp-2 max-w-2xl text-display font-bold text-white drop-shadow-lg min-[768px]:text-3xl min-[1024px]:text-5xl">
+          <h2 className="line-clamp-2 max-w-2xl text-display font-bold text-background drop-shadow-lg min-[768px]:text-3xl min-[1024px]:text-5xl">
             {t(slide.titleKey)}
           </h2>
-          <p className="mt-3 line-clamp-2 max-w-xl text-body text-white/85 min-[768px]:text-lg">
+          <p className="mt-3 line-clamp-2 max-w-xl text-body text-background/85 min-[768px]:text-lg">
             {t(slide.subtitleKey)}
           </p>
           <Link href={slide.href} className="mt-6 inline-block w-fit">
@@ -119,7 +113,7 @@ export function HeroCarousel({
       ))}
 
       {/* 品牌标识 */}
-      <div className="absolute left-6 top-5 z-10 flex items-center gap-2 text-white/90">
+      <div className="absolute left-6 top-5 z-10 flex items-center gap-2 text-background/90">
         <Sparkles className="h-5 w-5" />
         <span className="whitespace-nowrap text-body font-medium tracking-wide">
           {t('brandLabel')}

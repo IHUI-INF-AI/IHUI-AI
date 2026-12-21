@@ -31,35 +31,30 @@ const ENTERPRISE_SLIDES = [
     subtitleKey: 'slide1Subtitle',
     ctaKey: 'slide1Cta',
     href: '/support?source=enterprise',
-    gradient: 'from-primary/85 via-primary/65 to-emerald-400/50',
   },
   {
     titleKey: 'slide2Title',
     subtitleKey: 'slide2Subtitle',
     ctaKey: 'slide2Cta',
     href: '/community/circles',
-    gradient: 'from-violet-600/80 via-purple-500/60 to-indigo-400/45',
   },
   {
     titleKey: 'slide3Title',
     subtitleKey: 'slide3Subtitle',
     ctaKey: 'slide3Cta',
     href: '/agents',
-    gradient: 'from-sky-600/80 via-blue-500/60 to-cyan-400/45',
   },
   {
     titleKey: 'slide4Title',
     subtitleKey: 'slide4Subtitle',
     ctaKey: 'slide4Cta',
     href: '/support?source=enterprise&type=seat',
-    gradient: 'from-rose-600/80 via-pink-500/60 to-orange-400/45',
   },
   {
     titleKey: 'slide5Title',
     subtitleKey: 'slide5Subtitle',
     ctaKey: 'slide5Cta',
     href: '/support?source=enterprise&type=refund',
-    gradient: 'from-emerald-600/80 via-teal-500/60 to-green-400/45',
   },
 ]
 
