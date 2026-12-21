@@ -49,8 +49,8 @@ const ENTRIES: PlatformMultiplierEntry[] = [
   {
     providerCode: 'openrouter',
     modelId: 'thinkingmachines/inkling-small:batch',
-    multiplier: 1.2,
-    note: '成本 0.2592/0.6912，分项 0.7776/2.0736 智汇值/千',
+    multiplier: 2.08,
+    note: '成本 0.2592/0.6912，分项 0.7776/2.0736 智汇值/千，倍率展示取输出侧',
   },
 
   // ── 平台免费/低价档（按真实成本定倍率） ──────────────────────────────
@@ -93,32 +93,32 @@ const ENTRIES: PlatformMultiplierEntry[] = [
   {
     providerCode: 'cloudflare_workers_ai',
     modelId: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
-    multiplier: 0.5,
-    note: 'CF 免费额度 27B 模型，0.50x',
+    multiplier: 1.2,
+    note: 'CF 27B 模型，按输出成本 0.40×3 定 1.20x',
   },
   {
     providerCode: 'cloudflare_workers_ai',
     modelId: '@cf/ibm-granite/granite-4.0-h-micro',
-    multiplier: 0.3,
-    note: 'CF 免费额度小模型，0.30x',
+    multiplier: 0.25,
+    note: 'CF 小模型，按输出成本 0.08×3 定 0.25x',
   },
   {
     providerCode: 'huggingface',
     modelId: 'thinkingmachines/inkling-2-small',
-    multiplier: 1,
-    note: '同模型跨渠道统一 1.00x（覆盖 Cloudflare 0.72 输出成本）',
+    multiplier: 2.16,
+    note: '同模型跨渠道统一 2.16x（按最高输出成本 0.72×3，覆盖 CF 档）',
   },
   {
     providerCode: 'openrouter',
     modelId: 'thinkingmachines/inkling-2-small',
-    multiplier: 1,
-    note: '同模型跨渠道统一 1.00x（覆盖 Cloudflare 0.72 输出成本）',
+    multiplier: 2.16,
+    note: '同模型跨渠道统一 2.16x（按最高输出成本 0.72×3，覆盖 CF 档）',
   },
   {
     providerCode: 'cloudflare_workers_ai',
     modelId: '@cf/thinkingmachines/inkling-2-small',
-    multiplier: 1,
-    note: '同模型跨渠道统一 1.00x（覆盖本渠道 0.72 输出成本）',
+    multiplier: 2.16,
+    note: '同模型跨渠道统一 2.16x（本渠道输出成本 0.72×3）',
   },
   {
     providerCode: 'cloudflare_workers_ai',
@@ -141,8 +141,8 @@ const ENTRIES: PlatformMultiplierEntry[] = [
   {
     providerCode: 'llm7',
     modelId: 'seedance-2.0-mini',
-    multiplier: 1,
-    note: '免费渠道视频，标准 1.00x',
+    multiplier: 8.75,
+    note: '视频生成按最高输出成本 2.916×3 定 8.75x，不再按 1x 亏本卖',
   },
 
   // ── 按张计费媒体（真实单价在 ai_pricing，倍率固定标准档） ──────────────
@@ -216,7 +216,38 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
     }
   }
 
-  console.info(`[platform-multiplier] 已固化 ${updated} 条平台模型倍率（目标 ${ENTRIES.length} 条）`)
+  // Gemini 平台档按采购成本 3 倍自动校准（2026-12-21 补）：
+  // 此前 30+ 个 Gemini 模型全部残留 1.00x，输出成本最高 43.2 分/千 token，
+  // 按 1x 卖每百万输出亏 3 倍以上。与 LLM_COST_MARKUP/零售价下限同源，
+  // 取输入/输出成本×3、配置零售价、0.1 地板的最大值并向上取 2 位小数。
+  const geminiResult = await db.execute(sql`
+    UPDATE ai_model_config_models m
+       SET points_multiplier = CEIL(
+             GREATEST(
+               0.10::numeric,
+               COALESCE(m.cost_input_price_per_1k, 0) * 3,
+               COALESCE(m.cost_output_price_per_1k, 0) * 3,
+               COALESCE(m.input_price_per_1k, 0),
+               COALESCE(m.output_price_per_1k, 0)
+             ) * 100
+           ) / 100,
+           updated_at = now()
+      FROM ai_model_config c
+     WHERE c.id = m.config_id
+       AND c.owner_uuid IS NULL
+       AND c.provider_code = 'gemini'
+       AND m.enabled = true
+       AND GREATEST(
+             COALESCE(m.cost_input_price_per_1k, 0),
+             COALESCE(m.cost_output_price_per_1k, 0)
+           ) > 0
+     RETURNING m.id
+  `)
+  const geminiUpdated = resultRows<{ id: number }>(geminiResult).length
+
+  console.info(
+    `[platform-multiplier] 已固化 ${updated} 条平台模型倍率（目标 ${ENTRIES.length} 条），Gemini 成本校准 ${geminiUpdated} 条`,
+  )
   if (missing.length > 0) {
     console.warn(`[platform-multiplier] 未匹配到配置行：${missing.join(', ')}`)
   }
