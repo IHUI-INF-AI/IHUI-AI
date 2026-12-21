@@ -30,6 +30,7 @@
  * 响应格式:OpenAI Responses API 兼容(不套 { code, message, data } 壳,与 v1-public.ts 一致)。
  * 错误格式:{ code, message } + HTTP 状态码(400/401/402/502)。
  */
+import { coerceUsageTokenCount as safeInt } from '../utils/token-estimate.js'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -64,6 +65,7 @@ import {
   createPrivacyMaskSession,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
+  privacyMaskMeta,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // 插件 JS 中间件 onResponse(2026-12-20,对标 Magpie 网关中间件)
@@ -506,10 +508,7 @@ async function streamResponses(
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   })
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
+  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
 
   const responseId = `resp-${randomUUID()}`
   /** 累计响应文本用于估算 token(流式无准确 usage) */
@@ -1548,15 +1547,6 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         }
 
         // 估算 token(与 v1-public 一致:ai-service 偶发脱敏 usage 为 '***')
-        const safeInt = (v: unknown, fallbackChars: number): number => {
-          if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
-          if (typeof v === 'string') {
-            const n = Number(v)
-            if (Number.isFinite(n) && n >= 0) return Math.floor(n)
-            return Math.max(1, Math.ceil(fallbackChars / 4))
-          }
-          return Math.max(1, Math.ceil(fallbackChars / 4))
-        }
         const promptTokens = safeInt(data.usage?.prompt_tokens, promptText.length)
         const completionTokens = safeInt(data.usage?.completion_tokens, (data.content ?? '').length)
         const totalTokens = promptTokens + completionTokens
