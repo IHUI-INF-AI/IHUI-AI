@@ -61,7 +61,7 @@ import { usedIdsOfPrefix } from './plan-task-index.mjs'
 // 池上限只许有一个来源(§22c):这里原先自带一份 `poolMax = 999` 的字面量,而裁决住在
 // plan-id-lease.mjs —— 两处各写一遍,改一处漏一处(2026-10-15 独立评审抓到)。
 import { LEASE_POOL_MAX } from './plan-id-lease.mjs'
-import { toPosixPath as normPath } from './script-utils.mjs'
+import { oneLineOfError as oneLine, toPosixPath as normPath } from './script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
@@ -151,10 +151,6 @@ export function joinFace(ledgerText, bodies) {
   return parts.join('\n')
 }
 
-const oneLine = (e) =>
-  String(e?.stderr ?? e?.message ?? e)
-    .split(/\r?\n/)[0]
-    .slice(0, 200)
 
 /**
  * 唯一的派生层(两次 git 调用:清单 + 正文)。绝对路径 git、`windowsHide`、数字 `timeout` 都由

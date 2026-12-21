@@ -101,6 +101,7 @@ import {
   selectFace,
 } from './lib/face-reader.mjs'
 import { extractSelectorBlocks as extractAllBlocks } from './lib/design-token-blocks.mjs'
+import { maskCssComments } from './lib/css-text.mjs'
 
 // R9–R11(间距/字号/阴影 ↔ TS 源)的**取源路径、期望值推导、受管块标记与读取**全部 import 自
 // 生成器 scripts/sync-css-tokens.mjs。理由与 R6 import 插件登记表同一条:判据若自己再抄一遍
@@ -1115,9 +1116,7 @@ export function colorsAgree(a, b) {
  * `- --color-warning-amber:RN warning.amber(...)` 这类说明行,不剥就会被当成变量声明,
  * 取到的"值"是一段跨多行的注释全文(实测造出 4 条假漂移)。
  */
-export function stripCssComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '')
-}
+export const stripCssComments = maskCssComments
 
 /**
  * 剥 TS 注释(块 + 整行 `//`)。rn-tokens.ts 的注释全是 `/** *​/` 文档块,

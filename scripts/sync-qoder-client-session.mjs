@@ -35,6 +35,7 @@ import { __test__ as traeSyncTest } from './sync-trae-client-session.mjs'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { asStringTrimmed as str } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -72,7 +73,6 @@ export function probeQoderClientActive(env = process.env) {
   return unknown ? null : false
 }
 
-const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
 /** 捕获结果 → 同步脚本的 stdin 载荷(纯函数,测试锁形状;凭据与账号身份键只走管道面,不进输出)。 */
 export function buildPayload(sessions, meta, heartbeatAt = null) {

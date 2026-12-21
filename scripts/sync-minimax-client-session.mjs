@@ -38,7 +38,7 @@ import { CLIENT_IMAGES } from './local-login.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { makeOptionErrorSetter } from './lib/script-utils.mjs'
+import { asStringTrimmed as str, makeOptionErrorSetter } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -65,7 +65,6 @@ export function parseArgs(argv) {
   return options
 }
 
-const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
 /** 本机 mcode 客户端映像名(单源派生自 CLIENT_IMAGES.minimax,本层不另立清单) */
 export const MINIMAX_PRODUCTS = Object.freeze([...(CLIENT_IMAGES.minimax ?? [])])

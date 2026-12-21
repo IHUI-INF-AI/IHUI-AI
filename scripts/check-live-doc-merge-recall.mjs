@@ -79,13 +79,10 @@ export function recalledRowsOf({ oursText, theirsText, baseText, headText, nowTe
   return { ok: true, rows }
 }
 
-function git(args) {
-  return gitRaw(args, process.cwd())
-}
 
 function blobOf(rev) {
   try {
-    return git(['show', `${rev}:${FILE}`])
+    return gitRaw(['show', `${rev}:${FILE}`], process.cwd())
   } catch {
     return null
   }
@@ -93,10 +90,10 @@ function blobOf(rev) {
 
 /** 取最近 N 枚 merge commit(第一父 + 至少第二父) */
 export function mergeCommitsOf(last) {
-  const raw = git(['rev-list', `--max-count=${Math.max(1, last) * 4}`, 'HEAD'])
+  const raw = gitRaw(['rev-list', `--max-count=${Math.max(1, last) * 4}`, 'HEAD'], process.cwd())
   const out = []
   for (const sha of raw.split('\n').filter(Boolean)) {
-    const parents = git(['rev-list', '--parents', '-n', '1', sha]).trim().split(/\s+/).slice(1)
+    const parents = gitRaw(['rev-list', '--parents', '-n', '1', sha], process.cwd()).trim().split(/\s+/).slice(1)
     if (parents.length >= 2) out.push({ sha, parents })
     if (out.length >= last) break
   }
@@ -111,7 +108,7 @@ export function auditMerge({ sha, parents }, nowText) {
     return { sha, ok: false, why: `${FILE} 在 ${sha} 的某一面取不到(未判定)` }
   let mb
   try {
-    mb = git(['merge-base', parents[0], parents[1]]).trim()
+    mb = gitRaw(['merge-base', parents[0], parents[1]], process.cwd()).trim()
   } catch (e) {
     return { sha, ok: false, why: `merge-base 取不到:${e?.message ?? e}` }
   }

@@ -638,9 +638,7 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
  *   `remote` 可解析       ⇒ `${remote}..HEAD`
  *   `remote` **不可解析** ⇒ null ⇒ 调用方退到"有界 + 台账去重",绝不允许把 fatal 当结论
  */
-export function chooseRange(range) {
-  return chooseCommitRange(range)
-}
+export const chooseRange = chooseCommitRange
 
 /**
  * 当次远端真值(`sha` 优先、`stale` 残值兜底;取不到 ⇒ 空串)。

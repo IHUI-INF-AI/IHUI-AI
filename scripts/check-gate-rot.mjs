@@ -36,7 +36,8 @@
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readUtf8File } from './lib/script-utils.mjs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -132,12 +133,9 @@ export function suggestFix(rot, exists = existsSync) {
   return out
 }
 
-function readText(path) {
-  return readFileSync(path, 'utf8')
-}
 
 /** 采集 + 判定(纯逻辑;读盘注入以便测试)。 */
-export function audit(root = ROOT, readFile = readText, exists = existsSync) {
+export function audit(root = ROOT, readFile = readUtf8File, exists = existsSync) {
   const refs = []
   const undetermined = []
   const checked = { 'guardian-registry': 0, 'judgement-libs': 0 }
@@ -209,7 +207,7 @@ export function ratchetOf(rot, baselineKeys) {
  * 读基线。读不到/形状坏 ⇒ status='undetermined' 且 keys=[] —— 调用方据此把当下每条都算
  * 新增(方向:多喊一次),**绝不**回落成"空基线 ⇒ 全 known ⇒ 静默放行"。
  */
-export function readBaseline(file, readFile = (p) => readFileSync(p, 'utf8')) {
+export function readBaseline(file, readFile = readUtf8File) {
   let doc
   try {
     doc = JSON.parse(readFile(file))

@@ -86,7 +86,7 @@ export function RelaySignInPanel() {
   React.useEffect(() => {
     if (!session || session.status !== 'pending' || !isTauri()) return
     const sessionCap = signInCapabilityOf(session.agent)
-    if (!sessionCap || sessionCap.kind === 'none') return
+    if (!sessionCap) return
     let stopped = false
     let ticking = false
     const tick = async () => {

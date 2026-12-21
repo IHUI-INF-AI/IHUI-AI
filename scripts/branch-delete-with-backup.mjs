@@ -108,12 +108,6 @@ export function buildBackupTagName(branch, sha) {
   return `lost-commit/branch-${sanitizeBranchForTag(branch)}-${String(sha).slice(0, 7)}`
 }
 
-function git(args) {
-  // 派生统一走层(scripts/lib/face-reader.mjs):绝对 git + quotepath + 显式 stdio/windowsHide
-  // 由 gitRaw 同源提供;失败抛 Undetermined(message 首行含 git 原话,catch 侧措辞不变)。
-  return gitRaw(args, process.cwd())
-}
-
 function printHelp() {
   console.log(
     [
@@ -157,7 +151,7 @@ export function run(argv) {
   // ① 分支尖必须在(本地分支)。remote-tracking/ detached 一律不收:本工具管的是"删本地分支"。
   let sha = ''
   try {
-    sha = git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).trim()
+    sha = gitRaw(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], process.cwd()).trim()
   } catch {
     sha = ''
   }
@@ -171,7 +165,7 @@ export function run(argv) {
   // ② 备份先行(顺序是硬约束:先 tag 后删,反了就是把症状按住而不是修根因)。
   const tagName = buildBackupTagName(branch, sha)
   try {
-    git([
+    gitRaw([
       'tag',
       '-a',
       tagName,
@@ -179,7 +173,7 @@ export function run(argv) {
       '-m',
       `删分支备份(§9b):分支 ${branch} 尖 ${sha},由 branch-delete-with-backup.mjs 在删除前打标保活;` +
         `否则分支一删尖端 commit 即悬空,触发丢 commit 防护门。非业务内容。`,
-    ])
+    ], process.cwd())
     console.log(`✅ 已备份:${tagName} → ${sha.slice(0, 12)}`)
   } catch (e) {
     const already = /already exists/i.test(String(e?.stderr ?? e?.message ?? ''))
@@ -198,7 +192,7 @@ export function run(argv) {
 
   // ③ 备份在位才允许删。
   try {
-    git(['branch', force ? '-D' : '-d', branch])
+    gitRaw(['branch', force ? '-D' : '-d', branch], process.cwd())
     // 删除成功即留痕(顺序不可换:先删后记,记录的是既成事实;记失败也只报警不回溯删除)
     recordBranchDeletion({ branch, sha, tag: tagName, force })
     console.log(`✅ 已删除分支:${branch}(备份 tag ${tagName} 在,尖端 commit 仍可达)`)

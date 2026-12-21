@@ -39,11 +39,12 @@
  *
  * 退出码:0 已一致 / 已写入;1 --check 发现陈旧;2 结构错误
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { deriveAppJsonVersion } from './sync-mobile-app-json-version.mjs'
+import { readUtf8File as readText } from './lib/script-utils.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -151,9 +152,6 @@ export function readSourceVersion(text) {
   return { ok: true, version: version.trim() }
 }
 
-function readText(path) {
-  return readFileSync(path, 'utf8')
-}
 
 /**
  * 计算全部派生结果(纯函数,镜像测试可直接 import)。
