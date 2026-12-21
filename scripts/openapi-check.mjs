@@ -58,7 +58,7 @@
  *
  * 关联:AGENTS.md §6 验证命令、§22c/§22d(本文件导出 __test__ 供测试直接 import)。
  */
-import { makeQuietLogger } from './lib/script-utils.mjs'
+import { makeQuietLogger, makeSelfTestAsserter } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -836,14 +836,7 @@ const SAMPLE_CAPABILITIES = {
 }
 
 function runSelfTest() {
-  let failedCount = 0
-  const ok = (cond, msg) => {
-    if (cond) console.log(`[self-test]   ✅ ${msg}`)
-    else {
-      failedCount += 1
-      console.error(`[self-test]   ❌ ${msg}`)
-    }
-  }
+  const { assert: ok, failedCount } = makeSelfTestAsserter()
 
   // 1. 正常样例:只剩覆盖率一项可判(样本 5/5 有请求侧或响应侧契约的是 4 个 → 80%)
   const good = evaluate({
@@ -1031,8 +1024,8 @@ function runSelfTest() {
     ok(res.status === 1, `产物 JSON 损坏 → CLI exit 1(实际 ${res.status})`)
   }
 
-  if (failedCount > 0) {
-    console.error(`${C.red}[self-test] ❌ ${failedCount} 个断言失败${C.reset}`)
+  if (failedCount() > 0) {
+    console.error(`${C.red}[self-test] ❌ ${failedCount()} 个断言失败${C.reset}`)
     return 1
   }
   console.log(`${C.green}[self-test] ✅ 全部断言通过(存在性/必备面/能力对齐/覆盖率/漂移/暂存判定正常)${C.reset}`)

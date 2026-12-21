@@ -27,6 +27,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { entryPointsToDist, newestMtime } from '../check-dist-freshness.mjs'
+import { readJsonFileOrNull as readJson, toPosixPath as toPosix } from './script-utils.mjs'
 
 const SRC_EXTS = ['.ts', '.tsx', '.mts', '.cts']
 
@@ -36,18 +37,6 @@ export class DistStaleError extends Error {
     this.name = 'DistStaleError'
     this.code = 'DIST_STALE'
     this.detail = detail
-  }
-}
-
-function toPosix(p) {
-  return String(p).replace(/\\/g, '/')
-}
-
-function readJson(file) {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return null
   }
 }
 

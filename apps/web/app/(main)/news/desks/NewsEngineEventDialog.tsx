@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import {
   buildNewsEngineEventBrief,
   buildNewsEngineEventMarkdown,
+  formatNewsEngineEventClockValue,
   sortNewsEngineEventItems,
   type NewsEngineCluster,
   type NewsEngineEventOrder,
@@ -92,20 +93,7 @@ export function NewsEngineEventDialog({
   }
   const formatClock = (value: string | number | null | undefined): string => {
     if (value === null || value === undefined || value === '') return t('timeUnknown')
-    const ms = typeof value === 'number' ? value : Date.parse(value)
-    if (!Number.isFinite(ms)) return t('timeUnknown')
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(new Date(ms))
-    const pick = (type: Intl.DateTimeFormatPartTypes): string =>
-      parts.find((part) => part.type === type)?.value ?? ''
-    return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+    return formatNewsEngineEventClockValue(value) ?? t('timeUnknown')
   }
   const localizedDigest =
     locale === 'zh-CN'

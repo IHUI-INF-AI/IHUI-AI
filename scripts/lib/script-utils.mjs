@@ -720,12 +720,43 @@ export function lockMetaFile(dir) {
   return join(dir, 'meta.json')
 }
 
-/** 生成「名称 + 执行函数」自检用例登记器。 */
-export function makeCheckCasePusher(cases) {
-  return (name, fn) => cases.push({ name, fn })
-}
+/** 生成「名称 + 执行函数」自检用例登记器（复用 selftest-registrant 单一实现）。 */
+export { makeThunkCasePusher as makeCheckCasePusher } from './selftest-registrant.mjs'
 
 /** 当前时间的 ISO 字符串单源。 */
 export function nowIso() {
   return new Date().toISOString()
+}
+
+/** 构造同步 git 执行器（统一缓冲上限、无窗口与 stdio 配置）。 */
+export function makeGitSyncRunner(root) {
+  return (args) => execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+/** 计算文件 sha256；读不到返回 null。 */
+export function sha256FileOrNull(abs) {
+  try {
+    return createHash('sha256').update(readFileSync(abs)).digest('hex')
+  } catch {
+    return null
+  }
+}
+
+/** 自检断言器：通过打勾，失败计数并打叉。 */
+export function makeSelfTestAsserter() {
+  let failedCount = 0
+  const assert = (cond, msg) => {
+    if (cond) console.log(`[self-test]   ✅ ${msg}`)
+    else {
+      failedCount += 1
+      console.error(`[self-test]   ❌ ${msg}`)
+    }
+  }
+  return { assert, failedCount: () => failedCount }
 }

@@ -235,7 +235,6 @@ async function streamAnthropicMessages(
   const privacyStream: PrivacyStreamUnmasker | null = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
   const raw = reply.raw
   raw.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -543,7 +542,7 @@ async function streamAnthropicMessages(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
-          ...privacyMeta(),
+          ...privacyMaskMeta(opts.privacySession),
         },
         mode: opts.mode,
         providerCode: opts.providerCode,

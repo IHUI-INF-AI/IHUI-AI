@@ -39,7 +39,7 @@
  *
  * 退出码:0 通过 / 1 检查失败 / 2 脚本自身异常。
  */
-import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { lineNumberAt as lineOf, makeSelfTestAsserter } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1325,14 +1325,7 @@ function sampleArtifact(overrides = {}) {
 }
 
 function runSelfTest() {
-  let failedCount = 0
-  const assert = (cond, msg) => {
-    if (cond) console.log(`[self-test]   ✅ ${msg}`)
-    else {
-      failedCount += 1
-      console.error(`[self-test]   ❌ ${msg}`)
-    }
-  }
+  const { assert, failedCount } = makeSelfTestAsserter()
   const entries = parseCatalogEntries(SAMPLE_CATALOG)
   const rateProfiles = parseRateProfiles(SAMPLE_CATALOG)
   assert(entries.length === 2, `样例目录解析出 2 个 scope(实际 ${entries.length})`)
@@ -1522,8 +1515,8 @@ export default async (server) => {
   assert(routesMatch('/api/publish/*', '/api/publish/weibo'), '声明尾部通配匹配实际路径')
   assert(stripComments("// server.get('/x')\n").trim() === '', '注释内的注册点不计入')
 
-  if (failedCount > 0) {
-    console.error(`[self-test] ❌ ${failedCount} 个断言失败`)
+  if (failedCount() > 0) {
+    console.error(`[self-test] ❌ ${failedCount()} 个断言失败`)
     return 1
   }
   console.log(

@@ -15,7 +15,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { NewsDeskTop } from './NewsDeskTop'
 import { StoryArchiveCard } from '../StoryArchiveCard'
-import { formatNewsCompactDateTime as formatTime } from '../helpers'
+import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from '../helpers'
 
 const STATUS_OPTIONS: Array<{ key: StatusFilter; labelKey: string }> = [
   { key: 'all', labelKey: 'statusAll' },
@@ -78,10 +78,6 @@ export function NewsStoriesDesk() {
 
 
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
-  const topicLabel = (slug: string, fallback: string) => {
-    const key = `newsTopics.topicLabels.${slug}`
-    return t.has(key) ? t(key) : fallback
-  }
 
   return (
     <PageShell
@@ -210,7 +206,7 @@ export function NewsStoriesDesk() {
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                   )}
                 >
-                  {topicLabel(item.slug, item.name)}
+                  {resolveNewsTopicLabel(t, item.slug, item.name)}
                   {item.count > 0 && (
                     <span
                       className={cn(
