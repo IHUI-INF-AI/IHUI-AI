@@ -28,6 +28,7 @@
 // 刻意不接提交链:它判的是**仓库外的竞品包体**,与提交内容无关 ⇒ 接进链就是一台恒红门(AGENTS §12e)。
 // 文件名不以 check|scan|guard 开头 ⇒ 守门 89(check-gate-wiring)结构上看不见它;它的不变量由上面
 // 那两把尺子钉,而不是靠"接了门"。
+import { makeTryCaseRunner } from './lib/selftest-registrant.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -168,20 +169,15 @@ function runSelfTest() {
   const dir = mkScratch('benchmark-asar-selftest')
   const failures = []
   let pass = 0
+  const ok = makeTryCaseRunner({
+    onPass: () => pass++,
+    onFail: (name) => failures.push(name),
+  })
   const eq = (name, actual, expected) => {
     if (actual !== expected)
       throw new Error(`${name}: 期望 ${JSON.stringify(expected)},实得 ${JSON.stringify(actual)}`)
   }
-  const ok = (name, fn) => {
-    try {
-      fn()
-      pass++
-      console.log(`  ✅ ${name}`)
-    } catch (e) {
-      failures.push(name)
-      console.log(`  ❌ ${name} :: ${(e && e.message) || String(e)}`)
-    }
-  }
+
   console.log('# asar-read 自检(合成夹具,零副作用越出 scratch 目录)')
   let opened = null
   try {

@@ -55,6 +55,7 @@
  *   mypy 命令继承 pyproject.toml 配置 + --ignore-missing-imports 兼容第三方库
  *   + --strict 强制严格模式(防止 pyproject.toml strict 被改回 false 降级)。
  */
+import { pythonFaceLabelOf } from './lib/python-scan.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -183,11 +184,7 @@ export function classifyMypyStatus(status, signal) {
 }
 
 /** 面标签(每一行结论都要带上它,免得读报告的人把某一面当成仓库事实)。 */
-export function faceLabelOf(face) {
-  if (face === 'staged') return '索引 blob(物化后判定)'
-  if (face === 'head') return 'HEAD blob(物化后判定)'
-  return '工作树磁盘(人工逃生舱,不得作为提交门禁)'
-}
+export const faceLabelOf = pythonFaceLabelOf
 
 /** 在一个面上枚举可检文件清单(只做路径枚举,内容一律经 catBatch)。 */
 export function listFacePaths(root, face) {

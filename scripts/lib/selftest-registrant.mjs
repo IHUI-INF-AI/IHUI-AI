@@ -195,3 +195,17 @@ export function makeThrowingCaseCollector() {
   }
   return { checks, t }
 }
+
+/** 抛错即失败的计数型用例 runner（benchmark 自检等沿用 pass/failures 计数的脚本共用）。 */
+export function makeTryCaseRunner({ onPass = () => {}, onFail = () => {}, log = console } = {}) {
+  return (name, fn) => {
+    try {
+      fn()
+      onPass()
+      log.log(`  ✅ ${name}`)
+    } catch (e) {
+      onFail(name)
+      log.log(`  ❌ ${name} :: ${(e && e.message) || String(e)}`)
+    }
+  }
+}

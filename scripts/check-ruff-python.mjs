@@ -27,6 +27,7 @@
  *
  * 紧急跳过:HUSKY_SKIP_RUFF=1 git commit ...
  */
+import { pythonFaceLabelOf } from './lib/python-scan.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -138,12 +139,7 @@ export function resolveFace(argvList = []) {
  * rc=1 但 stdout 空 = 没有可打印的违规条目 ⇒ 无证据,不得当红(未判定优先于红)。
  * spawn 自身失败(ENOENT 等)不是 lint 结论。
  */
-export function classifyRuffOutcome({
-  status,
-  signal = null,
-  stdout = '',
-  error = null,
-} = {}) {
+export function classifyRuffOutcome({ status, signal = null, stdout = '', error = null } = {}) {
   if (error) return error.code === 'ENOENT' ? 'tool-missing' : 'tool-error'
   if (signal) return 'killed'
   if (status === null || status === undefined) return 'killed'
@@ -172,11 +168,7 @@ export function undeterminedReason(ruffKind, { exe, status, signal, error } = {}
 }
 
 /** 面标签(每一行结论都要带上它,免得读报告的人把某一面当成仓库事实)。 */
-export function faceLabelOf(face) {
-  if (face === 'staged') return '索引 blob(物化后判定)'
-  if (face === 'head') return 'HEAD blob(物化后判定)'
-  return '工作树磁盘(人工逃生舱,不得作为提交门禁)'
-}
+export const faceLabelOf = pythonFaceLabelOf
 
 // ===========================================================================
 // 取材 / 物化 / 执行

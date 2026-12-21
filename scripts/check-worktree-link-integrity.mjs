@@ -40,6 +40,7 @@
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 
+import { addWorktreeWhitelist as addWhitelist } from './lib/worktree.mjs'
 import {
   existsSync,
   lstatSync,
@@ -96,7 +97,15 @@ export function parseWorktreePorcelain(text) {
     if (!block.trim()) continue
     const lines = block.split(/\r?\n/)
     let path = null
-    const info = { path: null, bare: false, detached: false, locked: false, lockReason: '', prunable: false, branch: '' }
+    const info = {
+      path: null,
+      bare: false,
+      detached: false,
+      locked: false,
+      lockReason: '',
+      prunable: false,
+      branch: '',
+    }
     for (const line of lines) {
       if (line.startsWith('worktree ')) path = line.slice('worktree '.length).trim()
       else if (line.trim() === 'bare') info.bare = true
@@ -128,7 +137,16 @@ export function listScanRoots(repoRoot = ROOT) {
   const seen = new Set(entries.map((e) => normalizePath(e.path)))
   const self = normalizePath(repoRoot)
   if (!seen.has(self)) {
-    entries.unshift({ path: repoRoot, bare: false, detached: false, locked: false, lockReason: '', prunable: false, branch: '', implicitCurrent: true })
+    entries.unshift({
+      path: repoRoot,
+      bare: false,
+      detached: false,
+      locked: false,
+      lockReason: '',
+      prunable: false,
+      branch: '',
+      implicitCurrent: true,
+    })
   }
   return entries
 }
@@ -173,7 +191,8 @@ export function classifyLink(linkPath, realTarget, { worktreeRoot, whitelist, kn
   let targetWorktree = null
   for (const root of knownRoots) {
     if (isInside(root, realTarget)) {
-      if (!targetWorktree || normalizePath(root).length > normalizePath(targetWorktree).length) targetWorktree = root
+      if (!targetWorktree || normalizePath(root).length > normalizePath(targetWorktree).length)
+        targetWorktree = root
     }
   }
   if (!targetWorktree) return { status: 'violation', category: 'external' }
@@ -298,7 +317,11 @@ function findOwner(target, knownRoots) {
   if (!target) return null
   let owner = null
   for (const root of knownRoots) {
-    if (isInside(root, target) && (!owner || normalizePath(root).length > normalizePath(owner).length)) owner = root
+    if (
+      isInside(root, target) &&
+      (!owner || normalizePath(root).length > normalizePath(owner).length)
+    )
+      owner = root
   }
   return owner ? toDisplayPath(owner) : null
 }
@@ -308,7 +331,11 @@ function toDisplayPath(p) {
 }
 
 /** 构建扫描计划(roots → 每个 root 的扫描结果)。 */
-export function scanAll({ repoRoot = ROOT, whitelist = new Set(DEFAULT_WHITELIST), entries = null } = {}) {
+export function scanAll({
+  repoRoot = ROOT,
+  whitelist = new Set(DEFAULT_WHITELIST),
+  entries = null,
+} = {}) {
   const roots = entries ?? listScanRoots(repoRoot)
   const knownRoots = [repoRoot]
   for (const r of roots) {
@@ -343,11 +370,15 @@ function buildArgs(argv) {
     else if (a === '--limit') opts.limit = Number(argv[++i] ?? 5) || 5
     else if (a.startsWith('--limit=')) opts.limit = Number(a.slice(8)) || 5
     else if (a === '--whitelist') addWhitelist(opts.whitelist, argv[++i] ?? '')
-    else if (a.startsWith('--whitelist=')) addWhitelist(opts.whitelist, a.slice('--whitelist='.length))
+    else if (a.startsWith('--whitelist='))
+      addWhitelist(opts.whitelist, a.slice('--whitelist='.length))
     else if (a === '--whitelist-file') opts.whitelistFile = argv[++i]
-    else if (a.startsWith('--whitelist-file=')) opts.whitelistFile = a.slice('--whitelist-file='.length)
+    else if (a.startsWith('--whitelist-file='))
+      opts.whitelistFile = a.slice('--whitelist-file='.length)
     else if (a === '--help' || a === '-h') {
-      console.log('用法: node scripts/check-worktree-link-integrity.mjs [--json] [--strict] [--all] [--limit N] [--whitelist=a,b] [--whitelist-file=f] [--self-test]')
+      console.log(
+        '用法: node scripts/check-worktree-link-integrity.mjs [--json] [--strict] [--all] [--limit N] [--whitelist=a,b] [--whitelist-file=f] [--self-test]',
+      )
       process.exit(EXIT_OK)
     }
   }
@@ -375,14 +406,6 @@ function buildArgs(argv) {
     for (const item of list) addWhitelist(opts.whitelist, item)
   }
   return opts
-}
-
-function addWhitelist(set, text) {
-  for (const part of String(text).split(/[,;\s]+/)) {
-    const v = part.trim()
-    if (!v) continue
-    set.add(v.startsWith('@') ? v : `@ihui/${v}`)
-  }
 }
 
 function summarize(results) {
@@ -426,17 +449,25 @@ function printText({ results, stats, whitelist, limit, all }) {
     console.log('  结论: 全部链接指向各自 worktree 自身或命中白名单')
     return
   }
-  const grouped = results.filter((r) => r.violations.length > 0).sort((a, b) => b.violations.length - a.violations.length)
+  const grouped = results
+    .filter((r) => r.violations.length > 0)
+    .sort((a, b) => b.violations.length - a.violations.length)
   console.log(`  违规分布 ${stats.worktreesWithViolations} 个 worktree(按条数降序):`)
   for (const r of grouped) {
     console.log(`  [${toDisplayPath(r.root)}] 违规 ${r.violations.length} 条`)
     const shown = all ? r.violations : r.violations.slice(0, limit)
     for (const v of shown) {
-      const physical = v.physicallyOwned ? '' : `  [物理归属:${v.physicalOwner ?? v.physicalLinkDir}]`
-      console.log(`    - ${v.link} -> ${v.target}  (${v.category}${v.targetWorktree ? `:${v.targetWorktree}` : ''})${physical}`)
+      const physical = v.physicallyOwned
+        ? ''
+        : `  [物理归属:${v.physicalOwner ?? v.physicalLinkDir}]`
+      console.log(
+        `    - ${v.link} -> ${v.target}  (${v.category}${v.targetWorktree ? `:${v.targetWorktree}` : ''})${physical}`,
+      )
     }
     if (!all && r.violations.length > shown.length) {
-      console.log(`    … 其余 ${r.violations.length - shown.length} 条省略(--all 或 --json 查看完整清单)`)
+      console.log(
+        `    … 其余 ${r.violations.length - shown.length} 条省略(--all 或 --json 查看完整清单)`,
+      )
     }
   }
 }
@@ -466,12 +497,19 @@ function runSelfTest() {
   const assert = (cond, msg) => {
     if (!cond) throw new Error(`self-test 失败:${msg}`)
   }
-  const base = join(process.env.TEMP || process.env.TMP || '.', `ihui-wt-link-selftest-${process.pid}-${Date.now()}`)
+  const base = join(
+    process.env.TEMP || process.env.TMP || '.',
+    `ihui-wt-link-selftest-${process.pid}-${Date.now()}`,
+  )
   try {
     const mainRoot = join(base, 'main')
     const wtRoot = join(base, 'wt')
     const whitelistTarget = join(base, 'shared-config')
-    for (const dir of [join(mainRoot, 'packages', 'app'), join(wtRoot, 'packages', 'app'), whitelistTarget]) {
+    for (const dir of [
+      join(mainRoot, 'packages', 'app'),
+      join(wtRoot, 'packages', 'app'),
+      whitelistTarget,
+    ]) {
       mkdirSync(dir, { recursive: true })
     }
     mkdirSync(join(wtRoot, 'apps', 'web', 'node_modules', '@ihui'), { recursive: true })
@@ -501,14 +539,27 @@ function runSelfTest() {
 
     // 5) 反向对照:去掉白名单后同一现场必须变红
     const strictScan = scanWorktree(wtRoot, { whitelist: new Set(), knownRoots })
-    assert(strictScan.violations.some((v) => v.package === '@ihui/eslint-config' && v.category === 'external'), '去白名单后 eslint-config 必须判违规')
+    assert(
+      strictScan.violations.some(
+        (v) => v.package === '@ihui/eslint-config' && v.category === 'external',
+      ),
+      '去白名单后 eslint-config 必须判违规',
+    )
 
     // 6) 路径规范化与包容判定
-    assert(isInside('D:\\IHUI-AI\\packages', 'd:/ihui-ai/packages/app'), 'isInside 应忽略盘符/分隔符/大小写')
-    assert(!isInside('D:\\IHUI-AI\\packages', 'D:\\IHUI-AI\\packages2\\x'), '前缀相近的兄弟目录不得误判为内部')
+    assert(
+      isInside('D:\\IHUI-AI\\packages', 'd:/ihui-ai/packages/app'),
+      'isInside 应忽略盘符/分隔符/大小写',
+    )
+    assert(
+      !isInside('D:\\IHUI-AI\\packages', 'D:\\IHUI-AI\\packages2\\x'),
+      '前缀相近的兄弟目录不得误判为内部',
+    )
 
     // 7) porcelain 解析
-    const parsed = parseWorktreePorcelain('worktree D:/a\nHEAD abc\nbranch refs/heads/main\n\nworktree D:/b\nHEAD def\ndetached\n')
+    const parsed = parseWorktreePorcelain(
+      'worktree D:/a\nHEAD abc\nbranch refs/heads/main\n\nworktree D:/b\nHEAD def\ndetached\n',
+    )
     assert(parsed.length === 2 && parsed[1].detached, 'porcelain 解析应识别 detached')
   } finally {
     try {
@@ -540,6 +591,8 @@ function main() {
   process.exit(EXIT_OK)
 }
 
-const isMain = process.argv[1] && normalizePath(process.argv[1]) === normalizePath(fileURLToPath(import.meta.url))
+const isMain =
+  process.argv[1] &&
+  normalizePath(process.argv[1]) === normalizePath(fileURLToPath(import.meta.url))
 if (isMain) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

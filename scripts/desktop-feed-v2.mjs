@@ -21,27 +21,14 @@
  * --rollout 1..100；--revoked 可重复；--rollback-to 只影响已撤版机器的本地回退。
  * --min-supported 低于它的客户端会显示强制安全更新（仍不自动退出）。
  */
+import { takeFlagValue } from './lib/flag-value.mjs'
 import { createHash } from 'node:crypto'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-function take(args, name, fallback = '') {
-  const at = args.indexOf(name)
-  if (at < 0) return fallback
-  const value = args[at + 1]
-  if (!value || value.startsWith('-')) throw new Error(`${name} 缺值`)
-  return value
-}
 
 function takeMany(args, name) {
   const out = []
@@ -172,30 +159,32 @@ function watermark(path) {
 
 function main() {
   const args = process.argv.slice(2)
-  const zip = resolve(take(args, '--zip'))
-  const signature = resolve(take(args, '--signature'))
+  const zip = resolve(takeFlagValue(args, '--zip'))
+  const signature = resolve(takeFlagValue(args, '--signature'))
   if (!existsSync(zip)) throw new Error(`zip 不存在：${zip}`)
   if (!existsSync(signature)) throw new Error(`签名不存在：${signature}`)
   assertSignatureMatchesZip(zip, signature)
-  const url = take(args, '--url')
-  const version = take(args, '--version')
+  const url = takeFlagValue(args, '--url')
+  const version = takeFlagValue(args, '--version')
   const feed = buildFeed({
     zip,
     signature,
     url,
     version,
-    notes: take(args, '--notes', ''),
-    rollout: take(args, '--rollout', '100'),
-    minSupported: take(args, '--min-supported', ''),
+    notes: takeFlagValue(args, '--notes', ''),
+    rollout: takeFlagValue(args, '--rollout', '100'),
+    minSupported: takeFlagValue(args, '--min-supported', ''),
     revoked: takeMany(args, '--revoked'),
-    rollbackTo: take(args, '--rollback-to', ''),
+    rollbackTo: takeFlagValue(args, '--rollback-to', ''),
   })
-  const out = resolve(take(args, '--out', join(ROOT, 'dist', 'desktop-feed-v2.json')))
-  const tsOut = take(args, '--ts-out', '')
+  const out = resolve(takeFlagValue(args, '--out', join(ROOT, 'dist', 'desktop-feed-v2.json')))
+  const tsOut = takeFlagValue(args, '--ts-out', '')
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, `${JSON.stringify(feed, null, 2)}\n`, 'utf8')
   console.log(`✅ feed ${out}`)
-  console.log(`   version=${feed.version} rollout=${feed.rollout.percent}% sha256=${feed.payload.sha256}`)
+  console.log(
+    `   version=${feed.version} rollout=${feed.rollout.percent}% sha256=${feed.payload.sha256}`,
+  )
   if (tsOut) {
     const absTs = resolve(tsOut)
     mkdirSync(dirname(absTs), { recursive: true })

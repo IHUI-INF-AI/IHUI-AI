@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * check-tagsview-visual.mjs — 选中态描边定稿守门(防回退,2026-08-17 立,2026-08-18 扩全站)
@@ -38,6 +37,7 @@
  *
  * 退出码: 0=通过, 1=失败(阻塞 commit)
  */
+import { makeErrorCheck } from './lib/verdict-check.mjs'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve, join, relative } from 'node:path'
@@ -47,23 +47,15 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 
 // 判面统一入口(守门 312 R1):本门在模块顶层就跑判据,所以这里单独判一次直跑;
 // 被测试 import 时 argv[1] 是测试文件,整段跳过,不会误 exit。
-const __faceDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
+const __faceDirectRun =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (__faceDirectRun) requireWorktreeFace()
-
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 
 const errors = []
-
-function check(label, cond, hint) {
-  if (cond) {
-    console.log(`  \u2713 ${label}`)
-  } else {
-    errors.push(`${label}${hint ? ' — ' + hint : ''}`)
-    console.log(`  \u2717 ${label}${hint ? ' — ' + hint : ''}`)
-  }
-}
+const check = makeErrorCheck(errors)
 
 /**
  * 提取源码中所有引号包裹的字符串(单引号/双引号/模板串),只在这些片段里检查
@@ -155,7 +147,8 @@ const BANNED = ['outline-black', 'dark:outline-white']
 function walkFiles(dir, out) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (!EXCLUDE_DIRS.has(entry.name) && !isExcludedDirName(entry.name)) walkFiles(join(dir, entry.name), out)
+      if (!EXCLUDE_DIRS.has(entry.name) && !isExcludedDirName(entry.name))
+        walkFiles(join(dir, entry.name), out)
     } else if (/\.(tsx?|jsx?)$/.test(entry.name)) {
       out.push(join(dir, entry.name))
     }

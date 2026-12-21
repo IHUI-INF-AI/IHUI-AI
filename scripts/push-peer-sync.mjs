@@ -9,6 +9,7 @@
  * 只做快进补推（绝不 force），网络恢复后把 GitHub/Gitee 追平到同一 newrev。
  * 零弹窗：由 hook 以 detached+windowsHide+stdio ignore 拉起；每次最多补推 20 轮(~10 分钟)。
  */
+import { isPidAlive as pidAlive } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -63,15 +64,7 @@ function settlePending(key, attemptedNewrev, outcome, detail) {
   writePending(fresh)
   return 'failed'
 }
-function pidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (e) {
-    return e?.code === 'EPERM'
-  }
-}
+
 function acquireLock() {
   try {
     fs.mkdirSync(path.dirname(LOCK_FILE), { recursive: true })
@@ -100,7 +93,18 @@ function acquireLock() {
     }
   }
 }
-const GIT_LOCAL_ENV_KEYS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES']
+const GIT_LOCAL_ENV_KEYS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_QUARANTINE_PATH',
+  'GIT_NAMESPACE',
+  'GIT_PREFIX',
+  'GIT_CEILING_DIRECTORIES',
+]
 function cleanGitEnv(extra = {}) {
   // 由 pre-receive 钩子拉起时会继承 GIT_DIR=. 等局部变量，必须剥离，否则 git push 误判当前目录不是仓库
   const e = { ...process.env, ...extra }
@@ -115,11 +119,23 @@ function pushTo(url, refspec) {
   const started = Date.now()
   const r = spawnSync(
     'git',
-    ['-c', 'credential.helper=store', '-c', 'credential.interactive=never', 'push', '--no-verify', '-q', url, refspec],
+    [
+      '-c',
+      'credential.helper=store',
+      '-c',
+      'credential.interactive=never',
+      'push',
+      '--no-verify',
+      '-q',
+      url,
+      refspec,
+    ],
     {
       cwd: MAIN_REPO,
       env: cleanGitEnv({
-        GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG) ? EMPTY_GITCONFIG : process.env.GIT_CONFIG_GLOBAL,
+        GIT_CONFIG_GLOBAL: fs.existsSync(EMPTY_GITCONFIG)
+          ? EMPTY_GITCONFIG
+          : process.env.GIT_CONFIG_GLOBAL,
         GIT_CONFIG_NOSYSTEM: '1',
         GIT_TERMINAL_PROMPT: '0',
         GIT_ASKPASS: process.env.GIT_ASKPASS || '',
@@ -131,7 +147,10 @@ function pushTo(url, refspec) {
       windowsHide: true,
     },
   )
-  const detail = [r.error ? `spawn_error=${r.error.code || r.error.message}` : '', `${r.stderr || ''}\n${r.stdout || ''}`.trim()]
+  const detail = [
+    r.error ? `spawn_error=${r.error.code || r.error.message}` : '',
+    `${r.stderr || ''}\n${r.stdout || ''}`.trim(),
+  ]
     .filter(Boolean)
     .join('\n')
     .split(/\r?\n/)
@@ -169,14 +188,21 @@ while (attempts < maxAttempts) {
     const r = pushTo(item.url, refspec)
     if (r.ok) {
       const st = settlePending(key, item.newrev, 'ok')
-      log(`PEER-BG-OK ${item.ref} ${String(item.newrev).slice(0, 10)} ${r.ms}ms -> ${item.url}${st === 'superseded' ? ' (superseded)' : ''}`)
+      log(
+        `PEER-BG-OK ${item.ref} ${String(item.newrev).slice(0, 10)} ${r.ms}ms -> ${item.url}${st === 'superseded' ? ' (superseded)' : ''}`,
+      )
       continue
     }
-    if (!isNetworkFailure(r.detail) && /non-fast-forward|\[rejected\]|Updates were rejected|fetch first|behind/i.test(r.detail || '')) {
+    if (
+      !isNetworkFailure(r.detail) &&
+      /non-fast-forward|\[rejected\]|Updates were rejected|fetch first|behind/i.test(r.detail || '')
+    ) {
       // 对端已被别的会话推进：不能 force；撤下该条避免空转，下次正常推送会先 fetch/合并再补对端。
       const st = settlePending(key, item.newrev, 'conflict')
       if (st === 'conflict') {
-        log(`PEER-BG-CONFLICT ${item.ref} ${String(item.newrev).slice(0, 10)} -> ${item.url} :: ${r.detail.slice(0, 400)}`)
+        log(
+          `PEER-BG-CONFLICT ${item.ref} ${String(item.newrev).slice(0, 10)} -> ${item.url} :: ${r.detail.slice(0, 400)}`,
+        )
       }
       continue
     }

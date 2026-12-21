@@ -25,6 +25,7 @@
 //   ③ §22d 的 isDirectRun:CLI 入口与模块导出分离,测试 import 本文件不得触发 main()。
 // 刻意不接提交链:它判的是竞品清单文档与"我方侧是否已交付",与本次提交内容无关 ⇒ 接进链就是恒红门
 // (AGENTS §12e)。文件名不以 check|scan|guard 开头 ⇒ 守门 89 结构上看不见它,不变量只由上面两把尺子钉。
+import { makeTryCaseRunner } from './lib/selftest-registrant.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -34,7 +35,8 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const USAGE = '用法: benchmark-diff-matrix.mjs [取证目录] | --per-class [输出文件] | --self-test | --help'
+const USAGE =
+  '用法: benchmark-diff-matrix.mjs [取证目录] | --per-class [输出文件] | --self-test | --help'
 /** 缺失侧的读数文案(docs 版逐字继承;镜像测试按字面量钉它,改文案必须同时改那份断言)。 */
 const MISSING_NOTE = '文件不在位(未交付或仍在写)'
 /** 默认取证面(见文件头注):仓库里的证据目录,**不是**本脚本所在的 scripts/。 */
@@ -155,7 +157,9 @@ export function rivalOnlyCats(rows, present) {
 // 两态纪律沿用:0 = 该侧清单该节未取证到,不等于该产品没有此能力;本档只归一并排,不下"该不该做"结论。
 export const CLASS_COUNT = 16
 export const OURS_G_DIR = path.resolve(EVIDENCE_DIR, '..', '2026-10')
-export const OURS_G_FILES = [1, 2, 3, 4].map((n) => path.join(OURS_G_DIR, `ours-inventory-g${n}.md`))
+export const OURS_G_FILES = [1, 2, 3, 4].map((n) =>
+  path.join(OURS_G_DIR, `ours-inventory-g${n}.md`),
+)
 export const FRAME_MATRIX_FILE = path.join(EVIDENCE_DIR, 'ours', 'frame-by-end-matrix.md')
 export const RIVAL_FILES = {
   qoder: path.join(EVIDENCE_DIR, 'qoder', 'chat-stream-inventory.md'),
@@ -295,7 +299,9 @@ export function buildPerClass(inputs = {}) {
   const missing = [
     ...oursFiles.filter((f) => !fs.existsSync(f)),
     ...(frames.missing ? [frameFile] : []),
-    ...Object.entries(rivalFiles).filter(([, f]) => !fs.existsSync(f)).map(([, f]) => f),
+    ...Object.entries(rivalFiles)
+      .filter(([, f]) => !fs.existsSync(f))
+      .map(([, f]) => f),
   ]
   if (missing.length) throw new Error('逐类目档输入缺文件: ' + missing.join(' ; '))
   const ours = oursFiles.map((f) => ({ name: path.basename(f), p: parseClassSections(f) }))
@@ -304,7 +310,9 @@ export function buildPerClass(inputs = {}) {
   for (let c = 1; c <= CLASS_COUNT; c++) {
     const oursCell = ours.map((x) => (x.p.classes.get(c) || []).length)
     const framesN = frames.rows.filter((r) => r.classes.includes(c)).length
-    const rivalCell = Object.fromEntries(rivals.map(([k, p]) => [k, (p.classes.get(c) || []).length]))
+    const rivalCell = Object.fromEntries(
+      rivals.map(([k, p]) => [k, (p.classes.get(c) || []).length]),
+    )
     const oursTotal = oursCell.reduce((a, b) => a + b, 0)
     const rivalTotal = Object.values(rivalCell).reduce((a, b) => a + b, 0)
     let verdict
@@ -312,11 +320,23 @@ export function buildPerClass(inputs = {}) {
     else if (oursTotal > 0) verdict = '我方单侧(竞品清单该节未取证到)'
     else if (rivalTotal > 0) verdict = '竞品单侧(我方清单该节未取证到)'
     else verdict = '两侧都零(undetermined)'
-    rows.push({ c, oursNames: ours.map((x) => x.name), oursCell, oursTotal, framesN, rivalCell, rivalTotal, verdict })
+    rows.push({
+      c,
+      oursNames: ours.map((x) => x.name),
+      oursCell,
+      oursTotal,
+      framesN,
+      rivalCell,
+      rivalTotal,
+      verdict,
+    })
   }
   const oursGrand = rows.reduce((a, r) => a + r.oursTotal, 0)
-  const rivalGrand = Object.fromEntries(rivals.map(([k]) => [k, rows.reduce((a, r) => a + r.rivalCell[k], 0)]))
-  if (oursGrand === 0) throw new Error('我方四清单在 16 类下合计 0 条 —— 一侧空着,拒绝出矩阵(两态纪律)')
+  const rivalGrand = Object.fromEntries(
+    rivals.map(([k]) => [k, rows.reduce((a, r) => a + r.rivalCell[k], 0)]),
+  )
+  if (oursGrand === 0)
+    throw new Error('我方四清单在 16 类下合计 0 条 —— 一侧空着,拒绝出矩阵(两态纪律)')
   for (const [k, n] of Object.entries(rivalGrand)) {
     if (n === 0) throw new Error(`竞品 ${k} 在 16 类下合计 0 条 —— 一侧空着,拒绝出矩阵(两态纪律)`)
   }
@@ -331,8 +351,20 @@ export function buildPerClass(inputs = {}) {
     ],
     unmatchedFrames: frames.rows.filter((r) => r.unmatched).map((r) => r.name),
     metaLines: [
-      ...ours.map((x) => x.p.meta.filter((m) => m.items.length).map((m) => ({ side: x.name, title: m.title, n: m.items.length }))).flat(),
-      ...rivals.map(([k, p]) => p.meta.filter((m) => m.items.length).map((m) => ({ side: k, title: m.title, n: m.items.length }))).flat(),
+      ...ours
+        .map((x) =>
+          x.p.meta
+            .filter((m) => m.items.length)
+            .map((m) => ({ side: x.name, title: m.title, n: m.items.length })),
+        )
+        .flat(),
+      ...rivals
+        .map(([k, p]) =>
+          p.meta
+            .filter((m) => m.items.length)
+            .map((m) => ({ side: k, title: m.title, n: m.items.length })),
+        )
+        .flat(),
     ],
   }
 }
@@ -366,25 +398,45 @@ export function renderPerClassMarkdown(m, stamp = {}) {
   // 唯一出口 = runPerClass 写盘后调 scripts/watermark.mjs inject(§5c 生成器契约)。
   L.push('# 逐类目对账矩阵:我方 4 清单 ∪ 帧面 × Qoder/Trae/Codex(机器生成,D207)', '')
   L.push('> 由 `scripts/benchmark-diff-matrix.mjs --per-class` 生成,D160 拆票(D207)的收口产物。')
-  L.push('> **本文件任何一格不得手工改** —— 读数变了,说明清单或代码变了:去改清单/代码,然后重新生成,不改这张表。')
+  L.push(
+    '> **本文件任何一格不得手工改** —— 读数变了,说明清单或代码变了:去改清单/代码,然后重新生成,不改这张表。',
+  )
   L.push('> 重新生成: `node scripts/benchmark-diff-matrix.mjs --per-class`')
   L.push(`> 生成时点: ${stamp.when ?? 'unknown'} · HEAD=${stamp.head ?? 'unknown'}`)
-  L.push('> 输入:我方 = ours-inventory-g1..g4.md(2026-10) ∪ ours/frame-by-end-matrix.md;竞品 = qoder/trae/codex 三份 chat-stream-inventory.md。')
-  L.push('> 读法:条目数 = 各清单同名数字节(## N)下的 `- `/* ` 行、表格数据行(表头/分隔行不计)与反引号裸行(codex 主形态;``` 栅栏不计),**按节号精确归类**(非关键词);帧面 = 帧行按帧名粗归(同 CATS 粗判纪律,一条可归多类,未命中单列)。')
-  L.push('> 两态纪律:**0 = 该侧清单该节未取证到,不等于该产品没有此能力**;本器只归一并排,不下"该不该做"的结论。', '')
+  L.push(
+    '> 输入:我方 = ours-inventory-g1..g4.md(2026-10) ∪ ours/frame-by-end-matrix.md;竞品 = qoder/trae/codex 三份 chat-stream-inventory.md。',
+  )
+  L.push(
+    '> 读法:条目数 = 各清单同名数字节(## N)下的 `- `/* ` 行、表格数据行(表头/分隔行不计)与反引号裸行(codex 主形态;``` 栅栏不计),**按节号精确归类**(非关键词);帧面 = 帧行按帧名粗归(同 CATS 粗判纪律,一条可归多类,未命中单列)。',
+  )
+  L.push(
+    '> 两态纪律:**0 = 该侧清单该节未取证到,不等于该产品没有此能力**;本器只归一并排,不下"该不该做"的结论。',
+    '',
+  )
   L.push('## 16 类并排(条目数;帧面 = 帧数)', '')
-  L.push('| 类 | ' + m.rows[0].oursNames.join(' | ') + ' | 我方计 | 帧面 | qoder | trae | codex | 判读 |')
+  L.push(
+    '| 类 | ' +
+      m.rows[0].oursNames.join(' | ') +
+      ' | 我方计 | 帧面 | qoder | trae | codex | 判读 |',
+  )
   L.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
   for (const r of m.rows) {
-    L.push(`| ${r.c} | ${r.oursCell.join(' | ')} | ${r.oursTotal} | ${r.framesN} | ${r.rivalCell.qoder} | ${r.rivalCell.trae} | ${r.rivalCell.codex} | ${r.verdict} |`)
+    L.push(
+      `| ${r.c} | ${r.oursCell.join(' | ')} | ${r.oursTotal} | ${r.framesN} | ${r.rivalCell.qoder} | ${r.rivalCell.trae} | ${r.rivalCell.codex} | ${r.verdict} |`,
+    )
   }
   L.push('')
-  L.push(`我方合计 ${m.oursGrand} 条 · 竞品合计 qoder ${m.rivalGrand.qoder} / trae ${m.rivalGrand.trae} / codex ${m.rivalGrand.codex} · 帧面 ${m.framesAll} 帧(粗归入类见上,未归见下)`, '')
+  L.push(
+    `我方合计 ${m.oursGrand} 条 · 竞品合计 qoder ${m.rivalGrand.qoder} / trae ${m.rivalGrand.trae} / codex ${m.rivalGrand.codex} · 帧面 ${m.framesAll} 帧(粗归入类见上,未归见下)`,
+    '',
+  )
   const oursOnly = m.rows.filter((r) => r.verdict.startsWith('我方单侧'))
   L.push('## 「竞品也没有」单列(D156 §十二口径 —— 不得列为我方差距)', '')
   if (oursOnly.length) {
     for (const r of oursOnly) {
-      L.push(`- 类 ${r.c}:三份竞品清单该节均未取证到(0 条),我方有条目 ${r.oursTotal} 条。竞品侧是"未取证到",不是"竞品没有",更不构成我方过度建设;按 D156 §十二单列于此,不入差距清单。`)
+      L.push(
+        `- 类 ${r.c}:三份竞品清单该节均未取证到(0 条),我方有条目 ${r.oursTotal} 条。竞品侧是"未取证到",不是"竞品没有",更不构成我方过度建设;按 D156 §十二单列于此,不入差距清单。`,
+      )
     }
   } else {
     L.push('(无)')
@@ -394,7 +446,9 @@ export function renderPerClassMarkdown(m, stamp = {}) {
   L.push('## 竞品单侧(我方差距候选 —— 逐条人工判读,不得由本表直接下结论)', '')
   if (rivalOnly.length) {
     for (const r of rivalOnly) {
-      L.push(`- 类 ${r.c}:qoder ${r.rivalCell.qoder} 条 / trae ${r.rivalCell.trae} 条 / codex ${r.rivalCell.codex} 条,我方清单该节未取证到。`)
+      L.push(
+        `- 类 ${r.c}:qoder ${r.rivalCell.qoder} 条 / trae ${r.rivalCell.trae} 条 / codex ${r.rivalCell.codex} 条,我方清单该节未取证到。`,
+      )
     }
   } else {
     L.push('(无)')
@@ -405,13 +459,21 @@ export function renderPerClassMarkdown(m, stamp = {}) {
   L.push(bothZero.length ? bothZero.map((r) => `- 类 ${r.c}`).join('\n') : '(无)')
   L.push('')
   L.push('## 骨架外数字节(仅登记,不入 16 类判定;含竞品自报"读不到的面")', '')
-  L.push(m.extraSections.length ? m.extraSections.map((e) => `- ${e.side} ## ${e.num} ${e.title}(条目 ${e.n})`).join('\n') : '(无)')
+  L.push(
+    m.extraSections.length
+      ? m.extraSections.map((e) => `- ${e.side} ## ${e.num} ${e.title}(条目 ${e.n})`).join('\n')
+      : '(无)',
+  )
   L.push('')
   L.push('## 帧面未归类帧名(粗判没接住的,人工看)', '')
   L.push(m.unmatchedFrames.length ? m.unmatchedFrames.map((n) => `- \`${n}\``).join('\n') : '(无)')
   L.push('')
   L.push('## meta 节条目留痕(不入类,但不得静默丢)', '')
-  L.push(m.metaLines.length ? m.metaLines.map((x) => `- ${x.side} 「${x.title}」 ${x.n} 条`).join('\n') : '(无)')
+  L.push(
+    m.metaLines.length
+      ? m.metaLines.map((x) => `- ${x.side} 「${x.title}」 ${x.n} 条`).join('\n')
+      : '(无)',
+  )
   L.push('')
   return L.join('\n')
 }
@@ -426,13 +488,21 @@ export function runPerClass(outFile = PER_CLASS_DEFAULT_OUT) {
   const mine = m.rows.filter((r) => r.verdict.startsWith('我方单侧')).map((r) => r.c)
   const theirs = m.rows.filter((r) => r.verdict.startsWith('竞品单侧')).map((r) => r.c)
   console.log(`# 逐类目档已生成: ${outFile}`)
-  console.log(`  我方 ${m.oursGrand} 条 · qoder ${m.rivalGrand.qoder} / trae ${m.rivalGrand.trae} / codex ${m.rivalGrand.codex} · 帧面 ${m.framesAll}`)
+  console.log(
+    `  我方 ${m.oursGrand} 条 · qoder ${m.rivalGrand.qoder} / trae ${m.rivalGrand.trae} / codex ${m.rivalGrand.codex} · 帧面 ${m.framesAll}`,
+  )
   console.log(`  我方单侧(竞品也没有单列): 类 ${mine.join(',') || '无'}`)
   console.log(`  竞品单侧(差距候选): 类 ${theirs.join(',') || '无'}`)
-  console.log(`  两侧都零: 类 ${m.rows.filter((r) => r.verdict.startsWith('两侧都零')).map((r) => r.c).join(',') || '无'}`)
+  console.log(
+    `  两侧都零: 类 ${
+      m.rows
+        .filter((r) => r.verdict.startsWith('两侧都零'))
+        .map((r) => r.c)
+        .join(',') || '无'
+    }`,
+  )
   return 0
 }
-
 
 const SELF = {
   ours: [
@@ -465,6 +535,10 @@ function runSelfTest() {
   const dir = mkScratch('benchmark-diff-matrix-selftest')
   const failures = []
   let pass = 0
+  const ok = makeTryCaseRunner({
+    onPass: () => pass++,
+    onFail: (name) => failures.push(name),
+  })
   const eq = (name, actual, expected) => {
     if (actual !== expected)
       throw new Error(`${name}: 期望 ${JSON.stringify(expected)},实得 ${JSON.stringify(actual)}`)
@@ -476,16 +550,7 @@ function runSelfTest() {
     if (arr.includes(needle))
       throw new Error(`${name}: ${needle} 不该出现在 ${JSON.stringify(arr)}`)
   }
-  const ok = (name, fn) => {
-    try {
-      fn()
-      pass++
-      console.log(`  ✅ ${name}`)
-    } catch (e) {
-      failures.push(name)
-      console.log(`  ❌ ${name} :: ${(e && e.message) || String(e)}`)
-    }
-  }
+
   console.log('# diff-matrix 自检(合成最小清单,零副作用越出 scratch 目录)')
   try {
     fs.mkdirSync(path.join(dir, 'ours'), { recursive: true })
@@ -567,38 +632,60 @@ function runSelfTest() {
       fs.mkdirSync(path.join(d2, path.dirname(rel)), { recursive: true })
       fs.writeFileSync(path.join(d2, rel), txt)
     }
-    w('ours/g1.md', [
-      '## 0 取证物与读数',
-      '- meta 条目 A(不入类)',
-      '## 1 消息气泡与内容块',
-      '- g1 类1 条目',
-      '## 4 终端与命令',
-      '- g1 类4 条目',
-      '## 收尾读数',
-      '- meta 条目 B(不入类)',
-      '',
-    ].join('\n'))
+    w(
+      'ours/g1.md',
+      [
+        '## 0 取证物与读数',
+        '- meta 条目 A(不入类)',
+        '## 1 消息气泡与内容块',
+        '- g1 类1 条目',
+        '## 4 终端与命令',
+        '- g1 类4 条目',
+        '## 收尾读数',
+        '- meta 条目 B(不入类)',
+        '',
+      ].join('\n'),
+    )
     w('ours/g2.md', '## 5 文件与 diff\n- g2 类5 条目\n')
     w('ours/g3.md', '## 9 上下文与压缩\n- g3 类9 条目\n')
     w('ours/g4.md', ['## 16 记忆·规则', '- g4 类16 条目 A', '- g4 类16 条目 B', ''].join('\n'))
-    w('frames.md', ['| 帧名 | web |', '| --- | --- |', '| `budget` | 有·compare |', '| `citations` | — |', '| `zzzq` | — |', ''].join('\n'))
-    w('rivals/qoder.md', '## 13. 计量与成本\n- qoder 类13 条目 A\n- qoder 类13 条目 B\n## 16. 规则与记忆\n- qoder 类16 条目\n')
-    w('rivals/trae.md', '## 13 计量与成本\n- trae 类13 条目\n## 17. 智能体审查\n- trae 骨架外条目\n')
+    w(
+      'frames.md',
+      [
+        '| 帧名 | web |',
+        '| --- | --- |',
+        '| `budget` | 有·compare |',
+        '| `citations` | — |',
+        '| `zzzq` | — |',
+        '',
+      ].join('\n'),
+    )
+    w(
+      'rivals/qoder.md',
+      '## 13. 计量与成本\n- qoder 类13 条目 A\n- qoder 类13 条目 B\n## 16. 规则与记忆\n- qoder 类16 条目\n',
+    )
+    w(
+      'rivals/trae.md',
+      '## 13 计量与成本\n- trae 类13 条目\n## 17. 智能体审查\n- trae 骨架外条目\n',
+    )
     // codex 用**表格 + 反引号裸行**双形态(真语料形态:qoder/trae/codex 三家条目主体是 `| 键 | 原文 |`
     // 表,codex 另以 `` `键` — 原文 — 出处 `` 单行为主形态)—— 钉住"表格数据行计入、表头与分隔行不计、
     // 反引号裸行计入、``` 栅栏不计"这几条行为;只认 bullet 的旧版解析器会把表格/裸行侧读成 0。
-    w('rivals/codex.md', [
-      '## 13 计量与成本',
-      '| 键路径 | 原文 | 出处 |',
-      '| --- | --- | --- |',
-      '| `codex.k1` | 类13 表格条目一 | dist:1 |',
-      '| `codex.k2` | 类13 表格条目二 | dist:2 |',
-      '`codex.tick` — 类13 反引号条目 — dist:3',
-      '```',
-      'fence 内的普通行不算条目',
-      '```',
-      '',
-    ].join('\n'))
+    w(
+      'rivals/codex.md',
+      [
+        '## 13 计量与成本',
+        '| 键路径 | 原文 | 出处 |',
+        '| --- | --- | --- |',
+        '| `codex.k1` | 类13 表格条目一 | dist:1 |',
+        '| `codex.k2` | 类13 表格条目二 | dist:2 |',
+        '`codex.tick` — 类13 反引号条目 — dist:3',
+        '```',
+        'fence 内的普通行不算条目',
+        '```',
+        '',
+      ].join('\n'),
+    )
 
     ok('节号精确归类:点号/空格两形都接,meta 不入类但留痕', () => {
       const p = parseClassSections(path.join(d2, 'ours/g1.md'))
@@ -619,7 +706,11 @@ function runSelfTest() {
     })
     ok('表格/反引号形态计入:表头/分隔行/```栅栏不计,数据行按节归类(竞品真语料形态)', () => {
       const c = parseClassSections(path.join(d2, 'rivals/codex.md'))
-      eq('codex 类13 条目=3(表格2+裸行1;表头+分隔行+栅栏已剔除)', (c.classes.get(13) || []).length, 3)
+      eq(
+        'codex 类13 条目=3(表格2+裸行1;表头+分隔行+栅栏已剔除)',
+        (c.classes.get(13) || []).length,
+        3,
+      )
       eq('表格条目文本保留键与原文', c.classes.get(13)[0].text.includes('codex.k1'), true)
       eq('反引号条目整行保留', c.classes.get(13)[2].text.includes('codex.tick'), true)
     })
@@ -635,7 +726,11 @@ function runSelfTest() {
       const m = buildPerClass({
         oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
         frameFile: path.join(d2, 'frames.md'),
-        rivalFiles: { qoder: path.join(d2, 'rivals/qoder.md'), trae: path.join(d2, 'rivals/trae.md'), codex: path.join(d2, 'rivals/codex.md') },
+        rivalFiles: {
+          qoder: path.join(d2, 'rivals/qoder.md'),
+          trae: path.join(d2, 'rivals/trae.md'),
+          codex: path.join(d2, 'rivals/codex.md'),
+        },
       })
       const r13 = m.rows.find((r) => r.c === 13)
       eq('13 竞品单侧', r13.verdict.startsWith('竞品单侧'), true)
@@ -651,37 +746,71 @@ function runSelfTest() {
       eq('2 两侧都零', r2.verdict.startsWith('两侧都零'), true)
       eq('我方合计', m.oursGrand, 6)
       eq('帧面入类 13', r13.framesN >= 1, true)
-      has('骨架外登记含 trae 17', m.extraSections.map((e) => `${e.side} ${e.num}`).join(','), 'trae 17')
+      has(
+        '骨架外登记含 trae 17',
+        m.extraSections.map((e) => `${e.side} ${e.num}`).join(','),
+        'trae 17',
+      )
       has('未归类帧登记', m.unmatchedFrames, 'zzzq')
     })
     ok('机器产物可渲染且四块单列齐备', () => {
       const m = buildPerClass({
         oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
         frameFile: path.join(d2, 'frames.md'),
-        rivalFiles: { qoder: path.join(d2, 'rivals/qoder.md'), trae: path.join(d2, 'rivals/trae.md'), codex: path.join(d2, 'rivals/codex.md') },
+        rivalFiles: {
+          qoder: path.join(d2, 'rivals/qoder.md'),
+          trae: path.join(d2, 'rivals/trae.md'),
+          codex: path.join(d2, 'rivals/codex.md'),
+        },
       })
       const md = renderPerClassMarkdown(m, { when: 'test', head: 'test' })
       eq('竞品也没有块', md.includes('「竞品也没有」单列'), true)
       eq('竞品单侧块', md.includes('竞品单侧(我方差距候选'), true)
       eq('两侧都零块', md.includes('两侧都零(覆盖洞'), true)
-      eq('meta 留痕块(节标题+计数,条目原文不入产物)', md.includes('meta 节条目留痕') && md.includes('「0 取证物与读数」'), true)
+      eq(
+        'meta 留痕块(节标题+计数,条目原文不入产物)',
+        md.includes('meta 节条目留痕') && md.includes('「0 取证物与读数」'),
+        true,
+      )
     })
-    ok('产物头不得是脚本自身源码(旧 selfWatermark 用 indexOf(\'-->\') 自切,把整份源码写进 .md)', () => {
-      const m = buildPerClass({
-        oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
-        frameFile: path.join(d2, 'frames.md'),
-        rivalFiles: { qoder: path.join(d2, 'rivals/qoder.md'), trae: path.join(d2, 'rivals/trae.md'), codex: path.join(d2, 'rivals/codex.md') },
-      })
-      const md = renderPerClassMarkdown(m, { when: 'test', head: 'test' })
-      // 反向对照:这三条都是本脚本自身才有的形态,出现在产物里就是旧 bug 回来了
-      for (const marker of ['#!/usr/bin/env node', 'export function renderPerClassMarkdown', "import fs from 'node:fs'"]) {
-        eq('产物不得含脚本源码片段 ' + marker, md.includes(marker), false)
-      }
-      eq('渲染阶段不产出横幅(横幅只由 inject 写)', md.startsWith('# 逐类目对账矩阵'), true)
-    })
+    ok(
+      "产物头不得是脚本自身源码(旧 selfWatermark 用 indexOf('-->') 自切,把整份源码写进 .md)",
+      () => {
+        const m = buildPerClass({
+          oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
+          frameFile: path.join(d2, 'frames.md'),
+          rivalFiles: {
+            qoder: path.join(d2, 'rivals/qoder.md'),
+            trae: path.join(d2, 'rivals/trae.md'),
+            codex: path.join(d2, 'rivals/codex.md'),
+          },
+        })
+        const md = renderPerClassMarkdown(m, { when: 'test', head: 'test' })
+        // 反向对照:这三条都是本脚本自身才有的形态,出现在产物里就是旧 bug 回来了
+        for (const marker of [
+          '#!/usr/bin/env node',
+          'export function renderPerClassMarkdown',
+          "import fs from 'node:fs'",
+        ]) {
+          eq('产物不得含脚本源码片段 ' + marker, md.includes(marker), false)
+        }
+        eq('渲染阶段不产出横幅(横幅只由 inject 写)', md.startsWith('# 逐类目对账矩阵'), true)
+      },
+    )
     ok('写盘后 inject 出的是 .md 合法注释横幅(守门 95 的判据形态)', () => {
       const outFile = path.join(d2, 'product-head-check.md')
-      fs.writeFileSync(outFile, ['# 逐类目对账矩阵:测试', '', '| 类 | 判读 |', '| --- | --- |', '| 1 | 两侧都有 |', ''].join('\n'), 'utf8')
+      fs.writeFileSync(
+        outFile,
+        [
+          '# 逐类目对账矩阵:测试',
+          '',
+          '| 类 | 判读 |',
+          '| --- | --- |',
+          '| 1 | 两侧都有 |',
+          '',
+        ].join('\n'),
+        'utf8',
+      )
       injectWatermark(outFile)
       const after = fs.readFileSync(outFile, 'utf8')
       eq('首行是 HTML 注释 opener', after.split('\n')[0].trim(), '<!--')
@@ -694,7 +823,11 @@ function runSelfTest() {
         buildPerClass({
           oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
           frameFile: path.join(d2, 'frames.md'),
-          rivalFiles: { qoder: path.join(d2, 'rivals/qoder.md'), trae: path.join(d2, 'rivals/trae.md'), codex: path.join(d2, 'rivals/不存在.md') },
+          rivalFiles: {
+            qoder: path.join(d2, 'rivals/qoder.md'),
+            trae: path.join(d2, 'rivals/trae.md'),
+            codex: path.join(d2, 'rivals/不存在.md'),
+          },
         })
       } catch {
         threw = true
@@ -708,7 +841,11 @@ function runSelfTest() {
         buildPerClass({
           oursFiles: [1, 2, 3, 4].map((n) => path.join(d2, `ours/g${n}.md`)),
           frameFile: path.join(d2, 'frames.md'),
-          rivalFiles: { qoder: path.join(d2, 'rivals/qoder.md'), trae: path.join(d2, 'rivals/trae.md'), codex: path.join(d2, 'rivals/empty.md') },
+          rivalFiles: {
+            qoder: path.join(d2, 'rivals/qoder.md'),
+            trae: path.join(d2, 'rivals/trae.md'),
+            codex: path.join(d2, 'rivals/empty.md'),
+          },
         })
       } catch {
         threw = true

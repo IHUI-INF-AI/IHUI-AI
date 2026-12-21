@@ -8,3 +8,15 @@ export function recordVerdict(results, id, verdict, detail) {
   const mark = { PASS: '✅', FAIL: '❌', SKIP: '⏭️ ', UNJUDGED: '❔' }[verdict]
   console.log(`${mark} ${id.padEnd(4)} ${verdict.padEnd(8)} ${detail}`)
 }
+
+/** 收集型检查器：成功打印 ✓，失败同时记入 errors 并打印 ✗。 */
+export function makeErrorCheck(errors, log = console) {
+  return (label, cond, hint) => {
+    if (cond) {
+      log.log(`  \u2713 ${label}`)
+    } else {
+      errors.push(`${label}${hint ? ' — ' + hint : ''}`)
+      log.log(`  \u2717 ${label}${hint ? ' — ' + hint : ''}`)
+    }
+  }
+}
