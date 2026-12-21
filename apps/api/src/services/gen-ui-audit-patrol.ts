@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
+import { errorMessageTruncated } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /**
@@ -176,10 +176,6 @@ async function sendPatrolWebhook(state: AuditPatrolState): Promise<void> {
   }
 }
 
-function errorMessage(error: unknown): string {
-  return (sharedErrorMessage(error)).slice(0, 500)
-}
-
 /**
  * 跑一次巡检并落库。采集失败也返回一条带 error 的状态，页面仍能显示“上次巡检失败”。
  */
@@ -224,7 +220,7 @@ export async function runAuditPatrolOnce(
       okCount: 0,
       issueCount: 0,
       issues: [],
-      error: errorMessage(error),
+      error: errorMessageTruncated(error, 500),
     }
     logger.warn('[gen-ui-audit-patrol] 巡检采集失败', { err: state.error })
   }

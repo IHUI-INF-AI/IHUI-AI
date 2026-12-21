@@ -43,10 +43,6 @@ const MODE_KEY: Record<Mode, string> = {
 /** 兼容旧名:builder 双表示真相源已迁 lib/cron-roundtrip,此处仅做薄别名 */
 const FIELDS: FieldConfig[] = [...CRON_FIELDS] as FieldConfig[]
 
-function clamp(n: number, min: number, max: number): number {
-  return Number.isNaN(n) ? min : clampNumber(n, min, max)
-}
-
 interface CronEditorProps {
   value?: string
   onChange?: (cron: string) => void
@@ -185,7 +181,9 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                         max={cfg.max}
                         value={f.step}
                         onChange={(e) =>
-                          update(cfg.key, { step: clamp(parseInt(e.target.value, 10), 1, cfg.max) })
+                          update(cfg.key, {
+                            step: clampNumber(parseInt(e.target.value, 10), 1, cfg.max, 1),
+                          })
                         }
                       />
                       {fieldLabel}
@@ -201,7 +199,12 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                         value={f.rangeStart}
                         onChange={(e) =>
                           update(cfg.key, {
-                            rangeStart: clamp(parseInt(e.target.value, 10), cfg.min, cfg.max),
+                            rangeStart: clampNumber(
+                              parseInt(e.target.value, 10),
+                              cfg.min,
+                              cfg.max,
+                              cfg.min,
+                            ),
                           })
                         }
                       />
@@ -214,7 +217,12 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                         value={f.rangeEnd}
                         onChange={(e) =>
                           update(cfg.key, {
-                            rangeEnd: clamp(parseInt(e.target.value, 10), cfg.min, cfg.max),
+                            rangeEnd: clampNumber(
+                              parseInt(e.target.value, 10),
+                              cfg.min,
+                              cfg.max,
+                              cfg.min,
+                            ),
                           })
                         }
                       />

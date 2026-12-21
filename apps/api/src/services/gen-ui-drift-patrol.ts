@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage as sharedErrorMessage } from '@ihui/shared/utils/error-messages'
+import { errorMessageTruncated } from '@ihui/shared/utils/error-messages'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 /**
@@ -391,10 +391,6 @@ function summarize(
   }
 }
 
-function errorMessage(error: unknown): string {
-  return (sharedErrorMessage(error)).slice(0, 500)
-}
-
 async function sendDriftWebhook(state: DriftPatrolState): Promise<void> {
   const webhook =
     process.env.GEN_UI_DRIFT_ALERT_WEBHOOK?.trim() || process.env.GEN_UI_AUDIT_ALERT_WEBHOOK?.trim()
@@ -451,7 +447,7 @@ export async function runDriftPatrolOnce(
       error: null,
     }
   } catch (error) {
-    const message = errorMessage(error)
+    const message = errorMessageTruncated(error, 500)
     state = {
       version: 1,
       checkedAt: new Date().toISOString(),

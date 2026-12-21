@@ -11,6 +11,7 @@
  */
 import { useCallback } from 'react'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import { errorMessageWithFallback } from '@ihui/shared/utils/error-messages'
 import type {
   MasterAuditFilterKey,
   MasterServerAuditEntry,
@@ -22,11 +23,6 @@ const PAGE_SIZE = 20
 
 function auditUrl(category: MasterAuditFilterKey, page: number, pageSize: number): string {
   return `/api/master/audit?category=${encodeURIComponent(category)}&page=${page}&pageSize=${pageSize}`
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message
-  return fallback
 }
 
 export interface MasterOperationLogState {
@@ -61,11 +57,13 @@ export function useMasterOperationLog({
           return { success: false as const, error: res.message || '操作记录读取失败' }
         }
         const list = Array.isArray(res.data.list) ? res.data.list : []
-        const total =
-          typeof res.data.total === 'number' ? res.data.total : list.length
+        const total = typeof res.data.total === 'number' ? res.data.total : list.length
         return { success: true as const, data: { list, total } }
       } catch (error) {
-        return { success: false as const, error: errorMessage(error, '操作记录读取失败') }
+        return {
+          success: false as const,
+          error: errorMessageWithFallback(error, '操作记录读取失败'),
+        }
       }
     },
     [open, request, category],
