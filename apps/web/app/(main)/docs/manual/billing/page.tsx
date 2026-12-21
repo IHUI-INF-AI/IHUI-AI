@@ -29,18 +29,18 @@ const costRows: CostRow[] = [
   {
     model: 'DeepSeek V3.2',
     mult: '1x',
-    cost: '0.01 智汇值 / 1K Token',
+    cost: '1 智汇值 / 1K Token',
     tag: '经济',
     Icon: Gift,
   },
-  { model: 'Qwen-Turbo', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Gift },
-  { model: 'GPT-4o-mini', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Coins },
-  { model: 'Claude Haiku 3.5', mult: '1x', cost: '0.01 智汇值 / 1K Token', tag: '经济', Icon: Coins },
-  { model: 'GPT-4o', mult: '3x', cost: '0.03 智汇值 / 1K Token', tag: '标准', Icon: Star },
-  { model: 'Claude Sonnet 4.5', mult: '3x', cost: '0.03 智汇值 / 1K Token', tag: '标准', Icon: Star },
-  { model: 'Claude Opus 4.5', mult: '10x', cost: '0.10 智汇值 / 1K Token', tag: '高级', Icon: Gem },
-  { model: 'o3-mini', mult: '10x', cost: '0.10 智汇值 / 1K Token', tag: '高级', Icon: Brain },
-  { model: '旗舰推理模型', mult: '30x', cost: '0.30 智汇值 / 1K Token', tag: '旗舰', Icon: Gem },
+  { model: 'Qwen-Turbo', mult: '1x', cost: '1 智汇值 / 1K Token', tag: '经济', Icon: Gift },
+  { model: 'GPT-4o-mini', mult: '1x', cost: '1 智汇值 / 1K Token', tag: '经济', Icon: Coins },
+  { model: 'Claude Haiku 3.5', mult: '1x', cost: '1 智汇值 / 1K Token', tag: '经济', Icon: Coins },
+  { model: 'GPT-4o', mult: '3x', cost: '3 智汇值 / 1K Token', tag: '标准', Icon: Star },
+  { model: 'Claude Sonnet 4.5', mult: '3x', cost: '3 智汇值 / 1K Token', tag: '标准', Icon: Star },
+  { model: 'Claude Opus 4.5', mult: '10x', cost: '10 智汇值 / 1K Token', tag: '高级', Icon: Gem },
+  { model: 'o3-mini', mult: '10x', cost: '10 智汇值 / 1K Token', tag: '高级', Icon: Brain },
+  { model: '旗舰推理模型', mult: '30x', cost: '30 智汇值 / 1K Token', tag: '旗舰', Icon: Gem },
   { model: 'Ollama(本地)', mult: '0x', cost: '0 智汇值', tag: '完全免费', Icon: Gift },
 ]
 
@@ -87,8 +87,8 @@ export default function ManualBillingPage() {
         <h2 className="text-heading font-bold">5.1 智汇值消耗规则</h2>
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <p>
-            <strong>1 智汇值 = 1 元（100 分）</strong>。LLM 按 token 计费：每 1000 token 消耗
-            0.01 智汇值 × 模型倍率；图片 / 视频 / 语音按次或按秒报价，价格直接来自模型定价表。
+            <strong>1 元 = 100 智汇值</strong>。LLM 按 token 与模型倍率计费：每 1000 token 消耗
+            1 智汇值 × 模型倍率（输入/输出同价）；图片 / 视频 / 语音按次或按秒报价，价格直接来自模型定价表。
           </p>
           <div className="space-y-2">
             {costRows.map(({ model, mult, cost, tag, Icon }, i) => (
@@ -222,17 +222,17 @@ export default function ManualBillingPage() {
           <ol className="ml-4 list-decimal space-y-1">
             <li>打开 资产 → 真钱账户 → "充值",选择微信支付 / 支付宝 / USDT 并完成支付,到账金额进入真钱账户本金(可原路退回)</li>
             <li>在真钱账户点击 "手动兑换智汇值",输入要兑换的金额(最低 1 元)</li>
-            <li>确认后按 1 元 = 1 智汇值实时到账;按赠金 → 收益 → 本金顺序扣减</li>
+            <li>确认后按 1 元 = 100 智汇值实时到账;按赠金 → 收益 → 本金顺序扣减</li>
             <li>银行卡、信用卡可在微信或支付宝收银台选择付款</li>
           </ol>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>两本账别混</strong>:真钱账户用于储值、提现与收益结算;智汇值用于 AI
-            对话、Crew、股票、生涯建议、智能体与媒体生成等平台消耗。两者只通过 1:1
+            对话、Crew、股票、生涯建议、智能体与媒体生成等平台消耗。两者只通过 1 元 = 100 智汇值
             手动兑换打通,兑换后的智汇值不能退回真钱账户。
           </p>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
-            <strong>智汇值有效期</strong>:兑换后的智汇值长期有效;每日赠送的 1 智汇值(100 分)当天有效,跨日清零。
+            <strong>智汇值有效期</strong>:兑换后的智汇值长期有效;每日赠送的 100 智汇值(价值 1 元)当天有效,跨日清零。
           </p>
         </div>
       </section>

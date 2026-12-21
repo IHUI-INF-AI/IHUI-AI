@@ -7,7 +7,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 import { buildQs, type PageData } from '../utils.js'
 
-/** 智汇值账户摘要（金额一律为整数「分」，1 智汇值 = 100 分 = 1 元） */
+/** 智汇值账户摘要（1 元 = 100 智汇值；智汇值字段账内整数 1 单位 = 1 智汇值，佣金/提现字段仍为人民币分） */
 export interface ZhihuiValueAccount {
   balanceCents: number
   dailyCents: number

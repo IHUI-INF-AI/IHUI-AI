@@ -25207,7 +25207,7 @@
     "loadFailed": "지갑 로딩 실패",
     "loginRequired": "로그인 후 지갑을 확인하세요",
     "convertTitle": "지갑 잔액을 AI 포인트로 교환",
-    "convertRule": "1분 = 1포인트, 교환 후 되돌릴 수 없습니다",
+    "convertRule": "1위안 = 100포인트, 교환 후 되돌릴 수 없습니다",
     "convertBelowMin": "최소 교환 수량은 100포인트(¥1)입니다",
     "convertMinHint": "최소 100포인트(¥1)",
     "convertAlreadyDone": "해당 교환 요청은 이미 처리되어 중복 차감되지 않았습니다",

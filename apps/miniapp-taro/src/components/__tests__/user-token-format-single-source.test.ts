@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * XUI-065:小程序 UserInfoCard 曾自留一套 w/k 智汇值格式(1 位小数、1000 起跳),
- * 与 RN 走的共享函数(万/亿 + 2 位小数)分歧。本夹具钉住「只有一个来源」。
+ * 智汇值格式化必须收敛到共享 formatZhihui(2026-12-21 起 1 元 = 100 智汇值)。
+ * 小程序 UserInfoCard 曾自留一套 w/k 缩写,与三端两位小数口径不一致,本夹具钉住唯一来源。
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { formatTokenValue } from '@ihui/shared/utils/format'
+import { formatZhihui, formatZhihuiSigned } from '@ihui/shared/utils/format'
 
 const APP_ROOT = join(__dirname, '..', '..', '..')
 const read = (p: string) => readFileSync(join(APP_ROOT, p), 'utf8')
@@ -20,13 +20,14 @@ describe('XUI-065:智汇值格式化收敛到共享函数', () => {
     expect(src).not.toMatch(/function formatTokenValue/)
     expect(src).not.toContain("+ 'w'")
     expect(src).not.toContain("+ 'k'")
-    expect(src).toContain("import { formatTokenValue } from '@ihui/shared/utils/format'")
+    expect(src).toContain("import { formatZhihui } from '@ihui/shared/utils/format'")
   })
 
-  it('共享函数与 RN 同表:万/亿 + 2 位小数', () => {
-    expect(formatTokenValue(999)).toBe('999')
-    expect(formatTokenValue(12345)).toBe('1.23万')
-    expect(formatTokenValue(100000000)).toBe('1.00亿')
+  it('共享函数按 1 元 = 100 智汇值直接两位小数展示', () => {
+    expect(formatZhihui(999)).toBe('999.00')
+    expect(formatZhihui(12345)).toBe('12345.00')
+    expect(formatZhihuiSigned(10)).toBe('+10.00')
+    expect(formatZhihuiSigned(-2.5)).toBe('-2.50')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

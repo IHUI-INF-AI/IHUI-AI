@@ -20,7 +20,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { cardSurface, AppImage } from '@ihui/ui-native'
 import { MoneyCtaButton } from '@ihui/rn-app'
 import { Coins } from 'lucide-react-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { tokens } from '../theme/active-tokens'
 
 import { rnSpacing } from '@ihui/design-tokens'
@@ -53,14 +53,14 @@ export interface IntelligentAssistantProps {
 }
 
 /**
- * 智汇值：账内一律以「分」存储，对外统一显示两位小数（1 元 = 1 智汇值 = 100 分）。
- * 与钱包页、我的页共用同一口径，不能直接把分当整数缩写展示。
+ * 智汇值：1 元 = 100 智汇值，账内 1 单位整数即 1 智汇值，统一展示两位小数。
+ * 与钱包页、我的页共用同一口径，不能直接把账内数字当“元”换算。
  */
 function formatZhihuiValue(value: number | undefined): string {
   // 2026-12-16 真机实拍:接口未回/失败时整卡显示「剩余智汇值 0」,用户会误以为余额被清零。
   // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0.00(那是有意义的余额)。
   if (value === undefined || !Number.isFinite(value)) return '—'
-  return formatPrice(Math.max(0, value))
+  return formatZhihui(Math.max(0, value))
 }
 
 export default function IntelligentAssistant({

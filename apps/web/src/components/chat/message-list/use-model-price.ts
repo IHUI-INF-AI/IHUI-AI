@@ -66,9 +66,11 @@ function fetchCatalogPriceCached(model: string): Promise<ModelPriceCny | null> {
 function fetchPriceCached(model: string): Promise<ModelPriceCny | null> {
   let p = priceCache.get(model)
   if (!p) {
-    p = getModelPriceCny(model)
-      .catch(() => null)
-      .then((price) => price ?? fetchCatalogPriceCached(model))
+    // 2026-12-21:用户扣费按模型倍率(模型目录同源派生单价),消息成本优先用目录价;
+    // 目录未命中再回落 ai-pricing 价目表,避免消息侧仍显示旧成本加成价与选择器冲突。
+    p = fetchCatalogPriceCached(model).then(
+      (price) => price ?? getModelPriceCny(model).catch(() => null),
+    )
     priceCache.set(model, p)
   }
   return p

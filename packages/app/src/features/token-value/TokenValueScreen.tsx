@@ -29,7 +29,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type {
   TokenRecordType,
@@ -39,7 +39,7 @@ export type {
   TokenValueScreenProps,
 }
 
-/** 充值档位（与统一账本一致：1 元 = 1 智汇值；tokens 以“分”计，交给 formatPrice 展示） */
+/** 充值档位（与统一账本一致：1 元 = 100 智汇值；tokens 账内 1 单位 = 1 智汇值，交给 formatZhihui 展示） */
 const PACKAGES: TokenValuePackage[] = [
   { id: '1', tokens: 1000, price: 10, bonus: 0 },
   { id: '2', tokens: 5000, price: 50, bonus: 0 },
@@ -105,17 +105,15 @@ export function TokenValueScreen({
           <View>
             <View style={styles.balanceCard}>
               <Text style={styles.balanceLabel}>{t('tokenValue.balanceLabel')}</Text>
-              <Text style={styles.balanceValue}>
-                {balance ? formatPrice(balanceValue) : '--'}
-              </Text>
+              <Text style={styles.balanceValue}>{balance ? formatZhihui(balanceValue) : '--'}</Text>
               <View style={styles.balanceMeta}>
                 <View>
                   <Text style={styles.metaLabel}>{t('tokenValue.frozen')}</Text>
-                  <Text style={styles.metaValue}>{formatPrice(frozen)}</Text>
+                  <Text style={styles.metaValue}>{formatZhihui(frozen)}</Text>
                 </View>
                 <View>
                   <Text style={styles.metaLabel}>{t('tokenValue.totalCost')}</Text>
-                  <Text style={styles.metaValue}>{formatPrice(totalCost)}</Text>
+                  <Text style={styles.metaValue}>{formatZhihui(totalCost)}</Text>
                 </View>
               </View>
             </View>
@@ -140,14 +138,14 @@ export function TokenValueScreen({
                       </Text>
                     </View>
                   ) : null}
-                  <Text style={styles.pkgTokens}>{formatPrice(p.tokens)}</Text>
+                  <Text style={styles.pkgTokens}>{formatZhihui(p.tokens)}</Text>
                   <Text style={styles.pkgUnit}>{t('tokenValue.tokenUnit')}</Text>
                   {/* 奖励行:无奖励的档也渲染一行空白占位(2026-12-15)。
                       横向 ScrollView 默认 alignItems:stretch 会把所有卡拉成最高那张的高度,
                       若不占位,无奖励的卡会空出一大块、价格靠 auto 贴底后中间留白;
                       占位后各卡行数一致 ⇒ 卡高等、价格基线自然对齐,不需要 marginTop:auto。 */}
                   <Text style={[styles.pkgBonus, p.bonus > 0 ? null : styles.pkgBonusPlaceholder]}>
-                    {p.bonus > 0 ? `${t('tokenValue.bonus')} ${formatPrice(p.bonus)}` : ' '}
+                    {p.bonus > 0 ? `${t('tokenValue.bonus')} ${formatZhihui(p.bonus)}` : ' '}
                   </Text>
                   <View style={styles.pkgPriceBox}>
                     <Text style={styles.pkgPrice}>¥{p.price}</Text>
@@ -214,7 +212,7 @@ export function TokenValueScreen({
               style={[styles.recordAmount, item.amount > 0 ? styles.amountGreen : styles.amountRed]}
             >
               {item.amount > 0 ? '+' : ''}
-              {formatPrice(item.amount)}
+              {formatZhihui(item.amount)}
             </Text>
           </View>
         )}

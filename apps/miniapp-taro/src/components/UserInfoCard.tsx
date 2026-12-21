@@ -22,8 +22,8 @@ import {
   userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
 import { rpx } from '@/utils/rpx'
-// XUI-065:智汇值格式化收敛到共享函数(与 RN 同表:万/亿 + 2 位小数),端内不再自留一套 w/k 规则。
-import { formatTokenValue } from '@ihui/shared/utils/format'
+// 2026-12-21:智汇值统一 1 元 = 100 智汇值，直接两位小数展示(共享 formatZhihui),不再用万/亿缩写。
+import { formatZhihui } from '@ihui/shared/utils/format'
 import LineIcon from './LineIcon'
 import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types'
 
@@ -155,7 +155,7 @@ export default function UserInfoCard({
   const isLogged =
     Boolean(userInfo?.uuid) || !!avatar || nickname !== tt('profileEdit.notLoggedIn', '未登录')
   // 智汇值格式化:tokenValue 优先,无则回退 desc
-  const tokenDisplay = tokenValue !== undefined ? formatTokenValue(tokenValue) : desc
+  const tokenDisplay = tokenValue !== undefined ? formatZhihui(tokenValue) : desc
   // 充值入口:显式开关 ∧ 回调在场(默认开 → 现有调用方行为不变)
   const showRecharge = showRechargeBtn && Boolean(onWallet)
   // 成长值进度比例(对齐原项目 growth-bar)

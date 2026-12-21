@@ -25398,7 +25398,7 @@
     "dailyCredit": "今日赠送",
     "balanceAfter": "变动后余额",
     "convertTitle": "真钱账户余额兑换智汇值",
-    "convertRule": "1 元 = 1 智汇值，兑换后不可逆",
+    "convertRule": "1 元 = 100 智汇值，兑换后不可逆",
     "convertBelowMin": "最低兑换 1 智汇值（¥1）",
     "convertMinHint": "最低 1 智汇值（¥1）",
     "convertSuccess": "已兑换 {points} 智汇值，当前智汇值余额 {balance}",

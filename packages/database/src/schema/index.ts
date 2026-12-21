@@ -423,7 +423,7 @@ export * from './edu-history-archive.js'
 export * from './openclaw-items.js'
 // AI 无限画布(2026-12-16):Web 与 RN 共用的画布文档持久化表
 export * from './ai-canvases.js'
-// 真钱账户与 AI 模拟盘(2026-12-19):真钱分账、1:1 手动兑换智汇值、模拟盘隔离运行
+// 真钱账户与 AI 模拟盘(2026-12-19):真钱分账、按 1 元 = 100 智汇值手动兑换、模拟盘隔离运行
 export * from './fiat-account.js'
 export * from './paper-trading.js'
 // AI 健康板块(2026-12-20):健康档案与可穿戴/手动健康指标记录

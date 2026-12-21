@@ -5,13 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -21,7 +15,7 @@ import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
@@ -186,8 +180,16 @@ export function PointsScreen({
     account.dailyCredit.remaining > 0 &&
     (!dailyCountdown || !dailyCountdown.expired)
   const stats = [
-    { key: 'earned', label: t('points.totalEarned'), value: account ? formatPrice(account.totalEarned) : undefined },
-    { key: 'spent', label: t('points.totalSpent'), value: account ? formatPrice(account.totalSpent) : undefined },
+    {
+      key: 'earned',
+      label: t('points.totalEarned'),
+      value: account ? formatZhihui(account.totalEarned) : undefined,
+    },
+    {
+      key: 'spent',
+      label: t('points.totalSpent'),
+      value: account ? formatZhihui(account.totalSpent) : undefined,
+    },
     {
       key: 'level',
       label: t('points.levelLabel'),
@@ -224,7 +226,7 @@ export function PointsScreen({
               title={t('points.title')}
               subtitle={t('points.subtitle')}
               metric={{
-                value: availablePoints !== undefined ? formatPrice(availablePoints) : '—',
+                value: availablePoints !== undefined ? formatZhihui(availablePoints) : '—',
                 label: t('points.current'),
               }}
               icon={<Coins size={ICON_SIZES['2xl']} color={masterGold} />}
@@ -235,8 +237,8 @@ export function PointsScreen({
             {showDailyHint && account?.dailyCredit ? (
               <Text style={styles.cardMuted} testID="points-daily-credit-hint">
                 {t('points.dailyCreditHint', {
-                  remaining: formatPrice(account.dailyCredit.remaining),
-                  granted: formatPrice(account.dailyCredit.granted),
+                  remaining: formatZhihui(account.dailyCredit.remaining),
+                  granted: formatZhihui(account.dailyCredit.granted),
                   hours: dailyCountdown?.hours ?? 0,
                   minutes: dailyCountdown?.minutes ?? 0,
                 })}
@@ -288,7 +290,7 @@ export function PointsScreen({
               </View>
               <Text style={styles.cardMuted}>
                 {t('points.signIn.consecutiveDays', { days: today?.consecutiveDays ?? 0 })} ·{' '}
-                {t('points.signIn.todayReward')}: {formatPrice(today?.todayReward ?? 0)}
+                {t('points.signIn.todayReward')}: {formatZhihui(today?.todayReward ?? 0)}
               </Text>
               <Button
                 variant="default"
@@ -333,7 +335,9 @@ export function PointsScreen({
                         <Text style={styles.txSource}>{row.signInDate}</Text>
                       </View>
                       <View style={styles.txRight}>
-                        <Text style={[styles.txAmount, styles.txIn]}>+{formatPrice(Math.abs(row.rewardPoints))}</Text>
+                        <Text style={[styles.txAmount, styles.txIn]}>
+                          +{formatZhihui(Math.abs(row.rewardPoints))}
+                        </Text>
                         <Text style={styles.cardMuted}>
                           {t('points.signIn.historyConsecutive', { days: row.consecutiveDays })}
                         </Text>
@@ -408,10 +412,10 @@ export function PointsScreen({
                     <View style={styles.txRight}>
                       <Text style={[styles.txAmount, tx.income ? styles.txIn : styles.txOut]}>
                         {tx.income ? '+' : '-'}
-                        {formatPrice(Math.abs(tx.amount))}
+                        {formatZhihui(Math.abs(tx.amount))}
                       </Text>
                       <Text style={styles.cardMuted}>
-                        {t('points.balance')}: {formatPrice(tx.balanceAfter)}
+                        {t('points.balance')}: {formatZhihui(tx.balanceAfter)}
                       </Text>
                     </View>
                   </View>
@@ -541,4 +545,3 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

@@ -244,9 +244,6 @@ export async function executeStockAnalysis(
     promptTokens: inputTokens,
     completionTokens: estimatedCompletionTokens,
   })
-  if (quote.pricingSource !== 'ai_pricing') {
-    throw new AppError(`模型 ${cfg.modelId} 未配置成本定价,暂不可售`, 503, 'MODEL_PRICING_MISSING')
-  }
   if (req.userId) {
     const reservation = await reservePointsUsage({
       userId: req.userId,
@@ -292,7 +289,7 @@ export async function executeStockAnalysis(
     createdAt: new Date(),
   }
 
-  // 3. 两本账分开:用户积分按倍率扣;平台成本按真实价格记 ai_cost_records。
+  // 2026-12-21:按后台模型倍率结算(0 倍率免费放行);平台成本仍走 ai_cost_records。
   if (!degraded && req.userId) {
     const completionTokens =
       ai.tokensUsed > 0 ? Math.max(0, ai.tokensUsed - inputTokens) : estimatedCompletionTokens

@@ -3,25 +3,19 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * AI 用量积分结算(2026-11-26 成本加成版)。
+ * AI 用量智汇值结算(WorkBuddy 倍率口径, 2026-12-21 恢复)。
  *
  * 边界:
- * - 用户扣减只看 AI 积分(user_points),不再从钱包 user_margins 扣;
- * - 平台成本仍由 `ai_cost_records` 记录,和用户积分是两本账;
- * - LLM 用户价不再用单一 `points_multiplier` 乘总 token,而是输入/输出分开:
- *     points = ceil(prompt/1000 × input_points_per_1k + completion/1000 × output_points_per_1k)
- *   费率由 `llm-points-pricing` 从 `ai_pricing` 成本价 × 3 生成。
- * - 没有 token 定价行的模型 fail-closed,不允许零价放行;
- * - 开工前按 prompt + max_tokens 冻结积分,结算按真实 usage 多退少补。
+ * - 用户扣减只看智汇值账户, 1 元 = 100 智汇值, 账内按整数存储(1 单位 = 1 智汇值);
+ * - 统一倍率公式: points = ceil((prompt + completion) / 1000 × points_multiplier),
+ *   points_multiplier 取后台模型倍率(0 = 显式免费); 有 token 且倍率 > 0 时最低 1 智汇值;
+ * - 平台成本仍由 `ai_cost_records` 单独记录, 和用户扣费是两本账(成本估算见 llm-points-pricing);
+ * - 开工前按 prompt + max_tokens 冻结智汇值, 结算按真实 usage 多退少补。
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import {
-  LLM_COST_MARKUP,
-  LLM_UNKNOWN_POINTS_PER_1K,
-  getLlmPointsRates,
-  type LlmPointsRates,
-} from './llm-points-pricing.js'
+import { LLM_COST_MARKUP, getLlmPointsRates } from './llm-points-pricing.js'
+import { getPointsMultiplier } from './points-multiplier-resolver.js'
 import { recordAiCost } from '../plugins/ai-cost.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -37,19 +31,21 @@ export const DEFAULT_MAX_COMPLETION_TOKENS = 4096
 /** 硬上限,防止客户端塞一个超大 max_tokens 把余额冻结成负数。 */
 export const MAX_COMPLETION_TOKENS = 131_072
 
+export type LlmPricingSource = 'points_multiplier' | 'ai_pricing' | 'unknown_default'
+
 export interface LlmPointsQuote {
   promptTokens: number
   completionTokens: number
   totalTokens: number
-  /** 实际应扣积分 */
+  /** 实际应扣智汇值(整数) */
   points: number
   inputPointsPer1k: number
   outputPointsPer1k: number
-  /** 展示用单值:输入/输出较高的一侧 */
+  /** 展示用倍率:输入/输出同价,等于后台 points_multiplier */
   multiplier: number
-  /** ai_pricing 命中的 model_id;null = 无定价,使用保守默认 */
+  /** 命中的模型标识;用于预扣快照与审计 */
   pricingModelId: string | null
-  pricingSource: 'ai_pricing' | 'unknown_default'
+  pricingSource: LlmPricingSource
 }
 
 export interface LlmPointsSettlement extends SettlePointsUsageResult {
@@ -94,28 +90,6 @@ export function readMaxCompletionTokens(
   return Math.min(MAX_COMPLETION_TOKENS, Math.max(1, Math.floor(n)))
 }
 
-function ratesForQuote(rates: LlmPointsRates | null): {
-  inputPointsPer1k: number
-  outputPointsPer1k: number
-  pricingModelId: string | null
-  pricingSource: 'ai_pricing' | 'unknown_default'
-} {
-  if (rates) {
-    return {
-      inputPointsPer1k: rates.inputPointsPer1k,
-      outputPointsPer1k: rates.outputPointsPer1k,
-      pricingModelId: rates.pricingModelId,
-      pricingSource: 'ai_pricing',
-    }
-  }
-  return {
-    inputPointsPer1k: LLM_UNKNOWN_POINTS_PER_1K,
-    outputPointsPer1k: LLM_UNKNOWN_POINTS_PER_1K,
-    pricingModelId: null,
-    pricingSource: 'unknown_default',
-  }
-}
-
 /** 预扣快照里的费率(结算按它算,避免调价影响在途请求)。 */
 export interface LlmRatesOverride {
   inputPointsPer1k: number
@@ -124,24 +98,35 @@ export interface LlmRatesOverride {
   pricingSource?: string
 }
 
-/** 读取模型当前费率并算出应扣积分。 */
+function normalizePricingSource(value: string | undefined): LlmPricingSource {
+  if (value === 'ai_pricing' || value === 'unknown_default') return value
+  return 'points_multiplier'
+}
+
+/** 读取模型当前倍率并算出应扣智汇值;免倍率模型(0x)返回 0。 */
 export async function quoteLlmPoints(input: {
   modelId: string
   promptTokens: number
   completionTokens: number
-  /** 结算时传预扣快照;缺省才读当前费率 */
+  /** 结算时传预扣快照;缺省才读当前倍率 */
   ratesOverride?: LlmRatesOverride | null
 }): Promise<LlmPointsQuote> {
-  const rates = input.ratesOverride ? null : await getLlmPointsRates(input.modelId)
   const effective = input.ratesOverride
     ? {
         inputPointsPer1k: input.ratesOverride.inputPointsPer1k,
         outputPointsPer1k: input.ratesOverride.outputPointsPer1k,
         pricingModelId: input.ratesOverride.pricingModelId ?? null,
-        pricingSource: (input.ratesOverride.pricingSource ??
-          'ai_pricing') as LlmPointsQuote['pricingSource'],
+        pricingSource: normalizePricingSource(input.ratesOverride.pricingSource),
       }
-    : ratesForQuote(rates)
+    : await (async () => {
+        const multiplier = await getPointsMultiplier(input.modelId)
+        return {
+          inputPointsPer1k: multiplier,
+          outputPointsPer1k: multiplier,
+          pricingModelId: input.modelId,
+          pricingSource: 'points_multiplier' as const,
+        }
+      })()
   const promptTokens = Math.max(0, Math.floor(input.promptTokens))
   const completionTokens = Math.max(0, Math.floor(input.completionTokens))
   return {
@@ -202,25 +187,7 @@ export async function reserveLlmPoints(input: {
     promptTokens: input.promptTokens,
     completionTokens: maxCompletionTokens,
   })
-  if (quote.pricingSource !== 'ai_pricing') {
-    return {
-      ok: false,
-      status: 503,
-      errorCode: 'MODEL_PRICING_MISSING',
-      message: '该模型未配置成本定价,暂不可售;请联系管理员补价后再试',
-      data: { model: input.modelId },
-    }
-  }
-  if (quote.points <= 0) {
-    return {
-      ok: false,
-      status: 503,
-      errorCode: 'MODEL_PRICING_INVALID',
-      message: '该模型定价异常,暂不可售',
-      data: { model: input.modelId, pricingModelId: quote.pricingModelId },
-    }
-  }
-
+  // 0 倍率是后台显式免费档:quote.points = 0 直接放行,reservePointsUsage 会返回零冻结。
   const source = input.source ?? 'llm_chat'
   const reservation = await reservePointsUsage({
     userId: input.userId,
@@ -257,7 +224,8 @@ export async function reserveLlmPoints(input: {
       ok: false,
       status: 402,
       errorCode: 'INSUFFICIENT_POINTS',
-      message: '智汇值不足,请充值、兑换智汇值或升级会员(会员每日 100 智汇值起,每月再送 2,000 智汇值)后重试',
+      message:
+        '智汇值不足,请充值、兑换智汇值或升级会员(会员每日 100 智汇值起,每月再送 2,000 智汇值)后重试',
       data: {
         balance: reservation.remaining,
         required: quote.points,
@@ -282,7 +250,7 @@ export async function reserveLlmPoints(input: {
 /**
  * 调用前预检 + 冻结(HTTP 适配层)。
  *
- * - 未定价模型直接 503,不再用“免费模型”放行;
+ * - 0 倍率免费模型允许零冻结直接调用;
  * - 按 prompt + 本次声明的 max_tokens 冻结,并发请求不能重复使用同一笔余额;
  * - 返回 false 表示已响应,调用方直接 return。
  */
@@ -363,7 +331,7 @@ export async function settleLlmPointsUsage(input: {
         inputPointsPer1k: snap.inputPointsPer1k,
         outputPointsPer1k: snap.outputPointsPer1k,
         pricingModelId: typeof snap.pricingModelId === 'string' ? snap.pricingModelId : undefined,
-        pricingSource: snap.pricingSource === 'unknown_default' ? 'unknown_default' : 'ai_pricing',
+        pricingSource: typeof snap.pricingSource === 'string' ? snap.pricingSource : undefined,
       }
     }
   }

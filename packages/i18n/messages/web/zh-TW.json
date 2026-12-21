@@ -25383,7 +25383,7 @@
     "loadFailed": "錢包載入失敗",
     "loginRequired": "請先登入後查看錢包",
     "convertTitle": "錢包餘額兌換 AI 智匯值",
-    "convertRule": "1 分 = 1 智匯值，兌換後不可逆",
+    "convertRule": "1 元 = 100 智匯值，兌換後不可逆",
     "convertBelowMin": "最低兌換 100 智匯值（¥1）",
     "convertMinHint": "最低 100 智匯值（¥1）",
     "convertAlreadyDone": "該兌換請求已處理過，未重複扣款",

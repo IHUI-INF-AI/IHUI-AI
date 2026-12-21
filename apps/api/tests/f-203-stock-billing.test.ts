@@ -7,7 +7,7 @@
  *
  * 本版钉住:
  * - 预检按 prompt + 800 输出冻结,不再只判断“积分 > 0”;
- * - 未定价模型 503,不能免费跑;
+ * - 零倍率免费模型允许零冻结并正常调用;
  * - 成功后按真实 token 结算;降级/失败主动释放 hold。
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -157,20 +157,22 @@ describe('stock-service AI 积分计费', () => {
     expect(mocks.settleLlmPointsUsage).not.toHaveBeenCalled()
   })
 
-  it('未定价模型 503,不发起上游调用', async () => {
+  it('0 倍率免费模型:零冻结正常调用并结算 0 智汇值', async () => {
     mocks.quoteLlmPoints.mockResolvedValueOnce({
-      ...quote(4),
-      pricingModelId: null,
-      pricingSource: 'unknown_default',
+      ...quote(0),
+      inputPointsPer1k: 0,
+      outputPointsPer1k: 0,
+      multiplier: 0,
+      pricingSource: 'points_multiplier',
     })
     const fetchMock = vi.fn(async () => okFetch())
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(
-      executeStockAnalysis({ symbol: 'AAPL', question: 'abcd', userId: 'u1' }),
-    ).rejects.toMatchObject({ statusCode: 503, errorCode: 'MODEL_PRICING_MISSING' })
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(mocks.reservePointsUsage).not.toHaveBeenCalled()
+    const result = await executeStockAnalysis({ symbol: 'AAPL', question: 'abcd', userId: 'u1' })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(result.analysis).toContain('AI 分析结果')
+    expect(mocks.reservePointsUsage).toHaveBeenCalledWith(expect.objectContaining({ amount: 0 }))
   })
 
   it('AI 调用失败降级为本地分析,不扣积分、不记成本、释放冻结', async () => {

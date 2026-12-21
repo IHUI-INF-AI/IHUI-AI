@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
 import { Button, Card } from '@ihui/ui-react'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPrice, formatZhihui } from '@ihui/shared/utils/format'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { createDateFormatter } from '@/lib/date-format'
@@ -46,8 +46,8 @@ const CARD_HREFS = {
  * 数据面照共享屏注释里的 recon(2026-10-29)：`GET /api/members/me` 只回
  * `{member:{user, vipLevel}}`，不返回 points / couponCount / orderCount；
  * 本页组合取数：积分 `getUserStatistics().points`、券数 `getCoupons().total`、
- * 订单数 `getOrders().total`、最近订单 `getOrders({pageSize:5})`；金额统一走
- * shared 的 `formatPrice`（按分入参）。
+ * 订单数 `getOrders().total`、最近订单 `getOrders({pageSize:5})`；订单金额是人民币走 shared 的
+ * `formatPrice`（按分入参），智汇值统一走 `formatZhihui`（1 元 = 100 智汇值，账内单位直出）。
  */
 export default function MemberDashboardPage() {
   const router = useRouter()
@@ -123,7 +123,7 @@ export default function MemberDashboardPage() {
     { label: t('memberDashboard.level'), value: summary.levelName ?? '-', href: CARD_HREFS.level },
     {
       label: t('memberDashboard.points'),
-      value: formatPrice(statsQ.data?.points ?? summary.points ?? 0),
+      value: formatZhihui(statsQ.data?.points ?? summary.points ?? 0),
       href: CARD_HREFS.points,
     },
     {
@@ -144,11 +144,11 @@ export default function MemberDashboardPage() {
         <Button variant="ghost" size="sm" onClick={() => router.back()}>
           {t('common.back')}
         </Button>
-        <h1 className="text-xl font-semibold">{t('memberDashboard.title')}</h1>
+        <h1 className="text-heading font-semibold">{t('memberDashboard.title')}</h1>
       </div>
 
       {errorText ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger/10 px-4 py-3 text-body text-danger">
           <span>{errorText}</span>
           <Button
             variant="outline"
@@ -167,18 +167,20 @@ export default function MemberDashboardPage() {
 
       <Card className="flex flex-wrap items-center justify-between gap-3 bg-muted/40 p-4">
         <div>
-          <p className="text-xs text-muted-foreground">{t('memberDashboard.level')}</p>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
+            {t('memberDashboard.level')}
+          </p>
           <p className="text-lg font-semibold">{summary.levelName ?? '-'}</p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">
+          <span className="font-[weight:inherit] text-body text-muted-foreground">
             {expireAtText
               ? t('memberDashboard.expireAt', { date: expireAtText })
               : t('memberDashboard.noExpire')}
           </span>
           <Link
             href={CARD_HREFS.level}
-            className="text-sm font-medium underline-offset-4 hover:underline"
+            className="text-body font-medium underline-offset-4 hover:underline"
           >
             {t('memberDashboard.renew')}
           </Link>
@@ -189,8 +191,10 @@ export default function MemberDashboardPage() {
         {cards.map((card) => (
           <Link key={card.href} href={card.href} className="block">
             <Card className="h-full p-4 transition-colors hover:bg-muted/40">
-              <p className="text-xs text-muted-foreground">{card.label}</p>
-              <p className="mt-2 truncate text-xl font-semibold">{loading ? '…' : card.value}</p>
+              <p className="font-[weight:inherit] text-label text-muted-foreground">{card.label}</p>
+              <p className="mt-2 truncate text-heading font-semibold">
+                {loading ? '…' : card.value}
+              </p>
             </Card>
           </Link>
         ))}
@@ -199,7 +203,10 @@ export default function MemberDashboardPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">{t('memberDashboard.recentOrders')}</h2>
-          <Link href={CARD_HREFS.orders} className="text-sm text-muted-foreground hover:underline">
+          <Link
+            href={CARD_HREFS.orders}
+            className="font-[weight:inherit] text-body text-muted-foreground hover:underline"
+          >
             {t('memberDashboard.viewAll')}
           </Link>
         </div>
@@ -211,12 +218,12 @@ export default function MemberDashboardPage() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{o.title}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="truncate text-body font-medium">{o.title}</p>
+                  <p className="font-[weight:inherit] text-label text-muted-foreground">
                     {o.orderNo} · {o.createdAt}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-sm">
+                <div className="font-[weight:inherit] flex items-center gap-3 text-body">
                   <span className="text-muted-foreground">{o.statusText}</span>
                   <span className="font-medium">{o.amountText}</span>
                 </div>
@@ -224,7 +231,7 @@ export default function MemberDashboardPage() {
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
+          <p className="font-[weight:inherit] rounded-xl bg-muted/40 px-4 py-6 text-center text-body text-muted-foreground">
             {loading ? '…' : t('memberDashboard.noOrders')}
           </p>
         )}
@@ -232,3 +239,4 @@ export default function MemberDashboardPage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

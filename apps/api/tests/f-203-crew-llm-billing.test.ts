@@ -7,7 +7,7 @@
  *
  * 本版钉住:
  * - 预检按 prompt + maxTokens 冻结,不是只算 prompt;
- * - 未定价模型 503,不能免费跑;
+ * - 0 倍率免费模型允许零冻结直接调用,不再按未定价 503 拦截;
  * - 结算按真实 usage 多退少补,余额不足部分结算并留欠额。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -208,29 +208,32 @@ describe('Crew 子 LLM 积分计费', () => {
     expect(store.points).toBe(10)
   })
 
-  it('未定价模型 503,不能免费跑', async () => {
-    mocks.quoteLlmPoints.mockResolvedValueOnce({
-      promptTokens: 10,
-      completionTokens: 100,
-      totalTokens: 110,
-      inputPointsPer1k: 30,
-      outputPointsPer1k: 30,
-      multiplier: 30,
-      points: 4,
-      pricingModelId: null,
-      pricingSource: 'unknown_default',
+  it('0 倍率免费模型允许零冻结调用,不再 503', async () => {
+    mocks.quoteLlmPoints.mockImplementation(
+      async (input: { promptTokens: number; completionTokens: number }) => ({
+        promptTokens: input.promptTokens,
+        completionTokens: input.completionTokens,
+        totalTokens: input.promptTokens + input.completionTokens,
+        inputPointsPer1k: 0,
+        outputPointsPer1k: 0,
+        multiplier: 0,
+        points: 0,
+        pricingModelId: 'free/model',
+        pricingSource: 'points_multiplier',
+      }),
+    )
+
+    const res = await callRealLlm({
+      messages: [{ role: 'user', content: '免费模型' }],
+      userId: 'u1',
+      sessionId: 's1',
+      maxTokens: 100,
     })
 
-    await expect(
-      callRealLlm({
-        messages: [{ role: 'user', content: '未定价' }],
-        userId: 'u1',
-        sessionId: 's1',
-        maxTokens: 100,
-      }),
-    ).rejects.toMatchObject({ statusCode: 503, errorCode: 'MODEL_PRICING_MISSING' })
-
-    expect(mocks.aiServiceFetch).not.toHaveBeenCalled()
+    expect(res.content).toBe('ok')
+    expect(mocks.aiServiceFetch).toHaveBeenCalledTimes(1)
+    expect(mocks.reservePointsUsage).toHaveBeenCalledWith(expect.objectContaining({ amount: 0 }))
+    expect(store.points).toBe(1000)
   })
 
   it('运行中积分耗尽:扣到 0,欠额入 ai_cost_records,后续被预检拒绝', async () => {

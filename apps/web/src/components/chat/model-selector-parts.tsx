@@ -12,7 +12,11 @@ import { Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
-import { MODEL_CATEGORY_META, inferPointsMultiplierFromRules, normalizeCategory } from '@ihui/shared'
+import {
+  MODEL_CATEGORY_META,
+  inferPointsMultiplierFromRules,
+  normalizeCategory,
+} from '@ihui/shared'
 import { Tooltip } from '@/components/feedback'
 import { type ProviderHealth } from '@/lib/models-api'
 import type { BrandIconProps } from '@/components/ai/brand-icon'
@@ -20,7 +24,14 @@ import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { inferVendor } from '@/components/ai/vendor-infer'
 import { VENDOR_LABEL, vendorGroupKey } from '@/components/chat/fallback-models'
 import { getExactModelContextCapacity, normalizeContextLength } from '@/lib/model-context-capacity'
-import { formatContextTokens, modelIconVendorOf, sortByCategoryOrder, type ModelOption, type ModelCapabilityKey, type ModelUsageCategory } from '@/components/chat/model-tier-utils'
+import {
+  formatContextTokens,
+  modelIconVendorOf,
+  sortByCategoryOrder,
+  type ModelOption,
+  type ModelCapabilityKey,
+  type ModelUsageCategory,
+} from '@/components/chat/model-tier-utils'
 
 export function isBlockingReason(reason: string): boolean {
   return reason === 'quota' || reason === 'auth' || reason === 'model_missing'
@@ -51,10 +62,7 @@ export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline'
  * 必须等客户端 JS 执行 $RC/$RV 才出现真实面板。
  */
 const BrandIconLoading = () => (
-  <span
-    aria-hidden
-    className="inline-block size-4 shrink-0 rounded bg-muted"
-  />
+  <span aria-hidden className="inline-block size-4 shrink-0 rounded bg-muted" />
 )
 
 export const BrandIconLazy = dynamic(
@@ -363,10 +371,15 @@ export function ModelOptionRow({
   )
 }
 
-/** 能力摘要行末尾追加真实单价(2026-11-13 立)。
- *  倍率只是官方对齐档位,横比模型必须看真实单价,否则会出现"倍率低但实际更贵"的误判。
- *  单价是 CNY 元/百万 token,统一走 formatCny 按展示币种换算。 */
+/** 能力摘要行末尾追加真实单价(2026-11-13 立;2026-12-21 起与倍率同源)。
+ *  口径:1x = 1 智汇值/千 token = 1000 智汇值/百万 token = 10 元/百万(1 元 = 100 智汇值),
+ *  所以单价 = pointsMultiplier × 10 元/百万,保证列表倍率、详情单价、实际扣费一致。 */
 export function pricePerMillionText(opt: ModelOption): string | null {
+  const multiplier = opt.pointsMultiplier
+  if (typeof multiplier === 'number' && Number.isFinite(multiplier) && multiplier >= 0) {
+    const cnyPerMillion = Number((multiplier * 10).toFixed(4))
+    return `${formatCny(cnyPerMillion, { digits: 2 })}/M`
+  }
   const inM = opt.inputPricePerMillion
   const outM = opt.outputPricePerMillion
   if (inM === undefined || outM === undefined) return null

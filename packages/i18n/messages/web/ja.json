@@ -25207,7 +25207,7 @@
     "loadFailed": "ウォレットの読み込みに失敗しました",
     "loginRequired": "ログインしてウォレットを表示してください",
     "convertTitle": "ウォレット残高をAIポイントに交換",
-    "convertRule": "1分=1ポイント、交換後は取り消せません",
+    "convertRule": "1元 = 100ポイント、交換後は取り消せません",
     "convertBelowMin": "最低交換数は100ポイント（¥1）です",
     "convertMinHint": "最小 100ポイント（¥1）",
     "convertAlreadyDone": "この交換リクエストは処理済みです（重複請求なし）",

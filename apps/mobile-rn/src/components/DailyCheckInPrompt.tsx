@@ -13,7 +13,7 @@ import { AppState, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { CalendarCheck, CheckCircle2, Clock, Flame, Gift } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 import {
   FONT_WEIGHTS,
@@ -232,7 +232,7 @@ export function DailyCheckInPrompt({
                 <Text style={styles.title}>{t('dailyCheckin.successTitle')}</Text>
                 <Text style={styles.subtitle}>
                   {t('dailyCheckin.successBody', {
-                    points: formatPrice(successInfo.reward),
+                    points: formatZhihui(successInfo.reward),
                     days: successInfo.days,
                   })}
                 </Text>
@@ -242,7 +242,7 @@ export function DailyCheckInPrompt({
                   <Gift size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
                   <Text style={styles.rewardLabel}>{t('dailyCheckin.rewardLabel')}</Text>
                 </View>
-                <Text style={styles.rewardSuccess}>+{formatPrice(reward)}</Text>
+                <Text style={styles.rewardSuccess}>+{formatZhihui(reward)}</Text>
               </View>
               <Button variant="default" size="md" style={styles.fullButton} onPress={handleClose}>
                 {t('dailyCheckin.gotIt')}
@@ -263,7 +263,7 @@ export function DailyCheckInPrompt({
                   <Gift size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
                   <Text style={styles.rewardLabel}>{t('dailyCheckin.rewardLabel')}</Text>
                 </View>
-                <Text style={styles.rewardText}>+{formatPrice(today?.todayReward ?? 0)}</Text>
+                <Text style={styles.rewardText}>+{formatZhihui(today?.todayReward ?? 0)}</Text>
               </View>
 
               <View style={styles.streakRow}>
@@ -280,8 +280,8 @@ export function DailyCheckInPrompt({
                   <Clock size={ICON_SIZES.xs} color={tokens.warning.amberText} />
                   <Text style={[styles.expiryText, { color: tokens.warning.amberText }]}>
                     {t('points.dailyCreditHint', {
-                      granted: formatPrice(dailyCredit.granted),
-                      remaining: formatPrice(dailyCredit.remaining),
+                      granted: formatZhihui(dailyCredit.granted),
+                      remaining: formatZhihui(dailyCredit.remaining),
                       hours: countdown.hours,
                       minutes: countdown.minutes,
                     })}

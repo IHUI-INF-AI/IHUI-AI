@@ -12,7 +12,7 @@ import {
   zhihuiValueSourceLabel,
   type SignInHistoryItem,
 } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import {
   PointsScreen as SharedPointsScreen,
   type PointsAccountInfo,
@@ -239,7 +239,7 @@ export default function PointsScreen() {
       const reward = res.data?.record?.rewardPoints ?? 0
       appAlert(
         t('points.signIn.title'),
-        t('points.signIn.signInSuccess', { points: formatPrice(reward) }),
+        t('points.signIn.signInSuccess', { points: formatZhihui(reward) }),
       )
       await loadOverview()
       setTxPage(1)

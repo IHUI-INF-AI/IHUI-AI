@@ -20,7 +20,7 @@ import {
   listKnowledgeBases,
   listMemoryEntries,
 } from '@ihui/api-client'
-import { formatPriceCny } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
@@ -141,9 +141,9 @@ export function AssetsScreen() {
         const frozen = wallet.value.data.frozenCents ?? 0
         next.push({
           key: 'earnings',
-          title: '收益余额',
-          value: formatPriceCny(balance),
-          hint: `冻结 ${formatPriceCny(frozen)}`,
+          title: '智汇值余额',
+          value: formatZhihui(balance),
+          hint: `冻结 ${formatZhihui(frozen)}`,
           target: 'Wallet',
         })
       }

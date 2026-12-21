@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatZhihui } from '@ihui/shared/utils/format'
 import { BrandHero, ErrorState, ErrorToast, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
@@ -176,13 +176,13 @@ export function StockAnalysisScreen() {
                 </Text>
                 <View style={styles.balanceRow}>
                   <Text style={[styles.balanceItem, { color: tk.text.secondary }]}>
-                    {t('stockScreen.permanent')}: {formatPrice(balance.permanent)}
+                    {t('stockScreen.permanent')}: {formatZhihui(balance.permanent)}
                   </Text>
                   <Text style={[styles.balanceItem, { color: tk.text.secondary }]}>
-                    {t('stockScreen.daily')}: {formatPrice(balance.daily)}
+                    {t('stockScreen.daily')}: {formatZhihui(balance.daily)}
                   </Text>
                   <Text style={[styles.balanceItem, { color: tk.text.primary }]}>
-                    {t('stockScreen.remaining')}: {formatPrice(balance.remaining)}
+                    {t('stockScreen.remaining')}: {formatZhihui(balance.remaining)}
                   </Text>
                 </View>
               </View>

@@ -30,7 +30,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 /** 智汇值流水分页大小 */
 const FLOWS_PAGE_SIZE = 20
 
-/** 统一文案：单一「智汇值」口径（1 智汇值 = 1 元 = 100 分） */
+/** 统一文案：单一「智汇值」口径（1 元 = 100 智汇值） */
 const UNIAPP_TEXT: Record<string, string> = {
   'wallet.title': '我的智汇值',
   'wallet.balance': '可用智汇值',

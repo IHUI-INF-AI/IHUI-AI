@@ -227,6 +227,27 @@ function routeRank(route: ChatModelRoute): number {
  * 顶层 id 仍取一条真实句柄(优先平台,其次本人号池,再运营池),旧客户端零破坏。
  * 平台通道已在判死清单里时,由 preferLiveAccountPool 把顶层改到有账号的号池通道。
  */
+/**
+ * 倍率 → 展示单价(人民币元/百万 token)。
+ * 口径:1x = 1 智汇值/千 token = 1000 智汇值/百万 = 10 元/百万(1 元 = 100 智汇值)。
+ * 列表倍率、详情单价、实际扣费必须同源,全部由 points_multiplier 派生。
+ */
+export function pricePerMillionFromMultiplier(multiplier: number | undefined): number | undefined {
+  if (typeof multiplier !== 'number' || !Number.isFinite(multiplier) || multiplier < 0)
+    return undefined
+  return Number((multiplier * 10).toFixed(4))
+}
+
+function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem {
+  const derived = pricePerMillionFromMultiplier(item.points_multiplier)
+  if (derived === undefined) return item
+  return {
+    ...item,
+    inputPricePerMillion: derived,
+    outputPricePerMillion: derived,
+  }
+}
+
 function aggregateCatalog(
   routes: ChatModelCatalogItem[],
   maxContextByKey: ReadonlyMap<string, number> = new Map(),
@@ -241,7 +262,9 @@ function aggregateCatalog(
 
   const out: ChatModelCatalogItem[] = []
   for (const [key, list] of groups) {
-    const sorted = [...list].sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
+    const sorted = [...list]
+      .sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
+      .map(withMultiplierPricing)
     const platform = sorted.find((row) => row.channel === 'platform')
     const preferred = platform ?? sorted[0]!
     const poolRoutes = sorted.filter((row) => row.channel === 'pool')
@@ -412,10 +435,8 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     // 用户请求不再被 ai-service 的 4s 预算拖住。
     const cacheAgeMs = Date.now() - chatCatalogPlatformCacheAt
     const platformSnapshot = chatCatalogPlatformPayloadCache
-    const snapshotFresh =
-      platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_FRESH_MS
-    const snapshotUsable =
-      platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_CACHE_MS
+    const snapshotFresh = platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_FRESH_MS
+    const snapshotUsable = platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_CACHE_MS
     let platformTask: Promise<PlatformCatalogResult> | null = null
     if (snapshotFresh) {
       payload = platformSnapshot!

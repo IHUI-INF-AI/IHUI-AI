@@ -25383,7 +25383,7 @@
     "loadFailed": "Failed to load wallet",
     "loginRequired": "Please log in to view your wallet",
     "convertTitle": "Convert wallet balance to AI points",
-    "convertRule": "¥0.01 = 1 point, conversion is irreversible",
+    "convertRule": "¥1 = 100 points, conversion is irreversible",
     "convertBelowMin": "Minimum conversion is 100 points (¥1)",
     "convertMinHint": "Minimum 100 points (¥1)",
     "convertAlreadyDone": "This conversion request was already processed; no duplicate charge was made",
