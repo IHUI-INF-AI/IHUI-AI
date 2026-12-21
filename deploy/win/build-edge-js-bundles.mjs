@@ -265,6 +265,12 @@ async function main() {
       console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
       continue
     }
+    // 裸 /chat 已被产品定规为服务端 307 回项目首页(见 next.config.ts / ihui-local-edge.mjs),
+    // 重定向路由没有 HTML 脚本可合并,不能当 200 页面要求;边缘会把 307 原样回给浏览器。
+    if (res.status >= 300 && res.status < 400) {
+      console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
+      continue
+    }
     if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
     const html = res.body.toString('utf8')
     htmlByRoute.set(route, html)

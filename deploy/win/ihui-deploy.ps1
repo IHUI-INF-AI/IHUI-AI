@@ -836,7 +836,17 @@ function Get-EntryLayerStatePath { Join-Path $Root 'deploy\run\entry-layer-hashe
 function Get-EntryLayerHash {
     param([string]$RepoRoot)
     $map = @{}
-    $files = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'deploy\win') -Recurse -File -Filter '*.mjs' -ErrorAction SilentlyContinue)
+    # 2026-12-21 收窄判据面:原先把 deploy\win 下全部 *.mjs(含蓝绿编排/边缘守护/构建器/测试)
+    # 都算进"入口层",改一个部署辅助脚本就重启 WEB/API router(约 45s 抖动,还会在路由重启窗口
+    # 诱发本机加速器崩溃/443 无监听)。入口层真正需要随代码重载的只有 router 主程序与其 lib 依赖。
+    $winDir = Join-Path $RepoRoot 'deploy\win'
+    $files = @()
+    $routerMain = Join-Path $winDir 'ihui-api-router.mjs'
+    if (Test-Path -LiteralPath $routerMain) { $files += Get-Item -LiteralPath $routerMain }
+    $libDir = Join-Path $winDir 'lib'
+    if (Test-Path -LiteralPath $libDir) {
+        $files += @(Get-ChildItem -LiteralPath $libDir -Recurse -File -Filter '*.mjs' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\__tests__\\' })
+    }
     foreach ($f in @($files | Sort-Object FullName)) {
         $rel = $f.FullName.Substring($RepoRoot.Length).TrimStart([char[]]@('\', '/')) -replace '\\', '/'
         try { $map[$rel] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -892,8 +902,12 @@ function Invoke-EntryLayerRefresh {
     foreach ($k in @($cur.Files.Keys)) {
         if (-not $prevMap.ContainsKey($k) -or $prevMap[$k] -ne $cur.Files[$k]) { $changed += $k }
     }
-    foreach ($k in @($prevMap.Keys)) { if (-not $cur.Files.ContainsKey($k)) { $changed += $k } }
-    if ($prev -and $prev.overall -eq $cur.Overall -and $changed.Count -eq 0) {
+    # 判据面收窄后旧基线含多余文件 overall 必然不同;按逐文件哈希判改动,只有 router/lib 真变才重启。
+    if ($prev -and $changed.Count -eq 0) {
+        if ($prev.overall -ne $cur.Overall) {
+            Write-EntryLayerHashState -Path $statePath -Hashes $cur -Sha $Sha
+            Log "入口层哈希基线已按新判据面(router+lib)收敛,无 router/lib 改动⇒不重启"
+        }
         Ok "入口层 *.mjs 内容未变化($($cur.Count) 个文件,overall=$($cur.Overall.Substring(0, 12)))⇒ 不重启 router"
         return
     }
@@ -5599,6 +5613,13 @@ $leSvcName = 'IHUI-LOCAL-EDGE'
 $leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue
 if ($leSvc -and $leSvc.Status -ne 'Running') {
     Log "本机加速器 $leSvcName 当前状态=$($leSvc.Status) ⇒ 部署进程自愈拉起"
+    $leLogPath = Join-Path $PSScriptRoot 'local-edge\local-edge.log'
+    $leErrPath = Join-Path $PSScriptRoot 'local-edge\local-edge.log.err'
+    foreach ($lf in @($leLogPath, $leErrPath)) {
+        if (Test-Path -LiteralPath $lf) {
+            try { Get-Content -LiteralPath $lf -Tail 18 -ErrorAction Stop | ForEach-Object { if ($_ -and "$_".Trim()) { Log "  [local-edge previous] $_" } } } catch { Log "  [local-edge] 读日志失败($lf):$($_.Exception.Message)" }
+        }
+    }
     for ($leTry = 1; $leTry -le 2; $leTry++) {
         try {
             $leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue

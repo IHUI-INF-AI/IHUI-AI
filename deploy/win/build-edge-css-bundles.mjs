@@ -120,6 +120,10 @@ async function main() {
       console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
       continue
     }
+    if (res.status >= 300 && res.status < 400) {
+      console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
+      continue
+    }
     if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
     const html = res.body.toString('utf8')
     let links = stylesheetLinks(html)
