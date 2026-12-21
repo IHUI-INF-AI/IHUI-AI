@@ -1315,6 +1315,26 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
             return Some(format!("x={x:.0},y={y:.0}"));
         }
     }
+    if action == "selection" || action == "highlight" || action == "clipboard" {
+        let inferred = match action {
+            "clipboard" => {
+                if obj.get("text").map(|v| !v.is_null()).unwrap_or(false) {
+                    "write"
+                } else {
+                    "read"
+                }
+            }
+            "highlight" => "show",
+            _ => "read",
+        };
+        let op = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| inferred.to_string());
+        return Some(format!("operation={}", clip(&op, 40)));
+    }
     if action == "navigate" {
         if let Some(url) = obj.get("url").and_then(Value::as_str) {
             let base = url.split(['?', '#']).next().unwrap_or(url);
@@ -2509,6 +2529,11 @@ mod tests {
     #[test]
     fn injected_scripts_include_response_wait_probe_and_body_capture() {
         assert!(TOOLS_JS.contains("function responseWaitProbe"));
+        assert!(TOOLS_JS.contains("function selectionAction"));
+        assert!(TOOLS_JS.contains("function highlightAction"));
+        assert!(TOOLS_JS.contains("__ihui_agent_highlight_root"));
+        assert!(TOOLS_JS.contains("selection: selectionAction"));
+        assert!(TOOLS_JS.contains("highlight: highlightAction"));
         assert!(TOOLS_JS.contains("params.waitResponse === true"));
         assert!(TOOLS_JS.contains("responseIncludeExisting === false"));
         assert!(TOOLS_JS.contains("candidate = responseBrief(e)"));
@@ -2548,6 +2573,40 @@ mod tests {
             safe_target("upload_file", &json!({ "selector": "#file", "files": ["C:\\secret.txt"] })),
             Some("selector=#file".to_string())
         );
+    }
+
+    #[test]
+    fn safe_target_redacts_selection_highlight_and_clipboard_payloads() {
+        let clip_write = safe_target("clipboard", &json!({ "text": "超级机密剪贴板" }));
+        assert_eq!(clip_write, Some("operation=write".to_string()));
+        assert_eq!(
+            safe_target("clipboard", &json!({ "operation": "read" })),
+            Some("operation=read".to_string())
+        );
+        assert_eq!(
+            safe_target("selection", &json!({ "operation": "copy", "text": "泄露文本" })),
+            Some("operation=copy".to_string())
+        );
+        assert_eq!(
+            safe_target("selection", &json!({ "selector": "#msg", "start": 2, "end": 8 })),
+            Some("selector=#msg".to_string())
+        );
+        assert_eq!(
+            safe_target(
+                "highlight",
+                &json!({ "selector": "#card-order", "annotation": "机密标注", "color": "green" })
+            ),
+            Some("selector=#card-order".to_string())
+        );
+        let rect_target = safe_target(
+            "highlight",
+            &json!({ "rect": { "x": 10, "y": 20, "w": 80, "h": 30 }, "annotation": "机密标注" }),
+        );
+        assert_eq!(rect_target, Some("operation=show".to_string()));
+        let combined = format!("{clip_write:?}{rect_target:?}");
+        assert!(!combined.contains("超级机密"));
+        assert!(!combined.contains("机密标注"));
+        assert!(!combined.contains("泄露文本"));
     }
 
     #[test]

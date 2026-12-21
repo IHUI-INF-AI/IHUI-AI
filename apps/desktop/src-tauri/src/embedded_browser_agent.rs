@@ -117,6 +117,10 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "storage",
     "library",
     "request_rules",
+    // 2026-12-21 页内选区、可视化高亮标注与系统剪贴板文本。
+    "selection",
+    "highlight",
+    "clipboard",
 ];
 
 fn action_enabled() -> bool {
@@ -557,6 +561,7 @@ fn is_confirmable_action(action: &str) -> bool {
             | "network_requests"
             | "history"
             | "dialog"
+            | "highlight"
     )
 }
 
@@ -866,6 +871,13 @@ fn p_bool(params: &Value, key: &str, default: bool) -> bool {
     params.get(key).and_then(Value::as_bool).unwrap_or(default)
 }
 
+fn p_f64(params: &Value, key: &str) -> Option<f64> {
+    params.get(key).and_then(|v| {
+        v.as_f64()
+            .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+    })
+}
+
 /// 把 JS 求值结果解析成 JSON。WebView2 对 `ExecuteScript` 的返回是"结果值的 JSON 文本";
 /// 若脚本返回的是字符串(例如二次 stringify),再解一层,避免调用方拿到 `"\"{...}\""`.
 fn parse_script_result(raw: &str) -> Result<Value, String> {
@@ -1111,6 +1123,7 @@ fn extract_dom_script(selector: Option<&str>, attributes: &[String], max_nodes: 
     var out = [];
     function pushEl(el) {{
       if (!el || out.length >= max) return;
+      if (el.closest && el.closest('[id^="__ihui_"]')) return;
       var r = el.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) return;
       var item = {{tag:String(el.tagName||'').toLowerCase(),rect:{{x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)}}}};
@@ -1987,6 +2000,474 @@ async fn do_storage(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<
         out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
     }
     Ok(out)
+}
+
+fn normalize_selection_op(raw: &str) -> Result<String, String> {
+    let op = raw.trim().to_ascii_lowercase();
+    match op.as_str() {
+        "" | "read" | "get" | "info" => Ok("read".to_string()),
+        "select" | "range" => Ok("select".to_string()),
+        "select_all" | "selectall" | "select-all" | "all" => Ok("select_all".to_string()),
+        "clear" | "deselect" | "unselect" => Ok("clear".to_string()),
+        "copy" => Ok("copy".to_string()),
+        other => Err(format!(
+            "selection 不支持的 operation: {other}（可选 read/select/select_all/clear/copy）"
+        )),
+    }
+}
+
+fn selection_range(params: &Value) -> Result<(Option<u64>, Option<u64>), String> {
+    let read_bound = |key: &str| -> Result<Option<u64>, String> {
+        match params.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(v) => {
+                let n = v
+                    .as_u64()
+                    .or_else(|| v.as_i64().and_then(|n| u64::try_from(n).ok()))
+                    .or_else(|| v.as_f64().map(|n| n.floor()).filter(|n| *n >= 0.0).map(|n| n as u64))
+                    .or_else(|| v.as_str().and_then(|s| s.trim().parse::<u64>().ok()))
+                    .ok_or_else(|| format!("selection 的 {key} 必须是非负整数"))?;
+                if n > 10_000_000 {
+                    return Err(format!("selection 的 {key} 超出允许范围"));
+                }
+                Ok(Some(n))
+            }
+        }
+    };
+    let start = read_bound("start")?;
+    let end = read_bound("end")?;
+    if let (Some(s), Some(e)) = (start, end) {
+        if s > e {
+            return Err("selection 的 start 不能大于 end".to_string());
+        }
+    }
+    Ok((start, end))
+}
+
+async fn do_selection(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let raw_op = p_str(params, "operation").unwrap_or_else(|| "read".to_string());
+    let op = match normalize_selection_op(&raw_op) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "selection",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let (start, end) = match selection_range(params) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "selection",
+                "operation": op,
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let mut opts = locator_from_params(params);
+    let default_max = if op == "copy" {
+        200_000u64
+    } else if op == "read" {
+        4_000u64
+    } else {
+        300u64
+    };
+    let max_chars = p_u64(params, "maxChars")
+        .map(|n| n.clamp(20, 200_000))
+        .unwrap_or(default_max);
+    if let Some(obj) = opts.as_object_mut() {
+        obj.insert("operation".to_string(), json!(op.as_str()));
+        obj.insert("maxChars".to_string(), json!(max_chars));
+        if let Some(s) = start {
+            obj.insert("start".to_string(), json!(s));
+        }
+        if let Some(e) = end {
+            obj.insert("end".to_string(), json!(e));
+        }
+    }
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "selection",
+        vec![opts],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("selection");
+    out["operation"] = json!(op.as_str());
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    if out.get("ok").and_then(Value::as_bool) != Some(true) || op != "copy" {
+        return Ok(out);
+    }
+    if out.get("sensitive").and_then(Value::as_bool) == Some(true) {
+        return Ok(json!({
+            "ok": false,
+            "action": "selection",
+            "operation": "copy",
+            "code": "PARAM_INVALID",
+            "error": "选中区域位于密码或其他敏感输入框，AI 不复制敏感内容",
+        }));
+    }
+    if out.get("truncated").and_then(Value::as_bool) == Some(true) {
+        return Ok(json!({
+            "ok": false,
+            "action": "selection",
+            "operation": "copy",
+            "code": "PARAM_INVALID",
+            "error": "选中的文字超过 200000 字符上限，未写入剪贴板",
+        }));
+    }
+    let text = out
+        .get("text")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if text.is_empty() || out.get("collapsed").and_then(Value::as_bool) == Some(true) {
+        return Ok(json!({
+            "ok": false,
+            "action": "selection",
+            "operation": "copy",
+            "code": "NOTHING_SELECTED",
+            "error": "当前没有选中文字，无法复制",
+        }));
+    }
+    if let Err(e) = crate::clipboard_set(text.clone(), Some("text".to_string())).await {
+        return Ok(json!({
+            "ok": false,
+            "action": "selection",
+            "operation": "copy",
+            "code": "CLIPBOARD_UNAVAILABLE",
+            "error": format!("写入系统剪贴板失败: {e}"),
+        }));
+    }
+    let length = text.chars().count();
+    if let Some(obj) = out.as_object_mut() {
+        obj.remove("text");
+        obj.remove("rects");
+        obj.remove("anchor");
+        obj.remove("target");
+        obj.remove("selectedTarget");
+        obj.insert("copied".to_string(), json!(true));
+        obj.insert("length".to_string(), json!(length));
+        obj.insert("operation".to_string(), json!("copy"));
+    }
+    Ok(out)
+}
+
+fn normalize_highlight_op(raw: &str) -> Result<String, String> {
+    let op = raw.trim().to_ascii_lowercase();
+    match op.as_str() {
+        "" | "show" | "mark" | "add" | "draw" => Ok("show".to_string()),
+        "list" | "marks" => Ok("list".to_string()),
+        "clear" | "remove" | "hide" => Ok("clear".to_string()),
+        other => Err(format!(
+            "highlight 不支持的 operation: {other}（可选 show/list/clear）"
+        )),
+    }
+}
+
+fn parse_highlight_rect(params: &Value) -> Result<Option<Value>, String> {
+    let raw = match params.get("rect") {
+        None | Some(Value::Null) => return Ok(None),
+        Some(v) => v,
+    };
+    let obj = raw
+        .as_object()
+        .ok_or_else(|| "highlight 的 rect 必须是 {x,y,w,h} 对象".to_string())?;
+    let read_num = |keys: &[&str]| -> Option<f64> {
+        keys.iter().find_map(|key| {
+            obj.get(*key).and_then(|v| {
+                v.as_f64()
+                    .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+            })
+        })
+    };
+    let x = read_num(&["x"]).ok_or_else(|| "highlight 的 rect 缺少数字 x".to_string())?;
+    let y = read_num(&["y"]).ok_or_else(|| "highlight 的 rect 缺少数字 y".to_string())?;
+    let w = read_num(&["w", "width"]).ok_or_else(|| "highlight 的 rect 缺少数字 w".to_string())?;
+    let h = read_num(&["h", "height"]).ok_or_else(|| "highlight 的 rect 缺少数字 h".to_string())?;
+    if !x.is_finite() || !y.is_finite() || !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
+        return Err("highlight 的 rect 需要合法的 x/y/w/h（w、h 必须大于 0）".to_string());
+    }
+    if x.abs() > 200_000.0 || y.abs() > 200_000.0 || w > 200_000.0 || h > 200_000.0 {
+        return Err("highlight 的 rect 超出允许范围".to_string());
+    }
+    Ok(Some(json!({"x": x, "y": y, "w": w, "h": h})))
+}
+
+async fn do_highlight(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let raw_op = p_str(params, "operation").unwrap_or_else(|| "show".to_string());
+    let op = match normalize_highlight_op(&raw_op) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "highlight",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let mut opts = locator_from_params(params);
+    if op == "show" {
+        let color = p_str(params, "color")
+            .unwrap_or_else(|| "yellow".to_string())
+            .trim()
+            .to_ascii_lowercase();
+        if !matches!(
+            color.as_str(),
+            "yellow" | "green" | "blue" | "red" | "purple" | "orange"
+        ) {
+            return Ok(json!({
+                "ok": false,
+                "action": "highlight",
+                "operation": "show",
+                "code": "PARAM_INVALID",
+                "error": format!("highlight 的 color 不支持: {color}（可选 yellow/green/blue/red/purple/orange）"),
+            }));
+        }
+        let rect = match parse_highlight_rect(params) {
+            Ok(v) => v,
+            Err(e) => {
+                return Ok(json!({
+                    "ok": false,
+                    "action": "highlight",
+                    "operation": "show",
+                    "code": "PARAM_INVALID",
+                    "error": e,
+                }))
+            }
+        };
+        let has_locator = locator_from_params(params)
+            .as_object()
+            .map(|o| !o.is_empty())
+            .unwrap_or(false);
+        if !has_locator && rect.is_none() {
+            return Ok(json!({
+                "ok": false,
+                "action": "highlight",
+                "operation": "show",
+                "code": "PARAM_INVALID",
+                "error": "highlight show 需要定位条件（ref/selector/xpath/textMatch/role/label 等）或 rect",
+            }));
+        }
+        let padding = p_f64(params, "padding").unwrap_or(4.0).clamp(0.0, 40.0).floor() as u64;
+        let mut duration = p_f64(params, "durationMs").unwrap_or(0.0);
+        if !duration.is_finite() || duration < 0.0 {
+            duration = 0.0;
+        }
+        let mut duration_ms = duration.min(60_000.0).floor() as u64;
+        if duration_ms > 0 && duration_ms < 300 {
+            duration_ms = 300;
+        }
+        let auto_scroll = p_bool(params, "autoScroll", !p_bool(params, "noScroll", false));
+        let annotation = params
+            .get("annotation")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if let Some(obj) = opts.as_object_mut() {
+            obj.insert("operation".to_string(), json!("show"));
+            obj.insert("color".to_string(), json!(color));
+            obj.insert("annotation".to_string(), json!(annotation));
+            obj.insert("padding".to_string(), json!(padding));
+            obj.insert("durationMs".to_string(), json!(duration_ms));
+            obj.insert("autoScroll".to_string(), json!(auto_scroll));
+            if let Some(r) = rect {
+                obj.insert("rect".to_string(), r);
+            }
+        }
+    } else if let Some(obj) = opts.as_object_mut() {
+        obj.insert("operation".to_string(), json!(op.as_str()));
+        if let Some(id) = p_str(params, "id") {
+            obj.insert("id".to_string(), json!(id));
+        }
+    }
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "highlight",
+        vec![opts],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    out["action"] = json!("highlight");
+    out["operation"] = json!(op.as_str());
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
+}
+
+fn normalize_clipboard_op(raw: &str) -> Result<String, String> {
+    let op = raw.trim().to_ascii_lowercase();
+    match op.as_str() {
+        "" | "read" | "get" | "paste" => Ok("read".to_string()),
+        "write" | "set" | "copy" => Ok("write".to_string()),
+        "clear" | "empty" | "reset" => Ok("clear".to_string()),
+        other => Err(format!(
+            "clipboard 不支持的 operation: {other}（可选 read/write/clear）"
+        )),
+    }
+}
+
+fn truncate_clipboard_text(raw: &str, max_chars: usize) -> (String, usize, bool) {
+    let total = raw.chars().count();
+    if total <= max_chars {
+        return (raw.to_string(), total, false);
+    }
+    let mut out: String = raw.chars().take(max_chars.saturating_sub(1)).collect();
+    out.push('…');
+    (out, total, true)
+}
+
+async fn do_clipboard(params: &Value) -> Result<Value, String> {
+    let default_op = if params.get("text").map(|v| !v.is_null()).unwrap_or(false) {
+        "write"
+    } else {
+        "read"
+    };
+    let raw_op = p_str(params, "operation").unwrap_or_else(|| default_op.to_string());
+    let op = match normalize_clipboard_op(&raw_op) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    if op == "write" {
+        let raw = match params.get("text") {
+            None | Some(Value::Null) => {
+                return Ok(json!({
+                    "ok": false,
+                    "action": "clipboard",
+                    "operation": "write",
+                    "code": "PARAM_INVALID",
+                    "error": "clipboard write 需要 text",
+                }))
+            }
+            Some(v) => match v.as_str() {
+                Some(s) => s,
+                None => {
+                    return Ok(json!({
+                        "ok": false,
+                        "action": "clipboard",
+                        "operation": "write",
+                        "code": "PARAM_INVALID",
+                        "error": "clipboard write 的 text 必须是字符串",
+                    }))
+                }
+            },
+        };
+        if raw.is_empty() {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "operation": "write",
+                "code": "PARAM_INVALID",
+                "error": "clipboard write 的 text 不能为空（清空剪贴板请用 operation=clear）",
+            }));
+        }
+        if raw.contains('\0') {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "operation": "write",
+                "code": "PARAM_INVALID",
+                "error": "clipboard write 的 text 不能包含 NUL 字符",
+            }));
+        }
+        let length = raw.chars().count();
+        if length > 200_000 {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "operation": "write",
+                "code": "PARAM_INVALID",
+                "error": "clipboard write 的 text 超过 200000 字符上限",
+            }));
+        }
+        if let Err(e) = crate::clipboard_set(raw.to_string(), Some("text".to_string())).await {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "operation": "write",
+                "code": "CLIPBOARD_UNAVAILABLE",
+                "error": format!("写入系统剪贴板失败: {e}"),
+            }));
+        }
+        return Ok(json!({
+            "ok": true,
+            "action": "clipboard",
+            "operation": "write",
+            "written": true,
+            "length": length,
+        }));
+    }
+    if op == "clear" {
+        if let Err(e) = crate::clipboard_set(String::new(), Some("text".to_string())).await {
+            return Ok(json!({
+                "ok": false,
+                "action": "clipboard",
+                "operation": "clear",
+                "code": "CLIPBOARD_UNAVAILABLE",
+                "error": format!("清空系统剪贴板失败: {e}"),
+            }));
+        }
+        return Ok(json!({
+            "ok": true,
+            "action": "clipboard",
+            "operation": "clear",
+            "cleared": true,
+        }));
+    }
+    if let Err(msg) = crate::require_computer_control() {
+        return Ok(json!({
+            "ok": false,
+            "action": "clipboard",
+            "operation": "read",
+            "code": "COMPUTER_CONTROL_REQUIRED",
+            "error": msg,
+        }));
+    }
+    let max_chars = p_u64(params, "maxChars")
+        .map(|n| n.clamp(100, 50_000) as usize)
+        .unwrap_or(4000);
+    match crate::read_clipboard(Some("text".to_string())).await {
+        Ok(res) => {
+            let (text, length, truncated) = truncate_clipboard_text(&res.clipboard, max_chars);
+            Ok(json!({
+                "ok": true,
+                "action": "clipboard",
+                "operation": "read",
+                "text": text,
+                "length": length,
+                "truncated": truncated,
+                "maxChars": max_chars,
+            }))
+        }
+        Err(e) => Ok(json!({
+            "ok": false,
+            "action": "clipboard",
+            "operation": "read",
+            "code": "CLIPBOARD_UNAVAILABLE",
+            "error": format!("读取系统剪贴板失败: {e}"),
+        })),
+    }
 }
 
 fn library_matches_query(query: &str, title: &str, url: &str) -> bool {
@@ -3823,7 +4304,7 @@ async fn embedded_browser_agent_inner(
     let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
     let is_page_action = !matches!(
         action.as_str(),
-        "state" | "navigate" | "new_tab" | "request_rules"
+        "state" | "navigate" | "new_tab" | "request_rules" | "clipboard"
     );
     if !dock_tabs && !window_open && is_page_action {
         return Err("内置浏览器窗口未打开".to_string());
@@ -3877,6 +4358,9 @@ async fn embedded_browser_agent_inner(
         "storage" => do_storage(&app, dock_tabs, &params).await,
         "library" => do_library(&app, dock_tabs, &params).await,
         "request_rules" => do_request_rules(&params),
+        "selection" => do_selection(&app, dock_tabs, &params).await,
+        "highlight" => do_highlight(&app, dock_tabs, &params).await,
+        "clipboard" => do_clipboard(&params).await,
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -4438,11 +4922,45 @@ mod tests {
     }
 
     #[test]
+    fn selection_highlight_clipboard_helpers_validate_inputs() {
+        assert_eq!(normalize_selection_op("SELECT_ALL").unwrap(), "select_all");
+        assert_eq!(normalize_selection_op("").unwrap(), "read");
+        assert_eq!(normalize_selection_op("copy").unwrap(), "copy");
+        assert!(normalize_selection_op("bogus").is_err());
+        assert!(selection_range(&json!({"start": 5, "end": 2})).is_err());
+        assert_eq!(
+            selection_range(&json!({"start": "1", "end": 4})).unwrap(),
+            (Some(1), Some(4))
+        );
+        assert_eq!(normalize_highlight_op("list").unwrap(), "list");
+        assert_eq!(normalize_highlight_op("remove").unwrap(), "clear");
+        assert!(normalize_highlight_op("bogus").is_err());
+        assert_eq!(normalize_clipboard_op("set").unwrap(), "write");
+        assert_eq!(normalize_clipboard_op("get").unwrap(), "read");
+        assert!(normalize_clipboard_op("bogus").is_err());
+        let rect = parse_highlight_rect(&json!({"rect": {"x": 1, "y": 2, "w": "30", "h": 40}}))
+            .unwrap()
+            .unwrap();
+        assert_eq!(rect["w"].as_f64(), Some(30.0));
+        assert!(parse_highlight_rect(&json!({"rect": {"x": 1, "y": 2, "w": 0, "h": 40}})).is_err());
+        assert!(parse_highlight_rect(&json!({"rect": "bad"})).is_err());
+        let (text, total, truncated) = truncate_clipboard_text("一二三四五", 4);
+        assert_eq!(text, "一二三…");
+        assert_eq!(total, 5);
+        assert!(truncated);
+        let (same, _, cut) = truncate_clipboard_text("一二三", 4);
+        assert_eq!(same, "一二三");
+        assert!(!cut);
+        let dom = extract_dom_script(None, &[], 10);
+        assert!(dom.contains("el.closest('[id^=\"__ihui_\"]')"));
+    }
+
+    #[test]
     fn actions_are_whitelisted() {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 54);
+        assert_eq!(AGENT_ACTIONS.len(), 57);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -4452,6 +4970,7 @@ mod tests {
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
+            "selection", "highlight", "clipboard",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -4469,6 +4988,7 @@ mod tests {
             "network_requests",
             "history",
             "dialog",
+            "highlight",
         ] {
             assert!(!is_confirmable_action(a), "{a} 是只读观测/等待，不该弹确认条");
         }
@@ -4484,6 +5004,8 @@ mod tests {
             "storage",
             "library",
             "request_rules",
+            "selection",
+            "clipboard",
         ] {
             assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
         }
@@ -4514,6 +5036,9 @@ mod tests {
             "storage",
             "library",
             "request_rules",
+            "selection",
+            "highlight",
+            "clipboard",
         ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }

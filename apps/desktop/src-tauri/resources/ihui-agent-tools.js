@@ -351,6 +351,7 @@
         var visible = [];
         for (var i = 0; i < nodes.length; i++) {
           var el = nodes[i];
+          if (el.closest && el.closest('[id^="__ihui_"]')) continue;
           if (!isVisible(el)) continue;
           if (spec.role && roleOf(el) !== String(spec.role).toLowerCase()) continue;
           if (spec.roleName && !matchText(nameOf(el), spec.roleName, spec.exact === true)) continue;
@@ -1755,6 +1756,466 @@
       return fail('PARAM_INVALID', 'storage area 不支持: ' + area + '（可选 local/session/cookie）');
     }
 
+    function selectionInputInfo(el) {
+      try {
+        if (!el) return null;
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') return null;
+        var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+        if (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'password', 'email'].indexOf(ty) < 0) return null;
+        return { el: el, tag: tag, type: ty };
+      } catch (e) { return null; }
+    }
+
+    function blurSelectionInput() {
+      try {
+        var ae = document.activeElement;
+        if (selectionInputInfo(ae) && ae.blur) ae.blur();
+      } catch (e) {}
+    }
+
+    function readSelectionState(maxChars) {
+      var info = {
+        text: '', length: 0, truncated: false, collapsed: true, rangeCount: 0,
+        rects: [], rect: null, anchor: null, editable: false, sensitive: false, source: 'document'
+      };
+      maxChars = Math.max(20, Math.min(200000, Number(maxChars) || 4000));
+      var active = null;
+      try { active = document.activeElement; } catch (e0) {}
+      var inputInfo = selectionInputInfo(active);
+      if (inputInfo && typeof active.selectionStart === 'number' && typeof active.selectionEnd === 'number' && active.selectionEnd > active.selectionStart) {
+        var rawVal = String(active.value || '');
+        var ss = Math.max(0, Math.min(rawVal.length, active.selectionStart));
+        var se = Math.max(ss, Math.min(rawVal.length, active.selectionEnd));
+        var selectedRaw = rawVal.slice(ss, se);
+        var masked = redactValue(active, selectedRaw);
+        var isSensitive = masked !== selectedRaw || inputInfo.type === 'password';
+        info.source = 'input';
+        info.editable = true;
+        info.sensitive = isSensitive;
+        info.collapsed = false;
+        info.length = isSensitive ? 4 : masked.length;
+        info.text = isSensitive ? masked : masked.slice(0, Math.max(1, maxChars - 1)) + (masked.length > maxChars ? '…' : '');
+        info.truncated = !isSensitive && masked.length > maxChars;
+        var ir = rectOf(active);
+        info.rect = ir;
+        info.rects = [ir];
+        var ia = { tag: inputInfo.tag, role: roleOf(active) };
+        try { if (active.id) ia.id = clip(active.id, 80); } catch (e1) {}
+        var ian = clip(nameOf(active), 120);
+        if (ian) ia.name = ian;
+        info.anchor = ia;
+        if (!isSensitive) { info.selectionStart = ss; info.selectionEnd = se; }
+        return info;
+      }
+      var sel = null;
+      try { sel = window.getSelection ? window.getSelection() : null; } catch (e2) {}
+      if (!sel) return info;
+      info.rangeCount = sel.rangeCount || 0;
+      var rawText = '';
+      try { rawText = String(sel.toString() || ''); } catch (e3) {}
+      info.collapsed = sel.isCollapsed === true || rawText.length === 0;
+      info.length = rawText.length;
+      info.editable = !!(active && (active.isContentEditable || selectionInputInfo(active)));
+      if (rawText.length > maxChars) {
+        info.text = rawText.slice(0, Math.max(1, maxChars - 1)) + '…';
+        info.truncated = true;
+      } else {
+        info.text = rawText;
+      }
+      if (sel.rangeCount > 0) {
+        try {
+          var range = sel.getRangeAt(0);
+          var rect = range.getBoundingClientRect();
+          if (rect && (rect.width > 0 || rect.height > 0)) {
+            info.rect = { x: Math.round(rect.left), y: Math.round(rect.top), w: Math.round(rect.width), h: Math.round(rect.height) };
+          }
+          var list = range.getClientRects();
+          for (var i = 0; i < list.length && info.rects.length < 8; i++) {
+            var rr = list[i];
+            if (rr.width > 0 && rr.height > 0) {
+              info.rects.push({ x: Math.round(rr.left), y: Math.round(rr.top), w: Math.round(rr.width), h: Math.round(rr.height) });
+            }
+          }
+        } catch (e4) {}
+        var anchorEl = null;
+        try {
+          var an = sel.anchorNode;
+          anchorEl = an && (an.nodeType === 1 ? an : an.parentElement);
+        } catch (e5) {}
+        if (anchorEl && anchorEl.closest && anchorEl.closest('[id^="__ihui_"]')) anchorEl = null;
+        if (anchorEl) {
+          var ai = { tag: String(anchorEl.tagName || '').toLowerCase(), role: roleOf(anchorEl) };
+          try { if (anchorEl.id) ai.id = clip(anchorEl.id, 80); } catch (e6) {}
+          var anName = clip(nameOf(anchorEl), 120);
+          if (anName) ai.name = anName;
+          info.anchor = ai;
+        }
+      }
+      return info;
+    }
+
+    function selectionAction(opts) {
+      opts = opts || {};
+      var op = String(opts.operation || 'read').trim().toLowerCase();
+      if (op === 'selectall' || op === 'select-all' || op === 'all') op = 'select_all';
+      if (op === 'deselect' || op === 'remove') op = 'clear';
+      var maxChars = Math.max(20, Math.min(200000, Number(opts.maxChars) || 4000));
+      function finish(info, extra) {
+        var out = {
+          ok: true,
+          operation: op,
+          collapsed: info.collapsed,
+          rangeCount: info.rangeCount,
+          text: info.text,
+          length: info.length,
+          truncated: info.truncated,
+          rect: info.rect,
+          rects: info.rects,
+          anchor: info.anchor,
+          editable: info.editable,
+          sensitive: info.sensitive,
+          source: info.source,
+        };
+        if (info.selectionStart !== undefined && !info.sensitive) {
+          out.selectionStart = info.selectionStart;
+          out.selectionEnd = info.selectionEnd;
+        }
+        if (extra) {
+          for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
+        }
+        return out;
+      }
+      if (op === 'read' || op === 'copy') {
+        return finish(readSelectionState(maxChars), { title: String(document.title || '') });
+      }
+      if (op === 'clear') {
+        try {
+          var s0 = window.getSelection ? window.getSelection() : null;
+          if (s0) s0.removeAllRanges();
+        } catch (e0) {}
+        var ae = null;
+        try { ae = document.activeElement; } catch (e1) {}
+        if (selectionInputInfo(ae)) {
+          try { ae.setSelectionRange(0, 0); } catch (e2) {}
+        }
+        return finish(readSelectionState(Math.min(maxChars, 300)));
+      }
+      if (op === 'select_all') {
+        blurSelectionInput();
+        var root = document.body || document.documentElement;
+        if (!root) return fail('ELEMENT_NOT_FOUND', '页面没有可选内容');
+        try {
+          var rAll = document.createRange();
+          rAll.selectNodeContents(root);
+          var selAll = window.getSelection();
+          selAll.removeAllRanges();
+          selAll.addRange(rAll);
+        } catch (e3) {
+          return fail('TARGET_NOT_SELECTABLE', '全选页面文字失败: ' + ((e3 && e3.message) || String(e3)));
+        }
+        return finish(readSelectionState(Math.min(maxChars, 300)));
+      }
+      if (op === 'select') {
+        if (!hasLocator(opts)) {
+          return fail('PARAM_INVALID', 'selection select 需要定位条件（ref/selector/xpath/textMatch/role/label 等），或改用 operation=select_all');
+        }
+        var found = resolve(opts);
+        if (!found.ok) return found;
+        var el = found.el;
+        if (el.closest && el.closest('[id^="__ihui_"]')) return fail('ELEMENT_NOT_FOUND', '不能选择宿主导入的界面元素');
+        if (!isVisible(el)) return fail('ELEMENT_NOT_VISIBLE', '目标元素不可见，无法选择内容', { meta: metaOf(el) });
+        var inputSel = selectionInputInfo(el);
+        var hasStart = opts.start !== undefined && opts.start !== null && opts.start !== '';
+        var hasEnd = opts.end !== undefined && opts.end !== null && opts.end !== '';
+        if (inputSel) {
+          var val = String(el.value || '');
+          var st = 0;
+          var en = val.length;
+          if (hasStart) st = Math.floor(Number(opts.start));
+          if (hasEnd) en = Math.floor(Number(opts.end));
+          if (!Number.isFinite(st) || !Number.isFinite(en)) return fail('PARAM_INVALID', 'selection 的 start/end 必须是数字');
+          st = Math.max(0, Math.min(val.length, st));
+          en = Math.max(0, Math.min(val.length, en));
+          if (st > en) return fail('PARAM_INVALID', 'selection 的 start 不能大于 end');
+          try {
+            el.focus();
+            el.setSelectionRange(st, en);
+          } catch (e4) {
+            return fail('TARGET_NOT_SELECTABLE', '该输入框不支持选择文字: ' + ((e4 && e4.message) || String(e4)));
+          }
+        } else {
+          if (hasStart || hasEnd) return fail('PARAM_INVALID', 'selection select 的 start/end 仅适用于 input/textarea');
+          blurSelectionInput();
+          try {
+            if (el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' });
+          } catch (e5) {}
+          try {
+            var rr = document.createRange();
+            rr.selectNodeContents(el);
+            var s1 = window.getSelection();
+            s1.removeAllRanges();
+            s1.addRange(rr);
+          } catch (e6) {
+            return fail('TARGET_NOT_SELECTABLE', '该元素不支持选择内容: ' + ((e6 && e6.message) || String(e6)));
+          }
+        }
+        var info = readSelectionState(Math.min(maxChars, 300));
+        info.editable = inputSel ? true : (el.isContentEditable === true);
+        return finish(info, { selectedTarget: metaOf(el) });
+      }
+      return fail('PARAM_INVALID', 'selection 不支持的 operation: ' + op + '（可选 read/select/select_all/clear/copy）');
+    }
+
+    var HIGHLIGHT_COLORS = {
+      yellow: '#facc15', green: '#22c55e', blue: '#3b82f6',
+      red: '#ef4444', purple: '#a855f7', orange: '#f97316'
+    };
+    var highlightState = null;
+    var highlightRaf = 0;
+    var highlightListeners = false;
+    var HIGHLIGHT_ROOT_ID = '__ihui_agent_highlight_root';
+
+    function highlightEnsure() {
+      if (highlightState) return highlightState;
+      try {
+        var old = document.getElementById(HIGHLIGHT_ROOT_ID);
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+      } catch (e0) {}
+      var root = document.createElement('div');
+      root.id = HIGHLIGHT_ROOT_ID;
+      root.setAttribute('aria-hidden', 'true');
+      root.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;overflow:visible;';
+      (document.documentElement || document.body).appendChild(root);
+      highlightState = { root: root, marks: [], seq: 0 };
+      if (!highlightListeners) {
+        highlightListeners = true;
+        try {
+          window.addEventListener('scroll', highlightSchedule, true);
+          window.addEventListener('resize', highlightSchedule, true);
+        } catch (e1) {}
+      }
+      return highlightState;
+    }
+
+    function highlightSchedule() {
+      if (highlightRaf) return;
+      try {
+        highlightRaf = requestAnimationFrame(function () {
+          highlightRaf = 0;
+          highlightRefresh();
+        });
+      } catch (e) {
+        highlightRefresh();
+      }
+    }
+
+    function highlightRefresh() {
+      var st = highlightState;
+      if (!st) return;
+      for (var i = 0; i < st.marks.length; i++) {
+        var m = st.marks[i];
+        var r = null;
+        try {
+          if (m.el && m.el.isConnected && m.el.getBoundingClientRect) r = m.el.getBoundingClientRect();
+        } catch (e0) {}
+        if (!r && m.rect) r = m.rect;
+        if (!r || !m.box) continue;
+        var pad = m.padding || 0;
+        var left = Math.round(r.left - pad);
+        var top = Math.round(r.top - pad);
+        var w = Math.max(1, Math.round(r.width + pad * 2));
+        var h = Math.max(1, Math.round(r.height + pad * 2));
+        m.box.style.left = left + 'px';
+        m.box.style.top = top + 'px';
+        m.box.style.width = w + 'px';
+        m.box.style.height = h + 'px';
+        m.boxRect = { x: left, y: top, w: w, h: h };
+        if (m.labelEl) m.labelEl.style.top = (top >= 28 ? -26 : 4) + 'px';
+      }
+    }
+
+    function highlightRemove(id) {
+      var st = highlightState;
+      if (!st) return { removed: 0, remaining: 0 };
+      var removed = 0;
+      var wanted = id ? String(id) : '';
+      for (var i = st.marks.length - 1; i >= 0; i--) {
+        var m = st.marks[i];
+        if (wanted && m.id !== wanted) continue;
+        if (m.timer) {
+          try { clearTimeout(m.timer); } catch (e0) {}
+        }
+        try {
+          if (m.box && m.box.parentNode) m.box.parentNode.removeChild(m.box);
+        } catch (e1) {}
+        st.marks.splice(i, 1);
+        removed++;
+        if (wanted) break;
+      }
+      var remaining = st.marks.length;
+      if (!remaining) {
+        try {
+          if (st.root && st.root.parentNode) st.root.parentNode.removeChild(st.root);
+        } catch (e2) {}
+        highlightState = null;
+      }
+      return { removed: removed, remaining: remaining };
+    }
+
+    function highlightList() {
+      var st = highlightState;
+      var marks = [];
+      if (st) {
+        highlightRefresh();
+        for (var i = 0; i < st.marks.length; i++) {
+          var m = st.marks[i];
+          marks.push({
+            id: m.id,
+            annotation: m.annotation,
+            label: m.label,
+            color: m.color,
+            padding: m.padding,
+            rect: m.boxRect || null,
+          });
+        }
+      }
+      return {
+        ok: true,
+        operation: 'list',
+        count: marks.length,
+        marks: marks,
+        rootPresent: !!(document.getElementById && document.getElementById(HIGHLIGHT_ROOT_ID)),
+      };
+    }
+
+    function highlightAction(opts) {
+      opts = opts || {};
+      var op = String(opts.operation || 'show').trim().toLowerCase();
+      if (op === 'mark' || op === 'add') op = 'show';
+      if (op === 'remove' || op === 'hide') op = 'clear';
+      if (op === 'list') return highlightList();
+      if (op === 'clear') {
+        var clearId = opts.id !== undefined && opts.id !== null ? String(opts.id) : '';
+        var res = highlightRemove(clearId);
+        return { ok: true, operation: 'clear', id: clearId || null, removed: res.removed, remaining: res.remaining };
+      }
+      if (op !== 'show') return fail('PARAM_INVALID', 'highlight 不支持的 operation: ' + op + '（可选 show/list/clear）');
+      var colorName = String(opts.color || 'yellow').trim().toLowerCase();
+      if (!HIGHLIGHT_COLORS[colorName]) {
+        return fail('PARAM_INVALID', 'highlight 的 color 不支持: ' + colorName + '（可选 yellow/green/blue/red/purple/orange）');
+      }
+      var color = HIGHLIGHT_COLORS[colorName];
+      var annotation = clip(opts.annotation === undefined || opts.annotation === null ? '' : String(opts.annotation), 80);
+      var padding = Math.floor(Number(opts.padding));
+      if (!Number.isFinite(padding)) padding = 4;
+      padding = Math.max(0, Math.min(40, padding));
+      var el = null;
+      var targetRect = null;
+      var via = '';
+      if (opts.rect && typeof opts.rect === 'object') {
+        var rx = Number(opts.rect.x);
+        var ry = Number(opts.rect.y);
+        var rw = Number(opts.rect.w !== undefined ? opts.rect.w : opts.rect.width);
+        var rh = Number(opts.rect.h !== undefined ? opts.rect.h : opts.rect.height);
+        if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rw) || !Number.isFinite(rh) || rw <= 0 || rh <= 0) {
+          return fail('PARAM_INVALID', 'highlight 的 rect 需要合法的 x/y/w/h（w、h 必须大于 0）');
+        }
+        if (Math.abs(rx) > 200000 || Math.abs(ry) > 200000 || rw > 200000 || rh > 200000) {
+          return fail('PARAM_INVALID', 'highlight 的 rect 超出允许范围');
+        }
+        if (rx + rw <= 0 || ry + rh <= 0 || rx >= window.innerWidth || ry >= window.innerHeight) {
+          return fail('COORD_OUT_OF_BOUNDS', 'highlight 的 rect 不在当前视口内');
+        }
+        targetRect = { left: rx, top: ry, width: rw, height: rh };
+        via = 'rect';
+      } else {
+        if (!hasLocator(opts)) {
+          return fail('PARAM_INVALID', 'highlight show 需要定位条件（ref/selector/xpath/textMatch/role/label 等）或 rect');
+        }
+        var found = resolve(opts);
+        if (!found.ok) return found;
+        el = found.el;
+        if (el.closest && el.closest('[id^="__ihui_"]')) return fail('ELEMENT_NOT_FOUND', '不能高亮宿主导入的界面元素');
+        if (opts.autoScroll !== false) {
+          try {
+            if (el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' });
+          } catch (e0) {}
+        }
+        if (!isVisible(el)) return fail('ELEMENT_NOT_VISIBLE', '目标元素不可见，无法高亮', { meta: metaOf(el) });
+        targetRect = el.getBoundingClientRect();
+        if (!(targetRect.width > 0 && targetRect.height > 0)) {
+          return fail('ELEMENT_NOT_VISIBLE', '目标元素尺寸为 0，无法高亮', { meta: metaOf(el) });
+        }
+        if (targetRect.left >= window.innerWidth || targetRect.top >= window.innerHeight || targetRect.left + targetRect.width <= 0 || targetRect.top + targetRect.height <= 0) {
+          return fail('COORD_OUT_OF_BOUNDS', '目标元素不在当前视口内，无法高亮', { meta: metaOf(el) });
+        }
+        via = found.via || 'locator';
+      }
+      var st = highlightEnsure();
+      st.seq += 1;
+      var id = 'hl-' + st.seq;
+      var box = document.createElement('div');
+      box.setAttribute('data-ihui-highlight-id', id);
+      box.style.cssText = 'position:absolute;box-sizing:border-box;border:3px solid ' + color + ';border-radius:6px;background:' + color + '24;box-shadow:0 0 0 2px rgba(255,255,255,0.92),0 0 18px rgba(0,0,0,0.35);';
+      var labelEl = null;
+      var labelText = annotation || String(st.seq);
+      if (labelText) {
+        labelEl = document.createElement('div');
+        labelEl.textContent = labelText;
+        labelEl.style.cssText = 'position:absolute;left:-3px;top:-26px;display:inline-block;max-width:320px;padding:2px 8px;border-radius:4px;background:#111827;color:#ffffff;font:600 12px/18px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,0.35);';
+        box.appendChild(labelEl);
+      }
+      st.root.appendChild(box);
+      var mark = {
+        id: id,
+        annotation: annotation,
+        label: labelText,
+        color: colorName,
+        padding: padding,
+        el: el,
+        rect: targetRect,
+        box: box,
+        labelEl: labelEl,
+        timer: null,
+        boxRect: null,
+      };
+      st.marks.push(mark);
+      while (st.marks.length > 100) {
+        var oldest = st.marks.shift();
+        if (oldest) {
+          if (oldest.timer) { try { clearTimeout(oldest.timer); } catch (e1) {} }
+          try {
+            if (oldest.box && oldest.box.parentNode) oldest.box.parentNode.removeChild(oldest.box);
+          } catch (e2) {}
+        }
+      }
+      highlightRefresh();
+      var duration = Math.floor(Number(opts.durationMs) || 0);
+      if (!Number.isFinite(duration) || duration < 0) duration = 0;
+      duration = Math.min(60000, duration);
+      if (duration > 0) {
+        if (duration < 300) duration = 300;
+        mark.timer = setTimeout(function () { highlightRemove(id); }, duration);
+      }
+      var out = {
+        ok: true,
+        operation: 'show',
+        id: id,
+        annotation: annotation,
+        label: labelText,
+        color: colorName,
+        padding: padding,
+        via: via,
+        rect: mark.boxRect,
+        count: st.marks.length,
+      };
+      if (duration > 0) out.durationMs = duration;
+      if (el) out.target = metaOf(el);
+      else if (targetRect) out.targetRect = { x: Math.round(targetRect.left), y: Math.round(targetRect.top), w: Math.round(targetRect.width), h: Math.round(targetRect.height) };
+      return out;
+    }
+
     function snapshot(budget) {
       var api = pageApi();
       if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装；请刷新页面或等待页面加载完成后重试');
@@ -1815,6 +2276,8 @@
       validateUpload: validateUpload,
       afterUpload: afterUpload,
       snapshot: snapshot,
+      selection: selectionAction,
+      highlight: highlightAction,
       actHandle: actHandle,
       inspectHandle: inspectHandle,
       resolveLocator: resolve,

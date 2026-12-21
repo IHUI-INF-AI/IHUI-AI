@@ -162,6 +162,10 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'network',
   // 2026-12-21 自定义请求拦截/放行规则与命中统计
   'request_rules',
+  // 2026-12-21 页内选区、可视化高亮标注与系统剪贴板文本
+  'selection',
+  'highlight',
+  'clipboard',
 ]
 
 /**
@@ -188,6 +192,9 @@ const DESKTOP_BROWSER_ERROR_CODES: readonly AgentActionErrorCode[] = [
   'PARAM_INVALID',
   'WAIT_TIMEOUT',
   'RESPONSE_ASSERTION_FAILED',
+  'NOTHING_SELECTED',
+  'CLIPBOARD_UNAVAILABLE',
+  'COMPUTER_CONTROL_REQUIRED',
   'FILE_NOT_FOUND',
   'FILE_TOO_LARGE',
   'CDP_ERROR',

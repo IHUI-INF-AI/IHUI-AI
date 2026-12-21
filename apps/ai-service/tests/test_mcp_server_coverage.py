@@ -1286,9 +1286,12 @@ class TestDesktopBrowserTool:
             "storage",
             "library",
             "request_rules",
+            "selection",
+            "highlight",
+            "clipboard",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 54
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 57
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1470,6 +1473,9 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
+        for extra in ("selection", "highlight", "clipboard"):
+            assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
+            assert extra in _DESKTOP_BROWSER_ACTIONS
         assert "pattern" in props and "ruleAction" in props and "note" in props
         for key in (
             "method",
@@ -1479,8 +1485,25 @@ class TestDesktopBrowserTool:
             "bodyRegex",
             "includeBody",
             "includeExisting",
+            "annotation",
+            "color",
+            "rect",
+            "padding",
+            "durationMs",
+            "autoScroll",
+            "start",
+            "end",
         ):
             assert key in props, f"schema 缺少 {key}"
+        assert props["color"]["enum"] == ["yellow", "green", "blue", "red", "purple", "orange"]
+        for word in ("selection", "clipboard"):
+            assert word in props["operation"]["description"], f"operation 描述缺少 {word}"
+        assert "clipboard write" in props["text"]["description"]
+        assert "clipboard read" in props["maxChars"]["description"]
+        assert "selection" in props["ref"]["description"] and "highlight" in props["ref"]["description"]
+        assert "selection" in props["frameId"]["description"] and "highlight" in props["frameId"]["description"]
+        assert "highlight clear" in props["id"]["description"]
+        assert "annotation" in props["label"]["description"]
         assert "article" in props["mode"]["description"]
         assert "fields" in props and "mode" in props and "dryRun" in props and "stopOnError" in props
         for key in (
@@ -1582,5 +1605,132 @@ class TestDesktopBrowserTool:
         assert allowed_rule_clear["ok"] is True
         assert calls[-1]["_action"] == "request_rules"
         assert calls[-1]["operation"] == "clear"
+
+    async def test_selection_highlight_clipboard_forward_and_policy(self):
+        """第八轮:选区/高亮/剪贴板动作原样透传;剪贴板写敏感内容与清除须确认,高亮不弹确认。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append({"_action": action, **dict(arguments)})
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            sel = await _tool_desktop_browser(
+                {
+                    "action": "selection",
+                    "operation": "read",
+                    "frameId": "f1",
+                    "selector": "#article",
+                    "maxChars": 1200,
+                }
+            )
+        assert sel["ok"] is True
+        assert calls[-1]["_action"] == "selection"
+        assert calls[-1]["operation"] == "read"
+        assert calls[-1]["selector"] == "#article"
+        assert calls[-1]["frameId"] == "f1"
+        assert calls[-1]["maxChars"] == 1200
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            sel_range = await _tool_desktop_browser(
+                {"action": "selection", "operation": "select", "selector": "#note", "start": 2, "end": 8}
+            )
+        assert sel_range["ok"] is True
+        assert calls[-1]["start"] == 2 and calls[-1]["end"] == 8
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            sel_copy = await _tool_desktop_browser({"action": "selection", "operation": "copy"})
+        assert sel_copy["ok"] is True
+        assert calls[-1]["operation"] == "copy"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            hl = await _tool_desktop_browser(
+                {
+                    "action": "highlight",
+                    "operation": "show",
+                    "selector": "#title",
+                    "annotation": "关键标题",
+                    "color": "blue",
+                    "rect": {"x": 10, "y": 20, "w": 120, "h": 40},
+                    "padding": 6,
+                    "durationMs": 3000,
+                    "autoScroll": False,
+                }
+            )
+        assert hl["ok"] is True
+        assert calls[-1]["_action"] == "highlight"
+        assert calls[-1]["annotation"] == "关键标题"
+        assert calls[-1]["color"] == "blue"
+        assert calls[-1]["rect"] == {"x": 10, "y": 20, "w": 120, "h": 40}
+        assert calls[-1]["padding"] == 6
+        assert calls[-1]["durationMs"] == 3000
+        assert calls[-1]["autoScroll"] is False
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            hl_list = await _tool_desktop_browser({"action": "highlight", "operation": "list"})
+        assert hl_list["ok"] is True
+        assert calls[-1]["operation"] == "list"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            hl_clear = await _tool_desktop_browser({"action": "highlight", "operation": "clear", "id": "hl-1"})
+        assert hl_clear["ok"] is True
+        assert calls[-1]["operation"] == "clear" and calls[-1]["id"] == "hl-1"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            cb_write = await _tool_desktop_browser({"action": "clipboard", "text": "普通文本"})
+        assert cb_write["ok"] is True
+        assert calls[-1]["_action"] == "clipboard"
+        assert calls[-1]["text"] == "普通文本"
+        assert "operation" not in calls[-1]
+
+        blocked_calls: list[dict] = []
+
+        async def _fake_blocked(category, action, arguments):
+            blocked_calls.append({"_action": action, **dict(arguments)})
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake_blocked):
+            blocked_cb = await _tool_desktop_browser(
+                {"action": "clipboard", "operation": "write", "text": "我的密码是abc123"}
+            )
+        assert blocked_cb["ok"] is False
+        assert blocked_cb["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_cb["riskCategory"] == "transmit_sensitive"
+        assert "要写入剪贴板的内容" in blocked_cb["error"]
+        assert blocked_calls == []
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake_blocked):
+            approved_cb = await _tool_desktop_browser(
+                {
+                    "action": "clipboard",
+                    "operation": "write",
+                    "text": "我的密码是abc123",
+                    "preApproved": True,
+                }
+            )
+        assert approved_cb["ok"] is True
+        assert len(blocked_calls) == 1
+        assert blocked_calls[0]["text"] == "我的密码是abc123"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake_blocked):
+            blocked_clear = await _tool_desktop_browser({"action": "clipboard", "operation": "clear"})
+        assert blocked_clear["ok"] is False
+        assert blocked_clear["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_clear["riskCategory"] == "delete_data"
+        assert len(blocked_calls) == 1
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake_blocked):
+            allowed_clear = await _tool_desktop_browser(
+                {"action": "clipboard", "operation": "clear", "preApproved": True}
+            )
+        assert allowed_clear["ok"] is True
+        assert blocked_calls[-1]["_action"] == "clipboard"
+        assert blocked_calls[-1]["operation"] == "clear"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            cb_read = await _tool_desktop_browser({"action": "clipboard", "operation": "read", "maxChars": 500})
+        assert cb_read["ok"] is True
+        assert calls[-1]["operation"] == "read"
+        assert calls[-1]["maxChars"] == 500
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

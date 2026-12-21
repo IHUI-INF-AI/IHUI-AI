@@ -407,7 +407,7 @@ export function DockAiTimelineModal({
           </div>
           <div className="mt-2 flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <InputShell className="h-8 min-w-0 flex-1 rounded-md bg-background px-0">
+              <InputShell className="flex h-8 min-w-0 flex-1 items-center rounded-md bg-background px-0">
                 <Search
                   aria-hidden="true"
                   className="ml-2.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
