@@ -262,6 +262,8 @@ function Invoke-CurlProbe {
     param([string]$Url, [hashtable]$Headers = @{})
     if (-not $CurlExe) { return $null }
     $curlArgs = @('--silent','--show-error','--location','--compressed','--max-time','20','--connect-timeout','10','--noproxy','*','-A',$BrowserUA,'-w',"`n__IHUI_HTTP__%{http_code}")
+    # 本机 hosts 把公网域名收敛到 127.0.0.1 的本机边缘(自签证书):不放行会 curl exit 60 ⇒ 永远 unknown。
+    if ($Url -match '^https://(?:www\.)?aizhs\.top(?:/|$)') { $curlArgs += '-k' }
     foreach ($k in $Headers.Keys) { $curlArgs += @('-H', "${k}: $($Headers[$k])") }
     $curlArgs += $Url
     try {
@@ -1261,7 +1263,12 @@ function Invoke-Probe {
             # -OperationTimeoutSeconds 是给"连上了但不回应"封顶的那一道(见本文件上方
             # $ProbeOpSec / $LoginOpSec 那段实测注释:
             # -TimeoutSec 实为 ConnectionTimeoutSeconds 的别名,只管连接段)。
-            $resp = Invoke-WebRequest -Uri $Url -TimeoutSec 15 -OperationTimeoutSeconds $ProbeOpSec -Headers $hdr -UserAgent $BrowserUA -ErrorAction Stop -UseBasicParsing -SkipHttpErrorCheck
+            $iwrParams = @{
+                Uri = $Url; TimeoutSec = 15; OperationTimeoutSeconds = $ProbeOpSec; Headers = $hdr
+                UserAgent = $BrowserUA; ErrorAction = 'Stop'; UseBasicParsing = $true; SkipHttpErrorCheck = $true
+            }
+            if ($Url -match '^https://(?:www\.)?aizhs\.top(?:/|$)') { $iwrParams['SkipCertificateCheck'] = $true }
+            $resp = Invoke-WebRequest @iwrParams
             $code = [int]$resp.StatusCode
             $content = [string]$resp.Content
         } catch {
@@ -2866,19 +2873,22 @@ function Test-RequiredKeyInlined {
 }
 
 function Publish-DownloadsSurface {
-    # 2026-11-05 立:生产 web 的 public/ 由运行时 $WebDir 直接提供,而交换链只搬 .next-$DistDir,
-    # 从不搬 public ⇒ 净面构建里 prebuild 的 sync-downloads 把扩展 zip / manifest.json 写在
-    # 一次性净面 public/downloads,随净面回收一起消失,生产下载面永远停在手工刷新那一刻。
-    # 真正能兜住"扩展一改、下载面就新"的位置就是净面产物回搬这一步:把净面刚产出的分发物
-    # 搬进 $WebDir\public\downloads,并在**目标目录**重算 sha256 清单 —— 目标目录里
-    # 已有的 desktop 包不会被删,新清单会把它们一并枚举进去。
-    # 失败只 WARN 不阻断交换:下载面陈旧不影响站点本身可用,下一轮部署(60s 轮询)会重试。
+    # 2026-11-24 起下载实物落 CDN 根(deploy\server-root\downloads,cdn-server 直出 /downloads/*),
+    # 不再落 apps/web/public/downloads。净面 prebuild 的 sync-downloads 把扩展 zip/manifest.json
+    # 产在净面仓库的 deploy\server-root\downloads,这里从净面仓库同路径搬到生产仓库同路径,
+    # 并在目标目录重算 sha256 清单(保留生产已有的 desktop 包)。
+    # 失败只 WARN 不阻断交换:下载面陈旧不影响站点本身可用,下一轮部署会重试。
     param([Parameter(Mandatory)][string]$SourceWebDir, [Parameter(Mandatory)][string]$TargetWebDir)
-    $srcDownloads = Join-Path $SourceWebDir 'public\downloads'
+    $srcRepo = Split-Path -Parent (Split-Path -Parent $SourceWebDir)
+    $dstRepo = Split-Path -Parent (Split-Path -Parent $TargetWebDir)
+    $srcDownloads = Join-Path $srcRepo 'deploy\server-root\downloads'
     $srcExt = Join-Path $srcDownloads 'extension'
-    $dstDownloads = Join-Path $TargetWebDir 'public\downloads'
+    $dstDownloads = Join-Path $dstRepo 'deploy\server-root\downloads'
     $dstExt = Join-Path $dstDownloads 'extension'
     try {
+        $srcDownloadsFull = [IO.Path]::GetFullPath($srcDownloads).TrimEnd('\')
+        $dstDownloadsFull = [IO.Path]::GetFullPath($dstDownloads).TrimEnd('\')
+        if ($srcDownloadsFull -eq $dstDownloadsFull) { Log '[DOWNLOAD-SURFACE] 快路径未重建(源=目标),下载面保持原样'; return }
         if (-not (Test-Path -LiteralPath $srcExt)) { Log '[DOWNLOAD-SURFACE] WARN 净面无扩展包目录,跳过刷新'; return }
         $zips = @(Get-ChildItem -LiteralPath $srcExt -Filter '*.zip' -File -ErrorAction SilentlyContinue)
         if ($zips.Count -eq 0) { Log '[DOWNLOAD-SURFACE] WARN 净面未产出扩展 zip,跳过刷新'; return }
