@@ -27,7 +27,7 @@ import {
 
 /* ─── Types ─── */
 import { type MealRecipe, MEAL_TYPES, type MealFormData, emptyMealForm } from '../meal-shared'
-import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
+import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function MealEditDialog({

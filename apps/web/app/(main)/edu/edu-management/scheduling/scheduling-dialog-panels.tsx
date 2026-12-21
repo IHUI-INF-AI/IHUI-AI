@@ -24,7 +24,7 @@ import {
   DialogFooter,
   Label,
 } from '@ihui/ui-react'
-import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
+import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 
 export interface EduClass {
   id: string
