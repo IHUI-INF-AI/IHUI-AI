@@ -50,10 +50,21 @@ function log(msg) {
   } catch {}
 }
 
+// 与构建器同口径：直接查活跃蓝绿端口（8851/8852），避免切流瞬间 8801 路由挂起导致漂移检查超时跳过。
+function activeWebPort() {
+  try {
+    const state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8'))
+    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
+    const port = color ? Number(state[color]) : 0
+    if (port > 0) return port
+  } catch {}
+  return 8801
+}
+
 function request(path) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: '127.0.0.1', port: 8801, path, method: 'GET',
+      { host: '127.0.0.1', port: activeWebPort(), path, method: 'GET',
         headers: { host: HOST, cookie: 'locale=zh-CN', 'accept-encoding': 'br', accept: 'text/html' } },
       (res) => {
         const chunks = []
@@ -350,7 +361,7 @@ async function main() {
       if (DRY_RUN) {
         log('DRY_RUN would rebuild js')
       } else {
-        const built = await run(NODE, [BUILDER], 15 * 60 * 1000)
+        const built = await run(NODE, [BUILDER], 120000)
         if (built.code !== 0) { log(`js rebuild FAILED code=${built.code} :: ${built.out}`); return }
       }
     }
@@ -358,7 +369,7 @@ async function main() {
       if (DRY_RUN) {
         log('DRY_RUN would rebuild css')
       } else {
-        const builtCss = await run(NODE, [CSS_BUILDER], 10 * 60 * 1000)
+        const builtCss = await run(NODE, [CSS_BUILDER], 90000)
         if (builtCss.code !== 0) { log(`css rebuild FAILED code=${builtCss.code} :: ${builtCss.out}`); return }
       }
     }

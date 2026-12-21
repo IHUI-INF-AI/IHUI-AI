@@ -133,6 +133,19 @@ function stripLegacyFontFaces(css) {
   })
 }
 
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length)
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++
+      results[index] = await fn(items[index], index)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const client = null
@@ -142,7 +155,7 @@ async function main() {
     : { routes: {} }
   const linksByRoute = new Map()
   const builtRoutes = []
-  for (const route of ROUTES) {
+  const routeResults = await mapLimit(ROUTES, 6, async (route) => {
     const res = await request(client, route, {
       cookie: 'locale=zh-CN',
       'accept-language': 'zh-CN,zh;q=0.9',
@@ -151,11 +164,11 @@ async function main() {
     })
     if (res.status === 404) {
       console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
-      continue
+      return null
     }
     if (res.status >= 300 && res.status < 400) {
       console.log(`SKIP ${route} (${res.status} redirect, edge falls back to raw upstream)`)
-      continue
+      return null
     }
     if (res.status !== 200) throw new Error(`route ${route} status ${res.status}`)
     const html = res.body.toString('utf8')
@@ -167,8 +180,12 @@ async function main() {
       if (prev?.links?.length) links = prev.links
     }
     if (!links.length) throw new Error(`route ${route}: no css links`)
-    linksByRoute.set(route, links)
-    builtRoutes.push(route)
+    return { route, links }
+  })
+  for (const item of routeResults) {
+    if (!item) continue
+    linksByRoute.set(item.route, item.links)
+    builtRoutes.push(item.route)
   }
   const cssCache = new Map()
   async function cssBody(href) {
@@ -181,8 +198,8 @@ async function main() {
     cssCache.set(href, res.body)
     return res.body
   }
-  for (const links of linksByRoute.values())
-    for (const h of links) if (!cssCache.has(h)) await cssBody(h)
+  const hrefs = [...new Set([...linksByRoute.values()].flat())].filter((h) => !cssCache.has(h))
+  await mapLimit(hrefs, 6, cssBody)
 
   const outputs = new Map()
   const bundleByKey = new Map()
