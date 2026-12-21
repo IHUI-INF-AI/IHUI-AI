@@ -84,10 +84,87 @@ export function HealthReportCard({
             <Text style={styles.bodyText}>{active.question}</Text>
           </Section>
 
-          <Section colorScheme={colorScheme} style={styles.reportSection}>
-            <Text style={styles.reportHeading}>{t('health.reportAssessment')}</Text>
-            <Text style={styles.bodyText}>{active.answer}</Text>
-          </Section>
+          {active.deep ? (
+            <>
+              <Section colorScheme={colorScheme} style={styles.reportSection}>
+                <Text style={styles.reportHeading}>{t('health.reportAssessment')}</Text>
+                <Text style={styles.bodyText}>{active.deep.summary}</Text>
+              </Section>
+
+              {active.deep.patternAnalysis.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportPattern')}</Text>
+                  {active.deep.patternAnalysis.map((item, index) => (
+                    <Text key={`${index}-${item}`} style={styles.bodyText}>
+                      · {item}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+
+              {active.deep.possibleDirections.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportDirections')}</Text>
+                  {active.deep.possibleDirections.map((item, index) => (
+                    <Text key={`${index}-${item.detail}`} style={styles.bodyText}>
+                      {index + 1}. {item.title ? `【${item.title}】` : ''}
+                      {item.detail}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+
+              {active.deep.redFlags.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportRedFlags')}</Text>
+                  {active.deep.redFlags.map((flag, index) => (
+                    <Text key={`${index}-${flag}`} style={styles.reportWarning}>
+                      · {flag}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+
+              {active.deep.actionPlan.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportActionPlan')}</Text>
+                  {active.deep.actionPlan.map((item, index) => (
+                    <Text key={`${index}-${item.detail}`} style={styles.bodyText}>
+                      {index + 1}. {item.title ? `【${item.title}】` : ''}
+                      {item.detail}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+
+              {active.deep.informationGaps.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportInfoGaps')}</Text>
+                  {active.deep.informationGaps.map((gap, index) => (
+                    <Text key={`${index}-${gap}`} style={styles.muted}>
+                      · {gap}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+
+              {active.deep.doctorQuestions.length ? (
+                <Section colorScheme={colorScheme} style={styles.reportSection}>
+                  <Text style={styles.reportHeading}>{t('health.reportDoctorQuestions')}</Text>
+                  {active.deep.doctorQuestions.map((q, index) => (
+                    <Text key={`${index}-${q}`} style={styles.bodyText}>
+                      {index + 1}. {q}
+                    </Text>
+                  ))}
+                </Section>
+              ) : null}
+            </>
+          ) : (
+            <Section colorScheme={colorScheme} style={styles.reportSection}>
+              <Text style={styles.reportHeading}>{t('health.reportAssessment')}</Text>
+              <Text style={styles.bodyText}>{active.answer}</Text>
+            </Section>
+          )}
 
           <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportFocus')}</Text>
@@ -153,14 +230,16 @@ export function HealthReportCard({
             </Section>
           ) : null}
 
-          <Section colorScheme={colorScheme} style={styles.reportSection}>
-            <Text style={styles.reportHeading}>{t('health.reportAdvice')}</Text>
-            {active.advice.map((tip, index) => (
-              <Text key={`${index}-${tip}`} style={styles.bodyText}>
-                · {tip}
-              </Text>
-            ))}
-          </Section>
+          {!active.deep ? (
+            <Section colorScheme={colorScheme} style={styles.reportSection}>
+              <Text style={styles.reportHeading}>{t('health.reportAdvice')}</Text>
+              {active.advice.map((tip, index) => (
+                <Text key={`${index}-${tip}`} style={styles.bodyText}>
+                  · {tip}
+                </Text>
+              ))}
+            </Section>
+          ) : null}
 
           <Text style={styles.reportDisclaimer}>{t('health.reportDisclaimer')}</Text>
 

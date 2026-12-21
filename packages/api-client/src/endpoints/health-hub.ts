@@ -100,6 +100,22 @@ export interface HealthReportSymptomItem {
   source: HealthRecordSource
 }
 
+export interface HealthReportDeepItem {
+  title: string
+  detail: string
+}
+
+/** 与 `@ihui/shared/health` 的 `HealthReportDeepAnalysis` 字段保持一致。 */
+export interface HealthReportDeepAnalysis {
+  summary: string
+  patternAnalysis: string[]
+  possibleDirections: HealthReportDeepItem[]
+  redFlags: string[]
+  actionPlan: HealthReportDeepItem[]
+  informationGaps: string[]
+  doctorQuestions: string[]
+}
+
 export interface HealthReport {
   id: string
   createdAt: string
@@ -114,6 +130,8 @@ export interface HealthReport {
   metrics: HealthReportMetricSnapshot[]
   profileNotes: string[]
   advice: string[]
+  /** 旧报告由后端解析为 null；新报告为结构化深度分析，页面据此渲染深度分区。 */
+  deep: HealthReportDeepAnalysis | null
 }
 
 export interface HealthRecordInput {

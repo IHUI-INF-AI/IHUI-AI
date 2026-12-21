@@ -11,12 +11,15 @@ import {
   HEALTH_METRICS,
   MERIDIANS,
   buildHealthFallbackReply,
+  buildHealthChatSystemPrompt,
+  buildLocalHealthDeepAnalysis,
   buildHealthReportContent,
   buildMetricsContext,
   buildStructureChatSystemPrompt,
   computeBmi,
   extractHealthReportAdvice,
   isAutoRecordableHealthMessage,
+  parseHealthChatResponse,
   parseHealthReportContent,
   serializeHealthReportContent,
   isTransientHealthChatError,
@@ -188,6 +191,78 @@ describe('health report auto generation', () => {
     expect(extractHealthReportAdvice('这是一段普通闲聊内容。')).toEqual([])
   })
 
+  it('解析模型返回的深度报告 JSON，并兼容带思考过程与代码围栏的输出', () => {
+    const raw = [
+      '思考过程：先结合左右交替、抽筋和检查正常来分析。',
+      '```json',
+      JSON.stringify({
+        answer: '你描述的情况需要从筋膜链、姿势控制和用药反应三条线一起看。',
+        deepReport: {
+          summary: '综合来看，左侧发紧与踩不实同时出现，值得先记录规律再复诊。',
+          patternAnalysis: ['左右交替发紧，持续数年，走路后反而放松。'],
+          possibleDirections: [
+            { title: '筋膜链张力失衡', detail: '左右交替、走动后缓解，支持肌肉筋膜张力参与。' },
+          ],
+          redFlags: ['突然出现单侧无力、说话含糊或大小便异常时立即就医。'],
+          actionPlan: [
+            { title: '立即开始', detail: '每天记录发紧侧别、持续时间和诱因。' },
+            { title: '2-4周观察', detail: '固定作息并观察用药后症状变化。' },
+          ],
+          informationGaps: ['检查项目清单尚未提供，无法判断是否已排除神经传导问题。'],
+          doctorQuestions: ['是否需要做肌电图和下肢神经传导检查？'],
+        },
+      }),
+      '```',
+    ].join('\n')
+    const parsed = parseHealthChatResponse(raw)
+    expect(parsed?.answer).toContain('三条线')
+    expect(parsed?.deep?.summary).toContain('左侧发紧')
+    expect(parsed?.deep?.possibleDirections[0]?.title).toBe('筋膜链张力失衡')
+    expect(parsed?.deep?.actionPlan).toHaveLength(2)
+    expect(parsed?.deep?.doctorQuestions[0]).toContain('肌电图')
+    expect(parseHealthChatResponse('只是普通文本回答')?.deep).toBeNull()
+    expect(parseHealthChatResponse('   ')).toBeNull()
+  })
+
+  it('深度报告进入健康报告契约：行动建议取自深度方案并可序列化回读', () => {
+    const deep = {
+      summary: '综合评估内容',
+      patternAnalysis: ['模式一'],
+      possibleDirections: [{ title: '方向一', detail: '依据说明' }],
+      redFlags: ['急症信号'],
+      actionPlan: [
+        { title: '立即开始', detail: '记录发作时间' },
+        { title: '2-4周', detail: '观察用药与症状关系' },
+        { title: '复诊准备', detail: '带上检查结果及时就医复查' },
+      ],
+      informationGaps: ['缺少检查清单'],
+      doctorQuestions: ['需要做哪些检查？'],
+    }
+    const content = buildHealthReportContent({
+      question: '左侧发紧',
+      answer: '对话回答',
+      model: 'test-model',
+      summary: summarizeHealthRecords([], NOW),
+      records: [],
+      deep,
+    })
+    expect(content.deep?.summary).toBe('综合评估内容')
+    expect(content.advice.join('')).toContain('立即开始：记录发作时间')
+    expect(content.advice.join('')).toContain('复诊准备')
+    const roundtrip = parseHealthReportContent(serializeHealthReportContent(content))
+    expect(roundtrip?.deep).toEqual(deep)
+    expect(roundtrip?.advice).toEqual(content.advice)
+  })
+
+  it('深度报告提示词明确要求 JSON 结构与可执行建议', () => {
+    const prompt = buildHealthChatSystemPrompt(null, '体重：70kg')
+    expect(prompt).toContain('deepReport')
+    expect(prompt).toContain('patternAnalysis')
+    expect(prompt).toContain('actionPlan')
+    expect(prompt).toContain('doctorQuestions')
+    expect(prompt).toContain('体重：70kg')
+  })
+
   it('请求式提问不重复当作症状，兜底报告不把“当前较忙”列为行动建议', () => {
     const question = '请结合我最近左侧身体交替发紧、脚底发空和正在服药的情况，整理一份健康管理建议'
     const rows = [
@@ -230,7 +305,7 @@ describe('health structure brief', () => {
     const meridian = resolveStructureBrief({ kind: 'meridian', id: MERIDIANS[0].id })
     expect(meridian?.kind).toBe('meridian')
     expect(meridian?.acupoints?.length).toBeGreaterThan(0)
-    const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0].id })
+    const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0]!.id })
     expect(fascia?.passes?.length).toBeGreaterThan(0)
     const acl = resolveStructureBrief({ kind: 'fascia', id: 'acl-ligament' })
     expect(acl?.zhName).toBe('前交叉韧带')
@@ -256,6 +331,32 @@ describe('health structure brief', () => {
     expect(isTransientHealthChatError('Network request failed')).toBe(true)
     expect(isTransientHealthChatError('请先登录', 401)).toBe(false)
     expect(isTransientHealthChatError('积分不足', 402)).toBe(false)
+  })
+
+  it('本地深度报告会引用用户原话细节、生成可执行建议，且不虚构未提及的药名', () => {
+    const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0]!.id })
+    const deep = buildLocalHealthDeepAnalysis({
+      question:
+        '几年了，左右交替发紧，肉眼能看到抽筋，脚底发空踩不实，走越久越放松，坐下不缓解，使劲蹬脚胳膊会紧张加剧并变麻，检查都做了没问题，一直吃度洛西汀3年。',
+      brief: fascia,
+      profileContext: '正在用药：度洛西汀',
+    })
+    expect(deep.summary).toContain('左右交替')
+    expect(deep.summary).toContain('不构成诊断')
+    expect(deep.summary).toContain(fascia?.zhName ?? '')
+    expect(deep.patternAnalysis.length).toBeGreaterThanOrEqual(3)
+    expect(deep.patternAnalysis.join('')).toContain('度洛西汀')
+    expect(deep.possibleDirections.length).toBe(4)
+    expect(deep.actionPlan.length).toBe(4)
+    expect(deep.actionPlan.map((a) => a.title).join('')).toContain('7 天症状日记')
+    expect(deep.redFlags.length).toBeGreaterThanOrEqual(4)
+    expect(deep.informationGaps.length).toBeGreaterThanOrEqual(3)
+    expect(deep.doctorQuestions.length).toBeGreaterThanOrEqual(4)
+
+    const noDrug = buildLocalHealthDeepAnalysis({ question: '最近肩膀有点酸，持续三天。' })
+    expect(noDrug.summary).not.toContain('度洛西汀')
+    expect(noDrug.possibleDirections.map((d) => d.detail).join('')).not.toContain('度洛西汀')
+    expect(noDrug.informationGaps.join('')).not.toContain('度洛西汀')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

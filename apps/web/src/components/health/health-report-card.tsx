@@ -112,11 +112,113 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
               </p>
             </ReportSection>
 
-            <ReportSection title={t('reportAssessment')}>
-              <p className="font-[weight:inherit] whitespace-pre-wrap text-label leading-5 text-foreground">
-                {active.answer}
-              </p>
-            </ReportSection>
+            {active.deep ? (
+              <>
+                <ReportSection title={t('reportAssessment')}>
+                  <p className="font-[weight:inherit] whitespace-pre-wrap text-label leading-5 text-foreground">
+                    {active.deep.summary}
+                  </p>
+                </ReportSection>
+
+                {active.deep.patternAnalysis.length ? (
+                  <ReportSection title={t('reportPattern')}>
+                    <ul className="list-disc space-y-1 pl-4">
+                      {active.deep.patternAnalysis.map((item, i) => (
+                        <li
+                          key={i}
+                          className="font-[weight:inherit] text-label leading-5 text-foreground"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </ReportSection>
+                ) : null}
+
+                {active.deep.possibleDirections.length ? (
+                  <ReportSection title={t('reportDirections')}>
+                    <ul className="space-y-1.5">
+                      {active.deep.possibleDirections.map((item, i) => (
+                        <li
+                          key={i}
+                          className="font-[weight:inherit] text-label leading-5 text-foreground"
+                        >
+                          {item.title ? <span className="font-medium">{item.title}：</span> : null}
+                          {item.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  </ReportSection>
+                ) : null}
+
+                {active.deep.redFlags.length ? (
+                  <ReportSection title={t('reportRedFlags')}>
+                    <div className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-label leading-5 text-warning">
+                      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                      <ul className="space-y-1">
+                        {active.deep.redFlags.map((flag, i) => (
+                          <li key={i} className="font-[weight:inherit]">
+                            {flag}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </ReportSection>
+                ) : null}
+
+                {active.deep.actionPlan.length ? (
+                  <ReportSection title={t('reportActionPlan')}>
+                    <ol className="list-decimal space-y-1.5 pl-4">
+                      {active.deep.actionPlan.map((item, i) => (
+                        <li
+                          key={i}
+                          className="font-[weight:inherit] text-label leading-5 text-foreground"
+                        >
+                          {item.title ? <span className="font-medium">{item.title}：</span> : null}
+                          {item.detail}
+                        </li>
+                      ))}
+                    </ol>
+                  </ReportSection>
+                ) : null}
+
+                {active.deep.informationGaps.length ? (
+                  <ReportSection title={t('reportInfoGaps')}>
+                    <ul className="space-y-1">
+                      {active.deep.informationGaps.map((gap, i) => (
+                        <li
+                          key={i}
+                          className="font-[weight:inherit] text-label leading-5 text-muted-foreground"
+                        >
+                          · {gap}
+                        </li>
+                      ))}
+                    </ul>
+                  </ReportSection>
+                ) : null}
+
+                {active.deep.doctorQuestions.length ? (
+                  <ReportSection title={t('reportDoctorQuestions')}>
+                    <ol className="list-decimal space-y-1 pl-4">
+                      {active.deep.doctorQuestions.map((q, i) => (
+                        <li
+                          key={i}
+                          className="font-[weight:inherit] text-label leading-5 text-foreground"
+                        >
+                          {q}
+                        </li>
+                      ))}
+                    </ol>
+                  </ReportSection>
+                ) : null}
+              </>
+            ) : (
+              <ReportSection title={t('reportAssessment')}>
+                <p className="font-[weight:inherit] whitespace-pre-wrap text-label leading-5 text-foreground">
+                  {active.answer}
+                </p>
+              </ReportSection>
+            )}
 
             <ReportSection title={t('reportFocus')}>
               {active.alerts.length ? (
@@ -160,11 +262,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
             </ReportSection>
 
             {active.metrics.length ? (
-              <Section
-                surface="muted"
-                aria-label={t('reportMetrics')}
-                className="gap-2"
-              >
+              <Section surface="muted" aria-label={t('reportMetrics')} className="gap-2">
                 <CardTitle className="text-label font-medium text-muted-foreground">
                   {t('reportMetrics')}
                 </CardTitle>
@@ -211,25 +309,27 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
               </ReportSection>
             ) : null}
 
-            <ReportSection title={t('reportAdvice')}>
-              <ul className="list-disc space-y-1 pl-4">
-                {active.advice.map((tip, i) => (
-                  <li
-                    key={i}
-                    className="font-[weight:inherit] text-label leading-5 text-foreground"
-                  >
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </ReportSection>
+            {!active.deep ? (
+              <ReportSection title={t('reportAdvice')}>
+                <ul className="list-disc space-y-1 pl-4">
+                  {active.advice.map((tip, i) => (
+                    <li
+                      key={i}
+                      className="font-[weight:inherit] text-label leading-5 text-foreground"
+                    >
+                      {tip}
+                    </li>
+                  ))}
+                </ul>
+              </ReportSection>
+            ) : null}
 
             <CardDescription className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-2 text-label leading-5">
               {t('reportDisclaimer')}
             </CardDescription>
 
             {reports.length > 1 ? (
-              <div className="space-y-1.5 border-t border-line-divider pt-3">
+              <div className="space-y-1.5 pt-3">
                 <CardTitle className="text-label font-medium text-muted-foreground">
                   {t('reportHistory')}
                 </CardTitle>

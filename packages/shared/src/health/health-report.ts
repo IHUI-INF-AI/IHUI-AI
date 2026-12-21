@@ -36,6 +36,29 @@ export interface HealthReportSymptomItem {
   source: HealthRecordSource
 }
 
+export interface HealthReportDeepItem {
+  title: string
+  detail: string
+}
+
+/** AI 深度报告：由模型在同一次问答中按结构化契约返回，Web / RN 共用同一份字段。 */
+export interface HealthReportDeepAnalysis {
+  /** 综合评估：结合本次问题、档案与近期记录的整体判断。 */
+  summary: string
+  /** 症状模式分析：时间线、左右/昼夜规律、诱因与缓解因素。 */
+  patternAnalysis: string[]
+  /** 可能方向（明确不构成诊断）：每个方向给出依据与边界。 */
+  possibleDirections: HealthReportDeepItem[]
+  /** 需要警惕的信号：出现时应及时就医的情况。 */
+  redFlags: string[]
+  /** 分阶段行动建议：可立即执行的具体做法。 */
+  actionPlan: HealthReportDeepItem[]
+  /** 还需要补充的信息：影响判断但当前缺失的关键信息。 */
+  informationGaps: string[]
+  /** 复诊沟通清单：可直接带去问医生的问题。 */
+  doctorQuestions: string[]
+}
+
 export interface HealthReportContent {
   version: typeof HEALTH_REPORT_VERSION
   kind: HealthReportKind
@@ -48,6 +71,8 @@ export interface HealthReportContent {
   metrics: HealthReportMetricSnapshot[]
   profileNotes: string[]
   advice: string[]
+  /** 旧报告没有深度字段，解析时回落为 null，保持向后兼容。 */
+  deep: HealthReportDeepAnalysis | null
 }
 
 export interface HealthReport extends HealthReportContent {
@@ -67,6 +92,8 @@ export interface BuildHealthReportInput {
   records?: HealthRecord[]
   /** 本次提问刚自动写入的症状记录（上下文快照早于写入，需显式补入）。 */
   currentSymptom?: { text: string; measuredAt: string } | null
+  /** 模型生成的深度报告；缺省或兜底报告为 null。 */
+  deep?: HealthReportDeepAnalysis | null
 }
 
 function toTime(iso: string): number {
@@ -157,6 +184,160 @@ function collectMetrics(summary: HealthSummary | null | undefined): HealthReport
   return snapshots.slice(0, 8)
 }
 
+function cleanMultiline(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, maxLen)
+}
+
+function deepStringList(value: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(value)) return []
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const raw of value) {
+    const text = cleanMultiline(
+      typeof raw === 'string'
+        ? raw
+        : raw &&
+            typeof raw === 'object' &&
+            typeof (raw as Record<string, unknown>).detail === 'string'
+          ? (raw as Record<string, unknown>).detail
+          : '',
+      maxLen,
+    )
+    if (!text || seen.has(text)) continue
+    seen.add(text)
+    out.push(text)
+    if (out.length >= maxItems) break
+  }
+  return out
+}
+
+function deepItemList(value: unknown, maxItems: number): HealthReportDeepItem[] {
+  if (!Array.isArray(value)) return []
+  const out: HealthReportDeepItem[] = []
+  const seen = new Set<string>()
+  for (const raw of value) {
+    let title = ''
+    let detail = ''
+    if (typeof raw === 'string') {
+      detail = cleanMultiline(raw, 300)
+    } else if (raw && typeof raw === 'object') {
+      const item = raw as Record<string, unknown>
+      title = cleanMultiline(item.title ?? item.name ?? item.label, 48)
+      detail = cleanMultiline(item.detail ?? item.description ?? item.content ?? item.text, 300)
+      if (!detail && title) {
+        detail = title
+        title = ''
+      }
+    }
+    const key = `${title}\u0000${detail}`
+    if (!detail || seen.has(key)) continue
+    seen.add(key)
+    out.push({ title, detail })
+    if (out.length >= maxItems) break
+  }
+  return out
+}
+
+/** 宽容归一化模型返回或数据库中的深度报告，防止缺字段/类型漂移拖垮页面。 */
+export function normalizeHealthReportDeep(value: unknown): HealthReportDeepAnalysis | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  const deep: HealthReportDeepAnalysis = {
+    summary: cleanMultiline(v.summary ?? v.overall ?? v.assessment ?? v.conclusion, 900),
+    patternAnalysis: deepStringList(v.patternAnalysis ?? v.pattern_analysis ?? v.patterns, 5, 220),
+    possibleDirections: deepItemList(
+      v.possibleDirections ?? v.possible_directions ?? v.directions,
+      5,
+    ),
+    redFlags: deepStringList(v.redFlags ?? v.red_flags ?? v.warnings, 5, 180),
+    actionPlan: deepItemList(v.actionPlan ?? v.action_plan ?? v.actions, 6),
+    informationGaps: deepStringList(v.informationGaps ?? v.information_gaps ?? v.gaps, 5, 180),
+    doctorQuestions: deepStringList(v.doctorQuestions ?? v.doctor_questions ?? v.questions, 6, 180),
+  }
+  const hasContent =
+    deep.summary ||
+    deep.patternAnalysis.length ||
+    deep.possibleDirections.length ||
+    deep.redFlags.length ||
+    deep.actionPlan.length ||
+    deep.informationGaps.length ||
+    deep.doctorQuestions.length
+  return hasContent ? deep : null
+}
+
+function extractJsonObjects(raw: string): Record<string, unknown>[] {
+  const text = raw
+    .replace(/^\uFEFF/, '')
+    .replace(/```(?:json)?/gi, '')
+    .replace(/```/g, '')
+    .trim()
+  const found: Record<string, unknown>[] = []
+  for (let start = 0; start < text.length; start += 1) {
+    if (text[start] !== '{') continue
+    let depth = 0
+    let inString = false
+    let escaped = false
+    for (let i = start; i < text.length; i += 1) {
+      const ch = text[i]
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') inString = true
+      else if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth === 0) {
+          try {
+            const parsed: unknown = JSON.parse(text.slice(start, i + 1))
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              found.push(parsed as Record<string, unknown>)
+            }
+          } catch {
+            /* 继续扫描后续候选 */
+          }
+          break
+        }
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * 解析健康问答模型的 JSON 输出（兼容纯文本）。
+ * 模型可能带代码围栏或思考过程，这里从候选对象中挑出含 answer / deepReport 的一份。
+ */
+export function parseHealthChatResponse(
+  raw: string,
+): { answer: string; deep: HealthReportDeepAnalysis | null } | null {
+  if (!raw.trim()) return null
+  const candidates = extractJsonObjects(raw)
+  let best: { answer: string; deep: HealthReportDeepAnalysis | null } | null = null
+  for (const obj of candidates) {
+    const answer = cleanMultiline(obj.answer ?? obj.content ?? obj.reply, 2000)
+    const deepRaw = obj.deepReport ?? obj.deep_report ?? obj.report ?? obj.deep
+    // 只认带 answer 或显式 deepReport 包装的对象，跳过嵌套子对象避免把 summary 误当回答。
+    if (!answer && !deepRaw) continue
+    const deep = normalizeHealthReportDeep(deepRaw)
+    if (!answer && !deep) continue
+    const candidate = { answer: answer || deep?.summary || '', deep }
+    if (!best || (candidate.answer && candidate.deep)) best = candidate
+    else if (!best.answer && candidate.answer) best = candidate
+  }
+  if (best?.answer || best?.deep) return best
+  const plain = cleanMultiline(raw, 4000)
+  return plain ? { answer: plain, deep: null } : null
+}
+
 const ADVICE_PATTERN =
   /(建议|注意|避免|保持|可以|及时|就医|复查|就诊|记录|休息|饮食|运动|睡眠|放松|咨询|检查|监测|补水|调整|规律)/
 
@@ -185,7 +366,13 @@ export function extractHealthReportAdvice(answer: string): string[] {
 export function buildHealthReportContent(input: BuildHealthReportInput): HealthReportContent {
   const question = input.question.trim()
   const answer = input.answer.trim()
-  const advice = extractHealthReportAdvice(answer)
+  const deep = input.deep ? normalizeHealthReportDeep(input.deep) : null
+  const advice = deep
+    ? deep.actionPlan
+        .map((item) => (item.title ? `${item.title}：${item.detail}` : item.detail))
+        .filter(Boolean)
+        .slice(0, 6)
+    : extractHealthReportAdvice(answer)
   if (advice.length < 3) {
     advice.push('继续记录症状和指标变化，复诊时方便医生了解趋势')
   }
@@ -206,7 +393,8 @@ export function buildHealthReportContent(input: BuildHealthReportInput): HealthR
     symptoms: collectSymptoms(input.records ?? [], input.currentSymptom ?? null),
     metrics: collectMetrics(input.summary),
     profileNotes: collectProfileNotes(input.profile),
-    advice: Array.from(new Set(advice)).slice(0, 6),
+    advice: Array.from(new Set(advice)).slice(0, 8),
+    deep,
   }
 }
 
@@ -271,5 +459,6 @@ export function parseHealthReportContent(
     metrics,
     profileNotes: stringArray(v.profileNotes),
     advice: stringArray(v.advice),
+    deep: normalizeHealthReportDeep(v.deep),
   }
 }

@@ -18,11 +18,13 @@ import {
   HEALTH_METRIC_BY_KEY,
   HEALTH_REPORT_METRIC,
   buildHealthFallbackReply,
+  buildHealthChatSystemPrompt,
+  buildLocalHealthDeepAnalysis,
   buildHealthReportContent,
   buildMetricsContext,
-  buildStructureChatSystemPrompt,
   isAutoRecordableHealthMessage,
   isHealthMetricKey,
+  parseHealthChatResponse,
   parseHealthReportContent,
   resolveStructureBrief,
   serializeHealthReportContent,
@@ -32,6 +34,7 @@ import {
   type HealthRecord,
   type HealthRecordSource,
   type HealthReport,
+  type HealthReportDeepAnalysis,
   type HealthSummary,
   type AnatomySelection,
 } from '@ihui/shared/health'
@@ -49,7 +52,14 @@ import {
 } from '../../services/ai-points-billing.js'
 import { checkPlatformKeyQuota } from './ai-capabilities-routes.js'
 
-const RECORD_SOURCES = ['manual', 'ai_chat', 'health_connect', 'healthkit', 'wearable', 'import'] as const
+const RECORD_SOURCES = [
+  'manual',
+  'ai_chat',
+  'health_connect',
+  'healthkit',
+  'wearable',
+  'import',
+] as const
 
 const selectionSchema = z.object({
   kind: z.enum(['anatomy', 'meridian', 'fascia']),
@@ -310,6 +320,7 @@ async function autoCreateHealthReport(input: {
   summary: HealthSummary
   records: HealthRecord[]
   currentSymptom: { text: string; measuredAt: string } | null
+  deep?: HealthReportDeepAnalysis | null
 }): Promise<HealthReport | null> {
   if (!isAutoRecordableHealthMessage(input.question)) return null
   try {
@@ -323,6 +334,7 @@ async function autoCreateHealthReport(input: {
       summary: input.summary,
       records: input.records,
       currentSymptom: input.currentSymptom,
+      deep: input.deep ?? null,
     })
     const measuredAt = new Date()
     const [row] = await db
@@ -692,12 +704,17 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn({ err: e }, 'health chat context load failed (continuing)')
     }
 
-    const systemPrompt = buildStructureChatSystemPrompt(brief, metricsContext, profileContext)
+    const systemPrompt = buildHealthChatSystemPrompt(brief, metricsContext, profileContext)
     // 先自动记入症状流水，再走配额/模型调用；即使后续模型失败或配额不足，用户描述的健康信息也不会丢。
     const autoRecord = await autoRecordChatMessage(userId, message, brief, request.id)
     const autoRecordId = autoRecord?.id ?? null
     const autoRecorded = Boolean(autoRecordId)
-    const createReport = (answer: string, modelName: string | null, isFallback: boolean) =>
+    const createReport = (
+      answer: string,
+      modelName: string | null,
+      isFallback: boolean,
+      deep?: HealthReportDeepAnalysis | null,
+    ) =>
       autoCreateHealthReport({
         userId,
         requestId: request.id,
@@ -712,6 +729,7 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         currentSymptom: autoRecord
           ? { text: message, measuredAt: autoRecord.measuredAt.toISOString() }
           : null,
+        deep: deep ?? null,
       })
     const quota = await checkPlatformKeyQuota(server, request, userId)
     if (!quota.allowed) {
@@ -721,11 +739,11 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         .send(error(quotaStatus, quota.message ?? 'AI 配额不足', quota.errorCode))
     }
 
-    // 2026-12-21: 实测默认末位链 mimo/glm/pollinations 在生产号池均 502/401，
-    // 直接落到本地结构知识兜底；健康问答显式走 ai-service 当前默认且实测可用的免费档。
-    // 需要换模型时用 HEALTH_CHAT_MODEL 覆盖，不依赖全局兜底链的保鲜状态。
+    // 2026-12-21: 深度报告要求模型一次返回合法 JSON，推理型免费档会把 token 预算
+    // 全部耗在思考过程里导致正文为空；改为账号池直答模型（实测可完整返回全部字段），
+    // 需要换模型时用 HEALTH_CHAT_MODEL 覆盖。
     const model = resolveDefaultChatModel(
-      process.env.HEALTH_CHAT_MODEL?.trim() || 'openrouter/nemotron-3.5-lightning:free',
+      process.env.HEALTH_CHAT_MODEL?.trim() || 'mimo-v2.6-flash',
     )
     const promptForEstimate = [systemPrompt, ...history.map((h) => h.content), message].join('\n')
     if (
@@ -769,8 +787,14 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 兜底释放积分冻结失败')
       }
-      const fallbackAnswer = buildHealthFallbackReply(brief)
-      const report = await createReport(fallbackAnswer, 'health-knowledge', true)
+      const fallbackDeep = buildLocalHealthDeepAnalysis({
+        question: message,
+        brief,
+        profileContext: profileContext || undefined,
+        alerts: reportSummary.alerts.map((a) => a.text),
+      })
+      const fallbackAnswer = buildHealthFallbackReply(brief, fallbackDeep.summary)
+      const report = await createReport(fallbackAnswer, 'health-knowledge', true, fallbackDeep)
       if (isAutoRecordableHealthMessage(message) && !report) {
         request.log.warn({ userId }, 'health fallback report auto-create failed')
       }
@@ -791,9 +815,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       const resp = await aiServiceFetch(request, '/api/llm/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // 健康回答最多 1200 tokens，免费档排队/冷启动可能超过 20s；响应头已提前
-        // 通过 reply.hijack() 发出，不受网关 8s 响应头超时约束，这里留足 60s。
-        timeoutMs: 60_000,
+        // 深度报告版问答最多约 2400 tokens，实测直答模型约 70s。响应头已提前
+        // 通过 reply.hijack() 发出，不受网关 8s 响应头超时约束，这里留足 120s。
+        timeoutMs: 120_000,
         body: JSON.stringify({
           messages: [
             { role: 'system', content: systemPrompt },
@@ -801,8 +825,8 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
             { role: 'user', content: message },
           ],
           model,
-          max_tokens: 1200,
-          temperature: 0.5,
+          max_tokens: 2400,
+          temperature: 0.4,
         }),
       })
       if (!resp.ok) {
@@ -818,14 +842,15 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
         model?: string
         usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
       }
-      const content =
-        data.content?.trim() ||
-        data.reasoning?.trim() ||
-        data.text?.trim() ||
-        data.output?.trim() ||
-        ''
-      if (!content) {
-        await fallback('empty_content', { data })
+      // 不回落 reasoning，也不接受“无 JSON 的纯文本回答”：推理型模型会把思考过程
+      // 写进 content，parseHealthChatResponse 会把无法识别的文本当 answer，必须有
+      // 结构化 deep 才算有效深度报告；否则走本地深度整理，保证响应和报告都有内容。
+      const rawText = data.content?.trim() || data.text?.trim() || data.output?.trim() || ''
+      const parsed = parseHealthChatResponse(rawText)
+      const content = parsed?.answer.trim() || ''
+      const deep = parsed?.deep ?? null
+      if (!parsed || !content || !deep) {
+        await fallback('unparsable_or_missing_deep', { data })
         return
       }
       // 先记账结算再返回，与 ai-career-advice 同口径（失败不阻断响应）。
@@ -866,7 +891,7 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.warn({ err: e, userId }, 'health-chat 积分结算失败(不影响响应)')
       }
-      const report = await createReport(content, data.model ?? model, false)
+      const report = await createReport(content, data.model ?? model, false, deep)
       if (isAutoRecordableHealthMessage(message) && !report) {
         request.log.warn({ userId }, 'health report auto-create failed')
       }
