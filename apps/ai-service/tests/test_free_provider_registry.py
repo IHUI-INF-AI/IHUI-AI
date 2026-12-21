@@ -159,7 +159,7 @@ def test_get_by_code_hit():
     """get_by_code 命中。"""
     p = free_provider_registry.get_by_code("moonshot")
     assert p is not None
-    assert p.display_name == "Moonshot Kimi(月之暗面)"
+    assert p.display_name == "Moonshot Kimi"
     assert p.default_base_url == "https://api.moonshot.cn/v1"
 
 
@@ -499,31 +499,36 @@ def test_free_provider_zero_cost_defaults_false():
 
 
 def test_list_zero_cost_returns_keyless_providers():
-    """list_zero_cost 返回无需 key 的真·零成本 provider(零成本引流核心)。"""
+    """list_zero_cost 返回无需 key 的真·零成本 provider（2026-12-21 仅保留已核实可用的 2 个）。"""
     zero_cost = free_provider_registry.list_zero_cost()
     codes = [p.provider_code for p in zero_cost]
-    # 4 个 keyless cloud provider
     assert "pollinations" in codes
-    assert "llm7" in codes
-    assert "aihorde" in codes
     assert "opencode_zen" in codes
-    assert len(zero_cost) >= 4
+    # 2026-12-21 核实：LLM7 为第三方镜像且额度口径不准、AI Horde 协议不兼容，已移出
+    assert "llm7" not in codes
+    assert "aihorde" not in codes
+    assert len(zero_cost) == 2
 
 
 def test_list_free_tier_returns_providers_with_free_quota():
-    """list_free_tier 返回有免费额度(需注册 key)的 provider。"""
+    """list_free_tier 返回 2026-12-21 按官网核实过的 16 个有免费额度（需注册 key）的 provider。"""
     free_tier = free_provider_registry.list_free_tier()
     codes = [p.provider_code for p in free_tier]
-    # 国内永久免费模型
-    assert "zhipu" in codes  # glm-4-flash 永久免费
-    assert "moonshot" in codes  # Kimi-K2 免费
-    # 国际免费层
+    # 国内：免费模型 / 新用户免费额度
+    assert "zhipu" in codes  # GLM-4.7-Flash 等免费模型
+    assert "moonshot" in codes  # 新用户 15 元代金券
+    assert "qwen" in codes  # 每模型 100 万 tokens（90 天）
+    assert "sensenova" in codes  # 公测免费积分
+    # 国际：免费层
+    assert "gemini" in codes  # Google AI Studio 免费层
     assert "groq" in codes
     assert "cloudflare_workers_ai" in codes
-    assert "github_models" in codes
-    assert "huggingface" in codes
+    assert "nvidia_nim" in codes
     assert "siliconcloud" in codes
-    assert len(free_tier) >= 20
+    # 已失效 / 不准确 / 协议不兼容的旧条目不再算免费层
+    for stale in ("github_models", "huggingface", "mistral", "deepseek", "llm7", "aihorde"):
+        assert stale not in codes, f"{stale} 不该再标为 free_tier"
+    assert len(free_tier) == 16
 
 
 def test_zero_cost_providers_are_keyless():
@@ -546,17 +551,19 @@ def test_pollinations_is_zero_cost():
 
 
 def test_llm7_is_zero_cost():
-    """LLM7 标记为 zero_cost(免费镜像,无需 key)。"""
+    """LLM7 为第三方镜像且额度口径不准，2026-12-21 起不再展示为免费渠道。"""
     p = free_provider_registry.get_by_code("llm7")
     assert p is not None
-    assert p.zero_cost is True
+    assert p.zero_cost is False
+    assert p.free_tier is False
 
 
 def test_aihorde_is_zero_cost():
-    """AI Horde 标记为 zero_cost(众包 GPU,匿名可用)。"""
+    """AI Horde 协议不兼容当前路由，2026-12-21 起不再展示为免费渠道。"""
     p = free_provider_registry.get_by_code("aihorde")
     assert p is not None
-    assert p.zero_cost is True
+    assert p.zero_cost is False
+    assert p.free_tier is False
 
 
 def test_groq_is_free_tier():
