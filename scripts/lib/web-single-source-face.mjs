@@ -13,16 +13,10 @@
  * 本模块只出「怎么取材、怎么按基线与规则判新增」，不出任何一条规则本身：
  * 空态词族与表单控件判据仍各留在自己的门里。
  */
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { makeFaceRelPaths } from './face-rel-paths.mjs'
+import { judgeAddedByRule, readBaselineJson } from './single-source-ratchet.mjs'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  listFaceFiles,
-  readWorktreeFile,
-} from './face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, listFaceFiles, readWorktreeFile } from './face-reader.mjs'
 
 /** 两个单源门扫的是同一批 Web 源码。 */
 export const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
@@ -32,15 +26,11 @@ export function repoRoot() {
   return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
 }
 
-export function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
-  return all
-    .filter((p) => CODE_RE.test(p))
-    .filter((p) => SCAN_ROOTS.some((r) => p === r || p.startsWith(r + '/')))
-    .filter(
-      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
-    )
-}
+export const faceRelPaths = makeFaceRelPaths({
+  scanRoots: SCAN_ROOTS,
+  codeRe: CODE_RE,
+  isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),
+})
 
 export function loadFaceTexts(root, face) {
   const rels = faceRelPaths(root, face)
@@ -74,26 +64,11 @@ export function loadFaceTexts(root, face) {
 }
 
 export function readBaseline(root, baselinePath) {
-  const p = join(root, baselinePath)
-  if (!existsSync(p)) return null
-  try {
-    return JSON.parse(readFileSync(p, 'utf8'))
-  } catch {
-    return null
-  }
+  return readBaselineJson(root, baselinePath)
 }
 
 /** 只拦「本次比基线多出来的」：基线里已有的计数不判红（§12e 差值棘轮）。 */
 export function judge(current, baseline, rules) {
-  const added = []
-  for (const r of rules) {
-    const baseFiles = baseline.files?.[r.id] ?? {}
-    const curFiles = current.files[r.id] ?? {}
-    for (const [file, n] of Object.entries(curFiles)) {
-      const before = baseFiles[file] ?? 0
-      if (n > before) added.push({ rule: r, file, before, now: n })
-    }
-  }
-  return added
+  return judgeAddedByRule(current, baseline, rules)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

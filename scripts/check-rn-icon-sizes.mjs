@@ -47,6 +47,7 @@
  *
  * 应急:HUSKY_SKIP_RN_ICON_SIZES=1(判据确有误报时用,须在提交信息写定向说明)
  */
+import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -566,15 +567,11 @@ function loadLocalDirTexts(dir) {
   return texts
 }
 
-function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
-  const inScope = (p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/'))
-  return all
-    .filter((p) => inScope(p) && CODE_RE.test(p))
-    .filter(
-      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
-    )
-}
+const faceRelPaths = makeFaceRelPaths({
+  scanRoots: SCAN_ROOTS,
+  codeRe: CODE_RE,
+  isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),
+})
 
 function loadFaceTexts(root, face) {
   const rels = faceRelPaths(root, face)
