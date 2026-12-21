@@ -19434,8 +19434,8 @@
       "templateLabel": "Platform Template"
     },
     "importCliConfig": "Import CLI Config",
-    "infoDesc": "Platform URL and protocol are preconfigured. You only need to fill in API Key, model ID, and context length. After saving you can test connectivity or fetch all upstream models. Each account's config is isolated and encrypted.",
-    "infoTitle": "Configuration Notes",
+    "infoDesc": "Put model API keys and platform accounts in your personal pool to manage them in one place, enable or disable them anytime, and use them directly on any device without re-entering them. You can also add providers individually on this page.",
+    "infoTitle": "Recommended: use your personal pool",
     "listCount": "{total} configs · {enabledCount} enabled",
     "loading": "Loading...",
     "quickStartTitle": "Popular platforms (click to start):",
