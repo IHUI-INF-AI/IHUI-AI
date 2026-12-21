@@ -41,13 +41,24 @@
 // 不再让"少扫一整批语言包"表现成安静。词表与 floor 取不到 ⇒ 无法判定(旧版是 ENOENT 崩在顶层,
 // 退出码非 0 但无诊断;现在是 exit 2 + 点名)。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace, readFaceInputsOf } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  readFaceInputsOf,
+} from './lib/face-reader.mjs'
 export const readFaceInputs = (repoRoot, face) =>
-  readFaceInputsOf(repoRoot, face, { rels: inputRels(), requiredRels: REQUIRED_RELS, faceText: FACE_TXT })
+  readFaceInputsOf(repoRoot, face, {
+    rels: inputRels(),
+    requiredRels: REQUIRED_RELS,
+    faceText: FACE_TXT,
+  })
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOOL_DISPLAY_REL = 'packages/shared/src/chat/tool-display.ts'
@@ -111,11 +122,7 @@ export function extractDisplayKeys(source) {
 
 /** 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面证明。 */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_TXT = {

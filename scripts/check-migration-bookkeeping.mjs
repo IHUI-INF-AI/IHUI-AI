@@ -133,6 +133,7 @@
  *       仓库根由脚本自身位置推导之后,靠 cwd 定位夹具的调用**结构上失效**(守门 70 的镜像测试
  *       13/14 恒红、13c 的 11/13 例其实在审真仓 —— 同一型)。生产路径不带这个参数。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -224,11 +225,7 @@ const ledgerFromPath = (() => {
  * 两旗同给的判死交给取材层的 `selectFace`(三门共用一条,免得某道门悄悄少一个面)。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /** 人读的判定面措辞(层里的 FACE_LABEL 是"机制名",这里补一句"它为什么是这一面")。 */
@@ -434,9 +431,7 @@ export function sqlDupAcrossDirs(paths) {
  * "未取到" —— 否则读报告的人会以为两份字节相同。
  */
 export function b12FindingLine(group, sizeOf) {
-  const sizes = (group.paths || []).map((p) =>
-    typeof sizeOf === 'function' ? sizeOf(p) : null,
-  )
+  const sizes = (group.paths || []).map((p) => (typeof sizeOf === 'function' ? sizeOf(p) : null))
   const parts = group.paths.map((p, i) =>
     Number.isFinite(sizes[i]) ? `${p} (${sizes[i]} B)` : `${p} (字节数未取到)`,
   )
@@ -497,7 +492,9 @@ export function b12Outcome({ paths, error }) {
 
 /** drizzle 记进 `__drizzle_migrations.hash` 的就是这个式子(migrator.js:23,对**字符串全文**做 sha256)。 */
 export function sha256Hex(text) {
-  return createHash('sha256').update(String(text ?? ''), 'utf8').digest('hex')
+  return createHash('sha256')
+    .update(String(text ?? ''), 'utf8')
+    .digest('hex')
 }
 
 /**
@@ -764,7 +761,10 @@ export function b11ExitOf({ counts, judged, strict, undeterminedReason }) {
         `B11 默认档:判红 0 / 无从归因 ${unver} 枚(逐条点名,不计合规)` +
         (strict ? ' ⇒ --strict 拒绝出合格证(exit 2)' : ' ⇒ 问责跑 --strict(exit 2)'),
     }
-  return { exit: 0, line: `B11 ✓ 账本在册的每一枚内容逐字未变(共 ${(c.match || 0) + (c.match_stripped || 0)} 枚)` }
+  return {
+    exit: 0,
+    line: `B11 ✓ 账本在册的每一枚内容逐字未变(共 ${(c.match || 0) + (c.match_stripped || 0)} 枚)`,
+  }
 }
 
 /**
@@ -1329,11 +1329,7 @@ export function runSelfTest() {
     const hA = sha256Hex(A)
     const mk = (o) => classifyB11Row(o)
     eq('B1-P0 sha256Hex 与 drizzle 同式(对整份字符串做 sha256)', hA.length, 64)
-    eq(
-      'B1-P1 正文逐字对应 ⇒ match',
-      mk({ tag: 't1', ledgerHash: hA, faceText: A }).state,
-      'match',
-    )
+    eq('B1-P1 正文逐字对应 ⇒ match', mk({ tag: 't1', ledgerHash: hA, faceText: A }).state, 'match')
     eq(
       // 票面验收本体的纯函数版:账本记的是原样,判定面被改了一个字节,而原样在相邻版本里找得回来
       'B1-P2 改一字节且原样有相邻版本作证 ⇒ checksum_mismatch(判据有牙)',
@@ -1387,8 +1383,11 @@ export function runSelfTest() {
     )
     eq(
       'B1-P5 带水印痕迹且配不出证据 ⇒ unattributable(**既不判红也不记合规**,防恒红门)',
-      mk({ tag: 't1', ledgerHash: 'f'.repeat(64), faceText: `-- ${CANONICAL_BANNER_LINES[0]}\n${A}` })
-        .state,
+      mk({
+        tag: 't1',
+        ledgerHash: 'f'.repeat(64),
+        faceText: `-- ${CANONICAL_BANNER_LINES[0]}\n${A}`,
+      }).state,
       'unattributable',
     )
     eq(
@@ -1421,7 +1420,11 @@ export function runSelfTest() {
           { createdAt: 1, hash: 'a' },
           { createdAt: 2, hash: 'b' },
         ]
-        const d = b11LedgerAgreement({ preCheck: [{ createdAt: 1, hash: 'a' }], lockedFirst: locked, lockedSecond: locked })
+        const d = b11LedgerAgreement({
+          preCheck: [{ createdAt: 1, hash: 'a' }],
+          lockedFirst: locked,
+          lockedSecond: locked,
+        })
         return d.ok === true && d.preStale === true && d.rows.length === 2 && !!d.reason
       })(),
       true,
@@ -1440,9 +1443,7 @@ export function runSelfTest() {
     )
     eq(
       'B1-P11 锁内读到空集 ⇒ 未判定,不读成"账本合法"',
-      /空集/.test(
-        b11LedgerAgreement({ preCheck: [], lockedFirst: [], lockedSecond: [] }).reason,
-      ),
+      /空集/.test(b11LedgerAgreement({ preCheck: [], lockedFirst: [], lockedSecond: [] }).reason),
       true,
     )
     eq(
@@ -1465,9 +1466,14 @@ export function runSelfTest() {
       'B1-P13 splitLedgerReads 按标记切两份,不认识的行**计数**而不是静默吞掉',
       (() => {
         const p = splitLedgerReads(
-          ['LOCKED1|1|aaa', 'LOCKED1|2|bbb', 'LOCKED2|1|aaa', 'LOCKED2|2|bbb', 'ROLLBACK', 'X|1|z'].join(
-            '\n',
-          ),
+          [
+            'LOCKED1|1|aaa',
+            'LOCKED1|2|bbb',
+            'LOCKED2|1|aaa',
+            'LOCKED2|2|bbb',
+            'ROLLBACK',
+            'X|1|z',
+          ].join('\n'),
           ['LOCKED1', 'LOCKED2'],
         )
         return p.buckets.LOCKED1.length === 2 && p.buckets.LOCKED2.length === 2 && p.skipped === 2
@@ -1562,8 +1568,12 @@ export function runSelfTest() {
     eq(
       'B1-P21 未判定的结论行必须自带"不代表内容不可变已判"(把没判写成判过了是本仓最高频失效型)',
       /不代表内容不可变已判/.test(
-        b11ExitOf({ counts: null, judged: false, strict: false, undeterminedReason: 'psql 未解析到' })
-          .line,
+        b11ExitOf({
+          counts: null,
+          judged: false,
+          strict: false,
+          undeterminedReason: 'psql 未解析到',
+        }).line,
       ),
       true,
     )
@@ -1613,7 +1623,11 @@ export function runSelfTest() {
       sqlDupAcrossDirs([A, A]).length,
       0,
     )
-    eq('B12-Q4 面取不到 ⇒ 未判定(不冒红)', b12Outcome({ paths: null, error: 'git 问不到' }).state, 'undetermined')
+    eq(
+      'B12-Q4 面取不到 ⇒ 未判定(不冒红)',
+      b12Outcome({ paths: null, error: 'git 问不到' }).state,
+      'undetermined',
+    )
     ok(
       'B12-Q4b 未判定的结论行必须自带"不代表已判"(把没判写成判过了是本仓最高频失效型)',
       /未判定/.test(b12Outcome({ paths: null, error: 'X' }).line) &&
@@ -1638,23 +1652,13 @@ export function runSelfTest() {
         sqlUniverseListArgs('staged'),
         sqlUniverseListArgs('worktree'),
       ]),
-      JSON.stringify([
-        ['ls-tree', '-r', '--name-only', '-z', 'HEAD'],
-        ['ls-files', '-z'],
-        null,
-      ]),
+      JSON.stringify([['ls-tree', '-r', '--name-only', '-z', 'HEAD'], ['ls-files', '-z'], null]),
     )
     eq(
       'B12-Q8 清单解析:NUL 与换行都收、非 .sql 剔除、重复项去重(不认 -z 的 git 不得退化成 0 个)',
       sqlPathsFromListing(
-        [
-          'b/y.sql',
-          'a/x.sql',
-          'readme.md',
-          'a/x.sql',
-          'packages\\win\\z.sql',
-          '',
-        ].join('\n') + '\0c/w.sql\0',
+        ['b/y.sql', 'a/x.sql', 'readme.md', 'a/x.sql', 'packages\\win\\z.sql', ''].join('\n') +
+          '\0c/w.sql\0',
       ).join(','),
       'a/x.sql,b/y.sql,c/w.sql,packages/win/z.sql',
     )
@@ -1756,7 +1760,11 @@ export function runSelfTest() {
       const p = join(dir, name)
       writeFileSync(
         p,
-        JSON.stringify({ preCheck: rows, lockedFirst: rows, lockedSecond: split ? rows.slice(0, 1) : rows }),
+        JSON.stringify({
+          preCheck: rows,
+          lockedFirst: rows,
+          lockedSecond: split ? rows.slice(0, 1) : rows,
+        }),
       )
       return name
     }
@@ -1764,7 +1772,11 @@ export function runSelfTest() {
     const fOk = ledgerFile('l-ok.json', sha256Hex(orig0), sha256Hex(body1))
     const g0 = runGateAt(dir, ['--ledger-from', fOk])
     eq('B1-E0 账本与正文全对上 ⇒ exit 0', String(g0.code), '0')
-    ok('B1-E0b 结论行必须写"逐字未变(共 2 枚)"', /B11 ✓ 账本在册的每一枚内容逐字未变\(共 2 枚\)/.test(g0.out), (g0.out.match(/B11 [^\n]*/) || ['<无>'])[0])
+    ok(
+      'B1-E0b 结论行必须写"逐字未变(共 2 枚)"',
+      /B11 ✓ 账本在册的每一枚内容逐字未变\(共 2 枚\)/.test(g0.out),
+      (g0.out.match(/B11 [^\n]*/) || ['<无>'])[0],
+    )
     ok(
       'B1-E0c 取证通道必须大声标注"不代表库内实态"(否则夹具档结论会被读成库内结论)',
       /取证通道/.test(g0.out) && /不代表库内实态/.test(g0.out),
@@ -1776,15 +1788,28 @@ export function runSelfTest() {
     const fStale = ledgerFile('l-stale.json', sha256Hex(orig0), sha256Hex(body1))
     const g1 = runGateAt(dir, ['--ledger-from', fStale])
     eq('B1-E1 改一字节历史 .sql ⇒ exit 1', String(g1.code), '1')
-    ok('B1-E1b 且点名 checksum_mismatch 与该 tag', /checksum_mismatch/.test(g1.out + g1.err) && g1.out.includes(j.entries[0].tag), (g1.out.match(/B11[^\n]*/g) || ['<无>']).join(' ⏎ '))
+    ok(
+      'B1-E1b 且点名 checksum_mismatch 与该 tag',
+      /checksum_mismatch/.test(g1.out + g1.err) && g1.out.includes(j.entries[0].tag),
+      (g1.out.match(/B11[^\n]*/g) || ['<无>']).join(' ⏎ '),
+    )
     const g1s = runGateAt(dir, ['--ledger-from', fStale, '--strict'])
     eq('B1-E2 判红不得被 --strict 降格成 exit 2(严重度优先级不可逆)', String(g1s.code), '1')
     // ③ 反向对照:账本更新成改后的正文 ⇒ 同一份改动不再判红 ⇒ 红来自"账本 vs 正文",不是"文件被碰过"
-    const fNew = ledgerFile('l-new.json', sha256Hex(orig0.replace('SELECT 1;', 'SELECT 7;')), sha256Hex(body1))
+    const fNew = ledgerFile(
+      'l-new.json',
+      sha256Hex(orig0.replace('SELECT 1;', 'SELECT 7;')),
+      sha256Hex(body1),
+    )
     const g2 = runGateAt(dir, ['--ledger-from', fNew])
     eq('B1-E3 账本就记新正文 ⇒ exit 0(证明 E1 的红由 hash 关系带来)', String(g2.code), '0')
     // ④ 锁内两次不同形 ⇒ 一条都不判,且绝不得出现合格措辞
-    const fSplit = ledgerFile('l-split.json', sha256Hex(orig0.replace('SELECT 1;', 'SELECT 7;')), sha256Hex(body1), true)
+    const fSplit = ledgerFile(
+      'l-split.json',
+      sha256Hex(orig0.replace('SELECT 1;', 'SELECT 7;')),
+      sha256Hex(body1),
+      true,
+    )
     const g3 = runGateAt(dir, ['--ledger-from', fSplit])
     ok(
       'B1-E4 锁内两次不同形 ⇒ 不判,且不得被读成通过',
@@ -2073,17 +2098,13 @@ if (isDirectRun) {
   const b11PsqlMissText = b11PsqlLocated.missText
   /** 本门仅有的两处"读机器状态":DSN 与其指向的库实时状态(AGENTS §5d:凭据绝不落日志)。 */
   function psqlQuery(sqlText, timeoutMs) {
-    return execFileSync(
-      b11Psql,
-      ['-d', b11Dsn, '-t', '-A', '-F', '|', '-c', sqlText],
-      {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true,
-        timeout: timeoutMs,
-        maxBuffer: 16 << 20,
-      },
-    )
+    return execFileSync(b11Psql, ['-d', b11Dsn, '-t', '-A', '-F', '|', '-c', sqlText], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      timeout: timeoutMs,
+      maxBuffer: 16 << 20,
+    })
   }
   /** 事务外预检读到的那一份账本(B6~B9 用它;B11 只拿它做对照,不作判据输入)。 */
   let preLedgerRows = null
@@ -2112,62 +2133,65 @@ if (isDirectRun) {
             .split(/\r?\n/)
             .filter((l) => l.trim() !== '')
             .map((l) => {
-            const i = l.indexOf('|')
-            return { createdAt: Number(l.slice(0, i).trim()), hash: l.slice(i + 1).trim() }
-          })
-        dbVerdict = 'judged'
-        // 事务外预检那一份:留给 B11 做**对照**,不作 B11 判据的输入(锁内重读才是判据)。
-        preLedgerRows = rows
-        const dbWhens = rows.map((r) => r.createdAt).filter((n) => Number.isFinite(n))
-        if (dbWhens.length !== whens.length)
-          bad(`B6 行数不符: 库 ${dbWhens.length} vs journal ${whens.length}`)
-        else ok(`B6 行数一致(${dbWhens.length})`)
-        // B9: hash 合法性 —— 防再现 2026-09-13 的污染形态(153 个重复 hash + `NOFILE:`/`manual_` 伪值)
-        {
-          const badFmt = rows.filter((r) => !/^[0-9a-f]{64}$/.test(r.hash))
-          const seen = new Set()
-          const dup = []
-          for (const r of rows) {
-            if (seen.has(r.hash)) dup.push(r.hash)
-            seen.add(r.hash)
+              const i = l.indexOf('|')
+              return { createdAt: Number(l.slice(0, i).trim()), hash: l.slice(i + 1).trim() }
+            })
+          dbVerdict = 'judged'
+          // 事务外预检那一份:留给 B11 做**对照**,不作 B11 判据的输入(锁内重读才是判据)。
+          preLedgerRows = rows
+          const dbWhens = rows.map((r) => r.createdAt).filter((n) => Number.isFinite(n))
+          if (dbWhens.length !== whens.length)
+            bad(`B6 行数不符: 库 ${dbWhens.length} vs journal ${whens.length}`)
+          else ok(`B6 行数一致(${dbWhens.length})`)
+          // B9: hash 合法性 —— 防再现 2026-09-13 的污染形态(153 个重复 hash + `NOFILE:`/`manual_` 伪值)
+          {
+            const badFmt = rows.filter((r) => !/^[0-9a-f]{64}$/.test(r.hash))
+            const seen = new Set()
+            const dup = []
+            for (const r of rows) {
+              if (seen.has(r.hash)) dup.push(r.hash)
+              seen.add(r.hash)
+            }
+            if (badFmt.length)
+              bad(
+                `B9 有 ${badFmt.length} 行 hash 非合法 sha256(如 '${badFmt[0].hash.slice(0, 24)}')`,
+              )
+            else if (dup.length) bad(`B9 有 ${new Set(dup).size} 个重复 hash(污染形态)`)
+            else ok(`B9 ${rows.length} 行 hash 全为合法 sha256 且唯一`)
           }
-          if (badFmt.length)
-            bad(`B9 有 ${badFmt.length} 行 hash 非合法 sha256(如 '${badFmt[0].hash.slice(0, 24)}')`)
-          else if (dup.length) bad(`B9 有 ${new Set(dup).size} 个重复 hash(污染形态)`)
-          else ok(`B9 ${rows.length} 行 hash 全为合法 sha256 且唯一`)
-        }
-        const a = [...whens].sort((x, y) => x - y)
-        const b = [...dbWhens].sort((x, y) => x - y)
-        const same = a.length === b.length && a.every((v, i) => v === b[i])
-        if (same) ok('B7 created_at 集合与 journal when 集合严格双射')
-        else {
-          const bs = new Set(b)
-          const as = new Set(a)
-          bad(
-            `B7 双射破裂: 仅 journal 有 ${a
-              .filter((x) => !bs.has(x))
-              .slice(0, 3)
-              .join(',')} / 仅库有 ${b
-              .filter((x) => !as.has(x))
-              .slice(0, 3)
-              .join(',')}`,
-          )
-        }
-        const dbMax = b.length ? b[b.length - 1] : -1
-        const jMax = a.length ? a[a.length - 1] : -1
-        if (dbMax === jMax) ok(`B8 max 一致(${jMax})→ migrate 不会空转,也不会重跑`)
-        else if (dbMax > jMax)
-          bad(
-            `B8 库内 max(${dbMax})> journal max(${jMax})→ migrate 将恒空转(本仓 2026-09-13 故障形态)`,
-          )
-        else wa(`B8 journal max(${jMax})> 库内 max(${dbMax})→ 存在待应用迁移(下一轮 deploy 会应用)`)
-      } catch (e) {
-        // 凭据脱敏:execFileSync 的错误首行是 `Command failed: <完整命令行>`,里面带着 `-d <DSN>`
-        // (含口令)。这一句会打进 stdout,而 pre-commit 的 stdout 落进 .ihui-agent/state/hook-logs/ ——
-        // 那就是把口令写进日志(AGENTS §5d「密钥不入仓、不入日志」)。
-        const why = psqlFailText(e, dsn)
-        wa(`B6~B8 跳过:psql 执行失败(${why})`)
-        dbVerdict = `psql 执行失败(${why})`
+          const a = [...whens].sort((x, y) => x - y)
+          const b = [...dbWhens].sort((x, y) => x - y)
+          const same = a.length === b.length && a.every((v, i) => v === b[i])
+          if (same) ok('B7 created_at 集合与 journal when 集合严格双射')
+          else {
+            const bs = new Set(b)
+            const as = new Set(a)
+            bad(
+              `B7 双射破裂: 仅 journal 有 ${a
+                .filter((x) => !bs.has(x))
+                .slice(0, 3)
+                .join(',')} / 仅库有 ${b
+                .filter((x) => !as.has(x))
+                .slice(0, 3)
+                .join(',')}`,
+            )
+          }
+          const dbMax = b.length ? b[b.length - 1] : -1
+          const jMax = a.length ? a[a.length - 1] : -1
+          if (dbMax === jMax) ok(`B8 max 一致(${jMax})→ migrate 不会空转,也不会重跑`)
+          else if (dbMax > jMax)
+            bad(
+              `B8 库内 max(${dbMax})> journal max(${jMax})→ migrate 将恒空转(本仓 2026-09-13 故障形态)`,
+            )
+          else
+            wa(`B8 journal max(${jMax})> 库内 max(${dbMax})→ 存在待应用迁移(下一轮 deploy 会应用)`)
+        } catch (e) {
+          // 凭据脱敏:execFileSync 的错误首行是 `Command failed: <完整命令行>`,里面带着 `-d <DSN>`
+          // (含口令)。这一句会打进 stdout,而 pre-commit 的 stdout 落进 .ihui-agent/state/hook-logs/ ——
+          // 那就是把口令写进日志(AGENTS §5d「密钥不入仓、不入日志」)。
+          const why = psqlFailText(e, dsn)
+          wa(`B6~B8 跳过:psql 执行失败(${why})`)
+          dbVerdict = `psql 执行失败(${why})`
         }
       }
     }
@@ -2205,9 +2229,7 @@ if (isDirectRun) {
     } else if (!wantDb) {
       b11Reason = '本档未开 --db(也没有 --ledger-from 夹具)⇒ 没有账本可比,内容不可变这一维未判定'
     } else if (!b11Dsn || !b11Psql) {
-      b11Reason = !b11Dsn
-        ? '没有 DATABASE_URL 可连(env 与 apps/api/.env 都没给)'
-        : b11PsqlMissText
+      b11Reason = !b11Dsn ? '没有 DATABASE_URL 可连(env 与 apps/api/.env 都没给)' : b11PsqlMissText
       b11LedgerNote = '(psql 不可达 ⇒ 本维未判定)'
     } else {
       try {
@@ -2239,7 +2261,9 @@ if (isDirectRun) {
       // 而"太慢"的下一种写法是悄悄缩小覆盖面 —— 覆盖面自证比速度重要,所以这里做批量)。
       let parentOid = ''
       try {
-        parentOid = gitRaw(['rev-parse', '-q', '--verify', 'HEAD^'], ROOT, { timeout: 15000 }).trim()
+        parentOid = gitRaw(['rev-parse', '-q', '--verify', 'HEAD^'], ROOT, {
+          timeout: 15000,
+        }).trim()
       } catch {
         parentOid = ''
       }
@@ -2252,7 +2276,10 @@ if (isDirectRun) {
         const got = specs.length ? catBatch(ROOT, specs) : new Map()
         journal.entries.forEach((e) => {
           const spec = faceBlobSpecFor(FACE, relOf(e.tag))
-          faceTextByTag.set(e.tag, spec === null ? readWorktreeFile(ROOT, relOf(e.tag)) : got.get(spec) ?? null)
+          faceTextByTag.set(
+            e.tag,
+            spec === null ? readWorktreeFile(ROOT, relOf(e.tag)) : (got.get(spec) ?? null),
+          )
         })
       }
       // 只有"原样/剥水印都不中"的枚才需要相邻版本作证(把批量读花在真候选上)。
@@ -2276,7 +2303,8 @@ if (isDirectRun) {
           // 磁盘份也当相邻版本(worktree 档不适用 —— 它就是判定面自己)
           if (FACE !== 'worktree') {
             const disk = readWorktreeFile(ROOT, relOf(e.tag))
-            if (typeof disk === 'string') attestByTag.get(e.tag).push({ source: 'disk', text: disk })
+            if (typeof disk === 'string')
+              attestByTag.get(e.tag).push({ source: 'disk', text: disk })
           }
         }
         if (specs.length) {
@@ -2284,8 +2312,7 @@ if (isDirectRun) {
           for (const [spec, owners] of owner.entries()) {
             const t = got.get(spec)
             if (typeof t !== 'string') continue
-            for (const o of owners)
-              attestByTag.get(o.tag).push({ source: o.source, text: t })
+            for (const o of owners) attestByTag.get(o.tag).push({ source: o.source, text: t })
           }
         }
       }
@@ -2541,9 +2568,7 @@ if (isDirectRun) {
   // (镜像 M8 是同一条锁:本枚在册的红不得被"另有未判定"洗掉)。
   if (b11StrictExit) {
     const c = b11Counts || {}
-    console.error(
-      `${C.red}${C.bold}[迁移记账] ✗ B11 --strict:拒绝出具合格证${C.reset}`,
-    )
+    console.error(`${C.red}${C.bold}[迁移记账] ✗ B11 --strict:拒绝出具合格证${C.reset}`)
     console.error(
       `${C.dim}  分档:判红 ${c.checksum_mismatch ?? 0} / 无从归因 ${c.unattributable ?? 0} / ` +
         `未判定原因 ${b11Reason || '(账本已判,只是不中集合配不出任何相邻版本证据)'}${C.reset}`,

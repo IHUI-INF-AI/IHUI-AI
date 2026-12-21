@@ -80,13 +80,29 @@
  *   node scripts/check-merge-deletion-resurrection.mjs --self-test    # 真临时仓端到端取证
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, catBatchOids, gitRaw, readWorktreeFile, resolveRemoteHead, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  catBatchOids,
+  gitRaw,
+  readWorktreeFile,
+  resolveRemoteHead,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { ALLOWLIST_FILE, entryDefect, hasIntentionalMarker, parseAllowlist, rotEntries } from './lib/deletion-intent.mjs'
+import {
+  ALLOWLIST_FILE,
+  entryDefect,
+  hasIntentionalMarker,
+  parseAllowlist,
+  rotEntries,
+} from './lib/deletion-intent.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 默认回看窗口(问的是**提交数**,不是合并数):与票面"最近 400 枚"同形。 */
@@ -107,7 +123,8 @@ const DELETE_LOOKUP_CAP = 200
  * 本门读的是 commit / tree 对象与路径清单,不读 blob 正文;唯一真按路径读正文的是台账
  * (见 `readAllowlist`),它走层的 `catBatch` / `readWorktreeFile`。
  */
-const git = (args, cwd = ROOT) => gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
+const git = (args, cwd = ROOT) =>
+  gitRaw(args, cwd, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER })
 
 /** 某提交有几个父。`rev-list --parents` 第一个 token 是提交**自己**,父从 index 1 起
  *  (取 slice(2) 会把第一父当自己 ⇒ 合并被误判成单父 ⇒ 整门恒绿;守门 100 自检第一轮就栽在这)。 */
@@ -148,7 +165,10 @@ export function pairsOf(merge) {
 /** 共同基底:`merge-base --all`;解析不出 ⇒ null 交调用方落未判定(不猜、不冒绿)。 */
 export function basesOf(ours, theirs, cwd = ROOT) {
   try {
-    return git(['merge-base', '--all', ours, theirs], cwd).split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+    return git(['merge-base', '--all', ours, theirs], cwd)
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
   } catch {
     return null
   }
@@ -198,7 +218,10 @@ export function membership(rev, paths, cwd = ROOT) {
  *  就是半截 sha,表现为"找不到删除出处"(一个取证缺陷伪装成业务结论,本仓 §5d 同族)。 */
 export function deleteCommitOf(path, ours, cwd = ROOT) {
   try {
-    const out = git(['log', '-1', '--no-merges', '--diff-filter=D', '--format=%H', ours, '--', path], cwd)
+    const out = git(
+      ['log', '-1', '--no-merges', '--diff-filter=D', '--format=%H', ours, '--', path],
+      cwd,
+    )
     const sha = out.trim().split(/\r?\n/)[0] || null
     if (!sha) return { sha: null, body: '' }
     let body = ''
@@ -216,7 +239,17 @@ export function deleteCommitOf(path, ours, cwd = ROOT) {
 /** 组装一条候选:带上出处(哪一枚合并/两侧/基底)、命中它的取证规则,以及"是哪笔提交删的"。 */
 function makeCandidate(path, merge, ours, theirs, base, rule, cwd) {
   const del = deleteCommitOf(path, ours, cwd)
-  return { path, merge, ours, theirs, base, rule, deleteSha: del.sha, deleteBody: del.body, deleteLookupFailed: Boolean(del.failed) }
+  return {
+    path,
+    merge,
+    ours,
+    theirs,
+    base,
+    rule,
+    deleteSha: del.sha,
+    deleteBody: del.body,
+    deleteLookupFailed: Boolean(del.failed),
+  }
 }
 
 /**
@@ -231,15 +264,24 @@ export function auditMerge(sha, parents, cwd = ROOT) {
   const pushCandidate = (c) => {
     const k = `${c.merge}|${c.path}`
     if (!candByKey.has(k)) candByKey.set(k, c)
-    else if (candByKey.get(k).rule !== c.rule) candByKey.get(k).rule = `${candByKey.get(k).rule}+${c.rule}`
+    else if (candByKey.get(k).rule !== c.rule)
+      candByKey.get(k).rule = `${candByKey.get(k).rule}+${c.rule}`
   }
   if (!parents || parents.length < 2) {
-    return { rev: sha, merge: false, pairs: 0, candidates: [], undetermined: [`${String(sha).slice(0, 11)} 取不到两个父(grafted/shallow?)⇒ 未判定`] }
+    return {
+      rev: sha,
+      merge: false,
+      pairs: 0,
+      candidates: [],
+      undetermined: [`${String(sha).slice(0, 11)} 取不到两个父(grafted/shallow?)⇒ 未判定`],
+    }
   }
   for (const { ours, theirs } of pairsOf({ sha, parents })) {
     const bases = basesOf(ours, theirs, cwd)
     if (!bases || bases.length === 0) {
-      undetermined.push(`${sha.slice(0, 11)} 的 merge-base(${ours.slice(0, 8)}/${theirs.slice(0, 8)})解析不出 ⇒ 未判定`)
+      undetermined.push(
+        `${sha.slice(0, 11)} 的 merge-base(${ours.slice(0, 8)}/${theirs.slice(0, 8)})解析不出 ⇒ 未判定`,
+      )
       continue
     }
     // ── DR1(票面判据,逐字实现)──
@@ -248,7 +290,9 @@ export function auditMerge(sha, parents, cwd = ROOT) {
       try {
         dels = deletedOnOurs(base, ours, cwd)
       } catch (e) {
-        undetermined.push(`${sha.slice(0, 11)} 相对基底 ${base.slice(0, 8)} 的删除清单取不到:${String(e?.message ?? e).split('\n')[0]}`)
+        undetermined.push(
+          `${sha.slice(0, 11)} 相对基底 ${base.slice(0, 8)} 的删除清单取不到:${String(e?.message ?? e).split('\n')[0]}`,
+        )
         continue
       }
       if (dels.length === 0) continue
@@ -258,10 +302,14 @@ export function auditMerge(sha, parents, cwd = ROOT) {
         undetermined.push(`${sha.slice(0, 11)} 的树成员性问不到(${dels.length} 条候选)⇒ 未判定`)
         continue
       }
-      if (inTheirs.skipped > 0) undetermined.push(`${sha.slice(0, 11)} 有 ${inTheirs.skipped} 条路径含换行,无法作为 batch 规格 ⇒ 未判定`)
+      if (inTheirs.skipped > 0)
+        undetermined.push(
+          `${sha.slice(0, 11)} 有 ${inTheirs.skipped} 条路径含换行,无法作为 batch 规格 ⇒ 未判定`,
+        )
       for (const p of dels) {
         // P ∈ tree(theirs) ∧ P ∈ tree(M) —— 另两件前件已由 dels 给出(∈ 基底 ∧ ∉ 本侧)。
-        if (inTheirs.map.get(p) === true && inResult.map.get(p) === true) pushCandidate(makeCandidate(p, sha, ours, theirs, base, 'DR1', cwd))
+        if (inTheirs.map.get(p) === true && inResult.map.get(p) === true)
+          pushCandidate(makeCandidate(p, sha, ours, theirs, base, 'DR1', cwd))
       }
     }
     // ── DR2(真仓取证逼出来的第二条取证路径;它**不是**对 DR1 的放宽,而是同一缺陷换一处取证)──
@@ -272,12 +320,16 @@ export function auditMerge(sha, parents, cwd = ROOT) {
       if (addedOnly.length > 0) {
         const inResult = membership(sha, addedOnly, cwd)
         if (inResult.failed) {
-          undetermined.push(`${sha.slice(0, 11)} 的 DR2 结果树成员性问不到(${addedOnly.length} 条)⇒ 未判定`)
+          undetermined.push(
+            `${sha.slice(0, 11)} 的 DR2 结果树成员性问不到(${addedOnly.length} 条)⇒ 未判定`,
+          )
         } else {
           const live = addedOnly.filter((p) => inResult.map.get(p) === true)
           const capped = live.slice(0, DELETE_LOOKUP_CAP)
           if (live.length > capped.length)
-            undetermined.push(`${sha.slice(0, 11)} DR2 候选 ${live.length} 条超出取证上限 ${DELETE_LOOKUP_CAP} ⇒ 其余 ${live.length - capped.length} 条未判定(不是"没有")`)
+            undetermined.push(
+              `${sha.slice(0, 11)} DR2 候选 ${live.length} 条超出取证上限 ${DELETE_LOOKUP_CAP} ⇒ 其余 ${live.length - capped.length} 条未判定(不是"没有")`,
+            )
           for (const p of capped) {
             const c = makeCandidate(p, sha, ours, theirs, bases[0], 'DR2', cwd)
             // 查不到删除出处 ⇒ 它只是"对侧独有的新增",属守门 100 的地盘,本门不判(也不记绿)。
@@ -286,10 +338,18 @@ export function auditMerge(sha, parents, cwd = ROOT) {
         }
       }
     } catch (e) {
-      undetermined.push(`${sha.slice(0, 11)} 的 DR2 取证失败:${String(e?.message ?? e).split('\n')[0]}`)
+      undetermined.push(
+        `${sha.slice(0, 11)} 的 DR2 取证失败:${String(e?.message ?? e).split('\n')[0]}`,
+      )
     }
   }
-  return { rev: sha, merge: true, pairs: pairsOf({ sha, parents }).length, candidates: [...candByKey.values()], undetermined }
+  return {
+    rev: sha,
+    merge: true,
+    pairs: pairsOf({ sha, parents }).length,
+    candidates: [...candByKey.values()],
+    undetermined,
+  }
 }
 
 /**
@@ -303,7 +363,12 @@ export function classifyCandidate(c, { allowByPath, today }) {
   const entry = allowByPath.get(c.path) ?? null
   if (entry) {
     const defect = entryDefect(entry, today)
-    if (defect) return { kind: 'red', code: 'allowlist-defect', why: `台账条目有问题(${defect}),不得用它遮复活` }
+    if (defect)
+      return {
+        kind: 'red',
+        code: 'allowlist-defect',
+        why: `台账条目有问题(${defect}),不得用它遮复活`,
+      }
     return { kind: 'waived-allowlist', why: `台账已裁该路径(复核日 ${entry.reviewBy})` }
   }
   if (!c.deleteSha) {
@@ -312,7 +377,8 @@ export function classifyCandidate(c, { allowByPath, today }) {
       : '本侧可达范围内找不到删掉它的非合并提交 ⇒ 无法确认是否被裁决过'
     return { kind: 'undetermined', why }
   }
-  if (hasIntentionalMarker(c.deleteBody)) return { kind: 'waived-marker', why: '删除提交带 intentional-delete:' }
+  if (hasIntentionalMarker(c.deleteBody))
+    return { kind: 'waived-marker', why: '删除提交带 intentional-delete:' }
   return { kind: 'red', code: 'resurrected', why: '本侧显式删除被这枚合并带回结果树' }
 }
 /**
@@ -322,7 +388,14 @@ export function classifyCandidate(c, { allowByPath, today }) {
  * 发一道红(AGENTS §12e/§12f:恒红门的唯一结局是逼人 `--no-verify`,连带废掉链上全部守门)。
  * 这不是"放松":同一条目的**过期/缺字段**在两个档都判红,所以它不可能变成永久免检。
  */
-export function decide({ mergeRows, allowEntries, today, strict = false, enumeration = 'ok', mergesAudited = 0 }) {
+export function decide({
+  mergeRows,
+  allowEntries,
+  today,
+  strict = false,
+  enumeration = 'ok',
+  mergesAudited = 0,
+}) {
   const allowByPath = new Map()
   for (const e of allowEntries || []) if (e.path) allowByPath.set(e.path, e)
   const reds = []
@@ -348,10 +421,32 @@ export function decide({ mergeRows, allowEntries, today, strict = false, enumera
   for (const e of allowEntries || []) {
     if (e.path && consulted.has(e.path)) continue
     const defect = entryDefect(e, today)
-    if (defect) reds.push({ kind: 'red', code: 'allowlist-defect', path: e.path ?? '(无 path 字段)', merge: '-', ours: '-', theirs: '-', why: `台账条目缺陷(未被任何候选引用):${defect}` })
+    if (defect)
+      reds.push({
+        kind: 'red',
+        code: 'allowlist-defect',
+        path: e.path ?? '(无 path 字段)',
+        merge: '-',
+        ours: '-',
+        theirs: '-',
+        why: `台账条目缺陷(未被任何候选引用):${defect}`,
+      })
   }
-  const rot = rotEntries((allowEntries || []).filter((e) => e.path), reds.concat(waivedMarker, waivedAllow).map((c) => c.path))
-  if (strict) for (const e of rot) reds.push({ kind: 'red', code: 'allowlist-rot', path: e.path, merge: '-', ours: '-', theirs: '-', why: `台账腐烂:${e.path} 已不在复活面` })
+  const rot = rotEntries(
+    (allowEntries || []).filter((e) => e.path),
+    reds.concat(waivedMarker, waivedAllow).map((c) => c.path),
+  )
+  if (strict)
+    for (const e of rot)
+      reds.push({
+        kind: 'red',
+        code: 'allowlist-rot',
+        path: e.path,
+        merge: '-',
+        ours: '-',
+        theirs: '-',
+        why: `台账腐烂:${e.path} 已不在复活面`,
+      })
   const emptyWindow = enumeration === 'ok' && mergesAudited === 0
   let exit = 0
   if (reds.length) exit = 1
@@ -413,8 +508,18 @@ export function pendingScope(cwd = ROOT) {
     remote = ''
   }
   const range = chooseRange({ remote, exists: commitExists(remote, cwd) })
-  if (range === null) return { range: 'HEAD', bounded: true, note: `远端残值 ${String(remote).slice(0, 11)} 在本仓不可解析 ⇒ 回看最近 ${DEFAULT_WINDOW} 枚并按台账去重` }
-  if (range === 'HEAD') return { range: 'HEAD', bounded: true, note: `取不到远端位置 ⇒ 回看最近 ${DEFAULT_WINDOW} 枚并按台账去重` }
+  if (range === null)
+    return {
+      range: 'HEAD',
+      bounded: true,
+      note: `远端残值 ${String(remote).slice(0, 11)} 在本仓不可解析 ⇒ 回看最近 ${DEFAULT_WINDOW} 枚并按台账去重`,
+    }
+  if (range === 'HEAD')
+    return {
+      range: 'HEAD',
+      bounded: true,
+      note: `取不到远端位置 ⇒ 回看最近 ${DEFAULT_WINDOW} 枚并按台账去重`,
+    }
   return { range, bounded: false, note: `未进入 ${remote.slice(0, 11)} 的合并` }
 }
 
@@ -432,7 +537,11 @@ export function readAllowlist(root, face) {
     const m = catBatch(root, [spec], { maxBuffer: 1 << 27, timeout: GIT_TIMEOUT })
     return parseAllowlist(m.get(spec) ?? null)
   } catch (e) {
-    return { absent: false, broken: `台账取不到:${String(e?.message ?? e).split('\n')[0]}`, entries: [] }
+    return {
+      absent: false,
+      broken: `台账取不到:${String(e?.message ?? e).split('\n')[0]}`,
+      entries: [],
+    }
   }
 }
 
@@ -446,7 +555,23 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
   const scope = opts.scope || pendingScope(cwd)
   const listed = listMerges({ range: scope.range, window: opts.limit ?? DEFAULT_WINDOW, cwd })
   if (listed.enumeration === 'failed')
-    return { scope, face, enumeration: 'failed', rows: [], merged: 0, skippedByLedger: 0, allow: null, today, reds: [], waivedMarker: [], waivedAllow: [], undetermined: [`窗口枚举失败:${listed.error}`], rot: [], emptyWindow: false, exit: 2 }
+    return {
+      scope,
+      face,
+      enumeration: 'failed',
+      rows: [],
+      merged: 0,
+      skippedByLedger: 0,
+      allow: null,
+      today,
+      reds: [],
+      waivedMarker: [],
+      waivedAllow: [],
+      undetermined: [`窗口枚举失败:${listed.error}`],
+      rot: [],
+      emptyWindow: false,
+      exit: 2,
+    }
   const marker = opts.marker ?? markerPath(cwd)
   // 必须在**本轮写回之前**问这一次:写完之后磁盘上就有了,净检出那一档会被自己刚落的台账伪装成"本机"。
   const markerOnDisk = existsSync(marker)
@@ -464,7 +589,14 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
     const r = auditMerge(m.sha, m.parents, cwd)
     rows.push(r)
     if (nextSeen) {
-      const d = decide({ mergeRows: [r], allowEntries: [], today, strict: false, enumeration: 'ok', mergesAudited: 1 })
+      const d = decide({
+        mergeRows: [r],
+        allowEntries: [],
+        today,
+        strict: false,
+        enumeration: 'ok',
+        mergesAudited: 1,
+      })
       nextSeen[m.sha] = d.reds.length
     }
   }
@@ -477,7 +609,23 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
   }
   const allow = readAllowlist(cwd, face)
   if (allow.broken)
-    return { scope, face, enumeration: 'failed', rows, merged: listed.merges.length, skippedByLedger, allow, today, reds: [], waivedMarker: [], waivedAllow: [], undetermined: [`台账不可判读:${allow.broken}`], rot: [], emptyWindow: false, exit: 2 }
+    return {
+      scope,
+      face,
+      enumeration: 'failed',
+      rows,
+      merged: listed.merges.length,
+      skippedByLedger,
+      allow,
+      today,
+      reds: [],
+      waivedMarker: [],
+      waivedAllow: [],
+      undetermined: [`台账不可判读:${allow.broken}`],
+      rot: [],
+      emptyWindow: false,
+      exit: 2,
+    }
   const merged = listed.merges.length
   const d = decide({
     mergeRows: rows,
@@ -530,7 +678,7 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
 /** 面旗(纯函数,构造面可证)。接 selectFace 只办两件必要的事:① `--staged` 不被静默忽略
  *  (它改台账取面);② 两面旗同给 = 自相矛盾 ⇒ 判死,绝不挑一面做出"看起来判过了"的绿。 */
 export function faceFromArgv(argv) {
-  return selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  return faceFromArgvOf(argv)
 }
 
 /**
@@ -559,7 +707,11 @@ function selfTest() {
     run('config', 'user.email', 't@t')
     run('config', 'user.name', 't')
     writeFileSync(join(dir, 'keep.txt'), 'shared\n', 'utf8')
-    writeFileSync(join(dir, 'SectionHeader.tsx'), 'export default function H(){return null}\n', 'utf8')
+    writeFileSync(
+      join(dir, 'SectionHeader.tsx'),
+      'export default function H(){return null}\n',
+      'utf8',
+    )
     run('add', 'keep.txt', 'SectionHeader.tsx')
     run('commit', '-qm', 'init: 基底里有 SectionHeader.tsx')
 
@@ -580,21 +732,55 @@ function selfTest() {
     const theirs = run('rev-parse', 'theirs').trim()
     const ours1 = run('rev-parse', 'HEAD').trim()
     const theirsTree = run('rev-parse', `${theirs}^{tree}`).trim()
-    const badMerge = run('commit-tree', theirsTree, '-p', ours1, '-p', theirs, '-m', 'merge(union): 归并').trim()
+    const badMerge = run(
+      'commit-tree',
+      theirsTree,
+      '-p',
+      ours1,
+      '-p',
+      theirs,
+      '-m',
+      'merge(union): 归并',
+    ).trim()
     run('update-ref', 'HEAD', badMerge)
 
     // ── ① 真复活 ⇒ 必红,并点名路径 / 合并 / 本侧 / 对侧 / 那枚删除提交 ──
     const a1 = runAudit(dir, 'head', { scope: SCOPE, today: TODAY })
     const hit = a1.reds.find((r) => r.path === 'SectionHeader.tsx')
     ok('①真复活必红并点名路径', Boolean(hit), `实得 ${JSON.stringify(a1.reds.map((r) => r.path))}`)
-    const delSha = run('log', '-1', '--no-merges', '--diff-filter=D', '--format=%H', ours1, '--', 'SectionHeader.tsx').trim()
-    ok('①点名到"是哪个非合并提交删掉了它"', Boolean(hit) && hit.deleteSha === delSha, `期望 ${delSha} 实得 ${hit && hit.deleteSha}`)
-    ok('①结论行给全 merge/ours/theirs 三枚', Boolean(hit && hit.ours === ours1 && hit.theirs === theirs && hit.merge === badMerge), JSON.stringify(hit && [hit.ours.slice(0, 7), hit.theirs.slice(0, 7), hit.merge.slice(0, 7)]))
+    const delSha = run(
+      'log',
+      '-1',
+      '--no-merges',
+      '--diff-filter=D',
+      '--format=%H',
+      ours1,
+      '--',
+      'SectionHeader.tsx',
+    ).trim()
+    ok(
+      '①点名到"是哪个非合并提交删掉了它"',
+      Boolean(hit) && hit.deleteSha === delSha,
+      `期望 ${delSha} 实得 ${hit && hit.deleteSha}`,
+    )
+    ok(
+      '①结论行给全 merge/ours/theirs 三枚',
+      Boolean(hit && hit.ours === ours1 && hit.theirs === theirs && hit.merge === badMerge),
+      JSON.stringify(hit && [hit.ours.slice(0, 7), hit.theirs.slice(0, 7), hit.merge.slice(0, 7)]),
+    )
     ok('①默认档退出码 = 1(判红)', a1.exit === 1, String(a1.exit))
-    ok('①该面没有台账 ⇒ absent 如实报出(不是"表坏了")', a1.allow.absent === true, JSON.stringify(a1.allow))
+    ok(
+      '①该面没有台账 ⇒ absent 如实报出(不是"表坏了")',
+      a1.allow.absent === true,
+      JSON.stringify(a1.allow),
+    )
     // 阳性/反向对照:对侧独有的新增(theirs-only.txt)本侧从未有过、也没有删除出处 ⇒ 不得被判红。
     // 摘掉 DR2 的"删除出处"闸,这一条当场翻红(变异对照 G 实测)⇒ 它是本门不越界到守门 100 地盘的证明。
-    ok('①对侧独有新增不在候选里(判据不越界到守门 100 的地盘)', !a1.rows.some((r) => (r.candidates || []).some((c) => c.path === 'theirs-only.txt')), JSON.stringify(a1.rows.map((r) => (r.candidates || []).map((c) => c.path))))
+    ok(
+      '①对侧独有新增不在候选里(判据不越界到守门 100 的地盘)',
+      !a1.rows.some((r) => (r.candidates || []).some((c) => c.path === 'theirs-only.txt')),
+      JSON.stringify(a1.rows.map((r) => (r.candidates || []).map((c) => c.path))),
+    )
 
     // ── ② 同形态而删除提交带短语 ⇒ 只报数不判红(但必须出现在 waived 桶里) ──
     // 先把索引与工作树对齐到 HEAD(夹具专用:`read-tree --reset` + `checkout-index`,不碰任何共享仓)。
@@ -602,32 +788,80 @@ function selfTest() {
     // 正是 §12d 记过的真实形态)—— 于是同一枚合并各判两条,短语只盖得住带短语的那一条。
     run('read-tree', '--reset', 'HEAD')
     run('checkout-index', '-a', '-f')
-    removeHeader('refactor: 再删一次\n\nintentional-delete: 实测零消费者、零深导入,与 adapters 版非同契约')
+    removeHeader(
+      'refactor: 再删一次\n\nintentional-delete: 实测零消费者、零深导入,与 adapters 版非同契约',
+    )
     const ours2 = run('rev-parse', 'HEAD').trim()
-    const badMerge2 = run('commit-tree', theirsTree, '-p', ours2, '-p', theirs, '-m', 'merge(union) 第二枚').trim()
+    const badMerge2 = run(
+      'commit-tree',
+      theirsTree,
+      '-p',
+      ours2,
+      '-p',
+      theirs,
+      '-m',
+      'merge(union) 第二枚',
+    ).trim()
     run('update-ref', 'HEAD', badMerge2)
     const a2 = runAudit(dir, 'head', { scope: SCOPE, today: TODAY })
-    ok('②删除提交带 intentional-delete: ⇒ 该枚不判红', !a2.reds.some((r) => r.code === 'resurrected' && r.merge === badMerge2), JSON.stringify(a2.reds.map((r) => [r.merge.slice(0, 7), r.code])))
-    ok('②但必须当"被豁免掉的候选"报出来(报数不静默)', a2.waivedMarker.some((c) => c.path === 'SectionHeader.tsx' && c.merge === badMerge2), JSON.stringify(a2.waivedMarker.map((c) => c.merge.slice(0, 7))))
-    ok('②上一枚(无短语)仍判红 —— 一条短语不替整条历史背书', a2.reds.some((r) => r.merge === badMerge), JSON.stringify(a2.reds.map((r) => r.merge.slice(0, 7))))
+    ok(
+      '②删除提交带 intentional-delete: ⇒ 该枚不判红',
+      !a2.reds.some((r) => r.code === 'resurrected' && r.merge === badMerge2),
+      JSON.stringify(a2.reds.map((r) => [r.merge.slice(0, 7), r.code])),
+    )
+    ok(
+      '②但必须当"被豁免掉的候选"报出来(报数不静默)',
+      a2.waivedMarker.some((c) => c.path === 'SectionHeader.tsx' && c.merge === badMerge2),
+      JSON.stringify(a2.waivedMarker.map((c) => c.merge.slice(0, 7))),
+    )
+    ok(
+      '②上一枚(无短语)仍判红 —— 一条短语不替整条历史背书',
+      a2.reds.some((r) => r.merge === badMerge),
+      JSON.stringify(a2.reds.map((r) => r.merge.slice(0, 7))),
+    )
     // 计数唯一性:同一路径被 DR1 与 DR2 同时命中 ⇒ 只计一次并标 DR1+DR2。
-    const c1 = a1.rows.flatMap((r) => r.candidates || []).filter((c) => c.path === 'SectionHeader.tsx')
-    ok('DR1 与 DR2 同时命中同一路径 ⇒ 只计一次并标 DR1+DR2', c1.length === 1 && c1[0].rule === 'DR1+DR2', JSON.stringify(c1.map((c) => c.rule)))
+    const c1 = a1.rows
+      .flatMap((r) => r.candidates || [])
+      .filter((c) => c.path === 'SectionHeader.tsx')
+    ok(
+      'DR1 与 DR2 同时命中同一路径 ⇒ 只计一次并标 DR1+DR2',
+      c1.length === 1 && c1[0].rule === 'DR1+DR2',
+      JSON.stringify(c1.map((c) => c.rule)),
+    )
 
     // ── ⑦ 已入库历史不重判(窗口语义)。刻意放在台账出现之前,否则抓到的是 allowlist 缺陷 ──
     const pendBefore = runAudit(dir, 'head', { today: TODAY })
-    ok('⑦未推的合并 ⇒ 提交链口径必须抓到', pendBefore.reds.some((r) => r.path === 'SectionHeader.tsx' && r.code === 'resurrected'), JSON.stringify(pendBefore.reds.map((r) => r.code)))
+    ok(
+      '⑦未推的合并 ⇒ 提交链口径必须抓到',
+      pendBefore.reds.some((r) => r.path === 'SectionHeader.tsx' && r.code === 'resurrected'),
+      JSON.stringify(pendBefore.reds.map((r) => r.code)),
+    )
     run('update-ref', 'refs/remotes/origin/main', badMerge2)
     const pendAfter = runAudit(dir, 'head', { today: TODAY })
-    ok('⑦同一枚合并进入 origin/main 后 ⇒ 不再拦后来的提交(历史事故不该恒红)', !pendAfter.reds.some((r) => r.code === 'resurrected'), JSON.stringify(pendAfter.reds.map((r) => [r.path, r.code])))
+    ok(
+      '⑦同一枚合并进入 origin/main 后 ⇒ 不再拦后来的提交(历史事故不该恒红)',
+      !pendAfter.reds.some((r) => r.code === 'resurrected'),
+      JSON.stringify(pendAfter.reds.map((r) => [r.path, r.code])),
+    )
 
     // 增量台账(--all-new 那一档):每枚合并只判一次
     const mk = join(dir, 'marker.json')
     const first = runAudit(dir, 'head', { scope: SCOPE, dedupe: true, marker: mk, today: TODAY })
     const second = runAudit(dir, 'head', { scope: SCOPE, dedupe: true, marker: mk, today: TODAY })
-    ok('台账首轮实判到两枚合并', first.rows.length === 2, JSON.stringify(first.rows.map((r) => r.rev.slice(0, 7))))
-    ok('台账已记过的合并不得每轮重扫', second.rows.length === 0 && second.skippedByLedger === 2, JSON.stringify([second.rows.length, second.skippedByLedger]))
-    ok('坏台账文件退回空表而非抛(巡检链上抛错等于整轮不判)', JSON.stringify(readMarker(join(dir, 'nope.json'))) === '{}')
+    ok(
+      '台账首轮实判到两枚合并',
+      first.rows.length === 2,
+      JSON.stringify(first.rows.map((r) => r.rev.slice(0, 7))),
+    )
+    ok(
+      '台账已记过的合并不得每轮重扫',
+      second.rows.length === 0 && second.skippedByLedger === 2,
+      JSON.stringify([second.rows.length, second.skippedByLedger]),
+    )
+    ok(
+      '坏台账文件退回空表而非抛(巡检链上抛错等于整轮不判)',
+      JSON.stringify(readMarker(join(dir, 'nope.json'))) === '{}',
+    )
 
     // ── ⑧ 净检出的"有界回看 + 无台账"这一格必须落**未判定**,而不是把整段已入库历史判成本次复活
     //     (§12e 恒红门;§0.3 取不到输入不得记绿也不得冒红)。三向对照:
@@ -636,7 +870,12 @@ function selfTest() {
     const mkNet = join(dir, 'marker-here.json')
     writeFileSync(mkNet, '{}', 'utf8')
     const BOUND_NET = { ...SCOPE, bounded: true }
-    const bNet = runAudit(dir, 'head', { scope: BOUND_NET, dedupe: true, marker: mkNet, today: TODAY })
+    const bNet = runAudit(dir, 'head', {
+      scope: BOUND_NET,
+      dedupe: true,
+      marker: mkNet,
+      today: TODAY,
+    })
     const aNet = runAudit(dir, 'head', {
       scope: BOUND_NET,
       dedupe: true,
@@ -644,37 +883,97 @@ function selfTest() {
       today: TODAY,
     })
     const cNet = runAudit(dir, 'head', { scope: BOUND_NET, dedupe: false, today: TODAY })
-    ok('⑧本机档(台账在位)判红数 > 0,否则后面两条对照都是空转', bNet.reds.length > 0, JSON.stringify(bNet.reds.length))
-    ok('⑧净检出档 ⇒ 不判红且 exit 0(已入库历史不该天天钉红)', aNet.reds.length === 0 && aNet.exit === 0, JSON.stringify([aNet.reds.length, aNet.exit]))
+    ok(
+      '⑧本机档(台账在位)判红数 > 0,否则后面两条对照都是空转',
+      bNet.reds.length > 0,
+      JSON.stringify(bNet.reds.length),
+    )
+    ok(
+      '⑧净检出档 ⇒ 不判红且 exit 0(已入库历史不该天天钉红)',
+      aNet.reds.length === 0 && aNet.exit === 0,
+      JSON.stringify([aNet.reds.length, aNet.exit]),
+    )
     ok(
       '⑧净检出档必须显式写"未判定"并点名取证命令(不得记成"没有复活")',
       aNet.undetermined.some((s) => s.includes('未判定')) &&
         aNet.undetermined.some((s) => s.includes('--limit')),
       JSON.stringify(aNet.undetermined.map((s) => s.slice(0, 24))),
     )
-    ok('⑧候选一条不藏:未判定报名条数 == 本机档判红条数', aNet.undetermined.filter((s) => s.startsWith('净检出无台账')).length === bNet.reds.length, JSON.stringify([aNet.undetermined.length, bNet.reds.length]))
-    ok('⑧人工档(--limit 语义,不去重)与本机档同红 ⇒ 判据本体没被削弱', cNet.reds.length === bNet.reds.length, JSON.stringify([cNet.reds.length, bNet.reds.length]))
+    ok(
+      '⑧候选一条不藏:未判定报名条数 == 本机档判红条数',
+      aNet.undetermined.filter((s) => s.startsWith('净检出无台账')).length === bNet.reds.length,
+      JSON.stringify([aNet.undetermined.length, bNet.reds.length]),
+    )
+    ok(
+      '⑧人工档(--limit 语义,不去重)与本机档同红 ⇒ 判据本体没被削弱',
+      cNet.reds.length === bNet.reds.length,
+      JSON.stringify([cNet.reds.length, bNet.reds.length]),
+    )
 
     // ── ③④ 台账端到端走**被审面**(把 JSON 提交进夹具仓的 ALLOWLIST_FILE 路径),这才证明
     //     "台账从被审的 HEAD 取",而不是按磁盘凑一份(守门 118 判的那一型)。 ──
     const commitLedger = (entries) => {
       mkdirSync(join(dir, 'scripts', 'data'), { recursive: true })
-      writeFileSync(join(dir, ...ALLOWLIST_FILE.split('/')), JSON.stringify({ entries }, null, 2), 'utf8')
+      writeFileSync(
+        join(dir, ...ALLOWLIST_FILE.split('/')),
+        JSON.stringify({ entries }, null, 2),
+        'utf8',
+      )
       run('add', '-f', ALLOWLIST_FILE)
       run('commit', '-qm', 'chore: 夹具登记豁免台账')
     }
-    commitLedger([{ path: 'SectionHeader.tsx', reason: '夹具:该枚合并确需保留旧路径,已逐条读过两侧内容', reviewBy: '2099-01-01' }])
+    commitLedger([
+      {
+        path: 'SectionHeader.tsx',
+        reason: '夹具:该枚合并确需保留旧路径,已逐条读过两侧内容',
+        reviewBy: '2099-01-01',
+      },
+    ])
     const a3 = runAudit(dir, 'head', { scope: SCOPE, today: TODAY })
-    ok('③带未过期台账 ⇒ 只报数不判红', !a3.reds.some((r) => r.path === 'SectionHeader.tsx' && r.code === 'resurrected'), JSON.stringify(a3.reds.map((r) => [r.path, r.code])))
-    ok('③台账命中必须计入 waived 桶(不得静默消失)', a3.waivedAllow.some((c) => c.path === 'SectionHeader.tsx'), JSON.stringify(a3.waivedAllow.map((c) => c.path)))
-    commitLedger([{ path: 'SectionHeader.tsx', reason: '夹具:这一条的复核日已经过期,必须续期或删除条目', reviewBy: '2020-01-01' }])
+    ok(
+      '③带未过期台账 ⇒ 只报数不判红',
+      !a3.reds.some((r) => r.path === 'SectionHeader.tsx' && r.code === 'resurrected'),
+      JSON.stringify(a3.reds.map((r) => [r.path, r.code])),
+    )
+    ok(
+      '③台账命中必须计入 waived 桶(不得静默消失)',
+      a3.waivedAllow.some((c) => c.path === 'SectionHeader.tsx'),
+      JSON.stringify(a3.waivedAllow.map((c) => c.path)),
+    )
+    commitLedger([
+      {
+        path: 'SectionHeader.tsx',
+        reason: '夹具:这一条的复核日已经过期,必须续期或删除条目',
+        reviewBy: '2020-01-01',
+      },
+    ])
     const a4 = runAudit(dir, 'head', { scope: SCOPE, today: TODAY })
-    ok('④台账过期 ⇒ 必红(红的理由是"过期",不是"字段不齐")', a4.reds.some((r) => r.code === 'allowlist-defect' && r.path === 'SectionHeader.tsx' && r.why.includes('过期')), JSON.stringify(a4.reds.map((r) => [r.code, r.why])))
-    const candN = a4.rows.reduce((n, r) => n + (r.candidates || []).filter((c) => c.path === 'SectionHeader.tsx').length, 0)
-    ok('④同一枚过期台账按候选各计一次,不得被两处循环重复计数', candN >= 2 && a4.reds.filter((r) => r.code === 'allowlist-defect' && r.path === 'SectionHeader.tsx').length === candN, JSON.stringify([candN, a4.reds.filter((r) => r.code === 'allowlist-defect').length]))
+    ok(
+      '④台账过期 ⇒ 必红(红的理由是"过期",不是"字段不齐")',
+      a4.reds.some(
+        (r) =>
+          r.code === 'allowlist-defect' && r.path === 'SectionHeader.tsx' && r.why.includes('过期'),
+      ),
+      JSON.stringify(a4.reds.map((r) => [r.code, r.why])),
+    )
+    const candN = a4.rows.reduce(
+      (n, r) => n + (r.candidates || []).filter((c) => c.path === 'SectionHeader.tsx').length,
+      0,
+    )
+    ok(
+      '④同一枚过期台账按候选各计一次,不得被两处循环重复计数',
+      candN >= 2 &&
+        a4.reds.filter((r) => r.code === 'allowlist-defect' && r.path === 'SectionHeader.tsx')
+          .length === candN,
+      JSON.stringify([candN, a4.reds.filter((r) => r.code === 'allowlist-defect').length]),
+    )
     commitLedger([{ path: 'SectionHeader.tsx', reviewBy: '2099-01-01' }])
     const a4b = runAudit(dir, 'head', { scope: SCOPE, today: TODAY })
-    ok('台账缺 reason ⇒ 判红而非静默当空表(不得为过门放宽)', a4b.reds.some((r) => r.code === 'allowlist-defect'), JSON.stringify(a4b.reds.map((r) => r.code)))
+    ok(
+      '台账缺 reason ⇒ 判红而非静默当空表(不得为过门放宽)',
+      a4b.reds.some((r) => r.code === 'allowlist-defect'),
+      JSON.stringify(a4b.reds.map((r) => r.code)),
+    )
 
     // ── ⑤ 正常三路合并(删除随本侧传播)⇒ 必绿;判据不得把正当形态算成复活 ──
     goodDir = mkScratch('ihui-merge-del-good-')
@@ -696,7 +995,11 @@ function selfTest() {
     g('merge', '-q', '--no-edit', 'side')
     const goodMerge = g('rev-parse', 'HEAD').trim()
     const g1 = runAudit(goodDir, 'head', { scope: SCOPE, today: TODAY })
-    ok('⑤正常三路合并(删除传播到结果树)⇒ 判绿', g1.exit === 0 && g1.reds.length === 0, JSON.stringify(g1.reds))
+    ok(
+      '⑤正常三路合并(删除传播到结果树)⇒ 判绿',
+      g1.exit === 0 && g1.reds.length === 0,
+      JSON.stringify(g1.reds),
+    )
     ok('⑤同一条判据不得把仍存活的 a.txt 算成候选', !g1.reds.some((r) => r.path === 'a.txt'))
     ok('⑤正常合并的窗口里确有合并(否则 ⑤ 什么都没测到)', g1.merged >= 1, String(g1.merged))
 
@@ -704,13 +1007,45 @@ function selfTest() {
     writeFileSync(join(goodDir, 'c.txt'), '3\n', 'utf8')
     g('add', 'c.txt')
     g('commit', '-qm', 'chore: 线性提交,窗口内无合并')
-    const lin = runAudit(goodDir, 'head', { scope: { range: `${goodMerge}..HEAD`, bounded: false, note: '无合并窗口' }, today: TODAY })
+    const lin = runAudit(goodDir, 'head', {
+      scope: { range: `${goodMerge}..HEAD`, bounded: false, note: '无合并窗口' },
+      today: TODAY,
+    })
     const enumFailed = listMerges({ range: 'no-such-ref-xyz', cwd: goodDir })
-    ok('⑥窗口内确实无合并 ⇒ 如实报 EMPTY WINDOW(不是"没有复活")', lin.merged === 0 && lin.emptyWindow === true, JSON.stringify([lin.merged, lin.emptyWindow]))
-    const linStrict = decide({ mergeRows: lin.rows, allowEntries: lin.allow.entries, today: TODAY, strict: true, enumeration: 'ok', mergesAudited: lin.merged })
-    ok('⑥无合并时默认档不判红,--strict 判死不记绿', lin.exit === 0 && linStrict.exit === 2, JSON.stringify([lin.exit, linStrict.exit]))
-    ok('⑥区间解析失败 ⇒ enumeration=failed(与"确实无合并"不并桶)', enumFailed.enumeration === 'failed' && Boolean(enumFailed.error), JSON.stringify(enumFailed))
-    ok('⑥解析失败任何一档都 exit 2', decide({ mergeRows: [], allowEntries: [], today: TODAY, strict: false, enumeration: 'failed', mergesAudited: 0 }).exit === 2)
+    ok(
+      '⑥窗口内确实无合并 ⇒ 如实报 EMPTY WINDOW(不是"没有复活")',
+      lin.merged === 0 && lin.emptyWindow === true,
+      JSON.stringify([lin.merged, lin.emptyWindow]),
+    )
+    const linStrict = decide({
+      mergeRows: lin.rows,
+      allowEntries: lin.allow.entries,
+      today: TODAY,
+      strict: true,
+      enumeration: 'ok',
+      mergesAudited: lin.merged,
+    })
+    ok(
+      '⑥无合并时默认档不判红,--strict 判死不记绿',
+      lin.exit === 0 && linStrict.exit === 2,
+      JSON.stringify([lin.exit, linStrict.exit]),
+    )
+    ok(
+      '⑥区间解析失败 ⇒ enumeration=failed(与"确实无合并"不并桶)',
+      enumFailed.enumeration === 'failed' && Boolean(enumFailed.error),
+      JSON.stringify(enumFailed),
+    )
+    ok(
+      '⑥解析失败任何一档都 exit 2',
+      decide({
+        mergeRows: [],
+        allowEntries: [],
+        today: TODAY,
+        strict: false,
+        enumeration: 'failed',
+        mergesAudited: 0,
+      }).exit === 2,
+    )
 
     // ── ⑧⑨ DR2:真仓取证形态的复现(base 已被自己的删除推进过 ⇒ DR1 前件失效)。
     //     夹具逐字照 2026-09-30 实测的 `fb395c9a05` 那枚:base 就是那笔删除本身。 ──
@@ -739,56 +1074,188 @@ function selfTest() {
     y('add', 'base.txt')
     y('commit', '-qm', 'chore: 本侧继续走')
     const oursY = y('rev-parse', 'HEAD').trim()
-    ok('⑧夹具确实复现了"基底=那笔删除"(DR1 前件在此形态下必然失效)', y('merge-base', '--all', oursY, theirs2).trim() === dCommit, `base=${y('merge-base', '--all', oursY, theirs2).trim()} 删除=${dCommit}`)
-    const dr2Merge = y('commit-tree', theirs2Tree, '-p', oursY, '-p', theirs2, '-m', 'merge(union) 把旧副本带回').trim()
+    ok(
+      '⑧夹具确实复现了"基底=那笔删除"(DR1 前件在此形态下必然失效)',
+      y('merge-base', '--all', oursY, theirs2).trim() === dCommit,
+      `base=${y('merge-base', '--all', oursY, theirs2).trim()} 删除=${dCommit}`,
+    )
+    const dr2Merge = y(
+      'commit-tree',
+      theirs2Tree,
+      '-p',
+      oursY,
+      '-p',
+      theirs2,
+      '-m',
+      'merge(union) 把旧副本带回',
+    ).trim()
     y('update-ref', 'HEAD', dr2Merge)
     const a8 = runAudit(dr2Dir, 'head', { scope: SCOPE, today: TODAY })
     const hit8 = a8.reds.find((r) => r.path === 'Temp.tsx')
-    ok('⑧真仓形态的复活必红(DR2)并点名那笔删除', Boolean(hit8) && String(hit8.rule).includes('DR2') && hit8.deleteSha === dCommit, JSON.stringify(a8.reds.map((r) => [r.path, r.rule, r.deleteSha && r.deleteSha.slice(0, 7)])))
-    ok('⑨同一次合并里"对侧独有的新增"不得被判红(那是守门 100 的地盘)', !a8.reds.some((r) => r.path === 'brand-new.ts'), JSON.stringify(a8.reds.map((r) => r.path)))
-    ok('⑨反向对照不是判据失明:brand-new.ts 确实在结果树里(它只是没有删除出处)', membership(dr2Merge, ['brand-new.ts'], dr2Dir).map.get('brand-new.ts') === true)
+    ok(
+      '⑧真仓形态的复活必红(DR2)并点名那笔删除',
+      Boolean(hit8) && String(hit8.rule).includes('DR2') && hit8.deleteSha === dCommit,
+      JSON.stringify(a8.reds.map((r) => [r.path, r.rule, r.deleteSha && r.deleteSha.slice(0, 7)])),
+    )
+    ok(
+      '⑨同一次合并里"对侧独有的新增"不得被判红(那是守门 100 的地盘)',
+      !a8.reds.some((r) => r.path === 'brand-new.ts'),
+      JSON.stringify(a8.reds.map((r) => r.path)),
+    )
+    ok(
+      '⑨反向对照不是判据失明:brand-new.ts 确实在结果树里(它只是没有删除出处)',
+      membership(dr2Merge, ['brand-new.ts'], dr2Dir).map.get('brand-new.ts') === true,
+    )
 
     // ── 构造面:腐烂只在 --strict 判红;而过期/缺字段在**两个档**都判红 ──
-    const ghost = [{ path: 'ghost.ts', reason: '夹具:一条已经不在本次复活面上的条目,应当被了结', reviewBy: '2099-01-01' }]
-    const rotStrict = decide({ mergeRows: [], allowEntries: ghost, today: TODAY, strict: true, enumeration: 'ok', mergesAudited: 3 })
-    const rotLoose = decide({ mergeRows: [], allowEntries: ghost, today: TODAY, strict: false, enumeration: 'ok', mergesAudited: 3 })
-    ok('--strict 下台账腐烂判红', rotStrict.reds.some((r) => r.code === 'allowlist-rot') && rotStrict.rot.length === 1, JSON.stringify(rotStrict.reds.map((r) => r.code)))
-    ok('默认档腐烂不判红但必须报名字(不静默)', rotLoose.exit === 0 && rotLoose.reds.length === 0 && rotLoose.rot.length === 1, JSON.stringify([rotLoose.exit, rotLoose.reds.length, rotLoose.rot.length]))
-    const deadEntry = [{ path: 'ghost2.ts', reason: '夹具:一条不在复活面上、且复核日已过期的条目', reviewBy: '2020-01-01' }]
-    const dgLoose = decide({ mergeRows: [], allowEntries: deadEntry, today: TODAY, strict: false, enumeration: 'ok', mergesAudited: 3 })
-    const dgStrict = decide({ mergeRows: [], allowEntries: deadEntry, today: TODAY, strict: true, enumeration: 'ok', mergesAudited: 3 })
-    ok('台账全表检查有牙:未命中的过期条目在**两个档**都判红(过期不得只在问责档喊)', dgLoose.reds.some((r) => r.code === 'allowlist-defect') && dgStrict.reds.some((r) => r.code === 'allowlist-defect'), JSON.stringify([dgLoose.reds.map((r) => r.code), dgStrict.reds.map((r) => r.code)]))
+    const ghost = [
+      {
+        path: 'ghost.ts',
+        reason: '夹具:一条已经不在本次复活面上的条目,应当被了结',
+        reviewBy: '2099-01-01',
+      },
+    ]
+    const rotStrict = decide({
+      mergeRows: [],
+      allowEntries: ghost,
+      today: TODAY,
+      strict: true,
+      enumeration: 'ok',
+      mergesAudited: 3,
+    })
+    const rotLoose = decide({
+      mergeRows: [],
+      allowEntries: ghost,
+      today: TODAY,
+      strict: false,
+      enumeration: 'ok',
+      mergesAudited: 3,
+    })
+    ok(
+      '--strict 下台账腐烂判红',
+      rotStrict.reds.some((r) => r.code === 'allowlist-rot') && rotStrict.rot.length === 1,
+      JSON.stringify(rotStrict.reds.map((r) => r.code)),
+    )
+    ok(
+      '默认档腐烂不判红但必须报名字(不静默)',
+      rotLoose.exit === 0 && rotLoose.reds.length === 0 && rotLoose.rot.length === 1,
+      JSON.stringify([rotLoose.exit, rotLoose.reds.length, rotLoose.rot.length]),
+    )
+    const deadEntry = [
+      {
+        path: 'ghost2.ts',
+        reason: '夹具:一条不在复活面上、且复核日已过期的条目',
+        reviewBy: '2020-01-01',
+      },
+    ]
+    const dgLoose = decide({
+      mergeRows: [],
+      allowEntries: deadEntry,
+      today: TODAY,
+      strict: false,
+      enumeration: 'ok',
+      mergesAudited: 3,
+    })
+    const dgStrict = decide({
+      mergeRows: [],
+      allowEntries: deadEntry,
+      today: TODAY,
+      strict: true,
+      enumeration: 'ok',
+      mergesAudited: 3,
+    })
+    ok(
+      '台账全表检查有牙:未命中的过期条目在**两个档**都判红(过期不得只在问责档喊)',
+      dgLoose.reds.some((r) => r.code === 'allowlist-defect') &&
+        dgStrict.reds.some((r) => r.code === 'allowlist-defect'),
+      JSON.stringify([dgLoose.reds.map((r) => r.code), dgStrict.reds.map((r) => r.code)]),
+    )
 
     // ── 判序与边界的反向对照 ──
-    const noDel = { path: 'x.ts', merge: 'a'.repeat(40), ours: 'b'.repeat(40), theirs: 'c'.repeat(40), deleteSha: null, deleteBody: '', deleteLookupFailed: true }
-    ok('查不到删除出处 ⇒ 未判定(不冒红也不记绿)', classifyCandidate(noDel, { allowByPath: new Map(), today: TODAY }).kind === 'undetermined')
-    const goodEntry = { path: 'x.ts', reason: '夹具:一条足够长的理由文本,用来证明台账的判序', reviewBy: '2099-01-01' }
-    ok('查不到删除出处而台账有效 ⇒ 台账先生效(判序不许反)', classifyCandidate(noDel, { allowByPath: new Map([['x.ts', goodEntry]]), today: TODAY }).kind === 'waived-allowlist')
-    ok('三个父 ⇒ 两个配对(八爪不得只看第二父)', pairsOf({ sha: 'm', parents: ['p1', 'p2', 'p3'] }).length === 2)
-    ok('只写 intentional-delete(无冒号)不算裁决', hasIntentionalMarker('refactor: intentional-delete 了它') === false && hasIntentionalMarker('intentional-delete: x') === true)
-    ok('区间左端三态:空 / 可解析 / 不可解析各落一档', chooseRange({ remote: '', exists: false }) === 'HEAD' && chooseRange({ remote: 'f'.repeat(40), exists: true }) === `${'f'.repeat(40)}..HEAD` && chooseRange({ remote: 'f'.repeat(40), exists: false }) === null)
-    ok('两面旗同给 ⇒ 判死(不得挑一面的绿)', faceFromArgv(['--staged', '--worktree']).face === null && Boolean(faceFromArgv(['--staged', '--worktree']).error))
-    ok('单面旗如实取档(无旗仍默认 head)', faceFromArgv(['--staged']).face === 'staged' && faceFromArgv([]).face === 'head')
-    ok('父解析:slice 起点错就把合并读成单父(守门 100 那一课)', parentsFromLine(`${'a'.repeat(40)} ${'b'.repeat(40)} ${'c'.repeat(40)}`).length === 2 && parentsFromLine('a'.repeat(40)).length === 0)
-    ok('自检 harness:传函数必须记红(§22c 恒绿断言)', (() => {
-      const probe = makeAssert(() => {})
-      probe.ok('一条恒真式', () => true)
-      return probe.state.fails.length === 1 && probe.state.pass === 0
-    })())
+    const noDel = {
+      path: 'x.ts',
+      merge: 'a'.repeat(40),
+      ours: 'b'.repeat(40),
+      theirs: 'c'.repeat(40),
+      deleteSha: null,
+      deleteBody: '',
+      deleteLookupFailed: true,
+    }
+    ok(
+      '查不到删除出处 ⇒ 未判定(不冒红也不记绿)',
+      classifyCandidate(noDel, { allowByPath: new Map(), today: TODAY }).kind === 'undetermined',
+    )
+    const goodEntry = {
+      path: 'x.ts',
+      reason: '夹具:一条足够长的理由文本,用来证明台账的判序',
+      reviewBy: '2099-01-01',
+    }
+    ok(
+      '查不到删除出处而台账有效 ⇒ 台账先生效(判序不许反)',
+      classifyCandidate(noDel, { allowByPath: new Map([['x.ts', goodEntry]]), today: TODAY })
+        .kind === 'waived-allowlist',
+    )
+    ok(
+      '三个父 ⇒ 两个配对(八爪不得只看第二父)',
+      pairsOf({ sha: 'm', parents: ['p1', 'p2', 'p3'] }).length === 2,
+    )
+    ok(
+      '只写 intentional-delete(无冒号)不算裁决',
+      hasIntentionalMarker('refactor: intentional-delete 了它') === false &&
+        hasIntentionalMarker('intentional-delete: x') === true,
+    )
+    ok(
+      '区间左端三态:空 / 可解析 / 不可解析各落一档',
+      chooseRange({ remote: '', exists: false }) === 'HEAD' &&
+        chooseRange({ remote: 'f'.repeat(40), exists: true }) === `${'f'.repeat(40)}..HEAD` &&
+        chooseRange({ remote: 'f'.repeat(40), exists: false }) === null,
+    )
+    ok(
+      '两面旗同给 ⇒ 判死(不得挑一面的绿)',
+      faceFromArgv(['--staged', '--worktree']).face === null &&
+        Boolean(faceFromArgv(['--staged', '--worktree']).error),
+    )
+    ok(
+      '单面旗如实取档(无旗仍默认 head)',
+      faceFromArgv(['--staged']).face === 'staged' && faceFromArgv([]).face === 'head',
+    )
+    ok(
+      '父解析:slice 起点错就把合并读成单父(守门 100 那一课)',
+      parentsFromLine(`${'a'.repeat(40)} ${'b'.repeat(40)} ${'c'.repeat(40)}`).length === 2 &&
+        parentsFromLine('a'.repeat(40)).length === 0,
+    )
+    ok(
+      '自检 harness:传函数必须记红(§22c 恒绿断言)',
+      (() => {
+        const probe = makeAssert(() => {})
+        probe.ok('一条恒真式', () => true)
+        return probe.state.fails.length === 1 && probe.state.pass === 0
+      })(),
+    )
   } finally {
     rmScratch(dir)
     if (goodDir) rmScratch(goodDir)
     if (dr2Dir) rmScratch(dr2Dir)
   }
-  console.log(state.fails.length ? `\n❌ ${state.fails.length} 例失败(通过 ${state.pass})` : `\n合并复活自检通过:${state.pass} 例`)
+  console.log(
+    state.fails.length
+      ? `\n❌ ${state.fails.length} 例失败(通过 ${state.pass})`
+      : `\n合并复活自检通过:${state.pass} 例`,
+  )
   process.exit(state.fails.length ? 1 : 0)
 }
 function report(res, { json }) {
   const scope = (res.scope && res.scope.note) || (res.scope && res.scope.range) || '默认'
   const judged = res.rows.length
-  const nDR1 = res.reds.filter((r) => r.code === 'resurrected' && String(r.rule).startsWith('DR1')).length
-  const nDR2 = res.reds.filter((r) => r.code === 'resurrected' && String(r.rule).includes('DR2')).length
-  const nLedger = res.reds.filter((r) => r.code === 'allowlist-defect' || r.code === 'allowlist-rot').length
+  const nDR1 = res.reds.filter(
+    (r) => r.code === 'resurrected' && String(r.rule).startsWith('DR1'),
+  ).length
+  const nDR2 = res.reds.filter(
+    (r) => r.code === 'resurrected' && String(r.rule).includes('DR2'),
+  ).length
+  const nLedger = res.reds.filter(
+    (r) => r.code === 'allowlist-defect' || r.code === 'allowlist-rot',
+  ).length
   const line =
     `[merge-deletion-resurrection] 口径=${scope} / 面=${res.face}(判据读提交图,面只改台账取面) / ` +
     `窗口内合并 ${res.merged}${res.skippedByLedger ? `(台账已判过 ${res.skippedByLedger},本轮实判 ${judged})` : ` / 实判 ${judged}`} / ` +
@@ -804,7 +1271,11 @@ function report(res, { json }) {
           judged,
           rows: res.rows,
           reds: res.reds,
-          waivedMarker: res.waivedMarker.map((c) => ({ path: c.path, merge: c.merge, rule: c.rule })),
+          waivedMarker: res.waivedMarker.map((c) => ({
+            path: c.path,
+            merge: c.merge,
+            rule: c.rule,
+          })),
           waivedAllow: res.waivedAllow.map((c) => ({ path: c.path, merge: c.merge, rule: c.rule })),
           undetermined: res.undetermined,
           rot: res.rot.map((e) => e.path),
@@ -821,17 +1292,26 @@ function report(res, { json }) {
     return
   }
   console.log(line)
-  if (res.allow && res.allow.absent) console.log(`  ℹ️ ${ALLOWLIST_FILE} 在该面不存在 ⇒ 按"零条目"判(不是"表坏了")`)
+  if (res.allow && res.allow.absent)
+    console.log(`  ℹ️ ${ALLOWLIST_FILE} 在该面不存在 ⇒ 按"零条目"判(不是"表坏了")`)
   for (const r of res.reds)
     console.log(
       `  ❌ ${r.path} [${r.rule || r.code}] —— 合并 ${String(r.merge).slice(0, 11)} 把本侧(${String(r.ours).slice(0, 11)})的删除复活成对侧(${String(r.theirs).slice(0, 11)})那份` +
         `${r.deleteSha ? `;删它的是 ${r.deleteSha.slice(0, 11)}` : ''}${r.code !== 'resurrected' ? ` ${r.why}` : ''}`,
     )
-  for (const c of res.waivedMarker) console.log(`  ⚪ ${c.path} @ ${c.merge.slice(0, 11)} —— 只报数:删除提交 ${String(c.deleteSha).slice(0, 11)} 带 intentional-delete:`)
-  for (const c of res.waivedAllow) console.log(`  ⚪ ${c.path} @ ${c.merge.slice(0, 11)} —— 只报数:台账已裁该路径`)
-  for (const e of res.rot) console.log(`  ⚠️ 台账腐烂:${e.path} 已不在本次复活面(默认档只报名;问责跑 --strict)`)
+  for (const c of res.waivedMarker)
+    console.log(
+      `  ⚪ ${c.path} @ ${c.merge.slice(0, 11)} —— 只报数:删除提交 ${String(c.deleteSha).slice(0, 11)} 带 intentional-delete:`,
+    )
+  for (const c of res.waivedAllow)
+    console.log(`  ⚪ ${c.path} @ ${c.merge.slice(0, 11)} —— 只报数:台账已裁该路径`)
+  for (const e of res.rot)
+    console.log(`  ⚠️ 台账腐烂:${e.path} 已不在本次复活面(默认档只报名;问责跑 --strict)`)
   for (const u of res.undetermined) console.log(`  ❔ 未判定:${u}`)
-  if (res.emptyWindow) console.log('  ⚠️ 窗口内没有任何合并提交 ⇒ 本门**未对"复活"做出任何结论**(不记绿;--strict 判死)')
+  if (res.emptyWindow)
+    console.log(
+      '  ⚠️ 窗口内没有任何合并提交 ⇒ 本门**未对"复活"做出任何结论**(不记绿;--strict 判死)',
+    )
   if (res.reds.length)
     console.log(
       '\n  合并不得把本侧显式删除的路径带回结果树。正解二选一:' +
@@ -879,9 +1359,34 @@ async function main() {
     const one = auditMerge(sha, parents, ROOT)
     const allow = readAllowlist(ROOT, face)
     const d = allow.broken
-      ? { reds: [], waivedMarker: [], waivedAllow: [], undetermined: [`台账不可判读:${allow.broken}`], rot: [], emptyWindow: false, exit: 2 }
-      : decide({ mergeRows: [one], allowEntries: allow.entries, today, strict, enumeration: 'ok', mergesAudited: parents.length >= 2 ? 1 : 0 })
-    res = { scope: { note: `单枚 ${sha}` }, face, allow, merged: parents.length >= 2 ? 1 : 0, skippedByLedger: 0, rows: [one], today, enumeration: 'ok', ...d }
+      ? {
+          reds: [],
+          waivedMarker: [],
+          waivedAllow: [],
+          undetermined: [`台账不可判读:${allow.broken}`],
+          rot: [],
+          emptyWindow: false,
+          exit: 2,
+        }
+      : decide({
+          mergeRows: [one],
+          allowEntries: allow.entries,
+          today,
+          strict,
+          enumeration: 'ok',
+          mergesAudited: parents.length >= 2 ? 1 : 0,
+        })
+    res = {
+      scope: { note: `单枚 ${sha}` },
+      face,
+      allow,
+      merged: parents.length >= 2 ? 1 : 0,
+      skippedByLedger: 0,
+      rows: [one],
+      today,
+      enumeration: 'ok',
+      ...d,
+    }
   } else {
     res = runAudit(ROOT, face, {
       limit: limitFlag.present ? Number(limitFlag.value) : DEFAULT_WINDOW,
@@ -889,7 +1394,13 @@ async function main() {
       // `--limit` 是人工取证档 ⇒ **不**走去重(要能反复回看同一批历史);默认档与 --all-new 按台账去重,
       // 免得已入库的复活把之后每一次提交都钉红(§12e/§12f)。
       dedupe: limitIdx < 0,
-      scope: limitFlag.present ? { range: 'HEAD', bounded: false, note: `人工回看最近 ${limitFlag.value} 枚(含已入库历史)` } : undefined,
+      scope: limitFlag.present
+        ? {
+            range: 'HEAD',
+            bounded: false,
+            note: `人工回看最近 ${limitFlag.value} 枚(含已入库历史)`,
+          }
+        : undefined,
     })
   }
   report(res, { json: argv.includes('--json') })

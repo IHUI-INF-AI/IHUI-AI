@@ -17,6 +17,7 @@
  *
  * 退出码:0 通过 / 1 有违规 / 2 未判定(目标或常量缺失)。
  */
+import { stripJsCommentsKeepUrl } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,9 +29,7 @@ const DEFAULT_APP = resolve(ROOT, 'packages/app/src')
 export const MIN_MULTIPLIER = 2.0
 
 function stripComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^\:])\/\/[^\n]*/g, '$1')
+  return stripJsCommentsKeepUrl(src)
 }
 
 function walkTsx(dir, out = []) {
@@ -65,10 +64,7 @@ export function checkFontScale(opts = {}) {
   const cap = Number(capMatch[1])
 
   const violations = []
-  const files = [
-    ...walkTsx(join(appRoot, 'features')),
-    ...walkTsx(join(appRoot, 'components')),
-  ]
+  const files = [...walkTsx(join(appRoot, 'features')), ...walkTsx(join(appRoot, 'components'))]
 
   let optOuts = 0
   for (const file of files) {
@@ -88,7 +84,12 @@ export function checkFontScale(opts = {}) {
       const tagEnd = src.indexOf('>', m.index)
       const tag = src.slice(open.idx, tagEnd === -1 ? src.length : tagEnd + 1)
       if (!/\bscaleText\s*\(/.test(tag)) {
-        violations.push({ file, index: m.index, kind: 'opt-out-without-scaleText', tag: tag.slice(0, 160) })
+        violations.push({
+          file,
+          index: m.index,
+          kind: 'opt-out-without-scaleText',
+          tag: tag.slice(0, 160),
+        })
       }
     }
 
@@ -96,7 +97,12 @@ export function checkFontScale(opts = {}) {
     let lm
     while ((lm = literalRe.exec(src))) {
       if (Number(lm[1]) < MIN_MULTIPLIER) {
-        violations.push({ file, index: lm.index, kind: 'max-multiplier-below-200', value: Number(lm[1]) })
+        violations.push({
+          file,
+          index: lm.index,
+          kind: 'max-multiplier-below-200',
+          value: Number(lm[1]),
+        })
       }
     }
   }
@@ -119,7 +125,9 @@ function main() {
     process.exit(2)
   }
   if (!result.ok) {
-    console.error(`[shared-screen-font-scale] ❌ cap=${result.cap} optouts=${result.optOuts} violations=${result.violations.length}`)
+    console.error(
+      `[shared-screen-font-scale] ❌ cap=${result.cap} optouts=${result.optOuts} violations=${result.violations.length}`,
+    )
     for (const v of result.violations) {
       const where = v.file.startsWith('components/') ? v.file : rel(v.file)
       console.error(`  ${where} ${v.kind}${v.value !== undefined ? ` value=${v.value}` : ''}`)

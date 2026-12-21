@@ -52,6 +52,7 @@
  * 再照着那个读数上调基线,等于把下一个人的基准也一起调歪(本侧 dceba62c69 登记的同一件事)。
  * 面 → `cat-file` 规格这一跳是**纯函数** `faceSpecPrefix`,未知面直接抛而不是猜一个面继续跑。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -133,11 +134,7 @@ export function extractHandledEvents(source, contractEvents) {
  * 两个面旗同给由 `selectFace` 判死:两面互斥,取任一都会让另一面成为假绿。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 export const FACE_TXT = {

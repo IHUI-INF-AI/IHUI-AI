@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * check-design-tokens-sync.mjs - 统一 design-tokens 同步守门(P1-C + P1-F 合并)。
@@ -63,6 +62,7 @@
  *
  * 退出码:0 = 同步/无回归,1 = 发现不一致/回归,2 = CLI 参数错误
  */
+import { stripBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -149,7 +149,9 @@ check-design-tokens-sync.mjs — 统一 design-tokens 同步守门(P1-C + P1-F)
 const target = parseTarget()
 if (!target) {
   console.error('[check-design-tokens-sync] 错误:缺少 --target 参数')
-  console.error('  用法: node scripts/check-design-tokens-sync.mjs --target=<miniapp-taro|mobile-rn|web>')
+  console.error(
+    '  用法: node scripts/check-design-tokens-sync.mjs --target=<miniapp-taro|mobile-rn|web>',
+  )
   console.error('  帮助: node scripts/check-design-tokens-sync.mjs --help')
   process.exit(2)
 }
@@ -197,7 +199,7 @@ function extractAllBlocks(css, selector) {
  *  @param {string} text
  *  @returns {string} */
 function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '')
+  return stripBlockComments(text)
 }
 
 // P1-C 扩展:匹配所有 design-tokens 变量(原仅 --color-)
@@ -256,9 +258,7 @@ function mergeFirstVars(css, selectors) {
 
 function runValueMatchCheck(targetName, targetCssPath) {
   if (!quiet)
-    console.log(
-      `[check-design-tokens-sync] Checking ${targetName} vs design-tokens/tokens.css...`,
-    )
+    console.log(`[check-design-tokens-sync] Checking ${targetName} vs design-tokens/tokens.css...`)
 
   const appCss = readCss(targetCssPath)
   const tokensCss = readCss(TOKENS_PATH)
@@ -287,8 +287,7 @@ function runValueMatchCheck(targetName, targetCssPath) {
 
   if (diffs.length === 0) {
     const total = Object.keys(appRoot).length + Object.keys(appDark).length
-    if (!quiet)
-      console.log(`[check-design-tokens-sync] [PASS] All ${total} variables are in sync`)
+    if (!quiet) console.log(`[check-design-tokens-sync] [PASS] All ${total} variables are in sync`)
     process.exit(0)
   }
 
@@ -319,7 +318,11 @@ function findTopLevelBlocks(css, selectors) {
   let line = 1
   while (i < css.length) {
     const ch = css[i]
-    if (ch === '\n') { line++; i++; continue }
+    if (ch === '\n') {
+      line++
+      i++
+      continue
+    }
     // 跳过块注释 /* ... */
     if (ch === '/' && css[i + 1] === '*') {
       const end = css.indexOf('*/', i + 2)
@@ -337,15 +340,25 @@ function findTopLevelBlocks(css, selectors) {
           if (css[j] === '\n') line++
           if (css[j] === '/' && css[j + 1] === '*') {
             const end = css.indexOf('*/', j + 2)
-            if (end === -1) { j = css.length; break }
+            if (end === -1) {
+              j = css.length
+              break
+            }
             for (let k = j; k < end + 2; k++) if (css[k] === '\n') line++
             j = end + 2
             continue
           }
           j++
         }
-        if (css[j] === '{') { stack.push({ type: 'at-rule', name: m[1] }); i = j + 1; continue }
-        if (css[j] === ';') { i = j + 1; continue }
+        if (css[j] === '{') {
+          stack.push({ type: 'at-rule', name: m[1] })
+          i = j + 1
+          continue
+        }
+        if (css[j] === ';') {
+          i = j + 1
+          continue
+        }
         i = j
         continue
       }
@@ -369,7 +382,8 @@ function findTopLevelBlocks(css, selectors) {
       const inAtRule = stack.some((s) => s.type === 'at-rule')
       if (!inAtRule && selectors.includes(selector)) {
         const bs = i + 1
-        let bd = 1, be = bs
+        let bd = 1,
+          be = bs
         const bl = line
         while (be < css.length && bd > 0) {
           if (css[be] === '/' && css[be + 1] === '*') {
@@ -388,7 +402,11 @@ function findTopLevelBlocks(css, selectors) {
       i++
       continue
     }
-    if (ch === '}') { stack.pop(); i++; continue }
+    if (ch === '}') {
+      stack.pop()
+      i++
+      continue
+    }
     i++
   }
   return blocks
@@ -436,7 +454,9 @@ function runImportCheck(targetName, targetCssPath) {
   // ① 校验 @import tokens.css 存在
   const hasImport = /@import\s+['"][^'"]*design-tokens\/src\/styles\/tokens\.css['"]/.test(webCss)
   if (!hasImport) {
-    console.error('[check-design-tokens-sync] [FAIL] REGRESSION: globals.css missing @import tokens.css!')
+    console.error(
+      '[check-design-tokens-sync] [FAIL] REGRESSION: globals.css missing @import tokens.css!',
+    )
     console.error('  web must @import single source token, do not remove.')
     exitCode = 1
   } else if (!quiet) {
@@ -521,7 +541,9 @@ function extractAllCssVarNames(css) {
 
 function runRegistryCheck() {
   if (!quiet)
-    console.log('[check-design-tokens-sync] Checking token-registry.ts vs tokens.css + RN name set...')
+    console.log(
+      '[check-design-tokens-sync] Checking token-registry.ts vs tokens.css + RN name set...',
+    )
 
   /** @type {number} */
   let exitCode = 0
@@ -543,14 +565,18 @@ function runRegistryCheck() {
     console.error('[check-design-tokens-sync] [FAIL] token-registry.ts: no token names extracted')
     exitCode = 1
   } else if (!quiet) {
-    console.log(`[check-design-tokens-sync] [PASS] token-registry.ts: ${registryNames.size} tokens registered`)
+    console.log(
+      `[check-design-tokens-sync] [PASS] token-registry.ts: ${registryNames.size} tokens registered`,
+    )
   }
 
   if (cssVarNames.size === 0) {
     console.error('[check-design-tokens-sync] [FAIL] tokens.css: no CSS variables found')
     exitCode = 1
   } else if (!quiet) {
-    console.log(`[check-design-tokens-sync] [PASS] tokens.css: ${cssVarNames.size} CSS variables defined`)
+    console.log(
+      `[check-design-tokens-sync] [PASS] tokens.css: ${cssVarNames.size} CSS variables defined`,
+    )
   }
 
   // registry → tokens.css:注册表中的 token 必须在 tokens.css 中定义
@@ -560,7 +586,9 @@ function runRegistryCheck() {
     if (!cssVarNames.has(name)) missingInCss.push(name)
   }
   if (missingInCss.length > 0) {
-    console.error(`[check-design-tokens-sync] [FAIL] ${missingInCss.length} registry token(s) missing in tokens.css:`)
+    console.error(
+      `[check-design-tokens-sync] [FAIL] ${missingInCss.length} registry token(s) missing in tokens.css:`,
+    )
     for (const n of missingInCss) console.error(`  ${n}`)
     exitCode = 1
   } else if (!quiet) {
@@ -575,9 +603,12 @@ function runRegistryCheck() {
     if (!registryNames.has(name)) missingInRegistry.push(name)
   }
   if (missingInRegistry.length > 0 && !quiet) {
-    console.log(`[check-design-tokens-sync] [WARN] ${missingInRegistry.length} CSS var(s) not in registry (semantic/alias layer, acceptable):`)
+    console.log(
+      `[check-design-tokens-sync] [WARN] ${missingInRegistry.length} CSS var(s) not in registry (semantic/alias layer, acceptable):`,
+    )
     for (const n of missingInRegistry.slice(0, 15)) console.log(`  ${n}`)
-    if (missingInRegistry.length > 15) console.log(`  ... and ${missingInRegistry.length - 15} more`)
+    if (missingInRegistry.length > 15)
+      console.log(`  ... and ${missingInRegistry.length - 15} more`)
   }
 
   // ── 校验 2:RN token 名称是 web CSS token 名称的子集 ──
@@ -585,7 +616,10 @@ function runRegistryCheck() {
   try {
     rnCss = readCss(RN_GLOBAL_CSS_PATH)
   } catch {
-    if (!quiet) console.log('[check-design-tokens-sync] [WARN] mobile-rn/global.css not found, skipping RN name set check')
+    if (!quiet)
+      console.log(
+        '[check-design-tokens-sync] [WARN] mobile-rn/global.css not found, skipping RN name set check',
+      )
   }
 
   if (rnCss) {
@@ -609,16 +643,21 @@ function runRegistryCheck() {
     }
 
     if (rnExtra.length > 0) {
-      console.error(`[check-design-tokens-sync] [FAIL] ${rnExtra.length} RN token(s) not in tokens.css:`)
+      console.error(
+        `[check-design-tokens-sync] [FAIL] ${rnExtra.length} RN token(s) not in tokens.css:`,
+      )
       for (const n of rnExtra) console.error(`  ${n}`)
       exitCode = 1
     } else if (!quiet) {
-      console.log(`[check-design-tokens-sync] [PASS] RN name set is subset of tokens.css (${rnNames.size} RN tokens)`)
+      console.log(
+        `[check-design-tokens-sync] [PASS] RN name set is subset of tokens.css (${rnNames.size} RN tokens)`,
+      )
     }
   }
 
   if (exitCode === 0) {
-    if (!quiet) console.log('[check-design-tokens-sync] [PASS] Registry + RN name set consistency OK')
+    if (!quiet)
+      console.log('[check-design-tokens-sync] [PASS] Registry + RN name set consistency OK')
     process.exit(0)
   }
   process.exit(exitCode)

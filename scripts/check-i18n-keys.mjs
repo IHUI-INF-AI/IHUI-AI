@@ -40,6 +40,7 @@
  *   --parity-only: 仅做 5 语言 parity 校验,跳过源文件扫描;与 --staged 一起用时强制跑 parity
  *   无参数:        全量检查(CI 用, 历史遗留问题标 warning, exit 0)
  */
+import { stripLineAndBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { collectLeafValues } from './lib/i18n-tree.mjs'
 import { join, relative } from 'node:path'
@@ -54,7 +55,12 @@ import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 // ⚠ traceKeyFlow 要吃的是**汇点**(state setter `setX`)而不是源函数名(`flashNotice`)——
 // 喂错不报错,只会永远返回空,于是门对着同一个文件继续报绿。所以汇点由本门从源码自己派生,
 // 不留给调用方手传(2026-10-09 接线前置实测 ② 的原文)。
-import { traceKeyFlow, deriveStatePairs, translationVarsOf, translationConsumesReader } from './lib/i18n-key-flow.mjs'
+import {
+  traceKeyFlow,
+  deriveStatePairs,
+  translationVarsOf,
+  translationConsumesReader,
+} from './lib/i18n-key-flow.mjs'
 // 票 B(2026-11-07):顶层键「只差大小写」冲突。JSON.parse 后 checkIn / checkin 是两个合法键,
 // 重复键门与 parity 门都不会响,但写错一个字母就会在 UI 上回显裸键名 —— 按字节级原文判。
 import { describeCaseConflict, findCaseConflictsInText } from './lib/i18n-top-level-keys.mjs'
@@ -349,11 +355,13 @@ const C = {
 // 2026-09:端内源码目录(mobile-rn / miniapp-taro 全量模式扫自己的 src,而非 apps/web)
 // 表里的 srcDir 列为 null ⇒ 落回 WEB_DIR 的调用点见下方 `APP_SRC_DIRS.length ? … : …`。
 // 2026-12-14:支持数组 —— mobile-rn 除自己的 src 外还要扫共享屏 packages/app/src。
-const APP_SRC_DIRS = (
-  Array.isArray(CFG.srcDir) ? CFG.srcDir : CFG.srcDir ? [CFG.srcDir] : []
-).map((d) => join(REPO_ROOT, d))
+const APP_SRC_DIRS = (Array.isArray(CFG.srcDir) ? CFG.srcDir : CFG.srcDir ? [CFG.srcDir] : []).map(
+  (d) => join(REPO_ROOT, d),
+)
 const listAppSrcFilesOnFace = () =>
-  APP_SRC_DIRS.length ? APP_SRC_DIRS.flatMap((d) => listSourceFilesOnFace(d)) : listSourceFilesOnFace(WEB_DIR)
+  APP_SRC_DIRS.length
+    ? APP_SRC_DIRS.flatMap((d) => listSourceFilesOnFace(d))
+    : listSourceFilesOnFace(WEB_DIR)
 
 function collectSourceFiles(dir, result = []) {
   if (!existsSync(dir)) return result
@@ -806,7 +814,7 @@ function hasKey(msg, ns, key) {
 // 2026-09-21 实测全仓 apps/web + packages/ui-react + packages/app 共 76 处点分隔动态键,
 // 扣除注释里的历史说明后违规 0,故可直接 blocking。
 function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
+  return stripLineAndBlockComments(src)
 }
 
 function extractDynamicPrefixes(src, varName) {
@@ -1153,8 +1161,7 @@ function keysForVars(code, varNames) {
 //    没有消费者的判据不装;要装的那一天必须先量到命中。
 function directImportVarNames(code) {
   const names = new Set()
-  const re =
-    /(?:^|[\s;])import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]*)['"]/g
+  const re = /(?:^|[\s;])import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]*)['"]/g
   let m
   while ((m = re.exec(code)) !== null) {
     if (!/i18n/.test(m[2])) continue
@@ -1334,7 +1341,9 @@ for (const file of sourceFiles) {
   // 一个归属会把别人命名空间里的同键算成"这里在用",那是造假账);没有任何 var 用 ⇒ 该 state 与
   // 翻译无关(如 copied/fullscreen 这类布尔位),按定义不是流键,不报名也不计。
   for (const { reader, sink } of deriveStatePairs(srcNoComment)) {
-    const owners = nsPairs.filter(({ varName }) => translationConsumesReader(srcNoComment, varName, reader))
+    const owners = nsPairs.filter(({ varName }) =>
+      translationConsumesReader(srcNoComment, varName, reader),
+    )
     if (owners.length === 0) continue
     if (owners.length > 1) {
       flowUndetermined.push(
@@ -1735,7 +1744,9 @@ if (caseKeyIssues.length > 0) {
   if (caseKeyIssues.length > 20) {
     console.log(`  ${C.yellow}… 还有 ${caseKeyIssues.length - 20} 处${C.reset}`)
   }
-  console.log(`${C.yellow}修复方法: 合并到一个规范大小写下;语义确实不同的命名空间改成不撞名的名字${C.reset}`)
+  console.log(
+    `${C.yellow}修复方法: 合并到一个规范大小写下;语义确实不同的命名空间改成不撞名的名字${C.reset}`,
+  )
   console.log('')
 }
 
@@ -1796,89 +1807,89 @@ function gRaw(args) {
   }
 }
 if (FACE === 'index') {
- try {
-  // 首次提交(仓库还没有任何 commit)是**可判定的边界**而不是"取不到面":没有父就没有旧键可比。
-  // 不这么分开,每个新仓的第一枚 i18n 提交都会被本判据判成"无法判定 exit 2"。
-  const parentRev = gRaw(['rev-parse', '--verify', 'HEAD'])
-  if (parentRev === null) {
-    console.log(`${C.dim}  ⓘ KR 不适用:该面没有父提交(首次提交)⇒ 没有"旧键集"可比${C.reset}`)
-  } else {
-  const today = new Date().toISOString().slice(0, 10)
-  const relDir = relOf(MESSAGES_DIR)
-  // 父提交侧的文件清单(本档 FACE 是索引,故不能复用 listPackJsonEntries)
-  const headNames = new Set(
-    (gitRaw(['ls-tree', '--name-only', 'HEAD', '--', `${relDir}/`], REPO_ROOT) || '')
-      .split('\n')
-      .map((l) => l.trim().split('/').pop())
-      .filter((n) => n.endsWith('.json')),
-  )
-  const indexNames = new Set(listPackJsonEntries(MESSAGES_DIR))
-  // 台账取材走被审面(索引优先):同一枚提交里"补声明 + 删键"是正当形态,只读 HEAD 会让它自我判红
-  const ledgerText = faceReadText(KR_LEDGER_REL)
-  const declared = new Map()
-  let ledgerProblem = null
-  if (ledgerText === null || ledgerText === undefined) {
-    ledgerProblem = '台账不在被审面 ⇒ 按零声明判'
-  } else {
-    try {
-      const parsed = JSON.parse(ledgerText)
-      for (const e of Array.isArray(parsed?.removals) ? parsed.removals : []) {
-        const f = typeof e?.file === 'string' ? e.file : ''
-        const expired = typeof e?.until !== 'string' || !KR_ISO.test(e.until) || e.until < today
-        const badReason = typeof e?.reason !== 'string' || e.reason.trim().length < 6
-        const keys = Array.isArray(e?.keys) ? e.keys : []
-        if (!f || expired || badReason) {
-          removalIssues.push(
-            `KR 台账声明本身不可用(${f || '(缺 file 字段)'}):${expired ? `until 缺失/非 ISO/已过期(${e?.until})` : 'reason 缺失或过短'} ⇒ 过期声明不得继续放行`,
-          )
-          continue
+  try {
+    // 首次提交(仓库还没有任何 commit)是**可判定的边界**而不是"取不到面":没有父就没有旧键可比。
+    // 不这么分开,每个新仓的第一枚 i18n 提交都会被本判据判成"无法判定 exit 2"。
+    const parentRev = gRaw(['rev-parse', '--verify', 'HEAD'])
+    if (parentRev === null) {
+      console.log(`${C.dim}  ⓘ KR 不适用:该面没有父提交(首次提交)⇒ 没有"旧键集"可比${C.reset}`)
+    } else {
+      const today = new Date().toISOString().slice(0, 10)
+      const relDir = relOf(MESSAGES_DIR)
+      // 父提交侧的文件清单(本档 FACE 是索引,故不能复用 listPackJsonEntries)
+      const headNames = new Set(
+        (gitRaw(['ls-tree', '--name-only', 'HEAD', '--', `${relDir}/`], REPO_ROOT) || '')
+          .split('\n')
+          .map((l) => l.trim().split('/').pop())
+          .filter((n) => n.endsWith('.json')),
+      )
+      const indexNames = new Set(listPackJsonEntries(MESSAGES_DIR))
+      // 台账取材走被审面(索引优先):同一枚提交里"补声明 + 删键"是正当形态,只读 HEAD 会让它自我判红
+      const ledgerText = faceReadText(KR_LEDGER_REL)
+      const declared = new Map()
+      let ledgerProblem = null
+      if (ledgerText === null || ledgerText === undefined) {
+        ledgerProblem = '台账不在被审面 ⇒ 按零声明判'
+      } else {
+        try {
+          const parsed = JSON.parse(ledgerText)
+          for (const e of Array.isArray(parsed?.removals) ? parsed.removals : []) {
+            const f = typeof e?.file === 'string' ? e.file : ''
+            const expired = typeof e?.until !== 'string' || !KR_ISO.test(e.until) || e.until < today
+            const badReason = typeof e?.reason !== 'string' || e.reason.trim().length < 6
+            const keys = Array.isArray(e?.keys) ? e.keys : []
+            if (!f || expired || badReason) {
+              removalIssues.push(
+                `KR 台账声明本身不可用(${f || '(缺 file 字段)'}):${expired ? `until 缺失/非 ISO/已过期(${e?.until})` : 'reason 缺失或过短'} ⇒ 过期声明不得继续放行`,
+              )
+              continue
+            }
+            if (!declared.has(f)) declared.set(f, new Set())
+            for (const k of keys) declared.get(f).add(k)
+          }
+        } catch {
+          ledgerProblem = '台账 JSON 解析失败 ⇒ 按零声明判'
         }
-        if (!declared.has(f)) declared.set(f, new Set())
-        for (const k of keys) declared.get(f).add(k)
       }
-    } catch {
-      ledgerProblem = '台账 JSON 解析失败 ⇒ 按零声明判'
-    }
-  }
-  const specs = [...headNames].map((n) => `HEAD:${relDir}/${n}`)
+      const specs = [...headNames].map((n) => `HEAD:${relDir}/${n}`)
       const headTexts = specs.length
         ? catBatch(REPO_ROOT, specs, { maxBuffer: 1 << 29, timeout: 120000 })
         : new Map()
-  for (const name of [...headNames].sort()) {
-    const rel = `${relDir}/${name}`
-    const headText = headTexts.get(`HEAD:${rel}`)
-    const indexText = indexNames.has(name) ? faceReadText(rel) : null
-    if (typeof headText !== 'string') continue // 父提交侧取不到 ⇒ 该文件在 HEAD 没有,无旧键可比
-    if (indexText === null || indexText === undefined) {
-      krWholeFileGone += 1 // 整包删除属守门 99(暂存删除存续性)的地盘,本判据不重复计债、只点名
-      continue
-    }
-    let headKeys, indexKeys
-    try {
-      headKeys = flatKeyPaths(JSON.parse(headText))
-      indexKeys = flatKeyPaths(JSON.parse(indexText))
-    } catch {
-      continue // 解析失败由本门既有的 unreadablePacks 路径判红,这里不重复报
-    }
-    const removed = [...headKeys].filter((k) => !indexKeys.has(k))
-    if (!removed.length) continue
-    const allowed = declared.get(rel) ?? new Set()
-    const undeclared = removed.filter((k) => !allowed.has(k))
-    krDeclaredHits += removed.length - undeclared.length
-    if (undeclared.length)
-      removalIssues.push(
-        `${rel} 相对 HEAD 少了 ${undeclared.length} 个键(已声明放过 ${removed.length - undeclared.length} 个)：${undeclared.slice(0, 8).join(', ')}${undeclared.length > 8 ? ` … 另 ${undeclared.length - 8} 个` : ''}`,
-      )
-  }
-  if (ledgerProblem)
+      for (const name of [...headNames].sort()) {
+        const rel = `${relDir}/${name}`
+        const headText = headTexts.get(`HEAD:${rel}`)
+        const indexText = indexNames.has(name) ? faceReadText(rel) : null
+        if (typeof headText !== 'string') continue // 父提交侧取不到 ⇒ 该文件在 HEAD 没有,无旧键可比
+        if (indexText === null || indexText === undefined) {
+          krWholeFileGone += 1 // 整包删除属守门 99(暂存删除存续性)的地盘,本判据不重复计债、只点名
+          continue
+        }
+        let headKeys, indexKeys
+        try {
+          headKeys = flatKeyPaths(JSON.parse(headText))
+          indexKeys = flatKeyPaths(JSON.parse(indexText))
+        } catch {
+          continue // 解析失败由本门既有的 unreadablePacks 路径判红,这里不重复报
+        }
+        const removed = [...headKeys].filter((k) => !indexKeys.has(k))
+        if (!removed.length) continue
+        const allowed = declared.get(rel) ?? new Set()
+        const undeclared = removed.filter((k) => !allowed.has(k))
+        krDeclaredHits += removed.length - undeclared.length
+        if (undeclared.length)
+          removalIssues.push(
+            `${rel} 相对 HEAD 少了 ${undeclared.length} 个键(已声明放过 ${removed.length - undeclared.length} 个)：${undeclared.slice(0, 8).join(', ')}${undeclared.length > 8 ? ` … 另 ${undeclared.length - 8} 个` : ''}`,
+          )
+      }
+      if (ledgerProblem)
         console.log(
           `${C.yellow}  ⓘ KR:${ledgerProblem}(不因此判红,但"没有声明"不等于"没有丢键")${C.reset}`,
         )
+    }
+  } catch (e) {
+    // git 问不到时**不得**以未捕获异常 exit 1 冒充判据红(守门 94 那一型),也不得静默当成"没丢键"。
+    krUndetermined = e && e.message ? String(e.message).slice(0, 160) : String(e)
   }
- } catch (e) {
-  // git 问不到时**不得**以未捕获异常 exit 1 冒充判据红(守门 94 那一型),也不得静默当成"没丢键"。
-  krUndetermined = e && e.message ? String(e.message).slice(0, 160) : String(e)
- }
 } else {
   console.log(
     `${C.dim}  ⓘ KR(语言包相对父提交丢键)在全量档不判:它的定义需要"被审面 vs 其父"两个面,只有 --staged 档成立;` +

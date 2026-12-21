@@ -54,6 +54,7 @@
  *
  * Exit: 0 = 无绕过单例的裸 refresh 调用;1 = 发现违规;2 = 无法判定(绝不记绿)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -79,11 +80,7 @@ const quiet = args.includes('--quiet') || args.includes('-q')
  * 证明,而不是等人跑一次真仓看结论行(守门 36/93/124 同型口径)。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_TXT = {
@@ -122,7 +119,10 @@ function hasExcludedSegment(rel) {
 /** 只保留 apps/ 与 packages/ 两棵树里的源码候选(与旧 dirs=['apps','packages'] 同集)。 */
 function filterCandidates(paths) {
   return paths.filter(
-    (rel) => (rel.startsWith('apps/') || rel.startsWith('packages/')) && !hasExcludedSegment(rel) && isSourceFile(rel)
+    (rel) =>
+      (rel.startsWith('apps/') || rel.startsWith('packages/')) &&
+      !hasExcludedSegment(rel) &&
+      isSourceFile(rel),
   )
 }
 
@@ -150,9 +150,13 @@ export function listFaceFiles(repoRoot, face) {
  */
 export function countUntrackedCandidates(repoRoot) {
   try {
-    const out = gitRaw(['ls-files', '--others', '--exclude-standard', '--', 'apps', 'packages'], repoRoot, {
-      timeout: 120000,
-    })
+    const out = gitRaw(
+      ['ls-files', '--others', '--exclude-standard', '--', 'apps', 'packages'],
+      repoRoot,
+      {
+        timeout: 120000,
+      },
+    )
     return filterCandidates(String(out).split('\n').filter(Boolean)).length
   } catch {
     return -1
@@ -203,7 +207,8 @@ function isExtensionDoRefreshScope(p, lines, idx) {
   for (let j = idx; j >= 0; j--) {
     if (/export\s+async\s+function\s+doRefresh/.test(lines[j])) return true
     // 遇到其他顶层函数定义则说明不在 doRefresh 内
-    if (j < idx && /^(export\s+)?(async\s+)?function\s+\w+/.test(lines[j].trim()) && j !== idx) return false
+    if (j < idx && /^(export\s+)?(async\s+)?function\s+\w+/.test(lines[j].trim()) && j !== idx)
+      return false
   }
   return false
 }
@@ -232,7 +237,10 @@ export function scanContent(repoRoot, rel, content) {
 
     // 规则 1 & 2: 直接 fetch/fetchApi 到 /auth/refresh(绕过单例)
     // 匹配 fetchApi('/auth/refresh') / fetch('/api/auth/refresh') 等
-    const directFetch = /(?:fetchApi|fetch|fetchApiShared|fetchRaw)\s*\(\s*(['"`])(\/api)?\/auth\/refresh\1/.exec(line)
+    const directFetch =
+      /(?:fetchApi|fetch|fetchApiShared|fetchRaw)\s*\(\s*(['"`])(\/api)?\/auth\/refresh\1/.exec(
+        line,
+      )
     if (directFetch && !isTokenProviderInjection(p, line)) {
       found.push({
         file: relShown,
@@ -287,7 +295,7 @@ export function scanCandidates(repoRoot, face) {
   const candidates = listFaceFiles(repoRoot, face)
   if (candidates.length === 0) {
     throw new Undetermined(
-      `${FACE_TXT[face]} 一面枚举到 0 个候选源文件 —— 空扫不是"没有违规",是判据没看见任何内容`
+      `${FACE_TXT[face]} 一面枚举到 0 个候选源文件 —— 空扫不是"没有违规",是判据没看见任何内容`,
     )
   }
   const violations = []
@@ -322,7 +330,12 @@ export function scanCandidates(repoRoot, face) {
     }
   }
 
-  return { violations, scanned: candidates.length - missingOnDisk, missingOnDisk, untracked: countUntrackedCandidates(repoRoot) }
+  return {
+    violations,
+    scanned: candidates.length - missingOnDisk,
+    missingOnDisk,
+    untracked: countUntrackedCandidates(repoRoot),
+  }
 }
 
 /** 一次性把结论行组出来(供 main 与测试断言末行形态)。 */
@@ -403,8 +416,10 @@ async function selfTest() {
     const stagedRun = scanCandidates(repo, 'staged')
     const headRun = scanCandidates(repo, 'head')
     ok(
-      stagedRun.violations.some((v) => v.file === 'apps/web/src/svc.ts' && v.rule === 'direct-fetch'),
-      'T3a 索引脏 ⇒ --staged 必红(这次提交会带走的那一份)'
+      stagedRun.violations.some(
+        (v) => v.file === 'apps/web/src/svc.ts' && v.rule === 'direct-fetch',
+      ),
+      'T3a 索引脏 ⇒ --staged 必红(这次提交会带走的那一份)',
     )
     ok(headRun.violations.length === 0, 'T3b 同一瞬间 HEAD 干净 ⇒ 默认档必绿(不随盘/索引漂移)')
 
@@ -415,7 +430,10 @@ async function selfTest() {
     write(repo, 'apps/miniapp-taro/.tmp-twq-fix/common.js', BAD_BARE)
     const afterUntrackedHead = scanCandidates(repo, 'head')
     const afterUntrackedStaged = scanCandidates(repo, 'staged')
-    ok(afterUntrackedHead.violations.length === 0, 'T4a 未跟踪副本存在时 HEAD 档仍 0 违规(不再被它钉红)')
+    ok(
+      afterUntrackedHead.violations.length === 0,
+      'T4a 未跟踪副本存在时 HEAD 档仍 0 违规(不再被它钉红)',
+    )
     ok(afterUntrackedStaged.violations.length === 0, 'T4b 未跟踪副本存在时 --staged 档仍 0 违规')
     ok(afterUntrackedStaged.untracked >= 1, 'T4c 未跟踪候选被如实计数(≥1),不静默')
 
@@ -462,14 +480,24 @@ async function selfTest() {
     g(repo, 'commit', '-qm', 'plant violation')
     r = scanCandidates(repo, 'head')
     ok(
-      r.violations.some((v) => v.file === 'apps/web/src/bad.ts' && v.rule === 'bare-refreshAccessToken'),
-      'T5 违规进 HEAD ⇒ 默认档必红(判据有牙,不是把门改成恒绿)'
+      r.violations.some(
+        (v) => v.file === 'apps/web/src/bad.ts' && v.rule === 'bare-refreshAccessToken',
+      ),
+      'T5 违规进 HEAD ⇒ 默认档必红(判据有牙,不是把门改成恒绿)',
     )
 
     // —— T6:白名单语义在换面后不变(定义处 / 注入回调 / 测试 / 后端)——
     write(repo, 'apps/web/src/bad.ts', CLEAN) // 先清掉 T5
-    write(repo, 'packages/api-client/src/endpoints/auth.ts', `export async function refreshAccessToken() { return post('/auth/refresh') }\n`)
-    write(repo, 'apps/web/src/lib/api.ts', `export const opts = {\n  refreshAccessToken: async () => { return fetchApi('/auth/refresh') },\n}\n`)
+    write(
+      repo,
+      'packages/api-client/src/endpoints/auth.ts',
+      `export async function refreshAccessToken() { return post('/auth/refresh') }\n`,
+    )
+    write(
+      repo,
+      'apps/web/src/lib/api.ts',
+      `export const opts = {\n  refreshAccessToken: async () => { return fetchApi('/auth/refresh') },\n}\n`,
+    )
     write(repo, 'apps/api/src/tests/whatever.ts', BAD_FETCH)
     write(repo, 'packages/auth/src/rot.ts', BAD_BARE)
     write(repo, 'apps/web/tests/x.test.ts', BAD_FETCH)
@@ -477,7 +505,10 @@ async function selfTest() {
     g(repo, 'commit', '-qm', 'whitelist fixtures')
     r = scanCandidates(repo, 'head')
     const files = new Set(r.violations.map((v) => v.file))
-    ok(r.violations.length === 0, `T6 白名单面全绿(实际违规 ${r.violations.length} 处:${[...files].join(', ') || '无'})`)
+    ok(
+      r.violations.length === 0,
+      `T6 白名单面全绿(实际违规 ${r.violations.length} 处:${[...files].join(', ') || '无'})`,
+    )
   } finally {
     rmScratch(repo)
   }
@@ -498,7 +529,10 @@ async function main() {
     process.exit(2)
   }
   const face = sel.face
-  if (!quiet) console.log(`[check-auth-refresh-singleton] 扫描客户端 auth refresh 调用点(取材面:${FACE_TXT[face]})...`)
+  if (!quiet)
+    console.log(
+      `[check-auth-refresh-singleton] 扫描客户端 auth refresh 调用点(取材面:${FACE_TXT[face]})...`,
+    )
   let result
   try {
     result = scanCandidates(root, face)
@@ -508,7 +542,7 @@ async function main() {
     console.error(
       `[check-auth-refresh-singleton] 取不到输入(${FACE_TXT[face]})⇒ 无法判定(不记为通过):${
         known ? e.message : (e?.stack ?? e)
-      }`
+      }`,
     )
     process.exit(2)
     return
@@ -518,24 +552,26 @@ async function main() {
       console.log(passLine(result.scanned, result.untracked, face))
       if (result.missingOnDisk > 0)
         console.log(
-          `[check-auth-refresh-singleton] (工作树档另计:${result.missingOnDisk} 个跟踪文件盘上不存在,只报数不判定)`
+          `[check-auth-refresh-singleton] (工作树档另计:${result.missingOnDisk} 个跟踪文件盘上不存在,只报数不判定)`,
         )
     }
     process.exit(0)
     return
   }
   console.error(
-    `[check-auth-refresh-singleton] ❌ 发现 ${result.violations.length} 处绕过单例的裸 refresh 调用(取材面:${FACE_TXT[face]}):`
+    `[check-auth-refresh-singleton] ❌ 发现 ${result.violations.length} 处绕过单例的裸 refresh 调用(取材面:${FACE_TXT[face]}):`,
   )
   for (const v of result.violations) {
     console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.reason}`)
     console.error(`      ${v.code}`)
   }
   console.error('  修复:客户端续期必须走 @ihui/api-client 的 refreshAccessTokenOnce 全局单例,')
-  console.error('  或经 tokenProvider.refreshAccessToken 注入(由单例统一调度)。禁止裸调 endpoint 函数。')
+  console.error(
+    '  或经 tokenProvider.refreshAccessToken 注入(由单例统一调度)。禁止裸调 endpoint 函数。',
+  )
   // 结论行必须落在**末行**:镜像测试按末行断言"这句话是关于哪个取材面的"。
   console.error(
-    `[check-auth-refresh-singleton] 共 ${result.violations.length} 处违规;未跟踪候选 ${result.untracked < 0 ? '未判定' : result.untracked + ' 个'} 不计入(取材面:${FACE_TXT[face]})`
+    `[check-auth-refresh-singleton] 共 ${result.violations.length} 处违规;未跟踪候选 ${result.untracked < 0 ? '未判定' : result.untracked + ' 个'} 不计入(取材面:${FACE_TXT[face]})`,
   )
   process.exit(1)
 }

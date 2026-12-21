@@ -49,8 +49,18 @@
  * 枚举(ls-tree / diff --cached --name-only / ls-files)都不产正文,不算散写读内容;正文一律经
  * `scripts/lib/face-reader.mjs` 的读取入口(`catBatch` / `readWorktreeFile`)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  listFacePathsFor,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 
@@ -138,11 +148,7 @@ const LINE_ALLOW = [/sk-\*{2,}/, /\bsk-\*\*\*/, /X-Api-Secret/i]
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(list) {
-  return selectFace({
-    staged: list.includes('--staged'),
-    worktree: list.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(list)
 }
 
 /**

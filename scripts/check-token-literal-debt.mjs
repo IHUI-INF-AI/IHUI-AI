@@ -30,7 +30,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readFaceMap } from './lib/face-reader.mjs'
 import { migrateText } from './tokens-migrate.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -50,10 +50,26 @@ const isScopedTsx = (rel) => rel.endsWith('.tsx') && SCOPE_DIRS.some((d) => rel.
 const TIER_TABLE_REL = 'packages/design-tokens/src/typography.ts'
 const STYLE_BASELINE_PATH = join(ROOT, 'scripts', 'data', 'style-literal-baseline.json')
 const GEOMETRY_KEYS = [
-  'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
-  'top', 'right', 'bottom', 'left', 'inset', 'insetX', 'insetY', 'size', 'flexBasis',
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'maxWidth',
+  'maxHeight',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'inset',
+  'insetX',
+  'insetY',
+  'size',
+  'flexBasis',
 ]
-const GEOMETRY_RE = new RegExp(`\\b(${GEOMETRY_KEYS.join('|')}):\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:,|\\})`, 'g')
+const GEOMETRY_RE = new RegExp(
+  `\\b(${GEOMETRY_KEYS.join('|')}):\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:,|\\})`,
+  'g',
+)
 
 /** 解析 rnType 档表的「字号 → 行高」映射;解析不到任何一个档 ⇒ null(调用方判未判定) */
 export function parseTypeLineHeights(text) {
@@ -85,7 +101,12 @@ export function lineHeightViolations(text, sizeMap) {
       if (k !== i && /\}\s*[),]?\s*$/.test(lines[k])) break
     }
     if (size === null || sizeMap.get(size) !== value) {
-      rows.push({ line: i + 1, value, size, expected: size === null ? null : (sizeMap.get(size) ?? null) })
+      rows.push({
+        line: i + 1,
+        value,
+        size,
+        expected: size === null ? null : (sizeMap.get(size) ?? null),
+      })
     }
   })
   return rows
@@ -109,7 +130,13 @@ export function staticExemptionCounts(text) {
 }
 
 /** 棘轮:现读处数超过基线处数的文件;审批条必须带够长的理由/出处/到期日才免 */
-export function exceedRows(byFile, baselineByFile, kind, approved = [], today = new Date().toISOString().slice(0, 10)) {
+export function exceedRows(
+  byFile,
+  baselineByFile,
+  kind,
+  approved = [],
+  today = new Date().toISOString().slice(0, 10),
+) {
   const rows = []
   for (const [file, now] of Object.entries(byFile || {})) {
     const base = Number((baselineByFile || {})[file] ?? 0)
@@ -165,12 +192,7 @@ function stagedScoped() {
 
 /** 批量取面内容;取不到抛(catBatch 语义),由调用方翻成「未判定」 */
 function readFace(face, rels) {
-  if (rels.length === 0) return new Map()
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const got = catBatch(ROOT, rels.map((r) => prefix + r), { maxBuffer: 1 << 27 })
-  const out = new Map()
-  for (const r of rels) out.set(r, got.has(prefix + r) ? got.get(prefix + r) : null)
-  return out
+  return readFaceMap(ROOT, face, rels, { maxBuffer: 1 << 27 })
 }
 
 function scanFull() {
@@ -185,7 +207,13 @@ function scanFull() {
   const rows = files
     .map((f) => ({ file: f, hits: literalDebtOf(headTexts.get(f)) }))
     .filter((r) => r.hits > 0)
-  return { files: files.length, rels: files, texts: headTexts, rows, total: rows.reduce((s, r) => s + r.hits, 0) }
+  return {
+    files: files.length,
+    rels: files,
+    texts: headTexts,
+    rows,
+    total: rows.reduce((s, r) => s + r.hits, 0),
+  }
 }
 
 function scanStaged() {
@@ -252,7 +280,14 @@ function styleScan(files, texts, sizeMap) {
     borderWidth1 += ex.borderWidth1
     letterSpacing += ex.letterSpacing
   }
-  return { lineHeightByFile, geometryByFile, lineHeightTotal, geometryTotal, borderWidth1, letterSpacing }
+  return {
+    lineHeightByFile,
+    geometryByFile,
+    lineHeightTotal,
+    geometryTotal,
+    borderWidth1,
+    letterSpacing,
+  }
 }
 
 function emitBaseline() {
@@ -337,7 +372,9 @@ function selfTest() {
     console.error('✗ 阳性对照失败:把档改回裸数字,差值判据没抓到')
   }
   // S1/S2 自检(2026-11-06):每条都配阳性(该红)与阴性(不该红)对照,避免"补了就算过"。
-  const sizeMap = parseTypeLineHeights('body: { size: 14, lineHeight: 20, weight: 400 }, caption: { size: 11, lineHeight: 16, weight: 400 }')
+  const sizeMap = parseTypeLineHeights(
+    'body: { size: 14, lineHeight: 20, weight: 400 }, caption: { size: 11, lineHeight: 16, weight: 400 }',
+  )
   if (!sizeMap || sizeMap.get(14) !== 20) {
     failed++
     console.error('✗ S1 档表解析失败(预期 14→20)')
@@ -380,16 +417,32 @@ function selfTest() {
       console.error(`✗ S2 棘轮:期望 ${want} 实得 ${got}`)
     }
   }
-  const approved = [{ file: 'a.tsx', kind: 'geometry', reason: '此处宽高由原生视频画布尺寸决定,不能由父容器推导', evidence: 'a.tsx:10', expires: '2099-01-01' }]
+  const approved = [
+    {
+      file: 'a.tsx',
+      kind: 'geometry',
+      reason: '此处宽高由原生视频画布尺寸决定,不能由父容器推导',
+      evidence: 'a.tsx:10',
+      expires: '2099-01-01',
+    },
+  ]
   if (exceedRows({ 'a.tsx': 6 }, { 'a.tsx': 5 }, 'geometry', approved).length !== 0) {
     failed++
     console.error('✗ S2 审批条未生效(带理由/出处/到期日应免)')
   }
-  if (exceedRows({ 'a.tsx': 6 }, { 'a.tsx': 5 }, 'geometry', [{ ...approved[0], expires: '2000-01-01' }]).length !== 1) {
+  if (
+    exceedRows({ 'a.tsx': 6 }, { 'a.tsx': 5 }, 'geometry', [
+      { ...approved[0], expires: '2000-01-01' },
+    ]).length !== 1
+  ) {
     failed++
     console.error('✗ S2 过期审批条仍被当成免(应判红)')
   }
-  console.log(failed === 0 ? `自检 ${cases.length + diffCases.length + 1 + lhCases.length + genusCases.length + ratchetCases.length + 2} 例,失败 0` : `自检失败 ${failed} 例`)
+  console.log(
+    failed === 0
+      ? `自检 ${cases.length + diffCases.length + 1 + lhCases.length + genusCases.length + ratchetCases.length + 2} 例,失败 0`
+      : `自检失败 ${failed} 例`,
+  )
   process.exit(failed === 0 ? 0 : 1)
 }
 
@@ -411,7 +464,9 @@ function run() {
   }
   const styleBase = readStyleBaseline()
   if (!styleBase.ok) {
-    console.error(`❌ 未判定:${styleBase.why}(修复:node scripts/check-token-literal-debt.mjs --emit-baseline)`)
+    console.error(
+      `❌ 未判定:${styleBase.why}(修复:node scripts/check-token-literal-debt.mjs --emit-baseline)`,
+    )
     process.exit(2)
   }
   const approved = styleBase.baseline.approvedRaises ?? []
@@ -422,8 +477,18 @@ function run() {
       return process.exit(0)
     }
     const scan = styleScan(files, texts, sizeMap)
-    const lhRows = exceedRows(scan.lineHeightByFile, styleBase.baseline.lineHeight.byFile, 'lineHeight', approved)
-    const geoRows = exceedRows(scan.geometryByFile, styleBase.baseline.geometry.byFile, 'geometry', approved)
+    const lhRows = exceedRows(
+      scan.lineHeightByFile,
+      styleBase.baseline.lineHeight.byFile,
+      'lineHeight',
+      approved,
+    )
+    const geoRows = exceedRows(
+      scan.geometryByFile,
+      styleBase.baseline.geometry.byFile,
+      'geometry',
+      approved,
+    )
     if (rows.length === 0 && lhRows.length === 0 && geoRows.length === 0) {
       console.log(
         `✅ token/S1/S2 检查:本次暂存 ${files.length} 个射程文件,新增可对档裸数字 0 处 / 行高违规新增 0 / 几何裸值新增 0`,
@@ -432,35 +497,48 @@ function run() {
     }
     if (rows.length > 0) {
       console.error(`❌ 本次把可自动对档的裸数字加回来(${rows.length} 个文件):`)
-      for (const r of rows) console.error(`   ${r.file}: HEAD ${r.headHits} → 索引 ${r.stagedHits} (+${r.added})`)
+      for (const r of rows)
+        console.error(`   ${r.file}: HEAD ${r.headHits} → 索引 ${r.stagedHits} (+${r.added})`)
       console.error('   修复:node scripts/tokens-migrate.mjs <file> --apply(恰在档才换,杂值不动)')
     }
     if (lhRows.length > 0) {
       console.error(`❌ S1 行高未跟随字号(${lhRows.length} 个文件超过基线):`)
-      for (const r of lhRows) console.error(`   ${r.file}: 基线 ${r.base} → 现读 ${r.now} (+${r.delta});改用配对 rnType 行高或 rnType.* 引用`)
+      for (const r of lhRows)
+        console.error(
+          `   ${r.file}: 基线 ${r.base} → 现读 ${r.now} (+${r.delta});改用配对 rnType 行高或 rnType.* 引用`,
+        )
     }
     if (geoRows.length > 0) {
       console.error(`❌ S2 几何裸值棘轮被抬高(${geoRows.length} 个文件):`)
-      for (const r of geoRows) console.error(`   ${r.file}: 基线 ${r.base} → 现读 ${r.now} (+${r.delta});可由父容器推导则删除,确有理由请在 scripts/data/style-literal-baseline.json#approvedRaises 登记(需 reason≥20 字+evidence file:line+expires)`)
+      for (const r of geoRows)
+        console.error(
+          `   ${r.file}: 基线 ${r.base} → 现读 ${r.now} (+${r.delta});可由父容器推导则删除,确有理由请在 scripts/data/style-literal-baseline.json#approvedRaises 登记(需 reason≥20 字+evidence file:line+expires)`,
+        )
     }
     return process.exit(1)
   }
   const full = scanFull()
   const scan = styleScan(full.rels ?? [], full.texts ?? new Map(), sizeMap)
-  console.log(`token 裸数字报数:射程 ${full.files} 个 .tsx,可对档存量 ${full.rows.length} 文件 / ${full.total} 处`)
+  console.log(
+    `token 裸数字报数:射程 ${full.files} 个 .tsx,可对档存量 ${full.rows.length} 文件 / ${full.total} 处`,
+  )
   for (const r of full.rows.sort((a, b) => b.hits - a.hits).slice(0, 20)) {
     console.log(`  ${String(r.hits).padStart(5)} ${r.file}`)
   }
-  if (full.rows.length > 20) console.log(`  … 其余 ${full.rows.length - 20} 个文件(明细:--strict 或 tokens-migrate 目录档)`)
+  if (full.rows.length > 20)
+    console.log(`  … 其余 ${full.rows.length - 20} 个文件(明细:--strict 或 tokens-migrate 目录档)`)
   console.log(
     `S1 行高跟随字号:存量 ${scan.lineHeightTotal} 处(基线 ${styleBase.baseline.lineHeight.total}) · S2 几何裸值:${scan.geometryTotal} 处(基线 ${styleBase.baseline.geometry.total})`,
   )
   console.log(
     `静态例外(不进棘轮):borderWidth:1 ${scan.borderWidth1} 处 · letterSpacing ${scan.letterSpacing} 处`,
   )
-  if (worktree) console.log('说明:--worktree 与全量档同口径(读 HEAD 面),逐文件棘轮只在 --staged 面判红。')
+  if (worktree)
+    console.log('说明:--worktree 与全量档同口径(读 HEAD 面),逐文件棘轮只在 --staged 面判红。')
   if (strict && full.rows.length > 0) {
-    console.error(`❌ --strict 问责存量:${full.total} 处待转写(修复:node scripts/tokens-migrate.mjs packages/app/src apps/mobile-rn/src --apply)`)
+    console.error(
+      `❌ --strict 问责存量:${full.total} 处待转写(修复:node scripts/tokens-migrate.mjs packages/app/src apps/mobile-rn/src --apply)`,
+    )
     return process.exit(1)
   }
   console.log('说明:默认档只报数不判红(§12e 存量未清零不得 blocking);提交链只拦本次新增/棘轮抬高。')

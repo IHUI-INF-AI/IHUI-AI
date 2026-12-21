@@ -75,10 +75,18 @@
  *   2 = 未判定(两面旗同给、被审面取不到或取空、登记行枚数枚举到 0、参数值非法)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, gitRaw, readWorktreeFile, selectFace, FACE_LABEL } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  FACE_LABEL,
+} from './lib/face-reader.mjs'
 import { bodyOfRow, keyOfRow, matchBalancedGroupAt, parseTaskRows } from './lib/plan-task-index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -185,20 +193,22 @@ export function previewOf(line, max = 80) {
 
 /** 面选择必须委派给单源 `selectFace`(参数形状错位过一次:三门共用这一条,少一个面就成假绿)。 */
 export function pickFace(argv) {
-  return selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+  return faceFromArgvOf(argv)
 }
 
 /** 按面取被审文本;取不到一律抛 Undetermined(交调用方落 exit 2,绝不回落另一个面 —— §0.4)。 */
 export function readFace(face, root = ROOT, doc = DOC) {
   if (face === 'worktree') {
     const text = readWorktreeFile(root, doc)
-    if (typeof text !== 'string' || text === '') throw new Undetermined(`${FACE_LABEL.worktree} 取不到 ${doc}`)
+    if (typeof text !== 'string' || text === '')
+      throw new Undetermined(`${FACE_LABEL.worktree} 取不到 ${doc}`)
     return text
   }
   const spec = face === 'staged' ? `:${doc}` : `HEAD:${doc}`
   try {
     const text = gitRaw(['show', spec], root, { timeout: 120_000 })
-    if (typeof text !== 'string' || text === '') throw new Undetermined(`git show ${spec} 返回空内容`)
+    if (typeof text !== 'string' || text === '')
+      throw new Undetermined(`git show ${spec} 返回空内容`)
     return text
   } catch (e) {
     if (e instanceof Undetermined) throw e
@@ -210,7 +220,12 @@ export function readFace(face, root = ROOT, doc = DOC) {
 export function inspectFace(face, text) {
   const r = findFragmentRows(text)
   if (r.denominator.rows === 0) {
-    return { ...r, face, state: 'blind', why: `${FACE_LABEL[face]} 上枚举到 0 枚登记行 ⇒ 尺子对这一面失明,判死(§0.3:枚举到 0 不记绿)` }
+    return {
+      ...r,
+      face,
+      state: 'blind',
+      why: `${FACE_LABEL[face]} 上枚举到 0 枚登记行 ⇒ 尺子对这一面失明,判死(§0.3:枚举到 0 不记绿)`,
+    }
   }
   const total = r.counts[TYPE_EMPTY] + r.counts[TYPE_TRUNCATED]
   return { ...r, face, state: total > 0 ? 'hit' : 'clean', why: null }
@@ -238,8 +253,12 @@ function printHuman(view) {
     if (list.length === 0) console.log(`    · (本型 0 枚:这是"量过了、没有",不是"没量")`)
   }
   if (view.state === 'hit') {
-    console.log(`⚠️ 量到存量 ${view.hits.length} 枚 —— 本尺只读、不在提交链(§12e),只点名不代改;处置权归行持有人与主会话。`)
-    console.log(`   配套尺子:F2 命中行点名的路径在不在本仓,请现读 node scripts/check-plan-claims-vs-head.mjs(本格不复算)。`)
+    console.log(
+      `⚠️ 量到存量 ${view.hits.length} 枚 —— 本尺只读、不在提交链(§12e),只点名不代改;处置权归行持有人与主会话。`,
+    )
+    console.log(
+      `   配套尺子:F2 命中行点名的路径在不在本仓,请现读 node scripts/check-plan-claims-vs-head.mjs(本格不复算)。`,
+    )
   } else {
     console.log('✅ 两型现读皆 0 命中(本面登记行枚数见上;判过 ≠ 永不再出现)。')
   }
@@ -268,7 +287,8 @@ function selfTest() {
     }
   }
   const EMPTY = '- [ ]（认领已释放@2026-10-23/stale-claim-strip#fixture-27）'
-  const HEALTHY_LEAD_ANNOTATION = '- [ ]（认领已释放@2026-10-23/x） **本项遗留的待拍板事项**(已量化):① 补 SMTP'
+  const HEALTHY_LEAD_ANNOTATION =
+    '- [ ]（认领已释放@2026-10-23/x） **本项遗留的待拍板事项**(已量化):① 补 SMTP'
   const TRUNCATED = '- [ ] `--allow-dangerous` 确认旁路仍在调用方(`commands/agent.ts:1757`),'
   const CLOSED_HEALTHY = '- [ ] G-9001 现状一句(收尾是闭括号)'
   const DOCFIX = `${EMPTY}\n${HEALTHY_LEAD_ANNOTATION}\n${TRUNCATED}\n${CLOSED_HEALTHY}\n`
@@ -283,11 +303,18 @@ function selfTest() {
   const unclosed = findFragmentRows('- [ ]（未闭合的开括号')
   t('F1 遇未闭合开括号立刻停(保守方向:放过而非误判)', unclosed.counts[TYPE_EMPTY] === 0)
   const punctAll = CONTINUATION_PUNCT.join('')
-  t('F2 集内标点逐个都能命中(集本身没有哑臂)',
-    CONTINUATION_PUNCT.every((p) => findFragmentRows(`- [ ] G-9002 正文${p}`).counts[TYPE_TRUNCATED] === 1), punctAll)
-  t('F2 不认句号/闭括号(合法收尾不得命中)',
+  t(
+    'F2 集内标点逐个都能命中(集本身没有哑臂)',
+    CONTINUATION_PUNCT.every(
+      (p) => findFragmentRows(`- [ ] G-9002 正文${p}`).counts[TYPE_TRUNCATED] === 1,
+    ),
+    punctAll,
+  )
+  t(
+    'F2 不认句号/闭括号(合法收尾不得命中)',
     findFragmentRows('- [ ] G-9003 正文。').counts[TYPE_TRUNCATED] === 0 &&
-      findFragmentRows('- [ ] G-9004 正文」').counts[TYPE_TRUNCATED] === 0)
+      findFragmentRows('- [ ] G-9004 正文」').counts[TYPE_TRUNCATED] === 0,
+  )
   const blank = findFragmentRows('# 标题\n\n一句叙述,以逗号收尾,\n')
   t('枚举到 0 枚登记行 ⇒ 判死(不记绿)', inspectFace('head', blank ? '' : '').state === 'blind')
   t('面选择:两面旗同给 ⇒ 判死', pickFace(['--staged', '--worktree']).face === null)
@@ -314,7 +341,9 @@ function run(argv) {
   try {
     text = readFace(face.face)
   } catch (e) {
-    console.log(`❌ 未判定:${e?.message ?? e} —— 被审面取不到不回落另一个面(§0.4),不记绿也不冒红(§0.3)`)
+    console.log(
+      `❌ 未判定:${e?.message ?? e} —— 被审面取不到不回落另一个面(§0.4),不记绿也不冒红(§0.3)`,
+    )
     return 2
   }
   const view = inspectFace(face.face, text)

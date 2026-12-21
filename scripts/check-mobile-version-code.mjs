@@ -44,6 +44,7 @@
  *   node scripts/check-mobile-version-code.mjs --self-test 门内自检
  * 应急跳过:HUSKY_SKIP_MOBILE_VERSION_CODE=1(跳过即放弃"版本号必须单调递增"这条不变量)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { createRequire } from 'node:module'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -66,11 +67,7 @@ export const VERSION_FILES = [
  * 纯函数:argv → 判定面(默认 **head**)。导出供镜像测试构造面证明,口径与守门 36/124/93 逐字同形。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 const FACE_TXT = {
@@ -232,14 +229,41 @@ export function selfTest() {
     return judgeResolved({ ...r, now: new Date() })
   }
   t('S1 合法配置 ⇒ 绿', run(OK_CONFIG).ok === true)
-  t('S2 不注入 versionCode(app.json 也不声明)⇒ 红', run(`module.exports = ({ config }) => ({ ...config })\n${BOUNDS}`).ok === false)
-  t('S3 硬编码 versionCode=1(Expo 默认值的显式化)⇒ 红', run(`module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 1 }, ios: { ...config.ios, buildNumber: '1' } })\n${BOUNDS}`).ok === false)
-  t('S4 硬编码 versionCode=4(EAS 计数器形态,低于下限)⇒ 红', run(`module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 4 }, ios: { ...config.ios, buildNumber: '4' } })\n${BOUNDS}`).ok === false)
+  t(
+    'S2 不注入 versionCode(app.json 也不声明)⇒ 红',
+    run(`module.exports = ({ config }) => ({ ...config })\n${BOUNDS}`).ok === false,
+  )
+  t(
+    'S3 硬编码 versionCode=1(Expo 默认值的显式化)⇒ 红',
+    run(
+      `module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 1 }, ios: { ...config.ios, buildNumber: '1' } })\n${BOUNDS}`,
+    ).ok === false,
+  )
+  t(
+    'S4 硬编码 versionCode=4(EAS 计数器形态,低于下限)⇒ 红',
+    run(
+      `module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 4 }, ios: { ...config.ios, buildNumber: '4' } })\n${BOUNDS}`,
+    ).ok === false,
+  )
   const ENV_CONFIG = `module.exports = ({ config }) => { const n = Number(process.env.IHUI_VERSION_CODE || 26101208); return { ...config, android: { ...config.android, versionCode: n }, ios: { ...config.ios, buildNumber: String(n) } } }\n${BOUNDS}`
-  t('S5 合法覆盖口 IHUI_VERSION_CODE=26093000 ⇒ 绿', run(ENV_CONFIG, { IHUI_VERSION_CODE: '26093000' }).ok === true)
-  t('S6 非法覆盖口 IHUI_VERSION_CODE=1(低于下限)⇒ 红', run(ENV_CONFIG, { IHUI_VERSION_CODE: '1' }).ok === false)
-  t('S7 未来号 IHUI_VERSION_CODE=99991231 ⇒ 红', run(ENV_CONFIG, { IHUI_VERSION_CODE: '99991231' }).ok === false)
-  t('S8 只注 android 不注 ios.buildNumber ⇒ 红', run(`module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 26101208 } })\n${BOUNDS}`).ok === false)
+  t(
+    'S5 合法覆盖口 IHUI_VERSION_CODE=26093000 ⇒ 绿',
+    run(ENV_CONFIG, { IHUI_VERSION_CODE: '26093000' }).ok === true,
+  )
+  t(
+    'S6 非法覆盖口 IHUI_VERSION_CODE=1(低于下限)⇒ 红',
+    run(ENV_CONFIG, { IHUI_VERSION_CODE: '1' }).ok === false,
+  )
+  t(
+    'S7 未来号 IHUI_VERSION_CODE=99991231 ⇒ 红',
+    run(ENV_CONFIG, { IHUI_VERSION_CODE: '99991231' }).ok === false,
+  )
+  t(
+    'S8 只注 android 不注 ios.buildNumber ⇒ 红',
+    run(
+      `module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 26101208 } })\n${BOUNDS}`,
+    ).ok === false,
+  )
   // S9 的判据是"app.json 缺微信配置 ⇒ 配置函数抛错 ⇒ 判红":夹具必须给一份**缺 extra** 的
   // app.json,否则被审函数根本不抛(第一版就栽在带着完整 extra 的 APPJSON 上,三例全绿)。
   const APPJSON_NO_WX = JSON.stringify({
@@ -253,14 +277,24 @@ export function selfTest() {
     },
   })
   const STRICT_CONFIG = `module.exports = ({ config }) => { if (!config.extra?.WX_APP_APPID) throw new Error('[app.config] 缺少微信支付配置'); return { ...config, android: { ...config.android, versionCode: 26101208 }, ios: { ...config.ios, buildNumber: '26101208' } } }\n${BOUNDS}`
-  t('S9 app.json 缺微信配置(配置函数抛错)⇒ 红', run(STRICT_CONFIG, undefined, APPJSON_NO_WX).ok === false)
+  t(
+    'S9 app.json 缺微信配置(配置函数抛错)⇒ 红',
+    run(STRICT_CONFIG, undefined, APPJSON_NO_WX).ok === false,
+  )
   t('S9b 同配置 + 完整 extra ⇒ 绿(抛错判据不误伤正常仓)', run(STRICT_CONFIG).ok === true)
-  t('S10 app.config.js 语法错误 ⇒ 红', run(`module.exports = ({ config }) => ({ ...config,\n${BOUNDS}`).ok === false)
-  t('S11 未导号段边界 ⇒ 判不出(loadError),不得冒绿', run(OK_CONFIG.replace(BOUNDS, '')).ok === false)
+  t(
+    'S10 app.config.js 语法错误 ⇒ 红',
+    run(`module.exports = ({ config }) => ({ ...config,\n${BOUNDS}`).ok === false,
+  )
+  t(
+    'S11 未导号段边界 ⇒ 判不出(loadError),不得冒绿',
+    run(OK_CONFIG.replace(BOUNDS, '')).ok === false,
+  )
   t(
     'S12 buildNumber 与 versionCode 不同源(两端各钉一个号)⇒ 红',
-    run(`module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 26101208 }, ios: { ...config.ios, buildNumber: '26101207' } })\n${BOUNDS}`)
-      .ok === false,
+    run(
+      `module.exports = ({ config }) => ({ ...config, android: { ...config.android, versionCode: 26101208 }, ios: { ...config.ios, buildNumber: '26101207' } })\n${BOUNDS}`,
+    ).ok === false,
   )
   return rows
 }
@@ -269,7 +303,8 @@ function main() {
   const args = process.argv.slice(2)
   if (args.includes('--self-test')) {
     const rows = selfTest()
-    for (const r of rows) console.info(`${r.ok ? '✅' : '❌'} ${r.name}${r.ok ? '' : ` — ${r.got}`}`)
+    for (const r of rows)
+      console.info(`${r.ok ? '✅' : '❌'} ${r.name}${r.ok ? '' : ` — ${r.got}`}`)
     const fail = rows.filter((r) => !r.ok).length
     console.info(`[${GATE}] self-test: pass ${rows.length - fail} / fail ${fail}`)
     return fail === 0 ? 0 : 1
@@ -337,7 +372,9 @@ function main() {
   console.error(
     '  修复(二选一,不得为消红削判据):① 恢复 app.config.js 的 resolveBuildNumber 注入;② 确需钉号时设 IHUI_VERSION_CODE(8 位正整数,≥26010100)',
   )
-  console.error(`[${GATE}] Found ${evalError ? 1 : problems.length} 处版本号缺陷(取材面:${FACE_TXT[face]})`)
+  console.error(
+    `[${GATE}] Found ${evalError ? 1 : problems.length} 处版本号缺陷(取材面:${FACE_TXT[face]})`,
+  )
   return 1
 }
 

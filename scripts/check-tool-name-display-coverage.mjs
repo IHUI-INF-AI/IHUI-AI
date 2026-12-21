@@ -33,6 +33,7 @@
  * 于是自引入的红会被裁成"与本次无关"(2026-09-27 实测发生过一次)。现在每条判红行都以
  * **裸仓根相对路径**点名"该改哪个文件"(`⇒ 违规落点 <rel>`),覆盖率数字与未映射工具名逐字保留。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
@@ -58,11 +59,7 @@ const FACE_TXT = {
  * 而不是等人跑一次真仓看结论行(与守门 56 的 faceFromArgv 同形)。
  */
 export function faceFromArgv(argv) {
-  return selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  return faceFromArgvOf(argv)
 }
 
 /**

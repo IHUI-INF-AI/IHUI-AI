@@ -18,6 +18,7 @@
  */
 
 /** 平衡括号取出某个选择器的**全部**块(按文档顺序,后者覆盖前者)。 */
+import { stripBlockComments } from './scan-utils.mjs'
 export function extractAllBlocks(css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(`(^|\\n)\\s*${escaped}\\s*\\{`, 'g')
@@ -40,7 +41,7 @@ export function extractAllBlocks(css, selector) {
 
 /** 删掉块注释。注释里的 `--xxx: 说明文字` 会被变量正则当成真值,必须先处理。 */
 export function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '')
+  return stripBlockComments(text)
 }
 
 /**
