@@ -686,7 +686,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[min(76vh,640px)] w-[380px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[min(84vh,640px)] w-[380px] max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
