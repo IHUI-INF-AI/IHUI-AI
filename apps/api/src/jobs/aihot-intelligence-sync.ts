@@ -362,6 +362,15 @@ export async function syncStoryArchiveToDb(
   return true
 }
 
+/** 读取某类报告已落库的期号，供往期归档断点续补（重复同步不重复抓取）。 */
+export async function existingReportPeriods(kind: NewsReportKind): Promise<Set<string>> {
+  const rows = await db
+    .select({ period: newsReports.period })
+    .from(newsReports)
+    .where(eq(newsReports.kind, kind))
+  return new Set(rows.map((row) => String(row.period ?? '').trim()).filter(Boolean))
+}
+
 export async function syncReportToDb(
   kind: NewsReportKind,
   report: AihotReportPayload | null | undefined,

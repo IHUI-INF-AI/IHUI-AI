@@ -65,6 +65,7 @@ import {
   normalizeNewsReportPayload,
   normalizeNewsStoryArchiveResponse,
   newsReportToMarkdown,
+  pickExternalNewsUrl,
   type NewsReportKind,
   type NewsStoryArchiveResponse,
   type NewsTrendRange,
@@ -1291,7 +1292,7 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
           summary: str(r.summary) || str(r.text) || str(r.quote),
           sourceName: str(source.name) || str(attribution.name) || '公开信源',
           publishedAt: str(r.publishedAt) || str(r.createdAt) || null,
-          originalUrl: str(links.original),
+          originalUrl: pickExternalNewsUrl(str(links.original)),
           aihotUrl:
             str(links.aihot) ||
             str(attribution.url) ||
@@ -1447,7 +1448,7 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
         const meta = [report.publishedAt, report.sourceName].filter(Boolean).join(' · ')
         lines.push('', `${idx + 1}. **${report.title}**${meta ? `（${meta}）` : ''}`)
         if (report.summary) lines.push(`   ${report.summary}`)
-        const href = report.originalUrl || report.aihotUrl
+        const href = pickExternalNewsUrl(report.originalUrl, report.aihotUrl)
         if (href) lines.push(`   原文：${href}`)
         if (report.articleId) lines.push(`   站内详情：/news/${report.articleId}`)
       })
@@ -1890,12 +1891,12 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
     const kind = parsed.data.kind
     const period = parsed.data.period?.trim() || ''
     const payload = await server.cacheResilience.getOrLoad(
-      `news:report:${kind}:${period || 'latest'}:v2`,
+      `news:report:${kind}:${period || 'latest'}:v3`,
       120,
       async () => {
         const [report, archive] = await Promise.all([
           period ? findNewsReportByPeriod(kind, period) : findLatestNewsReport(kind),
-          findNewsReports(kind, 30),
+          findNewsReports(kind, kind === 'daily' ? 180 : 60),
         ])
         return {
           kind,

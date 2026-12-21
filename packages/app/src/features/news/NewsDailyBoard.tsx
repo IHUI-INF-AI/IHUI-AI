@@ -18,6 +18,7 @@ import {
   NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
   newsReportToMarkdown,
+  pickExternalNewsUrl,
   type NewsReportItem,
   type NewsReportKind,
 } from '@ihui/shared/news'
@@ -35,7 +36,7 @@ function ReportItemCard({
   t: TFunction
   styles: ReturnType<typeof createStyles>
 }) {
-  const url = item.originalUrl || item.aihotUrl
+  const url = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
   return (
     <Tappable
       disabled={!url}

@@ -26,6 +26,7 @@ import {
   type AihotArticleInput,
 } from './aihot-news-articles.js'
 import {
+  existingReportPeriods,
   syncHotRankingToDb,
   syncHotTopicsToDb,
   syncReportToDb,
@@ -532,6 +533,124 @@ export async function fetchAihotReport(kind: NewsReportKind): Promise<AihotRepor
   }
 }
 
+const REPORT_INDEX_PATH: Record<NewsReportKind, string> = {
+  daily: '/dailies',
+  weekly: '/weeklies',
+  monthly: '/monthlies',
+}
+const REPORT_INDEX_LIMIT: Record<NewsReportKind, number> = {
+  daily: 180,
+  weekly: 60,
+  monthly: 60,
+}
+const REPORT_PERIOD_FIELD: Record<NewsReportKind, 'date' | 'week' | 'month'> = {
+  daily: 'date',
+  weekly: 'week',
+  monthly: 'month',
+}
+/** 往期日报铺满 180 期后不再重复抓归档索引，日常只同步最新一期。 */
+const REPORT_ARCHIVE_TARGET = 180
+
+interface AihotReportIndexItem {
+  date?: string | null
+  week?: string | null
+  month?: string | null
+}
+
+export interface AihotReportArchiveResult {
+  synced: number
+  skipped: number
+  failed: number
+  errors: string[]
+}
+
+/**
+ * 断点续补日报/周报/月报往期归档：以站内已落库期号做差集，只抓缺的那几期。
+ * 小并发 + 间隙节流，避免触发上游限流；被限流冷却时立即收手，下次同步从缺口继续。
+ */
+export async function backfillAihotReportArchive(opts: {
+  kinds?: NewsReportKind[]
+  concurrency?: number
+  delayMs?: number
+  /** 单轮最多发多少次详情请求：上游按小时限流 150 次，给日常同步留足余量。 */
+  maxPerRun?: number
+} = {}): Promise<AihotReportArchiveResult> {
+  const kinds = opts.kinds ?? (['daily', 'weekly', 'monthly'] as const)
+  const concurrency = Math.max(1, Math.min(opts.concurrency ?? 2, 4))
+  const delayMs = Math.max(0, opts.delayMs ?? 80)
+  const maxPerRun = Math.max(1, opts.maxPerRun ?? 12)
+  let synced = 0
+  let skipped = 0
+  let failed = 0
+  let requested = 0
+  const errors: string[] = []
+  for (const kind of kinds) {
+    if (isAihotCoolingDown() || requested >= maxPerRun) break
+    let existing = new Set<string>()
+    try {
+      existing = await existingReportPeriods(kind)
+    } catch (err) {
+      errors.push(`report-archive existing ${kind}: ${errorMessage(err)}`)
+      continue
+    }
+    let items: AihotReportIndexItem[] = []
+    try {
+      const data = await aihotGet<{ items?: AihotReportIndexItem[] }>(REPORT_INDEX_PATH[kind], {
+        limit: REPORT_INDEX_LIMIT[kind],
+      })
+      items = Array.isArray(data.items) ? data.items : []
+    } catch (err) {
+      errors.push(`report-archive index ${kind}: ${errorMessage(err)}`)
+      continue
+    }
+    const periodField = REPORT_PERIOD_FIELD[kind]
+    const targets = items
+      .map((item) => normalizeSingleLineText(item?.[periodField] ?? ''))
+      .filter((period, index, arr) => Boolean(period) && arr.indexOf(period) === index)
+    let cursor = 0
+    let stopped = false
+    const worker = async () => {
+      while (!stopped) {
+        const period = targets[cursor]
+        cursor += 1
+        if (!period) return
+        if (existing.has(period)) {
+          skipped += 1
+          continue
+        }
+        if (requested >= maxPerRun) {
+          stopped = true
+          return
+        }
+        if (isAihotCoolingDown()) {
+          stopped = true
+          errors.push(`report-archive ${kind}: ${aihotCooldownState().reason || '上游限流冷却中'}`)
+          return
+        }
+        requested += 1
+        try {
+          const detail = await aihotGet<{ report?: AihotReportPayload | null }>(
+            `${REPORT_INDEX_PATH[kind]}/${encodeURIComponent(period)}`,
+          )
+          if (detail.report && (await syncReportToDb(kind, detail.report))) {
+            synced += 1
+            existing.add(period)
+          } else {
+            failed += 1
+          }
+        } catch (err) {
+          failed += 1
+          errors.push(`report-archive ${kind}/${period}: ${errorMessage(err)}`)
+          if (isAihotCoolingDown()) stopped = true
+        }
+        if (delayMs > 0 && !stopped) await new Promise((resolve) => setTimeout(resolve, delayMs))
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, targets.length)) }, worker))
+  }
+  return { synced, skipped, failed, errors }
+}
+
 export async function fetchAihotStory(storyPublicId: string): Promise<AihotStoryPayload | null> {
   try {
     const data = await aihotGet<{ story?: AihotStoryPayload | null }>(
@@ -548,6 +667,7 @@ export async function syncAihotIntelligence(): Promise<{
   hotTopics: number
   storiesEnriched: number
   storyArchive: number
+  reportArchive: number
   reports: Record<NewsReportKind, boolean>
   errors: string[]
 }> {
@@ -555,6 +675,7 @@ export async function syncAihotIntelligence(): Promise<{
   let hotTopics = 0
   let storiesEnriched = 0
   let storyArchive = 0
+  let reportArchive = 0
   const reports: Record<NewsReportKind, boolean> = {
     daily: false,
     weekly: false,
@@ -563,7 +684,7 @@ export async function syncAihotIntelligence(): Promise<{
   // 上游限流冷却期内整轮跳过：一次都不再发请求，直接用库里的上一份快照兜底。
   if (isAihotCoolingDown()) {
     errors.push(`cooldown: ${aihotCooldownState().reason || 'AIHOT 限流冷却中'}`)
-    return { hotTopics, storiesEnriched, storyArchive, reports, errors }
+    return { hotTopics, storiesEnriched, storyArchive, reportArchive, reports, errors }
   }
   try {
     const [v1Topics, siteHot] = await Promise.all([
@@ -657,6 +778,17 @@ export async function syncAihotIntelligence(): Promise<{
       errors.push(`${kind}: ${errorMessage(err)}`)
     }
   }
+  // 往期日报/周报/月报归档：站内不足 180 期时断点续补，补齐后日常同步零额外请求。
+  try {
+    const dailyExisting = await existingReportPeriods('daily')
+    if (dailyExisting.size < REPORT_ARCHIVE_TARGET && !isAihotCoolingDown()) {
+      const archive = await backfillAihotReportArchive()
+      reportArchive = archive.synced
+      errors.push(...archive.errors)
+    }
+  } catch (err) {
+    errors.push(`report-archive: ${errorMessage(err)}`)
+  }
   // 事件库全量档案（约 91 页 / 2700+ 事件）6 小时刷新一次；其余同步轮次只读时间戳，不重复拉全量。
   try {
     const fetchedAt = await findNewsReportFetchedAt(newsStoryArchiveReportKey())
@@ -665,7 +797,7 @@ export async function syncAihotIntelligence(): Promise<{
   } catch (err) {
     errors.push(`story-archive: ${errorMessage(err)}`)
   }
-  return { hotTopics, storiesEnriched, storyArchive, reports, errors }
+  return { hotTopics, storiesEnriched, storyArchive, reportArchive, reports, errors }
 }
 
 export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
@@ -858,6 +990,7 @@ export interface AihotSyncResult {
   coversResolved: number
   hotTopics: number
   reportsSynced: number
+  reportArchiveSynced: number
   errors: string[]
 }
 
@@ -984,10 +1117,12 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
 
   let hotTopics = 0
   let reportsSynced = 0
+  let reportArchiveSynced = 0
   try {
     const intel = await syncAihotIntelligence()
     hotTopics = intel.hotTopics
     reportsSynced = Object.values(intel.reports).filter(Boolean).length
+    reportArchiveSynced = intel.reportArchive
     errors.push(...intel.errors)
   } catch (err) {
     errors.push(`intelligence: ${errorMessage(err)}`)
@@ -1013,6 +1148,7 @@ export async function syncAihotNews(opts: { full7d?: boolean } = {}): Promise<Ai
     coversResolved: remoteCoverById.size,
     hotTopics,
     reportsSynced,
+    reportArchiveSynced,
     errors,
   }
 }

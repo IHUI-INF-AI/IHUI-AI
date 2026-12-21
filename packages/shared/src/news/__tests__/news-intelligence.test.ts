@@ -3,7 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { newsReportToMarkdown, type NormalizedNewsReport } from '../intelligence'
+import {
+  newsReportToMarkdown,
+  normalizeNewsReportPayload,
+  type NormalizedNewsReport,
+} from '../intelligence'
 
 describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
   it('完整输出导语、总览、看点、分节与快讯，并保留原文链接', () => {
@@ -91,6 +95,55 @@ describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
       flashes: [],
     }
     expect(newsReportToMarkdown(report)).toBe('# AI 周报 · 2026-W51\n\n## 周报头条\n\n同一段')
+  })
+
+  it('归一报告时过滤聚合站链接与品牌来源名，缺原文时 Markdown 不写回跳链接', () => {
+    const report = normalizeNewsReportPayload(
+      'daily',
+      {
+        lead: { title: '头条', leadParagraph: '导语' },
+        sections: [
+          {
+            label: '行业动态',
+            items: [
+              {
+                id: 'a1',
+                title: '有原文',
+                source: { name: 'IT之家' },
+                links: {
+                  original: 'https://www.ithome.com/1/044/706.htm',
+                  aihot: 'https://aihot.news/items/a1',
+                },
+                attribution: { name: 'AIHOT', url: 'https://aihot.news/items/a1' },
+              },
+              {
+                id: 'a2',
+                title: '聚合站链接冒充原文',
+                attribution: { name: 'AIHOT', url: 'https://aihot.news/items/a2' },
+                links: { original: 'https://aihot.news/items/a2' },
+              },
+            ],
+          },
+        ],
+        flashes: [
+          {
+            title: '快讯',
+            attribution: { name: 'AIHOT' },
+            links: { aihot: 'https://aihot.news/items/f1' },
+          },
+        ],
+      },
+      '2026-12-21',
+    )
+    expect(report.sections[0]?.items[0]?.sourceName).toBe('IT之家')
+    expect(report.sections[0]?.items[0]?.originalUrl).toBe('https://www.ithome.com/1/044/706.htm')
+    expect(report.sections[0]?.items[1]?.sourceName).toBe('公开信源')
+    expect(report.sections[0]?.items[1]?.originalUrl).toBe('')
+    expect(report.flashes[0]?.sourceName).toBe('公开信源')
+    const markdown = newsReportToMarkdown(report)
+    expect(markdown).toContain('https://www.ithome.com/1/044/706.htm')
+    expect(markdown).not.toContain('aihot.news')
+    expect(markdown).not.toContain('AIHOT')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

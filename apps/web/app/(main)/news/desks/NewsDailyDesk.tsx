@@ -7,10 +7,10 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
-import { newsReportToMarkdown, type NewsReportKind } from '@ihui/shared/news'
+import { newsReportToMarkdown, pickExternalNewsUrl, type NewsReportKind } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskTop } from './NewsDeskTop'
 import { NewsRichDigest } from '../NewsRichDigest'
@@ -50,6 +50,51 @@ export function NewsDailyDesk({
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
+  const [openMonths, setOpenMonths] = React.useState<Record<string, boolean>>({})
+  const archiveGroups = React.useMemo(() => {
+    if (data.kind !== 'daily') return [{ key: 'all', entries: archive }]
+    const groups = new Map<string, typeof archive>()
+    for (const entry of archive) {
+      const month = /^\d{4}-\d{2}/.test(entry.period) ? entry.period.slice(0, 7) : '其他'
+      const list = groups.get(month)
+      if (list) list.push(entry)
+      else groups.set(month, [entry])
+    }
+    return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
+  }, [archive, data.kind])
+
+  const renderArchiveEntry = (entry: (typeof archive)[number]) => {
+    const active = report
+      ? entry.period === report.period
+      : !period && entry.period === archive[0]?.period
+    return (
+      <li key={entry.reportKey || entry.period}>
+        <button
+          type="button"
+          onClick={() => setPeriod(entry.period)}
+          aria-current={active ? 'true' : undefined}
+          className={cn(
+            'w-full rounded-md px-2.5 py-2 text-left transition-colors',
+            active ? 'bg-foreground text-background' : 'hover:bg-accent',
+          )}
+        >
+          <span className="block truncate text-caption font-medium">
+            {entry.title || entry.period}
+          </span>
+          {entry.generatedAt && (
+            <span
+              className={cn(
+                'mt-0.5 block text-badge',
+                active ? 'text-background/65' : 'text-muted-foreground',
+              )}
+            >
+              {formatDate(entry.generatedAt, locale).slice(0, 16)}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
 
   const handleCopy = async () => {
     if (!report) return
@@ -200,7 +245,7 @@ export function NewsDailyDesk({
                   <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
                   <ul className="mt-3 space-y-2">
                     {section.items.map((item, index) => {
-                      const href = item.originalUrl || item.aihotUrl
+                      const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
                       return (
                         <li
                           key={item.id || `${item.title}-${index}`}
@@ -253,7 +298,7 @@ export function NewsDailyDesk({
                   </h2>
                   <ul className="mt-3 space-y-2">
                     {report.flashes.map((flash, index) => {
-                      const href = flash.originalUrl || flash.aihotUrl
+                      const href = pickExternalNewsUrl(flash.originalUrl, flash.aihotUrl)
                       return (
                         <li
                           key={`${flash.title}-${index}`}
@@ -296,40 +341,38 @@ export function NewsDailyDesk({
             <p className="px-1 py-3 text-caption text-muted-foreground">
               {t('newsDaily.archiveEmpty')}
             </p>
-          ) : (
-            <ul className="max-h-[70vh] space-y-0.5 overflow-y-auto">
-              {archive.map((entry) => {
-                const active = report
-                  ? entry.period === report.period
-                  : !period && entry.period === archive[0]?.period
+          ) : data.kind === 'daily' ? (
+            <div className="max-h-[70vh] space-y-1 overflow-y-auto pr-0.5">
+              {archiveGroups.map((group, index) => {
+                const open = openMonths[group.key] ?? index === 0
                 return (
-                  <li key={entry.reportKey || entry.period}>
+                  <div key={group.key}>
                     <button
                       type="button"
-                      onClick={() => setPeriod(entry.period)}
-                      aria-current={active ? 'true' : undefined}
-                      className={cn(
-                        'w-full rounded-md px-2.5 py-2 text-left transition-colors',
-                        active ? 'bg-foreground text-background' : 'hover:bg-accent',
-                      )}
+                      onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
+                      aria-expanded={open}
+                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-caption font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
-                      <span className="block truncate text-caption font-medium">
-                        {entry.title || entry.period}
+                      <span>{group.key}</span>
+                      <span className="flex items-center gap-1 text-badge font-normal">
+                        {group.entries.length}
+                        <ChevronDown
+                          className={cn('h-3.5 w-3.5 transition-transform', !open && '-rotate-90')}
+                        />
                       </span>
-                      {entry.generatedAt && (
-                        <span
-                          className={cn(
-                            'mt-0.5 block text-badge',
-                            active ? 'text-background/65' : 'text-muted-foreground',
-                          )}
-                        >
-                          {formatDate(entry.generatedAt, locale).slice(0, 16)}
-                        </span>
-                      )}
                     </button>
-                  </li>
+                    {open && (
+                      <ul className="space-y-0.5">
+                        {group.entries.map((entry) => renderArchiveEntry(entry))}
+                      </ul>
+                    )}
+                  </div>
                 )
               })}
+            </div>
+          ) : (
+            <ul className="max-h-[70vh] space-y-0.5 overflow-y-auto">
+              {archive.map((entry) => renderArchiveEntry(entry))}
             </ul>
           )}
           <div className="border-t border-line-divider px-1 pt-2">

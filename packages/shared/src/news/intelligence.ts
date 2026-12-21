@@ -4,6 +4,7 @@
 
 import { asString as text } from '../utils/trim-string'
 import { finiteNumberOrZero } from '../utils/number-guard'
+import { pickExternalNewsUrl } from './content'
 
 /**
  * 资讯情报台共享模型（Web / RN 唯一消费口径）。
@@ -471,9 +472,9 @@ function storyReportOf(raw: unknown): NewsStoryReportItem | null {
     id,
     title,
     summary,
-    sourceName: text(source?.name) || text(attribution?.name) || '公开信源',
+    sourceName: publicSourceName(source?.name, attribution?.name),
     publishedAt: text(row.publishedAt) || text(row.createdAt) || null,
-    originalUrl: text(links?.original) || text(row.originalUrl) || text(row.url),
+    originalUrl: pickExternalNewsUrl(text(links?.original), text(row.originalUrl), text(row.url)),
     aihotUrl: text(links?.aihot) || text(attribution?.url),
     articleId: text(row.articleId) || null,
   }
@@ -543,7 +544,7 @@ export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
             id: text(e.id),
             title: text(e.title),
             sourceName: text(e.sourceName) || null,
-            sourceUrl: text(e.sourceUrl) || null,
+            sourceUrl: pickExternalNewsUrl(text(e.sourceUrl)) || null,
             aiScore:
               s === null || s === undefined || !Number.isFinite(Number(s)) ? null : Number(s),
             publishedAt: text(e.publishedAt) || null,
@@ -826,6 +827,14 @@ export function normalizeNewsIntelligence(raw: unknown): NewsIntelligencePayload
   }
 }
 
+function publicSourceName(primary: unknown, fallback?: unknown): string {
+  for (const raw of [primary, fallback]) {
+    const value = text(raw)
+    if (value && !/^aihot$/i.test(value)) return value
+  }
+  return '公开信源'
+}
+
 function reportItemOf(raw: unknown): NewsReportItem | null {
   const row = asRecord(raw)
   if (!row) return null
@@ -834,13 +843,14 @@ function reportItemOf(raw: unknown): NewsReportItem | null {
   const source = asRecord(row.source)
   const links = asRecord(row.links)
   const attribution = asRecord(row.attribution)
+  const sourceName = publicSourceName(source?.name, attribution?.name)
   return {
     id: row.id === null || row.id === undefined ? '' : String(row.id),
     title,
     summary: text(row.summary) || text(row.text) || '',
-    sourceName: text(source?.name) || text(attribution?.name) || '公开信源',
+    sourceName,
     aihotUrl: text(links?.aihot) || text(attribution?.url),
-    originalUrl: text(links?.original),
+    originalUrl: pickExternalNewsUrl(text(links?.original)),
     publishedAt: text(row.publishedAt) || null,
   }
 }
@@ -880,8 +890,8 @@ export function normalizeNewsReportPayload(
       flashes.push({
         title,
         summary: text(f.summary) || text(f.text) || '',
-        sourceName: text(source?.name) || '公开信源',
-        originalUrl: text(links?.original),
+        sourceName: publicSourceName(source?.name),
+        originalUrl: pickExternalNewsUrl(text(links?.original)),
         aihotUrl: text(links?.aihot),
       })
     }
@@ -1079,7 +1089,7 @@ export function newsReportToMarkdown(report: NormalizedNewsReport): string {
     for (const item of section.items) {
       lines.push(`- **${item.title}**${item.sourceName ? `（${item.sourceName}）` : ''}`)
       if (item.summary) lines.push(`  ${item.summary}`)
-      const href = item.originalUrl || item.aihotUrl
+      const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
       if (href) lines.push(`  原文：${href}`)
     }
   }
@@ -1090,7 +1100,7 @@ export function newsReportToMarkdown(report: NormalizedNewsReport): string {
         .filter(Boolean)
         .join('')
       lines.push(`- **${flash.title}**${suffix ? `：${suffix}` : ''}`)
-      const href = flash.originalUrl || flash.aihotUrl
+      const href = pickExternalNewsUrl(flash.originalUrl, flash.aihotUrl)
       if (href) lines.push(`  原文：${href}`)
     }
   }
@@ -1111,7 +1121,7 @@ export function normalizeNewsStoryContext(raw: unknown): NewsStoryContext | null
             id: text(e.id),
             title: text(e.title),
             sourceName: text(e.sourceName) || null,
-            sourceUrl: text(e.sourceUrl) || null,
+            sourceUrl: pickExternalNewsUrl(text(e.sourceUrl)) || null,
             aiScore:
               rawScore === null || rawScore === undefined || !Number.isFinite(Number(rawScore))
                 ? null
@@ -1180,7 +1190,7 @@ export function buildNewsStoryBrief(story: NewsStoryDetail, url?: string): strin
       lines.push(
         `${idx + 1}. ${report.title}（${report.sourceName}${report.publishedAt ? ` · ${report.publishedAt.slice(0, 16).replace('T', ' ')}` : ''}）`,
       )
-      const href = report.originalUrl || report.aihotUrl
+      const href = pickExternalNewsUrl(report.originalUrl, report.aihotUrl)
       if (href) lines.push(`   ${href}`)
     })
   }

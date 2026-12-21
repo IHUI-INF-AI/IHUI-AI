@@ -584,7 +584,7 @@ export async function findNewsReports(
     .from(newsReports)
     .where(eq(newsReports.kind, kind))
     .orderBy(desc(newsReports.period))
-    .limit(Math.max(1, Math.min(limit, 90)))
+    .limit(Math.max(1, Math.min(limit, 180)))
 }
 
 /** 同一事件（storyPublicId）下的其他报道，供详情页事件脉络展示。 */

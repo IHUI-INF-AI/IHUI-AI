@@ -20,6 +20,7 @@ import {
   newsHotTopicTrendView,
   normalizeNewsStoryDetail,
   orderNewsStoryTimeline,
+  pickExternalNewsUrl,
   type NewsChronologyOrder,
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
@@ -318,7 +319,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
               ) : (
                 <ol className="space-y-3">
                   {sortedReports.map((report) => {
-                    const href = report.originalUrl || report.aihotUrl
+                    const href = pickExternalNewsUrl(report.originalUrl, report.aihotUrl)
                     return (
                       <li key={report.id} className="relative rounded-xl bg-muted/40 p-3.5">
                         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">

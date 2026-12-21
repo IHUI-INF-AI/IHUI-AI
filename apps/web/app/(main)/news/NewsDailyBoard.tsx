@@ -10,6 +10,7 @@ import { ArrowUpRight, Check, ClipboardCopy, FileText, Sparkles } from 'lucide-r
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   newsReportToMarkdown,
+  pickExternalNewsUrl,
   type NewsReportKind,
   type NewsReportItem,
 } from '@ihui/shared/news'
@@ -24,7 +25,7 @@ const REPORT_KIND_KEYS: Record<NewsReportKind, string> = {
 }
 
 function ReportItemRow({ item, viewOriginal }: { item: NewsReportItem; viewOriginal: string }) {
-  const href = item.originalUrl || item.aihotUrl
+  const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
   return (
     <li className="rounded-xl bg-muted/40 p-3">
       <div className="min-w-0">
@@ -200,7 +201,7 @@ export function NewsDailyBoard() {
               <h3 className="text-title font-semibold text-foreground">{t('flashes')}</h3>
               <ul className="mt-3 space-y-2">
                 {report.flashes.map((flash, index) => {
-                  const href = flash.originalUrl || flash.aihotUrl
+                  const href = pickExternalNewsUrl(flash.originalUrl, flash.aihotUrl)
                   return (
                     <li
                       key={`${flash.title}-${index}`}

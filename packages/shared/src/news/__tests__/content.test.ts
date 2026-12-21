@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeNewsArticleContent, sanitizeNewsArticlePlainText } from '../content'
+import {
+  isAggregatorNewsUrl,
+  pickExternalNewsUrl,
+  sanitizeNewsArticleContent,
+  sanitizeNewsArticlePlainText,
+} from '../content'
 
 describe('sanitizeNewsArticleContent', () => {
   it('去掉隐藏来源注释、data-aihot 属性与聚合站来源页链接', () => {
@@ -29,5 +34,28 @@ describe('sanitizeNewsArticleContent', () => {
       '<!-- hidden --><p>模型&nbsp;发布</p><a href="https://aihot.news/items/x">来源</a>',
     )
     expect(text).toBe('模型 发布 来源')
+  })
+})
+
+describe('外部原文链接筛选', () => {
+  it('识别聚合站主域与子域，不误伤相似域名', () => {
+    expect(isAggregatorNewsUrl('https://aihot.news/items/a')).toBe(true)
+    expect(isAggregatorNewsUrl('https://www.aihot.news/daily/2026-12-21')).toBe(true)
+    expect(isAggregatorNewsUrl('https://notaihot.news/items/a')).toBe(false)
+    expect(isAggregatorNewsUrl('https://example.com/aihot.news')).toBe(false)
+    expect(isAggregatorNewsUrl('')).toBe(false)
+  })
+
+  it('跳过聚合站与相对路径，优先返回真实原文外链', () => {
+    expect(
+      pickExternalNewsUrl(
+        'https://aihot.news/items/a',
+        '/news/abc',
+        'javascript:alert(1)',
+        'https://www.ithome.com/1/044/706.htm',
+      ),
+    ).toBe('https://www.ithome.com/1/044/706.htm')
+    expect(pickExternalNewsUrl('https://aihot.news/items/a', '')).toBe('')
+    expect(pickExternalNewsUrl(null, undefined)).toBe('')
   })
 })

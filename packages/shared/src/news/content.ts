@@ -1,5 +1,28 @@
-/**
- * 清洗资讯正文里第三方聚合源留下的痕迹（隐藏注释、来源属性、回指聚合站的来源页链接）。
+/** 判断链接是否指向第三方聚合站（aihot.news 及其子域），展示层不得让读者跳回聚合站。 */
+export function isAggregatorNewsUrl(url: string | null | undefined): boolean {
+  const value = String(url ?? '').trim()
+  if (!value) return false
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    return parsed.hostname === 'aihot.news' || parsed.hostname.endsWith('.aihot.news')
+  } catch {
+    return false
+  }
+}
+
+/** 从候选链接里挑第一个可对外的原文地址：只认 http(s)，过滤聚合站与站内相对路径。 */
+export function pickExternalNewsUrl(...candidates: Array<string | null | undefined>): string {
+  for (const raw of candidates) {
+    const value = String(raw ?? '').trim()
+    if (!/^https?:\/\//i.test(value)) continue
+    if (isAggregatorNewsUrl(value)) continue
+    return value
+  }
+  return ''
+}
+
+/** 清洗资讯正文里第三方聚合源留下的痕迹（隐藏注释、来源属性、回指聚合站的来源页链接）。
  * 正文仍由各端自己的安全渲染链处理；这里只做与呈现无关的来源脱敏，不改写原始内容。
  */
 export function sanitizeNewsArticleContent(html: string): string {
