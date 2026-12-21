@@ -439,10 +439,8 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          style={[
-            styles.submitBtn,
-            mergeItems.length < 2 || proc.merge.loading ? styles.submitBtnDisabled : null,
-          ]}
+          style={styles.submitBtn}
+          disabled={mergeItems.length < 2 || proc.merge.loading}
           onPress={submitMerge}
         >
           <Text style={styles.submitText}>
@@ -524,10 +522,8 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          style={[
-            styles.submitBtn,
-            !splitFile || proc.split.loading ? styles.submitBtnDisabled : null,
-          ]}
+          style={styles.submitBtn}
+          disabled={!splitFile || proc.split.loading}
           onPress={submitSplit}
         >
           <Text style={styles.submitText}>
@@ -653,10 +649,8 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          style={[
-            styles.submitBtn,
-            !wmFile || proc.watermark.loading ? styles.submitBtnDisabled : null,
-          ]}
+          style={styles.submitBtn}
+          disabled={!wmFile || proc.watermark.loading}
           accessibilityRole="button"
           onPress={submitWm}
         >

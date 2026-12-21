@@ -69,8 +69,7 @@ export function createUserFansStyles(tk: AppThemeTokens) {
     followBtn: {
       gap: rnSpacing.xs,
     },
-    btnDisabled: { opacity: 0.5 },
-    followBtnText: {
+        followBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),

@@ -130,10 +130,7 @@ export function UserFansScreen({
                   <Button
                     variant="default"
                     size="sm"
-                    style={[
-                      styles.followBtn,
-                      pendingUserId === fan.userId ? styles.btnDisabled : null,
-                    ]}
+                    style={styles.followBtn}
                     onPress={() => onFollowBack(fan.userId)}
                     disabled={pendingUserId !== null}
                     accessibilityLabel={t('userFans.follow')}

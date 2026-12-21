@@ -163,7 +163,6 @@ export function ApiSettingsScreen({
             <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
             <Button
               variant="default"
-              style={testing === 'testing' ? styles.testBtnRunning : undefined}
               onPress={onTest}
               disabled={testing === 'testing'}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -260,8 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
-    testBtnRunning: { opacity: 0.6 },
-    testBtnText: {
+        testBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

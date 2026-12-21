@@ -146,7 +146,7 @@ export function NotificationListScreen({
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
             )}
-            style={[styles.tlAction, st?.pending === true && cardStyles.actionDisabled]}
+            style={styles.tlAction}
             disabled={st?.pending === true}
             onPress={() => (isArchivedView ? onRestore?.(item) : onArchive?.(item))}
           >

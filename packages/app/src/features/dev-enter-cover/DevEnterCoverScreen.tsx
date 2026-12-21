@@ -74,7 +74,6 @@ export function DevEnterCoverScreen({
         </View>
         <Button
           variant="default"
-          style={[loading && styles.btnDisabled]}
           onPress={onNavigate}
           disabled={loading}
         >
@@ -139,10 +138,7 @@ function createStyles(tk: AppThemeTokens) {
     planPriceActive: {
       color: tk.brand.DEFAULT,
     },
-    btnDisabled: {
-      opacity: 0.6,
-    },
-    submitBtnText: {
+        submitBtnText: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

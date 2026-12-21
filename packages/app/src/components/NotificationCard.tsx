@@ -97,7 +97,7 @@ export function NotificationCard({
       {actionLabel ? (
         <Button
           variant="ghost"
-          style={[styles.action, actionPending && styles.actionDisabled]}
+          style={styles.action}
           onPress={onAction}
           disabled={actionPending === true}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -200,10 +200,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    actionDisabled: {
-      opacity: 0.5,
-    },
-    actionText: {
+        actionText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
