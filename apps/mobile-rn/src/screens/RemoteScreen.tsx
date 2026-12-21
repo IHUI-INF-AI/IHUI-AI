@@ -15,7 +15,7 @@ import { AppModal } from '../components/common/AppModal'
 import { Button, CARD_PADDING, Loading, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
+import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
 import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -230,6 +230,16 @@ export function RemoteScreen() {
     [navigation],
   )
 
+  // 手机与电脑不是同一账号时，走免密协助码通道（web /remote 已有输入框，三端共用一份实现）
+  const openPairCode = useCallback(() => {
+    lockRemoteLandscape()
+    navigation.navigate('RemoteControl', {
+      url: `${WEB_BASE_URL}/remote`,
+      title: '协助码连接',
+      immersive: true,
+    })
+  }, [navigation])
+
   // 文本色走令牌(亮/暗两档由 active-tokens 决定),不写 text-white/xx 这类手搓档
   const dim = { color: tokens.text.secondary }
   const faint = { color: tokens.text.tertiary }
@@ -395,6 +405,41 @@ export function RemoteScreen() {
             </Tappable>
           ))
         )}
+
+        <Tappable
+          onPress={openPairCode}
+          accessibilityLabel="用协助码连接另一账号的电脑"
+          style={[
+            cardSurface(tokens),
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: rnSpacing.md,
+              padding: CARD_PADDING,
+            },
+          ]}
+        >
+          <View
+            className="items-center justify-center"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: rnRadius.lg,
+              backgroundColor: tokens.surface.muted,
+            }}
+          >
+            <KeyRound size={ICON_SIZES.xl} color={tokens.text.secondary} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-sm font-medium" style={{ color: tokens.text.primary }}>
+              用协助码连接
+            </Text>
+            <Text className="text-xs" style={faint} numberOfLines={2}>
+              手机和电脑登录的不是同一账号时，输入电脑端显示的 8 位协助码即可临时接管
+            </Text>
+          </View>
+          <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
+        </Tappable>
 
         {error ? (
           <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
