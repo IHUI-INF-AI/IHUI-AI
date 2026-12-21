@@ -686,6 +686,43 @@ export function extractEntUsage(body: unknown): TraeEntUsage | null {
   return { used: used ?? 0, total: total ?? 0, ratio, packs }
 }
 
+/**
+ * 从 web_user_ent_usage 的权益包列表解析账号当前套餐 ID。
+ * product_type 口径(2026-12-21 按 Trae 站内积分页实证):Free 0 / Pro 1 / Pro+ 4 /
+ * Ultra 6 / Lite 8 / Express 100;product_type=2 是加油包/赠送积分,不是套餐。
+ * 返回 null = 无法判定(缺字段/全隐藏)—— 调用方必须按"未知"放行,不得当成 Free 拦死。
+ */
+export function extractTraePlanId(body: unknown): number | null {
+  const top = asRec(body)
+  if (!top) return null
+  const src = asRec(top.data) ?? top
+  const rawPacks = Array.isArray(src.user_entitlement_pack_list)
+    ? src.user_entitlement_pack_list
+    : []
+  if (rawPacks.length === 0) return null
+  const productTypeToPlanId: Record<number, number> = { 0: 0, 1: 1, 4: 2, 6: 3, 8: 5, 100: 100 }
+  const planPriority: Record<number, number> = { 0: 0, 5: 1, 1: 2, 2: 3, 3: 4, 100: 5 }
+  let best: number | null = null
+  let bestRank = -1
+  for (const raw of rawPacks) {
+    const rec = asRec(raw)
+    if (!rec || rec.is_hide === true) continue
+    const status = num(rec.status)
+    if (status !== null && status !== 1) continue
+    const base = asRec(rec.entitlement_base_info)
+    const productType = num(base?.product_type) ?? num(rec.product_type)
+    if (productType === null) continue
+    const planId = productTypeToPlanId[productType]
+    if (planId === undefined) continue
+    const rank = planPriority[planId] ?? -1
+    if (rank > bestRank) {
+      bestRank = rank
+      best = planId
+    }
+  }
+  return best
+}
+
 function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }

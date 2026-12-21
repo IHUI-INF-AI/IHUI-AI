@@ -555,6 +555,19 @@ pub(crate) fn is_placeholder_page(url: &tauri::Url) -> bool {
 ///
 /// 返回的来源串只进日志,用于上线后一眼区分"读了活 URL"还是"回落了配置"。
 fn effective_main_window_url(app: &tauri::AppHandle) -> Option<(tauri::Url, &'static str)> {
+    // IHUI_WEB_URL 显式覆盖(本地联调):与 master_float_base 同一口径。
+    // 只在前端联调时设置,生产壳不设 ⇒ 行为不变;设置后探活/恢复目标跟随该地址,
+    // 避免本机联调时生产后端抖动把主窗踢去离线兜底页。
+    if let Ok(raw) = std::env::var("IHUI_WEB_URL") {
+        let raw = raw.trim();
+        if !raw.is_empty() {
+            if let Ok(url) = tauri::Url::parse(raw) {
+                if (url.scheme() == "http" || url.scheme() == "https") && !is_placeholder_page(&url) {
+                    return Some((url, "IHUI_WEB_URL 环境变量"));
+                }
+            }
+        }
+    }
     if let Some(w) = app.get_webview_window("main") {
         if let Ok(url) = w.url() {
             if (url.scheme() == "http" || url.scheme() == "https") && !is_placeholder_page(&url) {

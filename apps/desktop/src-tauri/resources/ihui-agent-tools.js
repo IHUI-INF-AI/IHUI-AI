@@ -1,0 +1,984 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 内置浏览器 AI 定位与页面动作辅助层（WebView2 initialization_script）。
+ * 与 @ihui/dom-actions 的页内核共存：
+ * - 句柄(ref) 一律交给 window.__ihuiPageApiV1.api（唯一真相源），这里不重造句柄表；
+ * - CSS / XPath / 文本 / 角色 / label / placeholder / 坐标 作为兼容定位与兜底定位；
+ * - 只返回纯数据，所有 DOM 操作都在调用当刻重新解析并滚动到可见后量坐标。
+ */
+(function () {
+  try {
+    if (window.top !== window) return;
+    if (window.__ihuiAgentTools) return;
+
+    var INTERACTIVE = 'a[href],button,input,textarea,select,summary,iframe,audio[controls],video[controls],[contenteditable=""],[contenteditable="true"],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"],[role="option"],[role="textbox"],[role="combobox"],[tabindex]:not([tabindex="-1"])';
+
+    function pageApi() {
+      try {
+        var holder = window.__ihuiPageApiV1;
+        return holder && holder.schema === 1 ? holder.api : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function collapse(value) {
+      return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    }
+
+    function clip(value, max) {
+      var text = collapse(value);
+      return text.length > max ? text.slice(0, Math.max(1, max - 1)) + '…' : text;
+    }
+
+    function redactValue(el, raw) {
+      try {
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') return raw;
+        var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+        var ac = String((el.getAttribute && el.getAttribute('autocomplete')) || '').toLowerCase();
+        var nm = String((el.getAttribute && el.getAttribute('name')) || '').toLowerCase();
+        if (ty === 'password') return raw ? '••••' : '';
+        if (/cc-number|cc-csc|cc-exp|one-time-code|current-password|new-password/.test(ac)) return '••••';
+        if (/(^|[-_])(password|passwd|pwd|cvv|cvc)([-_]|$)/.test(nm)) return '••••';
+      } catch (e) {}
+      return raw;
+    }
+
+    function isVisible(el) {
+      try {
+        if (!el || !el.getBoundingClientRect) return false;
+        var r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        var view = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+        var cs = view.getComputedStyle(el);
+        if (!cs || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function rectOf(el) {
+      try {
+        var box = el.getBoundingClientRect();
+        var x = box.left;
+        var y = box.top;
+        var view = el.ownerDocument && el.ownerDocument.defaultView;
+        var guard = 0;
+        while (view && view !== window && guard < 10) {
+          var owner = view.frameElement;
+          if (!owner) break;
+          var ob = owner.getBoundingClientRect();
+          x += ob.left;
+          y += ob.top;
+          view = owner.ownerDocument && owner.ownerDocument.defaultView;
+          guard += 1;
+        }
+        return { x: Math.round(x), y: Math.round(y), w: Math.round(Math.max(box.width, 0)), h: Math.round(Math.max(box.height, 0)) };
+      } catch (e) {
+        return { x: 0, y: 0, w: 0, h: 0 };
+      }
+    }
+
+    function composedContains(ancestor, node) {
+      var cur = node;
+      var guard = 0;
+      while (cur && guard < 60) {
+        if (cur === ancestor) return true;
+        cur = cur.parentNode || cur.host || null;
+        guard += 1;
+      }
+      return false;
+    }
+
+    function topFrameOwner(el) {
+      var top = el;
+      var guard = 0;
+      while (top && top.ownerDocument && top.ownerDocument.defaultView && top.ownerDocument.defaultView.frameElement && guard < 10) {
+        top = top.ownerDocument.defaultView.frameElement;
+        guard += 1;
+      }
+      return top;
+    }
+
+    function textOf(el) {
+      try {
+        if (!el) return '';
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return String(el.value || '');
+        if (tag === 'select') return String(el.value || '');
+        return String(el.innerText != null ? el.innerText : el.textContent || '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function valueOf(el) {
+      try {
+        if (!el || !('value' in el) || el.value == null) return undefined;
+        if (Array.isArray(el.value)) return el.value.map(function (v) { return clip(v, 80); });
+        return clip(redactValue(el, String(el.value)), 300);
+      } catch (e) {
+        return undefined;
+      }
+    }
+
+    function roleOf(el) {
+      try {
+        var explicit = el.getAttribute && el.getAttribute('role');
+        if (explicit) return String(explicit).toLowerCase().split(/\s+/)[0] || 'generic';
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'a') return el.hasAttribute('href') ? 'link' : 'generic';
+        if (tag === 'button' || tag === 'summary') return 'button';
+        if (tag === 'textarea') return 'textbox';
+        if (tag === 'select') return el.multiple ? 'listbox' : 'combobox';
+        if (tag === 'img') return 'img';
+        if (tag === 'iframe') return 'iframe';
+        if (/^h[1-6]$/.test(tag)) return 'heading';
+        if (tag === 'input') {
+          var ty = String(el.getAttribute('type') || 'text').toLowerCase();
+          if (ty === 'checkbox') return 'checkbox';
+          if (ty === 'radio') return 'radio';
+          if (ty === 'button' || ty === 'submit' || ty === 'reset' || ty === 'image') return 'button';
+          if (ty === 'range') return 'slider';
+          if (ty === 'file') return 'button';
+          if (ty === 'hidden') return 'generic';
+          return 'textbox';
+        }
+        return 'generic';
+      } catch (e) {
+        return 'generic';
+      }
+    }
+
+    function labelTextOf(el) {
+      var parts = [];
+      try {
+        var aria = el.getAttribute && el.getAttribute('aria-label');
+        if (aria) parts.push(aria);
+        var by = el.getAttribute && el.getAttribute('aria-labelledby');
+        if (by) {
+          var doc = el.ownerDocument || document;
+          by.split(/\s+/).forEach(function (id) {
+            var refEl = doc.getElementById(id);
+            if (refEl) parts.push(refEl.innerText || refEl.textContent || '');
+          });
+        }
+        var id = el.id;
+        if (id) {
+          var doc2 = el.ownerDocument || document;
+          var labels = doc2.querySelectorAll ? doc2.querySelectorAll('label[for="' + String(id).replace(/"/g, '\\"') + '"]') : [];
+          for (var i = 0; i < labels.length; i++) parts.push(labels[i].innerText || labels[i].textContent || '');
+        }
+        var parent = el.parentElement;
+        if (parent && parent.tagName && String(parent.tagName).toLowerCase() === 'label') {
+          parts.push(parent.innerText || parent.textContent || '');
+        }
+      } catch (e) {}
+      return collapse(parts.join(' '));
+    }
+
+    function nameOf(el) {
+      var label = labelTextOf(el);
+      if (label) return label;
+      try {
+        var tag = String(el.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') {
+          if (el.getAttribute('placeholder')) return collapse(el.getAttribute('placeholder'));
+          if (el.getAttribute('title')) return collapse(el.getAttribute('title'));
+          if (el.value) return clip(redactValue(el, el.value), 120);
+        }
+        if (tag === 'img') return collapse(el.getAttribute('alt') || el.getAttribute('title') || '');
+      } catch (e) {}
+      return clip(textOf(el), 120);
+    }
+
+    function deepQueryAll(root, selector, out, depth) {
+      if (!root || (depth || 0) > 8) return;
+      try {
+        var direct = root.querySelectorAll(selector);
+        for (var i = 0; i < direct.length; i++) out.push(direct[i]);
+      } catch (e) {
+        throw e;
+      }
+      try {
+        var all = root.querySelectorAll('iframe,frame');
+        for (var f = 0; f < all.length; f++) {
+          try {
+            var doc = all[f].contentDocument;
+            if (doc) deepQueryAll(doc, selector, out, (depth || 0) + 1);
+          } catch (e2) {}
+        }
+      } catch (e3) {}
+      try {
+        var nodes = root.querySelectorAll('*');
+        for (var j = 0; j < nodes.length; j++) {
+          var shadow = nodes[j].shadowRoot;
+          if (shadow) deepQueryAll(shadow, selector, out, (depth || 0) + 1);
+        }
+      } catch (e4) {}
+    }
+
+    function allElements() {
+      var out = [];
+      function walk(root, depth) {
+        if (!root || depth > 8) return;
+        try {
+          var nodes = root.querySelectorAll('*');
+          for (var i = 0; i < nodes.length && out.length < 20000; i++) {
+            out.push(nodes[i]);
+            if (nodes[i].shadowRoot) walk(nodes[i].shadowRoot, depth + 1);
+            if (nodes[i].tagName && String(nodes[i].tagName).toLowerCase() === 'iframe') {
+              try {
+                if (nodes[i].contentDocument) walk(nodes[i].contentDocument, depth + 1);
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+      }
+      walk(document, 0);
+      return out;
+    }
+
+    function matchText(actual, wanted, exact) {
+      var a = collapse(actual).toLowerCase();
+      var w = collapse(wanted).toLowerCase();
+      if (!w) return false;
+      return exact ? a === w : a.indexOf(w) >= 0;
+    }
+
+    function hasLocator(spec) {
+      if (!spec) return false;
+      return !!(spec.ref || spec.selector || spec.xpath || spec.textMatch || spec.role || spec.label || spec.placeholder || spec.title || spec.alt ||
+        (Number.isFinite(Number(spec.x)) && Number.isFinite(Number(spec.y)) && spec.x !== undefined && spec.y !== undefined));
+    }
+
+    function fail(code, error, extra) {
+      var out = { ok: false, code: code, error: error };
+      if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
+      return out;
+    }
+
+    function resolve(spec) {
+      spec = spec || {};
+      var api = pageApi();
+      if (spec.ref) {
+        if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装，请刷新页面后重试');
+        var inspected = api.inspect(spec.ref, []);
+        if (!inspected || !inspected.ok) {
+          var code = (inspected && inspected.errorCode) || 'HANDLE_STALE';
+          return fail(code, (inspected && inspected.error) || '句柄已失效，请重新调用 snapshot 获取新 ref', { ref: spec.ref });
+        }
+        var refEl = api.element(spec.ref);
+        if (!refEl) return fail('HANDLE_STALE', '句柄已失效，请重新调用 snapshot 获取新 ref', { ref: spec.ref });
+        return { ok: true, el: refEl, via: 'ref' };
+      }
+      if (spec.selector) {
+        var sel = String(spec.selector);
+        var list = [];
+        try {
+          deepQueryAll(document, sel, list, 0);
+        } catch (e) {
+          return fail('PARAM_INVALID', 'CSS 选择器语法错误: ' + sel);
+        }
+        if (list.length > 0) return { ok: true, el: list[0], via: 'selector' };
+        return fail('ELEMENT_NOT_FOUND', '未找到匹配选择器的元素: ' + sel, { selector: sel });
+      }
+      if (spec.xpath) {
+        try {
+          var xr = document.evaluate(String(spec.xpath), document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+          if (xr && xr.singleNodeValue && xr.singleNodeValue.nodeType === 1) return { ok: true, el: xr.singleNodeValue, via: 'xpath' };
+        } catch (e) {
+          return fail('PARAM_INVALID', 'XPath 语法错误或不可用');
+        }
+        return fail('ELEMENT_NOT_FOUND', 'XPath 未匹配到元素', { xpath: spec.xpath });
+      }
+      if (spec.role || spec.roleName || spec.label || spec.placeholder || spec.title || spec.alt || spec.textMatch) {
+        var nodes = allElements();
+        var visible = [];
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          if (!isVisible(el)) continue;
+          if (spec.role && roleOf(el) !== String(spec.role).toLowerCase()) continue;
+          if (spec.roleName && !matchText(nameOf(el), spec.roleName, spec.exact === true)) continue;
+          if (spec.label && !matchText(labelTextOf(el), spec.label, spec.exact === true)) continue;
+          if (spec.placeholder) {
+            var ph = el.getAttribute && el.getAttribute('placeholder');
+            if (!matchText(ph || '', spec.placeholder, spec.exact === true)) continue;
+          }
+          if (spec.title) {
+            var tt = el.getAttribute && el.getAttribute('title');
+            if (!matchText(tt || '', spec.title, spec.exact === true)) continue;
+          }
+          if (spec.alt) {
+            var alt = el.getAttribute && el.getAttribute('alt');
+            if (!matchText(alt || '', spec.alt, spec.exact === true)) continue;
+          }
+          if (spec.textMatch) {
+            var txt = textOf(el);
+            if (!matchText(txt, spec.textMatch, spec.exact === true)) continue;
+          }
+          visible.push(el);
+        }
+        if (visible.length === 0) {
+          return fail('ELEMENT_NOT_FOUND', '未找到匹配的可见元素', { locator: compactSpec(spec) });
+        }
+        // 文本定位优先选「命中文本最短的最深元素」；可交互节点加优先。
+        if (spec.textMatch) {
+          var best = visible[0];
+          var bestScore = -1e9;
+          for (var j = 0; j < visible.length; j++) {
+            var cand = visible[j];
+            var tlen = collapse(textOf(cand)).length;
+            var score = -tlen;
+            if (cand.closest && cand.closest(INTERACTIVE)) score += 80;
+            try { if (cand.getAttribute && cand.getAttribute('role')) score += 10; } catch (e) {}
+            if (score > bestScore) {
+              bestScore = score;
+              best = cand;
+            }
+          }
+          // 命中容器时若内部有唯一可交互后代，交给更具体的那个
+          try {
+            var inner = best.querySelectorAll ? best.querySelectorAll(INTERACTIVE) : [];
+            if (inner.length === 1) best = inner[0];
+          } catch (e) {}
+          return { ok: true, el: best, via: 'text' };
+        }
+        return { ok: true, el: visible[0], via: 'semantic' };
+      }
+      if (spec.x !== undefined && spec.y !== undefined) {
+        var px = Number(spec.x);
+        var py = Number(spec.y);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return fail('PARAM_INVALID', '坐标必须是数字');
+        if (px < 0 || py < 0 || px > window.innerWidth || py > window.innerHeight) return fail('COORD_OUT_OF_BOUNDS', '坐标不在视口内');
+        var hit = document.elementFromPoint(px, py);
+        if (!hit) return fail('NO_ELEMENT_AT_POINT', '该坐标没有元素');
+        return { ok: true, el: hit, via: 'coord' };
+      }
+      return fail('PARAM_INVALID', '缺少定位条件：可用 ref、selector、xpath、textMatch、role+roleName、label、placeholder、title、alt 或 x/y 坐标');
+    }
+
+    function compactSpec(spec) {
+      var out = {};
+      ['ref', 'selector', 'xpath', 'textMatch', 'role', 'roleName', 'label', 'placeholder', 'title', 'alt', 'x', 'y', 'exact'].forEach(function (k) {
+        if (spec && spec[k] !== undefined) out[k] = spec[k];
+      });
+      return out;
+    }
+
+    function metaOf(el) {
+      var rect = rectOf(el);
+      var out = {
+        tag: String(el.tagName || '').toLowerCase(),
+        role: roleOf(el),
+        name: clip(nameOf(el), 200),
+        text: clip(redactValue(el, textOf(el)), 240),
+        rect: rect,
+        visible: isVisible(el),
+        inViewport: rect.y + rect.h > 0 && rect.y < window.innerHeight && rect.x + rect.w > 0 && rect.x < window.innerWidth,
+      };
+      try { if (el.id) out.id = clip(el.id, 100); } catch (e) {}
+      if (typeof el.checked === 'boolean') out.checked = el.checked;
+      if (typeof el.disabled === 'boolean') out.disabled = el.disabled;
+      if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') out.disabled = true;
+      var val = valueOf(el);
+      if (val !== undefined) out.value = val;
+      return out;
+    }
+
+    function sensitiveOf(el) {
+      try {
+        var tg = String(el.tagName || '').toUpperCase();
+        var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+        var label = String(el.innerText || el.value || el.getAttribute('aria-label') || '').slice(0, 120);
+        var formText = el.form ? String(el.form.innerText || '').slice(0, 400) : '';
+        return (tg === 'INPUT' && (ty === 'password' || ty === 'file'))
+          || /提交|保存|发布|支付|付款|下单|购买|发送|上传|确认|授权|删除/.test(label)
+          || /支付|付款|下单/.test(formText);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function prepare(spec, opts) {
+      opts = opts || {};
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (el.disabled === true || (el.getAttribute && el.getAttribute('aria-disabled') === 'true')) {
+        return fail('ELEMENT_DISABLED', '目标元素处于禁用状态', { meta: metaOf(el) });
+      }
+      var api = pageApi();
+      if (spec && spec.ref && api) {
+        var rr = api.resolve(spec.ref);
+        if (!rr || !rr.ok) return fail((rr && rr.errorCode) || 'HANDLE_STALE', (rr && rr.error) || '句柄解析失败', { ref: spec.ref });
+      } else if (spec && spec.x !== undefined && spec.y !== undefined) {
+        // 坐标点击不滚动、不改写用户给的落点
+      } else {
+        try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {
+          try { el.scrollIntoView(); } catch (e2) {}
+        }
+      }
+      var rect = rectOf(el);
+      if (spec && spec.x !== undefined && spec.y !== undefined) {
+        var px = Number(spec.x), py = Number(spec.y);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return fail('PARAM_INVALID', '坐标必须是数字');
+        return { ok: true, x: px, y: py, meta: metaOf(el), sensitive: sensitiveOf(el), occluded: false, via: 'coord', scroll: { x: window.scrollX, y: window.scrollY } };
+      }
+      if (!(rect.w > 0 && rect.h > 0)) return fail('ELEMENT_NOT_VISIBLE', '目标元素没有可点击矩形（可能被隐藏或折叠）', { meta: metaOf(el) });
+      var cx = rect.x + rect.w / 2;
+      var cy = rect.y + rect.h / 2;
+      if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) {
+        return fail('ELEMENT_NOT_VISIBLE', '目标元素滚动后仍不在视口内', { meta: metaOf(el) });
+      }
+      var occluder = null;
+      try {
+        var hit = document.elementFromPoint(cx, cy);
+        var top = topFrameOwner(el);
+        if (hit && !(composedContains(el, hit) || composedContains(hit, el) || hit === top)) {
+          occluder = { tag: String(hit.tagName || '').toLowerCase(), id: hit.id ? String(hit.id).slice(0, 60) : undefined, cls: typeof hit.className === 'string' ? hit.className.slice(0, 80) : undefined };
+        }
+      } catch (e) {}
+      if (occluder && opts.force !== true) {
+        return fail('ELEMENT_OCCLUDED', '目标元素被其它元素遮挡（可传 force=true 强制点击或先关闭遮挡层）', { occluder: occluder, meta: metaOf(el), x: cx, y: cy });
+      }
+      return {
+        ok: true,
+        x: cx,
+        y: cy,
+        meta: metaOf(el),
+        sensitive: sensitiveOf(el),
+        occluded: !!occluder,
+        via: found.via,
+        scroll: { x: window.scrollX, y: window.scrollY },
+      };
+    }
+
+    function pointerSequence(el, x, y, button, mods) {
+      var base = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: button || 0,
+        ctrlKey: !!(mods && mods.ctrl), shiftKey: !!(mods && mods.shift), altKey: !!(mods && mods.alt), metaKey: !!(mods && mods.meta) };
+      function make(type, extra) {
+        var init = {};
+        for (var k in base) init[k] = base[k];
+        if (extra) for (var j in extra) init[j] = extra[j];
+        if (type.indexOf('pointer') === 0 && typeof PointerEvent !== 'undefined') {
+          init.pointerId = 1;
+          init.pointerType = 'mouse';
+          init.isPrimary = true;
+          return new PointerEvent(type, init);
+        }
+        return new MouseEvent(type, init);
+      }
+      ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(function (t) {
+        try { el.dispatchEvent(make(t)); } catch (e) {}
+      });
+    }
+
+    function clickSynthetic(spec, opts) {
+      opts = opts || {};
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (el.disabled === true || (el.getAttribute && el.getAttribute('aria-disabled') === 'true')) {
+        return fail('ELEMENT_DISABLED', '目标元素处于禁用状态', { selector: spec && spec.selector, ref: spec && spec.ref, meta: metaOf(el) });
+      }
+      if (!opts.noScroll) {
+        try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+      }
+      var rect = rectOf(el);
+      var cx = opts.x !== undefined ? Number(opts.x) : rect.x + rect.w / 2;
+      var cy = opts.y !== undefined ? Number(opts.y) : rect.y + rect.h / 2;
+      var button = opts.button === 'right' ? 2 : opts.button === 'middle' ? 1 : 0;
+      var count = Math.max(1, Math.min(3, Number(opts.clickCount) || 1));
+      var mods = opts.modifiers || {};
+      try { if (typeof el.focus === 'function') el.focus(); } catch (e) {}
+      if (button === 2) {
+        try {
+          var ctx = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 2 });
+          el.dispatchEvent(ctx);
+        } catch (e) {}
+      } else {
+        for (var i = 0; i < count; i++) {
+          pointerSequence(el, cx, cy, button, mods);
+          try { if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0 })); } catch (e) {}
+        }
+        if (count >= 2) {
+          try { el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, button: 0 })); } catch (e) {}
+        }
+      }
+      return { ok: true, selector: spec && spec.selector, ref: spec && spec.ref, x: cx, y: cy, clickCount: count, button: opts.button || 'left', meta: metaOf(el), url: location.href, sensitive: sensitiveOf(el) };
+    }
+
+    function nativeSet(el, value) {
+      var tag = String(el.tagName || '').toUpperCase();
+      var proto = tag === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (!desc || !desc.set) return false;
+      try { if (el._valueTracker && el._valueTracker.setValue) el._valueTracker.setValue(''); } catch (e) {}
+      desc.set.call(el, value);
+      return true;
+    }
+
+    function typeInto(spec, opts) {
+      opts = opts || {};
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (el.disabled === true) return fail('ELEMENT_DISABLED', '目标输入框处于禁用状态', { meta: metaOf(el) });
+      var tag = String(el.tagName || '').toUpperCase();
+      if (tag === 'INPUT') {
+        var ty = String(el.getAttribute('type') || 'text').toLowerCase();
+        if (ty === 'file') return fail('NOT_AN_INPUT', '文件选择框请用 upload_file 动作，不要用 type');
+        if (ty === 'checkbox' || ty === 'radio') {
+          var next = typeof opts.checked === 'boolean' ? opts.checked : (opts.text === 'false' ? false : true);
+          el.checked = next;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          return { ok: true, meta: metaOf(el), checked: el.checked };
+        }
+      }
+      var editable = tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
+      if (!editable) return fail('NOT_AN_INPUT', '目标不是可输入的输入框/文本域/富文本编辑器', { meta: metaOf(el) });
+      try { el.focus(); } catch (e) {}
+      var text = String(opts.text == null ? '' : opts.text);
+      var clear = opts.clear !== false;
+      if (el.isContentEditable) {
+        if (clear) el.textContent = '';
+        var okExec = false;
+        try { okExec = document.execCommand('insertText', false, text); } catch (e) {}
+        if (!okExec) el.textContent = (clear ? '' : el.textContent || '') + text;
+      } else {
+        var nextVal = clear ? text : String(el.value || '') + text;
+        if (!nativeSet(el, nextVal)) {
+          el.value = nextVal;
+        }
+        try { el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text })); } catch (e) { el.dispatchEvent(new Event('input', { bubbles: true })); }
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var raw = String(el.value != null ? el.value : textOf(el)).slice(0, 500);
+      return { ok: true, selector: spec && spec.selector, ref: spec && spec.ref, value: clip(redactValue(el, raw), 300), sensitive: sensitiveOf(el), meta: metaOf(el) };
+    }
+
+    function selectOption(spec, opts) {
+      opts = opts || {};
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (String(el.tagName || '').toLowerCase() !== 'select') {
+        return fail('TARGET_NOT_SELECTABLE', '目标不是原生 <select>；自定义下拉请用 snapshot 找到选项后 click', { meta: metaOf(el) });
+      }
+      var select = el;
+      var wantedRaw = opts.value !== undefined ? opts.value : opts.label !== undefined ? opts.label : opts.text;
+      var wanted = wantedRaw === undefined || wantedRaw === null ? '' : collapse(wantedRaw);
+      var values = Array.isArray(opts.values) ? opts.values.map(String).filter(function (v) { return v !== ''; }) : [];
+      var matched = null;
+      for (var i = 0; i < select.options.length; i++) {
+        var option = select.options[i];
+        var label = collapse(option.text);
+        if ((wanted !== '' && (option.value === wanted || label === wanted || option.value.toLowerCase() === wanted.toLowerCase() || label.toLowerCase() === wanted.toLowerCase()))
+          || values.indexOf(option.value) >= 0 || values.indexOf(label) >= 0) {
+          matched = option;
+          break;
+        }
+      }
+      if (!matched && typeof opts.index === 'number' && select.options[opts.index]) matched = select.options[opts.index];
+      if (!matched) return fail('ELEMENT_NOT_FOUND', '未找到该下拉选项：' + (wanted || values.join(',')), { options: Array.prototype.map.call(select.options, function (o) { return { value: o.value, label: clip(o.text, 80) }; }).slice(0, 60) });
+      if (select.multiple) {
+        var selected = [];
+        for (var k = 0; k < select.options.length; k++) {
+          var opt = select.options[k];
+          var optLabel = collapse(opt.text);
+          opt.selected = opt === matched || values.indexOf(opt.value) >= 0 || values.indexOf(optLabel) >= 0;
+          if (opt.selected) selected.push(opt.value);
+        }
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        return { ok: true, selected: selected, label: clip(matched.text, 120), meta: metaOf(select) };
+      }
+      select.value = matched.value;
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, selected: matched.value, label: clip(matched.text, 120), index: matched.index, meta: metaOf(select) };
+    }
+
+    function hoverSynthetic(spec) {
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {}
+      var r = rectOf(el);
+      var cx = r.x + r.w / 2;
+      var cy = r.y + r.h / 2;
+      ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove'].forEach(function (t) {
+        try {
+          if (t.indexOf('pointer') === 0 && typeof PointerEvent !== 'undefined') {
+            el.dispatchEvent(new PointerEvent(t, { bubbles: t !== 'pointerenter', cancelable: true, view: window, clientX: cx, clientY: cy, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+          } else {
+            el.dispatchEvent(new MouseEvent(t, { bubbles: t !== 'mouseenter', cancelable: true, view: window, clientX: cx, clientY: cy }));
+          }
+        } catch (e) {}
+      });
+      return { ok: true, x: cx, y: cy, meta: metaOf(el), synthetic: true };
+    }
+
+    function inspectLocator(spec, attrs) {
+      if (spec && spec.ref) {
+        var api = pageApi();
+        if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装，请刷新页面后重试');
+        return api.inspect(spec.ref, attrs || []);
+      }
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      var detail = metaOf(el);
+      detail.attrs = {};
+      var names = Array.isArray(attrs) ? attrs.slice(0, 30) : [];
+      for (var i = 0; i < names.length; i++) {
+        var name = String(names[i] || '').trim().toLowerCase();
+        if (!/^[a-z][a-z0-9_:-]{0,39}$/.test(name)) continue;
+        var v = el.getAttribute ? el.getAttribute(name) : null;
+        if (v == null) continue;
+        if (String(v).indexOf('javascript:') === 0) v = 'javascript:';
+        detail.attrs[name] = clip(redactValue(el, String(v)), 300);
+      }
+      if (el.multiple === true) detail.multiple = true;
+      if (el.selected === true) detail.selected = true;
+      if (el.getAttribute && el.getAttribute('aria-checked') != null) detail.ariaChecked = el.getAttribute('aria-checked');
+      return { ok: true, dispatched: false, detail: detail };
+    }
+
+    function focusLocator(spec, opts) {
+      opts = opts || {};
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (!opts.noScroll) {
+        try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+      }
+      try { if (typeof el.focus === 'function') el.focus(); } catch (e) {}
+      var active = document.activeElement === el || el.contains(document.activeElement);
+      return { ok: true, focused: active, meta: metaOf(el) };
+    }
+
+    function keySynthetic(spec, opts) {
+      opts = opts || {};
+      var target = document.activeElement || document.body;
+      if (spec && hasLocator(spec)) {
+        var found = resolve(spec);
+        if (!found.ok) return found;
+        target = found.el;
+      }
+      var key = String(opts.key || '');
+      if (!key) return fail('PARAM_INVALID', '缺少 key');
+      try { if (typeof target.focus === 'function') target.focus(); } catch (e) {}
+      var code = String(opts.code || key);
+      var keyCode = Number(opts.keyCode) || (key === 'Enter' ? 13 : key === 'Escape' ? 27 : key === 'Tab' ? 9 : key === ' ' ? 32 : key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0);
+      var init = { bubbles: true, cancelable: true, key: key, code: code, keyCode: keyCode, which: keyCode,
+        ctrlKey: !!opts.ctrl, shiftKey: !!opts.shift, altKey: !!opts.alt, metaKey: !!opts.meta };
+      ['keydown', 'keypress', 'keyup'].forEach(function (t) {
+        try { target.dispatchEvent(new KeyboardEvent(t, init)); } catch (e) {}
+      });
+      if (key === 'Enter' && target.form && typeof target.form.requestSubmit === 'function') {
+        // 合成键盘事件不会触发浏览器默认提交，显式补一次表单提交（避免重复）。
+      }
+      return { ok: true, key: key, active: metaOf(target), synthetic: true };
+    }
+
+    function pageInfo() {
+      var loginWall = false;
+      var captcha = false;
+      var risk = false;
+      var message = '';
+      try {
+        if (/(^|\.)(login|signin|passport|sso|auth)\./.test(location.hostname)
+            || /(login|signin|sign_in|passport|\/auth\/|sso)/i.test(location.pathname)) loginWall = true;
+        var pwd = null;
+        var pwds = document.querySelectorAll('input[type=password]');
+        for (var i = 0; i < pwds.length; i++) if (isVisible(pwds[i])) { pwd = pwds[i]; break; }
+        if (!loginWall && pwd) loginWall = true;
+        var capSelectors = 'iframe[src*="captcha" i],iframe[src*="recaptcha" i],iframe[src*="hcaptcha" i],iframe[src*="turnstile" i],[class*="captcha" i],[id*="captcha" i],[class*="geetest" i],[class*="verify-slider" i],[class*="slider-verify" i]';
+        var caps = document.querySelectorAll(capSelectors);
+        for (var c = 0; c < caps.length; c++) if (isVisible(caps[c])) { captcha = true; break; }
+        var bodyText = String(document.body && document.body.innerText || '').slice(0, 8000);
+        var head = String(location.href + ' ' + document.title + ' ' + bodyText).toLowerCase();
+        if (!captcha && /(人机验证|安全验证|滑动验证|滑块验证|请完成验证|验证码校验|verify you are human|checking your browser|complete the security check)/i.test(head)) captcha = true;
+        if (/(访问异常|操作过于频繁|异常访问|请求被拦截|access denied|request blocked|too many requests)/i.test(head)) risk = true;
+        if (captcha && /验证/.test(document.title + bodyText)) message = '页面出现人机/安全验证，需要用户手动完成';
+        else if (risk) message = '页面提示访问异常或风控拦截，需要用户手动处理';
+        else if (loginWall) message = '页面需要登录，建议 handoff 让用户登录后 resume';
+      } catch (e) {}
+      var obs = window.__ihuiAgentObs ? window.__ihuiAgentObs.read() : null;
+      return {
+        ok: true,
+        url: location.href,
+        title: document.title,
+        readyState: document.readyState,
+        scrollY: window.scrollY,
+        scrollX: window.scrollX,
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        loginWall: loginWall,
+        challenge: { loginWall: loginWall, captcha: captcha, risk: risk, message: message },
+        observation: obs ? { pendingRequests: obs.pending, consoleCount: obs.console.length, networkCount: obs.network.length } : null,
+      };
+    }
+
+    function observeRead(kind, clear) {
+      var obs = window.__ihuiAgentObs;
+      if (!obs) return fail('PAGE_API_UNAVAILABLE', '观测脚本尚未安装，请刷新页面后重试');
+      var data = obs.read();
+      var out = { ok: true, pending: data.pending };
+      if (kind === 'console' || kind === 'all') out.console = data.console;
+      if (kind === 'network' || kind === 'all') out.network = data.network;
+      if (clear === true || clear === kind) obs.clear(kind === 'all' ? 'all' : kind);
+      return out;
+    }
+
+    function waitProbe(params) {
+      params = params || {};
+      var out = { ok: true, matched: false };
+      try {
+        out.url = location.href;
+        out.readyState = document.readyState;
+        var readyWanted = params.readyState ? String(params.readyState).toLowerCase() : '';
+        if (readyWanted) {
+          if (readyWanted === 'interactive') out.readyMatched = document.readyState !== 'loading';
+          else out.readyMatched = document.readyState === readyWanted;
+        }
+        if (params.urlContains) out.urlMatched = out.url.indexOf(String(params.urlContains)) >= 0;
+        if (params.urlRegex) {
+          try { out.urlMatched = new RegExp(String(params.urlRegex)).test(out.url); } catch (e) { return fail('PARAM_INVALID', 'urlRegex 语法错误'); }
+        }
+        if (params.text) {
+          var body = String(document.body && (document.body.innerText || document.body.textContent) || '');
+          out.textMatched = body.indexOf(String(params.text)) >= 0;
+        }
+        if (params.selector || params.ref) {
+          var found = resolve({ ref: params.ref, selector: params.selector });
+          out.elementFound = !!found.ok;
+          if (found.ok) {
+            var r = rectOf(found.el);
+            out.elementVisible = isVisible(found.el) && r.w > 0 && r.h > 0;
+          } else {
+            out.elementVisible = false;
+            if (found.code && found.code !== 'ELEMENT_NOT_FOUND' && found.code !== 'HANDLE_STALE') return found;
+          }
+        }
+        if (params.networkIdle === true) {
+          out.pendingRequests = window.__ihuiAgentObs ? window.__ihuiAgentObs.read().pending : 0;
+          var quietMs = Number(params.networkIdleQuietMs) > 0 ? Number(params.networkIdleQuietMs) : 400;
+          out.networkIdleQuietMs = quietMs;
+          if (params._reset === true) window.__ihuiNetIdleSince = 0;
+          var completeNow = document.readyState === 'complete';
+          // 网络空闲必须是“连续安静一段时间”，不能看到瞬时 pending=0 就放行：
+          // 点击后 setTimeout 200ms 才发起的请求，立刻判空闲会直接漏掉并返回 0ms。
+          if (!completeNow || out.pendingRequests !== 0) {
+            window.__ihuiNetIdleSince = 0;
+          } else if (!window.__ihuiNetIdleSince) {
+            window.__ihuiNetIdleSince = Date.now();
+          }
+          out.networkIdle = completeNow && out.pendingRequests === 0 && !!window.__ihuiNetIdleSince && (Date.now() - window.__ihuiNetIdleSince) >= quietMs;
+        }
+        var conditions = [];
+        if (readyWanted) conditions.push(!!out.readyMatched);
+        if (params.urlContains || params.urlRegex) conditions.push(!!out.urlMatched);
+        if (params.text) conditions.push(!!out.textMatched);
+        if (params.selector || params.ref) {
+          var state = params.state || 'visible';
+          if (state === 'visible') conditions.push(!!out.elementFound && !!out.elementVisible);
+          else if (state === 'attached') conditions.push(!!out.elementFound);
+          else if (state === 'hidden') conditions.push(!out.elementFound || !out.elementVisible);
+          else if (state === 'detached') conditions.push(!out.elementFound);
+          else return fail('PARAM_INVALID', '不支持的 state: ' + state + '（可用 visible/hidden/attached/detached）');
+        }
+        if (params.networkIdle === true) conditions.push(!!out.networkIdle);
+        if (conditions.length === 0) return fail('PARAM_INVALID', 'wait_for 至少需要一个等待条件：selector/ref/state、text、urlContains/urlRegex、readyState 或 networkIdle');
+        out.matched = conditions.every(function (v) { return v === true; });
+      } catch (e) {
+        return fail('SCRIPT_ERROR', (e && e.message) || String(e));
+      }
+      return out;
+    }
+
+    function dragCenter(el) {
+      var r = rectOf(el);
+      return { x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h };
+    }
+
+    function prepareDrag(fromSpec, toSpec, opts) {
+      opts = opts || {};
+      var fromFound = resolve(fromSpec);
+      if (!fromFound.ok) return { ok: false, code: fromFound.code, error: fromFound.error, from: fromFound };
+      var fromEl = fromFound.el;
+      if (fromEl.disabled === true || (fromEl.getAttribute && fromEl.getAttribute('aria-disabled') === 'true')) {
+        return { ok: false, code: 'ELEMENT_DISABLED', error: '拖拽起点处于禁用状态', from: { meta: metaOf(fromEl) } };
+      }
+      var toEl = null, toX = 0, toY = 0;
+      if (toSpec && hasLocator(toSpec)) {
+        var toFound = resolve(toSpec);
+        if (!toFound.ok) return { ok: false, code: toFound.code, error: toFound.error, from: { meta: metaOf(fromEl) }, to: toFound };
+        toEl = toFound.el;
+      } else {
+        toX = Number(opts.toX);
+        toY = Number(opts.toY);
+        if (!Number.isFinite(toX) || !Number.isFinite(toY)) return fail('PARAM_INVALID', 'drag 需要目标定位(to 的 ref/selector/...)或 toX/toY 坐标');
+      }
+      // 两个元素必须按“同一次滚动后的视口坐标”一起算：旧实现先算起点、再为终点滚一次页，
+      // 起点坐标会立刻过期，mousedown 落到空白处（真机验收已复现）。
+      try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {
+        try { fromEl.scrollIntoView(); } catch (e2) {}
+      }
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      if (toEl && !(toSpec && toSpec.x !== undefined && toSpec.y !== undefined)) {
+        var fr0 = rectOf(fromEl);
+        var tr0 = rectOf(toEl);
+        var sx = window.scrollX || 0;
+        var sy = window.scrollY || 0;
+        var minX = Math.min(fr0.x, tr0.x) + sx;
+        var maxX = Math.max(fr0.x + fr0.w, tr0.x + tr0.w) + sx;
+        var minY = Math.min(fr0.y, tr0.y) + sy;
+        var maxY = Math.max(fr0.y + fr0.h, tr0.y + tr0.h) + sy;
+        var tx = (minX + maxX) / 2 - vw / 2;
+        var ty = (minY + maxY) / 2 - vh / 2;
+        try { window.scrollTo({ left: tx, top: ty, behavior: 'instant' }); } catch (e) { window.scrollTo(tx, ty); }
+      }
+      var fr = rectOf(fromEl);
+      var fc = dragCenter(fromEl);
+      if (!(fr.w > 0 && fr.h > 0) || fc.x < 0 || fc.y < 0 || fc.x > vw || fc.y > vh) {
+        // 两端离得太远时至少让起点可抓，再把终点真实坐标交给 CDP（视口外由浏览器忽略或报错）
+        try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) {}
+        fr = rectOf(fromEl);
+        fc = dragCenter(fromEl);
+        if (!(fr.w > 0 && fr.h > 0) || fc.x < 0 || fc.y < 0 || fc.x > vw || fc.y > vh) {
+          return fail('ELEMENT_NOT_VISIBLE', '拖拽起点滚动后仍不在视口内', { meta: metaOf(fromEl) });
+        }
+      }
+      if (toEl) {
+        var tc = dragCenter(toEl);
+        toX = tc.x;
+        toY = tc.y;
+        if (toX < 0 || toY < 0 || toX > vw || toY > vh) {
+          return fail('ELEMENT_NOT_VISIBLE', '拖拽起点与目标无法同时位于视口内，请先滚动页面让二者同屏', { from: { meta: metaOf(fromEl) }, to: { meta: metaOf(toEl) } });
+        }
+      } else if (toX < 0 || toY < 0 || toX > vw || toY > vh) {
+        return fail('COORD_OUT_OF_BOUNDS', '拖拽目标坐标不在视口内');
+      }
+      return {
+        ok: true,
+        from: { x: fc.x, y: fc.y, meta: metaOf(fromEl) },
+        to: { x: toX, y: toY, meta: toEl ? metaOf(toEl) : null },
+        scroll: { x: window.scrollX, y: window.scrollY },
+      };
+    }
+
+    function elementFor(spec) {
+      if (spec && spec.ref) {
+        var api = pageApi();
+        return api ? api.element(spec.ref) : null;
+      }
+      var found = resolve(spec);
+      return found.ok ? found.el : null;
+    }
+
+    function validateUpload(spec) {
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      var tag = String(el.tagName || '').toLowerCase();
+      var ty = String((el.getAttribute && el.getAttribute('type')) || '').toLowerCase();
+      if (tag !== 'input' || ty !== 'file') {
+        return fail('NOT_AN_INPUT', 'upload_file 目标必须是 <input type="file">；请传入该 input 的选择器/句柄', { meta: metaOf(el) });
+      }
+      return {
+        ok: true,
+        meta: metaOf(el),
+        multiple: !!el.multiple,
+        accept: el.getAttribute ? String(el.getAttribute('accept') || '') : '',
+        existingFiles: el.files ? Array.prototype.map.call(el.files, function (f) { return f.name; }) : [],
+      };
+    }
+
+    function afterUpload(spec) {
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      try {
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (e) {}
+      return {
+        ok: true,
+        files: el.files ? Array.prototype.map.call(el.files, function (f) { return { name: f.name, size: f.size, type: f.type }; }) : [],
+        meta: metaOf(el),
+      };
+    }
+
+    function snapshot(budget) {
+      var api = pageApi();
+      if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装；请刷新页面或等待页面加载完成后重试');
+      var raw = api.snapshot(budget || {});
+      if (!raw || typeof raw !== 'object') return fail('SCRIPT_ERROR', '页内核快照返回为空');
+      if (raw.ok === false) return raw;
+      // 注入到页面的胶囊/提示条/确认条/工具条属于宿主 UI，不是网页内容：
+      // 它们混进 rows 会让模型以为页面有「同意执行」「我已完成」按钮，点出来也无效。
+      var allRows = Array.isArray(raw.rows) ? raw.rows : [];
+      var kept = allRows.filter(function (row) {
+        try {
+          var el = api.element ? api.element(row && row.handle) : null;
+          if (!el || !el.closest) return false;
+          return !el.closest('[id^="__ihui_"]');
+        } catch (e) {
+          return false;
+        }
+      });
+      if (raw.counts && typeof raw.counts === 'object') {
+        var hidden = allRows.length - kept.length;
+        raw.counts.interactiveFound = Math.max(0, Number(raw.counts.interactiveFound || 0) - hidden);
+        raw.counts.rowsEmitted = kept.length;
+      }
+      raw.rows = kept;
+      raw.ok = true;
+      return raw;
+    }
+
+    function actHandle(action, handle, params, budget) {
+      var api = pageApi();
+      if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装，请刷新页面后重试');
+      return api.act(action, handle, params || {}, budget || {});
+    }
+
+    function inspectHandle(handle, attrs) {
+      var api = pageApi();
+      if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装，请刷新页面后重试');
+      return api.inspect(handle, attrs || []);
+    }
+
+    window.__ihuiAgentTools = {
+      prepare: prepare,
+      click: clickSynthetic,
+      type: typeInto,
+      selectOption: selectOption,
+      hover: hoverSynthetic,
+      focus: focusLocator,
+      inspect: inspectLocator,
+      key: keySynthetic,
+      pageInfo: pageInfo,
+      observeRead: observeRead,
+      waitProbe: waitProbe,
+      prepareDrag: prepareDrag,
+      elementFor: elementFor,
+      validateUpload: validateUpload,
+      afterUpload: afterUpload,
+      snapshot: snapshot,
+      actHandle: actHandle,
+      inspectHandle: inspectHandle,
+      resolveLocator: resolve,
+    };
+  } catch (e) {
+    try { window.__ihuiAgentToolsError = String((e && e.message) || e); } catch (_) {}
+  }
+})();

@@ -779,9 +779,11 @@ const BAR_JS: &str = r#"(function () {
   // 旧模型只有点胶囊才生效 —— 等于"人抢不过 AI"。这里把"碰页面"本身当作接管意图。
   // 判据必须是 isTrusted:AI 的 click_script 会 dispatchEvent 合成 pointerdown
   // (isTrusted=false),用普通监听会让 AI 每点一次就把控制权"交给"用户,自己把自己停掉。
+  // 2026-12-21 CDP 真鼠键(isTrusted=true)由宿主前后短暂置 __ihuiAgentBusy,同样跳过。
   document.addEventListener('pointerdown', function (e) {
     try {
       if (!e.isTrusted) return;
+      if (window.__ihuiAgentBusy === true) return;
       if (agentPhase !== 'operating') return;
       if (bar.contains(e.target)) return;
       // 停靠形态的胶囊/提示条/确认条不在 bar 里,点它们不能算"碰页面接管"。
@@ -1658,6 +1660,10 @@ fn build_tab_builder(
         .background_color(Color(0x24, 0x24, 0x24, 0xff))
         .initialization_script(bar_js_with_token(&sentinel_token))
         .initialization_script(pick_js_with_token(&sentinel_token))
+        .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
         .on_navigation(move |url| {
             if let Some(action) = parse_sentinel(url) {
                 if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {
@@ -1682,6 +1688,7 @@ fn build_tab_builder(
             }
         })
         .on_page_load(move |wv, payload| {
+            crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
             // 导航完成/开始时同步标签 URL 并刷新工具条(标题由注入脚本对活动标签
             // 直接用 document.title 呈现,见 BAR_JS),否则标签栏/地址栏停在建窗初值。
             let app = app_for_load.clone();
@@ -1856,6 +1863,10 @@ fn spawn_degraded_window(
     degraded_builder
     .initialization_script(bar_js_with_token(&sentinel_token))
     .initialization_script(pick_js_with_token(&sentinel_token))
+    .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
+    .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
+    .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
+    .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
     .on_navigation(move |url| {
         if let Some(action) = parse_sentinel(url) {
             if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {

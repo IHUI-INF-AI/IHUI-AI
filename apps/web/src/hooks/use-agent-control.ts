@@ -122,7 +122,51 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'handoff',
   'resume',
   // 页内确认(2026-12-05):敏感动作执行前请用户在页面顶部点一次同意
-  'confirm',
+  // 2026-12-21 AI 自动操作补齐:快照活句柄、高级交互、等待、观测、弹窗、上传、拖拽、时间线
+  'snapshot',
+  'hover',
+  'press_key',
+  'select_option',
+  'get_attribute',
+  'wait_for',
+  'console_messages',
+  'network_requests',
+  'dialog',
+  'upload_file',
+  'drag',
+  'history',
+]
+
+/**
+ * 端侧可能返回的结构化错误码白名单（与 Rust `embedded_browser_agent*.rs` / 页内工具
+ * 的 code 逐字一致）。只透传认识的码，其余折成 EXECUTION_FAILED。
+ */
+const DESKTOP_BROWSER_ERROR_CODES: readonly AgentActionErrorCode[] = [
+  'USER_TAKEOVER',
+  'AWAITING_USER',
+  'ELEMENT_NOT_FOUND',
+  'ELEMENT_DISABLED',
+  'ELEMENT_NOT_VISIBLE',
+  'ELEMENT_OCCLUDED',
+  'NOT_AN_INPUT',
+  'TARGET_NOT_EDITABLE',
+  'TARGET_NOT_SELECTABLE',
+  'PAGE_API_UNAVAILABLE',
+  'HANDLE_MALFORMED',
+  'HANDLE_SCOPE_MISMATCH',
+  'HANDLE_STALE',
+  'HANDLE_NOT_RENDERED',
+  'COORD_OUT_OF_BOUNDS',
+  'NO_ELEMENT_AT_POINT',
+  'PARAM_INVALID',
+  'WAIT_TIMEOUT',
+  'FILE_NOT_FOUND',
+  'FILE_TOO_LARGE',
+  'CDP_ERROR',
+  'CONFIRM_BUSY',
+  'CONFIRM_REJECTED',
+  'CONFIRM_TIMEOUT',
+  'SCRIPT_ERROR',
 ]
 
 /** requestId 去重集,防止 WS 重连后重复推送导致同一操作执行两次(与 extension bridge 一致)。 */
@@ -236,15 +280,11 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
       // EXECUTION_FAILED —— 模型看着像"通路坏了",其实只是元素没渲染出来,
       // 该等或换选择器。白名单与 Rust 脚本的 code 逐字一致。
       const rawCode = String(data.code ?? '')
-      const passthroughCode: AgentActionErrorCode | undefined =
-        rawCode === 'USER_TAKEOVER' ||
-        rawCode === 'AWAITING_USER' ||
-        rawCode === 'ELEMENT_NOT_FOUND' ||
-        rawCode === 'ELEMENT_DISABLED' ||
-        rawCode === 'NOT_AN_INPUT' ||
-        rawCode === 'SCRIPT_ERROR'
-          ? (rawCode as AgentActionErrorCode)
-          : undefined
+      const passthroughCode: AgentActionErrorCode | undefined = (
+        DESKTOP_BROWSER_ERROR_CODES as readonly string[]
+      ).includes(rawCode)
+        ? (rawCode as AgentActionErrorCode)
+        : undefined
       return {
         requestId: req.requestId,
         success: ok,

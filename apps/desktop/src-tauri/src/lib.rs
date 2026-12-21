@@ -37,6 +37,7 @@ mod embedded_browser;
 // 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
+mod embedded_browser_agent_tools;
 mod embedded_browser_dock;
 mod embedded_browser_dock_saved_data;
 mod borderless_main;
