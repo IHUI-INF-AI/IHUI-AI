@@ -16,7 +16,7 @@ import {
 } from '@/lib/nav-styles'
 import { Button, ThemeLogo } from '@ihui/ui-react'
 import { useDesktop } from '@/hooks/use-desktop'
-import { startWindowDragFromMouseDown } from '@/lib/window-drag'
+import { makeWindowDragHandler } from '@/lib/window-drag'
 import { Tooltip } from '@/components/feedback'
 import { rnRadius } from '@ihui/design-tokens'
 
@@ -110,9 +110,7 @@ export function SidebarHeader({
   // 拖拽面 = 整条 header 含 logo(用户习惯抓 logo 拖窗口,旧实现即如此);排除折叠/展开
   // Button 等真控件,避免 Tauri 原生拖拽循环吞掉它们的 click(曾致"展开按钮点了没反应")。
   // logo 的"点一下跳首页"由位移阈值保护:无位移 → 不启动拖拽 → click 照常派发。
-  const handleLogoMouseDown = (e: React.MouseEvent) => {
-    startWindowDragFromMouseDown(e, isDesktop)
-  }
+  const handleLogoMouseDown = makeWindowDragHandler(isDesktop)
 
   if (variant === 'mobile') {
     /**

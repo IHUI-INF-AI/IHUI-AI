@@ -71,7 +71,10 @@ import {
 import { formatSize } from './helpers'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { toggleAllIndices, toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import {
+  makeToggleAllNumbersHandler,
+  makeToggleNumberHandler,
+} from '@ihui/shared/utils/toggle-set-handlers'
 
 /**
  * 「用场景分析」弹窗按需加载(D28 补齐层)。
@@ -465,16 +468,10 @@ export function ConversationImportPanel() {
     parseMut.mutate()
   }
 
-  function toggleSelected(i: number) {
-    setSelected((prev) => {
-      return toggleSetValue(prev, i)
-    })
-  }
-
-  function toggleAll() {
-    if (!preview) return
-    setSelected((prev) => toggleAllIndices(prev, preview.conversations.length))
-  }
+  const toggleSelected = makeToggleNumberHandler(setSelected)
+  const toggleAll = makeToggleAllNumbersHandler(setSelected, () =>
+    preview ? preview.conversations.length : null,
+  )
 
   const activeSource = IMPORT_SOURCES.find((s) => s.value === source)
   const hasConversations = (preview?.conversations.length ?? 0) > 0

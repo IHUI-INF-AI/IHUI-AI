@@ -34,7 +34,10 @@ import {
 import { Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
-import { toggleAllIndices, toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import {
+  makeToggleAllNumbersHandler,
+  makeToggleNumberHandler,
+} from '@ihui/shared/utils/toggle-set-handlers'
 import {
   CONVERSATION_IMPORT_MAX_FILE_SIZE,
   CONVERSATION_IMPORT_PANEL_SOURCES,
@@ -207,16 +210,10 @@ export default function ConversationImportPage() {
     setPreview(null)
   }
 
-  const toggleSelected = (i: number) => {
-    setSelected((prev) => {
-      return toggleSetValue(prev, i)
-    })
-  }
-
-  const toggleAll = () => {
-    if (!preview) return
-    setSelected((prev) => toggleAllIndices(prev, preview.conversations.length))
-  }
+  const toggleSelected = makeToggleNumberHandler(setSelected)
+  const toggleAll = makeToggleAllNumbersHandler(setSelected, () =>
+    preview ? preview.conversations.length : null,
+  )
 
   const activeSource = IMPORT_SOURCES.find((s) => s.value === source)
   const hasConversations = (preview?.conversations.length ?? 0) > 0
