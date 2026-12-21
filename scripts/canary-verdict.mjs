@@ -39,6 +39,7 @@
  */
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { nearestRankPercentile } from './lib/percentile.mjs'
+import { lookup } from 'node:dns/promises'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -806,6 +807,25 @@ async function selfTest() {
   if (failed.length) process.exitCode = 1
 }
 
+async function relaxLoopbackTls(endpoints) {
+  // 本机 hosts 把公网域名收敛到 127.0.0.1 的本机边缘(自签证书);公网腿仅记录不判死,
+  // 但若 TLS 直接拒绝就会永远 unknown ⇒ 目标全解析到回环时放宽证书校验(只读 GET)。
+  for (const ep of endpoints || []) {
+    try {
+      const u = new URL(ep.url)
+      if (u.protocol !== 'https:') continue
+      const addrs = await lookup(u.hostname, { all: true })
+      if (
+        addrs.length > 0 &&
+        addrs.every((a) => a.address === '127.0.0.1' || a.address === '::1' || a.address === '::ffff:127.0.0.1')
+      ) {
+        process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+        return
+      }
+    } catch {}
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args['self-test']) return selfTest()
@@ -826,6 +846,7 @@ async function main() {
       process.exit(EXIT_UNKNOWN)
     }
     const stage = args.stage || 'candidate'
+    await relaxLoopbackTls(policy.endpoints)
     const r = await runSampling({ policy, stage, out })
     // 暖机读数单独打一行:报告要能对比「暖机样本 vs 稳态样本」,证明被剔除的是冷启动成本。
     if (r.warmup.ticks > 0) {

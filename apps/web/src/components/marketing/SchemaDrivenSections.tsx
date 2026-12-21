@@ -6,11 +6,8 @@
 
 import * as React from 'react'
 import { Globe, ShieldCheck, Zap } from 'lucide-react'
-import { AnimatedNumber } from '@/components/common/AnimatedNumber'
-import { RevealOnView } from '@/components/common/RevealOnView'
 import { Marquee } from '@/components/marketing/Marquee'
 import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
-import { BrandMarquee } from '@/components/marketing/BrandMarquee'
 import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
 import { HomeScenarios } from '@/components/marketing/HomeScenarios'
 import { HomeCapabilityAtlas, focusAtlasDomain } from '@/components/marketing/HomeCapabilityAtlas'
@@ -26,7 +23,6 @@ import { useTranslations } from 'next-intl'
 import { formatCny } from '@/lib/display-currency'
 import { DOWNLOADS } from '@/lib/downloads'
 import { getHomeEntryPlan } from '@/lib/home-pricing'
-import { useHomeOverview } from '@/hooks/use-home-overview'
 import type { HomeSchema, SectionComponentType } from '@/components/marketing/home-schema'
 
 /**
@@ -182,67 +178,21 @@ function createTallSection(
   }
 }
 
-/** Page 6: 4 定价卡 + 4 Stat 数据条 + 品牌跑马灯 */
+/**
+ * Page 6: 定价卡。
+ * 2026-12-21 按李总「适度压缩」意见:
+ * - 去掉品牌跑马灯(两行共 38 枚 logo,页脚「支持平台/大模型/支付/云服务」已完整列出,重复)
+ * - 去掉 4 个实时数据卡(端数/模型数/API 数/智能体数与首屏副标、竞品对比表重复)
+ * 只留 5 张价格卡与底部说明,一屏放得下、不重复堆数字。
+ */
 function PricingSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
-  const overview = useHomeOverview()
-  const liveStats: { value: number | null; suffix: string; label: string }[] = [
-    { value: DOWNLOADS.length, suffix: '', label: t('stats.platforms') },
-    {
-      value: overview?.models && overview.models > 0 ? overview.models : null,
-      suffix: '',
-      label: t('stats.models', {
-        available:
-          overview?.availableModels && overview.availableModels > 0
-            ? overview.availableModels
-            : '…',
-      }),
-    },
-    {
-      value: overview?.apis && overview.apis > 0 ? overview.apis : null,
-      suffix: '',
-      label: t('stats.apis'),
-    },
-    {
-      value: overview?.agents && overview.agents > 0 ? overview.agents : null,
-      suffix: '',
-      label: t('stats.agents'),
-    },
-  ]
   return (
     <HomeSectionFrame page={pageIndex} ariaLabel={t('pricing.title', { fallback: 'Pricing' })}>
-      <div className="relative z-10 flex h-full w-full flex-1 flex-col items-center justify-center gap-3 overflow-hidden">
+      <div className="relative z-10 flex h-full w-full flex-1 flex-col items-center justify-center overflow-hidden">
         <div className="w-full">
           <HomePage4Pricing />
         </div>
-        <div className="mx-auto w-full max-w-5xl px-4">
-          <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2 min-[768px]:gap-3 min-[1024px]:grid-cols-4">
-            {liveStats.map((s, i) => (
-              <RevealOnView
-                key={i}
-                delay={0.2 + 0.08 * i}
-                className="group relative flex flex-col items-center gap-0.5 overflow-hidden rounded-lg border border-line-container bg-card px-3 py-2 text-center transition-all duration-300 hover:bg-primary/5 min-[768px]:py-3"
-              >
-                <span className="bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-heading font-bold tracking-tight text-transparent transition-transform duration-300 group-hover:scale-110 min-[768px]:text-display">
-                  {s.value !== null ? (
-                    <>
-                      <AnimatedNumber value={s.value} duration={1500} />
-                      {s.suffix && <span>{s.suffix}</span>}
-                    </>
-                  ) : (
-                    <span className="opacity-60">…</span>
-                  )}
-                </span>
-                <span className="line-clamp-2 text-size-badge text-muted-foreground min-[768px]:text-label">
-                  {s.label}
-                </span>
-              </RevealOnView>
-            ))}
-          </div>
-        </div>
-        <RevealOnView as="div" delay={0.3} className="w-full max-w-7xl px-4">
-          <BrandMarquee />
-        </RevealOnView>
       </div>
     </HomeSectionFrame>
   )

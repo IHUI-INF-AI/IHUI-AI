@@ -13,7 +13,7 @@ import { config } from '../config/index.js'
 import { requireAdmin, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { withPublicEdgeCache } from '../utils/public-edge-cache.js'
-import { sanitizeCsvCell } from '../utils/csv-utils.js'
+import { escapeCsvCell } from '../utils/csv-utils.js'
 import { batchWriteOutcome } from '../utils/batch-outcome.js'
 import { isUuidString } from '../utils/uuid.js'
 import { clampPage, clampPageSize } from '../utils/paging.js'
@@ -1544,12 +1544,6 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/oauth-apps/audit-logs/export', async (_request, reply) => {
     const { items } = await findAuditLogList({ page: 1, limit: 10000 })
     const headers = ['id', 'event', 'clientId', 'userId', 'ip', 'status', 'detail', 'createdAt']
-    // P2 修复(2026-08-06):escapeCsv 先经 sanitizeCsvCell 做公式注入防护,
-    // 防止 detail/ip 等用户可控字段以 `=`/`+`/`-`/`@` 开头被 Excel 当公式执行。
-    const escapeCsv = (v: string) => {
-      const safe = sanitizeCsvCell(v)
-      return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-    }
     const rows = items.map((item) =>
       [
         item.id,
@@ -1561,7 +1555,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         item.detail ?? '',
         item.createdAt.toISOString(),
       ]
-        .map((v) => escapeCsv(String(v)))
+        .map(escapeCsvCell)
         .join(','),
     )
     const csv = [headers.join(','), ...rows].join('\n')
@@ -1607,8 +1601,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const app = await findOAuthAppByClientId(clientId)
     if (!app) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (app.ownerUuid !== request.userId) {
-      if (!isJwtSystemAdmin(request))
-        return reply.status(403).send(error(403, '无权查看此应用'))
+      if (!isJwtSystemAdmin(request)) return reply.status(403).send(error(403, '无权查看此应用'))
     }
     return reply.send(success(app))
   })
@@ -1644,8 +1637,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isJwtSystemAdmin(request))
-        return reply.status(403).send(error(403, '无权修改此应用'))
+      if (!isJwtSystemAdmin(request)) return reply.status(403).send(error(403, '无权修改此应用'))
     }
     const app = await updateOAuthApp(clientId, existing.ownerUuid!, parsed.data)
     return reply.send(success(app))
@@ -1657,8 +1649,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isJwtSystemAdmin(request))
-        return reply.status(403).send(error(403, '无权删除此应用'))
+      if (!isJwtSystemAdmin(request)) return reply.status(403).send(error(403, '无权删除此应用'))
     }
     const removed = await deleteOAuthApp(clientId, existing.ownerUuid!)
     return reply.send(success({ clientId, deleted: removed.length > 0 }))
@@ -1686,8 +1677,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
     const existing = await findOAuthAppByClientId(clientId)
     if (!existing) return reply.status(404).send(error(404, 'OAuth 应用不存在'))
     if (existing.ownerUuid !== request.userId) {
-      if (!isJwtSystemAdmin(request))
-        return reply.status(403).send(error(403, '无权操作此应用'))
+      if (!isJwtSystemAdmin(request)) return reply.status(403).send(error(403, '无权操作此应用'))
     }
     const newSecret = randomBytes(32).toString('hex')
     const app = await regenerateOAuthAppSecret(clientId, existing.ownerUuid!, newSecret)
@@ -1973,9 +1963,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
 
   function agentErrorReply(reply: FastifyReply, err: unknown) {
     const e =
-      err instanceof AgentSyncError
-        ? err
-        : new AgentSyncError('AGENT_API_ERROR', errorMessage(err))
+      err instanceof AgentSyncError ? err : new AgentSyncError('AGENT_API_ERROR', errorMessage(err))
     return reply.status(e.statusCode).send(error(e.statusCode, e.message))
   }
 

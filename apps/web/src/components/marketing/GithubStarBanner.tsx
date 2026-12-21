@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { Code, MessageCircle, Star } from 'lucide-react'
 import { withBasePath } from '@/config/base-path'
 import { createNumberFormatter } from '@/lib/format'
@@ -54,11 +53,12 @@ function useGithubStars(): number | null {
 /**
  * GitHub Star 引导 banner
  * 紧凑横向条带,放在营销首页 Marquee 下方,引流到 GitHub 仓库 star / Discussions / PR 支持。
+ * 2026-12-21 按李总确认:移除下方与主按钮「立即体验」重复的「在线体验 AI 助手」大按钮框,只保留三个社区入口。
  */
 export function GithubStarBanner(): React.JSX.Element {
   const stars = useGithubStars()
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-2">
+    <div className="mx-auto flex w-full max-w-3xl items-center justify-center">
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Link
           href="https://github.com/IHUI-INF-AI/IHUI-AI"
@@ -95,26 +95,6 @@ export function GithubStarBanner(): React.JSX.Element {
           <span>支持 awesome PR</span>
         </Link>
       </div>
-      <Link
-        href="https://www.aizhs.top"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group inline-flex items-center justify-center gap-2 rounded-lg border-2 border-line-selected bg-card px-5 py-2.5 section-title-sm shadow-elevation-sm transition-all animate-[pulse_2s_ease-in-out_infinite] dark:shadow-primary/20"
-      >
-        <Image
-          src="/images/logo.png?v=20261021"
-          alt="IHUI AI"
-          width={28}
-          height={28}
-          className="h-7 w-7 rounded-lg"
-        />
-        <div className="flex flex-col items-start">
-          <span>在线体验 AI 助手</span>
-          <span className="text-label font-normal text-muted-foreground">
-            aizhs.top · 无需部署，开箱即用
-          </span>
-        </div>
-      </Link>
     </div>
   )
 }
