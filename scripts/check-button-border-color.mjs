@@ -93,9 +93,9 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { scanJsx, hasJsxShape } from './lib/jsx-scope.mjs'
 import { maskFaces } from './lib/radius-roles.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
-import { parseAnchorsBaseline } from './lib/json-baseline.mjs'
+import { parseAnchorsBaseline as parseBaseline } from './lib/json-baseline.mjs'
 import { makeCountByKey } from './lib/script-utils.mjs'
-export const parseBaseline = (x) => parseAnchorsBaseline(x)
+export { parseBaseline }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 共享档唯一源:合规来源②的常量值只从这一份文件、按被审面解析(门内零抄表)。 */

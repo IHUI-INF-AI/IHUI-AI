@@ -140,7 +140,7 @@ function collect() {
   }
 }
 
-const readBaseline = () => readBaselineFile(BASELINE)
+const readBaseline = readBaselineFile.bind(null, BASELINE)
 
 function writeBaseline(current) {
   mkdirSync(STATE_DIR, { recursive: true })

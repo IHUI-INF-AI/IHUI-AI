@@ -27,9 +27,9 @@ import {
   readWorktreeFile,
   selectFace,
   Undetermined,
-  readSourceText,
+  readSourceText as readSource,
 } from './lib/face-reader.mjs'
-export const readSource = (root, face, rel) => readSourceText(root, face, rel)
+export { readSource }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOKENS = 'packages/design-tokens/src/styles/tokens.css'

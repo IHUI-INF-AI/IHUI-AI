@@ -71,7 +71,7 @@ function toHashnodeTags(tags) {
 // ---------- 4. footer ----------
 
 // ---------- 5. 列出 blog 文件 ----------
-const listBlogFiles = () => listMarkdownFiles(BLOG_DIR)
+const listBlogFiles = listMarkdownFiles.bind(null, BLOG_DIR)
 
 // ---------- 6. GraphQL mutation ----------
 const PUBLISH_POST_MUTATION = `#graphql

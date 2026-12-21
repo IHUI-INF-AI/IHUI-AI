@@ -26,13 +26,12 @@ import {
   catBatch,
   readWorktreeFile,
   Undetermined,
-  readSourceText,
+  readSourceText as readSource,
 } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-const readSource = (root, face, rel) => readSourceText(root, face, rel)
 
 const SERVER_REL = 'apps/cli/src/acp/server.ts'
 // ACP agent 构造函数名。

@@ -37,7 +37,7 @@ export const ALIAS_EXPRS = new Set([
  * 抽出 `onRetry={...}` 的平衡花括号表达式。
  * 不能用 `[^}]*`:壳侧常见 `() => { void load() }`,第一个 `}` 只是内层块。
  */
-import { parseJsonLines } from './jsonl-rows.mjs'
+import { parseJsonLines as parseBaseline } from './jsonl-rows.mjs'
 
 export function onRetryExprs(text) {
   const out = []
@@ -402,9 +402,7 @@ export function serializeBaseline(rows) {
 }
 
 /** 解析台账文本;坏行不静默丢,拒收并点名(§0.3) */
-export function parseBaseline(text) {
-  return parseJsonLines(text)
-}
+export { parseBaseline }
 
 /** 逐端聚合:真重载/假重载/未判定各多少枚、多少文件 */
 export function summarize(sites) {

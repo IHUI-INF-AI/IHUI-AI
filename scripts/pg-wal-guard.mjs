@@ -34,6 +34,7 @@ import {
 import { dirname, join, parse as parsePath, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { pad2 as pad } from './lib/pad.mjs'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(SCRIPT_PATH), '..')
@@ -173,7 +174,6 @@ function paths() {
 }
 
 function formatLocalTime(date = new Date()) {
-  const pad = (n, w = 2) => String(n).padStart(w, '0')
   const off = -date.getTimezoneOffset()
   const sign = off >= 0 ? '+' : '-'
   const abs = Math.abs(off)

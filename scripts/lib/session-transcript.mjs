@@ -26,6 +26,8 @@
  *     (`transcript-write-failed`)并让本轮照常收尾 —— 但绝不记成"已落盘"。
  */
 
+import { padNumber as p } from './pad.mjs'
+
 /** 全文落盘目录(相对仓根)。`.ihui-agent/*` 已被 .gitignore 忽略,证据不进版本库。 */
 export const TRANSCRIPT_DIR = '.ihui-agent/state/session-transcripts'
 
@@ -49,7 +51,6 @@ export function sanitizeSlug(raw, { max = 40, fallback = 'na' } = {}) {
 export function compactStamp(at) {
   const d = at instanceof Date ? at : new Date(at)
   if (!Number.isFinite(d.getTime())) return null
-  const p = (n, w = 2) => String(n).padStart(w, '0')
   return (
     `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}` +
     `T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}${p(d.getUTCMilliseconds(), 3)}`

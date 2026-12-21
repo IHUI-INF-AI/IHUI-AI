@@ -62,7 +62,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { maskComments } from './lib/code-mask.mjs'
+import { maskComments, maskComments as withoutComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -97,11 +97,6 @@ function readSource(rel) {
   } catch (e) {
     throw new Undetermined(`真相源读不到:${rel}(${e?.code ?? e?.message ?? e})`)
   }
-}
-
-/** 只遮注释、保留字符串(§0.6 遮罩单源)。返回等长以外的文本也够用 —— 本文件不报行号。 */
-function withoutComments(text) {
-  return maskComments(text)
 }
 
 /** 抽 `const NAME … = new Set([ … ])` 的字符串成员;抽不出返回 null(由调用方判未判定)。 */

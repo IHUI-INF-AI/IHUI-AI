@@ -82,6 +82,7 @@ import { classifyDump, DUMP_NAME_RE, todayYmd } from './pg-restore-drill.mjs'
 // 外置根(§15b)与 PG 落点的唯一出口 —— 与 pg-restore-drill / sync-prometheus-live-config 同源。
 import { pgBinDir, backupPgDir } from './lib/psql-client-locate.mjs'
 import { keyFile } from './lib/key-dir.mjs'
+import { pad2 as p } from './lib/pad.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -160,7 +161,6 @@ export function shiftYmd(ymd, n) {
   const y = +ymd.slice(0, 4), mo = +ymd.slice(4, 6) - 1, d = +ymd.slice(6, 8)
   const t = new Date(Date.UTC(y, mo, d))
   t.setUTCDate(t.getUTCDate() + n)
-  const p = (x) => String(x).padStart(2, '0')
   return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}`
 }
 

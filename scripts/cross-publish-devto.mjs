@@ -67,7 +67,7 @@ function toDevToTags(tags) {
 // ---------- 4. footer(英文,带 GitHub 链接) ----------
 
 // ---------- 5. 列出 blog 文件 ----------
-const listBlogFiles = () => listMarkdownFiles(BLOG_DIR)
+const listBlogFiles = listMarkdownFiles.bind(null, BLOG_DIR)
 
 // ---------- 6. 构造单篇 payload ----------
 function buildArticlePayload(file) {

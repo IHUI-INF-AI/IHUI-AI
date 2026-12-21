@@ -1154,7 +1154,7 @@ export function main(argv = process.argv.slice(2)) {
     return EXIT.UNDETERMINED
   }
 
-  const flagValue = (name) => looseFlagValue(argv, name)
+const flagValue = looseFlagValue.bind(null, argv)
 
   const undetermined = (line) => {
     console.log(`${PREFIX} ${line}`)

@@ -28,6 +28,7 @@
 import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { flagValue } from './lib/flag-value.mjs';
+import { pad2 as pad } from './lib/pad.mjs';
 
 // Provider 字段名映射:从 config.py 扁平字段同步(单一 source of truth)
 // 格式: { canonical_name: [字段前缀列表] }
@@ -135,8 +136,7 @@ function migrate(env) {
  * 格式化时间戳为 YYYYMMDD_HHMMSS
  */
 function formatTimestamp(d) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 }
 
 /**

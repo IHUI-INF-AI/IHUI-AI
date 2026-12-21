@@ -63,7 +63,7 @@ const ROOT = resolve(__dirname, '..')
 
 // ═══════════════════════════════════ CLI ═══════════════════════════════════
 const argv = process.argv.slice(2)
-const flagOf = (name) => looseFlagValue(argv, name)
+const flagOf = looseFlagValue.bind(null, argv)
 function envOr(names, fallback = '') {
   for (const n of names) if (process.env[n]) return process.env[n]
   return fallback

@@ -52,7 +52,7 @@ import {
   readVerdicts,
 } from './lib/cross-end-verdicts.mjs'
 import { Undetermined } from './lib/face-reader.mjs'
-import { parseJsonLines } from './lib/jsonl-rows.mjs'
+import { parseJsonLines as parseWebMap } from './lib/jsonl-rows.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(here, '..')
@@ -94,9 +94,7 @@ function rowKey(shared, verdict) {
 }
 
 /** web-rn-screen-map.jsonl:JSONL,坏行不静默丢 */
-export function parseWebMap(text) {
-  return parseJsonLines(text)
-}
+export { parseWebMap }
 
 /** 口径:web 是否承载该共享屏(status=excluded 不算承载) */
 function webCarriersOf(webMap, spec) {

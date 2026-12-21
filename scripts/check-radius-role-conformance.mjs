@@ -138,8 +138,8 @@ import { specTiers } from './check-cross-end-ui-parity.mjs'
  */
 import { shouldRetreatToHead } from './check-api-failure-throw.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
-import { parseAnchorsBaseline } from './lib/json-baseline.mjs'
-export const parseBaseline = (x) => parseAnchorsBaseline(x)
+import { parseAnchorsBaseline as parseBaseline } from './lib/json-baseline.mjs'
+export { parseBaseline }
 
 /**
  * 具名档的来源文件:几何表本体 + 共享 spec 目录。它们**不在本门射程内**(`SPEC_RE` 把它们排除

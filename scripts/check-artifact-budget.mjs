@@ -55,6 +55,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 静态 import(不是 await import):夹具闭包收集器 scripts/lib/scratch-module-closure.mjs 只认
 // 顶层 `from './x'` 形态,动态 import 的那一跳**不会被拷进演练仓**,自测就在演练仓里静默失效。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { pad2 as p } from './lib/pad.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NUM = new Intl.NumberFormat('en-US')
@@ -338,7 +339,6 @@ function fmtBytes(n) {
 
 function isoLocal(ms) {
   const d = new Date(ms)
-  const p = (x) => String(x).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
 

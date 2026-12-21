@@ -48,8 +48,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { defaultRoots } from './scrub-temp-fixtures.mjs'
 import { SCRATCH_DIR_NAME } from './lib/scratch-dir.mjs'
-import { parseArgvBoolSet } from './lib/dash-args.mjs'
-const parseArgv = (argv) => parseArgvBoolSet(argv)
+import { parseArgvBoolSet as parseArgv } from './lib/dash-args.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
