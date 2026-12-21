@@ -31,6 +31,8 @@ import { and, desc, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing } from '@ihui/database'
 import { logger } from '../utils/logger.js'
+import { clearLlmPointsRatesCache } from './llm-points-pricing.js'
+import { clearMediaModelPricingCache } from './media-model-pricing.js'
 import { clearSchedulerInterval, clearSchedulerTimeout } from '../jobs/scheduled-task-control'
 
 const LITELLM_PRICE_URL =
@@ -246,6 +248,8 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
     logger.info(
       `[litellm-price-sync] done: fetched=${fetched} inserted=${inserted} updated=${updated} skipped=${skipped}`,
     )
+    clearLlmPointsRatesCache()
+    clearMediaModelPricingCache()
     return { fetched, inserted, updated, skipped }
   } catch (err) {
     const message = errorMessage(err)

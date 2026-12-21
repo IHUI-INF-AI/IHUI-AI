@@ -10,6 +10,14 @@
 import { eq, and, lte, gt, or, isNull, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing, type AiPricing } from '@ihui/database'
+import { clearLlmPointsRatesCache } from './llm-points-pricing.js'
+import { clearMediaModelPricingCache } from './media-model-pricing.js'
+
+/** 定价写入后清空用户侧计价缓存,让倍率/媒体单价/分项费率改动即时生效。 */
+function invalidateBillingCaches(): void {
+  clearLlmPointsRatesCache()
+  clearMediaModelPricingCache()
+}
 
 // =============================================================================
 // 类型定义
@@ -236,6 +244,7 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
       .returning()
     const updated = rows[0]
     if (!updated) throw new Error('定价更新失败')
+    invalidateBillingCaches()
     return updated
   }
 
@@ -259,6 +268,7 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
     .returning()
   const created = rows[0]
   if (!created) throw new Error('定价创建失败')
+  invalidateBillingCaches()
   return created
 }
 
