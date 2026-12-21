@@ -59,7 +59,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
             sizes="(min-width: 1024px) 60vw, 100vw"
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/10 to-muted">
+          <div className="flex h-full items-center justify-center bg-muted">
             <FileText className="h-12 w-12 text-muted-foreground/30" />
           </div>
         )}
@@ -106,7 +106,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
             sizes="(min-width: 1024px) 40vw, 100vw"
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/10 to-muted">
+          <div className="flex h-full items-center justify-center bg-muted">
             <FileText className="h-8 w-8 text-muted-foreground/30" />
           </div>
         )}
@@ -149,7 +149,7 @@ function MiniCard({ item }: { item: NewsItem }) {
             sizes="(min-width: 1024px) 25vw, 50vw"
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/10 to-muted">
+          <div className="flex h-full items-center justify-center bg-muted">
             <FileText className="h-6 w-6 text-muted-foreground/30" />
           </div>
         )}
@@ -256,15 +256,19 @@ export function HomePage3Magazine() {
     const todayTotal = (status.draftLast24h ?? 0) + (status.publishedLast24h ?? 0)
     const last = status.lastGeneratedAt ? new Date(status.lastGeneratedAt) : null
     if (!last || Number.isNaN(last.getTime())) return null
-    const diffMs = Date.now() - last.getTime()
-    const diffMin = Math.max(0, Math.floor(diffMs / 60000))
-    let rel: string
-    if (diffMin < 1) rel = '刚刚'
-    else if (diffMin < 60) rel = `${diffMin} 分钟前`
-    else if (diffMin < 60 * 24) rel = `${Math.floor(diffMin / 60)} 小时前`
-    else rel = `${Math.floor(diffMin / 60 / 24)} 天前`
-    return { todayTotal, rel }
+    const diffMin = Math.max(0, Math.floor((Date.now() - last.getTime()) / 60000))
+    return { todayTotal, diffMin }
   }, [status])
+
+  const relTime = headerMeta
+    ? headerMeta.diffMin < 1
+      ? t('agoJustNow')
+      : headerMeta.diffMin < 60
+        ? t('agoMinutes', { count: headerMeta.diffMin })
+        : headerMeta.diffMin < 60 * 24
+          ? t('agoHours', { count: Math.floor(headerMeta.diffMin / 60) })
+          : t('agoDays', { count: Math.floor(headerMeta.diffMin / 60 / 24) })
+    : ''
 
   const items = React.useMemo(() => {
     const categories = TAB_CATEGORY_MAP[activeTab]
@@ -312,20 +316,20 @@ export function HomePage3Magazine() {
     <div className="flex flex-1 flex-col space-y-4">
       <header className="flex flex-col items-center gap-3 text-center">
         <div className="flex flex-col items-center gap-1">
-          <h2 className="page-title min-[768px]:text-3xl">{t('title')}</h2>
-          <h3 className="text-label font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
+          <p className="font-edix text-size-badge font-semibold uppercase tracking-[0.25em] text-muted-foreground">
             {t('titleEn')}
-          </h3>
-          <p className="text-body text-muted-foreground/80">{t('subtitle')}</p>
+          </p>
+          <h2 className="page-title justify-center min-[768px]:text-3xl">{t('title')}</h2>
+          <p className="text-label text-muted-foreground min-[768px]:text-body">{t('subtitle')}</p>
           {/* 2026-08-12 新增:展示"今日精选 X 条 / 最后更新 Y 分钟前"
               headerMeta 来自 /api/admin/news status 端点(LLM 自动生成统计)。
               没数据(status 加载失败/无生成)时整段不渲染,保持视觉简洁。 */}
           {headerMeta && (
             <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500/80" />
-              <span>今日精选 {headerMeta.todayTotal} 条</span>
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-foreground/50" />
+              <span>{t('todayCount', { count: headerMeta.todayTotal })}</span>
               <span className="text-muted-foreground/40">·</span>
-              <span>最后更新 {headerMeta.rel}</span>
+              <span>{t('lastUpdated', { time: relTime })}</span>
             </p>
           )}
         </div>

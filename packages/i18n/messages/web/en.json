@@ -19292,7 +19292,7 @@
       "row8Us": "{agents} agents",
       "subtitle": "Zhihui AI vs Claude Code vs Cursor vs ChatGPT · {platforms} platforms + {models} LLMs + triple stack + Agent Square",
       "title": "Platform Capabilities",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "WHY IHUI"
     },
     "connect": "Contact Us",
     "content": "Content",
@@ -19367,7 +19367,7 @@
       "tagHot": "Hot",
       "tagNews": "News",
       "title": "Latest News",
-      "titleEn": "LATEST NEWS",
+      "titleEn": "LATEST UPDATES",
       "error": "Failed to load news, please try again",
       "retry": "Retry",
       "viewMore": "View more",
@@ -19458,7 +19458,7 @@
       "recommended": "Recommended",
       "subtitle": "Flexible pricing plans for different needs",
       "title": "Choose Your Plan",
-      "titleEn": "CHOOSE YOUR PLAN"
+      "titleEn": "PLANS & PRICING"
     },
     "qrAlt": "Mini-program QR code",
     "roi": {
@@ -19512,7 +19512,7 @@
       },
       "subtitle": "Quantified benefits Zhihui AI Community brings to decision-makers · Detailed calculation formulas · Data from real user cases and industry benchmarks",
       "title": "Quantified ROI · Data-Backed Benefits",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "ROI & SAVINGS"
     },
     "scanTip": "Scan to experience the mini-program",
     "scenarios": {

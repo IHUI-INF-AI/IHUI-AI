@@ -19326,7 +19326,7 @@
       "row8Us": "{agents}개 에이전트",
       "subtitle": "지후이 AI vs Claude Code vs Cursor vs ChatGPT · {platforms}개 플랫폼 + {models} LLM + 트리플 스택 + 에이전트 광장",
       "title": "플랫폼 기능 목록",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "WHY IHUI"
     },
     "connect": "문의하기",
     "content": "내용",
@@ -19401,7 +19401,7 @@
       "tagHot": "인기",
       "tagNews": "뉴스",
       "title": "최신 뉴스",
-      "titleEn": "최신 뉴스",
+      "titleEn": "LATEST UPDATES",
       "error": "뉴스를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
       "retry": "다시 시도",
       "viewMore": "더 보기",
@@ -19492,7 +19492,7 @@
       "recommended": "추천",
       "subtitle": "다양한 요구를 충족하는 유연한 요금제",
       "title": "요금제 선택",
-      "titleEn": "플랜 선택"
+      "titleEn": "PLANS & PRICING"
     },
     "qrAlt": "미니프로그램 QR코드",
     "roi": {
@@ -19546,7 +19546,7 @@
       },
       "subtitle": "지후이 AI 커뮤니티가 의사결정자에게 제공하는 정량 수익 · 상세 계산 공식 · 데이터는 실제 사용자 사례와 업계 벤치마크에서 비롯",
       "title": "정량 수익 · ROI 데이터",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "ROI & SAVINGS"
     },
     "scanTip": "스캔하여 미니프로그램 체험",
     "scenarios": {

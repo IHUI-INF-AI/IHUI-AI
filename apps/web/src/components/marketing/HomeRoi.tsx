@@ -15,21 +15,15 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { AnimatedNumber } from '@/components/common/AnimatedNumber'
-import { RevealOnView } from '@/components/common/RevealOnView'
+import { Card } from '@ihui/ui-react'
 import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
 import { DOWNLOADS } from '@/lib/downloads'
 
 /**
  * 第 4 页:8 项可量化 ROI + 计算公式
  *
- * 2026-07-29 杂志风改版:
- * - 编辑式章节标题(大号 ghost 数字 04)
- * - 大号数值展示(gradient text + AnimatedNumber 数字动画)
- * - 计算公式用 monospace 风格框
- * - hover 光泽扫过 + 数值微脉冲
- * - staggered 入场
- * - Ghost 编号(01-08)
+ * 2026-12-21 统一版式：与能力全景/身份场景/对比表共用头部样式；
+ * 去掉入场观察器、超大叠字与彩色渐变，静态数值直达，跳屏即见内容。
  */
 
 interface RoiItem {
@@ -38,12 +32,6 @@ interface RoiItem {
   value: string
   description: string
   calculation: string
-  /** 从 value 中提取的数字部分(用于 AnimatedNumber) */
-  numericValue: number | null
-  /** value 前缀(如 ¥) */
-  prefix: string
-  /** value 后缀(如 /年) */
-  suffix: string
 }
 
 const ROI_KEYS = [
@@ -111,30 +99,6 @@ const ROI_I18N_KEY: Record<
   },
 }
 
-/**
- * 从 value 字符串中提取数字部分 + 前缀 + 后缀,用于 AnimatedNumber 动画。
- * 例:"省 ¥18-30 万/年" → numericValue=30, prefix="省 ¥", suffix=" 万/年"
- *     "10× 加速" → numericValue=10, prefix="", suffix="× 加速"
- *     "99.9% SLA" → numericValue=99, prefix="", suffix=".9% SLA"(取整数部分)
- */
-function parseValue(raw: string): {
-  numericValue: number | null
-  prefix: string
-  suffix: string
-  displayValue: string
-} {
-  // 匹配第一个数字
-  const match = raw.match(/(\d+)/)
-  if (!match) return { numericValue: null, prefix: '', suffix: '', displayValue: raw }
-  // match[1] 必非空(正则 \d+ 至少匹配 1 位数字),用 ! 断言避免 TS18048 误报
-  const numStr = match[1]!
-  const num = parseInt(numStr, 10)
-  const idx = match.index ?? 0
-  const prefix = raw.slice(0, idx)
-  const suffix = raw.slice(idx + numStr.length)
-  return { numericValue: num, prefix, suffix, displayValue: raw }
-}
-
 export function HomeRoi() {
   const t = useTranslations('marketing.roi')
   const tm = useTranslations('marketing')
@@ -158,96 +122,53 @@ export function HomeRoi() {
 
   const rois: RoiItem[] = ROI_KEYS.map(({ key, icon }) => {
     const i18nKey = ROI_I18N_KEY[key]
-    const rawValue = t(i18nKey?.value ?? 'unknown.value', liveValues)
-    const parsed = parseValue(rawValue)
     return {
       icon,
       title: t(i18nKey?.title ?? 'unknown.title'),
-      value: rawValue,
+      value: t(i18nKey?.value ?? 'unknown.value', liveValues),
       description: t(i18nKey?.description ?? 'unknown.description', liveValues),
       calculation: t(i18nKey?.calculation ?? 'unknown.calculation', liveValues),
-      numericValue: parsed.numericValue,
-      prefix: parsed.prefix,
-      suffix: parsed.suffix,
     }
   })
 
   return (
-    <section className="relative space-y-6">
-      {/* 编辑式章节标题 */}
-      <RevealOnView as="div" className="relative space-y-1.5 text-center">
-        {/* 装饰序号,走 --glyph-decor-sm|lg,非正文 */}
-        <div
-          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[length:var(--glyph-decor-sm)] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[length:var(--glyph-decor-lg)]"
-          aria-hidden="true"
-        >
-          04
-        </div>
-        <h2 className="page-title min-[640px]:text-3xl">{t('title')}</h2>
-        <h3 className="font-edix text-label uppercase tracking-[0.2em] text-muted-foreground">
+    <section aria-label={t('title')} className="relative mx-auto w-full max-w-6xl space-y-4">
+      <div className="text-center">
+        <p className="font-edix text-size-badge font-semibold uppercase tracking-[0.25em] text-muted-foreground">
           {t('titleEn')}
-        </h3>
-        <p className="mx-auto max-w-3xl text-body text-muted-foreground min-[640px]:text-base">
+        </p>
+        <h2 className="page-title mt-1 justify-center min-[640px]:text-3xl">{t('title')}</h2>
+        <p className="mx-auto mt-2 max-w-3xl text-label leading-relaxed text-muted-foreground min-[768px]:text-body">
           {t('subtitle')}
         </p>
-      </RevealOnView>
+      </div>
 
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[768px]:gap-4 tablet-lg:grid-cols-4">
-        {rois.map(
-          (
-            { icon: Icon, title, value, description, calculation, numericValue, prefix, suffix },
-            i,
-          ) => (
-            <RevealOnView
-              key={title}
-              delay={0.06 * (i + 1)}
-              className="group relative flex flex-col items-center gap-1.5 overflow-hidden rounded-lg border bg-muted/30 p-3 text-center transition-all duration-300 hover:border-line-container-strong hover:bg-primary/3 min-[640px]:p-3 ui-lift"
-            >
-              {/* Ghost 编号 */}
+      <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 min-[1024px]:grid-cols-4">
+        {rois.map(({ icon: Icon, title, value, description, calculation }, i) => (
+          <Card key={title} className="group flex h-full flex-col rounded-xl bg-card p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
               <span
-                className="font-edix pointer-events-none absolute right-2 top-0.5 text-3xl font-bold leading-none text-foreground/5 transition-opacity duration-300 group-hover:text-foreground/10"
+                className="font-edix text-size-badge font-semibold tracking-wider text-muted-foreground/60"
                 aria-hidden="true"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>
-
-              {/* 图标 */}
-              <div className="relative flex h-9 w-9 items-center justify-center">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/12 text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/18">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-              </div>
-
-              {/* 大号数值 — gradient text + AnimatedNumber */}
-              <span className="bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-base font-bold leading-tight tracking-tight text-transparent transition-transform duration-300 group-hover:scale-105 min-[640px]:text-lg">
-                {numericValue !== null ? (
-                  <>
-                    {prefix && <span>{prefix}</span>}
-                    <AnimatedNumber value={numericValue} duration={1500} />
-                    {suffix && <span>{suffix}</span>}
-                  </>
-                ) : (
-                  value
-                )}
-              </span>
-
-              {/* 标题 */}
-              <h3 className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
-                {title}
-              </h3>
-
-              {/* 描述 */}
-              <p className="text-size-caption leading-relaxed text-muted-foreground min-[640px]:text-label">
-                {description}
-              </p>
-
-              {/* 计算公式 — monospace 风格 */}
-              <p className="mt-auto rounded bg-background px-2 py-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground/60 min-[640px]:text-size-badge">
-                {calculation}
-              </p>
-            </RevealOnView>
-          ),
-        )}
+            </div>
+            <p className="mt-3 text-xl font-bold leading-tight tracking-tight text-foreground">
+              {value}
+            </p>
+            <h3 className="mt-1 text-label font-semibold text-foreground">{title}</h3>
+            <p className="mt-1.5 text-size-caption leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+            <p className="mt-auto pt-3 text-size-badge leading-relaxed text-muted-foreground/70">
+              {calculation}
+            </p>
+          </Card>
+        ))}
       </div>
     </section>
   )

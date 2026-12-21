@@ -159,26 +159,7 @@ function AtlasSection({ pageIndex }: SectionProps) {
   )
 }
 
-/** 长内容 section(按身份选场景):顶部对齐、自然撑高,自由滚动下完整展开 */
-function createTallSection(
-  Component: React.ComponentType,
-  labelKey: string,
-  fallbackLabel: string,
-): React.ComponentType<SectionProps> {
-  return function TallSection({ pageIndex }: SectionProps) {
-    const t = useTranslations('marketing')
-    return (
-      <HomeSectionFrame page={pageIndex} ariaLabel={t(labelKey, { fallback: fallbackLabel })}>
-        <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-start px-4 py-5 min-[768px]:px-8 min-[768px]:py-7">
-          <Component />
-        </div>
-      </HomeSectionFrame>
-    )
-  }
-}
-
-/**
- * Page 6: 定价卡。
+/** Page 6: 定价卡。
  * 2026-12-21 按李总「适度压缩」意见:
  * - 去掉品牌跑马灯(两行共 38 枚 logo,页脚「支持平台/大模型/支付/云服务」已完整列出,重复)
  * - 去掉 4 个实时数据卡(端数/模型数/API 数/智能体数与首屏副标、竞品对比表重复)
@@ -242,7 +223,7 @@ function MagazineSection({ showFooter, pageIndex }: SectionProps) {
 const sectionRegistry: Record<SectionComponentType, React.ComponentType<SectionProps>> = {
   hero: HeroSection,
   capabilityAtlas: AtlasSection,
-  personas: createTallSection(HomePersonas, 'personas.title', 'Personas'),
+  personas: createSingleComponentSection(HomePersonas, 'personas.title', 'Personas'),
   featureGrid: createSingleComponentSection(HomeFeatureGrid, 'features.title', 'Features'),
   scenarios: createSingleComponentSection(HomeScenarios, 'scenarios.title', 'Scenarios'),
   roi: createSingleComponentSection(HomeRoi, 'roi.title', 'ROI'),

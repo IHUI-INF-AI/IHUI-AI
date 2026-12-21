@@ -6,20 +6,14 @@
 
 import { useTranslations } from 'next-intl'
 import { Check, X } from 'lucide-react'
-import { RevealOnView } from '@/components/common/RevealOnView'
 import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
 import { DOWNLOADS } from '@/lib/downloads'
 
 /**
  * 第 5 页:智汇 AI vs Claude Code vs Cursor vs ChatGPT 8 行竞品对比表
  *
- * 2026-07-29 杂志风改版:
- * - 编辑式章节标题(大号 ghost 数字 05)
- * - 行编号(01-08)EDIX 字体
- * - "智汇 AI" 列 subtle gradient 高亮
- * - hover 左侧 accent bar 生长
- * - staggered 行滑入动画
- * - Check 图标 draw 动画
+ * 2026-12-21 统一版式：去掉入场观察器与超大叠字，静态表格跳屏即见；
+ * 我方列改用黑底反白表头 + 中性灰底，延续全站黑白极简的语义令牌体系。
  */
 
 const COMPARISON_ROWS = [1, 2, 3, 4, 5, 6, 7, 8] as const
@@ -97,55 +91,43 @@ export function HomeComparison() {
   }
 
   return (
-    <section className="relative space-y-6">
-      {/* 编辑式章节标题 */}
-      <RevealOnView as="div" className="relative space-y-1.5 text-center">
-        {/* 装饰序号,走 --glyph-decor-sm|lg,非正文 */}
-        <div
-          className="font-edix pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 select-none text-[length:var(--glyph-decor-sm)] font-bold leading-none tracking-tighter text-foreground animate-mag-section-breathe min-[640px]:text-[length:var(--glyph-decor-lg)]"
-          aria-hidden="true"
-        >
-          05
-        </div>
-        <h2 className="page-title min-[640px]:text-3xl">{t('title')}</h2>
-        <h3 className="font-edix text-label uppercase tracking-[0.2em] text-muted-foreground">
+    <section aria-label={t('title')} className="relative mx-auto w-full max-w-6xl space-y-4">
+      <div className="text-center">
+        <p className="font-edix text-size-badge font-semibold uppercase tracking-[0.25em] text-muted-foreground">
           {t('titleEn')}
-        </h3>
-        <p className="mx-auto max-w-3xl text-body text-muted-foreground min-[640px]:text-base">
+        </p>
+        <h2 className="page-title mt-1 justify-center min-[640px]:text-3xl">{t('title')}</h2>
+        <p className="mx-auto mt-2 max-w-3xl text-label leading-relaxed text-muted-foreground min-[768px]:text-body">
           {t('subtitle', liveValues)}
         </p>
-      </RevealOnView>
+      </div>
 
-      <RevealOnView
-        as="div"
-        delay={0.1}
-        className="overflow-hidden rounded-lg border border-line-container"
-      >
+      <div className="overflow-hidden rounded-2xl bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-label min-[640px]:text-body">
-            <thead className="bg-muted/50">
+          <table className="w-full min-w-[640px] text-left text-size-caption min-[640px]:text-label">
+            <thead className="bg-muted/60">
               <tr>
-                <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
+                <th className="px-3 py-3 font-semibold min-[640px]:px-4">
                   <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colFeature')}
                   </span>
                 </th>
-                <th className="bg-primary/8 px-3 py-3 font-semibold text-primary min-[640px]:px-4 min-[640px]:py-3.5">
-                  <span className="font-edix text-size-badge uppercase tracking-[0.15em]">
+                <th className="bg-foreground px-3 py-3 font-semibold min-[640px]:px-4">
+                  <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-background">
                     {t('colUs')}
                   </span>
                 </th>
-                <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
+                <th className="px-3 py-3 font-semibold min-[640px]:px-4">
                   <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colClaude')}
                   </span>
                 </th>
-                <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
+                <th className="px-3 py-3 font-semibold min-[640px]:px-4">
                   <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colCursor')}
                   </span>
                 </th>
-                <th className="px-3 py-3 font-semibold min-[640px]:px-4 min-[640px]:py-3.5">
+                <th className="px-3 py-3 font-semibold min-[640px]:px-4">
                   <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">
                     {t('colChatgpt')}
                   </span>
@@ -153,7 +135,7 @@ export function HomeComparison() {
               </tr>
             </thead>
             <tbody>
-              {COMPARISON_ROWS.map((n, i) => {
+              {COMPARISON_ROWS.map((n) => {
                 const rowKey = COMPARISON_ROW_KEY[n]
                 const us = t(rowKey?.Us ?? 'rowUnknown', liveValues)
                 const feature = t(rowKey?.Feature ?? 'rowUnknown')
@@ -161,33 +143,26 @@ export function HomeComparison() {
                 const cursor = t(rowKey?.Cursor ?? 'rowUnknown')
                 const chatgpt = t(rowKey?.Chatgpt ?? 'rowUnknown')
                 return (
-                  <RevealOnView
+                  <tr
                     key={n}
-                    as="tr"
-                    delay={0.12 + 0.05 * (i + 1)}
-                    className="group/row relative transition-colors duration-200 hover:bg-primary/3"
+                    className="border-t border-line-divider transition-colors hover:bg-muted/30"
                   >
-                    {/* hover 左侧 accent bar */}
-                    <td className="relative px-3 py-3 font-medium min-[640px]:px-4 min-[640px]:py-3.5">
-                      <span
-                        className="absolute left-0 top-1/2 h-0 w-0.5 -translate-y-1/2 bg-primary transition-all duration-300 group-hover/row:h-3/4"
-                        aria-hidden="true"
-                      />
-                      <span className="font-edix mr-1.5 text-size-badge text-muted-foreground/40">
+                    <td className="px-3 py-3 font-medium min-[640px]:px-4">
+                      <span className="font-edix mr-1.5 text-size-badge text-muted-foreground/50">
                         {String(n).padStart(2, '0')}
                       </span>
                       {feature}
                     </td>
-                    <td className="bg-primary/5 px-3 py-3 font-medium text-primary transition-colors duration-200 group-hover/row:bg-primary/8 min-[640px]:px-4 min-[640px]:py-3.5">
+                    <td className="bg-muted/30 px-3 py-3 font-medium text-foreground min-[640px]:px-4">
                       <div className="flex items-center gap-1.5">
                         <Check
-                          className="h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-300 group-hover/row:scale-125"
+                          className="h-3.5 w-3.5 shrink-0 text-foreground"
                           aria-hidden="true"
                         />
                         <span>{us}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4 min-[640px]:py-3.5">
+                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4">
                       <div className="flex items-center gap-1.5">
                         {claude === '无' ? (
                           <X
@@ -198,7 +173,7 @@ export function HomeComparison() {
                         <span>{claude}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4 min-[640px]:py-3.5">
+                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4">
                       <div className="flex items-center gap-1.5">
                         {cursor === '无' ? (
                           <X
@@ -209,7 +184,7 @@ export function HomeComparison() {
                         <span>{cursor}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4 min-[640px]:py-3.5">
+                    <td className="px-3 py-3 text-muted-foreground min-[640px]:px-4">
                       <div className="flex items-center gap-1.5">
                         {chatgpt === '无' ? (
                           <X
@@ -220,13 +195,13 @@ export function HomeComparison() {
                         <span>{chatgpt}</span>
                       </div>
                     </td>
-                  </RevealOnView>
+                  </tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-      </RevealOnView>
+      </div>
     </section>
   )
 }
