@@ -1284,9 +1284,10 @@ class TestDesktopBrowserTool:
             "fill_form",
             "storage",
             "library",
+            "request_rules",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 52
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 53
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1422,6 +1423,8 @@ class TestDesktopBrowserTool:
         assert "fill_form" in props["action"]["enum"]
         assert "storage" in props["action"]["enum"]
         assert "library" in props["action"]["enum"]
+        assert "request_rules" in props["action"]["enum"]
+        assert "pattern" in props and "ruleAction" in props and "note" in props
         assert "article" in props["mode"]["description"]
         assert "fields" in props and "mode" in props and "dryRun" in props and "stopOnError" in props
         for key in (
@@ -1500,5 +1503,28 @@ class TestDesktopBrowserTool:
             )
         assert blocked_bookmark["ok"] is False
         assert blocked_bookmark["riskCategory"] == "delete_data"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ok_rule_add = await _tool_desktop_browser(
+                {"action": "request_rules", "operation": "add", "pattern": "*/ads/*", "ruleAction": "block", "note": "验收"}
+            )
+        assert ok_rule_add["ok"] is True
+        assert calls[-1]["_action"] == "request_rules"
+        assert calls[-1]["pattern"] == "*/ads/*"
+        assert calls[-1]["ruleAction"] == "block"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked_rule_clear = await _tool_desktop_browser({"action": "request_rules", "operation": "clear"})
+        assert blocked_rule_clear["ok"] is False
+        assert blocked_rule_clear["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_rule_clear["riskCategory"] == "delete_data"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            allowed_rule_clear = await _tool_desktop_browser(
+                {"action": "request_rules", "operation": "clear", "preApproved": True}
+            )
+        assert allowed_rule_clear["ok"] is True
+        assert calls[-1]["_action"] == "request_rules"
+        assert calls[-1]["operation"] == "clear"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

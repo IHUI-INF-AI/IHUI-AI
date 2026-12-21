@@ -8811,6 +8811,8 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "extensions",
         "site_mode",
         "network",
+        # 2026-12-21 自定义请求拦截/放行规则与命中统计。
+        "request_rules",
     }
 )
 
@@ -8898,6 +8900,8 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     if action == "storage" and not risk and storage_op in ("remove", "clear"):
         risk = "delete_data"
     if action == "library" and not risk and library_op in ("remove", "delete", "clear"):
+        risk = "delete_data"
+    if action == "request_rules" and not risk and storage_op in ("remove", "delete", "clear"):
         risk = "delete_data"
     pre_approved = bool(arguments.get("preApproved"))
     sensitive_text = ""
@@ -17329,7 +17333,8 @@ _TOOLS: list[MCPTool] = [
             "page_source(读渲染后源码,maxChars/saveTo);save_page(存为 .mhtml 归档或 .html,path);"
             "downloads(列表/clear/pause/resume/cancel/open/reveal);permissions(站点权限列表/set/clear/decide);"
             "clear_data(target=site 清全部站点数据/origin 仅清单站/autofill 清自动填充与密码);"
-            "extensions(列表/从本地文件夹安装/启用停用/移除/打开 popup 或 options);site_mode(get/set mobile 移动版或桌面版);network(离线/延迟/限速网络条件模拟,reset 恢复)。"
+            "extensions(列表/从本地文件夹安装/启用停用/移除/打开 popup 或 options);site_mode(get/set mobile 移动版或桌面版);network(离线/延迟/限速网络条件模拟,reset 恢复);"
+            "request_rules(自定义请求拦截/放行规则与命中统计,operation=list/add/remove/clear,add 传 pattern 与 ruleAction=block|allow;allow 优先级最高,可覆盖自定义拦截与内置广告拦截;规则持久化并能实时作用于停靠浏览器请求)。"
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
@@ -17402,8 +17407,9 @@ _TOOLS: list[MCPTool] = [
                         "extensions",
                         "site_mode",
                         "network",
+                        "request_rules",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17525,7 +17531,7 @@ _TOOLS: list[MCPTool] = [
                 "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
                 "tabId": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的目标标签 id(state 或 tabs list 里可见);tabs duplicate/mute/pin 等不传时默认当前活动标签"},
                 "index": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
-                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set)、storage(list/get/set/remove/clear)、library(bookmarks: list/search/add/update/remove/import/export;history: list/search/delete/clear) 的子操作"},
+                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set)、storage(list/get/set/remove/clear)、library(bookmarks: list/search/add/update/remove/import/export;history: list/search/delete/clear)、request_rules(list/add/remove/clear) 的子操作"},
                 "container": {"type": "string", "description": "身份容器 id(默认 default);new_tab/tabs new 时指定标签落入的容器,各容器 Cookie/缓存/本地存储彼此隔离"},
                 "name": {"type": "string", "description": "containers create/rename 的容器名称(1-24 字)", "maxLength": 24},
                 "query": {"type": "string", "description": "tabs search 的标题/URL/容器关键词;library 书签或历史的搜索关键词(匹配标题/URL)"},
@@ -17542,7 +17548,7 @@ _TOOLS: list[MCPTool] = [
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
                 "overwrite": {"type": "boolean", "default": False, "description": "print_pdf 目标文件已存在时是否覆盖"},
-                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id"},
+                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id;request_rules remove 的规则 id"},
                 "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options"},
                 "allowed": {"type": "boolean", "description": "permissions set:true 允许、false 拒绝"},
                 "decision": {"type": "string", "enum": ["allow-once", "always", "deny"], "description": "permissions decide 对页面权限请求条的作答"},
@@ -17553,6 +17559,9 @@ _TOOLS: list[MCPTool] = [
                 "latencyMs": {"type": "integer", "default": 0, "description": "network 额外网络延迟毫秒(0-30000)"},
                 "downloadKBps": {"type": "integer", "default": 0, "description": "network 下载限速 KB/s(0 表示不限速)"},
                 "uploadKBps": {"type": "integer", "default": 0, "description": "network 上传限速 KB/s(0 表示不限速)"},
+                "pattern": {"type": "string", "maxLength": 300, "description": "request_rules add 的 URL 匹配模式:不含通配符时按大小写不敏感子串匹配;含 *（任意长度）或 ?（单字符）时按整条网址通配（如 */ads/* 或 *://*.example.com/ad/*）;不能为空或只由通配符组成"},
+                "ruleAction": {"type": "string", "enum": ["block", "allow"], "description": "request_rules add 的规则效果:block=拦截,allow=放行(优先级最高,可覆盖自定义拦截与内置广告拦截)"},
+                "note": {"type": "string", "maxLength": 200, "description": "request_rules add 可选备注"},
                 "reset": {"type": "boolean", "default": False, "description": "network:true 恢复默认网络条件(取消离线/延迟/限速)"},
                 "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for 最长等待毫秒(500-60000;服务端整单超时会自动多留 5 秒)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},

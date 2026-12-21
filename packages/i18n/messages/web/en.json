@@ -773,6 +773,7 @@
       "fill_form": "Fill form fields",
       "storage": "Manage page storage",
       "library": "Manage bookmarks & history",
+      "request_rules": "Manage request rules",
       "scroll": "Scroll page",
       "wait_for_element": "Wait for element",
       "screenshot": "Take screenshot",

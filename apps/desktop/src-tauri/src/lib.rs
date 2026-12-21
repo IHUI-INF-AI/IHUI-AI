@@ -7696,6 +7696,9 @@ pub fn run() {
             embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
             if let Ok(dir) = app.path().app_data_dir() {
                 embedded_browser_agent_tools::init_timeline_store(dir.join("ai-browser-timeline.json"));
+                browser_adblock::init_rules_store(
+                    dir.join(browser_adblock::REQUEST_RULES_FILE_NAME),
+                );
             }
             // 2026-12-09 立(窗口越界防线):历史 window-state 会把主窗恢复成
             // 1942×1093 / 2794×1230,而本机真实工作区只有 1920×1020 —— 右侧和底部
