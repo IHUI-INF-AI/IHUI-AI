@@ -4,12 +4,17 @@
 import { execFileSync } from 'node:child_process'
 import {
   appendFileSync,
+  closeSync,
+  copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
+  openSync,
+  readdirSync,
   readFileSync,
   readlinkSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -243,6 +248,111 @@ function writeResult(result) {
   }
 }
 
+
+function normalizeWinPath(p) {
+  return String(p || '').trim().replace(/^"|"$/g, '').replace(/\//g, '\\').replace(/\\+/g, '\\').toLowerCase()
+}
+
+function runSyncApi() {
+  const repo = REPO_FROM_SCRIPT
+  if (!existsSync(join(repo, 'package.json'))) {
+    throw new Error(`sync-api: 仓库根无效: ${repo}`)
+  }
+  const srcDir = join(repo, 'deploy', 'scripts', 'prod-bundle', 'svc')
+  const dstDir = join(repo, 'deploy', 'prod-bundle', 'svc')
+  const copied = []
+  if (existsSync(srcDir)) {
+    mkdirSync(dstDir, { recursive: true })
+    for (const name of readdirSync(srcDir)) {
+      if (!name.toLowerCase().endsWith('.ps1')) continue
+      copyFileSync(join(srcDir, name), join(dstDir, name))
+      copied.push(name)
+    }
+  }
+  const services = []
+  for (const [name, wrapperName] of [
+    ['IHUI-API-BLUE', 'run-api-blue.ps1'],
+    ['IHUI-API-GREEN', 'run-api-green.ps1'],
+  ]) {
+    const wrapper = join(dstDir, wrapperName)
+    const params = `-NoProfile -ExecutionPolicy Bypass -File "${wrapper}"`
+    const appDir = join(repo, 'apps', 'api')
+    const statusRun = run(NSSM, ['status', name], { timeout: 8000 })
+    const statusText = (statusRun.out || statusRun.err || '').trim()
+    const before = {
+      app: run(NSSM, ['get', name, 'Application'], { timeout: 8000 }).out,
+      params: run(NSSM, ['get', name, 'AppParameters'], { timeout: 8000 }).out,
+      dir: run(NSSM, ['get', name, 'AppDirectory'], { timeout: 8000 }).out,
+      status: statusText,
+    }
+    if (!/SERVICE_|RUNNING|STOPPED|PAUSED/i.test(statusText)) {
+      services.push({ name, skipped: 'service-not-found', before })
+      continue
+    }
+    const changes = []
+    if (normalizeWinPath(before.params) !== normalizeWinPath(params)) {
+      const r = run(NSSM, ['set', name, 'AppParameters', params], { timeout: 8000 })
+      changes.push({ key: 'AppParameters', ok: r.ok, err: r.err || '' })
+    }
+    if (normalizeWinPath(before.dir) !== normalizeWinPath(appDir)) {
+      const r = run(NSSM, ['set', name, 'AppDirectory', appDir], { timeout: 8000 })
+      changes.push({ key: 'AppDirectory', ok: r.ok, err: r.err || '' })
+    }
+    const after = {
+      params: run(NSSM, ['get', name, 'AppParameters'], { timeout: 8000 }).out,
+      dir: run(NSSM, ['get', name, 'AppDirectory'], { timeout: 8000 }).out,
+    }
+    services.push({ name, wrapper, expectedParams: params, expectedDir: appDir, before, changes, after })
+  }
+  const bgScript = join(repo, 'deploy', 'win', 'ihui-api-bluegreen.mjs')
+  const stateFile = join(repo, 'deploy', 'run', 'api-bluegreen.json')
+  const logFile = join('D:\\DevEnv\\logs', 'api-bluegreen.log')
+  const bg = existsSync(bgScript)
+    ? run(process.execPath, [bgScript, '--target', 'auto', '--health-timeout', '240', '--state-file', stateFile, '--log-file', logFile], { timeout: 300_000, cwd: repo })
+    : { ok: false, code: -1, out: '', err: 'ihui-api-bluegreen.mjs missing' }
+  return {
+    at: new Date().toISOString(),
+    repo,
+    copied,
+    services,
+    bluegreen: {
+      ok: bg.ok,
+      code: bg.code,
+      out: typeof bg.out === 'string' ? bg.out.slice(-4000) : '',
+      err: typeof bg.err === 'string' ? bg.err.slice(-2000) : '',
+    },
+  }
+}
+
+function acquireOpsLock() {
+  const lock = join(REPO_FROM_SCRIPT, '.ihui-agent', 'state', 'prod-ops-sync-api.lock')
+  try {
+    mkdirSync(dirname(lock), { recursive: true })
+    const fd = openSync(lock, 'wx')
+    writeFileSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), 'utf8')
+    closeSync(fd)
+    return lock
+  } catch (e) {
+    if (e?.code === 'EEXIST') {
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 15 * 60_000) unlinkSync(lock)
+      } catch {
+        /* 竞态下让下一轮重试 */
+      }
+    }
+    return null
+  }
+}
+
+function releaseOpsLock(lock) {
+  if (!lock) return
+  try {
+    unlinkSync(lock)
+  } catch {
+    /* 锁释放失败不阻断回执 */
+  }
+}
+
 function main() {
   if (process.platform !== 'win32') return
   if (!existsSync(REQ_FILE)) return
@@ -267,8 +377,16 @@ function main() {
       return
     }
     if (req.action === 'sync-api') {
-      // 修复动作在下一步独立实现；此处只报告未实现，避免误动作
-      writeResult({ id: req.id, action: 'sync-api', ok: false, error: 'not implemented' })
+      const lock = acquireOpsLock()
+      if (!lock) return
+      try {
+        const result = runSyncApi()
+        const cfgFailed = result.services.some((s) => !s.skipped && s.changes.some((c) => !c.ok))
+        writeResult({ id: req.id, action: 'sync-api', ok: !cfgFailed && result.bluegreen.ok, result })
+      } finally {
+        releaseOpsLock(lock)
+      }
+      return
     }
   } catch (e) {
     writeResult({ id: req.id, action: req.action, ok: false, error: String(e?.stack || e).slice(0, 2000) })

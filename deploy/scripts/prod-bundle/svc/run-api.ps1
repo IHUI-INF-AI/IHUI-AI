@@ -31,6 +31,8 @@ foreach ($swaggerKeyPath in @('C:\DevEnv\secrets\swagger-api-key.txt', 'D:\DevEn
 # <root>\deploy\prod-bundle\svc\run-api.ps1 ⇒ $PSScriptRoot 上溯 3 级即仓库根。
 # 入库源 deploy\scripts\prod-bundle\svc 多 1 级,但那份只作副本源、从不执行(门 104 只比
 # 字节)⇒ 这里按**执行落点**书写。找不到照样当场 throw,绝不带着错根继续跑。
+# 2026-12-21: 服务启动忽略机器级 IHUI_ROOT（历史切根残留会把 API 带去旧检出）；运行副本所在根即唯一根。
+Remove-Item Env:IHUI_ROOT -ErrorAction SilentlyContinue
 $ihuiRootCommon = Join-Path $PSScriptRoot '..\..\..\deploy\win\ihui-root-common.ps1'
 if (-not (Test-Path -LiteralPath $ihuiRootCommon)) {
     throw "run-api.ps1: 自 $PSScriptRoot 上溯 3 级未命中 deploy\win\ihui-root-common.ps1(实算:$ihuiRootCommon)—— 解析不出仓库根,拒绝启动服务"
