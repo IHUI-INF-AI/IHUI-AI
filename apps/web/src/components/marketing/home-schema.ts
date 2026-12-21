@@ -16,7 +16,7 @@
 
 /** 可渲染的 section 组件类型(注册表 key) */
 export type SectionComponentType =
-  | 'hero' // Page 1: TypewriterHero + 4 信任徽章 + 能力速览 + Marquee + GithubStarBanner
+  | 'hero' // Page 1: Hero 主标 + 3 条信任徽章 + 能力速览(10 大领域)
   | 'capabilityAtlas' // 能力全景:10 大领域 96 项能力(可搜索/可筛选/直达功能页)
   | 'personas' // 按身份选场景:6 类人群高频入口
   | 'featureGrid' // (v1 兼容) 6 个 Bento 数字卡片
