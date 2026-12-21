@@ -94,6 +94,13 @@ function modelRowsOf(provider: MagpieProviderView, allowed: string[] | null): st
   return ids
 }
 
+export function publicModelIdsOf(
+  provider: MagpieProviderView,
+  allowed: string[] | null = null,
+): string[] {
+  return modelRowsOf(provider, allowed)
+}
+
 export function modelAllowed(
   modelId: string,
   allowed: string[] | null,

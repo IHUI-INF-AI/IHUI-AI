@@ -65,6 +65,11 @@ import {
   updateRoutingDefaults,
 } from '../services/relay-magpie-routing-defaults.js'
 import {
+  listFoundRoutingGroups,
+  refindAllFoundRoutingGroups,
+  refindFoundRoutingGroup,
+} from '../services/relay-magpie-found-groups.js'
+import {
   handleMagpieProviderAction,
   listMagpieProvidersState,
 } from '../services/relay-magpie-admin-providers.js'
@@ -528,12 +533,34 @@ async function handleRoutingGroupsAction(action: string, body: Record<string, un
       if (!target) throw new MagpieAdminError('路由组不存在', 404, 'routing_group_not_found')
       return serializeRoutingGroup(target)
     }
-    case 'refind':
-      throw new MagpieAdminError(
-        '当前没有内置 found 路由组可重置',
-        404,
-        'routing_group_found_unavailable',
-      )
+    case 'refind': {
+      if (body.all === true) {
+        const results = await refindAllFoundRoutingGroups()
+        return {
+          restored: results.length,
+          created: results.filter((r) => r.created).length,
+          groups: results.map((r) => serializeRoutingGroup(r.group)),
+          found: results.map((r) => r.found),
+        }
+      }
+      const ref = targetRefOf(body)
+      if (!ref) {
+        throw new MagpieAdminError('缺少要重置的 found 路由组', 400, 'invalid_routing_group_ref')
+      }
+      const result = await refindFoundRoutingGroup(ref)
+      if (!result) {
+        throw new MagpieAdminError(
+          '没有匹配的 found 路由组（同名模型需被至少两个供应商同时提供）',
+          404,
+          'routing_group_found_unavailable',
+        )
+      }
+      return {
+        ...serializeRoutingGroup(result.group),
+        found: result.found,
+        created: result.created,
+      }
+    }
     default:
       throw new MagpieAdminError('未知的路由组操作', 404, 'not_found')
   }
@@ -721,10 +748,11 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.get(`${BASE}/routing-groups`, { preHandler: preAdmin }, async (_request, reply) => {
     try {
-      const [groups, order, defaults] = await Promise.all([
+      const [groups, order, defaults, foundGroups] = await Promise.all([
         listRoutingGroups(),
         readRoutingGroupOrder(),
         readRoutingDefaults(),
+        listFoundRoutingGroups().catch(() => []),
       ])
       const rank = new Map(order.map((id, i) => [id, i]))
       const sorted = groups.slice().sort((a, b) => {
@@ -738,6 +766,7 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
         groups: serialized,
         combos: serialized.filter((g) => g.combo),
         routingGroups: serialized,
+        foundGroups,
         defaults,
       }
     } catch (err) {

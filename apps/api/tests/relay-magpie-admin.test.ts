@@ -30,6 +30,9 @@ const spies = vi.hoisted(() => ({
   findRefs: vi.fn(),
   readOrder: vi.fn(),
   writeOrder: vi.fn(),
+  listFound: vi.fn(),
+  refindFound: vi.fn(),
+  refindAllFound: vi.fn(),
 }))
 
 vi.mock('../src/db/index.js', () => ({ db: {}, dbRead: {} }))
@@ -62,6 +65,11 @@ vi.mock('../src/services/relay-magpie-account-groups.js', () => ({
 vi.mock('../src/services/relay-magpie-routing-order.js', () => ({
   readRoutingGroupOrder: spies.readOrder,
   writeRoutingGroupOrder: spies.writeOrder,
+}))
+vi.mock('../src/services/relay-magpie-found-groups.js', () => ({
+  listFoundRoutingGroups: spies.listFound,
+  refindFoundRoutingGroup: spies.refindFound,
+  refindAllFoundRoutingGroups: spies.refindAllFound,
 }))
 vi.mock('../src/services/relay-routing-group.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
@@ -227,6 +235,7 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
     })
     spies.readOrder.mockResolvedValue([])
     spies.listRoutingGroups.mockResolvedValue([])
+    spies.listFound.mockResolvedValue([])
   })
 
   it('无 Key 401、带 Origin 或 Sec-Fetch-* 即使有 Key 也 403、宿主重绑定 403', async () => {
@@ -374,6 +383,74 @@ describe('Magpie Management API 路由（Fastify 注入）', () => {
       headers: { authorization: 'Bearer x' },
     })
     expect(missing.statusCode).toBe(404)
+  })
+
+  it('routing-groups refind 重置单个/全部 found 组并传回列表', async () => {
+    const alpha = group({ slug: 'auto-chat-a-abc123', displayName: 'auto/chat-a' })
+    const found = {
+      id: 'found/auto/chat-a',
+      key: 'auto/chat-a',
+      slug: 'auto-chat-a-abc123',
+      displayName: 'auto/chat-a',
+      source: 'found',
+      strategy: 'smart',
+      members: [
+        { model: 'acme/chat-a', weight: 1, priority: 0, enabled: true },
+        { model: 'beta/chat-a', weight: 1, priority: 1, enabled: true },
+      ],
+    }
+    spies.listFound.mockResolvedValue([found])
+    spies.refindFound.mockResolvedValue({ found, group: alpha, created: false })
+    spies.refindAllFound.mockResolvedValue([{ found, group: alpha, created: true }])
+
+    const list = await server.inject({
+      method: 'GET',
+      url: '/v1/magpie/admin/routing-groups',
+      headers: { authorization: 'Bearer x' },
+    })
+    expect(list.statusCode).toBe(200)
+    expect(list.json().foundGroups).toEqual([found])
+
+    const one = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/routing-groups/refind',
+      headers: { authorization: 'Bearer x' },
+      body: { group: 'auto/chat-a' },
+    })
+    expect(one.statusCode).toBe(200)
+    expect(one.json()).toMatchObject({
+      slug: 'auto-chat-a-abc123',
+      created: false,
+      found: { id: 'found/auto/chat-a' },
+    })
+    expect(spies.refindFound).toHaveBeenCalledWith('auto/chat-a')
+
+    const all = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/routing-groups/refind',
+      headers: { authorization: 'Bearer x' },
+      body: { all: true },
+    })
+    expect(all.statusCode).toBe(200)
+    expect(all.json()).toMatchObject({ restored: 1, created: 1 })
+
+    const empty = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/routing-groups/refind',
+      headers: { authorization: 'Bearer x' },
+      body: {},
+    })
+    expect(empty.statusCode).toBe(400)
+
+    spies.refindFound.mockResolvedValue(null)
+    const none = await server.inject({
+      method: 'POST',
+      url: '/v1/magpie/admin/routing-groups/refind',
+      headers: { authorization: 'Bearer x' },
+      body: { group: 'auto/none' },
+    })
+    expect(none.statusCode).toBe(404)
+    expect(none.json().code).toBe('routing_group_found_unavailable')
   })
 
   it('routing-groups create 归一化 name/members 并对重复标识 409', async () => {
