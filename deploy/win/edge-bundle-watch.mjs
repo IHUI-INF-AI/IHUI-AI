@@ -118,12 +118,16 @@ function readActiveWebBuild() {
 }
 
 // 与 ihui-local-edge.mjs 的 edgeManifestIsFresh 保持同一口径：
-// 单包清单必须在当前活跃构建落盘后生成，否则边缘会因防 chunk 错配而禁用单包优化。
-function manifestIsFresh(manifest, activeBuildMtimeMs) {
-  if (!activeBuildMtimeMs) return true
+// 清单带 build（配色:构建 SHA）时按身份比对，避免收尾重写 IHUI_BUILD_SHA 刷新 mtime 触发无谓重建；
+// 旧清单无 build 字段时退回时间戳判据：必须在当前活跃构建落盘后生成，否则禁用单包优化。
+function manifestIsFresh(manifest, activeBuild) {
+  if (!activeBuild || !activeBuild.mtimeMs) return true
+  if (activeBuild.label && manifest && typeof manifest.build === 'string' && manifest.build) {
+    return manifest.build === activeBuild.label
+  }
   const stamp = Date.parse(String(manifest?.builtAt || ''))
   if (!Number.isFinite(stamp)) return false
-  return stamp >= activeBuildMtimeMs - 2000
+  return stamp >= activeBuild.mtimeMs - 2000
 }
 
 function pidAlive(pid) {
@@ -328,14 +332,14 @@ async function main() {
     const actual = chunkScripts(html)
     const chunksSame = actual.length === expected.length && actual.every((u, i) => u === expected[i])
     const activeBuild = readActiveWebBuild()
-    const jsStale = !manifestIsFresh(manifest, activeBuild.mtimeMs)
+    const jsStale = !manifestIsFresh(manifest, activeBuild)
 
     let cssDrift = false
     let cssStale = false
     let cssNote = ''
     try {
       const cssManifest = JSON.parse(readFileSync(CSS_MANIFEST, 'utf8'))
-      if (!manifestIsFresh(cssManifest, activeBuild.mtimeMs)) {
+      if (!manifestIsFresh(cssManifest, activeBuild)) {
         cssStale = true
         cssNote = `CSS STALE: manifest builtAt=${cssManifest.builtAt || 'missing'} < active web build ${activeBuild.label}@${activeBuild.mtimeMs ? new Date(activeBuild.mtimeMs).toISOString() : 'unknown'}`
       }

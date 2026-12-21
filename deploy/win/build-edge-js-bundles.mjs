@@ -727,6 +727,7 @@ async function main() {
 
   const manifest = {
     version: 1,
+    build: startBuildSnapshot,
     builtAt: new Date().toISOString(),
     core: coreName,
     coreChunks: keptCore,

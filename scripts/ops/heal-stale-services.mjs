@@ -36,6 +36,8 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+try { await import('./prod-ops-boot.mjs') } catch {}
+
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
 const CHECKER = path.join(ROOT, 'scripts', 'check-service-binary-paths.mjs')

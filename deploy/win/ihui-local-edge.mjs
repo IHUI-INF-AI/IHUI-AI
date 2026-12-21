@@ -1891,10 +1891,15 @@ function webUpstreamCandidates() {
 
 function edgeManifestIsFresh(manifest, stampField) {
   if (!manifest) return false
+  // 优先按构建身份（配色:构建 SHA）比对：部署收尾/健康检查重写 IHUI_BUILD_SHA 只会刷新 mtime，
+  // 构建本身没变，不能让刚生成的新鲜清单被 mtime 判据误判过期而退回原始分片。
+  if (activeWebBuildSignature && typeof manifest.build === 'string' && manifest.build) {
+    return manifest.build === activeWebBuildSignature
+  }
   if (!activeWebBuildMtimeMs) return true
   const stamp = Date.parse(String(manifest[stampField] || ''))
   if (!Number.isFinite(stamp)) return false
-  // 合并包必须在当前活跃构建落盘后生成；早于/缺失时间戳的一律视为旧构建产物，先禁用优化回退原始资源。
+  // 旧清单无 build 字段时沿用时间戳判据：早于/缺失时间戳的一律视为旧构建产物，先禁用优化回退原始资源。
   return stamp >= activeWebBuildMtimeMs - 2000
 }
 

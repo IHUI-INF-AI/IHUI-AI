@@ -216,10 +216,17 @@ function collectDiag() {
 
 function writeResult(result) {
   const text = JSON.stringify(result, null, 2)
-  const targets = [
-    join(PROD_HINT, 'apps', 'web', 'public', 'ops-prod-receipt.json'),
-    join(REPO_FROM_SCRIPT, 'apps', 'web', 'public', 'ops-prod-receipt.json'),
+  const webRoots = [
+    join(PROD_HINT, 'apps', 'web'),
+    join(REPO_FROM_SCRIPT, 'apps', 'web'),
   ]
+  const targets = []
+  for (const webRoot of webRoots) {
+    targets.push(join(webRoot, 'public', 'ops-prod-receipt.json'))
+    for (const dist of ['.next', '.next-blue', '.next-green']) {
+      targets.push(join(webRoot, dist, 'static', 'ops-prod-receipt.json'))
+    }
+  }
   for (const t of targets) {
     try {
       mkdirSync(dirname(t), { recursive: true })
@@ -238,7 +245,6 @@ function writeResult(result) {
 
 function main() {
   if (process.platform !== 'win32') return
-  if (!existsSync(join(PROD_HINT, 'apps', 'api'))) return
   if (!existsSync(REQ_FILE)) return
   let req
   try {
@@ -252,14 +258,18 @@ function main() {
   if (stateText.includes(`"id":"${req.id}"`)) return
   if (req.action !== 'diag' && req.action !== 'sync-api') return
   process.stdout.write(`[prod-ops] handling ${req.id} ${req.action}\n`)
-  if (req.action === 'diag') {
-    const diag = collectDiag()
-    writeResult({ id: req.id, action: 'diag', ok: true, result: diag })
-    return
-  }
-  if (req.action === 'sync-api') {
-    // 修复动作在下一步独立实现；此处只报告未实现，避免误动作
-    writeResult({ id: req.id, action: 'sync-api', ok: false, error: 'not implemented' })
+  try {
+    if (req.action === 'diag') {
+      const diag = collectDiag()
+      writeResult({ id: req.id, action: 'diag', ok: true, result: diag })
+      return
+    }
+    if (req.action === 'sync-api') {
+      // 修复动作在下一步独立实现；此处只报告未实现，避免误动作
+      writeResult({ id: req.id, action: 'sync-api', ok: false, error: 'not implemented' })
+    }
+  } catch (e) {
+    writeResult({ id: req.id, action: req.action, ok: false, error: String(e?.stack || e).slice(0, 2000) })
   }
 }
 

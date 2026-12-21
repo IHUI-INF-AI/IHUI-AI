@@ -407,7 +407,7 @@ async function main() {
       `active web build changed during css bundle build (${startBuild.snapshot || 'unknown'} -> ${endBuild.snapshot || 'unknown'}), refusing stale manifest`,
     )
   }
-  const manifest = { version: 1, builtAt: new Date().toISOString(), routes: routeMeta }
+  const manifest = { version: 1, build: startBuild.snapshot, builtAt: new Date().toISOString(), routes: routeMeta }
   // R50：时间戳取实际写盘时刻，避免压缩/写文件期间活跃构建标记更新后清单被误判过期。
   manifest.builtAt = new Date().toISOString()
   writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 1))
