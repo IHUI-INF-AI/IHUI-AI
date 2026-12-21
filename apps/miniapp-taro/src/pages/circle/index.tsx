@@ -5,17 +5,13 @@
 /**
  * 圈子广场入口(兼容旧路由 /pages/circle/index)。
  *
- * 旧实现把 /circles 的 group 数据当帖子流渲染(标题/点赞/评论全为空),业务对象与
- * web /circles、RN CircleIndexScreen 不一致。现改为重定向到共享壳
- * pkg-user/circle-index/index,由 RN CircleIndexScreen + 共享 CircleIndexScreen 承载。
+ * 旧实现把 /circles 的 group 数据当帖子流渲染,业务对象与 web /circles 不一致。
+ * 现统一经共享跳转钩子重定向到 pkg-user/circle-index/index,由共享 CircleIndexScreen 承载。
  */
 import { View } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import { useLegacyRedirect } from '../../components/legacy-redirect'
 
 export default function CircleIndexLegacyPage() {
-  useDidShow(() => {
-    void Taro.redirectTo({ url: '/pkg-user/circle-index/index' })
-  })
+  useLegacyRedirect('/pkg-user/circle-index/index')
   return <View />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
