@@ -607,16 +607,16 @@ export function ModelSelector({
     const health = healthByVendor[platformGroup.vendor]
     return (
       <React.Fragment key={platformGroup.label}>
-        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-1.5 text-label font-medium text-muted-foreground">
+        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-body font-semibold text-foreground">
           <BrandIconDeferred
             vendor={platformGroup.vendor}
-            size={12}
-            className="shrink-0 text-muted-foreground/70"
+            size={16}
+            className="shrink-0 text-muted-foreground"
           />
           <span className="min-w-0 truncate">
             {resolveVendorDisplayName(platformGroup.vendor, t)}
           </span>
-          <span className="shrink-0 tabular-nums text-muted-foreground/60">
+          <span className="shrink-0 text-label font-normal tabular-nums text-muted-foreground">
             · {platformGroup.items.length}
           </span>
           {health && <ProviderHealthDot health={health} count={platformGroup.items.length} />}
@@ -845,8 +845,8 @@ export function ModelSelector({
                     toggleVendorCollapsed(label)
                   }}
                   className={cn(
-                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-2 text-body font-semibold outline-none',
-                    'text-foreground/80 focus:bg-accent focus:text-accent-foreground',
+                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-2 text-title font-semibold outline-none',
+                    'text-foreground focus:bg-accent focus:text-accent-foreground',
                   )}
                 >
                   <span className="min-w-0 shrink truncate">{groupName}</span>
@@ -861,12 +861,9 @@ export function ModelSelector({
                     {items.length}
                   </span>
                   {collapsed ? (
-                    <ChevronDown
-                      className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden
-                    />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   ) : (
-                    <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                    <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   )}
                 </DropdownMenu.Item>
                 {!collapsed &&
@@ -964,7 +961,7 @@ export function ModelSelector({
                         <DropdownMenu.Label
                           className={cn(
                             'flex items-center gap-1.5 bg-card px-2.5 py-1.5',
-                            'text-label font-semibold tracking-wide text-muted-foreground',
+                            'text-body font-semibold text-muted-foreground',
                           )}
                         >
                           <span className="flex-1 truncate">
