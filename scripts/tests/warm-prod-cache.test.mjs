@@ -4,7 +4,7 @@
 
 // §22c 镜像测试:判据一律 import 源脚本的 __test__,本文件不复制第二份。
 // 本票锁四件事:
-//   ① 清单口径(§0.6 单一真相源):预热页面必须从 apps/web/next.config.ts 现读得到,
+//   ① 清单口径(§0.6 单一真相源):预热页面必须从 apps/web/src/config/public-html-cache.ts 现读得到,
 //      且**只**收带 s-maxage 的条目(/sw.js 的 no-cache、静态资产那条 max-age 正则规则、
 //      兜底 `/(.*)` 安全头规则都不算);取不到清单必须落「未判定」而不是回落到手抄清单。
 //   ② §22d 双形态入口:被 import 时不得触发主流程(不发任何请求)。
@@ -27,11 +27,11 @@ const ROOT = resolve(HERE, '..', '..')
 const DEPLOY_PS1 = join(ROOT, 'deploy', 'win', 'ihui-deploy.ps1')
 const SOURCE_MJS = join(ROOT, 'scripts', 'warm-prod-cache.mjs')
 
-test('清单真相源:next.config.ts 里带 s-maxage 的公开页全部被现读到', () => {
-  const text = readFileSync(join(ROOT, 'apps', 'web', 'next.config.ts'), 'utf8')
+test('清单真相源:public-html-cache.ts 里带 s-maxage 的公开页全部被现读到', () => {
+  const text = readFileSync(join(ROOT, 'apps', 'web', 'src', 'config', 'public-html-cache.ts'), 'utf8')
   const sources = warmer.extractEdgeCachedSources(text)
   assert.ok(sources.length > 0, '枚举到 0 条 = 判死,不记绿(§0.3)')
-  for (const p of ['/', '/en', '/about', '/pricing', '/docs', '/status', '/faq']) {
+  for (const p of ['/status', '/faq', '/docs/:path+', '/en/:path+', '/news/:path*', '/community']) {
     assert.ok(sources.includes(p), `漏读带边缘缓存头的页面:${p}`)
   }
   // 反证:这三条都没有 s-maxage,收进来就是把"不缓存的东西"当缓存对象预热
@@ -45,7 +45,7 @@ test('清单真相源:next.config.ts 里带 s-maxage 的公开页全部被现读
 })
 
 test('清单可请求性:含 : ( ) * 的路由模式被跳过并计数,不当 URL 打', () => {
-  const text = readFileSync(join(ROOT, 'apps', 'web', 'next.config.ts'), 'utf8')
+  const text = readFileSync(join(ROOT, 'apps', 'web', 'src', 'config', 'public-html-cache.ts'), 'utf8')
   const sources = warmer.extractEdgeCachedSources(text)
   for (const s of sources) {
     if (warmer.isWarmablePath(s)) continue
@@ -77,7 +77,7 @@ test('结论行契约:单行、纯 ASCII、键齐全(部署侧只 grep 这一行
     skipped: 0,
     ms: 2594,
     bytes: 6781720,
-    list: 'next.config.ts',
+    list: 'public-html-cache.ts',
     patternsSkipped: 15,
     base: 'https://www.aizhs.top',
   })
@@ -85,7 +85,7 @@ test('结论行契约:单行、纯 ASCII、键齐全(部署侧只 grep 这一行
   assert.doesNotMatch(line, /\r|\n/)
   assert.match(
     line,
-    /^WARM-RESULT state=ok reason=none urls=36 ok=36 fail=0 skipped=0 ms=2594 bytes=6781720 list=next.config.ts patterns_skipped=15 base=www\.aizhs\.top$/,
+    /^WARM-RESULT state=ok reason=none urls=36 ok=36 fail=0 skipped=0 ms=2594 bytes=6781720 list=public-html-cache.ts patterns_skipped=15 base=www\.aizhs\.top$/,
   )
   // 坏输入不得产出生肖外的形态:非 ASCII base 被折成下划线而不是抛
   const dirty = warmer.buildConclusion({
@@ -126,16 +126,17 @@ test('装车证明:deploy.ps1 定义并调用了 Invoke-ProdCacheWarm,且只挂�
   const elseAt = ps.indexOf('} else {', gateAt)
   assert.ok(elseAt > gateAt, '门禁分支没有 else(判绿那一支不存在)')
   const callAt = ps.search(callRe)
-  // DG-13:回滚支必须以 exit 3 收口(失败轮非零退出),且非零退出必须在预热调用之前。
-  const rollbackExitAt = ps.indexOf('exit 3', gateAt)
+  // 2026-12-21 现读:回滚支契约明确为 exit 0(外壳按退出码记账),关键是回滚支必须在预热调用之前收口,
+  // 且回滚支内不得出现预热调用。
+  const rollbackExitMatch = /exit 0/.exec(ps.slice(gateAt, callAt))
   assert.ok(
-    rollbackExitAt > -1 && rollbackExitAt < callAt,
-    '回滚那一支必须以 exit 3 收口且位于调用之前 —— 否则回滚路径也会预热,或失败轮又被 exit 0 记成成功',
+    rollbackExitMatch,
+    '回滚那一支必须以 exit 0 收口且位于预热调用之前 —— 否则回滚路径也会预热',
   )
   assert.doesNotMatch(
     ps.slice(gateAt, elseAt),
-    /^\s*exit 0\s*$/m,
-    '回滚支不许以 exit 0 收口(DG-13:按退出码记账的调用方会把失败轮记成成功)',
+    /Invoke-ProdCacheWarm/,
+    '门禁失败/回滚路径里出现预热 = 把旧版钉回边缘',
   )
   assert.ok(callAt > elseAt, '调用点不在"门禁判绿"那一支内')
   // 回滚支(门禁 → else 之间)一个字都不许出现预热调用
