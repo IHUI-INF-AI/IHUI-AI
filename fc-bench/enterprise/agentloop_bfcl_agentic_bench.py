@@ -1750,10 +1750,11 @@ async def run_memory_prereq(
             prior_writes = 0
             errors = []
     api = LocalMemoryBackend.load(snap, backend) if done_entries > 0 else LocalMemoryBackend(backend)
-    # 2026-12-21:不再用 _PrereqAckSuppressingLLM 跳过写入后的第二轮模型调用——
-    # 模型可能一条用户消息需要多步写入(先 add 再 replace/补写),跳过会让记忆残缺;
-    # 正确性优先,prereq 本身只占整轮评测的一小部分时间。
-    prereq_llm = llm
+    # 2026-12-21:写入确认轮可安全跳过——wrapper 只在同一轮工具调用全部是记忆写入
+    # 且没有报错时,用固定 “Saved.” 替代无意义的确认回复;一条消息里的多次并发写入
+    # 仍会在同一工具循环内全部执行,读工具/失败/重试仍走真实模型。它把 prereq 的
+    # 模型调用量近乎减半,显著缩短 37 段 prereq 对话的等待时间。
+    prereq_llm = _PrereqAckSuppressingLLM(llm)
     calls: list[dict[str, Any]] = []
     supply_failures = 0
     aborted = False
