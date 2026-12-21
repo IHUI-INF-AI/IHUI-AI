@@ -41,6 +41,7 @@
  *   node scripts/raccoon-pool-tasks.mjs --base http://127.0.0.1:8899 --token <mock token> --claim --claim-new-user --bills
  */
 import http from 'node:http'
+import { nowIso } from './lib/iso-now.mjs'
 import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,10 +67,6 @@ const DEFAULT_SEED_PHONES = Object.freeze(['13100000000'])
 // 状态与账号
 // =============================================================================
 
-
-function nowIso() {
-  return new Date().toISOString()
-}
 
 function createState() {
   return {

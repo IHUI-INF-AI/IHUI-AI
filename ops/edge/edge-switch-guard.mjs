@@ -78,6 +78,7 @@
  *   3 = hold（人工挂起）
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs'
+import { nowIso } from '../../scripts/lib/iso-now.mjs'
 import { sleep, sha256Hex as sha, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -136,9 +137,6 @@ const NOTIFY = join(APP_DIR, 'scripts', 'notify-deploy-failure.ts')
 // ────────────────────────────── 基础工具 ──────────────────────────────
 function ensureDir(p) {
   mkdirSync(dirname(p), { recursive: true })
-}
-function nowIso() {
-  return new Date().toISOString()
 }
 function today() {
   return nowIso().slice(0, 10)

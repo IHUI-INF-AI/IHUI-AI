@@ -23,6 +23,7 @@
  * 退出码：0=已恢复并切回 / 2=欠费或未判定 / 1=写操作失败
  */
 import { execFileSync } from 'node:child_process'
+import { nowIso as now } from '../../scripts/lib/iso-now.mjs'
 import { sleep, sha256Hex as sha, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,9 +39,6 @@ const EO_TARGET = 'www.aizhs.top.eo.dnse0.com'
 const GUARD = join(HERE, 'edge-switch-guard.mjs')
 const REPAIR = join(ROOT, 'scripts', 'repair-eo-origin.mjs')
 
-function now() {
-  return new Date().toISOString()
-}
 function log(msg) {
   console.log(`[${now()}] ${msg}`)
 }
