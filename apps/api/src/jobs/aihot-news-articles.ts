@@ -14,6 +14,7 @@ import { db } from '../db/index.js'
 import { newsArticles, newsCategories } from '@ihui/database'
 import { matchNewsTopics, NEWS_TOPIC_SLUGS } from '@ihui/shared/news'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import type { AihotItem } from './aihot-news.js'
 
 const COVER_UA =
@@ -197,13 +198,7 @@ async function readCapped(
 }
 
 function decodeAttr(value: string): string {
-  return value
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .trim()
+  return decodeHtmlEntities(value).trim()
 }
 
 function extractCoverUrl(html: string, pageUrl: string): string | null {
@@ -283,9 +278,7 @@ function buildContent(item: AihotItem, sourceName: string): string {
     `<p>${escapeHtml(summary)}</p>`,
   ]
   if (reason && reason !== summary) {
-    parts.push(
-      `<blockquote><p><strong>入选理由：</strong>${escapeHtml(reason)}</p></blockquote>`,
-    )
+    parts.push(`<blockquote><p><strong>入选理由：</strong>${escapeHtml(reason)}</p></blockquote>`)
   }
   parts.push('<h2>延伸阅读</h2><ul>')
   parts.push(`<li>信息来源：${escapeHtml(sourceName)}</li>`)

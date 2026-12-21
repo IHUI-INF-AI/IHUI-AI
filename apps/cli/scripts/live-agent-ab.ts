@@ -14,6 +14,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { sleep } from '@ihui/shared/utils/async'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
@@ -129,10 +130,6 @@ function liveTools(ctx: { workspacePath: string }): ReturnType<typeof createFile
 
 function toolGuide(): string {
   return TOOL_GUIDE
-}
-
-async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function providerCredentials(env: Record<string, string>, provider: string): { base: string; key: string } {
