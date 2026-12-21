@@ -16,6 +16,14 @@ import type { ToolTabKey } from './ai-side-panel-tools'
 import { LinkedIssueStrip } from '@/components/chat/issue-bind-dialog'
 import { TapTarget } from '@ihui/ui-react'
 
+/** 任务监控页签样式(平铺/分区共用):选中只加粗变色,不铺底色,保持面板画布点阵透出 */
+export function taskMonitorTabClass(active: boolean): string {
+  return cn(
+    'shrink-0 rounded-md px-2.5 py-1 text-label transition-colors',
+    active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+  )
+}
+
 /** 任务监控四区标识(G-63 遵循统一工程规范) */
 export type TaskZone = 'progress' | 'activity' | 'results' | 'auxiliary'
 
@@ -123,7 +131,7 @@ export function TaskMonitorZonesView({
               aria-expanded={expanded}
               data-testid={`task-monitor-zone-toggle-${zone}`}
               onClick={() => toggleZone(zone)}
-              className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-label font-medium text-foreground/80 transition-colors hover:bg-accent/50"
+              className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-label font-medium text-foreground/80 transition-colors hover:text-foreground"
             >
               <span>{zoneLabel}</span>
               <span className="text-size-badge font-normal text-muted-foreground">
@@ -153,12 +161,7 @@ export function TaskMonitorZonesView({
                       aria-controls={`ai-tools-panel-${key}`}
                       data-testid={`ai-panel-tab-${key}`}
                       onClick={() => onSelectTab(key)}
-                      className={cn(
-                        'rounded-md px-2.5 py-1 text-label transition-colors',
-                        activeTab === key
-                          ? 'bg-accent font-medium text-accent-foreground'
-                          : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
-                      )}
+                      className={taskMonitorTabClass(activeTab === key)}
                     >
                       {tTab(`tabs.${key}`)}
                     </TapTarget>
