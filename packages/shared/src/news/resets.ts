@@ -222,8 +222,11 @@ export function newsResetDayKey(value: string | null | undefined): string | null
 
 /** 日键 → UTC 零点时间戳（只做日期差与月历运算，不受运行机时区影响）。 */
 function dayUtcMs(day: string): number {
-  const [y, m, d] = day.split('-').map((part) => Number(part))
-  return Date.UTC(y, (m || 1) - 1, d || 1)
+  const parts = day.split('-')
+  const y = Number(parts[0] ?? 0)
+  const m = Number(parts[1] ?? 1)
+  const d = Number(parts[2] ?? 1)
+  return Date.UTC(y, m - 1, d)
 }
 
 export function diffNewsResetDays(fromDay: string, toDay: string): number {
@@ -490,8 +493,9 @@ function quantile(sorted: number[], q: number): number {
   const pos = (sorted.length - 1) * q
   const base = Math.floor(pos)
   const rest = pos - base
-  const next = sorted[Math.min(base + 1, sorted.length - 1)]
-  return sorted[base] + (next - sorted[base]) * rest
+  const baseItem = sorted[base] ?? 0
+  const next = sorted[Math.min(base + 1, sorted.length - 1)] ?? baseItem
+  return baseItem + (next - baseItem) * rest
 }
 
 function confirmedResetDays(events: NewsResetEvent[]): string[] {
@@ -518,11 +522,14 @@ export function buildNewsResetStats(
   const days = confirmedResetDays(events).filter((day) => !fromDay || day >= fromDay)
   const intervals: number[] = []
   for (let i = 1; i < days.length; i += 1) {
-    const diff = diffNewsResetDays(days[i - 1], days[i])
+    const prev = days[i - 1]
+    const curr = days[i]
+    if (!prev || !curr) continue
+    const diff = diffNewsResetDays(prev, curr)
     if (diff > 0) intervals.push(diff)
   }
   const sorted = [...intervals].sort((a, b) => a - b)
-  const lastResetDay = days.length > 0 ? days[days.length - 1] : null
+  const lastResetDay = days.length > 0 ? (days[days.length - 1] ?? null) : null
   return {
     windowDays,
     resetCount,
@@ -552,7 +559,10 @@ export function predictNextNewsReset(
   if (source.length < 3) return null
   const intervals: number[] = []
   for (let i = 1; i < source.length; i += 1) {
-    const diff = diffNewsResetDays(source[i - 1], source[i])
+    const prev = source[i - 1]
+    const curr = source[i]
+    if (!prev || !curr) continue
+    const diff = diffNewsResetDays(prev, curr)
     if (diff >= 1 && diff <= 45) intervals.push(diff)
   }
   if (intervals.length < 2) return null
@@ -561,6 +571,7 @@ export function predictNextNewsReset(
   const p50 = Math.max(1, Math.round(quantile(sorted, 0.5)))
   const p75 = Math.max(p50, Math.round(quantile(sorted, 0.75)))
   const lastDay = source[source.length - 1]
+  if (!lastDay) return null
   let windowStartDay = addNewsResetDays(lastDay, p25)
   let windowEndDay = addNewsResetDays(lastDay, p75)
   let pointDay = addNewsResetDays(lastDay, p50)
@@ -814,8 +825,8 @@ export function normalizeNewsResetOverview(raw: unknown): NewsResetOverview {
         const kind = item.kind === 'credit' ? 'credit' : 'reset'
         const statusKeyRaw = String(item.statusKey ?? 'unknown')
         const statusKey: NewsResetStatusKey = (
-          ['confirmed', 'scheduled', 'rumored', 'expired'] as const
-        ).includes(statusKeyRaw as NewsResetStatusKey)
+          ['confirmed', 'scheduled', 'rumored', 'expired'] as readonly string[]
+        ).includes(statusKeyRaw)
           ? (statusKeyRaw as NewsResetStatusKey)
           : 'unknown'
         return {
@@ -840,7 +851,7 @@ export function normalizeNewsResetOverview(raw: unknown): NewsResetOverview {
 
 /** 宽容归一单服务详情响应。 */
 export function normalizeNewsResetDetail(raw: unknown, providerId: NewsResetProviderId): NewsResetProviderDetail {
-  const meta = PROVIDER_MAP.get(providerId) ?? NEWS_RESET_PROVIDERS[0]
+  const meta = (PROVIDER_MAP.get(providerId) ?? NEWS_RESET_PROVIDERS[0]) as NewsResetProviderMeta
   const rec = asRecord(raw) ?? {}
   const snapshot = normalizeNewsResetSnapshot(rec.snapshot ?? rec)
   const nowMs = Date.now()
