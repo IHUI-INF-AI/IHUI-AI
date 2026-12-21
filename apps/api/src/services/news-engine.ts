@@ -973,6 +973,12 @@ async function insertCrawledItems(
   })
 
   if (fresh.length === 0) return { inserted: 0, skipped }
+  const existingForSource = await db
+    .select({ id: newsCrawlerArticles.id })
+    .from(newsCrawlerArticles)
+    .where(eq(newsCrawlerArticles.sourceId, source.id))
+    .limit(1)
+  const isFirstImportBatch = existingForSource.length === 0
   const inserted = await db
     .insert(newsCrawlerArticles)
     .values(
@@ -986,7 +992,7 @@ async function insertCrawledItems(
         tags: [],
         dedupeHash: item.dedupeHash,
         status: 'stored',
-        rawPayload: item.rawPayload,
+        rawPayload: isFirstImportBatch ? { ...item.rawPayload, firstImportBatch: true } : item.rawPayload,
         fetchedAt: new Date(),
       })),
     )

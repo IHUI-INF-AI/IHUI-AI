@@ -12,6 +12,7 @@
  * POST   /api/admin/news/sources/:id/probe    试抓预览（不写库）
  * POST   /api/admin/news/sources/:id/backfill 固定起点补抓
  * GET    /api/admin/news/sources/diagnostics  失败/停滞/低产/预算熔断告警与最近运行记录
+ * GET    /api/admin/news/sources/weekly-report 信源周报（近 90 天自身节奏 + 7 天无新内容分类 + 失败清单，支持 format=markdown）
  * POST   /api/admin/news/ingest/run           手动触发一轮采集
  * POST   /api/admin/news/articles/:id/fulltext 抓取并归档文章全文
  */
@@ -29,6 +30,7 @@ import {
   runNewsIngestFromAdminOps,
   updateNewsSourceOps,
 } from '../services/news-source-ops.js'
+import { getNewsSourceWeeklyReportOps } from '../services/news-source-weekly.js'
 import { error, success } from '../utils/response.js'
 
 const sourceTypeSchema = z.enum(['rss', 'web_list', 'json_list', 'external', 'x_search', 'mp_account'])
@@ -80,6 +82,22 @@ export const adminNewsSourcesRoutes: FastifyPluginAsync = async (server) => {
       server.log.error({ err }, 'list news sources ops failed')
       reply.code(500)
       return error(500, '读取信源列表失败')
+    }
+  })
+
+  server.get('/news/sources/weekly-report', { preHandler: [requireAdmin] }, async (request, reply) => {
+    try {
+      const report = await getNewsSourceWeeklyReportOps()
+      const query = (request.query ?? {}) as { format?: string }
+      if (query.format === 'markdown') {
+        reply.type('text/markdown; charset=utf-8')
+        return reply.send(report.markdown)
+      }
+      return success(report)
+    } catch (err) {
+      server.log.error({ err }, 'news source weekly report failed')
+      reply.code(500)
+      return error(500, '生成信源周报失败')
     }
   })
 
