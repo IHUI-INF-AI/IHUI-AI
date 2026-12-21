@@ -27,7 +27,7 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 // D52(2026-09-24 立):任务监控分区面板——在既有 tab 体系之上做分组层,不新建第二套 Tab
-import { TaskMonitorZonesView } from '@/components/ai/task-monitor-sections'
+import { TaskMonitorZonesView, taskMonitorTabClass } from '@/components/ai/task-monitor-sections'
 // 2026-11-28:智能体面板入口——在面板内直接选择智能体、流式对话并展示上游公开能力
 import { AgentPanel } from '@/components/ai/agent-panel'
 import { useTaskMonitorStore } from '@/stores/task-monitor'
@@ -854,13 +854,13 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
 
       {open && activeTab !== 'unified' && (
         <>
-          {/* 展示方式切换器(D52):紧凑胶囊,sections 分区视图(默认)/ tabs 平铺旧行为 */}
-          <div className="flex items-center gap-2 bg-muted/40 px-2 py-1.5">
+          {/* 展示方式切换器(D52):透明承接面板画布点阵,不铺整条灰底/胶囊底 */}
+          <div className="flex items-center gap-2 px-2 py-1.5">
             <span className="text-size-badge text-muted-foreground">{tm('displayMode')}</span>
             <div
               role="group"
               data-testid="task-monitor-display-mode"
-              className="flex items-center rounded-md bg-muted p-0.5"
+              className="flex items-center gap-0.5 p-0.5"
             >
               {(['sections', 'tabs'] as const).map((mode) => (
                 <TapTarget
@@ -872,7 +872,7 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
                   className={cn(
                     'rounded-md px-2.5 py-0.5 text-size-caption transition-colors',
                     displayMode === mode
-                      ? 'bg-background font-medium text-foreground shadow-elevation-sm'
+                      ? 'font-medium text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -907,12 +907,7 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
                     aria-controls={`ai-tools-panel-${key}`}
                     data-testid={`ai-panel-tab-${key}`}
                     onClick={() => setActiveTab(key)}
-                    className={cn(
-                      'shrink-0 rounded-md px-2.5 py-1 text-label transition-colors',
-                      activeTab === key
-                        ? 'bg-accent font-medium text-accent-foreground'
-                        : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
-                    )}
+                    className={taskMonitorTabClass(activeTab === key)}
                   >
                     {t(TAB_LABEL_KEY[key])}
                   </TapTarget>

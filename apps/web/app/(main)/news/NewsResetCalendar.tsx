@@ -1,0 +1,139 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  buildNewsResetCalendar,
+  buildNewsResetDayMap,
+  newsResetDayKey,
+  type NewsResetEvent,
+} from '@ihui/shared/news'
+
+const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'] as const
+
+interface Props {
+  events: NewsResetEvent[]
+  selectedDay: string | null
+  onSelectDay: (day: string | null) => void
+}
+
+function monthLabel(year: number, month: number): string {
+  return `${year} 年 ${month + 1} 月`
+}
+
+export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
+  const todayKey = useMemo(() => newsResetDayKey(new Date().toISOString()), [])
+  const [cursor, setCursor] = useState(() => {
+    const now = new Date()
+    return { year: now.getFullYear(), month: now.getMonth() }
+  })
+
+  const dayMap = useMemo(() => buildNewsResetDayMap(events), [events])
+  const weeks = useMemo(
+    () => buildNewsResetCalendar(cursor.year, cursor.month, todayKey),
+    [cursor.year, cursor.month, todayKey],
+  )
+
+  const shiftMonth = (delta: number) => {
+    setCursor((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1)
+      return { year: next.getFullYear(), month: next.getMonth() }
+    })
+  }
+
+  return (
+    <section className="rounded-2xl bg-card px-4 py-3" aria-label="重置月历">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-body font-semibold text-foreground">重置月历</h3>
+          <p className="text-caption text-muted-foreground">
+            按北京时间标注：蓝点=已确认额度重置，橙点=重置卡，空心圆=待生效预告；点日期可筛选下方事件
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="上个月"
+            onClick={() => shiftMonth(-1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+          </button>
+          <span className="min-w-[6.5rem] text-center text-body-sm font-medium tabular-nums text-foreground">
+            {monthLabel(cursor.year, cursor.month)}
+          </span>
+          <button
+            type="button"
+            aria-label="下个月"
+            onClick={() => shiftMonth(1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-caption text-muted-foreground">
+        {WEEKDAYS.map((day) => (
+          <div key={day} className="py-1">
+            {day}
+          </div>
+        ))}
+      </div>
+      <div className="mt-0.5 space-y-1">
+        {weeks.map((week) => (
+          <div key={week[0]?.date} className="grid grid-cols-7 gap-1">
+            {week.map((cell) => {
+              const items = dayMap.get(cell.date) ?? []
+              const hasReset = items.some((item) => item.kind === 'reset' && !item.pending)
+              const hasCredit = items.some((item) => item.kind === 'credit')
+              const hasPending = items.some((item) => item.pending)
+              const selected = selectedDay === cell.date
+              const clickable = items.length > 0
+              return (
+                <button
+                  key={cell.date}
+                  type="button"
+                  disabled={!clickable}
+                  onClick={() => onSelectDay(selected ? null : cell.date)}
+                  aria-pressed={selected}
+                  aria-label={`${cell.date}${items.length > 0 ? `，${items.length} 条动态` : ''}`}
+                  className={cn(
+                    'relative flex h-12 flex-col items-center justify-center rounded-xl text-body-sm tabular-nums transition-colors',
+                    cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',
+                    clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent',
+                    cell.isToday ? 'ring-2 ring-line-focus' : '',
+                    selected ? 'bg-foreground text-background hover:bg-foreground' : '',
+                  )}
+                >
+                  <span>{cell.day}</span>
+                  {items.length > 0 ? (
+                    <span className="mt-0.5 flex items-center gap-0.5">
+                      {hasReset ? <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> : null}
+                      {hasCredit ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      ) : null}
+                      {hasPending ? (
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full border',
+                            selected ? 'border-background' : 'border-orange-500',
+                          )}
+                        />
+                      ) : null}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}

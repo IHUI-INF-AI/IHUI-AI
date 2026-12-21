@@ -9,6 +9,8 @@ export * from './use-news-feed'
 export * from './use-news-read-ids'
 // 资讯收藏跨端共享 hook(2026-12-20 立;收藏态本地持久化 + 收藏列表取数唯一行为源)
 export * from './use-news-favorites'
+// 额度重置监控共享 hook(2026-12-21 立;五家重置总览 + 当前服务详情唯一取数实现)
+export * from './use-news-resets'
 export * from './use-countdown'
 export * from './use-stream-inspector'
 export * from './use-mounted'

@@ -191,4 +191,22 @@ describe('D52 任务监控分区面板', () => {
     fireEvent.click(screen.getByTestId('ai-panel-tab-wiki'))
     expect(screen.getByTestId('ai-panel-content-wiki')).toBeTruthy()
   })
+
+  it('工具面板全透明:展示条/切换器/页签栏/内容区不铺底色,透出面板画布点阵', () => {
+    render(<AiSidePanelTools />)
+    // 分区视图:页签与折叠头无底色
+    expect(screen.getByTestId('ai-panel-tab-plan').className).not.toMatch(/\bbg-/)
+    expect(screen.getByTestId('task-monitor-zone-toggle-results').className).not.toMatch(/\bbg-/)
+    // 平铺视图:展示条、分段切换器、页签栏、激活页签、内容区全部透明
+    fireEvent.click(screen.getByTestId('task-monitor-mode-tabs'))
+    const modeGroup = screen.getByTestId('task-monitor-display-mode')
+    expect(modeGroup.parentElement?.className).not.toMatch(/\bbg-/)
+    expect(modeGroup.className).not.toMatch(/\bbg-/)
+    expect(screen.getByTestId('task-monitor-mode-tabs').className).not.toMatch(/\bbg-/)
+    const tablist = screen.getByTestId('ai-panel-tab-plan').closest('[role="tablist"]')
+    expect(tablist?.className).not.toMatch(/\bbg-/)
+    expect(screen.getByTestId('ai-panel-tab-plan').className).not.toMatch(/\bbg-/)
+    fireEvent.click(screen.getByTestId('ai-panel-tab-plan'))
+    expect(screen.getByTestId('ai-panel-content-plan').className).not.toMatch(/\bbg-/)
+  })
 })

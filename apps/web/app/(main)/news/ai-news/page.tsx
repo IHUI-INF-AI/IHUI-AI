@@ -22,6 +22,7 @@ import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
 import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { NewsEngineDesk } from '../desks/NewsEngineDesk'
+import { NewsResetDesk } from '../desks/NewsResetDesk'
 import { StoryClient } from '../StoryClient'
 import { NewsHashScroll } from './NewsHashScroll'
 
@@ -87,6 +88,13 @@ export async function generateMetadata({
         '主流大模型 Arena 综合评分、API 价格与能力对比，按性价比和能力维度查看当前排行榜。',
     }
   }
+  if (desk === 'reset') {
+    return {
+      title: 'AI 额度重置监控 — Codex / Antigravity / Claude / Grok Bot / MiniMax 日历 | 智汇 AI',
+      description:
+        '五家 AI 编程与对话服务的额度重置与重置卡动态：90 天统计、月历、待生效预告、按历史间隔推算的下次窗口、原帖与 Agent 接口 / Atom 订阅。',
+    }
+  }
   const t = await getTranslations('aiNews')
   // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
   const locale = await readPreferredLocale()
@@ -137,6 +145,7 @@ export default async function AiNewsPage({
   if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
   if (desk === 'stories') return <NewsStoriesDesk />
   if (desk === 'sources') return <NewsEngineDesk />
+  if (desk === 'reset') return <NewsResetDesk />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级
