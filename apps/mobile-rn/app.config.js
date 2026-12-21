@@ -76,7 +76,11 @@ function hasLlamaRn() {
 const VERSION_CODE_CEILING = 2100000000
 
 function versionToBuildCode(version) {
-  const m = /^(\d{1,2})\.(\d{1,3})\.(\d)$/.exec(String(version ?? '').trim().replace(/^v/, ''))
+  const m = /^(\d{1,2})\.(\d{1,3})\.(\d)$/.exec(
+    String(version ?? '')
+      .trim()
+      .replace(/^v/, ''),
+  )
   if (!m) {
     throw new Error(
       `[app.config] 版本号 ${JSON.stringify(version)} 不是「两点三段、末位个位数」形态(如 1.33.4),无法换算 versionCode`,
@@ -84,7 +88,9 @@ function versionToBuildCode(version) {
   }
   const code = Number(m[1]) * 100000000 + Number(m[2]) * 100000 + Number(m[3]) * 1000
   if (code > VERSION_CODE_CEILING) {
-    throw new Error(`[app.config] versionCode ${code} 超过 Android/Play 上限 ${VERSION_CODE_CEILING}`)
+    throw new Error(
+      `[app.config] versionCode ${code} 超过 Android/Play 上限 ${VERSION_CODE_CEILING}`,
+    )
   }
   return code
 }
@@ -211,7 +217,10 @@ module.exports = ({ config }) => {
   // (build-mobile-rn-release.ps1 的防版本倒挂闸),同名的 EXPO_PUBLIC_IHUI_MOBILE_VERSION 进入 JS bundle
   // (src/lib/config.ts),两端读同一串 ⇒ 不存在"原生号 ≠ 界面号"。
   const displayVersion =
-    assertMobileVersionParity(process.env.IHUI_MOBILE_VERSION, process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION) ||
+    assertMobileVersionParity(
+      process.env.IHUI_MOBILE_VERSION,
+      process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION,
+    ) ||
     readMarketingVersion() ||
     pkg.version
 
@@ -292,9 +301,9 @@ module.exports = ({ config }) => {
       // 改 packages/* 会命中 UP-TO-DATE 复用旧 bundle(2026-12-10 真机实证「我的」页整块缺失)。
       './plugins/withBundleInputs.cjs',
       // 屏幕方向桥 + 主 Activity 方向合法化（2026-12-11 立）：手写进 android/ 的
-      // OrientationModule.kt、MainActivity=unspecified、application debuggable=false 都在
+      // OrientationModule.kt、MainActivity=portrait、application debuggable=false 都在
       // .gitignore 的生成目录里，官方出包每次 prebuild --clean 会整目录重建 ⇒ 必须由插件重放。
-      // 方向策略：app.json orientation=default（静态竖屏基线）+ 运行时原生桥（仅远控横屏）。
+      // 方向策略：app.json orientation=portrait（静态永久竖屏基线）+ 运行时原生桥（仅远控强制横屏）。
       './plugins/withScreenOrientationBridge.cjs',
       ...(config.plugins || []),
       ['./plugins/withWechat.cjs', { appId, universalLink, androidPackage }],

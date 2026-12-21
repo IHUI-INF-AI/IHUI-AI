@@ -20,16 +20,21 @@
  *      `android/app/src/main/java/<pkg>/orientation/`（`__PACKAGE__` 占位替换成实际包名）。
  *   2. MainApplication：插 `import <pkg>.orientation.OrientationPackage;` 与
  *      `add(OrientationPackage())`（锚点 `.packages.apply {`）。
- *   3. AndroidManifest：`.MainActivity` 的 `android:screenOrientation` 钉为 `unspecified`
- *      （日常竖屏由系统/users 决定，远控横屏由 JS 调原生桥在运行时切换）；
+ *   3. AndroidManifest：`.MainActivity` 的 `android:screenOrientation` 钉为 `portrait`
+ *      （应用常态永久竖屏；远控画面由 JS 调原生桥在运行时切 SENSOR_LANDSCAPE，
+ *      离开远控后显式锁回 PORTRAIT，远控中不接受竖屏）；
  *      `<application>` 钉 `android:debuggable="false"` + `tools:ignore="HardcodedDebugMode"`，
  *      并确保根节点声明 `xmlns:tools`。
  *
  * 刻意不做的事：不在这里写 `android:screenOrientation="landscape"` —— 那正是 2026-12-10
  * 旧插件 `withSensorLandscape.cjs` 的病根（全局强制横屏，「我的」页六列统计条被拉伸裁切）。
- * 方向策略只允许两处：app.json 的 `orientation: "default"`（静态竖屏基线）+ 本桥的运行时切换。
+ * 方向策略只允许两处：app.json 的 `orientation: "portrait"`（静态永久竖屏基线）+ 本桥的运行时切换（仅远控横屏）。
  */
-const { withAndroidManifest, withDangerousMod, withMainApplication } = require('expo/config-plugins')
+const {
+  withAndroidManifest,
+  withDangerousMod,
+  withMainApplication,
+} = require('expo/config-plugins')
 const fs = require('fs')
 const path = require('path')
 
@@ -91,7 +96,8 @@ function withOrientationMainApplication(config) {
       const marker = '.packages.apply {'
       if (contents.includes(marker)) {
         const idx = contents.indexOf(marker) + marker.length
-        contents = contents.slice(0, idx) + '\n          add(OrientationPackage())' + contents.slice(idx)
+        contents =
+          contents.slice(0, idx) + '\n          add(OrientationPackage())' + contents.slice(idx)
       } else {
         console.warn(
           '[withScreenOrientationBridge] 认不出 MainApplication 结构，请手动 add(OrientationPackage())',
@@ -117,7 +123,9 @@ function applyOrientationManifest(manifest) {
 
   const application = root.application?.[0]
   if (!application) {
-    console.warn('[withScreenOrientationBridge] manifest 缺 <application>，方向与 debuggable 未改写')
+    console.warn(
+      '[withScreenOrientationBridge] manifest 缺 <application>，方向与 debuggable 未改写',
+    )
     return manifest
   }
   application.$ = application.$ || {}
@@ -135,9 +143,11 @@ function applyOrientationManifest(manifest) {
     return name === '.MainActivity' || name.endsWith('.MainActivity')
   })
   if (main) {
-    main.$['android:screenOrientation'] = 'unspecified'
+    main.$['android:screenOrientation'] = 'portrait'
   } else {
-    console.warn('[withScreenOrientationBridge] manifest 找不到 .MainActivity，screenOrientation 未改写')
+    console.warn(
+      '[withScreenOrientationBridge] manifest 找不到 .MainActivity，screenOrientation 未改写',
+    )
   }
   return manifest
 }

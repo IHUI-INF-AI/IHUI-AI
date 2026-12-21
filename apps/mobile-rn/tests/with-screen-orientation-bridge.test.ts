@@ -8,7 +8,7 @@
  * 为什么不在真机上验：`android/` 是 prebuild 产物、不进 git，真机验只能证明"本机那份
  * AndroidManifest.xml 被手改过"，证明不了下次 `prebuild --clean` 还能生成对的值。
  * 这里直接钉住 plugin 的纯变更函数（唯一实现，plugin 与测试同源），断言：
- *   ① `.MainActivity` 的 screenOrientation 被钉成 unspecified（静态竖屏基线）；
+ *   ① `.MainActivity` 的 screenOrientation 被钉成 portrait（静态永久竖屏基线）；
  *   ② 历史错误值 `sensorLandscape` 会被覆盖回来（旧插件回潮防线）；
  *   ③ 同文件其他 activity 不被误改；
  *   ④ `<application>` 钉 debuggable=false 且 tools:ignore 含 HardcodedDebugMode；
@@ -40,10 +40,10 @@ function apply(
 }
 
 describe('屏幕方向桥 manifest 变更判据', () => {
-  it('把 .MainActivity 钉成 unspecified（竖屏基线）', () => {
+  it('把 .MainActivity 钉成 portrait（永久竖屏基线）', () => {
     const out = apply([{ $: { 'android:name': '.MainActivity' } }])
     expect(out.manifest.application[0]?.activity[0]?.$['android:screenOrientation']).toBe(
-      'unspecified',
+      'portrait',
     )
   })
 
@@ -52,14 +52,14 @@ describe('屏幕方向桥 manifest 变更判据', () => {
       { $: { 'android:name': '.MainActivity', 'android:screenOrientation': 'sensorLandscape' } },
     ])
     expect(out.manifest.application[0]?.activity[0]?.$['android:screenOrientation']).toBe(
-      'unspecified',
+      'portrait',
     )
   })
 
   it('全名 zh.ai.sq.MainActivity 同样命中', () => {
     const out = apply([{ $: { 'android:name': 'zh.ai.sq.MainActivity' } }])
     expect(out.manifest.application[0]?.activity[0]?.$['android:screenOrientation']).toBe(
-      'unspecified',
+      'portrait',
     )
   })
 
@@ -70,7 +70,7 @@ describe('屏幕方向桥 manifest 变更判据', () => {
     ])
     expect(out.manifest.application[0]?.activity[0]?.$['android:screenOrientation']).toBeUndefined()
     expect(out.manifest.application[0]?.activity[1]?.$['android:screenOrientation']).toBe(
-      'unspecified',
+      'portrait',
     )
   })
 

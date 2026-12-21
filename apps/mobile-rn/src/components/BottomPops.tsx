@@ -110,7 +110,7 @@ export function BottomPops({
 }: BottomPopsProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
-  // 屏幕旋转/分屏后窗口高度会变(app.json orientation 已放开为 default):
+  // 分屏或远控横屏等窗口尺寸变化后窗口高度会变(常态永久竖屏，仅远控运行时切横屏):
   // 隐藏位移取当次窗口高度,PanResponder 闭包通过 ref 读最新值(对齐 HandPlatePops)。
   const { height: windowHeight } = useWindowDimensions()
   const hiddenOffsetRef = useRef(windowHeight)

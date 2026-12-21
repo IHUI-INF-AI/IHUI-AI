@@ -9,7 +9,7 @@ import { NativeModules, Platform } from 'react-native'
  * 契约：
  *  - 进入远控电脑画面即锁横屏（Activity 级 SENSOR_LANDSCAPE，压过系统竖屏锁）；
  *  - 远控期间不接受竖屏；
- *  - 离开远控后才恢复竖屏并交还系统方向。
+ *  - 离开远控后锁回竖屏（常态永久竖屏，不交还系统自动旋转）。
  */
 type OrientationBridge = {
   lockLandscape: () => void
@@ -22,29 +22,18 @@ const orientationBridge: OrientationBridge | undefined =
     ? (NativeModules.IHUIOrientation as OrientationBridge | undefined)
     : undefined
 
-/** 远控屏方向锁代数：防止快速进出时上一屏的延时解锁把下一屏的横屏解掉。 */
-let immersiveLockGeneration = 0
-
 /** 远控画面强制横屏：Activity 级锁向，压过系统「自动旋转/方向锁定」开关。 */
 export function lockRemoteLandscape(): void {
-  immersiveLockGeneration += 1
   orientationBridge?.lockLandscape()
 }
 
 /**
- * 退出远控后交还方向（2026-12-11 真机定谳）。
+ * 退出远控后回到竖屏（2026-12-21 李总定规：应用常态永久竖屏，仅远控画面横屏）。
  *
- * 只把方向交还系统（unspecified）是不够的：系统「自动旋转」关着时会停在最后一次的
- * 横屏。所以先锁竖屏让用户立刻可用，再把方向交还系统；期间若又进了远控
- * （generation 变了）就不再解锁。
+ * 不调用 unlock：MainActivity 的静态基线已是 portrait，这里显式锁回 PORTRAIT，
+ * 既保证离开远控立即回竖屏，也防止系统自动旋转开关把应用留在横屏。
  */
 export function restorePortraitOrientation(): void {
   if (!orientationBridge) return
-  immersiveLockGeneration += 1
-  const generation = immersiveLockGeneration
   orientationBridge.lockPortrait()
-  setTimeout(() => {
-    if (immersiveLockGeneration !== generation) return
-    orientationBridge.unlock()
-  }, 800)
 }

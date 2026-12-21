@@ -745,7 +745,7 @@ export function Drawer(props: DrawerProps) {
   const { logout, user: authUser } = useAuth()
   const { resolvedTheme, setThemeMode } = useTheme()
   const navigation = useNavigation<DrawerNav>()
-  // app.json orientation 已放开为 default,旋转/分屏时抽屉宽度必须随窗口变化。
+  // 分屏或远控横屏等窗口尺寸变化时抽屉宽度必须随窗口变化(常态永久竖屏,仅远控运行时切横屏)。
   // 恒取屏宽 66%(不再与 160dp 取 min) —— 抽屉拉出即占屏宽三分之二;
   // 窄屏(480dp 以下)66% 窄于 drawerWidth 档时按档兜底,保证最小可读宽度。
   const { width: screenWidth } = useWindowDimensions()
