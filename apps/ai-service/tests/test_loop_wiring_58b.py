@@ -84,13 +84,13 @@ def test_context_fragments_empty_history_no_injection(monkeypatch):
 
 
 def test_context_fragments_injects_once_only(monkeypatch):
-    """同一会话只贴一次:第二轮回不再追加(否则历史整段重贴)。"""
+    """补课提示词本身不得进入主对话:此前同会话只贴一次也仍会污染首轮工具循环。"""
     loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
     msgs = _long_multiturn_msgs()
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 3
+    assert len(msgs) == 2
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 3
+    assert len(msgs) == 2
 
 
 def test_context_fragments_first_request_no_injection(monkeypatch):
@@ -118,12 +118,12 @@ def test_context_fragments_short_history_no_injection(monkeypatch):
 
 
 def test_context_fragments_on_injects_recap(monkeypatch):
+    """2026-12-21:长工具回执后也不得把「写补课说明」指令追加进主对话。"""
     loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
     msgs = _long_multiturn_msgs()
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 3
-    assert msgs[2]["role"] == "developer"
-    assert "回到本任务" in msgs[2]["content"]
+    assert len(msgs) == 2
+    assert all("回到本任务" not in str(m.get("content") or "") for m in msgs)
 
 
 def test_context_fragments_exception_isolated(monkeypatch):

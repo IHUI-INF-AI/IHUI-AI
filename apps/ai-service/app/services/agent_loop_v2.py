@@ -15804,6 +15804,10 @@ class AgentLoopV2:
                 from .tool_schema import coerce_tool_arguments
 
                 tc.args = coerce_tool_arguments(_params, tc.args)
+                # 2026-12-21:枚举同义词归一必须在统一校验之前做，否则模型写
+                # region="us"/"Global" 这类合法同义值会先被 enum 校验拦下，
+                # 执行器里的 _enum_coerced_args 永远没机会生效。
+                tc.args = self._enum_coerced_args(_tool_def, tc.args)
 
         # 统一参数校验(2026-12-10):与计划器多步入口复用同一份 jsonschema 判据
         # (services.tool_schema.validate_tool_arguments)。此前主链直调路径只纠类型、
@@ -17269,44 +17273,19 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线)+ 2026-12-05 修:上下文片段组装注入(对标 codex context-fragments crate)。
+        """上下文片段注入:不把补课提示词本身塞进主对话。
 
-        开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
-        build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
-        隔离,不阻塞回合。
-
-        两道门(2026-12-05 放量前置):
-        1. 空历史不注入 —— build_recap_prompt 空 history 恒返回「指令前缀 + 对话
-           历史:」的空壳(契约如此,有测试钉住),贴进 prompt 只有噪声;
-        2. 同一会话只注入一次 —— 补课提示的语义是「回到任务时交代历史」,每轮重贴
-           等于把整段历史再灌一遍;首轮贴一次足够。
+        2026-12-21 修复:build_recap_prompt 的正文是「为回到本任务的用户写一份
+        简短补课说明，返回 JSON...」的**指令**,它属于独立摘要生成链路;此前把它
+        当 developer 消息追加到主对话后,只要一次工具回执把历史推过 6000 字符,
+        下一轮模型就会服从这条指令去写补课说明/计划,而不是调用下一个工具或
+        给最终答案(2026-12-21 BFCL web_search_base_0 实测 DeepSeek-V4.1-Flash
+        与 Doubao-Seed-Code 均因此把最终答复写成「The user asked... / lookup
+        has not yet been executed」)。真正的回到任务补课由 recap 路由独立生成
+        摘要后由宿主提供,主循环不得注入摘要指令。保持方法签名与开关解析不变,
+        仅停止错误注入。
         """
-        if not self._context_fragments_enabled:
-            return
-        if self._context_fragments_injected:
-            return
-        # 2026-12-15 第三道/第四道门:补课的语义是「回到任务时交代历史」,不是
-        # 「每次会话开头把任务原文复述一遍」。
-        # 3. 历史里还没有一轮完整往返(无 assistant 消息)⇒ 单轮任务,补课纯噪声;
-        # 4. 历史本身 < _RECAP_MIN_HISTORY_CHARS ⇒ 原样历史就够读,摘要只是近义重灌。
-        # BFCL A/B:同模型零注入 3/5 vs 四族全开 1/5,注入把单轮任务工具面稀释到 1/3。
-        if not any(
-            isinstance(_m, dict) and _m.get("role") == "assistant"
-            for _m in messages or []
-        ):
-            return
-        try:
-            from app.core.context_fragments import build_recap_prompt
-
-            _history = self._derive_recap_history(messages)
-            if len(_history.strip()) < _RECAP_MIN_HISTORY_CHARS:
-                return
-            _recap = build_recap_prompt(_history)
-            if _recap:
-                messages.append({"role": "developer", "content": _recap})
-                self._context_fragments_injected = True
-        except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
-            logger.debug("context_fragments 注入异常(降级跳过): %s", e)
+        return
 
     def _inject_session_prefix(self, messages: list[dict[str, Any]]) -> None:
         """批58(接线):Session 前缀片段注入(对标 codex session_prefix.rs)。

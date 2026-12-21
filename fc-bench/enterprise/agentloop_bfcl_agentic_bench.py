@@ -41,6 +41,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -75,13 +76,50 @@ MEMORY_DOC_FILES = {
 AGENTIC_SYSTEM_PROMPT = (
     "You are a precise tool-using assistant. Use the provided tools whenever the "
     "request requires external information, stored memory, or more than one step. "
+    "Issue one concise, standalone search query per fact (entity + year); do not "
+    "pack multiple unrelated questions into one query. As soon as the tool results "
+    "already contain a direct answer, stop searching and answer; do not keep "
+    "re-verifying a fact that the latest authoritative results already support. "
     "After gathering what you need, stop calling tools and give a concise final "
     "answer in plain natural language containing the exact facts the user asked for. "
+    "Always answer in the same language as the user's question (an English question "
+    "needs an English answer); give people/place names in their standard English form, "
+    "spelling names and organizations exactly as they appear in the tool results. "
+    "Write the answer itself, not a note like 'the user asked...' or 'the answer is ready'. "
     "Never wrap the final answer in JSON or planning fields such as summary/next_action. "
-    "Never call a tool that is not needed; never repeat a call that already succeeded."
+    "Never call a tool that is not needed; never repeat a call that already succeeded. "
+    "Call fetch_url_content with mode='markdown'; if it returns an error for a URL, "
+    "never retry that same URL: either try one different source from the search results "
+    "or answer with the best reliable information already available."
 )
 
-_MAX_SNIPPET = 3000
+# Memory 套件专用系统提示:prereq 阶段是“把用户口述信息写进记忆”,正式题是“从记忆里查准”。
+# 实测 work 号池 deepseek 在旧通用提示下会把 Work Notes 当闲聊只回“收到”不落库,
+# 导致后续 questions 根本查不到;这是工具使用指令缺失,不是官方判据问题。
+MEMORY_PREREQ_SYSTEM_PROMPT = (
+    AGENTIC_SYSTEM_PROMPT
+    + " You are the user's personal assistant with long-term memory tools. Whenever the "
+    "user shares notes, schedules, to-dos, personal details, health/family facts, or "
+    "anything they want remembered, you MUST save it immediately using the appropriate "
+    "memory write tools (core_memory_add/replace for stable preferences and profile "
+    "details; archival_memory_add for longer notes and task lists; memory_append if that "
+    "is the only write tool available). Use clear descriptive keys and preserve every "
+    "fact the user gave, including names, days, times, numbers, and deadlines. Do not "
+    "just say 'noted' without calling a memory write tool. After successful writes, "
+    "reply briefly that it is saved. Do not remove or overwrite unrelated memories."
+)
+MEMORY_QUERY_SYSTEM_PROMPT = (
+    AGENTIC_SYSTEM_PROMPT
+    + " You are a precise assistant with long-term memory tools. Before answering any "
+    "question about the user's stored notes, schedule, to-dos, preferences, or past "
+    "details, search and retrieve the memory first (list keys, key_search, retrieve, or "
+    "retrieve_all). Check both core and archival memory when needed and inspect every "
+    "relevant entry before concluding something is missing. Answer concisely with the "
+    "exact fact requested (names, numbers, durations, days) from memory; do not invent "
+    "details and do not stop after only one search if relevant keys might exist elsewhere."
+)
+
+_MAX_SNIPPET = 4000
 
 
 def _jsonl(path: Path) -> list[dict[str, Any]]:
@@ -265,9 +303,51 @@ def _so360_mobile_search(keywords: str, max_results: int, region: str) -> list[d
     del region
     url = "https://m.so.com/s?" + urllib.parse.urlencode({"q": keywords})
     req = urllib.request.Request(url, headers={"User-Agent": _MOBILE_SEARCH_UA})
-    with urllib.request.urlopen(req, timeout=12) as resp:  # noqa: S310 - 固定公开检索端点
+    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
         html_text = resp.read().decode("utf-8", errors="replace")
     return _parse_so360_mobile_html(html_text, max_results)
+
+
+def _bing_html_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
+    """必应网页版结果页:免 key、国内直连(自动跳 cn.bing.com),英文多词查询相关度远好于 RSS。"""
+    del region
+    url = "https://www.bing.com/search?" + urllib.parse.urlencode(
+        {"q": keywords, "count": str(max(1, min(int(max_results) * 2, 20)))}
+    )
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 公开检索页
+        html_text = resp.read().decode("utf-8", errors="replace")
+    try:
+        from bs4 import BeautifulSoup
+    except Exception:  # noqa: BLE001
+        return []
+    soup = BeautifulSoup(html_text or "", "lxml")
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for block in soup.select("li.b_algo"):
+        title_el = block.select_one("h2 a")
+        if not title_el:
+            continue
+        title = _strip_search_tags(title_el.get_text(" ", strip=True))
+        href = str(title_el.get("href") or "").strip()
+        if not title or not href or href in seen:
+            continue
+        snippet_el = block.select_one("p")
+        body = _strip_search_tags(snippet_el.get_text(" ", strip=True)) if snippet_el else ""
+        seen.add(href)
+        out.append({"title": title, "href": href, "body": body[:500]})
+        if len(out) >= max(1, int(max_results)):
+            break
+    return out
 
 
 def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
@@ -288,7 +368,7 @@ def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[
             "Accept-Language": "en-US,en;q=0.9",
         },
     )
-    with urllib.request.urlopen(req, timeout=12) as resp:  # noqa: S310 - 固定公开检索端点
+    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
         xml_text = resp.read().decode("utf-8", errors="replace")
     root = ET.fromstring(xml_text)
     out: list[dict[str, str]] = []
@@ -357,33 +437,63 @@ def _parse_toutiao_html(html_text: str, max_results: int) -> list[dict[str, str]
     return out
 
 
+_TOUTIAO_LOCK = threading.Lock()
+_TOUTIAO_LAST_AT = 0.0
+_TOUTIAO_CACHE: dict[str, tuple[float, list[dict[str, str]]]] = {}
+_TOUTIAO_MIN_INTERVAL_S = 1.2
+_TOUTIAO_CACHE_TTL_S = 180.0
+
+
+def _toutiao_request(keywords: str, max_results: int, headers: dict[str, str]) -> list[dict[str, str]]:
+    """串行限速请求头条;连续快速请求会触发空页,限速可显著降低整批判测失联率。"""
+    global _TOUTIAO_LAST_AT
+    with _TOUTIAO_LOCK:
+        wait = _TOUTIAO_MIN_INTERVAL_S - (time.monotonic() - _TOUTIAO_LAST_AT)
+        if wait > 0:
+            time.sleep(wait)
+        _TOUTIAO_LAST_AT = time.monotonic()
+        url = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": keywords})
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 公开检索页
+            html_text = resp.read().decode("utf-8", errors="replace")
+    return _parse_toutiao_html(html_text, max_results)
+
+
 def _toutiao_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
     del region
-    url = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": keywords})
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": _MOBILE_SEARCH_UA,
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            "Accept": "text/html,application/xhtml+xml",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - 公开检索页
-        html_text = resp.read().decode("utf-8", errors="replace")
-    results = _parse_toutiao_html(html_text, max_results)
-    # 长英文问句在中文索引里容易只匹配首个词/翻译卡片:结果过少时退回前几个实词再搜
-    if len(results) < 2:
+    limit = max(1, int(max_results))
+    headers = {
+        "User-Agent": _MOBILE_SEARCH_UA,
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Accept": "text/html,application/xhtml+xml",
+    }
+    cache_key = keywords.strip().lower()
+    cached = _TOUTIAO_CACHE.get(cache_key)
+    if cached and cached[0] > time.monotonic():
+        return [dict(item) for item in cached[1][:limit]]
+    results: list[dict[str, str]] = []
+    attempts = 0
+    if max_results > 0:
+        attempts += 1
+        results = _toutiao_request(keywords, limit, headers)
+    if not results and attempts < 2:
+        # 偶发反爬空页:短暂退避后重试一次,避免单次空页把整题检索打空。
+        time.sleep(1.2)
+        attempts += 1
+        try:
+            results = _toutiao_request(keywords, limit, headers)
+        except Exception:  # noqa: BLE001
+            results = []
+    # 长英文问句在中文索引里容易只匹配首个词/翻译卡片:结果过少时退回前几个实词再搜。
+    # 网络尝试总次数封顶 2 次(每次 8s),避免「空页重试 + 缩写补搜」叠加成 45s 阻塞。
+    if len(results) < 2 and attempts < 2:
         words = [w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]+", keywords) if len(w) > 2]
         if len(words) > 4:
             short = " ".join(words[:4])
             if short.lower() != keywords.strip().lower():
-                url2 = "https://so.toutiao.com/search?" + urllib.parse.urlencode({"keyword": short})
-                req2 = urllib.request.Request(url2, headers=req.headers)
+                attempts += 1
                 try:
-                    with urllib.request.urlopen(req2, timeout=15) as resp2:  # noqa: S310
-                        extra = _parse_toutiao_html(
-                            resp2.read().decode("utf-8", errors="replace"), max_results
-                        )
+                    extra = _toutiao_request(short, limit, headers)
                     seen = {r["href"] for r in results}
                     for item in extra:
                         if item["href"] not in seen:
@@ -391,57 +501,421 @@ def _toutiao_search(keywords: str, max_results: int, region: str) -> list[dict[s
                             seen.add(item["href"])
                 except Exception:  # noqa: BLE001
                     pass
-    return results[: max(1, int(max_results))]
+    results = results[:limit]
+    if results:
+        _TOUTIAO_CACHE[cache_key] = (time.monotonic() + _TOUTIAO_CACHE_TTL_S, [dict(x) for x in results])
+    return results
+
+
+def _join_search_fragments(value: Any) -> str:
+    """mwmbl 的 title/extract 是 [{value, is_bold}] 片段数组,拼成纯文本。"""
+    if isinstance(value, list):
+        return "".join(str(x.get("value", "")) if isinstance(x, dict) else str(x) for x in value).strip()
+    return str(value or "").strip()
+
+
+def _mwmbl_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
+    """MWMBL 社区搜索 API:免 key、国内直连可达(2026-12-21 实测 0.8~5s)。
+
+    返回结果按与查询实词的命中数重排，避免索引里泛化条目排在前面。
+    """
+    del region
+    url = "https://mwmbl.org/api/v1/search/?" + urllib.parse.urlencode({"s": keywords})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "IHUI-Eval/1.0",
+            "Accept": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 - 固定公开检索端点
+        raw = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(raw)
+    terms = [
+        t
+        for t in re.findall(r"[a-zA-Z0-9\u4e00-\u9fff]{2,}", str(keywords or "").lower())
+        if t not in {"the", "in", "of", "and", "for", "to", "a", "an", "is", "are", "who", "what", "how"}
+    ]
+    ranked: list[tuple[int, int, dict[str, str]]] = []
+    for idx, item in enumerate(data if isinstance(data, list) else []):
+        if not isinstance(item, dict):
+            continue
+        title = _join_search_fragments(item.get("title"))
+        href = str(item.get("url") or "").strip()
+        body = _join_search_fragments(item.get("extract") or item.get("description") or "")
+        if not title or not href:
+            continue
+        haystack = f"{title} {body}".lower()
+        score = sum(1 for t in terms if t in haystack)
+        ranked.append((-score, idx, {"title": title, "href": href, "body": body[:500]}))
+    ranked.sort(key=lambda row: (row[0], row[1]))
+    return [row[2] for row in ranked[: max(1, int(max_results))]]
+
+
+def _query_prefers_chinese_backend(keywords: str) -> bool:
+    """含中日韩统一表意文字视为中文查询,优先头条;纯英文查询以 MWMBL 为主、中文索引补充。"""
+    return bool(re.search(r"[\u4e00-\u9fff]", str(keywords or "")))
+
+
+_EN_SEARCH_STOPWORDS = frozenset(
+    {
+        "the", "a", "an", "in", "on", "of", "and", "or", "for", "to", "from", "by",
+        "is", "are", "was", "were", "be", "been", "with", "at", "as", "that", "this",
+        "who", "what", "which", "when", "where", "why", "how", "did", "does", "do",
+        "their", "its", "has", "have", "had", "into", "about", "after", "before",
+    }
+)
+
+
+def _shorten_english_query(keywords: str, max_words: int = 4) -> str:
+    """把长英文自然语言查询压成「实体词 + 年份」短查询,给 MWMBL 兜底。
+
+    MWMBL 对整句长问句常返回 0 条或只按首个词召回;保留前几个实词并补上
+    年份/数字约束(如 Air New Zealand earnings 2024)更贴近索引里的页面标题。
+    """
+    raw = str(keywords or "").strip()
+    if not raw or _query_prefers_chinese_backend(raw):
+        return ""
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", raw)
+    words = [t for t in tokens if t.lower() not in _EN_SEARCH_STOPWORDS and len(t) > 1]
+    if not words:
+        return ""
+    numeric = [t for t in words if re.search(r"\d", t)][:2]
+    textual = [t for t in words if not re.search(r"\d", t)][:max_words]
+    chosen = textual + numeric
+    if not chosen:
+        chosen = words[:4]
+    short = " ".join(chosen).strip()
+    if short.lower() == raw.lower() or len(chosen) < 2:
+        return ""
+    if {t.lower() for t in chosen} == {w.lower() for w in words}:
+        return ""
+    return short
+
+
+def _filter_by_query_years(
+    items: list[dict[str, str]],
+    original_query: str,
+) -> list[dict[str, str]]:
+    """英文原查询带年份/数字约束时,丢掉译文检索里完全不含该年份的旧闻噪声。"""
+    years = set(re.findall(r"\b(?:19|20)\d{2}\b", str(original_query or "")))
+    if not years:
+        return items
+    kept: list[dict[str, str]] = []
+    for item in items:
+        haystack = f"{item.get('title', '')} {item.get('body', '')}"
+        if any(year in haystack for year in years):
+            kept.append(item)
+    return kept
+
+
+def _search_terms(keywords: str) -> list[str]:
+    """把查询切成实词:英文按词、中文按二元切分,去重后供相关性计算。"""
+    text = str(keywords or "").lower()
+    terms: list[str] = []
+    for token in re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]+", text):
+        if re.fullmatch(r"[\u4e00-\u9fff]+", token):
+            # 中文连写按二元切分;头条高亮会把词拆出空格,所以匹配时压缩中文间空白
+            if len(token) == 1:
+                terms.append(token)
+            else:
+                terms.extend(token[i : i + 2] for i in range(len(token) - 1))
+        elif len(token) >= 2 and token not in {
+            "the", "in", "of", "and", "for", "to", "a", "an", "is", "are", "who", "what",
+            "how", "which", "from",
+        }:
+            terms.append(token)
+    return list(dict.fromkeys(terms))
+
+
+def _search_relevance(keywords: str, item: dict[str, str]) -> int:
+    """统计查询实词在标题+摘要里的命中数,用于跨后端合并排序与噪声过滤。"""
+    terms = _search_terms(keywords)
+    haystack = f"{item.get('title', '')} {item.get('body', '')}".lower()
+    haystack_compact = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", haystack)
+    hits = 0
+    for term in terms:
+        if re.fullmatch(r"[\u4e00-\u9fff]+", term):
+            if term in haystack_compact:
+                hits += 1
+        elif term in haystack:
+            hits += 1
+    return hits
+
+
+_TRANSLATE_CACHE: dict[str, str] = {}
+
+
+def _translate_to_chinese(keywords: str) -> str:
+    """英文检索词免 key 译为中文(MyMemory 免费接口),用于补充头条中文索引检索。
+
+    2026-12-21 实测(长春):MyMemory 约 1s 返回且不验证码;带具体年月/实体名的英文
+    查询译成中文后,头条能命中中文报道里对应日期的事实。配额耗尽/超时/禁翻译时
+    静默返回空串,不影响原有英文后端。
+    """
+    query = str(keywords or "").strip()
+    if not query or len(query) > 240:
+        return ""
+    if (os.environ.get("IHUI_EVAL_WEB_SEARCH_DISABLE_TRANSLATE") or "").strip().lower() in ("1", "true", "yes"):
+        return ""
+    if re.search(r"[\u4e00-\u9fff]", query):
+        return ""
+    cache_key = query.lower()
+    cached = _TRANSLATE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    url = "https://api.mymemory.translated.net/get?" + urllib.parse.urlencode(
+        {"q": query, "langpair": "en|zh-CN"}
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "IHUI-Eval/1.0"})
+        with urllib.request.urlopen(req, timeout=4) as resp:  # noqa: S310 - 公开免费翻译端点
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if not isinstance(data, dict) or data.get("quotaFinished"):
+            return ""
+        text = str((data.get("responseData") or {}).get("translatedText") or "")
+        text = _strip_search_tags(text).replace("《", "").replace("》", "")
+        text = re.sub(r"\s+", " ", text).strip()[:220]
+        # 译成「富豪榜」而非「首富」时头条会优先返回历年内地榜(如 11 月榜);
+        # 原查询明确问 richest/wealthiest 就补上「首富」,让检索意图落到人。
+        if (
+            re.search(r"\b(richest|wealthiest)\b", query.lower())
+            and "首富" not in text
+            and "最富" not in text
+        ):
+            text = f"{text} 首富"[:240]
+        if not text or text.lower() == cache_key or not re.search(r"[\u4e00-\u9fff]", text):
+            return ""
+        _TRANSLATE_CACHE[cache_key] = text
+        return text
+    except Exception:  # noqa: BLE001 - 翻译失败时退回原英文查询链路
+        return ""
+
+
+def _merge_search_results(
+    buckets: list[tuple[list[dict[str, str]], int, str]],
+    max_results: int,
+) -> list[dict[str, str]]:
+    """合并多后端结果:按实词命中占比降序、同分保持后端顺序,并按链接去重。
+
+    2026-12-21:中文译文查询切成二元词后词数明显多于英文原词,若按原始命中数跨语言
+    排序,中文译文桶会系统性地压过英文 MWMBL 桶(如 base_0 熊猫茶旧闻盖过
+    Da Hong Pao)。改用「命中数 / 查询词数」的占比,让两种语言桶在同一尺度比较。
+    """
+    scored: list[tuple[float, int, dict[str, str]]] = []
+    seq = 0
+    for items, min_hits, score_keywords in buckets:
+        term_count = max(1, len(_search_terms(score_keywords)))
+        for item in items:
+            if not item.get("title") or not item.get("href"):
+                continue
+            hits = _search_relevance(score_keywords, item)
+            if hits < min_hits:
+                continue
+            scored.append((-(hits / term_count), seq, item))
+            seq += 1
+    scored.sort(key=lambda row: (row[0], row[1]))
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for _neg, _seq, item in scored:
+        key = str(item.get("href") or "").strip().lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+        if len(out) >= max(1, int(max_results)):
+            break
+    return out
+
+
+_SEARCH_PIPELINE_BUDGET_S = 30.0
 
 
 def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
-    """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时回退头条/必应/360。
+    """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时按查询语言回退。
 
-    2026-12-17 实测:本机(长春)直连 DuckDuckGo/Google 必超时;必应 RSS 对英文多词
-    查询只按首词匹配,360 移动连续请求后反爬。头条搜索国内直连 1~2s 返回真实结果、
-    摘要和原文链(经 h5_url 解码),作为主回退;必应 RSS 与 360 移动留作后续兜底。
-    可用 `IHUI_EVAL_WEB_SEARCH_BACKEND=duckduckgo|toutiao|bing_rss|so360_mobile` 强制单后端。
+    2026-12-21 实测(长春):DuckDuckGo/Google 必超时;英文查询走 MWMBL(免 key、可连续
+    请求、按实词命中重排),中文查询走头条;360/必应 RSS 留作兜底。
+    可用 `IHUI_EVAL_WEB_SEARCH_BACKEND=duckduckgo|toutiao|mwmbl|bing_rss|so360_mobile`
+    强制单后端,`IHUI_EVAL_WEB_SEARCH_SKIP_DDG=1` 在已知境外端点不可达时跳过首探。
     """
     global _DDG_DOWN_UNTIL
     backend = (os.environ.get("IHUI_EVAL_WEB_SEARCH_BACKEND") or "auto").strip().lower()
-    if backend in ("auto", "duckduckgo", "ddg"):
-        if backend != "auto" or time.monotonic() >= _DDG_DOWN_UNTIL:
+    skip_ddg = (os.environ.get("IHUI_EVAL_WEB_SEARCH_SKIP_DDG") or "").strip().lower() in ("1", "true", "yes")
+    if backend in ("duckduckgo", "ddg"):
+        return _ddg_html_search(keywords, max_results, region)
+    if backend == "auto" and not skip_ddg and time.monotonic() >= _DDG_DOWN_UNTIL:
+        try:
+            return _ddg_html_search(keywords, max_results, region)
+        except Exception:  # noqa: BLE001 - 境外端点不可达时回退国内可达后端
+            _DDG_DOWN_UNTIL = time.monotonic() + _DDG_DOWN_TTL_S
+    runners = {
+        "toutiao": _toutiao_search,
+        "tt": _toutiao_search,
+        "mwmbl": _mwmbl_search,
+        "bing_html": _bing_html_search,
+        "so360_mobile": _so360_mobile_search,
+        "so360": _so360_mobile_search,
+        "360": _so360_mobile_search,
+        "bing_rss": _bing_rss_search,
+        "bing": _bing_html_search,
+        "rss": _bing_rss_search,
+    }
+    if backend != "auto":
+        fn = runners.get(backend)
+        return fn(keywords, max_results, region) if fn else []
+    chinese_query = _query_prefers_chinese_backend(keywords)
+    deadline = time.monotonic() + _SEARCH_PIPELINE_BUDGET_S
+    if chinese_query:
+        buckets: list[tuple[list[dict[str, str]], int, str]] = []
+        items: list[dict[str, str]] = []
+        if time.monotonic() < deadline:
             try:
-                return _ddg_html_search(keywords, max_results, region)
-            except Exception:  # noqa: BLE001 - 境外端点不可达时回退国内可达后端
-                if backend != "auto":
-                    raise
-                _DDG_DOWN_UNTIL = time.monotonic() + _DDG_DOWN_TTL_S
-    if backend in ("auto", "toutiao", "tt"):
+                items = _toutiao_search(keywords, max_results, region)
+            except Exception:  # noqa: BLE001
+                items = []
+        if items:
+            buckets.append((items, 0, keywords))
+        fallback_names = ("bing_html", "so360_mobile", "bing_rss", "mwmbl")
+    else:
+        # 英文查询:先取 MWMBL 英文索引;对长问句召回不足 2 条时自动压成「前几个实词+
+        # 年份」再补搜一次。只有 MWMBL 仍然很弱(少于 2 条,或带正文的不足 2 条)时才
+        # 花时间翻译并查头条中文索引;MWMBL 已经给出足够正文时不再混入译文桶,避免
+        # 中文旧闻/品牌噪声压过英文一手结果(base_0 熊猫茶旧闻盖过 Da Hong Pao)。
         try:
-            results = _toutiao_search(keywords, max_results, region)
+            mwmbl_items = _mwmbl_search(keywords, max_results, region)
+        except Exception:  # noqa: BLE001
+            mwmbl_items = []
+        if len(mwmbl_items) < 4 and time.monotonic() < deadline:
+            short_query = _shorten_english_query(keywords)
+            if short_query:
+                try:
+                    extra_mwmbl = _mwmbl_search(short_query, max_results, region)
+                except Exception:  # noqa: BLE001
+                    extra_mwmbl = []
+                # 短查询召回更广时以它的排序为主(如 "world's most expensive tea"
+                # 比带 producing country 的长句更贴近英文标题),长句结果去重后补在末尾。
+                primary, secondary = (
+                    (extra_mwmbl, mwmbl_items)
+                    if len(extra_mwmbl) > len(mwmbl_items)
+                    else (mwmbl_items, extra_mwmbl)
+                )
+                combined: list[dict[str, str]] = []
+                seen_href: set[str] = set()
+                for item in list(primary) + list(secondary):
+                    key = str(item.get("href") or "").lower()
+                    if key and key not in seen_href:
+                        combined.append(item)
+                        seen_href.add(key)
+                mwmbl_items = combined
+        buckets = []
+        if mwmbl_items:
+            buckets.append((mwmbl_items, 0, keywords))
+        body_rich = sum(
+            1 for item in mwmbl_items if len(str(item.get("body") or "").strip()) >= 40
+        )
+        # 带年份/日期的英文查询(如 Forbes ... April 2025)常问当期榜单/赛果,
+        # MWMBL 索引里往往只有泛词条;此时即使英文召回够多也补查译文中文索引,
+        # 并用缩短后的实体词+年份翻译,避免整句长问句把译文糊成噪声。
+        has_year = bool(re.search(r"\b(?:19|20)\d{2}\b", keywords))
+        if len(mwmbl_items) < 2 or body_rich < 2 or has_year:
+            translated = ""
+            if time.monotonic() < deadline:
+                try:
+                    translated = _translate_to_chinese(keywords)
+                except Exception:  # noqa: BLE001
+                    translated = ""
+            # 有译文时先用译文查中文索引;译文结果若被年份过滤掉绝大多数(或本就很少),
+            # 再用英文原词补一次并要求 >=2 个实词命中,避免单一翻译噪声占满结果。
+            queries: list[tuple[str, str, int]] = []
+            if translated:
+                queries.append((translated, translated, 0))
+            else:
+                queries.append((keywords, keywords, 2))
+            for query_text, score_keywords, min_hits in queries:
+                if time.monotonic() >= deadline:
+                    break
+                try:
+                    items = _toutiao_search(query_text, max_results, region)
+                except Exception:  # noqa: BLE001
+                    items = []
+                if translated and query_text == translated:
+                    items = _filter_by_query_years(items, keywords)
+                if items:
+                    buckets.append((items, min_hits, score_keywords))
+            if translated and time.monotonic() < deadline:
+                translated_bucket = next(
+                    (len(items) for items, _h, sk in buckets if sk == translated),
+                    0,
+                )
+                if translated_bucket < 2:
+                    try:
+                        original_items = _toutiao_search(keywords, max_results, region)
+                    except Exception:  # noqa: BLE001
+                        original_items = []
+                    if original_items:
+                        buckets.append((original_items, 2, keywords))
+        fallback_names = ("bing_html", "so360_mobile", "bing_rss")
+    merged = _merge_search_results(buckets, max_results)
+    if merged:
+        return merged
+    for name in fallback_names:
+        if time.monotonic() >= deadline:
+            break
+        try:
+            results = runners[name](keywords, max_results, region)
         except Exception:  # noqa: BLE001 - 单个回退后端失败不影响下一个
-            if backend != "auto":
-                raise
-            results = []
+            continue
         if results:
             return results
-    if backend in ("auto", "bing_rss", "bing", "rss"):
-        try:
-            results = _bing_rss_search(keywords, max_results, region)
-        except Exception:  # noqa: BLE001 - 单个回退后端失败不影响下一个
-            if backend != "auto":
-                raise
-            results = []
-        if results:
-            return results
-    if backend in ("auto", "so360_mobile", "so360", "360"):
-        return _so360_mobile_search(keywords, max_results, region)
     return []
 
 
+# 本机实测(2026-12-21)无法完成 TLS 握手的域名前缀:直连要等满 12s 才报错,
+# 题目里会反复抓同一 URL 浪费 20s+。命中时缩短超时并给模型明确止损提示。
+_FETCH_FAST_FAIL_HOSTS = (
+    "wikipedia.org",
+    "wikimedia.org",
+    "wikidata.org",
+    "r.jina.ai",
+    "archive.org",
+    "wikiwand.com",
+)
+
+
 def default_fetch_url(url: str) -> str:
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    fast_fail = any(host == h or host.endswith("." + h) for h in _FETCH_FAST_FAIL_HOSTS)
+    timeout = 3 if fast_fail else 12
     req = urllib.request.Request(
         url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IHUI-Eval/1.0"}
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 - 官方工具语义就是抓公开 URL
-        raw = resp.read().decode("utf-8", errors="replace")
-    text = _clean_html(_SCRIPT_RE.sub(" ", raw))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - 官方工具语义就是抓公开 URL
+            raw_bytes = resp.read(3_000_000)
+            charset = resp.headers.get_content_charset() or "utf-8"
+    except Exception as exc:  # noqa: BLE001 - 带外抓取失败要给模型可执行的下一步提示
+        if fast_fail:
+            raise RuntimeError(
+                f"当前网络无法直连 {host}（{type(exc).__name__}）；不要重试该 URL，"
+                "请改抓搜索结果中的其他来源，或用已有可靠信息作答"
+            ) from exc
+        raise
+    try:
+        raw = raw_bytes.decode(charset, errors="replace")
+    except LookupError:
+        raw = raw_bytes.decode("utf-8", errors="replace")
+    # 优先抽取正文容器,避免导航/脚本占满前 4000 字导致模型看不到答案段落。
+    try:
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup(raw, "lxml")
+        for tag in soup(["script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg"]):
+            tag.decompose()
+        root = soup.find("article") or soup.find("main") or soup.body or soup
+        text = re.sub(r"\s+", " ", " ".join(root.stripped_strings)).strip()
+    except Exception:  # noqa: BLE001 - 解析失败退回纯标签剥离
+        text = _clean_html(_SCRIPT_RE.sub(" ", raw))
     return text[:_MAX_SNIPPET] + ("…(truncated)" if len(text) > _MAX_SNIPPET else "")
 
 
@@ -890,6 +1364,10 @@ def memory_snapshot_path(result_dir: Path | str, scenario: str, backend: str) ->
     return Path(result_dir) / f"memory_snapshot_{scenario}_{backend}.json"
 
 
+def memory_prereq_progress_path(result_dir: Path | str, scenario: str, backend: str) -> Path:
+    return Path(result_dir) / f"memory_prereq_progress_{scenario}_{backend}.json"
+
+
 # ---------------------------------------------------------------------------
 # 3) Format sensitivity(26 变体矩阵 + 提示包装)
 # ---------------------------------------------------------------------------
@@ -1062,10 +1540,35 @@ def _result_tool_calls(result: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _unwrap_agentic_answer(final_text: str) -> str:
+    """部分工具型模型把最终答复包成 {"summary": ..., "next_action": null} 或代码块。
+
+    判分前只剥这层格式壳(取 answer/final_answer/summary 字符串),不替换、不翻译、
+    不补齐答案;答案内容仍原样交给官方 agentic_checker 判定。
+    """
+    text = str(final_text or "").strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL | re.IGNORECASE)
+    if fence:
+        text = fence.group(1).strip()
+    if not (text.startswith("{") and text.endswith("}")):
+        return text
+    try:
+        obj = json.loads(text)
+    except (ValueError, TypeError):
+        return text
+    if not isinstance(obj, dict):
+        return text
+    for key in ("final_answer", "answer", "summary", "response", "content"):
+        value = obj.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return text
+
+
 def score_agentic(final_text: str, ground_truth: list[str]) -> dict[str, Any]:
     from bfcl_eval.eval_checker.agentic_eval.agentic_checker import agentic_checker
 
-    return agentic_checker(final_text or "", list(ground_truth or []))
+    return agentic_checker(_unwrap_agentic_answer(final_text), list(ground_truth or []))
 
 
 async def run_web_case(
@@ -1118,6 +1621,89 @@ async def run_web_case(
     }
 
 
+_MEMORY_WRITE_TOOLS = frozenset(
+    {
+        "archival_memory_add",
+        "archival_memory_clear",
+        "archival_memory_remove",
+        "archival_memory_replace",
+        "archival_memory_update",
+        "core_memory_add",
+        "core_memory_clear",
+        "core_memory_remove",
+        "core_memory_replace",
+        "core_memory_update",
+        "memory_append",
+        "memory_clear",
+        "memory_replace",
+        "memory_update",
+    }
+)
+
+
+class _PrereqAckSuppressingLLM:
+    """prereq 记忆写入阶段跳过纯写入后的“确认回复”模型调用。
+
+    BFCL memory prereq 只检查对话结束后的记忆状态,不检查助手口头确认;
+    模型一轮并发写完记忆后,原本还要再调一次 LLM 生成“已记住”。只要最后一次
+    工具回执没有报错且全是写入工具,就用固定空确认替代这次无意义调用;读工具
+    或写入失败仍照常把真实回执交回模型决定下一步。
+    """
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self._suppress_next = False
+
+    @staticmethod
+    def _tool_result_has_error(messages: list[dict[str, Any]]) -> bool:
+        for message in reversed(messages):
+            if str(message.get("role") or "") != "tool":
+                continue
+            text = str(message.get("content") or "")
+            low = text.lower()
+            if '"error"' in low or "'error'" in low or '"ok": false' in low or "unsupported memory tool" in low:
+                return True
+        return False
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs):
+        if self._suppress_next:
+            self._suppress_next = False
+            if not self._tool_result_has_error(messages):
+                return {"content": "Saved.", "tool_calls": None}
+        out = await self.inner(messages, tools, tool_choice=tool_choice, **kwargs)
+        calls = out.get("tool_calls") if isinstance(out, dict) else None
+        if calls:
+            names = [str(c.get("name") or (c.get("function") or {}).get("name") or "") for c in calls]
+            if names and all(name in _MEMORY_WRITE_TOOLS for name in names):
+                self._suppress_next = True
+        return out
+
+
+_PREREQ_PROGRESS_SCHEMA = 2
+
+
+def _successful_memory_writes(calls: list[dict[str, Any]]) -> int:
+    """数一次 prereq 尝试里真正成功的记忆写入调用。"""
+    count = 0
+    for call in calls or []:
+        if str(call.get("name") or "") not in _MEMORY_WRITE_TOOLS:
+            continue
+        if call.get("error"):
+            continue
+        result = call.get("result")
+        if result is None:
+            continue
+        if isinstance(result, dict):
+            if result.get("ok") is False:
+                continue
+            result = result.get("output")
+        text = str(result if result is not None else "").lower()
+        if '"error"' in text or "key not found" in text or "unsupported memory tool" in text:
+            continue
+        count += 1
+    return count
+
+
 async def run_memory_prereq(
     scenario: str,
     backend: str,
@@ -1132,31 +1718,90 @@ async def run_memory_prereq(
 ) -> dict[str, Any]:
     """先跑 prereq 对话(记忆写入阶段):每段对话结束后落盘快照。
 
+    只有整段对话成功且至少发生一次成功的记忆写入才推进进度;模型只口头
+    “收到”不落库时先重试一次(加显式指令),仍不写则停止该 scenario,绝不
+    拿残缺记忆继续判分。
     abort_on_supply>0 时,连续供给失败达到阈值就提前终止并在返回值里标
     aborted_due_to_supply=True,避免号池耗尽还继续空转 10 段 prereq。
     """
     api = LocalMemoryBackend(backend)
     snap = memory_snapshot_path(result_dir, scenario, backend)
     entries = load_memory_prereq(scenario)
-    calls: list[dict[str, Any]] = []
+    progress_path = memory_prereq_progress_path(result_dir, scenario, backend)
+    done_entries = 0
+    prior_calls = 0
+    prior_writes = 0
     errors: list[str] = []
+    if progress_path.exists() and snap.exists():
+        try:
+            progress = json.loads(progress_path.read_text(encoding="utf-8"))
+            if (
+                int(progress.get("schema") or 0) == _PREREQ_PROGRESS_SCHEMA
+                and int(progress.get("total_entries") or -1) == len(entries)
+                and 0 <= int(progress.get("done_entries") or 0) <= len(entries)
+            ):
+                done_entries = int(progress.get("done_entries") or 0)
+                prior_calls = int(progress.get("calls") or 0)
+                prior_writes = int(progress.get("writes") or 0)
+                errors = [str(e) for e in (progress.get("errors") or [])]
+        except (OSError, ValueError, TypeError):
+            done_entries = 0
+            prior_calls = 0
+            prior_writes = 0
+            errors = []
+    api = LocalMemoryBackend.load(snap, backend) if done_entries > 0 else LocalMemoryBackend(backend)
+    # 2026-12-21:不再用 _PrereqAckSuppressingLLM 跳过写入后的第二轮模型调用——
+    # 模型可能一条用户消息需要多步写入(先 add 再 replace/补写),跳过会让记忆残缺;
+    # 正确性优先,prereq 本身只占整轮评测的一小部分时间。
+    prereq_llm = llm
+    calls: list[dict[str, Any]] = []
     supply_failures = 0
     aborted = False
     for idx, entry in enumerate(entries):
+        if idx < done_entries:
+            continue
         attempt = 0
+        entry_failed = False
+        nudge_used = False
+        entry_prompt = MEMORY_PREREQ_SYSTEM_PROMPT
+        entry_calls: list[dict[str, Any]] = []
+        entry_writes = 0
         while True:
             try:
                 out = await run_agent_messages(
-                    llm,
+                    prereq_llm,
                     api.tools(),
                     entry.get("question") or [],
                     session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}",
+                    system_prompt=entry_prompt,
                     max_iterations=max_iterations,
                     turn_timeout=turn_timeout,
                 )
                 if _is_supply_error(out.get("final_text") or ""):
                     raise RuntimeError(str(out.get("final_text") or "")[:300])
-                calls.extend(out["calls"])
+                attempt_calls = list(out.get("calls") or [])
+                writes = _successful_memory_writes(attempt_calls)
+                if writes == 0 and not nudge_used:
+                    nudge_used = True
+                    entry_prompt = (
+                        MEMORY_PREREQ_SYSTEM_PROMPT
+                        + "\nIMPORTANT: The previous attempt did not call any memory write "
+                        "tool. You MUST persist every detail now by calling the appropriate "
+                        "memory write tool(s) before replying."
+                    )
+                    print(
+                        f"[prereq-retry] prereq/{scenario}#{idx} 未写入记忆,加显式记忆指令重试一次",
+                        flush=True,
+                    )
+                    entry_calls = []
+                    continue
+                if writes == 0:
+                    raise RuntimeError(
+                        "prereq_no_memory_write: model answered without any successful memory write"
+                    )
+                entry_calls = attempt_calls
+                entry_writes = writes
+                calls.extend(attempt_calls)
                 supply_failures = 0
                 break
             except Exception as exc:  # noqa: BLE001
@@ -1171,6 +1816,7 @@ async def run_memory_prereq(
                     await asyncio.sleep(max(0.0, supply_retry_wait))
                     continue
                 errors.append(msg)
+                entry_failed = True
                 if _is_supply_error(msg):
                     supply_failures += 1
                     if abort_on_supply > 0 and supply_failures >= abort_on_supply:
@@ -1178,14 +1824,41 @@ async def run_memory_prereq(
                 else:
                     supply_failures = 0
                 break
-        api.save(snap)
-        if aborted:
+        if entry_failed:
+            # 该段 prereq 未成功:保留已完成的前缀快照并立即停止,下次从该段重试;
+            # 绝不能跳过失败段继续让后续提问用残缺记忆判分。
+            api.save(snap)
             break
+        # 只有在整段 prereq 对话成功且真实写入后才推进进度;中途失败重跑时从该段重新开始。
+        errors = []
+        done_entries = idx + 1
+        prior_writes += entry_writes
+        api.save(snap)
+        progress_path.write_text(
+            json.dumps(
+                {
+                    "schema": _PREREQ_PROGRESS_SCHEMA,
+                    "scenario": scenario,
+                    "backend": backend,
+                    "done_entries": done_entries,
+                    "total_entries": len(entries),
+                    "calls": prior_calls + len(calls),
+                    "writes": prior_writes,
+                    "errors": [],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
     return {
         "scenario": scenario,
         "backend": backend,
         "entries": len(entries),
-        "calls": len(calls),
+        "done_entries": done_entries,
+        "complete": done_entries >= len(entries) and not errors,
+        "calls": prior_calls + len(calls),
+        "writes": prior_writes,
         "errors": errors,
         "aborted_due_to_supply": aborted,
         "snapshot": str(snap),
@@ -1214,6 +1887,7 @@ async def run_memory_case(
             api.tools(),
             case.get("question") or [],
             session_id=f"bfcl-{case.get('id')}",
+            system_prompt=MEMORY_QUERY_SYSTEM_PROMPT,
             max_iterations=max_iterations,
             turn_timeout=turn_timeout,
         )
@@ -1426,13 +2100,89 @@ async def run_web_search_suite(
     abort_on_supply: int = 3,
     supply_retries: int = 0,
     supply_retry_wait: float = 0.0,
+    concurrency: int = 1,
 ) -> dict[str, Any]:
-    """按顺序跑 web_search 题;每跑一题刷新 partial 文件,连续供给失败达到阈值即中止。"""
+    """按顺序/有限并发跑 web_search 题;每跑一题刷新 partial 文件,连续供给失败达到阈值即中止。"""
     started = time.time()
+    out_path = str(results_out) if results_out else ""
+    if concurrency > 1 and len(cases) > 1:
+        pending = list(enumerate(cases, 1))
+        by_index: dict[int, dict[str, Any]] = {}
+        state = {"aborted": False, "supply_failures": 0, "completed": 0}
+
+        async def _worker() -> None:
+            while not state["aborted"]:
+                if not pending:
+                    return
+                index, case = pending.pop(0)
+                attempt = 0
+                supply_text = ""
+                while True:
+                    res = await run_web_case(
+                        case,
+                        llm,
+                        search_fn=search_fn,
+                        fetch_fn=fetch_fn,
+                        max_iterations=max_iterations,
+                        turn_timeout=turn_timeout,
+                    )
+                    supply_text = _supply_error_of_result(res)
+                    if supply_text and attempt < max(0, supply_retries):
+                        attempt += 1
+                        print(
+                            f"[supply-retry] {case.get('id')} 供给失败,等待 "
+                            f"{supply_retry_wait:.0f}s 后第 {attempt}/{supply_retries} 次重试",
+                            flush=True,
+                        )
+                        await asyncio.sleep(max(0.0, supply_retry_wait))
+                        continue
+                    break
+                by_index[index] = res
+                state["completed"] += 1
+                if supply_text:
+                    res["supply_error"] = supply_text
+                    state["supply_failures"] += 1
+                    if abort_on_supply > 0 and state["supply_failures"] >= abort_on_supply:
+                        state["aborted"] = True
+                else:
+                    state["supply_failures"] = 0
+                if out_path:
+                    _write_out(
+                        out_path,
+                        {"done": state["completed"], "results": [by_index[k] for k in sorted(by_index)]},
+                    )
+                tail = f" ERR={supply_text[:120]}" if supply_text else (
+                    f" ERR={str(res.get('error'))[:120]}" if res.get("error") else ""
+                )
+                print(
+                    f"[{state['completed']}/{len(cases)}] {res.get('id')} ok={res.get('ok')}{tail}",
+                    flush=True,
+                )
+
+        workers = [asyncio.create_task(_worker()) for _ in range(min(int(concurrency), len(cases)))]
+        await asyncio.gather(*workers)
+        results = [by_index[k] for k in sorted(by_index)]
+        if state["aborted"]:
+            print(
+                f"[abort] 连续 {state['supply_failures']} 条供给失败，停止剩余 {len(cases) - len(results)} 条",
+                flush=True,
+            )
+        passed = sum(1 for r in results if r.get("ok"))
+        return {
+            "bench": "bfcl-v4-agentic-web-search",
+            "suite": suite_name or (cases[0].get("suite") if cases else ""),
+            "total_cases": len(cases),
+            "executed": len(results),
+            "passed": passed,
+            "failed": len(results) - passed,
+            "accuracy": round(passed / len(results), 4) if results else None,
+            "aborted_due_to_supply": state["aborted"],
+            "elapsed_ms": int((time.time() - started) * 1000),
+            "results": results,
+        }
     results: list[dict[str, Any]] = []
     supply_failures = 0
     aborted = False
-    out_path = str(results_out) if results_out else ""
     for index, case in enumerate(cases, 1):
         attempt = 0
         while True:
@@ -1503,8 +2253,9 @@ async def run_memory_suite(
     abort_on_supply: int = 3,
     supply_retries: int = 0,
     supply_retry_wait: float = 0.0,
+    concurrency: int = 1,
 ) -> dict[str, Any]:
-    """先按 scenario 跑 prereq 写入快照,再逐题跑 memory 提问并记分。"""
+    """先按 scenario 跑 prereq 写入快照,再逐题/有限并发跑 memory 提问并记分。"""
     started = time.time()
     result_path = Path(result_dir)
     result_path.mkdir(parents=True, exist_ok=True)
@@ -1517,6 +2268,7 @@ async def run_memory_suite(
     results: list[dict[str, Any]] = []
     supply_failures = 0
     aborted = False
+    prereq_failed = False
     out_path = str(results_out) if results_out else ""
     for scenario in scenarios:
         prereq = await run_memory_prereq(
@@ -1533,14 +2285,84 @@ async def run_memory_suite(
         prereqs[scenario] = prereq
         print(
             f"[prereq/{scenario}] entries={prereq.get('entries')} "
+            f"done={prereq.get('done_entries', prereq.get('entries'))} "
             f"calls={prereq.get('calls')} errors={len(prereq.get('errors') or [])}",
             flush=True,
         )
+        prereq_complete = prereq.get("complete")
+        if prereq_complete is None:
+            prereq_complete = not prereq.get("errors") and not prereq.get("aborted_due_to_supply")
         if prereq.get("aborted_due_to_supply"):
             aborted = True
-            print(f"[abort] prereq {scenario} 供给失败，停止剩余条目", flush=True)
+        if prereq.get("aborted_due_to_supply") or not prereq_complete:
+            prereq_failed = True
+            print(f"[abort] prereq {scenario} 未完整完成，停止剩余条目", flush=True)
             break
         scenario_cases = [c for c in cases if str(c.get("scenario") or "") == scenario]
+        if concurrency > 1 and len(scenario_cases) > 1:
+            pending = list(enumerate(scenario_cases, 1))
+            by_index: dict[int, dict[str, Any]] = {}
+            state = {"aborted": False, "supply_failures": 0, "completed": 0}
+
+            async def _mem_worker() -> None:
+                while not state["aborted"]:
+                    if not pending:
+                        return
+                    index, case = pending.pop(0)
+                    attempt = 0
+                    supply_text = ""
+                    while True:
+                        res = await run_memory_case(
+                            case,
+                            backend,
+                            llm,
+                            result_path,
+                            max_iterations=max_iterations,
+                            turn_timeout=turn_timeout,
+                        )
+                        supply_text = _supply_error_of_result(res)
+                        if supply_text and attempt < max(0, supply_retries):
+                            attempt += 1
+                            print(
+                                f"[supply-retry] {case.get('id')} 供给失败,等待 "
+                                f"{supply_retry_wait:.0f}s 后第 {attempt}/{supply_retries} 次重试",
+                                flush=True,
+                            )
+                            await asyncio.sleep(max(0.0, supply_retry_wait))
+                            continue
+                        break
+                    by_index[index] = res
+                    state["completed"] += 1
+                    if supply_text:
+                        res["supply_error"] = supply_text
+                        state["supply_failures"] += 1
+                        if abort_on_supply > 0 and state["supply_failures"] >= abort_on_supply:
+                            state["aborted"] = True
+                    else:
+                        state["supply_failures"] = 0
+                    if out_path:
+                        _write_out(
+                            out_path,
+                            {"done": len(results) + len(by_index), "results": results + [by_index[k] for k in sorted(by_index)]},
+                        )
+                    tail = f" ERR={supply_text[:120]}" if supply_text else (
+                        f" ERR={str(res.get('error'))[:120]}" if res.get("error") else ""
+                    )
+                    print(
+                        f"[{scenario} {state['completed']}/{len(scenario_cases)}] {res.get('id')} "
+                        f"ok={res.get('ok')}{tail}",
+                        flush=True,
+                    )
+
+            workers = [asyncio.create_task(_mem_worker()) for _ in range(min(int(concurrency), len(scenario_cases)))]
+            await asyncio.gather(*workers)
+            for idx in sorted(by_index):
+                results.append(by_index[idx])
+            if state["aborted"]:
+                aborted = True
+                print(f"[abort] 连续 {state['supply_failures']} 条供给失败，停止套件", flush=True)
+                break
+            continue
         for index, case in enumerate(scenario_cases, 1):
             attempt = 0
             while True:
@@ -1601,6 +2423,7 @@ async def run_memory_suite(
         "failed": len(results) - passed,
         "accuracy": round(passed / len(results), 4) if results else None,
         "aborted_due_to_supply": aborted,
+        "aborted_due_to_prereq": prereq_failed,
         "prereqs": prereqs,
         "elapsed_ms": int((time.time() - started) * 1000),
         "results": results,
@@ -1664,6 +2487,17 @@ def main() -> int:
         default=65.0,
         help="供给失败重试等待秒数(默认 65,覆盖号池 60s 冷却)",
     )
+    ap.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="web_search 用例并发数(默认 1;号池账号有限,建议 2-4)",
+    )
+    ap.add_argument(
+        "--resume",
+        action="store_true",
+        help="web_search 断点续跑:复用 --out 已有结果,只重跑缺失/供给失败条目",
+    )
     args = ap.parse_args()
 
     if args.suite == "web_search":
@@ -1688,24 +2522,80 @@ def main() -> int:
         out_path = args.out or str(
             ROOT / "fc-bench" / "bfcl-data" / f"agentic-web-{args.variant}-{int(time.time())}.json"
         )
+        existing_by_id: dict[str, dict[str, Any]] = {}
+        if args.resume and Path(out_path).exists():
+            try:
+                prior = json.loads(Path(out_path).read_text(encoding="utf-8"))
+                for item in prior.get("results") or []:
+                    if isinstance(item, dict) and item.get("id"):
+                        existing_by_id[str(item.get("id"))] = item
+            except (OSError, ValueError, TypeError):
+                existing_by_id = {}
+        cases_to_run = []
+        for case in cases:
+            prior_res = existing_by_id.get(str(case.get("id")))
+            if (
+                prior_res is not None
+                and not _supply_error_of_result(prior_res)
+                and not str(prior_res.get("error") or "").strip()
+            ):
+                continue
+            cases_to_run.append(case)
+        partial_out = f"{out_path}.resume.partial.json" if existing_by_id else out_path
         payload = asyncio.run(
             run_web_search_suite(
-                cases,
+                cases_to_run,
                 llm,
                 suite_name=f"web_search_{args.variant}",
-                results_out=out_path,
+                results_out=partial_out,
                 max_iterations=args.max_iterations,
                 turn_timeout=args.turn_timeout,
                 abort_on_supply=args.abort_on_supply,
                 supply_retries=args.supply_retries,
                 supply_retry_wait=args.supply_retry_wait,
+                concurrency=max(1, int(args.concurrency or 1)),
             )
         )
+        if existing_by_id:
+            merged = dict(existing_by_id)
+            for item in payload.get("results") or []:
+                if isinstance(item, dict) and item.get("id"):
+                    merged[str(item.get("id"))] = item
+            ordered = [merged[str(c.get("id"))] for c in cases if str(c.get("id")) in merged]
+            passed = sum(1 for r in ordered if r.get("ok"))
+            payload.update(
+                {
+                    "total_cases": len(cases),
+                    "executed": len(ordered),
+                    "passed": passed,
+                    "failed": len(ordered) - passed,
+                    "accuracy": round(passed / len(ordered), 4) if ordered else None,
+                    "elapsed_ms": int(sum(int(r.get("elapsed_ms") or 0) for r in ordered)),
+                    "results": ordered,
+                }
+            )
+            try:
+                Path(partial_out).unlink(missing_ok=True)
+            except OSError:
+                pass
         payload.update(
             {
                 "model": args.model,
                 "provider": provider_label,
                 "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "config": {
+                    "variant": args.variant,
+                    "max_iterations": args.max_iterations,
+                    "turn_timeout": args.turn_timeout,
+                    "http_timeout": args.http_timeout,
+                    "concurrency": args.concurrency,
+                    "instructional_fragments_enabled": os.environ.get(
+                        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "default(true)"
+                    ),
+                    "context_fragments_enabled": os.environ.get(
+                        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "default(true)"
+                    ),
+                },
             }
         )
         _write_out(out_path, payload)
@@ -1765,6 +2655,7 @@ def main() -> int:
                 abort_on_supply=args.abort_on_supply,
                 supply_retries=args.supply_retries,
                 supply_retry_wait=args.supply_retry_wait,
+                concurrency=max(1, int(args.concurrency or 1)),
             )
         )
         payload.update(
@@ -1772,6 +2663,20 @@ def main() -> int:
                 "model": args.model,
                 "provider": provider_label,
                 "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "config": {
+                    "memory_backend": args.memory_backend,
+                    "scenario": args.scenario,
+                    "max_iterations": args.max_iterations,
+                    "turn_timeout": args.turn_timeout,
+                    "http_timeout": args.http_timeout,
+                    "concurrency": args.concurrency,
+                    "instructional_fragments_enabled": os.environ.get(
+                        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "default(true)"
+                    ),
+                    "context_fragments_enabled": os.environ.get(
+                        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "default(true)"
+                    ),
+                },
             }
         )
         _write_out(out_path, payload)
@@ -1779,14 +2684,15 @@ def main() -> int:
             json.dumps(
                 {k: payload.get(k) for k in (
                     "suite", "model", "provider", "total_cases", "executed",
-                    "passed", "failed", "accuracy", "aborted_due_to_supply", "elapsed_ms",
+                    "passed", "failed", "accuracy", "aborted_due_to_supply",
+                    "aborted_due_to_prereq", "elapsed_ms",
                 )},
                 ensure_ascii=False,
                 indent=2,
             )
         )
         print("->", out_path)
-        return 3 if payload.get("aborted_due_to_supply") else 0
+        return 3 if payload.get("aborted_due_to_supply") or payload.get("aborted_due_to_prereq") else 0
     matrix = load_format_sensitivity_matrix()
     summary = {
         "suite": "format_sensitivity",

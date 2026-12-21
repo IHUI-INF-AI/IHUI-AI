@@ -40,6 +40,28 @@ def test_group_only_applies_when_enum_contains_canonical() -> None:
     assert coerce_enum_value("批准", ["yes", "no"]) is None
 
 
+def test_region_aliases_map_to_locale_enum_and_do_not_leak() -> None:
+    regions = ["wt-wt", "cn-zh", "us-en", "uk-en", "jp-jp", "fr-fr"]
+    assert coerce_enum_value("Global", regions) == "wt-wt"
+    assert coerce_enum_value("us", regions) == "us-en"
+    assert coerce_enum_value("cn", regions) == "cn-zh"
+    assert coerce_enum_value("美国", regions) == "us-en"
+    assert coerce_enum_value("fr", regions) == "fr-fr"
+    # 没有地区枚举的工具保持原样，不把 global 之类洗成别的枚举值
+    assert coerce_enum_value("global", ["approve", "reject"]) is None
+
+
+def test_fetch_mode_aliases_map_to_schema_values() -> None:
+    modes = ["raw", "markdown", "truncate"]
+    assert coerce_enum_value("text", modes) == "markdown"
+    assert coerce_enum_value("plain", modes) == "markdown"
+    assert coerce_enum_value("md", modes) == "markdown"
+    assert coerce_enum_value("html", modes) == "raw"
+    assert coerce_enum_value("short", modes) == "truncate"
+    # 不在抓取工具 enum 里的工具，不把 text 洗成 markdown
+    assert coerce_enum_value("text", ["approve", "reject"]) is None
+
+
 def test_coerce_enum_args_returns_new_dict_and_only_touches_enum_keys() -> None:
     props = {
         "decision": {"type": "string", "enum": ["approve", "reject"]},

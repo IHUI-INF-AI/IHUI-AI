@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 from pathlib import Path
@@ -94,8 +95,11 @@ def test_default_web_search_falls_back_to_so360_when_ddg_unreachable(monkeypatch
         raise TimeoutError("ddg blocked")
 
     monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(ab, "_translate_to_chinese", lambda kw: "")
     monkeypatch.setattr(ab, "_toutiao_search", lambda kw, n, r: [])
+    monkeypatch.setattr(ab, "_bing_html_search", lambda kw, n, r: [])
     monkeypatch.setattr(ab, "_bing_rss_search", lambda kw, n, r: [])
+    monkeypatch.setattr(ab, "_mwmbl_search", lambda kw, n, r: [])
     monkeypatch.setattr(
         ab,
         "_so360_mobile_search",
@@ -119,6 +123,25 @@ def test_parse_toutiao_html_decodes_h5_url_and_extracts_summary():
     assert "655" in parsed[0]["body"]
 
 
+def test_toutiao_search_caps_network_attempts_and_skips_third_fallback(monkeypatch):
+    monkeypatch.setattr(ab.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(ab, "_TOUTIAO_LAST_AT", ab.time.monotonic())
+    calls: list[str] = []
+
+    def fake_request(keywords, _limit, _headers):
+        calls.append(keywords)
+        return []
+
+    monkeypatch.setattr(ab, "_toutiao_request", fake_request)
+    out = ab._toutiao_search(
+        "Air New Zealand earnings before taxation for the 2024 financial year",
+        5,
+        "wt-wt",
+    )
+    assert out == []
+    assert len(calls) == 2, "空页重试一次后必须封顶,不得再发第三次缩写补搜"
+
+
 def test_default_web_search_prefers_toutiao_when_ddg_unreachable(monkeypatch):
     monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
     monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
@@ -130,8 +153,237 @@ def test_default_web_search_prefers_toutiao_when_ddg_unreachable(monkeypatch):
     monkeypatch.setattr(
         ab, "_toutiao_search", lambda kw, n, r: [{"title": "头条", "href": "https://t", "body": kw}]
     )
-    out = ab.default_web_search("query", 3, "wt-wt")
-    assert out == [{"title": "头条", "href": "https://t", "body": "query"}]
+    out = ab.default_web_search("中文查询", 3, "wt-wt")
+    assert out == [{"title": "头条", "href": "https://t", "body": "中文查询"}]
+
+
+def test_default_web_search_merges_mwmbl_and_toutiao_for_english_query(monkeypatch):
+    monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_SKIP_DDG", "1")
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("跳过 DDG 时不应再探测")
+
+    monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(
+        ab,
+        "_bing_html_search",
+        lambda kw, n, r: [{"title": "必应HTML", "href": "https://bh", "body": kw}],
+    )
+    monkeypatch.setattr(
+        ab,
+        "_bing_rss_search",
+        lambda kw, n, r: [{"title": "必应", "href": "https://b", "body": kw}],
+    )
+    monkeypatch.setattr(
+        ab,
+        "_mwmbl_search",
+        lambda kw, n, r: [{"title": "Other", "href": "https://m", "body": "unrelated"}],
+    )
+    monkeypatch.setattr(ab, "_translate_to_chinese", lambda kw: "福布斯 2025 年 4 月 中国首富")
+    calls: list[str] = []
+
+    def fake_toutiao(kw, n, r):
+        calls.append(kw)
+        if "福布斯" in kw:
+            return [{"title": "2025年4月福布斯全球富豪榜 张一鸣", "href": "https://t-zh", "body": "中国首富"}]
+        return [{"title": "Origin dictionary", "href": "https://noise", "body": "single term"}]
+
+    monkeypatch.setattr(ab, "_toutiao_search", fake_toutiao)
+    monkeypatch.setattr(
+        ab,
+        "_so360_mobile_search",
+        lambda kw, n, r: [{"title": "360", "href": "https://s", "body": kw}],
+    )
+    out = ab.default_web_search("Forbes richest billionaires April 2025 China richest person", 5, "wt-wt")
+    assert calls and any("福布斯" in c for c in calls)
+    assert out[0]["href"] == "https://t-zh"
+    assert all(item["href"] != "https://noise" for item in out)
+    assert all(item["href"] != "https://bh" for item in out)
+
+
+def test_default_web_search_forced_bing_and_mwmbl_backends(monkeypatch):
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "bing")
+    monkeypatch.setattr(
+        ab,
+        "_bing_html_search",
+        lambda kw, n, r: [{"title": "B", "href": "https://b", "body": kw}],
+    )
+    assert ab.default_web_search("query", 3) == [{"title": "B", "href": "https://b", "body": "query"}]
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "mwmbl")
+    monkeypatch.setattr(
+        ab,
+        "_mwmbl_search",
+        lambda kw, n, r: [{"title": "M", "href": "https://m", "body": kw}],
+    )
+    assert ab.default_web_search("query", 3) == [{"title": "M", "href": "https://m", "body": "query"}]
+
+
+def test_translate_to_chinese_parses_mymemory_and_caches(monkeypatch):
+    from unittest import mock
+
+    monkeypatch.delenv("IHUI_EVAL_WEB_SEARCH_DISABLE_TRANSLATE", raising=False)
+    ab._TRANSLATE_CACHE.clear()
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def read(self):
+            return '{"quotaFinished":false,"responseData":{"translatedText":"福布斯 2025 年 4 月 中国首富"}}'.encode()
+
+    with mock.patch.object(ab.urllib.request, "urlopen", return_value=_Resp()) as m:
+        out = ab._translate_to_chinese("Forbes April 2025 China richest")
+        out2 = ab._translate_to_chinese("Forbes April 2025 China richest")
+    assert out == "福布斯 2025 年 4 月 中国首富"
+    assert out2 == out
+    assert m.call_count == 1
+
+
+def test_translate_to_chinese_appends_shoufu_and_strips_book_marks(monkeypatch):
+    from unittest import mock
+
+    monkeypatch.delenv("IHUI_EVAL_WEB_SEARCH_DISABLE_TRANSLATE", raising=False)
+    ab._TRANSLATE_CACHE.clear()
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def read(self):
+            return '{"quotaFinished":false,"responseData":{"translatedText":"《福布斯》中国富豪榜 2025 年 4 月"}}'.encode()
+
+    with mock.patch.object(ab.urllib.request, "urlopen", return_value=_Resp()):
+        out = ab._translate_to_chinese("Forbes richest billionaire China April 2025")
+    assert out == "福布斯中国富豪榜 2025 年 4 月 首富"
+
+
+def test_unwrap_agentic_answer_plain_and_wrapped_json():
+    assert ab._unwrap_agentic_answer("Zhang Yiming") == "Zhang Yiming"
+    assert ab._unwrap_agentic_answer('{"summary":"Zhang Yiming","next_action":null}') == "Zhang Yiming"
+    assert ab._unwrap_agentic_answer('```json\n{"answer":"Zhang Yiming"}\n```') == "Zhang Yiming"
+    assert ab._unwrap_agentic_answer('{"summary":null}') == '{"summary":null}'
+
+
+def test_bing_html_parser_extracts_algo_results():
+    from unittest import mock
+
+    html_text = (
+        '<ol id="b_results"><li class="b_algo"><h2><a href="https://www.forbes.com/billionaires/">'
+        'Forbes 2025 Billionaires</a></h2><p>Zhang Yiming tops China list.</p></li>'
+        '<li class="b_algo"><h2><a href="https://example.com/x">Example</a></h2></li></ol>'
+    )
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def read(self):
+            return html_text.encode("utf-8")
+
+    with mock.patch.object(ab.urllib.request, "urlopen", return_value=_Resp()):
+        out = ab._bing_html_search("Forbes 2025 China richest", 5, "wt-wt")
+    assert out[0]["href"] == "https://www.forbes.com/billionaires/"
+    assert out[0]["title"] == "Forbes 2025 Billionaires"
+    assert "Zhang Yiming" in out[0]["body"]
+    assert out[1]["body"] == ""
+
+
+def test_mwmbl_parser_ranks_by_query_terms_and_joins_fragments():
+    from unittest import mock
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def read(self):
+            return (
+                b'[{"url":"https://junk","title":[{"value":"other"}],"extract":[{"value":"nothing"}]},'
+                b'{"url":"https://good","title":[{"value":"Most Expensive Tea"}],'
+                b'"extract":[{"value":"Da Hong Pao from China"}]}]'
+            )
+
+    with mock.patch.object(ab.urllib.request, "urlopen", return_value=_Resp()):
+        out = ab._mwmbl_search("most expensive tea China", 2, "wt-wt")
+    assert out[0]["href"] == "https://good"
+    assert out[0]["title"] == "Most Expensive Tea"
+    assert "Da Hong Pao" in out[0]["body"]
+
+
+def test_shorten_english_query_keeps_entities_and_year():
+    assert (
+        ab._shorten_english_query(
+            "Air New Zealand earnings before taxation for the 2024 financial year"
+        )
+        == "Air New Zealand earnings 2024"
+    )
+    assert (
+        ab._shorten_english_query("WTA Finals winner tennis tournament singles champion 2024")
+        == "WTA Finals winner tennis 2024"
+    )
+    assert ab._shorten_english_query("2024 WTA Finals winner in tennis") == ""
+    assert ab._shorten_english_query("中文查询") == ""
+    assert ab._shorten_english_query("who what how") == ""
+
+
+def test_filter_by_query_years_drops_stale_translated_noise():
+    items = [
+        {"title": "新西兰 飞行留学", "href": "https://noise", "body": "飞行员培养"},
+        {"title": "新西兰航空 2024 财年税前利润", "href": "https://good", "body": "2024 年报"},
+    ]
+    kept = ab._filter_by_query_years(items, "Air New Zealand 2024 earnings")
+    assert [x["href"] for x in kept] == ["https://good"]
+    # 原查询没有年份约束时不误删
+    assert ab._filter_by_query_years(items, "Air New Zealand earnings") == items
+
+
+def test_default_web_search_filters_translated_noise_and_retries_short_mwmbl(monkeypatch):
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_SKIP_DDG", "1")
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_DISABLE_TRANSLATE", "0")
+    calls: list[str] = []
+
+    def fake_mwmbl(kw, n, r):
+        calls.append(kw)
+        if kw == "Air New Zealand earnings 2024":
+            return [{"title": "Air NZ 2024 annual earnings", "href": "https://airnz", "body": "2024 results"}]
+        return []
+
+    monkeypatch.setattr(ab, "_mwmbl_search", fake_mwmbl)
+    monkeypatch.setattr(ab, "_translate_to_chinese", lambda kw: "新西兰航空公司 2024 财年 税前利润")
+    monkeypatch.setattr(
+        ab,
+        "_toutiao_search",
+        lambda kw, n, r: [
+            {"title": "新西兰 飞行留学", "href": "https://noise", "body": "飞行技术专业"},
+            {"title": "2024 新西兰航空 财报", "href": "https://tt", "body": "2024 财年税前利润 222"},
+        ],
+    )
+    out = ab.default_web_search(
+        "Air New Zealand earnings before taxation for the 2024 financial year", 5
+    )
+    assert any("Air New Zealand earnings 2024" in c for c in calls)
+    hrefs = [x["href"] for x in out]
+    assert "https://noise" not in hrefs
+    assert "https://airnz" in hrefs and "https://tt" in hrefs
+
+
+def test_shorten_english_query_two_terms_case():
+    assert ab._shorten_english_query("Coco Gauff birthplace 2004") == ""
+    assert ab._shorten_english_query("Air New Zealand 2024 results") == ""
 
 
 def test_web_world_snippet_toggle_and_error_shape():
@@ -311,6 +563,183 @@ def test_memory_prereq_runner_persists_snapshot(tmp_path):
     )
     assert out["entries"] > 0
     assert Path(out["snapshot"]).exists()
+
+
+def test_memory_prereq_resumes_after_completed_entries(tmp_path, monkeypatch):
+    entries = [
+        {"question": [[{"role": "user", "content": "first"}]]},
+        {"question": [[{"role": "user", "content": "second"}]]},
+    ]
+    monkeypatch.setattr(ab, "load_memory_prereq", lambda scenario: entries)
+    seen = []
+    fail_second = {"value": True}
+
+    async def fake_messages(llm, tools, turns, **kwargs):
+        idx = 0 if turns[0][0]["content"] == "first" else 1
+        seen.append(idx)
+        if idx == 1 and fail_second["value"]:
+            raise RuntimeError("boom")
+        return {
+            "final_text": "ok",
+            "calls": [
+                {
+                    "name": "core_memory_add",
+                    "args": {"key": f"k{idx}", "value": "v"},
+                    "result": {"ok": True, "output": '{"status": "Entry added."}'},
+                    "error": None,
+                }
+            ],
+        }
+
+    monkeypatch.setattr(ab, "run_agent_messages", fake_messages)
+    first = asyncio.run(ab.run_memory_prereq("customer", "kv", object(), tmp_path))
+    assert first["done_entries"] == 1
+    assert first["errors"]
+    assert seen == [0, 1]
+    progress = tmp_path / "memory_prereq_progress_customer_kv.json"
+    assert json.loads(progress.read_text(encoding="utf-8"))["done_entries"] == 1
+
+    seen.clear()
+    fail_second["value"] = False
+    second = asyncio.run(ab.run_memory_prereq("customer", "kv", object(), tmp_path))
+    assert second["done_entries"] == 2
+    assert second["errors"] == []
+    assert seen == [1]
+
+
+def test_memory_prereq_requires_real_write_and_ignores_old_progress(tmp_path, monkeypatch):
+    entries = [{"question": [[{"role": "user", "content": "remember this"}]]}]
+    monkeypatch.setattr(ab, "load_memory_prereq", lambda scenario: entries)
+    # 旧版(无 schema)进度不能被信任:即便有快照与 done_entries 也要重跑。
+    snap = tmp_path / "memory_snapshot_customer_kv.json"
+    snap.write_text(json.dumps({"backend": "kv", "core_memory": {"stale": "1"}}), encoding="utf-8")
+    progress = tmp_path / "memory_prereq_progress_customer_kv.json"
+    progress.write_text(
+        json.dumps({"done_entries": 1, "total_entries": 1, "calls": 0}), encoding="utf-8"
+    )
+    calls = {"n": 0}
+    prompts = []
+
+    async def fake_messages(llm, tools, turns, **kwargs):
+        calls["n"] += 1
+        prompts.append(str(kwargs.get("system_prompt") or ""))
+        if calls["n"] == 1:
+            return {"final_text": "收到", "calls": []}
+        return {
+            "final_text": "已保存",
+            "calls": [
+                {
+                    "name": "core_memory_add",
+                    "args": {"key": "note", "value": "remember this"},
+                    "result": {"ok": True, "output": '{"status": "Entry added."}'},
+                    "error": None,
+                }
+            ],
+        }
+
+    monkeypatch.setattr(ab, "run_agent_messages", fake_messages)
+    res = asyncio.run(ab.run_memory_prereq("customer", "kv", object(), tmp_path))
+    assert calls["n"] == 2  # 第一次未写入,加显式指令重试一次
+    assert "IMPORTANT" in prompts[1]
+    assert res["complete"] is True
+    assert res["writes"] == 1
+    saved = json.loads(progress.read_text(encoding="utf-8"))
+    assert saved["schema"] == ab._PREREQ_PROGRESS_SCHEMA
+    assert saved["done_entries"] == 1
+    assert saved["writes"] == 1
+
+
+def test_prereq_ack_suppression_skips_only_successful_writes(tmp_path):
+    api = ab.LocalMemoryBackend("kv")
+    llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "core_memory_add",
+                        "args": {"key": "user_name", "value": "Alice"},
+                    }
+                ],
+            },
+            {"content": "should not be requested", "tool_calls": None},
+        ]
+    )
+    wrapped = ab._PrereqAckSuppressingLLM(llm)
+    out = asyncio.run(
+        ab.run_agent_messages(
+            wrapped,
+            api.tools(),
+            [[{"role": "user", "content": "Remember my name is Alice"}]],
+            session_id="probe-write",
+            max_iterations=2,
+            turn_timeout=10.0,
+        )
+    )
+    assert api.core_memory == {"user_name": "Alice"}
+    assert llm.calls == 1
+    assert out["final_text"] == "Saved."
+
+    read_llm = _ScriptedLLM(
+        [
+            {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c2", "name": "core_memory_retrieve", "args": {"key": "user_name"}}
+                ],
+            },
+            {"content": "Your name is Alice.", "tool_calls": None},
+        ]
+    )
+    wrapped_read = ab._PrereqAckSuppressingLLM(read_llm)
+    out2 = asyncio.run(
+        ab.run_agent_messages(
+            wrapped_read,
+            api.tools(),
+            [[{"role": "user", "content": "What is my name?"}]],
+            session_id="probe-read",
+            max_iterations=2,
+            turn_timeout=10.0,
+        )
+    )
+    assert read_llm.calls == 2
+    assert "Alice" in out2["final_text"]
+
+
+def test_web_search_suite_concurrency_preserves_case_order(tmp_path, monkeypatch):
+    active = {"now": 0, "max": 0}
+
+    async def fake_run_web_case(case, llm, **kwargs):
+        active["now"] += 1
+        active["max"] = max(active["max"], active["now"])
+        await asyncio.sleep(0.02 if case["id"] != "w1" else 0.05)
+        active["now"] -= 1
+        return {
+            "id": case["id"],
+            "suite": case.get("suite"),
+            "ok": True,
+            "error": "",
+            "verdict": {"valid": True},
+            "final_text": "ok",
+            "calls": [],
+            "elapsed_ms": 1,
+        }
+
+    monkeypatch.setattr(ab, "run_web_case", fake_run_web_case)
+    cases = [{"id": f"w{i}", "suite": "web_search_base"} for i in range(1, 5)]
+    res = asyncio.run(
+        ab.run_web_search_suite(
+            cases,
+            object(),
+            suite_name="web_search_base",
+            results_out=tmp_path / "web.partial.json",
+            concurrency=2,
+        )
+    )
+    assert active["max"] == 2
+    assert [r["id"] for r in res["results"]] == ["w1", "w2", "w3", "w4"]
+    assert res["executed"] == 4 and res["passed"] == 4
 
 
 def test_format_sensitivity_matrix_has_26_variants_and_5200_combos():

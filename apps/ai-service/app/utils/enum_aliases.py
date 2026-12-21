@@ -35,6 +35,40 @@ _ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
     "normal": ("一般", "普通", "正常", "中", "中等", "normal", "medium", "default", "p2"),
     "high": ("高", "高优", "高优先级", "重要", "high", "major", "p1"),
     "urgent": ("紧急", "急", "最高", "最紧急", "特急", "urgent", "critical", "blocker", "p0"),
+    # 地域枚举（web_search region 等）：模型常写 global/us/cn/中文国名，而 schema 是 wt-wt/us-en/cn-zh。
+    # 只在工具 enum 确实含对应规范值时才生效，避免把别的工具枚举洗坏。
+    "wt-wt": (
+        "global", "world", "worldwide", "all", "any", "international",
+        "default", "global-zh", "全球", "全球范围", "全部", "不限", "默认",
+    ),
+    "us-en": (
+        "us", "usa", "u.s.", "u.s.a.", "en-us", "english", "united states", "america",
+        "英语", "英文", "美国",
+    ),
+    "cn-zh": ("cn", "zh", "zh-cn", "chinese", "china", "中文", "中国"),
+    "uk-en": ("uk", "gb", "en-gb", "britain", "british", "united kingdom", "英国"),
+    "jp-jp": ("jp", "ja", "japanese", "japan", "日本", "日语"),
+    "kr-kr": ("kr", "ko", "korean", "korea", "south korea", "韩国"),
+    "de-de": ("de", "german", "germany", "德国"),
+    "fr-fr": ("fr", "french", "france", "法国"),
+    "ca-en": ("ca", "canada", "加拿大"),
+    "au-en": ("au", "australia", "澳大利亚"),
+    "in-en": ("in", "india", "印度"),
+    "sg-en": ("sg", "singapore", "新加坡"),
+    "hk-tz": ("hk", "hong kong", "香港"),
+    "tw-tz": ("tw", "taiwan", "台湾"),
+    "es-es": ("es", "spain", "spanish", "西班牙"),
+    "it-it": ("it", "italy", "italian", "意大利"),
+    "ru-ru": ("ru", "russia", "russian", "俄罗斯"),
+    "br-pt": ("br", "brazil", "巴西"),
+    "mx-es": ("mx", "mexico", "墨西哥"),
+    "nl-nl": ("nl", "netherlands", "dutch", "荷兰"),
+    "se-sv": ("se", "sweden", "瑞典"),
+    # 抓取/读取工具的返回形态枚举（fetch_url_content.mode 等）：
+    # 模型常按语义写 text/plain/md，schema 规范值是 raw/markdown/truncate。
+    "markdown": ("text", "plain", "plaintext", "txt", "md", "readable", "content"),
+    "raw": ("html", "html_source", "source", "original"),
+    "truncate": ("truncated", "short", "preview"),
 }
 
 
@@ -55,6 +89,14 @@ def coerce_enum_value(value: Any, allowed: list[str] | tuple[str, ...] | None) -
             continue  # 该工具 enum 不含此规范值 ⇒ 这组别名与它无关
         if token in {_token(alias) for alias in aliases}:
             return canonical_by_token[canonical]
+    # 地域码兜底：enum 全是 xx-xx 形状时，两位地区码按前缀命中（us→us-en、fr→fr-fr）。
+    if len(token) == 2 and token.isalpha() and any(
+        len(item) == 5 and item[2] == "-" and item.replace("-", "").isalnum()
+        for item in canonical_by_token
+    ):
+        for key, canonical in canonical_by_token.items():
+            if key.startswith(token + "-"):
+                return canonical
     return None
 
 
