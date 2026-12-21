@@ -16,7 +16,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, buttonForeground, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import { BUTTON_DISABLED_OPACITY, badgeBox, buttonForeground, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -176,7 +176,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     submitBtnGap: { marginTop: rnSpacing.xs },
     /* 空态 AI 入口横排(图标 + 文案) */
     assistBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    btnDisabled: { opacity: 0.6 },
+    btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     /* 详情 */
     detailTitle: {
       fontSize: rnType.title.size,

@@ -22,7 +22,7 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeTextStyle, badgeBox, cardSurface, buttonForeground } from '@ihui/ui-native'
+import { BUTTON_DISABLED_OPACITY, badgeTextStyle, badgeBox, cardSurface, buttonForeground } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -78,7 +78,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.brand.ctaForeground,
       marginTop: rnSpacing.xs,
     },
-    disabled: { opacity: 0.5 },
+    disabled: { opacity: BUTTON_DISABLED_OPACITY },
     buttonText: {
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
