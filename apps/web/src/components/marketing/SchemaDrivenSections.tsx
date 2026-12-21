@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Globe, ShieldCheck, Zap } from 'lucide-react'
+import { ShieldCheck, Zap } from 'lucide-react'
 import { Marquee } from '@/components/marketing/Marquee'
 import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
 import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
@@ -21,7 +21,6 @@ import { TypewriterHeroSection } from '@/components/marketing/TypewriterHero'
 import { SiteFooter } from '@/components/marketing/SiteFooter'
 import { useTranslations } from 'next-intl'
 import { formatCny } from '@/lib/display-currency'
-import { DOWNLOADS } from '@/lib/downloads'
 import { getHomeEntryPlan } from '@/lib/home-pricing'
 import type { HomeSchema, SectionComponentType } from '@/components/marketing/home-schema'
 
@@ -74,10 +73,9 @@ interface SectionProps {
   pageIndex: number
 }
 
-/** Page 1: Hero typewriter + 信任徽章 + 能力速览(10 大领域) + 通知跑马灯 */
+/** Page 1: Hero（主标 + 副标 + 一句价值句 + 2 CTA）+ 2 枚信任徽章 + 10 大领域速览 + 通知跑马灯 */
 function HeroSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
-  const platforms = DOWNLOADS.length
   const entryPlan = getHomeEntryPlan()
   const entryPrice = entryPlan
     ? formatCny(entryPlan.priceCents / 100, {
@@ -104,15 +102,8 @@ function HeroSection({ pageIndex }: SectionProps) {
               {earlyBirdText}
             </span>
           ) : null}
-          <span className="group inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition-all duration-200 hover:bg-primary/5">
-            <Globe className="h-3.5 w-3.5 text-primary transition-transform duration-200 group-hover:scale-110" />
-            {t('welcome.multiEnd', { platforms })}
-          </span>
         </div>
-        <div className="mx-auto w-full max-w-5xl space-y-2">
-          <p className="text-center text-size-caption text-muted-foreground min-[768px]:text-label">
-            {t('welcome.quickNavHint')}
-          </p>
+        <div className="mx-auto w-full max-w-5xl">
           <ul className="grid w-full grid-cols-2 gap-1.5 min-[640px]:grid-cols-3 min-[900px]:grid-cols-5">
             {CAPABILITY_DOMAINS.map((d) => {
               const Icon = d.icon
