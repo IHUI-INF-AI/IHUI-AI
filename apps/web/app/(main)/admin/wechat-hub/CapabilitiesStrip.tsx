@@ -4,8 +4,6 @@
 
 'use client'
 
-import { Check, Minus } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
 import type { WechatBackendCapability } from '@ihui/types'
 import { cn } from '@/lib/utils'
 
@@ -35,52 +33,43 @@ export default function CapabilitiesStrip({
 }) {
   if (capabilities.length === 0) return null
   return (
-    <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-3">
-      {capabilities.map((item) => (
-        <Card key={item.backend}>
-          <CardContent className="space-y-2 p-3 min-[640px]:p-3">
+    <div className="grid grid-cols-1 gap-2 min-[900px]:grid-cols-3">
+      {capabilities.map((item) => {
+        const enabled = SUPPORT_LABELS.filter(([key]) => item.supports[key]).map(
+          ([, label]) => label,
+        )
+        const disabled = SUPPORT_LABELS.filter(([key]) => !item.supports[key]).map(
+          ([, label]) => label,
+        )
+        return (
+          <div key={item.backend} className="space-y-1.5 rounded-lg bg-muted/40 p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="section-title-sm">{item.label}</p>
+              <p className="text-body font-medium">{item.label}</p>
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-size-badge',
+                  'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   item.compliance === 'official'
                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-muted text-muted-foreground',
+                    : 'bg-background text-muted-foreground',
                 )}
               >
                 {COMPLIANCE_LABELS[item.compliance]}
               </span>
             </div>
-            <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
-              {item.notes}
+            <p className="text-label leading-relaxed text-muted-foreground">{item.notes}</p>
+            <p className="text-label leading-relaxed">
+              <span className="font-medium text-foreground">支持</span>
+              <span className="text-muted-foreground">：{enabled.join('、') || '—'}</span>
             </p>
-            <div className="flex flex-wrap gap-1">
-              {SUPPORT_LABELS.map(([key, label]) => {
-                const enabled = item.supports[key]
-                return (
-                  <span
-                    key={key}
-                    className={cn(
-                      'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge',
-                      enabled
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-muted text-muted-foreground line-through',
-                    )}
-                  >
-                    {enabled ? (
-                      <Check className="h-2.5 w-2.5" />
-                    ) : (
-                      <Minus className="h-2.5 w-2.5" />
-                    )}
-                    {label}
-                  </span>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+            {disabled.length > 0 ? (
+              <p className="text-label leading-relaxed">
+                <span className="font-medium text-muted-foreground">不支持</span>
+                <span className="text-muted-foreground/70">：{disabled.join('、')}</span>
+              </p>
+            ) : null}
+          </div>
+        )
+      })}
     </div>
   )
 }

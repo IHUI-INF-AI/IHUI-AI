@@ -49,7 +49,12 @@ function allCategories(enabled: boolean): Record<WechatMasterReportCategory, boo
   )
 }
 
-export default function MasterReportingCard() {
+export default function MasterReportingCard({
+  embedded = false,
+}: {
+  /** 嵌入弹窗等自有标题容器时去掉外层卡片与重复标题。 */
+  embedded?: boolean
+} = {}) {
   const qc = useQueryClient()
   const query = useQuery({
     queryKey: QUERY_KEY,
@@ -98,12 +103,49 @@ export default function MasterReportingCard() {
     mutation.mutate(draft)
   }
 
-  return (
-    <Card data-testid="master-reporting-card">
-      <CardContent className="space-y-4 p-4">
+  const enabledCount = draft
+    ? CATEGORY_META.filter((item) => draft.categories[item.key] !== false).length
+    : 0
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={!draft || allEnabled || mutation.isPending}
+        onClick={() => draft && setDraft({ ...draft, categories: allCategories(true) })}
+      >
+        全部开启
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        disabled={!dirty || !draft || timeInvalid || mutation.isPending}
+        onClick={handleSave}
+      >
+        {mutation.isPending ? (
+          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden />
+        ) : dirty ? (
+          <Check className="mr-1 h-3.5 w-3.5" aria-hidden />
+        ) : null}
+        {mutation.isPending ? '保存中…' : dirty ? '保存设置' : '已保存'}
+      </Button>
+    </div>
+  )
+
+  const content = (
+    <CardContent className={embedded ? 'space-y-4 p-0' : 'space-y-4 p-4'}>
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-label text-muted-foreground">
+            共 {CATEGORY_META.length} 项 · 已开启 {enabledCount} 项
+          </p>
+          {actions}
+        </div>
+      ) : (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <BellRing className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -114,184 +156,166 @@ export default function MasterReportingCard() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!draft || allEnabled || mutation.isPending}
-              onClick={() => draft && setDraft({ ...draft, categories: allCategories(true) })}
-            >
-              全部开启
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!dirty || !draft || timeInvalid || mutation.isPending}
-              onClick={handleSave}
-            >
-              {mutation.isPending ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden />
-              ) : dirty ? (
-                <Check className="mr-1 h-3.5 w-3.5" aria-hidden />
-              ) : null}
-              {mutation.isPending ? '保存中…' : dirty ? '保存设置' : '已保存'}
-            </Button>
-          </div>
+          {actions}
         </div>
+      )}
 
-        {query.isError && !draft ? (
-          <div className="flex items-center gap-2 py-3 text-label text-destructive">
-            <span>
-              {query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}
-            </span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-              重试
-            </Button>
+      {query.isError && !draft ? (
+        <div className="flex items-center gap-2 py-3 text-label text-destructive">
+          <span>{query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+            重试
+          </Button>
+        </div>
+      ) : query.isLoading || !draft ? (
+        <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          加载总管汇报设置…
+        </div>
+      ) : (
+        <>
+          {query.isError ? (
+            <div className="flex items-center gap-2 text-label text-destructive">
+              <span>
+                {query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void query.refetch()}
+              >
+                重试
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+            {CATEGORY_META.map((item) => {
+              const enabled = draft.categories[item.key] !== false
+              const switchId = `master-report-${item.key}`
+              return (
+                <div key={item.key} className="flex items-start justify-between gap-3 py-1">
+                  <div className="min-w-0">
+                    <Label htmlFor={switchId} className="cursor-pointer text-body font-medium">
+                      {item.label}
+                    </Label>
+                    <p className="mt-0.5 text-label text-muted-foreground">{item.desc}</p>
+                  </div>
+                  <Switch
+                    id={switchId}
+                    checked={enabled}
+                    aria-label={`${item.label}微信汇报`}
+                    onCheckedChange={(value) => updateCategory(item.key, value)}
+                  />
+                </div>
+              )
+            })}
           </div>
-        ) : query.isLoading || !draft ? (
-          <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            加载总管汇报设置…
-          </div>
-        ) : (
-          <>
-            {query.isError ? (
-              <div className="flex items-center gap-2 text-label text-destructive">
-                <span>
-                  {query.error instanceof Error ? query.error.message : '加载总管汇报设置失败'}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void query.refetch()}
-                >
-                  重试
-                </Button>
+
+          <div className="rounded-xl bg-muted/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="master-report-personal-time"
+                    className="cursor-pointer text-body font-medium"
+                  >
+                    个人微信日报时间
+                  </Label>
+                  <p className="mt-0.5 text-label text-muted-foreground">
+                    每天这个时间（东八区）推送「个人微信转账日报」和「个人微信群聊精选」；只读本机已登录的个人微信本地消息库，不发言、不操作支付。
+                  </p>
+                </div>
               </div>
+              <Input
+                id="master-report-personal-time"
+                type="time"
+                value={draft.personalWechatTime}
+                onChange={(event) =>
+                  setDraft((prev) =>
+                    prev ? { ...prev, personalWechatTime: event.target.value } : prev,
+                  )
+                }
+                className="h-8 w-[116px]"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-muted/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Moon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="master-report-quiet-enabled"
+                    className="cursor-pointer text-body font-medium"
+                  >
+                    免打扰时段
+                  </Label>
+                  <p className="mt-0.5 text-label text-muted-foreground">
+                    普通汇报在这段时间静音；审批提醒与保活告警属于紧急类，仍会送达。
+                  </p>
+                </div>
+              </div>
+              <Switch
+                id="master-report-quiet-enabled"
+                checked={draft.quietHoursEnabled}
+                aria-label="开启免打扰时段"
+                onCheckedChange={(value) =>
+                  setDraft((prev) => (prev ? { ...prev, quietHoursEnabled: value } : prev))
+                }
+              />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Label
+                htmlFor="master-report-quiet-start"
+                className="text-label text-muted-foreground"
+              >
+                从
+              </Label>
+              <Input
+                id="master-report-quiet-start"
+                type="time"
+                value={draft.quietStart}
+                disabled={!draft.quietHoursEnabled}
+                onChange={(event) =>
+                  setDraft((prev) => (prev ? { ...prev, quietStart: event.target.value } : prev))
+                }
+                className="h-8 w-[116px]"
+              />
+              <Label htmlFor="master-report-quiet-end" className="text-label text-muted-foreground">
+                到次日/当天
+              </Label>
+              <Input
+                id="master-report-quiet-end"
+                type="time"
+                value={draft.quietEnd}
+                disabled={!draft.quietHoursEnabled}
+                onChange={(event) =>
+                  setDraft((prev) => (prev ? { ...prev, quietEnd: event.target.value } : prev))
+                }
+                className="h-8 w-[116px]"
+              />
+              <span className="text-label text-muted-foreground">（东八区时间）</span>
+            </div>
+            {timeInvalid ? (
+              <p className="mt-2 text-label text-destructive">开始时间与结束时间不能相同。</p>
             ) : null}
-
-            <div className="grid grid-cols-1 gap-x-6 gap-y-3 min-[1500px]:grid-cols-2">
-              {CATEGORY_META.map((item) => {
-                const enabled = draft.categories[item.key] !== false
-                const switchId = `master-report-${item.key}`
-                return (
-                  <div key={item.key} className="flex items-start justify-between gap-3 py-1">
-                    <div className="min-w-0">
-                      <Label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
-                        {item.label}
-                      </Label>
-                      <p className="mt-0.5 text-label text-muted-foreground">{item.desc}</p>
-                    </div>
-                    <Switch
-                      id={switchId}
-                      checked={enabled}
-                      aria-label={`${item.label}微信汇报`}
-                      onCheckedChange={(value) => updateCategory(item.key, value)}
-                    />
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="rounded-xl bg-muted/60 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <div className="min-w-0">
-                    <Label
-                      htmlFor="master-report-personal-time"
-                      className="cursor-pointer text-sm font-medium"
-                    >
-                      个人微信日报时间
-                    </Label>
-                    <p className="mt-0.5 text-label text-muted-foreground">
-                      每天这个时间（东八区）推送「个人微信转账日报」和「个人微信群聊精选」；只读本机已登录的个人微信本地消息库，不发言、不操作支付。
-                    </p>
-                  </div>
-                </div>
-                <Input
-                  id="master-report-personal-time"
-                  type="time"
-                  value={draft.personalWechatTime}
-                  onChange={(event) =>
-                    setDraft((prev) =>
-                      prev ? { ...prev, personalWechatTime: event.target.value } : prev,
-                    )
-                  }
-                  className="h-8 w-[116px]"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-muted/60 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Moon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <div className="min-w-0">
-                    <Label
-                      htmlFor="master-report-quiet-enabled"
-                      className="cursor-pointer text-sm font-medium"
-                    >
-                      免打扰时段
-                    </Label>
-                    <p className="mt-0.5 text-label text-muted-foreground">
-                      普通汇报在这段时间静音；审批提醒与保活告警属于紧急类，仍会送达。
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="master-report-quiet-enabled"
-                  checked={draft.quietHoursEnabled}
-                  aria-label="开启免打扰时段"
-                  onCheckedChange={(value) =>
-                    setDraft((prev) => (prev ? { ...prev, quietHoursEnabled: value } : prev))
-                  }
-                />
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Label
-                  htmlFor="master-report-quiet-start"
-                  className="text-label text-muted-foreground"
-                >
-                  从
-                </Label>
-                <Input
-                  id="master-report-quiet-start"
-                  type="time"
-                  value={draft.quietStart}
-                  disabled={!draft.quietHoursEnabled}
-                  onChange={(event) =>
-                    setDraft((prev) => (prev ? { ...prev, quietStart: event.target.value } : prev))
-                  }
-                  className="h-8 w-[116px]"
-                />
-                <Label
-                  htmlFor="master-report-quiet-end"
-                  className="text-label text-muted-foreground"
-                >
-                  到次日/当天
-                </Label>
-                <Input
-                  id="master-report-quiet-end"
-                  type="time"
-                  value={draft.quietEnd}
-                  disabled={!draft.quietHoursEnabled}
-                  onChange={(event) =>
-                    setDraft((prev) => (prev ? { ...prev, quietEnd: event.target.value } : prev))
-                  }
-                  className="h-8 w-[116px]"
-                />
-                <span className="text-label text-muted-foreground">（东八区时间）</span>
-              </div>
-              {timeInvalid ? (
-                <p className="mt-2 text-label text-destructive">开始时间与结束时间不能相同。</p>
-              ) : null}
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          </div>
+        </>
+      )}
+    </CardContent>
   )
+
+  if (embedded) {
+    return (
+      <div data-testid="master-reporting-card" className="space-y-4">
+        {content}
+      </div>
+    )
+  }
+  return <Card data-testid="master-reporting-card">{content}</Card>
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -22,6 +22,16 @@ const STATUS_META: Record<WechatAccountStatus, { label: string; className: strin
   error: { label: '异常', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
 }
 
+/** 账号行状态点颜色（与状态徽章同一套语义）。 */
+export const WECHAT_STATUS_DOT_CLASS: Record<WechatAccountStatus, string> = {
+  disconnected: 'bg-muted-foreground/50',
+  connecting: 'bg-sky-500',
+  awaiting_scan: 'bg-amber-500',
+  online: 'bg-emerald-500',
+  expired: 'bg-red-500',
+  error: 'bg-red-500',
+}
+
 export function WechatStatusBadge({
   status,
   className,
@@ -33,11 +43,12 @@ export function WechatStatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-label font-medium',
         meta.className,
         className,
       )}
     >
+      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80')} aria-hidden />
       {meta.label}
     </span>
   )
