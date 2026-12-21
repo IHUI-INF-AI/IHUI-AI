@@ -2195,6 +2195,10 @@ class ConversationService:
                     final_response = content.strip() or _tool_receipt_summary(tool_calls) or content
                     break
 
+                # 纠正空转的 required 只作用一轮：真实工具调用已经产生，后续轮次恢复
+                # auto，让模型能按需要收口总结，而不是被逼着一轮轮继续调工具。
+                forced_tool_choice = None
+
                 # 5.2 把 assistant 消息(含 tool_calls)加入上下文
                 messages.append({
                     "role": "assistant",

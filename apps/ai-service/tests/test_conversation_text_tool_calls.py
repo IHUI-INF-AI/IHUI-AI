@@ -227,9 +227,10 @@ async def test_strict_tool_use_retries_zero_tool_claim_with_required(monkeypatch
         strict_tool_use=True,
     )
 
-    assert len(payloads) >= 2
+    assert len(payloads) >= 3
     assert payloads[0].get("tool_choice") == "auto"
     assert payloads[1].get("tool_choice") == "required"
+    assert payloads[2].get("tool_choice") == "auto"
     assert executed == ["tool_pack"]
     assert result.final_response == "已查到工具包目录。"
 
