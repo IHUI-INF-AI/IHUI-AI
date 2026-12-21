@@ -814,8 +814,92 @@
       return out;
     }
 
+    function responseBrief(e) {
+      var brief = {
+        id: e.id,
+        ts: e.ts,
+        kind: e.kind,
+        method: e.method,
+        url: e.url,
+        status: e.status,
+        failed: e.failed === true,
+        durationMs: Number(e.durationMs) || 0,
+      };
+      if (typeof e.responseBody === 'string') brief.responseBody = e.responseBody;
+      if (e.error) brief.error = String(e.error);
+      return brief;
+    }
+
+    // wait_for_response 的页内探测器:按条件在观测缓冲中查找/等待 HTTP 响应。
+    // includeExisting 默认 true:AI 工具调用是顺序的,点击后响应可能已经完成,允许回溯
+    // 匹配最近缓冲;需要严格只等新响应时传 includeExisting=false(首轮记录水线,只认之后完成)。
+    function responseWaitProbe(params) {
+      var obs = window.__ihuiAgentObs;
+      if (!obs) return fail('PAGE_API_UNAVAILABLE', '观测脚本尚未安装，请刷新页面后重试');
+      var data;
+      try {
+        if (typeof obs.setBodyCapture === 'function') obs.setBodyCapture(true);
+        data = obs.read();
+      } catch (e) {
+        return fail('SCRIPT_ERROR', (e && e.message) || String(e));
+      }
+      if (params._reset === true || typeof window.__ihuiRespFloor !== 'number') {
+        window.__ihuiRespFloor = params.responseIncludeExisting === false ? Number(data.seq || 0) : -1;
+      }
+      var urlContains = params.responseUrlContains ? String(params.responseUrlContains) : '';
+      var urlRe = null;
+      if (params.responseUrlRegex) {
+        try { urlRe = new RegExp(String(params.responseUrlRegex)); } catch (e) { return fail('PARAM_INVALID', 'urlRegex 语法错误: ' + ((e && e.message) || e)); }
+      }
+      var bodyContains = params.responseBodyContains ? String(params.responseBodyContains) : '';
+      var bodyRe = null;
+      if (params.responseBodyRegex) {
+        try { bodyRe = new RegExp(String(params.responseBodyRegex)); } catch (e) { return fail('PARAM_INVALID', 'bodyRegex 语法错误: ' + ((e && e.message) || e)); }
+      }
+      var wantMethod = params.responseMethod ? String(params.responseMethod).toUpperCase() : '';
+      var kindSpec = params.responseKind ? String(params.responseKind).toLowerCase() : 'fetch,xhr';
+      var kinds = kindSpec === 'any' ? null : kindSpec.split(',').filter(function (x) { return !!x; });
+      var hasExactStatus = typeof params.responseStatus === 'number' && isFinite(params.responseStatus);
+      var hasStatusMin = typeof params.responseStatusMin === 'number' && isFinite(params.responseStatusMin);
+      var hasStatusMax = typeof params.responseStatusMax === 'number' && isFinite(params.responseStatusMax);
+      var wantBody = !!bodyContains || !!bodyRe;
+      var list = Array.isArray(data.network) ? data.network : [];
+      var candidate = null;
+      for (var i = list.length - 1; i >= 0; i--) {
+        var e = list[i];
+        if (!e || typeof e !== 'object') continue;
+        if (Number(e.id || 0) <= window.__ihuiRespFloor) continue;
+        var kind = String(e.kind || '').toLowerCase();
+        if (kinds && kinds.indexOf(kind) < 0) continue;
+        if (wantMethod && String(e.method || '').toUpperCase() !== wantMethod) continue;
+        var url = String(e.url || '');
+        if (urlContains && url.indexOf(urlContains) < 0) continue;
+        if (urlRe && !urlRe.test(url)) continue;
+        var st = Number(e.status || 0);
+        if (hasExactStatus && st !== params.responseStatus) continue;
+        if (hasStatusMin && st < params.responseStatusMin) continue;
+        if (hasStatusMax && st > params.responseStatusMax) continue;
+        // 从新到旧找到第一条元数据匹配的响应就定案:若它响应体断言未过,应继续等更新的
+        // 响应,而不是回落到更老的旧响应造成误判。
+        if (wantBody) {
+          var bodyKnown = typeof e.responseBody === 'string';
+          var body = bodyKnown ? e.responseBody : '';
+          var bodyOk = bodyKnown && (!bodyContains || body.indexOf(bodyContains) >= 0) && (!bodyRe || bodyRe.test(body));
+          if (!bodyOk) {
+            candidate = responseBrief(e);
+            break;
+          }
+        }
+        return { ok: true, matched: true, response: responseBrief(e), pending: data.pending, frameUrl: String(data.url || '') };
+      }
+      var out = { ok: true, matched: false, pending: data.pending, frameUrl: String(data.url || '') };
+      if (candidate) out.candidate = candidate;
+      return out;
+    }
+
     function waitProbe(params) {
       params = params || {};
+      if (params.waitResponse === true) return responseWaitProbe(params);
       var out = { ok: true, matched: false };
       try {
         out.url = location.href;

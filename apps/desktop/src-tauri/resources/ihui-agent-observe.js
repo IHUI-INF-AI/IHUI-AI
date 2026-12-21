@@ -23,7 +23,10 @@
     var networkList = [];
     var seq = 0;
     var pending = 0;
-    var captureBodies = false;
+    // 默认开启有界响应体采集(文本/JSON/XML,单条 ≤ 2000 字、源响应 ≤ 64KB):
+    // wait_for_response 支持响应体断言,且顺序调用时响应可能已经完成,只有默认采集
+    // 才能回溯匹配;响应体仍只在显式 includeBodies/断言时返回给调用方。
+    var captureBodies = true;
 
     function clip(value, max) {
       var text;
@@ -239,6 +242,10 @@
                 if (textOk && bodyCaptureAllowed(xhr.getResponseHeader && xhr.getResponseHeader('content-type'), 0) && (captureBodies || status >= 400)) {
                   var body = xhr.responseText;
                   if (typeof body === 'string' && body.length > 0) ticket.entry.responseBody = clip(body, MAX_BODY);
+                } else if (rt === 'json' && captureBodies && xhr.response !== null && xhr.response !== undefined) {
+                  var jsonBody = '';
+                  try { jsonBody = JSON.stringify(xhr.response); } catch (e2) {}
+                  if (typeof jsonBody === 'string' && jsonBody.length > 0) ticket.entry.responseBody = clip(jsonBody, MAX_BODY);
                 }
               } catch (e) {}
             });

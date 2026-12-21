@@ -2507,6 +2507,26 @@ mod tests {
     }
 
     #[test]
+    fn injected_scripts_include_response_wait_probe_and_body_capture() {
+        assert!(TOOLS_JS.contains("function responseWaitProbe"));
+        assert!(TOOLS_JS.contains("params.waitResponse === true"));
+        assert!(TOOLS_JS.contains("responseIncludeExisting === false"));
+        assert!(TOOLS_JS.contains("candidate = responseBrief(e)"));
+        assert!(TOOLS_JS.contains("if (candidate) out.candidate = candidate"));
+        assert!(TOOLS_JS.contains("bodyKnown && (!bodyContains"));
+        assert!(OBSERVE_JS.contains("var captureBodies = true;"));
+        assert!(OBSERVE_JS.contains("rt === 'json'"));
+        // 响应体断言条件不得进入时间线目标摘要
+        assert_eq!(
+            safe_target(
+                "wait_for_response",
+                &json!({"urlContains": "/api/pay", "bodyContains": "超级机密验证码"})
+            ),
+            None
+        );
+    }
+
+    #[test]
     fn safe_target_redacts_secrets_and_strips_url_query() {
         assert_eq!(
             safe_target("click", &json!({ "selector": "#pay", "text": "密码123", "value": "secret" })),

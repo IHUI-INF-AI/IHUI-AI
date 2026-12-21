@@ -774,6 +774,7 @@
       "storage": "管理页面存储",
       "library": "管理书签与历史",
       "request_rules": "管理请求拦截规则",
+      "wait_for_response": "等待网络响应",
       "scroll": "滚动页面",
       "wait_for_element": "等待元素出现",
       "screenshot": "页面截图",

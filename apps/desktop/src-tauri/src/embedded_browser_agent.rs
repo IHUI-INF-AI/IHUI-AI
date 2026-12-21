@@ -84,6 +84,7 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "select_option",
     "get_attribute",
     "wait_for",
+    "wait_for_response",
     "console_messages",
     "network_requests",
     "dialog",
@@ -528,6 +529,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "extract_dom"
             | "extract_data"
             | "get_attribute"
+            | "wait_for_response"
             | "console_messages"
             | "network_requests"
             | "page_source"
@@ -550,6 +552,7 @@ fn is_confirmable_action(action: &str) -> bool {
             | "snapshot"
             | "get_attribute"
             | "wait_for"
+            | "wait_for_response"
             | "console_messages"
             | "network_requests"
             | "history"
@@ -2813,6 +2816,199 @@ async fn do_wait_for(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result
     Ok(out)
 }
 
+/// 校验并构造 wait_for_response 的页内探测参数（纯函数，供单测直接覆盖）。
+/// 响应体断言与正则编译放在页内脚本执行；这里负责参数类型、范围和互斥校验。
+fn build_wait_response_probe(params: &Value) -> Result<Value, String> {
+    let mut probe = serde_json::Map::new();
+    probe.insert("waitResponse".to_string(), json!(true));
+    let mut has_matcher = false;
+    if let Some(v) = p_str(params, "urlContains") {
+        let trimmed = v.trim();
+        if trimmed.is_empty() {
+            return Err("wait_for_response 的 urlContains 不能为空".to_string());
+        }
+        probe.insert("responseUrlContains".to_string(), json!(trimmed));
+        has_matcher = true;
+    }
+    if let Some(v) = p_str(params, "urlRegex") {
+        if v.trim().is_empty() {
+            return Err("wait_for_response 的 urlRegex 不能为空".to_string());
+        }
+        probe.insert("responseUrlRegex".to_string(), json!(v));
+        has_matcher = true;
+    }
+    if let Some(v) = p_str(params, "method") {
+        let method = v.trim().to_ascii_uppercase();
+        if method.is_empty()
+            || method.len() > 20
+            || !method.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        {
+            return Err(format!("wait_for_response 的 method 不合法: {v}"));
+        }
+        probe.insert("responseMethod".to_string(), json!(method));
+        has_matcher = true;
+    }
+    let parse_status = |key: &str| -> Result<Option<u64>, String> {
+        if params.get(key).map(|v| v.is_null()).unwrap_or(true) {
+            return Ok(None);
+        }
+        match p_u64(params, key) {
+            Some(n) if (100..=599).contains(&n) => Ok(Some(n)),
+            _ => Err(format!(
+                "wait_for_response 的 {key} 必须是 100-599 的整数状态码"
+            )),
+        }
+    };
+    if let Some(n) = parse_status("status")? {
+        probe.insert("responseStatus".to_string(), json!(n));
+        has_matcher = true;
+    }
+    let status_min = parse_status("statusMin")?;
+    let status_max = parse_status("statusMax")?;
+    if let (Some(lo), Some(hi)) = (status_min, status_max) {
+        if lo > hi {
+            return Err(format!(
+                "wait_for_response 的 statusMin({lo}) 不能大于 statusMax({hi})"
+            ));
+        }
+    }
+    if let Some(n) = status_min {
+        probe.insert("responseStatusMin".to_string(), json!(n));
+        has_matcher = true;
+    }
+    if let Some(n) = status_max {
+        probe.insert("responseStatusMax".to_string(), json!(n));
+        has_matcher = true;
+    }
+    let raw_kind = p_str(params, "kind")
+        .map(|k| k.trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    let kind = if raw_kind.is_empty() {
+        "fetch,xhr".to_string()
+    } else {
+        let mut parts: Vec<&str> = Vec::new();
+        for part in raw_kind.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            match part {
+                "fetch" | "xhr" | "beacon" => parts.push(part),
+                "any" | "all" => {
+                    parts.clear();
+                    parts.push("any");
+                    break;
+                }
+                other => {
+                    return Err(format!(
+                        "wait_for_response 的 kind 不支持: {other}（可选 fetch/xhr/beacon/any）"
+                    ))
+                }
+            }
+        }
+        if parts.is_empty() {
+            return Err("wait_for_response 的 kind 不能为空（可选 fetch/xhr/beacon/any）".to_string());
+        }
+        parts.join(",")
+    };
+    probe.insert("responseKind".to_string(), json!(kind));
+    if let Some(v) = p_str(params, "bodyContains") {
+        if v.trim().is_empty() {
+            return Err("wait_for_response 的 bodyContains 不能为空".to_string());
+        }
+        probe.insert("responseBodyContains".to_string(), json!(v));
+        has_matcher = true;
+    }
+    if let Some(v) = p_str(params, "bodyRegex") {
+        if v.trim().is_empty() {
+            return Err("wait_for_response 的 bodyRegex 不能为空".to_string());
+        }
+        probe.insert("responseBodyRegex".to_string(), json!(v));
+        has_matcher = true;
+    }
+    if !has_matcher {
+        return Err(
+            "wait_for_response 至少需要一个匹配条件：urlContains/urlRegex/method/status/statusMin/statusMax/bodyContains/bodyRegex"
+                .to_string(),
+        );
+    }
+    probe.insert(
+        "responseIncludeExisting".to_string(),
+        json!(p_bool(params, "includeExisting", true)),
+    );
+    Ok(Value::Object(probe))
+}
+
+async fn do_wait_for_response(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params: &Value,
+) -> Result<Value, String> {
+    let probe = build_wait_response_probe(params)?;
+    let include_body = p_bool(params, "includeBody", true);
+    let timeout = p_u64(params, "waitMs")
+        .or_else(|| p_u64(params, "timeout"))
+        .or_else(|| p_u64(params, "timeoutMs"))
+        .unwrap_or(15000)
+        .clamp(500, 60000);
+    let interval = p_u64(params, "intervalMs").unwrap_or(120).clamp(80, 2000);
+    let mut out = agent_tools::wait_until_target(
+        app,
+        dock_tabs,
+        params,
+        probe,
+        timeout,
+        interval,
+    )
+    .await?;
+    out["action"] = json!("wait_for_response");
+    let ok = out.get("ok").and_then(Value::as_bool).unwrap_or(false);
+    if ok {
+        if !include_body {
+            if let Some(resp) = out.get_mut("response").and_then(Value::as_object_mut) {
+                resp.remove("responseBody");
+            }
+        }
+        out["includeBody"] = json!(include_body);
+        return Ok(out);
+    }
+    if out.get("code").and_then(Value::as_str) == Some("PARAM_INVALID") {
+        return Err(out
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("wait_for_response 参数无效")
+            .to_string());
+    }
+    if out.get("code").and_then(Value::as_str) == Some("WAIT_TIMEOUT") {
+        if let Some(mut candidate) = out
+            .get("candidate")
+            .cloned()
+            .filter(|v| !v.is_null())
+        {
+            if !include_body {
+                if let Some(obj) = candidate.as_object_mut() {
+                    obj.remove("responseBody");
+                }
+            }
+            let method = candidate
+                .get("method")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let url = candidate
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            out["code"] = json!("RESPONSE_ASSERTION_FAILED");
+            out["error"] = json!(format!(
+                "已等到匹配请求（{method} {url}），但响应体断言未通过"
+            ));
+            out["lastResponse"] = candidate;
+            if let Some(obj) = out.as_object_mut() {
+                obj.remove("candidate");
+            }
+        }
+    }
+    Ok(out)
+}
+
 async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
     let clear = p_bool(params, "clear", false);
     let level = p_str(params, "level");
@@ -3762,6 +3958,7 @@ async fn embedded_browser_agent_inner(
         "frames" => agent_tools::frames_action(&app, dock_tabs).await,
         "wait_for_element" => do_wait_for_element(&app, dock_tabs, &params).await,
         "wait_for" => do_wait_for(&app, dock_tabs, &params).await,
+        "wait_for_response" => do_wait_for_response(&app, dock_tabs, &params).await,
         "screenshot" => do_screenshot(&app, dock_tabs, &params).await,
         "new_tab" => {
             let url = p_str(&params, "url");
@@ -4245,12 +4442,12 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 53);
+        assert_eq!(AGENT_ACTIONS.len(), 54);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
             "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
-            "select_option", "get_attribute", "wait_for", "console_messages", "network_requests",
+            "select_option", "get_attribute", "wait_for", "wait_for_response", "console_messages", "network_requests",
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
@@ -4267,6 +4464,7 @@ mod tests {
             "extract_data",
             "get_attribute",
             "wait_for",
+            "wait_for_response",
             "console_messages",
             "network_requests",
             "history",
@@ -4297,6 +4495,7 @@ mod tests {
             "extract_dom",
             "extract_data",
             "get_attribute",
+            "wait_for_response",
             "console_messages",
             "network_requests",
             "page_source",
@@ -4841,6 +5040,51 @@ mod tests {
         let lib = confirm_target("library", &json!({"collection": "bookmarks", "operation": "add", "url": "https://example.com/a"}));
         assert!(lib.contains("collection=bookmarks") && lib.contains("operation=add"));
         assert_ne!(lib, confirm_target("library", &json!({"collection": "history", "operation": "clear"})));
+    }
+
+    #[test]
+    fn wait_for_response_probe_validates_matchers_and_ranges() {
+        assert!(build_wait_response_probe(&json!({})).is_err());
+        assert!(build_wait_response_probe(&json!({"kind": "fetch"})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "   "})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlRegex": ""})).is_err());
+        assert!(build_wait_response_probe(&json!({"method": "GET /bad"})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "status": "abc"})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "status": 99})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "status": 600})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "statusMin": 500, "statusMax": 400})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "kind": "websocket"})).is_err());
+        assert!(build_wait_response_probe(&json!({"urlContains": "/api", "bodyContains": "  "})).is_err());
+
+        let probe = build_wait_response_probe(&json!({
+            "urlContains": " /api/profile ",
+            "urlRegex": "/api/(profile|jobs)",
+            "method": "post",
+            "statusMin": "200",
+            "statusMax": 299,
+            "kind": "XHR,fetch",
+            "bodyContains": "李总",
+            "bodyRegex": "\"ok\":true",
+            "includeExisting": false
+        }))
+        .expect("合法参数应构造探测对象");
+        assert_eq!(probe["waitResponse"], true);
+        assert_eq!(probe["responseUrlContains"], "/api/profile");
+        assert_eq!(probe["responseUrlRegex"], "/api/(profile|jobs)");
+        assert_eq!(probe["responseMethod"], "POST");
+        assert!(probe.get("responseStatus").is_none());
+        assert_eq!(probe["responseStatusMin"], 200);
+        assert_eq!(probe["responseStatusMax"], 299);
+        assert_eq!(probe["responseKind"], "xhr,fetch");
+        assert_eq!(probe["responseBodyContains"], "李总");
+        assert_eq!(probe["responseBodyRegex"], "\"ok\":true");
+        assert_eq!(probe["responseIncludeExisting"], false);
+
+        let defaults = build_wait_response_probe(&json!({"status": 200, "kind": "any"}))
+            .expect("状态码 + any 类型应合法");
+        assert_eq!(defaults["responseStatus"], 200);
+        assert_eq!(defaults["responseKind"], "any");
+        assert_eq!(defaults["responseIncludeExisting"], true);
     }
 
     #[test]

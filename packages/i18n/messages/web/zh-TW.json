@@ -774,6 +774,7 @@
       "storage": "管理頁面儲存",
       "library": "管理書籤與歷史",
       "request_rules": "管理請求攔截規則",
+      "wait_for_response": "等待網路回應",
       "scroll": "捲動頁面",
       "wait_for_element": "等待元素出現",
       "screenshot": "頁面截圖",

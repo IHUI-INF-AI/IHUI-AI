@@ -1274,6 +1274,7 @@ class TestDesktopBrowserTool:
             "select_option",
             "get_attribute",
             "wait_for",
+            "wait_for_response",
             "console_messages",
             "network_requests",
             "dialog",
@@ -1287,7 +1288,7 @@ class TestDesktopBrowserTool:
             "request_rules",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 53
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 54
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1310,6 +1311,50 @@ class TestDesktopBrowserTool:
         assert out["ok"] is True
         assert captured["arguments"]["waitMs"] == 60000
         assert captured["arguments"]["timeout"] >= 65000
+
+    async def test_wait_for_response_defaults_forward_and_timeout_raise(self):
+        captured: dict = {}
+
+        async def _fake(category, action, arguments):
+            captured.update(category=category, action=action, arguments=dict(arguments))
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {
+                    "action": "wait_for_response",
+                    "urlContains": "/api/order",
+                    "bodyContains": "已支付",
+                    "statusMin": 200,
+                    "statusMax": 299,
+                }
+            )
+        assert out["ok"] is True
+        assert captured["action"] == "wait_for_response"
+        assert captured["arguments"]["waitMs"] == 15000
+        assert captured["arguments"]["timeout"] >= 20000
+        assert captured["arguments"]["urlContains"] == "/api/order"
+        assert captured["arguments"]["bodyContains"] == "已支付"
+        assert captured["arguments"]["statusMin"] == 200
+        assert captured["arguments"]["statusMax"] == 299
+
+        captured.clear()
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {
+                    "action": "wait_for_response",
+                    "urlRegex": "/api/items/\\d+",
+                    "waitMs": 60000,
+                    "timeout": 20000,
+                    "includeBody": False,
+                    "includeExisting": False,
+                }
+            )
+        assert out["ok"] is True
+        assert captured["arguments"]["waitMs"] == 60000
+        assert captured["arguments"]["timeout"] >= 65000
+        assert captured["arguments"]["includeBody"] is False
+        assert captured["arguments"]["includeExisting"] is False
 
     async def test_upload_file_requires_confirmation_by_default(self):
         calls: list[dict] = []
@@ -1424,7 +1469,18 @@ class TestDesktopBrowserTool:
         assert "storage" in props["action"]["enum"]
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
+        assert "wait_for_response" in props["action"]["enum"]
         assert "pattern" in props and "ruleAction" in props and "note" in props
+        for key in (
+            "method",
+            "statusMin",
+            "statusMax",
+            "bodyContains",
+            "bodyRegex",
+            "includeBody",
+            "includeExisting",
+        ):
+            assert key in props, f"schema 缺少 {key}"
         assert "article" in props["mode"]["description"]
         assert "fields" in props and "mode" in props and "dryRun" in props and "stopOnError" in props
         for key in (

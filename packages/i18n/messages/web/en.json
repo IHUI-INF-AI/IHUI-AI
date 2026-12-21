@@ -774,6 +774,7 @@
       "storage": "Manage page storage",
       "library": "Manage bookmarks & history",
       "request_rules": "Manage request rules",
+      "wait_for_response": "Wait for network response",
       "scroll": "Scroll page",
       "wait_for_element": "Wait for element",
       "screenshot": "Take screenshot",
