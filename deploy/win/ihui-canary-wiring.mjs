@@ -57,6 +57,7 @@
  *   镜像测试:deploy/tests/ihui-canary-wiring.test.mjs(import 本文件判据,不复制)
  */
 
+import { makeThrowingCaseCollector } from '../../scripts/lib/selftest-registrant.mjs'
 import { parseDashArgs } from '../../scripts/lib/dash-args.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -137,7 +138,8 @@ const WIRING_RULES = [
       '档位推进没有同时携带「灰度实例在位维」与「按采样面折算的档位判定」⇒ 灰度实例不在位时(采样面=stable)' +
       '那枚"现网侧 pass"照样被喂给 --decide 升档,而升档这一格从来是空的(票 31460 治的形态;2026-11-01 实测:' +
       '近 20 轮 20/20 灰度无产物,档位照样 ramp-1 → ramp-2。§0.3:未判定不得折成判过)。',
-    fix: '先按 $graySampledFrom 折算 $rampVerdict(≠canary ⇒ unknown ⇒ 原地不动),再把灰度实例是否在位现算成 yes|no|unknown,' +
+    fix:
+      '先按 $graySampledFrom 折算 $rampVerdict(≠canary ⇒ unknown ⇒ 原地不动),再把灰度实例是否在位现算成 yes|no|unknown,' +
       '随 --decide 一起传 `--verdict $rampVerdict --canary-serving $canaryServing`;缺省/取不到一律 unknown ⇒ stage.mjs 侧落 hold,不推进也不回滚',
   },
   {
@@ -148,7 +150,8 @@ const WIRING_RULES = [
       '灰度期"到底放过多少量"没有落到日志与决策台账 —— 分流器只把车道写进响应头(单枚排障线索),' +
       '契约文件写的是期望比例,台账写的是判定结论,三者都证明不了实切量(2026-11-01 现读:' +
       '部署环通篇读不到 split-stats.json)。取不到计数时也必须打出「GRAY 实切=未判定」而不是不提(§0.3)。',
-    fix: '在 Invoke-CanaryGate 内读 .ihui-agent\\state\\canary\\split-stats.json 折算成一行 ' +
+    fix:
+      '在 Invoke-CanaryGate 内读 .ihui-agent\\state\\canary\\split-stats.json 折算成一行 ' +
       '`GRAY 实切=<canary>/<total> 占比=x%`,随 --decide 传 `--reason-append` 并入台账 reason,' +
       '并在档位决策之后 Log 同一行(计数只作观测,绝不回流进回滚阈值,也不进告警去重身份 §5e-3)',
   },
@@ -161,7 +164,8 @@ const WIRING_RULES = [
       '分流器 CLI 没有车道计数落盘出口(或出口造好却没接进 CLI)⇒ 灰度期整轮跑完磁盘上没有任何实切产物。' +
       '2026-11-01 现读:ihui-canary-gray.ps1 正是以 CLI 形态起分流器并把 stdout 重定向进日志,' +
       '而 main() 里 createSplitServer 不传 onLane、进程只在 listen 时 print 一行 —— 这一格是空的。',
-    fix: '在 deploy/win/ihui-canary-split.mjs 的 main() 里 createLaneStatsWriter({ statsPath }) ' +
+    fix:
+      '在 deploy/win/ihui-canary-split.mjs 的 main() 里 createLaneStatsWriter({ statsPath }) ' +
       '并以 `onLane: stats.observe` 接进 createSplitServer;节流落盘(默认 5s / 100 枚一写)+' +
       '退出前 flush,写失败只点名不得抛穿转发路径,契约缺失也计数(contractMissing)',
   },
@@ -272,15 +276,7 @@ function wiringGaps(text, splitText) {
 const parseArgs = (argv) => parseDashArgs(argv)
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   const real = (() => {
     try {
       return readFileSync(DEFAULT_LOOP_PS1, 'utf8')
@@ -386,7 +382,7 @@ function selfTest() {
         '  if (-not (Test-Path $trafficCli)) { Log "GRAY 未判定:traffic 件不在位"; return $false }',
         '  & $Node $trafficCli --gray-policy --stage $s --out $gp',
         '  $rampVerdict = if ($graySampledFrom -eq "canary") { $verdictWord } else { "unknown" }',
-        "  & $Node $stageCli --decide --verdict $rampVerdict --canary-serving yes --current $s --contract $r",
+        '  & $Node $stageCli --decide --verdict $rampVerdict --canary-serving yes --current $s --contract $r',
         swapOrder ? rb : stop,
         swapOrder ? stop : rb,
         hardcode
@@ -494,7 +490,9 @@ function main() {
   }
   if (args.json) console.log(JSON.stringify({ file, splitFile, wired: gaps.length === 0, gaps }))
   else if (gaps.length === 0)
-    console.log(`CANARY-WIRING wired  ${file} 判据 ${WIRING_RULES.length} 格全中(分流器面=${splitFile})`)
+    console.log(
+      `CANARY-WIRING wired  ${file} 判据 ${WIRING_RULES.length} 格全中(分流器面=${splitFile})`,
+    )
   else {
     console.log(`CANARY-WIRING GAP  ${file} 缺 ${gaps.length}/${WIRING_RULES.length} 格:`)
     for (const g of gaps) console.log(`  - ${g.id} ${g.why}\n    修法:${g.fix}`)

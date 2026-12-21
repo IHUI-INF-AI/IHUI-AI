@@ -37,6 +37,7 @@
  *        [--defer-fail-record:判红不写台账,记录时机交回调用方处置分支(pass/unknown 照旧)]
  *   node scripts/canary-verdict.mjs --self-test
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { nearestRankPercentile } from './lib/percentile.mjs'
 import { lookup } from 'node:dns/promises'
@@ -59,7 +60,8 @@ const MAX_TEXT = 400
 
 export class CanaryShapeError extends Error {}
 
-const asText = (v) => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
+const asText = (v) =>
+  (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isPosInt = (v) => Number.isInteger(v) && v > 0
 const pct = (n) => `${(n * 100).toFixed(1)}%`
@@ -90,7 +92,9 @@ export function loadPolicy(rawText) {
       throw new CanaryShapeError('策略形状坏:window.warmupTicks 必须是非负整数')
     }
     if (win.warmupTicks >= win.ticks) {
-      throw new CanaryShapeError('策略形状坏:window.warmupTicks 必须小于 window.ticks(否则没有稳态样本可判)')
+      throw new CanaryShapeError(
+        '策略形状坏:window.warmupTicks 必须小于 window.ticks(否则没有稳态样本可判)',
+      )
     }
   }
 
@@ -107,7 +111,8 @@ export function loadPolicy(rawText) {
   if (!Number.isFinite(th.maxP95Ratio) || th.maxP95Ratio < 1) {
     throw new CanaryShapeError('策略形状坏:thresholds.maxP95Ratio 必须 >= 1')
   }
-  if (th.minSamples < 2) throw new CanaryShapeError('策略形状坏:minSamples 至少为 2(单样本算不出错误率)')
+  if (th.minSamples < 2)
+    throw new CanaryShapeError('策略形状坏:minSamples 至少为 2(单样本算不出错误率)')
   // 可选:绝对 P95 维最少要几枚超阈样本才准判死。缺省 2 ⇒ 既有策略文件不写这一项时口径不变
   // (仍不会因为"没写"而退化成 1 枚即死)。写 1 = 显式要回到"单枚即判死"的旧行为,必须是人的决定。
   if (th.minAbsP95OverSamples !== undefined) {
@@ -123,7 +128,8 @@ export function loadPolicy(rawText) {
   }
 
   const eps = doc.endpoints
-  if (!Array.isArray(eps) || eps.length === 0) throw new CanaryShapeError('策略形状坏:endpoints 必须是非空数组')
+  if (!Array.isArray(eps) || eps.length === 0)
+    throw new CanaryShapeError('策略形状坏:endpoints 必须是非空数组')
   const seen = new Set()
   const out = []
   for (let i = 0; i < eps.length; i += 1) {
@@ -133,7 +139,8 @@ export function loadPolicy(rawText) {
     if (!id) throw new CanaryShapeError(`端点[${i}] 缺 id`)
     if (seen.has(id)) throw new CanaryShapeError(`端点 id 重复:${id}`)
     seen.add(id)
-    if (!KINDS.includes(ep.kind)) throw new CanaryShapeError(`端点 ${id} 的 kind 必须是 ${KINDS.join('/')}`)
+    if (!KINDS.includes(ep.kind))
+      throw new CanaryShapeError(`端点 ${id} 的 kind 必须是 ${KINDS.join('/')}`)
     let u
     try {
       u = new URL(asText(ep.url))
@@ -169,7 +176,15 @@ export function normalizeSample(raw, where = 'sample') {
   const ms = Number(raw.ms)
   if (!Number.isFinite(ms) || ms < 0) throw new CanaryShapeError(`${where} 的 ms 必须是非负数`)
   const status = Number.isInteger(raw.status) ? raw.status : 0
-  return { endpoint, kind, verdict, ms, status, stage: asText(raw.stage) || 'candidate', ts: asText(raw.ts) }
+  return {
+    endpoint,
+    kind,
+    verdict,
+    ms,
+    status,
+    stage: asText(raw.stage) || 'candidate',
+    ts: asText(raw.ts),
+  }
 }
 
 /** 解析 JSONL:返回 {records, badLines}。坏行不静默丢弃 —— 由调用方决定怎么喊。 */
@@ -281,7 +296,9 @@ function judgeEndpoint({ id, kind, cand, base, th }) {
     // 不判 fail,但**必须出声**(reason 里点名样本数与最慢值),不得静默当"判过且干净"。
     // 真劣化仍会被判死:≥2 枚超阈即 fail,且错误率维与相对维一字未改。
     const minOver = Number.isInteger(th.minAbsP95OverSamples) ? th.minAbsP95OverSamples : 2
-    const overCount = (cand.passMs || []).filter((m) => Number.isFinite(m) && m > th.maxP95Ms).length
+    const overCount = (cand.passMs || []).filter(
+      (m) => Number.isFinite(m) && m > th.maxP95Ms,
+    ).length
     if (overCount >= minOver) {
       return {
         id,
@@ -323,7 +340,8 @@ function judgeEndpoint({ id, kind, cand, base, th }) {
     // 阈值与窗口一字未动;真劣化(多枚一致变慢)与整体回归照旧 fail。
     const minOverRel = Number.isInteger(th.minAbsP95OverSamples) ? th.minAbsP95OverSamples : 2
     const overRel = (cand.passMs || []).filter(
-      (m) => Number.isFinite(m) && m / base.p95Ms > th.maxP95Ratio && m - base.p95Ms > th.maxP95DeltaMs,
+      (m) =>
+        Number.isFinite(m) && m / base.p95Ms > th.maxP95Ratio && m - base.p95Ms > th.maxP95DeltaMs,
     ).length
     if (overRel >= minOverRel) {
       return {
@@ -350,7 +368,13 @@ function judgeEndpoint({ id, kind, cand, base, th }) {
  * 裁决本体(纯函数)。只让 origin 端点决定 verdict;public 端点逐条进 details 供人读,
  * 不进 reasons 的失败判据 —— 这是本模块头注那条纪律的唯一实现处。
  */
-export function decideCanary({ baseline = [], candidate = [], policy, baselineBadLines = 0, candidateBadLines = 0 } = {}) {
+export function decideCanary({
+  baseline = [],
+  candidate = [],
+  policy,
+  baselineBadLines = 0,
+  candidateBadLines = 0,
+} = {}) {
   if (!policy) throw new CanaryShapeError('decideCanary 缺 policy')
   if (candidate.length === 0) throw new CanaryShapeError('候选样本为空 ⇒ 未判定(空数组不记绿)')
   const baseStats = summarizeSamples(baseline)
@@ -360,7 +384,15 @@ export function decideCanary({ baseline = [], candidate = [], policy, baselineBa
 
   const details = []
   for (const id of originIds) {
-    details.push(judgeEndpoint({ id, kind: 'origin', cand: candStats.get(id), base: baseStats.get(id), th: policy.thresholds }))
+    details.push(
+      judgeEndpoint({
+        id,
+        kind: 'origin',
+        cand: candStats.get(id),
+        base: baseStats.get(id),
+        th: policy.thresholds,
+      }),
+    )
   }
   for (const id of publicIds) {
     const c = candStats.get(id)
@@ -368,13 +400,14 @@ export function decideCanary({ baseline = [], candidate = [], policy, baselineBa
     details.push({
       id,
       kind: 'public',
-      verdict: !c || c.total === 0
-        ? 'unknown'
-        : c.unknown / c.total > policy.thresholds.maxUnknownRatio
+      verdict:
+        !c || c.total === 0
           ? 'unknown'
-          : c.errorRate > policy.thresholds.maxErrorRate
-            ? 'fail'
-            : 'pass',
+          : c.unknown / c.total > policy.thresholds.maxUnknownRatio
+            ? 'unknown'
+            : c.errorRate > policy.thresholds.maxErrorRate
+              ? 'fail'
+              : 'pass',
       reason: c
         ? `${id}:错误率 ${pct(c.errorRate)} / P95 ${c.p95Ms === null ? 'n/a' : Math.round(c.p95Ms) + 'ms'}(公网腿,仅记录、不参与回滚判据${b ? '' : ';无基线'})`
         : `${id}:候选无样本(公网腿,仅记录)`,
@@ -392,8 +425,10 @@ export function decideCanary({ baseline = [], candidate = [], policy, baselineBa
   if (failing.length) reasons.push(...failing.map((d) => d.reason))
   if (unknown.length) reasons.push(...unknown.map((d) => d.reason))
   if (verdict === 'pass') reasons.push(...origin.map((d) => d.reason))
-  if (candidateBadLines > 0) reasons.push(`候选样本含 ${candidateBadLines} 条坏行(已忽略,但样本面不完整)`)
-  if (baselineBadLines > 0) reasons.push(`基线样本含 ${baselineBadLines} 条坏行(相对判据可能不完整)`)
+  if (candidateBadLines > 0)
+    reasons.push(`候选样本含 ${candidateBadLines} 条坏行(已忽略,但样本面不完整)`)
+  if (baselineBadLines > 0)
+    reasons.push(`基线样本含 ${baselineBadLines} 条坏行(相对判据可能不完整)`)
 
   return {
     verdict,
@@ -421,7 +456,8 @@ async function probeEndpoint(ep, timeoutMs, fetchImpl) {
     const ms = performance.now() - started
     if (res.status === 429) return { verdict: 'unknown', status: res.status, ms }
     if (res.status >= 200 && res.status < 400) {
-      if (ep.contains && !body.includes(ep.contains)) return { verdict: 'fail', status: res.status, ms }
+      if (ep.contains && !body.includes(ep.contains))
+        return { verdict: 'fail', status: res.status, ms }
       return { verdict: 'pass', status: res.status, ms }
     }
     return { verdict: 'fail', status: res.status, ms }
@@ -448,7 +484,14 @@ async function probeEndpoint(ep, timeoutMs, fetchImpl) {
  *    做剔除条件,一条 public 腿的 unknown 会把 origin 腿的冷启动首拍拖进 P95 —— 2026-11-02
  *    13:21 实测正是这样二次误杀(web-origin 暖机 3158ms,后 9 拍 55-73ms)。
  */
-export async function runSampling({ policy, stage, out, fetchImpl = globalThis.fetch, now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+export async function runSampling({
+  policy,
+  stage,
+  out,
+  fetchImpl = globalThis.fetch,
+  now = () => new Date(),
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+}) {
   if (!policy) throw new CanaryShapeError('runSampling 缺 policy')
   if (!out) throw new CanaryShapeError('runSampling 缺 out 路径')
   const warmTicks = policy.window.warmupTicks ?? 0
@@ -489,7 +532,12 @@ export async function runSampling({ policy, stage, out, fetchImpl = globalThis.f
     out,
     count: records.length,
     records,
-    warmup: { ticks: warmTicks, excluded: mergedIds.length === 0, merged: mergedIds, records: warmRecords },
+    warmup: {
+      ticks: warmTicks,
+      excluded: mergedIds.length === 0,
+      merged: mergedIds,
+      records: warmRecords,
+    },
   }
 }
 
@@ -503,7 +551,8 @@ const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 /** 决策出口:复用 deploy-decision 的唯一构造/追加实现,本文件不另拼一份台账格式。 */
 export function recordCanaryDecision({ verdict, dims, reasons, sha, ledger, now }) {
-  const action = verdict === 'pass' ? 'canary-pass' : verdict === 'fail' ? 'canary-rollback' : 'canary-unproven'
+  const action =
+    verdict === 'pass' ? 'canary-pass' : verdict === 'fail' ? 'canary-rollback' : 'canary-unproven'
   const gateVerdict = verdict === 'pass' ? 'pass' : verdict === 'fail' ? 'fail' : 'unknown'
   const text = reasons.join(';')
   const decision = buildDecision(
@@ -521,15 +570,7 @@ export function recordCanaryDecision({ verdict, dims, reasons, sha, ledger, now 
 }
 
 async function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   // 采样面用例要 await(假 fetch 自带延时才量得出冷启动耗时);同步用例继续走 t(),不重排既有断言。
   const ta = async (name, fn) => {
     try {
@@ -539,15 +580,39 @@ async function selfTest() {
       checks.push({ name, ok: false, why: e?.message ?? String(e) })
     }
   }
-  const th = { minSamples: 3, maxErrorRate: 0.2, maxErrorRateDelta: 0.1, maxP95Ms: 500, maxP95Ratio: 2, maxP95DeltaMs: 100, minBaselineP95Ms: 10, maxUnknownRatio: 0.5 }
-  const policy = { window: { ticks: 1, gapMs: 1, timeoutMs: 1 }, thresholds: th, endpoints: [
-    { id: 'a', kind: 'origin', url: 'http://127.0.0.1:1/', contains: '' },
-    { id: 'p', kind: 'public', url: 'http://127.0.0.1:2/', contains: '' },
-  ] }
-  const rec = (endpoint, verdict, ms, kind = 'origin') => ({ endpoint, kind, verdict, ms, status: verdict === 'pass' ? 200 : 500, stage: 'candidate', ts: '' })
+  const th = {
+    minSamples: 3,
+    maxErrorRate: 0.2,
+    maxErrorRateDelta: 0.1,
+    maxP95Ms: 500,
+    maxP95Ratio: 2,
+    maxP95DeltaMs: 100,
+    minBaselineP95Ms: 10,
+    maxUnknownRatio: 0.5,
+  }
+  const policy = {
+    window: { ticks: 1, gapMs: 1, timeoutMs: 1 },
+    thresholds: th,
+    endpoints: [
+      { id: 'a', kind: 'origin', url: 'http://127.0.0.1:1/', contains: '' },
+      { id: 'p', kind: 'public', url: 'http://127.0.0.1:2/', contains: '' },
+    ],
+  }
+  const rec = (endpoint, verdict, ms, kind = 'origin') => ({
+    endpoint,
+    kind,
+    verdict,
+    ms,
+    status: verdict === 'pass' ? 200 : 500,
+    stage: 'candidate',
+    ts: '',
+  })
 
   t('全绿 ⇒ pass', () => {
-    const r = decideCanary({ policy, candidate: [rec('a', 'pass', 10), rec('a', 'pass', 12), rec('a', 'pass', 11)] })
+    const r = decideCanary({
+      policy,
+      candidate: [rec('a', 'pass', 10), rec('a', 'pass', 12), rec('a', 'pass', 11)],
+    })
     if (r.verdict !== 'pass' || r.exitCode !== 0) throw new Error(`实得 ${r.verdict}/${r.exitCode}`)
   })
   t('错误率超绝对阈值 ⇒ fail', () => {
@@ -566,7 +631,8 @@ async function selfTest() {
     const r = decideCanary({ policy, candidate: c })
     if (r.verdict !== 'pass') throw new Error(`实得 ${r.verdict}(期望 pass:超阈样本只有 1 枚)`)
     const line = JSON.stringify(r)
-    if (!line.includes('单枚离群未判死')) throw new Error(`没出声就是静默放行(§0.3):${line.slice(0, 260)}`)
+    if (!line.includes('单枚离群未判死'))
+      throw new Error(`没出声就是静默放行(§0.3):${line.slice(0, 260)}`)
     if (!line.includes('超阈样本仅 1 枚')) throw new Error(`读数没给样本数:${line.slice(0, 260)}`)
   })
   t('B2 两枚超阈 ⇒ 仍 fail(证明 B 档不是把真劣化洗白)', () => {
@@ -575,14 +641,23 @@ async function selfTest() {
     if (r.verdict !== 'fail' || r.exitCode !== 3) throw new Error(`实得 ${r.verdict}/${r.exitCode}`)
   })
   t('B3 变异自证:minAbsP95OverSamples=1 时单枚立刻翻回 fail(证明确实是这个字段在起作用)', () => {
-    const one = { ...policy, thresholds: { ...th, minAbsP95OverSamples: 1 }, window: { ticks: 3, gapMs: 1, timeoutMs: 1 } }
+    const one = {
+      ...policy,
+      thresholds: { ...th, minAbsP95OverSamples: 1 },
+      window: { ticks: 3, gapMs: 1, timeoutMs: 1 },
+    }
     const c = [rec('a', 'pass', 600), rec('a', 'pass', 10), rec('a', 'pass', 12)]
     const r = decideCanary({ policy: one, candidate: c })
-    if (r.verdict !== 'fail') throw new Error(`摘掉下限后仍 ${r.verdict} ⇒ B1 是被别的档顺手接住的,不是本档的功劳`)
+    if (r.verdict !== 'fail')
+      throw new Error(`摘掉下限后仍 ${r.verdict} ⇒ B1 是被别的档顺手接住的,不是本档的功劳`)
   })
   t('B4 反证:下限写成非整数 / 大于 ticks ⇒ 抛形状错(不许把档位改成永远不会判死)', () => {
     const bad1 = { ...policy, thresholds: { ...th, minAbsP95OverSamples: 1.5 } }
-    const bad2 = { ...policy, thresholds: { ...th, minAbsP95OverSamples: 9 }, window: { ticks: 3, gapMs: 1, timeoutMs: 1 } }
+    const bad2 = {
+      ...policy,
+      thresholds: { ...th, minAbsP95OverSamples: 9 },
+      window: { ticks: 3, gapMs: 1, timeoutMs: 1 },
+    }
     let n = 0
     for (const p of [bad1, bad2]) {
       try {
@@ -601,8 +676,10 @@ async function selfTest() {
     const r = decideCanary({ policy, baseline: base, candidate: c })
     if (r.verdict !== 'pass') throw new Error(`实得 ${r.verdict}(期望 pass:两维各只有 1 枚超阈)`)
     const line = JSON.stringify(r)
-    if (!line.includes('单枚离群未判死')) throw new Error(`没出声就是静默放行(§0.3):${line.slice(0, 300)}`)
-    if (!line.includes('较基线')) throw new Error(`相对基线维没出声,只被绝对维接住了:${line.slice(0, 300)}`)
+    if (!line.includes('单枚离群未判死'))
+      throw new Error(`没出声就是静默放行(§0.3):${line.slice(0, 300)}`)
+    if (!line.includes('较基线'))
+      throw new Error(`相对基线维没出声,只被绝对维接住了:${line.slice(0, 300)}`)
     if (!line.includes('超阈样本仅 1 枚')) throw new Error(`读数没给样本数:${line.slice(0, 300)}`)
   })
   t('B6 相对基线两枚离群 ⇒ 仍 fail(绝对阈值抬到不参战,证明相对维自己判死)', () => {
@@ -611,14 +688,16 @@ async function selfTest() {
     const c = [rec('a', 'pass', 4658), rec('a', 'pass', 1200), rec('a', 'pass', 44)]
     const r = decideCanary({ policy: wide, baseline: base, candidate: c })
     if (r.verdict !== 'fail') throw new Error(`实得 ${r.verdict}(期望 fail:两枚各自越过放大与增量)`)
-    if (!JSON.stringify(r).includes('超阈样本 2 枚')) throw new Error(`fail 理由没给超阈样本数:${JSON.stringify(r).slice(0, 300)}`)
+    if (!JSON.stringify(r).includes('超阈样本 2 枚'))
+      throw new Error(`fail 理由没给超阈样本数:${JSON.stringify(r).slice(0, 300)}`)
   })
   t('B7 变异自证:minAbsP95OverSamples=1 时相对维单枚立刻翻回 fail(确证是本档在起作用)', () => {
     const one = { ...policy, thresholds: { ...th, maxP95Ms: 100000, minAbsP95OverSamples: 1 } }
     const base = [rec('a', 'pass', 275), rec('a', 'pass', 275), rec('a', 'pass', 275)]
     const c = [rec('a', 'pass', 4658), rec('a', 'pass', 117), rec('a', 'pass', 44)]
     const r = decideCanary({ policy: one, baseline: base, candidate: c })
-    if (r.verdict !== 'fail') throw new Error(`摘掉下限后仍 ${r.verdict} ⇒ B5 是被别的档顺手接住的,不是相对维的功劳`)
+    if (r.verdict !== 'fail')
+      throw new Error(`摘掉下限后仍 ${r.verdict} ⇒ B5 是被别的档顺手接住的,不是相对维的功劳`)
   })
   t('相对基线错误率抬升 ⇒ fail', () => {
     const base = [rec('a', 'pass', 10), rec('a', 'pass', 10), rec('a', 'pass', 10)]
@@ -629,7 +708,8 @@ async function selfTest() {
   t('未知占比过高 ⇒ unknown,不判 fail', () => {
     const c = [rec('a', 'unknown', 10), rec('a', 'unknown', 10), rec('a', 'pass', 10)]
     const r = decideCanary({ policy, candidate: c })
-    if (r.verdict !== 'unknown' || r.exitCode !== 2) throw new Error(`实得 ${r.verdict}/${r.exitCode}`)
+    if (r.verdict !== 'unknown' || r.exitCode !== 2)
+      throw new Error(`实得 ${r.verdict}/${r.exitCode}`)
   })
   t('样本不足 ⇒ unknown', () => {
     const c = [rec('a', 'pass', 10), rec('a', 'pass', 10)]
@@ -637,7 +717,14 @@ async function selfTest() {
     if (r.verdict !== 'unknown') throw new Error(`实得 ${r.verdict}`)
   })
   t('public 腿坏不触发回滚', () => {
-    const c = [rec('a', 'pass', 10), rec('a', 'pass', 10), rec('a', 'pass', 10), rec('p', 'fail', 10, 'public'), rec('p', 'fail', 10, 'public'), rec('p', 'fail', 10, 'public')]
+    const c = [
+      rec('a', 'pass', 10),
+      rec('a', 'pass', 10),
+      rec('a', 'pass', 10),
+      rec('p', 'fail', 10, 'public'),
+      rec('p', 'fail', 10, 'public'),
+      rec('p', 'fail', 10, 'public'),
+    ]
     const r = decideCanary({ policy, candidate: c })
     if (r.verdict !== 'pass') throw new Error(`实得 ${r.verdict}`)
   })
@@ -653,7 +740,14 @@ async function selfTest() {
   t('策略缺 origin 腿必须拒', () => {
     let hit = false
     try {
-      loadPolicy(JSON.stringify({ version: 1, window: { ticks: 1, gapMs: 1, timeoutMs: 1 }, thresholds: th, endpoints: [{ id: 'p', kind: 'public', url: 'http://127.0.0.1:1/' }] }))
+      loadPolicy(
+        JSON.stringify({
+          version: 1,
+          window: { ticks: 1, gapMs: 1, timeoutMs: 1 },
+          thresholds: th,
+          endpoints: [{ id: 'p', kind: 'public', url: 'http://127.0.0.1:1/' }],
+        }),
+      )
     } catch (e) {
       hit = e instanceof CanaryShapeError
     }
@@ -665,20 +759,32 @@ async function selfTest() {
     if (percentile95([]) !== null) throw new Error('空集应为 null')
   })
   t('坏行被计数但不污染样本', () => {
-    const { records, badLines } = parseSampleLines(`${JSON.stringify(rec('a', 'pass', 10))}\nhalf-line\n`)
-    if (records.length !== 1 || badLines.length !== 1) throw new Error(`records=${records.length} bad=${badLines.length}`)
+    const { records, badLines } = parseSampleLines(
+      `${JSON.stringify(rec('a', 'pass', 10))}\nhalf-line\n`,
+    )
+    if (records.length !== 1 || badLines.length !== 1)
+      throw new Error(`records=${records.length} bad=${badLines.length}`)
   })
   t('决策出口写到正确 action', () => {
     const dir = join(ROOT, '.ihui-agent', 'tmp')
     mkdirSync(dir, { recursive: true })
     const ledger = join(dir, `canary-selftest-${process.pid}.jsonl`)
     try {
-      const d = recordCanaryDecision({ verdict: 'fail', dims: ['a'], reasons: ['x'], sha: 'c05ca0d5', ledger })
-      if (d.action !== 'canary-rollback' || d.gateVerdict !== 'fail') throw new Error(`action=${d.action}`)
+      const d = recordCanaryDecision({
+        verdict: 'fail',
+        dims: ['a'],
+        reasons: ['x'],
+        sha: 'c05ca0d5',
+        ledger,
+      })
+      if (d.action !== 'canary-rollback' || d.gateVerdict !== 'fail')
+        throw new Error(`action=${d.action}`)
       const line = readFileSync(ledger, 'utf8').trim().split(/\r?\n/).pop()
       if (JSON.parse(line).action !== 'canary-rollback') throw new Error('台账行 action 不符')
     } finally {
-      try { unlinkSync(ledger) } catch {}
+      try {
+        unlinkSync(ledger)
+      } catch {}
     }
   })
   t('warmupTicks 形状锁:可选、非负、必须小于 ticks', () => {
@@ -725,15 +831,25 @@ async function selfTest() {
     const out = join(dir, `canary-warm-pass-${process.pid}.jsonl`)
     try {
       const p = mkWarmPolicy({ maxP95Ms: 100 })
-      const r = await runSampling({ policy: p, stage: 'candidate', out, fetchImpl: fakeFetch({ warmMs: 100 }), sleep: async () => {} })
+      const r = await runSampling({
+        policy: p,
+        stage: 'candidate',
+        out,
+        fetchImpl: fakeFetch({ warmMs: 100 }),
+        sleep: async () => {},
+      })
       if (r.count !== 2) throw new Error(`候选应只含稳态 2 条,实得 ${r.count}`)
       if (!r.warmup.excluded) throw new Error('预热全绿应判剔除')
       const ws = summarizeSamples(r.warmup.records).get('a')
-      if (!ws || ws.p95Ms === null || ws.p95Ms < 50) throw new Error(`暖机 P95 未采到冷启动耗时(实得 ${ws && ws.p95Ms})`)
+      if (!ws || ws.p95Ms === null || ws.p95Ms < 50)
+        throw new Error(`暖机 P95 未采到冷启动耗时(实得 ${ws && ws.p95Ms})`)
       const d = decideCanary({ policy: p, candidate: r.records })
-      if (d.verdict !== 'pass') throw new Error(`稳态应判 pass,实得 ${d.verdict}:${d.reasons.join(';')}`)
+      if (d.verdict !== 'pass')
+        throw new Error(`稳态应判 pass,实得 ${d.verdict}:${d.reasons.join(';')}`)
     } finally {
-      try { unlinkSync(out) } catch {}
+      try {
+        unlinkSync(out)
+      } catch {}
     }
   })
   await ta('暖机硬失败不洗白:并入候选并判死', async () => {
@@ -742,13 +858,22 @@ async function selfTest() {
     const out = join(dir, `canary-warm-fail-${process.pid}.jsonl`)
     try {
       const p = mkWarmPolicy({ maxP95Ms: 100 })
-      const r = await runSampling({ policy: p, stage: 'candidate', out, fetchImpl: fakeFetch({ warmStatus: 500 }), sleep: async () => {} })
+      const r = await runSampling({
+        policy: p,
+        stage: 'candidate',
+        out,
+        fetchImpl: fakeFetch({ warmStatus: 500 }),
+        sleep: async () => {},
+      })
       if (r.count !== 4) throw new Error(`暖机失败应并入候选(2+2=4),实得 ${r.count}`)
       if (r.warmup.excluded) throw new Error('预热含 fail 不得剔除')
       const d = decideCanary({ policy: p, candidate: r.records })
-      if (d.verdict !== 'fail') throw new Error(`暖机硬失败应判死,实得 ${d.verdict}:${d.reasons.join(';')}`)
+      if (d.verdict !== 'fail')
+        throw new Error(`暖机硬失败应判死,实得 ${d.verdict}:${d.reasons.join(';')}`)
     } finally {
-      try { unlinkSync(out) } catch {}
+      try {
+        unlinkSync(out)
+      } catch {}
     }
   })
   await ta('热态真慢仍然判死:暖机剔除不放宽阈值', async () => {
@@ -757,13 +882,22 @@ async function selfTest() {
     const out = join(dir, `canary-warm-slow-${process.pid}.jsonl`)
     try {
       const p = mkWarmPolicy({ maxP95Ms: 10 })
-      const r = await runSampling({ policy: p, stage: 'candidate', out, fetchImpl: fakeFetch({ warmMs: 30, steadyMs: 30 }), sleep: async () => {} })
+      const r = await runSampling({
+        policy: p,
+        stage: 'candidate',
+        out,
+        fetchImpl: fakeFetch({ warmMs: 30, steadyMs: 30 }),
+        sleep: async () => {},
+      })
       const d = decideCanary({ policy: p, candidate: r.records })
       if (d.verdict !== 'fail') throw new Error(`稳态 30ms > 阈值 10ms 应判死,实得 ${d.verdict}`)
       const ss = summarizeSamples(r.records).get('a')
-      if (!ss || ss.p95Ms === null || ss.p95Ms <= p.thresholds.maxP95Ms) throw new Error(`稳态 P95 应仍超阈,实得 ${ss && ss.p95Ms}`)
+      if (!ss || ss.p95Ms === null || ss.p95Ms <= p.thresholds.maxP95Ms)
+        throw new Error(`稳态 P95 应仍超阈,实得 ${ss && ss.p95Ms}`)
     } finally {
-      try { unlinkSync(out) } catch {}
+      try {
+        unlinkSync(out)
+      } catch {}
     }
   })
 
@@ -789,20 +923,34 @@ async function selfTest() {
         if (id === 'p' && warm) return { status: 429, text: async () => '' }
         return { status: 200, text: async () => '' }
       }
-      const r = await runSampling({ policy: p, stage: 'candidate', out, fetchImpl, sleep: async () => {} })
-      if (r.warmup.merged.join(',') !== 'p') throw new Error(`只应并入 public 腿,实得 [${r.warmup.merged}]`)
+      const r = await runSampling({
+        policy: p,
+        stage: 'candidate',
+        out,
+        fetchImpl,
+        sleep: async () => {},
+      })
+      if (r.warmup.merged.join(',') !== 'p')
+        throw new Error(`只应并入 public 腿,实得 [${r.warmup.merged}]`)
       if (r.count !== 6) throw new Error(`候选应为 p 暖机 2 + 稳态 4 = 6 条,实得 ${r.count}`)
       const a = summarizeSamples(r.records).get('a')
-      if (!a || a.total !== 2 || a.p95Ms === null || a.p95Ms >= 50) throw new Error(`origin 稳态应只含 2 条快样本,实得 ${JSON.stringify(a)}`)
+      if (!a || a.total !== 2 || a.p95Ms === null || a.p95Ms >= 50)
+        throw new Error(`origin 稳态应只含 2 条快样本,实得 ${JSON.stringify(a)}`)
       const d = decideCanary({ policy: p, candidate: r.records })
-      if (d.verdict !== 'pass') throw new Error(`公网腿 unknown 不应影响 origin 判定,实得 ${d.verdict}:${d.reasons.join(';')}`)
+      if (d.verdict !== 'pass')
+        throw new Error(
+          `公网腿 unknown 不应影响 origin 判定,实得 ${d.verdict}:${d.reasons.join(';')}`,
+        )
     } finally {
-      try { unlinkSync(out) } catch {}
+      try {
+        unlinkSync(out)
+      } catch {}
     }
   })
 
   const failed = checks.filter((c) => !c.ok)
-  for (const c of checks) console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   console.log(`\n通过 ${checks.length - failed.length} / 失败 ${failed.length}`)
   if (failed.length) process.exitCode = 1
 }
@@ -817,7 +965,10 @@ async function relaxLoopbackTls(endpoints) {
       const addrs = await lookup(u.hostname, { all: true })
       if (
         addrs.length > 0 &&
-        addrs.every((a) => a.address === '127.0.0.1' || a.address === '::1' || a.address === '::ffff:127.0.0.1')
+        addrs.every(
+          (a) =>
+            a.address === '127.0.0.1' || a.address === '::1' || a.address === '::ffff:127.0.0.1',
+        )
       ) {
         // 过滤 Node 对 NODE_TLS_REJECT_UNAUTHORIZED 的固定警告,避免部署日志多出两行噪音。
         const origEmitWarning = process.emitWarning
@@ -858,14 +1009,20 @@ async function main() {
     if (r.warmup.ticks > 0) {
       const ws = summarizeSamples(r.warmup.records)
       const mergedIds = r.warmup.merged.length ? ` merged=${r.warmup.merged.join(',')}` : ''
-      console.log(`CANARY-WARM ticks=${r.warmup.ticks} excluded=${r.warmup.excluded ? 'yes' : 'no'}${mergedIds}(按端点:全绿剔除,非绿只并入该端点)`)
+      console.log(
+        `CANARY-WARM ticks=${r.warmup.ticks} excluded=${r.warmup.excluded ? 'yes' : 'no'}${mergedIds}(按端点:全绿剔除,非绿只并入该端点)`,
+      )
       for (const [id, v] of ws) {
-        console.log(`CANARY-WARM-SAMPLE ${id} total=${v.total} pass=${v.pass} fail=${v.fail} unknown=${v.unknown} p95=${v.p95Ms === null ? 'n/a' : Math.round(v.p95Ms) + 'ms'}`)
+        console.log(
+          `CANARY-WARM-SAMPLE ${id} total=${v.total} pass=${v.pass} fail=${v.fail} unknown=${v.unknown} p95=${v.p95Ms === null ? 'n/a' : Math.round(v.p95Ms) + 'ms'}`,
+        )
       }
     }
     const s = summarizeSamples(r.records)
     for (const [id, v] of s) {
-      console.log(`CANARY-SAMPLE ${id} total=${v.total} pass=${v.pass} fail=${v.fail} unknown=${v.unknown} err=${pct(v.errorRate)} p95=${v.p95Ms === null ? 'n/a' : Math.round(v.p95Ms) + 'ms'}`)
+      console.log(
+        `CANARY-SAMPLE ${id} total=${v.total} pass=${v.pass} fail=${v.fail} unknown=${v.unknown} err=${pct(v.errorRate)} p95=${v.p95Ms === null ? 'n/a' : Math.round(v.p95Ms) + 'ms'}`,
+      )
     }
     console.log(`CANARY-SAMPLE-OUT ${out} lines=${r.count}`)
     return
@@ -906,11 +1063,20 @@ async function main() {
       console.error(`金丝雀判定未判定:${e?.message ?? e}`)
       process.exit(EXIT_UNKNOWN)
     }
-    const payload = { verdict: result.verdict, comparedWithBaseline: result.comparedWithBaseline, dims: result.dims, reasons: result.reasons, details: result.details }
+    const payload = {
+      verdict: result.verdict,
+      comparedWithBaseline: result.comparedWithBaseline,
+      dims: result.dims,
+      reasons: result.reasons,
+      details: result.details,
+    }
     if (args.json) console.log(JSON.stringify(payload))
     else {
-      console.log(`CANARY-VERDICT ${result.verdict}${result.comparedWithBaseline ? ' (含基线对照)' : ' (无基线,仅绝对阈值)'}`)
-      for (const d of result.details) console.log(`  ${d.kind === 'origin' ? '[判据]' : '[记录]'} ${d.reason}`)
+      console.log(
+        `CANARY-VERDICT ${result.verdict}${result.comparedWithBaseline ? ' (含基线对照)' : ' (无基线,仅绝对阈值)'}`,
+      )
+      for (const d of result.details)
+        console.log(`  ${d.kind === 'origin' ? '[判据]' : '[记录]'} ${d.reason}`)
     }
     if (args['record-decision']) {
       const ledger = args.ledger || join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
@@ -920,30 +1086,33 @@ async function main() {
         // 抢先那行带的 dims 会被无 dims 的后行覆盖成 (none)。把记录时机整体交回分支:
         // 回滚 web ⇒ 子脚本带 dims 记 canary-rollback;判红维不含 web ⇒ 由环记 canary-unproven。
         console.log('CANARY-RECORD-DEFERRED fail(记录时机交回部署环分支)')
-      } else try {
-        // --reason-append:观测面读数(部署环的「GRAY 实切=」那一行)并入 reason 后一起进台账。
-        // 截断由 deploy-decision 的唯一构造器负责(MAX_REASON=400),本层不另写一份算式(§0.6);
-        // 计数**只住 reason/message**,绝不进任何去重身份(AGENTS §5e-3)。
-        const reasons = Array.isArray(result.reasons) ? [...result.reasons] : []
-        if (typeof args['reason-append'] === 'string' && args['reason-append'].trim())
-          reasons.push(args['reason-append'].trim())
-        const d = recordCanaryDecision({
-          verdict: result.verdict,
-          dims: result.dims,
-          reasons,
-          sha: args['deploy-sha'] ?? '',
-          ledger,
-        })
-        console.log(formatDecisionLine(d))
-      } catch (e) {
-        // 记账失败不改变裁决退出码(与 commit-attestation 同一条边界):只喊,不冒充记成了。
-        console.error(`DECISION 未记录(action=canary-${result.verdict}):${e?.message ?? e}`)
-      }
+      } else
+        try {
+          // --reason-append:观测面读数(部署环的「GRAY 实切=」那一行)并入 reason 后一起进台账。
+          // 截断由 deploy-decision 的唯一构造器负责(MAX_REASON=400),本层不另写一份算式(§0.6);
+          // 计数**只住 reason/message**,绝不进任何去重身份(AGENTS §5e-3)。
+          const reasons = Array.isArray(result.reasons) ? [...result.reasons] : []
+          if (typeof args['reason-append'] === 'string' && args['reason-append'].trim())
+            reasons.push(args['reason-append'].trim())
+          const d = recordCanaryDecision({
+            verdict: result.verdict,
+            dims: result.dims,
+            reasons,
+            sha: args['deploy-sha'] ?? '',
+            ledger,
+          })
+          console.log(formatDecisionLine(d))
+        } catch (e) {
+          // 记账失败不改变裁决退出码(与 commit-attestation 同一条边界):只喊,不冒充记成了。
+          console.error(`DECISION 未记录(action=canary-${result.verdict}):${e?.message ?? e}`)
+        }
     }
     process.exit(result.exitCode)
   }
 
-  console.error('用法:--sample --stage <s> --out <jsonl> | --decide --candidate <jsonl> [--baseline <jsonl>] [--json] | --self-test')
+  console.error(
+    '用法:--sample --stage <s> --out <jsonl> | --decide --candidate <jsonl> [--baseline <jsonl>] [--json] | --self-test',
+  )
   process.exit(EXIT_UNKNOWN)
 }
 

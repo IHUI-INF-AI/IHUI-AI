@@ -35,6 +35,7 @@
  * 手动:`node scripts/check-credential-presence-bypass.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * 问责:`pnpm check:credential-presence`;紧急跳过 `HUSKY_SKIP_CREDENTIAL_PRESENCE_BYPASS=1`
  */
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -557,15 +558,12 @@ export function probeHistorical(root = ROOT) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, cond, extra = '') => {
-    if (cond) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`${C.red}❌ ${name}${extra ? ` —— ${extra}` : ''}${C.reset}`)
-    }
-  }
+  const t = makeCondRecorder({
+    red: C.red,
+    reset: C.reset,
+    onPass: () => pass++,
+    onFail: () => fail++,
+  })
   const BAD = `async function h(request, reply){
   if (request.headers['x-internal-service-token']) return
   if (!verifyCsrfToken(a, b)) {

@@ -34,6 +34,7 @@
  * 空基线放行,而是把当下每条都算新增(失效方向 = 多喊一次,§0.10),并点名 `baseline=missing`;
  * 基线只能由人看读数后 `--write-baseline` 显式认账(不自动追认,否则新增腐烂第一次就被吞掉)。
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -81,7 +82,8 @@ export function parseLibRefs(text) {
   } catch (e) {
     throw new RotShapeError(`judgement-libs JSON 解析失败:${e?.message ?? e}`)
   }
-  if (!Array.isArray(arr) || arr.length === 0) throw new RotShapeError('judgement-libs 必须是非空数组')
+  if (!Array.isArray(arr) || arr.length === 0)
+    throw new RotShapeError('judgement-libs 必须是非空数组')
   const bad = arr.filter((x) => typeof x !== 'string' || !x.trim())
   if (bad.length) throw new RotShapeError(`judgement-libs 有非字符串/空条目 ${bad.length} 条`)
   return arr.map((x) => x.trim())
@@ -89,7 +91,9 @@ export function parseLibRefs(text) {
 
 /** 引用 → 仓内相对路径。注册表只写 basename(同目录 scripts/);清单写仓相对路径。 */
 export function resolveRef(ref) {
-  const r = String(ref ?? '').replace(/\\/g, '/').trim()
+  const r = String(ref ?? '')
+    .replace(/\\/g, '/')
+    .trim()
   if (!r) return ''
   return r.startsWith('scripts/') ? r : `scripts/${r}`
 }
@@ -113,9 +117,13 @@ export function suggestFix(rot, exists = existsSync) {
     const base = r.resolved.split('/').pop()
     if (r.source === 'judgement-libs') {
       if (exists(`scripts/${base}`)) {
-        out.push(`${r.resolved} → 改为 scripts/${base}(同名脚本在 scripts/ 根下;改前先 root-guard --unlock --target judgement-libs)`)
+        out.push(
+          `${r.resolved} → 改为 scripts/${base}(同名脚本在 scripts/ 根下;改前先 root-guard --unlock --target judgement-libs)`,
+        )
       } else {
-        out.push(`${r.resolved} → 从 judgement-libs.json 摘除该条(脚本已不存在;改前先 root-guard --unlock --target judgement-libs)`)
+        out.push(
+          `${r.resolved} → 从 judgement-libs.json 摘除该条(脚本已不存在;改前先 root-guard --unlock --target judgement-libs)`,
+        )
       }
     } else {
       out.push(`${r.resolved} → 补回该判据脚本,或从 guardian-runner 注册表(#${r.id})摘除该项`)
@@ -146,7 +154,10 @@ export function audit(root = ROOT, readFile = readText, exists = existsSync) {
     if (src.kind === 'registry') {
       const got = extractRegistryRefs(text)
       if (got.length === 0) {
-        undetermined.push({ source: src.name, why: '注册表一枚 script 引用都抽不出(格式已漂,不猜)' })
+        undetermined.push({
+          source: src.name,
+          why: '注册表一枚 script 引用都抽不出(格式已漂,不猜)',
+        })
         continue
       }
       checked[src.name] = got.length
@@ -166,7 +177,13 @@ export function audit(root = ROOT, readFile = readText, exists = existsSync) {
 
   const rot = checkRefs(refs, (p) => exists(join(root, p)))
   const overall = undetermined.length ? 'undetermined' : rot.length ? 'rot' : 'clean'
-  return { checked, rot, undetermined, overall, suggest: suggestFix(rot, (p) => exists(join(root, p))) }
+  return {
+    checked,
+    rot,
+    undetermined,
+    overall,
+    suggest: suggestFix(rot, (p) => exists(join(root, p))),
+  }
 }
 
 /**
@@ -197,12 +214,20 @@ export function readBaseline(file, readFile = (p) => readFileSync(p, 'utf8')) {
   try {
     doc = JSON.parse(readFile(file))
   } catch (e) {
-    return { status: 'undetermined', keys: [], why: `基线读不到或非法 JSON(${file}):${e?.message ?? e}` }
+    return {
+      status: 'undetermined',
+      keys: [],
+      why: `基线读不到或非法 JSON(${file}):${e?.message ?? e}`,
+    }
   }
   if (!doc || typeof doc !== 'object' || !Array.isArray(doc.keys)) {
     return { status: 'undetermined', keys: [], why: `基线形状坏(缺 keys 数组):${file}` }
   }
-  return { status: 'ok', keys: doc.keys.filter((k) => typeof k === 'string' && k.trim()), at: doc.at ?? null }
+  return {
+    status: 'ok',
+    keys: doc.keys.filter((k) => typeof k === 'string' && k.trim()),
+    at: doc.at ?? null,
+  }
 }
 
 /** 写基线(只有人显式 --write-baseline 才走这里;自动追认会把新增腐烂吞掉)。 */
@@ -210,7 +235,11 @@ export function writeBaseline(file, keys, { now = new Date() } = {}) {
   const dir = dirname(file)
   if (dir && !existsSync(dir)) mkdirSync(dir, { recursive: true })
   const uniq = [...new Set(keys.map(String))].sort()
-  writeFileSync(file, `${JSON.stringify({ v: SCHEMA_VERSION, at: now.toISOString(), keys: uniq }, null, 1)}\n`, 'utf8')
+  writeFileSync(
+    file,
+    `${JSON.stringify({ v: SCHEMA_VERSION, at: now.toISOString(), keys: uniq }, null, 1)}\n`,
+    'utf8',
+  )
   return { written: uniq.length, file }
 }
 
@@ -218,24 +247,29 @@ export function writeBaseline(file, keys, { now = new Date() } = {}) {
 const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
 
   t('注册表抽取:只认行首 script 字段并带 id', () => {
-    const src = ["const checks = [", "  {", "    id: '7',", "    label: 'x',", "    script: 'check-a.mjs',", "  },", "]"].join('\n')
+    const src = [
+      'const checks = [',
+      '  {',
+      "    id: '7',",
+      "    label: 'x',",
+      "    script: 'check-a.mjs',",
+      '  },',
+      ']',
+    ].join('\n')
     const refs = extractRegistryRefs(src)
     if (refs.length !== 1) throw new Error(`抽到 ${refs.length} 条`)
-    if (refs[0].id !== '7' || refs[0].ref !== 'check-a.mjs') throw new Error(JSON.stringify(refs[0]))
+    if (refs[0].id !== '7' || refs[0].ref !== 'check-a.mjs')
+      throw new Error(JSON.stringify(refs[0]))
   })
   t('注册表抽取:散文里的 node scripts/x.mjs 不算引用', () => {
-    const src = ["    onFailHint: [", "      '     1. node scripts/check-a.mjs  (定位)',", "    ],"].join('\n')
+    const src = [
+      '    onFailHint: [',
+      "      '     1. node scripts/check-a.mjs  (定位)',",
+      '    ],',
+    ].join('\n')
     if (extractRegistryRefs(src).length !== 0) throw new Error('把散文当引用')
   })
   t('清单解析:非数组/空/非字符串一律拒绝', () => {
@@ -253,16 +287,24 @@ function selfTest() {
   })
   t('存在性判定:缺失进 rot、存在不进', () => {
     const exists = (p) => p === 'scripts/ok.mjs'
-    const rot = checkRefs([
-      { source: 'guardian-registry', id: '1', ref: 'ok.mjs' },
-      { source: 'guardian-registry', id: '2', ref: 'gone.mjs' },
-    ], exists)
-    if (rot.length !== 1 || rot[0].resolved !== 'scripts/gone.mjs') throw new Error(JSON.stringify(rot))
+    const rot = checkRefs(
+      [
+        { source: 'guardian-registry', id: '1', ref: 'ok.mjs' },
+        { source: 'guardian-registry', id: '2', ref: 'gone.mjs' },
+      ],
+      exists,
+    )
+    if (rot.length !== 1 || rot[0].resolved !== 'scripts/gone.mjs')
+      throw new Error(JSON.stringify(rot))
   })
   t('修法提示:同名脚本在 scripts/ 根下 ⇒ 建议改路径;否则摘除', () => {
     const exists = (p) => p === 'scripts/git-lock.mjs'
     const rot = [
-      { source: 'judgement-libs', ref: 'scripts/lib/git-lock.mjs', resolved: 'scripts/lib/git-lock.mjs' },
+      {
+        source: 'judgement-libs',
+        ref: 'scripts/lib/git-lock.mjs',
+        resolved: 'scripts/lib/git-lock.mjs',
+      },
       { source: 'judgement-libs', ref: 'scripts/lib/nope.mjs', resolved: 'scripts/lib/nope.mjs' },
     ]
     const s = suggestFix(rot, exists)
@@ -278,12 +320,14 @@ function selfTest() {
     if (r.undetermined.length !== 2) throw new Error(`undetermined=${r.undetermined.length}`)
   })
   t('全量读数:引用全在 ⇒ clean', () => {
-    const readFile = (p) => (p.includes('judgement-libs') ? '["scripts/lib/a.mjs"]' : "    id: '1',\n    script: 'a.mjs',")
+    const readFile = (p) =>
+      p.includes('judgement-libs') ? '["scripts/lib/a.mjs"]' : "    id: '1',\n    script: 'a.mjs',"
     const r = audit('/x', readFile, () => true)
     if (r.overall !== 'clean') throw new Error(`overall=${r.overall}`)
   })
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1
@@ -299,7 +343,9 @@ function main(argv) {
   // 显式认账档:只有人看读数后才跑。自动追认 = 新增腐烂第一次就被吞掉(§0.10 反向失效)。
   if (args['write-baseline']) {
     if (r.overall === 'undetermined') {
-      console.log(`❓ 未判定:${r.undetermined.map((u) => u.why).join(' / ')} ⇒ 拒绝写基线(判不了的面不得被认账)`)
+      console.log(
+        `❓ 未判定:${r.undetermined.map((u) => u.why).join(' / ')} ⇒ 拒绝写基线(判不了的面不得被认账)`,
+      )
       return 2
     }
     const w = writeBaseline(baselineFile, r.rot.map(rotKeyOf))
@@ -310,7 +356,14 @@ function main(argv) {
   if (args.ratchet) {
     const base = readBaseline(baselineFile)
     const ratchet = ratchetOf(r.rot, base.keys)
-    const state = r.overall === 'undetermined' ? 'undetermined' : ratchet.newRot.length ? 'new' : r.rot.length ? 'known' : 'clean'
+    const state =
+      r.overall === 'undetermined'
+        ? 'undetermined'
+        : ratchet.newRot.length
+          ? 'new'
+          : r.rot.length
+            ? 'known'
+            : 'clean'
     const payload = {
       v: SCHEMA_VERSION,
       overall: state,
@@ -318,7 +371,12 @@ function main(argv) {
       rot: r.rot,
       newRot: ratchet.newRot,
       fixed: ratchet.fixed,
-      baseline: { file: baselineFile, status: base.status, count: base.keys.length, why: base.why ?? null },
+      baseline: {
+        file: baselineFile,
+        status: base.status,
+        count: base.keys.length,
+        why: base.why ?? null,
+      },
       undetermined: r.undetermined,
     }
     if (args.json) {
@@ -328,26 +386,44 @@ function main(argv) {
         `GATE-ROT state=${state} known=${r.rot.length} new=${ratchet.newRot.length} fixed=${ratchet.fixed.length}` +
           `${base.status === 'ok' ? '' : ` baseline=${base.status}`}`,
       )
-      for (const x of ratchet.newRot) console.log(`❌ 新增腐烂[${x.source}${x.id ? ` #${x.id}` : ''}]:${x.resolved}`)
+      for (const x of ratchet.newRot)
+        console.log(`❌ 新增腐烂[${x.source}${x.id ? ` #${x.id}` : ''}]:${x.resolved}`)
       for (const k of ratchet.fixed) console.log(`✅ 已修(基线有、本轮无):${k}`)
       for (const u of r.undetermined) console.log(`❓ 未判定[${u.source}]:${u.why}`)
-      if (state === 'known') console.log(`ℹ 存量腐烂 ${r.rot.length} 条只报数(差值档只拦新增;认账 --write-baseline,修法 --suggest)`)
+      if (state === 'known')
+        console.log(
+          `ℹ 存量腐烂 ${r.rot.length} 条只报数(差值档只拦新增;认账 --write-baseline,修法 --suggest)`,
+        )
       if (state === 'undetermined') console.log('❓ 有清单判不了,不记绿')
-      if (base.status !== 'ok') console.log(`ℹ 基线${base.status === 'undetermined' ? '不可用' : base.status}:${base.why ?? baselineFile} ⇒ 当下腐烂一律按新增报出`)
+      if (base.status !== 'ok')
+        console.log(
+          `ℹ 基线${base.status === 'undetermined' ? '不可用' : base.status}:${base.why ?? baselineFile} ⇒ 当下腐烂一律按新增报出`,
+        )
     }
     return state === 'undetermined' ? 2 : state === 'new' ? 1 : 0
   }
 
-  const payload = { v: SCHEMA_VERSION, overall: r.overall, checked: r.checked, rot: r.rot, undetermined: r.undetermined, suggest: r.suggest }
+  const payload = {
+    v: SCHEMA_VERSION,
+    overall: r.overall,
+    checked: r.checked,
+    rot: r.rot,
+    undetermined: r.undetermined,
+    suggest: r.suggest,
+  }
   if (args.json) {
     console.log(JSON.stringify(payload))
   } else {
-    console.log(`守门判据腐烂自检:注册表 ${r.checked['guardian-registry']} 枚 / 判据库 ${r.checked['judgement-libs']} 枚`)
+    console.log(
+      `守门判据腐烂自检:注册表 ${r.checked['guardian-registry']} 枚 / 判据库 ${r.checked['judgement-libs']} 枚`,
+    )
     for (const u of r.undetermined) console.log(`❓ 未判定[${u.source}]:${u.why}`)
-    for (const x of r.rot) console.log(`❌ 腐烂[${x.source}${x.id ? ` #${x.id}` : ''}]:${x.resolved}`)
+    for (const x of r.rot)
+      console.log(`❌ 腐烂[${x.source}${x.id ? ` #${x.id}` : ''}]:${x.resolved}`)
     if (args.suggest) for (const s of r.suggest) console.log(`  ↳ ${s}`)
     if (r.overall === 'clean') console.log('✅ 全部引用在盘上存在')
-    if (r.overall === 'rot') console.log(`❌ 检出 ${r.rot.length} 条腐烂引用(本器只报不修,修法见 --suggest)`)
+    if (r.overall === 'rot')
+      console.log(`❌ 检出 ${r.rot.length} 条腐烂引用(本器只报不修,修法见 --suggest)`)
     if (r.overall === 'undetermined') console.log('❓ 有清单判不了,不记绿')
   }
   return r.overall === 'undetermined' ? 2 : r.overall === 'rot' ? 1 : 0

@@ -81,6 +81,7 @@
  * ③ 注册条目与门体、镜像、文档点名**同枚入库**(守门 89 的 R2/R4 与 README 表格门那一课:
  * 指向不存在脚本的注册 = 干净检出上整批门被打断)。
  */
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -538,20 +539,11 @@ export function anchorRevFor({ face, rev = null, anchorOpt = null, stockOnly = f
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, cond, extra = '') => {
-    if (typeof cond === 'function') {
-      fail++
-      console.log(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
-      return
-    }
-    if (cond) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? ` —— ${extra}` : ''}`)
-    }
-  }
+  const t = makeCondRecorder({
+    rejectFunction: true,
+    onPass: () => pass++,
+    onFail: () => fail++,
+  })
   const A = 'apps/ai-service/app/services/mcp_server.py'
   const set = new Set([A, 'apps/ai-service/app/core/x.py'])
   const s1 = (src, files = set, rel = A) => scanFile(rel, src, [...files])

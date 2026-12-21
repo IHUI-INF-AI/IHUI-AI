@@ -50,13 +50,19 @@
  * 退出码:0 = 已产出判定报告(含 open/undetermined 条目);2 = 上游必需输入全缺或参数形状坏;
  *         3 = 写盘失败(本器只读,不应发生)。
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { extractTicketNo, loadSourcesConfig, normalizeAt, SOURCES_PATH } from './audit-decision-chain.mjs'
+import {
+  extractTicketNo,
+  loadSourcesConfig,
+  normalizeAt,
+  SOURCES_PATH,
+} from './audit-decision-chain.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import { mergeDecisionFaces } from './deploy-outcome-intake.mjs'
 import { identityOf } from './lib/incident-cluster.mjs'
@@ -97,7 +103,11 @@ export const DEPLOY_ACTIONS = Object.freeze([
 ])
 export const VERIFIED_ACTIONS = Object.freeze(['pass', 'canary-pass'])
 export const ROLLED_BACK_ACTIONS = Object.freeze(['rollback', 'manual-rollback', 'canary-rollback'])
-export const UNPROVEN_ACTIONS = Object.freeze(['pass-unproven', 'pass-entry-broken', 'canary-unproven'])
+export const UNPROVEN_ACTIONS = Object.freeze([
+  'pass-unproven',
+  'pass-entry-broken',
+  'canary-unproven',
+])
 /** auto-evolve 台账里"本轮没派"的记账 action:出现它们不能算作派单证据。 */
 export const NON_DISPATCH_ACTIONS = Object.freeze([
   'no-ticket',
@@ -138,9 +148,23 @@ export function readJsonl(path) {
     text = readFileSync(path, 'utf8')
   } catch (e) {
     if (e && e.code === 'ENOENT') {
-      return { path, state: 'missing', why: `文件不存在:${path}`, records: [], badLines: [], totalLines: 0 }
+      return {
+        path,
+        state: 'missing',
+        why: `文件不存在:${path}`,
+        records: [],
+        badLines: [],
+        totalLines: 0,
+      }
     }
-    return { path, state: 'error', why: `读取失败(${e?.code ?? e?.message}):${path}`, records: [], badLines: [], totalLines: 0 }
+    return {
+      path,
+      state: 'error',
+      why: `读取失败(${e?.code ?? e?.message}):${path}`,
+      records: [],
+      badLines: [],
+      totalLines: 0,
+    }
   }
   const records = []
   const badLines = []
@@ -163,7 +187,14 @@ export function readJsonl(path) {
     }
     records.push({ ...obj, __line: i + 1 })
   }
-  return { path, state: badLines.length > 0 ? 'partial' : 'ok', why: '', records, badLines, totalLines }
+  return {
+    path,
+    state: badLines.length > 0 ? 'partial' : 'ok',
+    why: '',
+    records,
+    badLines,
+    totalLines,
+  }
 }
 
 /**
@@ -249,14 +280,17 @@ export function resolvePaths({ root = ROOT, stateDir = null } = {}) {
  * 两段源键都缺 ⇒ identity 为空并由 why 点名,调用方不得用消息相似度补身份。
  */
 export function signalIdentityOf(raw) {
-  const explicit = textOf(pickSlot(raw, ['identity', 'incidentIdentity', 'signalIdentity', 'clusterKey', 'signalKey']))
+  const explicit = textOf(
+    pickSlot(raw, ['identity', 'incidentIdentity', 'signalIdentity', 'clusterKey', 'signalKey']),
+  )
   if (explicit) return { identity: explicit, basis: 'explicit', why: '' }
   const source = textOf(pickSlot(raw, ['source', 'producer', 'channel']))
   const kind = textOf(pickSlot(raw, ['kind', 'type', 'category']))
   if (!source || !kind) return { identity: '', basis: '', why: '缺 identity 且缺 source/kind 键' }
   const route = textOf(pickSlot(raw, ['route', 'path', 'endpoint']))
   const message = textOf(pickSlot(raw, ['message', 'msg', 'text', 'title', 'summary']))
-  if (!route && !message) return { identity: '', basis: '', why: '缺 identity 且缺 route/code/message 键' }
+  if (!route && !message)
+    return { identity: '', basis: '', why: '缺 identity 且缺 route/code/message 键' }
   return { identity: identityOf({ source, kind, route, message }), basis: 'derived', why: '' }
 }
 
@@ -277,10 +311,21 @@ export function normalizeSignal(raw) {
 
 function ticketOf(raw) {
   const nested = isPlainObject(raw.ticket) ? raw.ticket : null
-  const key = textOf(pickSlot(raw, ['ticketKey', 'ticket_key']), 80) || textOf(pickSlot(nested, ['key', 'ticketKey']), 80)
+  const key =
+    textOf(pickSlot(raw, ['ticketKey', 'ticket_key']), 80) ||
+    textOf(pickSlot(nested, ['key', 'ticketKey']), 80)
   const face =
-    textOf(pickSlot(raw, ['ticketLine', 'ticketText', 'ticket', 'ticketNo', 'ticketNumber', 'ticketId', 'row'])) ||
-    textOf(pickSlot(nested, ['line', 'text', 'face', 'no', 'number', 'id']))
+    textOf(
+      pickSlot(raw, [
+        'ticketLine',
+        'ticketText',
+        'ticket',
+        'ticketNo',
+        'ticketNumber',
+        'ticketId',
+        'row',
+      ]),
+    ) || textOf(pickSlot(nested, ['line', 'text', 'face', 'no', 'number', 'id']))
   const no =
     textOf(pickSlot(raw, ['ticketNo', 'ticketNumber', 'ticketId']), 40) ||
     textOf(pickSlot(nested, ['no', 'number', 'id']), 40)
@@ -290,8 +335,9 @@ function ticketOf(raw) {
 export function normalizeFeedback(raw, patterns = []) {
   const ticket = ticketOf(raw)
   const id =
-    textOf(pickSlot(raw, ['identity', 'incidentIdentity', 'signalIdentity', 'clusterKey', 'signalKey'])) ||
-    textOf(pickSlot(isPlainObject(raw.signal) ? raw.signal : null, ['identity', 'id', 'key']))
+    textOf(
+      pickSlot(raw, ['identity', 'incidentIdentity', 'signalIdentity', 'clusterKey', 'signalKey']),
+    ) || textOf(pickSlot(isPlainObject(raw.signal) ? raw.signal : null, ['identity', 'id', 'key']))
   return {
     line: raw.__line ?? null,
     at: normalizeAt(pickSlot(raw, ['at', 'ts', 'timestamp', 'registeredAt', 'createdAt'])),
@@ -354,7 +400,12 @@ export function makeAncestorCheck({ root = ROOT, spawn = spawnSync } = {}) {
     if (cache.has(key)) return cache.get(key)
     let ok = false
     try {
-      const r = spawn('git', ['merge-base', '--is-ancestor', a, d], { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      const r = spawn('git', ['merge-base', '--is-ancestor', a, d], {
+        cwd: root,
+        encoding: 'utf8',
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
       ok = !!(r && r.status === 0)
     } catch {
       ok = false
@@ -377,13 +428,23 @@ export function runGitLog({ root = ROOT, commits = 0, spawn = spawnSync } = {}) 
   })
   if (r && r.error) return { ok: false, why: `git 不可用:${r.error.message}`, commits: [] }
   if (!r || r.status !== 0) {
-    return { ok: false, why: `git log 退出码 ${r?.status ?? 'null'}:${String(r?.stderr ?? '').trim().slice(-200)}`, commits: [] }
+    return {
+      ok: false,
+      why: `git log 退出码 ${r?.status ?? 'null'}:${String(r?.stderr ?? '')
+        .trim()
+        .slice(-200)}`,
+      commits: [],
+    }
   }
   const out = []
   for (const line of String(r.stdout ?? '').split(/\r?\n/)) {
     if (!line.trim()) continue
     const [sha, at, ...rest] = line.split('\t')
-    out.push({ sha: textOf(sha).toLowerCase(), at: normalizeAt(at), subject: rest.join('\t').trim() })
+    out.push({
+      sha: textOf(sha).toLowerCase(),
+      at: normalizeAt(at),
+      subject: rest.join('\t').trim(),
+    })
   }
   return { ok: true, why: '', commits: out }
 }
@@ -461,7 +522,8 @@ function latestByAt(rows) {
  */
 function preferPrimaryVerdict(rows) {
   const latest = latestByAt(rows)
-  if (!latest || !UNPROVEN_ACTIONS.includes(latest.action)) return { chosen: latest, overruled: null }
+  if (!latest || !UNPROVEN_ACTIONS.includes(latest.action))
+    return { chosen: latest, overruled: null }
   const primaries = rows.filter(
     (d) => d !== latest && !UNPROVEN_ACTIONS.includes(d.action) && shaMatches(d.sha, latest.sha),
   )
@@ -476,7 +538,14 @@ function inWindowAt(at, sinceMs) {
   return Number.isFinite(t) && t >= sinceMs
 }
 
-const STAGE_MARKS = { yes: 'Y', no: '.', undetermined: '?', bypassed: 'b', 'not-requested': 'skip', 'not-reached': '-' }
+const STAGE_MARKS = {
+  yes: 'Y',
+  no: '.',
+  undetermined: '?',
+  bypassed: 'b',
+  'not-requested': 'skip',
+  'not-reached': '-',
+}
 
 function mark(v) {
   return STAGE_MARKS[v] ?? String(v ?? '?')
@@ -491,7 +560,17 @@ function shortText(s, n = 50) {
  * 单条事故的阶段判定(纯函数):输入已归一的信号/登记/派单/部署行与各源状态。
  * 任何一处拿不准都写入 why 并点名阶段;状态最终由 verified/rolled_back/undetermined 决定。
  */
-export function judgeIncident({ identity, signals, feedback, dispatchRows, decisionRows, sourceStates, commitsRequested, git, isAncestor = null }) {
+export function judgeIncident({
+  identity,
+  signals,
+  feedback,
+  dispatchRows,
+  decisionRows,
+  sourceStates,
+  commitsRequested,
+  git,
+  isAncestor = null,
+}) {
   const stages = {
     perceived: 'no',
     ticketed: 'no',
@@ -519,7 +598,11 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
   // —— perceived ——
   if (sigRows.length > 0) {
     stages.perceived = 'yes'
-    const first = sigRows.map((s) => s.at).filter(Boolean).sort()[0] || null
+    const first =
+      sigRows
+        .map((s) => s.at)
+        .filter(Boolean)
+        .sort()[0] || null
     evidence.signalAt = first
     evidence.signalSeverity = sigRows.map((s) => s.severity).filter(Boolean)[0] || ''
   } else if (sourceStates.signals === 'missing' || sourceStates.signals === 'error') {
@@ -543,18 +626,34 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
     const okRows = fbRows.filter((f) => OK_RESULTS.has(String(f.result ?? '').toLowerCase()))
     if (okRows.length > 0) {
       stages.ticketed = 'yes'
-      evidence.feedbackAt = okRows.map((f) => f.at).filter(Boolean).sort()[0] || null
+      evidence.feedbackAt =
+        okRows
+          .map((f) => f.at)
+          .filter(Boolean)
+          .sort()[0] || null
     } else {
       stages.ticketed = 'undetermined'
-      const dist = [...new Set(fbRows.map((f) => String(f.result ?? '').toLowerCase() || '空'))].join('/')
-      undet(`断在 ticketed:登记台账有该身份 ${fbRows.length} 行,但 result 均非成功态(${dist}) —— 建单未落地`)
+      const dist = [
+        ...new Set(fbRows.map((f) => String(f.result ?? '').toLowerCase() || '空')),
+      ].join('/')
+      undet(
+        `断在 ticketed:登记台账有该身份 ${fbRows.length} 行,但 result 均非成功态(${dist}) —— 建单未落地`,
+      )
     }
   }
 
-  const tickets = uniqTickets(fbRows.map((f) => ({ key: f.ticketKey, face: f.ticketFace, no: f.ticketNo })))
+  const tickets = uniqTickets(
+    fbRows.map((f) => ({ key: f.ticketKey, face: f.ticketFace, no: f.ticketNo })),
+  )
   if (tickets.length > 0) {
-    evidence.ticketKey = tickets.map((t) => t.key).filter(Boolean).join(',')
-    evidence.ticketNo = tickets.map((t) => t.no).filter(Boolean).join(',')
+    evidence.ticketKey = tickets
+      .map((t) => t.key)
+      .filter(Boolean)
+      .join(',')
+    evidence.ticketNo = tickets
+      .map((t) => t.no)
+      .filter(Boolean)
+      .join(',')
   }
 
   // 上游没建单 ⇒ 后续阶段尚未到达(不是断链);但若上游源缺失则保持未判定。
@@ -581,7 +680,9 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
     undet('断在 dispatched:登记行未带票键/票号(票面无可解析票号),无法与派单台账对齐')
     return finish()
   }
-  const matchedDispatch = dispatchRows.filter((d) => d.isDispatch && tickets.some((t) => dispatchMatchesTicket(d, t)))
+  const matchedDispatch = dispatchRows.filter(
+    (d) => d.isDispatch && tickets.some((t) => dispatchMatchesTicket(d, t)),
+  )
   // 派单台账无同票行时不立刻判死:真实工作流存在「跳过派单、人工直接修复并提交」的旁路。
   // 旁路必须有「subject 含票号」的提交为证(不猜、不按时间相近硬凑);无证则如实判「尚未派单」。
   let bypassFix = null
@@ -601,18 +702,35 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
       return finish()
     }
     stages.dispatched = 'bypassed'
-    notes.push(`未走派单环(派单台账无同票行),但有含票号 ${evidence.ticketNo} 的提交 ${bypassFix.sha.slice(0, 7)} —— 按旁路修复认定`)
+    notes.push(
+      `未走派单环(派单台账无同票行),但有含票号 ${evidence.ticketNo} 的提交 ${bypassFix.sha.slice(0, 7)} —— 按旁路修复认定`,
+    )
     evidence.bypassFixSha = bypassFix.sha
     evidence.bypassFixAt = bypassFix.at || null
   } else {
     stages.dispatched = 'yes'
-    const firstDispatch = matchedDispatch.filter((d) => d.at).sort((a, b) => a.at.localeCompare(b.at))[0] || matchedDispatch[0]
-    evidence.dispatchAt = matchedDispatch.map((d) => d.at).filter(Boolean).sort()[0] || null
+    const firstDispatch =
+      matchedDispatch.filter((d) => d.at).sort((a, b) => a.at.localeCompare(b.at))[0] ||
+      matchedDispatch[0]
+    evidence.dispatchAt =
+      matchedDispatch
+        .map((d) => d.at)
+        .filter(Boolean)
+        .sort()[0] || null
     evidence.dispatchAction = firstDispatch.action
     evidence.dispatchLine = firstDispatch.line
 
-    const dispatchFailures = matchedDispatch.filter((d) => d.action === 'session-failed' || d.action === 'session-timeout' || d.action === 'mint-failed' || d.action === 'quarantined')
-    if (dispatchFailures.length > 0 && !matchedDispatch.some((d) => d.action === 'session-ok' || d.action === 'dispatched')) {
+    const dispatchFailures = matchedDispatch.filter(
+      (d) =>
+        d.action === 'session-failed' ||
+        d.action === 'session-timeout' ||
+        d.action === 'mint-failed' ||
+        d.action === 'quarantined',
+    )
+    if (
+      dispatchFailures.length > 0 &&
+      !matchedDispatch.some((d) => d.action === 'session-ok' || d.action === 'dispatched')
+    ) {
       notes.push(`派单未成功(action=${dispatchFailures[0].action})`)
     }
   }
@@ -633,7 +751,9 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
     const hits = git.commits.filter((c) => nos.some((no) => mentionsTicketNo(c.subject, no)))
     if (hits.length === 0) {
       stages.fixed = 'undetermined'
-      undet(`断在 fixed:最近 ${git.commits.length} 条 commit subject 均未含票号 ${nos.join('/')}(票→提交环未闭环)`)
+      undet(
+        `断在 fixed:最近 ${git.commits.length} 条 commit subject 均未含票号 ${nos.join('/')}(票→提交环未闭环)`,
+      )
     } else {
       stages.fixed = 'yes'
       // 取最早命中的那枚:修复的语义是「第一次修好」,更晚的同票提交多是结清/注记/器件补强。
@@ -645,7 +765,10 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
       evidence.fixSha = earliest.sha
       evidence.fixSubject = earliest.subject
       evidence.fixAt = earliest.at
-      if (hits.length > 1) notes.push(`同票提交 ${hits.length} 枚,修复环按最早 ${String(earliest.sha).slice(0, 7)} 认定`)
+      if (hits.length > 1)
+        notes.push(
+          `同票提交 ${hits.length} 枚,修复环按最早 ${String(earliest.sha).slice(0, 7)} 认定`,
+        )
     }
   }
 
@@ -658,9 +781,11 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
   const deployBaselineAt = evidence.dispatchAt || evidence.bypassFixAt || null
   if (!deployBaselineAt) {
     stages.deployed = 'undetermined'
-    undet(stages.dispatched === 'bypassed'
-      ? '断在 deployed:旁路修复提交无时间键,无法判断哪次部署晚于修复'
-      : '断在 deployed:同票 dispatch 行无时间键,无法判断哪次部署晚于派单')
+    undet(
+      stages.dispatched === 'bypassed'
+        ? '断在 deployed:旁路修复提交无时间键,无法判断哪次部署晚于修复'
+        : '断在 deployed:同票 dispatch 行无时间键,无法判断哪次部署晚于派单',
+    )
     return finish()
   }
   if (!evidence.dispatchAt) evidence.deployBaseline = 'bypass-fix'
@@ -675,7 +800,9 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
   if (fixSha) {
     // 「同 sha」或「部署提交包含修复提交」都算修复已上线:后者才是常态(部署的是修复之后推进的 HEAD)。
     const sameSha = deployFacts.filter(
-      (d) => shaMatches(d.sha, fixSha) || (typeof isAncestor === 'function' && isAncestor(fixSha, d.sha)),
+      (d) =>
+        shaMatches(d.sha, fixSha) ||
+        (typeof isAncestor === 'function' && isAncestor(fixSha, d.sha)),
     )
     if (sameSha.length > 0) {
       const pick = preferPrimaryVerdict(sameSha)
@@ -687,11 +814,15 @@ export function judgeIncident({ identity, signals, feedback, dispatchRows, decis
       }
       evidence.deployBasis = shaMatches(chosen.sha, fixSha) ? 'sha' : 'contains-fix'
       if (evidence.deployBasis === 'contains-fix') {
-        notes.push(`部署提交 ${String(chosen.sha).slice(0, 7)} 包含修复提交 ${String(fixSha).slice(0, 7)} ⇒ 修复已上线`)
+        notes.push(
+          `部署提交 ${String(chosen.sha).slice(0, 7)} 包含修复提交 ${String(fixSha).slice(0, 7)} ⇒ 修复已上线`,
+        )
       }
     } else if (deployFacts.length > 0) {
       stages.deployed = 'undetermined'
-      undet(`断在 deployed:晚于${baselineWord}的部署决策均不含修复提交 ${String(fixSha).slice(0, 7)}(同 sha 与祖先包含皆非)`)
+      undet(
+        `断在 deployed:晚于${baselineWord}的部署决策均不含修复提交 ${String(fixSha).slice(0, 7)}(同 sha 与祖先包含皆非)`,
+      )
       return finish()
     }
   } else if (deployFacts.length > 0) {
@@ -807,7 +938,8 @@ export function buildStatus({
   for (const s of sources) {
     if (s.state === 'missing') notes.push(`源 ${s.id} 未判定:${s.why}`)
     else if (s.state === 'error') notes.push(`源 ${s.id} 未判定:${s.why}`)
-    else if (s.state === 'partial') notes.push(`源 ${s.id} 有 ${s.badLines.length} 条坏行(好行照常参与)`)
+    else if (s.state === 'partial')
+      notes.push(`源 ${s.id} 有 ${s.badLines.length} 条坏行(好行照常参与)`)
   }
 
   const signalsAll = loaded.signals.records.map(normalizeSignal)
@@ -845,7 +977,8 @@ export function buildStatus({
     }
     feedback.push(f)
   }
-  if (excludedSignals > 0) notes.push(`信号 ${excludedSignals} 条在 --since-hours ${sinceHours} 窗外,未进报告`)
+  if (excludedSignals > 0)
+    notes.push(`信号 ${excludedSignals} 条在 --since-hours ${sinceHours} 窗外,未进报告`)
   if (excludedFeedback > 0) notes.push(`登记 ${excludedFeedback} 条在时间窗外,未进报告`)
   if (untimedSignals > 0) notes.push(`信号 ${untimedSignals} 条无时间戳,按未判定时间保留`)
   if (untimedFeedback > 0) notes.push(`登记 ${untimedFeedback} 条无时间戳,按未判定时间保留`)
@@ -868,7 +1001,8 @@ export function buildStatus({
   const gitResult = git || runGitLog({ root, commits })
   if (commits > 0 && !gitResult.ok) notes.push(`git 取数未判定:${gitResult.why}`)
   // 部署环的「包含修复」判据:没给 --commits 就不必查 git;给了才默认走只读 merge-base。
-  const ancestorCheck = typeof isAncestor === 'function' ? isAncestor : commits > 0 ? makeAncestorCheck({ root }) : null
+  const ancestorCheck =
+    typeof isAncestor === 'function' ? isAncestor : commits > 0 ? makeAncestorCheck({ root }) : null
   const sourceStates = {
     signals: loaded.signals.state,
     feedback: loaded.feedback.state,
@@ -890,7 +1024,9 @@ export function buildStatus({
     }),
   )
 
-  const closed = incidents.filter((i) => i.status === 'verified' || i.status === 'rolled_back').length
+  const closed = incidents.filter(
+    (i) => i.status === 'verified' || i.status === 'rolled_back',
+  ).length
   const open = incidents.filter((i) => i.status === 'open').length
   const undeterminedCount = incidents.filter((i) => i.status === 'undetermined').length
   const summary = {
@@ -935,22 +1071,29 @@ function stateText(s) {
 /** 人读表:阶段逐段打点(Y 已达成 / . 未达成 / ? 未判定 / skip 未评估 / - 尚未到达)。 */
 export function renderHuman(report) {
   const out = []
-  out.push(`FEEDBACK-LOOP status=${report.status} sinceHours=${report.sinceHours} commits=${report.commitsRequested ? report.commits : 'off'}`)
+  out.push(
+    `FEEDBACK-LOOP status=${report.status} sinceHours=${report.sinceHours} commits=${report.commitsRequested ? report.commits : 'off'}`,
+  )
   out.push('  台账源:')
   for (const s of report.sources) {
-    out.push(`    - ${s.id} ${stateText(s)} lines=${s.totalLines} records=${s.records}${s.state === 'partial' || s.state === 'missing' || s.state === 'error' ? ` why=${s.why || '(坏行)'}` : ''}`)
+    out.push(
+      `    - ${s.id} ${stateText(s)} lines=${s.totalLines} records=${s.records}${s.state === 'partial' || s.state === 'missing' || s.state === 'error' ? ` why=${s.why || '(坏行)'}` : ''}`,
+    )
   }
   if (report.badLines.length > 0) {
     out.push('  坏行(逐条点名,不连坐其它行):')
     for (const b of report.badLines) out.push(`    - ${b.source} line ${b.line}:${b.why}`)
   }
-  out.push('  阶段表 [感知 建单 派单 修复 部署 裁决] 图例 Y=已达成 .=未达成 ?=未判定 b=旁路(未走本环,有票号提交为证) skip=未评估 -=尚未到达')
+  out.push(
+    '  阶段表 [感知 建单 派单 修复 部署 裁决] 图例 Y=已达成 .=未达成 ?=未判定 b=旁路(未走本环,有票号提交为证) skip=未评估 -=尚未到达',
+  )
   if (report.incidents.length === 0) {
     out.push('    (0 条事故/信号)')
   } else {
     for (const it of report.incidents) {
       const s = it.stages
-      const verdict = s.verified === 'yes' ? 'verified' : s.rolled_back === 'yes' ? 'rolled_back' : 'no-verdict'
+      const verdict =
+        s.verified === 'yes' ? 'verified' : s.rolled_back === 'yes' ? 'rolled_back' : 'no-verdict'
       out.push(
         `    ${shortText(it.identity, 50)}  ${mark(s.perceived)} ${mark(s.ticketed)} ${mark(s.dispatched)} ${mark(s.fixed)} ${mark(s.deployed)} ${mark(s.verified === 'yes' || s.rolled_back === 'yes' ? 'yes' : s.verified)}  ${it.status}(${verdict})`,
       )
@@ -975,28 +1118,34 @@ function positiveInt(raw, flag, { allowZero = false } = {}) {
 
 /** 自检:四本台账夹具经 mkScratch 落 §15b scratch 根(不写 os.tmpdir),跑完即清;不碰真实 .ihui-agent。 */
 export function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   const boxes = []
   const makeBox = () => {
     const dir = mkScratch('feedback-loop-selftest-')
     boxes.push(dir)
     return dir
   }
-  const writeLines = (path, rows) => writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8')
+  const writeLines = (path, rows) =>
+    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8')
   const now = new Date('2026-10-26T12:00:00.000Z')
   const sha = 'a'.repeat(40)
   const at = (h) => `2026-10-26T${String(h).padStart(2, '0')}:00:00.000Z`
-  const signal = (identity) => ({ at: at(1), source: 'api_logs', kind: 'http_error', route: '/api/x', message: 'boom', identity })
+  const signal = (identity) => ({
+    at: at(1),
+    source: 'api_logs',
+    kind: 'http_error',
+    route: '/api/x',
+    message: 'boom',
+    identity,
+  })
   const feedback = (identity, ticket, key) => ({ at: at(2), identity, ticket, ticketKey: key })
-  const dispatch = (key, line, h) => ({ ts: at(h), mode: 'dispatch', action: 'session-ok', ticketKey: key, ticketLine: line })
+  const dispatch = (key, line, h) => ({
+    ts: at(h),
+    mode: 'dispatch',
+    action: 'session-ok',
+    ticketKey: key,
+    ticketLine: line,
+  })
 
   try {
     const boxA = makeBox()
@@ -1009,15 +1158,28 @@ export function selfTest() {
     writeLines(join(boxA, SOURCE_FILES.decisions), [
       { v: 1, ts: at(4), action: 'canary-pass', sha, gateVerdict: 'pass', reason: '观察窗通过' },
     ])
-    const git = { ok: true, why: '', commits: [{ sha, at: at(3), subject: 'fix: G-9001 修复接口错误' }] }
+    const git = {
+      ok: true,
+      why: '',
+      commits: [{ sha, at: at(3), subject: 'fix: G-9001 修复接口错误' }],
+    }
 
     t('① 全链路 happy path ⇒ verified(四本台账串起)', () => {
       const r = buildStatus({ stateDir: boxA, now, commits: 5, git })
       const one = r.incidents.find((i) => i.identity === 'sig-1')
       if (!one) throw new Error('未生成 sig-1 事故')
-      if (one.status !== 'verified') throw new Error(`status 应 verified,实得 ${one.status}:${one.why}`)
-      for (const stage of ['perceived', 'ticketed', 'dispatched', 'fixed', 'deployed', 'verified']) {
-        if (one.stages[stage] !== 'yes') throw new Error(`阶段 ${stage} 应 yes,实得 ${one.stages[stage]}`)
+      if (one.status !== 'verified')
+        throw new Error(`status 应 verified,实得 ${one.status}:${one.why}`)
+      for (const stage of [
+        'perceived',
+        'ticketed',
+        'dispatched',
+        'fixed',
+        'deployed',
+        'verified',
+      ]) {
+        if (one.stages[stage] !== 'yes')
+          throw new Error(`阶段 ${stage} 应 yes,实得 ${one.stages[stage]}`)
       }
       if (!one.evidence.fixSha || !one.evidence.deployAt) throw new Error('证据未落 sha/deployAt')
     })
@@ -1025,8 +1187,10 @@ export function selfTest() {
       const r = buildStatus({ stateDir: boxA, now, commits: 5, git })
       const two = r.incidents.find((i) => i.identity === 'sig-2')
       if (!two) throw new Error('未生成 sig-2 事故')
-      if (two.status !== 'undetermined') throw new Error(`status 应 undetermined,实得 ${two.status}`)
-      if (two.stages.dispatched !== 'undetermined') throw new Error(`dispatched 应 undetermined,实得 ${two.stages.dispatched}`)
+      if (two.status !== 'undetermined')
+        throw new Error(`status 应 undetermined,实得 ${two.status}`)
+      if (two.stages.dispatched !== 'undetermined')
+        throw new Error(`dispatched 应 undetermined,实得 ${two.stages.dispatched}`)
       if (!two.why.includes('断在 dispatched')) throw new Error(`why 未点名 dispatched:${two.why}`)
     })
 
@@ -1037,8 +1201,10 @@ export function selfTest() {
     t('③ 缺部署决策台账 ⇒ deployed undetermined 且点名断点', () => {
       const r = buildStatus({ stateDir: boxB, now, commits: 0 })
       const one = r.incidents[0]
-      if (one.status !== 'undetermined') throw new Error(`status 应 undetermined,实得 ${one.status}`)
-      if (one.stages.deployed !== 'undetermined') throw new Error(`deployed 应 undetermined,实得 ${one.stages.deployed}`)
+      if (one.status !== 'undetermined')
+        throw new Error(`status 应 undetermined,实得 ${one.status}`)
+      if (one.stages.deployed !== 'undetermined')
+        throw new Error(`deployed 应 undetermined,实得 ${one.stages.deployed}`)
       if (!one.why.includes('断在 deployed')) throw new Error(`why 未点名 deployed:${one.why}`)
     })
 
@@ -1057,12 +1223,14 @@ export function selfTest() {
       if (r.badLines[0].source !== 'signals' || r.badLines[0].line !== 2 || !r.badLines[0].why) {
         throw new Error(`坏行定位错:${JSON.stringify(r.badLines[0])}`)
       }
-      if (r.incidents.length !== 2) throw new Error(`好行应保留 2 条事故,实得 ${r.incidents.length}`)
+      if (r.incidents.length !== 2)
+        throw new Error(`好行应保留 2 条事故,实得 ${r.incidents.length}`)
     })
     t('⑤ summary 配平 N = closed + open + undetermined', () => {
       const r = buildStatus({ stateDir: boxA, now, commits: 5, git })
       const s = r.summary
-      if (s.incidents !== s.closed + s.open + s.undetermined) throw new Error(`配平失败:${JSON.stringify(s)}`)
+      if (s.incidents !== s.closed + s.open + s.undetermined)
+        throw new Error(`配平失败:${JSON.stringify(s)}`)
       if (s.undetermined < 1) throw new Error('缺票键事故未被计入 undetermined')
       if (s.balanced !== true) throw new Error('balanced 应为 true')
     })
@@ -1070,7 +1238,8 @@ export function selfTest() {
       const boxD = makeBox()
       for (const f of Object.values(SOURCE_FILES)) writeFileSync(join(boxD, f), '', 'utf8')
       const r = buildStatus({ stateDir: boxD, now })
-      if (r.incidents.length !== 0 || r.summary.incidents !== 0) throw new Error(`空输入应 0 条,实得 ${r.incidents.length}`)
+      if (r.incidents.length !== 0 || r.summary.incidents !== 0)
+        throw new Error(`空输入应 0 条,实得 ${r.incidents.length}`)
       if (r.upstreamUnavailable !== false) throw new Error('空文件不应判成上游全缺')
     })
     t('⑦ 四源全缺 ⇒ upstreamUnavailable=true', () => {
@@ -1099,9 +1268,12 @@ export function selfTest() {
       const expected = identityOf(raw)
       if (!expected) throw new Error('identityOf 返回空身份')
       const derived = signalIdentityOf(raw)
-      if (derived.identity !== expected) throw new Error(`派生身份与 identityOf 不一致:${derived.identity} ≠ ${expected}`)
-      if (normalizeSignal(raw).identity !== expected) throw new Error('normalizeSignal 身份与 identityOf 不一致')
-      if (signalIdentityOf({ at: at(1), message: 'boom' }).identity !== '') throw new Error('缺 source/kind 时不得自造身份')
+      if (derived.identity !== expected)
+        throw new Error(`派生身份与 identityOf 不一致:${derived.identity} ≠ ${expected}`)
+      if (normalizeSignal(raw).identity !== expected)
+        throw new Error('normalizeSignal 身份与 identityOf 不一致')
+      if (signalIdentityOf({ at: at(1), message: 'boom' }).identity !== '')
+        throw new Error('缺 source/kind 时不得自造身份')
     })
     t('⑩ 票号按边界匹配:O68 不得认成 O680 的修复/派单', () => {
       const box = makeBox()
@@ -1110,7 +1282,9 @@ export function selfTest() {
         { at: at(2), identity: 'sig-6', ticket: '- [ ] O68 假登记行', ticketKey: 'k6' },
       ])
       writeLines(join(box, SOURCE_FILES.dispatch), [dispatch('k6', '- [ ] O68 假登记行', 3)])
-      writeLines(join(box, SOURCE_FILES.decisions), [{ v: 1, ts: at(4), action: 'canary-pass', sha }])
+      writeLines(join(box, SOURCE_FILES.decisions), [
+        { v: 1, ts: at(4), action: 'canary-pass', sha },
+      ])
       const wrong = buildStatus({
         stateDir: box,
         now,
@@ -1126,7 +1300,8 @@ export function selfTest() {
         commits: 5,
         git: { ok: true, why: '', commits: [{ sha, at: at(3), subject: 'fix: O68 就是本票' }] },
       })
-      if (right.incidents[0].stages.fixed !== 'yes') throw new Error(`同票号应判 fixed=yes,实得 ${right.incidents[0].stages.fixed}`)
+      if (right.incidents[0].stages.fixed !== 'yes')
+        throw new Error(`同票号应判 fixed=yes,实得 ${right.incidents[0].stages.fixed}`)
       if (mentionsTicketNo('- [ ] D160 别的行', 'D16')) throw new Error('D16 不得命中 D160')
       if (!mentionsTicketNo('- [ ] D16 别的行', 'D16')) throw new Error('D16 应命中本行')
     })
@@ -1142,7 +1317,8 @@ export function selfTest() {
     }
   }
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1
@@ -1162,11 +1338,13 @@ function main(argv) {
       if (!stateDir || stateDir === 'true') throw new InputError('--state-dir 需要一个非空路径')
     }
     if (args['since-hours'] !== undefined) {
-      if (args['since-hours'] === true || args['since-hours'] === 'true') throw new InputError('--since-hours 需要一个非负整数')
+      if (args['since-hours'] === true || args['since-hours'] === 'true')
+        throw new InputError('--since-hours 需要一个非负整数')
       sinceHours = positiveInt(args['since-hours'], '--since-hours', { allowZero: true })
     }
     if (args.commits !== undefined) {
-      if (args.commits === true || args.commits === 'true') throw new InputError('--commits 需要一个正整数')
+      if (args.commits === true || args.commits === 'true')
+        throw new InputError('--commits 需要一个正整数')
       commits = positiveInt(args.commits, '--commits')
     }
   } catch (e) {
@@ -1193,7 +1371,9 @@ function main(argv) {
 }
 
 // §22d 双形态入口:被测试 import 时不触发主流程。
-const isDirectRun = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href === import.meta.url : false
+const isDirectRun = process.argv[1]
+  ? pathToFileURL(resolve(process.argv[1])).href === import.meta.url
+  : false
 
 if (isDirectRun) {
   try {

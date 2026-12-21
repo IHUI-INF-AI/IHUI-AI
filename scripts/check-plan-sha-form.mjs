@@ -52,6 +52,7 @@
  * 退出码:0 过 / 1 判红(--staged 违规;台账腐烂两档皆红)/ 2 判不了(面取不到、台账缺失或非 JSON、空扫)。
  */
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -130,7 +131,9 @@ function locateTokens(line) {
  */
 export function validateLedger(raw, faceTokens, today) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
-    throw new Undetermined(`${LEDGER_PATH} 根必须是对象(实得 ${raw === null ? 'null' : typeof raw})`)
+    throw new Undetermined(
+      `${LEDGER_PATH} 根必须是对象(实得 ${raw === null ? 'null' : typeof raw})`,
+    )
   if (!Array.isArray(raw.entries)) throw new Undetermined(`${LEDGER_PATH} 缺 entries 数组`)
   const problems = []
   const tokens = new Set()
@@ -215,11 +218,9 @@ export function analyze(root, face, { today = utcToday() } = {}) {
   let effFace = face
   let touched = true
   if (face === 'staged') {
-    const staged = gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
-      root,
-      { timeout: GIT_TIMEOUT },
-    )
+    const staged = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
+      timeout: GIT_TIMEOUT,
+    })
       .split('\0')
       .filter((p) => p === PLAN_PATH)
     if (staged.length === 0) {
@@ -261,7 +262,13 @@ export function analyze(root, face, { today = utcToday() } = {}) {
   const newLines = effFace === 'staged' ? newLinesOf(headText, faceText) : []
   const { scanned, violations, passed } = judgeNewLines(newLines, ledger.tokens)
   const undetermined = []
-  const exit = decide({ mode: effFace, violations, ledgerProblems: ledger.problems, undetermined, faceCandidates })
+  const exit = decide({
+    mode: effFace,
+    violations,
+    ledgerProblems: ledger.problems,
+    undetermined,
+    faceCandidates,
+  })
   return {
     gate: GATE,
     face: effFace,
@@ -283,15 +290,10 @@ export function analyze(root, face, { today = utcToday() } = {}) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
   const TODAY = '2026-10-08'
   const HEAD = '存量行:提交 `fd595ae2c33` 落地\n'
   // S1 阳性对照(票面前置④:构造夹具,不钉 HEAD):新增行裸写短 sha、无任何通道 ⇒ 违规
@@ -300,27 +302,68 @@ function selfTest() {
       newLinesOf(HEAD, faceText),
       validateLedger({ entries: ledgerEntries }, new Set(['deadbee12']), TODAY).tokens,
     )
-  eq('S1 新增行裸短 sha ⇒ 违规', (() => J(`${HEAD}新行:提交 \`ab12cd34e5\` 落地\n`).violations.length)(), 1)
-  eq('S1 违规点名 token', (() => J(`${HEAD}新行:提交 \`ab12cd34e5\` 落地\n`).violations[0]?.token)(), 'ab12cd34e5')
+  eq(
+    'S1 新增行裸短 sha ⇒ 违规',
+    (() => J(`${HEAD}新行:提交 \`ab12cd34e5\` 落地\n`).violations.length)(),
+    1,
+  )
+  eq(
+    'S1 违规点名 token',
+    (() => J(`${HEAD}新行:提交 \`ab12cd34e5\` 落地\n`).violations[0]?.token)(),
+    'ab12cd34e5',
+  )
   // S2 存量行(两版逐字同文)不进新增面;复制一份则按 diff 语义算新增(头注②)
   eq('S2 存量行不算新增', (() => newLinesOf(HEAD, HEAD + '别的内容\n').length)(), 1)
-  eq('S2b 复制同文行配额用尽 ⇒ 按新增判', (() => J(`${HEAD}存量行:提交 \`fd595ae2c33\` 落地\n`).violations.length)(), 1)
+  eq(
+    'S2b 复制同文行配额用尽 ⇒ 按新增判',
+    (() => J(`${HEAD}存量行:提交 \`fd595ae2c33\` 落地\n`).violations.length)(),
+    1,
+  )
   // S3 全量 40 位不在射程;形状歧义(全数字)不进判
-  eq('S3 全量 40 不判', (() => J(`${HEAD}新行:oid 08abe3d76346cd927a6038c059e421ace1f9611f\n`).violations.length)(), 0)
+  eq(
+    'S3 全量 40 不判',
+    (() => J(`${HEAD}新行:oid 08abe3d76346cd927a6038c059e421ace1f9611f\n`).violations.length)(),
+    0,
+  )
   eq('S3b 全数字日期不进判', (() => J(`${HEAD}新行:2026-10-08 记录\n`).scanned)(), 0)
   // S4 三条判据侧通道(票面前置②)
-  eq('S4 声明前缀放过', (() => J(`${HEAD}新行:外部仓 revision:\`abc1234ef\` 冻结\n`).violations.length)(), 0)
-  eq('S4b 通道=decl-prefix', (() => J(`${HEAD}新行:外部仓 revision:\`abc1234ef\` 冻结\n`).passed[0]?.channel)(), 'decl-prefix')
-  eq('S5 文件名形态放过', (() => J(`${HEAD}新行:产物 dist/app.deadbee12.js 已发布\n`).passed[0]?.channel)(), 'filename')
-  eq('S6 ref 段放过', (() => J(`${HEAD}新行:分支 workbuddy/deadbee12-fix 已删\n`).passed[0]?.channel)(), 'filename')
+  eq(
+    'S4 声明前缀放过',
+    (() => J(`${HEAD}新行:外部仓 revision:\`abc1234ef\` 冻结\n`).violations.length)(),
+    0,
+  )
+  eq(
+    'S4b 通道=decl-prefix',
+    (() => J(`${HEAD}新行:外部仓 revision:\`abc1234ef\` 冻结\n`).passed[0]?.channel)(),
+    'decl-prefix',
+  )
+  eq(
+    'S5 文件名形态放过',
+    (() => J(`${HEAD}新行:产物 dist/app.deadbee12.js 已发布\n`).passed[0]?.channel)(),
+    'filename',
+  )
+  eq(
+    'S6 ref 段放过',
+    (() => J(`${HEAD}新行:分支 workbuddy/deadbee12-fix 已删\n`).passed[0]?.channel)(),
+    'filename',
+  )
   eq('S6b 后连字符也是 ref 段', (() => shapeChannel('前缀 ', '-deadbee12-x'))(), 'ref-segment')
-  eq('S6c 裸 @ 前缀不放行(无声明名词)', (() => J(`${HEAD}新行:见 @deadbee12 的提交\n`).violations.length)(), 1)
+  eq(
+    'S6c 裸 @ 前缀不放行(无声明名词)',
+    (() => J(`${HEAD}新行:见 @deadbee12 的提交\n`).violations.length)(),
+    1,
+  )
   // S7 台账通道(票面前置③)
   eq(
     'S7 台账命中放过',
     (() =>
       J(`${HEAD}新行:上游仍是 \`29628c9\`\n`, [
-        { token: '29628c9', kind: 'external-revision', reason: '上游冻结 revision', reviewBy: '2026-11-07' },
+        {
+          token: '29628c9',
+          kind: 'external-revision',
+          reason: '上游冻结 revision',
+          reviewBy: '2026-11-07',
+        },
       ]).violations.length)(),
     0,
   )
@@ -335,20 +378,99 @@ function selfTest() {
   // S8 台账四格腐烂(缺字段/日期非法/过期/面没命中/重复)
   const V = (entries) => validateLedger({ entries }, new Set(['deadbee12']), TODAY).problems
   eq('S8 缺字段 ⇒ problem', (() => V([{ token: 'deadbee12', kind: 'x', reason: '' }]).length)(), 1)
-  eq('S8b 日期非法 ⇒ problem', (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-13-40' }]).length)(), 1)
-  eq('S8c 过期 ⇒ problem', (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-10-01' }])[0]?.why)(), 'reviewBy 已过期(2026-10-01 < 2026-10-08)')
-  eq('S8d 面没命中 ⇒ problem', (() => V([{ token: 'cafebabe12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' }])[0]?.why.includes('清单腐烂'))(), true)
-  eq('S8e 重复 ⇒ problem', (() => V([
-    { token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' },
-    { token: 'deadbee12', kind: 'z', reason: 'w', reviewBy: '2026-11-07' },
-  ]).length)(), 1)
-  eq('S8f 干净台账 ⇒ 0 problem', (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' }]).length)(), 0)
+  eq(
+    'S8b 日期非法 ⇒ problem',
+    (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-13-40' }]).length)(),
+    1,
+  )
+  eq(
+    'S8c 过期 ⇒ problem',
+    (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-10-01' }])[0]?.why)(),
+    'reviewBy 已过期(2026-10-01 < 2026-10-08)',
+  )
+  eq(
+    'S8d 面没命中 ⇒ problem',
+    (() =>
+      V([{ token: 'cafebabe12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' }])[0]?.why.includes(
+        '清单腐烂',
+      ))(),
+    true,
+  )
+  eq(
+    'S8e 重复 ⇒ problem',
+    (() =>
+      V([
+        { token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' },
+        { token: 'deadbee12', kind: 'z', reason: 'w', reviewBy: '2026-11-07' },
+      ]).length)(),
+    1,
+  )
+  eq(
+    'S8f 干净台账 ⇒ 0 problem',
+    (() => V([{ token: 'deadbee12', kind: 'x', reason: 'y', reviewBy: '2026-11-07' }]).length)(),
+    0,
+  )
   // S9 退出码三臂(纯函数)
-  eq('S9 --staged 违规 ⇒ 1', (() => decide({ mode: 'staged', violations: [{}], ledgerProblems: [], undetermined: [], faceCandidates: 3 }))(), 1)
-  eq('S9b 全量档违规只报数 ⇒ 0', (() => decide({ mode: 'head', violations: [{}], ledgerProblems: [], undetermined: [], faceCandidates: 3 }))(), 0)
-  eq('S9c 台账腐烂两档皆红', (() => decide({ mode: 'head', violations: [], ledgerProblems: [{}], undetermined: [], faceCandidates: 3 }))(), 1)
-  eq('S9d 未判定 ⇒ 2', (() => decide({ mode: 'head', violations: [], ledgerProblems: [], undetermined: [{}], faceCandidates: 3 }))(), 2)
-  eq('S9e 空普查判死 ⇒ 2', (() => decide({ mode: 'head', violations: [], ledgerProblems: [], undetermined: [], faceCandidates: 0 }))(), 2)
+  eq(
+    'S9 --staged 违规 ⇒ 1',
+    (() =>
+      decide({
+        mode: 'staged',
+        violations: [{}],
+        ledgerProblems: [],
+        undetermined: [],
+        faceCandidates: 3,
+      }))(),
+    1,
+  )
+  eq(
+    'S9b 全量档违规只报数 ⇒ 0',
+    (() =>
+      decide({
+        mode: 'head',
+        violations: [{}],
+        ledgerProblems: [],
+        undetermined: [],
+        faceCandidates: 3,
+      }))(),
+    0,
+  )
+  eq(
+    'S9c 台账腐烂两档皆红',
+    (() =>
+      decide({
+        mode: 'head',
+        violations: [],
+        ledgerProblems: [{}],
+        undetermined: [],
+        faceCandidates: 3,
+      }))(),
+    1,
+  )
+  eq(
+    'S9d 未判定 ⇒ 2',
+    (() =>
+      decide({
+        mode: 'head',
+        violations: [],
+        ledgerProblems: [],
+        undetermined: [{}],
+        faceCandidates: 3,
+      }))(),
+    2,
+  )
+  eq(
+    'S9e 空普查判死 ⇒ 2',
+    (() =>
+      decide({
+        mode: 'head',
+        violations: [],
+        ledgerProblems: [],
+        undetermined: [],
+        faceCandidates: 0,
+      }))(),
+    2,
+  )
   // S10 判据单一性:抽取式必须来自量算尺(§22c 的机器形状)
   eq('S10 classifyShape 来自量算尺', (() => classifyShape('fd595ae2c33').kind)(), 'candidate')
 
@@ -362,7 +484,9 @@ function main(argv) {
   try {
     assertRepoRoot(root, GATE)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`,
+    )
     return 2
   }
   const { face, error } = selectFace({ staged: argv.includes('--staged'), def: 'head' })
@@ -374,7 +498,9 @@ function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : e?.message ?? String(e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
@@ -385,7 +511,9 @@ function main(argv) {
   for (const p of out.ledger.problems) console.error(`   台账 ${p.entry}:${p.why}`)
   if (out.violations.length) {
     const tag = out.face === 'staged' ? '本次新增行里' : '存量(全量档只报数,不判红)'
-    console.error(`❌ 检出 ${out.violations.length} 枚新增短 sha 短写、无可机械判的非提交依据(${tag}):`)
+    console.error(
+      `❌ 检出 ${out.violations.length} 枚新增短 sha 短写、无可机械判的非提交依据(${tag}):`,
+    )
     for (const v of out.violations.slice(0, 40))
       console.error(`   L${v.line} ${v.token} [${v.form}] ${v.excerpt}`)
     console.error(

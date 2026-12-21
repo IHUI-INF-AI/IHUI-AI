@@ -51,6 +51,7 @@
  *      唯一正解是 §9b 那句"fetch + prune 是日常"。两条设计约束:**只在本来要判红时才联网问远端**
  *      (happy path 不派进程、不联网 —— 这道门挂在每次提交上);**问不到就一律不豁免**(失效方向是多拦)。
  */
+import { makeEvaluatedCaseList } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
@@ -539,23 +540,7 @@ ${C.yellow}💡 AGENTS.md §9b(2026-09-28 口径):main 已受分支保护,改动
  * 的反向对照 —— 豁免类判据最大的风险从来不是漏豁免,而是把该拦的放过去。
  */
 export function selfTest() {
-  const cases = []
-  /**
-   * 用例登记。历史上这里只写 `!!ok`,而**所有**用例传的都是箭头函数 ⇒ `!!(() => …)` 恒真,
-   * 13 条自测整体变成"永远绿的断言"(与恒红同样有害:它让读报告的人以为这一维被看守过)。
-   * 现同时接受两种形态:函数(求值一次)与布尔值(直接用);函数抛错按"该条失败"计并打印原因,
-   * 不让一条坏用例把整轮 self-test 炸成未捕获异常。
-   */
-  const t = (name, ok) => {
-    let verdict = false
-    try {
-      verdict = typeof ok === 'function' ? Boolean(ok()) : Boolean(ok)
-    } catch (e) {
-      verdict = false
-      name = `${name}(用例抛错:${e && e.message ? e.message : e})`
-    }
-    cases.push([name, verdict])
-  }
+  const { cases, t } = makeEvaluatedCaseList()
   const mirrors = mirrorRemoteSet('gh\ncn\norigin\nupstream\n')
   const e = (name, remote = true) => ({ name, remote })
   const ctx = (over = {}) => ({ mirrorRemotes: mirrors, unresolvable: new Set(), ...over })

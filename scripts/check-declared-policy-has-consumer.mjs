@@ -212,6 +212,7 @@
 //   node scripts/check-declared-policy-has-consumer.mjs --self-test    # 判据自检(零副作用)
 // 紧急跳过:HUSKY_SKIP_DECLARED_POLICY_CONSUMER=1
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1967,15 +1968,10 @@ const CONCAT_ON =
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
   const uNames = (res) => res.unwired.map((u) => u.name).sort()
 
   // ① 正向证明 A:真未接线夹具必红(第八批实测:"名单有、从不命中"是门自己的失明形态)

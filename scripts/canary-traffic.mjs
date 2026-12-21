@@ -34,6 +34,7 @@
  *   2 — 未判定(形状坏 / 参数非法)
  */
 
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -53,7 +54,8 @@ export const VERDICTS = ['pass', 'fail', 'unknown']
 
 export class TrafficShapeError extends Error {}
 
-const asText = (v) => (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
+const asText = (v) =>
+  (typeof v === 'string' ? v : v === null || v === undefined ? '' : String(v)).trim()
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isPosInt = (v) => Number.isInteger(v) && v > 0
 
@@ -64,7 +66,9 @@ const isPosInt = (v) => Number.isInteger(v) && v > 0
  * 同一 key ⇒ 同一桶,跨进程恒定。
  */
 export function trafficBucket(key, { granularity = 10000, salt = 'ihui-deploy-canary' } = {}) {
-  const digest = createHash('sha256').update(`${salt}:${asText(key)}`).digest()
+  const digest = createHash('sha256')
+    .update(`${salt}:${asText(key)}`)
+    .digest()
   const head = digest.readBigUInt64BE(0)
   return Number(head % BigInt(granularity))
 }
@@ -98,8 +102,10 @@ export function isTrafficSelected(key, percent, opts = {}) {
  */
 export function selectTrafficLane(key, { percent = 0, tag = '', ...opts } = {}) {
   const forced = asText(tag).toLowerCase()
-  if (forced === 'canary') return { lane: 'canary', forced: true, bucket: null, percent: Number(percent) }
-  if (forced === 'stable') return { lane: 'stable', forced: true, bucket: null, percent: Number(percent) }
+  if (forced === 'canary')
+    return { lane: 'canary', forced: true, bucket: null, percent: Number(percent) }
+  if (forced === 'stable')
+    return { lane: 'stable', forced: true, bucket: null, percent: Number(percent) }
   const granularity = opts.granularity ?? 10000
   const bucket = trafficBucket(key, { granularity, salt: opts.salt })
   const lane = bucket < Number(percent) * (granularity / 100) ? 'canary' : 'stable'
@@ -119,7 +125,8 @@ export function loadTrafficPolicy(rawText) {
     throw new TrafficShapeError('策略形状坏:traffic.bucketGranularity 必须是正整数')
   }
   if (!asText(t.bucketSalt)) throw new TrafficShapeError('策略形状坏:traffic.bucketSalt 不能为空')
-  if (!asText(t.routingKeyHeader)) throw new TrafficShapeError('策略形状坏:traffic.routingKeyHeader 不能为空')
+  if (!asText(t.routingKeyHeader))
+    throw new TrafficShapeError('策略形状坏:traffic.routingKeyHeader 不能为空')
   if (!asText(t.tagHeader)) throw new TrafficShapeError('策略形状坏:traffic.tagHeader 不能为空')
 
   const stages = t.stages
@@ -147,7 +154,9 @@ export function loadTrafficPolicy(rawText) {
     outStages.push({ id, percent })
   }
   if (outStages[outStages.length - 1].percent !== 100) {
-    throw new TrafficShapeError('策略形状坏:traffic.stages 末档 percent 必须是 100(否则没有「全量」这一档)')
+    throw new TrafficShapeError(
+      '策略形状坏:traffic.stages 末档 percent 必须是 100(否则没有「全量」这一档)',
+    )
   }
 
   const slots = t.slots
@@ -163,12 +172,15 @@ export function loadTrafficPolicy(rawText) {
   }
 
   const grayEndpoints = t.grayEndpoints ?? []
-  if (!Array.isArray(grayEndpoints)) throw new TrafficShapeError('策略形状坏:traffic.grayEndpoints 必须是数组')
+  if (!Array.isArray(grayEndpoints))
+    throw new TrafficShapeError('策略形状坏:traffic.grayEndpoints 必须是数组')
   for (const id of grayEndpoints) {
     const eid = asText(id)
     if (!eid) throw new TrafficShapeError('策略形状坏:traffic.grayEndpoints 含空 id')
     if (!base.endpoints.some((e) => e.id === eid)) {
-      throw new TrafficShapeError(`策略形状坏:traffic.grayEndpoints 的 ${eid} 在 endpoints 里不存在`)
+      throw new TrafficShapeError(
+        `策略形状坏:traffic.grayEndpoints 的 ${eid} 在 endpoints 里不存在`,
+      )
     }
   }
 
@@ -210,19 +222,40 @@ export function resolveStage(current, verdict, stages) {
   const v = asText(verdict)
   if (!VERDICTS.includes(v)) throw new TrafficShapeError(`verdict 非法:${v}`)
   const idx = stages.findIndex((s) => s.id === cur)
-  if (cur !== OFF_STAGE && idx < 0) throw new TrafficShapeError(`当前档位 ${cur} 不在 traffic.stages 里`)
+  if (cur !== OFF_STAGE && idx < 0)
+    throw new TrafficShapeError(`当前档位 ${cur} 不在 traffic.stages 里`)
   if (v === 'fail') {
-    return { stage: OFF_STAGE, percent: 0, changed: cur !== OFF_STAGE, reason: `判定异常 ⇒ 灰度流量归零(原档位 ${cur})` }
+    return {
+      stage: OFF_STAGE,
+      percent: 0,
+      changed: cur !== OFF_STAGE,
+      reason: `判定异常 ⇒ 灰度流量归零(原档位 ${cur})`,
+    }
   }
   if (v === 'unknown') {
-    return { stage: cur, percent: stagePercent(cur, stages), changed: false, reason: '未判定 ⇒ 档位原地不动(不放量也不回滚)' }
+    return {
+      stage: cur,
+      percent: stagePercent(cur, stages),
+      changed: false,
+      reason: '未判定 ⇒ 档位原地不动(不放量也不回滚)',
+    }
   }
   const nextIdx = cur === OFF_STAGE ? 0 : idx + 1
   if (nextIdx >= stages.length) {
-    return { stage: cur, percent: stagePercent(cur, stages), changed: false, reason: `已在末档(${cur})⇒ 保持不变` }
+    return {
+      stage: cur,
+      percent: stagePercent(cur, stages),
+      changed: false,
+      reason: `已在末档(${cur})⇒ 保持不变`,
+    }
   }
   const next = stages[nextIdx]
-  return { stage: next.id, percent: next.percent, changed: next.id !== cur, reason: `判定通过 ⇒ 档位 ${cur} → ${next.id}(${next.percent}%)` }
+  return {
+    stage: next.id,
+    percent: next.percent,
+    changed: next.id !== cur,
+    reason: `判定通过 ⇒ 档位 ${cur} → ${next.id}(${next.percent}%)`,
+  }
 }
 
 /**
@@ -268,15 +301,7 @@ export function buildRampContract({ policy, stage, sha = '', now } = {}) {
 const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   const stages = [
     { id: 'ramp-1', percent: 1 },
     { id: 'ramp-2', percent: 5 },
@@ -290,8 +315,14 @@ function selfTest() {
     version: 1,
     window: { ticks: 1, gapMs: 1, timeoutMs: 1 },
     thresholds: {
-      minSamples: 2, maxErrorRate: 0.2, maxErrorRateDelta: 0.1, maxP95Ms: 500,
-      maxP95Ratio: 2, maxP95DeltaMs: 100, minBaselineP95Ms: 10, maxUnknownRatio: 0.5,
+      minSamples: 2,
+      maxErrorRate: 0.2,
+      maxErrorRateDelta: 0.1,
+      maxP95Ms: 500,
+      maxP95Ratio: 2,
+      maxP95DeltaMs: 100,
+      minBaselineP95Ms: 10,
+      maxUnknownRatio: 0.5,
     },
     endpoints,
     traffic: {
@@ -341,11 +372,13 @@ function selfTest() {
   })
   t('档位推进:fail ⇒ 归零', () => {
     const r = resolveStage('ramp-2', 'fail', stages)
-    if (r.stage !== 'off' || r.percent !== 0 || !r.changed) throw new Error(`实得 ${r.stage}/${r.percent}`)
+    if (r.stage !== 'off' || r.percent !== 0 || !r.changed)
+      throw new Error(`实得 ${r.stage}/${r.percent}`)
   })
   t('档位推进:unknown ⇒ 原地不动', () => {
     const r = resolveStage('ramp-2', 'unknown', stages)
-    if (r.stage !== 'ramp-2' || r.percent !== 5 || r.changed) throw new Error(`实得 ${r.stage}/${r.percent}`)
+    if (r.stage !== 'ramp-2' || r.percent !== 5 || r.changed)
+      throw new Error(`实得 ${r.stage}/${r.percent}`)
   })
   t('档位推进:末档 pass ⇒ 保持末档', () => {
     const r = resolveStage('ramp-full', 'pass', stages)
@@ -354,16 +387,31 @@ function selfTest() {
   t('灰期策略:只有 grayEndpoints 里的源站端点改指 canary 槽位', () => {
     const loaded = loadTrafficPolicy(JSON.stringify(policy))
     const { policy: derived, moved } = deriveGrayPolicy(loaded, 'ramp-1')
-    if (derived.endpoints[0].url !== 'http://127.0.0.1:8845/') throw new Error(`web 端点未改指:${derived.endpoints[0].url}`)
-    if (derived.endpoints[1].url !== 'http://127.0.0.1:8802/api/health') throw new Error('api 端点被误改')
+    if (derived.endpoints[0].url !== 'http://127.0.0.1:8845/')
+      throw new Error(`web 端点未改指:${derived.endpoints[0].url}`)
+    if (derived.endpoints[1].url !== 'http://127.0.0.1:8802/api/health')
+      throw new Error('api 端点被误改')
     if (moved.length !== 1) throw new Error(`moved=${moved.length}`)
     if (deriveGrayPolicy(loaded, 'off').changed) throw new Error('off 档不该改指')
   })
   t('形状锁:档位不递增 / 缺末档 / 同端口 / 缺桶粒度 / 灰度端点不存在 全拒', () => {
     const bad = [
-      { ...policy, traffic: { ...policy.traffic, stages: [{ id: 'a', percent: 5 }, { id: 'b', percent: 1 }, { id: 'c', percent: 100 }] } },
+      {
+        ...policy,
+        traffic: {
+          ...policy.traffic,
+          stages: [
+            { id: 'a', percent: 5 },
+            { id: 'b', percent: 1 },
+            { id: 'c', percent: 100 },
+          ],
+        },
+      },
       { ...policy, traffic: { ...policy.traffic, stages: [{ id: 'a', percent: 5 }] } },
-      { ...policy, traffic: { ...policy.traffic, slots: { stable: { port: 8801 }, canary: { port: 8801 } } } },
+      {
+        ...policy,
+        traffic: { ...policy.traffic, slots: { stable: { port: 8801 }, canary: { port: 8801 } } },
+      },
       { ...policy, traffic: { ...policy.traffic, bucketGranularity: 0 } },
       { ...policy, traffic: { ...policy.traffic, grayEndpoints: ['nope'] } },
     ]
@@ -379,13 +427,21 @@ function selfTest() {
   })
   t('契约写清比例/槽位/路由键', () => {
     const loaded = loadTrafficPolicy(JSON.stringify(policy))
-    const c = buildRampContract({ policy: loaded, stage: 'ramp-2', sha: 'abc1234', now: '2026-10-27T00:00:00Z' })
-    if (c.percent !== 5 || c.slots.canary.port !== 8845) throw new Error(`实得 ${JSON.stringify(c)}`)
-    if (c.routingKeyHeader !== 'x-ihui-canary-key' || c.bucketGranularity !== 10000) throw new Error('契约缺字段')
+    const c = buildRampContract({
+      policy: loaded,
+      stage: 'ramp-2',
+      sha: 'abc1234',
+      now: '2026-10-27T00:00:00Z',
+    })
+    if (c.percent !== 5 || c.slots.canary.port !== 8845)
+      throw new Error(`实得 ${JSON.stringify(c)}`)
+    if (c.routingKeyHeader !== 'x-ihui-canary-key' || c.bucketGranularity !== 10000)
+      throw new Error('契约缺字段')
   })
 
   const failed = checks.filter((c) => !c.ok)
-  for (const c of checks) console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   console.log(`\n通过 ${checks.length - failed.length} / 失败 ${failed.length}`)
   if (failed.length) process.exitCode = 1
 }
@@ -463,7 +519,9 @@ function main() {
     return
   }
 
-  console.error('用法:--resolve --key <k> [--percent N] [--tag canary|stable] | --advance --verdict <v> [--current <stage>] [--contract-out <file>] | --gray-policy --stage <s> [--out <file>] | --self-test')
+  console.error(
+    '用法:--resolve --key <k> [--percent N] [--tag canary|stable] | --advance --verdict <v> [--current <stage>] [--contract-out <file>] | --gray-policy --stage <s> [--out <file>] | --self-test',
+  )
   process.exit(EXIT_UNKNOWN)
 }
 

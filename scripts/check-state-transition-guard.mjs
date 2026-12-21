@@ -92,6 +92,7 @@
  *   门 134 那三份链扫描的**消费点** —— 挪走会让镜像 T1 看住的那两条复用 import 从门体消失)、CLI 与自检。
  */
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -423,15 +424,10 @@ export function analyze(root, face, { strict = false, maxSites = 0 } = {}) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
   const head =
     "import { db } from './db'\nimport { agentTasks, sql, eq, ne, and } from './schema'\n\n"
   const J = (body) => judgeSource('apps/api/src/db/x.ts', head + body)
