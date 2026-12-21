@@ -71,18 +71,25 @@ function pickDiverseHeadlines<T extends { sourceCode: string; titleEn: string | 
   const sorted = [...items]
     .filter((item) => item.sourceCode !== 'github-trending')
     .sort((a, b) => Number(Boolean(b.titleEn)) - Number(Boolean(a.titleEn)))
-  const picked: T[] = []
-  const perSource = new Map<string, number>()
+  // 按来源分组后轮流取头条，避免英文页前 12 条被单一来源刷屏
+  const bySource = new Map<string, T[]>()
   for (const item of sorted) {
-    if ((perSource.get(item.sourceCode) ?? 0) >= 2) continue
-    picked.push(item)
-    perSource.set(item.sourceCode, (perSource.get(item.sourceCode) ?? 0) + 1)
-    if (picked.length >= limit) return picked
+    const group = bySource.get(item.sourceCode)
+    if (group) group.push(item)
+    else bySource.set(item.sourceCode, [item])
   }
-  for (const item of sorted) {
-    if (picked.includes(item)) continue
-    picked.push(item)
-    if (picked.length >= limit) break
+  const groups = Array.from(bySource.values())
+  const picked: T[] = []
+  for (let round = 0; picked.length < limit; round += 1) {
+    let added = false
+    for (const group of groups) {
+      const item = group[round]
+      if (!item) continue
+      picked.push(item)
+      added = true
+      if (picked.length >= limit) break
+    }
+    if (!added) break
   }
   return picked
 }
