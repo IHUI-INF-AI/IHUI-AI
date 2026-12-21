@@ -490,6 +490,12 @@ export default defineConfig({
       // 会把子路径吞进 <mock ihui-shared.ts>/import-analysis 而解析失败
       // (rn-app 的 ImportAnalysisSheet 收集期即炸,与 ui 那次同型)。
       // 指真实源码而非 mock:判据是纯函数(无 DOM/RN 依赖),给它写 mock 测的就是 mock。
+      // 会话导入来源卡片与归一化函数是纯逻辑,直连真实源码;子路径别名必须排在
+      // '@ihui/shared/import-analysis' 父别名之前(父别名按前缀会吞掉子路径)。
+      '@ihui/shared/import-analysis/source-catalog': resolve(
+        __dirname,
+        '../../packages/shared/src/import-analysis/source-catalog.ts',
+      ),
       '@ihui/shared/import-analysis/scenarios': resolve(
         __dirname,
         '../../packages/shared/src/import-analysis/scenarios.ts',

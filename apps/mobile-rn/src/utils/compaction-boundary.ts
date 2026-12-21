@@ -9,9 +9,12 @@
  * 形状取自 `CompactBoundary`:preservedSegment 三个锚点 head/anchor/tail +
  * removedRange 闭区间。UI 只消费这里的派生结果,不在渲染位里各写一套下标/文案拼接。
  */
-import type { CompactBoundary, PreservedSegmentAnchor } from '@ihui/shared'
-
-type CompactBoundarySlot = 'head' | 'anchor' | 'tail'
+import {
+  COMPACT_BOUNDARY_SLOTS,
+  type CompactBoundary,
+  type CompactBoundarySlot,
+  type PreservedSegmentAnchor,
+} from '@ihui/shared'
 
 export interface CompactBoundaryAnchorLine {
   slot: CompactBoundarySlot
@@ -22,8 +25,6 @@ export interface CompactBoundaryAnchorLine {
   role: string
   excerpt: string
 }
-
-const SLOT_ORDER: readonly CompactBoundarySlot[] = ['head', 'anchor', 'tail']
 
 const SLOT_LABELS: Record<CompactBoundarySlot, string> = {
   head: '保留段起点 head',
@@ -50,7 +51,7 @@ function readAnchor(
 /** head/anchor/tail 按固定槽位顺序展开;缺席或空摘录的槽位不产出行(不拿占位符假装已回看)。 */
 export function boundaryAnchorLines(boundary: CompactBoundary): CompactBoundaryAnchorLine[] {
   const lines: CompactBoundaryAnchorLine[] = []
-  for (const slot of SLOT_ORDER) {
+  for (const slot of COMPACT_BOUNDARY_SLOTS) {
     const line = readAnchor(slot, boundary.preservedSegment[slot])
     if (line) lines.push(line)
   }

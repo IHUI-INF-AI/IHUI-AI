@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { COMPACT_BOUNDARY_SLOTS } from '@ihui/shared'
 
 import {
   BOUNDARY_ANCHOR_LABEL_KEYS,
@@ -15,8 +16,6 @@ import {
   type BoundarySummaryRow,
 } from '@/hooks/use-chat/compaction-boundary'
 import { TapTarget } from '@ihui/ui-react'
-
-const ANCHOR_ORDER: Array<BoundarySummaryRow['key']> = ['head', 'anchor', 'tail']
 
 /**
  * 压缩边界回看（批次 3）。挂载在消息流尾部，与既有 CompactionStatusBar 并存：
@@ -58,7 +57,7 @@ function CompactionBoundaryReviewImpl({ conversationId }: { conversationId: stri
 
       {open && (
         <div className="mt-1.5 flex flex-col gap-1" data-testid="compaction-boundary-panel">
-          {ANCHOR_ORDER.map((key) => {
+          {COMPACT_BOUNDARY_SLOTS.map((key) => {
             const row = rowByKey.get(key)
             return (
               <div

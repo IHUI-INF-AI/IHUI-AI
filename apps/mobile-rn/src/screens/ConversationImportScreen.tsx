@@ -36,6 +36,10 @@ import type { ImportSource } from '@ihui/shared/import-analysis'
 import {
   CONVERSATION_IMPORT_EXTENSIONS,
   CONVERSATION_IMPORT_MAX_FILE_SIZE,
+  CONVERSATION_IMPORT_PANEL_SOURCES,
+  formatConversationImportDateLabel,
+  toConversationImportHistoryStatus,
+  toConversationImportPanelSource,
 } from '@ihui/shared/import-analysis/source-catalog'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
@@ -51,38 +55,12 @@ const MAX_IMPORT_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 /** 解析为同步阻塞调用(ai-service 逐行读导出文件),放宽 fetchApi 默认 30s 超时 */
 const PARSE_TIMEOUT_MS = 120_000
 
-/** 来源卡片:label/hint 走 i18n,value 为后端枚举字面量 */
+/** 来源卡片:词表唯一源在 @ihui/shared/import-analysis/source-catalog */
 const IMPORT_SOURCES: ReadonlyArray<{
   value: ConversationImportSource
   labelKey: string
   hintKey: string
-}> = [
-  {
-    value: 'claude_code',
-    labelKey: 'conversationImport.sourceClaudeCode',
-    hintKey: 'conversationImport.sourceClaudeCodeHint',
-  },
-  {
-    value: 'codex',
-    labelKey: 'conversationImport.sourceCodex',
-    hintKey: 'conversationImport.sourceCodexHint',
-  },
-  {
-    value: 'cursor',
-    labelKey: 'conversationImport.sourceCursor',
-    hintKey: 'conversationImport.sourceCursorHint',
-  },
-  {
-    value: 'aider',
-    labelKey: 'conversationImport.sourceAider',
-    hintKey: 'conversationImport.sourceAiderHint',
-  },
-  {
-    value: 'wechat',
-    labelKey: 'conversationImport.sourceWechat',
-    hintKey: 'conversationImport.sourceWechatHint',
-  },
-]
+}> = CONVERSATION_IMPORT_PANEL_SOURCES
 
 /**
  * 各来源可选后缀 —— 必须与 ai-service 路由白名单 + 解析器分派一致,
@@ -97,38 +75,10 @@ function hasAllowedName(name: string | undefined, source: ConversationImportSour
   return ALLOWED_EXTENSIONS[source].some((ext) => lower.endsWith(ext))
 }
 
-/** 字符串 → 后端来源枚举(穷举收窄,无 cast / 无 any) */
-function toImportSource(value: string): ConversationImportSource | undefined {
-  switch (value) {
-    case 'claude_code':
-    case 'codex':
-    case 'cursor':
-    case 'aider':
-    case 'wechat':
-      return value
-    default:
-      return undefined
-  }
-}
-
-/** 后端批次状态 → 共享层状态联合(未知状态保留 unknown,由端侧原文展示) */
-function toHistoryStatus(status: string): ConversationImportHistoryStatus {
-  switch (status) {
-    case 'success':
-    case 'partial':
-    case 'failed':
-      return status
-    default:
-      return 'unknown'
-  }
-}
-
-/** ISO 时间 → YYYY-MM-DD(不可解析时退化为原串前 10 位,避免抛 Invalid Date) */
-function toDateLabel(value?: string | null): string {
-  if (!value) return ''
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? value.slice(0, 10) : parsed.toISOString().slice(0, 10)
-}
+/** 来源 / 状态 / 日期标签统一走 @ihui/shared/import-analysis/source-catalog */
+const toImportSource = toConversationImportPanelSource
+const toHistoryStatus = toConversationImportHistoryStatus
+const toDateLabel = formatConversationImportDateLabel
 
 /**
  * RN 端「外部会话导入」wrapper — 渲染共享 @ihui/rn-app 会话导入屏,

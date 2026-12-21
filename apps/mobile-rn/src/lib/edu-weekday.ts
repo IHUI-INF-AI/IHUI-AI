@@ -10,12 +10,14 @@
  * 词条名 eduSchedule.weekday.* 也跟着抄了四遍。收在这里:
  * 序号 1..7 与 mon..sun 一一对应,映射到 eduSchedule.weekday.* 词条。
  *
- * 为什么不放共享层:web / 小程序各有自己的星期文案来源(图表坐标轴、admin 折线),
- * 口径不同,强行合并会把「排课序号」和「图表标签」耦在一起。这里只收端内排课口径。
+ * 星期键表已收口到 @ihui/types 的 EDU_WEEKDAY_KEYS(小程序同用);本模块只保留端内
+ * i18n 词条映射与文案回调,避免各屏再抄一份键表。
  */
-export const EDU_WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+import { EDU_WEEKDAY_KEYS as SHARED_EDU_WEEKDAY_KEYS, type EduWeekdayKey } from '@ihui/types'
 
-type WeekdayKey = (typeof EDU_WEEKDAY_KEYS)[number]
+export const EDU_WEEKDAY_KEYS = SHARED_EDU_WEEKDAY_KEYS
+
+type WeekdayKey = EduWeekdayKey
 
 /** 字面量键映射：既避免模板拼接漏扫，也让词包死键扫描能识别真实消费关系。 */
 const EDU_WEEKDAY_I18N_KEYS: Readonly<Record<WeekdayKey, string>> = {

@@ -41,3 +41,7 @@ export const TEAM_MEMORY_KINDS = ['decision', 'convention', 'pitfall', 'fingerpr
 
 /** 团队知识条目类型（记忆 / 百科 / 卡片）。 */
 export const TEAM_KNOWLEDGE_KINDS = ['memory', 'wiki', 'card'] as const
+
+/** 教育域星期键（排课序号 1..7 依次对应 mon..sun，与 eduSchedule.weekday.* 词条同名）。 */
+export const EDU_WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
+export type EduWeekdayKey = (typeof EDU_WEEKDAY_KEYS)[number]

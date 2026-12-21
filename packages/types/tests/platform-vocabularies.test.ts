@@ -3,10 +3,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   AI_WORLD_LEADERBOARD_SOURCE_IDS,
+  APP_UI_ACTION_TYPES,
+  BUSINESS_CARD_TEMPLATES,
   CLI_APP_TYPES,
   CLI_CONFIG_SOURCES,
   CLI_MULTI_APP_TYPES,
   DEFAULT_NOTIFICATION_PREFERENCE_TYPES,
+  EDU_WEEKDAY_KEYS,
+  LOGIN_TAB_KEYS,
+  MOBILE_LOGIN_TABS,
   NOTIFICATION_MESSAGE_TYPES,
   PILLAR_EVENT_TYPES,
   PILLARS,
@@ -62,5 +67,22 @@ describe('平台共享词表', () => {
     expect(PILLAR_EVENT_TYPES).toHaveLength(26)
     expect(new Set(PILLAR_EVENT_TYPES).size).toBe(PILLAR_EVENT_TYPES.length)
     expect(SEVERITIES).toEqual(['info', 'warning', 'critical'])
+  })
+
+  it('跨端动作、登录页签、名片模板与星期键共用一套词表', () => {
+    expect(APP_UI_ACTION_TYPES).toEqual([
+      'describe',
+      'navigate',
+      'read',
+      'invoke',
+      'click',
+      'fill',
+      'submit',
+    ])
+    expect(LOGIN_TAB_KEYS).toEqual(['email', 'phone', 'password', 'qr'])
+    expect(MOBILE_LOGIN_TABS).toEqual(['email', 'phone', 'password'])
+    for (const tab of MOBILE_LOGIN_TABS) expect(LOGIN_TAB_KEYS).toContain(tab)
+    expect(BUSINESS_CARD_TEMPLATES).toEqual(['minimal', 'business', 'creative'])
+    expect(EDU_WEEKDAY_KEYS).toEqual(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
   })
 })

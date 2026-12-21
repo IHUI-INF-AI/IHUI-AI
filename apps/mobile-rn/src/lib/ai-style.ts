@@ -19,25 +19,13 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import { buildAiStyleDirective, type AiStyleConfig } from '@ihui/shared/chat'
+import {
+  AI_STYLE_SNAPSHOT_KEYS,
+  buildAiStyleDirective,
+  type AiStyleConfig,
+} from '@ihui/shared/chat'
 
 const CACHE_KEY = 'ihui.aiStyle.config.v1'
-
-/** 云端快照里与风格指令相关的字段(其余 40 多项是纯视觉/DOM 专属,移动端用不上) */
-const STYLE_KEYS: readonly (keyof AiStyleConfig)[] = [
-  'tone',
-  'aiLanguage',
-  'aiLength',
-  'aiFormat',
-  'explainDepth',
-  'emojiPolicy',
-  'followQuestionLanguage',
-  'chineseSpacing',
-  'fullWidthPunctuation',
-  'glossary',
-  'bannedWords',
-  'customStyle',
-]
 
 let cachedConfig: Partial<AiStyleConfig> | null = null
 let warmed = false
@@ -47,7 +35,7 @@ function pickStyleConfig(raw: unknown): Partial<AiStyleConfig> | null {
   const source = raw as Record<string, unknown>
   const out: Record<string, unknown> = {}
   let hit = 0
-  for (const key of STYLE_KEYS) {
+  for (const key of AI_STYLE_SNAPSHOT_KEYS) {
     if (key in source) {
       out[key] = source[key]
       hit += 1

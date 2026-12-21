@@ -15,6 +15,7 @@
  *     (单租户兜底,见下方 COMPILE_FALLBACK 注释);
  *  4. 客户端不落 secret —— 接口本身也不下发 secret(仅 appId + extra 元数据)。
  */
+import { TENANT_QUERY_KEYS, TENANT_RESERVED_SUBDOMAINS } from '@ihui/shared/auth'
 import { API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
 import { createDirectFetchFallback, DIRECT_RETRY_COOLDOWN_MS } from './direct-transport'
 import * as Linking from '@/platform/linking'
@@ -46,9 +47,8 @@ const TENANT_PROVIDERS_PATH = '/api/auth/tenant-providers'
 /** 取数超时:登录页不等它,3s 收不住就按失败走编译期兜底。 */
 export const TENANT_PROVIDERS_TIMEOUT_MS = 3000
 
-const TENANT_QUERY_KEYS = ['tenant', 'tenantId', 'tenant_id'] as const
 /** 子域名保留段(与后端 tenant.ts 同一清单):这些不是租户 slug。 */
-const RESERVED_SUBDOMAINS = new Set(['www', 'api', 'admin', 'file', 'bsm', 'ai'])
+const RESERVED_SUBDOMAINS = new Set<string>(TENANT_RESERVED_SUBDOMAINS)
 
 /**
  * RN OAuth 平台键 → 后端 provider.platform 键。

@@ -20,6 +20,7 @@
  *  4. 客户端不落 secret —— 接口本身也不下发 secret(仅 appId + extra 元数据)。
  */
 import Taro from '@tarojs/taro'
+import { TENANT_QUERY_KEYS, TENANT_RESERVED_SUBDOMAINS } from '@ihui/shared/auth'
 import { BASE_URL } from '@/utils/api-config'
 
 /** 后端返回的租户公开信息(不含任何凭据) */
@@ -49,9 +50,8 @@ const TENANT_PROVIDERS_PATH = '/auth/tenant-providers'
 /** 取数超时:登录页不等它,3s 收不住就按失败走编译期兜底。 */
 export const TENANT_PROVIDERS_TIMEOUT_MS = 3000
 
-const TENANT_QUERY_KEYS = ['tenant', 'tenantId', 'tenant_id'] as const
 /** 子域名保留段(与后端 tenant.ts 同一清单):这些不是租户 slug。 */
-const RESERVED_SUBDOMAINS = new Set(['www', 'api', 'admin', 'file', 'bsm', 'ai'])
+const RESERVED_SUBDOMAINS = new Set<string>(TENANT_RESERVED_SUBDOMAINS)
 
 /**
  * 小程序登录平台键 → 后端 provider.platform 键。

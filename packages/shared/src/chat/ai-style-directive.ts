@@ -36,6 +36,22 @@ export interface AiStyleConfig {
   customStyle: string
 }
 
+/** 云端外观快照里与风格指令相关的字段(其余视觉/DOM 字段由 Web 自行消费)。 */
+export const AI_STYLE_SNAPSHOT_KEYS: readonly (keyof AiStyleConfig)[] = [
+  'tone',
+  'aiLanguage',
+  'aiLength',
+  'aiFormat',
+  'explainDepth',
+  'emojiPolicy',
+  'followQuestionLanguage',
+  'chineseSpacing',
+  'fullWidthPunctuation',
+  'glossary',
+  'bannedWords',
+  'customStyle',
+]
+
 const LANGUAGE_LINES: Record<Exclude<AiStyleConfig['aiLanguage'], 'auto'>, string> = {
   'zh-CN': '始终使用简体中文回答。',
   en: 'Always answer in English.',

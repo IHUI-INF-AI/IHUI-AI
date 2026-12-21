@@ -6,7 +6,10 @@ import { useChatStore } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 // 工具结果里的 URL 与粘贴预览共用同一份边界判据(中文紧跟/全角标点必须截断在主机处)
 import { detectPastedUrl } from '@/hooks/use-link-preview'
-import { createAppControlToolSelector } from '@ihui/shared/utils/app-control-intent'
+import {
+  API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
+  createAppControlToolSelector,
+} from '@ihui/shared/utils/app-control-intent'
 
 /** Agent 工具名列表(2026-07-22 立,AI 浏览器/电脑控制):
  *  传入 streamChat → api /ai/chat/stream → ai-service /api/llm/complete/stream
@@ -483,7 +486,7 @@ export const WEB_UI_CONTROL_TOOLS = [
   'web_ui_invoke',
 ] as const
 
-export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
+export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
 
 /**
  * 操控本站意图 → 本端工具名(2026-09-21)。

@@ -20,12 +20,13 @@ import {
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope'
-import type {
-  AgentActionAssignment,
-  AgentActionRequest,
-  AgentActionResponse,
-  AgentControlCapability,
-  AppUiActionType,
+import {
+  APP_UI_ACTION_TYPES,
+  type AgentActionAssignment,
+  type AgentActionRequest,
+  type AgentActionResponse,
+  type AgentControlCapability,
+  type AppUiActionType,
 } from '@ihui/types'
 
 import { APP_VERSION, WS_BASE_URL } from '../lib/config'
@@ -63,16 +64,6 @@ import { log } from '@ihui/ui-native'
 const CAPABILITY_INTERVAL_MS = 60_000
 const PROCESSED_IDS_MAX = 100
 const LOG_TAG = '[rn-ui]'
-
-const APP_UI_ACTIONS: readonly AppUiActionType[] = [
-  'describe',
-  'navigate',
-  'read',
-  'invoke',
-  'click',
-  'fill',
-  'submit',
-]
 
 /**
  * 实例 ID:每次冷启一个新值,故意不做持久化 ——
@@ -112,7 +103,7 @@ function rememberRequestId(requestId: string): void {
 }
 
 function isAppUiAction(action: unknown): action is AppUiActionType {
-  return typeof action === 'string' && (APP_UI_ACTIONS as readonly string[]).includes(action)
+  return typeof action === 'string' && (APP_UI_ACTION_TYPES as readonly string[]).includes(action)
 }
 
 /* ────────────────────────── HTTP 上报 ────────────────────────── */
@@ -121,7 +112,7 @@ export function buildCapability(instanceId = INSTANCE_ID): AgentControlCapabilit
   return {
     endpoint: 'rn',
     instanceId,
-    appUiActions: [...APP_UI_ACTIONS],
+    appUiActions: [...APP_UI_ACTION_TYPES],
     // 版本走 RN 既有单源(EXPO_PUBLIC_IHUI_MOBILE_VERSION ‖ package.json),与原生 versionName 同批计算
     version: APP_VERSION,
     reportedAt: new Date().toISOString(),

@@ -50,6 +50,9 @@ export * from '../../../../packages/types/src/edu-team-live.js'
 export * from '../../../../packages/types/src/relay-providers.js'
 export * from '../../../../packages/types/src/form-vocabularies.js'
 export * from '../../../../packages/types/src/notification.js'
+// 2026-12-21:跨端动作/登录页签/名片模板词表按值从 @ihui/types 取,同样转传真源。
+export * from '../../../../packages/types/src/agent-control.js'
+export * from '../../../../packages/types/src/app-account.js'
 export const API_KEY_PERMISSIONS = {} as const
 export const PILLARS = [] as const
 export const PILLAR_EVENT_TYPES = [] as const

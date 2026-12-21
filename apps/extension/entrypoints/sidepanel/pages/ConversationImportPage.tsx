@@ -36,50 +36,22 @@ import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 import { toggleAllIndices, toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import {
-  CONVERSATION_IMPORT_ACCEPT,
   CONVERSATION_IMPORT_MAX_FILE_SIZE,
+  CONVERSATION_IMPORT_PANEL_SOURCES,
 } from '@ihui/shared/import-analysis/source-catalog'
 
-/** 会话导入来源卡片配置(accept 供文件选择器按来源过滤,hint 为典型导出文件) */
+/** 会话导入来源卡片配置(唯一词表在 @ihui/shared/import-analysis/source-catalog) */
 const IMPORT_SOURCES: Array<{
   value: ConversationImportSource
   labelKey: string
   hintKey: string
   accept: string
-}> = [
-  {
-    value: 'claude_code',
-    labelKey: 'conversationImport.sourceClaudeCode',
-    hintKey: 'conversationImport.sourceClaudeCodeHint',
-    accept: CONVERSATION_IMPORT_ACCEPT.claude_code,
-  },
-  {
-    value: 'codex',
-    labelKey: 'conversationImport.sourceCodex',
-    hintKey: 'conversationImport.sourceCodexHint',
-    accept: CONVERSATION_IMPORT_ACCEPT.codex,
-  },
-  {
-    value: 'cursor',
-    labelKey: 'conversationImport.sourceCursor',
-    hintKey: 'conversationImport.sourceCursorHint',
-    accept: CONVERSATION_IMPORT_ACCEPT.cursor,
-  },
-  {
-    value: 'aider',
-    labelKey: 'conversationImport.sourceAider',
-    hintKey: 'conversationImport.sourceAiderHint',
-    accept: CONVERSATION_IMPORT_ACCEPT.aider,
-  },
-  {
-    // 微信导出物是归档包/纯文本,与其余四源的 jsonl/sqlite 家族完全不同。
-    // 与 web(IMPORT_SOURCES)/CLI(SESSION_SOURCE_CONFIG)同口径。
-    value: 'wechat',
-    labelKey: 'conversationImport.sourceWechat',
-    hintKey: 'conversationImport.sourceWechatHint',
-    accept: CONVERSATION_IMPORT_ACCEPT.wechat,
-  },
-]
+}> = CONVERSATION_IMPORT_PANEL_SOURCES.map(({ value, labelKey, hintKey, accept }) => ({
+  value,
+  labelKey,
+  hintKey,
+  accept,
+}))
 
 /** 客户端预校验的文件大小上限:20MB(与 web 端一致) */
 const MAX_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
