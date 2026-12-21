@@ -28,3 +28,21 @@ export function brotliQ11(buf) {
     },
   })
 }
+
+/**
+ * 并发受限映射：按输入顺序返回结果，避免一次性打满上游/本机句柄。
+ */
+export async function mapLimit(items, limit, fn) {
+  const list = Array.from(items)
+  const results = new Array(list.length)
+  const concurrency = Math.max(1, Math.min(Math.floor(limit) || 1, list.length || 1))
+  let cursor = 0
+  async function worker() {
+    while (cursor < list.length) {
+      const index = cursor++
+      results[index] = await fn(list[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, () => worker()))
+  return results
+}
