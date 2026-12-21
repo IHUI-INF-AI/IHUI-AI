@@ -112,5 +112,6 @@ describe('资讯关系评测与金标解析', () => {
     expect(clusterRelationToEvalLabel('same_event')).toBe('SAME_OCCURRENCE')
     expect(clusterRelationToEvalLabel('follow_up')).toBe('SAME_STORY')
     expect(clusterRelationToEvalLabel('unrelated')).toBe('UNRELATED')
+    expect(clusterRelationToEvalLabel('roundup')).toBe('ROUNDUP')
   })
 })

@@ -232,7 +232,11 @@ export async function listNewsClusterCandidates(limit = 40): Promise<NewsCluster
         confidence: Math.round(assessment.confidence * 100) / 100,
         reason: assessment.reason,
         cachedRelation:
-          cached && (cached.relation === 'same_event' || cached.relation === 'follow_up' || cached.relation === 'unrelated')
+          cached &&
+          (cached.relation === 'same_event' ||
+            cached.relation === 'follow_up' ||
+            cached.relation === 'unrelated' ||
+            cached.relation === 'roundup')
             ? cached.relation
             : null,
         cachedReason: cached?.reason ?? '',
@@ -255,7 +259,12 @@ function parseRelationPayload(raw: string): { relation: NewsEngineClusterRelatio
   try {
     const parsed = asRecord(JSON.parse(text.slice(start, end + 1)))
     const relationRaw = asString(parsed.relation)
-    if (relationRaw !== 'same_event' && relationRaw !== 'follow_up' && relationRaw !== 'unrelated') {
+    if (
+      relationRaw !== 'same_event' &&
+      relationRaw !== 'follow_up' &&
+      relationRaw !== 'unrelated' &&
+      relationRaw !== 'roundup'
+    ) {
       return null
     }
     const confidenceValue = typeof parsed.confidence === 'number' && Number.isFinite(parsed.confidence)
@@ -274,7 +283,7 @@ function parseRelationPayload(raw: string): { relation: NewsEngineClusterRelatio
 function relationPrompt(a: NewsClusterCandidateView): { system: string; user: string } {
   return {
     system:
-      '你是 AI 资讯事件聚簇判定员。判断两篇报道的关系：same_event 表示同一事件同一进展；follow_up 表示同一事件线的后续进展或不同角度；unrelated 表示无关。只输出严格 JSON：{"relation":"same_event|follow_up|unrelated","confidence":0到1小数,"reason":"不超过60字中文理由"}。',
+      '你是 AI 资讯事件聚簇判定员。判断两篇报道的关系：same_event 表示同一事件同一进展；follow_up 表示同一事件线的后续进展或不同角度；unrelated 表示无关；roundup 表示其中一方或双方是包含多个话题的早报/晚报/周报/盘点/汇总/综述等汇总稿，不并入单一事件。只输出严格 JSON：{"relation":"same_event|follow_up|unrelated|roundup","confidence":0到1小数,"reason":"不超过60字中文理由"}。',
     user: `报道A：${a.articleATitle}\n来源：${a.articleASource} 时间：${a.articleAPublishedAt ?? ''}\n报道B：${a.articleBTitle}\n来源：${a.articleBSource} 时间：${a.articleBPublishedAt ?? ''}\n规则初判：${a.heuristicRelation}（相似度 ${a.similarity}，共享实义词 ${a.sharedEntities}）`,
   }
 }

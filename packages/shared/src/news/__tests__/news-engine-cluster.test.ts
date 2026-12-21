@@ -94,6 +94,26 @@ describe('news engine multi-source clustering', () => {
     expect(assessNewsEngineClusterPair(c, d).relation).toBe('unrelated')
   })
 
+  it('多话题汇总稿判 roundup，不并入单事件簇；机构名不误判为日报', () => {
+    const roundup = raw({ id: 'r', title: 'AI 早报｜OpenAI 发布新模型、谷歌开源框架、字节调整组织' })
+    const event = raw({ id: 'e', title: 'OpenAI 发布新模型，谷歌开源框架同步更新' })
+    const assessment = assessNewsEngineClusterPair(roundup, event)
+    expect(assessment.relation).toBe('roundup')
+    const clusters = buildNewsEngineClusters(buildNewsEngineItems([roundup, event]), {
+      now: NOW,
+      threshold: 0.1,
+    })
+    expect(clusters).toHaveLength(2)
+    const merged = buildNewsEngineClusters(buildNewsEngineItems([roundup, event]), {
+      now: NOW,
+      pairDecisions: { [newsEngineClusterPairKey('r', 'e')]: 'roundup' },
+    })
+    expect(merged).toHaveLength(2)
+    const paper = raw({ id: 'p', title: '人民日报：OpenAI 发布新模型' })
+    const official = raw({ id: 'o', title: 'OpenAI 发布新模型' })
+    expect(assessNewsEngineClusterPair(paper, official).relation).toBe('same_event')
+  })
+
   it('模型 pairDecisions 能覆盖规则判定', () => {
     const items = buildNewsEngineItems([
       raw({ id: 'a', title: 'Alpha 模型今日发布' }),

@@ -687,7 +687,7 @@ export function buildNewsEngineItems(rawItems: NewsEngineRawItem[]): NewsEngineI
     })
 }
 
-export type NewsEngineClusterRelation = 'same_event' | 'follow_up' | 'unrelated'
+export type NewsEngineClusterRelation = 'same_event' | 'follow_up' | 'unrelated' | 'roundup'
 
 export interface NewsEngineClusterPairAssessment {
   relation: NewsEngineClusterRelation
@@ -714,7 +714,7 @@ export interface BuildNewsEngineClustersOptions {
   threshold?: number
   /** articleId → 人工归属锁定；force_join 强制并入锚点文章，force_isolate 强制单独成簇。 */
   overrides?: Record<string, NewsEngineClusterOverride>
-  /** 模型三分类结果：pairKey(aId,bId) → same_event / follow_up / unrelated。 */
+  /** 模型四分类结果：pairKey(aId,bId) → same_event / follow_up / unrelated / roundup。 */
   pairDecisions?: Record<string, NewsEngineClusterRelation>
 }
 
@@ -739,8 +739,21 @@ export function countSharedTitleTokens(aTitle: string, bTitle: string): number {
 }
 
 /**
- * 规则三分类：同事件 / 后续进展 / 无关系。
- * 标题相似度与共享实义词双门槛；后续进展不并入同簇，在事件线上单列。
+ * 标题是否为多话题汇总/期刊式栏目（早报、晚报、周报、盘点、汇总、综述等）。
+ * 用边界与分隔符约束，避免把「人民日报」这类机构名误判成日报栏目。
+ */
+export function isNewsEngineRoundupTitle(title: string): boolean {
+  return (
+    /(?:^|[\s【\[（(·:：\-—|｜])(?:早报|晚报|午报|日报|周报|月报|简讯|盘点|汇总|综述)(?:[\s】\]）)：:｜|\-—]|$)/.test(title) ||
+    /(?:盘点|汇总|综述|早报|晚报|周报|月报)(?:[丨｜|]|$)/.test(title) ||
+    /(?:AI|科技|财经|新闻|行业)(?:早报|晚报|午报|日报|周报|月报)$/.test(title.trim()) ||
+    /\b(?:daily|weekly|roundup|digest|newsletter)\b/i.test(title)
+  )
+}
+
+/**
+ * 规则四分类：同事件 / 后续进展 / 无关系 / 多话题汇总。
+ * 标题相似度与共享实义词双门槛；后续进展不并入同簇，汇总稿不并入单一事件簇。
  */
 export function assessNewsEngineClusterPair(
   a: Pick<NewsEngineItem, 'id' | 'title' | 'url' | 'publishedAt' | 'fetchedAt'>,
@@ -767,8 +780,42 @@ export function assessNewsEngineClusterPair(
     }
   }
 
-  const PERIODIC_COLUMN_PATTERN =
-    /(早报|晚报|日报|周报|月报|简讯|盘点|汇总|digest|daily|weekly|roundup|newsletter)/i
+  const aRoundup = isNewsEngineRoundupTitle(a.title)
+  const bRoundup = isNewsEngineRoundupTitle(b.title)
+  const numbersOf = (title: string): string => {
+    const matches = title.match(/\d+(?:\.\d+)?/g) ?? []
+    return [...new Set(matches)].sort().join(',')
+  }
+  if (aRoundup && bRoundup) {
+    if (numbersOf(a.title) !== numbersOf(b.title)) {
+      return {
+        relation: 'unrelated',
+        similarity,
+        sharedEntities,
+        timeGapHours,
+        confidence: 0.9,
+        reason: '周期性栏目但期号或日期不同',
+      }
+    }
+    return {
+      relation: 'roundup',
+      similarity,
+      sharedEntities,
+      timeGapHours,
+      confidence: 0.88,
+      reason: '双方均为多话题汇总栏目，不并入单一事件簇',
+    }
+  }
+  if (aRoundup || bRoundup) {
+    return {
+      relation: 'roundup',
+      similarity,
+      sharedEntities,
+      timeGapHours,
+      confidence: 0.86,
+      reason: '其中一方为多话题汇总稿，不并入单一事件簇',
+    }
+  }
   const OPPOSITE_PAIRS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
     [/涨停/, /跌停/, '涨停与跌停相反'],
     [/上涨|走高|大涨/, /下跌|走低|大跌/, '涨跌方向相反'],
@@ -777,23 +824,6 @@ export function assessNewsEngineClusterPair(
     [/通过|批准/, /否决|驳回/, '表决结果相反'],
     [/开源/, /闭源/, '开源与闭源相反'],
   ]
-  const numbersOf = (title: string): string => {
-    const matches = title.match(/\d+(?:\.\d+)?/g) ?? []
-    return [...new Set(matches)].sort().join(',')
-  }
-  if (
-    PERIODIC_COLUMN_PATTERN.test(`${a.title} ${b.title}`) &&
-    numbersOf(a.title) !== numbersOf(b.title)
-  ) {
-    return {
-      relation: 'unrelated',
-      similarity,
-      sharedEntities,
-      timeGapHours,
-      confidence: 0.9,
-      reason: '周期性栏目但期号或日期不同',
-    }
-  }
   for (const [left, right, reasonText] of OPPOSITE_PAIRS) {
     if ((left.test(a.title) && right.test(b.title)) || (right.test(a.title) && left.test(b.title))) {
       return {
@@ -926,7 +956,15 @@ export function buildNewsEngineClusters(
       if (similarity < 0.1 && shared < 2) continue
       const assessment = assessNewsEngineClusterPair(a, b)
       if (assessment.relation === 'same_event') union(i, j)
-      else if (threshold > 0 && similarity >= threshold && shared >= 2 && threshold <= 0.28) union(i, j)
+      else if (
+        assessment.relation !== 'roundup' &&
+        threshold > 0 &&
+        similarity >= threshold &&
+        shared >= 2 &&
+        threshold <= 0.28
+      ) {
+        union(i, j)
+      }
     }
   }
 

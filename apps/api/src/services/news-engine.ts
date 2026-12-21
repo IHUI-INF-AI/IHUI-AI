@@ -1352,9 +1352,14 @@ export async function getNewsEngineOverview(limit = 40): Promise<NewsEngineOverv
       anchorArticleId: row.anchorArticleId ?? undefined,
     }
   }
-  const pairDecisions: Record<string, 'same_event' | 'follow_up' | 'unrelated'> = {}
+  const pairDecisions: Record<string, 'same_event' | 'follow_up' | 'unrelated' | 'roundup'> = {}
   for (const row of decisionRows) {
-    if (row.relation !== 'same_event' && row.relation !== 'follow_up' && row.relation !== 'unrelated') {
+    if (
+      row.relation !== 'same_event' &&
+      row.relation !== 'follow_up' &&
+      row.relation !== 'unrelated' &&
+      row.relation !== 'roundup'
+    ) {
       continue
     }
     pairDecisions[row.pairKey] = row.relation
