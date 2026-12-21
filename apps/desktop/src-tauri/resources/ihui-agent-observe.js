@@ -3,22 +3,27 @@
 
 /**
  * 内置浏览器 AI 观测初始化脚本（WebView2 initialization_script）。
- * 在页面任何业务脚本之前挂载 window.__ihuiAgentObs，有界采集：
- * - console 输出 / 未捕获异常 / 未处理 Promise 拒绝 / 资源加载失败
- * - fetch / XMLHttpRequest 元数据（方法、URL、状态码、耗时、失败原因；不读响应体）
- * - 在途请求计数（供 wait_for networkIdle 使用）
+ * 在页面任何业务脚本之前挂载 window.__ihuiAgentObs（顶层与跨域 iframe 同一份），有界采集：
+ * - console 输出 / 未捕获异常（含堆栈与源码位置）/ 未处理 Promise 拒绝 / 资源加载失败
+ * - fetch / XMLHttpRequest 元数据（方法、URL、状态码、耗时、失败原因；失败响应或显式开启时附带截断的文本/JSON 响应体）
+ * - WebSocket / EventSource / sendBeacon / Worker 创建与消息计数（仅元数据，不记录消息内容）
+ * - 导航事件（Navigation API / history.pushState / replaceState）与资源加载耗时（Resource Timing）
+ * - 在途请求计数（供 wait_for networkIdle 使用；WebSocket 握手完成即视为不再占用）
  * 不向页面暴露任何宿主 IPC；页面就算删掉该对象也只是少一份诊断数据。
  */
 (function () {
   try {
-    if (window.top !== window) return;
+    if (window.top !== window) window.__ihuiFrameAssist = true;
     if (window.__ihuiAgentObs) return;
     var LIMIT = 200;
     var MAX_STR = 600;
+    var MAX_BODY = 2000;
+    var MAX_BODY_SOURCE = 65536;
     var consoleList = [];
     var networkList = [];
     var seq = 0;
     var pending = 0;
+    var captureBodies = false;
 
     function clip(value, max) {
       var text;
@@ -38,17 +43,24 @@
     function push(list, item) {
       if (list.length >= LIMIT) list.shift();
       list.push(item);
+      return item;
     }
 
-    function recordConsole(level, args) {
+    function recordConsole(level, args, extra) {
       var parts = [];
       for (var i = 0; i < args.length && i < 12; i++) parts.push(clip(args[i], 300));
-      push(consoleList, {
+      var item = {
         id: ++seq,
         ts: Date.now(),
         level: level,
         text: clip(parts.join(' '), MAX_STR),
-      });
+      };
+      if (extra && typeof extra === 'object') {
+        for (var k in extra) {
+          if (Object.prototype.hasOwnProperty.call(extra, k) && extra[k] !== undefined && extra[k] !== '') item[k] = extra[k];
+        }
+      }
+      push(consoleList, item);
     }
 
     try {
@@ -86,13 +98,25 @@
               return;
             }
           }
-          recordConsole('error', [ev && ev.message ? ev.message : 'Uncaught error']);
+          var text = ev && ev.message ? ev.message : 'Uncaught error';
+          var extra = {};
+          try {
+            if (ev && ev.error && ev.error.stack) extra.stack = clip(String(ev.error.stack), 800);
+            if (ev && ev.filename) extra.source = clip(String(ev.filename), 300);
+            if (ev && ev.lineno) extra.line = Number(ev.lineno) || 0;
+            if (ev && ev.colno) extra.col = Number(ev.colno) || 0;
+          } catch (e) {}
+          recordConsole('error', [text], extra);
         } catch (e) {}
       }, true);
       window.addEventListener('unhandledrejection', function (ev) {
         try {
           var reason = ev && ev.reason;
-          recordConsole('error', ['UnhandledRejection: ' + clip(reason, 500)]);
+          var extra = {};
+          try {
+            if (reason && reason.stack) extra.stack = clip(String(reason.stack), 800);
+          } catch (e) {}
+          recordConsole('error', ['UnhandledRejection: ' + clip(reason, 500)], extra);
         } catch (e) {}
       });
     } catch (e) {}
@@ -137,6 +161,30 @@
       push(networkList, ticket.entry);
     }
 
+    function bodyCaptureAllowed(contentType, sizeHint) {
+      if (sizeHint > MAX_BODY_SOURCE) return false;
+      var ct = String(contentType || '').toLowerCase();
+      if (!ct) return true;
+      return /json|text|xml|javascript|ecmascript|x-www-form-urlencoded/.test(ct);
+    }
+
+    function attachFetchBody(res, entry) {
+      try {
+        if (!res || typeof res.clone !== 'function') return;
+        var headers = res.headers;
+        var ct = headers && typeof headers.get === 'function' ? headers.get('content-type') || '' : '';
+        var cl = headers && typeof headers.get === 'function' ? Number(headers.get('content-length') || 0) : 0;
+        var status = Number(res.status) || 0;
+        if (!captureBodies && status < 400) return;
+        if (!bodyCaptureAllowed(ct, cl)) return;
+        res.clone().text().then(function (body) {
+          try {
+            if (typeof body === 'string' && body.length > 0) entry.responseBody = clip(body, MAX_BODY);
+          } catch (e) {}
+        }, function () {});
+      } catch (e) {}
+    }
+
     try {
       if (typeof window.fetch === 'function') {
         var origFetch = window.fetch;
@@ -154,6 +202,7 @@
           return p.then(
             function (res) {
               finishRequest(ticket, res && res.status, res && res.type === 'opaque' ? 'opaque' : '');
+              try { attachFetchBody(res, ticket.entry); } catch (e) {}
               return res;
             },
             function (err) {
@@ -181,12 +230,332 @@
           var ticket = startRequest('xhr', xhr.__ihuiObsMethod, xhr.__ihuiObsUrl);
           try {
             xhr.addEventListener('loadend', function () {
-              var err = xhr.status === 0 ? 'network-or-abort' : '';
-              finishRequest(ticket, xhr.status, err);
+              var status = Number(xhr.status) || 0;
+              var err = status === 0 ? 'network-or-abort' : '';
+              finishRequest(ticket, status, err);
+              try {
+                var rt = xhr.responseType;
+                var textOk = rt === '' || rt === 'text';
+                if (textOk && bodyCaptureAllowed(xhr.getResponseHeader && xhr.getResponseHeader('content-type'), 0) && (captureBodies || status >= 400)) {
+                  var body = xhr.responseText;
+                  if (typeof body === 'string' && body.length > 0) ticket.entry.responseBody = clip(body, MAX_BODY);
+                }
+              } catch (e) {}
             });
           } catch (e) {}
           return origSend.apply(this, arguments);
         };
+      }
+    } catch (e) {}
+
+    // WebSocket：只记连接元数据与消息计数/最后一条消息字节数，不读消息内容；握手完成即释放 pending。
+    try {
+      if (typeof window.WebSocket === 'function') {
+        var OrigWebSocket = window.WebSocket;
+        var PatchedWebSocket = function (url, protocols) {
+          var entry = {
+            id: ++seq,
+            ts: Date.now(),
+            kind: 'websocket',
+            method: 'WS',
+            url: cleanUrl(url),
+            status: 0,
+            failed: false,
+            durationMs: 0,
+            messagesSent: 0,
+            messagesReceived: 0,
+            lastMessageBytes: 0,
+          };
+          push(networkList, entry);
+          pending += 1;
+          var settled = false;
+          function settle(status, err) {
+            if (settled) return;
+            settled = true;
+            pending = Math.max(0, pending - 1);
+            entry.status = status;
+            entry.durationMs = Date.now() - entry.ts;
+            if (err) {
+              entry.failed = true;
+              entry.error = clip(err, 200);
+            }
+          }
+          var ws = protocols === undefined ? new OrigWebSocket(url) : new OrigWebSocket(url, protocols);
+          try {
+            if (protocols !== undefined) {
+              entry.protocols = clip(typeof protocols === 'string' ? protocols : Array.prototype.join.call(protocols, ','), 200);
+            }
+          } catch (e) {}
+          try {
+            ws.addEventListener('open', function () {
+              try {
+                settle(101, '');
+                entry.connected = true;
+                entry.failed = false;
+                delete entry.error;
+              } catch (e) {}
+            });
+            ws.addEventListener('error', function () {
+              try { settle(0, 'websocket-error'); } catch (e) {}
+            });
+            ws.addEventListener('close', function (ev) {
+              try {
+                entry.closed = true;
+                entry.closeCode = ev && ev.code ? Number(ev.code) || 0 : 0;
+                if (!settled) {
+                  settle(0, ev && ev.wasClean ? 'websocket-closed' : 'websocket-closed-abnormal');
+                } else if (entry.status === 101 && entry.closeCode && entry.closeCode !== 1000 && entry.closeCode !== 1001) {
+                  entry.failed = true;
+                  if (!entry.error) entry.error = 'websocket-close-' + entry.closeCode;
+                }
+                entry.durationMs = Date.now() - entry.ts;
+              } catch (e) {}
+            });
+            ws.addEventListener('message', function (ev) {
+              try {
+                entry.messagesReceived += 1;
+                var d = ev && ev.data;
+                var n = typeof d === 'string' ? d.length : (d && (d.byteLength || d.size || d.length)) || 0;
+                entry.lastMessageBytes = Number(n) || 0;
+              } catch (e) {}
+            });
+            var origWsSend = ws.send;
+            ws.send = function (data) {
+              try {
+                entry.messagesSent += 1;
+                var n = typeof data === 'string' ? data.length : (data && (data.byteLength || data.size || data.length)) || 0;
+                entry.lastMessageBytes = Number(n) || 0;
+              } catch (e) {}
+              return origWsSend.apply(ws, arguments);
+            };
+          } catch (e) {}
+          return ws;
+        };
+        PatchedWebSocket.prototype = OrigWebSocket.prototype;
+        try {
+          PatchedWebSocket.CONNECTING = OrigWebSocket.CONNECTING;
+          PatchedWebSocket.OPEN = OrigWebSocket.OPEN;
+          PatchedWebSocket.CLOSING = OrigWebSocket.CLOSING;
+          PatchedWebSocket.CLOSED = OrigWebSocket.CLOSED;
+        } catch (e) {}
+        window.WebSocket = PatchedWebSocket;
+      }
+    } catch (e) {}
+
+    // EventSource：记录连接状态、重连与消息计数。
+    try {
+      if (typeof window.EventSource === 'function') {
+        var OrigEventSource = window.EventSource;
+        var PatchedEventSource = function (url, config) {
+          var entry = {
+            id: ++seq,
+            ts: Date.now(),
+            kind: 'eventsource',
+            method: 'GET',
+            url: cleanUrl(url),
+            status: 0,
+            failed: false,
+            durationMs: 0,
+            messagesReceived: 0,
+          };
+          push(networkList, entry);
+          pending += 1;
+          var settled = false;
+          function release() {
+            if (settled) return;
+            settled = true;
+            pending = Math.max(0, pending - 1);
+          }
+          var es = config === undefined ? new OrigEventSource(url) : new OrigEventSource(url, config);
+          try {
+            es.addEventListener('open', function () {
+              try {
+                release();
+                entry.status = 200;
+                entry.connected = true;
+                entry.failed = false;
+                delete entry.error;
+                entry.durationMs = Date.now() - entry.ts;
+              } catch (e) {}
+            });
+            es.addEventListener('error', function () {
+              try {
+                if (!settled) {
+                  release();
+                  entry.failed = true;
+                  entry.error = 'eventsource-error';
+                } else if (entry.status === 200) {
+                  entry.reconnecting = true;
+                }
+                entry.durationMs = Date.now() - entry.ts;
+              } catch (e) {}
+            });
+            es.addEventListener('message', function (ev) {
+              try {
+                entry.messagesReceived += 1;
+                if (ev && ev.lastEventId) entry.lastEventId = clip(String(ev.lastEventId), 120);
+                var d = ev && ev.data;
+                entry.lastMessageBytes = Number(typeof d === 'string' ? d.length : 0) || 0;
+              } catch (e) {}
+            });
+          } catch (e) {}
+          return es;
+        };
+        PatchedEventSource.prototype = OrigEventSource.prototype;
+        try {
+          PatchedEventSource.CONNECTING = 0;
+          PatchedEventSource.OPEN = 1;
+          PatchedEventSource.CLOSED = 2;
+        } catch (e) {}
+        window.EventSource = PatchedEventSource;
+      }
+    } catch (e) {}
+
+    // sendBeacon：记录上报请求，返回是否被浏览器接受。
+    try {
+      if (navigator && typeof navigator.sendBeacon === 'function') {
+        var origBeacon = navigator.sendBeacon;
+        navigator.sendBeacon = function (url, data) {
+          var ticket = startRequest('beacon', 'POST', url);
+          try {
+            var ok = origBeacon.apply(navigator, arguments);
+            if (!ok) finishRequest(ticket, 0, 'beacon-rejected');
+            else finishRequest(ticket, 204, '');
+            return ok;
+          } catch (e) {
+            finishRequest(ticket, 0, e && e.message ? e.message : String(e));
+            throw e;
+          }
+        };
+      }
+    } catch (e) {}
+
+    // Worker 创建与运行错误（不拦截 Worker 内部脚本）。跨域 Worker 的 error 事件可能只有 generic message。
+    try {
+      if (typeof window.Worker === 'function') {
+        var OrigWorker = window.Worker;
+        var PatchedWorker = function (url, options) {
+          var entry = {
+            id: ++seq,
+            ts: Date.now(),
+            kind: 'worker',
+            method: 'GET',
+            url: cleanUrl(url),
+            status: 0,
+            failed: false,
+            durationMs: 0,
+          };
+          var worker;
+          try {
+            worker = options === undefined ? new OrigWorker(url) : new OrigWorker(url, options);
+          } catch (e) {
+            entry.failed = true;
+            entry.error = clip(e && e.message ? e.message : String(e), 200);
+            push(networkList, entry);
+            throw e;
+          }
+          entry.status = 200;
+          push(networkList, entry);
+          try {
+            worker.addEventListener('error', function (ev) {
+              entry.failed = true;
+              entry.error = clip((ev && ev.message) || 'worker-error', 200);
+              if (ev && ev.filename) entry.source = clip(String(ev.filename), 300);
+            });
+          } catch (e) {}
+          return worker;
+        };
+        PatchedWorker.prototype = OrigWorker.prototype;
+        window.Worker = PatchedWorker;
+      }
+    } catch (e) {}
+
+    // 导航：Navigation API 的 navigate 事件，以及 SPA 的 pushState / replaceState。
+    try {
+      if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+        window.navigation.addEventListener('navigate', function (ev) {
+          try {
+            var dest = ev && ev.destination;
+            push(networkList, {
+              id: ++seq,
+              ts: Date.now(),
+              kind: 'navigation',
+              method: 'NAVIGATE',
+              url: cleanUrl(dest && dest.url),
+              status: 0,
+              failed: false,
+              durationMs: 0,
+              navigationType: clip(String((ev && ev.navigationType) || ''), 40),
+            });
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+    try {
+      var historyMethods = ['pushState', 'replaceState'];
+      for (var hi = 0; hi < historyMethods.length; hi++) {
+        (function (method) {
+          var orig = history[method];
+          if (typeof orig !== 'function') return;
+          history[method] = function (state, title, url) {
+            var result = orig.apply(this, arguments);
+            try {
+              if (url !== undefined && url !== null && String(url) !== '') {
+                push(networkList, {
+                  id: ++seq,
+                  ts: Date.now(),
+                  kind: 'navigation',
+                  method: method === 'pushState' ? 'PUSH' : 'REPLACE',
+                  url: cleanUrl(String(url)),
+                  status: 200,
+                  failed: false,
+                  durationMs: 0,
+                });
+              }
+            } catch (e) {}
+            return result;
+          };
+        })(historyMethods[hi]);
+      }
+    } catch (e) {}
+
+    // 资源加载耗时（PerformanceObserver 只报已落地的资源；fetch/xhr/beacon 已有专门记录，跳过避免重复）。
+    try {
+      if (typeof PerformanceObserver === 'function' && typeof performance !== 'undefined') {
+        var seenResources = {};
+        var resourceObserver = new PerformanceObserver(function (list) {
+          try {
+            var entries = list.getEntries() || [];
+            for (var i = 0; i < entries.length; i++) {
+              var e = entries[i];
+              var type = String(e.initiatorType || '');
+              if (type === 'fetch' || type === 'xmlhttprequest' || type === 'beacon') continue;
+              var rs = Number(e.responseStatus) || 0;
+              var encoded = Number(e.encodedBodySize) || 0;
+              var decoded = Number(e.decodedBodySize) || 0;
+              if (rs === 0 && encoded === 0 && decoded === 0) continue;
+              var key = String(e.name || '') + '|' + Math.round(Number(e.startTime) || 0);
+              if (seenResources[key]) continue;
+              seenResources[key] = true;
+              var ts = (performance.timeOrigin ? Number(performance.timeOrigin) : Date.now()) + (Number(e.startTime) || 0);
+              push(networkList, {
+                id: ++seq,
+                ts: Math.round(ts),
+                kind: 'resource',
+                method: 'GET',
+                url: cleanUrl(e.name),
+                status: rs || 200,
+                failed: rs >= 400,
+                error: rs >= 400 ? 'http-' + rs : '',
+                durationMs: Math.round(Number(e.duration) || 0),
+                initiator: clip(type, 40),
+                transferSize: Number(e.transferSize) || 0,
+                encodedBodySize: encoded,
+              });
+            }
+          } catch (e) {}
+        });
+        resourceObserver.observe({ entryTypes: ['resource'] });
       }
     } catch (e) {}
 
@@ -198,7 +567,13 @@
           console: consoleList.slice(),
           network: networkList.slice(),
           seq: seq,
+          bodies: captureBodies,
+          url: String(location.href || ''),
         };
+      },
+      setBodyCapture: function (flag) {
+        captureBodies = !!flag;
+        return { ok: true, bodies: captureBodies };
       },
       clear: function (kind) {
         if (kind === 'console') consoleList.length = 0;

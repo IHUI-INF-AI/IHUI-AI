@@ -776,11 +776,14 @@
       };
     }
 
-    function observeRead(kind, clear) {
+    function observeRead(kind, clear, opts) {
       var obs = window.__ihuiAgentObs;
       if (!obs) return fail('PAGE_API_UNAVAILABLE', '观测脚本尚未安装，请刷新页面后重试');
+      if (opts && typeof opts === 'object' && opts.includeBodies === true && typeof obs.setBodyCapture === 'function') {
+        obs.setBodyCapture(true);
+      }
       var data = obs.read();
-      var out = { ok: true, pending: data.pending };
+      var out = { ok: true, pending: data.pending, frameUrl: data.url || '' };
       if (kind === 'console' || kind === 'all') out.console = data.console;
       if (kind === 'network' || kind === 'all') out.network = data.network;
       if (clear === true || clear === kind) obs.clear(kind === 'all' ? 'all' : kind);

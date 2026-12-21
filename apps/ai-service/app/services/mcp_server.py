@@ -17260,6 +17260,7 @@ _TOOLS: list[MCPTool] = [
             "dialog 预设字符串弹窗处理策略(默认 dismiss;choice=accept 只作用于下一次弹窗,promptText 用于 prompt;也可查询最近弹窗);"
             "screenshot 默认视口截图,fullPage=true 整页长图,传 selector/ref 截元素;history 看最近动作时间线;"
             "frames 列出页面全部框架(含跨域 iframe 的 frameId/标题/位置),随后在动作里传 frameId 可跨域 iframe 内 snapshot/点击/输入/截图等(跨域 iframe 内暂不支持 fullPage 与 networkIdle)。"
+            "console_messages / network_requests 默认聚合顶层与全部跨域 iframe(条目带 frameId/frameUrl,支持 frameId 单框架与 scope=top 仅顶层;network_requests 支持 kind 过滤与 includeBodies 读取截断的文本/JSON 响应体,并采集 WebSocket/EventSource/Beacon/Worker/导航/资源耗时)。"
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
@@ -17313,7 +17314,7 @@ _TOOLS: list[MCPTool] = [
                         "history",
                         "frames",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断,history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17321,7 +17322,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "frameId": {
                     "type": "string",
-                    "description": "目标框架 ID:顶层页面调用 frames 动作返回(含跨域 iframe 的 frameId);传给 snapshot/click/type/hover/select_option/get_attribute/wait_for/extract_dom/scroll/screenshot/upload_file/drag 即可操作该框架内元素;不传则操作顶层文档;跨域 iframe 内暂不支持 fullPage 截图与 networkIdle 等待",
+                    "description": "目标框架 ID:顶层页面调用 frames 动作返回(含跨域 iframe 的 frameId);传给 snapshot/click/type/hover/select_option/get_attribute/wait_for/extract_dom/scroll/screenshot/upload_file/drag/console_messages/network_requests 即可操作或观测该框架内元素;不传则操作顶层文档;跨域 iframe 内暂不支持 fullPage 截图与 networkIdle 等待",
                 },
                 "selector": {
                     "type": "string",

@@ -535,7 +535,7 @@ async fn frame_records_on(wv: &tauri::webview::Webview) -> Vec<FrameBrief> {
 }
 
 async fn frame_meta_on(wv: &tauri::webview::Webview, frame_id: &str) -> Result<Value, String> {
-    const META_JS: &str = "(function(){try{return {ok:true,url:String(location.href||''),title:String(document.title||''),readyState:String(document.readyState||''),origin:String(location.origin||''),name:String(window.name||''),viewport:{w:Number(window.innerWidth)||0,h:Number(window.innerHeight)||0},scrollX:Number(window.scrollX)||0,scrollY:Number(window.scrollY)||0,tools:!!window.__ihuiAgentTools,page:!!(window.__ihuiPageApiV1&&window.__ihuiPageApiV1.schema===1)};}catch(e){return {ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)};}})()";
+    const META_JS: &str = "(function(){try{return {ok:true,url:String(location.href||''),title:String(document.title||''),readyState:String(document.readyState||''),origin:String(location.origin||''),name:String(window.name||''),viewport:{w:Number(window.innerWidth)||0,h:Number(window.innerHeight)||0},scrollX:Number(window.scrollX)||0,scrollY:Number(window.scrollY)||0,tools:!!window.__ihuiAgentTools,page:!!(window.__ihuiPageApiV1&&window.__ihuiPageApiV1.schema===1),obs:!!window.__ihuiAgentObs};}catch(e){return {ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)};}})()";
     let v = call_frame_exec_on(wv, frame_id, META_JS.to_string(), Duration::from_millis(4000)).await?;
     if v.get("ok").and_then(Value::as_bool) == Some(true) {
         return Ok(v);
@@ -551,12 +551,17 @@ async fn ensure_frame_asset_on(wv: &tauri::webview::Webview, frame_id: &str) -> 
     let meta = frame_meta_on(wv, frame_id).await?;
     let tools = meta.get("tools").and_then(Value::as_bool).unwrap_or(false);
     let page = meta.get("page").and_then(Value::as_bool).unwrap_or(false);
-    if tools && page {
+    let obs = meta.get("obs").and_then(Value::as_bool).unwrap_or(false);
+    if tools && page && obs {
         return Ok(());
     }
     if !page {
         let script = format!("window.__ihuiFrameAssist = true;\n{PAGE_API_JS}");
         call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await?;
+    }
+    if !obs {
+        let script = format!("window.__ihuiFrameAssist = true;\n{OBSERVE_JS}");
+        let _ = call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await;
     }
     if !tools || !page {
         let script = format!("window.__ihuiFrameAssist = true;\n{TOOLS_JS}");
@@ -823,6 +828,198 @@ pub(crate) async fn eval_script_for(
     let target = resolve_frame_target_on(&wv, params_hint).await?;
     let value = eval_frame_script_with_retry(&wv, params_hint, &target, script, timeout).await?;
     Ok((value, target, wv))
+}
+
+/// 读取观测数据：带 `frameId` 只读指定框架；不带 `frameId` 且 `scope=all`（默认）时聚合
+/// 顶层与所有跨域 iframe（条目附带 frameId / frameUrl，按时间戳升序）；`scope=top` 只读顶层。
+pub(crate) async fn observe_read_aggregate(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params: &Value,
+    kind: &str,
+    clear: bool,
+    include_bodies: bool,
+) -> Result<Value, String> {
+    let wv = ensure_assets(app, dock_tabs).await?;
+    let list_key = if kind == "console" { "console" } else { "network" };
+    let opts = if include_bodies {
+        json!({ "includeBodies": true })
+    } else {
+        json!({})
+    };
+    let requested = requested_frame_id(&wv, params);
+    if let Some(fid) = requested {
+        let records = frame_records_on(&wv).await;
+        if !records.iter().any(|r| r.frame_id == fid) {
+            return Err(format!(
+                "未找到框架 {fid}（可能已销毁或尚未登记，请重新获取 frames 列表）"
+            ));
+        }
+        ensure_frame_asset_on(&wv, &fid).await?;
+        let raw_url = frame_meta_on(&wv, &fid)
+            .await
+            .ok()
+            .and_then(|m| m.get("url").and_then(Value::as_str).map(|s| s.to_string()))
+            .unwrap_or_default();
+        let script = tool_call_script(
+            "observeRead",
+            &[json!(kind), json!(clear), opts],
+        )?;
+        let raw = call_frame_exec_on(&wv, &fid, script, Duration::from_millis(6000)).await?;
+        if raw.get("ok").and_then(Value::as_bool) == Some(false) {
+            return Ok(raw);
+        }
+        let mut out = raw.as_object().cloned().unwrap_or_default();
+        let furl = sanitize_frame_url(
+            raw.get("frameUrl")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&raw_url),
+        );
+        if let Some(arr) = out.get_mut(list_key).and_then(Value::as_array_mut) {
+            for entry in arr {
+                if let Some(o) = entry.as_object_mut() {
+                    o.insert("frameId".to_string(), json!(fid));
+                    o.insert("frameUrl".to_string(), json!(furl));
+                }
+            }
+        }
+        out.insert("ok".to_string(), json!(true));
+        out.insert("scope".to_string(), json!("frame"));
+        out.insert(
+            "frames".to_string(),
+            json!([{ "frameId": fid, "url": furl, "ok": true }]),
+        );
+        return Ok(Value::Object(out));
+    }
+    let scope = params
+        .get("scope")
+        .and_then(Value::as_str)
+        .unwrap_or("all")
+        .to_ascii_lowercase();
+    let top_only = scope == "top"
+        || scope == "main"
+        || params
+            .get("topOnly")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+    if top_only {
+        return call_tool_script_on(
+            &wv,
+            "observeRead",
+            &[json!(kind), json!(clear), opts],
+            Duration::from_millis(6000),
+        )
+        .await;
+    }
+    let mut entries: Vec<Value> = Vec::new();
+    let mut frames_meta: Vec<Value> = Vec::new();
+    let mut pending_total = 0u64;
+    let top_raw = call_tool_script_on(
+        &wv,
+        "observeRead",
+        &[json!(kind), json!(clear), opts.clone()],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    if top_raw.get("ok").and_then(Value::as_bool) == Some(false) {
+        return Ok(top_raw);
+    }
+    let top_pending = top_raw.get("pending").and_then(Value::as_u64).unwrap_or(0);
+    pending_total += top_pending;
+    let top_url = sanitize_frame_url(
+        top_raw
+            .get("frameUrl")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    );
+    if let Some(arr) = top_raw.get(list_key).and_then(Value::as_array) {
+        for entry in arr {
+            let mut e = entry.clone();
+            if let Some(o) = e.as_object_mut() {
+                o.insert("frameId".to_string(), json!("main"));
+                o.insert("frameUrl".to_string(), json!(top_url));
+            }
+            entries.push(e);
+        }
+    }
+    frames_meta.push(json!({
+        "frameId": "main",
+        "url": top_url,
+        "ok": true,
+        "pending": top_pending,
+    }));
+    for rec in frame_records_on(&wv).await {
+        if let Err(e) = ensure_frame_asset_on(&wv, &rec.frame_id).await {
+            frames_meta.push(json!({
+                "frameId": rec.frame_id,
+                "ok": false,
+                "error": e,
+            }));
+            continue;
+        }
+        let meta_url = frame_meta_on(&wv, &rec.frame_id)
+            .await
+            .ok()
+            .and_then(|m| m.get("url").and_then(Value::as_str).map(|s| s.to_string()))
+            .unwrap_or_default();
+        let script = tool_call_script(
+            "observeRead",
+            &[json!(kind), json!(clear), opts.clone()],
+        )?;
+        match call_frame_exec_on(&wv, &rec.frame_id, script, Duration::from_millis(6000)).await {
+            Ok(raw) if raw.get("ok").and_then(Value::as_bool) != Some(false) => {
+                let pending = raw.get("pending").and_then(Value::as_u64).unwrap_or(0);
+                pending_total += pending;
+                let furl = sanitize_frame_url(
+                    raw.get("frameUrl")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or(&meta_url),
+                );
+                if let Some(arr) = raw.get(list_key).and_then(Value::as_array) {
+                    for entry in arr {
+                        let mut e = entry.clone();
+                        if let Some(o) = e.as_object_mut() {
+                            o.insert("frameId".to_string(), json!(rec.frame_id));
+                            o.insert("frameUrl".to_string(), json!(furl));
+                        }
+                        entries.push(e);
+                    }
+                }
+                frames_meta.push(json!({
+                    "frameId": rec.frame_id,
+                    "url": furl,
+                    "ok": true,
+                    "pending": pending,
+                }));
+            }
+            Ok(raw) => frames_meta.push(json!({
+                "frameId": rec.frame_id,
+                "url": sanitize_frame_url(&meta_url),
+                "ok": false,
+                "error": raw.get("error").cloned().unwrap_or(json!("框架观测读取失败")),
+            })),
+            Err(e) => frames_meta.push(json!({
+                "frameId": rec.frame_id,
+                "url": sanitize_frame_url(&meta_url),
+                "ok": false,
+                "error": e,
+            })),
+        }
+    }
+    entries.sort_by(|a, b| {
+        let ta = a.get("ts").and_then(Value::as_f64).unwrap_or(0.0);
+        let tb = b.get("ts").and_then(Value::as_f64).unwrap_or(0.0);
+        ta.partial_cmp(&tb).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut out = serde_json::Map::new();
+    out.insert("ok".to_string(), json!(true));
+    out.insert("scope".to_string(), json!("all"));
+    out.insert("pending".to_string(), json!(pending_total));
+    out.insert(list_key.to_string(), Value::Array(entries));
+    out.insert("frames".to_string(), Value::Array(frames_meta));
+    Ok(Value::Object(out))
 }
 
 /// `frames` 动作：列出页面所有框架（含跨域 iframe 与嵌套框架）及可操作的 frameId。

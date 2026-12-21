@@ -1919,13 +1919,15 @@ async fn do_wait_for(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result
 async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
     let clear = p_bool(params, "clear", false);
     let level = p_str(params, "level");
+    let include_bodies = p_bool(params, "includeBodies", false);
     let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 200) as usize;
-    let raw = agent_tools::call_tool(
+    let raw = agent_tools::observe_read_aggregate(
         app,
         dock_tabs,
-        "observeRead",
-        vec![json!("console"), json!(clear)],
-        Duration::from_millis(6000),
+        params,
+        "console",
+        clear,
+        include_bodies,
     )
     .await?;
     if raw.get("ok").and_then(Value::as_bool) == Some(false) {
@@ -1952,7 +1954,7 @@ async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -
     let count = filtered.len();
     let start = filtered.len().saturating_sub(limit);
     let messages: Vec<Value> = filtered[start..].to_vec();
-    Ok(json!({
+    let mut out = json!({
         "ok": true,
         "action": "console_messages",
         "total": total,
@@ -1960,7 +1962,12 @@ async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -
         "messages": messages,
         "pendingRequests": raw.get("pending").cloned().unwrap_or(json!(0)),
         "cleared": clear,
-    }))
+        "scope": raw.get("scope").cloned().unwrap_or(json!("top")),
+    });
+    if let Some(frames) = raw.get("frames") {
+        out["frames"] = frames.clone();
+    }
+    Ok(out)
 }
 
 async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
@@ -1968,13 +1975,16 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
     let filter = p_str(params, "filter").unwrap_or_default().to_ascii_lowercase();
     let failed_only = p_bool(params, "failedOnly", false);
     let status = p_u64(params, "status");
+    let include_bodies = p_bool(params, "includeBodies", false);
+    let kind_filter = p_str(params, "kind").unwrap_or_default().to_ascii_lowercase();
     let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 200) as usize;
-    let raw = agent_tools::call_tool(
+    let raw = agent_tools::observe_read_aggregate(
         app,
         dock_tabs,
-        "observeRead",
-        vec![json!("network"), json!(clear)],
-        Duration::from_millis(6000),
+        params,
+        "network",
+        clear,
+        include_bodies,
     )
     .await?;
     if raw.get("ok").and_then(Value::as_bool) == Some(false) {
@@ -1992,6 +2002,12 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
                 if item.get("status").and_then(Value::as_u64) != Some(code) {
                     return false;
                 }
+            }
+            if !kind_filter.is_empty()
+                && item.get("kind").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase()
+                    != kind_filter
+            {
+                return false;
             }
             if !filter.is_empty() {
                 let hay = format!(
@@ -2012,7 +2028,7 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
     let count = filtered.len();
     let start = filtered.len().saturating_sub(limit);
     let requests: Vec<Value> = filtered[start..].to_vec();
-    Ok(json!({
+    let mut out = json!({
         "ok": true,
         "action": "network_requests",
         "total": total,
@@ -2020,7 +2036,13 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
         "requests": requests,
         "pendingRequests": raw.get("pending").cloned().unwrap_or(json!(0)),
         "cleared": clear,
-    }))
+        "includeBodies": include_bodies,
+        "scope": raw.get("scope").cloned().unwrap_or(json!("top")),
+    });
+    if let Some(frames) = raw.get("frames") {
+        out["frames"] = frames.clone();
+    }
+    Ok(out)
 }
 
 async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
