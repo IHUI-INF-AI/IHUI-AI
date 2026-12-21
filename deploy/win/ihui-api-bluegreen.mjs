@@ -332,10 +332,42 @@ function probeHealthy(port) {
   return makeProbe({ healthPath: args.healthPath, healthMatch: args.healthMatch })(port)
 }
 
-async function waitHealthy(port, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
+const FATAL_STARTUP_RE =
+  /(SyntaxError: The requested module .+ does not provide an export named|Cannot find module|ERR_MODULE_NOT_FOUND|ERR_UNKNOWN_FILE_EXTENSION|Transform failed with|SyntaxError: Unexpected (?:token|identifier)|ReferenceError: .+ is not defined)/
+
+/** API 槽位启动即崩(模块缺导出/语法错误)时,NSSM 会反复拉起重启;
+ *  只看端口会空等到 240s 上界并拖住整轮部署。读取该色 NSSM stderr 尾部的新鲜致命错误,
+ *  让健康门禁在宽限 8s 后快速判负,保留旧活跃色并尽快收尾。 */
+function hasFreshFatalStartupError(serviceName, sinceMs) {
+  const m = /^IHUI-API-(BLUE|GREEN)$/i.exec(serviceName)
+  if (!m) return false
+  const logPath = path.join(path.dirname(args.logFile), `api-${m[1].toLowerCase()}-nssm.err.log`)
+  try {
+    const st = fs.statSync(logPath)
+    if (st.mtimeMs < sinceMs - 2000 || st.size <= 0) return false
+    const fd = fs.openSync(logPath, 'r')
+    try {
+      const len = Math.min(st.size, 16384)
+      const buf = Buffer.alloc(len)
+      fs.readSync(fd, buf, 0, len, st.size - len)
+      return FATAL_STARTUP_RE.test(buf.toString('utf8'))
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch {
+    return false
+  }
+}
+
+async function waitHealthy(port, timeoutMs, serviceName = '') {
+  const startedAt = Date.now()
+  const deadline = startedAt + timeoutMs
   while (Date.now() < deadline) {
     if (await probeHealthy(port)) return true
+    if (Date.now() - startedAt >= 8000 && serviceName && hasFreshFatalStartupError(serviceName, startedAt)) {
+      log('WARN', `${serviceName} 启动即报模块/语法致命错误 ⇒ 提前判未就绪(不空等到上界)`)
+      return false
+    }
     await new Promise((r) => setTimeout(r, 1500))
   }
   return false
@@ -606,7 +638,7 @@ async function main() {
 
   // ── 3. 健康门禁 ────────────────────────────────────────────────────────────
   log('INFO', `等待 ${targetSvc} 健康(:${targetPort},上界 ${args.healthTimeoutSec}s)`)
-  const healthy = await waitHealthy(targetPort, args.healthTimeoutSec * 1000)
+  const healthy = await waitHealthy(targetPort, args.healthTimeoutSec * 1000, targetSvc)
   if (!healthy) {
     log('ERROR', `${targetSvc} 未能就绪 ⇒ 不切流,活跃仍是 ${oldColor}`)
     if (target !== oldColor) stopService(targetSvc, 20000)
