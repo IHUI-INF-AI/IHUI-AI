@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { CenteredText } from '@/components/common/CenteredText'
 import { formatRelativeTime } from '@/lib/date-utils'
+import { formatGoalDuration } from '@ihui/shared/utils/format'
 import type { AgentTaskStatus, AgentTaskTermination, KanbanTask } from '@ihui/types'
 import {
   TERMINATION_LABEL_KEYS,
@@ -83,13 +84,8 @@ export { formatRelativeTime }
 
 export function formatDuration(startIso: string, endIso: string): string {
   const ms = new Date(endIso).getTime() - new Date(startIso).getTime()
-  if (ms < 0) return '—'
-  const sec = Math.floor(ms / 1000)
-  if (sec < 60) return `${sec}s`
-  const min = Math.floor(sec / 60)
-  if (min < 60) return `${min}m ${sec % 60}s`
-  const hr = Math.floor(min / 60)
-  return `${hr}h ${min % 60}m`
+  if (!Number.isFinite(ms) || ms < 0) return '—'
+  return formatGoalDuration(ms)
 }
 
 // ---------------------------------------------------------------------------
