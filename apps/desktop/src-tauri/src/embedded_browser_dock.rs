@@ -5009,6 +5009,9 @@ const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
   }, true);
   window.addEventListener('contextmenu', function(e){
     try {
+      // 冒泡阶段才看：页面自己的 contextmenu 监听（元素/文档）必须原样收到。
+      // 旧实现用捕获 + stopPropagation，会把所有网页自己的右键逻辑吞掉（真机验收复现）。
+      if (e.defaultPrevented) { return; }
       var el = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
       var tag = el && el.tagName ? String(el.tagName).toUpperCase() : '';
       var sel = selectionOf(el, tag) || rightDownSel || '';
@@ -5019,9 +5022,7 @@ const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
       var image = imgEl ? absUrl(imgEl.currentSrc || imgEl.src || '') : '';
       var editable = tag === 'INPUT' || tag === 'TEXTAREA' || !!(el && el.isContentEditable);
       try { if (editable && el && typeof el.focus === 'function') el.focus(); } catch (err) {}
-      e.preventDefault();
-      e.stopPropagation();
-      window.chrome.webview.postMessage(JSON.stringify({
+      var payload = JSON.stringify({
         __ihuiContextMenu: 1,
         x: Number(e.clientX) || 0,
         y: Number(e.clientY) || 0,
@@ -5031,9 +5032,17 @@ const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
         link: clip(link, 2048),
         image: clip(image, 2048),
         editable: editable ? 1 : 0
-      }));
+      });
+      // 等事件派发彻底结束再判定：页面若在 window 级监听里 preventDefault，就不弹宿主菜单。
+      setTimeout(function () {
+        try {
+          if (e.defaultPrevented) { return; }
+          e.preventDefault();
+          window.chrome.webview.postMessage(payload);
+        } catch (err) {}
+      }, 0);
     } catch (err) {}
-  }, true);
+  }, false);
 })();"#;
 
 /// 右键菜单「全选」：输入框聚焦时选中输入框内容，否则选中整页正文。
@@ -5578,6 +5587,11 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
+        // AI 自动操作共享层：@ihui/dom-actions 页内核 + 观测采集 + 定位/动作辅助。
+        .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
+        .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
         // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
         // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
         .initialization_script(PAGE_WINDOW_SHIM_JS)
@@ -5608,6 +5622,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             true
         })
         .on_page_load(move |wv, payload| {
+            crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
             let url = payload.url().to_string();
             let app = app_load.clone();
             if url.contains("chinatax.gov.cn") {

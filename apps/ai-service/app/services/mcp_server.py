@@ -8775,6 +8775,19 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         # 页内确认(2026-12-05):敏感动作执行前,请用户在页面顶部点一次
         # 「同意执行」;同意后带 preApproved=true 执行(端侧校验一次性凭据)。
         "confirm",
+        # 2026-12-21 AI 自动操作补齐:语义快照活句柄、高级交互、等待、观测、弹窗、上传、拖拽、时间线。
+        "snapshot",
+        "hover",
+        "press_key",
+        "select_option",
+        "get_attribute",
+        "wait_for",
+        "console_messages",
+        "network_requests",
+        "dialog",
+        "upload_file",
+        "drag",
+        "history",
     }
 )
 
@@ -8796,14 +8809,17 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             "supported": sorted(_DESKTOP_BROWSER_ACTIONS),
         }
     payload = {k: v for k, v in arguments.items() if k != "action"}
-    # wait_for_element 有两个语义完全不同的超时:
-    #   waitMs   = 端侧等元素出现的时长(下发给 Rust)
+    # wait_for_element / wait_for 有两个语义完全不同的超时:
+    #   waitMs   = 端侧等待条件的时长(下发给 Rust)
     #   timeout  = 整单 HTTP/API 超时(被 `_tool_agent_control` 消费,不下发端侧)
     # 旧实现把 waitMs 改名成 timeout,结果整单超时恰好等于等元素时长,端侧还没
     # 返回 API 就先判 TIMEOUT。这里保留 waitMs,并保证整单超时至少比它多 5s。
-    if action == "wait_for_element":
+    # 即使模型没传 waitMs,也按端侧默认 10s 落成显式值,避免整单 timeout 比端侧等待短。
+    if action in ("wait_for_element", "wait_for"):
         raw_wait = payload.get("waitMs")
-        if raw_wait is not None:
+        if raw_wait is None:
+            wait_ms = 10000
+        else:
             try:
                 wait_ms = int(raw_wait)
             except (TypeError, ValueError):
@@ -8813,13 +8829,14 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                     "error": f"waitMs 不是整数: {raw_wait!r}",
                     "errorCode": "INVALID_ARGUMENT",
                 }
-            wait_ms = max(500, min(25000, wait_ms))
-            payload["waitMs"] = wait_ms
-            try:
-                service_timeout = int(payload.get("timeout", 30000))
-            except (TypeError, ValueError):
-                service_timeout = 30000
-            payload["timeout"] = max(service_timeout, wait_ms + 5000)
+        max_wait = 25000 if action == "wait_for_element" else 60000
+        wait_ms = max(500, min(max_wait, wait_ms))
+        payload["waitMs"] = wait_ms
+        try:
+            service_timeout = int(payload.get("timeout", 30000))
+        except (TypeError, ValueError):
+            service_timeout = 30000
+        payload["timeout"] = max(service_timeout, wait_ms + 5000)
     # confirm 与 wait_for_element 是同一型的坑,后果更重:端侧阻塞 60s 等用户点
     # 「同意执行」,整单 timeout 若停在默认 30s,API 先超时、确认条仍在页面上等 ——
     # 用户随后点了同意,凭据被消费、动作真的执行,而模型只看到 TIMEOUT。
@@ -8851,6 +8868,8 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     # 身份证号却一句不问,等于把敏感数据静默送出去。内容自己会说话,不需要模型主动
     # 申报:先过一遍 classify_sensitive_data,命中就拦一次确认。
     risk = str(arguments.get("risk") or "").strip().lower()
+    if action == "upload_file" and not risk:
+        risk = "upload"
     pre_approved = bool(arguments.get("preApproved"))
     if not risk and action == "type" and not pre_approved:
         from .browser_confirmation_policy import classify_sensitive_data
@@ -17225,8 +17244,19 @@ _TOOLS: list[MCPTool] = [
         name="desktop_browser",
         description=(
             "操控桌面端 App 的原生内置浏览器(Tauri WebView2 窗口,保留用户已登录状态)。"
-            "先用 action='state' 看窗口/标签/当前 URL,再 click/type/extract_dom;"
-            "页面加载慢用 wait_for_element;要视觉确认用 screenshot(会短暂把浏览器窗提到前台);"
+            "先用 action='state' 看窗口/标签/当前 URL、页面是否遇到登录墙/验证码/风控(loginWall/challenge),"
+            "再按需调用动作。强烈建议先用 action='snapshot' 取语义快照:返回带 ref 活句柄的可交互元素与正文,"
+            "后续动作优先传 ref(可同时传 role+roleName、label、placeholder、textMatch 或传统 selector/xpath/坐标);"
+            "ref 失效会返回 HANDLE_* 错误,重新 snapshot 即可。"
+            "高级交互:click 支持 button=right(右键)/middle、clickCount=2(双击)、modifiers(如 Control/Shift)、坐标 x/y、force;"
+            "hover 悬停;press_key 按键(支持 Enter/Tab/Escape/方向键/空格/单字符/F1-F12 及 Ctrl+A 等组合);"
+            "select_option 选下拉项(value/label/optionLabel/values/index);get_attribute 读白名单属性;"
+            "drag 拖拽(selector/ref 为起点,toSelector/toRef 或 toX/toY 为终点);"
+            "upload_file 上传本机文件(必须先 confirm 并带 preApproved=true);"
+            "wait_for 支持任意组合等待(selector/ref+state visible|hidden|attached|detached、text、urlContains、urlRegex、readyState、networkIdle);"
+            "console_messages / network_requests 看控制台报错与网络请求诊断;"
+            "dialog 预设字符串弹窗处理策略(默认 dismiss;choice=accept 只作用于下一次弹窗,promptText 用于 prompt;也可查询最近弹窗);"
+            "screenshot 默认视口截图,fullPage=true 整页长图,传 selector/ref 截元素;history 看最近动作时间线。"
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
@@ -17266,15 +17296,50 @@ _TOOLS: list[MCPTool] = [
                         "handoff",
                         "resume",
                         "confirm",
+                        "snapshot",
+                        "hover",
+                        "press_key",
+                        "select_option",
+                        "get_attribute",
+                        "wait_for",
+                        "console_messages",
+                        "network_requests",
+                        "dialog",
+                        "upload_file",
+                        "drag",
+                        "history",
                     ],
-                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,control=只读控制态,handoff=交权给用户,resume=收回,confirm=页内确认敏感动作,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断,history=动作时间线,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                },
+                "ref": {
+                    "type": "string",
+                    "description": "snapshot 返回的元素活句柄(形如 el:abcd1234:000000000000000000000000000000000001);优先于 selector,支持 click/type/hover/select_option/get_attribute/press_key/drag/upload_file/screenshot/wait_for_element/wait_for",
                 },
                 "selector": {
                     "type": "string",
-                    "description": "CSS 选择器;click/type/wait_for_element 必填,extract_dom 可填根节点(默认 body)",
+                    "description": "CSS 选择器;click/type/hover/select_option/get_attribute 等可作定位条件(不传 ref 时),extract_dom 可填根节点(默认 body),screenshot 传它截单元素,drag 作为起点,upload_file 指向 input[type=file]",
                 },
-                "text": {"type": "string", "description": "type 动作要写入的文本"},
-                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值"},
+                "xpath": {"type": "string", "description": "XPath 定位(与 selector/ref 二选一)"},
+                "textMatch": {"type": "string", "description": "按可见文本/无障碍名定位元素(如 textMatch='立即购买')"},
+                "role": {"type": "string", "description": "按 ARIA/隐式角色定位(button/link/textbox/checkbox/combobox/heading 等)"},
+                "roleName": {"type": "string", "description": "与 role 搭配的元素可访问名文本"},
+                "label": {"type": "string", "description": "按表单 label/aria-label 文本定位元素;select_option 选选项文字请用 optionLabel 以免冲突"},
+                "placeholder": {"type": "string", "description": "按 placeholder 文本定位输入框"},
+                "title": {"type": "string", "description": "按 title 属性定位"},
+                "alt": {"type": "string", "description": "按图片 alt 文本定位"},
+                "exact": {"type": "boolean", "default": False, "description": "语义定位(roleName/textMatch/label/placeholder/title/alt)是否精确匹配"},
+                "x": {"type": "number", "description": "坐标点击/悬停的 X(视口 CSS 像素;或与 y 一起作定位条件)"},
+                "y": {"type": "number", "description": "坐标点击/悬停的 Y"},
+                "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left", "description": "click 鼠标键"},
+                "clickCount": {"type": "integer", "default": 1, "description": "click 次数:1 单击、2 双击"},
+                "modifiers": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": ["Control", "Shift", "Alt", "Meta"]},
+                    "description": "click/press_key 的修饰键(可同时用 Ctrl/Shift/Alt 布尔字段)",
+                },
+                "force": {"type": "boolean", "default": False, "description": "click/hover/drag 时忽略遮挡检测强制执行(谨慎使用)"},
+                "text": {"type": "string", "description": "type 要写入的文本;select_option 的选项文字;wait_for 的页面可见文本等待;dialog 不适用"},
+                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值;console_messages/network_requests 读取后是否清空缓冲"},
                 "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https)"},
                 "direction": {
                     "type": "string",
@@ -17286,12 +17351,42 @@ _TOOLS: list[MCPTool] = [
                 "attributes": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "extract_dom 要带的属性名;特殊值 text=可见文字,value=表单值",
+                    "maxItems": 30,
+                    "description": "extract_dom/get_attribute 要读的属性名;extract_dom 特殊值 text=可见文字,value=表单值;get_attribute 默认读 id/class/name/type/href/value/title/aria-label/role/placeholder/disabled/checked",
                 },
-                "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200)"},
+                "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200);snapshot 也接受它作为 maxRows 兼容别名"},
+                "maxRows": {"type": "integer", "default": 80, "description": "snapshot 最多返回多少行可交互元素(ref 行),上限 300"},
+                "maxBodyChars": {"type": "integer", "default": 4000, "description": "snapshot 正文语义预算字符数,上限 20000"},
+                "state": {"type": "string", "enum": ["visible", "hidden", "attached", "detached"], "default": "visible", "description": "wait_for_element/wait_for 等元素状态:visible 可见、hidden 不可见、attached 已挂载、detached 已移除"},
+                "key": {"type": "string", "description": "press_key 按键名或组合,如 Enter/Escape/Tab/ArrowLeft/Space/a/F1/Ctrl+A"},
+                "value": {"type": "string", "description": "select_option 目标 option 的 value"},
+                "values": {"type": "array", "items": {"type": "string"}, "description": "select_option 多选(select multiple)时的一组 value/标签"},
+                "optionLabel": {"type": "string", "description": "select_option 按选项可见文字匹配(等价于 value/label,专为避免与定位 label 冲突)"},
+                "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串"},
+                "urlRegex": {"type": "string", "description": "wait_for 等待地址匹配该正则"},
+                "readyState": {"type": "string", "enum": ["loading", "interactive", "complete"], "description": "wait_for 等待 document.readyState 达标"},
+                "networkIdle": {"type": "boolean", "default": False, "description": "wait_for 等待在途 fetch/XHR 归零且页面加载完成"},
+                "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element 轮询间隔毫秒(80-2000)"},
+                "level": {"type": "string", "enum": ["log", "info", "warn", "error", "debug"], "description": "console_messages 按级别过滤"},
+                "filter": {"type": "string", "description": "network_requests 按 URL/方法/类型/状态码子串过滤"},
+                "failedOnly": {"type": "boolean", "default": False, "description": "network_requests 只看失败请求(网络错误或状态码>=400)"},
+                "status": {"type": "integer", "description": "network_requests 按精确 HTTP 状态码过滤"},
+                "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/history 返回条数上限(1-200)", "minimum": 1, "maximum": 200},
+                "choice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:只作用于下一次脚本弹窗(alert/confirm/prompt);默认始终 dismiss 防卡死"},
+                "defaultChoice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:设置持久的弹窗默认策略(初始为 dismiss)"},
+                "promptText": {"type": "string", "description": "dialog:接受 prompt 时要填的文本"},
+                "reset": {"type": "boolean", "default": False, "description": "dialog:清空最近弹窗日志与一次性策略"},
+                "file": {"type": "string", "description": "upload_file:单个本机文件的绝对路径"},
+                "files": {"type": "array", "items": {"type": "string"}, "maxItems": 10, "description": "upload_file:本机文件绝对路径数组(最多 10 个,须目标 input 支持 multiple)"},
+                "toSelector": {"type": "string", "description": "drag:终点元素 CSS 选择器(不传则用 toRef 或 toX/toY)"},
+                "toRef": {"type": "string", "description": "drag:终点元素 ref 句柄"},
+                "toX": {"type": "number", "description": "drag:终点视口 X 坐标"},
+                "toY": {"type": "number", "description": "drag:终点视口 Y 坐标"},
+                "steps": {"type": "integer", "default": 10, "description": "drag 分步移动次数(3-24)"},
+                "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
                 "tabId": {"type": "integer", "description": "switch_tab/close_tab 的目标标签 id(state 里可见)"},
-                "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用)"},
-                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element 最长等待毫秒(500-25000)"},
+                "index": {"type": "integer", "description": "switch_tab/close_tab 的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
+                "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for 最长等待毫秒(500-60000;服务端整单超时会自动多留 5 秒)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
                 "message": {
                     "type": "string",
@@ -17299,7 +17394,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "targetAction": {
                     "type": "string",
-                    "description": "confirm 必填:要确认的动作名(click/type/navigate/new_tab 等页面动作)",
+                    "description": "confirm 必填:要确认的动作名(click/type/navigate/upload_file/new_tab 等页面动作)",
                 },
                 "targetParams": {
                     "type": "object",
@@ -17307,7 +17402,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "risk": {
                     "type": "string",
-                    "description": "可选:声明这一步的风险类(如 financial/delete_data/upload/captcha/identity_verify)。服务端按确认分级裁决,须交权或须确认的会拒绝执行并提示下一步",
+                    "description": "可选:声明这一步的风险类(如 financial/delete_data/upload/captcha/identity_verify)。服务端按确认分级裁决,须交权或须确认的会拒绝执行并提示下一步;upload_file 未传时默认按 upload 强制确认",
                 },
                 "preApproved": {
                     "type": "boolean",
@@ -18872,7 +18967,7 @@ _TOOLS: list[MCPTool] = [
         name="prepare_publish_draft",
         description=(
             "一句话需求一次完成“查可用账号 → 生成标题/正文/话题词 → 合规自检 → 写入发布草稿”。"
-            "先按 platforms 查当前用户已接入且可用的账号,没有账号直接失败,不先扣模型智汇值;"
+            "先按 platforms 查当前用户已接入且可用的账号,没有账号直接失败,不先扣模型点数;"
             "合规有阻断项时返回 PREFLIGHT_BLOCKED 且不落库。产物仍是 status=draft,"
             "必须由登录用户到 /publish/history 展开并点“确认发布”才会进调度。"
         ),

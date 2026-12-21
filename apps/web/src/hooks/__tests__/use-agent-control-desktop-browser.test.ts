@@ -93,9 +93,22 @@ describe('桌面端内置浏览器桥', () => {
         'resume',
         // 页内确认(2026-12-05)
         'confirm',
+        // AI 自动操作补齐(2026-12-21)
+        'snapshot',
+        'hover',
+        'press_key',
+        'select_option',
+        'get_attribute',
+        'wait_for',
+        'console_messages',
+        'network_requests',
+        'dialog',
+        'upload_file',
+        'drag',
+        'history',
       ]),
     )
-    expect(cap.desktopBrowserActions?.length).toBe(19)
+    expect(cap.desktopBrowserActions?.length).toBe(31)
   })
 
   it('category=desktop_browser → 调 embeddedBrowserAgent 并回执成功', async () => {
@@ -127,6 +140,23 @@ describe('桌面端内置浏览器桥', () => {
     }
     expect(body.success).toBe(false)
     expect(body.error).toContain('ELEMENT_NOT_FOUND')
+  })
+
+  it('端侧结构化错误码(如 WAIT_TIMEOUT)原样透传,不折成 EXECUTION_FAILED', async () => {
+    embeddedBrowserAgentMock.mockResolvedValueOnce({
+      ok: false,
+      code: 'WAIT_TIMEOUT',
+      error: '等待超时(1000ms)',
+    })
+    handleWsMessage(frame('req-db-3', 'wait_for', { selector: '#late', waitMs: 1000 }))
+    await vi.waitFor(() => expect(fetchApiMock).toHaveBeenCalledTimes(1))
+    const body = JSON.parse((fetchApiMock.mock.calls[0]?.[1] as { body: string }).body) as {
+      success: boolean
+      errorCode?: string
+      data?: Record<string, unknown>
+    }
+    expect(body.success).toBe(false)
+    expect(body.errorCode).toBe('WAIT_TIMEOUT')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1265,4 +1265,73 @@ class TestDesktopBrowserTool:
         assert classify_sensitive_data("帮我找好看的照片")[0] is False
         assert classify_sensitive_data("上传照片给她")[0] is True
 
+    async def test_new_browser_actions_are_whitelisted(self):
+        """2026-12-21 补齐的 AI 自动操作动作必须与服务端白名单一致。"""
+        expected = {
+            "snapshot",
+            "hover",
+            "press_key",
+            "select_option",
+            "get_attribute",
+            "wait_for",
+            "console_messages",
+            "network_requests",
+            "dialog",
+            "upload_file",
+            "drag",
+            "history",
+        }
+        assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 31
+
+    async def test_wait_for_default_and_timeout_raise(self):
+        captured: dict = {}
+
+        async def _fake(category, action, arguments):
+            captured.update(category=category, action=action, arguments=dict(arguments))
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser({"action": "wait_for", "selector": "#late"})
+        assert out["ok"] is True
+        assert captured["arguments"]["waitMs"] == 10000
+        assert captured["arguments"]["timeout"] >= 15000
+
+        captured.clear()
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            out = await _tool_desktop_browser(
+                {"action": "wait_for", "networkIdle": True, "waitMs": 60000, "timeout": 20000}
+            )
+        assert out["ok"] is True
+        assert captured["arguments"]["waitMs"] == 60000
+        assert captured["arguments"]["timeout"] >= 65000
+
+    async def test_upload_file_requires_confirmation_by_default(self):
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked = await _tool_desktop_browser(
+                {"action": "upload_file", "selector": "#file", "file": "C:\\tmp\\a.pdf"}
+            )
+            assert blocked["ok"] is False
+            assert blocked["errorCode"] == "CONFIRM_REQUIRED"
+            assert blocked["riskCategory"] == "upload"
+            assert calls == []
+
+            allowed = await _tool_desktop_browser(
+                {
+                    "action": "upload_file",
+                    "selector": "#file",
+                    "file": "C:\\tmp\\a.pdf",
+                    "preApproved": True,
+                }
+            )
+            assert allowed["ok"] is True
+            assert len(calls) == 1
+            assert calls[0]["file"] == "C:\\tmp\\a.pdf"
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

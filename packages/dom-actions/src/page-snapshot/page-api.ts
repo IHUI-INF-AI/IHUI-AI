@@ -46,6 +46,10 @@ export interface IhuiPageApi {
     budget: PageSnapshotBudget,
   ): PageActionRaw
   pick(x: unknown, y: unknown, budget: PageSnapshotBudget): PageActionRaw
+  /** 读取句柄元素的状态与白名单属性(密码/支付/验证码值一律脱敏) */
+  inspect(handle: unknown, attrs?: unknown): PageActionRaw
+  /** 取回句柄对应的 DOM 元素（供宿主经 CDP 取对象、设文件等；不存在返回 null） */
+  element(handle: unknown): Element | null
   state(): { handles: number; nextSerial: number }
 }
 
@@ -176,6 +180,35 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
   function bound(value: string, max: number): string {
     if (value.length <= max) return value
     return value.slice(0, Math.max(1, max - 1)) + '…'
+  }
+
+  /** 敏感控件取值脱敏：密码框、支付卡、一次性验证码与强敏感名称一律回掩码。 */
+  function redactValue(el: Element, raw: string): string {
+    try {
+      var tag = el.tagName.toLowerCase()
+      if (tag !== 'input' && tag !== 'textarea') return raw
+      var ty = String(el.getAttribute('type') || '').toLowerCase()
+      var ac = String(el.getAttribute('autocomplete') || '').toLowerCase()
+      var nm = String(el.getAttribute('name') || '').toLowerCase()
+      if (ty === 'password') return raw ? '••••' : ''
+      if (/cc-number|cc-csc|cc-exp|one-time-code|current-password|new-password/.test(ac)) return '••••'
+      if (/(^|[-_])(password|passwd|pwd|cvv|cvc)([-_]|$)/.test(nm)) return '••••'
+    } catch (e) {}
+    return raw
+  }
+
+  /**
+   * 深度查询：除当前根外还进入开放 Shadow DOM。现代 Web Component / 设计系统
+   * 常把按钮与输入框封在 shadowRoot 里，只查 document 会把它们整片漏掉。
+   */
+  function deepQuery(root: Document | ShadowRoot, selector: string, out: Element[]): void {
+    var direct = root.querySelectorAll(selector)
+    for (var i = 0; i < direct.length; i++) out.push(direct[i]!)
+    var all = root.querySelectorAll('*')
+    for (var j = 0; j < all.length; j++) {
+      var shadow = (all[j] as Element & { shadowRoot?: ShadowRoot | null }).shadowRoot
+      if (shadow) deepQuery(shadow, selector, out)
+    }
   }
 
   function visible(el: Element): boolean {
@@ -391,7 +424,8 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
     counter: { found: number; cross: number; frames: number },
     budget: PageSnapshotBudget,
   ): void {
-    var nodes = Array.prototype.slice.call(doc.querySelectorAll(interactiveSelector)) as Element[]
+    var nodes: Element[] = []
+    deepQuery(doc, interactiveSelector, nodes)
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i]!
       if (el.tagName.toLowerCase() === 'iframe') {
@@ -472,7 +506,8 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
     counter: { chars: number; found: number },
     budget: PageSnapshotBudget,
   ): void {
-    var nodes = Array.prototype.slice.call(doc.querySelectorAll(bodySelector)) as Element[]
+    var nodes: Element[] = []
+    deepQuery(doc, bodySelector, nodes)
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i]!
       var tag = el.tagName.toLowerCase()
@@ -551,6 +586,12 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
       el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
     var setter = Object.getOwnPropertyDescriptor(proto, 'value')
     var write = setter ? setter.set : undefined
+    // React 受控组件：直接写原型 setter 后 DOM 变了，但挂载在元素上的 `_valueTracker`
+    // 仍记着旧值，onChange 会判定「没变」而不触发。先把 tracker 记账清零。
+    try {
+      var tracker = (el as unknown as { _valueTracker?: { setValue?: (v: string) => void } })._valueTracker
+      if (tracker && typeof tracker.setValue === 'function') tracker.setValue('')
+    } catch (e) {}
     if (write) write.call(el, value)
     else el.value = value
   }
@@ -599,20 +640,52 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
     }
     if (action === 'page_select') {
       if (el.tagName.toLowerCase() !== 'select') return fail('TARGET_NOT_SELECTABLE', '目标不是 <select>')
-      var wanted = typeof params.value === 'string' ? params.value : ''
       var select = el as HTMLSelectElement
+      var wantedRaw = params.value != null ? params.value : params.label != null ? params.label : params.text
+      var wanted = typeof wantedRaw === 'string' ? collapse(wantedRaw) : ''
+      var wantedValues: string[] = Array.isArray(params.values)
+        ? (params.values as unknown[]).map(function (v) { return String(v) }).filter(function (v) { return v !== '' })
+        : []
       var matched: HTMLOptionElement | undefined
       for (var i = 0; i < select.options.length; i++) {
         var option = select.options[i]!
-        if (option.value === wanted || collapse(option.text) === wanted) {
+        var label = collapse(option.text)
+        if (
+          (wanted !== '' && (option.value === wanted || label === wanted || option.value.toLowerCase() === wanted.toLowerCase() || label.toLowerCase() === wanted.toLowerCase())) ||
+          wantedValues.indexOf(option.value) >= 0 ||
+          wantedValues.indexOf(label) >= 0
+        ) {
           matched = option
           break
         }
       }
-      if (!matched) return fail('EXECUTION_FAILED', '未找到该选项：' + wanted)
+      if (!matched && typeof params.index === 'number' && select.options[params.index]) {
+        matched = select.options[params.index]
+      }
+      if (!matched) return fail('EXECUTION_FAILED', '未找到该选项：' + (wanted || wantedValues.join(',')))
+      if (select.multiple) {
+        var selectedValues: string[] = []
+        for (var k = 0; k < select.options.length; k++) {
+          var opt = select.options[k]!
+          var optLabel = collapse(opt.text)
+          opt.selected =
+            opt === matched ||
+            wantedValues.indexOf(opt.value) >= 0 ||
+            wantedValues.indexOf(optLabel) >= 0
+          if (opt.selected) selectedValues.push(opt.value)
+        }
+        select.dispatchEvent(new Event('input', { bubbles: true }))
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+        return { ok: true, dispatched: true, detail: { selected: selectedValues } }
+      }
       select.value = matched.value
+      select.dispatchEvent(new Event('input', { bubbles: true }))
       select.dispatchEvent(new Event('change', { bubbles: true }))
-      return { ok: true, dispatched: true, detail: { selected: matched.value } }
+      return {
+        ok: true,
+        dispatched: true,
+        detail: { selected: matched.value, label: collapse(matched.text), index: matched.index },
+      }
     }
     if (action === 'page_type' || action === 'page_press_key') {
       var editable =
@@ -644,11 +717,21 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
         else setNativeValue(field, '')
       }
       if ((el as HTMLElement).isContentEditable) {
-        el.textContent = (el.textContent || '') + text
+        var okExec = false
+        try {
+          okExec = document.execCommand('insertText', false, text)
+        } catch (e) {
+          okExec = false
+        }
+        if (!okExec) el.textContent = (params.clear === true ? '' : el.textContent || '') + text
       } else {
         setNativeValue(field, field.value + text)
       }
-      field.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }))
+      try {
+        field.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }))
+      } catch (e) {
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }
       field.dispatchEvent(new Event('change', { bubbles: true }))
       if (params.submit === true) {
         el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter', code: 'Enter', keyCode: 13 }))
@@ -659,7 +742,10 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
       return {
         ok: true,
         dispatched: true,
-        detail: { length: text.length, value: bound(collapse(after || ''), budget.labelChars) },
+        detail: {
+          length: text.length,
+          value: bound(collapse(redactValue(el, after || '')), budget.labelChars),
+        },
       }
     }
     return fail('PARAM_INVALID', '未知动作：' + action)
@@ -692,6 +778,66 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
     }
   }
 
+  /** 读取句柄元素的自检信息：AI 判断「勾没勾、禁用没、在哪、属性是什么」用。 */
+  function inspect(handle: unknown, attrs?: unknown): PageActionRaw {
+    var found = lookup(handle)
+    if (found.failure) return found.failure
+    var el = found.el as Element & {
+      disabled?: boolean
+      checked?: boolean
+      selected?: boolean
+      value?: unknown
+      multiple?: boolean
+    }
+    var rect = rectOf(el)
+    var detail: Record<string, unknown> = {
+      tag: el.tagName.toLowerCase(),
+      role: roleOf(el),
+      name: bound(nameOf(el), 300),
+      text: bound(textOf(el), 500),
+      rect: rect,
+      visible: visible(el) && rect[2] > 0 && rect[3] > 0,
+      inViewport: inViewportOf(rect),
+    }
+    if (el.disabled === true || el.getAttribute('aria-disabled') === 'true') detail.disabled = true
+    if (typeof el.checked === 'boolean') detail.checked = el.checked
+    if (el.hasAttribute('aria-checked')) detail.ariaChecked = el.getAttribute('aria-checked')
+    if (typeof el.selected === 'boolean') detail.selected = el.selected
+    if (el.multiple === true) detail.multiple = true
+    if ('value' in el && el.value != null) {
+      if (Array.isArray(el.value)) {
+        detail.value = (el.value as unknown[]).map(function (v) { return bound(collapse(String(v)), 80) })
+      } else {
+        detail.value = bound(collapse(redactValue(el, String(el.value))), 500)
+      }
+    }
+    var list: string[] = []
+    if (Array.isArray(attrs)) {
+      for (var i = 0; i < attrs.length && list.length < 30; i++) {
+        var rawName = String(attrs[i] || '').trim().toLowerCase()
+        if (/^[a-z][a-z0-9_:-]{0,39}$/.test(rawName) && list.indexOf(rawName) < 0) list.push(rawName)
+      }
+    }
+    if (list.length > 0) {
+      var out: Record<string, string> = {}
+      for (var j = 0; j < list.length; j++) {
+        var name = list[j]!
+        var value = el.getAttribute(name)
+        if (value == null) continue
+        if (value.indexOf('javascript:') === 0) value = 'javascript:'
+        out[name] = bound(collapse(redactValue(el, value)), 300)
+      }
+      detail.attrs = out
+    }
+    return { ok: true, dispatched: false, detail: detail }
+  }
+
+  function element(handle: unknown): Element | null {
+    var found = lookup(handle)
+    if (found.failure) return null
+    return found.el ?? null
+  }
+
   function state(): { handles: number; nextSerial: number } {
     return { handles: refOf.size, nextSerial: nextSerial }
   }
@@ -699,7 +845,7 @@ export function installIhuiPageApi(opts: IhuiPageApiOptions): IhuiPageApiInstall
   holder[globalKey] = {
     schema: schema,
     scope: scope,
-    api: { scope: scope, schema: schema, snapshot: snapshot, resolve: resolve, act: act, pick: pick, state: state },
+    api: { scope: scope, schema: schema, snapshot: snapshot, resolve: resolve, act: act, pick: pick, inspect: inspect, element: element, state: state },
   }
   return { installed: true, scope: scope, schema: schema, reused: false }
 }

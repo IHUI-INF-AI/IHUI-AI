@@ -37,7 +37,7 @@
 //! 它内部用 `wv.eval` / `wv.navigate` —— 不先唤醒同样表现为"发了没反应"。
 //! 故这些分支统一在动作前后调 [`resume_active`],不依赖窗口当前是否在前台。
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
@@ -46,6 +46,7 @@ use crate::embedded_browser::{
     active_webview, embedded_browser_state, handle_sentinel, is_browsable_url, set_memory_low,
     set_suspend, SentinelAction, BROWSER_WINDOW_LABEL,
 };
+use crate::embedded_browser_agent_tools as agent_tools;
 use crate::embedded_browser_dock as dock;
 
 /// 动作白名单。新增动作必须同步:
@@ -75,6 +76,19 @@ pub const AGENT_ACTIONS: &[&str] = &[
     // 页内确认(2026-12-05):敏感动作在执行前请用户在页面顶部点「同意执行」,
     // 同意后签发一次性批准凭据;执行时带 preApproved=true 才放行。
     "confirm",
+    // 2026-12-21 AI 自动操作补齐：语义快照+活句柄/高级交互/等待/观测/弹窗/上传/拖拽/时间线。
+    "snapshot",
+    "hover",
+    "press_key",
+    "select_option",
+    "get_attribute",
+    "wait_for",
+    "console_messages",
+    "network_requests",
+    "dialog",
+    "upload_file",
+    "drag",
+    "history",
 ];
 
 fn action_enabled() -> bool {
@@ -189,6 +203,7 @@ pub(crate) fn control_snapshot() -> Value {
     } else {
         s.phase
     };
+    let timeline = agent_tools::timeline_recent(8);
     json!({
         "owner": s.owner.as_str(),
         "phase": phase,
@@ -196,6 +211,8 @@ pub(crate) fn control_snapshot() -> Value {
         "lastAction": s.last_action,
         "since": s.since_ms as u64,
         "seq": s.seq,
+        "timeline": timeline,
+        "lastDialog": agent_tools::dialog_snapshot().get("last").cloned().unwrap_or(Value::Null),
     })
 }
 
@@ -419,16 +436,61 @@ fn stable_hash(s: &str) -> u64 {
 fn confirm_target(action: &str, params: &Value) -> String {
     let mut parts = vec![action.to_string()];
     for key in [
-        "selector", "url", "direction", "amount", "tabId", "index", "clear",
+        "selector",
+        "ref",
+        "url",
+        "direction",
+        "amount",
+        "tabId",
+        "index",
+        "clear",
+        "state",
+        "key",
+        "textMatch",
+        "role",
+        "roleName",
+        "placeholder",
+        "label",
+        "x",
+        "y",
+        "from",
+        "to",
+        "toX",
+        "toY",
     ] {
         if let Some(v) = params.get(key) {
-            parts.push(format!("{key}={v}"));
+            let raw = match v {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            parts.push(format!("{key}={raw}"));
         }
     }
-    if let Some(text) = params.get("text").and_then(Value::as_str) {
-        parts.push(format!("text#{:016x}", stable_hash(text)));
+    for key in ["text", "value", "files", "file"] {
+        if let Some(v) = params.get(key) {
+            let raw = match v {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            parts.push(format!("{key}#{:016x}", stable_hash(&raw)));
+        }
     }
     parts.join("|")
+}
+
+/// 哪些动作是纯只读观测:用户接管/等待用户期间仍放行,不改页面也不抢控制权。
+fn is_readonly_action(action: &str) -> bool {
+    matches!(
+        action,
+        "state"
+            | "control"
+            | "history"
+            | "snapshot"
+            | "extract_dom"
+            | "get_attribute"
+            | "console_messages"
+            | "network_requests"
+    )
 }
 
 /// 哪些动作值得让用户点一次确认:只读动作不烦用户,交收权/确认自身也不在此列。
@@ -443,6 +505,13 @@ fn is_confirmable_action(action: &str) -> bool {
             | "handoff"
             | "resume"
             | "confirm"
+            | "snapshot"
+            | "get_attribute"
+            | "wait_for"
+            | "console_messages"
+            | "network_requests"
+            | "history"
+            | "dialog"
     )
 }
 
@@ -802,6 +871,7 @@ pub(crate) async fn eval_json_on(
         use windows_core::HSTRING;
 
         let script_owned = script.to_string();
+        let label_owned = wv.label().to_string();
         let delivered = wv.with_webview(move |pw| {
             let controller = pw.controller();
             let core = match unsafe { controller.CoreWebView2() } {
@@ -811,6 +881,11 @@ pub(crate) async fn eval_json_on(
                     return;
                 }
             };
+            // 每个 webview 首次走 AI 脚本时顺手挂上脚本弹窗接管（老标签页也能被兜住）。
+            crate::embedded_browser_agent_tools::install_dialog_handler_core(
+                &core,
+                &label_owned,
+            );
             let handler = ExecuteScriptCompletedHandler::create(Box::new(move |hr, raw: String| {
                 let out = match hr {
                     Ok(()) => Ok(raw),
@@ -1087,7 +1162,7 @@ async fn capture_page(app: &AppHandle, docked: bool) -> Result<Value, String> {
 /// 内部抓帧只问渲染器要一帧 —— 窗口在后台、被遮挡、最小化都能拿到正确画面,零打扰。
 #[cfg(windows)]
 async fn capture_webview(app: &AppHandle) -> Result<Value, String> {
-    let webview = crate::embedded_browser::active_webview(app)
+    let webview = agent_tools::active_agent_webview(app, dock::has_tabs(app))
         .ok_or_else(|| "内置浏览器窗口未打开".to_string())?;
     capture_webview_frame(&webview).await
 }
@@ -1406,6 +1481,721 @@ async fn wait_for_element(
     }
 }
 
+const LOCATOR_KEYS: &[&str] = &[
+    "ref",
+    "selector",
+    "xpath",
+    "textMatch",
+    "role",
+    "roleName",
+    "label",
+    "placeholder",
+    "title",
+    "alt",
+    "exact",
+    "x",
+    "y",
+];
+
+/// 从动作参数里抽出定位条件（不把 text/clear 等业务字段混进去，避免确认指纹漂移）。
+fn locator_from_params(params: &Value) -> Value {
+    let mut map = serde_json::Map::new();
+    for key in LOCATOR_KEYS {
+        if let Some(v) = params.get(*key) {
+            if !v.is_null() {
+                map.insert((*key).to_string(), v.clone());
+            }
+        }
+    }
+    Value::Object(map)
+}
+
+fn require_locator(params: &Value, action: &str) -> Result<Value, String> {
+    let loc = locator_from_params(params);
+    if loc.as_object().map(|o| o.is_empty()).unwrap_or(true) {
+        return Err(format!(
+            "{action} 缺少定位条件：可用 ref(来自 snapshot)、selector、xpath、textMatch、role+roleName、label、placeholder、title、alt 或 x/y 坐标"
+        ));
+    }
+    Ok(loc)
+}
+
+async fn do_click(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "click")?;
+    let opts = json!({
+        "button": params.get("button").and_then(Value::as_str).unwrap_or("left"),
+        "clickCount": params.get("clickCount").and_then(Value::as_u64).unwrap_or(1).clamp(1, 3),
+        "modifiers": params.get("modifiers").cloned().unwrap_or(Value::Null),
+        "ctrl": p_bool(params, "ctrl", false),
+        "shift": p_bool(params, "shift", false),
+        "alt": p_bool(params, "alt", false),
+        "meta": p_bool(params, "meta", false),
+    });
+    let prep = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "prepare",
+        vec![
+            loc.clone(),
+            json!({ "force": p_bool(params, "force", false) }),
+        ],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    if prep.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(prep);
+    }
+    let x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+    let y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+    let use_cdp = !p_bool(params, "synthetic", false)
+        && params.get("useCdp").and_then(Value::as_bool).unwrap_or(true);
+    if use_cdp {
+        if let Some(wv) = agent_tools::active_agent_webview(app, dock_tabs) {
+            match agent_tools::cdp_mouse_click(&wv, x, y, &opts).await {
+                Ok(()) => {
+                    let mut out = prep;
+                    out["ok"] = json!(true);
+                    out["action"] = json!("click");
+                    out["method"] = json!("cdp");
+                    out["button"] = opts.get("button").cloned().unwrap_or(json!("left"));
+                    out["clickCount"] = opts.get("clickCount").cloned().unwrap_or(json!(1));
+                    return Ok(out);
+                }
+                Err(e) => {
+                    log::warn!("[embedded-browser-agent] CDP 点击失败，回落 JS 合成点击: {e}");
+                }
+            }
+        }
+    }
+    let mut synth_opts = opts;
+    synth_opts["force"] = json!(p_bool(params, "force", false));
+    let mut out = agent_tools::call_tool(app, dock_tabs, "click", vec![loc, synth_opts], Duration::from_millis(8000)).await?;
+    if out.get("method").is_none() {
+        out["method"] = json!("synthetic");
+    }
+    out["action"] = json!("click");
+    Ok(out)
+}
+
+async fn do_hover(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "hover")?;
+    let prep = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "prepare",
+        vec![
+            loc.clone(),
+            json!({ "force": p_bool(params, "force", false) }),
+        ],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    if prep.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(prep);
+    }
+    let x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+    let y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+    if let Some(wv) = agent_tools::active_agent_webview(app, dock_tabs) {
+        match agent_tools::cdp_mouse_move(&wv, x, y).await {
+            Ok(()) => {
+                let mut out = prep;
+                out["ok"] = json!(true);
+                out["action"] = json!("hover");
+                out["method"] = json!("cdp");
+                return Ok(out);
+            }
+            Err(e) => {
+                log::warn!("[embedded-browser-agent] CDP 悬停失败，回落 JS 事件: {e}");
+            }
+        }
+    }
+    let mut out = agent_tools::call_tool(app, dock_tabs, "hover", vec![loc], Duration::from_millis(6000)).await?;
+    out["action"] = json!("hover");
+    Ok(out)
+}
+
+async fn do_type(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "type")?;
+    let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
+    let clear = p_bool(params, "clear", true);
+    let mut out = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "type",
+        vec![loc, json!({ "text": text, "clear": clear })],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("type");
+    Ok(out)
+}
+
+async fn do_select_option(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "select_option")?;
+    let mut opts = serde_json::Map::new();
+    for key in ["value", "text", "values", "index"] {
+        if let Some(v) = params.get(key) {
+            if !v.is_null() {
+                opts.insert(key.to_string(), v.clone());
+            }
+        }
+    }
+    // label 既是定位条件(按表单 label 找 <select>)又是选项文字;为避免歧义,
+    // optionLabel 永远表示选项文字;仅当定位不依赖 label 时,才把 label 当作选项文字兼容旧调用。
+    let has_non_label_locator = loc
+        .as_object()
+        .map(|o| o.keys().any(|k| k != "label"))
+        .unwrap_or(false);
+    let option_label = params
+        .get("optionLabel")
+        .filter(|v| !v.is_null())
+        .or_else(|| if has_non_label_locator { params.get("label") } else { None });
+    if let Some(v) = option_label {
+        opts.insert("label".to_string(), v.clone());
+    }
+    let mut out = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "selectOption",
+        vec![loc, Value::Object(opts)],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("select_option");
+    Ok(out)
+}
+
+async fn do_get_attribute(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "get_attribute")?;
+    let attrs: Vec<String> = params
+        .get("attributes")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.to_string())
+                .collect()
+        })
+        .filter(|v: &Vec<String>| !v.is_empty())
+        .unwrap_or_else(|| {
+            vec![
+                "id".to_string(),
+                "class".to_string(),
+                "name".to_string(),
+                "type".to_string(),
+                "href".to_string(),
+                "value".to_string(),
+                "title".to_string(),
+                "aria-label".to_string(),
+                "role".to_string(),
+                "placeholder".to_string(),
+                "disabled".to_string(),
+                "checked".to_string(),
+            ]
+        });
+    let mut out = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "inspect",
+        vec![loc, json!(attrs)],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("get_attribute");
+    Ok(out)
+}
+
+fn budget_field(params: &Value, keys: &[&str], default: u64, cap: u64) -> u64 {
+    let nested = params.get("budget");
+    for key in keys {
+        let raw = nested.and_then(|b| b.get(*key)).or_else(|| params.get(*key));
+        if let Some(v) = raw.and_then(Value::as_u64) {
+            if v > 0 {
+                return v.min(cap);
+            }
+        }
+    }
+    default
+}
+
+async fn do_snapshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let budget = json!({
+        "maxRows": budget_field(params, &["maxRows", "maxNodes"], 80, 300),
+        "maxRowChars": budget_field(params, &["maxRowChars"], 200, 600),
+        "bodyChars": budget_field(params, &["bodyChars", "maxBodyChars"], 4000, 20000),
+        "maxBodyBlocks": budget_field(params, &["maxBodyBlocks", "maxNodes"], 40, 200),
+        "attrsChars": budget_field(params, &["attrsChars"], 90, 300),
+        "labelChars": budget_field(params, &["labelChars"], 90, 300),
+    });
+    let mut out = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "snapshot",
+        vec![budget],
+        Duration::from_millis(10000),
+    )
+    .await?;
+    out["action"] = json!("snapshot");
+    Ok(out)
+}
+
+async fn do_wait_for_element(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let mut probe = serde_json::Map::new();
+    if let Some(selector) = p_str(params, "selector") {
+        probe.insert("selector".to_string(), json!(selector));
+    }
+    if let Some(handle) = p_str(params, "ref") {
+        probe.insert("ref".to_string(), json!(handle));
+    }
+    if !probe.contains_key("selector") && !probe.contains_key("ref") {
+        return Err("wait_for_element 缺少 selector 或 ref".to_string());
+    }
+    let state = p_str(params, "state").unwrap_or_else(|| "visible".to_string());
+    probe.insert("state".to_string(), json!(state));
+    let timeout = p_u64(params, "waitMs")
+        .or_else(|| p_u64(params, "timeout"))
+        .or_else(|| p_u64(params, "timeoutMs"))
+        .unwrap_or(10000)
+        .clamp(500, 60000);
+    let interval = p_u64(params, "intervalMs").unwrap_or(220).clamp(80, 2000);
+    let mut out = agent_tools::wait_until(
+        app,
+        dock_tabs,
+        Value::Object(probe),
+        timeout,
+        interval,
+    )
+    .await?;
+    out["action"] = json!("wait_for_element");
+    if let Some(selector) = params.get("selector").cloned() {
+        out["selector"] = selector;
+    }
+    if out.get("ok").and_then(Value::as_bool) == Some(true) {
+        out["found"] = out.get("elementFound").cloned().unwrap_or(json!(true));
+        out["visible"] = out.get("elementVisible").cloned().unwrap_or(json!(false));
+    }
+    Ok(out)
+}
+
+async fn do_wait_for(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let mut probe = serde_json::Map::new();
+    for key in ["selector", "ref", "state", "urlContains", "urlRegex", "readyState"] {
+        if let Some(v) = params.get(key) {
+            if !v.is_null() {
+                probe.insert(key.to_string(), v.clone());
+            }
+        }
+    }
+    if let Some(v) = params.get("text").filter(|v| !v.is_null()) {
+        probe.insert("text".to_string(), v.clone());
+    } else if let Some(v) = params.get("textContains").filter(|v| !v.is_null()) {
+        probe.insert("text".to_string(), v.clone());
+    }
+    if let Some(v) = params.get("state").filter(|v| !v.is_null()) {
+        if !probe.contains_key("selector") && !probe.contains_key("ref") {
+            return Err(
+                "wait_for 的 state 需要配合 selector 或 ref 使用（如等某元素 visible/hidden/detached）"
+                    .to_string(),
+            );
+        }
+        probe.insert("state".to_string(), v.clone());
+    }
+    if p_bool(params, "networkIdle", false) {
+        probe.insert("networkIdle".to_string(), json!(true));
+        for key in ["quietMs", "networkIdleQuietMs"] {
+            if let Some(v) = params.get(key).filter(|v| v.is_u64()) {
+                probe.insert("networkIdleQuietMs".to_string(), v.clone());
+                break;
+            }
+        }
+    }
+    if probe.is_empty() {
+        return Err(
+            "wait_for 至少需要一个条件：selector/ref/state、text、urlContains、urlRegex、readyState 或 networkIdle"
+                .to_string(),
+        );
+    }
+    let timeout = p_u64(params, "waitMs")
+        .or_else(|| p_u64(params, "timeout"))
+        .or_else(|| p_u64(params, "timeoutMs"))
+        .unwrap_or(10000)
+        .clamp(500, 60000);
+    let interval = p_u64(params, "intervalMs").unwrap_or(250).clamp(80, 2000);
+    let mut out = agent_tools::wait_until(app, dock_tabs, Value::Object(probe), timeout, interval).await?;
+    out["action"] = json!("wait_for");
+    Ok(out)
+}
+
+async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let clear = p_bool(params, "clear", false);
+    let level = p_str(params, "level");
+    let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 200) as usize;
+    let raw = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "observeRead",
+        vec![json!("console"), json!(clear)],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    if raw.get("ok").and_then(Value::as_bool) == Some(false) {
+        return Ok(raw);
+    }
+    let all = raw.get("console").and_then(Value::as_array).cloned().unwrap_or_default();
+    let total = all.len();
+    let filtered: Vec<Value> = all
+        .into_iter()
+        .filter(|item| {
+            if let Some(wanted) = &level {
+                let actual = item.get("level").and_then(Value::as_str).unwrap_or("log");
+                if wanted.eq_ignore_ascii_case("warn") {
+                    if actual != "warn" && actual != "warning" {
+                        return false;
+                    }
+                } else if !actual.eq_ignore_ascii_case(wanted) {
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+    let count = filtered.len();
+    let start = filtered.len().saturating_sub(limit);
+    let messages: Vec<Value> = filtered[start..].to_vec();
+    Ok(json!({
+        "ok": true,
+        "action": "console_messages",
+        "total": total,
+        "count": count,
+        "messages": messages,
+        "pendingRequests": raw.get("pending").cloned().unwrap_or(json!(0)),
+        "cleared": clear,
+    }))
+}
+
+async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let clear = p_bool(params, "clear", false);
+    let filter = p_str(params, "filter").unwrap_or_default().to_ascii_lowercase();
+    let failed_only = p_bool(params, "failedOnly", false);
+    let status = p_u64(params, "status");
+    let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 200) as usize;
+    let raw = agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "observeRead",
+        vec![json!("network"), json!(clear)],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    if raw.get("ok").and_then(Value::as_bool) == Some(false) {
+        return Ok(raw);
+    }
+    let all = raw.get("network").and_then(Value::as_array).cloned().unwrap_or_default();
+    let total = all.len();
+    let filtered: Vec<Value> = all
+        .into_iter()
+        .filter(|item| {
+            if failed_only && item.get("failed").and_then(Value::as_bool) != Some(true) {
+                return false;
+            }
+            if let Some(code) = status {
+                if item.get("status").and_then(Value::as_u64) != Some(code) {
+                    return false;
+                }
+            }
+            if !filter.is_empty() {
+                let hay = format!(
+                    "{} {} {} {}",
+                    item.get("url").and_then(Value::as_str).unwrap_or(""),
+                    item.get("method").and_then(Value::as_str).unwrap_or(""),
+                    item.get("kind").and_then(Value::as_str).unwrap_or(""),
+                    item.get("status").and_then(Value::as_u64).unwrap_or(0)
+                )
+                .to_ascii_lowercase();
+                if !hay.contains(&filter) {
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+    let count = filtered.len();
+    let start = filtered.len().saturating_sub(limit);
+    let requests: Vec<Value> = filtered[start..].to_vec();
+    Ok(json!({
+        "ok": true,
+        "action": "network_requests",
+        "total": total,
+        "count": count,
+        "requests": requests,
+        "pendingRequests": raw.get("pending").cloned().unwrap_or(json!(0)),
+        "cleared": clear,
+    }))
+}
+
+async fn do_press_key(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let raw_key = p_str(params, "key")
+        .or_else(|| p_str(params, "text"))
+        .ok_or_else(|| "press_key 缺少 key".to_string())?;
+    let parsed = agent_tools::parse_key_combo(&raw_key, agent_tools::modifiers_bits(params))?;
+    let loc = locator_from_params(params);
+    let has_loc = !loc.as_object().map(|o| o.is_empty()).unwrap_or(true);
+    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    let mut focused = Value::Null;
+    if has_loc {
+        let focus = agent_tools::call_tool_on(
+            &wv,
+            "focus",
+            vec![loc.clone(), json!({})],
+            Duration::from_millis(5000),
+        )
+        .await?;
+        if focus.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Ok(focus);
+        }
+        focused = focus.get("meta").cloned().unwrap_or(Value::Null);
+    }
+    if !p_bool(params, "synthetic", false) {
+        match agent_tools::cdp_press_key(&wv, &parsed).await {
+            Ok(()) => {
+                return Ok(json!({
+                    "ok": true,
+                    "action": "press_key",
+                    "method": "cdp",
+                    "key": parsed.key,
+                    "code": parsed.code,
+                    "modifiers": parsed.modifiers,
+                    "focused": focused,
+                }));
+            }
+            Err(e) => {
+                log::warn!("[embedded-browser-agent] CDP 按键失败，回落 JS 合成键盘事件: {e}");
+            }
+        }
+    }
+    let synth_opts = json!({
+        "key": parsed.key,
+        "code": parsed.code,
+        "ctrl": parsed.modifiers & 2 != 0,
+        "shift": parsed.modifiers & 8 != 0,
+        "alt": parsed.modifiers & 1 != 0,
+        "meta": parsed.modifiers & 4 != 0,
+    });
+    let spec = if has_loc { loc } else { Value::Null };
+    let mut out = agent_tools::call_tool_on(
+        &wv,
+        "key",
+        vec![spec, synth_opts],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    out["action"] = json!("press_key");
+    if out.get("method").is_none() {
+        out["method"] = json!("synthetic");
+    }
+    Ok(out)
+}
+
+async fn do_upload_file(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let loc = require_locator(params, "upload_file")?;
+    let files = match agent_tools::validate_upload_files(params) {
+        Ok(v) => v,
+        Err((code, msg)) => {
+            return Ok(json!({ "ok": false, "code": code, "error": msg, "action": "upload_file" }));
+        }
+    };
+    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    let check = agent_tools::call_tool_on(
+        &wv,
+        "validateUpload",
+        vec![loc.clone()],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    if check.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(check);
+    }
+    let multiple = check.get("multiple").and_then(Value::as_bool).unwrap_or(false);
+    if files.len() > 1 && !multiple {
+        return Ok(json!({
+            "ok": false,
+            "code": "PARAM_INVALID",
+            "error": "该文件选择框不支持多选，请只传一个文件",
+            "action": "upload_file",
+        }));
+    }
+    match agent_tools::set_file_input_files(&wv, &loc, &files).await {
+        Ok(()) => {}
+        Err(e) if e == "NOT_AN_INPUT" => {
+            return Ok(json!({
+                "ok": false,
+                "code": "NOT_AN_INPUT",
+                "error": "上传目标不是可用的文件选择框",
+                "action": "upload_file",
+            }));
+        }
+        Err(e) => return Err(format!("设置上传文件失败: {e}")),
+    }
+    let done = agent_tools::call_tool_on(
+        &wv,
+        "afterUpload",
+        vec![loc],
+        Duration::from_millis(6000),
+    )
+    .await?;
+    if done.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(done);
+    }
+    Ok(json!({
+        "ok": true,
+        "action": "upload_file",
+        "uploaded": files.len(),
+        "multiple": multiple,
+        "accept": check.get("accept").cloned().unwrap_or(json!("")),
+        "files": done.get("files").cloned().unwrap_or(json!([])),
+        "meta": done.get("meta").cloned().unwrap_or(Value::Null),
+    }))
+}
+
+async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let from_spec = if params.get("from").map(|v| v.is_object()).unwrap_or(false) {
+        params["from"].clone()
+    } else if let Some(sel) = p_str(params, "fromSelector") {
+        json!({ "selector": sel })
+    } else {
+        locator_from_params(params)
+    };
+    if from_spec.as_object().map(|o| o.is_empty()).unwrap_or(true) {
+        return Err("drag 缺少起点定位：可用 selector/ref 或 from 对象".to_string());
+    }
+    let to_spec = if params.get("to").map(|v| v.is_object()).unwrap_or(false) {
+        params["to"].clone()
+    } else if let Some(sel) = p_str(params, "toSelector").or_else(|| p_str(params, "targetSelector")) {
+        json!({ "selector": sel })
+    } else if let Some(handle) = p_str(params, "toRef") {
+        json!({ "ref": handle })
+    } else {
+        Value::Null
+    };
+    let prep_opts = json!({
+        "toX": params.get("toX").cloned().unwrap_or(Value::Null),
+        "toY": params.get("toY").cloned().unwrap_or(Value::Null),
+        "force": p_bool(params, "force", false),
+    });
+    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    let prep = agent_tools::call_tool_on(
+        &wv,
+        "prepareDrag",
+        vec![from_spec.clone(), to_spec.clone(), prep_opts],
+        Duration::from_millis(10000),
+    )
+    .await?;
+    if prep.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(prep);
+    }
+    let fx = prep.pointer("/from/x").and_then(Value::as_f64).unwrap_or(0.0);
+    let fy = prep.pointer("/from/y").and_then(Value::as_f64).unwrap_or(0.0);
+    let tx = prep.pointer("/to/x").and_then(Value::as_f64).unwrap_or(0.0);
+    let ty = prep.pointer("/to/y").and_then(Value::as_f64).unwrap_or(0.0);
+    let steps = p_u64(params, "steps").unwrap_or(10).clamp(3, 24);
+    match agent_tools::cdp_drag(&wv, fx, fy, tx, ty, steps).await {
+        Ok(()) => Ok(json!({
+            "ok": true,
+            "action": "drag",
+            "method": "cdp",
+            "from": prep.get("from").cloned().unwrap_or(json!({"x": fx, "y": fy})),
+            "to": prep.get("to").cloned().unwrap_or(json!({"x": tx, "y": ty})),
+            "steps": steps,
+        })),
+        Err(e) => Ok(json!({
+            "ok": false,
+            "action": "drag",
+            "code": "CDP_ERROR",
+            "error": format!("真实拖拽失败: {e}"),
+        })),
+    }
+}
+
+async fn do_screenshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let wants_full = p_bool(params, "fullPage", false) || p_bool(params, "full", false);
+    let loc = locator_from_params(params);
+    let has_loc = !loc.as_object().map(|o| o.is_empty()).unwrap_or(true);
+    if !wants_full && !has_loc {
+        let mut out = capture_page(app, dock_tabs).await?;
+        out["action"] = json!("screenshot");
+        return Ok(out);
+    }
+    let wv = agent_tools::ensure_assets(app, dock_tabs).await?;
+    if wants_full {
+        let mut out = agent_tools::capture_cdp_region(&wv, None)
+            .await
+            .map_err(|e| format!("整页截图失败: {e}"))?;
+        out["action"] = json!("screenshot");
+        out["fullPage"] = json!(true);
+        return Ok(out);
+    }
+    let prep = agent_tools::call_tool_on(
+        &wv,
+        "prepare",
+        vec![loc, json!({ "force": true })],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    if prep.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(prep);
+    }
+    let rect = prep
+        .pointer("/meta/rect")
+        .cloned()
+        .unwrap_or(Value::Null);
+    let scroll = prep.get("scroll").and_then(|s| {
+        Some((
+            s.get("x").and_then(Value::as_f64)?,
+            s.get("y").and_then(Value::as_f64)?,
+        ))
+    });
+    let Some(clip) = agent_tools::parse_screenshot_clip(&rect, scroll) else {
+        return Err("目标元素没有可截图矩形".to_string());
+    };
+    let mut out = agent_tools::capture_cdp_region(&wv, Some(clip))
+        .await
+        .map_err(|e| format!("元素截图失败: {e}"))?;
+    out["action"] = json!("screenshot");
+    out["selector"] = params.get("selector").cloned().unwrap_or(Value::Null);
+    out["ref"] = params.get("ref").cloned().unwrap_or(Value::Null);
+    out["rect"] = rect;
+    Ok(out)
+}
+
+async fn page_info_best(app: &AppHandle, dock_tabs: bool) -> Value {
+    match agent_tools::call_tool(
+        app,
+        dock_tabs,
+        "pageInfo",
+        vec![],
+        Duration::from_millis(5000),
+    )
+    .await
+    {
+        Ok(v) if v.get("ok").and_then(Value::as_bool) == Some(true) => v,
+        Ok(v) => v,
+        Err(e) => match eval_json(app, &page_info_script(), Duration::from_millis(4000)).await {
+            Ok(mut v) => {
+                v["toolsError"] = json!(e);
+                v
+            }
+            Err(e2) => json!({"ok": false, "error": format!("{e}; 旧探测也失败: {e2}")}),
+        },
+    }
+}
+
+/// 将旧参数 `params.text` 等转为定位条件里需要的兼容逻辑保留在工具层；
+/// 这里直接分发新动作，旧动作走原实现或统一工具桥。
+#[allow(dead_code)]
+fn _locator_keys_doc() -> &'static [&'static str] {
+    LOCATOR_KEYS
+}
+
 /// AI 操控内置浏览器的统一入口(桌面端 webview 通过 IPC 调用)。
 ///
 /// `action` 必须在 [`AGENT_ACTIONS`] 内;`params` 的字段按动作取,未知字段忽略。
@@ -1416,11 +2206,28 @@ pub async fn embedded_browser_agent(
     params: Option<Value>,
 ) -> Result<Value, String> {
     let reset_app = app.clone();
+    let started = Instant::now();
+    let log_action = action.clone();
+    let log_params = params.clone().unwrap_or_else(|| json!({}));
     let result = embedded_browser_agent_inner(app, action, params).await;
+    let duration_ms = started.elapsed().as_millis() as u64;
+    match &result {
+        Ok(value) => {
+            let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
+            let code = value.get("code").and_then(Value::as_str);
+            let error = value.get("error").and_then(Value::as_str);
+            agent_tools::record_action(&log_action, &log_params, ok, duration_ms, code, error);
+        }
+        Err(err) => {
+            agent_tools::record_action(&log_action, &log_params, false, duration_ms, None, Some(err));
+        }
+    }
     // 失败即收「AI 操作中」(2026-12-03):动作走 `?` 提前返回时,胶囊还亮着蓝紫
     // 「AI 操作中」而 AI 其实早停了 —— 假状态比没状态更糟。只复位 operating 一档,
     // waiting_user / user_taken 是"等人",失败不该把它们抹掉。
-    if result.is_err() && reset_operating_to_idle() {
+    let failed = result.is_err()
+        || matches!(&result, Ok(v) if v.get("ok").and_then(Value::as_bool) == Some(false));
+    if failed && reset_operating_to_idle() {
         push_badge(&reset_app);
     }
     result
@@ -1611,7 +2418,9 @@ async fn embedded_browser_agent_inner(
     // "现在到哪一步了"的唯一手段 —— 用户接管期间连这个都拦,AI 就彻底瞎了,
     // 也无法在用户交还后判断该不该继续。文档早已承诺"除 state/control 外一律拦",
     // 原来代码把这两枚一起拦掉了,与文档不符。
-    let read_only = matches!(action.as_str(), "state" | "control");
+    // 只读观测动作在用户接管或等待用户时也放行(见 is_readonly_action):
+    // 它们不改页面、不抢控制权,只会帮 AI 看清现状;放行不破坏「接管后 AI 停手」。
+    let read_only = is_readonly_action(&action);
     if !read_only && is_user_owned() {
         return Ok(json!({
             "ok": false,
@@ -1660,6 +2469,7 @@ async fn embedded_browser_agent_inner(
     }
     if dock_tabs || window_open {
         resume_active(&app);
+        agent_tools::dialog_sync_to_page(&app, dock_tabs).await;
     }
 
     match action.as_str() {
@@ -1676,14 +2486,18 @@ async fn embedded_browser_agent_inner(
             // 判据改成"有没有可执行的活动页":停靠标签与独立窗口都算。
             let has_page = dock_tabs || open;
             let page = if has_page {
-                match eval_json(&app, &page_info_script(), Duration::from_millis(5000)).await {
-                    Ok(v) => v,
-                    Err(e) => json!({"ok": false, "error": e}),
-                }
+                page_info_best(&app, dock_tabs).await
             } else {
                 Value::Null
             };
-            Ok(json!({"ok": true, "window": state, "page": page, "control": control_snapshot()}))
+            Ok(json!({
+                "ok": true,
+                "window": state,
+                "page": page,
+                "control": control_snapshot(),
+                "lastDialog": agent_tools::dialog_snapshot().get("last").cloned().unwrap_or(Value::Null),
+                "timeline": agent_tools::timeline_recent(5),
+            }))
         }
         "navigate" => {
             let url = p_str(&params, "url").ok_or_else(|| "navigate 缺少 url".to_string())?;
@@ -1694,24 +2508,34 @@ async fn embedded_browser_agent_inner(
             resume_active(&app);
             Ok(json!({"ok": true, "action": "navigate", "url": url, "window": state}))
         }
-        "click" => {
-            let selector =
-                p_str(&params, "selector").ok_or_else(|| "click 缺少 selector".to_string())?;
-            let result = eval_json(&app, &click_script(&selector), Duration::from_millis(8000)).await?;
+        "click" => do_click(&app, dock_tabs, &params).await,
+        "type" => do_type(&app, dock_tabs, &params).await,
+        "hover" => do_hover(&app, dock_tabs, &params).await,
+        "select_option" => do_select_option(&app, dock_tabs, &params).await,
+        "press_key" => do_press_key(&app, dock_tabs, &params).await,
+        "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
+        "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
+        "drag" => do_drag(&app, dock_tabs, &params).await,
+        "upload_file" => do_upload_file(&app, dock_tabs, &params).await,
+        "console_messages" => do_console_messages(&app, dock_tabs, &params).await,
+        "network_requests" => do_network_requests(&app, dock_tabs, &params).await,
+        "dialog" => {
+            let result = agent_tools::dialog_command(&params);
+            // 弹窗策略是页内同步引擎裁决的：命令一改宿主状态就立刻重新下发到活动页，
+            // 不等到下一个动作，避免页面里定时脚本先弹出时还拿旧规则。
+            if dock_tabs || window_open {
+                agent_tools::dialog_sync_to_page(&app, dock_tabs).await;
+            }
             Ok(result)
         }
-        "type" => {
-            let selector =
-                p_str(&params, "selector").ok_or_else(|| "type 缺少 selector".to_string())?;
-            let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
-            let clear = p_bool(&params, "clear", true);
-            let result = eval_json(
-                &app,
-                &type_script(&selector, &text, clear),
-                Duration::from_millis(8000),
-            )
-            .await?;
-            Ok(result)
+        "history" => {
+            let limit = p_u64(&params, "limit").unwrap_or(20).clamp(1, 60) as usize;
+            Ok(json!({
+                "ok": true,
+                "action": "history",
+                "actions": agent_tools::timeline_recent(limit),
+                "control": control_snapshot(),
+            }))
         }
         "extract_dom" => {
             let selector = p_str(&params, "selector");
@@ -1753,18 +2577,9 @@ async fn embedded_browser_agent_inner(
             .await?;
             Ok(result)
         }
-        "wait_for_element" => {
-            let selector = p_str(&params, "selector")
-                .ok_or_else(|| "wait_for_element 缺少 selector".to_string())?;
-            // 端侧只认"等元素时长":优先 waitMs,兼容旧调用方传 timeout。
-            // 服务端整单超时不会下发到这里(见 mcp_server `_tool_desktop_browser`)。
-            let timeout = p_u64(&params, "waitMs")
-                .or_else(|| p_u64(&params, "timeout"))
-                .unwrap_or(10000)
-                .clamp(500, 25000);
-            wait_for_element(&app, &selector, timeout).await
-        }
-        "screenshot" => capture_page(&app, dock_tabs).await,
+        "wait_for_element" => do_wait_for_element(&app, dock_tabs, &params).await,
+        "wait_for" => do_wait_for(&app, dock_tabs, &params).await,
+        "screenshot" => do_screenshot(&app, dock_tabs, &params).await,
         "new_tab" => {
             let url = p_str(&params, "url");
             if let Some(ref u) = url {
@@ -1872,8 +2687,58 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert!(AGENT_ACTIONS.contains(&"click"));
-        assert!(AGENT_ACTIONS.contains(&"screenshot"));
+        assert_eq!(AGENT_ACTIONS.len(), 31);
+        for a in [
+            "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
+            "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
+            "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
+            "select_option", "get_attribute", "wait_for", "console_messages", "network_requests",
+            "dialog", "upload_file", "drag", "history",
+        ] {
+            assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
+        }
+    }
+
+    #[test]
+    fn new_actions_follow_readonly_and_confirm_classification() {
+        for a in [
+            "snapshot",
+            "get_attribute",
+            "wait_for",
+            "console_messages",
+            "network_requests",
+            "history",
+            "dialog",
+        ] {
+            assert!(!is_confirmable_action(a), "{a} 是只读观测/等待，不该弹确认条");
+        }
+        for a in ["hover", "press_key", "select_option", "drag", "upload_file", "type", "click"] {
+            assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
+        }
+        for a in [
+            "state", "control", "history", "snapshot", "extract_dom", "get_attribute",
+            "console_messages", "network_requests",
+        ] {
+            assert!(is_readonly_action(a), "{a} 应可在用户接管期间只读观测");
+        }
+        for a in ["click", "type", "hover", "press_key", "drag", "upload_file", "dialog"] {
+            assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
+        }
+    }
+
+    #[test]
+    fn confirm_target_binds_new_locators_and_never_leaks_files() {
+        let base = confirm_target("upload_file", &json!({ "ref": "el:abcd1234:1", "files": ["C:\\secret\\a.pdf"] }));
+        assert!(base.contains("ref=el:abcd1234:1"));
+        assert!(!base.contains("secret"), "文件路径原文泄漏: {base}");
+        assert_ne!(
+            base,
+            confirm_target("upload_file", &json!({ "ref": "el:abcd1234:2", "files": ["C:\\secret\\a.pdf"] }))
+        );
+        let a = confirm_target("click", &json!({ "role": "button", "roleName": "立即支付" }));
+        let b = confirm_target("click", &json!({ "role": "button", "roleName": "立即取消" }));
+        assert!(a.contains("roleName=立即支付"));
+        assert_ne!(a, b);
     }
 
     #[cfg(windows)]
@@ -1939,6 +2804,13 @@ mod tests {
             "extract_dom",
             "screenshot",
             "wait_for_element",
+            "snapshot",
+            "get_attribute",
+            "wait_for",
+            "console_messages",
+            "network_requests",
+            "history",
+            "dialog",
             "control",
             "handoff",
             "resume",

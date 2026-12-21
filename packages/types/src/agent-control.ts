@@ -46,6 +46,19 @@ export type DesktopBrowserActionType =
   | 'resume'
   // 页内确认(2026-12-05):敏感动作执行前请用户在页面顶部点一次「同意执行」
   | 'confirm'
+  // 2026-12-21 AI 自动操作补齐:快照活句柄、高级交互、等待、观测、弹窗、上传、拖拽、时间线
+  | 'snapshot'
+  | 'hover'
+  | 'press_key'
+  | 'select_option'
+  | 'get_attribute'
+  | 'wait_for'
+  | 'console_messages'
+  | 'network_requests'
+  | 'dialog'
+  | 'upload_file'
+  | 'drag'
+  | 'history'
 
 // ================== Browser Control(由 extension 执行)==================
 
@@ -550,6 +563,16 @@ export type AgentActionErrorCode =
   | 'ELEMENT_DISABLED'
   | 'NOT_AN_INPUT'
   | 'SCRIPT_ERROR'
+  // 2026-12-21 桌面内置浏览器 AI 自动操作补齐的失败分类(与 Rust/页内脚本 code 逐字一致)
+  | 'ELEMENT_NOT_VISIBLE'
+  | 'ELEMENT_OCCLUDED'
+  | 'WAIT_TIMEOUT'
+  | 'FILE_NOT_FOUND'
+  | 'FILE_TOO_LARGE'
+  | 'CDP_ERROR'
+  | 'CONFIRM_BUSY'
+  | 'CONFIRM_REJECTED'
+  | 'CONFIRM_TIMEOUT'
 
 // ================== 投递定址信封(2026-09-26 立)==================
 
