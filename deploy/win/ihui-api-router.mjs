@@ -39,6 +39,7 @@ import { buildNotice, renderNotice, renderMinimal } from './lib/block-notice.mjs
 import { createNoticeLedger, createNoticeWriter } from './lib/notice-ledger.mjs'
 import { identifyTool } from './lib/tool-fingerprint.mjs'
 import { buildReceipt, buildRangeReceipt, VERIFY_STATE } from './lib/evidence-verify.mjs'
+import { upstreamTimeoutMsFor } from './lib/upstream-timeout.mjs'
 
 // ── 通用化(2026-10-28 生产席:web 蓝绿复用同一份 router,不落第二份反代实现)────────
 // 立因:web 走蓝绿也要一个"常驻监听 + 原子切流"的入口层,而另写一份 router 就是第二个真相源
@@ -83,6 +84,9 @@ const UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_BG_UPSTREAM_TIMEOUT_MS || 80
 const SOCIAL_INSURANCE_TIMEOUT_MS = Number(
   process.env.IHUI_BG_SOCIAL_INSURANCE_TIMEOUT_MS || 120000,
 )
+// 健康问答深度报告是单次长耗时模型调用(服务端上游 120s + 本地兜底),8s 响应头超时会把它
+// 拦腰截成 504;仅对 upstream-timeout.mjs 登记的长耗时路径放宽到 180s,其余接口保持原值。
+const LONG_RUNNING_UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_LONG_RUNNING_UPSTREAM_TIMEOUT_MS || 180000)
 const HEALTH_PROBE_TIMEOUT_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_TIMEOUT_MS || 3000)
 const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVAL_MS || 10000)
 
@@ -1225,7 +1229,10 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   // socket 级空闲计时会误杀复用中的连接。
   const upstreamTimeoutMs = String(req.url ?? '').startsWith('/api/social-insurance/')
     ? SOCIAL_INSURANCE_TIMEOUT_MS
-    : UPSTREAM_TIMEOUT_MS
+    : upstreamTimeoutMsFor(req.url, {
+        defaultTimeoutMs: UPSTREAM_TIMEOUT_MS,
+        longTimeoutMs: LONG_RUNNING_UPSTREAM_TIMEOUT_MS,
+      })
   const respTimer = setTimeout(() => {
     if (wafMidBlocked || settled) return
     if (res.headersSent) {

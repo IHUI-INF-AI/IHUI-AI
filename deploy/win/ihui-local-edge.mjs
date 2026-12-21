@@ -26,6 +26,7 @@ import {
   MAX_CACHED_APK_ENTRIES,
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
+import { upstreamTimeoutMsFor } from './lib/upstream-timeout.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
@@ -1695,6 +1696,10 @@ function isDirectLlmRequest(req) {
 }
 
 function proxyToUpstream(req, res, started, port, opts = {}) {
+  const timeoutMs = upstreamTimeoutMsFor(req.url, {
+    defaultTimeoutMs: 120000,
+    longTimeoutMs: Number(process.env.IHUI_LONG_RUNNING_UPSTREAM_TIMEOUT_MS || 180000),
+  })
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
@@ -1702,7 +1707,7 @@ function proxyToUpstream(req, res, started, port, opts = {}) {
       method: req.method,
       path: req.url,
       headers: upstreamHeaders(req),
-      timeout: 120000,
+      timeout: timeoutMs,
     },
     (up) => proxyResponse(req, res, up, started),
   )

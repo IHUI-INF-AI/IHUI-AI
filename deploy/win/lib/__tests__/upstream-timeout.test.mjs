@@ -1,0 +1,29 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‌‍‍‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​​​‍‍​‌​‌​​‌​‍‍​‌​‌​​​​‍‍​‌‌‌‌‌​‍‍​‌​​​​‌‍‍​‌​‌‌‌​‍‍‌​‌‌‍​‌‌‌‌​‍‍​‌​‌‌‍​‌‌‌‌​‍‍‌‌​​‌‌‌‍​‌​‌​​‌‌‌​‌‌​​‌​‌‍‍‌‌​‌​‍​‌‌‌​​‌‌‌‍​‌​‌​​‌‌‌​‌‌​​‌​‌‍‍‌‌​‌​‍​‌‌‌​​‌‌‌‍​‌​‌​​‌‌‌​‌‌​​‌​‌‍‍‌‌​‌​‍⁠
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  DEFAULT_LONG_RUNNING_UPSTREAM_TIMEOUT_MS,
+  DEFAULT_UPSTREAM_TIMEOUT_MS,
+  upstreamTimeoutMsFor,
+} from '../upstream-timeout.mjs'
+
+test('普通接口保持默认 8s 响应超时', () => {
+  assert.equal(upstreamTimeoutMsFor('/api/auth/me'), DEFAULT_UPSTREAM_TIMEOUT_MS)
+  assert.equal(upstreamTimeoutMsFor('/api/health/overview?days=30'), 8000)
+  assert.equal(upstreamTimeoutMsFor('/api/health/chatty'), 8000)
+})
+
+test('健康问答长请求放宽到 180s(含查询串与绝对 URL)', () => {
+  assert.equal(upstreamTimeoutMsFor('/api/health/chat'), DEFAULT_LONG_RUNNING_UPSTREAM_TIMEOUT_MS)
+  assert.equal(upstreamTimeoutMsFor('/api/health/chat?fresh=1'), 180000)
+  assert.equal(upstreamTimeoutMsFor('https://fast.aizhs.top:8443/api/health/chat?x=1'), 180000)
+})
+
+test('超时值可由部署环境覆盖,且只影响登记路径', () => {
+  const opts = { defaultTimeoutMs: 9000, longTimeoutMs: 240000 }
+  assert.equal(upstreamTimeoutMsFor('/api/health/chat', opts), 240000)
+  assert.equal(upstreamTimeoutMsFor('/api/health/reports', opts), 9000)
+})

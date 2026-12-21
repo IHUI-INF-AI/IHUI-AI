@@ -768,6 +768,9 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
     })
+    // writeHead 只写入内存缓冲,真正的响应头要等首次 write/end 才发出;不 flush 的话
+    // 上游网关仍按 8s 收不到响应头判 504(实测 2026-12-21 生产复现),必须显式刷新。
+    raw.flushHeaders()
     const finish = (payload: unknown) => {
       if (!raw.writableEnded) raw.end(JSON.stringify(payload))
     }
@@ -815,9 +818,10 @@ const healthRoutes: FastifyPluginAsync = async (server) => {
       const resp = await aiServiceFetch(request, '/api/llm/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // 深度报告版问答最多约 2400 tokens，实测直答模型约 70s。响应头已提前
-        // 通过 reply.hijack() 发出，不受网关 8s 响应头超时约束，这里留足 120s。
-        timeoutMs: 120_000,
+        // 深度报告版问答最多约 2400 tokens，实测直答模型约 70s。响应头已通过
+        // reply.hijack()+flushHeaders 提前发出；模型调用仍留 110s 上限，确保在边缘
+        // 120s 空闲超时前进入本地兜底并写回，避免长尾被网关截断。
+        timeoutMs: 110_000,
         body: JSON.stringify({
           messages: [
             { role: 'system', content: systemPrompt },
