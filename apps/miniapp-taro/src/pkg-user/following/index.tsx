@@ -25,6 +25,7 @@ import { FollowScreen } from '@ihui/rn-app/features/follow/FollowScreen'
 import { useAppTheme } from '@/lib/theme'
 import type { FollowTab, FollowUserItem } from '@ihui/types'
 import { onToast } from '@/host/on-toast'
+import { navigateToPage } from '@/lib/mini-navigate'
 
 const PAGE_SIZE = 20
 
@@ -166,7 +167,7 @@ export default function FollowingPage() {
           void load(true)
         }}
         colorScheme={resolved}
-        onNavigate={(url) => Taro.navigateTo({ url })}
+        onNavigate={navigateToPage}
         onToast={onToast}
         emptyLabel={
           searchText

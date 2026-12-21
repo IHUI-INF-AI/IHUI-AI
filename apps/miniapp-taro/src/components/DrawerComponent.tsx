@@ -24,6 +24,7 @@ const choutilogoH = aizhsUrl('remote-images/choutilogo_h.png')
 const daixaodimingPng = aizhsUrl('remote-images/daixaodiming.png')
 import { rpx } from '@/utils/rpx'
 import { getTopBarMetrics } from '@/utils/system-info'
+import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
 
 /**
  * DrawerComponent 抽屉组件
@@ -196,14 +197,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
   // 本端可直接拿到该 ScrollView 的 onScroll ⇒ 节流(≥150ms)后并入 depKey 触发重测,手指滑动即时更新。
   // 钩子必须在 `if (!visible) return null` 之前(条件钩子会炸 React 规则)。
   const { resolved } = useAppTheme()
-  const [drawerScrollTick, setDrawerScrollTick] = useState(0)
-  const drawerScrollTsRef = useRef(0)
-  const bumpDrawerScroll = () => {
-    const now = Date.now()
-    if (now - drawerScrollTsRef.current < 150) return
-    drawerScrollTsRef.current = now
-    setDrawerScrollTick((v) => v + 1)
-  }
+  const { scrollTick: drawerScrollTick, bumpScroll: bumpDrawerScroll } = useDrawerScrollBump()
   const {
     visible,
     onClose,
@@ -563,7 +557,11 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 {/* 头像=圆角方块:外层容器禁正圆/胶囊,48rpx(24px)盒取 card 档 8px(rnRadiusFor.card)。 */}
                 <Image
                   src={userinfo.avatar || daixaodimingPng}
-                  style={{ width: rpx(taroSpacing['2xl']), height: rpx(taroSpacing['2xl']), borderRadius: rpx(rnRadiusFor.card) }}
+                  style={{
+                    width: rpx(taroSpacing['2xl']),
+                    height: rpx(taroSpacing['2xl']),
+                    borderRadius: rpx(rnRadiusFor.card),
+                  }}
                   mode="aspectFill"
                 />
                 <Text
