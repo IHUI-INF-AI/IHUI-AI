@@ -82,6 +82,7 @@
  * 指向不存在脚本的注册 = 干净检出上整批门被打断)。
  */
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
+import { toPosixPath as norm } from './lib/script-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -115,7 +116,6 @@ const IMPORT_RE =
 const STAR_RE = /^[ \t]*from[ \t]+[.\w]+[ \t]+import[ \t]*\*[ \t]*$/
 const DYN_RE = /\bimportlib\s*\.\s*(?:import_module|__import__)\s*\(/
 
-const norm = (p) => String(p).replace(/\\/g, '/')
 
 /**
  * 整仓 .py 清单的唯一取法 = 下面的 `openFace()`(2026-10-29 收口)。

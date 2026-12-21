@@ -30,6 +30,7 @@
  * 紧急跳过:`HUSKY_SKIP_INLINE_BACK_GUARD=1`(由 guardian-runner 的 skipEnv 统一 honors,2026-09-24 已补真)
  */
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
+import { toPosixPath as norm } from './lib/script-utils.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -53,7 +54,6 @@ export const ALLOWLIST = [
 export const BANNED = [/router\s*\.\s*back\s*\(/, /\bhistory\s*\.\s*back\s*\(/]
 const SCAN_EXT = /\.(ts|tsx|js|jsx|mjs)$/
 
-const norm = (p) => String(p).replace(/\\/g, '/')
 
 function isCommentLine(line) {
   const t = line.trimStart()

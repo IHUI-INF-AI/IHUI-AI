@@ -45,6 +45,7 @@
  *   (可选 --root <path> 指向夹具仓,只影响读取/写入落点)
  */
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
+import { toPosixPath as nd } from './lib/script-utils.mjs'
 import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import {
   copyFileSync,
@@ -795,7 +796,6 @@ function selfTest() {
     }
   })
   t('全量读数:注册表读不到 ⇒ 模块仍枚举,但三态全未判定', () => {
-    const nd = (p) => String(p).replace(/\\/g, '/')
     const io = {
       readdir: (p) => (nd(p).endsWith('/apps') ? [{ name: 'a', isDirectory: () => true }] : []),
       exists: (p) => nd(p).endsWith('/apps/a/package.json'),

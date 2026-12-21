@@ -32,6 +32,7 @@
  *       探测每轮各 1 次请求(登录限流 max:10/min,不可自撞)。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
+import { toPosixPath as norm } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, appendFileSync, rmSync, readdirSync, statSync, openSync, readSync, closeSync, fstatSync } from 'node:fs'
 import { join, resolve, dirname, basename } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -1118,7 +1119,6 @@ function selfTest() {
   eq('无标记判红', judgeStall({ liveSha: '', tipSha: 'B', lastSuccessIso: '', nowMs: 1, thresholdMin: 45 }).level, 'fail')
   eq('取不到 tip 不误判', judgeStall({ liveSha: 'A', tipSha: '', lastSuccessIso: '', nowMs: 1, thresholdMin: 45 }).level, 'unknown')
   // ── 邮件通道契约(2026-09-23 迁到品牌派发器;发信路径不得再自拼传输层,守门 81)──
-  const norm = (p) => String(p).replace(/\\/g, '/')
   const mailArgv = buildBrandMailArgv({ to: 'a@b.c', title: 't', severity: 'critical', messageFile: 'm.txt' })
   eq('邮件唯一出口是品牌派发器 notify-deploy-failure', norm(mailArgv[1]).endsWith('apps/api/scripts/notify-deploy-failure.ts'), true)
   eq('派发器经 apps/api 的 tsx 入口运行(不依赖 PATH 上的 pnpm/npx)', norm(mailArgv[0]).endsWith('apps/api/node_modules/tsx/dist/cli.mjs'), true)

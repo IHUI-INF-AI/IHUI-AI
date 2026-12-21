@@ -60,6 +60,7 @@
 //   node scripts/run-script-tests.mjs --serial        # 一片一文件(排查相互干扰)
 //   node scripts/run-script-tests.mjs --json          # 末尾追加机器可读汇总(可与 --changed 共存)
 import { spawnSync } from 'node:child_process'
+import { toPosixPath as rel } from './lib/script-utils.mjs'
 import { readdirSync, existsSync, appendFileSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -126,7 +127,6 @@ export const CHANGED_SCOPES = ['scripts/', 'deploy/']
  * @returns {{paths:string[], error:string|null, sources:string[]}}
  */
 export function changedScriptsPaths(rootDir = ROOT, baseRef = '') {
-  const rel = (p) => String(p).replace(/\\/g, '/')
   const base = String(baseRef ?? '').trim()
   const zeroSha = /^0{40}$/.test(base)
   const paths = new Set()
