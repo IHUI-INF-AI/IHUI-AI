@@ -289,10 +289,6 @@ function collectFiles(dir, result = []) {
 /**
  * 从 git diff --cached -U0 输出中提取每个文件的新增行(+ 开头)及其行号。
  */
-function getStagedAddedLines() {
-  return stagedAddedLines(ROOT)
-}
-
 function getStagedFiles() {
   try {
     const output = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM'], ROOT)
@@ -331,7 +327,7 @@ if (isStaged) {
     )
     process.exit(2)
   }
-  addedLinesMap = getStagedAddedLines()
+  addedLinesMap = stagedAddedLines(ROOT)
   files = getStagedFiles().filter((f) => addedLinesMap.has(f))
   if (files.length === 0) {
     console.log(`${C.green}✅ 暂存区无 .tsx/.jsx 变更(确证为空:git diff --cached 返回 0 个候选),跳过${C.reset}`)

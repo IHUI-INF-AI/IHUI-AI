@@ -327,10 +327,6 @@ function isCssExempt(lines, idx, file) {
 }
 
 // collectFiles 已随全量档枚举迁到 git ls-tree HEAD 后失去调用方,故删除(不留 _ 前缀糊 lint)。
-function getStagedAddedLines() {
-  return stagedAddedLines(ROOT)
-}
-
 function getStagedFiles() {
   try {
     const output = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM'], ROOT)
@@ -363,7 +359,7 @@ let addedLinesMap = new Map()
 const faceBlobs = new Map()
 
 if (isStaged) {
-  addedLinesMap = getStagedAddedLines()
+  addedLinesMap = stagedAddedLines(ROOT)
   files = getStagedFiles().filter((f) => addedLinesMap.has(f))
   if (files.length === 0) {
     console.log(`${C.green}✅ 暂存区无 .ts/.tsx/.js/.jsx/.css/.scss 变更,跳过${C.reset}`)

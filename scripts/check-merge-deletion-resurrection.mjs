@@ -80,7 +80,8 @@
  *   node scripts/check-merge-deletion-resurrection.mjs --self-test    # 真临时仓端到端取证
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
-import { readMarkerFile } from './lib/merge-marker.mjs'
+import { readMarkerFile as readMarker } from './lib/merge-marker.mjs'
+export { readMarker }
 import { makeGitRaw } from './lib/scan-utils.mjs'
 import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -466,10 +467,6 @@ export function decide({
 export function markerPath(root) {
   return join(root, '.ihui-agent', 'state', 'merge-deletion-resurrection-audited.json')
 }
-export function readMarker(p) {
-  return readMarkerFile(p)
-}
-
 export { commitExists }
 
 /**

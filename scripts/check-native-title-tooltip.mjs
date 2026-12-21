@@ -453,10 +453,6 @@ function collectFiles(dir, result = []) {
   return result
 }
 
-function getStagedAddedLines() {
-  return stagedAddedLines(ROOT)
-}
-
 function getStagedFiles() {
   try {
     // 2026-10-26 G-54:git 派生收口到 face-reader(绝对路径二进制 + safe.directory + stdio/windowsHide 统一)。
@@ -492,7 +488,7 @@ let files = []
 let addedLinesMap = new Map()
 
 if (isStaged) {
-  addedLinesMap = getStagedAddedLines()
+  addedLinesMap = stagedAddedLines(ROOT)
   files = getStagedFiles().filter((f) => addedLinesMap.has(f))
   if (files.length === 0) {
     console.log(`${C.green}✅ 暂存区无 .ts/.tsx/.js/.jsx 变更,跳过${C.reset}`)
