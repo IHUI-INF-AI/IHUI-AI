@@ -137,19 +137,20 @@ function AtlasSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
   return (
     <HomeSectionFrame page={pageIndex} ariaLabel={t('atlas.title', { fallback: 'Capabilities' })}>
-      {/* 极淡氛围背景：两层柔光 + 点阵网格，边缘渐隐，不抢卡片内容 */}
+      {/* 极淡氛围背景：顶部极光带 + 两侧柔光 + 点阵网格，边缘渐隐，不抢卡片内容 */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-[6%] top-[6%] h-48 w-48 rounded-xl bg-primary/10 blur-3xl" />
-        <div className="absolute right-[4%] top-[45%] h-56 w-56 rounded-xl bg-sky-400/10 blur-3xl" />
+        <div className="absolute -top-28 left-1/2 h-64 w-[720px] -translate-x-1/2 rounded-2xl bg-gradient-to-r from-violet-500/25 via-sky-400/20 to-fuchsia-400/20 blur-3xl" />
+        <div className="absolute -bottom-24 left-[4%] h-56 w-72 rounded-2xl bg-amber-400/15 blur-3xl" />
+        <div className="absolute -bottom-20 right-[4%] h-64 w-72 rounded-2xl bg-emerald-400/15 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-60"
+          className="absolute inset-0 opacity-70"
           style={{
             backgroundImage:
               'radial-gradient(circle at 1px 1px, var(--color-line-divider) 1px, transparent 0)',
-            backgroundSize: '22px 22px',
-            maskImage: 'radial-gradient(ellipse 65% 55% at 50% 45%, #000 30%, transparent 100%)',
+            backgroundSize: '20px 20px',
+            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 45%, #000 35%, transparent 100%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse 65% 55% at 50% 45%, #000 30%, transparent 100%)',
+              'radial-gradient(ellipse 70% 60% at 50% 45%, #000 35%, transparent 100%)',
           }}
         />
       </div>
