@@ -61,6 +61,7 @@ if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) 
   throw "缺少 $Domain 证书：$cert；请先运行 renew-public-edge.ps1 -Issue"
 }
 
+# 公网 IPv4/IPv6 均通告 HTTP/3（前提：光猫已把 8444/UDP 转发到本机，由 IHUI-PUBLIC-EDGE-H3 监听）。
 $envs = @(
   "IHUI_LOCAL_EDGE_HOST_V4=$ListenV4",
   "IHUI_LOCAL_EDGE_HOST_V6=$($(if ($ListenV6) { $ListenV6 } else { 'off' }))",
@@ -69,7 +70,11 @@ $envs = @(
   "IHUI_LOCAL_EDGE_CERT_PEM=$cert",
   "IHUI_LOCAL_EDGE_KEY_PEM=$key",
   "IHUI_LOCAL_EDGE_UPSTREAM_PORT=$UpstreamPort",
-  'IHUI_LOCAL_EDGE_H2=1'
+  'IHUI_LOCAL_EDGE_H2=1',
+  'IHUI_LOCAL_EDGE_ALT_SVC=h3=":8444"; ma=86400',
+  'IHUI_LOCAL_EDGE_ALT_SVC_V4=1',
+  'IHUI_LOCAL_EDGE_INTERNAL_PORT=8445',
+  'UV_THREADPOOL_SIZE=16'
 )
 
 & $nssm stop $ServiceName 2>$null | Out-Null
