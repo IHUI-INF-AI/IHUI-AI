@@ -10,6 +10,7 @@
 
 'use client'
 
+import { formatFileSize } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import {
   AlertCircle,
@@ -60,11 +61,9 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? '-' : TIME_FORMAT.format(date)
 }
 
-/** 产物大小只给一位小数；小于 1KB 直接说字节，不把 0.0KB 摆给人看。 */
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0B'
-  if (value < 1024) return `${value}B`
-  return `${(value / 1024).toFixed(1)}KB`
+  return formatFileSize(value)
 }
 
 function memberName(

@@ -5,6 +5,7 @@
 // 薄壳:渲染交给共享屏 packages/app/src/features/live-host/LiveHostScreen.tsx
 // 本页只保留 SRS 调用/计时/剪贴板/导航与文案兜底,无任何 UI 段。
 // ai-entry-exempt: 该键只是 i18n 字典条目,页面无对应空态渲染点 until 2027-03-08
+import { formatFileSize } from '@ihui/shared/utils/format'
 import Taro from '@tarojs/taro'
 import { useState, useEffect, useCallback } from 'react'
 import { createSrsStream, updateSrsStream, type SrsStream } from '@ihui/api-client'
@@ -63,9 +64,7 @@ const LIVE_HOST_TEXT: Record<string, string> = {
 
 function formatBytes(n: number | null): string {
   if (!n || n <= 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1)
-  return `${(n / Math.pow(1024, i)).toFixed(1)} ${units[i]}`
+  return formatFileSize(n)
 }
 
 export default function LiveHost() {
