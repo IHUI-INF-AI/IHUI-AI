@@ -24,6 +24,8 @@ from app.services.conversation import (
     ConversationService,
     IntentResult,
     ToolCallRecord,
+    _normalize_text_tool_call,
+    _recover_text_tool_calls,
     conversation_service,
 )
 from app.services.memory import memory_store
@@ -413,4 +415,83 @@ async def test_chat_edu_identity_passthrough_end_to_end(monkeypatch):
     assert req["params"].get("arrearsOnly") == "true"
     # 工具执行成功(ok=True)并记录进 result.tool_calls
     assert result.tool_calls and result.tool_calls[0].ok is True
+
+
+@pytest.mark.asyncio
+async def test_master_fallback_models_switch_model_without_replaying_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型报错/空回包时按显式链换模型；只换 LLM，不重放工具。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "primary-m":
+            raise RuntimeError("upstream 502")
+        if model == "fallback-a":
+            return {"error": True, "error_message": "still down"}
+        if model == "fallback-b":
+            return {"content": "已由降级模型完成答复", "model": model}
+        raise AssertionError(f"不应再调用未预期模型: {model}")
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="你好",
+        session_id="fallback-test-session",
+        model="primary-m",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-a", "fallback-b"],
+    )
+    assert calls == ["primary-m", "fallback-a", "fallback-b"]
+    assert "已由降级模型完成答复" in result.final_response
+    assert tier_mod.is_master_model_cooling("primary-m")
+    assert not tier_mod.is_master_model_cooling("fallback-b")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_master_fallback_switches_when_primary_tool_degraded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型被内部降级成纯文本（tool_degraded）时也切到下一个可用模型。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "primary-degraded":
+            return {
+                "content": "工具调用已发出。",
+                "model": model,
+                "tool_degraded": True,
+            }
+        return {"content": "已由可用模型完成答复", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="查看总管健康状态",
+        session_id="fallback-degraded-session",
+        model="primary-degraded",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-good"],
+    )
+    assert calls[:2] == ["primary-degraded", "fallback-good"]
+    assert set(calls) == {"primary-degraded", "fallback-good"}
+    assert "已由可用模型完成答复" in result.final_response
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

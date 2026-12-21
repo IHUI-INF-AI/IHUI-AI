@@ -17,8 +17,9 @@
     1. 本次请求显式传的 model —— 用户这一次就要它；
     2. 用户选中 strong ⇒ `settings.litellm_model`（主链档）；
     3. 用户选中 fast   ⇒ `settings.litellm_fallback_model`（快档）；
-    4. 其余（auto / 没设 / 值不认识）⇒ `default_chat_model()` 原有解析链，
-       与这一层出现前逐零差异。
+    4. 其余（auto / 没设 / 值不认识）⇒ 部署档 `MASTER_CHAT_MODEL`；部署档仍是
+       已实测不可靠的旧弱模型（gemini-flash-lite-latest）或为空时，统一落到
+       `DEFAULT_MASTER_CHAT_MODEL`（deepseek-v4-pro）。
 
 退役守卫：任何一条腿命中 `is_retired_model` 都直接跳过、回落 auto ——
 档位不许把已永久退役的厂商重新引回主链（退役名单权威在 core.default_model）。
@@ -26,6 +27,7 @@
 
 from __future__ import annotations
 
+import time
 from contextvars import ContextVar, Token
 from typing import Final
 
@@ -35,6 +37,126 @@ MODEL_TIER_AUTO: Final = "auto"
 MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
+
+# 总管默认档（2026-12-21 实测）：账号池免费模型 deepseek-v4-pro 在 20 条
+# 真实总管交付套件上有效用例 19/19 全过，唯一超时项单条复跑 2/2 通过（8.4s/5.3s），
+# 原生 tool_calls 稳定，是当前工具调用最稳的免费模型。默认不再指向弱模型
+# gemini/gemini-flash-lite-latest。
+DEFAULT_MASTER_CHAT_MODEL: Final = "deepseek-v4-pro"
+# 主模型调用异常/空回包时的降级顺序：都用账号池网关实测可直接返回 tool_calls 的
+# 免费模型（深索 → 旧默认 kimi → glm → step → minimax → spark）。统一在这里维护，
+# 不在端点里另抄一份名单。
+MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    "kimi-k3.1-pro",
+    "minimax-m4",
+    "hy4flash",
+    "glm-5.4",
+    "step-5",
+    "spark-x2.6",
+)
+# 实测在总管真实交付任务上随机漏调工具/输出畸形标记的旧默认弱模型。
+# 即使生产 .env 还没改，auto 档也不再落到它（显式 model 仍尊重用户输入）。
+LEGACY_WEAK_MASTER_MODELS: Final[frozenset[str]] = frozenset(
+    {"gemini/gemini-flash-lite-latest"}
+)
+
+
+def _canonical_model_id(model: str) -> str:
+    """去空白并剥掉强制账号池前缀，用于降级链去重（不对模型做改写）。"""
+    text = (model or "").strip()
+    if text.startswith("account-pool:"):
+        text = text[len("account-pool:"):].strip()
+    return text
+
+
+def master_fallback_models(
+    primary: str | None = None,
+    *,
+    explicit: str | None = None,
+) -> list[str]:
+    """总管当前主模型失败后的候选降级链（不含主模型、不含退役模型）。
+
+    explicit 非空表示用户本次明确点选了模型：尊重用户选择，不追加降级候选，
+    保持原有「失败后走通用 auto」行为。
+    """
+    if explicit and explicit.strip():
+        return []
+    primary_key = _canonical_model_id(primary or "")
+    ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
+    out: list[str] = []
+    seen: set[str] = {primary_key} if primary_key else set()
+    for candidate in ordered:
+        key = _canonical_model_id(candidate)
+        if not key or key in seen or is_retired_model(candidate):
+            continue
+        seen.add(key)
+        out.append(candidate)
+    return out
+
+
+# ── 免费模型健康熔断（2026-12-21 实测）─────────────────────────────────────
+# 账号池免费模型的上游额度/通道可用性会分钟级波动：同一时刻 deepseek-v4-pro
+# 可能 25s 超时，而 kimi / glm / step / minimax / hy4flash 都 2–4s 原生返回
+# tool_calls。一次请求里失败后靠对话降级链切走还不够：下一个请求若仍先撞
+# 同一个坏模型，每次都要白等 25s 超时。这里按模型记一个短期冷却，冷却中的
+# 模型排到候选队尾，到期自动重新探测（不永久拉黑）。
+_MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
+MASTER_MODEL_COOLDOWN_SECONDS: Final = 90.0
+
+
+def mark_master_model_unhealthy(
+    model: str | None, *, cooldown_s: float = MASTER_MODEL_COOLDOWN_SECONDS
+) -> None:
+    key = _canonical_model_id(model or "")
+    if key:
+        _MODEL_COOLDOWN_UNTIL[key] = time.monotonic() + max(1.0, cooldown_s)
+
+
+def mark_master_model_healthy(model: str | None) -> None:
+    key = _canonical_model_id(model or "")
+    if key:
+        _MODEL_COOLDOWN_UNTIL.pop(key, None)
+
+
+def is_master_model_cooling(model: str | None) -> bool:
+    key = _canonical_model_id(model or "")
+    if not key:
+        return False
+    until = _MODEL_COOLDOWN_UNTIL.get(key)
+    if until is None:
+        return False
+    if time.monotonic() >= until:
+        _MODEL_COOLDOWN_UNTIL.pop(key, None)
+        return False
+    return True
+
+
+def master_model_plan(
+    primary: str | None,
+    fallbacks: list[str] | None = None,
+) -> tuple[str, list[str]]:
+    """返回（本次实际先试的主模型, 后续降级梯度）。
+
+    默认按 master_fallback_models 补全候选；冷却中的模型移到队尾，仍保留为
+    最后兜底（冷却到期后自然重新排回前面）。只有用户显式点选模型时才不改变
+    用户的选择 —— 该分支由调用方直接不调用本函数来保证。
+    """
+    primary_clean = (primary or "").strip()
+    tail = list(fallbacks) if fallbacks is not None else master_fallback_models(primary_clean)
+    chain: list[str] = []
+    seen: set[str] = set()
+    for item in [primary_clean, *tail]:
+        key = _canonical_model_id(item)
+        if not key or key in seen or is_retired_model(item):
+            continue
+        seen.add(key)
+        chain.append(item)
+    if not chain:
+        return primary_clean or DEFAULT_MASTER_CHAT_MODEL, []
+    healthy = [m for m in chain if not is_master_model_cooling(m)]
+    cooling = [m for m in chain if is_master_model_cooling(m)]
+    ordered = healthy + cooling
+    return ordered[0], ordered[1:]
 
 
 def normalize_tier(value: str | None) -> str:
@@ -102,8 +224,11 @@ def resolve_master_model(
             return candidate
 
     if env_model and env_model.strip():
-        return env_model.strip()
-    return default_chat_model()
+        env_clean = env_model.strip()
+        if _canonical_model_id(env_clean).lower() in LEGACY_WEAK_MASTER_MODELS:
+            return DEFAULT_MASTER_CHAT_MODEL
+        return env_clean
+    return DEFAULT_MASTER_CHAT_MODEL
 
 
 # ── 档位继承（2026-12-14 第二刀）─────────────────────────────────────────────

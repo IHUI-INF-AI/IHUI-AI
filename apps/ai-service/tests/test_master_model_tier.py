@@ -125,4 +125,57 @@ def test_current_tier_scope_is_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     finally:
         tier_mod.reset_current_tier(token)
     assert tier_mod.current_tier() == "auto"
+
+
+def test_missing_env_uses_stable_default_master_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "litellm_model", "", raising=False)
+    monkeypatch.delenv("MASTER_CHAT_MODEL", raising=False)
+    assert tier_mod.resolve_master_model("auto") == tier_mod.DEFAULT_MASTER_CHAT_MODEL
+    assert tier_mod.DEFAULT_MASTER_CHAT_MODEL == "deepseek-v4-pro"
+
+
+def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """生产 .env 若还留着旧弱模型，auto 档也不再落到它；显式 model 仍尊重用户。"""
+    legacy = "account-pool:gemini/gemini-flash-lite-latest"
+    assert tier_mod.resolve_master_model("auto", env_model=legacy) == "deepseek-v4-pro"
+    assert tier_mod.resolve_master_model("auto", explicit=legacy, env_model=legacy) == legacy
+
+
+def test_master_fallback_chain_is_ordered_and_deduped() -> None:
+    chain = tier_mod.master_fallback_models("deepseek-v4-pro")
+    assert chain[0] == "kimi-k3.1-pro"
+    assert "deepseek-v4-pro" not in chain
+    assert len(chain) == len(set(chain))
+    # 主模型带强制账号池前缀时，也不重复放同款裸名候选。
+    prefixed = tier_mod.master_fallback_models("account-pool:deepseek-v4-pro")
+    assert "deepseek-v4-pro" not in prefixed
+    # 用户显式点名模型：不追加降级链。
+    assert tier_mod.master_fallback_models("deepseek-v4-pro", explicit="deepseek-v4-pro") == []
+
+
+def test_master_fallback_chain_skips_retired_models() -> None:
+    assert all(
+        not tier_mod.is_retired_model(m)
+        for m in tier_mod.master_fallback_models("kimi-k3.1-pro")
+    )
+
+
+def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    try:
+        tier_mod.mark_master_model_unhealthy("deepseek-v4-pro", cooldown_s=60)
+        primary, rest = tier_mod.master_model_plan("deepseek-v4-pro")
+        assert primary == "kimi-k3.1-pro"
+        assert rest[-1] == "deepseek-v4-pro"
+        assert "kimi-k3.1-pro" not in rest
+        tier_mod.mark_master_model_healthy("deepseek-v4-pro")
+        assert not tier_mod.is_master_model_cooling("deepseek-v4-pro")
+        primary_again, _ = tier_mod.master_model_plan("deepseek-v4-pro")
+        assert primary_again == "deepseek-v4-pro"
+    finally:
+        tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

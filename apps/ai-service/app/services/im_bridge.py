@@ -695,16 +695,13 @@ class ImBridgeService:
 
     @staticmethod
     def _master_model_candidates(default_model: str) -> list[str]:
-        """总管模型候选链：环境指定优先，附带快速兜底，去重并过滤空值。"""
+        """总管模型候选链：环境指定优先，兜底统一复用总管降级名单（不再含旧弱模型）。"""
+        from .master_model_tier import master_fallback_models
+
         raw: list[str] = [default_model]
         extra = os.getenv("MASTER_CHAT_FALLBACK_MODELS", "")
         raw.extend(item.strip() for item in extra.split(",") if item.strip())
-        raw.extend(
-            (
-                "account-pool:gemini/gemini-flash-lite-latest",
-                "spark-x2.6",
-            )
-        )
+        raw.extend(master_fallback_models(default_model))
         seen: set[str] = set()
         ordered: list[str] = []
         for item in raw:

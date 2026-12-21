@@ -51,6 +51,7 @@ from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.master_model_tier import (
     _fast_model,
     _strong_model,
+    master_model_plan,
     normalize_tier,
     reset_current_tier,
     resolve_master_model,
@@ -336,12 +337,14 @@ async def _call_master_once(
 ) -> dict[str, Any]:
     """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
     session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
+    model, model_fallbacks = master_model_plan(model)
     tier_token = set_current_tier(await _master_tier_for(user_id))
     try:
         result = await conversation_service.chat(
             user_input=prompt,
             session_id=session_id,
             model=model,
+            fallback_models=model_fallbacks,
             allowed_tools=allowed_tools,
             max_iterations=max_iterations,
             user_id=user_id,
@@ -640,6 +643,19 @@ async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
     # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
     logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
     return model
+
+
+async def _master_model_plan_for(
+    user_id: str | None, explicit: str | None
+) -> tuple[str, list[str]]:
+    """本次总管调用实际先试主模型 + 免费模型降级梯度（含短期健康熔断）。
+
+    显式点名模型时只认用户选择，不追加降级候选（由对话层沿用原 auto 兜底）。
+    """
+    if explicit and explicit.strip():
+        return await _master_model_for(user_id, explicit), []
+    resolved = await _master_model_for(user_id, None)
+    return master_model_plan(resolved)
 
 
 async def _master_tier_for(user_id: str | None) -> str:
@@ -1076,10 +1092,14 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     try:
         tier_token = set_current_tier(await _master_tier_for(user_id))
         try:
+            master_model, master_fallbacks = await _master_model_plan_for(
+                user_id, req.model
+            )
             result = await conversation_service.chat(
                 user_input=user_input,
                 session_id=session_id,
-                model=await _master_model_for(user_id, req.model),
+                model=master_model,
+                fallback_models=master_fallbacks,
                 allowed_tools=list(MASTER_TOOL_NAMES),
                 max_iterations=req.max_iterations,
                 user_id=user_id,
@@ -1148,10 +1168,14 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
             try:
                 tier_token = set_current_tier(await _master_tier_for(user_id))
                 try:
+                    stream_master_model, stream_master_fallbacks = await _master_model_plan_for(
+                        user_id, req.model
+                    )
                     result = await conversation_service.chat(
                         user_input=stream_user_input,
                         session_id=stream_session_id,
-                        model=await _master_model_for(user_id, req.model),
+                        model=stream_master_model,
+                        fallback_models=stream_master_fallbacks,
                         allowed_tools=list(MASTER_TOOL_NAMES),
                         max_iterations=req.max_iterations,
                         user_id=user_id,

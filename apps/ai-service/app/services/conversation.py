@@ -63,6 +63,31 @@ def _auto_fallback_timeout_seconds() -> float:
     return seconds if seconds > 0 else _AUTO_FALLBACK_TIMEOUT_DEFAULT
 
 
+_MODEL_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_ATTEMPT_TIMEOUT_SECONDS"
+_MODEL_ATTEMPT_TIMEOUT_DEFAULT = 20.0
+_MODEL_CHAIN_BUDGET_ENV = "CONVERSATION_MODEL_CHAIN_BUDGET_SECONDS"
+_MODEL_CHAIN_BUDGET_DEFAULT = 45.0
+
+
+def _float_timeout_env(name: str, default: float) -> float:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        seconds = float(raw)
+    except ValueError:
+        return default
+    return seconds if seconds > 0 else default
+
+
+def _model_attempt_timeout_seconds() -> float:
+    return _float_timeout_env(_MODEL_ATTEMPT_TIMEOUT_ENV, _MODEL_ATTEMPT_TIMEOUT_DEFAULT)
+
+
+def _model_chain_budget_seconds() -> float:
+    return _float_timeout_env(_MODEL_CHAIN_BUDGET_ENV, _MODEL_CHAIN_BUDGET_DEFAULT)
+
+
 async def _complete_with_auto_timeout(
     messages: list[dict[str, Any]],
     call_kwargs: dict[str, Any],
@@ -1458,6 +1483,7 @@ class ConversationService:
         on_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
         on_token: Callable[[str], Awaitable[None]] | None = None,
         strict_tool_use: bool = False,
+        fallback_models: list[str] | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -1481,6 +1507,8 @@ class ConversationService:
                 "产出给用户看的文本"的那一次 LLM 调用，工具决策轮不动。
             strict_tool_use: 总管等强工具场景。模型没调工具却声称正在查/已生成时，
                 追加一次提醒并把下一轮 tool_choice 锁为 required（每轮对话最多一次）。
+            fallback_models: 总管主模型调用异常/空回包时的显式降级候选（按序尝试）。
+                只替换 LLM 调用，不重放已执行的工具；为空时保持原有切 auto 路由行为。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -1534,8 +1562,31 @@ class ConversationService:
         async def _complete_with_auto(
             call_messages: list[dict[str, Any]], call_kwargs: dict[str, Any]
         ) -> dict[str, Any]:
-            """主对话模型调用：显式通道错误/异常时自动切 auto 路由，一旦切过后续沿用。"""
+            """主对话模型调用：有总管降级链时逐级换模型；无链保持原切 auto 路由行为。"""
             nonlocal active_model
+            chain_enabled = bool(fallback_models)
+            chain_deadline = (
+                time.monotonic() + _model_chain_budget_seconds() if chain_enabled else 0.0
+            )
+            needs_tools = bool(call_kwargs.get("tools"))
+
+            def _mark_unhealthy(m: str) -> None:
+                if chain_enabled:
+                    from .master_model_tier import mark_master_model_unhealthy
+
+                    mark_master_model_unhealthy(m)
+
+            def _mark_healthy(m: str) -> None:
+                if chain_enabled:
+                    from .master_model_tier import mark_master_model_healthy
+
+                    mark_master_model_healthy(m)
+
+            def _unusable(payload: dict[str, Any]) -> bool:
+                if payload.get("error") or _reply_is_empty(payload):
+                    return True
+                return bool(chain_enabled and needs_tools and payload.get("tool_degraded"))
+
             async def _call_auto() -> dict[str, Any]:
                 last: dict[str, Any] = {}
                 # auto 路由也允许一次立即重试：上游通道抖动/空回包最常见，重试一次
@@ -1561,22 +1612,88 @@ class ConversationService:
                         }
                 return last
 
+            async def _call_fallback() -> dict[str, Any]:
+                """主模型异常/超时/工具降级后的降级：有显式候选链按序换模型，否则切 auto。"""
+                nonlocal active_model
+                chain = [
+                    str(m).strip() for m in (fallback_models or []) if str(m).strip()
+                ]
+                if not chain:
+                    active_model = "auto"
+                    return await _call_auto()
+                last: dict[str, Any] = {}
+                for candidate in chain:
+                    if candidate == active_model:
+                        continue
+                    remaining = chain_deadline - time.monotonic()
+                    if remaining <= 1.0:
+                        last = {
+                            "error": True,
+                            "error_message": "降级候选总预算已用尽",
+                        }
+                        break
+                    try:
+                        fb = await asyncio.wait_for(
+                            llm_gateway.complete(
+                                call_messages, model=candidate, **call_kwargs
+                            ),
+                            timeout=min(_model_attempt_timeout_seconds(), remaining),
+                        )
+                    except Exception as exc:  # noqa: BLE001 -- 继续试下一个候选
+                        logger.warning(
+                            "对话降级候选 %s 超时/失败: %s",
+                            candidate,
+                            str(exc)[:160],
+                        )
+                        _mark_unhealthy(candidate)
+                        last = {
+                            "error": True,
+                            "error_message": f"{type(exc).__name__}: {exc}",
+                        }
+                        continue
+                    if not isinstance(fb, dict):
+                        _mark_unhealthy(candidate)
+                        last = {"error": True, "error_message": "模型返回非对象回包"}
+                        continue
+                    if not _unusable(fb):
+                        _mark_healthy(candidate)
+                        active_model = candidate
+                        logger.info("对话主模型降级成功: %s", candidate)
+                        return fb
+                    _mark_unhealthy(candidate)
+                    last = fb if fb.get("error") else {
+                        **fb,
+                        "error": True,
+                        "error_message": "模型返回空回包或工具降级",
+                    }
+                if not last:
+                    last = {"error": True, "error_message": "主模型与降级候选均失败"}
+                return last
+
             is_auto = not active_model or str(active_model).strip().lower() == "auto"
             if is_auto:
                 active_model = "auto"
                 return await _call_auto()
             try:
-                result = await llm_gateway.complete(
-                    call_messages, model=active_model, **call_kwargs
-                )
+                if chain_enabled:
+                    result = await asyncio.wait_for(
+                        llm_gateway.complete(
+                            call_messages, model=active_model, **call_kwargs
+                        ),
+                        timeout=_model_attempt_timeout_seconds(),
+                    )
+                else:
+                    result = await llm_gateway.complete(
+                        call_messages, model=active_model, **call_kwargs
+                    )
             except Exception as exc:
                 logger.warning(
-                    "对话主模型 %s 调用异常，自动切换 auto 路由重试: %s",
+                    "对话主模型 %s 调用异常/超时，切换降级候选重试: %s",
                     active_model,
                     str(exc)[:200],
                 )
-                active_model = "auto"
-                fallback = await _call_auto()
+                _mark_unhealthy(active_model)
+                fallback = await _call_fallback()
                 if fallback.get("error") or _reply_is_empty(fallback):
                     return {
                         **fallback,
@@ -1588,14 +1705,18 @@ class ConversationService:
                         ),
                     }
                 return fallback
-            if (result.get("error") or _reply_is_empty(result)) and not is_auto:
+            if _unusable(result) and not is_auto:
                 logger.warning(
-                    "对话主模型 %s 调用失败或空回包，自动切换 auto 路由重试: %s",
+                    "对话主模型 %s 调用失败/空回包/工具降级，切换降级候选重试: %s",
                     active_model,
-                    str(result.get("error_message") or result.get("error") or "empty reply")[:200],
+                    str(
+                        result.get("error_message")
+                        or result.get("error")
+                        or "tool degraded / empty reply"
+                    )[:200],
                 )
-                active_model = "auto"
-                fallback = await _call_auto()
+                _mark_unhealthy(active_model)
+                fallback = await _call_fallback()
                 if fallback.get("error") or _reply_is_empty(fallback):
                     return {
                         **fallback,
@@ -1607,6 +1728,7 @@ class ConversationService:
                         ),
                     }
                 return fallback
+            _mark_healthy(active_model)
             if is_auto and not result.get("error") and _reply_is_empty(result):
                 # 本来就是 auto 路由且返回空包：显式标错，交上层走工具回执或明确报错。
                 return {**result, "error": True, "error_message": "模型返回空回包"}
