@@ -101,6 +101,7 @@
  * 手动:`node scripts/check-enum-default-widening.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * 注册与记账由主会话单做(本次交付不动 guardian-runner / package.json)。
  */
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1265,15 +1266,12 @@ export function exitCodeFor({ strict = false, redCount = 0, undeterminedCount = 
 export function selfTest(root = ROOT) {
   let pass = 0
   let fail = 0
-  const t = (name, cond, extra = '') => {
-    if (cond) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`${C.red}❌ ${name}${extra ? ` —— ${extra}` : ''}${C.reset}`)
-    }
-  }
+  const t = makeCondRecorder({
+    red: C.red,
+    reset: C.reset,
+    onPass: () => pass++,
+    onFail: () => fail++,
+  })
   let a
   try {
     a = analyze({ face: 'head', root })

@@ -32,6 +32,7 @@
  *  - `AGENTS.md`(§0 铁律段受 root-guard 哈希锁)/ `PROJECT_PLAN.md` / 根护栏清单一律禁写,
  *    目标越出 `.ihui-agent` 沙箱根也当场 exit 2(§0.3:未判定不冒充通过)。
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import {
   appendFileSync,
@@ -79,7 +80,9 @@ function asText(v) {
 export function bucketKeyOf(decision) {
   const action = asText(decision?.action)
   if (!FAILURE_ACTIONS.includes(action)) return ''
-  const dims = Array.isArray(decision?.failDims) ? decision.failDims.map(asText).filter(Boolean) : []
+  const dims = Array.isArray(decision?.failDims)
+    ? decision.failDims.map(asText).filter(Boolean)
+    : []
   // 维度集是集合语义:顺序不该把同一病灶拆成两个桶。
   return `${action}|${[...dims].sort().join('+')}`
 }
@@ -98,7 +101,10 @@ export function sampleOf(decision) {
  * 按时间窗聚合决策行(纯函数,不碰盘)。
  * 返回桶列表按"窗内次数降序、最近发生降序"排 —— 派单面只看头部,排序必须稳定可复现。
  */
-export function scanWindow(decisions, { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS } = {}) {
+export function scanWindow(
+  decisions,
+  { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS } = {},
+) {
   const windowMs = windowHours * 3600_000
   const byKey = new Map()
   for (const d of Array.isArray(decisions) ? decisions : []) {
@@ -107,7 +113,14 @@ export function scanWindow(decisions, { now = Date.now(), windowHours = DEFAULT_
     const ts = Date.parse(asText(d?.ts))
     if (!Number.isFinite(ts) || now - ts > windowMs) continue
     const s = sampleOf(d)
-    const cur = byKey.get(key) || { key, count: 0, dims: Array.isArray(d?.failDims) ? [...d.failDims] : [], lastTs: '', shas: [], sampleReason: '' }
+    const cur = byKey.get(key) || {
+      key,
+      count: 0,
+      dims: Array.isArray(d?.failDims) ? [...d.failDims] : [],
+      lastTs: '',
+      shas: [],
+      sampleReason: '',
+    }
     cur.count += 1
     if (s.ts >= cur.lastTs) {
       cur.lastTs = s.ts
@@ -127,7 +140,10 @@ export function scanWindow(decisions, { now = Date.now(), windowHours = DEFAULT_
 }
 
 /** 读本器去重台账(坏行跳过,不让半截行作废整本)。 */
-export function readRetroLedger(readFile = (p) => readFileSync(p, 'utf8'), ledgerPath = DEFAULT_LEDGER) {
+export function readRetroLedger(
+  readFile = (p) => readFileSync(p, 'utf8'),
+  ledgerPath = DEFAULT_LEDGER,
+) {
   try {
     return readFile(ledgerPath)
       .split(/\r?\n/)
@@ -146,7 +162,11 @@ export function readRetroLedger(readFile = (p) => readFileSync(p, 'utf8'), ledge
 }
 
 /** 同桶 24h 内已派过 ⇒ 本轮不再派(去重窗口与归因窗口同长,两把尺子同源)。 */
-export function recentlyDispatched(ledger, bucketKey, { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS } = {}) {
+export function recentlyDispatched(
+  ledger,
+  bucketKey,
+  { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS } = {},
+) {
   const windowMs = windowHours * 3600_000
   return (Array.isArray(ledger) ? ledger : []).some((e) => {
     if (e?.action !== 'dispatched' || e?.bucket !== bucketKey) return false
@@ -156,7 +176,11 @@ export function recentlyDispatched(ledger, bucketKey, { now = Date.now(), window
 }
 
 /** 桶 → 派单计划(纯函数):达阈且未在窗内派过才算一枚。 */
-export function planDispatch(buckets, ledger, { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS, minCount = DEFAULT_MIN_COUNT } = {}) {
+export function planDispatch(
+  buckets,
+  ledger,
+  { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS, minCount = DEFAULT_MIN_COUNT } = {},
+) {
   const dispatched = []
   const skipped = []
   for (const b of Array.isArray(buckets) ? buckets : []) {
@@ -190,10 +214,14 @@ export function formatSummary(dispatched, skipped = [], minCount = DEFAULT_MIN_C
   const head = `失败票归因(24h 窗 ≥${minCount} 次,进化回流候选):`
   const rows = []
   for (const it of dispatched) {
-    rows.push(`- ${it.action}${it.dims.length ? `(${it.dims.join('+')})` : ''} ×${it.count} —— ${it.sampleReason || '(无 reason)'}`)
+    rows.push(
+      `- ${it.action}${it.dims.length ? `(${it.dims.join('+')})` : ''} ×${it.count} —— ${it.sampleReason || '(无 reason)'}`,
+    )
   }
   for (const it of skipped) {
-    rows.push(`- ${it.action}${it.dims.length ? `(${it.dims.join('+')})` : ''} ×${it.count} —— 已在 24h 内派过,本轮只报数`)
+    rows.push(
+      `- ${it.action}${it.dims.length ? `(${it.dims.join('+')})` : ''} ×${it.count} —— 已在 24h 内派过,本轮只报数`,
+    )
   }
   const tail = '处置:以 scripts/evolution-retro.mjs 的机器行为证据登记改进票(台账只记真工作)。'
   const lines = [head, ...rows]
@@ -236,18 +264,26 @@ export function normalizeLessonText(raw) {
 /** 去重指纹 = 教训正文归一化后的 sha256 前缀(长度取策略,单源不另写常量)。 */
 export function fingerprintOf(text, policy) {
   const algorithm = policy?.fingerprint?.algorithm
-  if (algorithm !== 'sha256') throw new LessonPolicyError('策略 fingerprint.algorithm 只支持 sha256')
+  if (algorithm !== 'sha256')
+    throw new LessonPolicyError('策略 fingerprint.algorithm 只支持 sha256')
   const length = Number(policy?.fingerprint?.length)
   if (!Number.isInteger(length) || length < 8 || length > 64)
     throw new LessonPolicyError('策略 fingerprint.length 必须是 8..64 的整数')
-  return createHash('sha256').update(normalizeLessonText(text), 'utf8').digest('hex').slice(0, length)
+  return createHash('sha256')
+    .update(normalizeLessonText(text), 'utf8')
+    .digest('hex')
+    .slice(0, length)
 }
 
 /** 路径 → 仓库根相对(正斜杠);越出仓库根或无法解析 ⇒ null。 */
 function repoRelative(p, root = ROOT) {
-  let s = String(p ?? '').trim().replace(/\\/g, '/')
+  let s = String(p ?? '')
+    .trim()
+    .replace(/\\/g, '/')
   if (!s) return ''
-  const base = String(root ?? '').replace(/\\/g, '/').replace(/\/+$/, '')
+  const base = String(root ?? '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '')
   if (/^[A-Za-z]:\//.test(s) || s.startsWith('//')) {
     const lower = s.toLowerCase()
     const baseLower = base.toLowerCase()
@@ -289,9 +325,7 @@ export function assertWritableTarget({ kind, override, policy, root = ROOT } = {
     .map((p) => repoRelative(p, root))
     .filter(Boolean)
   if (!sandboxes.some((s) => relPath === s || relPath.startsWith(`${s}/`)))
-    throw new LessonPolicyError(
-      `写回目标不在沙箱根内(${sandboxes.join('/') || '无'}):${relPath}`,
-    )
+    throw new LessonPolicyError(`写回目标不在沙箱根内(${sandboxes.join('/') || '无'}):${relPath}`)
   return join(root, relPath)
 }
 
@@ -324,13 +358,17 @@ export function loadLessonPolicy(rawText) {
     throw new LessonPolicyError('策略 fingerprint.length 必须是 8..64 的整数')
   for (const key of ['maxLessons', 'maxDigestEntries', 'maxLessonChars']) {
     const n = Number(doc.limits?.[key])
-    if (!Number.isInteger(n) || n <= 0) throw new LessonPolicyError(`策略 limits.${key} 必须是正整数`)
+    if (!Number.isInteger(n) || n <= 0)
+      throw new LessonPolicyError(`策略 limits.${key} 必须是正整数`)
   }
   return doc
 }
 
 /** 派单项 → 教训候选(字段:at/fingerprint/kind/lesson/evidence/ticket/commit)。 */
-export function lessonCandidateOf(item, { now = Date.now(), ticket = '', commit = '', policy } = {}) {
+export function lessonCandidateOf(
+  item,
+  { now = Date.now(), ticket = '', commit = '', policy } = {},
+) {
   if (!policy) throw new LessonPolicyError('lessonCandidateOf 需要 policy(指纹与上限单源)')
   const dims = Array.isArray(item?.dims) ? item.dims.map(asText).filter(Boolean).join('+') : ''
   const raw = `部署失败复发:${asText(item?.action)}${dims ? `(${dims})` : ''} 24h 内 ${Number(item?.count) || 0} 次 —— ${asText(item?.sampleReason) || '(无 reason)'}`
@@ -419,10 +457,7 @@ function mergeEvidence(a, b) {
   ]
   const shas = [
     ...new Set(
-      [
-        ...(Array.isArray(ea.shas) ? ea.shas : []),
-        ...(Array.isArray(eb.shas) ? eb.shas : []),
-      ]
+      [...(Array.isArray(ea.shas) ? ea.shas : []), ...(Array.isArray(eb.shas) ? eb.shas : [])]
         .map(asText)
         .filter(Boolean),
     ),
@@ -486,7 +521,8 @@ function markdownCell(value) {
 
 function evidenceText(record) {
   const e = record?.evidence && typeof record.evidence === 'object' ? record.evidence : {}
-  const buckets = Array.isArray(e.buckets) && e.buckets.length ? e.buckets : e.bucket ? [e.bucket] : []
+  const buckets =
+    Array.isArray(e.buckets) && e.buckets.length ? e.buckets : e.bucket ? [e.bucket] : []
   const shas = Array.isArray(e.shas) ? e.shas.filter(Boolean).slice(0, 3) : []
   const parts = []
   if (buckets.length) parts.push(`桶=${buckets.join(',')}`)
@@ -495,7 +531,11 @@ function evidenceText(record) {
 }
 
 /** digest 人读摘要(纯函数,确定性排序:计数降序 → 最近降序 → 指纹序)。 */
-export function formatLessonsDigest(records, policy, { generatedAt = new Date().toISOString() } = {}) {
+export function formatLessonsDigest(
+  records,
+  policy,
+  { generatedAt = new Date().toISOString() } = {},
+) {
   const maxEntries = Number(policy?.limits?.maxDigestEntries)
   const rows = [...(Array.isArray(records) ? records : [])].sort(
     (a, b) =>
@@ -503,7 +543,10 @@ export function formatLessonsDigest(records, policy, { generatedAt = new Date().
       String(b.lastAt ?? b.at).localeCompare(String(a.lastAt ?? a.at)) ||
       String(a.fingerprint).localeCompare(String(b.fingerprint)),
   )
-  const shown = rows.slice(0, Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : rows.length)
+  const shown = rows.slice(
+    0,
+    Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : rows.length,
+  )
   const lines = [
     '# 教训摘要(自动生成,勿手改)',
     '',
@@ -521,7 +564,10 @@ export function formatLessonsDigest(records, policy, { generatedAt = new Date().
     )
   })
   if (rows.length > shown.length)
-    lines.push('', `> 共 ${rows.length} 条,仅列计数最高的前 ${shown.length} 条(上限 ${maxEntries})。`)
+    lines.push(
+      '',
+      `> 共 ${rows.length} 条,仅列计数最高的前 ${shown.length} 条(上限 ${maxEntries})。`,
+    )
   return `${lines.join('\n')}\n`
 }
 
@@ -540,8 +586,7 @@ export function applyLessonWriteback({
   digestPath,
   write = atomicWrite,
 } = {}) {
-  const changed =
-    plan.appended.length > 0 || plan.merged.length > 0 || plan.evicted.length > 0
+  const changed = plan.appended.length > 0 || plan.merged.length > 0 || plan.evicted.length > 0
   if (!changed) return { wrote: false, lessonsPath, digestPath, records: plan.records.length }
   write(lessonsPath, `${plan.records.map((r) => JSON.stringify(r)).join('\n')}\n`)
   write(digestPath, formatLessonsDigest(plan.records, policy))
@@ -559,18 +604,18 @@ function positiveInt(v, fallback, name) {
 }
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   const now = Date.parse('2026-10-25T12:00:00.000Z')
   const at = (h) => new Date(now - h * 3600_000).toISOString()
-  const row = (extra) => ({ v: 1, ts: at(1), action: 'rollback', failDims: ['web', 'llm'], reason: '门禁未过', sha: 'aaaaaaa', ...extra })
+  const row = (extra) => ({
+    v: 1,
+    ts: at(1),
+    action: 'rollback',
+    failDims: ['web', 'llm'],
+    reason: '门禁未过',
+    sha: 'aaaaaaa',
+    ...extra,
+  })
 
   t('桶键:维度顺序无关,reason 漂移不合新桶', () => {
     const a = bucketKeyOf(row({ failDims: ['web', 'llm'], reason: 'x' }))
@@ -584,7 +629,8 @@ function selfTest() {
   })
   t('24h 窗外不计入', () => {
     const buckets = scanWindow([row({ ts: at(1) }), row({ ts: at(30) })], { now, windowHours: 24 })
-    if (buckets.length !== 1 || buckets[0].count !== 1) throw new Error(`窗外未剔除:${JSON.stringify(buckets)}`)
+    if (buckets.length !== 1 || buckets[0].count !== 1)
+      throw new Error(`窗外未剔除:${JSON.stringify(buckets)}`)
   })
   t('达阈派遣、未达阈不派', () => {
     const two = scanWindow([row({ ts: at(1) }), row({ ts: at(2) })], { now, windowHours: 24 })
@@ -600,7 +646,8 @@ function selfTest() {
     if (plan.dispatched.length !== 0) throw new Error('已派过仍重复派')
     if (plan.skipped.length !== 1) throw new Error('去重未进 skipped')
     const stale = [{ action: 'dispatched', bucket: key, ts: at(30) }]
-    if (planDispatch(buckets, stale, { now }).dispatched.length !== 1) throw new Error('窗外旧派单不该拦')
+    if (planDispatch(buckets, stale, { now }).dispatched.length !== 1)
+      throw new Error('窗外旧派单不该拦')
   })
   t('摘要 ≤8 行且不含换行污染', () => {
     const buckets = scanWindow([row({ ts: at(1) }), row({ ts: at(2) })], { now, windowHours: 24 })
@@ -631,7 +678,16 @@ function selfTest() {
   })
   t('教训去重:同指纹只增计数不新增行', () => {
     const cand = lessonCandidateOf(
-      { bucket: 'rollback|llm+web', action: 'rollback', dims: ['llm', 'web'], count: 2, lastTs: at(1), shas: ['aaaaaaa'], sampleReason: '门禁未过', windowHours: 24 },
+      {
+        bucket: 'rollback|llm+web',
+        action: 'rollback',
+        dims: ['llm', 'web'],
+        count: 2,
+        lastTs: at(1),
+        shas: ['aaaaaaa'],
+        sampleReason: '门禁未过',
+        windowHours: 24,
+      },
       { now, policy },
     )
     const plan = mergeLessons([{ ...cand, count: 1, lastAt: at(1) }], [cand], policy)
@@ -643,13 +699,32 @@ function selfTest() {
   })
   t('条数上限:超限淘汰最旧条目', () => {
     const small = { ...policy, limits: { ...policy.limits, maxLessons: 2 } }
-    const mk = (text, h) => lessonCandidateOf({ bucket: text, action: 'rollback', dims: [], count: 2, lastTs: at(h), shas: [], sampleReason: text, windowHours: 24 }, { now, policy: small })
+    const mk = (text, h) =>
+      lessonCandidateOf(
+        {
+          bucket: text,
+          action: 'rollback',
+          dims: [],
+          count: 2,
+          lastTs: at(h),
+          shas: [],
+          sampleReason: text,
+          windowHours: 24,
+        },
+        { now, policy: small },
+      )
     const plan = mergeLessons([], [mk('甲', 3), mk('乙', 2), mk('丙', 1)], small)
     if (plan.records.length !== 2) throw new Error(`上限未生效:${plan.records.length}`)
     if (plan.evicted.length !== 1) throw new Error(`淘汰未报数:${plan.evicted.length}`)
   })
   t('白名单:AGENTS.md / 护栏清单 / 沙箱外目标一律拒写', () => {
-    const bad = ['AGENTS.md', 'PROJECT_PLAN.md', 'scripts/data/root-guard-manifest.json', 'scripts/evolution-retro.mjs', './.ihui-agent/../../AGENTS.md']
+    const bad = [
+      'AGENTS.md',
+      'PROJECT_PLAN.md',
+      'scripts/data/root-guard-manifest.json',
+      'scripts/evolution-retro.mjs',
+      './.ihui-agent/../../AGENTS.md',
+    ]
     let blocked = 0
     for (const target of bad) {
       try {
@@ -664,24 +739,47 @@ function selfTest() {
       throw new Error(`默认目标解析错:${okPath}`)
   })
   t('digest:带计数、确定序、受条数上限约束', () => {
-    const mk = (text, count) => lessonCandidateOf(
-      { bucket: text, action: 'build-fail', dims: [], count, lastTs: at(1), shas: ['bbbbbbb'], sampleReason: text, windowHours: 24 },
-      { now, policy },
-    )
+    const mk = (text, count) =>
+      lessonCandidateOf(
+        {
+          bucket: text,
+          action: 'build-fail',
+          dims: [],
+          count,
+          lastTs: at(1),
+          shas: ['bbbbbbb'],
+          sampleReason: text,
+          windowHours: 24,
+        },
+        { now, policy },
+      )
     const cand = mk('构建失败', 3)
-    const plan = mergeLessons([{ ...cand, count: 1, lastAt: at(1) }], [cand, mk('健康门禁未过', 2)], policy)
-    const text = formatLessonsDigest(plan.records, policy, { generatedAt: '2026-10-25T00:00:00.000Z' })
+    const plan = mergeLessons(
+      [{ ...cand, count: 1, lastAt: at(1) }],
+      [cand, mk('健康门禁未过', 2)],
+      policy,
+    )
+    const text = formatLessonsDigest(plan.records, policy, {
+      generatedAt: '2026-10-25T00:00:00.000Z',
+    })
     if (!text.includes('| 1 | 2 |')) throw new Error('计数未进 digest')
     if (text.includes('\r')) throw new Error('digest 含 CR')
-    const again = formatLessonsDigest(plan.records, policy, { generatedAt: '2026-10-25T00:00:00.000Z' })
+    const again = formatLessonsDigest(plan.records, policy, {
+      generatedAt: '2026-10-25T00:00:00.000Z',
+    })
     if (text !== again) throw new Error('digest 非同输入同输出')
-    const capped = formatLessonsDigest(plan.records, { ...policy, limits: { ...policy.limits, maxDigestEntries: 1 } }, { generatedAt: '2026-10-25T00:00:00.000Z' })
+    const capped = formatLessonsDigest(
+      plan.records,
+      { ...policy, limits: { ...policy.limits, maxDigestEntries: 1 } },
+      { generatedAt: '2026-10-25T00:00:00.000Z' },
+    )
     if (capped.split('\n').filter((l) => /^\| \d+ \|/.test(l)).length !== 1)
       throw new Error(`digest 上限未生效:${capped}`)
     if (!capped.includes('仅列计数最高的前 1 条')) throw new Error('digest 截断未标注')
   })
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1
@@ -734,8 +832,8 @@ function main(argv) {
       )
     try {
       const texts = faces.map((f) => ({ path: f.path, text: readFileSync(f.path, 'utf8') }))
-      decisions = mergeDecisionFaces(texts).rows
-        .map((r) => r.object)
+      decisions = mergeDecisionFaces(texts)
+        .rows.map((r) => r.object)
         .filter((o) => o && o.v === SCHEMA_VERSION)
     } catch (e) {
       return undetermined(`决策台账读不了:${e?.message ?? e}`)
@@ -762,7 +860,11 @@ function main(argv) {
   if (!stored.ok) return undetermined(stored.why)
 
   const buckets = scanWindow(decisions, { now, windowHours })
-  const plan = planDispatch(buckets, readRetroLedger(undefined, ledgerPath), { now, windowHours, minCount })
+  const plan = planDispatch(buckets, readRetroLedger(undefined, ledgerPath), {
+    now,
+    windowHours,
+    minCount,
+  })
 
   if (!args['dry-run']) {
     for (const it of plan.dispatched) appendRetro(ledgerPath, it)
@@ -783,34 +885,39 @@ function main(argv) {
   const relOf = (p) => relative(ROOT, p).replace(/\\/g, '/')
 
   if (args.json) {
-    console.log(JSON.stringify({
-      v: SCHEMA_VERSION,
-      overall: plan.dispatched.length ? 'dispatch' : 'clean',
-      windowHours,
-      minCount,
-      decisions: decisions.length,
-      buckets: buckets.map((b) => ({ bucket: b.key, count: b.count, lastTs: b.lastTs })),
-      dispatched: plan.dispatched,
-      skipped: plan.skipped,
-      writeback: {
-        applied: applyWriteback,
-        wrote: Boolean(wrote?.wrote),
-        candidates: candidates.length,
-        appended: writeback.appended,
-        merged: writeback.merged,
-        evicted: writeback.evicted,
-        records: writeback.records.length,
-        lessons: relOf(lessonsPath),
-        digest: relOf(digestPath),
-      },
-    }))
+    console.log(
+      JSON.stringify({
+        v: SCHEMA_VERSION,
+        overall: plan.dispatched.length ? 'dispatch' : 'clean',
+        windowHours,
+        minCount,
+        decisions: decisions.length,
+        buckets: buckets.map((b) => ({ bucket: b.key, count: b.count, lastTs: b.lastTs })),
+        dispatched: plan.dispatched,
+        skipped: plan.skipped,
+        writeback: {
+          applied: applyWriteback,
+          wrote: Boolean(wrote?.wrote),
+          candidates: candidates.length,
+          appended: writeback.appended,
+          merged: writeback.merged,
+          evicted: writeback.evicted,
+          records: writeback.records.length,
+          lessons: relOf(lessonsPath),
+          digest: relOf(digestPath),
+        },
+      }),
+    )
   } else {
-    console.log(`进化回流:窗内失败桶 ${buckets.length} 个 / 决策行 ${decisions.length} 条(窗 ${windowHours}h,阈 ${minCount})`)
+    console.log(
+      `进化回流:窗内失败桶 ${buckets.length} 个 / 决策行 ${decisions.length} 条(窗 ${windowHours}h,阈 ${minCount})`,
+    )
     for (const it of plan.dispatched) console.log(formatDispatchLine(it))
     for (const it of plan.skipped) console.log(`↻ 跳过派单(24h 内已派):${it.bucket} ×${it.count}`)
     const summary = formatSummary(plan.dispatched, plan.skipped, minCount)
     if (summary) console.log(`\n${summary}`)
-    if (!plan.dispatched.length && !plan.skipped.length) console.log('✅ 无复发归因(窗内没有 ≥阈 的失败桶)')
+    if (!plan.dispatched.length && !plan.skipped.length)
+      console.log('✅ 无复发归因(窗内没有 ≥阈 的失败桶)')
     const wbLine = `教训写回:候选 ${candidates.length} / 新增 ${writeback.appended.length} / 合并 ${writeback.merged.length} / 淘汰 ${writeback.evicted.length}`
     if (wrote?.wrote) console.log(`${wbLine} → 已落盘 ${relOf(lessonsPath)} + ${relOf(digestPath)}`)
     else if (applyWriteback) console.log(`${wbLine}(无变化,未落盘)`)

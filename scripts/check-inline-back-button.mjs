@@ -29,6 +29,7 @@
  * 手动:`node scripts/check-inline-back-button.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * 紧急跳过:`HUSKY_SKIP_INLINE_BACK_GUARD=1`(由 guardian-runner 的 skipEnv 统一 honors,2026-09-24 已补真)
  */
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -171,20 +172,11 @@ export function judge({ files, read, readAnchor }) {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const t = (name, cond, extra = '') => {
-    if (typeof cond === 'function') {
-      fail++
-      console.log(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
-      return
-    }
-    if (cond) {
-      pass++
-      console.log(`✅ ${name}`)
-    } else {
-      fail++
-      console.log(`❌ ${name}${extra ? ` —— ${extra}` : ''}`)
-    }
-  }
+  const t = makeCondRecorder({
+    rejectFunction: true,
+    onPass: () => pass++,
+    onFail: () => fail++,
+  })
   const A = 'apps/web/app/(main)/community/asks/[id]/PageClient.tsx'
   const PRIV = 'function c(){\n  router.back()\n}\n'
   t('B1 app/ 下的私接必须命中(旧版对该目录整面失明)', scanContent(A, PRIV).length === 1)

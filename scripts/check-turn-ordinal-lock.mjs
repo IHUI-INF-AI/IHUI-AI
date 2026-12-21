@@ -46,6 +46,7 @@
 //   node scripts/check-turn-ordinal-lock.mjs --root <目录>   # 镜像测试通道(值必须存在、非空、不以 - 开头)
 // 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了。紧急跳过:HUSKY_SKIP_TURN_ORDINAL_LOCK=1
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
@@ -302,15 +303,10 @@ export function analyze(root, face) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
   const t = (n, body) =>
     `import { chatMessages } from './schema'\nimport { db } from './db'\n\n${body}`
 

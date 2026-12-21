@@ -83,6 +83,7 @@
  *   那句立项时的谨慎说明已过期(门早已装车),按 runner 现值重写如上;skipEnv 名同样以 runner 现值为准。
  */
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
@@ -381,15 +382,10 @@ function main(argv) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
 
   /* 面选择 */
   eq(

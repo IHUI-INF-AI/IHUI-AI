@@ -42,6 +42,7 @@
  *   node scripts/deploy-decision.mjs ... --synthetic   # 联测/演练专用:记录落盘但不产告警
  *   node scripts/deploy-decision.mjs --self-test
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -58,7 +59,14 @@ const DEFAULT_LEDGER = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
 const SCHEMA_VERSION = 1
 
 export const DECISION_ACTIONS = DEPLOY_DECISION_ACTIONS
-export const DECISION_VERDICTS = Object.freeze(['pass', 'pass-unproven', 'fail', 'entry-broken', 'unknown', 'not-run'])
+export const DECISION_VERDICTS = Object.freeze([
+  'pass',
+  'pass-unproven',
+  'fail',
+  'entry-broken',
+  'unknown',
+  'not-run',
+])
 
 const SHA_RE = /^[0-9a-f]{7,40}$/
 const MAX_REASON = 400
@@ -84,7 +92,9 @@ function normalizeReason(v) {
 export function buildDecision(input = {}, opt = {}) {
   const action = asText(input.action)
   if (!DECISION_ACTIONS.includes(action)) {
-    throw new DecisionShapeError(`action 非法:「${action || '(空)'}」(闭集:${DECISION_ACTIONS.join('/')})`)
+    throw new DecisionShapeError(
+      `action 非法:「${action || '(空)'}」(闭集:${DECISION_ACTIONS.join('/')})`,
+    )
   }
   const verdict = asText(input.gateVerdict) || 'not-run'
   if (!DECISION_VERDICTS.includes(verdict)) {
@@ -93,7 +103,8 @@ export function buildDecision(input = {}, opt = {}) {
   const shadowRaw = asText(input.shadowRc)
   let shadowRc = null
   if (shadowRaw) {
-    if (!/^-?\d+$/.test(shadowRaw)) throw new DecisionShapeError(`shadow-rc 必须是整数或留空:「${shadowRaw}」`)
+    if (!/^-?\d+$/.test(shadowRaw))
+      throw new DecisionShapeError(`shadow-rc 必须是整数或留空:「${shadowRaw}」`)
     shadowRc = Number(shadowRaw)
   }
   const now = opt.now instanceof Date ? opt.now : new Date()
@@ -156,19 +167,14 @@ export function readDecisions(ledgerPath) {
 const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
   const now = new Date('2026-10-25T12:00:00.000Z')
 
   t('合法 pass 记录形状完整', () => {
-    const d = buildDecision({ action: 'pass', sha: 'c05ca0d5', gateVerdict: 'pass', shadowRc: '0' }, { now, host: 'h', pid: 1 })
+    const d = buildDecision(
+      { action: 'pass', sha: 'c05ca0d5', gateVerdict: 'pass', shadowRc: '0' },
+      { now, host: 'h', pid: 1 },
+    )
     if (d.v !== 1) throw new Error('v 必须为 1')
     if (d.ts !== now.toISOString()) throw new Error('ts 不是给定时刻')
     if (d.sha !== 'c05ca0d5') throw new Error('sha 未原样保留')
@@ -177,13 +183,21 @@ function selfTest() {
   })
   t('回滚三件套(prev/rollbackId/verdict)', () => {
     const d = buildDecision(
-      { action: 'rollback', sha: 'c05ca0d5', prevSha: '8486d01d', rollbackBuildId: 'b-1', gateVerdict: 'fail', failDims: 'web, api ,web' },
+      {
+        action: 'rollback',
+        sha: 'c05ca0d5',
+        prevSha: '8486d01d',
+        rollbackBuildId: 'b-1',
+        gateVerdict: 'fail',
+        failDims: 'web, api ,web',
+      },
       { now, host: 'h', pid: 1 },
     )
     if (d.prevSha !== '8486d01d') throw new Error('prevSha 丢')
     if (d.rollbackBuildId !== 'b-1') throw new Error('rollbackBuildId 丢')
     if (d.gateVerdict !== 'fail') throw new Error('verdict 丢')
-    if (d.failDims.join('|') !== 'web|api') throw new Error(`dims 去重/切分错:${d.failDims.join('|')}`)
+    if (d.failDims.join('|') !== 'web|api')
+      throw new Error(`dims 去重/切分错:${d.failDims.join('|')}`)
   })
   t('未知 action 必须拒绝(不得猜)', () => {
     let hit = false
@@ -197,7 +211,10 @@ function selfTest() {
   // 2026-11-04 断链修复的两条机器锁:发射面三处 swap-fail 曾因闭集漏登记而全数记不上账。
   t('swap-fail 是合法 action 且可落账(切流失败不得静默丢记录)', () => {
     if (!DECISION_ACTIONS.includes('swap-fail')) throw new Error('闭集缺 swap-fail')
-    const d = buildDecision({ action: 'swap-fail', sha: 'ca2b080a', gateVerdict: 'not-run' }, { now, host: 'h', pid: 1 })
+    const d = buildDecision(
+      { action: 'swap-fail', sha: 'ca2b080a', gateVerdict: 'not-run' },
+      { now, host: 'h', pid: 1 },
+    )
     if (d.action !== 'swap-fail') throw new Error('action 未落账')
     const line = formatDecisionLine(d)
     if (!line.startsWith('DEPLOY-DECISION ')) throw new Error('机器行前缀错')
@@ -243,7 +260,8 @@ function selfTest() {
     }
   })
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1
@@ -284,6 +302,7 @@ function main(argv) {
   return 0
 }
 
-const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+const invokedDirectly =
+  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
 if (invokedDirectly) process.exitCode = main(process.argv.slice(2))
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

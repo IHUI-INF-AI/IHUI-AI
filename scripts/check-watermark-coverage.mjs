@@ -55,6 +55,7 @@
  *   清单头声明 face=full)才允许全量面**;自愈写盘范围 **严格等于判定面**(越界 ⇒ exit 2 且零写盘)。
  */
 
+import { makeEvaluatedCaseList } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -138,7 +139,8 @@ export function resolveFaceIntent(f = {}) {
     return { face: null, explicitFull: false, error: `面旗互斥,不得同用:${picked.join(' + ')}` }
   }
   const only = picked[0]
-  if (only === 'push' || only === 'full') return { face: 'head', explicitFull: only === 'full', error: null }
+  if (only === 'push' || only === 'full')
+    return { face: 'head', explicitFull: only === 'full', error: null }
   return { face: only, explicitFull: false, error: null }
 }
 
@@ -189,7 +191,12 @@ export function readPushScope({ env = process.env, readManifestFile } = {}) {
   const manifestPath = String(env.PUSH_SCOPE_MANIFEST || '').trim()
   if (manifestPath) {
     if (typeof readManifestFile !== 'function') {
-      return { paths: null, source: 'PUSH_SCOPE_MANIFEST', face: null, error: '内部错误:未注入清单读取器' }
+      return {
+        paths: null,
+        source: 'PUSH_SCOPE_MANIFEST',
+        face: null,
+        error: '内部错误:未注入清单读取器',
+      }
     }
     let text
     try {
@@ -246,21 +253,7 @@ export function autofixOutsideFace(missing, face) {
  * 且 missing 必须是空(**不是**"没缺口所以通过"的那种空)。
  */
 function selfTest() {
-  const cases = []
-  /**
-   * 用例登记。同时接受函数(求值一次)与布尔值;函数抛错按该条失败计并打印原因,
-   * 不让一条坏用例把整轮 self-test 炸成未捕获异常(check-single-branch.mjs 同型约定)。
-   */
-  const t = (name, ok) => {
-    let verdict = false
-    try {
-      verdict = typeof ok === 'function' ? Boolean(ok()) : Boolean(ok)
-    } catch (e) {
-      verdict = false
-      name = `${name}(用例抛错:${e && e.message ? e.message : e})`
-    }
-    cases.push([name, verdict])
-  }
+  const { cases, t } = makeEvaluatedCaseList()
   const noExclusion = () => false
   const scopeOf = (files) => ({ indexFiles: files, files, untrackedFiles: [] })
   const OK_SCOPE = scopeOf(['a.ts', 'b.ts'])
@@ -325,7 +318,11 @@ function selfTest() {
     // 早先这里把 files 与 indexFiles 填成同一份,于是那条用例测的是"分母外的文件被忽略"
     // (=P7),而不是本条要测的"在分母内但不在索引内" —— 假绿。
     const r = decideCoverage({
-      scope: { indexFiles: ['a.ts', 'b.ts'], files: ['a.ts', 'b.ts', 'new.ts'], untrackedFiles: ['new.ts'] },
+      scope: {
+        indexFiles: ['a.ts', 'b.ts'],
+        files: ['a.ts', 'b.ts', 'new.ts'],
+        untrackedFiles: ['new.ts'],
+      },
       uncovered: ['new.ts'],
       isExcluded: noExclusion,
     })
@@ -402,7 +399,9 @@ function selfTest() {
       stagedFace: true,
       carried: ['b.ts'],
     })
-    return r.verdict === 'gap' && r.missing.join() === 'b.ts' && r.untouchedGaps.join() === 'a.ts,c.ts'
+    return (
+      r.verdict === 'gap' && r.missing.join() === 'b.ts' && r.untouchedGaps.join() === 'a.ts,c.ts'
+    )
   })
   t('W5 提交档:别人存量欠账不得把自愈上限顶爆(上限按"本次携带"计)', () => {
     const all = ['a.ts', 'b.ts', 'c.ts', 'd.ts']
@@ -460,7 +459,10 @@ function selfTest() {
     const r = noFileFaceVerdict({ PUSH_NO_FILE_FACE: '1' })
     return r !== null && r.ok === false && /缺判定依据/.test(r.reason || '')
   })
-  t('N3 flag 不是 1 ⇒ 本档未启用(原路径:凭据缺失 ⇒ 未判定 exit 2,不猜面)', () => noFileFaceVerdict({}) === null)
+  t(
+    'N3 flag 不是 1 ⇒ 本档未启用(原路径:凭据缺失 ⇒ 未判定 exit 2,不猜面)',
+    () => noFileFaceVerdict({}) === null,
+  )
   t('N4 反向对照:本档不放宽判红内核 —— 同一份欠账在有文件面时仍判红', () => {
     // 无文件面档只影响 main() 的早退分支;decideCoverage 对它一无所知。
     const r = decideCoverage({ scope: OK_SCOPE, uncovered: ['a.ts'], isExcluded: noExclusion })
@@ -482,10 +484,14 @@ function selfTest() {
     const c = resolveFaceIntent({ fullFace: true })
     const d = resolveFaceIntent({ pushScope: true })
     return (
-      a.face === 'staged' && !a.explicitFull &&
-      b.face === 'worktree' && !b.explicitFull &&
-      c.face === 'head' && c.explicitFull === true &&
-      d.face === 'head' && !d.explicitFull
+      a.face === 'staged' &&
+      !a.explicitFull &&
+      b.face === 'worktree' &&
+      !b.explicitFull &&
+      c.face === 'head' &&
+      c.explicitFull === true &&
+      d.face === 'head' &&
+      !d.explicitFull
     )
   })
   t('Q4 凭据缺失(env 空、无清单)⇒ 返回 error(调用方据此 exit 2),不返回空面', () => {
@@ -497,8 +503,16 @@ function selfTest() {
       env: { PUSH_SCOPE_MANIFEST: 'm.txt' },
       readManifestFile: () => 'a.ts\nb.ts\n',
     })
-    const empty = readPushScope({ env: { PUSH_SCOPE_MANIFEST: 'm.txt' }, readManifestFile: () => '\n\n' })
-    return ok.face === 'push' && ok.paths.join() === 'a.ts,b.ts' && empty.paths === null && /0 条路径/.test(empty.error || '')
+    const empty = readPushScope({
+      env: { PUSH_SCOPE_MANIFEST: 'm.txt' },
+      readManifestFile: () => '\n\n',
+    })
+    return (
+      ok.face === 'push' &&
+      ok.paths.join() === 'a.ts,b.ts' &&
+      empty.paths === null &&
+      /0 条路径/.test(empty.error || '')
+    )
   })
   t('Q6 清单头 face=full ⇒ 显式全量面(路径为空也成立)', () => {
     const r = readPushScope({
@@ -552,7 +566,12 @@ const run = (cmd, args) =>
  */
 function scanUncoveredInProcess({ restrict, listed, excl }) {
   try {
-    const cov = watermarkTest.scanCoverage(null, { face: 'head', restrictTo: restrict, listed, excl })
+    const cov = watermarkTest.scanCoverage(null, {
+      face: 'head',
+      restrictTo: restrict,
+      listed,
+      excl,
+    })
     // 结构性防护(2026-11-20):收窄面非空而候选面为 0 ⇒ 传进去的同面清单与 restrict 没对上
     // (空清单 / 别面清单 / 口径漂移)。这不是"本次改动都没水印问题",而是**没判**,
     // 折成未判定交给 decideCoverage 拦下 —— 否则这一层会静默把整门判成通过。
@@ -567,7 +586,10 @@ function scanUncoveredInProcess({ restrict, listed, excl }) {
       error: null,
     }
   } catch (e) {
-    const why = String(e?.message ?? e).split('\n').filter(Boolean)[0] || String(e)
+    const why =
+      String(e?.message ?? e)
+        .split('\n')
+        .filter(Boolean)[0] || String(e)
     return { paths: null, error: `${e instanceof Undetermined ? '对面报无法判定:' : ''}${why}` }
   }
 }
@@ -589,7 +611,10 @@ function listUncovered(faceArgs = []) {
       error: null,
     }
   } catch (e) {
-    const why = String(e?.stderr || e?.message || e).split('\n').filter(Boolean)[0] || String(e)
+    const why =
+      String(e?.stderr || e?.message || e)
+        .split('\n')
+        .filter(Boolean)[0] || String(e)
     return { paths: null, error: `${e?.status === 2 ? '对面报无法判定:' : ''}${why}` }
   }
 }
@@ -617,7 +642,13 @@ function carriedFiles() {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
-    return { paths: out.split('\n').map((s) => s.trim()).filter(Boolean), error: null }
+    return {
+      paths: out
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      error: null,
+    }
   } catch (e) {
     return { paths: null, error: String(e && e.message ? e.message : e).split('\n')[0] }
   }
@@ -642,7 +673,9 @@ function reportGap(missing, reason, faceLabel = '', face = 'head') {
   console.error('')
   if (face === 'staged') {
     console.error('  修复(暂存面): node scripts/watermark.mjs inject <file> && git add <file>')
-    console.error('            # 提交带走的是索引 blob,inject 只写工作区,必须 add 回索引才真正进提交')
+    console.error(
+      '            # 提交带走的是索引 blob,inject 只写工作区,必须 add 回索引才真正进提交',
+    )
   } else if (face === 'worktree') {
     console.error('  修复(工作树面): node scripts/watermark.mjs inject <file>')
     console.error('            # 写到盘上即达标(人工逃生舱),无 add/提交等后续动作')
@@ -650,7 +683,9 @@ function reportGap(missing, reason, faceLabel = '', face = 'head') {
     console.error('  修复(HEAD 面): node scripts/watermark.mjs inject <file>')
     console.error('            # ⚠️ inject 只写工作区,跑完不等于修好 —— HEAD 面欠账只有一枚')
     console.error('            # 把带水印内容带进 HEAD 的提交才能销;inject 完不提交 = 欠账还在。')
-    console.error('            # 出路: git add <file> 后随下一枚提交带上(走 safe-commit 正常提交)。')
+    console.error(
+      '            # 出路: git add <file> 后随下一枚提交带上(走 safe-commit 正常提交)。',
+    )
   }
   console.error('            node scripts/watermark.mjs list-uncovered   # 列出全部缺口')
   console.error('  紧急跳过: HUSKY_SKIP_WATERMARK_GUARD=1 git commit ...')
@@ -688,8 +723,10 @@ export function decideCoverage(input) {
   // ── fail-closed 第二格:list-uncovered 派生失败(EBUSY / git 不可用 / 脚本非零退出) ──
   // 这一格就是 2026-10-03 那个洞的形状:改前它 exit 1,但没有自检钉住,任何一次
   // "把 exit 1 换成 return []"的顺手重构都会让门 47 在 git 不可用时变成绿色。
-  if (uncoveredError) return { ...empty, verdict: 'undetermined', reason: `取不到未覆盖清单:${uncoveredError}` }
-  if (!Array.isArray(uncovered)) return { ...empty, verdict: 'undetermined', reason: '未覆盖清单不是数组(取材层形状异常)' }
+  if (uncoveredError)
+    return { ...empty, verdict: 'undetermined', reason: `取不到未覆盖清单:${uncoveredError}` }
+  if (!Array.isArray(uncovered))
+    return { ...empty, verdict: 'undetermined', reason: '未覆盖清单不是数组(取材层形状异常)' }
   // ── fail-closed 第三格:清单"取到了但是空的" ≠ 没有缺口。空清单同样是判据失明 ──
   // (git 在错的目录上跑 / 派生层静默返回空串,两种都长这样。)
   if (!Array.isArray(scope?.indexFiles) || scope.indexFiles.length === 0) {
@@ -701,10 +738,18 @@ export function decideCoverage(input) {
   // 这一格必须存在:否则一次 git 抖动就把「没判」写成「本次没带文件 ⇒ 通过」,
   // 而"无横幅文件进提交"这条通道正是本门立项要堵的那一格(§5c)。
   if (stagedFace && carriedError) {
-    return { ...empty, verdict: 'undetermined', reason: `取不到本次提交携带的文件面:${carriedError}` }
+    return {
+      ...empty,
+      verdict: 'undetermined',
+      reason: `取不到本次提交携带的文件面:${carriedError}`,
+    }
   }
   if (stagedFace && !Array.isArray(input.carried)) {
-    return { ...empty, verdict: 'undetermined', reason: '本次提交携带的文件面不是数组(取材层形状异常)' }
+    return {
+      ...empty,
+      verdict: 'undetermined',
+      reason: '本次提交携带的文件面不是数组(取材层形状异常)',
+    }
   }
   // 双保险:排除面已由 watermark.mjs 的 scanCoverage 用同一个谓词移出分母,这里再筛一次 ——
   // 若哪天有人只改了一侧,本门要么把横幅打进第三方内容(自愈侧),要么恒红(判定侧)。
@@ -803,7 +848,9 @@ async function main() {
   })
   if (intent.error) {
     console.error(`[watermark-coverage] ❌ 无法判定:${intent.error}`)
-    console.error('  本门不再"没给面就猜整张 HEAD 面"—— 那会把自愈写进本次改动之外的文件(2026-11-09 事故 190 个)。')
+    console.error(
+      '  本门不再"没给面就猜整张 HEAD 面"—— 那会把自愈写进本次改动之外的文件(2026-11-09 事故 190 个)。',
+    )
     return 2
   }
   const face = intent.face
@@ -821,7 +868,9 @@ async function main() {
   } catch (e) {
     const why = e instanceof LedgerUnavailable ? e.message : String(e?.message ?? e)
     console.error('[watermark-coverage] ❌ 第三方排除面无法判定:' + why.split('\n')[0])
-    console.error('  算不出"哪些是已登记第三方内容"时**拒绝**自愈 —— 自愈的动作是往文件里写归属横幅,')
+    console.error(
+      '  算不出"哪些是已登记第三方内容"时**拒绝**自愈 —— 自愈的动作是往文件里写归属横幅,',
+    )
     console.error(
       '  把横幅写进 Apache-2.0/MIT 许可原文比"少一个横幅"严重得多。请先修台账或 git 可用性。',
     )
@@ -858,12 +907,20 @@ async function main() {
       }
       console.error(`[watermark-coverage] ❌ 无法判定:push 范围凭据缺失/不可用 —— ${cred.error}`)
       if (noFile && !noFile.ok) console.error(`  另:PUSH_NO_FILE_FACE 档未启用 —— ${noFile.reason}`)
-      console.error('  缺的是:本次推送的变更文件清单(作用域凭据):PUSH_SCOPE_FILES 或 PUSH_SCOPE_MANIFEST')
+      console.error(
+        '  缺的是:本次推送的变更文件清单(作用域凭据):PUSH_SCOPE_FILES 或 PUSH_SCOPE_MANIFEST',
+      )
       console.error('  怎么补:')
-      console.error('    ① 正常路径:.husky/pre-push 调 `guardian-runner --push-gate` 时导出上述两者之一(勿手动裸跑)')
-      console.error('    ② 手动复跑:`PUSH_SCOPE_FILES=<路径逐个换行> node scripts/check-watermark-coverage.mjs --push-scope`')
+      console.error(
+        '    ① 正常路径:.husky/pre-push 调 `guardian-runner --push-gate` 时导出上述两者之一(勿手动裸跑)',
+      )
+      console.error(
+        '    ② 手动复跑:`PUSH_SCOPE_FILES=<路径逐个换行> node scripts/check-watermark-coverage.mjs --push-scope`',
+      )
       console.error('    ③ 确实要整面检查:显式给 --full-face(输出写明"本次为显式全量面")')
-      console.error('  本门不再退回整张 HEAD 面 —— 那会把水印写进本次改动之外的文件(2026-11-09 实测 190 个)。')
+      console.error(
+        '  本门不再退回整张 HEAD 面 —— 那会把水印写进本次改动之外的文件(2026-11-09 实测 190 个)。',
+      )
       return 2
     }
     const headScope = trackedFiles('head')
@@ -1017,10 +1074,10 @@ async function main() {
           ? `[watermark-coverage] ✅ ${pushScopeNote},已判文件水印完整`
           : face === 'staged'
             ? `[watermark-coverage] ✅ 本次提交携带的 ${carried.paths ? carried.paths.length : 0} 个文件水印完整` +
-                `(索引存量欠账 ${untouchedGaps.length} 个只报数,由全量档/其持有者问责)` +
-                (untouchedGaps.length === 0 && carried.paths && carried.paths.length === 0
-                  ? ' —— 暂存面为空,本次不携带任何文件'
-                  : '')
+              `(索引存量欠账 ${untouchedGaps.length} 个只报数,由全量档/其持有者问责)` +
+              (untouchedGaps.length === 0 && carried.paths && carried.paths.length === 0
+                ? ' —— 暂存面为空,本次不携带任何文件'
+                : '')
             : `[watermark-coverage] ✅ ${face === 'head' ? 'HEAD 面' : '工作树面(人工逃生舱)'}已枚举文件水印完整${face === 'worktree' ? '(未跟踪产物另列,不计入)' : ''}`,
     )
     return 0
@@ -1074,9 +1131,7 @@ async function main() {
     const stillMissing =
       re.paths === null
         ? missing
-        : re.paths.filter(
-            (f) => indexSet.has(f) && !exclusion.isExcluded(f) && missing.includes(f),
-          )
+        : re.paths.filter((f) => indexSet.has(f) && !exclusion.isExcluded(f) && missing.includes(f))
     if (stillMissing.length > 0) {
       reportGap(stillMissing, '(自愈后索引面仍不达标)', faceInfo, face)
       console.error('')
@@ -1124,7 +1179,12 @@ async function main() {
   )
   for (const f of missing.slice(0, 30)) console.log(`  - ${f}`)
   if (missing.length > 30) console.log(`  ... 其余 ${missing.length - 30} 个`)
-  reportGap(missing, '(HEAD 面欠账不会因写盘而销 —— 只有一枚把它带进 HEAD 的提交能修)', faceInfo, face)
+  reportGap(
+    missing,
+    '(HEAD 面欠账不会因写盘而销 —— 只有一枚把它带进 HEAD 的提交能修)',
+    faceInfo,
+    face,
+  )
   return 1
 }
 

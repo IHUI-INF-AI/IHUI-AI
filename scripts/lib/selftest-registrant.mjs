@@ -118,3 +118,80 @@ export function makeRegistrar() {
   return { t, report }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 计数型自检断言器（ran/fail 递增 + ✅/❌ 打印的同型实现）。
+ * 计数仍由调用方的回调维护，收尾统计与返回口径完全不变。
+ */
+export function makeEqRecorder({ onRan = () => {}, onFail = () => {}, log = console } = {}) {
+  return (label, got, want) => {
+    onRan()
+    const g = JSON.stringify(got)
+    const w = JSON.stringify(want)
+    if (g !== w) {
+      onFail()
+      log.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
+    } else log.log(`  ✅ ${label}`)
+  }
+}
+
+/**
+ * pass/fail 计数型条件断言器。rejectFunction=true 用于把"cond 是函数"当场记红。
+ */
+export function makeCondRecorder({
+  onPass = () => {},
+  onFail = () => {},
+  rejectFunction = false,
+  red = '',
+  reset = '',
+  log = console,
+} = {}) {
+  return (name, cond, extra = '') => {
+    if (rejectFunction && typeof cond === 'function') {
+      onFail()
+      log.log(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
+      return
+    }
+    if (cond) {
+      onPass()
+      log.log(`✅ ${name}`)
+    } else {
+      onFail()
+      log.log(`${red}❌ ${name}${extra ? ` —— ${extra}` : ''}${reset}`)
+    }
+  }
+}
+
+/**
+ * 旧式 [name, verdict] 用例表登记器：同时接受函数（求值一次）与布尔值，函数抛错按失败计。
+ */
+export function makeEvaluatedCaseList() {
+  const cases = []
+  const t = (name, ok) => {
+    let verdict = false
+    try {
+      verdict = typeof ok === 'function' ? Boolean(ok()) : Boolean(ok)
+    } catch (e) {
+      verdict = false
+      name = `${name}(用例抛错:${e && e.message ? e.message : e})`
+    }
+    cases.push([name, verdict])
+  }
+  return { cases, t }
+}
+
+/**
+ * 抛错即失败的 { name, ok, why } 用例表登记器（canary / 决策链等自检共用）。
+ */
+export function makeThrowingCaseCollector() {
+  const checks = []
+  const t = (name, fn) => {
+    try {
+      fn()
+      checks.push({ name, ok: true })
+    } catch (e) {
+      checks.push({ name, ok: false, why: e?.message ?? String(e) })
+    }
+  }
+  return { checks, t }
+}

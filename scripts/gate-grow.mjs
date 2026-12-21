@@ -44,6 +44,7 @@
  *   node scripts/gate-grow.mjs --self-test
  *   (可选 --root <path> 指向夹具仓,只影响读取/写入落点)
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import {
   copyFileSync,
@@ -67,7 +68,8 @@ export const MODULE_ROOTS = Object.freeze(['apps', 'packages'])
 export const MODES = Object.freeze(['blocking', 'warn', 'info'])
 export const CANDIDATE_SCHEMA_VERSION = 1
 
-export const candidateFileOf = (root) => join(root, '.ihui-agent', 'state', 'gate-grow-candidates.json')
+export const candidateFileOf = (root) =>
+  join(root, '.ihui-agent', 'state', 'gate-grow-candidates.json')
 export const backupFileOf = (root) => join(root, '.ihui-agent', 'state', 'judgement-libs.bak.json')
 
 const KNOWN_FIELDS = new Set([
@@ -249,7 +251,11 @@ export function readRegistry(root = ROOT, readFile = (p) => readFileSync(p, 'utf
   try {
     text = readFile(join(root, REGISTRY_PATH))
   } catch (e) {
-    return { status: 'undetermined', why: `注册表读不到(${REGISTRY_PATH}):${e?.message ?? e}`, entries: [] }
+    return {
+      status: 'undetermined',
+      why: `注册表读不到(${REGISTRY_PATH}):${e?.message ?? e}`,
+      entries: [],
+    }
   }
   let parsed
   try {
@@ -302,7 +308,8 @@ export function listModules(root = ROOT, io = {}) {
       return { status: 'undetermined', modules, why: `模块根读不到(${scope}/):${e?.message ?? e}` }
     }
     for (const dir of dirs) {
-      const isDir = typeof dir.isDirectory === 'function' ? dir.isDirectory() : Boolean(dir.isDirectory)
+      const isDir =
+        typeof dir.isDirectory === 'function' ? dir.isDirectory() : Boolean(dir.isDirectory)
       if (!isDir || String(dir.name).startsWith('.')) continue
       const rel = `${scope}/${dir.name}`
       if (!exists(join(root, rel, 'package.json'))) continue
@@ -367,7 +374,11 @@ export function audit(root = ROOT, io = {}) {
       status: 'undetermined',
       modules: [],
       counts: emptyCounts(),
-      registry: { status: registry.status, entries: registry.entries.length, why: registry.why ?? null },
+      registry: {
+        status: registry.status,
+        entries: registry.entries.length,
+        why: registry.why ?? null,
+      },
       why: modulesRes.why,
     }
   }
@@ -388,7 +399,9 @@ export function audit(root = ROOT, io = {}) {
 
 /** 候选守门项:字段形状逐字照注册表真实条目;`singleSource.libs` 默认空,拒绝硬凑。 */
 export function candidateFor(module, root = ROOT, exists = existsSync) {
-  const slug = String(module.name).replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase()
+  const slug = String(module.name)
+    .replace(/[^a-zA-Z0-9-]/g, '-')
+    .toLowerCase()
   const gate = {
     id: `cand-${slug}-module-scope`,
     label: `🧱 [${module.name}] 模块定向守门(候选,待人工登记)`,
@@ -423,14 +436,16 @@ export function validateCandidate(candidate) {
   const problems = []
   if (!candidate || typeof candidate !== 'object') return ['候选不是对象']
   const modulePath = String(candidate.module ?? '')
-  if (!/^(apps|packages)\/[^/]+$/.test(modulePath)) problems.push(`module 非法:${modulePath || '空'}`)
+  if (!/^(apps|packages)\/[^/]+$/.test(modulePath))
+    problems.push(`module 非法:${modulePath || '空'}`)
   const gate = candidate.gate
   if (!gate || typeof gate !== 'object') {
     problems.push('缺 gate 对象')
   } else {
     if (typeof gate.id !== 'string' || !gate.id.trim()) problems.push('gate.id 为空')
     if (typeof gate.label !== 'string' || !gate.label.trim()) problems.push('gate.label 为空')
-    if (typeof gate.script !== 'string' || !gate.script.endsWith('.mjs')) problems.push('gate.script 非 .mjs')
+    if (typeof gate.script !== 'string' || !gate.script.endsWith('.mjs'))
+      problems.push('gate.script 非 .mjs')
     if (!Array.isArray(gate.args) || gate.args.some((x) => typeof x !== 'string')) {
       problems.push('gate.args 必须是字符串数组')
     }
@@ -463,7 +478,8 @@ export function validateCandidate(candidate) {
 /** 人工阀双开关:缺任一侧都不放行。 */
 export function humanValve({ approved, env } = {}) {
   const reasons = []
-  if (typeof approved !== 'string' || !approved.trim()) reasons.push('缺 --human-approved=<工单号或人签名>')
+  if (typeof approved !== 'string' || !approved.trim())
+    reasons.push('缺 --human-approved=<工单号或人签名>')
   if (String(env ?? '') !== '1') reasons.push(`环境变量 ${APPLY_ENV} 未设为 1`)
   return {
     ok: reasons.length === 0,
@@ -541,7 +557,9 @@ function cmdList(root) {
 function cmdCandidates(root) {
   const result = audit(root)
   if (result.status === 'undetermined') {
-    console.log(`❓ 未判定:${result.why ?? result.modules.find((m) => m.status === 'undetermined')?.why}`)
+    console.log(
+      `❓ 未判定:${result.why ?? result.modules.find((m) => m.status === 'undetermined')?.why}`,
+    )
     console.log('   注册表判不了 ⇒ 拒绝产出候选(判不了的面不得被当成"缺门"或"已有")')
     return 2
   }
@@ -642,15 +660,7 @@ function printHelp() {
 }
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
+  const { checks, t } = makeThrowingCaseCollector()
 
   t('注册表解析:两个数组 + 多行/单行条目都能抽', () => {
     const src = [
@@ -659,7 +669,7 @@ function selfTest() {
       "    id: '1',",
       "    label: 'x',",
       "    script: 'check-a.mjs',",
-      "    args: [],",
+      '    args: [],',
       "    mode: 'blocking',",
       "    stagedTriggers: ['apps/a/src/'],",
       '    onFailHint: [',
@@ -673,7 +683,7 @@ function selfTest() {
       "    id: 'T1',",
       "    label: 't',",
       "    script: 'check-t.mjs',",
-      "    args: [],",
+      '    args: [],',
       "    mode: 'blocking',",
       '  },',
       ']',
@@ -681,13 +691,14 @@ function selfTest() {
     const parsed = parseRegistrySource(src)
     if (parsed.entries.length !== 3) throw new Error(`抽到 ${parsed.entries.length} 条`)
     const a = parsed.entries.find((e) => e.id === '1')
-    if (!a || a.stagedTriggers[0] !== 'apps/a/src/' || a.args.length !== 0) throw new Error('多行条目解析错')
+    if (!a || a.stagedTriggers[0] !== 'apps/a/src/' || a.args.length !== 0)
+      throw new Error('多行条目解析错')
     const b = parsed.entries.find((e) => e.id === '2')
     if (!b || b.label !== 'y,z' || b.args[0] !== '--target=a') throw new Error('单行条目解析错')
     if (parsed.arrays.length !== 2) throw new Error('数组计数错')
   })
   t('注册表解析:零条目/未闭合 ⇒ RegistryShapeError', () => {
-    for (const bad of ['const checks = []', 'const checks = [\n  {\n    id: \'1\',']) {
+    for (const bad of ['const checks = []', "const checks = [\n  {\n    id: '1',"]) {
       let hit = false
       try {
         parseRegistrySource(bad)
@@ -701,7 +712,8 @@ function selfTest() {
     if (normalizeTrigger('apps/mobile-rn/**') !== 'apps/mobile-rn') throw new Error('通配未归一')
     if (normalizeTrigger('apps/ai-service/') !== 'apps/ai-service') throw new Error('尾斜杠未归一')
     if (normalizeTrigger('apps/') !== 'apps') throw new Error('全仓面归一错')
-    if (normalizeTrigger('packages/**/*.ts') !== 'packages/**/*.ts') throw new Error('glob 面被误改')
+    if (normalizeTrigger('packages/**/*.ts') !== 'packages/**/*.ts')
+      throw new Error('glob 面被误改')
   })
   t('三态判定:定向触发面=已有;无定向=缺失;注册表坏=全未判定', () => {
     const modules = [
@@ -717,7 +729,9 @@ function selfTest() {
     if (judged[1].status !== 'missing') throw new Error(`b=${judged[1].status}`)
     const broad = judgeModules(modules, {
       status: 'ok',
-      entries: [{ id: '2', script: 'check-all.mjs', stagedTriggers: ['apps/', 'packages/**/*.ts'] }],
+      entries: [
+        { id: '2', script: 'check-all.mjs', stagedTriggers: ['apps/', 'packages/**/*.ts'] },
+      ],
     })
     if (broad.some((m) => m.status !== 'missing')) throw new Error('全仓触发面被算成模块覆盖')
     const bad = judgeModules(modules, { status: 'undetermined', why: 'x' })
@@ -728,13 +742,16 @@ function selfTest() {
     if (validateCandidate(c).length !== 0) throw new Error(validateCandidate(c).join(';'))
     const badMode = JSON.parse(JSON.stringify(c))
     badMode.gate.mode = 'always'
-    if (!validateCandidate(badMode).some((p) => p.includes('mode'))) throw new Error('未拦非法 mode')
+    if (!validateCandidate(badMode).some((p) => p.includes('mode')))
+      throw new Error('未拦非法 mode')
     const badTrigger = JSON.parse(JSON.stringify(c))
     badTrigger.gate.stagedTriggers = ['apps/other/']
-    if (!validateCandidate(badTrigger).some((p) => p.includes('未落在 module'))) throw new Error('未拦越界触发面')
+    if (!validateCandidate(badTrigger).some((p) => p.includes('未落在 module')))
+      throw new Error('未拦越界触发面')
     const badLib = JSON.parse(JSON.stringify(c))
     badLib.singleSource.libs = ['scripts/not-lib.mjs']
-    if (!validateCandidate(badLib).some((p) => p.includes('scripts/lib'))) throw new Error('未拦非法判据库路径')
+    if (!validateCandidate(badLib).some((p) => p.includes('scripts/lib')))
+      throw new Error('未拦非法判据库路径')
   })
   t('人工阀:双开关四格里只有全开才 ok', () => {
     const cases = [
@@ -762,7 +779,8 @@ function selfTest() {
       const backup = readFileSync(backupFileOf(dir), 'utf8')
       if (backup !== before) throw new Error('备份与写前字节不一致')
       const after = JSON.parse(readFileSync(join(dir, SINGLE_SOURCE_PATH), 'utf8'))
-      if (!after.includes('scripts/lib/b.mjs') || !after.includes('scripts/lib/a.mjs')) throw new Error('合并结果错')
+      if (!after.includes('scripts/lib/b.mjs') || !after.includes('scripts/lib/a.mjs'))
+        throw new Error('合并结果错')
       const again = applyLibs({ root: dir, libs: ['scripts/lib/b.mjs'] })
       if (again.changed) throw new Error('重复写仍报新增')
       writeFileSync(join(dir, 'scripts', 'lib', 'gone.mjs'), '// x\n', 'utf8')
@@ -792,7 +810,8 @@ function selfTest() {
     if (r.status !== 'undetermined') throw new Error(`status=${r.status}`)
   })
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1

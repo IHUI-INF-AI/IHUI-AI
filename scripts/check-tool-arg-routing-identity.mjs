@@ -36,6 +36,7 @@
 //   node scripts/check-tool-arg-routing-identity.mjs --update-baseline
 // 紧急跳过:HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY=1
 
+import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -870,15 +871,10 @@ export function main(argv) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const eq = (label, got, want) => {
-    ran++
-    const g = JSON.stringify(got)
-    const w = JSON.stringify(want)
-    if (g !== w) {
-      fail++
-      console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
-    } else console.log(`  ✅ ${label}`)
-  }
+  const eq = makeEqRecorder({
+    onRan: () => ran++,
+    onFail: () => fail++,
+  })
   const throws = (label, fn) => {
     ran++
     try {

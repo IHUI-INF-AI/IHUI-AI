@@ -24,6 +24,7 @@
  *   node scripts/dep-advisory-radar.mjs [--json] [--max-tickets 3] [--registry <url>]
  *        [--audit-json <path>] [--ledger <path>] [--dry-run] [--register] [--self-test]
  */
+import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgs } from './lib/dash-args.mjs'
 import { appendFileSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -47,7 +48,8 @@ const SEVERITY_RANK = Object.freeze({ critical: 4, high: 3, moderate: 2, low: 1,
 
 export class RadarShapeError extends Error {}
 
-const asText = (v) => (typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim())
+const asText = (v) =>
+  typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim()
 
 /** "可修"判据:没有补丁范围或补丁起点是 <0.0.0 ⇒ 不派死票。 */
 export function isFixable(patchedVersions) {
@@ -139,7 +141,10 @@ export function parseAudit(text) {
       patched: asText(a.patched_versions),
       url: asText(a.url),
       usedBy: Array.isArray(a.findings)
-        ? a.findings.map((f) => asText(f?.version)).filter(Boolean).slice(0, 3)
+        ? a.findings
+            .map((f) => asText(f?.version))
+            .filter(Boolean)
+            .slice(0, 3)
         : [],
       // 生产可达性(2026-10-29 补,供守门 260 判「生产 critical/high 必须为 0」):
       // pnpm audit 的 findings[].dev=true 表示该路径只在 devDependencies 里 ——
@@ -150,9 +155,10 @@ export function parseAudit(text) {
     })
   }
   const vulns = doc.metadata?.vulnerabilities
-  const counts = vulns && typeof vulns === 'object'
-    ? Object.fromEntries(Object.entries(SEVERITY_RANK).map(([k]) => [k, Number(vulns[k]) || 0]))
-    : null
+  const counts =
+    vulns && typeof vulns === 'object'
+      ? Object.fromEntries(Object.entries(SEVERITY_RANK).map(([k]) => [k, Number(vulns[k]) || 0]))
+      : null
   return { rows, counts }
 }
 
@@ -164,7 +170,13 @@ export function buildCandidates(rows) {
     const cur = byModule.get(r.module)
     const rank = SEVERITY_RANK[r.severity] ?? 0
     if (!cur) {
-      byModule.set(r.module, { module: r.module, severity: r.severity, rank, advisories: [r], patched: r.patched })
+      byModule.set(r.module, {
+        module: r.module,
+        severity: r.severity,
+        rank,
+        advisories: [r],
+        patched: r.patched,
+      })
       continue
     }
     cur.advisories.push(r)
@@ -175,14 +187,31 @@ export function buildCandidates(rows) {
     }
   }
   const out = [...byModule.values()]
-  out.sort((a, b) => b.rank - a.rank || b.advisories.length - a.advisories.length || a.module.localeCompare(b.module))
+  out.sort(
+    (a, b) =>
+      b.rank - a.rank ||
+      b.advisories.length - a.advisories.length ||
+      a.module.localeCompare(b.module),
+  )
   return out.map((c) => ({
     module: c.module,
     severity: c.severity,
     count: c.advisories.length,
     patched: c.patched,
-    advisories: c.advisories.map((a) => ({ id: a.id, cwe: a.cwe, title: a.title, url: a.url, vulnerable: a.vulnerable })),
-    fingerprint: fingerprintOf(c.module, c.advisories.map((a) => a.id).sort().join(',')),
+    advisories: c.advisories.map((a) => ({
+      id: a.id,
+      cwe: a.cwe,
+      title: a.title,
+      url: a.url,
+      vulnerable: a.vulnerable,
+    })),
+    fingerprint: fingerprintOf(
+      c.module,
+      c.advisories
+        .map((a) => a.id)
+        .sort()
+        .join(','),
+    ),
   }))
 }
 
@@ -221,7 +250,11 @@ export function reportedRecently(ledger, module, { now = Date.now() } = {}) {
 }
 
 /** 候选 → 本轮要报的票(去重 + 日配额截断)。 */
-export function selectTickets(candidates, ledger, { now = Date.now(), maxTickets = DEFAULT_MAX_TICKETS } = {}) {
+export function selectTickets(
+  candidates,
+  ledger,
+  { now = Date.now(), maxTickets = DEFAULT_MAX_TICKETS } = {},
+) {
   const picked = []
   let fresh = 0
   for (const c of Array.isArray(candidates) ? candidates : []) {
@@ -269,14 +302,29 @@ export function formatSummary(picked, counts, { suppressed = 0 } = {}) {
 export function auditSpawnEnv(base = process.env) {
   const env = { ...base }
   if (base.IHUI_DEP_AUDIT_KEEP_PROXY === '1') return env
-  for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy']) {
+  for (const k of [
+    'HTTP_PROXY',
+    'HTTPS_PROXY',
+    'ALL_PROXY',
+    'NO_PROXY',
+    'http_proxy',
+    'https_proxy',
+    'all_proxy',
+    'no_proxy',
+  ]) {
     delete env[k]
   }
   return env
 }
 
 /** 采集:优先用离线读数(--audit-json),否则现场跑 pnpm audit。 */
-export function collectAudit({ auditJsonPath = '', registry = DEFAULT_REGISTRY, timeoutMs = 180_000, env = auditSpawnEnv(), spawn = (...a) => spawnSync(...a) } = {}) {
+export function collectAudit({
+  auditJsonPath = '',
+  registry = DEFAULT_REGISTRY,
+  timeoutMs = 180_000,
+  env = auditSpawnEnv(),
+  spawn = (...a) => spawnSync(...a),
+} = {}) {
   if (auditJsonPath) {
     try {
       return { status: 'ok', text: readFileSync(auditJsonPath, 'utf8'), source: auditJsonPath }
@@ -297,13 +345,21 @@ export function collectAudit({ auditJsonPath = '', registry = DEFAULT_REGISTRY, 
   })
   const out = String(r.stdout ?? '')
   // pnpm audit: 0=无漏洞, 1=有漏洞(JSON 仍完整); 其它=真失败。
-  if (r.error) return { status: 'undetermined', why: `pnpm audit 起不来:${r.error?.message ?? r.error}` }
+  if (r.error)
+    return { status: 'undetermined', why: `pnpm audit 起不来:${r.error?.message ?? r.error}` }
   if (r.status !== 0 && r.status !== 1) {
-    const err = String(r.stderr ?? '').split(/\r?\n/).filter(Boolean).slice(-2).join(' ')
+    const err = String(r.stderr ?? '')
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .slice(-2)
+      .join(' ')
     return { status: 'undetermined', why: `pnpm audit rc=${r.status}:${err.slice(0, 200)}` }
   }
   if (!out.trim()) {
-    return { status: 'undetermined', why: 'pnpm audit stdout 为空(采集输入面可能被继承的代理变量掐断)⇒ 不解析、不冒充零漏洞' }
+    return {
+      status: 'undetermined',
+      why: 'pnpm audit stdout 为空(采集输入面可能被继承的代理变量掐断)⇒ 不解析、不冒充零漏洞',
+    }
   }
   return { status: 'ok', text: out, source: `pnpm audit(${registry || '配置 registry'})` }
 }
@@ -318,7 +374,9 @@ export function registerTicket(t, { counts, spawn = (...a) => spawnSync(...a) } 
     ? `pnpm audit critical=${counts.critical}/high=${counts.high}/moderate=${counts.moderate}/low=${counts.low}`
     : 'pnpm audit(无计数)'
   // 取号一律走 live-doc-edit 的 `{{NEXT_ID:G}}` 令牌(每次 CAS 按当下 HEAD 现算),本器不自己拼号。
-  const line = sanitizeHexRuns(`- [ ] {{NEXT_ID:G}} [dep-advisory] ${t.module} 依赖安全通告(${t.severity}×${t.count}${top?.cwe ? `,${top.cwe}` : ''})可升至 ${t.patched}(登记@${day}/dep-advisory-radar;证据:${evidence})`)
+  const line = sanitizeHexRuns(
+    `- [ ] {{NEXT_ID:G}} [dep-advisory] ${t.module} 依赖安全通告(${t.severity}×${t.count}${top?.cwe ? `,${top.cwe}` : ''})可升至 ${t.patched}(登记@${day}/dep-advisory-radar;证据:${evidence})`,
+  )
   writeFileSync(blockFile, `${line}\n`, 'utf8')
   const r = spawn(process.execPath, [LIVE_DOC_EDIT], {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -339,32 +397,49 @@ export function registerTicket(t, { counts, spawn = (...a) => spawnSync(...a) } 
     /* 用完即删 */
   }
   const okOut = /回读|已在位/.test(String(r.stdout ?? ''))
-  if (r.status !== 0 && !okOut) return { ok: false, why: `live-doc-edit rc=${r.status}:${String(r.stderr ?? r.stdout ?? '').slice(-160)}` }
+  if (r.status !== 0 && !okOut)
+    return {
+      ok: false,
+      why: `live-doc-edit rc=${r.status}:${String(r.stderr ?? r.stdout ?? '').slice(-160)}`,
+    }
   return { ok: true, line }
 }
 
 function appendLedger(path, entry) {
   mkdirSync(dirname(resolve(path)), { recursive: true })
-  appendFileSync(path, `${JSON.stringify({ v: SCHEMA_VERSION, ts: new Date().toISOString(), ...entry })}\n`, 'utf8')
+  appendFileSync(
+    path,
+    `${JSON.stringify({ v: SCHEMA_VERSION, ts: new Date().toISOString(), ...entry })}\n`,
+    'utf8',
+  )
 }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
 const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
-  const checks = []
-  const t = (name, fn) => {
-    try {
-      fn()
-      checks.push({ name, ok: true })
-    } catch (e) {
-      checks.push({ name, ok: false, why: e?.message ?? String(e) })
-    }
-  }
-  const adv = (o) => ({ findings: [{ version: '1.0.0', paths: ['a>b>c'] }], id: 1, title: 'T', module_name: 'm', vulnerable_versions: '<1.1.0', patched_versions: '>=1.1.0', severity: 'high', cwe: 'CWE-1', url: 'u', ...o })
-  const doc = JSON.stringify({ advisories: { 1: adv({}), 2: adv({ id: 2, module_name: 'n', severity: 'critical' }) }, metadata: { vulnerabilities: { info: 0, low: 1, moderate: 2, high: 3, critical: 4 } } })
+  const { checks, t } = makeThrowingCaseCollector()
+  const adv = (o) => ({
+    findings: [{ version: '1.0.0', paths: ['a>b>c'] }],
+    id: 1,
+    title: 'T',
+    module_name: 'm',
+    vulnerable_versions: '<1.1.0',
+    patched_versions: '>=1.1.0',
+    severity: 'high',
+    cwe: 'CWE-1',
+    url: 'u',
+    ...o,
+  })
+  const doc = JSON.stringify({
+    advisories: { 1: adv({}), 2: adv({ id: 2, module_name: 'n', severity: 'critical' }) },
+    metadata: { vulnerabilities: { info: 0, low: 1, moderate: 2, high: 3, critical: 4 } },
+  })
   // 候选面只吃归一后的行(parseAudit 的输出),自检也走同一入口,避免两套形状。
-  const rowsOf = (arr) => parseAudit(JSON.stringify({ advisories: Object.fromEntries(arr.map((a, i) => [String(i), a])) })).rows
+  const rowsOf = (arr) =>
+    parseAudit(
+      JSON.stringify({ advisories: Object.fromEntries(arr.map((a, i) => [String(i), a])) }),
+    ).rows
 
   t('可修判据:<0.0.0 / 空补丁不派死票', () => {
     if (isFixable('') || isFixable('<0.0.0')) throw new Error('不可修被放行')
@@ -402,9 +477,11 @@ function selfTest() {
   })
   t('同模块合并取最高 severity,排序 critical 优先', () => {
     const c = buildCandidates(parseAudit(doc).rows)
-    if (c[0].module !== 'n' || c[0].severity !== 'critical') throw new Error(JSON.stringify(c.map((x) => x.module)))
+    if (c[0].module !== 'n' || c[0].severity !== 'critical')
+      throw new Error(JSON.stringify(c.map((x) => x.module)))
     const merged = buildCandidates(rowsOf([adv({}), adv({ id: 3, severity: 'critical' })]))
-    if (merged.length !== 1 || merged[0].severity !== 'critical' || merged[0].count !== 2) throw new Error(JSON.stringify(merged))
+    if (merged.length !== 1 || merged[0].severity !== 'critical' || merged[0].count !== 2)
+      throw new Error(JSON.stringify(merged))
   })
   t('指纹稳定:同模块同通告集不分叉', () => {
     const a = buildCandidates(rowsOf([adv({}), adv({ id: 3 })]))[0].fingerprint
@@ -412,9 +489,12 @@ function selfTest() {
     if (a !== b) throw new Error(`指纹分叉 ${a} vs ${b}`)
   })
   t('24h 去重 + 配额截断计数', () => {
-    const cands = buildCandidates(rowsOf([adv({}), adv({ module_name: 'x' }), adv({ module_name: 'y' })]))
+    const cands = buildCandidates(
+      rowsOf([adv({}), adv({ module_name: 'x' }), adv({ module_name: 'y' })]),
+    )
     const picked = selectTickets(cands, [], { maxTickets: 2 })
-    if (picked.picked.length !== 2 || picked.suppressed !== 1) throw new Error(JSON.stringify(picked))
+    if (picked.picked.length !== 2 || picked.suppressed !== 1)
+      throw new Error(JSON.stringify(picked))
     const ledger = [{ action: 'reported', module: cands[0].module, ts: new Date().toISOString() }]
     const again = selectTickets(cands, ledger, { maxTickets: 3 })
     if (again.picked.some((x) => x.module === cands[0].module)) throw new Error('24h 内重复报')
@@ -429,7 +509,8 @@ function selfTest() {
     if (s.split('\n').length > MAX_SUMMARY_LINES) throw new Error('摘要超行')
   })
 
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   const bad = checks.filter((c) => !c.ok)
   console.log(`# self-test ${checks.length - bad.length}/${checks.length}`)
   return bad.length === 0 ? 0 : 1
@@ -438,7 +519,8 @@ function selfTest() {
 function main(argv) {
   const args = parseArgs(argv)
   if (args['self-test']) return selfTest()
-  const maxTickets = args['max-tickets'] === undefined ? DEFAULT_MAX_TICKETS : Number(args['max-tickets'])
+  const maxTickets =
+    args['max-tickets'] === undefined ? DEFAULT_MAX_TICKETS : Number(args['max-tickets'])
   if (!Number.isInteger(maxTickets) || maxTickets <= 0) {
     console.error(`❌ max-tickets 必须是正整数:「${args['max-tickets']}」`)
     return 2
@@ -458,7 +540,12 @@ function main(argv) {
   try {
     parsed = parseAudit(got.text)
   } catch (e) {
-    const payload = { v: SCHEMA_VERSION, overall: 'undetermined', why: e.message, source: got.source }
+    const payload = {
+      v: SCHEMA_VERSION,
+      overall: 'undetermined',
+      why: e.message,
+      source: got.source,
+    }
     if (args.json) console.log(JSON.stringify(payload))
     else console.log(`❓ 依赖通告:未判定 —— ${e.message}`)
     return 2
@@ -467,7 +554,9 @@ function main(argv) {
   // 2026-12-12:票源幻觉拦截 —— 补丁下限在源上不存在的候选不进派单面(见 filterReachable 头注)。
   const candidates = filterReachable(allCandidates)
   const unreachable = allCandidates.length - candidates.length
-  const { picked, suppressed } = selectTickets(candidates, readLedger(undefined, ledgerPath), { maxTickets })
+  const { picked, suppressed } = selectTickets(candidates, readLedger(undefined, ledgerPath), {
+    maxTickets,
+  })
 
   const registered = []
   if (!args['dry-run']) {
@@ -477,22 +566,35 @@ function main(argv) {
         if (!r.ok) console.error(`⚠ 登记失败(${t.module}):${r.why}`)
         else registered.push(t.module)
       }
-      appendLedger(ledgerPath, { action: args.register ? 'ticketed' : 'reported', module: t.module, severity: t.severity, fingerprint: t.fingerprint })
+      appendLedger(ledgerPath, {
+        action: args.register ? 'ticketed' : 'reported',
+        module: t.module,
+        severity: t.severity,
+        fingerprint: t.fingerprint,
+      })
     }
   }
 
   if (args.json) {
-    console.log(JSON.stringify({
-      v: SCHEMA_VERSION,
-      overall: picked.length ? 'tickets' : 'clean',
-      source: got.source,
-      counts: parsed.counts,
-      advisories: parsed.rows.length,
-      candidates: candidates.length,
-      tickets: picked.map((t) => ({ module: t.module, severity: t.severity, count: t.count, patched: t.patched, fingerprint: t.fingerprint })),
-      suppressed,
-      registered,
-    }))
+    console.log(
+      JSON.stringify({
+        v: SCHEMA_VERSION,
+        overall: picked.length ? 'tickets' : 'clean',
+        source: got.source,
+        counts: parsed.counts,
+        advisories: parsed.rows.length,
+        candidates: candidates.length,
+        tickets: picked.map((t) => ({
+          module: t.module,
+          severity: t.severity,
+          count: t.count,
+          patched: t.patched,
+          fingerprint: t.fingerprint,
+        })),
+        suppressed,
+        registered,
+      }),
+    )
   } else {
     for (const t of picked) console.log(formatTicketLine(t))
     console.log(formatSummary(picked, parsed.counts, { suppressed }))
