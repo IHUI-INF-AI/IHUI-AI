@@ -149,8 +149,8 @@ export default function AssetsPage() {
       if (walletRes.status === 'fulfilled') {
         next.earnings = walletRes.value.success
           ? {
-              balance: availableZhihuiCents(walletRes.value.data) / 100,
-              frozen: (walletRes.value.data.frozenCents ?? 0) / 100,
+              balance: availableZhihuiCents(walletRes.value.data),
+              frozen: walletRes.value.data.frozenCents ?? 0,
             }
           : null
       }

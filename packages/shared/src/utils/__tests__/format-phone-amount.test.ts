@@ -4,7 +4,14 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { formatAmount, formatPhone, formatPrice, formatPriceGrouped } from '../format'
+import {
+  formatAmount,
+  formatPhone,
+  formatPrice,
+  formatPriceGrouped,
+  formatZhihui,
+  formatZhihuiSigned,
+} from '../format'
 
 describe('XUI-036 formatPhone:先归一化再脱敏', () => {
   it('+86 前缀不再整串透出', () => {
@@ -65,6 +72,24 @@ describe('formatPriceGrouped:分转元的千分位出口(守门 R15 补漏)', ()
     expect(formatPriceGrouped(123456)).toBe('1,234.56')
     // 三位以内两者同形
     expect(formatPrice(9999)).toBe(formatPriceGrouped(9999))
+  })
+})
+
+describe('formatZhihui:智汇值账内整数,展示不补小数', () => {
+  it('余额/流水直接显示整数,不再带 .00', () => {
+    expect(formatZhihui(500991)).toBe('500991')
+    expect(formatZhihui(0)).toBe('0')
+    expect(formatZhihui(98)).toBe('98')
+    expect(formatZhihuiSigned(100)).toBe('+100')
+    expect(formatZhihuiSigned(-2)).toBe('-2')
+    expect(formatZhihuiSigned(0)).toBe('+0')
+  })
+
+  it('空值与非有限数回落 0,不把 NaN 甩给用户', () => {
+    expect(formatZhihui(undefined)).toBe('0')
+    expect(formatZhihui(null)).toBe('0')
+    expect(formatZhihui(Number.NaN)).toBe('0')
+    expect(formatZhihuiSigned(Number.POSITIVE_INFINITY)).toBe('+0')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
