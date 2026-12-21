@@ -134,13 +134,14 @@ describe('direct-route — 直连页面的 WS / REST 同源收口', () => {
 
 describe('direct-route — 单一真相源守卫(2026-12-21)', () => {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
-  const norm = (s: string) => s.split('\n').map((l) => l.trim()).join('\n')
 
-  it('边缘注入副本与 buildDirectRouteBootScript() 逐字等价(仅忽略缩进)', () => {
+  it('边缘注入与 Web 构建共用同一启动脚本模块', () => {
     const edge = readFileSync(resolve(repoRoot, 'deploy/win/ihui-local-edge.mjs'), 'utf8')
-    const m = /const DIRECT_ROUTE_BOOT_SCRIPT = `<script \$\{DIRECT_ROUTE_MARK\}>([\s\S]*?)<\/script>`/.exec(edge)
-    expect(m).not.toBeNull()
-    expect(norm(m![1])).toBe(norm(buildDirectRouteBootScript()))
+    expect(edge).toContain("from './lib/direct-route-boot-script.mjs'")
+    expect(edge).toContain(
+      'const DIRECT_ROUTE_BOOT_SCRIPT = `<script ${DIRECT_ROUTE_MARK}>${buildDirectRouteBootScript()}</script>`',
+    )
+    expect(buildDirectRouteBootScript()).toContain('/api/health')
     // 两处 HTML 管线(公开/登录缓存页 + 动态应用页)都必须接线,缺一即漏页。
     expect(edge).toContain('raw = injectDirectRouteBootHtml(raw)')
     expect(edge).toContain('body = injectDirectRouteBootHtml(body)')

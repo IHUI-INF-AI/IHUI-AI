@@ -26,6 +26,7 @@ import {
   MAX_CACHED_APK_ENTRIES,
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
+import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
@@ -410,65 +411,7 @@ function injectRafFallbackHtml(raw) {
 // 并整页回退 www；爬虫/iframe/旧版桌面壳跳过；仅 https://www.aizhs.top 与 https://fast.aizhs.top:8443 两个入口生效。
 // CSP 依据：生产 CSP script-src 为 'self' 'unsafe-inline'（无 nonce，见 apps/web/src/config/csp.ts），内联脚本可执行。
 const DIRECT_ROUTE_MARK = 'data-ihui-direct-route="1"'
-const DIRECT_ROUTE_BOOT_SCRIPT = `<script ${DIRECT_ROUTE_MARK}>(function(){try{
-var loc=window.location;
-var FAST="https://fast.aizhs.top:8443";
-var WWW="https://www.aizhs.top";
-var COOKIE="ihui_direct_route";
-var TIMEOUT=2000;
-var INTERVAL=30000;
-var FAILS=2;
-if(window.top!==window)return;
-var ua=String(navigator.userAgent||'');
-if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
-var host=String(loc.hostname||'').toLowerCase();
-if(('__TAURI_INTERNALS__' in window)&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
-if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){
-var p=String(loc.pathname||'/');var q=String(loc.search||'');var h=String(loc.hash||'');
-loc.replace(WWW+p+q+(q?'&':'?')+'_ihui_desktop=1'+h);
-}
-return;
-}
-function isFast(){return loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443';}
-function isProxy(){return loc.protocol==='https:'&&host==='www.aizhs.top'&&(loc.port===''||loc.port==='443');}
-if(!isFast()&&!isProxy())return;
-function domainSuffix(){return (host==='aizhs.top'||host.slice(-10)==='.aizhs.top')?'; Domain=aizhs.top':'';}
-function hasProxyCookie(){try{var parts=String(document.cookie||'').split(';');for(var i=0;i<parts.length;i++){if(parts[i].trim().indexOf(COOKIE+'=proxy')===0)return true;}}catch(e){}return false;}
-function markProxy(){try{document.cookie=COOKIE+'=proxy; Path=/'+domainSuffix()+'; Max-Age=300; Secure; SameSite=Lax';}catch(e){}}
-function clearProxy(){try{document.cookie=COOKIE+'=; Path=/'+domainSuffix()+'; Max-Age=0; Secure; SameSite=Lax';}catch(e){}}
-function switchUrl(base){return base+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||'');}
-function probe(url,sameOrigin,cb){
-var settled=false;
-var ctrl=null;
-function finish(ok){if(settled)return;settled=true;clearTimeout(timer);cb(ok);}
-var timer=setTimeout(function(){try{if(ctrl)ctrl.abort();}catch(e){}finish(false);},TIMEOUT);
-if(typeof fetch!=='function'){finish(false);return;}
-try{ctrl=typeof AbortController==='function'?new AbortController():null;}catch(e){ctrl=null;}
-try{
-fetch(url,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit',cache:'no-store',signal:ctrl?ctrl.signal:undefined}).then(function(){finish(true);},function(){finish(false);});
-}catch(e){finish(false);}
-}
-if(isFast()){
-var failed=0;
-var checking=false;
-function checkFast(){
-if(checking||(document.visibilityState&&document.visibilityState==='hidden'))return;
-checking=true;
-probe('/api/health',true,function(ok){
-checking=false;
-if(ok){failed=0;clearProxy();return;}
-failed+=1;
-if(failed>=FAILS){markProxy();loc.replace(switchUrl(WWW));}
-});
-}
-setTimeout(checkFast,400);
-setInterval(checkFast,INTERVAL);
-if(document.addEventListener){document.addEventListener('visibilitychange',function(){if(!document.hidden)checkFast();});}
-return;
-}
-if(hasProxyCookie())return;
-probe(FAST+'/api/health',false,function(ok){if(ok)loc.replace(switchUrl(FAST));});
-}catch(e){}})();</script>`
+const DIRECT_ROUTE_BOOT_SCRIPT = `<script ${DIRECT_ROUTE_MARK}>${buildDirectRouteBootScript()}</script>`
 function injectDirectRouteBootHtml(raw) {
   if (!raw) return raw
   const html = raw.toString('utf8')
