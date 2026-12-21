@@ -60,7 +60,7 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
   const tf = useTranslations('aiNewsFeed')
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex max-w-full shrink-0 flex-wrap items-center gap-0.5">
       <details className="group relative shrink-0">
         <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-0.5 rounded-lg px-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden">
           {t('newsDeskNav.channels')}
