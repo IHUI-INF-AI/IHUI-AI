@@ -363,7 +363,6 @@ function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonP
     <Button
       variant="default"
       size="md"
-      style={[loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
     >
@@ -492,7 +491,7 @@ function WeChatLoginButton({
   const disabled = !opt.enabled || opt.forceDisabled === true
   return (
     <Button
-      style={[styles.wechatLoginBtn, disabled ? styles.btnDisabled : null]}
+      style={styles.wechatLoginBtn}
       onPress={() => !disabled && onPress?.('wechat')}
       disabled={disabled}
       accessibilityLabel={t('auth.wechatLoginBtn')}
@@ -673,7 +672,7 @@ function EmailTabContent({
           <Button
             variant="outline"
             size="md"
-            style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
+            style={styles.sendCodeBtn}
             onPress={onSendCode}
             disabled={sendDisabled}
             accessibilityLabel={t('auth.getVerificationCode')}
@@ -876,7 +875,7 @@ function PhoneTabContent({
           <Button
             variant="outline"
             size="md"
-            style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
+            style={styles.sendCodeBtn}
             onPress={onSendCode}
             disabled={sendDisabled}
             accessibilityLabel={t('auth.getVerificationCode')}
@@ -1528,7 +1527,7 @@ export function LoginScreen(props: LoginScreenProps) {
           <Button
             variant="outline"
             size="regular"
-            style={[styles.ssoBtn, disabled && styles.btnDisabled]}
+            style={styles.ssoBtn}
             onPress={onSsoLogin}
             disabled={disabled}
           >
@@ -1907,9 +1906,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       lineHeight: rnType.body.lineHeight,
       // 与 loginBtnText 同一光学居中校正
       transform: [{ translateY: -1.5 }],
-    },
-    btnDisabled: {
-      opacity: 0.6,
     },
     // ===== SSO 按钮(2026-09-04 弱化: slim 38 高 + 次级文字色,不做视觉主推;
     // marginTop 22 与上方图标网格拉开间距) =====

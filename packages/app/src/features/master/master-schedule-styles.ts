@@ -72,8 +72,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.danger.deepText,
     },
-    buttonDisabled: { opacity: 0.5 },
-    filterRow: {
+        filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.xs,

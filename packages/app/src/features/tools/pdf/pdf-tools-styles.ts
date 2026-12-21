@@ -143,8 +143,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     previewInner: { flex: 1 },
     submitRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     submitBtn: {},
-    submitBtnDisabled: { opacity: 0.5 },
-    submitText: {
+        submitText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

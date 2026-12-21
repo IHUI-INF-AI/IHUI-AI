@@ -191,8 +191,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
     }
   }
 
-  const disabledStyle: ViewStyle = styles.buttonDisabled
-  const labelStyle: TextStyle = isPrimary ? styles.primaryButtonLabel : styles.secondaryButtonLabel
+    const labelStyle: TextStyle = isPrimary ? styles.primaryButtonLabel : styles.secondaryButtonLabel
   const content = isLoading ? (
     <Loading size={ICON_SIZES.xl} color={isPrimary ? tokens.surface.light : tokens.text.primary} />
   ) : (
@@ -210,7 +209,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
         onPress={handlePress}
         disabled={isDisabled || isLoading}
         accessibilityLabel={action.label}
-        style={[styles.secondaryButton, (isDisabled || isLoading) && disabledStyle]}
+        style={styles.secondaryButton}
       >
         {content}
       </Button>
@@ -225,7 +224,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
       accessibilityState={{ disabled: isDisabled, busy: isLoading }}
-      style={[styles.primaryButton, (isDisabled || isLoading) && disabledStyle]}
+      style={styles.primaryButton}
     >
       {content}
     </Button>
@@ -250,7 +249,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
-      style={[styles.iconButton, (isDisabled || isLoading) && styles.buttonDisabled]}
+      style={styles.iconButton}
     >
       {isLoading ? (
         <Loading size={ICON_SIZES.md} color={tokens.text.primary} />
@@ -319,10 +318,7 @@ const styles = StyleSheet.create({
     lineHeight: ICON_BUTTON_EMOJI_SIZE + 2,
     textAlign: 'center',
   } as TextStyle,
-  buttonDisabled: {
-    opacity: 0.5,
-  } as ViewStyle,
-})
+  })
 
 export default BottomActionBar
 

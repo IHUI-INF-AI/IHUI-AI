@@ -148,7 +148,7 @@ export function AccountCancelScreen({
         <Button
           variant="destructive"
           size="touch"
-          style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
+          style={styles.submitBtn}
           onPress={onSubmit}
           disabled={submitDisabled}
         >
@@ -280,10 +280,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.sm,
     },
-    btnDisabled: {
-      opacity: 0.6,
-    },
-    submitBtnText: {
+        submitBtnText: {
       ...rnType.subtitle,
       color: buttonForeground(tk, 'danger'),
     },

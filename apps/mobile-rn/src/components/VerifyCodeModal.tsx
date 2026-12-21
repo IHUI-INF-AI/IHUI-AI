@@ -258,10 +258,7 @@ const styles = StyleSheet.create({
   countdownResend: {
     color: tokens.brand.DEFAULT,
   },
-  confirmDisabled: {
-    opacity: 0.6,
-  },
-  confirmText: {
+    confirmText: {
     color: tokens.brand.ctaForeground,
     fontSize: VERIFY_CODE_BUTTON_FONT_PX,
     textAlign: 'center',
