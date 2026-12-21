@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { moveStepInList } from './index'
+import { addStepToList, moveStepInList, removeStepFromList, updateStepInList } from './index'
 
 describe('moveStepInList（Web/RN 共用一份）', () => {
   it('下移一位：与后一项交换', () => {
@@ -41,5 +41,32 @@ describe('moveStepInList（Web/RN 共用一份）', () => {
     const next = moveStepInList([first, second], 0, 1)
     expect(next[0]).toBe(second)
     expect(next[1]).toBe(first)
+  })
+})
+
+describe('步骤列表增删改（Web/RN 共用一份）', () => {
+  it('追加步骤返回新数组且不改原数组', () => {
+    const list = [{ title: 'a' }]
+    const next = addStepToList(list, { title: 'b' })
+    expect(next).toEqual([{ title: 'a' }, { title: 'b' }])
+    expect(list).toEqual([{ title: 'a' }])
+  })
+  it('移除步骤按下标过滤，越界原样返回', () => {
+    expect(removeStepFromList(['a', 'b', 'c'], 1)).toEqual(['a', 'c'])
+    const list = ['a']
+    expect(removeStepFromList(list, 5)).toBe(list)
+  })
+  it('更新步骤只合并目标下标且不改原对象', () => {
+    const list = [
+      { title: 'a', done: false },
+      { title: 'b', done: false },
+    ]
+    const next = updateStepInList(list, 1, { done: true })
+    expect(next).toEqual([
+      { title: 'a', done: false },
+      { title: 'b', done: true },
+    ])
+    expect(list[1]?.done).toBe(false)
+    expect(updateStepInList(list, 9, { done: true })).toBe(list)
   })
 })

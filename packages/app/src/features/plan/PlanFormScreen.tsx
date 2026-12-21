@@ -7,7 +7,14 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
-import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS, moveStepInList } from '@ihui/shared/plan'
+import {
+  PLAN_PRIORITY_OPTIONS,
+  PLAN_STEP_STATUS_OPTIONS,
+  addStepToList,
+  moveStepInList,
+  removeStepFromList,
+  updateStepInList,
+} from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -100,11 +107,11 @@ export function PlanFormScreen({
   )
   const [error, setError] = useState<string | null>(null)
 
-  const addStep = () => setSteps((s) => [...s, { ...EMPTY_DRAFT }])
-  const removeStep = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i))
+  const addStep = () => setSteps((s) => addStepToList(s, { ...EMPTY_DRAFT }))
+  const removeStep = (i: number) => setSteps((s) => removeStepFromList(s, i))
   const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
   const updateStep = (i: number, patch: Partial<PlanStepDraft>) =>
-    setSteps((s) => s.map((st, idx) => (idx === i ? { ...st, ...patch } : st)))
+    setSteps((s) => updateStepInList(s, i, patch))
 
   const handleSubmit = () => {
     setError(null)

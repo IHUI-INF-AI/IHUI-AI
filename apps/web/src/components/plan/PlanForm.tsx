@@ -14,7 +14,10 @@ import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import {
   PLAN_STEP_STATUS_OPTIONS,
   PLAN_PRIORITY_OPTIONS,
+  addStepToList,
   moveStepInList,
+  removeStepFromList,
+  updateStepInList,
 } from '@ihui/shared/plan/index'
 
 const textareaClass =
@@ -63,11 +66,11 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
   )
   const [error, setError] = React.useState<string | null>(null)
 
-  const addStep = () => setSteps((s) => [...s, { ...emptyDraft }])
-  const removeStep = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i))
+  const addStep = () => setSteps((s) => addStepToList(s, { ...emptyDraft }))
+  const removeStep = (i: number) => setSteps((s) => removeStepFromList(s, i))
   const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
   const updateStep = (i: number, patch: Partial<StepDraft>) =>
-    setSteps((s) => s.map((st, idx) => (idx === i ? { ...st, ...patch } : st)))
+    setSteps((s) => updateStepInList(s, i, patch))
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
