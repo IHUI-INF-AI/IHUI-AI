@@ -467,3 +467,11 @@
 - **管理 API 装车**：`v1-magpie-admin.ts` 新增 `POST /v1/magpie/admin/update/verify-push`（管理 Key + 禁浏览器 + no-store），可只验签清单，也可传 `currentVersion + file` 按推送更新规则校验；公钥可传入或读取 `MAGPIE_UPDATE_PUBLIC_KEY`，失败返回 400 具名错误码。仅验签不下载、不安装、不重启，源码运行仍由 `/v1/magpie/update` 如实回答 `unsupported/source`。
 - **验证读数**：新增 `apps/api/tests/relay-magpie-update-verify.test.ts` 7 条（清单解析、公钥规范化、版本绑定验签、清单选择、版本比较、推送规则、下载哈希核对），`relay-magpie-admin.test.ts` 新增 HTTP 注入用例 1 条（真实验签成功 + 旧版本拒绝 + 篡改签名拒绝 + no-store），合计 2 文件 19 条通过；Prettier 5 文件；ESLint 5 文件 0 错 0 告警。
 - **边界说明**：本批把 `update-push` 的签名/版本/文件/哈希校验内核真实落地并暴露为管理校验接口；真正覆盖安装目录与空闲后重启仍依赖打包安装形态（当前为源码运行，按参考文档必须拒绝推送）；其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。
+
+### 第 198 批（2026-12-22）：Magpie 用量直连与上报（direct/reported 补充账本 + 上报 API）
+
+- **新服务**：新增 `apps/api/src/services/relay-magpie-usage-extras.ts`。`direct` 读取本地采集器追加的 `direct-usage.jsonl`（`RELAY_MAGPIE_DIRECT_USAGE_FILE` 可覆盖并支持逗号/分号多文件，默认与 Relay Library 配置同目录）；`reported` 落盘 `reported-usage.jsonl`（`RELAY_MAGPIE_REPORTED_USAGE_FILE` 可覆盖），目录 0700、文件 0600 追加。两类记录只收脱敏用量元数据（时间/agent/provider/model/tokens/cache/cost/耗时/会话号等），绝不接收对话正文；损坏行跳过不拖垮账本。
+- **上报语义**：`POST /v1/magpie/usage/reported` 任意有效网关 Key 可上报，按 `ownerKeyId + ownerUserId` 归属；缺 `model` 返回 400 `usage_model_required`、时间非法返回 400 `usage_time_invalid`；同 Key 同 `id` 重复上报幂等返回已有行（`duplicate:true`），不会重复记账；未传 `time` 用服务器当前时间，未传 `id` 生成 `rep_<uuid>`。
+- **账本合并**：`relay-magpie-usage.ts` 的 `UsageRow.origin` 扩展为 `gateway | direct | reported`；读账本时把网关流水与补充账本合并按时间/id 排序；`through` 只统计网关行，`direct` 统计直连+上报行；完整权限 Key 看本租户（列出所有补充行按 `ownerUserId` 隔离），受限 Key 只看 `ownerKeyId` 等于自己的补充行；游标、筛选（`via=direct/reported`）、SSE 增量全部沿用同一合并结果。
+- **验证读数**：新增 `apps/api/tests/relay-magpie-usage-extras.test.ts` 6 条（上报校验、行映射、路径覆盖、幂等追加、合并读取/跨用户隔离/受限 Key、through/direct 汇总），`relay-magpie-remote-api-routes.test.ts` 新增 HTTP 注入用例 1 条（上报成功/重复幂等/缺模型 400/无 Key 401），与 `relay-magpie-usage.test.ts` 合计 3 文件 23 条通过；Prettier 6 文件；ESLint 6 文件 0 错 0 告警。
+- **边界说明**：直接文件读取发生在 API 服务器，跨电脑直连采集需由各电脑采集器上传同一接口或同步该文件（本次未写独立本机采集器）；`Counting users` 零付费不接外部遥测。其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、`update-push` 真正覆盖安装与重启。

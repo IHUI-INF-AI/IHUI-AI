@@ -4,6 +4,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify from 'fastify'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const mocks = vi.hoisted(() => ({
   getLimit: vi.fn(),
@@ -457,6 +460,61 @@ describe('Magpie 远端只读接口 HTTP', () => {
 
     const anon = await api.inject({ method: 'GET', url: '/v1/magpie/usage/requests' })
     expect(anon.statusCode).toBe(401)
+  })
+
+  it('usage/reported 接收上报用量并落盘幂等，非法上报 400 具名错误码', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ihui-usage-route-'))
+    const prev = process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE
+    process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE = join(dir, 'reported.jsonl')
+    try {
+      const payload = {
+        id: 'rep-route-1',
+        model: 'deepseek-chat',
+        agent: 'codex',
+        tokens: 9,
+        time: '2026-12-22T04:00:00.000Z',
+      }
+      const first = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/reported',
+        headers: { authorization: 'Bearer test' },
+        payload,
+      })
+      expect(first.statusCode).toBe(200)
+      expect(first.json()).toMatchObject({
+        ok: true,
+        id: 'rep-route-1',
+        duplicate: false,
+        row: { origin: 'reported', callerKey: 'key-1', model: 'deepseek-chat', tokens: 9 },
+      })
+      const second = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/reported',
+        headers: { authorization: 'Bearer test' },
+        payload: { ...payload, tokens: 100 },
+      })
+      expect(second.json()).toMatchObject({ ok: true, duplicate: true, row: { tokens: 9 } })
+
+      const invalid = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/reported',
+        headers: { authorization: 'Bearer test' },
+        payload: { tokens: 1 },
+      })
+      expect(invalid.statusCode).toBe(400)
+      expect(invalid.json().error).toBe('usage_model_required')
+
+      const anon = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/reported',
+        payload,
+      })
+      expect(anon.statusCode).toBe(401)
+    } finally {
+      if (prev === undefined) delete process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE
+      else process.env.RELAY_MAGPIE_REPORTED_USAGE_FILE = prev
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('concurrency 仅完整权限 Key 可读，受限 Key 返回对应错误码', async () => {

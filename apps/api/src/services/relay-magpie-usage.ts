@@ -22,6 +22,7 @@ import {
   getGatewayKeyRow,
   type MagpieGatewayCaller,
 } from './relay-magpie-remote-serving.js'
+import { loadExtraUsageRows } from './relay-magpie-usage-extras.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -78,7 +79,7 @@ export interface UsageRow {
   ms: number
   ttft_ms: number | null
   status: number | string | null
-  origin: 'gateway'
+  origin: 'gateway' | 'direct' | 'reported'
   seq: number
   conversationId: string
   original_ids: Record<string, string>
@@ -341,17 +342,40 @@ export function summarizeUsageRows(rows: UsageRow[]): {
   }
 }
 
+function usageThroughAndDirect(rows: UsageRow[]): {
+  through: { requests: number; tokens: number }
+  direct: { requests: number; tokens: number }
+} {
+  let throughRequests = 0
+  let throughTokens = 0
+  let directRequests = 0
+  let directTokens = 0
+  for (const row of rows) {
+    if (row.origin === 'gateway') {
+      throughRequests += 1
+      throughTokens += row.tokens
+    } else {
+      directRequests += 1
+      directTokens += row.tokens
+    }
+  }
+  return {
+    through: { requests: throughRequests, tokens: throughTokens },
+    direct: { requests: directRequests, tokens: directTokens },
+  }
+}
+
 export function buildUsageSummary(rows: UsageRow[], period: UsagePeriod): JsonRecord {
   const summary = summarizeUsageRows(rows)
-  const tokens = Number(summary.total.tokens) || 0
+  const split = usageThroughAndDirect(rows)
   return {
     period,
     total: summary.total,
     by: summary.by,
     sessions: summary.sessions,
     sessionCount: summary.sessionCount,
-    through: { requests: rows.length, tokens },
-    direct: { requests: 0, tokens: 0 },
+    through: split.through,
+    direct: split.direct,
   }
 }
 
@@ -521,6 +545,18 @@ async function loadCallerLogs(
   return rows.map((r) => mapCallLogToUsageRow(r as UsageLogLike))
 }
 
+async function loadAllCallerUsageRows(
+  caller: MagpieGatewayCaller,
+  held: boolean,
+  since: Date | null,
+): Promise<UsageRow[]> {
+  const [gatewayRows, extraRows] = await Promise.all([
+    loadCallerLogs(caller, held, since),
+    loadExtraUsageRows(caller, held, since),
+  ])
+  return [...gatewayRows, ...extraRows].sort(compareUsageKey)
+}
+
 export async function getMagpieUsageSummaryForCaller(
   caller: MagpieGatewayCaller,
   opts: { period?: unknown; now?: number } = {},
@@ -536,7 +572,7 @@ export async function getMagpieUsageSummaryForCaller(
   const now = opts.now ?? Date.now()
   const period = parseUsagePeriod(opts.period)
   const since = usagePeriodSince(period, now)
-  const rows = await loadCallerLogs(caller, false, since)
+  const rows = await loadAllCallerUsageRows(caller, false, since)
   return buildUsageSummary(rows, period)
 }
 
@@ -582,7 +618,7 @@ export async function getMagpieUsageRequestsForCaller(
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
   const since = cursor ? null : usagePeriodSince(period, now)
-  const allRows = await loadCallerLogs(caller, held, since)
+  const allRows = await loadAllCallerUsageRows(caller, held, since)
   const scoped = cursor
     ? filterUsageRows(allRows, { ...filters, day: undefined })
     : filterUsageRows(allRows, filters)
@@ -611,6 +647,7 @@ export async function getMagpieUsageRequestsForCaller(
       snap: cursor.snap,
     }
     const summary = summarizeUsageRows(pageRows)
+    const split = usageThroughAndDirect(scoped)
     return {
       rows: pageRows,
       deleted: [],
@@ -618,14 +655,14 @@ export async function getMagpieUsageRequestsForCaller(
       has_more: hasMore,
       total: scoped.length,
       by: summary.by,
-      through: { requests: scoped.length, tokens: scoped.reduce((s, r) => s + r.tokens, 0) },
-      direct: { requests: 0, tokens: 0 },
+      through: split.through,
+      direct: split.direct,
       limit,
       offset: 0,
     }
   }
 
-  const summaryAll = summarizeUsageRows(scoped)
+  const split = usageThroughAndDirect(scoped)
   const pageRows = scoped.slice(offset, offset + limit)
   const pageSummary = summarizeUsageRows(pageRows)
   return {
@@ -633,8 +670,8 @@ export async function getMagpieUsageRequestsForCaller(
     deleted: [],
     total: scoped.length,
     by: pageSummary.by,
-    through: { requests: scoped.length, tokens: Number(summaryAll.total.tokens) || 0 },
-    direct: { requests: 0, tokens: 0 },
+    through: split.through,
+    direct: split.direct,
     limit,
     offset,
   }

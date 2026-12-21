@@ -33,6 +33,7 @@ import {
   usageSseFrame,
   type UsageRequestQuery,
 } from '../services/relay-magpie-usage.js'
+import { appendReportedUsageForCaller } from '../services/relay-magpie-usage-extras.js'
 import { snapshotMagpieConcurrency } from '../services/relay-magpie-concurrency.js'
 
 interface ApiKeyLike {
@@ -348,6 +349,29 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       return sendError(reply, err)
     }
   })
+
+  // 网关外直连/上报用量（对标 Magpie usage direct/reported）：只收脱敏用量元数据，
+  // 按网关 Key 归属落盘；同 id 重复上报幂等，非法字段 400 具名错误码。
+  server.post(
+    '/v1/magpie/usage/reported',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const body = (request.body ?? {}) as Record<string, unknown>
+        const result = await appendReportedUsageForCaller(caller, body)
+        return reply.send({
+          ok: true,
+          id: result.id,
+          duplicate: result.duplicate,
+          row: result.row,
+        })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
 
   // 完整请求账本（对标 Magpie GET /v1/magpie/usage/requests）：
   // offset/limit 分页、cursor=start|now|next_cursor 增量、Accept: text/event-stream 或 stream=1 实时推送。
