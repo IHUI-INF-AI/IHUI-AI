@@ -4,20 +4,18 @@
 
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Layers, Search, X } from 'lucide-react'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
+import { useNewsStoriesFilters, type NewsStoriesArchiveSort as ArchiveSort, type NewsStoriesStatusFilter as StatusFilter } from '@ihui/shared/hooks/use-news-stories-filters'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { NewsDeskTop } from './NewsDeskTop'
 import { StoryArchiveCard } from '../StoryArchiveCard'
 import { formatNewsCompactDateTime as formatTime } from '../helpers'
-
-type StatusFilter = 'all' | 'active' | 'watching' | 'settled'
-type ArchiveSort = 'latest' | 'reports' | 'sources'
 
 const STATUS_OPTIONS: Array<{ key: StatusFilter; labelKey: string }> = [
   { key: 'all', labelKey: 'statusAll' },
@@ -35,23 +33,20 @@ const SORT_OPTIONS: Array<{ key: ArchiveSort; labelKey: string }> = [
 export function NewsStoriesDesk() {
   const t = useTranslations('aiNews')
   const locale = useLocale()
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [topic, setTopic] = useState('')
-  const [sort, setSort] = useState<ArchiveSort>('latest')
-  const [searchInput, setSearchInput] = useState('')
-  const [q, setQ] = useState('')
-
-  useEffect(() => {
-    const next = searchInput.trim()
-    const timer = window.setTimeout(() => {
-      if (next !== q) {
-        setQ(next)
-        setPage(1)
-      }
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [searchInput, q])
+  const {
+    page,
+    setPage,
+    status,
+    topic,
+    sort,
+    searchInput,
+    setSearchInput,
+    q,
+    changeStatus,
+    changeTopic,
+    changeSort,
+    resetFilters,
+  } = useNewsStoriesFilters()
 
   const archive = useNewsStoriesArchive({
     page,
@@ -81,26 +76,6 @@ export function NewsStoriesDesk() {
     return chips
   }, [data.topTopics, topic])
 
-  const changeStatus = (next: StatusFilter) => {
-    setStatus(next)
-    setPage(1)
-  }
-  const changeTopic = (next: string) => {
-    setTopic((current) => (current === next ? '' : next))
-    setPage(1)
-  }
-  const changeSort = (next: ArchiveSort) => {
-    setSort(next)
-    setPage(1)
-  }
-  const resetFilters = () => {
-    setStatus('all')
-    setTopic('')
-    setSort('latest')
-    setSearchInput('')
-    setQ('')
-    setPage(1)
-  }
 
   const showInitialSkeleton = archive.isLoading && data.entries.length === 0
   const topicLabel = (slug: string, fallback: string) => {

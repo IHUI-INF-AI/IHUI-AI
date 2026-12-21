@@ -6,6 +6,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { escapeXml } from '@ihui/shared/utils/xml-escape'
+import { trimmedString as str } from '@ihui/shared/utils/trimmed-string'
 import { and, eq, desc, asc } from 'drizzle-orm'
 import { requireAdmin, requireAuth } from '../plugins/require-permission.js'
 import { authenticate } from '../plugins/auth.js'
@@ -1283,7 +1284,6 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
         const source = (r.source ?? {}) as Record<string, unknown>
         const attribution = (r.attribution ?? {}) as Record<string, unknown>
         const links = (r.links ?? {}) as Record<string, unknown>
-        const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
         const title = str(r.title)
         if (!title) return null
         return {
@@ -1303,7 +1303,6 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
       .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
       .slice(0, 80)
-    const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
     const sourceNames = Array.isArray(raw?.sourceNames)
       ? (raw.sourceNames as unknown[]).filter(
           (n): n is string => typeof n === 'string' && !!n.trim(),

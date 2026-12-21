@@ -129,6 +129,7 @@ import {
   createPrivacyMaskSession,
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
+  privacyMaskMeta,
   privacyMaskSummary,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
@@ -1249,10 +1250,6 @@ async function streamChatCompletion(
   const privacyStream = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
   const pushPrivacyText = (text: string): string =>
     privacyStream ? privacyStream.content.push(text) : text
   const flushPrivacyStream = (): void => {
@@ -1322,7 +1319,7 @@ async function streamChatCompletion(
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
         ...(opts.modelMappingMeta ?? {}),
-        ...privacyMeta(),
+        ...privacyMaskMeta(opts.privacySession),
         latencyTrusted: latency.latencyTrusted,
       },
       mode: opts.mode ?? 'relay',
@@ -1577,7 +1574,7 @@ async function streamChatCompletion(
               channel: fwd.channel.groupName,
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.modelMappingMeta ?? {}),
-              ...privacyMeta(),
+              ...privacyMaskMeta(opts.privacySession),
               latencyTrusted: latency.latencyTrusted,
             },
             mode: opts.mode ?? 'relay',
@@ -1865,7 +1862,7 @@ async function streamChatCompletion(
         metadata: {
           stream: true,
           ...(opts.modelMappingMeta ?? {}),
-          ...privacyMeta(),
+          ...privacyMaskMeta(opts.privacySession),
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
