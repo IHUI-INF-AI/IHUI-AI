@@ -6,15 +6,16 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Sparkles, ArrowDown } from 'lucide-react'
+import { Sparkles, ArrowDown, Send } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
+import { TELEGRAM_COMMUNITY_URL } from '@/components/marketing/footer-data'
 import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
 import { DOWNLOADS } from '@/lib/downloads'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 /**
- * 第 1 页：品牌主标 + 副标 + 一句价值句 + 2 个 CTA
+ * 第 1 页：品牌主标 + 副标 + 一句价值句 + 主 CTA / 官方飞机群入口 / 能力探索
  *
  * 2026-12-21 首屏瘦身（李总批准的最优组合）：
  *  - 原打字机 4 句轮播改为一句静态价值句（explore 词条去掉与第 4 屏 ROI 重复的「省 ¥18 万/年」），
@@ -94,6 +95,18 @@ export function TypewriterHeroSection() {
         <Button size="lg" onClick={handleStart} aria-label={t('typewriter.ctaPrimary')}>
           <Sparkles className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaPrimary')}
+        </Button>
+        <Button size="lg" variant="secondary" asChild>
+          <a
+            href={TELEGRAM_COMMUNITY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('typewriter.ctaTelegram')}
+            data-testid="hero-telegram-community"
+          >
+            <Send className="mr-1.5 h-4 w-4" />
+            {t('typewriter.ctaTelegram')}
+          </a>
         </Button>
         <Button
           size="lg"
