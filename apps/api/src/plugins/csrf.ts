@@ -179,6 +179,10 @@ const PUBLIC_PREFIXES = [
   // 防线是 X-Personal-Wechat-Token 绑定码校验(SHA-256 哈希匹配,失败 401)与仅限摘要的 bodyLimit,
   // 与浏览器会话无关 ⇒ CSRF 在此无防护对象。只放这一条精确路径,管理面与生成绑定码仍走 Bearer + CSRF。
   '/api/wechat-hub/personal-secretary/report',
+  // 个人微信小助手心跳/遥测上报(2026-12-21 立,任务 #26 实测生产 POST 被 403 拦下):
+  // 调用方与 report 同型,只带 X-Personal-Wechat-Token 机器绑定码、不带浏览器 cookie/CSRF token;
+  // 路由自身校验绑定码哈希(失败 401)且只写该用户 helper 心跳字段。精确整路径,不放过管理面。
+  '/api/wechat-hub/personal-secretary/helper/ping',
   // D30① 无人值守信源(2026-09-25 用户批准挂载):GitHub Actions 机器调用,凭
   // GITHUB_WEBHOOK_SECRET 的 HMAC-SHA256 自证,与浏览器 cookie 会话无关 ⇒ CSRF 在此无防护对象。
   // **刻意写精确整路径而不是 /api/webhooks/ 前缀** —— 前缀会把同族未来路由一起放过
@@ -266,6 +270,12 @@ const PUBLIC_PREFIXES = [
   // 或错误均 401)。逐个写精确整路径,不放 /api/news/engine/ 前缀,同族读/其他路由不连带放行。
   '/api/news/engine/ingest',
   '/api/news/engine/refresh',
+  // Library MCP router(2026-12-21 立,对标 Magpie /mcp/magpie/hub):调用方是各 Agent 的
+  // 机器 MCP 客户端,不带浏览器 cookie/CSRF token;路由自身已拒绝浏览器 Origin/Referer,
+  // 本机回环免 Key、远程必须网关 API Key,CSRF 在这里没有防护对象。精确整路径与 /<agent>
+  // 前缀各登记一条,不放过同族其他路径。
+  '/mcp/magpie/hub',
+  '/mcp/magpie/hub/',
 ]
 
 function secret(): string {
