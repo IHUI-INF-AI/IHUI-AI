@@ -26,6 +26,7 @@ vi.mock('../src/utils/ssrf-guard.js', () => ({
 
 import {
   RelayImportError,
+  buildImportLinkRequest,
   commitImportLinkRequest,
   createRelayImportStore,
   downloadImportIcon,
@@ -281,6 +282,52 @@ describe('Magpie 导入链接服务（预览 / 确认添加 / 图标下载）', 
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  it('生成导入链接：复用共享 buildImportLink，返回链接与脱敏预览，非法 base/scheme/空参数 400', async () => {
+    const built = await buildImportLinkRequest({
+      params: {
+        preset: 'deepseek',
+        models: ['deepseek-chat', 'deepseek-reasoner'],
+        key: 'sk-build-secret-12345678',
+        name: '  构建器验收  ',
+        empty: '   ',
+      },
+    })
+    expect(built.link).toMatch(/^magpie:\/\/import\?/)
+    expect(built.link).toContain('preset=deepseek')
+    expect(built.link).toContain('models=deepseek-chat%2Cdeepseek-reasoner')
+    expect(built.link).toContain('key=sk-build-secret-12345678')
+    expect(built.preview).toMatchObject({
+      id: 'deepseek',
+      hasKey: true,
+      keyMasked: 'sk-b***5678',
+      models: ['deepseek-chat', 'deepseek-reasoner'],
+    })
+    expect(JSON.stringify(built.preview)).not.toContain('sk-build-secret')
+
+    const https = await buildImportLinkRequest({
+      params: { name: 'HTTPS Relay', chat: 'https://api.example.com/v1' },
+      scheme: 'https',
+      base: 'https://provider.example/import',
+    })
+    expect(https.link).toMatch(/^https:\/\/provider\.example\/import#/)
+    expect(https.preview.primary.baseUrl).toBe('https://api.example.com/v1')
+
+    await expect(buildImportLinkRequest({ params: {} })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(
+      buildImportLinkRequest({ params: { name: 'x' }, scheme: 'http' }),
+    ).rejects.toMatchObject({ statusCode: 400 })
+    await expect(
+      buildImportLinkRequest({
+        params: { name: 'x' },
+        scheme: 'https',
+        base: 'http://insecure.example/import',
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 })
+    await expect(
+      buildImportLinkRequest({ params: { name: ['ok', 2] } as unknown as Record<string, string> }),
+    ).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('RelayImportError 带状态码，确认添加在数据库唯一冲突时映射为 409', async () => {

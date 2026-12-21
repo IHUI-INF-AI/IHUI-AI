@@ -35,6 +35,7 @@ import { PluginMarketPanel } from './components/plugin-market-panel'
 import { PluginPiPanel } from './components/plugin-pi-panel'
 import { AgentLibraryPanel } from './components/agent-library-panel'
 import { ObservabilityPanel } from './components/observability-panel'
+import { RelayImportPanel } from './components/relay-import-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -177,6 +178,7 @@ export default function InsightsPage() {
       <ContextBreakdownPanel />
       <AutoGroupsPanel />
       <BackupSyncPanel />
+      <RelayImportPanel />
       <ObservabilityPanel />
       <AgentLibraryPanel />
       <PrivacyMaskPanel />

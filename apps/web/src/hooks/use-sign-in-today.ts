@@ -13,7 +13,7 @@ export interface SignInToday {
   date?: string
   signedIn: boolean
   consecutiveDays: number
-  /** 单位：分（1 智汇值 = 100 分） */
+  /** 单位：智汇值（账内整数，1 单位 = 1 智汇值） */
   todayReward: number
   week?: { date: string; day: number; reward: number; signed: boolean }[]
   todaySigned?: boolean

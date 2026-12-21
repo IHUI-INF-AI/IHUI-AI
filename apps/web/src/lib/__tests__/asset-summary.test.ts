@@ -65,19 +65,19 @@ describe('buildAssetCards', () => {
     expect(card.value).toBe('1,200')
   })
 
-  it('收益显示两位小数,冻结额进次行', () => {
-    const card = buildAssetCards({ earnings: { balance: 12.5, frozen: 3 } }, t).find(
+  it('收益显示整数智汇值,冻结额进次行', () => {
+    const card = buildAssetCards({ earnings: { balance: 1250, frozen: 3 } }, t).find(
       (c) => c.id === 'earnings',
     )!
-    expect(card.value).toBe('12.50 智汇值')
-    expect(card.hint).toContain('冻结 3.00 智汇值')
+    expect(card.value).toBe('1250 智汇值')
+    expect(card.hint).toContain('冻结 3 智汇值')
   })
 
   it('余额为 0 时是 empty 而不是 unknown', () => {
     const card = buildAssetCards({ earnings: { balance: 0, frozen: 0 } }, t).find(
       (c) => c.id === 'earnings',
     )!
-    expect(card.value).toBe('0.00 智汇值')
+    expect(card.value).toBe('0 智汇值')
     expect(card.tone).toBe('empty')
   })
 })

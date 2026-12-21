@@ -16,6 +16,8 @@
  * 注意:这里**不做鉴权判断**,可见性仍由 useAuthGate + 各域接口自身负责。
  */
 
+import { formatZhihui } from '@ihui/shared/utils/format'
+
 export type AssetTone = 'ok' | 'empty' | 'unknown'
 
 /** 六域快照。字段缺省或 null 一律表示「本次没取到」,不是 0。 */
@@ -60,7 +62,7 @@ function countValue(n: number | null | undefined): { value: string; tone: AssetT
 }
 
 function money(n: number, t: AssetTranslate): string {
-  return t('valueZhihui', { value: n.toFixed(2) })
+  return t('valueZhihui', { value: formatZhihui(n) })
 }
 
 /**

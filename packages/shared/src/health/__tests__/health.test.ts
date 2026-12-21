@@ -357,6 +357,18 @@ describe('health structure brief', () => {
     expect(noDrug.summary).not.toContain('度洛西汀')
     expect(noDrug.possibleDirections.map((d) => d.detail).join('')).not.toContain('度洛西汀')
     expect(noDrug.informationGaps.join('')).not.toContain('度洛西汀')
+    // 通用兜底不能把某一个案例的“左右交替/踩不实/侧线/蹬腿”串给其他用户。
+    const genericText = JSON.stringify(noDrug)
+    for (const leaked of ['左右交替', '踩不实', '脚底发空', '侧线样', '蹬腿', '肌电图/神经传导']) {
+      expect(genericText).not.toContain(leaked)
+    }
+    expect(noDrug.summary).toContain('肩')
+    expect(noDrug.summary).toContain('病程：三天')
+    expect(noDrug.patternAnalysis.join('')).toContain('已持续三天')
+    expect(noDrug.patternAnalysis.join('')).not.toContain('持续持续')
+    expect(noDrug.possibleDirections).toHaveLength(4)
+    expect(noDrug.actionPlan.length).toBeGreaterThanOrEqual(3)
+    expect(noDrug.informationGaps.length).toBeGreaterThanOrEqual(3)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
