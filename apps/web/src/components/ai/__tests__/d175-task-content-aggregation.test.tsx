@@ -200,7 +200,7 @@ describe('D175 装车层:三分组确实挂在任务监控 results 区内', () =
   })
 
   it('真跑分区视图:results 区展开即出三分组,折叠即整段退场(不越区泄漏)', () => {
-    // 宿主取数走 chat store 既有 messages(默认为空数组 ⇒ 走空态分支)
+    // 2026-12-21:默认只展开当前激活页签所在区,results 区需点开后才渲染三分组
     render(
       <TaskMonitorZonesView
         activeTab="goal"
@@ -208,6 +208,8 @@ describe('D175 装车层:三分组确实挂在任务监控 results 区内', () =
         renderTab={() => React.createElement('div', { 'data-testid': 'stub-tab' })}
       />,
     )
+    expect(screen.queryByTestId('task-content-groups')).toBeNull()
+    fireEvent.click(screen.getByTestId('task-monitor-zone-toggle-results'))
     expect(screen.getByTestId('task-content-groups')).toBeTruthy()
     const zone = screen.getByTestId('task-monitor-zone-results')
     expect(zone.querySelector('[data-testid="task-content-groups"]')).not.toBeNull()

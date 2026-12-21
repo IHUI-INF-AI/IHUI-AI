@@ -2,21 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 片3(2026-10-21):工具面板的数据面按窗格读(8 处 useChatStore → usePaneChatStore)。
-// 成对:① 正向 = 窗格 A 的 plan 只在 A 里可见、窗格 B 空,根单例那份也不外泄;
-// ② 反证 = Provider 外(单窗格调用面)仍读根单例 —— 缺省形态逐字不变;
-// ③ 正向 = 展开态按窗格分家(A 展开不点亮 B);④ 反证 = 全局单例的 open 点不亮窗格实例。
-
+// 工具面板数据面按窗格读(2026-10-21 片3；2026-12-21 收口后面板只保留画布内嵌组件节点 + 任务中心)
+// 成对:① 正向 = 窗格 A 的 embedded plan 只在 A 里可见、B 为空、根单例不外泄;
+// ② 反证 = Provider 外仍读根单例;③ 任务中心 open 态按窗格分家。
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
-
-// 重面板子组件桩化:本文件只断言"数据来自哪一份 store",面板内部行为各有自己的测试
 vi.mock('@/components/ai/plan-review-panel', () => ({
   PlanReviewPanel: () => <div data-testid="stub-plan-review" />,
 }))
@@ -25,6 +21,9 @@ vi.mock('@/components/ai/task-list-panel', () => ({
 }))
 vi.mock('@/components/ai/dispatch-subagent-dialog', () => ({
   DispatchSubagentDialog: () => null,
+}))
+vi.mock('@/components/agent-tasks/task-center-panel', () => ({
+  TaskCenterPanel: () => <div data-testid="stub-task-center" />,
 }))
 vi.mock('@/components/common', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -59,9 +58,6 @@ vi.mock('@/stores/ide-workspace', () => ({
   useIDEWorkspace: (sel: (s: { fileTree: unknown[]; fetchFileTree: () => void }) => unknown) =>
     sel({ fileTree: [], fetchFileTree: vi.fn() }),
 }))
-vi.mock('@/components/agent-tasks/task-center-panel', () => ({
-  TaskCenterPanel: () => <div data-testid="stub-task-center" />,
-}))
 
 import { AiSidePanelTools } from '@/components/ai/ai-side-panel-tools'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
@@ -88,7 +84,7 @@ beforeEach(() => {
   window.localStorage.clear()
   resetChatPaneStores()
   resetAiToolsPanelPaneStores()
-  useAiToolsPanelStore.setState({ open: true, activeTab: 'plan' })
+  useAiToolsPanelStore.setState({ open: false, activeTab: 'plan' })
   useChatStore.setState({ messages: [], conversationId: null, subAgentActivities: [] })
 })
 
@@ -100,53 +96,40 @@ afterEach(() => {
   useAiToolsPanelStore.setState({ open: false })
 })
 
-describe('AiSidePanelTools 数据面窗格化(片3)', () => {
-  it('① 正向:plan 只在本窗格可见', () => {
+describe('AiSidePanelTools 数据面窗格化', () => {
+  it('① 正向:embedded plan 只在本窗格可见', () => {
     getChatStoreForPane('pane-plan-a').setState({
       conversationId: 'conv-a',
       messages: [messageWithPlan('A 的计划')],
     })
-    getAiToolsPanelStoreForPane('pane-plan-a').setState({ open: true })
     render(
       <ChatPaneProvider paneId="pane-plan-a">
-        <AiSidePanelTools />
+        <AiSidePanelTools embeddedTab="plan" />
       </ChatPaneProvider>,
     )
-    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
+    expect(screen.getByTestId('ai-panel-embedded-plan')).toBeTruthy()
     expect(screen.getByTestId('stub-plan-review')).toBeTruthy()
   })
 
-  it('① 正向:另一窗格没看过 plan ⇒ 同一时刻它的内容区是空的(不读别窗格/根单例)', () => {
-    // 根单例故意放一条带 plan 的消息:若窗格 B 串到根那份,stub 就会出现
+  it('① 正向:另一窗格没看过 plan ⇒ 内容为空(不读别窗格/根单例)', () => {
     useChatStore.setState({ conversationId: 'conv-root', messages: [messageWithPlan('根的计划')] })
     getChatStoreForPane('pane-plan-b').setState({ conversationId: 'conv-b', messages: [] })
-    getAiToolsPanelStoreForPane('pane-plan-b').setState({ open: true })
     render(
       <ChatPaneProvider paneId="pane-plan-b">
-        <AiSidePanelTools />
+        <AiSidePanelTools embeddedTab="plan" />
       </ChatPaneProvider>,
     )
-    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
+    expect(screen.getByTestId('ai-panel-embedded-plan')).toBeTruthy()
     expect(screen.queryByTestId('stub-plan-review')).toBeNull()
   })
 
   it('② 反证:Provider 外仍读根单例(单窗格调用面零变化)', () => {
     useChatStore.setState({ conversationId: 'conv-root', messages: [messageWithPlan('根的计划')] })
-    render(<AiSidePanelTools />)
+    render(<AiSidePanelTools embeddedTab="plan" />)
     expect(screen.getByTestId('stub-plan-review')).toBeTruthy()
   })
 
-  it('③ open 态按窗格分家:A 展开、B 收起 ⇒ 同一时刻只有一个窗格出内容区', () => {
-    getChatStoreForPane('pane-open-a').setState({
-      conversationId: 'conv-a',
-      messages: [messageWithPlan('A 的计划')],
-    })
-    getChatStoreForPane('pane-open-b').setState({
-      conversationId: 'conv-b',
-      messages: [messageWithPlan('B 的计划')],
-    })
-    getAiToolsPanelStoreForPane('pane-open-a').setState({ open: true })
-    getAiToolsPanelStoreForPane('pane-open-b').setState({ open: false })
+  it('③ 任务中心 open 态按窗格分家:A 打开、B 关闭 ⇒ 同一时刻只出一份', () => {
     render(
       <>
         <ChatPaneProvider paneId="pane-open-a">
@@ -157,52 +140,23 @@ describe('AiSidePanelTools 数据面窗格化(片3)', () => {
         </ChatPaneProvider>
       </>,
     )
-    expect(screen.getAllByTestId('ai-panel-content-plan')).toHaveLength(1)
-    expect(screen.getAllByTestId('stub-plan-review')).toHaveLength(1)
+    act(() => {
+      getAiToolsPanelStoreForPane('pane-open-a').getState().openTaskCenter()
+    })
+    expect(screen.getAllByTestId('task-center-overlay')).toHaveLength(1)
+    expect(screen.getAllByTestId('stub-task-center')).toHaveLength(1)
   })
 
-  it('④ 反证:全局单例的 open 点不亮窗格实例(全局键那一型已被窗格维取代)', () => {
-    getChatStoreForPane('pane-open-c').setState({
-      conversationId: 'conv-c',
-      messages: [messageWithPlan('C 的计划')],
-    })
+  it('④ 反证:全局单例打开任务中心点不亮窗格实例', () => {
     getAiToolsPanelStoreForPane('pane-open-c').setState({ open: false })
     render(
       <ChatPaneProvider paneId="pane-open-c">
         <AiSidePanelTools />
       </ChatPaneProvider>,
     )
-    useAiToolsPanelStore.setState({ open: true })
-    expect(screen.queryByTestId('ai-panel-content-plan')).toBeNull()
-    act(() => {
-      getAiToolsPanelStoreForPane('pane-open-c').setState({ open: true })
-    })
-    expect(screen.getAllByTestId('ai-panel-content-plan').length).toBeGreaterThan(0)
-  })
-
-  it('⑤ 任务中心是聚焦视图:进入后收起其它监控区，可返回工具面板', () => {
-    render(<AiSidePanelTools />)
-    fireEvent.click(screen.getByTestId('ai-panel-tab-unified'))
-    expect(screen.getByTestId('task-center-focus')).toBeTruthy()
-    expect(screen.getByTestId('stub-task-center')).toBeTruthy()
-    expect(screen.queryByTestId('task-monitor-display-mode')).toBeNull()
-    fireEvent.click(screen.getByTestId('task-center-back-to-tools'))
-    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
-    expect(screen.queryByTestId('task-center-focus')).toBeNull()
-  })
-
-  it('⑥ 空会话直达任务中心:openTaskCenter 展开面板并切到 unified，不依赖消息或会话 id', () => {
-    useChatStore.setState({ conversationId: null, messages: [] })
-    render(<AiSidePanelTools />)
-    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
-
     act(() => {
       useAiToolsPanelStore.getState().openTaskCenter()
     })
-
-    expect(screen.getByTestId('task-center-focus')).toBeTruthy()
-    expect(screen.getByTestId('stub-task-center')).toBeTruthy()
-    expect(screen.queryByTestId('ai-panel-content-plan')).toBeNull()
+    expect(screen.queryByTestId('task-center-overlay')).toBeNull()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
