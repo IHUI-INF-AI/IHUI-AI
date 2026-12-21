@@ -49,13 +49,13 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'claude-opus-5-5 [opencode]')).toBe(10)
   })
 
-  it('同模型多行先到先得,空值行不参与覆盖', () => {
+  it('同模型多行取组内最高倍率，不被低价行拉回 1x', () => {
     const map = buildPointsMultiplierOverrideMap([
       { modelId: 'gpt-5.6', providerCode: 'ihui', pointsMultiplier: '10.00' },
       { modelId: 'gpt-5.6', providerCode: 'openrouter', pointsMultiplier: '30.00' },
       { modelId: 'free-model', providerCode: 'x', pointsMultiplier: '' },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'gpt-5.6')).toBe(10)
+    expect(lookupPointsMultiplierOverride(map, 'gpt-5.6')).toBe(30)
     expect(lookupPointsMultiplierOverride(map, 'free-model')).toBeUndefined()
   })
 
@@ -65,7 +65,7 @@ describe('points multiplier override', () => {
     )
   })
 
-  it('同一逻辑模型跨平台/号池/端口统一倍率:有 WorkBuddy 行时以 WorkBuddy 为基准', () => {
+  it('同一逻辑模型跨平台/号池/端口统一倍率:取组内最高倍率,不被 1x 号池行覆盖', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'sn-kimi-k3-1-pro',
@@ -92,16 +92,16 @@ describe('points multiplier override', () => {
         pointsMultiplier: '0.15',
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'sn-kimi-k3-1-pro')).toBe(0.97)
-    expect(lookupPointsMultiplierOverride(map, 'kimi-k3.1-pro')).toBe(0.97)
+    expect(lookupPointsMultiplierOverride(map, 'sn-kimi-k3-1-pro')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'kimi-k3.1-pro')).toBe(1)
     expect(
       lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-261111', 'Kimi K3.1 Pro'),
-    ).toBe(0.97)
-    expect(lookupPointsMultiplierOverride(map, '0', '快速')).toBe(0.15)
-    expect(lookupPointsMultiplierOverride(map, 'fast-model', '快速')).toBe(0.15)
+    ).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, '0', '快速')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'fast-model', '快速')).toBe(1)
   })
 
-  it('WorkBuddy 同组多行时取较低倍率、模型名升序稳定选一个基准', () => {
+  it('WorkBuddy 同组多行时同样取最高倍率，不再用较低档拉平整组', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
         modelId: 'default',
@@ -122,9 +122,9 @@ describe('points multiplier override', () => {
         pointsMultiplier: '1.00',
       },
     ])
-    expect(lookupPointsMultiplierOverride(map, 'default')).toBe(1)
-    expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(1)
-    expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'default')).toBe(2.2)
+    expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(2.2)
+    expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(2.2)
   })
 })
 
