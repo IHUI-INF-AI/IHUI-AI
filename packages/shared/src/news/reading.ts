@@ -10,6 +10,10 @@
  * 纯逻辑不依赖 DOM / React，服务端与浏览器算出的结果一致。
  */
 
+import { decodeHtmlEntities as decodeNewsHtmlEntities } from '../utils/html-entities'
+
+export { decodeNewsHtmlEntities }
+
 export const NEWS_READING_FONT_SIZES = ['sm', 'md', 'lg', 'xl'] as const
 export const NEWS_READING_LINE_HEIGHTS = ['compact', 'comfortable', 'relaxed'] as const
 export const NEWS_READING_WIDTHS = ['standard', 'wide'] as const
@@ -54,46 +58,6 @@ export function normalizeNewsReadingPreferences(raw: unknown): NewsReadingPrefer
     ),
     width: pickLiteral(value.width, NEWS_READING_WIDTHS, NEWS_READING_PREFERENCES_DEFAULT.width),
   }
-}
-
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  mdash: '—',
-  ndash: '–',
-  hellip: '…',
-  ldquo: '“',
-  rdquo: '”',
-  lsquo: '‘',
-  rsquo: '’',
-  middot: '·',
-  copy: '©',
-  reg: '®',
-  trade: '™',
-  times: '×',
-  laquo: '«',
-  raquo: '»',
-}
-
-/** 解码富文本里最常见的命名与数字实体（不引入 DOM 依赖，服务端同样可用）。 */
-export function decodeNewsHtmlEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (whole, body: string) => {
-    if (body[0] === '#') {
-      const hex = body[1]?.toLowerCase() === 'x'
-      const codePoint = Number.parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10)
-      if (!Number.isFinite(codePoint) || codePoint <= 0 || codePoint > 0x10ffff) return whole
-      try {
-        return String.fromCodePoint(codePoint)
-      } catch {
-        return whole
-      }
-    }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole
-  })
 }
 
 /** 把资讯富文本转成可读纯文本：块级标签换行、列表项留 `- ` 前缀，丢弃脚本/样式噪音。 */

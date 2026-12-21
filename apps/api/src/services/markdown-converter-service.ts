@@ -30,12 +30,8 @@ import { createHash, randomUUID } from 'node:crypto'
 import { inflateRawSync } from 'node:zlib'
 import mammoth from 'mammoth'
 import * as XLSX from '@e965/xlsx'
-import {
-  extOfMime,
-  fileExtOf,
-  MARKDOWN_CONVERT_EXTS,
-  PLAIN_TEXT_EXTS,
-} from '@ihui/shared/utils'
+import { extOfMime, fileExtOf, MARKDOWN_CONVERT_EXTS, PLAIN_TEXT_EXTS } from '@ihui/shared/utils'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { logger } from '../utils/logger.js'
 import { MAX_FILE_SIZE } from './document-parser.js'
 
@@ -220,7 +216,7 @@ async function pptxToMarkdown(filePath: string): Promise<string> {
     let m: RegExpExecArray | null
     PPTX_TEXT_TAG.lastIndex = 0
     while ((m = PPTX_TEXT_TAG.exec(xml)) !== null) {
-      const t = decodeXmlEntities(m[1] ?? '')
+      const t = decodeHtmlEntities(m[1] ?? '')
       if (t.trim()) texts.push(t)
     }
     slides.push(`## Slide ${idx + 1}\n\n${texts.join('\n')}`)
@@ -315,16 +311,6 @@ function readZipEntryData(
     }
   }
   return null
-}
-
-/** 解码 XML 基础实体。 */
-function decodeXmlEntities(s: string): string {
-  return s
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
 }
 
 // ============================================================================

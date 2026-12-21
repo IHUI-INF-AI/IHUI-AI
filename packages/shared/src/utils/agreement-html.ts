@@ -5,6 +5,8 @@
 /**
  * 协议正文 HTML → 结构块（跨端共用纯逻辑，Web / RN 同源）。
  */
+import { decodeHtmlEntities } from './html-entities'
+
 export type AgreementBlock =
   | { type: 'heading'; level: 1 | 2 | 3; text: string }
   | { type: 'paragraph'; text: string }
@@ -13,15 +15,10 @@ export type AgreementBlock =
 const BLOCK_MARK = '\u0000'
 
 function decodeInline(raw: string): string {
-  return raw
+  return decodeHtmlEntities(
     // 行内标签按零宽剥除:中文语境下补空格会在句读处冒出错位空隙(单测口径已钉死)
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&amp;/gi, '&')
+    raw.replace(/<[^>]*>/g, ''),
+  )
     .replace(/\s+/g, ' ')
     .trim()
 }

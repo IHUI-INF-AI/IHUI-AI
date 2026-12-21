@@ -16,6 +16,7 @@
  */
 
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
 
@@ -52,28 +53,12 @@ const PARAGRAPH_RE = /<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g
 const TEXT_TOKEN_RE =
   /<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab(?:\s+[^>]*)?\/>|<w:br(?:\s+[^>]*)?\/>/g
 
-function decodeXmlText(raw: string): string {
-  return (
-    raw
-      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) =>
-        String.fromCodePoint(Number.parseInt(hex, 16)),
-      )
-      .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      // `&amp;` 必须最后解,否则会把 `&amp;lt;` 还原成 `<`
-      .replace(/&amp;/g, '&')
-  )
-}
-
 function paragraphText(xml: string): string {
   const parts: string[] = []
   TEXT_TOKEN_RE.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = TEXT_TOKEN_RE.exec(xml)) !== null) {
-    if (match[1] !== undefined) parts.push(decodeXmlText(match[1]))
+    if (match[1] !== undefined) parts.push(decodeHtmlEntities(match[1]))
     else if (match[0].startsWith('<w:tab')) parts.push('\t')
     else parts.push('\n')
   }

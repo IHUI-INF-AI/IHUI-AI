@@ -15,6 +15,7 @@
  */
 
 import { escapeHtmlLite } from '@ihui/shared/utils/escape-html'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -106,12 +107,7 @@ function htmlToMarkdown(html: string): string {
   s = s.replace(/<br\s*\/?>/gi, '\n')
   s = s.replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
   s = s.replace(/<[^>]+>/g, '')
-  s = s
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
+  s = decodeHtmlEntities(s)
   return s.replace(/\n{3,}/g, '\n\n').trim()
 }
 

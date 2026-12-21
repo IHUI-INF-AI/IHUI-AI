@@ -19,6 +19,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 
@@ -69,7 +70,13 @@ const CANDIDATES: Record<string, string[]> = {
     '开票时间',
   ],
   sellerName: ['sellersimplename', 'sellername', 'sellerName', '销方名称', '销售方名称', '销售方'],
-  sellerTaxNo: ['selleridnum', 'sellertaxnum', 'sellertaxno', '销方纳税人识别号', '销售方纳税人识别号'],
+  sellerTaxNo: [
+    'selleridnum',
+    'sellertaxnum',
+    'sellertaxno',
+    '销方纳税人识别号',
+    '销售方纳税人识别号',
+  ],
   buyerName: ['buyersimplename', 'buyername', 'buyerName', '购方名称', '购买方名称', '购买方'],
   buyerTaxNo: ['buyeridnum', 'buyertaxnum', 'buyertaxno', '购方纳税人识别号', '购买方纳税人识别号'],
   amountExclTax: [
@@ -101,15 +108,9 @@ function localName(raw: string): string {
 }
 
 function textOf(inner: string): string {
-  return inner
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#(\d+);/g, (_, d: string) => String.fromCharCode(Number(d)))
-    .trim()
+  return decodeHtmlEntities(
+    inner.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ''),
+  ).trim()
 }
 
 function buildIndex(xml: string): TagIndex {
@@ -158,7 +159,8 @@ export function normalizeInvoiceDate(raw: string): string | null {
     const iso = `${compact[1]}-${compact[2]}-${compact[3]}`
     const probe = new Date(`${iso}T00:00:00Z`)
     if (Number.isNaN(probe.getTime())) return null
-    if (probe.getUTCMonth() + 1 !== Number(compact[2]) || probe.getUTCDate() !== Number(compact[3])) return null
+    if (probe.getUTCMonth() + 1 !== Number(compact[2]) || probe.getUTCDate() !== Number(compact[3]))
+      return null
     return iso
   }
   return null

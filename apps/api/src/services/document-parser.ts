@@ -34,6 +34,7 @@ import { parseXlsx, parseXls, parseCsv } from './xlsx-parser.js'
 import { logger } from '../utils/logger.js'
 import { checkMagicNumber } from '../utils/file-type-validator.js'
 import { extOfMime } from '@ihui/shared/utils/file-mime'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { parseWithRustDocparse } from './docparse-bridge.js'
 
 /**
@@ -235,15 +236,8 @@ function htmlToText(html: string): string {
   )
   // 3. 去掉其余标签
   s = s.replace(/<[^>]+>/g, '')
-  // 4. 实体解码(只覆盖最常见的)
-  s = s
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCharCode(Number(n)))
+  // 4. 实体解码（统一复用共享实现）
+  s = decodeHtmlEntities(s)
   // 5. 收尾:折叠空行
   return s
     .split('\n')

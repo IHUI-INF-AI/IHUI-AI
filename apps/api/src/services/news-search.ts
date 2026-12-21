@@ -28,6 +28,7 @@ import {
   type NewsSearchStoryHit,
   type NewsSearchTopicHit,
 } from '@ihui/shared/news'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { db } from '../db/index.js'
 
 const ARTICLE_CANDIDATE_LIMIT = 160
@@ -65,15 +66,12 @@ function stringArray(value: unknown, max = 12): string[] {
 }
 
 function stripHtml(value: string): string {
-  return value
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
+  return decodeHtmlEntities(
+    value
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -102,10 +100,7 @@ function articleSearchCondition(tokens: string[]) {
   return clauses.length > 0 ? and(...clauses) : undefined
 }
 
-async function searchArticles(
-  query: string,
-  tokens: string[],
-): Promise<NewsSearchArticleHit[]> {
+async function searchArticles(query: string, tokens: string[]): Promise<NewsSearchArticleHit[]> {
   const searchFilter = articleSearchCondition(tokens)
   if (!searchFilter) return []
   const rows = await db
@@ -129,13 +124,7 @@ async function searchArticles(
     })
     .from(newsArticles)
     .leftJoin(newsCategories, eq(newsArticles.categoryId, newsCategories.id))
-    .where(
-      and(
-        eq(newsArticles.isPublished, true),
-        eq(newsArticles.status, 1),
-        searchFilter,
-      ),
-    )
+    .where(and(eq(newsArticles.isPublished, true), eq(newsArticles.status, 1), searchFilter))
     .orderBy(desc(newsArticles.publishedAt), desc(newsArticles.createdAt))
     .limit(ARTICLE_CANDIDATE_LIMIT)
 
@@ -176,7 +165,8 @@ async function searchArticles(
       id: row.id,
       title: row.title,
       summary,
-      sourceName: row.authorName?.trim() || hostnameOf(sourceUrl) || row.categoryName || 'IHUI 资讯',
+      sourceName:
+        row.authorName?.trim() || hostnameOf(sourceUrl) || row.categoryName || 'IHUI 资讯',
       categoryName: row.categoryName ?? '',
       originalUrl: sourceUrl,
       coverImage: row.coverImage ?? '',
@@ -286,7 +276,10 @@ function matchTopics(
     }
     if (score === 0) {
       for (const token of tokens) {
-        if (label.includes(token) || topic.keywords.some((kw) => kw.toLowerCase().includes(token))) {
+        if (
+          label.includes(token) ||
+          topic.keywords.some((kw) => kw.toLowerCase().includes(token))
+        ) {
           score += 22
         }
       }
@@ -299,7 +292,8 @@ function matchTopics(
       groupId: group?.groupId ?? '',
       groupLabel: group?.groupLabel ?? '',
       count: counts?.get(topic.slug.toLowerCase()) ?? 0,
-      score: score + Math.min(12, Math.round(((counts?.get(topic.slug.toLowerCase()) ?? 0) * 5) / 10)),
+      score:
+        score + Math.min(12, Math.round(((counts?.get(topic.slug.toLowerCase()) ?? 0) * 5) / 10)),
     })
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, TOPIC_RESULT_LIMIT)
@@ -442,7 +436,10 @@ async function loadDiscovery(): Promise<NewsSearchDiscovery> {
   return {
     hotQueries: hotQueries.length > 0 ? hotQueries : fallbackQueries,
     hotStories,
-    topics: rankedTopics.filter((topic) => topic.count > 0).length > 0 ? rankedTopics.filter((topic) => topic.count > 0) : rankedTopics.slice(0, 6),
+    topics:
+      rankedTopics.filter((topic) => topic.count > 0).length > 0
+        ? rankedTopics.filter((topic) => topic.count > 0)
+        : rankedTopics.slice(0, 6),
   }
 }
 
