@@ -27,7 +27,7 @@ import {
 import { apiFailureToText } from '@ihui/shared/utils'
 import { CourseTabScreen, PageShell, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
-import TabBar, { type TabBarKey } from '../components/TabBar'
+import TabBar from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useI18n } from '../i18n'
@@ -178,9 +178,6 @@ export function CourseScreenView({
     })
 
   /** 底部 Tab 切换(课程为 RootStack 内容屏,TabBar 常驻供切换;对齐原内容页底部导航) */
-    const handleTabChange = (key: TabBarKey): void => {
-    navigateTabBar(navigation, key)
-  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -225,7 +222,7 @@ export function CourseScreenView({
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
       {showTabBar ? (
         <TabBar
-          onChange={handleTabChange}
+          onChange={(key) => navigateTabBar(navigation, key)}
           docked
           blurTarget={blurRef}
           blurVersion={blurVersion}

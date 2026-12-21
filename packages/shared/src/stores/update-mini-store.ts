@@ -29,9 +29,6 @@ let state: UpdateMiniState = HIDDEN
 let collapseTimer: ReturnType<typeof setTimeout> | null = null
 const listeners = new Set<() => void>()
 
-const emit = (): void => {
-  notifyListeners(listeners)
-}
 
 function clearCollapseTimer(): void {
   if (collapseTimer === null) return
@@ -42,12 +39,12 @@ function clearCollapseTimer(): void {
 export function showUpdateMini(onRestart: () => void): void {
   clearCollapseTimer()
   state = { visible: true, compact: false, onRestart }
-  emit()
+  notifyListeners(listeners)
   collapseTimer = setTimeout(() => {
     collapseTimer = null
     if (!state.visible || state.compact) return
     state = { ...state, compact: true }
-    emit()
+    notifyListeners(listeners)
   }, UPDATE_PROMPT.mini.collapseDelayMs)
 }
 
@@ -55,7 +52,7 @@ export function hideUpdateMini(): void {
   clearCollapseTimer()
   if (!state.visible && state.onRestart === null) return
   state = HIDDEN
-  emit()
+  notifyListeners(listeners)
 }
 
 function subscribe(listener: () => void): () => void {

@@ -24,7 +24,7 @@ import { resolveDefaultChatModel } from '../utils/retired-providers.js'
 import { findAgentByAgentId } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
 import { agentChatHistory } from '@ihui/database'
-import { sendWsJson, touchActivity } from './ws-helpers.js'
+import { sendWsJson as send, touchActivity } from './ws-helpers.js'
 
 /**
  * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
@@ -61,8 +61,6 @@ const localChatHistories = new Map<
   string,
   Array<{ role: 'user' | 'assistant'; content: string }>
 >()
-
-const send = (socket: WebSocket, obj: unknown): void => /* touchActivity() 在 sendWsJson 内统一记录 */ sendWsJson(socket, obj)
 
 const DASHSCOPE_TTS =
   'https://dashscope.aliyuncs.com/api/v1/services/aigc/text2audio/audio-synthesis'

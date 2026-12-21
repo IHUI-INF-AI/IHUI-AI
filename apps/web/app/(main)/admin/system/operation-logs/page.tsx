@@ -43,10 +43,6 @@ export default function OperationLogsPage() {
     messages: { deleteSuccess: t('common.deleteSuccess'), cleanSuccess: t('common.cleanSuccess') },
   })
 
-  const handleSearch = () => {
-    log.setPage(1)
-    setApplied(search)
-  }
   const handleReset = makeLogResetHandler({ emptySearch: EMPTY_SEARCH, setSearch, setApplied, log })
   const handleExport = () =>
     exportFromApi(log.buildExportUrl(), 'operation-logs', [
@@ -82,7 +78,7 @@ export default function OperationLogsPage() {
       <OperationLogsFilter
         value={search}
         onChange={setSearch}
-        onSearch={handleSearch}
+        onSearch={() => { log.setPage(1); setApplied(search) }}
         onReset={handleReset}
       />
 

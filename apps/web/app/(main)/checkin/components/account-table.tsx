@@ -109,7 +109,6 @@ export function AccountTable({
 }: AccountTableProps) {
   const t = useTranslations('checkinAssistant')
 
-  const formatTime = (iso: string | null) => formatIsoDateTimeText(iso, t('none'))
   // 短时间:MM-DD HH:mm
   const formatShortTime = (iso: string) => iso.slice(5, 16).replace('T', ' ')
 
@@ -335,7 +334,7 @@ export function AccountTable({
                       column's visibility, never duplicated nor lost. See globals.css .checkin-page. */}
                   <div className="checkin-name-last-checkin mt-1 text-size-badge text-muted-foreground">
                     {account.last_record
-                      ? `${renderResult(account.last_record.ok)} · ${formatTime(account.last_record.created_at)}`
+                      ? `${renderResult(account.last_record.ok)} · ${formatIsoDateTimeText(account.last_record.created_at, t('none'))}`
                       : t('none')}
                   </div>
                 </TableCell>
@@ -351,7 +350,7 @@ export function AccountTable({
                     <div className="text-label">
                       <div>{renderResult(account.last_record.ok)}</div>
                       <div className="text-muted-foreground">
-                        {formatTime(account.last_record.created_at)}
+                        {formatIsoDateTimeText(account.last_record.created_at, t('none'))}
                       </div>
                       {account.last_record.ok === false && account.last_record.message && (
                         <TruncatedText

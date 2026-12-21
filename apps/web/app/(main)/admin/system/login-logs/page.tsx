@@ -40,10 +40,6 @@ export default function LoginLogsPage() {
     messages: { deleteSuccess: t('common.deleteSuccess'), cleanSuccess: t('common.cleanSuccess') },
   })
 
-  const handleSearch = () => {
-    log.setPage(1)
-    setApplied(search)
-  }
   const handleReset = makeLogResetHandler({ emptySearch: EMPTY_SEARCH, setSearch, setApplied, log })
   const handleExport = () =>
     exportFromApi(log.buildExportUrl(), 'login-logs', getExportColumns(t)).then((ok) =>
@@ -62,7 +58,7 @@ export default function LoginLogsPage() {
       <LoginLogFilter
         search={search}
         setSearch={setSearch}
-        onSearch={handleSearch}
+        onSearch={() => { log.setPage(1); setApplied(search) }}
         onReset={handleReset}
       />
 

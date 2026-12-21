@@ -66,7 +66,6 @@ export default function CardFavoritesPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
-  const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   const items = data ?? []
 
@@ -139,7 +138,7 @@ export default function CardFavoritesPage() {
                         <p className="truncate text-body text-muted-foreground">{card.company}</p>
                       )}
                       <div className="flex items-center gap-2 pt-1.5 text-label">
-                        <span className="text-muted-foreground">收藏于 {fmt(entry.createdAt)}</span>
+                        <span className="text-muted-foreground">收藏于 {formatWithDateFormatter(entry.createdAt, dateFmt, '')}</span>
                         <div className="flex flex-1 justify-end gap-1">
                           <Tooltip content="查看">
                             <Link

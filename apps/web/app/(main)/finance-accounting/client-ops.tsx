@@ -57,7 +57,6 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
     setConfirmArchive(false)
     qc.invalidateQueries({ queryKey: ['fin'] })
   }
-  const failed = (e: Error) => toast.error(e.message)
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -74,13 +73,13 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
       })
     },
     onSuccess: done,
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const archiveMut = useMutation({
     mutationFn: () => api(`${FIN_RESOURCE}/clients/${clientId}/archive`, { method: 'POST' }),
     onSuccess: done,
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const bindMut = useMutation({
@@ -90,7 +89,7 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
         body: JSON.stringify({ ledgerId: ledgerToBind }),
       }),
     onSuccess: done,
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   if (clients.length === 0) return <Empty text={t('noClients')} />

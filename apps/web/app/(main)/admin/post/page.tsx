@@ -111,10 +111,6 @@ export default function PostPage() {
       setOpen,
     })
   }
-  const closeDialog = () => {
-    setOpen(false)
-    setErr(null)
-  }
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setErr(null)
@@ -207,7 +203,7 @@ export default function PostPage() {
         err={err}
         isPending={saveMut.isPending}
         onFormChange={setForm}
-        onClose={closeDialog}
+        onClose={() => { setOpen(false); setErr(null) }}
         onSubmit={submit}
       />
 

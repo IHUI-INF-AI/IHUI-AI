@@ -114,7 +114,6 @@ export default function BusinessCardPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
-  const fmt = (v?: string) => formatWithDateFormatter(v, dateFmt, '')
 
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
@@ -164,7 +163,7 @@ export default function BusinessCardPage() {
                 card={card}
                 footer={
                   <div className="flex items-center gap-2 pt-1.5 text-label">
-                    <span className="text-muted-foreground">{fmt(card.createdAt)}</span>
+                    <span className="text-muted-foreground">{formatWithDateFormatter(card.createdAt, dateFmt, '')}</span>
                     <div className="flex flex-1 justify-end gap-1">
                       <Tooltip content={t('share')}>
                         <Link

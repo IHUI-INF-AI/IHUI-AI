@@ -15,7 +15,7 @@ import {
   WsUserConnectionLimiter,
   WsRateLimiter,
   isSocketClosedOrClosing as isSocketUnusable,
-  sendWsJson,
+  sendWsJson as send,
   touchActivity,
 } from './ws-helpers.js'
 import { success, error } from '../utils/response.js'
@@ -70,8 +70,6 @@ const wsChatMessageSchema = z
     // 兼容 typing 等扩展字段(无强约束,但限制 key 数量防滥用)
   })
   .refine((v) => Object.keys(v).length <= 20, { message: '字段过多' })
-
-const send = (socket: WebSocket, obj: unknown): void => /* touchActivity() 在 sendWsJson 内统一记录 */ sendWsJson(socket, obj)
 
 /**
  * WebSocket 聊天室插件:房间维度实时消息广播.
@@ -277,13 +275,12 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
   }
 
   // Redis 客户端获取（HTTP 端点用）
-  const getRedis = (): Redis | null => getServerRedis(server)
 
   // P1 修复(2026-08-06):HTTP 读端点补房间归属校验(房主或已加入成员),
   // 防止任意登录用户按 roomId 枚举读取他人房间的详情/消息历史/成员列表(IDOR)。
   // Redis 不可用或房间元数据缺失时降级放行(与 WS 加入路径的降级策略一致)。
   async function enforceRoomMembership(roomId: string, userId: string): Promise<boolean> {
-    const r = getRedis()
+    const r = getServerRedis(server)
     if (!r) return true
     try {
       return await checkRoomOwnership(r, roomId, userId)
@@ -306,7 +303,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     const parsed = createRoomSchema.safeParse(request.body)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.status(503).send(error(503, 'Redis 未配置,无法创建房间'))
     // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成房间 ID
     // 风险:可预测房间 ID → 攻击者枚举加入他人房间 → 消息窃听/伪造
@@ -329,7 +326,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
   server.get('/chat-room/rooms', async (request, reply) => {
     const userId = await httpAuth(request, reply)
     if (!userId) return
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) {
       // Redis 不可用时返回本机内存中的房间
       const localRooms = Array.from(rooms.keys()).map((r) => ({ roomId: r, name: r, local: true }))
@@ -360,7 +357,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     // P1 修复(2026-08-06):房间详情仅房主/成员可读,防 IDOR 枚举他人房间元数据
     const allowed = await enforceRoomMembership(roomId, userId)
     if (!allowed) return reply.status(403).send(error(403, '无权访问此房间'))
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.send(success({ roomId, name: roomId, local: true }))
     const meta = await redis.hgetall(`chatroom:meta:${roomId}`)
     if (!meta || Object.keys(meta).length === 0)
@@ -374,7 +371,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     const userId = await httpAuth(request, reply)
     if (!userId) return
     const { roomId } = request.params as { roomId: string }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.status(503).send(error(503, 'Redis 未配置'))
     const meta = await redis.hgetall(`chatroom:meta:${roomId}`)
     if (!meta || Object.keys(meta).length === 0)
@@ -398,7 +395,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     const allowed = await enforceRoomMembership(roomId, userId)
     if (!allowed) return reply.status(403).send(error(403, '无权访问此房间'))
     const { limit = '50', before } = request.query as { limit?: string; before?: string }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.send(success({ items: [], message: 'Redis 未配置,无历史消息' }))
     const count = Math.min(parseInt(limit, 10) || 50, 200)
     const rawMessages = await redis.lrange(`chatroom:messages:${roomId}`, 0, count - 1)
@@ -444,7 +441,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     if (userId !== uuid && (request.jwtPayload?.roleId ?? 0) < 1) {
       return reply.status(403).send(error(403, '无权查看他人房间列表'))
     }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.send(success({ items: [], total: 0 }))
     const roomIds = await redis.smembers(`chatroom:user_rooms:${uuid}`)
     const items: Record<string, unknown>[] = []
@@ -468,7 +465,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     const userId = await httpAuth(request, reply)
     if (!userId) return
     const { id } = request.params as { id: string }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.status(503).send(error(503, 'Redis 未配置'))
     const roomIds = await redis.smembers('chatroom:list')
     let foundRoomId: string | null = null
@@ -510,7 +507,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '房间名无效'))
     }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.status(503).send(error(503, 'Redis 未配置'))
     const meta = await redis.hgetall(`chatroom:meta:${roomId}`)
     if (!meta || Object.keys(meta).length === 0) {
@@ -531,7 +528,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
     if (userId !== uuid && (request.jwtPayload?.roleId ?? 0) < 1) {
       return reply.status(403).send(error(403, '无权操作'))
     }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (!redis) return reply.status(503).send(error(503, 'Redis 未配置'))
     const meta = await redis.hgetall(`chatroom:meta:${roomId}`)
     if (!meta || Object.keys(meta).length === 0) {
@@ -610,7 +607,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
         }
         member.rooms.clear()
         // 2026-09-06 P0:连接关闭时同步清理 Redis 成员关系(含异常断线),防无界集合累积
-        const r = getRedis()
+        const r = getServerRedis(server)
         if (r) {
           for (const targetRoom of joinedRooms) {
             fireAndForgetRedis(
@@ -637,7 +634,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
       try {
         // 2026-07-25 IDOR 防护:仅房主或曾经加入成员可访问,Redis 不可用时降级放行
         try {
-          const idorRedis = getRedis()
+          const idorRedis = getServerRedis(server)
           if (!idorRedis) {
             server.log.warn({ roomId, userId }, 'ws-chat IDOR 校验降级:Redis 不可用')
           } else {
@@ -667,7 +664,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
           if (!rooms.has(targetRoom)) rooms.set(targetRoom, new Set())
           rooms.get(targetRoom)!.add(member)
           // 持久化成员关系到 Redis(跨实例共享,支持 HTTP 查询用户房间列表)
-          const r = getRedis()
+          const r = getServerRedis(server)
           if (r) {
             // fire-and-forget 必须挂拒绝处理器,避免未处理的 Promise 拒绝导致进程告警
             fireAndForgetRedis(
@@ -709,7 +706,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
           // 与 close 回调共享同一份不变量,不再各处手抄 if(size===0) 判序
           removeIfSame(rooms, targetRoom, member)
           // 同步移除 Redis 成员关系
-          const r = getRedis()
+          const r = getServerRedis(server)
           if (r) {
             // fire-and-forget 必须挂拒绝处理器,避免未处理的 Promise 拒绝导致进程告警
             fireAndForgetRedis(
@@ -810,7 +807,7 @@ const wsChatPlugin: FastifyPluginAsync = async (server) => {
                 return
               }
               void (async () => {
-                const idorRedis = getRedis()
+                const idorRedis = getServerRedis(server)
                 try {
                   const allowed = await checkRoomOwnership(idorRedis, targetRoom, userId)
                   if (!allowed) {

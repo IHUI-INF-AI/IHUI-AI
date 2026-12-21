@@ -24,7 +24,7 @@ import {
   LiveScreen as SharedLiveScreen,
   type LiveScreenItem,
 } from '@ihui/rn-app'
-import TabBar, { type TabBarKey } from '../components/TabBar'
+import TabBar from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useI18n } from '../i18n'
@@ -76,9 +76,6 @@ export function LiveScreen() {
   }))
 
   /** 底部 Tab 切换(直播非主 Tab,TabBar 常驻供切换) */
-  const handleTabChange = (key: TabBarKey): void => {
-    navigateTabBar(navigation, key)
-  }
 
   return (
     <View style={styles.shell}>
@@ -104,7 +101,7 @@ export function LiveScreen() {
       </View>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
       <TabBar
-        onChange={handleTabChange}
+        onChange={(key) => navigateTabBar(navigation, key)}
         docked
         blurTarget={blurRef}
         blurVersion={blurVersion}

@@ -81,7 +81,6 @@ export function CheckinTabs({
   onRefreshCreditsSnapshots,
 }: CheckinTabsProps) {
   const t = useTranslations('checkinAssistant')
-  const formatTime = (iso: string | null) => formatIsoDateTimeText(iso, t('none'))
   const truncate = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max)}…` : text
   const renderResult = useCheckinResultLabel()
@@ -141,7 +140,7 @@ export function CheckinTabs({
               <TableBody>
                 {records.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell className="text-label">{formatTime(record.created_at)}</TableCell>
+                    <TableCell className="text-label">{formatIsoDateTimeText(record.created_at, t('none'))}</TableCell>
                     <TableCell>
                       <span
                         className={
@@ -222,7 +221,7 @@ export function CheckinTabs({
               <TableBody>
                 {credits.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="text-label">{formatTime(item.created_at)}</TableCell>
+                    <TableCell className="text-label">{formatIsoDateTimeText(item.created_at, t('none'))}</TableCell>
                     <TableCell className="text-label">{item.action}</TableCell>
                     <TableCell className="text-label">
                       <span

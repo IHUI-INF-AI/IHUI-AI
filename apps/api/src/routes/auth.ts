@@ -2223,7 +2223,6 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
   //      → PC 轮询 /qr/status 拿到 token 对 + userId 完成登录
 
   // Redis 客户端获取(防御式:测试环境可能未注册 redis 插件)
-  const getRedis = (): Redis | null => getServerRedis(server)
 
   // POST /qr/generate - PC 端生成扫码登录二维码(未鉴权)
   server.post(
@@ -2237,7 +2236,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const redis = getRedis()
+      const redis = getServerRedis(server)
       if (!redis) {
         return reply.status(503).send(error(503, 'Redis 未配置,无法生成二维码'))
       }
@@ -2276,7 +2275,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const redis = getRedis()
+      const redis = getServerRedis(server)
       if (!redis) {
         return reply.status(503).send(error(503, 'Redis 未配置'))
       }
@@ -2356,7 +2355,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       }
       const { ticket } = parsed.data
       const userId = request.userId!
-      const redis = getRedis()
+      const redis = getServerRedis(server)
       if (!redis) {
         return reply.status(503).send(error(503, 'Redis 未配置'))
       }

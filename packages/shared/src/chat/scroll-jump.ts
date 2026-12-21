@@ -14,7 +14,7 @@
  */
 
 /** 距顶/距底超过该阈值才显示对应按钮(任务 D3 定档 800px;三端同值)。 */
-import { finiteNumberOrNull, isFiniteNumber } from '../utils/number-guard'
+import { finiteNumberOrNull, finiteNumberOrUndefined } from '../utils/number-guard'
 
 export const JUMP_FAR_THRESHOLD = 800
 
@@ -49,10 +49,9 @@ export function computeJumpVisibility(
   geometry: ScrollJumpGeometry,
   threshold: number = JUMP_FAR_THRESHOLD,
 ): JumpVisibility {
-  const num = (v: unknown): number => (isFiniteNumber(v) ? v : 0)
-  const scrollTop = Math.max(0, num(geometry.scrollTop))
-  const contentHeight = Math.max(0, num(geometry.contentHeight))
-  const viewportHeight = Math.max(0, num(geometry.viewportHeight))
+  const scrollTop = Math.max(0, (finiteNumberOrUndefined(geometry.scrollTop) ?? 0))
+  const contentHeight = Math.max(0, (finiteNumberOrUndefined(geometry.contentHeight) ?? 0))
+  const viewportHeight = Math.max(0, (finiteNumberOrUndefined(geometry.viewportHeight) ?? 0))
   const distanceFromBottom = Math.max(0, contentHeight - viewportHeight - scrollTop)
   return {
     isFarFromTop: scrollTop > threshold,

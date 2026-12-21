@@ -52,7 +52,7 @@ import Drawer, { type DrawerConversationItem, type DrawerTab } from '../componen
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 // 底部导航(对齐原 customTabBar 5 主 Tab,PlazaScreen 对应「广场」Tab)
-import TabBar, { type TabBarKey } from '../components/TabBar'
+import TabBar from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
@@ -121,9 +121,6 @@ export function PlazaScreen() {
   )
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;Plaza 为 RootStack 独立路由,经 Main 聚焦 Tab) */
-  const handleTabChange = (key: TabBarKey): void => {
-    navigateTabBar(navigation, key)
-  }
 
   const [status, setStatus] = useState<string>(PLAZA_TASK_STATUS.waiting)
   const [search, setSearch] = useState('')
@@ -538,7 +535,7 @@ export function PlazaScreen() {
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar
         activeTab="home"
-        onChange={handleTabChange}
+        onChange={(key) => navigateTabBar(navigation, key)}
         docked
         blurTarget={blurRef}
         blurVersion={blurVersion}

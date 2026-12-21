@@ -90,10 +90,6 @@ export default function AdminOAuthAppsPage() {
   }
 
   const openCreate = makeOpenFormHandler({ setForm, form: EMPTY_FORM, setErr, setOpen })
-  function closeCreate() {
-    setOpen(false)
-    setErr(null)
-  }
   function closeDelete() {
     setDelTarget(null)
     setErr(null)
@@ -134,7 +130,7 @@ export default function AdminOAuthAppsPage() {
         err={err}
         savePending={createMut.isPending}
         onSubmit={submit}
-        onClose={closeCreate}
+        onClose={() => { setOpen(false); setErr(null) }}
       />
 
       <OauthAppDeleteDialog

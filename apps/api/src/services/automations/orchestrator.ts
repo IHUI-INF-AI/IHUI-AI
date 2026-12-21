@@ -107,17 +107,16 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
   const secrets = [config.pat]
 
   /** 兜底脱敏:即使调用方传来的错误对象里混入 PAT,落日志前也再洗一遍 */
-  const safe = (text: string): string => redactSecrets(text, secrets)
 
   async function scanAll(): Promise<ScanItem[]> {
     const [issues, alerts, runs] = await Promise.all([
       github.scanIssues(config.label).catch((err) => {
-        audit?.warn('[automations] issue 扫描失败', { err: safe(String(err)) })
+        audit?.warn('[automations] issue 扫描失败', { err: redactSecrets(String(err), secrets) })
         return [] as ScanItem[]
       }),
       github.scanCodeScanningAlerts(),
       github.scanFailedRuns(config.maxRuns).catch((err) => {
-        audit?.warn('[automations] 失败 run 扫描失败', { err: safe(String(err)) })
+        audit?.warn('[automations] 失败 run 扫描失败', { err: redactSecrets(String(err), secrets) })
         return [] as ScanItem[]
       }),
     ])
@@ -142,7 +141,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       } catch (err) {
         audit?.warn('[automations] 认领回帖失败(不影响认领)', {
           key: item.key,
-          err: safe(String(err)),
+          err: redactSecrets(String(err), secrets),
         })
       }
     }
@@ -162,13 +161,13 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
     try {
       const result = await executor.execute(task)
       ok = result.ok
-      summary = safe(result.summary)
+      summary = redactSecrets(result.summary, secrets)
       if (!result.ok && result.error) {
-        summary = `${summary} ${safe(result.error)}`.trim()
+        summary = `${summary} ${redactSecrets(result.error, secrets)}`.trim()
       }
     } catch (err) {
       ok = false
-      summary = safe(String(err))
+      summary = redactSecrets(String(err), secrets)
     }
     audit?.info('[automations] 修复任务执行完成', {
       key: item.key,
@@ -222,8 +221,8 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
         audit?.info('[automations] PR 已创建', { key: item.key, pr: prUrl, number: pr.number })
       } catch (err) {
         // PR 失败不回滚认领:下轮不会重复认领;错误进审计 + 回帖,便于人工接管
-        audit?.warn('[automations] PR 创建失败', { key: item.key, err: safe(String(err)) })
-        summary = `${summary} PR 创建失败:${safe(String(err))}`.trim()
+        audit?.warn('[automations] PR 创建失败', { key: item.key, err: redactSecrets(String(err), secrets) })
+        summary = `${summary} PR 创建失败:${redactSecrets(String(err), secrets)}`.trim()
       }
     }
 
@@ -235,7 +234,7 @@ export function createOrchestrator(deps: OrchestratorDeps): Orchestrator {
       try {
         await github.addIssueComment(item.issueNumber, resultCommentBody(item, ok, summary, prUrl))
       } catch (err) {
-        audit?.warn('[automations] 结果回帖失败', { key: item.key, err: safe(String(err)) })
+        audit?.warn('[automations] 结果回帖失败', { key: item.key, err: redactSecrets(String(err), secrets) })
       }
     } else if (item.issueNumber !== null) {
       audit?.info('[automations] 条目已回队,本轮不发结果回帖', {

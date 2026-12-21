@@ -61,10 +61,6 @@ export default function AdminResourcesPage() {
     setEditing(res)
     setOpen(true)
   }
-  function closeDialog() {
-    setOpen(false)
-    setEditing(null)
-  }
 
   return (
     <AdminPageContainer>
@@ -153,7 +149,7 @@ export default function AdminResourcesPage() {
         open={open}
         editing={editing}
         categories={categories}
-        onClose={closeDialog}
+        onClose={() => { setOpen(false); setEditing(null) }}
         t={t}
       />
     </AdminPageContainer>

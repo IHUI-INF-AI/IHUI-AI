@@ -27,7 +27,7 @@ import type {
 } from '@ihui/api-client'
 import type { PlanUpdateEvent, TerminalStartEvent, TerminalEndEvent } from '@ihui/types'
 import { normalizeToolCallArgs } from './tool-call-args'
-import { finiteNumberOrNull as toNumber, finiteNumberOrUndefined as optNum, isFiniteNumber } from './number-guard'
+import { finiteNumberOrNull as toNumber, finiteNumberOrUndefined as optNum } from './number-guard'
 // 预算档位合法值的唯一判据(单源 = @ihui/types/orchestration.ts 的 BUDGET_LEVELS):
 // 本解析器不再自持一份 `=== 'warning' || === 'critical' || === 'stopped'` 字面量副本
 // (§0.6 第二份必然漂移;漂开的表现是终态帧被静默丢弃)。表外档位整帧不产出,不猜档。
@@ -1058,14 +1058,13 @@ function parseLineEvent(line: string): SSEEvent | null {
     }
     // 工具调用汇总事件(兼容后端 snake_case 字段)
     if (json?.type === 'tool-summary') {
-      const numOr = (v: unknown): number => (isFiniteNumber(v) ? v : 0)
       /**
        * 可缺档:缺失 ⇒ **undefined**,绝不用 0 兜底。
        *
        * 新三档(directories / edits / terminalCommands)2026-10-29 才由后端开始发送,
        * 旧后端 / 回放里的历史帧都不带它们。前端渲染层按 `!== undefined` 判是否渲染,
        * 并用本地 `deriveToolSummary` 只为**缺的键**补齐(已到达的权威值不覆盖)。
-       * 若这里照 numOr 折成 0,界面会把"后端没发"显示成"没碰目录/没编辑"——那正是
+       * 若这里一律折成 0,界面会把"后端没发"显示成"没碰目录/没编辑"——那正是
        * AGENTS §0.3 禁止的「没判写成判过」。
        */
             const toolsByCategory = json.toolsByCategory ?? json.tools_by_category
@@ -1073,16 +1072,16 @@ function parseLineEvent(line: string): SSEEvent | null {
       return {
         type: 'tool-summary',
         toolSummary: {
-          filesSearched: numOr(json.filesSearched ?? json.files_searched),
-          webSearched: numOr(json.webSearched ?? json.web_searched),
-          filesModified: numOr(json.filesModified ?? json.files_modified),
-          linesAdded: numOr(json.linesAdded ?? json.lines_added),
-          linesDeleted: numOr(json.linesDeleted ?? json.lines_deleted),
+          filesSearched: (optNum(json.filesSearched ?? json.files_searched) ?? 0),
+          webSearched: (optNum(json.webSearched ?? json.web_searched) ?? 0),
+          filesModified: (optNum(json.filesModified ?? json.files_modified) ?? 0),
+          linesAdded: (optNum(json.linesAdded ?? json.lines_added) ?? 0),
+          linesDeleted: (optNum(json.linesDeleted ?? json.lines_deleted) ?? 0),
           toolsByCategory:
             toolsByCategory && typeof toolsByCategory === 'object'
               ? (toolsByCategory as Record<string, number>)
               : {},
-          totalCalls: numOr(json.totalCalls ?? json.total_calls),
+          totalCalls: (optNum(json.totalCalls ?? json.total_calls) ?? 0),
           totalDurationMs:
             typeof totalDurationMs === 'number' && Number.isFinite(totalDurationMs)
               ? totalDurationMs

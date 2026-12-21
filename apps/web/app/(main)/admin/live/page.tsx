@@ -80,10 +80,6 @@ export default function AdminLivePage() {
     setEditing(ch)
     setOpen(true)
   }
-  function closeDialog() {
-    setOpen(false)
-    setEditing(null)
-  }
 
   return (
     <AdminPageContainer>
@@ -170,7 +166,7 @@ export default function AdminLivePage() {
         editing={editing}
         categories={categories}
         lecturers={lecturers}
-        onClose={closeDialog}
+        onClose={() => { setOpen(false); setEditing(null) }}
         t={t}
       />
     </AdminPageContainer>

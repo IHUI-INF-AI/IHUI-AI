@@ -53,9 +53,6 @@ export function createSnapshotStore<TView extends { revision: number }>(): Snaps
   let activeReload: (() => Promise<void>) | null = null
   const listeners = new Set<() => void>()
 
-  const publish = (): void => {
-    notifyListeners(listeners)
-  }
 
   return {
     getSnapshot: () => snapshot,
@@ -71,7 +68,7 @@ export function createSnapshotStore<TView extends { revision: number }>(): Snaps
       connectionGeneration += 1
       const generation = connectionGeneration
       snapshot = { status: 'loading' }
-      publish()
+      notifyListeners(listeners)
 
       const commit = (view: TView): void => {
         // 旧连接迟到的提交一律拒绝:换源后旧推送不得串写新状态
@@ -83,7 +80,7 @@ export function createSnapshotStore<TView extends { revision: number }>(): Snaps
           if (nextRevision <= currentRevision) return
         }
         snapshot = { status: 'ready', view }
-        publish()
+        notifyListeners(listeners)
       }
 
       const read = async (): Promise<void> => {
@@ -96,7 +93,7 @@ export function createSnapshotStore<TView extends { revision: number }>(): Snaps
           // 只有从未成功过的失败才把 UI 推进可重试 error 态。
           if (snapshot.status !== 'ready') {
             snapshot = { status: 'error', error }
-            publish()
+            notifyListeners(listeners)
           }
           throw error
         }

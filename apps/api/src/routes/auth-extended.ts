@@ -3759,9 +3759,9 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     // 用户协议同意闸:本次回调的 state 必须在发起期留下过同意记录。
     // 位置刻意放在厂商 code 交换与查/建用户之前 —— 未同意就不得换取 token;
     // 也放在 switch 之前,保证下面对各平台的提前 return 都无法绕过这道闸。
-    // 判据单源 services/oauth-consent.ts,Redis I/O 复用本文件 getRedis()。
+    // 判据单源 services/oauth-consent.ts,Redis I/O 复用本文件 getServerRedis(server)。
     {
-      const redis = getRedis()
+      const redis = getServerRedis(server)
       const key = OAUTH_CONSENT_KEY_PREFIX + state
       let raw: string | null = null
       if (redis) {
@@ -4666,7 +4666,6 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   const OAUTH_STATE_COOKIE_PREFIX = 'oauth_state_'
 
   // Redis 客户端获取(防御式:测试环境可能未注册 redis 插件,与 auth.ts QR 登录同模式)
-  const getRedis = (): Redis | null => getServerRedis(server)
 
   // ============================================================================
   // 发起期同意记录 POST /auth/oauth/consent
@@ -4684,7 +4683,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     const parsed = oauthConsentBody.safeParse(request.body)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     // fail-closed:Redis 不可用就无处落同意记录,此时若放行回调等于这道闸失效。
     if (!redis)
       return reply
@@ -4777,7 +4776,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       // 企业 SSO 登录被硬编码回 CORS_ORIGIN 首项(aizhs.top)导致跨域丢上下文(2026-09-19)
       webOrigin: deriveWebOrigin(request),
     }
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (redis) {
       try {
         await redis.set(
@@ -4809,7 +4808,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     provider: string,
     state: string,
   ): Promise<{ ok: boolean; reason?: string; webOrigin?: string | null }> {
-    const redis = getRedis()
+    const redis = getServerRedis(server)
     if (redis) {
       try {
         const key = OAUTH_STATE_KEY_PREFIX + state

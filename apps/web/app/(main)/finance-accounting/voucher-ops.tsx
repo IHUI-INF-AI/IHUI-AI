@@ -87,7 +87,6 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
     setSelected([])
     qc.invalidateQueries({ queryKey: ['fin'] })
   }
-  const failed = (e: Error) => toast.error(e.message)
 
   const postBatch = useMutation({
     mutationFn: () =>
@@ -96,7 +95,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify({ ids: selected }),
       }),
     onSuccess: () => done(),
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const reverseMut = useMutation({
@@ -106,13 +105,13 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify(eff ? { period: eff } : {}),
       }),
     onSuccess: () => done(t('reverseDone')),
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => api(`${FIN_RESOURCE}/vouchers/${id}`, { method: 'DELETE' }),
     onSuccess: () => done(t('deleteDone')),
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const saveMut = useMutation({
@@ -125,7 +124,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         }),
       }),
     onSuccess: () => done(t('saveDone')),
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const refreshBal = useMutation({
@@ -135,7 +134,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify({ period: eff }),
       }),
     onSuccess: () => done(t('balanceRefreshed')),
-    onError: failed,
+    onError: (e) => toast.error(e.message),
   })
 
   const countable = vouchers.filter((v) => v.status !== 'posted')

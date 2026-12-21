@@ -660,7 +660,6 @@ export function createAutomationRepairService(
   /** 共享模式下仅供同步读取接口(listTasks/getTask)的只读镜像;每次异步读写后刷新 */
   const mirror = new Map<string, RepairTaskRecord>()
   /** 兜底脱敏:执行摘要/错误可能带环境变量派生秘密,落盘/审计前统一洗 */
-  const safe = (text: string): string => redactSecrets(text, secrets)
 
   const remember = (task: RepairTaskRecord | null | undefined): void => {
     if (task) mirror.set(task.key, task)
@@ -800,7 +799,7 @@ export function createAutomationRepairService(
       } catch (err) {
         audit?.warn('[automation-repair] 超租约任务回收失败', {
           key: task.key,
-          err: safe(String(err)),
+          err: redactSecrets(String(err), secrets),
         })
       }
     }
@@ -837,11 +836,11 @@ export function createAutomationRepairService(
     try {
       result = await executor.execute(fixTask)
     } catch (err) {
-      result = { ok: false, summary: '', error: safe(String(err)) }
+      result = { ok: false, summary: '', error: redactSecrets(String(err), secrets) }
     }
     await renewTaskLease(task.key)
-    let summary = safe(result.summary || (result.ok ? '执行成功' : '执行失败'))
-    if (!result.ok && result.error) summary = `${summary} ${safe(result.error)}`.trim()
+    let summary = redactSecrets(result.summary || (result.ok ? '执行成功' : '执行失败'), secrets)
+    if (!result.ok && result.error) summary = `${summary} ${redactSecrets(result.error, secrets)}`.trim()
     const finalState: RepairTaskState = result.ok ? 'fixed' : 'failed'
     const finalized = await transitionTask(
       task.key,
@@ -877,7 +876,7 @@ export function createAutomationRepairService(
 
   async function ingestPending(): Promise<number> {
     const items = await itemsProvider().catch((err) => {
-      audit?.warn('[automation-repair] 三源扫描失败,本轮摄入跳过', { err: safe(String(err)) })
+      audit?.warn('[automation-repair] 三源扫描失败,本轮摄入跳过', { err: redactSecrets(String(err), secrets) })
       return [] as ScanItem[]
     })
     let created = 0
