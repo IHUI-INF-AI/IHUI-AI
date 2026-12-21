@@ -11240,7 +11240,9 @@
       "reset": "重置",
       "leaderboard": "模型榜",
       "desk": "情报台",
-      "agent": "Agent 接入"
+      "agent": "Agent 接入",
+      "freeTokens": "Token 羊毛",
+      "channels": "更多频道"
     },
     "newsDeskTools": {
       "search": "全局搜索",
@@ -37263,7 +37265,17 @@
     "sourceHint": "站内快照优先 · 上游抖动不空白",
     "scoreHint": "AI 评分 0-100 · 越高越值得看",
     "readBadge": "已读",
-    "readFull": "阅读全文"
+    "readFull": "阅读全文",
+    "home": {
+      "hotWindow": "{hours} 小时热度",
+      "quickTitle": "快捷入口",
+      "leaderboardHint": "9 大权威榜 + 站内综合",
+      "resetHint": "额度重置周期与预测",
+      "freeTokensHint": "每日免费额度与赠金",
+      "agentHint": "Skill / MCP / API 接入",
+      "pageTitle": "AI 资讯",
+      "pageSubtitle": "7×24 小时全球 AI 情报 · 精选要闻、热点事件、模型榜与日报一站掌握"
+    }
   },
   "supportNewTicketForm": {
     "errTitleMin": "标题至少 2 个字符",

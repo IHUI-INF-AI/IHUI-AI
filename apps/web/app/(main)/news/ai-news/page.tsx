@@ -24,6 +24,7 @@ import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
 import { NewsEngineDesk } from '../desks/NewsEngineDesk'
 import { NewsResetDesk } from '../desks/NewsResetDesk'
 import { NewsAgentDesk } from '../desks/NewsAgentDesk'
+import { NewsFreeTokensDesk } from '../desks/NewsFreeTokensDesk'
 import { NewsModelDesk, resolveNewsModelEntry } from '../desks/NewsModelDesk'
 import { NewsModelCenter } from '../desks/NewsModelCenter'
 import { StoryClient } from '../StoryClient'
@@ -152,6 +153,35 @@ export async function generateMetadata({
   }
   // /news/hot、/news/daily、/news/leaderboard、/news/story/:id 通过 rewrite 复用本页，标题必须随 desk 切换，
   // 不能所有子频道都继承情报台标题；服务端 i18n 固定 zh-CN，子频道标题按 cookie 语言直出。
+  if (desk === 'free-tokens') {
+    const FREE_META = {
+      zh: {
+        title: 'Token 羊毛 — 每日免费额度与赠金雷达 | 智汇 AI',
+        description: '汇总每日可领的 AI 免费额度、赠金与代领进度，全部来自官方信源并附原话快照。',
+      },
+      'zh-TW': {
+        title: 'Token 羊毛 — 每日免費額度與贈金雷達 | 智匯 AI',
+        description: '彙總每日可領的 AI 免費額度、贈金與代領進度，全部來自官方信源並附原話快照。',
+      },
+      en: {
+        title: 'Free Credits Radar — Daily AI Free Tiers & Grants | IHUI AI',
+        description: 'Track daily AI free tiers, credits and grants from official sources, with original quotes and claim progress.',
+      },
+      ja: {
+        title: 'Token 特典 — 毎日の無料枠・特典レーダー | IHUI AI',
+        description: '公式情報源から毎日取得できる AI の無料枠・特典・受取進捗をまとめて表示します。',
+      },
+      ko: {
+        title: 'Token 혜택 — 매일 무료 한도·지원금 레이더 | IHUI AI',
+        description: '공식 출처에서 매일 받을 수 있는 AI 무료 한도, 지원금, 수령 진행 상황을 한눈에 확인하세요.',
+      },
+    } as const
+    return {
+      title: { absolute: FREE_META[locale].title },
+      description: FREE_META[locale].description,
+      alternates: { canonical: '/news/free-tokens' },
+    }
+  }
   const deskMeta = desk ? getNewsDeskMeta(locale, desk) : null
   if (deskMeta) {
     return {
@@ -225,6 +255,7 @@ export default async function AiNewsPage({
   if (desk === 'sources') return <NewsEngineDesk />
   if (desk === 'reset') return <NewsResetDesk locale={await readPreferredLocale()} />
   if (desk === 'agent') return <NewsAgentDesk />
+  if (desk === 'free-tokens') return <NewsFreeTokensDesk />
   if (desk === 'leaderboard') {
     const entries = await fetchAllLeaderboardEntries()
     const view = Array.isArray(sp.view) ? sp.view[0] : sp.view

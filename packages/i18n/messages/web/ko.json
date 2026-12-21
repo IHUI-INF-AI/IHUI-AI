@@ -11275,7 +11275,9 @@
       "reset": "리셋",
       "leaderboard": "모델 리더보드",
       "desk": "뉴스 데스크",
-      "agent": "Agent 연결"
+      "agent": "Agent 연결",
+      "freeTokens": "Token 혜택",
+      "channels": "더 많은 채널"
     },
     "newsDeskTools": {
       "search": "전체 검색",
@@ -35536,7 +35538,17 @@
     "sourceHint": "로컬 스냅샷 우선 · 업스트림 장애에도 비지 않음",
     "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음",
     "readBadge": "읽음",
-    "readFull": "전문 읽기"
+    "readFull": "전문 읽기",
+    "home": {
+      "hotWindow": "{hours}시간 화제도",
+      "quickTitle": "바로가기",
+      "leaderboardHint": "권위榜 9종 + 사이트 종합",
+      "resetHint": "한도 리셋 주기·예측",
+      "freeTokensHint": "매일 무료 한도·지원금",
+      "agentHint": "Skill / MCP / API 연결",
+      "pageTitle": "AI 뉴스",
+      "pageSubtitle": "24/7 글로벌 AI 인텔리전스 — 엄선 뉴스, 핫 이벤트, 모델 순위, 데일리를 한 화면에서"
+    }
   },
   "supportNewTicketForm": {
     "errTitleMin": "제목은 최소 2자 이상이어야 합니다",

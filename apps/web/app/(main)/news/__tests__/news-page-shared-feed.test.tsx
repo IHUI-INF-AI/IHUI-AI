@@ -122,6 +122,7 @@ vi.mock('@/components/common', () => ({
 }))
 vi.mock('../NewsDeskNav', () => ({
   NewsDeskNav: () => React.createElement('div', { 'data-testid': 'news-desk-nav' }),
+  NewsDeskActions: () => React.createElement('div', { 'data-testid': 'news-desk-actions' }),
 }))
 vi.mock('@/components/layout', () => ({
   FeaturePageShell: ({ children }: { children: React.ReactNode }) =>

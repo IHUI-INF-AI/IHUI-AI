@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils'
 interface Props {
   /** 点击升温主题后直接筛选下方资讯流（与工具栏主题筛选同一状态） */
   onSelectTopic?: (slug: string) => void
+  /** 首页右栏紧凑版：隐藏活跃信源列表、缩短柱高，保留趋势柱与主题标签 */
+  compact?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ function formatDayLabel(date: string, range: NewsTrendRange, locale: string): st
   }
 }
 
-export function NewsTrendCard({ onSelectTopic }: Props) {
+export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
   const t = useTranslations('newsTrend')
   const locale = useLocale()
   const [days, setDays] = useState<NewsTrendRange>(7)
@@ -121,7 +123,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-4">
+      <div className={cn('mt-3 flex flex-wrap gap-4', compact && 'gap-2.5')}>
         <div className="min-w-[240px] flex-1 basis-[320px]">
           <div className="flex items-end gap-1.5 sm:gap-2">
             {data.daily.map((day, index) => {
@@ -137,7 +139,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
                     <span className="text-badge tabular-nums text-muted-foreground">
                       {showCount && day.total > 0 ? day.total : '\u00a0'}
                     </span>
-                    <div className="flex h-16 w-full items-end justify-center">
+                    <div className={cn('flex w-full items-end justify-center', compact ? 'h-12' : 'h-16')}>
                       <div
                         className={cn(
                           'w-full max-w-7 rounded-t-md transition-all',
@@ -173,7 +175,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
           </div>
           {data.topTopics.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
-              {data.topTopics.slice(0, 6).map((topic) => (
+              {data.topTopics.slice(0, compact ? 4 : 6).map((topic) => (
                 <button
                   key={topic.slug}
                   type="button"
@@ -200,7 +202,7 @@ export function NewsTrendCard({ onSelectTopic }: Props) {
           )}
         </div>
 
-        <div className="min-w-[150px] flex-1 basis-[180px]">
+        <div className={cn('min-w-[150px] flex-1 basis-[180px]', compact && 'hidden')}>
           <div className="mb-1.5 flex items-center justify-between gap-2 text-caption font-medium text-muted-foreground">
             <span>{t('activeSources')}</span>
             <span className="font-normal">{t('selectedCount', { count: data.selectedCount })}</span>

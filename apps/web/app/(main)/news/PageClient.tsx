@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌​‌‍​‌‌‌‍​​‌‍​​​‌‍‌‌‍​‌‍​‌‍​‍​​‌​‌‍​​‌‍‌‌​​‌‍​‌​‍​​‍‍​​‌‌​‌‌‍​‌​​‌​‌‍‍​​‌‍‌​‌‌‌​‌‍‌‍​‌​​‌‌​‍​‍​‌‍‌‍​‌‌​‌‌‌​​‌‌‌​‌‍​​‌‍‌‌​‌‍​​‌‍‌​‌​‌‌‌‍‌‍‍​‌​‌‌​‌‌‍​‌‌​‌‍‍​‌​‌‌​​​‌​‍​‌‍​‌‌​‌​‍​‍​‌‌‌​​‍‍‌​‌‍‌​‌‍​‌​​‍​​‌‍‌​​‌‍‌‌‌‍‍‍‌​‌‌‍‌‌​​​‌​​‍‍‌​​‌‌​​‌‍​‌‌​‌‍‍‍​‌‌​‍‌​​⁠
 
 'use client'
 
@@ -30,12 +30,14 @@ import {
 
 import { NewsHeader } from './NewsHeader'
 import { NewsHero } from './NewsHero'
+import { NewsDailyCard } from './NewsDailyCard'
+import { NewsPortalRail } from './NewsPortalRail'
 import { NewsTrendCard } from './NewsTrendCard'
 import { NewsChannelBar } from './NewsChannelBar'
 import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
-import { NewsDeskNav } from './NewsDeskNav'
+import { NewsDeskNav, NewsDeskActions } from './NewsDeskNav'
 import { NewsAnswerCard } from './NewsAnswerCard'
 import { PageShell } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
@@ -184,109 +186,129 @@ export default function NewsPageClient() {
   )
 
   return (
-    // 统一资讯子产品壳：顶部轻量标题 + 五入口导航，主体为单栏高密度编辑流。
+    // 统一资讯子产品壳：顶部轻量标题 + 全量入口导航，主体为高密度编辑流。
     <PageShell
       back={false}
       padded={false}
-      className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
+      className="mx-auto w-full max-w-[1240px] space-y-3 px-4 py-4 sm:px-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-title font-semibold tracking-tight text-foreground">{t('title')}</h1>
-          <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">{t('subtitle')}</p>
+          <h1 className="text-title font-semibold tracking-tight text-foreground">{td('home.pageTitle')}</h1>
+          <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">{td('home.pageSubtitle')}</p>
         </div>
-        <NewsDeskNav />
-      </div>
-      <div className="@container news-desk space-y-4">
-        <NewsHeader
-          search={feed.searchText}
-          onSearchChange={feed.setSearchText}
-          onSearchSubmit={() => {
-            setDeskView('feed')
-            feed.submitSearch()
-          }}
+        <NewsDeskActions
           onRefresh={handleRefresh}
           isRefreshing={isFetching || desk.isLoading}
         />
-        <NewsChannelBar active={channel} onChange={selectChannel} />
-        <NewsHero
-          intelligence={desk.data}
-          isLoading={desk.isLoading}
-          onOpenHot={() => router.push('/news/hot')}
-          onOpenDaily={() => router.push('/news/daily')}
-        />
-        <NewsTrendCard onSelectTopic={feed.selectTopic} />
-        <NewsFeedToolbar
-          view={deskView}
-          onViewChange={setDeskView}
-          sort={feed.sort}
-          onSortChange={feed.setSort}
-          topic={feed.topic}
-          onTopicChange={handleTopicChange}
-          onlyUnread={feed.onlyUnread}
-          onOnlyUnreadChange={feed.setOnlyUnread}
-          unreadCount={unreadCount}
-        />
-        {deskView === 'feed' && (
-          <div className="space-y-3">
-            <NewsCategoryBar
-              options={categoryOptions}
-              categoryId={feed.categoryId}
-              onCategoryChange={feed.selectCategory}
-            />
-            <NewsSidebar
-              options={categoryOptions}
-              categoryId={feed.categoryId}
-              onCategoryChange={feed.selectCategory}
-              pinned={pinned}
-              onItemOpen={markRead}
-            />
-            {feed.search.trim() ? (
-              <NewsAnswerCard
-                query={feed.search}
-                onOpen={markRead}
-                onAsk={(next) => {
-                  setDeskView('feed')
-                  feed.submitSearch(next)
-                }}
-              />
-            ) : null}
-            <NewsList
-              items={visibleItems}
-              isLoading={isLoading}
-              error={error}
-              page={page}
-              totalPages={totalPages}
-              total={total}
-              onPageChange={setPage}
-              onRetry={() => void refetch()}
-              readIds={readIds}
-              onItemOpen={markRead}
-              favoriteIds={favorites.favoriteIds}
-              onToggleFavorite={favorites.toggleFavorite}
-              emptyTitle={feed.onlyUnread ? td('unreadEmptyTitle') : undefined}
-              emptyDescription={feed.onlyUnread ? td('unreadEmptyHint') : undefined}
+      </div>
+      <NewsDeskNav />
+      <div className="@container news-desk space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <NewsChannelBar active={channel} onChange={selectChannel} />
+          </div>
+          <div className="w-36 shrink-0">
+            <NewsHeader
+              compact
+              search={feed.searchText}
+              onSearchChange={feed.setSearchText}
+              onSearchSubmit={() => {
+                setDeskView('feed')
+                feed.submitSearch()
+              }}
             />
           </div>
-        )}
-        {deskView === 'favorites' && (
-          <NewsList
-            items={favoritesFeed.items}
-            isLoading={favoritesFeed.isLoading && favorites.favoriteIds.length > 0}
-            error={favoritesFeed.error ? new Error(td('favoritesLoadFailed')) : null}
-            page={1}
-            totalPages={1}
-            total={favoritesFeed.items.length}
-            onPageChange={() => {}}
-            onRetry={favoritesFeed.refresh}
-            readIds={readIds}
-            onItemOpen={markRead}
-            favoriteIds={favorites.favoriteIds}
-            onToggleFavorite={favorites.toggleFavorite}
-            emptyTitle={td('favoritesEmpty')}
-            emptyDescription={td('favoritesEmptyHint')}
-          />
-        )}
+        </div>
+        <div className="news-home-layout">
+          <main className="min-w-0 space-y-3">
+            <NewsHero
+              intelligence={desk.data}
+              isLoading={desk.isLoading}
+              onOpenHot={() => router.push('/news/hot')}
+              onOpenDaily={() => router.push('/news/daily')}
+            />
+            <NewsFeedToolbar
+              view={deskView}
+              onViewChange={setDeskView}
+              sort={feed.sort}
+              onSortChange={feed.setSort}
+              topic={feed.topic}
+              onTopicChange={handleTopicChange}
+              onlyUnread={feed.onlyUnread}
+              onOnlyUnreadChange={feed.setOnlyUnread}
+              unreadCount={unreadCount}
+            />
+            {deskView === 'feed' && (
+              <div className="space-y-3">
+                <NewsCategoryBar
+                  options={categoryOptions}
+                  categoryId={feed.categoryId}
+                  onCategoryChange={feed.selectCategory}
+                />
+                <NewsSidebar
+                  options={categoryOptions}
+                  categoryId={feed.categoryId}
+                  onCategoryChange={feed.selectCategory}
+                  pinned={pinned}
+                  onItemOpen={markRead}
+                />
+                {feed.search.trim() ? (
+                  <NewsAnswerCard
+                    query={feed.search}
+                    onOpen={markRead}
+                    onAsk={(next) => {
+                      setDeskView('feed')
+                      feed.submitSearch(next)
+                    }}
+                  />
+                ) : null}
+                <NewsList
+                  items={visibleItems}
+                  isLoading={isLoading}
+                  error={error}
+                  page={page}
+                  totalPages={totalPages}
+                  total={total}
+                  onPageChange={setPage}
+                  onRetry={() => void refetch()}
+                  readIds={readIds}
+                  onItemOpen={markRead}
+                  favoriteIds={favorites.favoriteIds}
+                  onToggleFavorite={favorites.toggleFavorite}
+                  emptyTitle={feed.onlyUnread ? td('unreadEmptyTitle') : undefined}
+                  emptyDescription={feed.onlyUnread ? td('unreadEmptyHint') : undefined}
+                />
+              </div>
+            )}
+            {deskView === 'favorites' && (
+              <NewsList
+                items={favoritesFeed.items}
+                isLoading={favoritesFeed.isLoading && favorites.favoriteIds.length > 0}
+                error={favoritesFeed.error ? new Error(td('favoritesLoadFailed')) : null}
+                page={1}
+                totalPages={1}
+                total={favoritesFeed.items.length}
+                onPageChange={() => {}}
+                onRetry={favoritesFeed.refresh}
+                readIds={readIds}
+                onItemOpen={markRead}
+                favoriteIds={favorites.favoriteIds}
+                onToggleFavorite={favorites.toggleFavorite}
+                emptyTitle={td('favoritesEmpty')}
+                emptyDescription={td('favoritesEmptyHint')}
+              />
+            )}
+          </main>
+          <aside className="news-home-rail min-w-0 space-y-3" aria-label={t('title')}>
+            <NewsDailyCard
+              intelligence={desk.data}
+              onOpenDaily={() => router.push('/news/daily')}
+            />
+            <NewsTrendCard onSelectTopic={feed.selectTopic} compact />
+            <NewsPortalRail />
+          </aside>
+        </div>
       </div>
     </PageShell>
   )

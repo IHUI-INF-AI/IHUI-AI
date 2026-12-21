@@ -171,13 +171,10 @@ export function NewsSearchCommand() {
         type="button"
         onClick={openPalette}
         aria-label={t('newsDeskTools.searchAria')}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        title={`${t('newsDeskTools.search')} (Ctrl K)`}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">{t('newsDeskTools.search')}</span>
-        <kbd className="hidden rounded-md bg-muted px-1.5 py-0.5 font-sans text-caption text-muted-foreground md:inline">
-          Ctrl K
-        </kbd>
       </button>
       <Dialog
         open={open}

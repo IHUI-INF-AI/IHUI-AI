@@ -11275,7 +11275,9 @@
       "reset": "リセット",
       "leaderboard": "モデルランキング",
       "desk": "ニュースデスク",
-      "agent": "Agent 接続"
+      "agent": "Agent 接続",
+      "freeTokens": "Token 特典",
+      "channels": "その他チャンネル"
     },
     "newsDeskTools": {
       "search": "全体検索",
@@ -35536,7 +35538,17 @@
     "sourceHint": "ローカルスナップショット優先 · 上流障害でも空白になりません",
     "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり",
     "readBadge": "既読",
-    "readFull": "全文を読む"
+    "readFull": "全文を読む",
+    "home": {
+      "hotWindow": "{hours}時間の熱度",
+      "quickTitle": "クイックアクセス",
+      "leaderboardHint": "権威榜9種＋サイト総合",
+      "resetHint": "リセット周期と予測",
+      "freeTokensHint": "毎日の無料枠と特典",
+      "agentHint": "Skill / MCP / API 接続",
+      "pageTitle": "AI ニュース",
+      "pageSubtitle": "24 時間 365 日の世界 AI 情報——注目ニュース、ホットイベント、モデルランキング、デイリーを一画面で"
+    }
   },
   "supportNewTicketForm": {
     "errTitleMin": "タイトルは 2 文字以上で入力してください",

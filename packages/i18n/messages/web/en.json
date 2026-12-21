@@ -11245,7 +11245,9 @@
       "reset": "Resets",
       "leaderboard": "Leaderboard",
       "desk": "News Desk",
-      "agent": "Agent"
+      "agent": "Agent",
+      "freeTokens": "Free credits",
+      "channels": "More channels"
     },
     "newsDeskTools": {
       "search": "Global search",
@@ -35532,7 +35534,17 @@
     "sourceHint": "Local snapshot first · resilient to upstream hiccups",
     "scoreHint": "AI score 0–100 · higher means more worth reading",
     "readBadge": "Read",
-    "readFull": "Read full article"
+    "readFull": "Read full article",
+    "home": {
+      "hotWindow": "{hours}h heat",
+      "quickTitle": "Quick access",
+      "leaderboardHint": "9 authority boards + site consensus",
+      "resetHint": "Reset cycles & forecasts",
+      "freeTokensHint": "Daily free tiers & grants",
+      "agentHint": "Skill / MCP / API access",
+      "pageTitle": "AI News",
+      "pageSubtitle": "24/7 global AI intelligence — curated stories, hot events, model boards and daily briefs in one place"
+    }
   },
   "supportNewTicketForm": {
     "errTitleMin": "Title must be at least 2 characters",

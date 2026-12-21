@@ -17,6 +17,8 @@ interface Props {
   onSearchSubmit?: () => void
   onRefresh?: () => void
   isRefreshing?: boolean
+  /** 紧凑形态：只保留搜索框，供频道条同一行右侧使用 */
+  compact?: boolean
 }
 
 export function NewsHeader({
@@ -25,12 +27,26 @@ export function NewsHeader({
   onSearchSubmit,
   onRefresh,
   isRefreshing = false,
+  compact = false,
 }: Props) {
   const t = useTranslations('news')
   const tf = useTranslations('aiNewsFeed')
 
+  if (compact) {
+    return (
+      <SearchInput
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onSubmit={onSearchSubmit}
+        placeholder={t('search')}
+        aria-label={t('search')}
+        wrapperClassName="w-full"
+      />
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
         <SearchInput
           value={search}
@@ -38,13 +54,13 @@ export function NewsHeader({
           onSubmit={onSearchSubmit}
           placeholder={t('search')}
           aria-label={t('search')}
-          wrapperClassName="w-full max-w-xl"
+          wrapperClassName="w-full"
         />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href="/news/ai-news"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-card px-3 text-body-sm font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+          className="inline-flex h-9 items-center gap-1 rounded-xl bg-card px-2.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
         >
           {tf('feedTitle')}
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
@@ -56,10 +72,11 @@ export function NewsHeader({
             size="default"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="gap-1.5 rounded-xl"
+            aria-label={tf('refresh')}
+            title={tf('refresh')}
+            className="h-9 w-9 shrink-0 rounded-xl p-0"
           >
             <RefreshCw className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')} />
-            {tf('refresh')}
           </Button>
         )}
       </div>

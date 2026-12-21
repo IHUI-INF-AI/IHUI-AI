@@ -2588,6 +2588,29 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.news-home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.news-home-rail {
+  min-width: 0;
+  display: none;
+}
+@container news-desk (min-width: 920px) {
+  .news-home-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+  }
+  .news-home-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    top: 12px;
+  }
+}
 
 /* 公开文章列表页（2026-12-20）：复用 .news-desk 容器档，工作区右侧面板把内容区压到
  * ~620px 时不再提前切两栏，主列独占整行；>=760px 才给分类侧栏 280px。列表卡片在

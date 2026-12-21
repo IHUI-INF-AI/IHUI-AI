@@ -52,10 +52,10 @@ export function NewsAlertCenter() {
         type="button"
         onClick={() => handleOpenChange(true)}
         aria-label={tAiNews('newsDeskTools.alertAria')}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        title={tAiNews('newsDeskTools.alert')}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">{tAiNews('newsDeskTools.alert')}</span>
       </button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[86vh] max-w-3xl overflow-y-auto">

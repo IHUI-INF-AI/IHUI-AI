@@ -37,15 +37,11 @@ interface Props {
   className?: string
 }
 
-/**
- * 资讯频道条（对标 AIHOT 首页频道：精选 / 全部 / 一手 / 模型 / 产品 / 行业 / 论文 / 教程 / 观点）。
- * 容器保持透明无底色；只有选中的频道自身带状态底色。
- */
 export function NewsChannelBar({ active, onChange, className }: Props) {
   const t = useTranslations('newsChannels')
   return (
-    <nav aria-label={t('aria')} className={cn('space-y-1.5', className)}>
-      <div role="tablist" aria-label={t('aria')} className="flex items-center gap-1 overflow-x-auto pb-0.5">
+    <nav aria-label={t('aria')} title={t(CHANNEL_CAPTION_KEYS[active])} className={className}>
+      <div role="tablist" aria-label={t('aria')} className="flex flex-wrap items-center gap-1">
         {NEWS_CHANNELS.map((channel) => {
           const on = channel.id === active
           return (
@@ -56,7 +52,7 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
               aria-selected={on}
               onClick={() => onChange(channel.id)}
               className={cn(
-                'shrink-0 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
+                'shrink-0 rounded-lg px-2.5 py-1.5 text-caption font-medium transition-colors',
                 on
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -67,7 +63,6 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
           )
         })}
       </div>
-      <p className="px-1 text-caption text-muted-foreground">{t(CHANNEL_CAPTION_KEYS[active])}</p>
     </nav>
   )
 }

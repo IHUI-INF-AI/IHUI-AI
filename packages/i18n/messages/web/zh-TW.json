@@ -11240,7 +11240,9 @@
       "reset": "重置",
       "leaderboard": "模型榜",
       "desk": "情報台",
-      "agent": "Agent 接入"
+      "agent": "Agent 接入",
+      "freeTokens": "Token 羊毛",
+      "channels": "更多頻道"
     },
     "newsDeskTools": {
       "search": "全域搜尋",
@@ -37263,7 +37265,17 @@
     "favoritesEmptyHint": "在資訊卡右上角或詳情頁點擊「收藏」，就會出現在這裡，隨時回來繼續閱讀。",
     "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試",
     "readBadge": "已讀",
-    "readFull": "閱讀全文"
+    "readFull": "閱讀全文",
+    "home": {
+      "hotWindow": "{hours} 小時熱度",
+      "quickTitle": "快捷入口",
+      "leaderboardHint": "9 大權威榜 + 站內綜合",
+      "resetHint": "額度重置週期與預測",
+      "freeTokensHint": "每日免費額度與贈金",
+      "agentHint": "Skill / MCP / API 接入",
+      "pageTitle": "AI 資訊",
+      "pageSubtitle": "7×24 小時全球 AI 情報 · 精選要聞、熱點事件、模型榜與日報一站掌握"
+    }
   },
   "supportNewTicketForm": {
     "errTitleMin": "標題至少 2 個字符",

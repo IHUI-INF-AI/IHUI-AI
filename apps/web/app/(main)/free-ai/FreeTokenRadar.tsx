@@ -106,7 +106,7 @@ const LEVEL_STYLE: Record<FreeTokenCardLevel, string> = {
   rainbow: 'text-fuchsia-300',
 }
 
-export function FreeTokenRadar() {
+export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useTranslations('freeAi')
   // 登录态门（2026-12-01）：代领要落到"本人账号"，匿名点按钮只会撞 CSRF/401 拿一句技术报错。
   // 未登录时直接弹登录框，不进代领弹窗——首触点必须是"该登录了"，不是"操作失败"。
@@ -325,24 +325,26 @@ export function FreeTokenRadar() {
   )
 
   return (
-    <section className="mb-8 rounded-xl bg-card p-4" data-testid="free-token-radar">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2.5 py-1 text-size-badge font-medium text-violet-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            {t('radarBadge')}
+    <section className={cn('rounded-xl bg-card p-4', !embedded && 'mb-8')} data-testid="free-token-radar">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        {!embedded && (
+          <div>
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2.5 py-1 text-size-badge font-medium text-violet-600 dark:text-violet-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              {t('radarBadge')}
+            </div>
+            <h2 className="section-title-sm">{t('radarTitle')}</h2>
+            <p className="mt-1 max-w-2xl text-label leading-relaxed text-muted-foreground">
+              {t('radarSub')}
+            </p>
           </div>
-          <h2 className="section-title-sm">{t('radarTitle')}</h2>
-          <p className="mt-1 max-w-2xl text-label leading-relaxed text-muted-foreground">
-            {t('radarSub')}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
+        )}
+        <div className={cn('flex items-center gap-1.5', embedded && 'ml-auto')}>
           <Button
             variant="bare"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="h-auto inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-200 transition-colors hover:bg-violet-500/10"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-200"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}

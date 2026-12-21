@@ -179,10 +179,10 @@ export function NewsReadingBackupDialog() {
         type="button"
         onClick={() => handleOpenChange(true)}
         aria-label={t('newsDeskTools.backupAria')}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-body-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        title={t('newsDeskTools.backup')}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Archive className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden sm:inline">{t('newsDeskTools.backup')}</span>
       </button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-lg">
