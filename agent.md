@@ -34,7 +34,7 @@
 
 ## 官网营销页视觉语言红线（判据见 `AGENTS.md` §4，本件只留执行口径）
 
-- 官网营销页（`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`）与英文官网（`apps/web/app/en/**`）只允许项目语义令牌与品牌黑白语言；禁止自创彩色渐变、极光光晕、渐变文字、名色调色板、任意/硬编码颜色（含 CSS/SVG 裸色值与任意渐变）。
+- 官网营销页（`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`）、英文官网（`apps/web/app/en/**`、`apps/web/app/(main)/en/**`）与企业官网落地页（`apps/web/app/(main)/enterprise/**`）只允许项目语义令牌与品牌黑白语言；禁止自创彩色渐变、极光光晕、渐变文字、名色调色板、任意/硬编码颜色（含 CSS/SVG 裸色值与任意渐变）。
 - **「继续优化美化 / 美化不够」不等于自由创作授权**；凡改变官网视觉风格方向（色系、渐变、光效、版式语言），必须先向李总说明方案并获明确同意，不得先斩后奏；改完用真实页面截图请李总确认。
 - 守门 `scripts/check-marketing-visual-language.mjs` 已硬接提交前检查、`land-file`（含 `--no-guard`）、`object-space-land` 与推送中继接收端（https/http/SSH 推送地址均改写进中继），没有跳过变量；被拦时改回语义令牌与品牌黑白语言，不得绕门。
 

@@ -520,7 +520,7 @@ export function UserCard() {
 
 ## 14. 官网营销页视觉语言(强制,2026-12-21 李总定规)
 
-适用范围:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**` 与英文官网 `apps/web/app/en/**` 全部 `.ts/.tsx/.js/.jsx/.css/.scss`。
+适用范围:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`、`apps/web/app/en/**`、`apps/web/app/(main)/en/**` 与企业官网落地页 `apps/web/app/(main)/enterprise/**` 全部 `.ts/.tsx/.js/.jsx/.css/.scss`。
 
 - **只用语义令牌与品牌黑白语言**:`bg-card`、`text-foreground`、`text-muted-foreground`、`bg-secondary`、`bg-muted`、`border-line-*`、`bg-primary`/`text-primary-foreground`、语义状态色;允许中性/语义渐变(如 `from-card/70 via-transparent to-transparent`)与中性灰阶点阵/蒙版(`#000`/`#fff` 或 `var(--color-line-*)`)。
 - **禁止自创彩色视觉**:① Tailwind 名色调色板(violet/indigo/fuchsia/emerald/blue/amber 等 `50/x00/950` 或无档位,含 `/opacity`、侧边变体与状态/暗色变体);② 任意色值类(`bg-[#7c3aed]`、`from-[rgb(...)]`、`bg-[linear-gradient(...)]`、`bg-[purple]`、彩色 `shadow-[...]`);③ 硬编码颜色(CSS/TSX/SVG 里的非中性 `#hex`、`rgb()/hsl()/oklch()`、CSS 颜色名、彩色内联渐变);④ `blur-2xl/3xl/4xl`、大尺寸 `blur-[≥24px]`、CSS `filter: blur(≥24px)` 极光光晕;⑤ 渐变文字(`bg-clip-text` + `text-transparent`)。中性灰阶 `#000/#fff` 蒙版/阴影、`var(--color-*)` 与语义令牌放行。

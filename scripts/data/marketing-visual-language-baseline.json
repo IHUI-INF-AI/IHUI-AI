@@ -3,6 +3,7 @@
   "generatedAt": "2026-12-21",
   "note": "官网营销页历史彩色装饰存量基线(只减不增);新增/改动行由 check-marketing-visual-language.mjs --staged 直接拦,基线只服务 HEAD 全量扫描。",
   "files": {
+    "apps/web/app/(main)/enterprise/EnterpriseContent.tsx": 5,
     "apps/web/app/en/agents/page.tsx": 1,
     "apps/web/app/en/page.tsx": 1,
     "apps/web/src/components/marketing/GithubStarBanner.tsx": 1,
