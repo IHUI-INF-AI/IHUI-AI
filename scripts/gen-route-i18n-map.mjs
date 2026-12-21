@@ -37,6 +37,8 @@ const NS_RE =
   /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?['"]/g
 // 共享屏（packages/app）根翻译器取词：t('ns.key') → 命名空间 ns。
 const QUALIFIED_KEY_RE = /\bt\(\s*['"]([A-Za-z0-9_-]+)\.[A-Za-z0-9_.-]*['"]/g
+// 组件 props 传入的命名空间：`<FeatureCenterListPage namespace="featureCenter.agents" />` 等。
+const NAMESPACE_PROP_RE = /\bnamespace\s*=\s*["']([A-Za-z0-9_-]+)(?:\.[A-Za-z0-9_.-]+)?["']/g
 const IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g
 const DYN_IMPORT_RE = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 const PILOT_NAMED_IMPORT_RE =
@@ -126,6 +128,7 @@ function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
       continue
     }
     for (const m of text.matchAll(NS_RE)) ns.add(m[1])
+    for (const m of text.matchAll(NAMESPACE_PROP_RE)) ns.add(m[1])
     // 根翻译器 `useTranslations()` + `t('ns.key')` 取词：共享屏与 web 侧都会用（如 AboutContent、
     // DesignPage），顶层命名空间只能从点号前缀判定；仅对根翻译器文件启用，避免把命名空间内的
     // 嵌套键 `t('a.b')` 误当成命名空间。

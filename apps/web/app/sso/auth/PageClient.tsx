@@ -48,7 +48,8 @@ function isKnownPlatform(p: string | null): p is ThirdPartyPlatform {
 
 export default function SsoAuthPage() {
   const t = useTranslations('sso')
-  const tAuth = useTranslations('auth')
+  // 共享 AgreementCheckbox 以 auth.* 完整键取词，必须传根翻译器（传 auth 作用域会拼成 auth.auth.*）
+  const tAuth = useTranslations()
   const searchParams = useSearchParams()
   const { startLogin } = useThirdPartyAuth()
   const [error, setError] = React.useState<string | null>(null)
