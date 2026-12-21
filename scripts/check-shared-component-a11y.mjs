@@ -32,10 +32,6 @@ const TOUCH = new Set([
   'TouchableWithoutFeedback',
 ])
 
-function stripComments(src) {
-  return stripJsCommentsKeepUrl(src)
-}
-
 /** 从 `<Tag` 起找到开标签的 `>`,跳过引号与 `{...}`（onPress 的 `=>` 不会误截）。 */
 // JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零);
 // 本门沿用「只要标签原文」的旧契约,故取 .tag。
@@ -57,7 +53,7 @@ export function checkComponentA11y(opts = {}) {
   for (const name of names) {
     const full = join(dir, name)
     if (!statSync(full).isFile()) continue
-    const src = stripComments(readFileSync(full, 'utf8'))
+    const src = stripJsCommentsKeepUrl(readFileSync(full, 'utf8'))
     const re =
       /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
     let m

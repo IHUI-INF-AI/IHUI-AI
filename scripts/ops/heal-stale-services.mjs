@@ -35,6 +35,7 @@ import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { nowIso } from '../lib/script-utils.mjs'
 
 try { await import('./prod-ops-boot.mjs') } catch {}
 
@@ -56,10 +57,6 @@ const NSSM = (() => {
   })()
 
 const STALE_RE = /运行时代码新鲜度.*旧/
-
-function nowIso() {
-  return new Date().toISOString()
-}
 
 function ensureDir(p) {
   if (!existsSync(p)) mkdirSync(p, { recursive: true })

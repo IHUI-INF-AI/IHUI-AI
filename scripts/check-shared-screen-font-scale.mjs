@@ -28,10 +28,6 @@ const DEFAULT_APP = resolve(ROOT, 'packages/app/src')
 
 export const MIN_MULTIPLIER = 2.0
 
-function stripComments(src) {
-  return stripJsCommentsKeepUrl(src)
-}
-
 function walkTsx(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === '__tests__') continue
@@ -68,7 +64,7 @@ export function checkFontScale(opts = {}) {
 
   let optOuts = 0
   for (const file of files) {
-    const src = stripComments(readFileSync(file, 'utf8'))
+    const src = stripJsCommentsKeepUrl(readFileSync(file, 'utf8'))
     const re = /allowFontScaling\s*=\s*\{false\}/g
     let m
     while ((m = re.exec(src))) {

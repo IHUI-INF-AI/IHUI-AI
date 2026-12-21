@@ -708,3 +708,24 @@ export function makeArgHas(argv) {
 export function makeRootJoiner(root) {
   return (...parts) => join(root, ...parts)
 }
+
+/** 读取命令行旗标后的字符串值（缺省为空串，两端空白归一化）。 */
+export function argOfValue(argv, name) {
+  const i = argv.indexOf(name)
+  return i >= 0 ? String(argv[i + 1] || '').trim() : ''
+}
+
+/** 锁目录统一 meta.json 路径。 */
+export function lockMetaFile(dir) {
+  return join(dir, 'meta.json')
+}
+
+/** 生成「名称 + 执行函数」自检用例登记器。 */
+export function makeCheckCasePusher(cases) {
+  return (name, fn) => cases.push({ name, fn })
+}
+
+/** 当前时间的 ISO 字符串单源。 */
+export function nowIso() {
+  return new Date().toISOString()
+}

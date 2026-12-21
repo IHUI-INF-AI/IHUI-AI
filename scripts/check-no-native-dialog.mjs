@@ -35,7 +35,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_NATIVE_DIALOG=1 git commit ...
  */
-import { assertOk as ok } from './lib/script-utils.mjs'
+import { assertOk as ok, makeCheckCasePusher } from './lib/script-utils.mjs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { COLORS as C } from './lib/logger.mjs'
@@ -191,7 +191,7 @@ export async function run({ staged, worktree }) {
  */
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeCheckCasePusher(cases)
   const linesOf = (text) => scanNativeCalls(text).map((h) => `${h.form}:${h.name}@${h.line}`)
 
   t('N01 window.confirm / window.prompt ⇒ member 违规', () => {
