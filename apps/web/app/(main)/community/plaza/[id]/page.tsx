@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   description: '查看 AI 需求详情、预算、周期、发布人与联系方式。',
 }
 
-export function generateStaticParams() {
-  return [{ id: '1' }]
-}
+import { singleIdStaticParams } from '@/lib/static-params'
+
+export const generateStaticParams = singleIdStaticParams
 
 const Page = withPageSuspense(PageClient)
 export default Page
