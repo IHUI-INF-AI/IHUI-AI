@@ -139,9 +139,7 @@ export default function EnglishHomePage() {
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
             IHUI AI — The All-in-One
             <br />
-            <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-              AI Operating System
-            </span>
+            <span className="text-foreground">AI Operating System</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-heading md:font-normal">
             Build, deploy, and scale AI agents across 8 platforms. Open-source. Apache 2.0.

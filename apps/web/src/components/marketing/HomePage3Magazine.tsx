@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
-import { fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
+import { apiOrThrow, fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { formatDateByTemplate } from '@ihui/shared'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -229,10 +229,10 @@ export function HomePage3Magazine() {
     queryFn: async () => {
       // pageSize=100 拉满(articlesQuerySchema 上限 100):前端按 TAB_CATEGORY_MAP 分类过滤,
       // 若只拉 50 条,排序靠后的小分类(AI 学术前沿 / AI 安全与治理)会被截断,tab 过滤后永远为空
-      const result = await fetchApi<{ list: NewsItem[] }>('/api/news/articles?pageSize=100')
-      // React Query 会把 success=false 当成错误;abort/取消 不视为真实失败,直接返回空列表降级
-      if (!result.success) return []
-      return result.data?.list ?? []
+      // 2026-12-21:失败必须抛错而不是返回 [],否则后台 5 分钟刷新偶尔超时会把已展示的资讯
+      // 清成"暂无内容";抛错后 React Query 重试并借 placeholderData 保留上次成功列表。
+      const data = await apiOrThrow<{ list: NewsItem[] }>('/api/news/articles?pageSize=100')
+      return data.list ?? []
     },
     // 2026-08-12 改(用户反馈"div 没内容显示"根因):
     // 之前 retry: false + 无 refetchOnReconnect,导致首次访问时如果 api server

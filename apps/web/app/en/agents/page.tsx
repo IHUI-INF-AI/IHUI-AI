@@ -144,9 +144,7 @@ export default function EnglishAgentsPage() {
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
             AI Agent
             <br />
-            <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-              Marketplace
-            </span>
+            <span className="text-foreground">Marketplace</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-heading md:font-normal">
             200+ pre-built agent templates. Visual orchestration. One-click deploy to 8 platforms.

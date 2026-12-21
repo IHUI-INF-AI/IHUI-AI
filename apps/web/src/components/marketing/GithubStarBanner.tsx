@@ -72,7 +72,7 @@ export function GithubStarBanner(): React.JSX.Element {
             className="inline-flex items-center gap-1 tabular-nums"
             data-testid="github-star-count"
           >
-            <Star className="h-3 w-3 text-amber-500" />
+            <Star className="h-3 w-3 text-foreground" />
             {stars !== null && <span>{STAR_FORMATTER.format(stars)}</span>}
           </span>
         </Link>

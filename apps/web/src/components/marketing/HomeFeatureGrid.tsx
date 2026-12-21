@@ -93,8 +93,8 @@ export function HomeFeatureGrid() {
               <Icon className="h-5 w-5" aria-hidden="true" />
             </div>
 
-            {/* 大号标题 — gradient text */}
-            <span className="line-clamp-2 bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-heading font-bold leading-tight tracking-tight text-transparent transition-transform duration-300 group-hover:scale-105 min-[640px]:text-display">
+            {/* 大号标题 */}
+            <span className="line-clamp-2 text-heading font-bold leading-tight tracking-tight text-foreground transition-transform duration-300 group-hover:scale-105 min-[640px]:text-display">
               {title}
             </span>
 
