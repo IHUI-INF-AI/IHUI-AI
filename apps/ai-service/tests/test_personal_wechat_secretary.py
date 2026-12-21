@@ -92,6 +92,7 @@ def test_build_personal_card_url_contains_aggregate_params_without_names() -> No
     query = parse_qs(parsed.query)
     assert query["kind"] == ["transfer"]
     assert query["date"] == ["2026-12-15"]
+    assert query["theme"] == ["light"]
     assert query["inCount"] == ["2"]
     assert query["inTotal"] == ["2200.00"]
     assert query["inPendingCount"] == ["1"]
@@ -101,6 +102,7 @@ def test_build_personal_card_url_contains_aggregate_params_without_names() -> No
     group_url = pws.build_personal_card_url("group", "2026-12-15", data, selected_count=3)
     group_query = parse_qs(urlparse(group_url).query)
     assert group_query["kind"] == ["group"]
+    assert group_query["theme"] == ["light"]
     assert group_query["groups"] == ["179"]
     assert group_query["covered"] == ["80"]
     assert group_query["active"] == ["2"]
@@ -344,9 +346,9 @@ async def test_push_daily_personal_reports_pushes_both_and_dedupes(monkeypatch: 
     assert [c["source"] for c in calls] == ["wechat_transfer", "wechat_group_digest"]
     assert calls[0]["metadata"]["personalReport"] is True
     assert "个人微信转账日报 · 2026-12-15" in calls[0]["text"]
-    assert "kind=transfer&date=2026-12-15&demo=0&inCount=2&inTotal=2200.00" in calls[0]["images"][0]
+    assert "kind=transfer&date=2026-12-15&demo=0&theme=light&inCount=2&inTotal=2200.00" in calls[0]["images"][0]
     assert "个人微信群聊精选 · 2026-12-15" in calls[1]["text"]
-    assert "kind=group&date=2026-12-15&demo=0&groups=1&covered=1&active=0&messages=0&selected=0" in calls[1]["images"][0]
+    assert "kind=group&date=2026-12-15&demo=0&theme=light&groups=1&covered=1&active=0&messages=0&selected=0" in calls[1]["images"][0]
 
     second = await pws.push_daily_personal_reports("2026-12-15")
     assert second["reports"]["transfer"]["skipped"] == "already_sent"

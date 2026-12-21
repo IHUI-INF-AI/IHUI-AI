@@ -36,19 +36,13 @@ describe('CanvasAiCursor · 单一几何源', () => {
     expect(container.querySelector('[data-testid="canvas-ai-cursor"]')).toBeNull()
   })
 
-  it('五种状态共用同一飞镖和 AI 字样，只切换状态光感与状态标记', () => {
-    const states = [
-      { state: 'waiting', marker: 'canvas-ai-cursor-orbit', absent: ['canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
-      { state: 'acting', marker: null, absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
-      { state: 'generating', marker: 'canvas-ai-cursor-orbit-fast', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
-      { state: 'done', marker: 'canvas-ai-cursor-success-ring', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-error-ring'] },
-      { state: 'error', marker: 'canvas-ai-cursor-error-ring', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring'] },
-    ] as const
+  it('五种状态共用同一飞镖和 AI 字样，任何状态都不再画大圆环', () => {
+    const states = ['waiting', 'acting', 'generating', 'done', 'error'] as const
     const { rerender } = render(<CanvasAiCursor point={{ left: 10, top: 20 }} />)
-    for (const item of states) {
-      rerender(<CanvasAiCursor point={{ left: 10, top: 20 }} state={item.state} />)
+    for (const state of states) {
+      rerender(<CanvasAiCursor point={{ left: 10, top: 20 }} state={state} />)
       const svg = screen.getByTestId('canvas-ai-cursor')
-      expect(svg.getAttribute('data-ai-cursor-state')).toBe(item.state)
+      expect(svg.getAttribute('data-ai-cursor-state')).toBe(state)
       expect(svg.querySelectorAll('path')).toHaveLength(1)
       expect(svg.querySelectorAll('text')).toHaveLength(1)
       expect(svg.querySelector('text')?.textContent).toBe('AI')
@@ -60,16 +54,23 @@ describe('CanvasAiCursor · 单一几何源', () => {
       svg.querySelectorAll('use').forEach((use) => {
         expect(use.getAttribute('href')).toBe(`#${shapeId}`)
       })
-      if (item.marker) {
-        expect(svg.querySelector(`[data-testid="${item.marker}"]`)).not.toBeNull()
+      // 彻底移除统一的转圈圆环：不允许再出现半径 ≥15 的圆形描边
+      const bigCircles = Array.from(svg.querySelectorAll('circle')).filter(
+        (circle) => Number(circle.getAttribute('r')) >= 15,
+      )
+      expect(bigCircles).toHaveLength(0)
+      for (const oldRing of [
+        'canvas-ai-cursor-orbit',
+        'canvas-ai-cursor-orbit-fast',
+        'canvas-ai-cursor-success-ring',
+        'canvas-ai-cursor-error-ring',
+      ]) {
+        expect(svg.querySelector(`[data-testid="${oldRing}"]`)).toBeNull()
       }
-      item.absent.forEach((testId) => {
-        expect(svg.querySelector(`[data-testid="${testId}"]`)).toBeNull()
-      })
     }
   })
 
-  it('五种状态各有独立可辨认的状态符号，且互不串场', () => {
+  it('五种状态各有独立可辨认的状态符号与动效，且互不串场', () => {
     const cues = [
       'canvas-ai-cursor-waiting-dots',
       'canvas-ai-cursor-acting-glint',
@@ -84,6 +85,13 @@ describe('CanvasAiCursor · 单一几何源', () => {
       done: 'canvas-ai-cursor-done-check',
       error: 'canvas-ai-cursor-error-cross',
     }
+    const motionClass: Record<'waiting' | 'acting' | 'generating' | 'done' | 'error', string> = {
+      waiting: 'cac-float-',
+      acting: 'cac-act-pulse-',
+      generating: 'cac-gen-pulse-',
+      done: 'cac-done-pop-',
+      error: 'cac-error-',
+    }
     const { rerender } = render(<CanvasAiCursor point={{ left: 10, top: 20 }} />)
     for (const state of ['waiting', 'acting', 'generating', 'done', 'error'] as const) {
       rerender(<CanvasAiCursor point={{ left: 10, top: 20 }} state={state} />)
@@ -95,8 +103,15 @@ describe('CanvasAiCursor · 单一几何源', () => {
           expect(svg.querySelector(`[data-testid="${cue}"]`)).toBeNull()
         }
       }
-      // 每一态都必须带可见动效类，静态停住不再冒充“有五态”
-      expect(svg.querySelector('style')?.textContent).toContain(`cac-${state === 'waiting' ? 'float' : state === 'generating' ? 'gen-pulse' : state === 'done' ? 'done-pop' : state === 'error' ? 'shake' : 'act-pulse'}-`)
+      // 生成态用三颗错峰闪烁的星芒，而不是旋转弧环
+      if (state === 'generating') {
+        const stars = svg.querySelectorAll('[data-testid="canvas-ai-cursor-generating-star"] polygon')
+        expect(stars).toHaveLength(3)
+      }
+      // 每一态都必须带可见动效类，且样式里不再出现旋转关键帧
+      const styleText = svg.querySelector('style')?.textContent ?? ''
+      expect(styleText).toContain(motionClass[state])
+      expect(styleText).not.toContain('rotate(360deg)')
     }
   })
 })

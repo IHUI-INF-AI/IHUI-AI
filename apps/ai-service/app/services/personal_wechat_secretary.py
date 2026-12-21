@@ -856,6 +856,7 @@ def build_personal_card_url(
         "kind": kind,
         "date": date_label,
         "demo": 1 if demo else 0,
+        "theme": "light",
     }
     if kind == "transfer":
         params.update(_transfer_card_params(payload.get("transfers")))
