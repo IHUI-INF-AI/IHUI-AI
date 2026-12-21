@@ -339,6 +339,60 @@ def test_supply_error_detector_matches_workbuddy_cooldown_message():
     assert ab._is_supply_error("抱歉,未能生成有效回复。请换个说法重试一下。")
     assert not ab._is_supply_error("")
     assert not ab._is_supply_error("agentic:answer_not_found")
+
+
+def test_supply_error_detector_matches_trae_session_409_and_read_timeout():
+    assert ab._is_supply_error(
+        "openai_compat_http_502: Trae 上游不可用: Trae 创建会话 失败(HTTP 409): "
+        '{"code":991210,"error":{"reason":"operation_in_progress"}}'
+    )
+    assert ab._is_supply_error("LLM 调用第 1 次失败(ReadTimeout: )")
+    assert ab._is_supply_error("litellm.APITimeoutError")
+
+
+def test_failed_iteration_with_supply_error_raises_instead_of_scoring_receipt(monkeypatch):
+    import app.services.agent_loop_v2 as agent_loop_mod
+    from types import SimpleNamespace
+
+    class _Loop:
+        async def run(self, messages):
+            return SimpleNamespace(
+                success=True,
+                final_response="已完成工具调用：search_engine_query\n（末轮模型总结不可用，以下为工具执行回执）",
+                iterations=[
+                    SimpleNamespace(
+                        tool_calls=[],
+                        tool_results=[],
+                        error="openai_compat_http_502: Trae 上游不可用: Trae 创建会话 失败(HTTP 409)",
+                        error_type="unknown",
+                    )
+                ],
+            )
+
+    monkeypatch.setattr(agent_loop_mod, "AgentLoopV2", lambda *a, **k: _Loop())
+    with pytest.raises(RuntimeError, match="agent_loop_iteration_failed"):
+        asyncio.run(
+            ab.run_agent_messages(
+                _Loop(),
+                [],
+                [[{"role": "user", "content": "test"}]],
+            )
+        )
+
+
+def test_iteration_supply_error_recognizes_empty_message_read_error():
+    from types import SimpleNamespace
+
+    assert ab._is_supply_error("unknown: ReadError")
+    assert ab._is_supply_error("TimeoutError: ")
+    result = SimpleNamespace(
+        iterations=[SimpleNamespace(error="ReadError", error_type="unknown")]
+    )
+    assert "ReadError" in ab._result_iteration_supply_error(result)
+
+
+def test_supply_error_detector_ignores_normal_placeholder_text_assertions():
+    assert not ab._is_supply_error("")
     placeholder = {
         "error": "",
         "ok": False,

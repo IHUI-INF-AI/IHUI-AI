@@ -1693,6 +1693,12 @@ class LoopIteration:
     start_time: str | None = None
     end_time: str | None = None
     duration_ms: float = 0.0
+    # 2026-12-21:循环级异常收口成 success=True 的回执占位答复时，调用方
+    # (评测/审计)必须能区分“模型正常给出最终答复”与“已有工具回执但末轮
+    # 模型调用异常”。此前异常只写日志不落迭代，空消息异常(如 httpx.ReadError)
+    # 会被误判成普通答错。error 为空串时用异常类名兜底，避免丢失信号。
+    error: str = ""
+    error_type: str = ""
     # 2026-11-24:逐次计费尝试的原始 provider usage(含续写分段与重试成功轮)。
     # 旧 `usage` 保留给测试替身/历史形态;精确记账只看 usage_attempts(见 turn_exact_usage)。
     usage_attempts: list[dict[str, Any]] = field(default_factory=list)
@@ -13001,6 +13007,8 @@ class AgentLoopV2:
                 iteration.duration_ms = (
                     (datetime.now(UTC) - iter_start).total_seconds() * 1000
                 )
+                iteration.error = str(e) or type(e).__name__
+                iteration.error_type = error_type
                 iterations.append(iteration)
 
                 # 2026-12-17:此前已有成功工具成果时，后续模型调用重试耗尽/异常

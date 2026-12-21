@@ -76,8 +76,9 @@ AGENTIC_SYSTEM_PROMPT = (
     "You are a precise tool-using assistant. Use the provided tools whenever the "
     "request requires external information, stored memory, or more than one step. "
     "After gathering what you need, stop calling tools and give a concise final "
-    "answer containing the exact facts the user asked for. Never call a tool that "
-    "is not needed; never repeat a call that already succeeded."
+    "answer in plain natural language containing the exact facts the user asked for. "
+    "Never wrap the final answer in JSON or planning fields such as summary/next_action. "
+    "Never call a tool that is not needed; never repeat a call that already succeeded."
 )
 
 _MAX_SNIPPET = 3000
@@ -1016,9 +1017,27 @@ async def run_agent_messages(
             raise RuntimeError(
                 f"agent_loop_failed({reason}): {detail or '无有效回复'}"
             )
+        # 2026-12-21:AgentLoopV2 在「已有成功工具回执后模型调用异常」时会收口成
+        # success=True 的回执占位答复(末轮模型总结不可用)。评测侧必须识别迭代里的
+        # 上游异常并按供给失败重试/中止,不能把占位回执当模型最终答案判错。
+        _supply_err = _result_iteration_supply_error(result)
+        if _supply_err:
+            raise RuntimeError(_supply_err)
         calls.extend(_result_tool_calls(result))
         final_text = str(getattr(result, "final_response", "") or "")
     return {"final_text": final_text, "calls": calls}
+
+
+def _result_iteration_supply_error(result: Any) -> str:
+    """返回迭代记录里属于供给失败的上游异常文本,没有则返回空串。"""
+    for iteration in getattr(result, "iterations", []) or []:
+        error = str(getattr(iteration, "error", "") or "").strip()
+        if not error:
+            continue
+        error_type = str(getattr(iteration, "error_type", "") or "").strip()
+        if _is_supply_error(f"{error_type}: {error}"):
+            return f"agent_loop_iteration_failed({error_type or 'unknown'}): {error}"
+    return ""
 
 
 def _result_tool_calls(result: Any) -> list[dict[str, Any]]:
@@ -1256,6 +1275,27 @@ def _is_supply_error(text: str) -> bool:
         "模型返回空回复",
         "兜底返回空回复",
         "未能生成有效回复",
+        # 2026-12-21:Trae 创建会话偶发 409 operation_in_progress / 502,以及单轮
+        # 模型读取超时,都是上游供给抖动,必须重试而不是判模型答错。
+        "上游不可用",
+        "operation_in_progress",
+        "创建会话 失败",
+        "创建会话失败",
+        "openai_compat_http_502",
+        "http 502",
+        "readtimeout",
+        "apitimeout",
+        # 2026-12-21:网关/HTTP 连接在等待响应头时被对端断开，httpx 抛空消息
+        # ReadError/RemoteProtocolError；属于供给链路抖动，重试而非判答错。
+        "readerror",
+        "remoteprotocolerror",
+        "protocolerror",
+        "server disconnected",
+        "connection reset",
+        "connection aborted",
+        # 评测单题轮次超时是带内基础设施熔断，不是模型给出错误答案；交上层重试。
+        "timeouterror",
+        "turn_timeout",
     )
     return any(n in low for n in needles)
 
