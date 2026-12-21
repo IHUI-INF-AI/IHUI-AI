@@ -41,6 +41,7 @@ export interface NewsSourceOpsView {
   lastFetchCount: number
   lastError: string | null
   articles7d: number
+  activeDays7d: number
   articlesTotal: number
   staleHours: number | null
 }
@@ -70,12 +71,19 @@ async function loadSources(): Promise<NewsCrawlerSource[]> {
 }
 
 export async function listNewsSourcesOps(): Promise<NewsSourceOpsView[]> {
+  const cutoff7d = new Date(Date.now() - 7 * 86_400_000)
   const [sources, counts7d, countsTotal] = await Promise.all([
     loadSources(),
     db
-      .select({ sourceId: newsCrawlerArticles.sourceId, count: sql<number>`count(*)::int` })
+      .select({
+        sourceId: newsCrawlerArticles.sourceId,
+        count: sql<number>`count(*)::int`,
+        activeDays7d: sql<number>`count(distinct (timezone('Asia/Shanghai', coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt})))::date)::int`,
+      })
       .from(newsCrawlerArticles)
-      .where(gte(newsCrawlerArticles.fetchedAt, new Date(Date.now() - 7 * 86_400_000)))
+      .where(
+        sql`coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt}) >= ${cutoff7d.toISOString()}`,
+      )
       .groupBy(newsCrawlerArticles.sourceId),
     db
       .select({ sourceId: newsCrawlerArticles.sourceId, count: sql<number>`count(*)::int` })
@@ -83,6 +91,9 @@ export async function listNewsSourcesOps(): Promise<NewsSourceOpsView[]> {
       .groupBy(newsCrawlerArticles.sourceId),
   ])
   const map7d = new Map(counts7d.map((row) => [row.sourceId, Number(row.count) || 0]))
+  const mapActiveDays7d = new Map(
+    counts7d.map((row) => [row.sourceId, Number(row.activeDays7d) || 0]),
+  )
   const mapTotal = new Map(countsTotal.map((row) => [row.sourceId, Number(row.count) || 0]))
   const now = Date.now()
   return sources.map((source) => {
@@ -103,6 +114,7 @@ export async function listNewsSourcesOps(): Promise<NewsSourceOpsView[]> {
       lastFetchCount: source.lastFetchCount,
       lastError: source.lastError,
       articles7d: map7d.get(source.id) ?? 0,
+      activeDays7d: mapActiveDays7d.get(source.id) ?? 0,
       articlesTotal: mapTotal.get(source.id) ?? 0,
       staleHours: lastFetchAt ? round((now - lastFetchAt.getTime()) / 3_600_000, 1) : null,
     }
@@ -178,9 +190,15 @@ export async function updateNewsSourceOps(
   const nextConfig: Record<string, unknown> = { ...currentRaw, ...parsedPatch }
   if (patch.tier) nextConfig.tier = patch.tier
   if (patch.participationMode) nextConfig.participationMode = patch.participationMode
-  if (patch.adaptive !== undefined) nextConfig.adaptive = patch.adaptive
+  if (patch.adaptive !== undefined) {
+    nextConfig.adaptive = patch.adaptive
+    if (patch.adaptive === true && patch.adaptiveIntervalMinutes === undefined) {
+      nextConfig.adaptivePinned = false
+    }
+  }
   if (patch.adaptiveIntervalMinutes !== undefined) {
     nextConfig.adaptiveIntervalMinutes = Math.max(5, Math.min(720, Math.floor(patch.adaptiveIntervalMinutes)))
+    nextConfig.adaptivePinned = true
   }
   if (patch.maxItemsPerFetch !== undefined) {
     nextConfig.maxItemsPerFetch = Math.max(1, Math.min(200, Math.floor(patch.maxItemsPerFetch)))

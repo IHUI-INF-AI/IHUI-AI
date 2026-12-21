@@ -23,9 +23,12 @@ import {
   buildNewsEngineItems,
   canonicalNewsEngineUrl,
   cleanNewsEngineSummary,
+  NEWS_ADAPTIVE_WINDOW_DAYS,
+  computeNewsAdaptiveFetchDecision,
   scoreNewsEngineItem,
   stableNewsEngineHash,
   stripNewsEngineHtml,
+  type NewsAdaptiveFetchInput,
   type NewsEngineItem,
   type NewsEngineOverview,
   type NewsEngineParticipationMode,
@@ -59,6 +62,8 @@ export interface NewsEngineSourceConfig {
   maxItemsPerFetch?: number
   adaptiveIntervalMinutes?: number
   adaptive?: boolean
+  /** 管理员显式指定抓取间隔后置为 true，自动调频跳过该信源、不覆盖人工值。 */
+  adaptivePinned?: boolean
 }
 
 export interface NewsEngineSeedSource {
@@ -373,6 +378,7 @@ export function parseNewsEngineConfig(raw: unknown): NewsEngineSourceConfig {
     : undefined
   if (interval !== undefined) config.adaptiveIntervalMinutes = interval
   if (typeof r.adaptive === 'boolean') config.adaptive = r.adaptive
+  if (typeof r.adaptivePinned === 'boolean') config.adaptivePinned = r.adaptivePinned
   return config
 }
 
@@ -728,16 +734,9 @@ export async function fetchNewsEngineSourceItems(source: NewsCrawlerSource): Pro
   return output
 }
 
-/** 按产出自动调频：高产 15 分钟、稳定 30 分钟、低产 60 分钟、零产出降到 180 分钟；失败固定 60 分钟。 */
-export function computeAdaptiveFetchIntervalMinutes(input: {
-  inserted: number
-  fetchFailed: boolean
-}): number {
-  if (input.fetchFailed) return 60
-  if (input.inserted >= 5) return 15
-  if (input.inserted >= 2) return 30
-  if (input.inserted >= 1) return 60
-  return 180
+/** 兼容旧调用：按近 7 天产出（或单轮新增量回退）计算建议抓取间隔。 */
+export function computeAdaptiveFetchIntervalMinutes(input: NewsAdaptiveFetchInput): number {
+  return computeNewsAdaptiveFetchDecision(input).intervalMinutes
 }
 
 /** 依据上次抓取时间与自适应间隔判断当前是否到期。 */
@@ -747,6 +746,108 @@ export function isNewsEngineSourceDue(source: NewsCrawlerSource, now = new Date(
   if (!source.lastFetchAt) return true
   const interval = config.adaptiveIntervalMinutes ?? 30
   return now.getTime() - new Date(source.lastFetchAt).getTime() >= interval * 60_000
+}
+
+export interface NewsAdaptiveRefreshDecision {
+  sourceId: string
+  sourceName: string
+  previousMinutes: number | null
+  intervalMinutes: number
+  bucket: string
+  reason: string
+  articles7d: number
+  activeDays7d: number
+}
+
+export interface NewsAdaptiveRefreshSummary {
+  updated: number
+  unchanged: number
+  skipped: number
+  decisions: NewsAdaptiveRefreshDecision[]
+}
+
+/**
+ * 按近 7 天真实产出（优先取发布时间，缺省用入库时间；按北京时间自然日去重）刷新所有可抓取信源的抓取间隔。
+ * 管理员显式固定（adaptivePinned）、关闭自适应（adaptive=false）、失败中的信源本轮跳过：
+ * 失败间隔由采集失败分支固定 60 分钟，下次成功后恢复自动调频。
+ */
+export async function refreshNewsEngineAdaptiveIntervals(
+  now = new Date(),
+): Promise<NewsAdaptiveRefreshSummary> {
+  const sources = await ensureNewsEngineSeedSources()
+  const cutoff = new Date(now.getTime() - NEWS_ADAPTIVE_WINDOW_DAYS * 86_400_000)
+  const productionRows = await db
+    .select({
+      sourceId: newsCrawlerArticles.sourceId,
+      articles7d: sql<number>`count(*)::int`,
+      activeDays7d: sql<number>`count(distinct (timezone('Asia/Shanghai', coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt})))::date)::int`,
+    })
+    .from(newsCrawlerArticles)
+    .where(
+      sql`coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt}) >= ${cutoff.toISOString()} AND coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt}) <= ${now.toISOString()}`,
+    )
+    .groupBy(newsCrawlerArticles.sourceId)
+  const statsBySource = new Map(
+    productionRows.map((row) => [
+      row.sourceId,
+      { articles7d: Number(row.articles7d) || 0, activeDays7d: Number(row.activeDays7d) || 0 },
+    ]),
+  )
+  const summary: NewsAdaptiveRefreshSummary = {
+    updated: 0,
+    unchanged: 0,
+    skipped: 0,
+    decisions: [],
+  }
+  for (const source of sources) {
+    const config = parseNewsEngineConfig(source.selectorConfig)
+    const kind = resolveKind(source, config)
+    if (
+      !source.enabled ||
+      (kind !== 'rss' && kind !== 'web_list' && kind !== 'json_list') ||
+      config.adaptive === false ||
+      config.adaptivePinned === true ||
+      source.lastFetchStatus === 'error'
+    ) {
+      summary.skipped += 1
+      continue
+    }
+    const stats = statsBySource.get(source.id) ?? { articles7d: 0, activeDays7d: 0 }
+    const decision = computeNewsAdaptiveFetchDecision({
+      kind,
+      participationMode: resolveParticipationMode(kind, config),
+      articles7d: stats.articles7d,
+      activeDays7d: stats.activeDays7d,
+    })
+    const previousMinutes =
+      typeof config.adaptiveIntervalMinutes === 'number' ? config.adaptiveIntervalMinutes : null
+    summary.decisions.push({
+      sourceId: source.id,
+      sourceName: source.name,
+      previousMinutes,
+      intervalMinutes: decision.intervalMinutes,
+      bucket: decision.bucket,
+      reason: decision.reason,
+      articles7d: stats.articles7d,
+      activeDays7d: stats.activeDays7d,
+    })
+    if (previousMinutes === decision.intervalMinutes) {
+      summary.unchanged += 1
+      continue
+    }
+    await db
+      .update(newsCrawlerSources)
+      .set({
+        selectorConfig: {
+          ...asRecord(source.selectorConfig),
+          adaptiveIntervalMinutes: decision.intervalMinutes,
+        },
+        updatedAt: new Date(),
+      })
+      .where(eq(newsCrawlerSources.id, source.id))
+    summary.updated += 1
+  }
+  return summary
 }
 
 export async function ensureNewsEngineSeedSources(): Promise<NewsCrawlerSource[]> {
@@ -913,10 +1014,6 @@ export async function ingestNewsEngineSource(
   try {
     const items = await fetchNewsEngineSourceItems(source)
     const { inserted, skipped } = await insertCrawledItems(source, items)
-    const adaptiveIntervalMinutes =
-      options.updateAdaptive !== false && config.adaptive !== false
-        ? computeAdaptiveFetchIntervalMinutes({ inserted, fetchFailed: false })
-        : undefined
     await db
       .update(newsCrawlerSources)
       .set({
@@ -926,9 +1023,6 @@ export async function ingestNewsEngineSource(
         lastError: null,
         status: 'active',
         updatedAt: new Date(),
-        ...(adaptiveIntervalMinutes !== undefined
-          ? { selectorConfig: { ...asRecord(source.selectorConfig), adaptiveIntervalMinutes } }
-          : {}),
       })
       .where(eq(newsCrawlerSources.id, source.id))
     return {
@@ -942,8 +1036,13 @@ export async function ingestNewsEngineSource(
   } catch (err) {
     const message = err instanceof Error ? err.message : '采集失败'
     const adaptiveIntervalMinutes =
-      options.updateAdaptive !== false && config.adaptive !== false
-        ? computeAdaptiveFetchIntervalMinutes({ inserted: 0, fetchFailed: true })
+      options.updateAdaptive !== false && config.adaptive !== false && config.adaptivePinned !== true
+        ? computeAdaptiveFetchIntervalMinutes({
+            kind,
+            participationMode: resolveParticipationMode(kind, config),
+            inserted: 0,
+            fetchFailed: true,
+          })
         : undefined
     await db
       .update(newsCrawlerSources)
@@ -982,6 +1081,8 @@ export async function runNewsEngineIngest(
 ): Promise<NewsEngineIngestSummary> {
   const startedAt = Date.now()
   const now = new Date()
+  await ensureNewsEngineSeedSources()
+  await refreshNewsEngineAdaptiveIntervals(now)
   const allSources = await ensureNewsEngineSeedSources()
   const nameFilter = options.sourceNames?.length ? new Set(options.sourceNames) : null
   // 只主动抓取 rss / web_list / json_list 三类可抓取信源;external(外部推送)、
@@ -1084,7 +1185,7 @@ export async function ingestExternalNewsItems(input: {
   if (!Array.isArray(input.items) || input.items.length === 0) throw new Error('items 不能为空')
   if (input.items.length > 50) throw new Error('每次最多推送 50 条')
 
-  let rows = await db
+  const rows = await db
     .select()
     .from(newsCrawlerSources)
     .where(eq(newsCrawlerSources.name, sourceName))
