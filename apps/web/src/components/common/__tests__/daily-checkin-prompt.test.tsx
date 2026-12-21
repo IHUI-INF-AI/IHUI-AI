@@ -119,6 +119,8 @@ describe('DailyCheckInPrompt 每日签到自动弹窗', () => {
     expect(expiry.textContent).toContain('dailyCreditHint')
     expect(expiry.textContent).toContain('"hours":3')
     expect(expiry.textContent).toContain('"minutes":23')
+    expect(expiry.className).toContain('text-caption')
+    expect(expiry.className).not.toContain('bg-amber')
 
     fireEvent.click(screen.getByTestId('daily-checkin-dismiss'))
     await waitFor(() => expect(screen.queryByTestId('daily-checkin-prompt')).toBeNull())

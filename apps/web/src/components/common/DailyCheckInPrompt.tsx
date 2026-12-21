@@ -173,11 +173,11 @@ export function DailyCheckInPrompt() {
           <div className="min-w-0 flex-1">
             <h2
               id="daily-checkin-title"
-              className="text-sm font-semibold leading-5 text-foreground"
+              className="text-body font-semibold leading-5 text-foreground"
             >
               {successInfo ? t('successTitle') : t('title')}
             </h2>
-            <p className="mt-0.5 text-xs leading-4 text-muted-foreground">
+            <p className="font-[weight:inherit] mt-0.5 text-label leading-4 text-muted-foreground">
               {successInfo
                 ? t('successBody', {
                     points: formatZhihui(successInfo.reward),
@@ -195,7 +195,7 @@ export function DailyCheckInPrompt() {
               className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5"
               data-testid="daily-checkin-success"
             >
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
               </span>
@@ -212,7 +212,7 @@ export function DailyCheckInPrompt() {
         ) : (
           <>
             <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5">
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
               </span>
@@ -221,17 +221,17 @@ export function DailyCheckInPrompt() {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-muted-foreground">
               <Flame className="h-3.5 w-3.5 shrink-0 text-orange-500" />
               {streakDays > 0 ? t('streak', { days: streakDays }) : t('streakStart')}
             </div>
 
             {showExpiry && dailyCredit && countdown && (
               <div
-                className="flex items-start gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700 dark:text-amber-300"
+                className="font-[weight:inherit] flex items-center gap-1 text-caption leading-4 text-muted-foreground"
                 data-testid="daily-checkin-expiry"
               >
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <Clock className="h-3 w-3 shrink-0" aria-hidden />
                 <span style={{ wordBreak: 'keep-all' }}>
                   {tPoints('dailyCreditHint', {
                     granted: formatZhihui(dailyCredit.granted),
