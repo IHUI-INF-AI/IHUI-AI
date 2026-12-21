@@ -46,7 +46,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
     <Link
       href={`/news/${item.id}`}
       prefetch={false}
-      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5 min-[768px]:min-h-[300px]"
+      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="absolute inset-0">
         {item.coverImage ? (
@@ -96,7 +96,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
       prefetch={false}
       className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
-      <div className="relative h-24 w-full overflow-hidden bg-muted min-[768px]:h-40">
+      <div className="relative h-24 w-full overflow-hidden bg-muted">
         {item.coverImage ? (
           <Image
             src={toMediaImageUrl(item.coverImage)}
