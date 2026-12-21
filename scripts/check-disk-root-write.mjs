@@ -1477,7 +1477,7 @@ export function wiringState(runnerText, script = 'check-disk-root-write.mjs') {
 export function selfTest() {
   const cases = []
   const t = makeStrictCondCaseCollector(cases)
-  const J = (rel, src) => judgeSource(rel, src)
+  const J = judgeSource
   const w1 = (rel, src) => J(rel, src).w1.length
   const w2 = (rel, src) => J(rel, src).w2.length
   const oth = (rel, src) => J(rel, src).other.length

@@ -76,6 +76,7 @@
  *   "什么算孤立"只问一次,不允许本门与 lib 各扫一遍行。
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { bindRepoGit } from './lib/script-utils.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -429,7 +430,7 @@ function selfTestRun() {
   const root = mkScratch('conflict-markers-drill-')
   const repo = join(root, 'repo')
   mkdirSync(repo, { recursive: true })
-  const g = (args) => git(['-C', repo, ...args])
+  const g = bindRepoGit(git, repo)
   try {
     g(['init', '-q', '--initial-branch=main'])
     // 演练仓必须关掉 autocrlf,否则全局配置会改写 LF 并在 stderr 刷噪音

@@ -29,6 +29,7 @@
  *  - 签发密钥取不到 ⇒ 当场拒绝(`key-unavailable`,fail-closed),绝不落一条没签名的受保护面提交;
  *  - 提交后自证:标题逐字相等 + 声明集 ⊆ 提交改动集;任一不符即报失败(不猜)。
  */
+import { shortIdPrefix as short } from './script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -42,7 +43,6 @@ const SIG_TRAILER = 'immutable-exempt-sig:'
 const SIG_V2_RE = /^v2:[0-9a-f]{40}:[0-9a-f]{64}$/i
 const MIN_REASON_CHARS = 10
 
-const short = (s) => String(s ?? '').slice(0, 12)
 
 /** 代码级错误:带稳定 code,调用方按 code 分支,不解析中文。 */
 export class LandError extends Error {

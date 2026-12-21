@@ -52,6 +52,7 @@
  *
  * 退出码:0 全绿 / 1 任一 FAIL / 2 任一「未判定」(§0.3，含拿不到登录态·拿不到 discovery)
  */
+import { printIndentedLine } from './lib/script-utils.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'path'
@@ -196,7 +197,7 @@ export function armsDistinguishable(positive, negative) {
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
 const check = makeVerdictChecker(results)
-const note = (line) => console.log(`   ${line}`)
+const note = printIndentedLine
 
 async function req(method, url, opts = {}) {
   const headers = { Accept: 'application/json, text/html;q=0.9', ...(opts.headers || {}) }

@@ -114,6 +114,7 @@
  *   §「造好没装车」那一型。现由镜像测试「装车证明」钉死,不再靠源码注释提醒。
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { bindRepoGit } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -1024,7 +1025,7 @@ function selfTestRun() {
   const root = mkScratch('brand-mail-drill-')
   const repo = join(root, 'repo')
   mkdirSync(repo, { recursive: true })
-  const g = (args) => git(['-C', repo, ...args])
+  const g = bindRepoGit(git, repo)
   try {
     g(['init', '-q', '--initial-branch=main'])
     g(['config', 'core.autocrlf', 'false'])

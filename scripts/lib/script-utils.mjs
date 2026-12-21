@@ -642,3 +642,23 @@ export function printUndetermined(why) {
 export function leadingIndent(s) {
   return (s || '').match(/^\s*/)[0].length
 }
+
+/** 取 ISO 时间字符串的日期段(前 10 位)。 */
+export function isoDayKey(iso) {
+  return String(iso ?? '').slice(0, 10)
+}
+
+/** 取标识前 12 位用于展示。 */
+export function shortIdPrefix(s) {
+  return String(s ?? '').slice(0, 12)
+}
+
+/** 打印带缩进的说明行。 */
+export function printIndentedLine(line) {
+  console.log(`   ${line}`)
+}
+
+/** 把 git 函数绑定到指定仓库目录(生成 -C repo 调用器)。 */
+export function bindRepoGit(gitFn, repo) {
+  return (args) => gitFn(['-C', repo, ...args])
+}

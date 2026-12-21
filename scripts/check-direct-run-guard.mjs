@@ -612,7 +612,7 @@ export function wiringState(runnerText, script = 'check-direct-run-guard.mjs') {
 export function selfTest() {
   const cases = []
   const t = makeStrictCondCaseCollector(cases)
-  const J = (rel, src) => judgeSource(rel, src)
+  const J = judgeSource
 
   const BARE = `import { x } from 'y'\nfunction main(){ doThings() }\nmain().catch((e)=>{ console.error(e); process.exit(2) })\n`
   const BARE_SEMI = `async function main(){}\nmain();\n`

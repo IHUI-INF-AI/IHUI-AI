@@ -30,6 +30,7 @@
  *   node scripts/auto-evolve.mjs --install-task # 打印 pwsh 计划任务注册命令(本机 schtasks.exe 在程序黑名单)
  *   node scripts/auto-evolve.mjs --self-test   # 内置断言
  */
+import { shortIdPrefix as short } from './lib/script-utils.mjs'
 import { isPidAlive as isPidAliveShared } from './lib/script-utils.mjs'
 import { makeSpacedBooleanLogger } from './lib/selftest-registrant.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -3597,8 +3598,7 @@ export function judgeLandingProof({
   declaredPaths = [],
   committedPaths = null,
 } = {}) {
-  const short = (s) => String(s ?? '').slice(0, 12)
-  if (!afterSha) return { ok: false, why: '提交后 HEAD 取不到 ⇒ 不记已落地(未判定不冒绿)' }
+    if (!afterSha) return { ok: false, why: '提交后 HEAD 取不到 ⇒ 不记已落地(未判定不冒绿)' }
   if (!beforeSha)
     return { ok: false, why: `提交前 HEAD 取不到 ⇒ 无法证明 ${short(afterSha)} 确由本轮推进` }
   if (afterSha === beforeSha)
@@ -3644,8 +3644,7 @@ export function judgeLandingByTicket({
   committedPathsOf: committedOf,
   ancestorCheck,
 } = {}) {
-  const short = (s) => String(s ?? '').slice(0, 12)
-  if (!ticketKey) return { ok: false, why: '无票键,反查不可用' }
+    if (!ticketKey) return { ok: false, why: '无票键,反查不可用' }
   if (
     typeof lookupTicket !== 'function' ||
     typeof committedOf !== 'function' ||

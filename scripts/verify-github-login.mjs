@@ -29,6 +29,7 @@
  *
  * 退出码:0 凭证有效且回调清单可读 / 1 凭证无效 / 2 未判定(缺键、网络不可达、代码抽不到)
  */
+import { printIndentedLine } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -49,7 +50,7 @@ const DEVICE_FLOW_KEYS = ['GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET'
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
 const check = makeVerdictChecker(results)
-const note = (line) => console.log(`   ${line}`)
+const note = printIndentedLine
 
 /** secret 脱敏:有/无 + 前4***后2 + 长度(任务口径,禁止整值)。 */
 export function maskSecretForm(value) {

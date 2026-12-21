@@ -41,6 +41,7 @@
  * 退出码:0 = 报告已产出(有未判定也是 0 —— 量算仪不阻断任何东西);1 = --self-test 有失败例;
  *         2 = 脚本自身异常(取数层抛出,不是业务结论)。
  */
+import { isoDayKey } from './lib/script-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -63,7 +64,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
 /** 作者本地日(%aI 带作者时区偏移,切前 10 位即作者本地日;与统计器同一形态)。 */
-const dayKey = (iso) => String(iso ?? '').slice(0, 10)
+const dayKey = isoDayKey
 
 const DEFAULT_SINCE = '2026-09-29'
 const DEFAULT_WINDOW_MIN = 30

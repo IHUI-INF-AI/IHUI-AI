@@ -22,6 +22,7 @@
  *   node scripts/add-web-portal-entries.mjs --self-test
  * 清单每行:`{"path":"/rules","key":"agentRules","section":"more","labels":{"zh-CN":"运行规则","zh-TW":"運行規則","en":"Agent Rules","ja":"実行ルール","ko":"실행 규칙"}}`
  */
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -149,7 +150,7 @@ function buildPackText(baseTxt, entries, lang) {
 }
 
 function run({ face = 'HEAD', file, apply = false, json = false }) {
-  const say = (s) => !json && console.log(s)
+  const say = makeQuietLogger({ jsonMode: json })
   if (!file) return { state: 'undetermined', why: '缺 --routes-file' }
   let entries
   try {

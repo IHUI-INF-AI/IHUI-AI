@@ -58,6 +58,7 @@
  *
  * 关联:AGENTS.md §6 验证命令、§22c/§22d(本文件导出 __test__ 供测试直接 import)。
  */
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -748,9 +749,7 @@ async function main() {
     return failed ? 1 : 0
   }
 
-  const log = (...a) => {
-    if (!OPTS.quiet) console.log(...a)
-  }
+  const log = makeQuietLogger({ quietMode: OPTS.quiet })
   const s = report.stats
   log(
     `${C.cyan}${C.bold}📄 OpenAPI 契约守门 openapi-check${C.reset} ${C.dim}(${inputs.artifactPath})${C.reset}`,

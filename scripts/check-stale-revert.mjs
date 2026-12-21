@@ -162,6 +162,7 @@
  *   node scripts/check-stale-revert.mjs --window-probe # 巡检档:量窗口 40/80/320 三档取材耗时(只读,不改默认窗口)
  * 紧急跳过:HUSKY_SKIP_STALE_REVERT_GUARD=1(确属有意回退请改用 git revert 生成前向提交)
  */
+import { bindRepoGit } from './lib/script-utils.mjs'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -2067,7 +2068,7 @@ function selfTestRun() {
   const root = mkScratch('stale-revert-drill-')
   const repo = join(root, 'repo')
   mkdirSync(repo, { recursive: true })
-  const g = (args) => git(['-C', repo, ...args])
+  const g = bindRepoGit(git, repo)
   // 演练仓里后续还要用"只提交这一条路径"的形态(不带 pathspec 的 `commit -a` 会把前面例子
   // 留在索引里的东西一并提交掉,HEAD 一漂,后面每一条断言都读不准)。
   const commitOnly = (rel, msg) => {

@@ -51,6 +51,7 @@
  * 退出码:0 = 报告已产出(有未判定也是 0 —— 它是量算仪,不阻断任何东西);1 = --self-test 有失败例;
  *         2 = 脚本自身异常(取数层抛出,不是业务结论)。
  */
+import { isoDayKey } from './lib/script-utils.mjs'
 import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
@@ -94,7 +95,7 @@ const LOG_LIMIT_DEFAULT = 20_000
  */
 const DIGEST_CAP_DEFAULT = 600
 
-const dayKey = (iso) => String(iso ?? '').slice(0, 10)
+const dayKey = isoDayKey
 
 /**
  * 台账 → 三张索引。纯函数,构造面可直接断言。

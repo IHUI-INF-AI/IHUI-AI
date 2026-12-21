@@ -32,6 +32,7 @@
  * 退出码: 0 通过 / 1 违约 / 2 未判定(取不到输入,不冒充绿)
  * 应急: HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1(须在提交信息写定向说明)
  */
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -292,7 +293,7 @@ function loadBaseline(face) {
 }
 
 function run({ face = 'head', json = false, full = false } = {}) {
-  const say = (s) => !json && console.log(s)
+  const say = makeQuietLogger({ jsonMode: json })
   const undet = (why) => {
     if (!json) console.log(`WEB-RN-SYNC state=undetermined 未判定:${why}`)
     return { state: 'undetermined', why }
