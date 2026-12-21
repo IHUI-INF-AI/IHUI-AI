@@ -55,7 +55,7 @@ const CURSOR_PALETTES: Record<CanvasAiCursorState, CursorPalette> = {
       ['0.82', '#7dd3fc'],
       ['1', '#38bdf8'],
     ],
-    bodyOpacity: 0.7,
+    bodyOpacity: 0.8,
     bodyStroke: '#ffffff',
     auraOuter: '#38bdf8',
     auraInner: '#e0f2fe',
@@ -176,18 +176,34 @@ const CURSOR_PALETTES: Record<CanvasAiCursorState, CursorPalette> = {
   },
 }
 
+function starPoints(cx: number, cy: number, outer: number, inner: number): string {
+  const points: string[] = []
+  for (let index = 0; index < 8; index += 1) {
+    const angle = (Math.PI / 4) * index - Math.PI / 2
+    const radius = index % 2 === 0 ? outer : inner
+    points.push(`${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`)
+  }
+  return points.join(' ')
+}
+
 export interface CanvasAiCursorProps {
   point: { left: number; top: number } | null
   state?: CanvasAiCursorState
 }
 
-/** 无限画布里的 AI 操作光标：冰晶切面飞镖 + 尾巴凹口 AI 纯字母，按 AI 状态切换冰晶光感。 */
+/**
+ * 无限画布里的 AI 操作光标：冰晶切面飞镖 + 尾巴凹口 AI 纯字母。
+ * 五种状态不再共用转圈圆环，各用一种明确动效：
+ * 等待三点冒泡 + 悬浮、执行扫光 + 刃面游光、生成极光变色 + 星芒闪烁、
+ * 完成白描对勾轻弹、失败白描叉号 + 抖动。
+ */
 export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps) {
   const uid = React.useId().replace(/:/g, '')
   if (!point) return null
   const palette = CURSOR_PALETTES[state]
   const shapeId = `canvas-ai-cursor-shape-${uid}`
   const bodyId = `canvas-ai-cursor-body-${uid}`
+  const altBodyId = `canvas-ai-cursor-alt-${uid}`
   const facetAId = `canvas-ai-cursor-facet-a-${uid}`
   const facetBId = `canvas-ai-cursor-facet-b-${uid}`
   const shineId = `canvas-ai-cursor-shine-${uid}`
@@ -196,42 +212,34 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
   const softId = `canvas-ai-cursor-soft-${uid}`
   const textGlowId = `canvas-ai-cursor-text-glow-${uid}`
   const clipId = `canvas-ai-cursor-clip-${uid}`
-  const orbitId = `canvas-ai-cursor-orbit-${uid}`
   const pulseClass = `cac-pulse-${uid}`
+  const pulseKey = `cac-pulse-key-${uid}`
   const sheenClass = `cac-sheen-${uid}`
-  const spinKey = `cac-spin-${uid}`
-  const orbitClass = `cac-orbit-${uid}`
-  const orbitFastClass = `cac-orbit-fast-${uid}`
-  const orbitSlowClass = `cac-orbit-slow-${uid}`
-  const successRingClass = `cac-success-ring-${uid}`
-  const errorClass = `cac-error-${uid}`
-  const errorRingClass = `cac-error-ring-${uid}`
+  const sheenKey = `cac-sheen-key-${uid}`
   const textWaitClass = `cac-text-wait-${uid}`
-  const doneKey = `cac-done-ring-${uid}`
-  const shakeKey = `cac-shake-${uid}`
   const textWaitKey = `cac-text-wait-key-${uid}`
-  const altBodyId = `canvas-ai-cursor-alt-${uid}`
-  const successRingSlowClass = `cac-success-ring-slow-${uid}`
   const floatClass = `cac-float-${uid}`
   const floatKey = `cac-float-key-${uid}`
-  const genPulseClass = `cac-gen-pulse-${uid}`
-  const genPulseKey = `cac-gen-pulse-key-${uid}`
-  const donePopClass = `cac-done-pop-${uid}`
-  const donePopKey = `cac-done-pop-key-${uid}`
-  const dotClass = `cac-dot-${uid}`
-  const dotKey = `cac-dot-key-${uid}`
-  const starClass = `cac-star-${uid}`
-  const starKey = `cac-star-key-${uid}`
-  const checkClass = `cac-check-${uid}`
-  const checkKey = `cac-check-key-${uid}`
-  const crossClass = `cac-cross-${uid}`
-  const crossKey = `cac-cross-key-${uid}`
-  const hueClass = `cac-hue-${uid}`
-  const hueKey = `cac-hue-key-${uid}`
   const actPulseClass = `cac-act-pulse-${uid}`
   const actPulseKey = `cac-act-pulse-key-${uid}`
   const actGlintClass = `cac-act-glint-${uid}`
   const actGlintKey = `cac-act-glint-key-${uid}`
+  const genPulseClass = `cac-gen-pulse-${uid}`
+  const genPulseKey = `cac-gen-pulse-key-${uid}`
+  const hueClass = `cac-hue-${uid}`
+  const hueKey = `cac-hue-key-${uid}`
+  const starClass = `cac-star-${uid}`
+  const starKey = `cac-star-key-${uid}`
+  const donePopClass = `cac-done-pop-${uid}`
+  const donePopKey = `cac-done-pop-key-${uid}`
+  const checkClass = `cac-check-${uid}`
+  const checkKey = `cac-check-key-${uid}`
+  const errorClass = `cac-error-${uid}`
+  const errorKey = `cac-error-key-${uid}`
+  const crossClass = `cac-cross-${uid}`
+  const crossKey = `cac-cross-key-${uid}`
+  const dotClass = `cac-dot-${uid}`
+  const dotKey = `cac-dot-key-${uid}`
   const contentClass =
     state === 'error'
       ? errorClass
@@ -255,36 +263,10 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
       style={point}
     >
       <style>{`
-        @keyframes ${pulseClass} { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-        @keyframes ${sheenClass} { 0% { transform: translateX(-26px) skewX(-18deg); } 55%, 100% { transform: translateX(88px) skewX(-18deg); } }
-        @keyframes ${spinKey} { to { transform: rotate(360deg); } }
-        @keyframes ${doneKey} { 0% { transform: scale(0.66); opacity: 0.92; } 100% { transform: scale(1.24); opacity: 0; } }
-        @keyframes ${shakeKey} {
-          0%, 66%, 100% { transform: translateX(0); }
-          73% { transform: translateX(-2.2px); }
-          81% { transform: translateX(2.2px); }
-          88% { transform: translateX(-1.4px); }
-          95% { transform: translateX(1.4px); }
-        }
-        @keyframes ${textWaitKey} { 0%, 100% { opacity: 0.74; } 50% { opacity: 1; } }
-        @keyframes ${floatKey} { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.4px); } }
-        @keyframes ${genPulseKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.055); } }
-        @keyframes ${donePopKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.055); } }
-        @keyframes ${dotKey} {
-          0%, 60%, 100% { transform: translateY(0); opacity: 0.42; }
-          30% { transform: translateY(-4px); opacity: 1; }
-        }
-        @keyframes ${starKey} {
-          0%, 100% { transform: scale(0.78) rotate(0deg); opacity: 0.68; }
-          50% { transform: scale(1.18) rotate(45deg); opacity: 1; }
-        }
-        @keyframes ${checkKey} {
-          0%, 100% { transform: scale(0.94); opacity: 0.9; }
-          45% { transform: scale(1.1); opacity: 1; }
-          60% { transform: scale(1); opacity: 1; }
-        }
-        @keyframes ${crossKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
-        @keyframes ${hueKey} { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.95; } }
+        @keyframes ${pulseKey} { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        @keyframes ${sheenKey} { 0% { transform: translateX(-26px) skewX(-18deg); } 55%, 100% { transform: translateX(88px) skewX(-18deg); } }
+        @keyframes ${textWaitKey} { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
+        @keyframes ${floatKey} { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.6px); } }
         @keyframes ${actPulseKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
         @keyframes ${actGlintKey} {
           0% { transform: translate(4px, 2px) scale(0.45); opacity: 0; }
@@ -292,33 +274,50 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
           55% { transform: translate(42px, 20px) scale(1); opacity: 1; }
           75%, 100% { transform: translate(48px, 23px) scale(0.5); opacity: 0; }
         }
-        .${pulseClass} { animation: ${pulseClass} 1.9s ease-in-out infinite; }
-        .${sheenClass} { animation: ${sheenClass} 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-        .${orbitClass}, .${orbitFastClass}, .${orbitSlowClass}, .${errorRingClass}, .${successRingClass}, .${successRingSlowClass}, .${actPulseClass}, .${genPulseClass}, .${donePopClass}, .${starClass}, .${crossClass}, .${checkClass} { transform-box: view-box; transform-origin: 32px 32px; }
-        .${starClass} { transform-origin: 53px 11px; }
-        .${crossClass} { transform-origin: 53.25px 12.25px; }
+        @keyframes ${genPulseKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes ${hueKey} { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
+        @keyframes ${starKey} {
+          0%, 100% { transform: scale(0.55); opacity: 0.25; }
+          50% { transform: scale(1.12); opacity: 1; }
+        }
+        @keyframes ${donePopKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.055); } }
+        @keyframes ${checkKey} {
+          0%, 100% { transform: scale(0.94); opacity: 0.9; }
+          45% { transform: scale(1.12); opacity: 1; }
+          60% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes ${errorKey} {
+          0%, 68%, 100% { transform: translateX(0); }
+          74% { transform: translateX(-2.2px); }
+          81% { transform: translateX(2.2px); }
+          88% { transform: translateX(-1.4px); }
+          94% { transform: translateX(1.4px); }
+        }
+        @keyframes ${crossKey} { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.12); } }
+        @keyframes ${dotKey} {
+          0%, 60%, 100% { transform: translateY(0); opacity: 0.42; }
+          30% { transform: translateY(-4px); opacity: 1; }
+        }
+        .${pulseClass} { animation: ${pulseKey} 1.8s ease-in-out infinite; }
+        .${sheenClass} { animation: ${sheenKey} 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+        .${actPulseClass}, .${genPulseClass}, .${donePopClass}, .${checkClass}, .${crossClass} { transform-box: view-box; transform-origin: 32px 32px; }
         .${checkClass} { transform-origin: 53px 11.5px; }
+        .${crossClass} { transform-origin: 53px 12.25px; }
+        .${starClass} { transform-box: view-box; animation: ${starKey} 1.2s ease-in-out infinite; }
         .${actGlintClass} { transform-box: fill-box; transform-origin: center; }
-        .${orbitClass} { animation: ${spinKey} 3.6s linear infinite; }
         .${actPulseClass} { animation: ${actPulseKey} 1.8s ease-in-out infinite; }
         .${actGlintClass} { animation: ${actGlintKey} 1.8s ease-in-out infinite; }
-        .${orbitFastClass} { animation: ${spinKey} 1.2s linear infinite; }
-        .${orbitSlowClass} { animation: ${spinKey} 1.8s linear infinite reverse; }
-        .${successRingClass} { animation: ${doneKey} 1.2s ease-out infinite; }
-        .${successRingSlowClass} { animation: ${doneKey} 1.8s ease-out -0.6s infinite; }
-        .${errorClass} { animation: ${shakeKey} 1.8s ease-in-out infinite; }
-        .${errorRingClass} { animation: ${spinKey} 1.8s linear infinite; }
         .${textWaitClass} { animation: ${textWaitKey} 1.2s ease-in-out infinite; }
         .${floatClass} { animation: ${floatKey} 1.8s ease-in-out infinite; }
         .${genPulseClass} { animation: ${genPulseKey} 1.2s ease-in-out infinite; }
         .${donePopClass} { animation: ${donePopKey} 1.2s ease-in-out infinite; }
-        .${dotClass} { animation: ${dotKey} 0.9s ease-in-out infinite; }
-        .${starClass} { animation: ${starKey} 1.8s ease-in-out infinite; }
-        .${checkClass} { animation: ${checkKey} 1.8s ease-out infinite; }
+        .${checkClass} { animation: ${checkKey} 1.2s ease-out infinite; }
+        .${errorClass} { animation: ${errorKey} 1.8s ease-in-out infinite; }
         .${crossClass} { animation: ${crossKey} 1.2s ease-in-out infinite; }
         .${hueClass} { animation: ${hueKey} 1.8s ease-in-out infinite; }
+        .${dotClass} { animation: ${dotKey} 0.9s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .${pulseClass}, .${sheenClass}, .${orbitClass}, .${orbitFastClass}, .${orbitSlowClass}, .${successRingClass}, .${successRingSlowClass}, .${errorClass}, .${errorRingClass}, .${textWaitClass}, .${floatClass}, .${genPulseClass}, .${donePopClass}, .${dotClass}, .${starClass}, .${checkClass}, .${crossClass}, .${hueClass}, .${actPulseClass}, .${actGlintClass} { animation: none; }
+          .${pulseClass}, .${sheenClass}, .${textWaitClass}, .${floatClass}, .${actPulseClass}, .${actGlintClass}, .${genPulseClass}, .${hueClass}, .${starClass}, .${donePopClass}, .${checkClass}, .${errorClass}, .${crossClass}, .${dotClass} { animation: none; }
           .${sheenClass} { opacity: 0; }
           .${actGlintClass} { opacity: 0; }
           .${hueClass} { opacity: 0.5; }
@@ -349,11 +348,6 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
           <stop offset="0" stopColor={palette.facetB} stopOpacity={palette.facetBOpacity} />
           <stop offset="1" stopColor={palette.facetB} stopOpacity="0" />
         </linearGradient>
-        <linearGradient id={orbitId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#22d3ee" />
-          <stop offset="0.55" stopColor="#a855f7" />
-          <stop offset="1" stopColor="#f0abfc" />
-        </linearGradient>
         <linearGradient id={shineId} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
           <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.92" />
@@ -376,105 +370,6 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
           </feMerge>
         </filter>
       </defs>
-      {state === 'waiting' && (
-        <g data-testid="canvas-ai-cursor-orbit">
-          <circle cx="32" cy="32" r="28.5" fill="none" stroke={palette.auraOuter} strokeOpacity="0.32" strokeWidth="1.2" />
-          <g className={orbitClass}>
-            <circle
-              cx="32"
-              cy="32"
-              r="28.5"
-              fill="none"
-              stroke={palette.auraOuter}
-              strokeOpacity="0.95"
-              strokeWidth="2.2"
-              strokeDasharray="1 7"
-              strokeLinecap="round"
-            />
-            <circle cx="32" cy="3.5" r="2.6" fill="#ffffff" stroke={palette.auraOuter} strokeWidth="1.4" />
-            <circle cx="32" cy="60.5" r="1.8" fill={palette.auraOuter} stroke="#ffffff" strokeWidth="0.9" />
-          </g>
-        </g>
-      )}
-      {state === 'generating' && (
-        <>
-          <g className={orbitFastClass} data-testid="canvas-ai-cursor-orbit-fast">
-            <circle
-              cx="32"
-              cy="32"
-              r="28"
-              fill="none"
-              stroke={`url(#${orbitId})`}
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray="44 44"
-              filter={`url(#${softId})`}
-            />
-          </g>
-          <g className={orbitSlowClass}>
-            <circle
-              cx="32"
-              cy="32"
-              r="31.5"
-              fill="none"
-              stroke="#f0abfc"
-              strokeOpacity="0.9"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeDasharray="30 168"
-            />
-          </g>
-        </>
-      )}
-      {state === 'done' && (
-        <g data-testid="canvas-ai-cursor-success-ring">
-          <circle
-            cx="32"
-            cy="32"
-            r="26"
-            fill="none"
-            stroke="#a7f3d0"
-            strokeOpacity="0.38"
-            strokeWidth="1.4"
-          />
-          <circle className={successRingClass} cx="32" cy="32" r="25" fill="none" stroke="#6ee7b7" strokeWidth="2.2" />
-          <circle
-            className={successRingSlowClass}
-            cx="32"
-            cy="32"
-            r="28"
-            fill="none"
-            stroke="#a7f3d0"
-            strokeWidth="1.5"
-          />
-        </g>
-      )}
-      {state === 'error' && (
-        <g className={errorRingClass} data-testid="canvas-ai-cursor-error-ring">
-          <circle
-            cx="32"
-            cy="32"
-            r="28.5"
-            fill="none"
-            stroke="#fda4af"
-            strokeOpacity="0.95"
-            strokeWidth="2.4"
-            strokeDasharray="14 10"
-            strokeLinecap="round"
-          />
-          <circle
-            cx="32"
-            cy="32"
-            r="24.5"
-            fill="none"
-            stroke="#fecdd3"
-            strokeOpacity="0.75"
-            strokeWidth="1.2"
-            strokeDasharray="2 6"
-            strokeLinecap="round"
-          />
-        </g>
-      )}
       <g className={contentClass}>
         <g className={pulseClass} style={{ animationDuration: palette.pulseSeconds }}>
           <use
@@ -565,20 +460,40 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
                 fill="#e0f2fe"
                 stroke="#0369a1"
                 strokeWidth="1.3"
-                style={{ animationDelay: `${dot * 0.16}s` }}
+                style={{ animationDelay: `${-dot * 0.16}s` }}
               />
             ))}
           </g>
         )}
         {state === 'generating' && (
-          <g className={starClass} data-testid="canvas-ai-cursor-generating-star">
-            <polygon
-              points="53,2.4 55.2,8.8 61.6,11 55.2,13.2 53,19.6 50.8,13.2 44.4,11 50.8,8.8"
-              fill="#ffffff"
-              stroke="#5b21b6"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
+          <g data-testid="canvas-ai-cursor-generating-star">
+            <g className={starClass} style={{ transformOrigin: '53px 11px', animationDelay: '0s' }}>
+              <polygon
+                points={starPoints(53, 11, 8.8, 2.3)}
+                fill="#ffffff"
+                stroke="#5b21b6"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+            </g>
+            <g className={starClass} style={{ transformOrigin: '40.5px 4.5px', animationDelay: '-0.4s' }}>
+              <polygon
+                points={starPoints(40.5, 4.5, 4.4, 1.1)}
+                fill="#f5d0fe"
+                stroke="#5b21b6"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+            </g>
+            <g className={starClass} style={{ transformOrigin: '60.5px 21px', animationDelay: '-0.8s' }}>
+              <polygon
+                points={starPoints(60.5, 21, 3.6, 1)}
+                fill="#a5f3fc"
+                stroke="#5b21b6"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+            </g>
           </g>
         )}
         {state === 'done' && (
