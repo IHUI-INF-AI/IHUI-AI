@@ -62,6 +62,7 @@ import { siteLegPlan } from './publish-mobile-apk.mjs'
 // 两文件互为 import(harmony-build 取 foldStatus、本器取 harmonyLeg),两侧都是函数声明 ⇒ ESM 环可解。
 import { harmonyLeg } from './harmony-build.mjs'
 import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
+import { makeJsonCaseEq } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 const RN_DIR = join(ROOT, 'apps', 'mobile-rn')
@@ -1119,8 +1120,7 @@ async function main() {
 
 function selfTest() {
   const cases = []
-  const eq = (name, got, want) =>
-    cases.push({ name, pass: JSON.stringify(got) === JSON.stringify(want), got, want })
+  const eq = makeJsonCaseEq(cases)
   eq('fold:空集 ⇒ unjudged(不冒绿)', foldStatus([]), 'unjudged')
   eq(
     'fold:unjudged 压过 blocked',

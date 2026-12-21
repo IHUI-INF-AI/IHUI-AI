@@ -64,9 +64,10 @@
  *   node scripts/check-agent-event-parity.mjs
  */
 
-import { readdirSync, readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeResultTee } from './lib/selftest-registrant.mjs'
 import {
   END_CAPABILITY_DIRS,
   PROFILE_REL,
@@ -83,9 +84,7 @@ const ROOT = path.resolve(__dirname, '..');
 // R74 v3 tee: 同时把守门结果写到磁盘(sandbox 不返回 stdout 时也能 Read)
 const RESULT_FILE = path.join(ROOT, '__gate_result.txt');
 try { writeFileSync(RESULT_FILE, ''); } catch {} // 清空
-function tee(line) {
-  try { appendFileSync(RESULT_FILE, line.replace(/\x1b\[[0-9;]*m/g, '') + '\n'); } catch {}
-}
+const tee = makeResultTee(RESULT_FILE)
 const _origLog = console.log.bind(console);
 const _origErr = console.error.bind(console);
 console.log = (...args) => { _origLog(...args); tee(args.join(' ')); };

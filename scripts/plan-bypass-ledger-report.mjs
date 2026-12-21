@@ -69,6 +69,7 @@ import {
   treeDigestForCommit,
 } from './lib/attestation-tree-digest.mjs'
 import { stripAnsiCodes as stripAnsi } from './lib/script-utils.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -1079,10 +1080,7 @@ function selfTest() {
     ...o,
   })
   const fails = []
-  const ok = (name, cond, extra = '') => {
-    if (!cond) fails.push(`${name} ${extra}`)
-    console.log(`${cond ? '✅' : '❌'} ${name}${cond ? '' : ` —— ${extra}`}`)
-  }
+  const ok = makeCondRecorder({ onFail: (name, extra) => fails.push(`${name} ${extra}`) })
 
   // 锁①:旁路落地一行都不落 ⇒ 必须报 unknown 而不是"一切正常"
   {

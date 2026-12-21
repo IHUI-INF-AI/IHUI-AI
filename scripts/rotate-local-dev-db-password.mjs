@@ -387,6 +387,7 @@ finally { await sql.end({ timeout: 1 }).catch(() => {}) }
 
 const ALTER_CODE = `
 import postgres from 'postgres'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 const sql = postgres(process.env.ROTATE_DSN, { max: 1, connect_timeout: 10, idle_timeout: 2, prepare: false })
 const user = process.env.ROTATE_USER
 const pass = process.env.ROTATE_NEW_PASSWORD
@@ -569,15 +570,7 @@ function verify() {
 function selfTest() {
   let pass = 0
   let fail = 0
-  const ok = (n, c) => {
-    if (c) {
-      pass += 1
-      console.log(`  ✅ ${n}`)
-    } else {
-      fail += 1
-      console.error(`  ❌ ${n}`)
-    }
-  }
+  const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ', failAsError: true })
   const dsn = 'postgres://ihui_user:p%40ss%20word@localhost:5432/ihui'
   ok('parseDsn 解出 user/password(URL 解码)', parseDsn(dsn).password === 'p@ss word' && parseDsn(dsn).user === 'ihui_user')
   ok('maskDsn 不含原文', !maskDsn(dsn).includes('p%40ss') && maskDsn(dsn).includes('***'))

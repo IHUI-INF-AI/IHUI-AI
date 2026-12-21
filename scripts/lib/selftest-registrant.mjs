@@ -51,6 +51,8 @@
  */
 
 /** 消费点拿到手的东西仍然是个函数 ⇒ 断言从未被判过(沿用既有自诊断字面量)。 */
+import { appendFileSync } from 'node:fs'
+
 const NEVER_EVALUATED = 'function(从未求值)'
 
 /**
@@ -144,21 +146,59 @@ export function makeCondRecorder({
   rejectFunction = false,
   red = '',
   reset = '',
+  indent = '',
+  failAsError = false,
   log = console,
 } = {}) {
+  const outFail = failAsError && typeof log.error === 'function' ? log.error.bind(log) : log.log.bind(log)
   return (name, cond, extra = '') => {
     if (rejectFunction && typeof cond === 'function') {
-      onFail()
-      log.log(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
+      onFail(name, extra)
+      log.log(`${indent}❌ ${name} —— cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
       return
     }
     if (cond) {
-      onPass()
-      log.log(`✅ ${name}`)
+      onPass(name, extra)
+      log.log(`${indent}✅ ${name}`)
     } else {
-      onFail()
-      log.log(`${red}❌ ${name}${extra ? ` —— ${extra}` : ''}${reset}`)
+      onFail(name, extra)
+      outFail(`${red}${indent}❌ ${name}${extra ? ` —— ${extra}` : ''}${reset}`)
     }
+  }
+}
+
+/** 抛错即失败并把结果字符串写入 cases 的用例登记器。 */
+export function makeCaseCollector(cases) {
+  return (name, fn) => {
+    try {
+      fn()
+      cases.push(`  ✅ ${name}`)
+    } catch (e) {
+      cases.push(`  ❌ ${name}: ${e.message}`)
+      throw e
+    }
+  }
+}
+
+/** 构造严格等值断言(不相等即抛错)。 */
+export function makeThrowingEq() {
+  return (name, actual, expected) => {
+    if (actual !== expected)
+      throw new Error(`${name}: 期望 ${JSON.stringify(expected)},实得 ${JSON.stringify(actual)}`)
+  }
+}
+
+/** 构造按 JSON 等值写入 cases 的断言器。 */
+export function makeJsonCaseEq(cases) {
+  return (name, got, want) => cases.push({ name, pass: JSON.stringify(got) === JSON.stringify(want), got, want })
+}
+
+/** 构造去 ANSI 控制码的结果文件追写器。 */
+export function makeResultTee(resultFile) {
+  return (line) => {
+    try {
+      appendFileSync(resultFile, line.replace(/\x1b\[[0-9;]*m/g, '') + '\n')
+    } catch {}
   }
 }
 

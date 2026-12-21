@@ -20,6 +20,7 @@ import { freemem, totalmem } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tls from 'node:tls'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_FILE = join(ROOT, '.ihui-agent/state/ops-events-state.json')
@@ -368,13 +369,7 @@ export function saveState(state, file = STATE_FILE) {
 function selfTest() {
   let failed = 0
   let total = 0
-  const ok = (name, cond) => {
-    total++
-    if (!cond) {
-      failed++
-      console.error(`❌ ${name}`)
-    } else console.log(`✅ ${name}`)
-  }
+  const ok = makeCondRecorder({ onPass: () => total++, onFail: () => { total++; failed++ }, failAsError: true })
 
   const fake = (source, state, events = []) => result(source, state, events, 'fake')
   const events = [

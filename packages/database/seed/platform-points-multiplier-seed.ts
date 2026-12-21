@@ -319,32 +319,14 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
   let updated = 0
   const missing: string[] = []
 
-  for (const entry of ENTRIES) {
-    const result = await db.execute(sql`
-      UPDATE ai_model_config_models m
-         SET points_multiplier = ${entry.multiplier.toFixed(2)}::numeric,
-             updated_at = now()
-        FROM ai_model_config c
-       WHERE c.id = m.config_id
-         AND c.owner_uuid IS NULL
-         AND c.provider_code = ${entry.providerCode}
-         AND m.model_id = ${entry.modelId}
-       RETURNING m.id
-    `)
-    const rows = resultRows<{ id: number }>(result)
-    if (rows.length === 0) {
-      missing.push(`${entry.providerCode}/${entry.modelId}`)
-    } else {
-      updated += rows.length
-    }
-  }
-
   // 平台公开档全量成本校准（2026-12-21 二次补全）：
   // 此前只有 Gemini 57 条做过自动校准，库里仍有 434 个公开平台模型（OpenRouter 185、
   // Qwen 70、HuggingFace 44、NVIDIA NIM 9、SwiftAPI 44 等）停在 1.00x，其中不少
   // 输出成本远高于 1 分/千 token；按 1x 卖等于每百万输出倒贴。与 LLM_COST_MARKUP=3
   // 同口径：仅上浮低于目标价的公开启用行（不降价、不动显式免费 0x、不动按张计费
   // 的 swiftapi_image），目标 = ceil(max(0.10, 成本×3, 零售价) × 100) / 100。
+  // 先跑自动校准，再由下方人工核定 ENTRIES 收口：免费额度/低价档以人工值为准，
+  // 避免被上游参考成本价反推回 1x 以上。
   const costCalibrationResult = await db.execute(sql`
     UPDATE ai_model_config_models m
        SET points_multiplier = CEIL(
@@ -377,6 +359,26 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
      RETURNING m.id
   `)
   const calibrated = resultRows<{ id: number }>(costCalibrationResult).length
+
+  for (const entry of ENTRIES) {
+    const result = await db.execute(sql`
+      UPDATE ai_model_config_models m
+         SET points_multiplier = ${entry.multiplier.toFixed(2)}::numeric,
+             updated_at = now()
+        FROM ai_model_config c
+       WHERE c.id = m.config_id
+         AND c.owner_uuid IS NULL
+         AND c.provider_code = ${entry.providerCode}
+         AND m.model_id = ${entry.modelId}
+       RETURNING m.id
+    `)
+    const rows = resultRows<{ id: number }>(result)
+    if (rows.length === 0) {
+      missing.push(`${entry.providerCode}/${entry.modelId}`)
+    } else {
+      updated += rows.length
+    }
+  }
 
   console.info(
     `[platform-multiplier] 已固化 ${updated} 条平台模型倍率（目标 ${ENTRIES.length} 条），公开平台成本校准上浮 ${calibrated} 条`,

@@ -75,6 +75,7 @@ import { maskComments } from './lib/code-mask.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { PORT_TYPE_DECLARATIONS } from './check-host-port-equivalence.mjs'
 import { todayStr } from './lib/today.mjs'
+import { makeCaseCollector } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -644,15 +645,7 @@ export function runSelfTest() {
   const expect = (cond, msg) => {
     if (!cond) throw new Error(msg)
   }
-  const ok = (name, fn) => {
-    try {
-      fn()
-      cases.push(`  ✅ ${name}`)
-    } catch (e) {
-      cases.push(`  ❌ ${name}: ${e.message}`)
-      throw e
-    }
-  }
+  const ok = makeCaseCollector(cases)
   const scanOne = (src, opts) => scanSource(src, opts)
 
   ok('① 假可点:View 上 onClick 空实现 ⇒ 红', () => {

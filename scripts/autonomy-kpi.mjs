@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const LEDGER = join(ROOT, '.ihui-agent/state/auto-evolve-ledger.jsonl')
@@ -97,13 +98,7 @@ export function renderWeekly(k, { end = new Date(), start } = {}) {
 function selfTest() {
   let failed = 0
   let total = 0
-  const ok = (name, cond) => {
-    total++
-    if (!cond) {
-      failed++
-      console.error(`❌ ${name}`)
-    } else console.log(`✅ ${name}`)
-  }
+  const ok = makeCondRecorder({ onPass: () => total++, onFail: () => { total++; failed++ }, failAsError: true })
   const now = 1_800_000_000_000
   const rows = [
     { ts: new Date(now - 1000).toISOString(), action: 'artifact-committed' },

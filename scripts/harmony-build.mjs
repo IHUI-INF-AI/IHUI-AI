@@ -41,6 +41,7 @@ import { pathToFileURL } from 'node:url'
 import { STATUS, storeCredential, STORE_VENDORS } from './lib/rn-release-credentials.mjs'
 import { CHANNELS } from './probe-store-channel.mjs'
 import { foldStatus } from './release-mobile-rn.mjs'
+import { makeJsonCaseEq } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 const RN_DIR = join(ROOT, 'apps', 'mobile-rn')
@@ -262,7 +263,7 @@ function renderReport(leg, { plan } = {}) {
 
 function selfTest() {
   const cases = []
-  const eq = (name, got, want) => cases.push({ name, pass: JSON.stringify(got) === JSON.stringify(want), got, want })
+  const eq = makeJsonCaseEq(cases)
   eq('五格清单与在册 playbook 成套(新增一档未登记 ⇒ 红)', axesPlaybookDrift(), [])
   eq('变异对照:新增一档而未登记 ⇒ 同一把尺必须翻红', axesPlaybookDrift([...HARMONY_AXES, '新格未登记'], HARMONY_OWNER_PLAYBOOK), ['新格未登记'])
   const stubCred = () => ({ status: STATUS.MISSING, detail: '桩:密钥目录未见鸿蒙件(自检不出网、不读真目录)' })

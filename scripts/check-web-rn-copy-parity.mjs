@@ -77,6 +77,7 @@ import {
 } from './lib/ledger-retirement.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { todayStr } from './lib/today.mjs'
+import { makeCaseCollector } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -1048,15 +1049,7 @@ export function runSelfTest() {
   const expect = (cond, msg) => {
     if (!cond) throw new Error(msg)
   }
-  const ok = (name, fn) => {
-    try {
-      fn()
-      cases.push(`  ✅ ${name}`)
-    } catch (e) {
-      cases.push(`  ❌ ${name}: ${e.message}`)
-      throw e
-    }
-  }
+  const ok = makeCaseCollector(cases)
 
   ok('① 同屏同文案:web 有 wallet.balance、RN 硬编码「余额」⇒ 红', () => {
     const r = judgeScreen(
