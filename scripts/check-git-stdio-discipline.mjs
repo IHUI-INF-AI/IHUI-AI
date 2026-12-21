@@ -111,7 +111,7 @@
  *   node scripts/check-git-stdio-discipline.mjs --strict     # 第 3b 条那一维的存量问责档
  *   node scripts/check-git-stdio-discipline.mjs --self-test
  */
-import { readCallSpan } from './lib/scan-utils.mjs'
+import { readCallSpan, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -121,7 +121,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // ⚠️ 本门**不**自己写 `execFileSync('git', …)`:本机派生面 EBUSY 病灶正是"不写 stdio 的派生",
 // 而本门自己就是那道判据 —— 自己踩一遍会让门在真仓上间歇性失明(本仓对"判据自身被 env 收口"的
 // 要求见 face-reader 头注第 2 条:stdio[0] 设错时 git **不报错**,只是每个对象都"取不到")。
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -540,7 +548,9 @@ export function maskComments(text) {
  * 解析不到(不是字面量赋值 / 未配平 / 是函数形参)⇒ 返回 null —— 调用方据此**保持原判**,绝不猜绿。
  */
 export function objectLiteralFor(raw, idName) {
-  const m = new RegExp(`\\b(?:const|let|var)\\s+${idName.replace(/\$/g, '\\$')}\\s*=\\s*\\{`).exec(raw)
+  const m = new RegExp(`\\b(?:const|let|var)\\s+${idName.replace(/\$/g, '\\$')}\\s*=\\s*\\{`).exec(
+    raw,
+  )
   if (!m) return null
   const open = raw.indexOf('{', m.index)
   if (open < 0) return null
@@ -737,9 +747,7 @@ export function stdinChannelOf(valueText) {
     if (!first) return { state: 'unreadable', got: '(空数组)' }
     const fq = QUOTED.exec(first)
     if (fq) {
-      return fq[2] === 'pipe'
-        ? { state: 'pipe', got: 'pipe' }
-        : { state: 'notPipe', got: fq[2] }
+      return fq[2] === 'pipe' ? { state: 'pipe', got: 'pipe' } : { state: 'notPipe', got: fq[2] }
     }
     if (first.startsWith('{')) {
       const entries = topLevelEntries(first) || []
@@ -1081,7 +1089,9 @@ const SCAN_CACHE_FILE = join(REPO, '.ihui-agent', 'state', 'git-stdio-scan-cache
 /** 本门自身源码的 sha256。取不到 ⇒ null ⇒ 整份缓存不可用(安全侧)。 */
 function logicDigest() {
   try {
-    return createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex')
+    return createHash('sha256')
+      .update(readFileSync(fileURLToPath(import.meta.url)))
+      .digest('hex')
   } catch {
     return null
   }
@@ -1136,7 +1146,8 @@ function loadScanCache(logic) {
     return { entries: {}, why: '缓存不存在/不可读' }
   }
   if (!parsed || parsed.logic !== logic) return { entries: {}, why: '判据源码已变(摘要不符)' }
-  if (!parsed.entries || typeof parsed.entries !== 'object') return { entries: {}, why: '缓存形状异常' }
+  if (!parsed.entries || typeof parsed.entries !== 'object')
+    return { entries: {}, why: '缓存形状异常' }
   return { entries: parsed.entries, why: null }
 }
 
@@ -1164,7 +1175,11 @@ export function evaluate(root, face) {
   const logic = cacheable ? logicDigest() : null
   const oids = cacheable ? faceOids(root, face) : null
   const cache = cacheable && oids ? loadScanCache(logic) : null
-  const cacheWhy = !cacheable ? 'worktree 面不启用' : oids ? (cache?.why ?? null) : '该面 oid 清单取不到'
+  const cacheWhy = !cacheable
+    ? 'worktree 面不启用'
+    : oids
+      ? (cache?.why ?? null)
+      : '该面 oid 清单取不到'
   const results = new Map()
   let cacheHits = 0
   const need = []
@@ -1336,7 +1351,8 @@ export function decideInput({ face, inputBad, anchor, strict = false }) {
     } else stock.push({ rel, hits })
   }
   if (strict && face === 'head' && stock.length) {
-    for (const s of stock) violations.push({ rel: s.rel, hits: s.hits, why: '存量问责档(--strict)' })
+    for (const s of stock)
+      violations.push({ rel: s.rel, hits: s.hits, why: '存量问责档(--strict)' })
   }
   return {
     violations,
@@ -1358,8 +1374,7 @@ export function decideInput({ face, inputBad, anchor, strict = false }) {
 export function verdictText(v) {
   if (v === 'noOptions') return '调用根本没有 options 实参(无从配 stdio)'
   if (v === 'noStdio') return 'options 内无 stdio 属性名'
-  if (v === 'inputStdinNotPipe')
-    return 'options 带 input 而 stdio 首通道不是 pipe(内容被静默吃掉)'
+  if (v === 'inputStdinNotPipe') return 'options 带 input 而 stdio 首通道不是 pipe(内容被静默吃掉)'
   return '经 cmd.exe(shell 真值 / 整串命令)'
 }
 
@@ -1407,7 +1422,8 @@ function selfTest() {
     ]
     for (const opts of shapes) {
       const v = j(`const a = ${EF}(${S_GIT}, ['ls-files'], ${opts})`)
-      if (v.verdict !== 'ok') throw new Error(`简写形态 ${JSON.stringify(opts)} 被误判红:${v.verdict}`)
+      if (v.verdict !== 'ok')
+        throw new Error(`简写形态 ${JSON.stringify(opts)} 被误判红:${v.verdict}`)
     }
     // 折行后的简写同样合规(本门第一原则:配平取整体 ⇒ prettier 折行不改判据)
     const folded = [
@@ -1498,34 +1514,37 @@ function selfTest() {
   //   (花括号不参与计数,options 在 span 内),门对下面这两例的判定与期望逐条相符。
   // 所以这一例锁的是**最简单也最容易被忘的那件事**:多行形态下漏写 `stdio` 必须判红,
   // 补上必须转绿 —— 防的正是"把真缺陷归因成门体缺陷"这条弯路再次发生(§0.4 根因优先)。
-  t('设计命门:gitBinary() 首参 + 多行折行 + 内联 options,漏 stdio 必须判红(2026-11-10 实测形态)', () => {
-    const noStdioMulti = [
-      'const run = (args) =>',
-      `  spawnSync(gitBinary(), ['-c', 'safe.directory=*', ...args], {`,
-      "    encoding: 'utf8',",
-      '    windowsHide: true,',
-      '  })',
-    ].join('\n')
-    const r = scanSource(noStdioMulti)
-    if (r.misses.length !== 1 || r.misses[0].verdict !== 'noStdio') {
-      throw new Error(`多行漏 stdio 未判红:${JSON.stringify(r.misses)}`)
-    }
-    // 同一形态补上 stdio ⇒ 必须转绿(证明上一例不是恒红,也证明"内联 options 会被读到")
-    const withStdio = [
-      'const run = (args) =>',
-      `  spawnSync(gitBinary(), ['-c', 'safe.directory=*', ...args], {`,
-      "    encoding: 'utf8',",
-      '    windowsHide: true,',
-      `    ${S_STDIO}: ['ignore', 'pipe', 'pipe'],`,
-      '  })',
-    ].join('\n')
-    const r2 = scanSource(withStdio)
-    if (r2.misses.length !== 0) {
-      throw new Error(
-        `多行内联 stdio 被漏读(callSpan 未覆盖首参为函数调用的形态):${JSON.stringify(r2.misses)}`,
-      )
-    }
-  })
+  t(
+    '设计命门:gitBinary() 首参 + 多行折行 + 内联 options,漏 stdio 必须判红(2026-11-10 实测形态)',
+    () => {
+      const noStdioMulti = [
+        'const run = (args) =>',
+        `  spawnSync(gitBinary(), ['-c', 'safe.directory=*', ...args], {`,
+        "    encoding: 'utf8',",
+        '    windowsHide: true,',
+        '  })',
+      ].join('\n')
+      const r = scanSource(noStdioMulti)
+      if (r.misses.length !== 1 || r.misses[0].verdict !== 'noStdio') {
+        throw new Error(`多行漏 stdio 未判红:${JSON.stringify(r.misses)}`)
+      }
+      // 同一形态补上 stdio ⇒ 必须转绿(证明上一例不是恒红,也证明"内联 options 会被读到")
+      const withStdio = [
+        'const run = (args) =>',
+        `  spawnSync(gitBinary(), ['-c', 'safe.directory=*', ...args], {`,
+        "    encoding: 'utf8',",
+        '    windowsHide: true,',
+        `    ${S_STDIO}: ['ignore', 'pipe', 'pipe'],`,
+        '  })',
+      ].join('\n')
+      const r2 = scanSource(withStdio)
+      if (r2.misses.length !== 0) {
+        throw new Error(
+          `多行内联 stdio 被漏读(callSpan 未覆盖首参为函数调用的形态):${JSON.stringify(r2.misses)}`,
+        )
+      }
+    },
+  )
   t('注释里出现 stdio 不算数(仍判红)', () => {
     const v = j(
       `const a = ${EF}(${S_GIT}, ['ls-files'], { encoding: 'utf8' /* ${S_STDIO}: ['pipe'] */ })`,
@@ -1548,7 +1567,8 @@ function selfTest() {
       `const ok = "const a = execFileSync('g\\u0069t', ['x'], { stdio: ['ignore','pipe','pipe'] })"`,
     ].join('\n')
     const r = scanSource(src)
-    if (r.misses.length !== 0) throw new Error(`正则字符类引号引发跨行错位:${JSON.stringify(r.misses)}`)
+    if (r.misses.length !== 0)
+      throw new Error(`正则字符类引号引发跨行错位:${JSON.stringify(r.misses)}`)
   })
   t('牙:同一形态里放一个真裸调用,仍判红(证明上一条不是恒绿)', () => {
     const src = [
@@ -1566,7 +1586,8 @@ function selfTest() {
       `const s = "execFileSync('g\\u0069t', ['x'])"`,
     ].join('\n')
     const r = scanSource(src)
-    if (r.misses.length !== 0) throw new Error(`除号被误认成正则并吞掉字符串:${JSON.stringify(r.misses)}`)
+    if (r.misses.length !== 0)
+      throw new Error(`除号被误认成正则并吞掉字符串:${JSON.stringify(r.misses)}`)
   })
   t('markHidden 直判:正则整体被掩且不越过换行,后续字符串仍按自身引号配对', () => {
     const src = `const re = /['"]node:child_process['"]/g\nconst s = 'tail'`
@@ -1801,7 +1822,9 @@ function selfTest() {
       }
     }
     // execSync 的 options 在第 2 位 —— 位序错了这一族就永远判不到
-    const es = dim(`const r = ${ES}('git hash-object --stdin', { input: b, ${S_STDIO}: ['ignore', 'pipe', 'pipe'] })`)
+    const es = dim(
+      `const r = ${ES}('git hash-object --stdin', { input: b, ${S_STDIO}: ['ignore', 'pipe', 'pipe'] })`,
+    )
     if (es.bad.length !== 1) throw new Error(`execSync 位序漏判:${JSON.stringify(es)}`)
     // 标量 ignore / inherit:三通道同值 ⇒ stdin 也不是 pipe
     for (const sc of ['ignore', 'inherit']) {
@@ -1813,7 +1836,8 @@ function selfTest() {
     const on = dim(INC_BROB)
     const off = dim(INC_BROB, { inputDim: false })
     if (on.bad.length !== 1) throw new Error(`开着新维却不判红:${JSON.stringify(on.bad)}`)
-    if (off.bad.length !== 0) throw new Error(`关掉新维仍判红 ⇒ 计数不是这一维产的:${JSON.stringify(off.bad)}`)
+    if (off.bad.length !== 0)
+      throw new Error(`关掉新维仍判红 ⇒ 计数不是这一维产的:${JSON.stringify(off.bad)}`)
     if (off.misses.length !== 0) throw new Error('关掉新维却把旧维带红了 ⇒ 开关不干净')
   })
   t('第3b条:取值取不到字面量 → 判不出(既不记绿也不冒红,§0.3)', () => {
@@ -1832,7 +1856,8 @@ function selfTest() {
     ]
     for (const src of forms) {
       const d = dim(src)
-      if (d.bad.length !== 0) throw new Error(`取不到取值却判红(误伤):${src}\n${JSON.stringify(d.bad)}`)
+      if (d.bad.length !== 0)
+        throw new Error(`取不到取值却判红(误伤):${src}\n${JSON.stringify(d.bad)}`)
       if (d.und.length !== 1) throw new Error(`未归入"判不出":${JSON.stringify(d)}`)
       // 旧维**可以**因"顶层没有 stdio 属性名"照红(如 `...base` 那型)—— 那是它自己的判据。
       // 这里断言的是两维不串门:新维绝不用自己的 verdict 名去污染旧维那一格。
@@ -1861,11 +1886,13 @@ function selfTest() {
       `spawnSync(GIT, ['hash-object', '-w', '--stdin'], FACE_OPTS)`,
     ].join('\n')
     const d = dim(src)
-    if (d.bad.length !== 1) throw new Error(`具名 options 里的 input↔stdin 冲突漏判:${JSON.stringify(d)}`)
+    if (d.bad.length !== 1)
+      throw new Error(`具名 options 里的 input↔stdin 冲突漏判:${JSON.stringify(d)}`)
     if (d.misses.length !== 0) throw new Error('旧维已因具名回捞判绿,本维不该顺带报两遍')
     const clean = src.replace("['ignore', 'pipe', 'pipe']", "['pipe', 'pipe', 'pipe']")
     const dc = dim(clean)
-    if (dc.bad.length) throw new Error(`改成 pipe 后仍判红 ⇒ 这一维不是恒红:${JSON.stringify(dc.bad)}`)
+    if (dc.bad.length)
+      throw new Error(`改成 pipe 后仍判红 ⇒ 这一维不是恒红:${JSON.stringify(dc.bad)}`)
   })
   t('第3b条:嵌套 stdio 不算顶层/stdin(不误伤),名字里带 input 的不算触发(不放行别的)', () => {
     // 顶层没配 stdio(stdin 走 node 缺省 pipe),嵌套那个与派生通道无关
@@ -1904,7 +1931,8 @@ function selfTest() {
     if (dim(badOne).bad.length !== 1) throw new Error('单行判红形态应 1')
     if (dim(badFolded).bad.length !== 1) throw new Error('折行后本维漏判 ⇒ 逐行匹配的旧病复发')
     const okFolded = badFolded.replace("'ignore'", "'pipe'")
-    if (dim(okFolded).bad.length !== 0) throw new Error(`折行后的 pipe 档被误判红:${JSON.stringify(dim(okFolded).bad)}`)
+    if (dim(okFolded).bad.length !== 0)
+      throw new Error(`折行后的 pipe 档被误判红:${JSON.stringify(dim(okFolded).bad)}`)
   })
   t('第3b条落槌:差值棘轮只拦新增;锚点取不到 ⇒ 未判定;--strict 才问责存量', () => {
     const hit = (rel, line) => ({ rel, line, got: 'ignore' })
@@ -1922,11 +1950,20 @@ function selfTest() {
     if (added.violations.length !== 1) throw new Error(`新增 1 处必须判红:${JSON.stringify(added)}`)
     const fresh = decideInput({ face: 'staged', inputBad: [hit('scripts/new.mjs', 1)], anchor })
     if (fresh.violations.length !== 1) throw new Error('新文件里的命中(锚点 0)必须判红')
-    const noAnchor = decideInput({ face: 'staged', inputBad: [hit('scripts/a.mjs', 3)], anchor: null })
+    const noAnchor = decideInput({
+      face: 'staged',
+      inputBad: [hit('scripts/a.mjs', 3)],
+      anchor: null,
+    })
     if (!noAnchor.anchorUndetermined || noAnchor.violations.length) {
       throw new Error(`锚点取不到必须归"未判定"且不冒红:${JSON.stringify(noAnchor)}`)
     }
-    const strict = decideInput({ face: 'head', inputBad: [hit('scripts/a.mjs', 3)], anchor: null, strict: true })
+    const strict = decideInput({
+      face: 'head',
+      inputBad: [hit('scripts/a.mjs', 3)],
+      anchor: null,
+      strict: true,
+    })
     if (strict.violations.length !== 1) throw new Error('--strict 下存量必须被问责')
     const wt = decideInput({ face: 'worktree', inputBad: [hit('scripts/a.mjs', 3)], anchor })
     if (wt.violations.length) throw new Error('工作树档是人工逃生舱,不得判红')
@@ -1966,11 +2003,7 @@ function malformedOf(raw, today) {
 
 function run(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   // `--strict` = 存量问责档:把第 3b 条那一维的存量也升成判红(全量档专用)。
   // 缺省不问责 —— 门注册为 blocking(runner 条目 193 现读),对与本次提交无关的存量
   // 绝对判红就是 §12e 禁的恒红门:唯一结局是逼人 `--no-verify`,连带废掉全部守门。

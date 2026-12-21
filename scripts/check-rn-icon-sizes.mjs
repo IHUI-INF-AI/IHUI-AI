@@ -47,11 +47,19 @@
  *
  * 应急:HUSKY_SKIP_RN_ICON_SIZES=1(判据确有误报时用,须在提交信息写定向说明)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
-import { Undetermined, catBatch, gitRaw, listFaceFiles, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  catBatch,
+  gitRaw,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 
 export const SCAN_ROOTS = [
   'apps/mobile-rn/src',
@@ -63,34 +71,91 @@ const CODE_RE = /\.(ts|tsx|jsx)$/
 
 /** 历史盒子/角标/字体常量:名字里带 ICON/GLYPH/QR/EMOJI 但不是图标实绘尺寸,逐条留痕。 */
 export const ALLOWED_NUMERIC_CONSTANTS = new Map([
-  ['apps/mobile-rn/src/components/BottomActionBar.tsx:ICON_BUTTON_SIZE', '底部操作条点击热区盒(44),不是字形墨迹'],
-  ['apps/mobile-rn/src/components/ConfirmPurchasePopUp.tsx:ICON_BG_SIZE', '商品图标底板盒(48),不是字形墨迹'],
-  ['apps/mobile-rn/src/components/FunctionBlockColumn.tsx:ICON_SIZE', '功能块图标圆形底板盒(44),不是字形墨迹'],
-  ['apps/mobile-rn/src/components/GlobalFloatBox.tsx:ICON_SIZE', '悬浮球图标容器盒(36),不是字形墨迹'],
-  ['apps/mobile-rn/src/components/ShareSheet.tsx:ICON_TILE', '分享面板图标块容器盒(56),不是图标墨迹'],
-  ['packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_WIDTH_PX', '图标卡片宽度'],
-  ['packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_HEIGHT_PX', '图标卡片高度'],
-  ['packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_LABEL_PX', '图标卡片标签字号'],
+  [
+    'apps/mobile-rn/src/components/BottomActionBar.tsx:ICON_BUTTON_SIZE',
+    '底部操作条点击热区盒(44),不是字形墨迹',
+  ],
+  [
+    'apps/mobile-rn/src/components/ConfirmPurchasePopUp.tsx:ICON_BG_SIZE',
+    '商品图标底板盒(48),不是字形墨迹',
+  ],
+  [
+    'apps/mobile-rn/src/components/FunctionBlockColumn.tsx:ICON_SIZE',
+    '功能块图标圆形底板盒(44),不是字形墨迹',
+  ],
+  [
+    'apps/mobile-rn/src/components/GlobalFloatBox.tsx:ICON_SIZE',
+    '悬浮球图标容器盒(36),不是字形墨迹',
+  ],
+  [
+    'apps/mobile-rn/src/components/ShareSheet.tsx:ICON_TILE',
+    '分享面板图标块容器盒(56),不是图标墨迹',
+  ],
+  [
+    'packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_WIDTH_PX',
+    '图标卡片宽度',
+  ],
+  [
+    'packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_HEIGHT_PX',
+    '图标卡片高度',
+  ],
+  [
+    'packages/shared/src/ui/bottom-action-bar-spec.ts:BOTTOM_ACTION_BAR_ICON_CARD_LABEL_PX',
+    '图标卡片标签字号',
+  ],
   ['packages/shared/src/ui/empty-state-spec.ts:EMPTY_ICON_BOX_PX', '空态图标圆形底板盒(64)'],
-  ['packages/shared/src/ui/empty-state-spec.ts:EMPTY_DENSE_GLYPH_PX', '空态 dense 图标圆形底板盒(44)'],
-  ['packages/shared/src/ui/input-area-spec.ts:INPUT_AREA_LEGACY_GLYPH_LINE_PX', '旧版字形行高,不是图标尺寸'],
-  ['packages/shared/src/ui/login-popup-spec.ts:LOGIN_POPUP_ICON_BADGE_SIZE_PX', '资料卡行首图标徽标底板盒(20)'],
-  ['packages/shared/src/ui/model-config-dialog-spec.ts:MODEL_CONFIG_AUDIO_MENU_ICON_PX', '音频菜单图标底板盒(40)'],
+  [
+    'packages/shared/src/ui/empty-state-spec.ts:EMPTY_DENSE_GLYPH_PX',
+    '空态 dense 图标圆形底板盒(44)',
+  ],
+  [
+    'packages/shared/src/ui/input-area-spec.ts:INPUT_AREA_LEGACY_GLYPH_LINE_PX',
+    '旧版字形行高,不是图标尺寸',
+  ],
+  [
+    'packages/shared/src/ui/login-popup-spec.ts:LOGIN_POPUP_ICON_BADGE_SIZE_PX',
+    '资料卡行首图标徽标底板盒(20)',
+  ],
+  [
+    'packages/shared/src/ui/model-config-dialog-spec.ts:MODEL_CONFIG_AUDIO_MENU_ICON_PX',
+    '音频菜单图标底板盒(40)',
+  ],
 ])
 
 /** 非图标语义的 size 默认值,逐条留痕。 */
 export const ALLOWED_SIZE_DEFAULTS = new Map([
-  ['packages/app/src/features/category-detail/AgentAvatar.tsx:size', '头像容器/图片尺寸(40),不是图标墨迹'],
+  [
+    'packages/app/src/features/category-detail/AgentAvatar.tsx:size',
+    '头像容器/图片尺寸(40),不是图标墨迹',
+  ],
 ])
 
 /** 名字带 Icon/Text 但承载的是首字母/文字徽标(不是图标字形),继续走 rnType 字体档。 */
 export const ALLOWED_TEXT_STYLES = new Map([
-  ['apps/mobile-rn/src/components/common/PaymentMethodOption.tsx:iconText', '图标位文本兜底:方法 emoji 或首字母,按文字排版走 rnType'],
-  ['packages/app/src/features/agent-market/AgentMarketScreen.tsx:cardIconText', '卡片首字母徽标,不是图标墨迹'],
-  ['packages/app/src/features/ai-group/AiGroupScreen.tsx:cardIconText', '卡片首字母徽标,不是图标墨迹'],
-  ['packages/app/src/features/token-value/TokenValueScreen.tsx:recordIconText', '充值/消耗文字徽标,不是图标墨迹'],
-  ['packages/app/src/features/model-income/ModelIncomeScreen.tsx:payIconText', '微信提现文字徽标,不是图标墨迹'],
-  ['packages/app/src/features/model-plaza/ModelPlazaScreen.tsx:providerTabIconText', '厂商首字母徽标,不是图标墨迹'],
+  [
+    'apps/mobile-rn/src/components/common/PaymentMethodOption.tsx:iconText',
+    '图标位文本兜底:方法 emoji 或首字母,按文字排版走 rnType',
+  ],
+  [
+    'packages/app/src/features/agent-market/AgentMarketScreen.tsx:cardIconText',
+    '卡片首字母徽标,不是图标墨迹',
+  ],
+  [
+    'packages/app/src/features/ai-group/AiGroupScreen.tsx:cardIconText',
+    '卡片首字母徽标,不是图标墨迹',
+  ],
+  [
+    'packages/app/src/features/token-value/TokenValueScreen.tsx:recordIconText',
+    '充值/消耗文字徽标,不是图标墨迹',
+  ],
+  [
+    'packages/app/src/features/model-income/ModelIncomeScreen.tsx:payIconText',
+    '微信提现文字徽标,不是图标墨迹',
+  ],
+  [
+    'packages/app/src/features/model-plaza/ModelPlazaScreen.tsx:providerTabIconText',
+    '厂商首字母徽标,不是图标墨迹',
+  ],
 ])
 
 const require = createRequire(import.meta.url)
@@ -103,12 +168,14 @@ function lineCol(sf, pos) {
 
 function unwrap(node) {
   let cur = node
-  while (cur && (
-    ts.isParenthesizedExpression(cur) ||
-    ts.isAsExpression(cur) ||
-    ts.isNonNullExpression(cur) ||
-    ts.isSatisfiesExpression?.(cur)
-  )) cur = cur.expression
+  while (
+    cur &&
+    (ts.isParenthesizedExpression(cur) ||
+      ts.isAsExpression(cur) ||
+      ts.isNonNullExpression(cur) ||
+      ts.isSatisfiesExpression?.(cur))
+  )
+    cur = cur.expression
   return cur
 }
 
@@ -116,7 +183,11 @@ function numericLiteralValue(node) {
   if (!node) return null
   if (ts.isParenthesizedExpression(node)) return numericLiteralValue(node.expression)
   if (ts.isNumericLiteral(node)) return Number(node.text)
-  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand)) {
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.MinusToken &&
+    ts.isNumericLiteral(node.operand)
+  ) {
     return -Number(node.operand.text)
   }
   return null
@@ -150,14 +221,22 @@ function isRnGeometryGlyph(node) {
   if (!cur || !ts.isPropertyAccessExpression(cur)) return false
   const obj = cur.expression
   const name = cur.name.text
-  return ts.isIdentifier(obj) && obj.text === 'rnGeometry' && ['glyphMd', 'glyphSm', 'controlGlyph'].includes(name)
+  return (
+    ts.isIdentifier(obj) &&
+    obj.text === 'rnGeometry' &&
+    ['glyphMd', 'glyphSm', 'controlGlyph'].includes(name)
+  )
 }
 
 function isRnTypeSize(node) {
   const cur = unwrap(node)
   if (!cur || !ts.isPropertyAccessExpression(cur) || cur.name.text !== 'size') return false
   const obj = cur.expression
-  return ts.isPropertyAccessExpression(obj) && ts.isIdentifier(obj.expression) && obj.expression.text === 'rnType'
+  return (
+    ts.isPropertyAccessExpression(obj) &&
+    ts.isIdentifier(obj.expression) &&
+    obj.expression.text === 'rnType'
+  )
 }
 
 function isDisplayGlyphSizesRef(node) {
@@ -182,7 +261,8 @@ function isQrTag(tag) {
 }
 
 function propKeyText(name) {
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) return name.text
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name))
+    return name.text
   return name.getText()
 }
 
@@ -198,7 +278,13 @@ const ICON_OBJECT_KEYS = new Set(['color', 'strokeWidth'])
 
 function scanSource(rel, text) {
   const out = []
-  const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, rel.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const sf = ts.createSourceFile(
+    rel,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    rel.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
   const lucideNames = new Set()
   const loadingNames = new Set()
   for (const st of sf.statements) {
@@ -264,25 +350,34 @@ function scanSource(rel, text) {
     if (!parentEl || !ts.isJsxElement(parentEl)) return
     const btnLabel = sizeAttr || 'default'
     const expectedIcon =
-        sizeAttr === 'mini' || sizeAttr === 'icon-3xs'
-          ? 'ICON_SIZES.sm'
-          : sizeAttr === 'icon-xl'
-            ? 'ICON_SIZES.xl'
-            : 'ICON_SIZES.md'
-      const visitChild = (child) => {
+      sizeAttr === 'mini' || sizeAttr === 'icon-3xs'
+        ? 'ICON_SIZES.sm'
+        : sizeAttr === 'icon-xl'
+          ? 'ICON_SIZES.xl'
+          : 'ICON_SIZES.md'
+    const visitChild = (child) => {
       if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
         const openNode = ts.isJsxElement(child) ? child.openingElement : child
         const tag = openNode.tagName.getText(sf)
         if (tag.split('.').pop() === 'Button') return
         if (isIconishTag(tag, lucideNames, loadingNames)) {
           for (const a of openNode.attributes.properties) {
-            if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'size' || !a.initializer || !ts.isJsxExpression(a.initializer)) continue
+            if (
+              !ts.isJsxAttribute(a) ||
+              a.name.getText(sf) !== 'size' ||
+              !a.initializer ||
+              !ts.isJsxExpression(a.initializer)
+            )
+              continue
             const expr = a.initializer.expression
             const txt = expr.getText(sf).replace(/\s+/g, '')
             const isTopbarGlyph = txt === 'NAVBAR_ACTION_GLYPH_PX'
             const ok = isTopbarGlyph || txt === expectedIcon
             if (!ok) {
-              push(expr, `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`)
+              push(
+                expr,
+                `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`,
+              )
             }
           }
         }
@@ -296,8 +391,11 @@ function scanSource(rel, text) {
 
   const visit = (node) => {
     if (ts.isPropertyAccessExpression(node)) {
-      if (ts.isIdentifier(node.expression) && node.expression.text === 'rnGeometry' &&
-          ['glyphMd', 'glyphSm', 'controlGlyph'].includes(node.name.text)) {
+      if (
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 'rnGeometry' &&
+        ['glyphMd', 'glyphSm', 'controlGlyph'].includes(node.name.text)
+      ) {
         push(node, `rnGeometry.${node.name.text} 是第二份图标档,改用 ICON_SIZES.*`)
       }
     }
@@ -319,7 +417,10 @@ function scanSource(rel, text) {
           if (topbar) {
             const topbarTxt = expr.getText(sf).replace(/\s+/g, '')
             if (topbarTxt !== 'NAVBAR_ACTION_GLYPH_PX') {
-              push(expr, `${topbar} 顶栏 <${tag}> size={${expr.getText(sf)}} 必须走 NAVBAR_ACTION_GLYPH_PX(24dp),不得写死数字/取其他尺寸档`)
+              push(
+                expr,
+                `${topbar} 顶栏 <${tag}> size={${expr.getText(sf)}} 必须走 NAVBAR_ACTION_GLYPH_PX(24dp),不得写死数字/取其他尺寸档`,
+              )
             }
             continue
           }
@@ -327,19 +428,31 @@ function scanSource(rel, text) {
           const hasTypeOrGeo = containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))
           if (qr) {
             if (!isDisplayGlyphSizesRef(expr)) {
-              push(expr, `<${tag}> size 必须取 DISPLAY_GLYPH_SIZES.*(二维码画布统一档),不得写死数字/本地常量`)
+              push(
+                expr,
+                `<${tag}> size 必须取 DISPLAY_GLYPH_SIZES.*(二维码画布统一档),不得写死数字/本地常量`,
+              )
             }
           } else if (iconish) {
-            if (nums.length > 0) push(expr, `<${tag}> size={${expr.getText(sf)}} 内含写死裸数字;交互图标取 ICON_SIZES.*,展示图形取 DISPLAY_GLYPH_SIZES.*`)
-            if (hasTypeOrGeo) push(expr, `<${tag}> size 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
+            if (nums.length > 0)
+              push(
+                expr,
+                `<${tag}> size={${expr.getText(sf)}} 内含写死裸数字;交互图标取 ICON_SIZES.*,展示图形取 DISPLAY_GLYPH_SIZES.*`,
+              )
+            if (hasTypeOrGeo)
+              push(expr, `<${tag}> size 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
           } else {
-            if (nums.length > 0) push(expr, `<${tag}> size={${expr.getText(sf)}} 写死数字;图标尺寸请取统一 token`)
-            if (hasTypeOrGeo) push(expr, `<${tag}> size 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
+            if (nums.length > 0)
+              push(expr, `<${tag}> size={${expr.getText(sf)}} 写死数字;图标尺寸请取统一 token`)
+            if (hasTypeOrGeo)
+              push(expr, `<${tag}> size 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
           }
         } else if (prop === 'iconSize' || prop === 'glyphSize' || prop === 'defaultIconSize') {
           const nums = collectNumericLiterals(expr)
-          if (nums.length > 0) push(expr, `<${tag}> ${prop}={${expr.getText(sf)}} 写死裸数字;改 ICON_SIZES.*`)
-          if (containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))) push(expr, `<${tag}> ${prop} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
+          if (nums.length > 0)
+            push(expr, `<${tag}> ${prop}={${expr.getText(sf)}} 写死裸数字;改 ICON_SIZES.*`)
+          if (containsNode(expr, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n)))
+            push(expr, `<${tag}> ${prop} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
         }
       }
       if (baseTag === 'Button' && !topbar) checkButtonIcons(node)
@@ -350,34 +463,59 @@ function scanSource(rel, text) {
       for (const p of node.properties) {
         if (!ts.isPropertyAssignment(p)) continue
         const k = propKeyText(p.name)
-        if (k === 'size' || k === 'iconSize' || k === 'glyphSize' || k === 'defaultIconSize') sizeProp = { key: k, node: p }
+        if (k === 'size' || k === 'iconSize' || k === 'glyphSize' || k === 'defaultIconSize')
+          sizeProp = { key: k, node: p }
         if (ICON_OBJECT_KEYS.has(k)) hasIconSibling = true
       }
       if (sizeProp && (hasIconSibling || sizeProp.key !== 'size')) {
         const init = sizeProp.node.initializer
         const nums = collectNumericLiterals(init)
-        if (nums.length > 0) push(init, `图标描述对象 ${sizeProp.key}: ${init.getText(sf)} 写死裸数字;改 ICON_SIZES.*`)
-        if (containsNode(init, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))) push(init, `图标描述对象 ${sizeProp.key} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
+        if (nums.length > 0)
+          push(init, `图标描述对象 ${sizeProp.key}: ${init.getText(sf)} 写死裸数字;改 ICON_SIZES.*`)
+        if (containsNode(init, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n)))
+          push(
+            init,
+            `图标描述对象 ${sizeProp.key} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`,
+          )
       }
     }
     if (ts.isPropertyAssignment(node)) {
       const key = propKeyText(node.name)
       if (key === 'iconSize' || key === 'glyphSize' || key === 'defaultIconSize') {
         const nums = collectNumericLiterals(node.initializer)
-        if (nums.length > 0) push(node, `${key}: ${node.initializer.getText(sf)} 写死裸数字;改 ICON_SIZES.*`)
-        if (containsNode(node.initializer, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n))) push(node, `${key} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
+        if (nums.length > 0)
+          push(node, `${key}: ${node.initializer.getText(sf)} 写死裸数字;改 ICON_SIZES.*`)
+        if (containsNode(node.initializer, (n) => isRnTypeSize(n) || isRnGeometryGlyph(n)))
+          push(node, `${key} 不得取 rnType.*.size / rnGeometry.glyph*;改 ICON_SIZES.*`)
       }
       if (key === 'fontSize') {
         const styleKey = styleKeyOfFontSize(node, sf)
         const isIconishKey = styleKey === 'icon' || /(Icon|Glyph|Emoji)(Text)?$/i.test(styleKey)
-        if (isIconishKey && !/(Avatar|Initial|Fallback)/i.test(styleKey) && !ALLOWED_TEXT_STYLES.has(`${rel}:${styleKey}`)) {
+        if (
+          isIconishKey &&
+          !/(Avatar|Initial|Fallback)/i.test(styleKey) &&
+          !ALLOWED_TEXT_STYLES.has(`${rel}:${styleKey}`)
+        ) {
           const nums = collectNumericLiterals(node.initializer)
-          if (nums.length > 0) push(node, `样式 ${styleKey}.fontSize 写死裸数字 ${node.initializer.getText(sf)};图标/emoji 字形改 ICON_SIZES.* 或 GLYPH_BOX_SIZES.*`)
-          if (containsNode(node.initializer, (n) => isRnTypeSize(n))) push(node, `样式 ${styleKey}.fontSize 不得取 rnType.*.size(字号不是图标尺寸);改 ICON_SIZES.* 或 GLYPH_BOX_SIZES.*`)
+          if (nums.length > 0)
+            push(
+              node,
+              `样式 ${styleKey}.fontSize 写死裸数字 ${node.initializer.getText(sf)};图标/emoji 字形改 ICON_SIZES.* 或 GLYPH_BOX_SIZES.*`,
+            )
+          if (containsNode(node.initializer, (n) => isRnTypeSize(n)))
+            push(
+              node,
+              `样式 ${styleKey}.fontSize 不得取 rnType.*.size(字号不是图标尺寸);改 ICON_SIZES.* 或 GLYPH_BOX_SIZES.*`,
+            )
         }
       }
     }
-    if ((ts.isParameter(node) || ts.isBindingElement(node)) && ts.isIdentifier(node.name) && node.name.text === 'size' && node.initializer) {
+    if (
+      (ts.isParameter(node) || ts.isBindingElement(node)) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'size' &&
+      node.initializer
+    ) {
       const nums = collectNumericLiterals(node.initializer)
       if (nums.length > 0 && !ALLOWED_SIZE_DEFAULTS.has(`${rel}:size`)) {
         push(node, `size 默认值 ${node.initializer.getText(sf)} 写死裸数字;改 ICON_SIZES.*`)
@@ -389,8 +527,13 @@ function scanSource(rel, text) {
         const allowed = ALLOWED_NUMERIC_CONSTANTS.get(`${rel}:${name}`)
         if (!allowed) {
           const n = numericLiteralValue(node.initializer)
-          if (n !== null) push(node, `常量 ${name} 写死数字 ${n};图标尺寸改 ICON_SIZES.*,展示图形改 DISPLAY_GLYPH_SIZES.*`)
-          if (isRnTypeSize(node.initializer)) push(node, `常量 ${name} 不得取 rnType.*.size(字号不是图标尺寸);改 ICON_SIZES.*`)
+          if (n !== null)
+            push(
+              node,
+              `常量 ${name} 写死数字 ${n};图标尺寸改 ICON_SIZES.*,展示图形改 DISPLAY_GLYPH_SIZES.*`,
+            )
+          if (isRnTypeSize(node.initializer))
+            push(node, `常量 ${name} 不得取 rnType.*.size(字号不是图标尺寸);改 ICON_SIZES.*`)
         }
       }
     }
@@ -428,12 +571,15 @@ function faceRelPaths(root, face) {
   const inScope = (p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/'))
   return all
     .filter((p) => inScope(p) && CODE_RE.test(p))
-    .filter((p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'))
+    .filter(
+      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
+    )
 }
 
 function loadFaceTexts(root, face) {
   const rels = faceRelPaths(root, face)
-  if (rels.length === 0) throw new Undetermined(`面 ${face} 在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个源文件`)
+  if (rels.length === 0)
+    throw new Undetermined(`面 ${face} 在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个源文件`)
   const texts = {}
   let missing = 0
   if (face === 'worktree') {
@@ -675,8 +821,10 @@ function main() {
     for (const v of res.violations) console.log('  ' + v)
     return res.violations.length === 0 ? 0 : 1
   }
-  const root = String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
-  const faceSel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const root = String(
+    gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 }),
+  ).trim()
+  const faceSel = faceFromArgvOf(argv, { def: 'head' })
   if (faceSel.error) {
     console.error('❌ 未判定:' + faceSel.error)
     return 2
@@ -689,7 +837,9 @@ function main() {
     return 2
   }
   const res = tally(loaded.texts)
-  console.log(`RN 图标尺寸统一 token 守门(面 ${faceSel.face}):扫描 ${loaded.rels} 文件,违规 ${res.violations.length}`)
+  console.log(
+    `RN 图标尺寸统一 token 守门(面 ${faceSel.face}):扫描 ${loaded.rels} 文件,违规 ${res.violations.length}`,
+  )
   if (loaded.missing > 0) console.error(`⚠️  ${loaded.missing} 个文件取不到正文,按未计入处理`)
   if (res.violations.length === 0) {
     console.log('✅ 全部图标尺寸均来自统一 token')
@@ -697,7 +847,9 @@ function main() {
   }
   console.error('❌ 发现未走统一 token 的图标尺寸:')
   for (const v of res.violations) console.error('  ' + v)
-  console.error('改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md;顶栏(PageShell.Header 与 NavBar rightAction)统一取 NAVBAR_ACTION_GLYPH_PX(24dp);禁止裸数字/rnGeometry.glyph*/rnType.*.size/ICON_SIZES[\'4xl\'] 顶栏旧档。')
+  console.error(
+    "改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md;顶栏(PageShell.Header 与 NavBar rightAction)统一取 NAVBAR_ACTION_GLYPH_PX(24dp);禁止裸数字/rnGeometry.glyph*/rnType.*.size/ICON_SIZES['4xl'] 顶栏旧档。",
+  )
   return 1
 }
 

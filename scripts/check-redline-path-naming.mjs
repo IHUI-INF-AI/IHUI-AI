@@ -72,6 +72,7 @@
  * 镜像:node --test scripts/tests/check-redline-path-naming.test.mjs
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -678,11 +679,7 @@ export function verdictGateSource(src) {
 
 // ─── 取材(门 118 纪律:默认 head,批量预取,不读盘不补派生)────────────────
 export function runScan(root, argv) {
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) return { ok: false, why: `取材面参数不合法:${error}` }
   assertRepoRoot(root, 'G-263 尺子')
   const runnerRel = 'scripts/guardian-runner.mjs'
@@ -934,12 +931,9 @@ export function retainProbeCommits(root, wt, baseSha, probe) {
       `(否则 worktree 一删即成悬空 commit,触发丢 commit 防护门);非业务内容`
     const t = gitIn(root, ['tag', '-a', name, sha, '-m', msg], root)
     if (t.status === 0) res.tagged.push({ name, sha })
-    else if (/already exists/i.test(String(t.stderr || '')))
-      res.alreadyTagged.push({ name, sha })
+    else if (/already exists/i.test(String(t.stderr || ''))) res.alreadyTagged.push({ name, sha })
     else
-      res.failures.push(
-        `打标签 ${name} 失败:${(t.stderr || t.error?.message || '').slice(0, 160)}`,
-      )
+      res.failures.push(`打标签 ${name} 失败:${(t.stderr || t.error?.message || '').slice(0, 160)}`)
   }
   return res
 }
@@ -1347,7 +1341,12 @@ export function selfTest() {
     badBase.tagged.length === 0 && badBase.failures.length === 1,
     JSON.stringify(badBase),
   )
-  const noWt = retainProbeCommits('g:/IHUI-AI', 'g:/tmp-probe/__no_such_wt__', 'a'.repeat(40), PROBES[0])
+  const noWt = retainProbeCommits(
+    'g:/IHUI-AI',
+    'g:/tmp-probe/__no_such_wt__',
+    'a'.repeat(40),
+    PROBES[0],
+  )
   ok(
     'P8 隔离面已不存在 ⇒ 空账(cleanup 二次调用幂等,不重复打标)',
     noWt.tagged.length === 0 && noWt.failures.length === 0,

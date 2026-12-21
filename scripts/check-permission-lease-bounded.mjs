@@ -26,6 +26,7 @@
  *
  * 用法:node scripts/check-permission-lease-bounded.mjs [--staged|--worktree|--self-test]
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -206,11 +207,7 @@ export function aggregate(files, contents, baseline) {
 
 async function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2

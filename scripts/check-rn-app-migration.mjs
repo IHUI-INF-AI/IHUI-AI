@@ -40,6 +40,7 @@
  *
  * 集成位置:guardian-runner.mjs 第 39 项(blocking)。
  */
+import { pickFaceFlags } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -398,9 +399,7 @@ export function verdict({
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(§0.4)。 */
 export function pickFace(staged, worktree) {
-  const picked = selectFace({ staged, worktree })
-  if (picked.error) return { face: null, undetermined: true, reason: picked.error }
-  return { face: picked.face, undetermined: false, reason: '' }
+  return pickFaceFlags(staged, worktree)
 }
 
 /**

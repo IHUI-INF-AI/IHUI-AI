@@ -22,6 +22,7 @@
  * Usage: node scripts/check-web-tokens-sync.mjs [--quiet|--staged|--worktree|--self-test]
  * Exit: 0=ok, 1=regression, 2=无法判定(两面旗同给 / 被审面取不到 / 枚举到 0 个被审文件)
  * Template: check-rn-global-css-sync.mjs */
+import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -42,7 +43,7 @@ const quiet = args.includes('--quiet')
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
 export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
+  return faceFromArgvOf(argv, { def: 'head' })
 }
 
 const FACE_TXT = {
@@ -205,24 +206,6 @@ function findTopLevelBlocks(css, selectors) {
     i++
   }
   return blocks
-}
-
-function extractVarNames(text) {
-  const names = new Set()
-  const re = /(--[\w-]+)\s*:/g
-  let m
-  while ((m = re.exec(text)) !== null) names.add(m[1])
-  return [...names]
-}
-
-function extractThemeVarNames(css) {
-  const tm = css.match(/@theme\s*\{([\s\S]*?)\}/)
-  if (!tm) return new Set()
-  const names = new Set()
-  const re = /(--[\w-]+)\s*:/g
-  let m
-  while ((m = re.exec(tm[1])) !== null) names.add(m[1])
-  return names
 }
 
 // --- 判据(与取材面无关的那一半)---

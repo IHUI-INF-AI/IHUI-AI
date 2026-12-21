@@ -35,7 +35,7 @@
  *   退出码:0 通过 / 1 契约漂移 / 2 无法判定(未判定)。
  */
 import { readFileSync, existsSync } from 'node:fs'
-import { resolveRootArgFromList } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -57,11 +57,7 @@ if (rootArg.error) {
 }
 const ROOT = rootArg.root ?? resolve(__dirname, '..')
 
-const facePick = selectFace({
-  staged: argv.includes('--staged'),
-  worktree: argv.includes('--worktree'),
-  def: 'worktree',
-})
+const facePick = faceFromArgvOf(argv, { def: 'worktree' })
 if (facePick.error) {
   console.error(`[cross-store-parity] 无法判定(exit 2,未判定): ${facePick.error}`)
   process.exit(2)

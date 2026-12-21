@@ -53,6 +53,7 @@
  *   node scripts/check-relay-model-dual-writers.mjs --self-test
  *   可选 --registry <path> / --workbuddy <path> / --env-file <path> / --dsn <url> / --worktree
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -143,7 +144,8 @@ export function parseRegistryProviders(text) {
         baseUrl: typeof o?.baseUrl === 'string' ? o.baseUrl : '',
       })
     })
-  if (nonEmpty === 0) problems.push({ lineNo: 0, why: '登记表为空(枚举到 0 个登记意图,判死不记绿)' })
+  if (nonEmpty === 0)
+    problems.push({ lineNo: 0, why: '登记表为空(枚举到 0 个登记意图,判死不记绿)' })
   return { providers: [...providers.values()], problems }
 }
 
@@ -151,12 +153,14 @@ export function parseRegistryProviders(text) {
 export function parseWorkbuddyProvider(text) {
   const lines = String(text ?? '').split('\n')
   for (let i = 0; i < lines.length; i++) {
-    const m = /^\s*const\s+PROVIDER\s*=\s*(['"])([^'"]+)\1\s*;?\s*$/.exec(lines[i].replace(/\r$/, ''))
+    const m = /^\s*const\s+PROVIDER\s*=\s*(['"])([^'"]+)\1\s*;?\s*$/.exec(
+      lines[i].replace(/\r$/, ''),
+    )
     if (m) return { ok: true, providerCode: m[2], lineNo: i + 1 }
   }
   return {
     ok: false,
-    why: '同步器源码里找不到 `const PROVIDER = \'…\'` 常量(文件不对或契约已变)',
+    why: "同步器源码里找不到 `const PROVIDER = '…'` 常量(文件不对或契约已变)",
   }
 }
 
@@ -243,7 +247,9 @@ export function renderReport(r) {
     )
   }
   for (const o of r.overlap) {
-    out.push(`✗ provider=${o.providerCode} 双路径登记 —— 两条写路径都会写 ai_model_config + ai_model_config_models`)
+    out.push(
+      `✗ provider=${o.providerCode} 双路径登记 —— 两条写路径都会写 ai_model_config + ai_model_config_models`,
+    )
     out.push(`   登记器侧:${r.registryLabel} ${describeRegistrySide(o.registry)}`)
     out.push(
       `   workbuddy 侧:${r.workbuddyLabel} 第 ${o.workbuddy.lineNo} 行 \`const PROVIDER = '${o.providerCode}'\`(模型清单运行时取上游,仓内无快照)`,
@@ -294,7 +300,10 @@ export async function probeDb({ argv, env, envFile, codes }) {
   try {
     const snap = await readSnapshot(sql, codes)
     const rows = new Map(
-      codes.map((code) => [code, { providerCode: code, configs: 0, models: 0, baseUrls: new Set() }]),
+      codes.map((code) => [
+        code,
+        { providerCode: code, configs: 0, models: 0, baseUrls: new Set() },
+      ]),
     )
     const providerByConfig = new Map()
     for (const c of snap.configs ?? []) {
@@ -367,17 +376,16 @@ export async function runMain(argv, env = process.env) {
   const unknown = argv.filter((a) => a.startsWith('-') && !KNOWN_FLAGS.has(a))
   if (unknown.length) return emitUsageError(`未知选项 ${unknown.join(' ')}`)
 
-  const faceSel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'worktree',
-  })
+  const faceSel = faceFromArgvOf(argv, { def: 'worktree' })
   if (faceSel.error) return emitUsageError(faceSel.error)
   const face = faceSel.face
 
   const reg = requireFlagValue(argv, '--registry', { noun: ' 登记表路径' })
   const wb = requireFlagValue(argv, '--workbuddy', { noun: ' workbuddy 同步器源码路径' })
-  const envf = requireFlagValue(argv, '--env-file', { noun: ' .env 路径', fallback: ENV_FILE_DEFAULT })
+  const envf = requireFlagValue(argv, '--env-file', {
+    noun: ' .env 路径',
+    fallback: ENV_FILE_DEFAULT,
+  })
   const badFlag = reg.error ?? wb.error ?? envf.error
   if (badFlag) return emitUsageError(badFlag)
 
@@ -405,7 +413,10 @@ export async function runMain(argv, env = process.env) {
     if (codes.length === 0) {
       result = finalize({
         ...result,
-        undetermined: [...result.undetermined, '--db 未判定:两侧 provider 集合都为空,没有可查的 provider'],
+        undetermined: [
+          ...result.undetermined,
+          '--db 未判定:两侧 provider 集合都为空,没有可查的 provider',
+        ],
       })
     } else {
       const db = await probeDb({ argv, env, envFile: envf.value, codes })
@@ -438,7 +449,10 @@ function runSelfTest() {
     const withOverlap = judgeDualWriters({
       registryText: [
         JSON.stringify({ providerCode: 'qoder', models: [{ alias: 'qoder/a' }] }),
-        JSON.stringify({ providerCode: 'workbuddy', models: [{ alias: 'workbuddy/x' }, { alias: 'workbuddy/y' }] }),
+        JSON.stringify({
+          providerCode: 'workbuddy',
+          models: [{ alias: 'workbuddy/x' }, { alias: 'workbuddy/y' }],
+        }),
       ].join('\n'),
       workbuddyText: wbSrc('workbuddy'),
     })
@@ -483,7 +497,10 @@ function runSelfTest() {
         renderReport(noOverlap).split('\n').at(-1) === noOverlap.resultLine,
     )
 
-    const missingRegistry = judgeDualWriters({ registryText: null, workbuddyText: wbSrc('workbuddy') })
+    const missingRegistry = judgeDualWriters({
+      registryText: null,
+      workbuddyText: wbSrc('workbuddy'),
+    })
     ok(
       '输入缺失(登记表)⇒ exit 2 且显式写未判定,不记绿',
       missingRegistry.exitCode === 2 &&
@@ -491,7 +508,10 @@ function runSelfTest() {
         missingRegistry.undetermined.some((u) => u.includes('登记表读不到')),
       missingRegistry.resultLine,
     )
-    const missingWorkbuddy = judgeDualWriters({ registryText: '{"providerCode":"qoder"}', workbuddyText: null })
+    const missingWorkbuddy = judgeDualWriters({
+      registryText: '{"providerCode":"qoder"}',
+      workbuddyText: null,
+    })
     ok(
       '输入缺失(workbuddy 源码)⇒ exit 2',
       missingWorkbuddy.exitCode === 2 &&
@@ -521,10 +541,14 @@ function runSelfTest() {
       badLine.resultLine,
     )
 
-    const emptyRegistry = judgeDualWriters({ registryText: '\n \n', workbuddyText: wbSrc('workbuddy') })
+    const emptyRegistry = judgeDualWriters({
+      registryText: '\n \n',
+      workbuddyText: wbSrc('workbuddy'),
+    })
     ok(
       '登记表空 ⇒ exit 2(枚举到 0 个判死不记绿)',
-      emptyRegistry.exitCode === 2 && emptyRegistry.undetermined.some((u) => u.includes('登记表为空')),
+      emptyRegistry.exitCode === 2 &&
+        emptyRegistry.undetermined.some((u) => u.includes('登记表为空')),
       emptyRegistry.resultLine,
     )
 
@@ -545,7 +569,11 @@ function runSelfTest() {
       finalize({ overlap: [{ providerCode: 'x' }], undetermined: [] }).exitCode,
       finalize({ overlap: [{ providerCode: 'x' }], undetermined: ['坏'] }).exitCode,
     ]
-    ok('三态优先级:无交集 0 / 有交集 1 / 任一未判定压过一切 2', triple.join(',') === '0,1,2', triple.join(','))
+    ok(
+      '三态优先级:无交集 0 / 有交集 1 / 任一未判定压过一切 2',
+      triple.join(',') === '0,1,2',
+      triple.join(','),
+    )
 
     // 临时夹具唯一落点 = scratch 根(§15b);写盘走顶层导入的 writeFileSync,不在 ESM 里 require。
     const w = (name, text) => writeFileSync(join(dir, name), text)

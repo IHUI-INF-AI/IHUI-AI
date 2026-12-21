@@ -23,6 +23,7 @@
 // 旧版按磁盘 walk + `readFileSync`:共享工作树常年滞后 HEAD,判的可能是别人没提交的半编辑态。
 //
 // §22d:模块顶层零副作用、零 exit —— CLI 直跑(底部 isDirectRun)与被镜像测试 import(`__test__`)两用。
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, assertRepoRoot, listFaceFiles, selectFace } from './lib/face-reader.mjs'
@@ -998,11 +999,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(HELP_TEXT)
     return 0
   }
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2

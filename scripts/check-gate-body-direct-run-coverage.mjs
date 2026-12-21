@@ -24,10 +24,16 @@
  * 单一真相源:本门与 gate-body-provenance 复用同一条闭包遍历(closureFromTexts),
  * 不另起一套 import 解析。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { listFaceFiles, selectFace } from './lib/face-reader.mjs'
-import { blobsAtFace, closureFromTexts, faceLabel, findRepoRoot } from './lib/gate-body-provenance.mjs'
+import {
+  blobsAtFace,
+  closureFromTexts,
+  faceLabel,
+  findRepoRoot,
+} from './lib/gate-body-provenance.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const REGISTRY_REL = 'scripts/guardian-runner.mjs'
@@ -36,54 +42,54 @@ const SURFACES = ['scripts/lib/face-reader.mjs', 'scripts/lib/gate-body-provenan
 const KIND = 'direct-run-uncovered'
 const WHY_MIN = 10
 const BASELINE_PATHS = [
-  "scripts/check-adapter-style-parity.mjs",
-  "scripts/check-adapter-wiring.mjs",
-  "scripts/check-artifact-budget.mjs",
-  "scripts/check-brand-email-channel.mjs",
-  "scripts/check-c-drive-pollution.mjs",
-  "scripts/check-cli-i18n-parity.mjs",
-  "scripts/check-config-table-existence.mjs",
-  "scripts/check-cross-end-parity-drift.mjs",
-  "scripts/check-cross-end-spec-coverage.mjs",
-  "scripts/check-db-schema-drift.mjs",
-  "scripts/check-dev-db-rotation-window.mjs",
-  "scripts/check-diagnostic-redaction.mjs",
-  "scripts/check-dist-encoding.mjs",
-  "scripts/check-error-message-bounded.mjs",
-  "scripts/check-home-junctions.mjs",
-  "scripts/check-i18n-broken-en.mjs",
-  "scripts/check-i18n-cross-end-wording.mjs",
-  "scripts/check-icu-locale-support.mjs",
-  "scripts/check-installer-assets.mjs",
-  "scripts/check-lint-staged-stdio-pin.mjs",
-  "scripts/check-list-cap-honesty.mjs",
-  "scripts/check-llm-provider-schema.mjs",
-  "scripts/check-mass-deletion.mjs",
-  "scripts/check-migration-ledger-drift.mjs",
-  "scripts/check-nested-additional-properties.mjs",
-  "scripts/check-no-conflict-markers.mjs",
-  "scripts/check-overlay-zindex.mjs",
-  "scripts/check-parent-pollution.mjs",
-  "scripts/check-process-exit-attribution.mjs",
-  "scripts/check-project-plan-size.mjs",
-  "scripts/check-safe-parse.mjs",
-  "scripts/check-scratch-root-no-nesting.mjs",
-  "scripts/check-service-binary-paths.mjs",
-  "scripts/check-sse-frame-watermark.mjs",
-  "scripts/check-staged-typecheck-mirror-sync.mjs",
-  "scripts/check-stale-stashes.mjs",
-  "scripts/check-statusbar-single-source.mjs",
-  "scripts/check-tagsview-visual.mjs",
-  "scripts/check-tool-schema-projection.mjs",
-  "scripts/check-upload-budget.mjs",
-  "scripts/check-verify-tmp-files.mjs",
-  "scripts/check-watermark-syntax.mjs",
-  "scripts/check-workflow-step-order.mjs",
-  "scripts/check-zh-term-quality.mjs",
-  "scripts/desktop-nsis-template.mjs",
-  "scripts/fix-package-exports-conditions.mjs",
-  "scripts/gen-knip-taro-entries.mjs",
-  "scripts/gen-tool-name-sets.mjs"
+  'scripts/check-adapter-style-parity.mjs',
+  'scripts/check-adapter-wiring.mjs',
+  'scripts/check-artifact-budget.mjs',
+  'scripts/check-brand-email-channel.mjs',
+  'scripts/check-c-drive-pollution.mjs',
+  'scripts/check-cli-i18n-parity.mjs',
+  'scripts/check-config-table-existence.mjs',
+  'scripts/check-cross-end-parity-drift.mjs',
+  'scripts/check-cross-end-spec-coverage.mjs',
+  'scripts/check-db-schema-drift.mjs',
+  'scripts/check-dev-db-rotation-window.mjs',
+  'scripts/check-diagnostic-redaction.mjs',
+  'scripts/check-dist-encoding.mjs',
+  'scripts/check-error-message-bounded.mjs',
+  'scripts/check-home-junctions.mjs',
+  'scripts/check-i18n-broken-en.mjs',
+  'scripts/check-i18n-cross-end-wording.mjs',
+  'scripts/check-icu-locale-support.mjs',
+  'scripts/check-installer-assets.mjs',
+  'scripts/check-lint-staged-stdio-pin.mjs',
+  'scripts/check-list-cap-honesty.mjs',
+  'scripts/check-llm-provider-schema.mjs',
+  'scripts/check-mass-deletion.mjs',
+  'scripts/check-migration-ledger-drift.mjs',
+  'scripts/check-nested-additional-properties.mjs',
+  'scripts/check-no-conflict-markers.mjs',
+  'scripts/check-overlay-zindex.mjs',
+  'scripts/check-parent-pollution.mjs',
+  'scripts/check-process-exit-attribution.mjs',
+  'scripts/check-project-plan-size.mjs',
+  'scripts/check-safe-parse.mjs',
+  'scripts/check-scratch-root-no-nesting.mjs',
+  'scripts/check-service-binary-paths.mjs',
+  'scripts/check-sse-frame-watermark.mjs',
+  'scripts/check-staged-typecheck-mirror-sync.mjs',
+  'scripts/check-stale-stashes.mjs',
+  'scripts/check-statusbar-single-source.mjs',
+  'scripts/check-tagsview-visual.mjs',
+  'scripts/check-tool-schema-projection.mjs',
+  'scripts/check-upload-budget.mjs',
+  'scripts/check-verify-tmp-files.mjs',
+  'scripts/check-watermark-syntax.mjs',
+  'scripts/check-workflow-step-order.mjs',
+  'scripts/check-zh-term-quality.mjs',
+  'scripts/desktop-nsis-template.mjs',
+  'scripts/fix-package-exports-conditions.mjs',
+  'scripts/gen-knip-taro-entries.mjs',
+  'scripts/gen-tool-name-sets.mjs',
 ]
 
 function makeFaceReader(root, face) {
@@ -114,11 +120,13 @@ function validateLedger(ledger, rel) {
   ledger.entries.forEach((row, i) => {
     const tag = `entries[${i}]`
     if (!row || typeof row !== 'object') return errors.push(`${tag} 不是对象`)
-    if (typeof row.path !== 'string' || !row.path.startsWith('scripts/')) errors.push(`${tag}.path 必须是 scripts/ 下路径`)
+    if (typeof row.path !== 'string' || !row.path.startsWith('scripts/'))
+      errors.push(`${tag}.path 必须是 scripts/ 下路径`)
     else if (seen.has(row.path)) errors.push(`${tag}.path 重复:${row.path}`)
     else seen.add(row.path)
     if (row.kind !== KIND) errors.push(`${tag}.kind 必须是 ${KIND}`)
-    if (typeof row.why !== 'string' || row.why.trim().length < WHY_MIN) errors.push(`${tag}.why 少于 ${WHY_MIN} 字`)
+    if (typeof row.why !== 'string' || row.why.trim().length < WHY_MIN)
+      errors.push(`${tag}.why 少于 ${WHY_MIN} 字`)
     if (typeof row.reviewBy !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.reviewBy)) {
       errors.push(`${tag}.reviewBy 必须是 YYYY-MM-DD`)
     }
@@ -147,11 +155,23 @@ export function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = 
 
   const registry = readText(REGISTRY_REL)
   if (registry === null) {
-    return { code: 2, lines: [`未判定:[312] ${label} 面读不到 ${REGISTRY_REL} —— 无法枚举注册门,本门没有资格回答 0 或 1`] }
+    return {
+      code: 2,
+      lines: [
+        `未判定:[312] ${label} 面读不到 ${REGISTRY_REL} —— 无法枚举注册门,本门没有资格回答 0 或 1`,
+      ],
+    }
   }
-  const scripts = [...new Set([...registry.matchAll(/script:\s*'([^']+)'/g)].map((m) => m[1]))].sort()
+  const scripts = [
+    ...new Set([...registry.matchAll(/script:\s*'([^']+)'/g)].map((m) => m[1])),
+  ].sort()
   if (scripts.length === 0) {
-    return { code: 2, lines: [`未判定:[312] ${label} 面从 ${REGISTRY_REL} 枚举到 0 道门 —— registry 形状变了,本门无法判定`] }
+    return {
+      code: 2,
+      lines: [
+        `未判定:[312] ${label} 面从 ${REGISTRY_REL} 枚举到 0 道门 —— registry 形状变了,本门无法判定`,
+      ],
+    }
   }
   // 一次批量预热:注册门脚本 + scripts/lib 全量。闭包遍历里 readText 若是逐文件 spawn git,
   // 在并发合入期(共享对象库有锁竞争)会慢到分钟级 —— 这里把 git 调用压到常数次。
@@ -165,7 +185,10 @@ export function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = 
 
   const ledgerText = readText(allowlistRel)
   if (ledgerText === null) {
-    return { code: 2, lines: [`未判定:[312] ${label} 面读不到台账 ${allowlistRel} —— 存量债无账可查,本门拒绝作答`] }
+    return {
+      code: 2,
+      lines: [`未判定:[312] ${label} 面读不到台账 ${allowlistRel} —— 存量债无账可查,本门拒绝作答`],
+    }
   }
   let ledger
   try {
@@ -175,7 +198,13 @@ export function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = 
   }
   const shapeErrors = validateLedger(ledger, allowlistRel)
   if (shapeErrors.length > 0) {
-    return { code: 2, lines: [`未判定:[312] 台账 ${allowlistRel} 形状非法(${shapeErrors.length} 处)`, ...shapeErrors.slice(0, 12).map((e) => `  ${e}`)] }
+    return {
+      code: 2,
+      lines: [
+        `未判定:[312] 台账 ${allowlistRel} 形状非法(${shapeErrors.length} 处)`,
+        ...shapeErrors.slice(0, 12).map((e) => `  ${e}`),
+      ],
+    }
   }
 
   const uncovered = []
@@ -203,34 +232,47 @@ export function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = 
   if (newUncovered.length + notInBaseline.length + rotten.length + expired.length === 0) {
     return {
       code: 0,
-      lines: [`✅ ${label312}:注册门 ${scripts.length} 道 / 已覆盖 ${scripts.length - uncovered.length} / 存量债 ${ledger.entries.length} / 到期 0`],
+      lines: [
+        `✅ ${label312}:注册门 ${scripts.length} 道 / 已覆盖 ${scripts.length - uncovered.length} / 存量债 ${ledger.entries.length} / 到期 0`,
+      ],
     }
   }
 
-  const lines = [`❌ ${label312} 判红`, `  注册门 ${scripts.length} 道 / 已覆盖 ${scripts.length - uncovered.length} / 存量债 ${ledger.entries.length}`]
+  const lines = [
+    `❌ ${label312} 判红`,
+    `  注册门 ${scripts.length} 道 / 已覆盖 ${scripts.length - uncovered.length} / 存量债 ${ledger.entries.length}`,
+  ]
   if (newUncovered.length > 0) {
-    lines.push(`  R1 新增未接判面层的注册门 ${newUncovered.length} 道(必须 import './lib/face-reader.mjs'):`)
+    lines.push(
+      `  R1 新增未接判面层的注册门 ${newUncovered.length} 道(必须 import './lib/face-reader.mjs'):`,
+    )
     for (const rel of newUncovered) lines.push(`    - ${rel}`)
   }
   if (notInBaseline.length > 0) {
-    lines.push(`  R2 台账只许缩短:${notInBaseline.length} 条不在硬基线内(新增条目必须先迁门,不许抵账):`)
+    lines.push(
+      `  R2 台账只许缩短:${notInBaseline.length} 条不在硬基线内(新增条目必须先迁门,不许抵账):`,
+    )
     for (const e of notInBaseline) lines.push(`    - ${e.path}`)
   }
   if (rotten.length > 0) {
-    lines.push(`  R3 清单腐烂:${rotten.length} 条对应的门已接判面层,必须删条目(删除本身即「已迁移」证据):`)
+    lines.push(
+      `  R3 清单腐烂:${rotten.length} 条对应的门已接判面层,必须删条目(删除本身即「已迁移」证据):`,
+    )
     for (const e of rotten) lines.push(`    - ${e.path}`)
   }
   if (expired.length > 0) {
     lines.push(`  R4 到期未迁移:${expired.length} 条 reviewBy 已过期:`)
     for (const e of expired) lines.push(`    - ${e.path}(reviewBy ${e.reviewBy})`)
   }
-  lines.push('  修复:新增门 import 判面层;已迁移门删台账条目;手跑单门走 guardian-runner --only=<id|script>。')
+  lines.push(
+    '  修复:新增门 import 判面层;已迁移门删台账条目;手跑单门走 guardian-runner --only=<id|script>。',
+  )
   return { code: 1, lines }
 }
 
 function main() {
   const argv = process.argv.slice(2)
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     process.stderr.write(`未判定:[312] ${error}\n`)
     process.exit(2)

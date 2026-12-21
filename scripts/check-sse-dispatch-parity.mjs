@@ -70,6 +70,7 @@
  *    故障 → throw Error('git grep 未能真正运行(exit …)…'),措辞一字未动,仅 stderr 文案
  *    换源(e.stderr → 层 Undetermined 消息,含 git stderr 首行;exit 2 判据失效路径不变)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -571,7 +572,8 @@ function* grepFrameHits(data, callbacks, basis) {
     const idx = line.lastIndexOf(':')
     if (idx === -1) continue
     // 合并父面的 basis 是父提交 sha(非 head/index/worktree),前缀要按同一个修订名剥。
-    const revPrefix = basis === 'index' || basis === 'worktree' ? null : `${basis === 'head' ? 'HEAD' : basis}:`
+    const revPrefix =
+      basis === 'index' || basis === 'worktree' ? null : `${basis === 'head' ? 'HEAD' : basis}:`
     const file =
       revPrefix && line.startsWith(revPrefix)
         ? line.slice(revPrefix.length, idx)
@@ -716,11 +718,7 @@ export function readLedger(basis = 'head', batch = null) {
  * 由 face-reader 的 selectFace 兜语义,这里只做 index 命名映射(与 readLedger/readFrameSource 同词)。
  */
 export function pickBasis(argv) {
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) return { basis: null, error: picked.error }
   return { basis: picked.face === 'staged' ? 'index' : picked.face, error: null }
 }
@@ -778,8 +776,7 @@ function selfTest() {
   const manualBaseline = run({ data: { ...data, baseline: { web: 2 } } })
   cases.push([
     '反演:台账手填 baseline 必须判红(基线只能由帧集合 - missing 条数现算)',
-    manualBaseline.ok === false &&
-      manualBaseline.errors.some((e) => e.includes('手填 baseline')),
+    manualBaseline.ok === false && manualBaseline.errors.some((e) => e.includes('手填 baseline')),
   ])
 
   /**
@@ -971,7 +968,9 @@ function selfTest() {
     (() => {
       const kept = filterHitsToCodeFace(cfHits, (f) => cfBodies[f])
       return (
-        kept.length === 1 && kept[0].name === 'onToolDelta' && (kept.undetermined?.length ?? 0) === 0
+        kept.length === 1 &&
+        kept[0].name === 'onToolDelta' &&
+        (kept.undetermined?.length ?? 0) === 0
       )
     })(),
   ])

@@ -47,7 +47,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { resolveRootArgFromList } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -73,11 +73,7 @@ if (rootArg.error) {
 const root = rootArg.root ?? join(dirname(fileURLToPath(import.meta.url)), '..')
 
 // 判定面选择:与守门 70/103/118 共用同一条 selectFace(两面旗同给 = 自相矛盾,判死不取任何一面)。
-const facePick = selectFace({
-  staged: argv.includes('--staged'),
-  worktree: argv.includes('--worktree'),
-  def: 'worktree',
-})
+const facePick = faceFromArgvOf(argv, { def: 'worktree' })
 if (facePick.error) {
   console.error(`[check-miniapp-taro-style-parity] 无法判定(exit 2,未判定): ${facePick.error}`)
   process.exit(2)
@@ -120,10 +116,13 @@ function ensureFaceIndex() {
   if (rels.length === 0) failUndetermined(`索引面在 ${relKey(SRC)} 下枚举到 0 个跟踪文件`)
   let got
   try {
-    got = catBatch(root, rels.map((r) => `:${r}`), { maxBuffer: 1 << 28, timeout: 180000 })
+    got = catBatch(
+      root,
+      rels.map((r) => `:${r}`),
+      { maxBuffer: 1 << 28, timeout: 180000 },
+    )
   } catch (e) {
-    if (e instanceof Undetermined)
-      failUndetermined(`索引面取材失败(**不回退磁盘**):${e.message}`)
+    if (e instanceof Undetermined) failUndetermined(`索引面取材失败(**不回退磁盘**):${e.message}`)
     throw e
   }
   faceIndex = new Map()
@@ -290,9 +289,7 @@ function stripCssComments(text) {
 
 /** 去除 TS/JS 行注释与块注释(用于 tsx 扫描)。 */
 function stripTsComments(text) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1')
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 }
 
 /**
@@ -381,7 +378,9 @@ function main() {
   }
   if (cssHexOff.length > 0) {
     blocking++
-    console.error(`[FAIL] RULE-1b: ${cssHexOff.length} 处非白名单 #hex 硬编码(必须改用 design-tokens 变量):`)
+    console.error(
+      `[FAIL] RULE-1b: ${cssHexOff.length} 处非白名单 #hex 硬编码(必须改用 design-tokens 变量):`,
+    )
     for (const h of cssHexOff.slice(0, 30)) console.error(`    ${h}`)
   } else if (!quiet) {
     console.log('[PASS] RULE-1b: 页面/组件 CSS 无非白名单硬编码 #hex')
@@ -400,7 +399,8 @@ function main() {
       console.error('[FAIL] RULE-2: app.css 出现深色科技风全局覆盖回归:')
       if (bannedInApp.length > 0)
         console.error(`    禁用色板: ${[...new Set(bannedInApp)].join(' ')}`)
-      if (darkOverride) console.error('    检测到 page{...!important 字体} 或 *{font-family!important} 覆盖')
+      if (darkOverride)
+        console.error('    检测到 page{...!important 字体} 或 *{font-family!important} 覆盖')
     } else if (!quiet) {
       console.log('[PASS] RULE-2: app.css 无深色科技风全局覆盖回归')
     }
@@ -413,9 +413,7 @@ function main() {
     const cfg = readText(APP_CONFIG_PATH)
     const m = cfg.match(/pages:\s*\[([\s\S]*?)\]/)
     if (m) {
-      const pages = (m[1].match(/'[^']+'|"[^"]+"/g) || []).map((s) =>
-        s.replace(/['"]/g, ''),
-      )
+      const pages = (m[1].match(/'[^']+'|"[^"]+"/g) || []).map((s) => s.replace(/['"]/g, ''))
       const missing = []
       for (const p of pages) {
         const tsx = join(SRC, p + '.tsx')
@@ -483,16 +481,16 @@ function main() {
   ]
   const resHits = []
   for (const f of [...allTsx, ...allCss]) {
-    const clean = f.endsWith('.css')
-      ? stripCssComments(readText(f))
-      : stripTsComments(readText(f))
+    const clean = f.endsWith('.css') ? stripCssComments(readText(f)) : stripTsComments(readText(f))
     for (const [re, label] of [...RESIDUE_PATTERNS, ...NAVY_PATTERNS]) {
       if (re.test(clean)) resHits.push(`${f.replace(SRC + '/', '')} :: ${label}`)
     }
   }
   if (resHits.length > 0) {
     blocking++
-    console.error(`[FAIL] RULE-4b: ${resHits.length} 处紫青/深海军蓝/半成品 var 残留(必须 token 化):`)
+    console.error(
+      `[FAIL] RULE-4b: ${resHits.length} 处紫青/深海军蓝/半成品 var 残留(必须 token 化):`,
+    )
     for (const h of [...new Set(resHits)].slice(0, 40)) console.error(`    ${h}`)
   } else if (!quiet) {
     console.log('[PASS] RULE-4b: 无紫青残留/深海军蓝页底/半成品 var')
@@ -505,9 +503,7 @@ function main() {
       const clean = isCss ? stripCssComments(readText(f)) : stripTsComments(readText(f))
       for (const cls of DELETED_CLASSES) {
         // 类选择器 .cls 或 className 中的 "cls"/'cls'/ cls 边界
-        const re = isCss
-          ? new RegExp(`\\.${cls}\\b`)
-          : new RegExp(`['"\`\\s]${cls}\\b`)
+        const re = isCss ? new RegExp(`\\.${cls}\\b`) : new RegExp(`['"\`\\s]${cls}\\b`)
         if (re.test(clean)) reintro.push({ file: f, cls })
       }
     }
@@ -525,13 +521,50 @@ function main() {
 
   // ── RULE-6:CSS 伪类/伪元素带空格(`: active` / `: last-child` 导致 weapp-tailwindcss 构建失败) ──
   const PSEUDO_KW = [
-    'active', 'hover', 'focus', 'focus-within', 'focus-visible', 'visited', 'link',
-    'checked', 'unchecked', 'disabled', 'enabled', 'first-child', 'last-child',
-    'first-of-type', 'last-of-type', 'nth-child', 'nth-of-type', 'only-child',
-    'only-of-type', 'empty', 'not', 'root', 'target', 'default', 'valid', 'invalid',
-    'required', 'optional', 'in-range', 'out-of-range', 'read-only', 'read-write',
-    'placeholder-shown', 'odd', 'even', 'first-letter', 'first-line', 'selection',
-    'backdrop', 'marker', 'placeholder', 'shadow', 'before', 'after',
+    'active',
+    'hover',
+    'focus',
+    'focus-within',
+    'focus-visible',
+    'visited',
+    'link',
+    'checked',
+    'unchecked',
+    'disabled',
+    'enabled',
+    'first-child',
+    'last-child',
+    'first-of-type',
+    'last-of-type',
+    'nth-child',
+    'nth-of-type',
+    'only-child',
+    'only-of-type',
+    'empty',
+    'not',
+    'root',
+    'target',
+    'default',
+    'valid',
+    'invalid',
+    'required',
+    'optional',
+    'in-range',
+    'out-of-range',
+    'read-only',
+    'read-write',
+    'placeholder-shown',
+    'odd',
+    'even',
+    'first-letter',
+    'first-line',
+    'selection',
+    'backdrop',
+    'marker',
+    'placeholder',
+    'shadow',
+    'before',
+    'after',
   ]
   // RULE-6 只检查"选择器头部"(每个 { 之前的文本):声明块 / property: value 天然排除,
   // @media 等嵌套块内层规则的选择器也会被收集(声明永不入选);每段再剥括号组
@@ -545,7 +578,10 @@ function main() {
     const n = src.length
     const stripParens = (seg) => {
       let prev
-      do { prev = seg; seg = seg.replace(/\([^()]*\)/g, ' ') } while (seg !== prev)
+      do {
+        prev = seg
+        seg = seg.replace(/\([^()]*\)/g, ' ')
+      } while (seg !== prev)
       return seg
     }
     while (i < n) {
@@ -586,11 +622,16 @@ function main() {
     const selectorText = collectSelectorHeads(readText(f))
     let m
     const re = new RegExp(spacePseudoRe.source, 'g')
-    while ((m = re.exec(selectorText)) !== null) spacePseudoHits.push(`${f.replace(SRC + '/', '')} -> 选择器内伪类带空格 :${m[1]}(应为 :${m[1]} 无空格)`)
+    while ((m = re.exec(selectorText)) !== null)
+      spacePseudoHits.push(
+        `${f.replace(SRC + '/', '')} -> 选择器内伪类带空格 :${m[1]}(应为 :${m[1]} 无空格)`,
+      )
   }
   if (spacePseudoHits.length > 0) {
     blocking++
-    console.error(`[FAIL] RULE-6: ${spacePseudoHits.length} 处 CSS 伪类带空格(应为 :pseudo 无空格,否则构建失败):`)
+    console.error(
+      `[FAIL] RULE-6: ${spacePseudoHits.length} 处 CSS 伪类带空格(应为 :pseudo 无空格,否则构建失败):`,
+    )
     for (const h of [...new Set(spacePseudoHits)].slice(0, 30)) console.error(`    ${h}`)
   } else if (!quiet) {
     console.log('[PASS] RULE-6: 无 CSS 伪类带空格')
@@ -605,7 +646,9 @@ function main() {
   }
   if (!quiet) {
     if (warnings > 0)
-      console.log(`\n✅ 跨端样式一致性守门通过(${warnings} 项 WARN,不阻塞;判定面:${FACE_LABEL_TEXT})`)
+      console.log(
+        `\n✅ 跨端样式一致性守门通过(${warnings} 项 WARN,不阻塞;判定面:${FACE_LABEL_TEXT})`,
+      )
     else console.log(`\n✅ 跨端样式一致性守门通过(无 WARN;判定面:${FACE_LABEL_TEXT})`)
   }
   return 0

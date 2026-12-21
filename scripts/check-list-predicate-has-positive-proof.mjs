@@ -28,6 +28,7 @@
 // `--worktree` 仅人工逃生舱;取不到该档 ⇒ **exit 2「无法判定」**,既不冒红也不记绿。
 // 存量棘轮:`--staged` 档只拦"HEAD 不红而索引红"的条目,即只拦"这次把正向证明弄丢的人"。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -325,11 +326,7 @@ function registryPaths(registry) {
 export async function main(argv) {
   if (argv.includes('--self-test')) return runSelfTest()
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定:${error}`)
     return 2
@@ -550,7 +547,9 @@ function runSelfTest() {
   // 消费点:求值只发生在这里(共用出口的报告函数)。
   const { fail, cases: results } = report()
   for (const r of results)
-    console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? ` — ${r.got}` : ''}`)
+    console.log(
+      `${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? ` — ${r.got}` : ''}`,
+    )
   console.log(`\n--self-test:${results.length} 条断言,失败 ${fail} 条`)
   return fail === 0 ? 0 : 1
 }

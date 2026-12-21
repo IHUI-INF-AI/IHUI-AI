@@ -29,6 +29,7 @@
  * 跳过: HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY=1(须在提交信息写定向说明)
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readWorktreeFile, gitRaw, selectFace, Undetermined } from './lib/face-reader.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
@@ -53,7 +54,7 @@ export function escapeLine(line) {
 }
 
 export function extractPluginMeta(text) {
-  if (!text.includes("const BLOCK = [")) return null
+  if (!text.includes('const BLOCK = [')) return null
   if (!text.includes(MARKER)) return null
   const m = text.match(/const BLOCK = \[\n([\s\S]*?)\n\]\.join\('\\n'\)/)
   if (!m) return null
@@ -65,7 +66,8 @@ export function judge({ gradle, plugin }) {
   const reasons = []
   const block = gradle == null ? null : extractGradleBlock(gradle)
   if (gradle == null) reasons.push(`取不到 ${GRADLE}`)
-  else if (!block) reasons.push(`build.gradle 里找不到该块(起点「${START.slice(3, 30)}…」或终点锚点缺失)`)
+  else if (!block)
+    reasons.push(`build.gradle 里找不到该块(起点「${START.slice(3, 30)}…」或终点锚点缺失)`)
 
   const meta = plugin == null ? null : extractPluginMeta(plugin)
   if (plugin == null) reasons.push(`取不到 ${PLUGIN}`)
@@ -100,7 +102,7 @@ const FACE_LABEL = { head: 'HEAD(blob)', staged: '索引(blob)', worktree: '工�
 
 function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const face = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const face = faceFromArgvOf(argv, { def: 'head' })
   if (face.error) {
     console.error(`[parity] ${face.error}`)
     return 2
@@ -121,7 +123,9 @@ function main(argv) {
   }
   console.error(`[parity] ❌ 不一致(面=${FACE_LABEL[face.face]}):`)
   for (const x of r.reasons) console.error('  - ' + x)
-  console.error('  修复:改判据只改 plugin(真相源),再跑 `npx expo prebuild -p android` 重新生成产物;')
+  console.error(
+    '  修复:改判据只改 plugin(真相源),再跑 `npx expo prebuild -p android` 重新生成产物;',
+  )
   console.error('        或手改产物后把同一改动补进 plugin —— 两边必须逐字节同形。')
   return 1
 }
@@ -149,9 +153,24 @@ function selfTest() {
   const cases = [
     ['正常:两边同形', judge({ gradle: gradleOk, plugin: pluginOk }), true],
     ['产物缺块', judge({ gradle: 'no block here', plugin: pluginOk }), false],
-    ['plugin 缺数组', judge({ gradle: gradleOk, plugin: "const MARKER='verifyReleaseBundleApiBase'" }), false],
-    ['行数漂移', judge({ gradle: gradleOk.replace('\ndef x = 1', '\ndef x = 1\ndef y = 2'), plugin: pluginOk }), false],
-    ['指纹行被改', judge({ gradle: gradleOk.replace('判产物,不判输入', '判产物'), plugin: pluginOk }), false],
+    [
+      'plugin 缺数组',
+      judge({ gradle: gradleOk, plugin: "const MARKER='verifyReleaseBundleApiBase'" }),
+      false,
+    ],
+    [
+      '行数漂移',
+      judge({
+        gradle: gradleOk.replace('\ndef x = 1', '\ndef x = 1\ndef y = 2'),
+        plugin: pluginOk,
+      }),
+      false,
+    ],
+    [
+      '指纹行被改',
+      judge({ gradle: gradleOk.replace('判产物,不判输入', '判产物'), plugin: pluginOk }),
+      false,
+    ],
     ['两边都取不到', judge({ gradle: null, plugin: null }), false],
   ]
   let bad = 0
@@ -165,7 +184,10 @@ function selfTest() {
   return bad === 0 ? 0 : 1
 }
 
-if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('check-mobile-api-base-guard-parity.mjs')) {
+if (
+  process.argv[1] &&
+  process.argv[1].replace(/\\/g, '/').endsWith('check-mobile-api-base-guard-parity.mjs')
+) {
   process.exit(main(process.argv.slice(2)))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

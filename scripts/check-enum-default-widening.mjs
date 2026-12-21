@@ -101,6 +101,7 @@
  * 手动:`node scripts/check-enum-default-widening.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * 注册与记账由主会话单做(本次交付不动 guardian-runner / package.json)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -1665,11 +1666,7 @@ function main(argv) {
     )
     return 0
   }
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`${C.red}❌ ${sel.error}${C.reset}`)
     return 2

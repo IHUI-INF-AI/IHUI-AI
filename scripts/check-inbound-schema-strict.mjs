@@ -70,6 +70,7 @@
 // 立项时那句话保留作存档:注册由主会话用 `scripts/gate-registry-insert.mjs` 统一接线,
 //   接线那一笔必须同把 `inbound-strict-exempt` 挂进守门 108 的豁免存活期表(否则豁免只有出生没有死亡)。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -987,11 +988,7 @@ function clip(list, n, all) {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return runSelfTest()
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2

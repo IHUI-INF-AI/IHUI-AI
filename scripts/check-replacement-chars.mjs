@@ -40,11 +40,19 @@
  *   等于替别人落地,AGENTS §12)。
  */
 /* eslint eqeqeq: ["error", "smart"] -- 本文件用 x == null / x != null 判 null 与 undefined；换成 === 会把 undefined 判成非空、改变语义 */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { assertRepoRoot, catBatch, gitBinary, gitErrText, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  assertRepoRoot,
+  catBatch,
+  gitBinary,
+  gitErrText,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { maskedSpans } from './lib/code-mask.mjs'
 // G-322:「带值旗标吞值」判据全仓只许一份(§22c)。本档原有两格裸 `argv[i+1]`/`argv[i+2]`:
 //   实测改前 `--recover scripts/desktop-build.mjs --staged` 把 `--staged` 当**出件文件名**,
@@ -57,21 +65,26 @@ const REPL = String.fromCharCode(0xfffd)
 const GIT_TIMEOUT_MS = 120_000
 const SCAN_DIRS = ['apps', 'packages', 'scripts', 'sdks', 'deploy', 'monitoring']
 const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|py|sh|ps1|bat|html|vue)$/
-const SKIP_SEG = /(node_modules|[/\\]\.next[/\\]|[/\\]dist[/\\]|[/\\]build[/\\]|[/\\]tests[/\\]|__tests__|[/\\]\.git[/\\])/
+const SKIP_SEG =
+  /(node_modules|[/\\]\.next[/\\]|[/\\]dist[/\\]|[/\\]build[/\\]|[/\\]tests[/\\]|__tests__|[/\\]\.git[/\\])/
 const GIT_MAX = 1 << 29
 
 const git = (args, opts = {}) =>
-  execFileSync(gitBinary(), ['-c', 'safe.directory=*', '-c', 'core.quotePath=false', '-C', ROOT, ...args], {
-    encoding: 'utf8',
-    timeout: GIT_TIMEOUT_MS,
-    windowsHide: true,
-    maxBuffer: GIT_MAX,
-    ...opts,
-    // EBUSY 根治(errno -4082):本机会话里 Node 建子进程 stdin 管道确定性失败。
-    // 自检夹具确实写对象库,但走的是 `hash-object -w <文件>` **文件通道**(零 input),
-    // 所以 stdio[0]='ignore' 安全 —— 与"stdin 喂数据静默产空 blob"那次事故是两件事。
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  execFileSync(
+    gitBinary(),
+    ['-c', 'safe.directory=*', '-c', 'core.quotePath=false', '-C', ROOT, ...args],
+    {
+      encoding: 'utf8',
+      timeout: GIT_TIMEOUT_MS,
+      windowsHide: true,
+      maxBuffer: GIT_MAX,
+      ...opts,
+      // EBUSY 根治(errno -4082):本机会话里 Node 建子进程 stdin 管道确定性失败。
+      // 自检夹具确实写对象库,但走的是 `hash-object -w <文件>` **文件通道**(零 input),
+      // 所以 stdio[0]='ignore' 安全 —— 与"stdin 喂数据静默产空 blob"那次事故是两件事。
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
 
 const occ = (t) => (t == null ? null : t.split(REPL).length - 1)
 const commentSpans = (t) => maskedSpans(t).filter((s) => s.kind === 'comment')
@@ -88,7 +101,10 @@ const outsideComments = (t) => {
 }
 
 function listTracked(face) {
-  const args = face === 'head' ? ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SCAN_DIRS] : ['ls-files', '--', ...SCAN_DIRS]
+  const args =
+    face === 'head'
+      ? ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SCAN_DIRS]
+      : ['ls-files', '--', ...SCAN_DIRS]
   try {
     return git(args)
       .split('\n')
@@ -113,7 +129,10 @@ function audit(face, strict) {
   const specs = files.map((p) => (face === 'head' ? `HEAD:${p}` : `:${p}`))
   let contents
   try {
-    contents = face === 'worktree' ? null : catBatch(ROOT, specs, { maxBuffer: GIT_MAX, timeout: GIT_TIMEOUT_MS })
+    contents =
+      face === 'worktree'
+        ? null
+        : catBatch(ROOT, specs, { maxBuffer: GIT_MAX, timeout: GIT_TIMEOUT_MS })
   } catch (e) {
     console.log(`❌ 取材失败,${face} 面无法判定:${gitErrText(e)}`)
     return 2
@@ -156,23 +175,30 @@ function audit(face, strict) {
   }
 
   rows.sort((a, b) => b[1] - a[1])
-  console.log(`[replacement-chars] 面=${face} 扫源码文件 ${files.length} 个 / 含 U+FFFD ${rows.length} 个 / 未判定 ${undetermined.length} 个`)
+  console.log(
+    `[replacement-chars] 面=${face} 扫源码文件 ${files.length} 个 / 含 U+FFFD ${rows.length} 个 / 未判定 ${undetermined.length} 个`,
+  )
   for (const [p, n] of rows) {
     const r = rising.find((x) => x[0] === p)
-    console.log(`  ${r ? '❌' : '◽'} ${p} 处数=${n}${r ? `(该文件 HEAD 自身=${r[2] == null ? '未判定' : r[2]},上升 ${n - r[2]} 处)` : '(存量,与本次提交无关 ⇒ 只报数)'}`)
+    console.log(
+      `  ${r ? '❌' : '◽'} ${p} 处数=${n}${r ? `(该文件 HEAD 自身=${r[2] == null ? '未判定' : r[2]},上升 ${n - r[2]} 处)` : '(存量,与本次提交无关 ⇒ 只报数)'}`,
+    )
   }
   for (const u of undetermined) console.log(`  ◽ 未判定:${u}`)
   if (face === 'head') {
     console.log(
       rows.length
         ? `  ℹ️ 全量档不判红:存量损坏与任何单次提交都无关(恒红门的唯一结局是各会话跳钩子、连带全部对账作废)。要清:` +
-          `node scripts/check-replacement-chars.mjs --recover <路径>`
+            `node scripts/check-replacement-chars.mjs --recover <路径>`
         : '  ✅ HEAD 面零 U+FFFD',
     )
     return undetermined.length && strict ? 2 : 0
   }
   if (rising.length) {
-    console.log(`  ❌ RC1:本次把 ${rising.length} 个文件的替换符推高(新增或加回)` + ` —— 出口见 --recover,禁止为过门把损坏留在原地再换个写法`)
+    console.log(
+      `  ❌ RC1:本次把 ${rising.length} 个文件的替换符推高(新增或加回)` +
+        ` —— 出口见 --recover,禁止为过门把损坏留在原地再换个写法`,
+    )
     return 1
   }
   console.log('  ✅ RC1:没有任何文件的 U+FFFD 高于其 HEAD 自身存量')
@@ -209,7 +235,9 @@ function recover(rel, emitName) {
   }
   const anc = newestCleanAncestor(rel)
   if (!anc.sha) {
-    console.log(`❌ ${rel}:最近 ${anc.checked} 个 blob 里没有零损坏版本 ⇒ 该文件的原文无从取回(如实登记,不编造)`)
+    console.log(
+      `❌ ${rel}:最近 ${anc.checked} 个 blob 里没有零损坏版本 ⇒ 该文件的原文无从取回(如实登记,不编造)`,
+    )
     return 2
   }
   const P = anc.text
@@ -222,7 +250,9 @@ function recover(rel, emitName) {
       const b = lineOf(t, Math.max(s.start, s.end - 1))
       for (let i = a; i <= b; i++) inC.add(i)
     }
-    return lines.map((raw, i) => ({ i, raw, text: raw.trim(), code: !!raw.trim() && !inC.has(i) })).filter((l) => l.code)
+    return lines
+      .map((raw, i) => ({ i, raw, text: raw.trim(), code: !!raw.trim() && !inC.has(i) }))
+      .filter((l) => l.code)
   }
   const HC = codeLines(H)
   const PC = codeLines(P)
@@ -230,7 +260,10 @@ function recover(rel, emitName) {
   const bracket = (t, cls, s) => {
     const a = lineOf(t, s.start)
     const b = lineOf(t, Math.max(s.start, s.end - 1))
-    return [cls.filter((c) => c.i < a).slice(-1)[0]?.text || '', cls.filter((c) => c.i > b).slice(0, 1)[0]?.text || '']
+    return [
+      cls.filter((c) => c.i < a).slice(-1)[0]?.text || '',
+      cls.filter((c) => c.i > b).slice(0, 1)[0]?.text || '',
+    ]
   }
   const pByBracket = new Map()
   for (const s of commentSpans(P)) {
@@ -261,7 +294,8 @@ function recover(rel, emitName) {
     const bySkel = arr.filter((x) => !used.has(x) && skel(P.slice(x.start, x.end)) === sk)
     let chosen = null
     if (bySkel.length === 1) chosen = bySkel[0]
-    else if (bySkel.length > 1 && new Set(bySkel.map((x) => P.slice(x.start, x.end))).size === 1) chosen = bySkel[0]
+    else if (bySkel.length > 1 && new Set(bySkel.map((x) => P.slice(x.start, x.end))).size === 1)
+      chosen = bySkel[0]
     else if (arr.length && hArr.length === arr.length) {
       const cand = arr[hArr.indexOf(s)]
       if (cand && !used.has(cand)) chosen = cand
@@ -274,7 +308,8 @@ function recover(rel, emitName) {
     edits.push({ start: s.start, end: s.end, orig: P.slice(chosen.start, chosen.end) })
   }
   let out = H
-  for (const e of edits.sort((x, y) => y.start - x.start)) out = out.slice(0, e.start) + e.orig + out.slice(e.end)
+  for (const e of edits.sort((x, y) => y.start - x.start))
+    out = out.slice(0, e.start) + e.orig + out.slice(e.end)
   const codeFaceOk = outsideComments(H) === outsideComments(out)
   console.log(
     `[recover] ${rel}  最近零损坏祖先=${anc.sha}  损坏区间=${edits.length + manual.length} 已给方案=${edits.length} 交人工=${manual.length}`,
@@ -309,15 +344,33 @@ function selfTest() {
   t('T1 判得出替换符(阳性对照)', occ(damaged) === 1)
   t('T2 完好文本不计(反向对照)', occ(clean) === 0)
   t('T3 取不到不得冒充 0(未判定是 null)', occ(null) === null)
-  t('T4 只动注释 ⇒ 注释外字节全等(把完好注释换成损坏版)', outsideComments(clean) === outsideComments(clean.replace('中文说明', '中文' + REPL + '说明')))
-  t('T5 动了代码 ⇒ 注释外字节必不等', outsideComments('const a = 1\n') !== outsideComments('const a = 2\n'))
-  t('T6 损坏会吞掉换行(实测形态:区间数因此两面不等)', commentSpans('/* a' + REPL + '? b */').length === 1)
+  t(
+    'T4 只动注释 ⇒ 注释外字节全等(把完好注释换成损坏版)',
+    outsideComments(clean) === outsideComments(clean.replace('中文说明', '中文' + REPL + '说明')),
+  )
+  t(
+    'T5 动了代码 ⇒ 注释外字节必不等',
+    outsideComments('const a = 1\n') !== outsideComments('const a = 2\n'),
+  )
+  t(
+    'T6 损坏会吞掉换行(实测形态:区间数因此两面不等)',
+    commentSpans('/* a' + REPL + '? b */').length === 1,
+  )
   t('T7 骨架尺看得见 ASCII 幸存部分', skel('契约 ' + REPL + '?@ihui') === '@ihui')
   // 这条断言要证的是"骨架尺对纯中文注释没有分辨力"(所以按序档 L2 必须存在),
   // 而不是钉住某个字面结果 —— 写成一串"或"就等于永远绿,那是本仓明令禁止的恒绿断言。
-  t('T8 纯中文注释的骨架里不含任何字母 ⇒ 骨架尺对它无分辨力', !/[A-Za-z]/.test(skel('/** 已解析配色方案 */')))
-  t('T9 扩展名判据认 .ts 与 .py', SRC_EXT.test('a.ts') && SRC_EXT.test('b.py') && !SRC_EXT.test('c.json'))
-  t('T10 生成物/测试面被排除(判据不得对着夹具判红)', SKIP_SEG.test('packages/x/dist/y.ts') && SKIP_SEG.test('apps/x/tests/y.ts'))
+  t(
+    'T8 纯中文注释的骨架里不含任何字母 ⇒ 骨架尺对它无分辨力',
+    !/[A-Za-z]/.test(skel('/** 已解析配色方案 */')),
+  )
+  t(
+    'T9 扩展名判据认 .ts 与 .py',
+    SRC_EXT.test('a.ts') && SRC_EXT.test('b.py') && !SRC_EXT.test('c.json'),
+  )
+  t(
+    'T10 生成物/测试面被排除(判据不得对着夹具判红)',
+    SKIP_SEG.test('packages/x/dist/y.ts') && SKIP_SEG.test('apps/x/tests/y.ts'),
+  )
   let pass = 0
   let fail = 0
   for (const [n, ok] of cases) {
@@ -329,7 +382,13 @@ function selfTest() {
   return fail ? 1 : 0
 }
 
-export const __test__ = { occ, outsideComments, skelJudge: (s) => s.replace(/[?\s]/g, '').replace(/[^\x20-\x7e]/g, ''), SRC_EXT, SKIP_SEG }
+export const __test__ = {
+  occ,
+  outsideComments,
+  skelJudge: (s) => s.replace(/[?\s]/g, '').replace(/[^\x20-\x7e]/g, ''),
+  SRC_EXT,
+  SKIP_SEG,
+}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2)
@@ -348,12 +407,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         // 绝不把 `--staged` 这类 token 当文件名静默收下(改前实测真写出过名为 `--staged` 的文件)。
         const raw = argv[i + 2]
         if (raw !== undefined && !isFlagValueToken(raw)) {
-          console.log(`❌ --recover 的第二个参数是可选出件名,不接受旗标 —— 紧邻的 token 实得:${JSON.stringify(raw)}`)
+          console.log(
+            `❌ --recover 的第二个参数是可选出件名,不接受旗标 —— 紧邻的 token 实得:${JSON.stringify(raw)}`,
+          )
           rc = 2
         } else rc = recover(rf.value, raw)
       }
     } else {
-      const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+      const sel = faceFromArgvOf(argv, { def: 'head' })
       if (sel.error) {
         console.log(`❌ ${sel.error}`)
         rc = 2

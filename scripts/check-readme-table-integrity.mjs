@@ -45,6 +45,7 @@
 // 紧急跳过:HUSKY_SKIP_README_TABLE_INTEGRITY=1(编号与 skipEnv 现值以 guardian-runner.mjs 为准)
 // 手动问责:pnpm check:readme-table-integrity(全量 HEAD 面;现读数一律看本命令末行,勿引文档旧数)
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -112,7 +113,9 @@ export function maskMarkdownStructure(text) {
   for (const raw of lines) {
     const t = raw.replace(/\r$/, '')
     if (fence) {
-      const closeRe = new RegExp('^ {0,3}' + (fence.char === '`' ? '`' : '~') + '{' + fence.len + ',}\\s*$')
+      const closeRe = new RegExp(
+        '^ {0,3}' + (fence.char === '`' ? '`' : '~') + '{' + fence.len + ',}\\s*$',
+      )
       if (closeRe.test(t)) fence = null
       out.push(' '.repeat(t.length))
       continue
@@ -335,7 +338,12 @@ function readFace(root, face, targets) {
  * 主判据。返回 { exit, face, perFile, reds, undetermined, emptyScan, fixHint, ... }。
  * exit:0 通过(存量只报数)/ 1 棘轮回归(新增 T-A)/ 2 无法判定。
  */
-export function analyze(face, root = ROOT, targets = DEFAULT_TARGETS, { updateBaseline = false } = {}) {
+export function analyze(
+  face,
+  root = ROOT,
+  targets = DEFAULT_TARGETS,
+  { updateBaseline = false } = {},
+) {
   const r = {
     gate: 'readme-table-integrity',
     face,
@@ -350,7 +358,10 @@ export function analyze(face, root = ROOT, targets = DEFAULT_TARGETS, { updateBa
     fixHint: `node scripts/readme-table-unwrap.mjs --file ${targets[0] || 'README.md'} --dry-run`,
   }
   if (updateBaseline && face !== 'head') {
-    r.undetermined.push({ file: null, reason: '--update-baseline 只在全量(HEAD)档运行(锚点必须钉在入库态上)' })
+    r.undetermined.push({
+      file: null,
+      reason: '--update-baseline 只在全量(HEAD)档运行(锚点必须钉在入库态上)',
+    })
     r.exit = 2
     return r
   }
@@ -379,7 +390,10 @@ export function analyze(face, root = ROOT, targets = DEFAULT_TARGETS, { updateBa
       continue
     }
     if (face === 'staged' && typeof got.head !== 'string') {
-      r.undetermined.push({ file: f, reason: `${f} 不在 HEAD 里,没有锚点可比(新文件请走全量档:不在基线即 cap=0)` })
+      r.undetermined.push({
+        file: f,
+        reason: `${f} 不在 HEAD 里,没有锚点可比(新文件请走全量档:不在基线即 cap=0)`,
+      })
       continue
     }
     const idx = auditText(faceText)
@@ -425,7 +439,8 @@ export function analyze(face, root = ROOT, targets = DEFAULT_TARGETS, { updateBa
     r.baselineNotes = notes
     return r
   }
-  if (r.emptyScan) r.undetermined.push({ file: null, reason: '本面枚举到 0 个表格簇 —— 判"无法判定",绝不记绿' })
+  if (r.emptyScan)
+    r.undetermined.push({ file: null, reason: '本面枚举到 0 个表格簇 —— 判"无法判定",绝不记绿' })
   if (r.undetermined.length) r.exit = 2
   else if (r.reds.length) r.exit = 1
   else r.exit = 0
@@ -463,7 +478,9 @@ const FIXTURES = {
   // TI3 阴性:表外普通行带竖线(引用/列表),根本不成簇
   prose: ['> 引用里写了 A | B 这样的竖线', '', '- 列表项 `x | y`'].join('\n'),
   // TI3 阴性:4 列表里只有一行 2 竖线(连续不足)⇒ 孤立候选,不判 T-A、不折 T-B
-  loneP2: ['| a | b | c | d |', '| - | - | - | - |', '| 1 | 2 | 3 | 4 |', '| 孤零零的续行 |'].join('\n'),
+  loneP2: ['| a | b | c | d |', '| - | - | - | - |', '| 1 | 2 | 3 | 4 |', '| 孤零零的续行 |'].join(
+    '\n',
+  ),
   // 围栏内的示例表(``` / ```` / ~~~ / 缩进围栏)不得进判据
   fenced: [
     '```md',
@@ -485,7 +502,14 @@ const FIXTURES = {
     '   ```',
   ].join('\n'),
   // HTML 注释里的示例表不得进判据(注释整段遮空)
-  inComment: ['<!--', '| a | b | c | d |', '| - | - | - | - |', '| 被注释掉的表', '| 第二行 |', '-->'].join('\n'),
+  inComment: [
+    '<!--',
+    '| a | b | c | d |',
+    '| - | - | - | - |',
+    '| 被注释掉的表',
+    '| 第二行 |',
+    '-->',
+  ].join('\n'),
   // 豁免:带原因的标记写在 run 的**宿主行**上必须生效
   exemptHost: [
     '| a | b | c | d |',
@@ -504,7 +528,9 @@ const FIXTURES = {
     '| <!-- table-cell-exempt: --> |',
   ].join('\n'),
   // T-B:主竖线=5 的簇里少 1 条竖线的半截行 ⇒ 只报数
-  tbOnly: ['| a | b | c | d |', '| - | - | - | - |', '| 1 | 2 | 3 | 4 |', '| 1 | 2 | 3 |'].join('\n'),
+  tbOnly: ['| a | b | c | d |', '| - | - | - | - |', '| 1 | 2 | 3 | 4 |', '| 1 | 2 | 3 |'].join(
+    '\n',
+  ),
 }
 
 /** 临时仓端到端:派生一律走 face-reader 的 gitRaw(绝对路径 git + windowsHide + timeout)。 */
@@ -525,24 +551,42 @@ function selfTest() {
     a.taRuns === 1 && a.taRows === 2 && a.sites[0].hostLine === 3 && a.sites[0].line === 4,
   )
   const b = auditText(FIXTURES.taLong)
-  ok('TI1 构造面:run 长 4 行时计 4 行(逐行计账 —— 只改文案换写法躲不过棘轮)', b.taRuns === 1 && b.taRows === 4)
+  ok(
+    'TI1 构造面:run 长 4 行时计 4 行(逐行计账 —— 只改文案换写法躲不过棘轮)',
+    b.taRuns === 1 && b.taRows === 4,
+  )
   // —— TI3 反向锁(合法形态绝不判红)——
   ok('TI3:整表 2 列(主竖线=3)不判红', auditText(FIXTURES.twoCol).taRows === 0)
-  ok('TI3:整表 1 列(全是 2 竖线行)不判红 —— "主竖线≥3"这条阈值必须真的在位', auditText(FIXTURES.oneCol).taRows === 0)
+  ok(
+    'TI3:整表 1 列(全是 2 竖线行)不判红 —— "主竖线≥3"这条阈值必须真的在位',
+    auditText(FIXTURES.oneCol).taRows === 0,
+  )
   const pr = auditText(FIXTURES.prose)
   ok('TI3:表外普通行带竖线根本不进簇', pr.clusters === 0 && pr.taRows === 0)
   const lp = auditText(FIXTURES.loneP2)
-  ok('TI3:孤立一行 2 竖线(连续不足 2)⇒ 不判 T-A、不折 T-B,单列报数', lp.taRows === 0 && lp.loneRows === 1 && lp.tbRows === 0)
+  ok(
+    'TI3:孤立一行 2 竖线(连续不足 2)⇒ 不判 T-A、不折 T-B,单列报数',
+    lp.taRows === 0 && lp.loneRows === 1 && lp.tbRows === 0,
+  )
   // —— 结构遮罩 ——
   const fe = auditText(FIXTURES.fenced)
-  ok('围栏内示例表不得判红(``` / ```lang / ~~~ / 缩进围栏四种形态都算围栏)', fe.taRows === 0 && fe.clusters === 0 && fe.fenceBlocks === 3)
+  ok(
+    '围栏内示例表不得判红(``` / ```lang / ~~~ / 缩进围栏四种形态都算围栏)',
+    fe.taRows === 0 && fe.clusters === 0 && fe.fenceBlocks === 3,
+  )
   const ic = auditText(FIXTURES.inComment)
   ok('HTML 注释里的示例表不得判红(注释整段遮空)', ic.taRows === 0 && ic.clusters === 0)
   // —— 豁免通道 ——
   const ex = auditText(FIXTURES.exemptHost)
-  ok('带原因的豁免写在宿主行(run 首行的紧邻上一行)生效(只认同行会让人按直觉写错而恒红)', ex.taRows === 0 && ex.exemptRuns === 1)
+  ok(
+    '带原因的豁免写在宿主行(run 首行的紧邻上一行)生效(只认同行会让人按直觉写错而恒红)',
+    ex.taRows === 0 && ex.exemptRuns === 1,
+  )
   const bm = auditText(FIXTURES.bareMarker)
-  ok('裸标记 / `*/` / `-->` 冒充原因一律不放行(bm 仍判 T-A)', bm.taRows === 2 && bm.exemptRuns === 0)
+  ok(
+    '裸标记 / `*/` / `-->` 冒充原因一律不放行(bm 仍判 T-A)',
+    bm.taRows === 2 && bm.exemptRuns === 0,
+  )
   ok(
     'hasExemptReason 三态逐字钉住:真原因=true / 空原因=false / 闭合符冒充=false',
     hasExemptReason('table-cell-exempt: 真实原因') === true &&
@@ -563,7 +607,11 @@ function selfTest() {
       w(
         join('scripts', 'readme-table-integrity-baseline.json'),
         JSON.stringify(
-          { $comment: '夹具基线', noteKept: { by: 'other-gate' }, taCounts: { 'README.md': capReadme } },
+          {
+            $comment: '夹具基线',
+            noteKept: { by: 'other-gate' },
+            taCounts: { 'README.md': capReadme },
+          },
           null,
           2,
         ),
@@ -595,12 +643,24 @@ function selfTest() {
     gitIn(scratch, ['add', 'README.md', 'scripts/readme-table-integrity-baseline.json'])
     commit('seed')
     const jHead = JSON.parse(runGate(['--json']).out)
-    ok('棘轮①HEAD 现读 == 基线额度 ⇒ exit 0 且存量照报(与改动无关的恒红就是逼人跳门)', jHead.exit === 0 && jHead.perFile[0].taRows === 2)
-    ok('棘轮②索引与 HEAD 相同 ⇒ --staged exit 0', JSON.parse(runGate(['--staged', '--json']).out).exit === 0)
+    ok(
+      '棘轮①HEAD 现读 == 基线额度 ⇒ exit 0 且存量照报(与改动无关的恒红就是逼人跳门)',
+      jHead.exit === 0 && jHead.perFile[0].taRows === 2,
+    )
+    ok(
+      '棘轮②索引与 HEAD 相同 ⇒ --staged exit 0',
+      JSON.parse(runGate(['--staged', '--json']).out).exit === 0,
+    )
     w('README.md', FIXTURES.taLong + '\n')
     gitIn(scratch, ['add', 'README.md'])
     const jUp = JSON.parse(runGate(['--staged', '--json']).out)
-    ok('棘轮③索引比 HEAD 多出 T-A ⇒ exit 1,点名文件、行数与站点', jUp.exit === 1 && jUp.reds.length === 1 && jUp.reds[0].file === 'README.md' && jUp.perFile[0].sites.length > 0)
+    ok(
+      '棘轮③索引比 HEAD 多出 T-A ⇒ exit 1,点名文件、行数与站点',
+      jUp.exit === 1 &&
+        jUp.reds.length === 1 &&
+        jUp.reds[0].file === 'README.md' &&
+        jUp.perFile[0].sites.length > 0,
+    )
     w('README.md', FIXTURES.twoCol + '\n')
     gitIn(scratch, ['add', 'README.md'])
     const jDown = JSON.parse(runGate(['--staged', '--json']).out)
@@ -610,14 +670,22 @@ function selfTest() {
     gitIn(scratch, ['add', 'NEW.md'])
     commit('new-file')
     const jNew = JSON.parse(runGate(['--json', '--file', 'NEW.md']).out)
-    ok('全量档:新文件不在基线且带 T-A ⇒ 按 cap=0 判红(基线缺失不得读成豁免)', jNew.exit === 1 && jNew.reds.length === 1)
+    ok(
+      '全量档:新文件不在基线且带 T-A ⇒ 按 cap=0 判红(基线缺失不得读成豁免)',
+      jNew.exit === 1 && jNew.reds.length === 1,
+    )
     // TI2 --update-baseline:保留非计数键 + 只下调(README 现 HEAD=twoCol,T-A 0)
     wBaseline(5)
     gitIn(scratch, ['add', 'scripts/readme-table-integrity-baseline.json'])
     commit('cap5')
     runGate(['--update-baseline'])
     const after1 = JSON.parse(readFileSync(baselineAbs, 'utf8'))
-    ok('TI2 --update-baseline:下调放行(5→0)且非计数键 noteKept 原样保留', Number(after1.taCounts['README.md']) === 0 && after1.noteKept && after1.noteKept.by === 'other-gate')
+    ok(
+      'TI2 --update-baseline:下调放行(5→0)且非计数键 noteKept 原样保留',
+      Number(after1.taCounts['README.md']) === 0 &&
+        after1.noteKept &&
+        after1.noteKept.by === 'other-gate',
+    )
     // 只减不增:基线压到 0,HEAD 再涨回 2 ⇒ 拒绝上调,文件原地不动
     wBaseline(0)
     gitIn(scratch, ['add', 'scripts/readme-table-integrity-baseline.json'])
@@ -627,9 +695,18 @@ function selfTest() {
     commit('back2')
     const jUpd2 = runGate(['--update-baseline'])
     const after2 = JSON.parse(readFileSync(baselineAbs, 'utf8'))
-    ok('TI2 上调拒绝:HEAD 现读 > 基线 0 时 --update-baseline 原地不动且退出码 0(拒绝的是"上调",不是整次运行)', Number(after2.taCounts['README.md']) === 0 && jUpd2.code === 0)
-    ok('TI2 --staged --update-baseline 同给 ⇒ exit 2(锚点必须钉在入库态上)', runGate(['--staged', '--update-baseline']).code === 2)
-    ok('两面旗同给 ⇒ exit 2(两个面互斥,取哪一面都会让另一面成为假绿)', runGate(['--staged', '--worktree']).code === 2)
+    ok(
+      'TI2 上调拒绝:HEAD 现读 > 基线 0 时 --update-baseline 原地不动且退出码 0(拒绝的是"上调",不是整次运行)',
+      Number(after2.taCounts['README.md']) === 0 && jUpd2.code === 0,
+    )
+    ok(
+      'TI2 --staged --update-baseline 同给 ⇒ exit 2(锚点必须钉在入库态上)',
+      runGate(['--staged', '--update-baseline']).code === 2,
+    )
+    ok(
+      '两面旗同给 ⇒ exit 2(两个面互斥,取哪一面都会让另一面成为假绿)',
+      runGate(['--staged', '--worktree']).code === 2,
+    )
     gitIn(scratch, ['rm', '--cached', '-q', '--', 'README.md'])
     const jMiss = runGate(['--staged', '--json'])
     let missOk = false
@@ -645,11 +722,17 @@ function selfTest() {
     gitIn(scratch, ['add', 'EMPTY.md'])
     commit('empty')
     const jEmpty = JSON.parse(runGate(['--json', '--file', 'EMPTY.md']).out)
-    ok('枚举到 0 个表格簇 ⇒ "无法判定" exit 2,绝不记绿', jEmpty.exit === 2 && jEmpty.emptyScan === true)
-    ok('--json 输出可 JSON.parse(说明性文字不得混进 stdout)', (() => {
-      const t = JSON.parse(runGate(['--json']).out)
-      return t && t.gate === 'readme-table-integrity'
-    })())
+    ok(
+      '枚举到 0 个表格簇 ⇒ "无法判定" exit 2,绝不记绿',
+      jEmpty.exit === 2 && jEmpty.emptyScan === true,
+    )
+    ok(
+      '--json 输出可 JSON.parse(说明性文字不得混进 stdout)',
+      (() => {
+        const t = JSON.parse(runGate(['--json']).out)
+        return t && t.gate === 'readme-table-integrity'
+      })(),
+    )
   } catch (e) {
     ok(`临时仓端到端整体跑通(异常:${String((e && e.message) || e).slice(0, 200)})`, false)
   } finally {
@@ -665,14 +748,22 @@ function selfTest() {
         first.sites.length > 0 && first.sites[0].file === 'README.md' && first.sites[0].line > 0,
       )
     } else if (first) {
-      console.log(`ℹ️ 真仓现读 T-A 存量为 ${first.taRows}(判据有牙由上方临时仓端到端证明;此格不伪造阳性对照)`)
+      console.log(
+        `ℹ️ 真仓现读 T-A 存量为 ${first.taRows}(判据有牙由上方临时仓端到端证明;此格不伪造阳性对照)`,
+      )
     }
     ok('真仓 HEAD 全量档不得因存量判红(锚点=基线;判红=与提交无关的恒红门)', real.exit !== 1)
-    ok('真仓 README 确有表格簇(枚举 0 簇 = 判据失明,不是"没有破损")', first ? first.clusters > 0 : false)
-    ok('analyze 结果整体可 JSON 往返', (() => {
-      const j = JSON.parse(JSON.stringify(real))
-      return j.gate === 'readme-table-integrity' && Array.isArray(j.perFile)
-    })())
+    ok(
+      '真仓 README 确有表格簇(枚举 0 簇 = 判据失明,不是"没有破损")',
+      first ? first.clusters > 0 : false,
+    )
+    ok(
+      'analyze 结果整体可 JSON 往返',
+      (() => {
+        const j = JSON.parse(JSON.stringify(real))
+        return j.gate === 'readme-table-integrity' && Array.isArray(j.perFile)
+      })(),
+    )
   } catch (e) {
     ok(`真仓现读整体跑通(异常:${String((e && e.message) || e).slice(0, 200)})`, false)
   }
@@ -695,7 +786,7 @@ function main() {
     selfTest()
     return
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2
@@ -738,8 +829,12 @@ function main() {
       process.exitCode = 2
       return
     }
-    writeFileSync(join(root, BASELINE_REL), JSON.stringify(r.wouldWrite, null, 2) + '\n', { encoding: 'utf8' })
-    console.log(`✅ 基线已按 HEAD 写回(只下调;非计数键原样保留):${JSON.stringify(r.wouldWrite.taCounts)}`)
+    writeFileSync(join(root, BASELINE_REL), JSON.stringify(r.wouldWrite, null, 2) + '\n', {
+      encoding: 'utf8',
+    })
+    console.log(
+      `✅ 基线已按 HEAD 写回(只下调;非计数键原样保留):${JSON.stringify(r.wouldWrite.taCounts)}`,
+    )
     for (const n of r.baselineNotes) console.log(`   · ${n}`)
     process.exitCode = 0
     return
@@ -759,16 +854,25 @@ function main() {
   if (r.reds.length) {
     console.log('❌ TI1 违规(超出锚点 —— 本次改动把竖排续行加回来了):')
     for (const f of r.perFile.filter((x) => x.red)) {
-      for (const s of f.sites) console.log(`   - ${s.file}:${s.line}(宿主行 ${s.hostLine},簇起 ${s.clusterStart},主竖线 ${s.mode})`)
+      for (const s of f.sites)
+        console.log(
+          `   - ${s.file}:${s.line}(宿主行 ${s.hostLine},簇起 ${s.clusterStart},主竖线 ${s.mode})`,
+        )
     }
     console.log('   修复出口(默认 --dry-run 零写盘;归并前后自证字符多重集守恒才允许 --apply):')
     console.log(`     ${r.fixHint}`)
-    console.log('   行内出口:<!-- table-cell-exempt: <原因> --> 写在宿主行或该 run 内任一行(须带原因)')
+    console.log(
+      '   行内出口:<!-- table-cell-exempt: <原因> --> 写在宿主行或该 run 内任一行(须带原因)',
+    )
   } else if (r.exit === 0) {
-    console.log('✅ 无新增 TI1。T-B 与孤立续行是"只报数"族(要逐案判语义,不归本门)—— 现数以本行为准,勿引用文档旧数。')
+    console.log(
+      '✅ 无新增 TI1。T-B 与孤立续行是"只报数"族(要逐案判语义,不归本门)—— 现数以本行为准,勿引用文档旧数。',
+    )
   }
   if (r.baselineMissingKeys.length)
-    console.log(`⚠️ 目标不在基线里(违规按 cap=0 判红;登记须人工写键,--update-baseline 不代登记):${r.baselineMissingKeys.join(' ')}`)
+    console.log(
+      `⚠️ 目标不在基线里(违规按 cap=0 判红;登记须人工写键,--update-baseline 不代登记):${r.baselineMissingKeys.join(' ')}`,
+    )
   for (const u of r.undetermined) console.log(`❌ 无法判定:${u.file || '(全局)'} —— ${u.reason}`)
   process.exitCode = r.exit
 }

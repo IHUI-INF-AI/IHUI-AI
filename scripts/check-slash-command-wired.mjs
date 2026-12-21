@@ -43,6 +43,7 @@
  * (--root 是镜像/换仓的测试通道,只换根不换判据;生产调用不带。)
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -768,11 +769,7 @@ function main() {
     ROOT = resolve(rootFlag.value)
     assertRepoRoot(ROOT, GATE_LABEL)
   }
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2

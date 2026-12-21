@@ -78,6 +78,7 @@
  */
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
@@ -702,16 +703,13 @@ export function judgeSource(src, relPath = '') {
       const okR16 =
         /card-border-exempt\s*:/.test(block.text) ||
         /card-border-exempt\s*:/.test(block.prefix || '')
-      if (
-        /\.\.\.\s*cardSurface\s*\(/.test(bodyNoComments) &&
-        hasPositiveBorder &&
-        !okR16
-      ) {
+      if (/\.\.\.\s*cardSurface\s*\(/.test(bodyNoComments) && hasPositiveBorder && !okR16) {
         blocking.push({
           line: block.line,
           key: block.key,
           rule: 'R16',
-          detail: 'cardSurface 静息卡片叠描边(改为无描边或 cardSurfaceRaised;特例写 card-border-exempt: 原因)',
+          detail:
+            'cardSurface 静息卡片叠描边(改为无描边或 cardSurfaceRaised;特例写 card-border-exempt: 原因)',
         })
       }
     }
@@ -1177,11 +1175,7 @@ function main() {
   const verbose = argv.includes('--verbose')
 
   // 判面层取材:--staged 判索引、--worktree 判磁盘、默认判 HEAD(worktree 只作逃生舱)。
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`[rn-surface-layers] 未判定:${picked.error}`)
     process.exit(2)

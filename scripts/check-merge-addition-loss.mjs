@@ -78,7 +78,7 @@
  * 对象,层的 `catBatch` 头解析只认 blob),所以它没有"索引面 vs HEAD 面"可切 —— 这一点由 `--self-test`
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -645,10 +645,8 @@ function commitExists(sha, cwd = ROOT) {
  *   `remote` 可解析       ⇒ `${remote}..HEAD`
  *   `remote` **不可解析** ⇒ null ⇒ 调用方退到"有界 + 台账去重",绝不允许把 fatal 当结论
  */
-export function chooseRange({ remote, exists }) {
-  if (!remote) return 'HEAD'
-  if (!exists) return null
-  return `${remote}..HEAD`
+export function chooseRange(range) {
+  return chooseCommitRange(range)
 }
 
 /**
@@ -1201,7 +1199,7 @@ function selfTest() {
  *  ② 两面旗同给 = 自相矛盾 ⇒ 判死 exit 2，绝不挑一面的绿（口径与 113/118 同形）。
  */
 export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
+  return faceFromArgvOf(argv, { def: 'head' })
 }
 
 /**

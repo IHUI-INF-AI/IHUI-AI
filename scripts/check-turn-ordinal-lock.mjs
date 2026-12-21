@@ -46,6 +46,7 @@
 //   node scripts/check-turn-ordinal-lock.mjs --root <目录>   # 镜像测试通道(值必须存在、非空、不以 - 开头)
 // 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了。紧急跳过:HUSKY_SKIP_TURN_ORDINAL_LOCK=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -449,11 +450,7 @@ function main(argv) {
     }
     root = resolve(token)
   }
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2

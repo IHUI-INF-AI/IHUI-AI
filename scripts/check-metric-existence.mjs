@@ -61,6 +61,7 @@
  * 跳过(仅注册点用):HUSKY_SKIP_METRIC_EXISTENCE=1
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -93,10 +94,12 @@ const SYSTEM_PREFIXES = ['scrape_', 'prometheus_']
 
 /** 代码发射点静态扫描根(仅离线兜底用;带路径的真相仍在 Prometheus)。 */
 const EMISSION_ROOTS = ['apps/api/src', 'apps/ai-service/app', 'packages', 'monitoring']
-const DECL_RE = /(?:Counter|Gauge|Histogram|Summary|Info|Enum)\(\s*(?:\r?\n\s*)?['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
+const DECL_RE =
+  /(?:Counter|Gauge|Histogram|Summary|Info|Enum)\(\s*(?:\r?\n\s*)?['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
 const TS_NAME_RE = /\bname:\s*['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
 const HELP_RE = /#\s*HELP\s+([a-zA-Z_:][a-zA-Z0-9_:]*)/g
-const SKIP_DIR_RE = /(^|[\\/])(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)([\\/]|$)/
+const SKIP_DIR_RE =
+  /(^|[\\/])(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)([\\/]|$)/
 
 // ─── 取材面(HEAD blob / 索引 blob / 工作树;与仓内其它门同口径) ────
 
@@ -175,7 +178,10 @@ export function collectRuleRefs(dir = RULES_DIR, { face = null } = {}) {
         read: relative(dir, abs).split(sep).join('/'),
       }))
   const texts = face
-    ? readFaceBatch(face, entries.map((e) => e.read))
+    ? readFaceBatch(
+        face,
+        entries.map((e) => e.read),
+      )
     : new Map(entries.map((e) => [e.rel, readWorktreeFile(dir, e.read)]))
 
   const files = []
@@ -183,7 +189,9 @@ export function collectRuleRefs(dir = RULES_DIR, { face = null } = {}) {
   for (const { rel } of entries) {
     const text = texts.get(rel)
     if (text === null || text === undefined) {
-      throw new Undetermined(`${face || '临时夹具'} 面取不到规则文件 ${rel}(清单与内容不同面 ⇒ 不判)`)
+      throw new Undetermined(
+        `${face || '临时夹具'} 面取不到规则文件 ${rel}(清单与内容不同面 ⇒ 不判)`,
+      )
     }
     const parsed = parseAlertRules(text)
     if (!parsed.length) {
@@ -207,7 +215,15 @@ export function collectRuleRefs(dir = RULES_DIR, { face = null } = {}) {
 
 function normalizedNameVariants(name) {
   const base = name.endsWith('_total') ? name.slice(0, -6) : name
-  return [name, base, `${base}_total`, `${base}_bucket`, `${base}_count`, `${base}_sum`, `${base}_created`]
+  return [
+    name,
+    base,
+    `${base}_total`,
+    `${base}_bucket`,
+    `${base}_count`,
+    `${base}_sum`,
+    `${base}_created`,
+  ]
 }
 
 /** 代码里的指标声明(只做"这个名字有没有人声明"的存在性兜底,不判断是否在采)。 */
@@ -572,7 +588,9 @@ export async function fetchUpByJob(base, jobs) {
 
 /** `24h` / `1d` / `6h30m` → 秒;认不出就按 24h(并保留原文给输出)。 */
 export function windowToSeconds(window) {
-  const m = String(window || '').trim().match(/^(\d+(?:\.\d+)?)([smhdw])$/)
+  const m = String(window || '')
+    .trim()
+    .match(/^(\d+(?:\.\d+)?)([smhdw])$/)
   if (!m) return 24 * 3600
   const n = Number(m[1])
   const unit = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 }[m[2]]
@@ -606,11 +624,7 @@ async function main(argv) {
   const scratchDir = dirArg >= 0 ? argv[dirArg + 1] : null
   const promArg = argv.indexOf('--prometheus-url')
   const bases = promArg >= 0 ? [argv[promArg + 1]] : PROM_BASES
-  const { face, error: faceError } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error: faceError } = faceFromArgvOf(argv, { def: 'head' })
 
   if (selfTest) return runSelfTest()
   if (faceError) {
@@ -678,7 +692,9 @@ async function main(argv) {
   // 例外台账的采集健康态:在线时硬验 up{job};离线时留 null(只验发射点,输出会标明未验采集)。
   let scrapeUp = null
   if (!offline && prom.liveNames && exemptions.length) {
-    const jobs = [...new Set(exemptions.map((e) => e?.job).filter((j) => typeof j === 'string' && j))]
+    const jobs = [
+      ...new Set(exemptions.map((e) => e?.job).filter((j) => typeof j === 'string' && j)),
+    ]
     try {
       scrapeUp = await fetchUpByJob(prom.base, jobs)
     } catch (e) {
@@ -758,9 +774,13 @@ async function main(argv) {
         `[check-metric-existence] 数据面 Prometheus ${prom.base}(名字全集 ${prom.liveNames.size} 条,新鲜窗口 ${FRESH_WINDOW})`,
       )
     } else if (offline) {
-      console.log(`[check-metric-existence] ⚠️  强制离线:退到静态清单(代码声明 ${staticNames.size} 名 + exporter 前缀 ${externalPrefixes.length} 个)`)
+      console.log(
+        `[check-metric-existence] ⚠️  强制离线:退到静态清单(代码声明 ${staticNames.size} 名 + exporter 前缀 ${externalPrefixes.length} 个)`,
+      )
     } else {
-      console.log(`[check-metric-existence] ⚠️  Prometheus 不可达(${prom.error || '未知原因'})⇒ 退到静态清单;**无法判"样本过期"**`)
+      console.log(
+        `[check-metric-existence] ⚠️  Prometheus 不可达(${prom.error || '未知原因'})⇒ 退到静态清单;**无法判"样本过期"**`,
+      )
     }
     if (!prom.liveNames) {
       console.log('[check-metric-existence] ⚠️  新鲜度未判定(没有可用时序)⇒ 本次只判名字存在性')
@@ -772,13 +792,17 @@ async function main(argv) {
           allViolations.filter((v) => v.category === 'dangling-exemption').length
         })`,
       )
-      exempted.forEach((e) => console.log(`  ↪ 例外放行 [${e.rule.kind}:${e.rule.name}] ${e.metric} —— ${e.why}`))
+      exempted.forEach((e) =>
+        console.log(`  ↪ 例外放行 [${e.rule.kind}:${e.rule.name}] ${e.metric} —— ${e.why}`),
+      )
       if (!scrapeUp) {
         console.log('  ⚠️  本次未验采集健康(离线/无 Prometheus):例外只做了发射点静态校验')
       }
     }
     if (allViolations.length) {
-      console.log(`[check-metric-existence] ❌ 判红 ${allViolations.length} 处(打错 ${counts.typo} / 从未产生 ${counts['never-produced']} / 过期 ${counts.stale} / 例外空挂 ${counts['dangling-exemption']}):`)
+      console.log(
+        `[check-metric-existence] ❌ 判红 ${allViolations.length} 处(打错 ${counts.typo} / 从未产生 ${counts['never-produced']} / 过期 ${counts.stale} / 例外空挂 ${counts['dangling-exemption']}):`,
+      )
       allViolations.forEach((v, i) => {
         console.log(`  ${i + 1}. [${v.rule.kind}:${v.rule.name}] ${v.metric} —— ${v.reason}`)
         console.log(`     @ ${v.rule.file}`)
@@ -822,7 +846,11 @@ function runSelfTest() {
     expr: r.expr,
     metrics: metricRefsFromExpr(r.expr),
   }))
-  const liveNames = new Set(['ihui_llm_requests_total', 'some_stale_metric_total', 'job:real_rule:rate5m'])
+  const liveNames = new Set([
+    'ihui_llm_requests_total',
+    'some_stale_metric_total',
+    'job:real_rule:rate5m',
+  ])
   const freshNames = new Set(['ihui_llm_requests_total', 'job:real_rule:rate5m'])
   const derived = new Set(['job:real_rule:rate5m'])
   const base = classifyRules({ refs, liveNames, freshNames, derivedNames: derived })
@@ -835,16 +863,40 @@ function runSelfTest() {
       cases.push({ name, ok: false, got: `throw: ${e?.message || e}` })
     }
   }
-  add('真实指标 + 有样本 ⇒ 不判红(RealRule)', () => base.violations.filter((v) => v.rule.name === 'RealRule').length === 0, true)
-  add('打错一个字符 ⇒ 判 typo(TypoRule)', () => base.violations.find((v) => v.rule.name === 'TypoRule')?.category || '', 'typo')
-  add('名字存在但窗口内无样本 ⇒ 判 stale(StaleRule)', () => base.violations.find((v) => v.rule.name === 'StaleRule')?.category || '', 'stale')
-  add('recording 输出仍新鲜 ⇒ 不判红(record)', () => base.violations.filter((v) => v.rule.name === 'job:real_rule:rate5m').length === 0, true)
+  add(
+    '真实指标 + 有样本 ⇒ 不判红(RealRule)',
+    () => base.violations.filter((v) => v.rule.name === 'RealRule').length === 0,
+    true,
+  )
+  add(
+    '打错一个字符 ⇒ 判 typo(TypoRule)',
+    () => base.violations.find((v) => v.rule.name === 'TypoRule')?.category || '',
+    'typo',
+  )
+  add(
+    '名字存在但窗口内无样本 ⇒ 判 stale(StaleRule)',
+    () => base.violations.find((v) => v.rule.name === 'StaleRule')?.category || '',
+    'stale',
+  )
+  add(
+    'recording 输出仍新鲜 ⇒ 不判红(record)',
+    () => base.violations.filter((v) => v.rule.name === 'job:real_rule:rate5m').length === 0,
+    true,
+  )
   // 反向:名字完全陌生(无近似) ⇒ never-produced,不得洗成 typo
   add(
     '陌生名字(无近似)⇒ never-produced',
     () =>
       classifyRules({
-        refs: [{ file: 'x.yml', kind: 'alert', name: 'GhostRule', expr: 'x', metrics: ['totally_unknown_metric_xyz'] }],
+        refs: [
+          {
+            file: 'x.yml',
+            kind: 'alert',
+            name: 'GhostRule',
+            expr: 'x',
+            metrics: ['totally_unknown_metric_xyz'],
+          },
+        ],
         liveNames: new Set(['ihui_llm_requests_total']),
         freshNames: new Set(['ihui_llm_requests_total']),
       }).violations[0]?.category || '',
@@ -855,7 +907,15 @@ function runSelfTest() {
     '近似名字必须判 typo,不得落 never-produced',
     () =>
       classifyRules({
-        refs: [{ file: 'x.yml', kind: 'alert', name: 'NearRule', expr: 'x', metrics: ['ihui_llm_requests_totl'] }],
+        refs: [
+          {
+            file: 'x.yml',
+            kind: 'alert',
+            name: 'NearRule',
+            expr: 'x',
+            metrics: ['ihui_llm_requests_totl'],
+          },
+        ],
         liveNames: new Set(['ihui_llm_requests_total']),
         freshNames: new Set(['ihui_llm_requests_total']),
       }).violations[0]?.category || '',
@@ -863,7 +923,9 @@ function runSelfTest() {
   )
 
   // 例外台账:硬验通过才放行;发射点改名 / 采集掉线 / 到期 / 空挂 任一都必须判红,不许静默跳过。
-  const exRefs = [{ file: 'ex.yml', kind: 'alert', name: 'EventRule', expr: 'x', metrics: ['event_only_total'] }]
+  const exRefs = [
+    { file: 'ex.yml', kind: 'alert', name: 'EventRule', expr: 'x', metrics: ['event_only_total'] },
+  ]
   const exEntry = {
     metric: 'event_only_total',
     ruleFile: 'ex.yml',
@@ -901,7 +963,11 @@ function runSelfTest() {
     readFile: () => "Counter('event_only_total')",
     scrapeUp: new Map([['j', true]]),
   })
-  add('例外失效:已到期 ⇒ 判红(续期须重新验过)', () => classifiedWith(expiredChecks).violations.length, 1)
+  add(
+    '例外失效:已到期 ⇒ 判红(续期须重新验过)',
+    () => classifiedWith(expiredChecks).violations.length,
+    1,
+  )
   add(
     '例外空挂:规则已不再引用该指标 ⇒ 判红',
     () =>

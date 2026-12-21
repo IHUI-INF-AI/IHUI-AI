@@ -55,10 +55,18 @@
  * 用法:node scripts/check-rn-interop-fn-style.mjs [--staged|--worktree|--json|--self-test|--files a b]
  * 紧急跳过:HUSKY_SKIP_RN_INTEROP_FN_STYLE=1
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { catBatch, readWorktreeFile, selectFace, gitRaw, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  gitRaw,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
@@ -174,10 +182,7 @@ export function findFnStyleHits(text, registry) {
     const line = raw[i]
     RE.lastIndex = 0
     if (!RE.test(code[i] ?? '')) continue
-    if (
-      EXEMPT.test(line) ||
-      (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1]))
-    )
+    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
       continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
@@ -225,10 +230,7 @@ export function findHelperFnStyleHits(text, registry, helpers) {
     if (!m) continue
     const callee = m[1].split('.').pop()
     if (!helpers.includes(callee)) continue
-    if (
-      EXEMPT.test(line) ||
-      (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1]))
-    )
+    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
       continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
@@ -285,10 +287,7 @@ export function findNamedFnStyleHits(text, registry) {
     const ident = m[1]
     // 必须是"本文件里确实绑成了函数";同名又被重绑成非函数形态 ⇒ 形态不确定,不报
     if (!fnBound.has(ident) || otherBound.has(ident)) continue
-    if (
-      EXEMPT.test(line) ||
-      (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1]))
-    )
+    if (EXEMPT.test(line) || (i > 0 && COMMENT_LINE.test(raw[i - 1]) && EXEMPT.test(raw[i - 1])))
       continue
     const tag = latestJsxTagBefore(code, i)
     if (!tag) {
@@ -332,7 +331,8 @@ export function analyze(face) {
   const detailF3 = []
   // 名单为空/非法 ⇒ 整档一次「未判定」点名(逐文件调只会刷几百条同因噪声)
   const helpersUsable = Array.isArray(FN_STYLE_HELPERS) && FN_STYLE_HELPERS.length > 0
-  if (!helpersUsable) undetermined.push({ file: '(全局)', reason: 'F2 helper 名单为空/非法 ⇒ 本档未判定' })
+  if (!helpersUsable)
+    undetermined.push({ file: '(全局)', reason: 'F2 helper 名单为空/非法 ⇒ 本档未判定' })
   for (const f of files) {
     const text = contents.get(f)
     if (typeof text !== 'string') {
@@ -498,11 +498,17 @@ function runSelfTest() {
   {/* 早先这里写 style={({ pressed }) => …},手机上从来没有淡出 */}
   <View style={[styles.a]} />
 </Pressable>`
-  ok('注释里的该形态不得计入(判据不能把自己写的说明读成违规)', findFnStyleHits(t6, REG).hits.length === 0)
+  ok(
+    '注释里的该形态不得计入(判据不能把自己写的说明读成违规)',
+    findFnStyleHits(t6, REG).hits.length === 0,
+  )
   const t6b = `<Pressable>
   <View style={({ pressed }) => [styles.a, pressed && styles.b]} />
 </Pressable>`
-  ok('阳性对照:同一形态换成真代码必须命中(遮罩不是关掉判据)', findFnStyleHits(t6b, REG).hits.length === 1)
+  ok(
+    '阳性对照:同一形态换成真代码必须命中(遮罩不是关掉判据)',
+    findFnStyleHits(t6b, REG).hits.length === 1,
+  )
   ok(
     '遮罩保行号:抹完注释后命中行号与原文一致(否则向前回溯 JSX 开标签会错位)',
     (() => {
@@ -548,11 +554,13 @@ function runSelfTest() {
   const H = ['pressFeedback']
   ok(
     'F2 命中:注册组件 + style={pressFeedback(...)}(F1 正则对此形态全盲)',
-    findHelperFnStyleHits('<Pressable style={pressFeedback(styles.card)} />', REG, H).hits.length === 1,
+    findHelperFnStyleHits('<Pressable style={pressFeedback(styles.card)} />', REG, H).hits
+      .length === 1,
   )
   ok(
     'F2 命中:点链调用取末段比对名单',
-    findHelperFnStyleHits('<View style={ui.pressFeedback(styles.card)} />', REG, H).hits.length === 1,
+    findHelperFnStyleHits('<View style={ui.pressFeedback(styles.card)} />', REG, H).hits.length ===
+      1,
   )
   ok(
     'F2 放过:数组形态(interop 对数组逐元素合并,值保留)',
@@ -588,7 +596,8 @@ function runSelfTest() {
   )
   ok(
     'F2 非注册组件放过:函数形态落在自定义组件上是其自身契约(与 F1 同一条归属口径)',
-    findHelperFnStyleHits('<MyCard style={pressFeedback(styles.card)} />', REG, H).hits.length === 0,
+    findHelperFnStyleHits('<MyCard style={pressFeedback(styles.card)} />', REG, H).hits.length ===
+      0,
   )
   ok(
     'F2 注释里提及该形态不得计入(判据不能把自己写的说明读成违规)',
@@ -612,7 +621,9 @@ function runSelfTest() {
       const r = findHelperFnStyleHits('<Pressable style={pressFeedback(a)} />', REG, [])
       const r2 = findHelperFnStyleHits('<Pressable style={pressFeedback(a)} />', REG, null)
       return (
-        r.hits.length === 0 && r.undetermined.length === 1 && r2.undetermined[0].reason.includes('名单')
+        r.hits.length === 0 &&
+        r.undetermined.length === 1 &&
+        r2.undetermined[0].reason.includes('名单')
       )
     })(),
   )
@@ -659,7 +670,11 @@ function runSelfTest() {
         ')',
       ].join('\n')
       const r = findNamedFnStyleHits(src, REG)
-      return r.hits.length === 1 && r.hits[0].ident === 'style' && findFnStyleHits(src, REG).hits.length === 0
+      return (
+        r.hits.length === 1 &&
+        r.hits[0].ident === 'style' &&
+        findFnStyleHits(src, REG).hits.length === 0
+      )
     })(),
   )
   ok(
@@ -743,11 +758,7 @@ function main() {
     process.exitCode = runSelfTest() === 0 ? 0 : 1
     return
   }
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exit(2)

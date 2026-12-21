@@ -45,6 +45,7 @@
  * 判机器状态 ⇒ 不进提交链(§12e);在提交链里跑=逼人人等一次检出+生成,那是分钟级。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -905,7 +906,9 @@ export function reportTokensTier(opts = {}) {
     if (r.ok) entry.state = 'in-sync'
     else if (r.code === 1) {
       entry.state = 'behind'
-      entry.why = String(r.output ?? r.why ?? '').trim().slice(0, 200)
+      entry.why = String(r.output ?? r.why ?? '')
+        .trim()
+        .slice(0, 200)
       pending++
       pendingPaths.push(...String(leg.file).split(/\s+/).filter(Boolean))
     } else {
@@ -1541,11 +1544,7 @@ export function selfTest() {
  * "只读档一条写动作都不发出"。三态退出码:0 clean / 1 stale(有待落,给级联预演当 pendingRc)/ 2 未判定。
  */
 function mainReportOnly(argv) {
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2
@@ -1570,7 +1569,8 @@ function mainReportOnly(argv) {
     )
     console.log(`  ${r.detail}`)
     for (const l of r.legs)
-      if (l.state !== 'in-sync') console.log(`   · ${l.label} —— ${l.state} ${String(l.why).slice(0, 160)}`)
+      if (l.state !== 'in-sync')
+        console.log(`   · ${l.label} —— ${l.state} ${String(l.why).slice(0, 160)}`)
   }
   return r.state === 'clean' ? 0 : r.state === 'stale' ? 1 : 2
 }
@@ -1586,11 +1586,7 @@ function main(argv) {
   }
   // 只读档排在其它一切之前:return 之后下面的写树(检出/state 件/落地)结构上不可达(2026-11-05)。
   if (argv.includes('--report-only')) return mainReportOnly(argv)
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

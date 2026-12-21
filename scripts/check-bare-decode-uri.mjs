@@ -35,10 +35,18 @@
  *   node scripts/check-bare-decode-uri.mjs --worktree      # 人工排查(盘上,含未提交)
  *   node scripts/check-bare-decode-uri.mjs --self-test     # 判据构造自证(含注入自证)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  faceTextMap,
+} from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -54,7 +62,8 @@ const SUBTREES = [
   'apps/desktop/src',
 ]
 const FILE_RE = /\.(ts|tsx|js|jsx)$/
-const EXCLUDE_RE = /(\.generated\.|__tests__[/\\]|[/\\]tests?[/\\]|\.test\.|\.d\.ts$|node_modules|[/\\]dist[/\\])/
+const EXCLUDE_RE =
+  /(\.generated\.|__tests__[/\\]|[/\\]tests?[/\\]|\.test\.|\.d\.ts$|node_modules|[/\\]dist[/\\])/
 
 const DECODE_RE = /(?<![A-Za-z0-9_$.])decodeURIComponent\s*\(/g
 const EXEMPT_RE = /\/\/[^\n]*bare-decode-uri-exempt:\s*\S.{2,}/
@@ -139,14 +148,16 @@ export function runAudit({ face = 'head', files: only = null } = {}) {
     const spec = face === 'worktree' ? p : face === 'staged' ? `:${p}` : `HEAD:${p}`
     const t = cur.get(spec)
     if (t === null || t === undefined) {
-      unjudgedEarly.push({ file: p, reason: '被审面取不到该文件(不视为无违规;可能是 --files 传了不存在的路径)' })
+      unjudgedEarly.push({
+        file: p,
+        reason: '被审面取不到该文件(不视为无违规;可能是 --files 传了不存在的路径)',
+      })
       continue
     }
     if (t.includes('decodeURIComponent')) candidates.push(p)
   }
   const cand = candidates
-  const headMap =
-    cand.length && face !== 'worktree' ? faceTextMap('head', cand) : new Map()
+  const headMap = cand.length && face !== 'worktree' ? faceTextMap('head', cand) : new Map()
 
   const fails = []
   const stocks = []
@@ -208,10 +219,15 @@ function printReport(rep, quiet) {
   }
   if (rep.stocks.length && !quiet) {
     console.log(`▸ 存量只报数(§12e):${rep.stocks.length} 文件仍持裸 decode(归 web 腿/存量收敛批)`)
-    for (const s of rep.stocks) console.log(`  ${s.file}: ${s.bare} 处${s.anchor === null ? '(worktree 档无锚)' : `(HEAD 锚 ${s.anchor})`}`)
+    for (const s of rep.stocks)
+      console.log(
+        `  ${s.file}: ${s.bare} 处${s.anchor === null ? '(worktree 档无锚)' : `(HEAD 锚 ${s.anchor})`}`,
+      )
   }
   if (rep.triedWrappedTotal && !quiet) {
-    console.log(`▸ D2:${rep.triedWrappedTotal} 处 decode 落在 try 块内(第二份包装;建议改 safe 单源消重)`)
+    console.log(
+      `▸ D2:${rep.triedWrappedTotal} 处 decode 落在 try 块内(第二份包装;建议改 safe 单源消重)`,
+    )
   }
   if (rep.unjudged.length) {
     console.log(`⚠ 未判定 ${rep.unjudged.length} 文件:`)
@@ -234,14 +250,24 @@ export function selfTestCases() {
   t('try 包裹进 D2', classifyDecodes(maskComments(TRY), TRY).triedWrapped === 1)
   t('safe 前缀不误伤', classifyDecodes(maskComments(SAFE), SAFE).bare.length === 0)
   t('行内豁免生效', classifyDecodes(maskComments(EXEMPT), EXEMPT).bare.length === 0)
-  t('豁免须带原因(裸标记不免)', classifyDecodes(maskComments(`const x = decodeURIComponent(p) // bare-decode-uri-exempt:\n`), `const x = decodeURIComponent(p) // bare-decode-uri-exempt:\n`).bare.length === 1)
+  t(
+    '豁免须带原因(裸标记不免)',
+    classifyDecodes(
+      maskComments(`const x = decodeURIComponent(p) // bare-decode-uri-exempt:\n`),
+      `const x = decodeURIComponent(p) // bare-decode-uri-exempt:\n`,
+    ).bare.length === 1,
+  )
   t('注释命中被遮', classifyDecodes(maskComments(COMMENT), COMMENT).bare.length === 0)
   t('遮罩等长行号不漂', maskComments(BARE).split('\n').length === BARE.split('\n').length)
   t('inTry 出块即止', inTryBlock('{ try { f(1) } g(2); h(3) }', 30) === false)
   // 有牙锁:拿恒绿判据(手写第二份"什么都不判")对照 —— 真判据必须能抓到,假判据必须抓不到;
   // 任一侧失配说明判据被削或本例失效(§22c 镜像同步思路:判据改动会在这里现形)。
   const fakeAlwaysGreen = () => ({ bare: [], triedWrapped: 0 })
-  t('恒绿对照组抓不到(判据确有别于空判)', fakeAlwaysGreen().bare.length === 0 && classifyDecodes(maskComments(BARE), BARE).bare.length === 1)
+  t(
+    '恒绿对照组抓不到(判据确有别于空判)',
+    fakeAlwaysGreen().bare.length === 0 &&
+      classifyDecodes(maskComments(BARE), BARE).bare.length === 1,
+  )
   return cases
 }
 
@@ -259,11 +285,7 @@ function selfTest() {
 async function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return selfTest()
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.log(`⚠ ${error} —— 未判定(exit 2)`)
     process.exit(2)
@@ -302,5 +324,13 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = { classifyDecodes, inTryBlock, runAudit, selfTestCases, SUBTREES, EXEMPT_RE, ROOT }
+export const __test__ = {
+  classifyDecodes,
+  inTryBlock,
+  runAudit,
+  selfTestCases,
+  SUBTREES,
+  EXEMPT_RE,
+  ROOT,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

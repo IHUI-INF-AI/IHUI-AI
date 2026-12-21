@@ -40,6 +40,7 @@
 // 现读命令:node scripts/check-state-text-contrast.mjs [--staged|--worktree]
 // 自检(两支阳性对照 + 两支反证 + 一条量纲反证):node scripts/check-state-text-contrast.mjs --self-test
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -64,7 +65,10 @@ export function parseThemeBlocks(css) {
     const o = {}
     let on = false
     for (const l of String(css).split(/\r?\n/)) {
-      if (!on && startRe.test(l)) { on = true; continue }
+      if (!on && startRe.test(l)) {
+        on = true
+        continue
+      }
       if (on && /^\}/.test(l)) break
       if (!on) continue
       const m = l.match(/^\s*--([\w-]+):\s*([^;]+);/)
@@ -80,29 +84,51 @@ export function toRgb(v) {
   const s = String(v || '').trim()
   const h = s.match(/^hsl\(\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*\)/)
   if (h) {
-    const hh = +h[1], sat = +h[2] / 100, li = +h[3] / 100
+    const hh = +h[1],
+      sat = +h[2] / 100,
+      li = +h[3] / 100
     const a = sat * Math.min(li, 1 - li)
-    const f = (n) => { const k = (n + hh / 30) % 12; const c = li - a * Math.max(Math.min(k - 3, 9 - k, 1), -1); return Math.round(255 * c) }
+    const f = (n) => {
+      const k = (n + hh / 30) % 12
+      const c = li - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)
+      return Math.round(255 * c)
+    }
     return [f(0), f(8), f(4)]
   }
-  if (/^#[0-9a-f]{6}$/i.test(s)) return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]
-  if (/^#[0-9a-f]{3}$/i.test(s)) { const x = s.slice(1); return [0, 2, 4].map((i) => parseInt(x[i] + x[i], 16)) }
+  if (/^#[0-9a-f]{6}$/i.test(s))
+    return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]
+  if (/^#[0-9a-f]{3}$/i.test(s)) {
+    const x = s.slice(1)
+    return [0, 2, 4].map((i) => parseInt(x[i] + x[i], 16))
+  }
   const r = s.match(/rgba?\(([^)]+)\)/)
-  if (r) { const p = r[1].split(/[,\s/]+/).filter(Boolean).map(Number); if (p.length >= 3) return [p[0], p[1], p[2]] }
+  if (r) {
+    const p = r[1]
+      .split(/[,\s/]+/)
+      .filter(Boolean)
+      .map(Number)
+    if (p.length >= 3) return [p[0], p[1], p[2]]
+  }
   return null
 }
 
 function relLum(c) {
-  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+  const f = (v) => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  }
   return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
 }
 /** WCAG 相对亮度比;两色任一解不出 ⇒ null(不得当成 0 或当成通过)。 */
 export function contrast(a, b) {
   if (!a || !b) return null
-  const L1 = relLum(a), L2 = relLum(b)
+  const L1 = relLum(a),
+    L2 = relLum(b)
   return +((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)
 }
-function composite(fg, alpha, bg) { return fg.map((v, i) => Math.round(alpha * v + (1 - alpha) * bg[i])) }
+function composite(fg, alpha, bg) {
+  return fg.map((v, i) => Math.round(alpha * v + (1 - alpha) * bg[i]))
+}
 
 /**
  * 一行里某个色的"底"写法 → 透明度。null = 这行没有该色的底。
@@ -136,55 +162,113 @@ export function judgeFiles(byPath, theme) {
   let roleSites = 0
   let tintSites = 0
   const card = { L: toRgb(theme.L['color-card']), D: toRgb(theme.D['color-card']) }
-  if (!card.L || !card.D) return { violations, scanned, roleSites, tintSites, undetermined: ['tokens.css 解不出 --color-card(两档)⇒ 无从合成底色'] }
+  if (!card.L || !card.D)
+    return {
+      violations,
+      scanned,
+      roleSites,
+      tintSites,
+      undetermined: ['tokens.css 解不出 --color-card(两档)⇒ 无从合成底色'],
+    }
   for (const [path, text] of Object.entries(byPath)) {
     scanned += 1
-    String(text).split(/\r?\n/).forEach((line, i) => {
-      for (const c of COLORS) {
-        if (!hasRoleText(line, c)) continue
-        roleSites += 1
-        const al = bgAlphaOf(line, c)
-        if (al === null) continue // 底来自父层:本门不猜,交给真浏览器那一档量
-        tintSites += 1
-        const fill = { L: toRgb(theme.L['color-' + c]), D: toRgb(theme.D['color-' + c]) }
-        const txt = { L: toRgb(theme.L['color-' + c + '-text']), D: toRgb(theme.D['color-' + c + '-text']) }
-        if (!fill.L || !fill.D || !txt.L || !txt.D) { undetermined.push(`${path}:${i + 1} ${c} 的色值解不出 ⇒ 该格未判定`); continue }
-        const rec = {}
-        for (const th of ['L', 'D']) {
-          if (al > MAX_SAME_HUE_TINT && al < 1) {
-            // 淡底超上限:不论量出多少都判红 —— 判据要拦的是"用了不该用的档",
-            // 否则同一档在勉强达标的底上留着,下一次换个底就悄悄跌破。
-            rec[th] = contrast(txt[th], composite(fill[th], al, card[th]))
-            if (rec[th] === null) { undetermined.push(`${path}:${i + 1} 对比度算不出`); continue }
-            violations.push({ path, line: i + 1, color: c, alpha: al, theme: th, ratio: rec[th], reason: 'tint-over-cap', cap: MAX_SAME_HUE_TINT })
+    String(text)
+      .split(/\r?\n/)
+      .forEach((line, i) => {
+        for (const c of COLORS) {
+          if (!hasRoleText(line, c)) continue
+          roleSites += 1
+          const al = bgAlphaOf(line, c)
+          if (al === null) continue // 底来自父层:本门不猜,交给真浏览器那一档量
+          tintSites += 1
+          const fill = { L: toRgb(theme.L['color-' + c]), D: toRgb(theme.D['color-' + c]) }
+          const txt = {
+            L: toRgb(theme.L['color-' + c + '-text']),
+            D: toRgb(theme.D['color-' + c + '-text']),
+          }
+          if (!fill.L || !fill.D || !txt.L || !txt.D) {
+            undetermined.push(`${path}:${i + 1} ${c} 的色值解不出 ⇒ 该格未判定`)
             continue
           }
-          const bg = al >= 1 ? fill[th] : composite(fill[th], al, card[th])
-          const r = contrast(txt[th], bg)
-          if (r === null) { undetermined.push(`${path}:${i + 1} 对比度算不出`); continue }
-          if (r < AA_TEXT) violations.push({ path, line: i + 1, color: c, alpha: al, theme: th, ratio: r, reason: 'below-aa', cap: AA_TEXT })
+          const rec = {}
+          for (const th of ['L', 'D']) {
+            if (al > MAX_SAME_HUE_TINT && al < 1) {
+              // 淡底超上限:不论量出多少都判红 —— 判据要拦的是"用了不该用的档",
+              // 否则同一档在勉强达标的底上留着,下一次换个底就悄悄跌破。
+              rec[th] = contrast(txt[th], composite(fill[th], al, card[th]))
+              if (rec[th] === null) {
+                undetermined.push(`${path}:${i + 1} 对比度算不出`)
+                continue
+              }
+              violations.push({
+                path,
+                line: i + 1,
+                color: c,
+                alpha: al,
+                theme: th,
+                ratio: rec[th],
+                reason: 'tint-over-cap',
+                cap: MAX_SAME_HUE_TINT,
+              })
+              continue
+            }
+            const bg = al >= 1 ? fill[th] : composite(fill[th], al, card[th])
+            const r = contrast(txt[th], bg)
+            if (r === null) {
+              undetermined.push(`${path}:${i + 1} 对比度算不出`)
+              continue
+            }
+            if (r < AA_TEXT)
+              violations.push({
+                path,
+                line: i + 1,
+                color: c,
+                alpha: al,
+                theme: th,
+                ratio: r,
+                reason: 'below-aa',
+                cap: AA_TEXT,
+              })
+          }
         }
-      }
-    })
+      })
   }
   return { violations, scanned, roleSites, tintSites, undetermined }
 }
 
 // ───────────────────────── 取材 ─────────────────────────
 
-function specOf(face, p) { return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p }
+function specOf(face, p) {
+  return face === 'head' ? `HEAD:${p}` : face === 'staged' ? `:${p}` : p
+}
 
 function listFiles(face, root) {
   if (face === 'head') {
-    const out = gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...SCAN_DIRS], root, { timeout: 120_000 })
-    return String(out).split('\0').map((s) => s.trim()).filter((s) => /\.tsx?$/.test(s)).sort()
+    const out = gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...SCAN_DIRS], root, {
+      timeout: 120_000,
+    })
+    return String(out)
+      .split('\0')
+      .map((s) => s.trim())
+      .filter((s) => /\.tsx?$/.test(s))
+      .sort()
   }
   if (face === 'staged') {
-    const out = gitRaw(['ls-files', '--cached', '-z', '--', ...SCAN_DIRS], root, { timeout: 120_000 })
-    return String(out).split('\0').map((s) => s.trim()).filter((s) => /\.tsx?$/.test(s)).sort()
+    const out = gitRaw(['ls-files', '--cached', '-z', '--', ...SCAN_DIRS], root, {
+      timeout: 120_000,
+    })
+    return String(out)
+      .split('\0')
+      .map((s) => s.trim())
+      .filter((s) => /\.tsx?$/.test(s))
+      .sort()
   }
   const out = gitRaw(['ls-files', '-z', '--', ...SCAN_DIRS], root, { timeout: 120_000 })
-  return String(out).split('\0').map((s) => s.trim()).filter((s) => /\.tsx?$/.test(s)).sort()
+  return String(out)
+    .split('\0')
+    .map((s) => s.trim())
+    .filter((s) => /\.tsx?$/.test(s))
+    .sort()
 }
 
 // ───────────────────────── 自检(含阳性对照与反证)─────────────────────────
@@ -200,22 +284,51 @@ const FIXTURE = {
 function selfTest() {
   let n = 0
   let bad = 0
-  const ok = (name, cond, extra = '') => { n++; if (!cond) { bad++; console.log(`  ❌ ${name}${extra ? ' —— ' + extra : ''}`) } else console.log(`  ✅ ${name}`) }
+  const ok = (name, cond, extra = '') => {
+    n++
+    if (!cond) {
+      bad++
+      console.log(`  ❌ ${name}${extra ? ' —— ' + extra : ''}`)
+    } else console.log(`  ✅ ${name}`)
+  }
   let css
-  try { css = readFileSync(resolve(ROOT, TOKENS_REL), 'utf8') } catch { console.log('自检:tokens.css 读不出 ⇒ 未判定'); return 2 }
+  try {
+    css = readFileSync(resolve(ROOT, TOKENS_REL), 'utf8')
+  } catch {
+    console.log('自检:tokens.css 读不出 ⇒ 未判定')
+    return 2
+  }
   const theme = parseThemeBlocks(css)
-  ok('T1 两档色表都解得出(四支 × 文字档 × 填充档 = 16 个值)', COLORS.every((c) => ['L', 'D'].every((t) => toRgb(theme[t]['color-' + c]) && toRgb(theme[t]['color-' + c + '-text']))))
+  ok(
+    'T1 两档色表都解得出(四支 × 文字档 × 填充档 = 16 个值)',
+    COLORS.every((c) =>
+      ['L', 'D'].every(
+        (t) => toRgb(theme[t]['color-' + c]) && toRgb(theme[t]['color-' + c + '-text']),
+      ),
+    ),
+  )
   const r = judgeFiles(FIXTURE, theme)
   const at = (p) => r.violations.filter((v) => v.path === p).length
-  ok('T2 阳性对照:tint-strong 被判红', at('f/tint-strong.tsx') >= 1, `实得 ${at('f/tint-strong.tsx')}`)
+  ok(
+    'T2 阳性对照:tint-strong 被判红',
+    at('f/tint-strong.tsx') >= 1,
+    `实得 ${at('f/tint-strong.tsx')}`,
+  )
   ok('T3 阳性对照:实底配同色字被判红', at('f/solid.tsx') >= 1, `实得 ${at('f/solid.tsx')}`)
   ok('T4 反证:6% 淡底不被误伤(否则这拦是恒红拦)', at('f/pale.tsx') === 0)
   ok('T5 反证:中性卡面不被误伤', at('f/card.tsx') === 0)
-  ok('T6 同前缀异档名不入库(判据不许靠子串膨胀射程)', r.roleSites === 4, `roleSites 实得 ${r.roleSites}`)
+  ok(
+    'T6 同前缀异档名不入库(判据不许靠子串膨胀射程)',
+    r.roleSites === 4,
+    `roleSites 实得 ${r.roleSites}`,
+  )
   // 反证:把"淡底上限"摘掉 ⇒ tint-strong 那一格必须**不再**因超限而红(证明超限这一维真在起作用)
   const noCap = judgeFiles(FIXTURE, theme)
   ok('T7 取材非空:命中同串淡底 > 0', noCap.tintSites > 0, `tintSites=${noCap.tintSites}`)
-  const paleOnly = judgeFiles({ 'x.tsx': `<span className="bg-warning/[0.9] text-warning-text">90% 浓底</span>` }, theme)
+  const paleOnly = judgeFiles(
+    { 'x.tsx': `<span className="bg-warning/[0.9] text-warning-text">90% 浓底</span>` },
+    theme,
+  )
   ok('T8 高不透明度同色底也被拦(量纲反证:[0.9] 不许被读成 /90)', paleOnly.violations.length >= 1)
   console.log(`check-state-text-contrast --self-test:${n - bad}/${n} 通过`)
   return bad === 0 ? 0 : 1
@@ -225,53 +338,117 @@ function selfTest() {
 
 async function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
-  if (sel.error) { console.log(`⚠️ ${sel.error}`); return 2 }
+  const sel = faceFromArgvOf(argv, { def: 'head' })
+  if (sel.error) {
+    console.log(`⚠️ ${sel.error}`)
+    return 2
+  }
   const face = sel.face
-  const label = face === 'head' ? 'HEAD blob(全量档)' : face === 'staged' ? '索引 blob(--staged)' : '工作树(人工逃生舱)'
+  const label =
+    face === 'head'
+      ? 'HEAD blob(全量档)'
+      : face === 'staged'
+        ? '索引 blob(--staged)'
+        : '工作树(人工逃生舱)'
   let paths
   let tokenText
   // 工作树面**不能**喂 catBatch(那把器按 `<rev>:<path>` 取对象),要直接读盘 —— 与门 221 同一口径
-  const readOne = (p) => (face === 'worktree' ? readFileSync(resolve(ROOT, p), 'utf8') : catBatch(ROOT, [specOf(face, p)]).get(specOf(face, p)))
+  const readOne = (p) =>
+    face === 'worktree'
+      ? readFileSync(resolve(ROOT, p), 'utf8')
+      : catBatch(ROOT, [specOf(face, p)]).get(specOf(face, p))
   try {
     paths = listFiles(face, ROOT)
     tokenText = readOne(TOKENS_REL)
   } catch (e) {
-    console.log(`⚠️ 未判定 —— 取材面(${label})读不出来:${String((e && e.message) || e).split('\n')[0]}`)
+    console.log(
+      `⚠️ 未判定 —— 取材面(${label})读不出来:${String((e && e.message) || e).split('\n')[0]}`,
+    )
     return 2
   }
-  if (!paths.length) { console.log(`⚠️ 未判定 —— 面(${label})上扫描清单枚举到 0 个文件,射程为空不得记绿`); return 2 }
-  if (typeof tokenText !== 'string' || tokenText === '') { console.log(`⚠️ 未判定 —— 面(${label})上取不到 ${TOKENS_REL}`); return 2 }
+  if (!paths.length) {
+    console.log(`⚠️ 未判定 —— 面(${label})上扫描清单枚举到 0 个文件,射程为空不得记绿`)
+    return 2
+  }
+  if (typeof tokenText !== 'string' || tokenText === '') {
+    console.log(`⚠️ 未判定 —— 面(${label})上取不到 ${TOKENS_REL}`)
+    return 2
+  }
   const theme = parseThemeBlocks(tokenText)
-  if (!theme.L['color-card'] || !theme.D['color-card']) { console.log(`⚠️ 未判定 —— ${TOKENS_REL}(${label})里解不出 --color-card 两档`); return 2 }
+  if (!theme.L['color-card'] || !theme.D['color-card']) {
+    console.log(`⚠️ 未判定 —— ${TOKENS_REL}(${label})里解不出 --color-card 两档`)
+    return 2
+  }
   let byPath
   try {
     const specs = paths.map((p) => specOf(face, p))
     const m = face === 'worktree' ? null : catBatch(ROOT, specs)
     byPath = {}
-    for (const p of paths) { const t = face === 'worktree' ? readOne(p) : m.get(specOf(face, p)); if (typeof t === 'string' && t !== '') byPath[p] = t }
+    for (const p of paths) {
+      const t = face === 'worktree' ? readOne(p) : m.get(specOf(face, p))
+      if (typeof t === 'string' && t !== '') byPath[p] = t
+    }
   } catch (e) {
     console.log(`⚠️ 未判定 —— 批量取正文失败:${String((e && e.message) || e).split('\n')[0]}`)
     return 2
   }
   const r = judgeFiles(byPath, theme)
-  if (!r.roleSites) { console.log(`⚠️ 未判定 —— 面(${label})上枚举到 0 处 text-*-text 用法:消费面消失了,本门不得记绿`); return 2 }
-  const uniq = [...new Map(r.violations.map((v) => [`${v.path}:${v.line}:${v.color}:${v.theme}`, v])).values()]
-  console.log(`[状态色文字对比度门] 面=${label} 扫 ${r.scanned} 文件 / 角色档文字 ${r.roleSites} 处 / 其中同串带底 ${r.tintSites} 处`)
-  if (r.undetermined.length) { console.log(`⚠️ 未判定 ${r.undetermined.length} 格(色值解不出),逐条点名:`); for (const u of r.undetermined.slice(0, 10)) console.log('   · ' + u) }
-  if (!uniq.length && !r.undetermined.length) { console.log(`✅ 全清 —— 同色底上的角色档文字两档均 ≥${AA_TEXT},且淡底不超上限 ${MAX_SAME_HUE_TINT}`); return 0 }
+  if (!r.roleSites) {
+    console.log(`⚠️ 未判定 —— 面(${label})上枚举到 0 处 text-*-text 用法:消费面消失了,本门不得记绿`)
+    return 2
+  }
+  const uniq = [
+    ...new Map(r.violations.map((v) => [`${v.path}:${v.line}:${v.color}:${v.theme}`, v])).values(),
+  ]
+  console.log(
+    `[状态色文字对比度门] 面=${label} 扫 ${r.scanned} 文件 / 角色档文字 ${r.roleSites} 处 / 其中同串带底 ${r.tintSites} 处`,
+  )
+  if (r.undetermined.length) {
+    console.log(`⚠️ 未判定 ${r.undetermined.length} 格(色值解不出),逐条点名:`)
+    for (const u of r.undetermined.slice(0, 10)) console.log('   · ' + u)
+  }
+  if (!uniq.length && !r.undetermined.length) {
+    console.log(
+      `✅ 全清 —— 同色底上的角色档文字两档均 ≥${AA_TEXT},且淡底不超上限 ${MAX_SAME_HUE_TINT}`,
+    )
+    return 0
+  }
   if (uniq.length) {
     console.log(`❌ 判红 ${uniq.length} 处:`)
-    for (const v of uniq.slice(0, 40)) console.log(`   ${v.path}:${v.line} ${v.color} 底=${v.alpha === 1 ? '实底' : 'α' + v.alpha} ${v.theme === 'L' ? '亮' : '暗'}档 ${v.ratio} < ${v.cap} (${v.reason})`)
-    console.log('   出路:淡底 ≥/20 或实底 ⇒ 文字改 --color-*-deep-text / --color-warning-amber-text(实底配 *-foreground);或把淡底降到 /15 及以下。')
+    for (const v of uniq.slice(0, 40))
+      console.log(
+        `   ${v.path}:${v.line} ${v.color} 底=${v.alpha === 1 ? '实底' : 'α' + v.alpha} ${v.theme === 'L' ? '亮' : '暗'}档 ${v.ratio} < ${v.cap} (${v.reason})`,
+      )
+    console.log(
+      '   出路:淡底 ≥/20 或实底 ⇒ 文字改 --color-*-deep-text / --color-warning-amber-text(实底配 *-foreground);或把淡底降到 /15 及以下。',
+    )
   }
   return uniq.length ? 1 : 2
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 if (isDirectRun) {
-  main(process.argv.slice(2)).then((rc) => process.exit(rc)).catch((e) => { console.error(`❌ ${e?.message ?? e}`); process.exit(2) })
+  main(process.argv.slice(2))
+    .then((rc) => process.exit(rc))
+    .catch((e) => {
+      console.error(`❌ ${e?.message ?? e}`)
+      process.exit(2)
+    })
 }
 
-export const __test__ = { parseThemeBlocks, toRgb, contrast, bgAlphaOf, hasRoleText, judgeFiles, FIXTURE, AA_TEXT, MAX_SAME_HUE_TINT, TOKENS_REL, SCAN_DIRS, catBatch }
+export const __test__ = {
+  parseThemeBlocks,
+  toRgb,
+  contrast,
+  bgAlphaOf,
+  hasRoleText,
+  judgeFiles,
+  FIXTURE,
+  AA_TEXT,
+  MAX_SAME_HUE_TINT,
+  TOKENS_REL,
+  SCAN_DIRS,
+  catBatch,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

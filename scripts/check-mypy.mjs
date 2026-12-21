@@ -55,11 +55,19 @@
  *   mypy 命令继承 pyproject.toml 配置 + --ignore-missing-imports 兼容第三方库
  *   + --strict 强制严格模式(防止 pyproject.toml strict 被改回 false 降级)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  selectFace,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 /** ROOT 由脚本自身位置推导(AGENTS §15)。旧写法按调用者的当前目录取根,让"扫哪棵树"随站位漂 —— 守门 70 的镜像测试 13/14 恒红就是这一型。 */
@@ -195,10 +203,14 @@ export function listFacePaths(root, face) {
 export function materializeFace(root, face, paths) {
   const prefix = faceSpecPrefix(face)
   if (!prefix) throw new Undetermined(`面 ${face} 不经物化通道(worktree 走磁盘)`)
-  const map = catBatch(root, paths.map((p) => `${prefix}${p}`), {
-    timeout: BATCH_TIMEOUT,
-    maxBuffer: 1 << 29,
-  })
+  const map = catBatch(
+    root,
+    paths.map((p) => `${prefix}${p}`),
+    {
+      timeout: BATCH_TIMEOUT,
+      maxBuffer: 1 << 29,
+    },
+  )
   const dir = mkScratch(`check-mypy-${face}-`)
   const missing = []
   let appPyOnFace = 0
@@ -311,8 +323,7 @@ function stemRank(name) {
 export const SHADOW_RULES = {
   'pkg-dir':
     'mypy 2.3.1 mypy/find_sources.py:110-136(同一目录清单里命中"其内有源"的目录即 seen.add(目录名),同名 .py 走 if stem not in seen 被跳过)',
-  stub:
-    'mypy 2.3.1 mypy/find_sources.py:110-136 + :58-64(keyfunc 排序契约 foo < foo.pyi < foo.py ⇒ 同 stem 时 .pyi 先占位,同名 .py 被跳过)',
+  stub: 'mypy 2.3.1 mypy/find_sources.py:110-136 + :58-64(keyfunc 排序契约 foo < foo.pyi < foo.py ⇒ 同 stem 时 .pyi 先占位,同名 .py 被跳过)',
 }
 
 /**
@@ -497,9 +508,7 @@ export function coverageVerdict({ checked, faceSources, diskSources, diskUnreada
       '     注:不占 BuildSource ≠ 内容没被读过 —— 同名 .pyi 存根**就是**该模块对外生效的类型口径(同名 .py 写了什么不改变这一条);被同名包目录占位的 .py 仍会经 import 跟踪进入解析(取证行见上方注释块)。',
     )
   } else if (v.shadowState === 'undetermined') {
-    v.lines.push(
-      '⚠️ 同目录同 stem 遮蔽**判不出**(三态=判不出;不得读成"没有遮蔽"),逐条报名 + 原因:',
-    )
+    v.lines.push('⚠️ 同目录同 stem 遮蔽**判不出**(三态=判不出;不得读成"没有遮蔽"),逐条报名 + 原因:')
     for (const u of v.shadowUndetermined) v.lines.push(`     - ${u.subject} —— ${u.reason}`)
     if (v.shadowClosure === 'unclosed') {
       v.lines.push(
@@ -562,11 +571,9 @@ export function findShadowedModules(root, facePaths, face) {
           .filter(Boolean)
       : facePaths,
   )
-  const others = gitRaw(
-    ['ls-files', '--others', '--exclude-standard', '-z', '--', AI_REL],
-    root,
-    { timeout: GIT_TIMEOUT },
-  )
+  const others = gitRaw(['ls-files', '--others', '--exclude-standard', '-z', '--', AI_REL], root, {
+    timeout: GIT_TIMEOUT,
+  })
     .split('\0')
     .filter(Boolean)
   const shadowed = []
@@ -634,11 +641,7 @@ function main() {
     return 0
   }
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.log(`${C.red}${C.bold}❌ mypy 守门无法判定(exit 2):${error}${C.reset}`)
     return 2
@@ -660,12 +663,19 @@ function main() {
       console.log(
         `${C.red}${C.bold}❌ mypy 守门无法判定(exit 2):取不到索引面的改动清单(${e?.message ?? e})${C.reset}`,
       )
-      console.log(`${C.dim}   出路:确认在 git 仓库内跑;或应急 HUSKY_SKIP_MYPY=1 git commit ...${C.reset}`)
+      console.log(
+        `${C.dim}   出路:确认在 git 仓库内跑;或应急 HUSKY_SKIP_MYPY=1 git commit ...${C.reset}`,
+      )
       return 2
     }
-    pyChanges = listed.split('\0').filter(Boolean).filter((f) => f.endsWith('.py'))
+    pyChanges = listed
+      .split('\0')
+      .filter(Boolean)
+      .filter((f) => f.endsWith('.py'))
     if (pyChanges.length === 0) {
-      console.log(`${C.dim}⏭  mypy 类型检查守门(无 apps/ai-service/**/*.py staged 改动, 跳过)${C.reset}`)
+      console.log(
+        `${C.dim}⏭  mypy 类型检查守门(无 apps/ai-service/**/*.py staged 改动, 跳过)${C.reset}`,
+      )
       return 0
     }
     console.log(
@@ -689,7 +699,9 @@ function main() {
     console.log(
       `${C.yellow}${C.bold}⚠️  mypy 守门跳过:本机未安装 mypy(环境缺失,非代码问题)${C.reset}`,
     )
-    console.log(`${C.dim}   探测命令: ${mypyExecutable} --version → ${probe.error ? probe.error.code || probe.error.message : `rc=${probe.status}`}${C.reset}`)
+    console.log(
+      `${C.dim}   探测命令: ${mypyExecutable} --version → ${probe.error ? probe.error.code || probe.error.message : `rc=${probe.status}`}${C.reset}`,
+    )
     console.log(`${C.dim}   已尝试候选:${C.reset}`)
     for (const p of candidates) console.log(`${C.dim}     - ${p}${C.reset}`)
     console.log(`${C.dim}     - mypy(本机 PATH)${C.reset}`)
@@ -723,7 +735,8 @@ function main() {
         console.log(
           `${C.red}${C.bold}❌ mypy 守门无法判定(exit 2):${face} 面有 ${materialized.missing.length} 个文件取不到内容,判定面不完整,不判红也不记绿${C.reset}`,
         )
-        for (const p of materialized.missing.slice(0, 10)) console.log(`${C.dim}   - ${p}${C.reset}`)
+        for (const p of materialized.missing.slice(0, 10))
+          console.log(`${C.dim}   - ${p}${C.reset}`)
         return 2
       }
       runDir = join(materialized.dir, 'apps', 'ai-service')
@@ -734,7 +747,12 @@ function main() {
       printShadowNotice(shadowed, untrackedPy, face)
     }
 
-    const r = spawnMypy(mypyExecutable, ['app', '--ignore-missing-imports', '--strict'], runDir, MYPY_TIMEOUT)
+    const r = spawnMypy(
+      mypyExecutable,
+      ['app', '--ignore-missing-imports', '--strict'],
+      runDir,
+      MYPY_TIMEOUT,
+    )
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1)
     const combined = `${r.stdout || ''}\n${r.stderr || ''}`.trim()
     const kind = classifyMypyStatus(r.status, r.signal)
@@ -760,7 +778,9 @@ function main() {
         return 2
       }
       console.log(`${C.green}${C.bold}✅ mypy 守门通过(0 errors, ${elapsed}s)${C.reset}`)
-      console.log(`${C.dim}   判定面=${faceLabelOf(face)},mypy 实检 ${checked ?? '?'} 个源文件${C.reset}`)
+      console.log(
+        `${C.dim}   判定面=${faceLabelOf(face)},mypy 实检 ${checked ?? '?'} 个源文件${C.reset}`,
+      )
       if (face !== 'worktree' && materialized?.dir) {
         const onDisk = listDiskAppSources(materialized.dir)
         const verdict = coverageVerdict({
@@ -792,12 +812,18 @@ function main() {
     console.log(
       `  1. 复现本门的判定面(邻居在飞文件不参与): ${C.cyan}node scripts/check-mypy.mjs${face === 'staged' ? ' --staged' : ''}${C.reset}`,
     )
-    console.log(`     要复现"工作树里手跑"的旧行为(仅人工诊断): ${C.cyan}node scripts/check-mypy.mjs --worktree${C.reset}`)
+    console.log(
+      `     要复现"工作树里手跑"的旧行为(仅人工诊断): ${C.cyan}node scripts/check-mypy.mjs --worktree${C.reset}`,
+    )
     console.log(`  2. 根据 mypy 输出修复类型错误(常见:缺类型注解 / Optional / Union / return type)`)
-    console.log(`  3. 详细 mypy 配置见 apps/ai-service/pyproject.toml [tool.mypy](本门不修改它,也不放宽 --strict)`)
+    console.log(
+      `  3. 详细 mypy 配置见 apps/ai-service/pyproject.toml [tool.mypy](本门不修改它,也不放宽 --strict)`,
+    )
     console.log('')
     console.log(`${C.dim}紧急跳过(不推荐): HUSKY_SKIP_MYPY=1 git commit ...${C.reset}`)
-    console.log(`${C.dim}背景: 项目刚完成 mypy 全库清零(4 批次 256→0 errors, 226 files),本守门防止回退${C.reset}`)
+    console.log(
+      `${C.dim}背景: 项目刚完成 mypy 全库清零(4 批次 256→0 errors, 226 files),本守门防止回退${C.reset}`,
+    )
     return kind === 'errors' ? 1 : 2
   } catch (e) {
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1)
@@ -806,7 +832,9 @@ function main() {
       `${C.red}${C.bold}❌ mypy 守门无法判定(exit 2,${elapsed}s):${isUndetermined ? e.message : (e?.message ?? String(e))}${C.reset}`,
     )
     if (!isUndetermined) console.log(`${C.dim}${e?.stack ?? ''}${C.reset}`)
-    console.log(`${C.dim}   "判不出"不是"通过",也不是"仓库有类型债" —— 先修取材链路,或应急 HUSKY_SKIP_MYPY=1。${C.reset}`)
+    console.log(
+      `${C.dim}   "判不出"不是"通过",也不是"仓库有类型债" —— 先修取材链路,或应急 HUSKY_SKIP_MYPY=1。${C.reset}`,
+    )
     return 2
   } finally {
     if (materialized?.dir) rmScratch(materialized.dir)

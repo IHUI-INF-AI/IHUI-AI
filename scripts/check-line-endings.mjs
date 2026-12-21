@@ -39,6 +39,7 @@
  *
  * 退出码:0 绿 / 1 红 / 2 未判定(取不到文件清单 / 取不到被审面)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, extname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -50,12 +51,42 @@ export const ROOT = resolve(HERE, '..')
 
 /** 二进制扩展名:本就允许任意字节,不参与行尾判定 */
 export const BINARY_EXTS = new Set([
-  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tiff',
-  '.pdf', '.pptx', '.docx', '.xlsx', '.zip', '.gz', '.tar', '.7z',
-  '.woff', '.woff2', '.ttf', '.otf', '.eot',
-  '.mp3', '.mp4', '.wav', '.webm', '.mov',
-  '.exe', '.dll', '.so', '.dylib', '.node', '.wasm', '.bin',
-  '.sqlite', '.db', '.pyc',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.bmp',
+  '.tiff',
+  '.pdf',
+  '.pptx',
+  '.docx',
+  '.xlsx',
+  '.zip',
+  '.gz',
+  '.tar',
+  '.7z',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.eot',
+  '.mp3',
+  '.mp4',
+  '.wav',
+  '.webm',
+  '.mov',
+  '.exe',
+  '.dll',
+  '.so',
+  '.dylib',
+  '.node',
+  '.wasm',
+  '.bin',
+  '.sqlite',
+  '.db',
+  '.pyc',
 ])
 
 /** 是否应跳过该路径(二进制) */
@@ -103,11 +134,9 @@ export function inspectFile(absPath) {
 
 /** 取暂存面新增/修改的文件清单(A/C/M/R)—— 清单与正文必须同面,故派生统一走 face-reader 的 gitRaw */
 export function stagedFiles(root = ROOT) {
-  const out = gitRaw(
-    ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
-    root,
-    { timeout: 120000 },
-  )
+  const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
+    timeout: 120000,
+  })
   return String(out ?? '')
     .split('\0')
     .filter(Boolean)
@@ -160,7 +189,11 @@ export function selfTest() {
     findCrlfLines('ok\nbad\r\nok2\nbad2\r\n'),
   )
   check('空文件判干净', findCrlfLines('').length === 0, findCrlfLines(''))
-  check('孤立 CR 不算 CRLF(不是 Windows 行尾的确证)', findCrlfLines('a\rb\n').length === 0, findCrlfLines('a\rb\n'))
+  check(
+    '孤立 CR 不算 CRLF(不是 Windows 行尾的确证)',
+    findCrlfLines('a\rb\n').length === 0,
+    findCrlfLines('a\rb\n'),
+  )
   check('.ts 不跳过', shouldSkip('a/b.ts') === false, shouldSkip('a/b.ts'))
   check('.png 跳过', shouldSkip('a/b.png') === true, shouldSkip('a/b.png'))
   check('.wasm 跳过', shouldSkip('a/b.wasm') === true, shouldSkip('a/b.wasm'))
@@ -174,7 +207,9 @@ export function selfTest() {
 
   let failed = 0
   for (const c of cases) {
-    console.log(`${c.pass ? '✅' : '❌'} ${c.n}${c.pass ? '' : ` —— 实得 ${JSON.stringify(c.got)}`}`)
+    console.log(
+      `${c.pass ? '✅' : '❌'} ${c.n}${c.pass ? '' : ` —— 实得 ${JSON.stringify(c.got)}`}`,
+    )
     if (!c.pass) failed += 1
   }
   console.log(`\n[self-test] ${cases.length - failed}/${cases.length} 通过`)
@@ -209,11 +244,7 @@ function main(argv = process.argv.slice(2)) {
   }
   if (argv.includes('--self-test')) return selfTest() ? 0 : 1
 
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.log(`⏭ 未判定:${picked.error}`)
     return 2

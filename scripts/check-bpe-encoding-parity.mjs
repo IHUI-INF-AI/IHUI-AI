@@ -92,6 +92,7 @@
  *     不一致就点名 —— 降级一旦已发生,输出里会出现那条 ⚠️。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -1020,11 +1021,7 @@ async function main() {
 
   if (argv.includes('--self-test')) return selfTest(root)
 
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

@@ -37,6 +37,7 @@
  *
  * 退出码:0 绿 / 1 红 / 2 未判定(取材失败,不记绿也不冒红)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -156,7 +157,9 @@ export function compareFields(sharedFields, mirrorFields, label = '') {
     )
   }
   if (extra.length > 0) {
-    errors.push(`${tag}镜像多字段 ${extra.join(', ')} —— 共享层没有,镜像自己发明了字段(下游会读到一个不存在的约定)`)
+    errors.push(
+      `${tag}镜像多字段 ${extra.join(', ')} —— 共享层没有,镜像自己发明了字段(下游会读到一个不存在的约定)`,
+    )
   }
   for (const [name, sOpt] of sMap) {
     if (!mMap.has(name)) continue
@@ -305,10 +308,8 @@ export interface DemoReceipt {
 `
   cases.push([
     '正例:两侧字段集与可选性一致 ⇒ 无违规',
-    compareFields(
-      extractFields(sharedSrc, 'DemoReceipt'),
-      extractFields(mirrorOk, 'DemoReceipt'),
-    ).length === 0,
+    compareFields(extractFields(sharedSrc, 'DemoReceipt'), extractFields(mirrorOk, 'DemoReceipt'))
+      .length === 0,
   ])
 
   const mirrorMissing = `
@@ -324,7 +325,9 @@ export interface DemoReceipt {
   )
   cases.push([
     '反演(核心):镜像缺 ahead ⇒ 必须判红并点名(ahead 事故原形)',
-    missingErrs.length === 1 && missingErrs[0].includes('ahead') && missingErrs[0].includes('缺字段'),
+    missingErrs.length === 1 &&
+      missingErrs[0].includes('ahead') &&
+      missingErrs[0].includes('缺字段'),
   ])
 
   const mirrorExtra = `
@@ -442,11 +445,7 @@ function main(argv = process.argv.slice(2)) {
   }
   if (argv.includes('--self-test')) return selfTest() ? 0 : 1
 
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.log(`⏭ 未判定:${picked.error}`)
     return 2

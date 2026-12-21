@@ -40,6 +40,7 @@
  *   而"清单一条都拿不到"与"全量面枚举到 0 个源码脚本"⇒ 仍判死 exit 2(那是取材环节坏了,不是没有违规)。
  * 紧急跳过:HUSKY_SKIP_SPAWN_OUTPUT_CHANNEL=1(跳过即放弃"结论通道必须看得见"这条不变量,须在提交信息写明理由)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -322,11 +323,7 @@ function selfTest() {
 
 function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.log(`❌ ${sel.error} ⇒ 无法判定,两个面各判各的结论不能混在一个报告里`)
     return 2

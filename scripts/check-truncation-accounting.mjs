@@ -62,6 +62,7 @@
  * 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了(面取不到/空扫/括号配不平)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -441,11 +442,7 @@ function main(argv) {
     )
     return 2
   }
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2

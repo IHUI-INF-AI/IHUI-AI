@@ -36,9 +36,17 @@
  * **不写文件、不改 git 状态、不在提交链上,故没有应急跳过变量。**
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
 // 复用守门 188 那一份 SQL 字面量抠取(三引号 + 相邻拼接),不在本文件抄第二遍。
 import { extractSqlLiterals } from './check-authorization-column-isolation.mjs'
@@ -53,11 +61,19 @@ const GIT_TIMEOUT = 120_000 // 守门 80:热路径 git 只读调用不得无界
 const MAX_FILE_CHARS = 900 * 1024
 const LIST_CAP = 60
 const NOTE_O2 = '候选≠结论:被筛掉的是不是"用户可见的失败"要读消费面'
-const C = { red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', cyan: '\x1b[36m', reset: '\x1b[0m' }
+const C = {
+  red: '\x1b[31m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  reset: '\x1b[0m',
+}
 
 export const SCOPE_DIRS = ['apps/api/src/', 'apps/ai-service/app/', 'scripts/']
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/i, PY_EXT = /\.py$/i
-const TEST_PATH_RE = /(^|\/)(__tests__|tests|test)\//, TEST_FILE_RE = /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/i
+const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/i,
+  PY_EXT = /\.py$/i
+const TEST_PATH_RE = /(^|\/)(__tests__|tests|test)\//,
+  TEST_FILE_RE = /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/i
 
 /** 覆盖面自证的排除清单(理由见头注,每条都带实测出处)。 */
 export const OUT_OF_SCOPE = [
@@ -66,7 +82,10 @@ export const OUT_OF_SCOPE = [
   { glob: 'apps/extension/', why: '现读探测形态 0 处' },
   { glob: 'apps/web/', why: '唯一形态命中是 mermaid 渲染预算里的正则字面量,非 SQL' },
   { glob: 'apps/miniapp-taro/', why: '仅二进制资产字节碰巧含 ->> 形态,非源码' },
-  { glob: 'apps/api/scripts/', why: 'API 侧回填/巡检运维脚本(非 apps/api/src 运行时源码),现读探测形态 10 处但不在服务源码射程' },
+  {
+    glob: 'apps/api/scripts/',
+    why: 'API 侧回填/巡检运维脚本(非 apps/api/src 运行时源码),现读探测形态 10 处但不在服务源码射程',
+  },
   { glob: 'scripts/lib/', why: '现读探测形态 0 处' },
   { glob: 'scripts/tests/', why: '现读探测形态 0 处' },
   { glob: 'docs/', why: '文档叙述面' },
@@ -75,7 +94,9 @@ export const OUT_OF_SCOPE = [
 /** 测试面(刻意不看的那一格;判据与夹具字符串住在这一面,守门 131/134 同课)。 */
 export function testFaceOf(rel) {
   const p = String(rel || '')
-  return TEST_PATH_RE.test(p) || TEST_FILE_RE.test(p) || /(^|\/)test_[^/]+\.(py|ts|js|mjs)$/i.test(p)
+  return (
+    TEST_PATH_RE.test(p) || TEST_FILE_RE.test(p) || /(^|\/)test_[^/]+\.(py|ts|js|mjs)$/i.test(p)
+  )
 }
 
 /** 射程:`scripts/` 只取**顶层** `.mjs`(lib/tests/data 已按实测排除)。 */
@@ -101,29 +122,83 @@ export function coverageGapOf(rel) {
  * (漏掉主形态 = 尺子对自己立项那一型失明,守门 102 左向箭头同课)。
  */
 export const PROBE_SHAPES = [
-  { name: 'sqlite json_extract', re: /\bjson_extract\(\s*([\w$]+(?:\.[\w$]+)?)\s*,\s*['"]\$\.([\w.]+)['"]\s*\)/g, col: (m) => m[1], key: (m) => m[2] },
-  { name: 'pg 文本提取 ->>', re: /->>\s*['"](\w+)['"]/g, col: (m, f, i) => leftColumnOf(f, i), key: (m) => m[1] },
-  { name: 'pg jsonb 提取 ->(非文本)', re: /(^|[^>\-])->(?!>)\s*['"](\w+)['"]/g, col: (m, f, i) => leftColumnOf(f, i + m[1].length), key: (m) => m[2] },
+  {
+    name: 'sqlite json_extract',
+    re: /\bjson_extract\(\s*([\w$]+(?:\.[\w$]+)?)\s*,\s*['"]\$\.([\w.]+)['"]\s*\)/g,
+    col: (m) => m[1],
+    key: (m) => m[2],
+  },
+  {
+    name: 'pg 文本提取 ->>',
+    re: /->>\s*['"](\w+)['"]/g,
+    col: (m, f, i) => leftColumnOf(f, i),
+    key: (m) => m[1],
+  },
+  {
+    name: 'pg jsonb 提取 ->(非文本)',
+    re: /(^|[^>\-])->(?!>)\s*['"](\w+)['"]/g,
+    col: (m, f, i) => leftColumnOf(f, i + m[1].length),
+    key: (m) => m[2],
+  },
   { name: 'jsonb 包含 @>', re: /@>\s/g, col: (m, f, i) => leftColumnOf(f, i), key: () => '' },
-  { name: 'jsonb_extract_path_text', re: /\bjsonb_extract_path_text\(\s*([\w$]+(?:\.[\w$]+)?)/g, col: (m) => m[1], key: () => '' },
+  {
+    name: 'jsonb_extract_path_text',
+    re: /\bjsonb_extract_path_text\(\s*([\w$]+(?:\.[\w$]+)?)/g,
+    col: (m) => m[1],
+    key: () => '',
+  },
 ]
 
 const DRIZZLE_COND_RE = /\b(eq|ne|inArray|notInArray|isNull|isNotNull)\(\s*([\w$]+(?:\.[\w$]+)*)/g
 // 单个 `=` 必须在档内:漏它会把 `namespace = $1` 这类正确写法读成"没有独立列条件"⇒ 合规站点被判债。
-const SQL_COND_RE = /\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*(===|==|!==|!=|<>|IS\s+NOT\s+NULL|IS\s+NULL|IS\s+DISTINCT\s+FROM|\bIN\s*\(|=)(?![>=])/gi
+const SQL_COND_RE =
+  /\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*(===|==|!==|!=|<>|IS\s+NOT\s+NULL|IS\s+NULL|IS\s+DISTINCT\s+FROM|\bIN\s*\(|=)(?![>=])/gi
 /** 范围/模糊比较不缩小"行族类别" ⇒ 永不算判别列(README 的 A3 正是靠这条才落到命中)。 */
 const NOT_DISCRIMINATOR = /\b(gte|lte|gt|lt|like|ilike|between)\b/i
 const PRED_KW_RE = /\b(FILTER\s*\(\s*WHERE|WHERE|HAVING|ON|AND|OR)\b/gi
-const PROJ_KW_RE = /\b(SELECT|CASE|WHEN|THEN|GROUP\s+BY|ORDER\s+BY|VALUES|RETURNING|SET|FROM|AS)\b/gi
+const PROJ_KW_RE =
+  /\b(SELECT|CASE|WHEN|THEN|GROUP\s+BY|ORDER\s+BY|VALUES|RETURNING|SET|FROM|AS)\b/gi
 const HOST_PREDICATE = new Set(['and', 'or', 'where', 'push', 'append', 'extend', 'add'])
-const HOST_PROJECTION = new Set(['select', 'sum', 'SUM', 'avg', 'AVG', 'count', 'COUNT', 'groupBy', 'orderBy', 'desc', 'asc', 'case', 'jsonb_set'])
+const HOST_PROJECTION = new Set([
+  'select',
+  'sum',
+  'SUM',
+  'avg',
+  'AVG',
+  'count',
+  'COUNT',
+  'groupBy',
+  'orderBy',
+  'desc',
+  'asc',
+  'case',
+  'jsonb_set',
+])
 /** 未加 tag 的普通字符串里的 SQL,要有这些执行/组装入口之一才可信(否则多半是说明文字)。 */
-const EXEC_HOSTS = new Set(['execute', 'query', 'fetch', 'fetchall', 'fetchone', 'fetchval', 'prepare', 'run', 'all', 'get', 'exec', 'text', 'sql', 'raw'])
+const EXEC_HOSTS = new Set([
+  'execute',
+  'query',
+  'fetch',
+  'fetchall',
+  'fetchone',
+  'fetchval',
+  'prepare',
+  'run',
+  'all',
+  'get',
+  'exec',
+  'text',
+  'sql',
+  'raw',
+])
 const COLLECTION_HOSTS = new Set(['push', 'append', 'extend', 'add'])
 const SQL_TAG = new Set(['sql', 'raw', 'text', 'oneOf', 'many'])
-const DISPLAY_ORDER_RE = /\b(ordinal|sequence|seq|sort_order|sortOrder|display_order|displayOrder|position|row_order|order_index|step_index|rank|order_no|orderNo)\b/
-const SUCCESS_LITERAL_RE = /\b(status|state|result|outcome)\w*\s*(?:===?|=\s*|\bIN\s*\()\s*'?(success|succeeded|completed|done|ok|passed)\b/i
-const DRIZZLE_SUCCESS_RE = /\b(?:eq|inArray)\(\s*([\w$]+(?:\.[\w$]+)?)\s*,\s*'(success|succeeded|completed|done|ok|passed)'/g
+const DISPLAY_ORDER_RE =
+  /\b(ordinal|sequence|seq|sort_order|sortOrder|display_order|displayOrder|position|row_order|order_index|step_index|rank|order_no|orderNo)\b/
+const SUCCESS_LITERAL_RE =
+  /\b(status|state|result|outcome)\w*\s*(?:===?|=\s*|\bIN\s*\()\s*'?(success|succeeded|completed|done|ok|passed)\b/i
+const DRIZZLE_SUCCESS_RE =
+  /\b(?:eq|inArray)\(\s*([\w$]+(?:\.[\w$]+)?)\s*,\s*'(success|succeeded|completed|done|ok|passed)'/g
 const ORDER_BY_RE = /\bORDER\s+BY\b([^\n]*)/i
 const ORDER_BY_ID_ITEM = /^(?:`?\w+`?\.)?`?id`?\s*(?:(?:asc|desc)\s*)?(?:nulls\s+(?:first|last))?$/i
 const JS_FILTER_HOST = new Set(['filter', 'find', 'some', 'findIndex'])
@@ -141,20 +216,25 @@ export function blankRanges(text, ranges) {
 
 /** 投影 A(判据面):剥注释、**保留字符串与模板体**(SQL 住在字符串里,连字符串抹 = 对本型全盲)。 */
 export function judgeFace(src) {
-  const ranges = scanSpans(src).filter((s) => s.kind === 'line' || s.kind === 'block').map((s) => [s.start, s.end])
+  const ranges = scanSpans(src)
+    .filter((s) => s.kind === 'line' || s.kind === 'block')
+    .map((s) => [s.start, s.end])
   return blankRanges(src, ranges)
 }
 
 /** 投影 B(结构面):注释 + 字符串体 + 正则体都抹 ⇒ 括号栈只反映代码结构。 */
 export function structFace(src) {
-  const ranges = scanSpans(src).filter((s) => s.kind === 'regex').map((s) => [s.start, s.end])
+  const ranges = scanSpans(src)
+    .filter((s) => s.kind === 'regex')
+    .map((s) => [s.start, s.end])
   return blankRanges(maskCommentsAndStrings(src), ranges)
 }
 
 /** 行号(1 起):两投影等长保换行 ⇒ 与原文一致(不成立时清单点到的行号就是假的)。 */
 export function lineAt(text, idx) {
   let n = 1
-  for (let i = 0, limit = Math.min(Math.max(0, idx), text.length); i < limit; i++) if (text[i] === '\n') n++
+  for (let i = 0, limit = Math.min(Math.max(0, idx), text.length); i < limit; i++)
+    if (text[i] === '\n') n++
   return n
 }
 
@@ -169,7 +249,16 @@ export function framesOf(struct, idx) {
     const left = struct.slice(Math.max(0, openAt - 60), openAt)
     const callee = /([\w$]+(?:\.[\w$]+)*)\s*$/.exec(left)?.[1] || ''
     const segs = callee.split('.')
-    out.push({ name: segs.pop() || '', receiver: segs.join('.'), callee, ch: struct[openAt], openAt, closeAt, argStart: openAt + 1, argEnd: closeAt < 0 ? struct.length : closeAt })
+    out.push({
+      name: segs.pop() || '',
+      receiver: segs.join('.'),
+      callee,
+      ch: struct[openAt],
+      openAt,
+      closeAt,
+      argStart: openAt + 1,
+      argEnd: closeAt < 0 ? struct.length : closeAt,
+    })
     cursor = openAt
   }
   return out
@@ -181,16 +270,23 @@ function scanBracket(struct, from, dir) {
     const opening = struct[i] === '(' || struct[i] === '[' || struct[i] === '{'
     const closing = struct[i] === ')' || struct[i] === ']' || struct[i] === '}'
     if (!opening && !closing) continue
-    if ((dir < 0 ? closing : opening)) depth++
+    if (dir < 0 ? closing : opening) depth++
     else if (depth === 0) return i
     else depth--
   }
   return -1
 }
 
-const stringSpanAt = (spans, idx) => spans.find((s) => s.kind === 'string' && idx >= s.start && idx < s.end) || null
-const lastSegment = (col) => String(col || '').split('.').pop() || ''
-const tagOfSpan = (src, span) => (src[span.start] !== '`' ? '' : /([\w$]+)\s*$/.exec(src.slice(Math.max(0, span.start - 40), span.start))?.[1] || '')
+const stringSpanAt = (spans, idx) =>
+  spans.find((s) => s.kind === 'string' && idx >= s.start && idx < s.end) || null
+const lastSegment = (col) =>
+  String(col || '')
+    .split('.')
+    .pop() || ''
+const tagOfSpan = (src, span) =>
+  src[span.start] !== '`'
+    ? ''
+    : /([\w$]+)\s*$/.exec(src.slice(Math.max(0, span.start - 40), span.start))?.[1] || ''
 
 /** 从 `->>` / `->` / `@>` 左侧回取列名(允许 `${tbl.col}` / `tbl.col` / `col`)。 */
 export function leftColumnOf(face, arrowIdx) {
@@ -228,17 +324,25 @@ export function columnConditionsIn(unitText, probeCols) {
   const take = (col, kind, text) => {
     const seg = lastSegment(col)
     if (!seg || probeLast.has(seg)) return
-    if (/->>|->|json_extract|jsonb_extract_path_text|@>|jsonb_typeof/i.test(text) || /^(sql|raw|text|and|or|not|eq|ne|inArray|isNull|isNotNull|gte|lte|gt|lt|desc|asc)$/i.test(col)) return
+    if (
+      /->>|->|json_extract|jsonb_extract_path_text|@>|jsonb_typeof/i.test(text) ||
+      /^(sql|raw|text|and|or|not|eq|ne|inArray|isNull|isNotNull|gte|lte|gt|lt|desc|asc)$/i.test(col)
+    )
+      return
     if (NOT_DISCRIMINATOR.test(text)) return
     found.push({ column: col, kind, text: text.trim().replace(/\s+/g, ' ').slice(0, 90) })
   }
   let m
   const dr = new RegExp(DRIZZLE_COND_RE.source, 'g')
-  while ((m = dr.exec(unitText)) !== null) take(m[2], m[1].startsWith('is') ? 'presence' : 'equality', m[0])
+  while ((m = dr.exec(unitText)) !== null)
+    take(m[2], m[1].startsWith('is') ? 'presence' : 'equality', m[0])
   const sq = new RegExp(SQL_COND_RE.source, 'gi')
-  while ((m = sq.exec(unitText)) !== null) take(m[1], /^IS\s+(NOT\s+)?NULL/i.test(m[2]) ? 'presence' : 'equality', m[0])
+  while ((m = sq.exec(unitText)) !== null)
+    take(m[1], /^IS\s+(NOT\s+)?NULL/i.test(m[2]) ? 'presence' : 'equality', m[0])
   const seen = new Set()
-  return found.filter((f) => (seen.has(`${f.column}|${f.kind}`) ? false : seen.add(`${f.column}|${f.kind}`)))
+  return found.filter((f) =>
+    seen.has(`${f.column}|${f.kind}`) ? false : seen.add(`${f.column}|${f.kind}`),
+  )
 }
 
 /** 条件是否来自 `if` 守卫内的 push(旁注给人读,不裁结论)。 */
@@ -255,31 +359,68 @@ function branchScopedFrom(lines, lineIdx) {
 export function classifyProbeSite(arg) {
   const { carrier, carrierKind, tag, hostNames, posInCarrier, collHost, collectionDecl } = arg
   if (carrier) {
-    if (aggregateFilterAt(carrier, posInCarrier)) return { state: 'pass', kind: 'inherited', why: '分类在聚合的 FILTER (WHERE) 里 ⇒ 行集由同条语句的 WHERE 决定(判别面继承);各写一遍必漂移' }
+    if (aggregateFilterAt(carrier, posInCarrier))
+      return {
+        state: 'pass',
+        kind: 'inherited',
+        why: '分类在聚合的 FILTER (WHERE) 里 ⇒ 行集由同条语句的 WHERE 决定(判别面继承);各写一遍必漂移',
+      }
     // CASE…END 未闭合 ⇒ 取用在分档分支里:同一行里 `OR`/`AND` 比 `WHEN` 离探测点更近,只看"最近关键字"会把
     // 分档取数读成谓词位(实测 earnings-routes.ts:178/190 的第二个 ->> 就这样被误判过)⇒ 先按结构定档。
     const before = carrier.slice(0, posInCarrier)
-    if ((before.match(/\bCASE\b/gi) || []).length > (before.match(/\bEND\b/gi) || []).length) return { state: 'not-applicable', kind: 'case-branch', why: '取用落在未闭合的 CASE…END 分支里 ⇒ 分档取数,不筛行(票面点名的区分)' }
+    if ((before.match(/\bCASE\b/gi) || []).length > (before.match(/\bEND\b/gi) || []).length)
+      return {
+        state: 'not-applicable',
+        kind: 'case-branch',
+        why: '取用落在未闭合的 CASE…END 分支里 ⇒ 分档取数,不筛行(票面点名的区分)',
+      }
     const pred = lastKeywordBefore(carrier, posInCarrier, PRED_KW_RE)
     const proj = lastKeywordBefore(carrier, posInCarrier, PROJ_KW_RE)
     // 未加 tag 的普通字符串:没有执行/组装入口就不信它是 SQL(说明文字与叙述串走这一档)
-    if (carrierKind === 'plain-string' && !SQL_TAG.has(tag) && !hostNames.some((n) => EXEC_HOSTS.has(n))) return { state: 'undetermined', kind: 'no-exec-entry', why: '字符串里有 SQL 形态但找不到执行/组装入口 ⇒ 不猜(也不得读成"这不是 SQL")' }
+    if (
+      carrierKind === 'plain-string' &&
+      !SQL_TAG.has(tag) &&
+      !hostNames.some((n) => EXEC_HOSTS.has(n))
+    )
+      return {
+        state: 'undetermined',
+        kind: 'no-exec-entry',
+        why: '字符串里有 SQL 形态但找不到执行/组装入口 ⇒ 不猜(也不得读成"这不是 SQL")',
+      }
     if (pred.at > proj.at) return { state: 'need-unit', unitKind: `clause:${pred.kw}` }
-    if (proj.at > pred.at) return { state: 'not-applicable', kind: 'projection', why: `承载文本里最近的结构关键字是 ${proj.kw} ⇒ 取值/展示位,不筛行(票面点名的区分)` }
+    if (proj.at > pred.at)
+      return {
+        state: 'not-applicable',
+        kind: 'projection',
+        why: `承载文本里最近的结构关键字是 ${proj.kw} ⇒ 取值/展示位,不筛行(票面点名的区分)`,
+      }
   }
   const hostP = hostNames.find((n) => HOST_PREDICATE.has(n))
   const hostJ = hostNames.find((n) => HOST_PROJECTION.has(n))
   if (hostP && (!hostJ || hostNames.indexOf(hostP) < hostNames.indexOf(hostJ))) {
     if (COLLECTION_HOSTS.has(hostP)) {
       if (!collectionDecl)
-        return { state: 'undetermined', kind: 'collection-scope', why: `条件是 ${collHost || hostP} 集合的成员,而该集合的声明与其余成员取不出 ⇒ 无法证明"没有独立列条件"` }
+        return {
+          state: 'undetermined',
+          kind: 'collection-scope',
+          why: `条件是 ${collHost || hostP} 集合的成员,而该集合的声明与其余成员取不出 ⇒ 无法证明"没有独立列条件"`,
+        }
       return { state: 'need-unit', unitKind: `collection:${hostP}` }
     }
     return { state: 'need-unit', unitKind: `host:${hostP}` }
   }
-  if (hostJ) return { state: 'not-applicable', kind: 'projection', why: `宿主调用是 ${hostJ}(投影/聚合/排序面)` }
+  if (hostJ)
+    return {
+      state: 'not-applicable',
+      kind: 'projection',
+      why: `宿主调用是 ${hostJ}(投影/聚合/排序面)`,
+    }
   if (carrier) return { state: 'need-unit', unitKind: 'statement' }
-  return { state: 'not-applicable', kind: 'js-face', why: '不在任何字符串承载内 ⇒ 非 SQL 面(JS 比较或其它语言形态)' }
+  return {
+    state: 'not-applicable',
+    kind: 'js-face',
+    why: '不在任何字符串承载内 ⇒ 非 SQL 面(JS 比较或其它语言形态)',
+  }
 }
 
 function findCollectionDecl(face, receiver) {
@@ -301,7 +442,10 @@ function collectCollectionUnits(face, struct, receiver, decl) {
     if (close < 0) return { parts, unbalanced: true }
     parts.push({ text: face.slice(openAt + 1, close), from: 'push', at: openAt })
   }
-  const plusRe = new RegExp(`\\b${esc}\\s*\\+=\\s*(\\[[^\\]]*\\]|"[^"]*"|'[^']*'|f"[^"]*"|f'[^']*')`, 'g')
+  const plusRe = new RegExp(
+    `\\b${esc}\\s*\\+=\\s*(\\[[^\\]]*\\]|"[^"]*"|'[^']*'|f"[^"]*"|f'[^']*')`,
+    'g',
+  )
   while ((m = plusRe.exec(face)) !== null) parts.push({ text: m[1], from: 'assign', at: m.index })
   return { parts, unbalanced: false }
 }
@@ -325,17 +469,27 @@ function spreadCollections(face, struct, text) {
 function enclosingArrayUnit(face, struct, idx, probeCol) {
   const fr = framesOf(struct, idx).find((f) => f.ch === '[' && f.closeAt > idx)
   if (!fr) return null
-  const decl = /(?:const|let|var)\s+([\w$]+)(?:\s*:[^=]*)?\s*=\s*$/.exec(struct.slice(Math.max(0, fr.openAt - 120), fr.openAt))
+  const decl = /(?:const|let|var)\s+([\w$]+)(?:\s*:[^=]*)?\s*=\s*$/.exec(
+    struct.slice(Math.max(0, fr.openAt - 120), fr.openAt),
+  )
   const name = decl ? decl[1] : ''
   let text = face.slice(fr.openAt + 1, fr.closeAt)
   if (name) {
     const got = collectCollectionUnits(face, struct, name, { text, at: fr.openAt })
-    if (got.unbalanced) return { undetermined: 'collection-unbalanced', why: `${name} 的 push 实参括号配不平 ⇒ 单元取不出` }
+    if (got.unbalanced)
+      return {
+        undetermined: 'collection-unbalanced',
+        why: `${name} 的 push 实参括号配不平 ⇒ 单元取不出`,
+      }
     text = got.parts.map((p) => p.text).join(' , ')
   }
   const sp = spreadCollections(face, struct, text)
   if (sp.undetermined) return { undetermined: 'collection-unbalanced', why: sp.undetermined }
-  return { kind: `collection(${name || '?'})`, columns: columnConditionsIn(sp.text, probeCol), branchScoped: false }
+  return {
+    kind: `collection(${name || '?'})`,
+    columns: columnConditionsIn(sp.text, probeCol),
+    branchScoped: false,
+  }
 }
 
 /** 谓词单元:集合成员 ⇒ 声明 + 全部成员;内联 and/or/where ⇒ 该调用实参(含 `...conds` 展开);否则整条承载文本。 */
@@ -346,39 +500,90 @@ function buildUnit(ctx) {
   // 按 clause 切会把一条谓词拆成两半 ⇒ 合规站点被报成债。
   if (collReceiver && collDecl) {
     const got = collectCollectionUnits(face, struct, collReceiver, collDecl)
-    if (got.unbalanced) return { undetermined: 'collection-unbalanced', why: `${collReceiver} 的 push 实参括号配不平 ⇒ 单元取不出` }
-    const branchScoped = got.parts.some((p) => p.from !== 'decl' && p.at >= 0 && branchScopedFrom(lines, lineAt(struct, p.at)))
+    if (got.unbalanced)
+      return {
+        undetermined: 'collection-unbalanced',
+        why: `${collReceiver} 的 push 实参括号配不平 ⇒ 单元取不出`,
+      }
+    const branchScoped = got.parts.some(
+      (p) => p.from !== 'decl' && p.at >= 0 && branchScopedFrom(lines, lineAt(struct, p.at)),
+    )
     const sp = spreadCollections(face, struct, got.parts.map((p) => p.text).join(' , '))
     if (sp.undetermined) return { undetermined: 'collection-unbalanced', why: sp.undetermined }
-    return { kind: `collection(${collReceiver || '?'})`, columns: columnConditionsIn(sp.text, probeCol), branchScoped }
+    return {
+      kind: `collection(${collReceiver || '?'})`,
+      columns: columnConditionsIn(sp.text, probeCol),
+      branchScoped,
+    }
   }
   const frame = framesOf(struct, idx).find((f) => ['and', 'or', 'where'].includes(f.name))
   if (frame && frame.closeAt > 0) {
     const sp = spreadCollections(face, struct, face.slice(frame.argStart, frame.argEnd))
     if (sp.undetermined) return { undetermined: 'collection-unbalanced', why: sp.undetermined }
-    return { kind: `${frame.name}(...${sp.names.length ? '+' + sp.names.join(',') : ''})`, columns: columnConditionsIn(sp.text, probeCol), branchScoped: false }
+    return {
+      kind: `${frame.name}(...${sp.names.length ? '+' + sp.names.join(',') : ''})`,
+      columns: columnConditionsIn(sp.text, probeCol),
+      branchScoped: false,
+    }
   }
   const arr = enclosingArrayUnit(face, struct, idx, probeCol)
   if (arr) return arr
-  if (span) return { kind: span.tag ? 'sql 模板整条' : 'SQL 字面量整条', columns: columnConditionsIn(src.slice(span.bodyStart, span.bodyEnd), probeCol), branchScoped: false }
-  return { undetermined: 'unit-boundary', why: '谓词单元边界取不出(既非集合成员、也不在内联 and/or/where、也不是数组成员、也无字符串承载)' }
+  if (span)
+    return {
+      kind: span.tag ? 'sql 模板整条' : 'SQL 字面量整条',
+      columns: columnConditionsIn(src.slice(span.bodyStart, span.bodyEnd), probeCol),
+      branchScoped: false,
+    }
+  return {
+    undetermined: 'unit-boundary',
+    why: '谓词单元边界取不出(既非集合成员、也不在内联 and/or/where、也不是数组成员、也无字符串承载)',
+  }
 }
 
 function pythonSite(shape, m, face, lines, line) {
   const snippet = (lines[line - 1] || '').trim().slice(0, 150)
-  const narr = /^\s*(?:#|"|')/.test(snippet) && !/\bexecute\b|\bfetch\b|\bprepare\b|\+=|\.append\(/i.test(snippet) ? '疑似注释/文档叙述(启发式旁注,不改变状态)' : ''
+  const narr =
+    /^\s*(?:#|"|')/.test(snippet) &&
+    !/\bexecute\b|\bfetch\b|\bprepare\b|\+=|\.append\(/i.test(snippet)
+      ? '疑似注释/文档叙述(启发式旁注,不改变状态)'
+      : ''
   const col = shape.name.includes('json_extract') ? m[1] || '' : leftColumnOf(face, m.index)
-  const why = 'Python 面的注释与三引号 docstring 遮噪档不在唯一遮罩实现里(SCRIPT_COMMENT_DIALECTS 现读无 py 档)⇒ 整族只点名不判档'
-  return { state: 'undetermined', kind: 'python-face', shape: shape.name, line, column: col, key: typeof m[2] === 'string' ? m[2] : '', text: snippet, narrativeHint: narr, why }
+  const why =
+    'Python 面的注释与三引号 docstring 遮噪档不在唯一遮罩实现里(SCRIPT_COMMENT_DIALECTS 现读无 py 档)⇒ 整族只点名不判档'
+  return {
+    state: 'undetermined',
+    kind: 'python-face',
+    shape: shape.name,
+    line,
+    column: col,
+    key: typeof m[2] === 'string' ? m[2] : '',
+    text: snippet,
+    narrativeHint: narr,
+    why,
+  }
 }
 
 /** 一个文件的全部判定(纯函数:自检与镜像可直接喂构造面)。 */
 export function judgeSource(rel, src) {
   const out = { rel, sites: [], auxO1: [], auxO2: [], auxUndetermined: [], skipped: null }
-  if (typeof src !== 'string') return (out.sites.push({ state: 'undetermined', line: 0, kind: 'no-content', why: '该面取不到此文件内容' }), out)
+  if (typeof src !== 'string')
+    return (
+      out.sites.push({
+        state: 'undetermined',
+        line: 0,
+        kind: 'no-content',
+        why: '该面取不到此文件内容',
+      }),
+      out
+    )
   if (src.length > MAX_FILE_CHARS) {
     out.skipped = `超大文件(${src.length} 字符 > ${MAX_FILE_CHARS})`
-    out.sites.push({ state: 'undetermined', line: 0, kind: 'too-large', why: `${out.skipped} ⇒ 整文件未判定` })
+    out.sites.push({
+      state: 'undetermined',
+      line: 0,
+      kind: 'too-large',
+      why: `${out.skipped} ⇒ 整文件未判定`,
+    })
     return out
   }
   const isPy = PY_EXT.test(rel)
@@ -400,20 +605,61 @@ export function judgeSource(rel, src) {
         continue
       }
       if (spans.some((s) => s.kind === 'regex' && idx >= s.start && idx < s.end)) {
-        out.sites.push({ state: 'not-applicable', kind: 'regex-literal', line, shape: shape.name, text: m[0].slice(0, 90), why: '命中在正则字面量体内(图形/语法字符),不是 SQL' })
+        out.sites.push({
+          state: 'not-applicable',
+          kind: 'regex-literal',
+          line,
+          shape: shape.name,
+          text: m[0].slice(0, 90),
+          why: '命中在正则字面量体内(图形/语法字符),不是 SQL',
+        })
         continue
       }
       const span = stringSpanAt(spans, idx)
       const tag = span ? tagOfSpan(src, span) : ''
-      const carrierKind = span ? (src[span.start] === '`' ? (tag ? 'tagged-template' : 'untagged-template') : 'plain-string') : ''
+      const carrierKind = span
+        ? src[span.start] === '`'
+          ? tag
+            ? 'tagged-template'
+            : 'untagged-template'
+          : 'plain-string'
+        : ''
       const frames = framesOf(struct, idx)
       const collFrame = frames.find((f) => COLLECTION_HOSTS.has(f.name))
       const collReceiver = collFrame ? collFrame.receiver || collFrame.name : ''
       const collDecl = collFrame ? findCollectionDecl(face, collReceiver) : null
-      const cls = classifyProbeSite({ carrier: span ? src.slice(span.bodyStart, span.bodyEnd) : '', carrierKind, tag, hostNames: frames.map((f) => f.name).filter(Boolean), posInCarrier: span ? idx - span.bodyStart : 0, collHost: collReceiver, collectionDecl: collDecl })
-      const rec = { state: cls.state, kind: cls.kind, why: cls.why || '', shape: shape.name, column: shape.col(m, face, idx) || '', key: shape.key(m) || '', line, carrier: span ? (tag ? `tagged ${tag}` : carrierKind) : 'code', text: (lines[line - 1] || '').trim().slice(0, 150) }
+      const cls = classifyProbeSite({
+        carrier: span ? src.slice(span.bodyStart, span.bodyEnd) : '',
+        carrierKind,
+        tag,
+        hostNames: frames.map((f) => f.name).filter(Boolean),
+        posInCarrier: span ? idx - span.bodyStart : 0,
+        collHost: collReceiver,
+        collectionDecl: collDecl,
+      })
+      const rec = {
+        state: cls.state,
+        kind: cls.kind,
+        why: cls.why || '',
+        shape: shape.name,
+        column: shape.col(m, face, idx) || '',
+        key: shape.key(m) || '',
+        line,
+        carrier: span ? (tag ? `tagged ${tag}` : carrierKind) : 'code',
+        text: (lines[line - 1] || '').trim().slice(0, 150),
+      }
       if (cls.state === 'need-unit') {
-        const unit = buildUnit({ face, struct, src, idx, span: span ? { ...span, tag } : null, unitKind: cls.unitKind, collReceiver, collDecl, lines })
+        const unit = buildUnit({
+          face,
+          struct,
+          src,
+          idx,
+          span: span ? { ...span, tag } : null,
+          unitKind: cls.unitKind,
+          collReceiver,
+          collDecl,
+          lines,
+        })
         if (unit.undetermined) {
           rec.state = 'undetermined'
           rec.kind = unit.undetermined
@@ -421,11 +667,17 @@ export function judgeSource(rel, src) {
         } else {
           const conds = unit.columns
           rec.state = conds.length ? 'pass' : 'hit'
-          rec.kind = conds.length ? (conds.some((c) => c.kind === 'equality') ? 'equality' : 'presence') : 'no-independent-column'
+          rec.kind = conds.length
+            ? conds.some((c) => c.kind === 'equality')
+              ? 'equality'
+              : 'presence'
+            : 'no-independent-column'
           rec.unitKind = unit.kind
           rec.conditions = conds.slice(0, 6)
           rec.branchScoped = !!unit.branchScoped
-          rec.why = conds.length ? `同谓词单元(${unit.kind})里有 ${conds.length} 个独立列条件 ⇒ 放过;那一列是否确为该类别的判别列归人读` : `谓词单元(${unit.kind})里除 JSON 取用外没有任何独立列条件 ⇒ 命中`
+          rec.why = conds.length
+            ? `同谓词单元(${unit.kind})里有 ${conds.length} 个独立列条件 ⇒ 放过;那一列是否确为该类别的判别列归人读`
+            : `谓词单元(${unit.kind})里除 JSON 取用外没有任何独立列条件 ⇒ 命中`
         }
       }
       out.sites.push(rec)
@@ -439,8 +691,16 @@ export function judgeSource(rel, src) {
       const host = framesOf(struct, jm.index).find((f) => JS_FILTER_HOST.has(f.name))
       if (!host) continue
       const ln = lineAt(face, jm.index)
-      const why = 'JS 层 JSON.parse 后再筛(不在 SQL 谓词里)⇒ 不计命中也不计放过;先 parse 赋值再筛的形态本尺子读不出'
-      out.sites.push({ state: 'not-applicable', kind: 'js-parse-then-filter', line: ln, shape: `.${host.name}() 回调内`, text: (lines[ln - 1] || '').trim().slice(0, 130), why })
+      const why =
+        'JS 层 JSON.parse 后再筛(不在 SQL 谓词里)⇒ 不计命中也不计放过;先 parse 赋值再筛的形态本尺子读不出'
+      out.sites.push({
+        state: 'not-applicable',
+        kind: 'js-parse-then-filter',
+        line: ln,
+        shape: `.${host.name}() 回调内`,
+        text: (lines[ln - 1] || '').trim().slice(0, 130),
+        why,
+      })
     }
   }
 
@@ -453,17 +713,26 @@ export function measureAux(out, arg) {
   const { rel, src, lines, isPy } = arg
   const carriers = []
   if (isPy) {
-    for (const s of extractSqlLiterals(src)) carriers.push({ text: s.sql, at: s.offset, kind: 'Python 语句(188 的抠取)' })
+    for (const s of extractSqlLiterals(src))
+      carriers.push({ text: s.sql, at: s.offset, kind: 'Python 语句(188 的抠取)' })
     lines.forEach((l, i) => {
-      if (/\bORDER\s+BY\b/i.test(l) && !/^\s*#/.test(l)) carriers.push({ text: l, at: -1, kind: 'Python 行片段', line: i + 1 })
+      if (/\bORDER\s+BY\b/i.test(l) && !/^\s*#/.test(l))
+        carriers.push({ text: l, at: -1, kind: 'Python 行片段', line: i + 1 })
     })
-    out.auxUndetermined.push({ rel, why: 'Python 面的语句边界与消费面读不出 ⇒ O1/O2 在该面只有行级候选,不是判据' })
+    out.auxUndetermined.push({
+      rel,
+      why: 'Python 面的语句边界与消费面读不出 ⇒ O1/O2 在该面只有行级候选,不是判据',
+    })
   } else {
     const face = judgeFace(src)
     for (const s of scanSpans(src)) {
       const body = s.kind === 'string' ? src.slice(s.bodyStart, s.bodyEnd) : ''
       if (!/\bSELECT\b|\bORDER\s+BY\b|\bWHERE\b/i.test(body)) continue
-      carriers.push({ text: body, at: s.bodyStart, kind: src[s.start] === '`' ? `${tagOfSpan(src, s) || 'untagged'} 模板` : '字符串承载' })
+      carriers.push({
+        text: body,
+        at: s.bodyStart,
+        kind: src[s.start] === '`' ? `${tagOfSpan(src, s) || 'untagged'} 模板` : '字符串承载',
+      })
     }
     let m
     const dO = /\.orderBy\(\s*(?:desc\(\s*|asc\(\s*)?([\w$]+(?:\.[\w$]+)*)\s*\)/g
@@ -474,27 +743,74 @@ export function measureAux(out, arg) {
       const has = DISPLAY_ORDER_RE.test(win.text)
       const text = (lines[ln - 1] || '').trim().slice(0, 140)
       const d = has ? '窗口内有展示序字段' : '窗口内无展示序字段'
-      out.auxO1.push({ rel, line: ln, kind: 'Drizzle .orderBy(<x>.id)', column: m[1], window: win.size, candidate: !has, displayOrder: d, text })
+      out.auxO1.push({
+        rel,
+        line: ln,
+        kind: 'Drizzle .orderBy(<x>.id)',
+        column: m[1],
+        window: win.size,
+        candidate: !has,
+        displayOrder: d,
+        text,
+      })
     }
     const dS = new RegExp(DRIZZLE_SUCCESS_RE.source, 'g')
     while ((m = dS.exec(face)) !== null) {
       const ln = lineAt(face, m.index)
       const text = (lines[ln - 1] || '').trim().slice(0, 140)
-      out.auxO2.push({ rel, line: ln, kind: `Drizzle ${m[0].split('(')[0].trim()}(${m[1]},'${m[2]}')`, text, note: NOTE_O2 })
+      out.auxO2.push({
+        rel,
+        line: ln,
+        kind: `Drizzle ${m[0].split('(')[0].trim()}(${m[1]},'${m[2]}')`,
+        text,
+        note: NOTE_O2,
+      })
     }
   }
   for (const f of carriers) {
     const line = f.line ?? (f.at >= 0 ? lineAt(src, f.at) : 0)
     const text = (lines[line - 1] || '').trim().slice(0, 140)
     const ob = ORDER_BY_RE.exec(f.text)
-    const items = ob ? String(ob[1] || '').split(/\b(?:LIMIT|OFFSET|FETCH|HAVING)\b/i)[0].split(',').map((x) => x.trim().replace(/;$/, '')).filter(Boolean) : []
+    const items = ob
+      ? String(ob[1] || '')
+          .split(/\b(?:LIMIT|OFFSET|FETCH|HAVING)\b/i)[0]
+          .split(',')
+          .map((x) => x.trim().replace(/;$/, ''))
+          .filter(Boolean)
+      : []
     const has = DISPLAY_ORDER_RE.test(f.text)
     const d = has ? '窗口内有展示序字段' : '窗口内无展示序字段'
-    if (ob && (!items.length || String(ob[1]).includes('${'))) out.auxO1.push({ rel, line, kind: `${f.kind}:ORDER BY 清单读不出`, window: f.text.length, candidate: false, displayOrder: '未判定(清单取不出)', text })
-    else if (ob && items.every((x) => ORDER_BY_ID_ITEM.test(x))) out.auxO1.push({ rel, line, kind: `${f.kind}:ORDER BY 仅 id`, window: f.text.length, candidate: !has, displayOrder: d, text })
+    if (ob && (!items.length || String(ob[1]).includes('${')))
+      out.auxO1.push({
+        rel,
+        line,
+        kind: `${f.kind}:ORDER BY 清单读不出`,
+        window: f.text.length,
+        candidate: false,
+        displayOrder: '未判定(清单取不出)',
+        text,
+      })
+    else if (ob && items.every((x) => ORDER_BY_ID_ITEM.test(x)))
+      out.auxO1.push({
+        rel,
+        line,
+        kind: `${f.kind}:ORDER BY 仅 id`,
+        window: f.text.length,
+        candidate: !has,
+        displayOrder: d,
+        text,
+      })
     if (SUCCESS_LITERAL_RE.test(f.text) && /\bSELECT\b/i.test(f.text)) {
       const agg = /\bFILTER\s*\(\s*WHERE\b/i.test(f.text)
-      out.auxO2.push({ rel, line, kind: agg ? `${f.kind}:聚合内 FILTER(WHERE)(不筛行 ⇒ 只报名)` : `${f.kind}:读面谓词只留成功态`, text, note: NOTE_O2 })
+      out.auxO2.push({
+        rel,
+        line,
+        kind: agg
+          ? `${f.kind}:聚合内 FILTER(WHERE)(不筛行 ⇒ 只报名)`
+          : `${f.kind}:读面谓词只留成功态`,
+        text,
+        note: NOTE_O2,
+      })
     }
   }
 }
@@ -516,7 +832,8 @@ function braceBlock(text, start) {
   let d = 0
   for (let i = start; i < text.length; i++) {
     if (text[i] === '{') d++
-    else if (text[i] === '}' && --d <= 0) return { text: text.slice(start, i + 1), size: i + 1 - start }
+    else if (text[i] === '}' && --d <= 0)
+      return { text: text.slice(start, i + 1), size: i + 1 - start }
   }
   return { text: text.slice(start), size: text.length - start }
 }
@@ -526,14 +843,29 @@ export function tally(judged) {
   const n = (s) => sites.filter((x) => x.state === s).length
   const o1 = judged.flatMap((j) => j.auxO1)
   const o2 = judged.flatMap((j) => j.auxO2)
-  return { listed: judged.length, filesWithSites: judged.filter((j) => (j.sites || []).length > 0).length, hit: n('hit'), pass: n('pass'), undetermined: n('undetermined'), notApplicable: n('not-applicable'), todo: n('need-unit'), candidatesO1: o1.filter((x) => x.candidate === true).length, candidatesO2: o2.filter((x) => !String(x.kind).includes('聚合内')).length, reportedO1: o1.length, reportedO2: o2.length, auxUndetermined: judged.flatMap((j) => j.auxUndetermined).length, sites }
+  return {
+    listed: judged.length,
+    filesWithSites: judged.filter((j) => (j.sites || []).length > 0).length,
+    hit: n('hit'),
+    pass: n('pass'),
+    undetermined: n('undetermined'),
+    notApplicable: n('not-applicable'),
+    todo: n('need-unit'),
+    candidatesO1: o1.filter((x) => x.candidate === true).length,
+    candidatesO2: o2.filter((x) => !String(x.kind).includes('聚合内')).length,
+    reportedO1: o1.length,
+    reportedO2: o2.length,
+    auxUndetermined: judged.flatMap((j) => j.auxUndetermined).length,
+    sites,
+  }
 }
 
 /** 空枚举/失明判定(纯函数):两种都只能读成"尺子没在工作",不能记绿。 */
 export function enumerationVerdict(arg) {
   const { listed, withProbe } = arg
   if (!Number.isFinite(listed) || listed === 0) return 'dead:射程内枚举到 0 个文件'
-  if (!Number.isFinite(withProbe) || withProbe === 0) return `dead:枚举到 ${listed} 个文件却一处探测形态都没判出 ⇒ 探测形态表或射程漂了`
+  if (!Number.isFinite(withProbe) || withProbe === 0)
+    return `dead:枚举到 ${listed} 个文件却一处探测形态都没判出 ⇒ 探测形态表或射程漂了`
   return null
 }
 
@@ -545,23 +877,39 @@ export function exitCodeOf(arg) {
   return 0
 }
 
-const STATE_LABEL = { hit: '命中', pass: '放过', undetermined: '未判定', 'not-applicable': '不适用', todo: '内部漏档' }, STATE_ORDER = ['hit', 'pass', 'undetermined', 'not-applicable', 'todo']
+const STATE_LABEL = {
+    hit: '命中',
+    pass: '放过',
+    undetermined: '未判定',
+    'not-applicable': '不适用',
+    todo: '内部漏档',
+  },
+  STATE_ORDER = ['hit', 'pass', 'undetermined', 'not-applicable', 'todo']
 
 export function summaryLine(a) {
   const t = a.tally
   const k = (kind) => t.sites.filter((s) => s.kind === kind).length
   const parts = [
-    '判定面=' + a.face, `命中 ${t.hit}`, `放过 ${t.pass}(equality ${k('equality')} · presence ${k('presence')} · inherited ${k('inherited')})`,
-    `未判定 ${t.undetermined}`, `不适用 ${t.notApplicable}`, `内部漏档 ${t.todo}`,
-    `O1 候选 ${t.candidatesO1}(报名 ${t.reportedO1})`, `O2 候选 ${t.candidatesO2}(报名 ${t.reportedO2})`,
-    `覆盖面未闭合 ${a.coverageGaps.length}`, `射程枚举 ${a.listed.length}`,
+    '判定面=' + a.face,
+    `命中 ${t.hit}`,
+    `放过 ${t.pass}(equality ${k('equality')} · presence ${k('presence')} · inherited ${k('inherited')})`,
+    `未判定 ${t.undetermined}`,
+    `不适用 ${t.notApplicable}`,
+    `内部漏档 ${t.todo}`,
+    `O1 候选 ${t.candidatesO1}(报名 ${t.reportedO1})`,
+    `O2 候选 ${t.candidatesO2}(报名 ${t.reportedO2})`,
+    `覆盖面未闭合 ${a.coverageGaps.length}`,
+    `射程枚举 ${a.listed.length}`,
   ]
   return `[redundant-discriminator] ${parts.join(' / ')}`
 }
 
 /** 枚举:HEAD 档 `ls-tree -r … HEAD`(不是 ls-files!),索引档 `ls-files -c` —— 清单与内容同面。 */
 export function listInScope(root, face) {
-  const args = face === 'staged' ? ['ls-files', '-c', '--', ...SCOPE_DIRS] : ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SCOPE_DIRS]
+  const args =
+    face === 'staged'
+      ? ['ls-files', '-c', '--', ...SCOPE_DIRS]
+      : ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SCOPE_DIRS]
   return String(gitRaw(args, root, { timeout: GIT_TIMEOUT }))
     .split(/\r?\n/)
     .map((p) => p.trim())
@@ -573,12 +921,19 @@ export function listProbeBearing(root, face) {
   const rev = face === 'staged' ? '--cached' : 'HEAD'
   let out
   try {
-    out = gitRaw(['grep', '-l', '-I', '-E', '-e', 'json_extract|->>|@> ', rev], root, { timeout: GIT_TIMEOUT })
+    out = gitRaw(['grep', '-l', '-I', '-E', '-e', 'json_extract|->>|@> ', rev], root, {
+      timeout: GIT_TIMEOUT,
+    })
   } catch (e) {
     if (e && e.status === 1) return []
-    throw new Undetermined(`覆盖面枚举失败:${String((e && (e.stderr || e.message)) || '').slice(0, 200)}`)
+    throw new Undetermined(
+      `覆盖面枚举失败:${String((e && (e.stderr || e.message)) || '').slice(0, 200)}`,
+    )
   }
-  return String(out).split(/\r?\n/).map((p) => p.trim().replace(/^HEAD:/, '')).filter(Boolean)
+  return String(out)
+    .split(/\r?\n/)
+    .map((p) => p.trim().replace(/^HEAD:/, ''))
+    .filter(Boolean)
 }
 
 export function analyze(arg = {}) {
@@ -589,7 +944,15 @@ export function analyze(arg = {}) {
   const t = tally(judged)
   const coverageGaps = listProbeBearing(top, face).filter(coverageGapOf)
   const withProbe = t.hit + t.pass + t.undetermined + t.notApplicable + t.todo
-  return { face, root: top, listed, judged, tally: t, coverageGaps, dead: enumerationVerdict({ listed: listed.length, withProbe }) }
+  return {
+    face,
+    root: top,
+    listed,
+    judged,
+    tally: t,
+    coverageGaps,
+    dead: enumerationVerdict({ listed: listed.length, withProbe }),
+  }
 }
 
 function clip(list, fn) {
@@ -600,9 +963,14 @@ function clip(list, fn) {
 
 function siteLine(s) {
   const tag = `[${s.shape || s.kind}${s.column ? ` 列=${s.column}` : ''}${s.key ? ` 键=${s.key}` : ''}]`
-  const conds = s.conditions?.length ? `独立列=[${s.conditions.map((c) => `${c.column}:${c.kind}`).join(', ')}]` : ''
+  const conds = s.conditions?.length
+    ? `独立列=[${s.conditions.map((c) => `${c.column}:${c.kind}`).join(', ')}]`
+    : ''
   const branch = s.branchScoped ? '⚠ 证据含 if 分支内的条件(分支性需人裁)' : ''
-  return `      ${s.rel}:${s.line}  ${tag} ${conds} ${branch} ${s.why}`.replace(/\s{2,}(?=\S)/g, ' ')
+  return `      ${s.rel}:${s.line}  ${tag} ${conds} ${branch} ${s.why}`.replace(
+    /\s{2,}(?=\S)/g,
+    ' ',
+  )
 }
 
 function auxLine(s) {
@@ -616,27 +984,50 @@ export function printReport(a, arg) {
   console.log(`${C.cyan}[redundant-discriminator] 判定面=${label} 根=${a.root}${C.reset}`)
   for (const state of STATE_ORDER) {
     const list = a.tally.sites.filter((s) => s.state === state)
-    if (!list.length) { console.log(`  ${C.yellow}─ ${STATE_LABEL[state]}:0 条 —— 本尺子识别面的读数,不是"这一族不存在"${C.reset}`); continue }
-    console.log(`${state === 'hit' ? C.red : C.cyan}─ ${STATE_LABEL[state]}(${list.length})${C.reset}`)
+    if (!list.length) {
+      console.log(
+        `  ${C.yellow}─ ${STATE_LABEL[state]}:0 条 —— 本尺子识别面的读数,不是"这一族不存在"${C.reset}`,
+      )
+      continue
+    }
+    console.log(
+      `${state === 'hit' ? C.red : C.cyan}─ ${STATE_LABEL[state]}(${list.length})${C.reset}`,
+    )
     for (const l of clip(list, siteLine)) console.log(l)
   }
   const o1 = a.judged.flatMap((j) => j.auxO1)
   const o2 = a.judged.flatMap((j) => j.auxO2)
-  for (const [title, list, cand] of [['O1 展示顺序寄托在 id', o1, a.tally.candidatesO1], ['O2 失败条目可能被读面筛掉', o2, a.tally.candidatesO2]]) {
-    console.log(`  ${C.yellow}─ ${title}(只报数,不参与退出码):候选 ${cand} / 报名 ${list.length}${C.reset}`)
+  for (const [title, list, cand] of [
+    ['O1 展示顺序寄托在 id', o1, a.tally.candidatesO1],
+    ['O2 失败条目可能被读面筛掉', o2, a.tally.candidatesO2],
+  ]) {
+    console.log(
+      `  ${C.yellow}─ ${title}(只报数,不参与退出码):候选 ${cand} / 报名 ${list.length}${C.reset}`,
+    )
     for (const l of clip(list, auxLine)) console.log(l)
   }
-  for (const u of a.judged.flatMap((j) => j.auxUndetermined).slice(0, 12)) console.log(`  ${C.yellow}─ 两维的未判定:${u.rel} —— ${u.why}${C.reset}`)
-  if (a.coverageGaps.length) console.log(`${C.red}  ❌ 覆盖面未闭合:${a.coverageGaps.length} 个 —— ${a.coverageGaps.slice(0, LIST_CAP).join(', ')}${C.reset}`)
+  for (const u of a.judged.flatMap((j) => j.auxUndetermined).slice(0, 12))
+    console.log(`  ${C.yellow}─ 两维的未判定:${u.rel} —— ${u.why}${C.reset}`)
+  if (a.coverageGaps.length)
+    console.log(
+      `${C.red}  ❌ 覆盖面未闭合:${a.coverageGaps.length} 个 —— ${a.coverageGaps.slice(0, LIST_CAP).join(', ')}${C.reset}`,
+    )
   if (a.dead) console.log(`${C.red}  ❌ ${a.dead} ⇒ 判死,不记绿${C.reset}`)
   const rc = exitCodeOf({ t: a.tally, dead: a.dead, strict, coverageGaps: a.coverageGaps.length })
-  const why = a.dead ? '判死' : a.tally.todo ? '内部漏档' : strict ? '--strict 的未判定或覆盖面未闭合' : '未知'
+  const why = a.dead
+    ? '判死'
+    : a.tally.todo
+      ? '内部漏档'
+      : strict
+        ? '--strict 的未判定或覆盖面未闭合'
+        : '未知'
   const line = summaryLine(a) + (rc === 0 ? '(本尺子不判红)' : `(rc=${rc} 来自${why})`)
   console.log(rc === 0 ? `${C.green}${line}${C.reset}` : `${C.red}${line}${C.reset}`)
   return rc
 }
 
-const JSON_NOTE = '本尺子不判红:命中条数不参与退出码;rc=2 只来自判死/内部漏档/--strict 的未判定或覆盖面未闭合。不适用 = 同一条 JSON 取用在取值/展示位或非 SQL 面。候选 0 不得读成"确信没有"。'
+const JSON_NOTE =
+  '本尺子不判红:命中条数不参与退出码;rc=2 只来自判死/内部漏档/--strict 的未判定或覆盖面未闭合。不适用 = 同一条 JSON 取用在取值/展示位或非 SQL 面。候选 0 不得读成"确信没有"。'
 
 export function jsonReport(a, arg) {
   const strict = !!arg.strict
@@ -644,9 +1035,21 @@ export function jsonReport(a, arg) {
   const counts = { ...a.tally }
   delete counts.sites
   const body = {
-    face: a.face, root: a.root, listedCount: a.listed.length, counts, sites: a.tally.sites,
-    auxO1: a.judged.flatMap((j) => j.auxO1), auxO2: a.judged.flatMap((j) => j.auxO2), auxUndetermined: a.judged.flatMap((j) => j.auxUndetermined),
-    coverageGaps: a.coverageGaps, dead: a.dead, scope: SCOPE_DIRS, outOfScope: OUT_OF_SCOPE, rc, note: JSON_NOTE, summary: summaryLine(a),
+    face: a.face,
+    root: a.root,
+    listedCount: a.listed.length,
+    counts,
+    sites: a.tally.sites,
+    auxO1: a.judged.flatMap((j) => j.auxO1),
+    auxO2: a.judged.flatMap((j) => j.auxO2),
+    auxUndetermined: a.judged.flatMap((j) => j.auxUndetermined),
+    coverageGaps: a.coverageGaps,
+    dead: a.dead,
+    scope: SCOPE_DIRS,
+    outOfScope: OUT_OF_SCOPE,
+    rc,
+    note: JSON_NOTE,
+    summary: summaryLine(a),
   }
   return JSON.stringify(body, null, 2)
 }
@@ -689,7 +1092,10 @@ export function selfTest() {
   const rc = (x, o) => exitCodeOf({ t: x, dead: null, coverageGaps: 0, ...o })
 
   t('S01 只 JSON 过滤 ⇒ 命中', st(FX.only).includes('hit'))
-  t('S02 同谓词带判别列 ⇒ 放过(正确写法必须认得出)', st(FX.type).includes('pass') && !st(FX.type).includes('hit'))
+  t(
+    'S02 同谓词带判别列 ⇒ 放过(正确写法必须认得出)',
+    st(FX.type).includes('pass') && !st(FX.type).includes('hit'),
+  )
   t('S03 只有 IS NOT NULL ⇒ 放过但子档 presence', ks(FX.nn).includes('pass:presence'))
   t('S04 同列的 jsonb_typeof 不算独立列 ⇒ 命中', st(FX.same).includes('hit'))
   t('S05 范围比较 gte 不算独立列 ⇒ 命中', st(FX.range).includes('hit'))
@@ -703,33 +1109,136 @@ export function selfTest() {
   t('S13 被执行面裸 SQL 无独立列 ⇒ 命中', st(FX.rawHit).includes('hit'))
   t('S14 被执行面裸 SQL 带独立列 ⇒ 放过', st(FX.rawPass).includes('pass'))
   t('S15 说明性字符串找不到执行入口 ⇒ 未判定', st(FX.noExec).includes('undetermined'))
-  t('S16 @> 数组包含被探测到且列名取得出', J(FX.contains).sites.some((x) => x.shape === 'jsonb 包含 @>' && x.column === 't.events'))
-  t('S17 Python 面整族未判定(不硬判)', (() => { const s = J(FX.py, 'a.py').sites; return s.length > 0 && s.every((y) => y.state === 'undetermined') })())
-  t('S18 O1:ORDER BY 仅 id 且窗口无展示序字段 ⇒ 候选', J(FX.o1Hit).auxO1.some((x) => x.candidate === true))
-  t('S19 O1:同段有 ordinal ⇒ 必须报名但不得算候选', (() => { const a = J(FX.o1Pass); return a.auxO1.length > 0 && a.auxO1.every((x) => x.candidate === false) })())
+  t(
+    'S16 @> 数组包含被探测到且列名取得出',
+    J(FX.contains).sites.some((x) => x.shape === 'jsonb 包含 @>' && x.column === 't.events'),
+  )
+  t(
+    'S17 Python 面整族未判定(不硬判)',
+    (() => {
+      const s = J(FX.py, 'a.py').sites
+      return s.length > 0 && s.every((y) => y.state === 'undetermined')
+    })(),
+  )
+  t(
+    'S18 O1:ORDER BY 仅 id 且窗口无展示序字段 ⇒ 候选',
+    J(FX.o1Hit).auxO1.some((x) => x.candidate === true),
+  )
+  t(
+    'S19 O1:同段有 ordinal ⇒ 必须报名但不得算候选',
+    (() => {
+      const a = J(FX.o1Pass)
+      return a.auxO1.length > 0 && a.auxO1.every((x) => x.candidate === false)
+    })(),
+  )
   t('S20 O2:读面只留成功态 ⇒ 候选', J(FX.o2Sql).auxO2.length > 0)
-  t('S21 O2 的 Drizzle 形态被认出来', J(FX.o2Driz).auxO2.some((x) => /Drizzle/.test(x.kind)))
+  t(
+    'S21 O2 的 Drizzle 形态被认出来',
+    J(FX.o2Driz).auxO2.some((x) => /Drizzle/.test(x.kind)),
+  )
   t('S22 两维永不参与退出码(只报数)', rc(tally([J(FX.o2Sql)]), { strict: false }) === 0)
   t('S23 命中再多也不判红', rc(mk({ hit: 9 }), { strict: false }) === 0)
-  t('S24 --strict 下有未判定 ⇒ rc 2(拒绝出合格证)', rc(mk({ undetermined: 7 }), { strict: true }) === 2)
+  t(
+    'S24 --strict 下有未判定 ⇒ rc 2(拒绝出合格证)',
+    rc(mk({ undetermined: 7 }), { strict: true }) === 2,
+  )
   t('S25 默认档有未判定仍 rc 0(尺子不判红)', rc(mk({ undetermined: 7 }), { strict: false }) === 0)
-  t('S26 覆盖面未闭合只在 --strict 拒绝出合格证', rc(zero, { strict: true, coverageGaps: 2 }) === 2 && rc(zero, { strict: false, coverageGaps: 2 }) === 0)
+  t(
+    'S26 覆盖面未闭合只在 --strict 拒绝出合格证',
+    rc(zero, { strict: true, coverageGaps: 2 }) === 2 &&
+      rc(zero, { strict: false, coverageGaps: 2 }) === 0,
+  )
   t('S27 内部漏档 ⇒ rc 2(分类没走完不出合格证)', rc(mk({ todo: 1 }), { strict: false }) === 2)
-  t('S28 判死:枚举 0 / 枚举 N 但零站点;有站点 ⇒ 不判死', !!enumerationVerdict({ listed: 0, withProbe: 0 }) && !!enumerationVerdict({ listed: 9, withProbe: 0 }) && !enumerationVerdict({ listed: 9, withProbe: 3 }))
-  t('S29 射程(scripts 只取顶层、排除测试面与非源码)', inScope('apps/api/src/routes/a.ts') && !inScope('apps/api/src/routes/__tests__/a.test.ts') && inScope('apps/ai-service/app/services/a.py') && !inScope('apps/api/src/db/a.sql') && inScope('scripts/verify-byok-e2e.mjs') && !inScope('scripts/lib/face-reader.mjs') && !inScope('scripts/tests/x.mjs'))
-  t('S30 排除清单闭合:已实测的面不算缺口,新面算缺口', !coverageGapOf('packages/database/src/schema/a.ts') && !coverageGapOf('apps/web/src/a.ts') && coverageGapOf('apps/some-new-app/src/a.ts'))
-  t('S31 等长遮罩:注释被抹而字符串留下、行号不漂', (() => { const s = `// ->> 注释\nconst q = "WHERE a->>'b' = 1"`; const f = judgeFace(s); return f.length === s.length && !f.split('\n')[0].includes('->>') && f.split('\n')[1].includes('->>') })())
-  t('S32 结构面不被模板体内的括号污染', (() => { const s = `db.where(and(sql\`count(*)\`))`; return framesOf(structFace(s), s.length - 3).some((f) => f.name === 'and') })())
-  t('S33 json_extract 的键被读出来', J(FX.key).sites.some((x) => x.key === 'userId'))
-  t('S34 未取到内容 ⇒ 未判定而不是零站点', J(null).sites.some((x) => x.state === 'undetermined'))
+  t(
+    'S28 判死:枚举 0 / 枚举 N 但零站点;有站点 ⇒ 不判死',
+    !!enumerationVerdict({ listed: 0, withProbe: 0 }) &&
+      !!enumerationVerdict({ listed: 9, withProbe: 0 }) &&
+      !enumerationVerdict({ listed: 9, withProbe: 3 }),
+  )
+  t(
+    'S29 射程(scripts 只取顶层、排除测试面与非源码)',
+    inScope('apps/api/src/routes/a.ts') &&
+      !inScope('apps/api/src/routes/__tests__/a.test.ts') &&
+      inScope('apps/ai-service/app/services/a.py') &&
+      !inScope('apps/api/src/db/a.sql') &&
+      inScope('scripts/verify-byok-e2e.mjs') &&
+      !inScope('scripts/lib/face-reader.mjs') &&
+      !inScope('scripts/tests/x.mjs'),
+  )
+  t(
+    'S30 排除清单闭合:已实测的面不算缺口,新面算缺口',
+    !coverageGapOf('packages/database/src/schema/a.ts') &&
+      !coverageGapOf('apps/web/src/a.ts') &&
+      coverageGapOf('apps/some-new-app/src/a.ts'),
+  )
+  t(
+    'S31 等长遮罩:注释被抹而字符串留下、行号不漂',
+    (() => {
+      const s = `// ->> 注释\nconst q = "WHERE a->>'b' = 1"`
+      const f = judgeFace(s)
+      return (
+        f.length === s.length &&
+        !f.split('\n')[0].includes('->>') &&
+        f.split('\n')[1].includes('->>')
+      )
+    })(),
+  )
+  t(
+    'S32 结构面不被模板体内的括号污染',
+    (() => {
+      const s = `db.where(and(sql\`count(*)\`))`
+      return framesOf(structFace(s), s.length - 3).some((f) => f.name === 'and')
+    })(),
+  )
+  t(
+    'S33 json_extract 的键被读出来',
+    J(FX.key).sites.some((x) => x.key === 'userId'),
+  )
+  t(
+    'S34 未取到内容 ⇒ 未判定而不是零站点',
+    J(null).sites.some((x) => x.state === 'undetermined'),
+  )
   t('S35 超大文件整文件未判定而不静默', !!J('z'.repeat(MAX_FILE_CHARS + 10)).skipped)
-  t('S36 leftColumnOf 认 ${tbl.col} 插值形态', leftColumnOf(`sql\`\${llmCallLogs.metadata}->>'byokMode'\``, 26) === 'llmCallLogs.metadata')
-  t('S37 columnConditionsIn 不把箭头函数当独立列(假阳陷阱)', columnConditionsIn('rows.map((r) => r.id)', ['metadata']).length === 0)
-  t('S38 if 分支内的集合证据被旁注(不裁结论)', J(FX.branch).sites.some((x) => x.state === 'pass' && x.branchScoped))
-  t('S39 跨行模板内的命中行号与原文一致', (() => { const x = J(FX.multi).sites.find((y) => y.state === 'hit'); return !!x && x.line === 3 })())
-  t('S40 tally 不并桶:四态之和 == 站点数', (() => { const tt = tally([J(`${FX.only}\n${FX.type}\n${FX.nodecl}`)]); return tt.hit + tt.pass + tt.undetermined + tt.notApplicable === tt.sites.length })())
-  t('S41 测试面(test_*.py / __tests__ / *.test.ts)不算覆盖面缺口', testFaceOf('apps/ai-service/tests/test_x.py') && testFaceOf('a/__tests__/x.test.ts') && !coverageGapOf('apps/ai-service/tests/test_x.py') && coverageGapOf('apps/other/src/x.ts'))
-  t('S42 覆盖面枚举的 rev 前缀被抹净(否则整面被误读成缺口)', (() => { const l = listProbeBearing(ROOT, 'head'); return l.length > 0 && l.every((x) => !x.startsWith('HEAD:') && !x.includes(':')) })())
+  t(
+    'S36 leftColumnOf 认 ${tbl.col} 插值形态',
+    leftColumnOf(`sql\`\${llmCallLogs.metadata}->>'byokMode'\``, 26) === 'llmCallLogs.metadata',
+  )
+  t(
+    'S37 columnConditionsIn 不把箭头函数当独立列(假阳陷阱)',
+    columnConditionsIn('rows.map((r) => r.id)', ['metadata']).length === 0,
+  )
+  t(
+    'S38 if 分支内的集合证据被旁注(不裁结论)',
+    J(FX.branch).sites.some((x) => x.state === 'pass' && x.branchScoped),
+  )
+  t(
+    'S39 跨行模板内的命中行号与原文一致',
+    (() => {
+      const x = J(FX.multi).sites.find((y) => y.state === 'hit')
+      return !!x && x.line === 3
+    })(),
+  )
+  t(
+    'S40 tally 不并桶:四态之和 == 站点数',
+    (() => {
+      const tt = tally([J(`${FX.only}\n${FX.type}\n${FX.nodecl}`)])
+      return tt.hit + tt.pass + tt.undetermined + tt.notApplicable === tt.sites.length
+    })(),
+  )
+  t(
+    'S41 测试面(test_*.py / __tests__ / *.test.ts)不算覆盖面缺口',
+    testFaceOf('apps/ai-service/tests/test_x.py') &&
+      testFaceOf('a/__tests__/x.test.ts') &&
+      !coverageGapOf('apps/ai-service/tests/test_x.py') &&
+      coverageGapOf('apps/other/src/x.ts'),
+  )
+  t(
+    'S42 覆盖面枚举的 rev 前缀被抹净(否则整面被误读成缺口)',
+    (() => {
+      const l = listProbeBearing(ROOT, 'head')
+      return l.length > 0 && l.every((x) => !x.startsWith('HEAD:') && !x.includes(':'))
+    })(),
+  )
 
   const { pass, fail, cases } = report()
   return {
@@ -749,7 +1258,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`\n[redundant-discriminator] 自检 例数 ${r.total} 通过 ${r.pass} 失败 ${r.fail}`)
     return r.fail > 0 ? 1 : 0
   }
-  const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) return die(sel.error)
   const rootReq = requireFlagValue(argv, '--root', { noun: '目录实参' })
   if (rootReq.error) return die(rootReq.error)
@@ -773,10 +1282,40 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 if (isDirectRun) main().then((rc) => process.exit(rc))
 
 export const __test__ = {
-  SCOPE_DIRS, OUT_OF_SCOPE, PROBE_SHAPES, MAX_FILE_CHARS, LIST_CAP, FX, STATE_LABEL,
-  inScope, testFaceOf, coverageGapOf, judgeFace, structFace, blankRanges, lineAt, framesOf, scanBracket, leftColumnOf,
-  columnConditionsIn, classifyProbeSite, buildUnit, judgeSource, measureAux, windowOf, tally,
-  enumerationVerdict, exitCodeOf, analyze, listInScope, listProbeBearing, readFace, selfTest,
-  summaryLine, printReport, jsonReport, main,
+  SCOPE_DIRS,
+  OUT_OF_SCOPE,
+  PROBE_SHAPES,
+  MAX_FILE_CHARS,
+  LIST_CAP,
+  FX,
+  STATE_LABEL,
+  inScope,
+  testFaceOf,
+  coverageGapOf,
+  judgeFace,
+  structFace,
+  blankRanges,
+  lineAt,
+  framesOf,
+  scanBracket,
+  leftColumnOf,
+  columnConditionsIn,
+  classifyProbeSite,
+  buildUnit,
+  judgeSource,
+  measureAux,
+  windowOf,
+  tally,
+  enumerationVerdict,
+  exitCodeOf,
+  analyze,
+  listInScope,
+  listProbeBearing,
+  readFace,
+  selfTest,
+  summaryLine,
+  printReport,
+  jsonReport,
+  main,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

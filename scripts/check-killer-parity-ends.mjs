@@ -25,6 +25,7 @@
 // 自己给的出路),而不是给 pattern 加"语义识别"—— 加语义识别等于让判据自己解释自己,
 // 而它当初就是因为只能按值形状判才立得住。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -153,7 +154,8 @@ const EXEMPT = [
     // 不是压缩目标比率的第二份实现(2026-10-21 实测本门 RC=1,违例就是这一行)。
     file: /packages[\\/]shared[\\/]src[\\/]ui[\\/]scroll-jump-spec\.ts$/,
     rule: '压缩目标比率 0.6 二次写死(须 import DEFAULT_TARGET_RATIO)',
-    reason: '滚动跳转按钮按下态不透明度,与压缩目标比率同值不同义;该文件本身就是把三端 0.6 收进一处的单源',
+    reason:
+      '滚动跳转按钮按下态不透明度,与压缩目标比率同值不同义;该文件本身就是把三端 0.6 收进一处的单源',
   },
   {
     // 同族第三条(2026-11-01 实测:`pnpm check:all` 第 17 步 rc=1 就报这一行)。
@@ -162,7 +164,8 @@ const EXEMPT = [
     // 透明度焊到压缩算法的比率上(改比率即改手感),是用假耦合换读数归绿。
     file: /packages[\\/]ui-native[\\/]src[\\/]tappable\.tsx$/,
     rule: '压缩目标比率 0.6 二次写死(须 import DEFAULT_TARGET_RATIO)',
-    reason: 'RN Tappable 按下态不透明度,与压缩目标比率同值不同义(2026-11-01 现读 tappable.tsx:14 与 Pressable 用法)',
+    reason:
+      'RN Tappable 按下态不透明度,与压缩目标比率同值不同义(2026-11-01 现读 tappable.tsx:14 与 Pressable 用法)',
   },
 ]
 
@@ -412,11 +415,7 @@ export function selfTest({ face = 'head', root = ROOT } = {}) {
 
 function main(argv) {
   const warnOnly = argv.includes('--warn-only')
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

@@ -36,6 +36,7 @@
 //   node scripts/check-tool-arg-routing-identity.mjs --update-baseline
 // 紧急跳过:HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -766,11 +767,7 @@ export function main(argv) {
   }
   const root = rootArg.value !== null ? resolve(rootArg.value) : ROOT
   assertRepoRoot(root, '本门')
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2

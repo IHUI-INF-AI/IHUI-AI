@@ -73,11 +73,18 @@
  *   node scripts/check-architecture-policy.mjs --self-test      # 成对正反例自检
  * 紧急跳过:HUSKY_SKIP_ARCH_POLICY=1 git commit ...
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { blankStrings, maskCommentsAndStrings } from './lib/code-mask.mjs'
 // DC 的计数实现与守门 108 共用**同一份** `scanFile()`(两处算同一件事必漂移,本仓最高频失效型);
 // "到期日当天仍有效、次日才判红"这条方向也直接取它那份 `isPast()` —— 守门 108 的作者在写它时
@@ -1239,11 +1246,7 @@ export function inspectArgs(list) {
 
 /** 面选择(纯函数,便于用构造面证明)。两面旗同给 = 矛盾,由 `selectFace` 给 error。 */
 export function pickFace(argv) {
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) return { face: null, error: picked.error }
   if (!FACES.includes(picked.face))
     return {
@@ -1747,10 +1750,7 @@ function main(argv) {
     }
     if (parentMsgLists.length > 0) {
       baselineMsgs = new Set(parentMsgLists.flat())
-      anchorUndated = anchorUndatedWithParents(
-        [...undatedExceptionIds(P)],
-        parentUndatedLists,
-      )
+      anchorUndated = anchorUndatedWithParents([...undatedExceptionIds(P)], parentUndatedLists)
     }
   }
   // DC 的锚点面**恒为 HEAD**。内容面本身就是 HEAD 时不二次读(一遍 catBatch 约 500MB,
@@ -1789,8 +1789,7 @@ function main(argv) {
       }
     } else {
       try {
-        for (const [p, t] of readFace('HEAD', need))
-          suppressionAnchors.set(p, suppressionCount(t))
+        for (const [p, t] of readFace('HEAD', need)) suppressionAnchors.set(p, suppressionCount(t))
       } catch (e) {
         console.error(
           `❌ 无法判定:DC 锚点面(HEAD)取不到 —— ${e.message};DC 判据在缺锚点时不得冒判"没有增长",也不得静默跳过`,

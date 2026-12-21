@@ -29,6 +29,7 @@
 // 手动:
 //   node scripts/check-no-visible-spawn.mjs [--staged|--worktree]   # 判定面见上
 //   node scripts/check-no-visible-spawn.mjs --self-test             # 判据自检(零副作用,注入假 batch)
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync } from 'node:fs'
 import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -56,14 +57,54 @@ const FACE_LABEL_SHORT = { staged: '索引 blob', head: 'HEAD blob', worktree: '
 //   · Python / 设备侧 uvicorn / adb
 //   · Windows 脚本宿主与主机 cscript / wscript / conhost(cscript 即 .vbs 的无窗执行入口)
 export const CONSOLE_LITERALS = [
-  'git','node','npm','npx','pnpm','pnpx','yarn','bun','deno','cmd','pwsh','powershell',
-  'taskkill','schtasks','reg','where','netstat','tasklist','ffmpeg','ffprobe','taro',
-  'next','tsc','tsx','eslint','prettier','python','python3','pip','pip3','uv','uvicorn','mypy',
-  'gradle','cargo','go','make','turbo','vite','adb','cscript','wscript','conhost',
+  'git',
+  'node',
+  'npm',
+  'npx',
+  'pnpm',
+  'pnpx',
+  'yarn',
+  'bun',
+  'deno',
+  'cmd',
+  'pwsh',
+  'powershell',
+  'taskkill',
+  'schtasks',
+  'reg',
+  'where',
+  'netstat',
+  'tasklist',
+  'ffmpeg',
+  'ffprobe',
+  'taro',
+  'next',
+  'tsc',
+  'tsx',
+  'eslint',
+  'prettier',
+  'python',
+  'python3',
+  'pip',
+  'pip3',
+  'uv',
+  'uvicorn',
+  'mypy',
+  'gradle',
+  'cargo',
+  'go',
+  'make',
+  'turbo',
+  'vite',
+  'adb',
+  'cscript',
+  'wscript',
+  'conhost',
 ]
 const CONSOLE_SET = new Set(CONSOLE_LITERALS)
 // 首参为这些标识符时,其值几乎必然是控制台可执行文件路径
-const CONSOLE_IDENT = /^(GIT_BIN|GIT_PATH|NODE_BIN|NPM_EXEC|npmExec|gitBin|gitExe|gitPath|nodeBin|pythonBin|PYTHON_BIN)$/
+const CONSOLE_IDENT =
+  /^(GIT_BIN|GIT_PATH|NODE_BIN|NPM_EXEC|npmExec|gitBin|gitExe|gitPath|nodeBin|pythonBin|PYTHON_BIN)$/
 const FN_RE = /\b(execSync|execFileSync|spawnSync|spawn|execFile|exec|fork)\s*\(/g
 const SOURCE_EXT = new Set(['.mjs', '.cjs', '.js', '.ts', '.tsx'])
 const TEST_PATH = /(\.test\.|\.spec\.|[\\/]tests?[\\/]|[\\/]e2e[\\/]|[\\/]bench[\\/])/
@@ -343,10 +384,7 @@ export function isConsoleTarget(argText) {
   if (raw !== null) {
     if (!raw) return false
     const firstToken = raw.split(/\s+/)[0] ?? ''
-    return (
-      isBatchToken(firstToken) ||
-      exeCandidates(raw).some((c) => CONSOLE_SET.has(exeName(c)))
-    )
+    return isBatchToken(firstToken) || exeCandidates(raw).some((c) => CONSOLE_SET.has(exeName(c)))
   }
   if (argText.includes('process.execPath')) return true
   return CONSOLE_IDENT.test(argText)
@@ -376,7 +414,9 @@ export function optionsVarDeclaresHide(blankSrc, callSpan) {
   const last = args.length ? String(args[args.length - 1]).trim() : ''
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(last)) return false
   const esc = last.replace(/\$/g, '\\$')
-  const binds = String(blankSrc).match(new RegExp(`\\b(?:const|let|var)\\s+${esc}\\s*=\\s*\\{`, 'g'))
+  const binds = String(blankSrc).match(
+    new RegExp(`\\b(?:const|let|var)\\s+${esc}\\s*=\\s*\\{`, 'g'),
+  )
   if (!binds || binds.length !== 1) return false
   const lit = objectLiteralFor(blankSrc, last)
   if (lit && /\bwindowsHide\b/.test(lit)) return true
@@ -481,7 +521,9 @@ export function readFaceContent(root, face, rels, batch = null) {
       continue
     }
     if (face === 'staged')
-      throw new Undetermined(`${rels[i]}: 索引 blob 取不到 —— 暂存面无法判定(不回退磁盘、不静默跳过)`)
+      throw new Undetermined(
+        `${rels[i]}: 索引 blob 取不到 —— 暂存面无法判定(不回退磁盘、不静默跳过)`,
+      )
     // 全量档两类"HEAD 结构上不可能有"的路径:① 别人刚 `git add` 的新文件(在索引、不在 HEAD);
     // ② 未跟踪且未被 .gitignore 忽略的文件(本门刻意纳入视野,见 listCandidates 注释)。
     // 它们只能取工作树 —— 那不是"回退磁盘判",而是该路径唯一的存续面。
@@ -547,7 +589,8 @@ export function facePathSet(root, face) {
       ? ['diff', '--cached', '--name-only', '--diff-filter=ACMR']
       : ['ls-tree', '-r', '--name-only', '-z', 'HEAD']
   const out = gitRaw(args, root, { encoding: 'utf8' })
-  if (out === null) throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 面路径清单取不到`)
+  if (out === null)
+    throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 面路径清单取不到`)
   return new Set(
     out
       .split(face === 'staged' ? '\n' : '\0')
@@ -564,7 +607,9 @@ export function facePathSet(root, face) {
  */
 export function faceLabel(face, inflightCount) {
   const base = FACE_LABEL_SHORT[face]
-  return inflightCount > 0 && face !== 'worktree' ? `${base} ⊕ 在飞(未入库件走工作树,逐条标注)` : base
+  return inflightCount > 0 && face !== 'worktree'
+    ? `${base} ⊕ 在飞(未入库件走工作树,逐条标注)`
+    : base
 }
 
 /** 待扫文件清单。
@@ -584,18 +629,58 @@ function selfTest() {
   // 下面每条 src 是故意构造的判据样例(有的带 windowsHide 应通过、有的不带应被抓住)。
   // 本区间被 scanSource 的 SELF_EXEMPT_FILE 自我豁免覆盖,全量扫描不再把样例当生产违规。
   const cases = [
-    { name: 'execSync git 缺参 → 违规', src: `execSync('git status', { encoding: 'utf8' })`, want: 1 },
-    { name: 'execSync git 带参 → 通过', src: `execSync('git status', { encoding: 'utf8', windowsHide: true })`, want: 0 },
-    { name: 'spawnSync git 无 options → 违规', src: `spawnSync('git', ['rev-parse', 'HEAD'])`, want: 1 },
-    { name: 'spawn git 带参 → 通过', src: `spawn('git', args, { stdio: 'inherit', windowsHide: true })`, want: 0 },
-    { name: 'process.execPath → 违规', src: `spawnSync(process.execPath, [x], { encoding: 'utf8' })`, want: 1 },
-    { name: '夹具:整段写在反引号字符串里 → 不判(守门 80 的 write(`…execFileSync(\'git\'…)`) 形态)', src: 'write(`const a = execFileSync(\'git\', [\'ls-files\'], {})`)', want: 0 },
+    {
+      name: 'execSync git 缺参 → 违规',
+      src: `execSync('git status', { encoding: 'utf8' })`,
+      want: 1,
+    },
+    {
+      name: 'execSync git 带参 → 通过',
+      src: `execSync('git status', { encoding: 'utf8', windowsHide: true })`,
+      want: 0,
+    },
+    {
+      name: 'spawnSync git 无 options → 违规',
+      src: `spawnSync('git', ['rev-parse', 'HEAD'])`,
+      want: 1,
+    },
+    {
+      name: 'spawn git 带参 → 通过',
+      src: `spawn('git', args, { stdio: 'inherit', windowsHide: true })`,
+      want: 0,
+    },
+    {
+      name: 'process.execPath → 违规',
+      src: `spawnSync(process.execPath, [x], { encoding: 'utf8' })`,
+      want: 1,
+    },
+    {
+      name: "夹具:整段写在反引号字符串里 → 不判(守门 80 的 write(`…execFileSync('git'…)`) 形态)",
+      src: "write(`const a = execFileSync('git', ['ls-files'], {})`)",
+      want: 0,
+    },
     { name: '夹具:写在单引号串里 → 不判', src: `const tip = 'execFileSync("git", args)'`, want: 0 },
-    { name: '反向对照:模板插值 ${…} 里的真调用仍须判红(插值区不得被掩掉)', src: 'const s = `x ${execFileSync("git", ["ls-files"])} y`', want: 1 },
-    { name: '反向对照:注释里的调用不判,但下一行真调用仍判', src: `// execFileSync('git', a)\nexecFileSync('git', b)`, want: 1 },
-    { name: 'GIT_BIN 标识符 → 违规', src: `spawnSync(GIT_BIN, args, { encoding: 'utf8' })`, want: 1 },
+    {
+      name: '反向对照:模板插值 ${…} 里的真调用仍须判红(插值区不得被掩掉)',
+      src: 'const s = `x ${execFileSync("git", ["ls-files"])} y`',
+      want: 1,
+    },
+    {
+      name: '反向对照:注释里的调用不判,但下一行真调用仍判',
+      src: `// execFileSync('git', a)\nexecFileSync('git', b)`,
+      want: 1,
+    },
+    {
+      name: 'GIT_BIN 标识符 → 违规',
+      src: `spawnSync(GIT_BIN, args, { encoding: 'utf8' })`,
+      want: 1,
+    },
     { name: '非控制台程序 → 忽略', src: `spawnSync('open', ['http://x'])`, want: 0 },
-    { name: '未知变量 → 忽略(宁漏不误报)', src: `spawnSync(someHelper, ['a'], { encoding: 'utf8' })`, want: 0 },
+    {
+      name: '未知变量 → 忽略(宁漏不误报)',
+      src: `spawnSync(someHelper, ['a'], { encoding: 'utf8' })`,
+      want: 0,
+    },
     {
       name: 'OPT1 options 变量指向带 windowsHide 的对象 → 不判(2026-11-04 恒红门根治)',
       src: `const serialOpts = { cwd: '.', windowsHide: true, stdio: ['ignore','pipe','pipe'] }\nspawnSync(process.execPath, ['x.mjs'], serialOpts)`,
@@ -627,13 +712,21 @@ function selfTest() {
       want: 0,
     },
     { name: '注释行 → 忽略', src: `// execSync('git status', { encoding: 'utf8' })`, want: 0 },
-    { name: '模板串 git push → 违规', src: 'execSync(`git push origin ${b}`, { stdio: "pipe" })', want: 1 },
+    {
+      name: '模板串 git push → 违规',
+      src: 'execSync(`git push origin ${b}`, { stdio: "pipe" })',
+      want: 1,
+    },
     {
       name: 'options 含嵌套括号仍正确',
       src: `execFileSync('git', ['log', '--format=%s(demo)'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })`,
       want: 1,
     },
-    { name: '跨行 options 带参 → 通过', src: `execFileSync('git', ['log'], {\n  encoding: 'utf8',\n  windowsHide: true,\n})`, want: 0 },
+    {
+      name: '跨行 options 带参 → 通过',
+      src: `execFileSync('git', ['log'], {\n  encoding: 'utf8',\n  windowsHide: true,\n})`,
+      want: 0,
+    },
     {
       name: '外层违规时嵌套按一处报',
       src: `execFileSync('git', ['show', execSync('git x', { encoding: 'utf8' })], { encoding: 'utf8' })`,
@@ -646,17 +739,57 @@ function selfTest() {
     },
     // --- 2026-09-24 盲区 1:新入表控制台程序(tsx/turbo/vite/uvicorn/adb/cscript/wscript/conhost) ---
     { name: 'tsx 漏参 → 违规', src: `spawnSync('tsx', ['watch src/index.ts'])`, want: 1 },
-    { name: 'turbo 漏参 → 违规', src: `execFileSync('turbo', ['build', '--filter=web'], { encoding: 'utf8' })`, want: 1 },
-    { name: 'vite + uvicorn 漏参 → 各违规', src: `spawn('vite', ['--port','3000'])\nspawn('uvicorn', ['app.main:app'])`, want: 2 },
-    { name: 'adb / cscript / wscript / conhost 漏参 → 各违规', src: `execSync('adb devices')\nexecSync('cscript //nologo x.vbs')\nexecSync('wscript x.vbs')\nspawnSync('conhost', ['--', 'git', 'status'])`, want: 4 },
-    { name: '新入表程序带 windowsHide → 通过', src: `spawn('tsx', args, { stdio: 'inherit', windowsHide: true })`, want: 0 },
+    {
+      name: 'turbo 漏参 → 违规',
+      src: `execFileSync('turbo', ['build', '--filter=web'], { encoding: 'utf8' })`,
+      want: 1,
+    },
+    {
+      name: 'vite + uvicorn 漏参 → 各违规',
+      src: `spawn('vite', ['--port','3000'])\nspawn('uvicorn', ['app.main:app'])`,
+      want: 2,
+    },
+    {
+      name: 'adb / cscript / wscript / conhost 漏参 → 各违规',
+      src: `execSync('adb devices')\nexecSync('cscript //nologo x.vbs')\nexecSync('wscript x.vbs')\nspawnSync('conhost', ['--', 'git', 'status'])`,
+      want: 4,
+    },
+    {
+      name: '新入表程序带 windowsHide → 通过',
+      src: `spawn('tsx', args, { stdio: 'inherit', windowsHide: true })`,
+      want: 0,
+    },
     // --- 盲区 3(同类坑):.cmd shim 绝对路径 / 含空格未加引号路径 / .bat 派生 ---
-    { name: 'node_modules/.bin/pnpm.cmd 绝对路径漏参 → 违规', src: `execFileSync('D:/IHUI-AI/node_modules/.bin/pnpm.cmd', ['build'], { encoding: 'utf8' })`, want: 1 },
-    { name: '含空格未加引号绝对路径 + 参数 → 违规', src: `execSync('C:\\\\Program Files\\\\nodejs\\\\node.exe -e "x"', { encoding: 'utf8' })`, want: 1 },
-    { name: '反斜杠 .cmd 绝对路径带参 → 违规', src: `spawnSync('C:\\\\repo\\\\tsx.cmd', ['x'])`, want: 1 },
-    { name: '派生 .bat 脚本(必开控制台)→ 违规', src: `spawnSync('scripts/build.bat', ['-Release'])`, want: 1 },
-    { name: '派生 .bat 已带 windowsHide → 通过', src: `spawnSync('scripts/build.bat', ['-Release'], { windowsHide: true })`, want: 0 },
-    { name: '.bat 只出现在参数里 → 不误判(宁漏不误报)', src: `spawnSync(helper, ['build.bat'])\nspawnSync('notepad', ['notes.txt'])`, want: 0 },
+    {
+      name: 'node_modules/.bin/pnpm.cmd 绝对路径漏参 → 违规',
+      src: `execFileSync('D:/IHUI-AI/node_modules/.bin/pnpm.cmd', ['build'], { encoding: 'utf8' })`,
+      want: 1,
+    },
+    {
+      name: '含空格未加引号绝对路径 + 参数 → 违规',
+      src: `execSync('C:\\\\Program Files\\\\nodejs\\\\node.exe -e "x"', { encoding: 'utf8' })`,
+      want: 1,
+    },
+    {
+      name: '反斜杠 .cmd 绝对路径带参 → 违规',
+      src: `spawnSync('C:\\\\repo\\\\tsx.cmd', ['x'])`,
+      want: 1,
+    },
+    {
+      name: '派生 .bat 脚本(必开控制台)→ 违规',
+      src: `spawnSync('scripts/build.bat', ['-Release'])`,
+      want: 1,
+    },
+    {
+      name: '派生 .bat 已带 windowsHide → 通过',
+      src: `spawnSync('scripts/build.bat', ['-Release'], { windowsHide: true })`,
+      want: 0,
+    },
+    {
+      name: '.bat 只出现在参数里 → 不误判(宁漏不误报)',
+      src: `spawnSync(helper, ['build.bat'])\nspawnSync('notepad', ['notes.txt'])`,
+      want: 0,
+    },
     // --- N1(2026-09-27 立):按镜像名杀进程。与 windowsHide 正交 ⇒ 必须"带着 windowsHide 仍被抓"这一条 ---
     {
       name: 'N1 taskkill /IM 带 windowsHide → 仍违规(本仓真实站点形态;按旧短路顺序会整型隐身)',
@@ -763,12 +896,14 @@ function selfTest() {
     {
       name: '取材面①:--staged 档必须跟**索引 blob** 走(索引脏、HEAD 干净 ⇒ 判 1 处)',
       pass:
-        scanSource(readFaceContent('.', 'staged', rels, fakeBatch).get('probe.mjs'), 'probe.mjs').length === 1,
+        scanSource(readFaceContent('.', 'staged', rels, fakeBatch).get('probe.mjs'), 'probe.mjs')
+          .length === 1,
     },
     {
       name: '取材面②(反向对照):同一条路径在 HEAD 档必须取 **HEAD blob**(干净 ⇒ 判 0 处)',
       pass:
-        scanSource(readFaceContent('.', 'head', rels, fakeBatch).get('probe.mjs'), 'probe.mjs').length === 0,
+        scanSource(readFaceContent('.', 'head', rels, fakeBatch).get('probe.mjs'), 'probe.mjs')
+          .length === 0,
     },
     {
       name: '取材面③:两面喂给 git 的规格必须不同(`:p` vs `HEAD:p`)—— 否则①②是同一次读',
@@ -797,11 +932,15 @@ function selfTest() {
     // --- G-1058606(2026-10-10):在飞未入库必须单独成档,不参与"生产代码"计数与退出码 ---
     {
       name: '取材面⑥:同一形态分两桶 —— 不在被审面的路径进"在飞",绝不进"生产代码"(两桶不得互顶)',
-      pass:
-        (() => {
-          const r = splitByFace(['a.mjs', 'b.mjs'], new Set(['a.mjs']))
-          return r.tracked.length === 1 && r.tracked[0] === 'a.mjs' && r.inflight.length === 1 && r.inflight[0] === 'b.mjs'
-        })(),
+      pass: (() => {
+        const r = splitByFace(['a.mjs', 'b.mjs'], new Set(['a.mjs']))
+        return (
+          r.tracked.length === 1 &&
+          r.tracked[0] === 'a.mjs' &&
+          r.inflight.length === 1 &&
+          r.inflight[0] === 'b.mjs'
+        )
+      })(),
     },
     {
       name: '取材面⑦:掺了在飞副本时结论行必须改名(旧写法一律印 HEAD blob = 把磁盘读数写成被审面读数)',
@@ -820,32 +959,30 @@ function selfTest() {
     // --- G-1058602(2026-10-12 ①段):标签披露、逐条标注与退出码的对账 ---
     {
       name: '取材面⑨:掺了在飞 ⇒ 标签必须披露「(未入库件走工作树,逐条标注)」;纯面/人工档不披露(没掺不许说掺了)',
-      pass:
-        (() => {
-          const mixed = faceLabel('head', 1)
-          return (
-            mixed.includes('未入库') &&
-            mixed.includes('走工作树') &&
-            mixed.includes('逐条标注') &&
-            faceLabel('head', 0) === FACE_LABEL_SHORT.head &&
-            faceLabel('staged', 0) === FACE_LABEL_SHORT.staged &&
-            faceLabel('worktree', 2) === FACE_LABEL_SHORT.worktree
-          )
-        })(),
+      pass: (() => {
+        const mixed = faceLabel('head', 1)
+        return (
+          mixed.includes('未入库') &&
+          mixed.includes('走工作树') &&
+          mixed.includes('逐条标注') &&
+          faceLabel('head', 0) === FACE_LABEL_SHORT.head &&
+          faceLabel('staged', 0) === FACE_LABEL_SHORT.staged &&
+          faceLabel('worktree', 2) === FACE_LABEL_SHORT.worktree
+        )
+      })(),
     },
     {
       name: '取材面⑩:披露条件与分桶条件必须是同一把尺 —— 恰好在 splitByFace 判出在飞时披露,否则两把尺必漂移',
-      pass:
-        (() => {
-          const pure = splitByFace(['a.mjs'], new Set(['a.mjs']))
-          const mixed = splitByFace(['a.mjs', 'b.mjs'], new Set(['a.mjs']))
-          return (
-            pure.inflight.length === 0 &&
-            !faceLabel('head', pure.inflight.length).includes('未入库') &&
-            mixed.inflight.length === 1 &&
-            faceLabel('head', mixed.inflight.length).includes('未入库')
-          )
-        })(),
+      pass: (() => {
+        const pure = splitByFace(['a.mjs'], new Set(['a.mjs']))
+        const mixed = splitByFace(['a.mjs', 'b.mjs'], new Set(['a.mjs']))
+        return (
+          pure.inflight.length === 0 &&
+          !faceLabel('head', pure.inflight.length).includes('未入库') &&
+          mixed.inflight.length === 1 &&
+          faceLabel('head', mixed.inflight.length).includes('未入库')
+        )
+      })(),
     },
   ]
   for (const c of faceCases) {
@@ -860,11 +997,7 @@ function selfTest() {
 async function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) process.exit(selfTest() ? 0 : 1)
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ [check-no-visible-spawn] 无法判定(exit 2): ${error}`)
     process.exit(2)
@@ -877,7 +1010,7 @@ async function main() {
     files = listCandidates(face === 'staged')
     texts = readFaceContent(ROOT, face, files)
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ [check-no-visible-spawn] 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     process.exit(2)
@@ -897,7 +1030,8 @@ async function main() {
     inflightHits.push(...scanSource(texts.get(f), f))
   }
   const HINTS = {
-    'visible-spawn': '   修复:在该调用 options 里加 `windowsHide: true`(无 options 则补 `{ windowsHide: true }`)。',
+    'visible-spawn':
+      '   修复:在该调用 options 里加 `windowsHide: true`(无 options 则补 `{ windowsHide: true }`)。',
     'name-kill':
       '   修复:不要用 `taskkill /IM <名字>`(它只接受裸文件名 ⇒ 杀全机同名进程,含用户已安装的那一份)。\n' +
       '   正确写法:先用 `Get-CimInstance Win32_Process` 拿 `ExecutablePath`,按**本仓 target 目录前缀**筛出 pid,\n' +
@@ -907,7 +1041,8 @@ async function main() {
   for (const kind of ['visible-spawn', 'name-kill']) {
     const group = prod.filter((v) => (v.kind ?? 'visible-spawn') === kind)
     if (!group.length) continue
-    const label = kind === 'name-kill' ? '按镜像名杀进程(taskkill /IM)' : '派生控制台程序但漏 windowsHide'
+    const label =
+      kind === 'name-kill' ? '按镜像名杀进程(taskkill /IM)' : '派生控制台程序但漏 windowsHide'
     console.log(`❌ [check-no-visible-spawn ${mode}] 生产代码 ${group.length} 处「${label}」:`)
     for (const v of group.slice(0, 40)) console.log(`   ${v.file}:${v.line}  ${v.snippet}`)
     if (group.length > 40) console.log(`   ... 其余 ${group.length - 40} 处`)
@@ -925,7 +1060,8 @@ async function main() {
       `ℹ️  [check-no-visible-spawn ${mode}] 未入库件 ${inflight.length} 条(走工作树,命中不进退出码;本次命中 ${inflightHits.length} 处)` +
         (inflightHits.length ? ',逐条标注:' : ''),
     )
-    for (const v of inflightHits.slice(0, 40)) console.log(`   ${v.file}:${v.line}  ${v.snippet}  [未入库]`)
+    for (const v of inflightHits.slice(0, 40))
+      console.log(`   ${v.file}:${v.line}  ${v.snippet}  [未入库]`)
     if (inflightHits.length > 40) console.log(`   ... 其余 ${inflightHits.length - 40} 处`)
   }
   if (!prod.length)
@@ -958,7 +1094,8 @@ export const __test__ = {
   isNameBasedKillCall,
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 if (isDirectRun) {
   main().catch((e) => {
     console.error(`❌ ${e?.message ?? e}\n${e?.stack ?? ''}`)

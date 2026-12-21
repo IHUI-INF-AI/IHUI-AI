@@ -109,6 +109,7 @@
 //   T10 钉住(表住在 108,此处不得复制天数表);"被真用上而未登记"那一格自 2026-09-28 起是 108 的
 //   判据 E4(提交链档、HEAD 锚点棘轮,存量只报数)。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -712,11 +713,7 @@ function main(argv) {
     console.error(`❌ 无法判定(exit 2): ${rootErr}`)
     return 2
   }
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2

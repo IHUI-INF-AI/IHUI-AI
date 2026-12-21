@@ -32,6 +32,7 @@
  * 退出码:0 通过 / 1 发现违规 / 2 未判定或脚本异常
  * 紧急跳过:HUSKY_SKIP_BADGE_VERTICAL_CENTER=1 git commit ...
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,7 +62,12 @@ export function badgeGeometryProblems(line) {
   const problems = []
 
   // R1/R2:旧徽章几何(仅在同时具备小字号 + 圆角 + 横内距 + 纵内距时判)
-  if (BADGE_TEXT_RE.test(text) && BADGE_BOX_RE.test(text) && BADGE_PAD_X_RE.test(text) && BADGE_PAD_Y_RE.test(text)) {
+  if (
+    BADGE_TEXT_RE.test(text) &&
+    BADGE_BOX_RE.test(text) &&
+    BADGE_PAD_X_RE.test(text) &&
+    BADGE_PAD_Y_RE.test(text)
+  ) {
     if (BADGE_FLEX_RE.test(text) && /\bitems-center\b/.test(text) && LEADING_RE.test(text)) {
       problems.push('R1')
     }
@@ -166,7 +172,9 @@ function run(mode) {
   console.error(
     '      或 h-* + items-center + justify-center + leading-none + pt-px(固定高度 + 顶部光学补偿)。',
   )
-  console.error('      文字居中统一用 <CenteredText>;不要写 transform: translateY,会与全局 translate 叠加。')
+  console.error(
+    '      文字居中统一用 <CenteredText>;不要写 transform: translateY,会与全局 translate 叠加。',
+  )
   console.error(
     '根因:flex 只居中行盒,中文字形墨迹比行盒高约 1px;位移量必须取 tokens.css 的单一变量。',
   )
@@ -211,11 +219,7 @@ function selfTest() {
     ['text-xs no leading passes', 'inline-flex items-center rounded px-2 py-0.5 text-xs', []],
     ['text panel not badge', 'rounded-md px-2 py-2 text-size-caption leading-relaxed', []],
     ['no padding', 'inline-flex items-center rounded px-2 text-size-badge leading-4', []],
-    [
-      'R3 transform double',
-      "<span style={{ transform: 'translateY(0.3px)' }}>文字</span>",
-      ['R3'],
-    ],
+    ['R3 transform double', "<span style={{ transform: 'translateY(0.3px)' }}>文字</span>", ['R3']],
     [
       'R4 hardcoded child offset',
       '<div className="flex [&>span]:translate-y-[0.5px]">文字</div>',
@@ -249,11 +253,7 @@ function selfTest() {
 function parseMode(argv) {
   // 判面统一走 face-reader 的入口(守门 312 R1):手写 --staged/--worktree 判定会绕过
   // 门体同代自检,直跑时那道自检就整条消失。互斥关系与默认面由 selectFace 一处裁定。
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) throw new Error(error)
   return face
 }

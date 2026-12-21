@@ -67,13 +67,20 @@
  *   node scripts/check-style-key-consumption.mjs --self-test    # 判据自检(含"本地定义放过"正反对照)
  * 跳过:HUSKY_SKIP_STYLE_KEY_CONSUMPTION=1(应急,须带 HUSKY_SKIP_REASON)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace, readContentsOf } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  readContentsOf,
+} from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NAME = 'style-key-consumption'
@@ -138,7 +145,10 @@ function parseFile(rel, text) {
   const kind = rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind)
   const diags = sf.parseDiagnostics ?? []
-  return { sf, fail: diags.length ? ts.flattenDiagnosticMessageText(diags[0].messageText, ' ') : null }
+  return {
+    sf,
+    fail: diags.length ? ts.flattenDiagnosticMessageText(diags[0].messageText, ' ') : null,
+  }
 }
 
 function objectLiteralKeys(node, sf) {
@@ -165,7 +175,11 @@ function isStyleSheetCreate(node, sf) {
 function keysOfBody(body, sf) {
   const found = []
   const walk = (n) => {
-    if (isStyleSheetCreate(n, sf) && n.arguments.length === 1 && ts.isObjectLiteralExpression(n.arguments[0]))
+    if (
+      isStyleSheetCreate(n, sf) &&
+      n.arguments.length === 1 &&
+      ts.isObjectLiteralExpression(n.arguments[0])
+    )
       found.push(objectLiteralKeys(n.arguments[0], sf))
     ts.forEachChild(n, walk)
   }
@@ -206,10 +220,15 @@ export function collectFactories(sf) {
       const m = stmt.type.getText(sf).match(/^ReturnType<typeof\s+([A-Za-z0-9_$]+)>$/)
       if (m) typeAliases.set(stmt.name.getText(sf), m[1])
     }
-    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) noteLocal(stmt.name.getText(sf), stmt.body)
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body)
+      noteLocal(stmt.name.getText(sf), stmt.body)
     if (ts.isVariableStatement(stmt)) {
       for (const d of stmt.declarationList.declarations) {
-        if (ts.isIdentifier(d.name) && d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)))
+        if (
+          ts.isIdentifier(d.name) &&
+          d.initializer &&
+          (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))
+        )
           noteLocal(d.name.getText(sf), d.initializer)
       }
     }
@@ -219,7 +238,10 @@ export function collectFactories(sf) {
     if (ts.isFunctionDeclaration(stmt) && stmt.name) name = stmt.name.getText(sf)
     else if (ts.isVariableStatement(stmt)) {
       const d = stmt.declarationList.declarations[0]
-      if (d?.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) {
+      if (
+        d?.initializer &&
+        (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))
+      ) {
         name = d.name.getText(sf)
         body = d.initializer
       }
@@ -255,9 +277,13 @@ export function importedStyleFactories(rel, sf, sourceIndex) {
     for (const el of nb.elements) {
       const importedName = (el.propertyName ?? el.name).getText(sf)
       const localName = el.name.getText(sf)
-      if (entry.factories.has(importedName)) byFactory.set(localName, { factory: importedName, srcFile: hit })
+      if (entry.factories.has(importedName))
+        byFactory.set(localName, { factory: importedName, srcFile: hit })
       else if (entry.typeAliases.has(importedName))
-        byTypeAlias.set(localName, { aliasTarget: entry.typeAliases.get(importedName), srcFile: hit })
+        byTypeAlias.set(localName, {
+          aliasTarget: entry.typeAliases.get(importedName),
+          srcFile: hit,
+        })
     }
   }
   return { byFactory, byTypeAlias }
@@ -302,7 +328,8 @@ export function collectScopes(sf, { byFactory, byTypeAlias }, localFactoryNames)
     const txt = init.getText(sf)
     const used = [...factoriesInText(txt)]
     for (const f of used) addBinding(scope.bindings, id, f)
-    if (localSourceSignal(sf, init, txt, localFactoryNames) || used.length === 0) scope.local.add(id)
+    if (localSourceSignal(sf, init, txt, localFactoryNames) || used.length === 0)
+      scope.local.add(id)
   }
   const bindAliasType = (scope, id, typeNode) => {
     const bare = typeNode.getText(sf).replace(/\?$/, '')
@@ -319,7 +346,12 @@ export function collectScopes(sf, { byFactory, byTypeAlias }, localFactoryNames)
       if (n.initializer) take(cur, id, n.initializer)
       else cur.local.add(id) // `const styles: AStyles` 无初值 ⇒ 未知,放过
     }
-    if (cur && ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(n.left)) {
+    if (
+      cur &&
+      ts.isBinaryExpression(n) &&
+      n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isIdentifier(n.left)
+    ) {
       take(cur, n.left.getText(sf), n.right) // 同名标识符被覆写:声明放过、覆写也得放过(否则半截形态判红)
     }
     if (cur && ts.isParameter(n) && n.type) {
@@ -362,23 +394,37 @@ export function collectUses(sf, scopes, factoriesInText) {
   // 与 collectScopes 同一形态:沿链传的是作用域**节点**(resolveIdentifier 只认节点)。
   const walk = (n, parentScope) => {
     const cur = SCOPE_KINDS.has(n.kind) && scopes.has(n) ? n : parentScope
-    const emit = (id, key, node, factories, label) => uses.push({ id, key, factories, label, line: line(node) })
+    const emit = (id, key, node, factories, label) =>
+      uses.push({ id, key, factories, label, line: line(node) })
     if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression)) {
       const id = n.expression.getText(sf)
       const facs = resolveIdentifier(scopes, cur, id)
-      if (facs && !ts.isComputedPropertyName(n.name)) emit(id, n.name.getText(sf), n, [...facs], `${id}.${n.name.getText(sf)}`)
+      if (facs && !ts.isComputedPropertyName(n.name))
+        emit(id, n.name.getText(sf), n, [...facs], `${id}.${n.name.getText(sf)}`)
     } else if (ts.isElementAccessExpression(n) && ts.isIdentifier(n.expression)) {
       const id = n.expression.getText(sf)
       const facs = resolveIdentifier(scopes, cur, id)
       const a = n.argumentExpression
       if (facs && a && ts.isStringLiteral(a)) emit(id, a.text, n, [...facs], `${id}['${a.text}']`)
-    } else if (ts.isVariableDeclaration(n) && n.name && ts.isObjectBindingPattern(n.name) && n.initializer) {
+    } else if (
+      ts.isVariableDeclaration(n) &&
+      n.name &&
+      ts.isObjectBindingPattern(n.name) &&
+      n.initializer
+    ) {
       // 解构形态没有绑定标识符 ⇒ 只能从"初始化文本按名调了哪个工厂"拿键集
       const facs = [...factoriesInText(n.initializer.getText(sf))]
       if (facs.length > 0) {
         for (const el of n.name.elements) {
           const lookup = el.propertyName ?? (ts.isIdentifier(el.name) ? el.name : null)
-          if (lookup) emit(facs[0], lookup.getText(sf), el, facs, `{${lookup.getText(sf)}} 自 ${facs.join('/')}()`)
+          if (lookup)
+            emit(
+              facs[0],
+              lookup.getText(sf),
+              el,
+              facs,
+              `{${lookup.getText(sf)}} 自 ${facs.join('/')}()`,
+            )
         }
       }
     }
@@ -427,7 +473,10 @@ export function makeFactoriesInText(byFactory) {
  * 「工厂名 → 源文件 / 键集」查找器的唯一出口(scan 与自检夹具共用一份 ⇒ 自检判的确实是装车那把尺子)。
  */
 export function makeFactoryLookup({ byFactory, byTypeAlias, sourceIndex }) {
-  const entries = [...importEntries(byFactory, 'factory'), ...importEntries(byTypeAlias, 'aliasTarget')]
+  const entries = [
+    ...importEntries(byFactory, 'factory'),
+    ...importEntries(byTypeAlias, 'aliasTarget'),
+  ]
   const fileOf = (name) => entries.find((e) => e.target === name)?.srcFile ?? null
   const sourceKeysOf = (name) => {
     const file = fileOf(name)
@@ -442,7 +491,11 @@ export function buildSourceIndex(facts) {
   const sourceIndex = new Map()
   for (const [rel, f] of facts)
     if (f.factories.size > 0)
-      sourceIndex.set(rel, { factories: f.factories, typeAliases: f.typeAliases, localFactoryNames: f.localFactoryNames })
+      sourceIndex.set(rel, {
+        factories: f.factories,
+        typeAliases: f.typeAliases,
+        localFactoryNames: f.localFactoryNames,
+      })
   return sourceIndex
 }
 
@@ -456,13 +509,25 @@ export function buildConsumers(parsed, facts, sourceIndex) {
     const { byFactory, byTypeAlias } = importedStyleFactories(rel, sf, sourceIndex)
     if (byFactory.size === 0 && byTypeAlias.size === 0) continue
     const own = facts.get(rel) ?? { localFactoryNames: new Set() }
-    const { scopes, factoriesInText } = collectScopes(sf, { byFactory, byTypeAlias }, own.localFactoryNames)
+    const { scopes, factoriesInText } = collectScopes(
+      sf,
+      { byFactory, byTypeAlias },
+      own.localFactoryNames,
+    )
     const uses = collectUses(sf, scopes, factoriesInText)
     if (uses.length === 0) continue
     const { fileOf, sourceKeysOf } = makeFactoryLookup({ byFactory, byTypeAlias, sourceIndex })
     let exemptIdentifiers = 0
     for (const s of scopes.values()) exemptIdentifiers += s.local.size
-    consumers.set(rel, { sf, scopes, uses, exemptIdentifiers, parseFail: null, sourceKeysOf, fileOf })
+    consumers.set(rel, {
+      sf,
+      scopes,
+      uses,
+      exemptIdentifiers,
+      parseFail: null,
+      sourceKeysOf,
+      fileOf,
+    })
   }
   return consumers
 }
@@ -476,7 +541,15 @@ export function buildConsumers(parsed, facts, sourceIndex) {
 export function judge({ sourceIndex, consumers, changedSet = null }) {
   const violations = []
   const undetermined = []
-  const stats = { sources: 0, factories: 0, consumerFiles: 0, accesses: 0, exemptIdentifiers: 0, partialSources: 0, offScope: 0 }
+  const stats = {
+    sources: 0,
+    factories: 0,
+    consumerFiles: 0,
+    accesses: 0,
+    exemptIdentifiers: 0,
+    partialSources: 0,
+    offScope: 0,
+  }
   for (const [, s] of sourceIndex) {
     stats.sources++
     for (const [, f] of s.factories) {
@@ -511,7 +584,10 @@ export function judge({ sourceIndex, consumers, changedSet = null }) {
       }
       stats.accesses++
       if (keys.has(use.key)) continue
-      const inScope = !changedSet || changedSet.has(rel) || changedSet.has([...factoryNames].map((f) => c.fileOf(f)).find(Boolean))
+      const inScope =
+        !changedSet ||
+        changedSet.has(rel) ||
+        changedSet.has([...factoryNames].map((f) => c.fileOf(f)).find(Boolean))
       if (!inScope) {
         stats.offScope++
         continue
@@ -535,15 +611,37 @@ export function scan({ face = 'head', root = ROOT } = {}) {
   try {
     rels = listCandidates(face, root)
   } catch (e) {
-    return { violations: [], undetermined: [{ kind: 'list', why: `候选清单取不到:${String(e?.message ?? e).slice(0, 160)}` }], stats: emptyStats(), meta }
+    return {
+      violations: [],
+      undetermined: [
+        { kind: 'list', why: `候选清单取不到:${String(e?.message ?? e).slice(0, 160)}` },
+      ],
+      stats: emptyStats(),
+      meta,
+    }
   }
   if (rels.length === 0)
-    return { violations: [], undetermined: [{ kind: 'empty', why: `枚举到 0 个候选文件(${SOURCE_ROOTS.join(' / ')} 不在面上?)——判死不记绿` }], stats: emptyStats(), meta }
+    return {
+      violations: [],
+      undetermined: [
+        {
+          kind: 'empty',
+          why: `枚举到 0 个候选文件(${SOURCE_ROOTS.join(' / ')} 不在面上?)——判死不记绿`,
+        },
+      ],
+      stats: emptyStats(),
+      meta,
+    }
   let contents
   try {
     contents = readContents(face, rels, root)
   } catch (e) {
-    return { violations: [], undetermined: [{ kind: 'read', why: `正文取不到:${String(e?.message ?? e).slice(0, 160)}` }], stats: emptyStats(), meta }
+    return {
+      violations: [],
+      undetermined: [{ kind: 'read', why: `正文取不到:${String(e?.message ?? e).slice(0, 160)}` }],
+      stats: emptyStats(),
+      meta,
+    }
   }
   const missing = rels.filter((r) => contents.get(r) === null || contents.get(r) === undefined)
   // 两相取材:① 只有含 `StyleSheet.create` 的文件可能是源;② 名字全集出来后才决定谁可能是消费者。
@@ -586,7 +684,9 @@ export function scan({ face = 'head', root = ROOT } = {}) {
     if (parsed.has(rel)) continue
     const text = contents.get(rel)
     if (text === null || text === undefined) continue
-    const maybeConsumer = [...nameUniverse].some((n) => text.includes(n)) || [...aliasUniverse].some((n) => text.includes(n))
+    const maybeConsumer =
+      [...nameUniverse].some((n) => text.includes(n)) ||
+      [...aliasUniverse].some((n) => text.includes(n))
     if (maybeConsumer) parseInto(rel, text)
   }
   // 相 ② 新解析的文件增量并进 facts(不是重算也不是第二份源索引):它们当中若真冒出新工厂,
@@ -597,21 +697,42 @@ export function scan({ face = 'head', root = ROOT } = {}) {
     const f = collectFactories(sf)
     facts.set(rel, f)
     if (f.factories.size > 0)
-      sourceIndex.set(rel, { factories: f.factories, typeAliases: f.typeAliases, localFactoryNames: f.localFactoryNames })
+      sourceIndex.set(rel, {
+        factories: f.factories,
+        typeAliases: f.typeAliases,
+        localFactoryNames: f.localFactoryNames,
+      })
   }
   const consumers = buildConsumers(parsed, facts, sourceIndex)
   const changed = changedSet(face, root)
   const out = judge({ sourceIndex, consumers, changedSet: changed })
-  if (missing.length > 0) out.undetermined.push({ kind: 'blob', why: `${missing.length} 枚候选正文取不到(如 ${missing[0]})` })
+  if (missing.length > 0)
+    out.undetermined.push({
+      kind: 'blob',
+      why: `${missing.length} 枚候选正文取不到(如 ${missing[0]})`,
+    })
   for (const p of parseFails) out.undetermined.push({ kind: 'parse', rel: p.rel, why: p.why })
-  if (sourceIndex.size === 0) out.undetermined.push({ kind: 'no-source', why: '面上解析出 0 枚样式工厂 ⇒ 无从对账' })
-  if (out.stats.accesses === 0 && out.violations.length === 0) out.undetermined.push({ kind: 'nothing-judged', why: '一枚跨文件具名取用都没判成(消费面为空/全被放过)⇒ 不记绿' })
+  if (sourceIndex.size === 0)
+    out.undetermined.push({ kind: 'no-source', why: '面上解析出 0 枚样式工厂 ⇒ 无从对账' })
+  if (out.stats.accesses === 0 && out.violations.length === 0)
+    out.undetermined.push({
+      kind: 'nothing-judged',
+      why: '一枚跨文件具名取用都没判成(消费面为空/全被放过)⇒ 不记绿',
+    })
   out.meta = { ...meta, candidates: rels.length, parsed: parsed.size, missing: missing.length }
   return out
 }
 
 function emptyStats() {
-  return { sources: 0, factories: 0, consumerFiles: 0, accesses: 0, exemptIdentifiers: 0, partialSources: 0, offScope: 0 }
+  return {
+    sources: 0,
+    factories: 0,
+    consumerFiles: 0,
+    accesses: 0,
+    exemptIdentifiers: 0,
+    partialSources: 0,
+    offScope: 0,
+  }
 }
 
 // ─── 报表 ──────────────────────────────────────────────────────────────────
@@ -619,7 +740,9 @@ export function report(result, { json = false, quiet = false, face = 'head' } = 
   const { violations, undetermined, stats } = result
   const say = quiet ? () => {} : (s) => console.log(s)
   if (json && !quiet) {
-    console.log(JSON.stringify({ face, stats, violations, undetermined, meta: result.meta }, null, 2))
+    console.log(
+      JSON.stringify({ face, stats, violations, undetermined, meta: result.meta }, null, 2),
+    )
   } else {
     if (violations.length > 0) {
       say(`❌ [${NAME}] 跨文件具名取用不在共享样式工厂的键集里,共 ${violations.length} 枚:`)
@@ -646,7 +769,7 @@ export function report(result, { json = false, quiet = false, face = 'head' } = 
 }
 
 function runFace(argv) {
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ [${NAME}] 未判定(§0.4):${error}`)
     return 2
@@ -655,7 +778,9 @@ function runFace(argv) {
     const result = scan({ face })
     return report(result, { json: argv.includes('--json'), face })
   } catch (e) {
-    console.error(`❌ [${NAME}] 未判定(取材/解析层异常,§0.3 不记绿也不冒红):${String(e?.message ?? e).slice(0, 200)}`)
+    console.error(
+      `❌ [${NAME}] 未判定(取材/解析层异常,§0.3 不记绿也不冒红):${String(e?.message ?? e).slice(0, 200)}`,
+    )
     return 2
   }
 }
@@ -756,40 +881,134 @@ function selfTest() {
     const sf = parseFile('pkg/a-styles.ts', FIXTURES.sourceA).sf
     return collectFactories(sf).factories.get('createAStyles')
   })()
-  cases.push(['判据 A:导出工厂键集 = {tabText,tabTextActive,chipTextActive}', [...factory.keys].sort(), ['chipTextActive', 'tabText', 'tabTextActive']])
+  cases.push([
+    '判据 A:导出工厂键集 = {tabText,tabTextActive,chipTextActive}',
+    [...factory.keys].sort(),
+    ['chipTextActive', 'tabText', 'tabTextActive'],
+  ])
   cases.push(['判据 A:partial = false', factory.partial, false])
-  cases.push(['判据 A+D:夹具面读得出 1 枚源 / 1 枚工厂', [fixtureJudge(src()).stats.sources, fixtureJudge(src()).stats.factories], [1, 1]])
-  cases.push(['判据 B 正控:跨文件取用不存在的键 ⇒ 1 枚红', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.consumerBad }))), ['styles.tabActiveText']])
-  cases.push(['判据 B 反控:同键在 ⇒ 0', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.consumerOk }))), []])
-  cases.push(['判据 B:useMemo 包裹的绑定照样判(且不误伤)', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.useMemoConsumer }))), []])
-  cases.push(['判据 B:props 形参走 ReturnType<typeof F> 型别名 ⇒ 判得到', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.propTypedConsumer }))), []])
-  cases.push(['判据 B:字符串下标取用算取用', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.elementAccessOk }))), []])
-  cases.push(['判据 B:解构取用不存在的键 ⇒ 1 枚红', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.destructuredBad }))), ['{nope} 自 createAStyles()']])
-  cases.push(['判据 C(生死线):同文件本地 StyleSheet 定义的取用放过', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.localDefinition }))), []])
-  cases.push(['判据 C:同名标识符被本地 StyleSheet 覆写 ⇒ 整枚退出', keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.localSameName }))), []])
-  cases.push(['判据 A 保守:源含 spread(partial)⇒ 不判', keys(fixtureJudge({ 'pkg/a-styles.ts': FIXTURES.partialSource, 'pkg/b.tsx': FIXTURES.consumerBad })), []])
+  cases.push([
+    '判据 A+D:夹具面读得出 1 枚源 / 1 枚工厂',
+    [fixtureJudge(src()).stats.sources, fixtureJudge(src()).stats.factories],
+    [1, 1],
+  ])
+  cases.push([
+    '判据 B 正控:跨文件取用不存在的键 ⇒ 1 枚红',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.consumerBad }))),
+    ['styles.tabActiveText'],
+  ])
+  cases.push([
+    '判据 B 反控:同键在 ⇒ 0',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.consumerOk }))),
+    [],
+  ])
+  cases.push([
+    '判据 B:useMemo 包裹的绑定照样判(且不误伤)',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.useMemoConsumer }))),
+    [],
+  ])
+  cases.push([
+    '判据 B:props 形参走 ReturnType<typeof F> 型别名 ⇒ 判得到',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.propTypedConsumer }))),
+    [],
+  ])
+  cases.push([
+    '判据 B:字符串下标取用算取用',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.elementAccessOk }))),
+    [],
+  ])
+  cases.push([
+    '判据 B:解构取用不存在的键 ⇒ 1 枚红',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.destructuredBad }))),
+    ['{nope} 自 createAStyles()'],
+  ])
+  cases.push([
+    '判据 C(生死线):同文件本地 StyleSheet 定义的取用放过',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.localDefinition }))),
+    [],
+  ])
+  cases.push([
+    '判据 C:同名标识符被本地 StyleSheet 覆写 ⇒ 整枚退出',
+    keys(fixtureJudge(src({ 'pkg/b.tsx': FIXTURES.localSameName }))),
+    [],
+  ])
+  cases.push([
+    '判据 A 保守:源含 spread(partial)⇒ 不判',
+    keys(
+      fixtureJudge({
+        'pkg/a-styles.ts': FIXTURES.partialSource,
+        'pkg/b.tsx': FIXTURES.consumerBad,
+      }),
+    ),
+    [],
+  ])
   // 索引档:s11 那一刀 —— 源被暂存(键名翻了)、消费面留在未暂存区 ⇒ 提交门必须报红,
   // 而 check-staged-typecheck 的 filterTscOutputForStagedFiles 会把这条(错在非暂存文件)整块丢掉。
   const renamedSource = {
     'pkg/a-styles.ts': FIXTURES.sourceA.replace('tabTextActive:', 'tabActiveText:'),
     'pkg/b.tsx': FIXTURES.consumerOk, // 消费面 = 改动前的那一份(索引里它没被暂存)
   }
-  cases.push(['s11 复现:索引档(源在改动集、消费未暂存)⇒ 1 枚红', keys(fixtureJudge(renamedSource, new Set(['pkg/a-styles.ts']))), ['styles.tabTextActive']])
-  cases.push(['s11 对照:同一份内容、改动集不含这一对 ⇒ 不报(共享索引里别人的在飞不判红)', keys(fixtureJudge(renamedSource, new Set())), []])
-  cases.push(['s11 修法验证:消费面同批改 ⇒ 0', keys(fixtureJudge({ ...renamedSource, 'pkg/b.tsx': FIXTURES.consumerOk.replace('tabTextActive', 'tabActiveText') }, new Set(['pkg/a-styles.ts']))), []])
-  cases.push(['s11 全量档:同内容不带改动集 ⇒ 照报(HEAD 面上两侧自洽才是绿)', keys(fixtureJudge(renamedSource, null)), ['styles.tabTextActive']])
+  cases.push([
+    's11 复现:索引档(源在改动集、消费未暂存)⇒ 1 枚红',
+    keys(fixtureJudge(renamedSource, new Set(['pkg/a-styles.ts']))),
+    ['styles.tabTextActive'],
+  ])
+  cases.push([
+    's11 对照:同一份内容、改动集不含这一对 ⇒ 不报(共享索引里别人的在飞不判红)',
+    keys(fixtureJudge(renamedSource, new Set())),
+    [],
+  ])
+  cases.push([
+    's11 修法验证:消费面同批改 ⇒ 0',
+    keys(
+      fixtureJudge(
+        {
+          ...renamedSource,
+          'pkg/b.tsx': FIXTURES.consumerOk.replace('tabTextActive', 'tabActiveText'),
+        },
+        new Set(['pkg/a-styles.ts']),
+      ),
+    ),
+    [],
+  ])
+  cases.push([
+    's11 全量档:同内容不带改动集 ⇒ 照报(HEAD 面上两侧自洽才是绿)',
+    keys(fixtureJudge(renamedSource, null)),
+    ['styles.tabTextActive'],
+  ])
   // 注册条目形状锁(装上即绿 / 摘掉即红 的成对夹具)
   const entry = registryEntryFacts(REGISTRY_ENTRY)
-  cases.push(['接线锁:条目成套(blocking + skipEnv + 非空 stagedTriggers)', [entry.mode, !!entry.skipEnv, entry.stagedTriggers.length > 0], ['blocking', true, true]])
-  cases.push(['接线锁:夹具里没这枚 ⇒ 判"未装车"', wiringVerdict(entry, 'const checks = [\n  { id: "1", script: "other.mjs" }\n]\n'), 'missing'])
-  cases.push(['接线锁:夹具里装上 ⇒ 判"已装车"', wiringVerdict(entry, `const checks = [\n  { id: "1", script: "other.mjs" }\n]\n${REGISTRY_ENTRY}\n`), 'wired'])
-  cases.push(['镜像面:两面旗同给 ⇒ selectFace 报错(交调用方折 exit 2)', selectFace({ staged: true, worktree: true }).error !== null, true])
+  cases.push([
+    '接线锁:条目成套(blocking + skipEnv + 非空 stagedTriggers)',
+    [entry.mode, !!entry.skipEnv, entry.stagedTriggers.length > 0],
+    ['blocking', true, true],
+  ])
+  cases.push([
+    '接线锁:夹具里没这枚 ⇒ 判"未装车"',
+    wiringVerdict(entry, 'const checks = [\n  { id: "1", script: "other.mjs" }\n]\n'),
+    'missing',
+  ])
+  cases.push([
+    '接线锁:夹具里装上 ⇒ 判"已装车"',
+    wiringVerdict(
+      entry,
+      `const checks = [\n  { id: "1", script: "other.mjs" }\n]\n${REGISTRY_ENTRY}\n`,
+    ),
+    'wired',
+  ])
+  cases.push([
+    '镜像面:两面旗同给 ⇒ selectFace 报错(交调用方折 exit 2)',
+    selectFace({ staged: true, worktree: true }).error !== null,
+    true,
+  ])
 
   let fail = 0
   for (const [name, got, want] of cases) {
     const pass = JSON.stringify(got) === JSON.stringify(want)
     if (!pass) fail++
-    console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${pass ? '' : `  want=${JSON.stringify(want)} got=${JSON.stringify(got)}`}`)
+    console.log(
+      `${pass ? 'PASS' : 'FAIL'}  ${name}${pass ? '' : `  want=${JSON.stringify(want)} got=${JSON.stringify(got)}`}`,
+    )
   }
   const live = wiringVerdict(entry, readRunnerText())
   console.log(`ℹ️  本机注册表现读装车态:${live}(不记入通过/失败 —— 接线由主席同批落地,见报告)`)
@@ -806,12 +1025,22 @@ export function registryEntryFacts(text) {
   const argsRaw = (text.match(/args:\s*\[([^\]]*)\]/) ?? [])[1] ?? ''
   const triggersBlock = (text.match(/stagedTriggers:\s*\[([\s\S]*?)\]/) ?? [])[1] ?? ''
   const stagedTriggers = [...triggersBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
-  return { id, script, mode, skipEnv, args: argsRaw ? [...argsRaw.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [], stagedTriggers }
+  return {
+    id,
+    script,
+    mode,
+    skipEnv,
+    args: argsRaw ? [...argsRaw.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [],
+    stagedTriggers,
+  }
 }
 
 export function readRunnerText(root = ROOT) {
   try {
-    return readWorktreeFile(root, 'scripts/guardian-runner.mjs') ?? git(['show', 'HEAD:scripts/guardian-runner.mjs'], root)
+    return (
+      readWorktreeFile(root, 'scripts/guardian-runner.mjs') ??
+      git(['show', 'HEAD:scripts/guardian-runner.mjs'], root)
+    )
   } catch {
     return null
   }
@@ -823,7 +1052,9 @@ export function wiringVerdict(entry, runnerText) {
   const all = [...runnerText.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1])
   if (!all.includes(entry.id)) return 'missing'
   const blocks = runnerText.split(/\n  \{\n/)
-  const hit = blocks.find((b) => b.includes(`id: '${entry.id}'`) && b.includes(`script: '${entry.script}'`))
+  const hit = blocks.find(
+    (b) => b.includes(`id: '${entry.id}'`) && b.includes(`script: '${entry.script}'`),
+  )
   return hit ? 'wired' : 'collision'
 }
 
@@ -855,7 +1086,9 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   if (argv.includes('--help')) {
-    console.log('用法:node scripts/check-style-key-consumption.mjs [--staged|--worktree] [--json] [--self-test]')
+    console.log(
+      '用法:node scripts/check-style-key-consumption.mjs [--staged|--worktree] [--json] [--self-test]',
+    )
     process.exit(0)
   }
   const code = argv.includes('--self-test') ? selfTest() : runFace(argv)

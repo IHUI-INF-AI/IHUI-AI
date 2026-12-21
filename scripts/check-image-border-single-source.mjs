@@ -41,6 +41,7 @@
  * 应急:HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE=1(须在提交信息写定向说明)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -1435,11 +1436,7 @@ function main() {
   }
   let picked
   try {
-    picked = selectFace({
-      staged: argv.includes('--staged'),
-      worktree: argv.includes('--worktree'),
-      def: 'head',
-    })
+    picked = faceFromArgvOf(argv, { def: 'head' })
   } catch (e) {
     if (e instanceof Undetermined) {
       console.error(`❌ 未判定:${e.message}`)

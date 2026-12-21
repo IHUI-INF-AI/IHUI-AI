@@ -331,14 +331,29 @@
  * 编号一律以 runner 现值为准,照本行派单前先 `grep -n "check-batch-write-count-honesty" scripts/guardian-runner.mjs`。
  * 应急跳过 HUSKY_SKIP_BATCH_WRITE_COUNT_HONESTY=1。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { Undetermined, assertRepoRoot, catBatch, gitBinary, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitBinary,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
-import { findWriteChains, scanRegexLiteral, statementEnd, enclosingBody } from './lib/batch-write-lexer.mjs'
+import {
+  findWriteChains,
+  scanRegexLiteral,
+  statementEnd,
+  enclosingBody,
+} from './lib/batch-write-lexer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -1033,7 +1048,8 @@ export function findRawSqlWriteChains(nonBlankCode) {
     // /^\s*UPDATE/)才有干净的开头;没有模板包装的实参按原文走。对既有的非锚定判词(写动词/WHERE/
     // RETURNING)无影响 —— 它们本就不锚定开头。
     const bt0 = call.indexOf('`')
-    const sqlBody = bt0 >= 0 && call.lastIndexOf('`') > bt0 ? call.slice(bt0 + 1, call.lastIndexOf('`')) : call
+    const sqlBody =
+      bt0 >= 0 && call.lastIndexOf('`') > bt0 ? call.slice(bt0 + 1, call.lastIndexOf('`')) : call
     const sqlish = sqlBody.replace(/\$\{[^{}]*\}/g, ' ? ')
     // 尾部的 `\b` 曾把这一判据**整体打死**:`UPDATE\s+"?[A-Za-z_]` 后面紧跟标识符的第二个字母 ⇒ 不是词边界 ⇒
     // 真仓 HEAD 上 4 条 `UPDATE ai_model_config_*` 全部不被认出(阳性对照量出来的,见镜像 M23 与自检 K4b)。
@@ -1058,8 +1074,7 @@ export function findRawSqlWriteChains(nonBlankCode) {
 /** 原始 SQL 的 RETURNING 证据:`findRawSqlWriteChains` 的投影(单一实现,见上)。 */
 export function hasRawSqlReturning(nonBlankCode, bodyStart, bodyEnd) {
   return findRawSqlWriteChains(nonBlankCode).chains.some(
-    (c) =>
-      c.hasReturning && c.start >= bodyStart && c.start < bodyEnd && (c.opaque ? false : true),
+    (c) => c.hasReturning && c.start >= bodyStart && c.start < bodyEnd && (c.opaque ? false : true),
   )
 }
 
@@ -1625,7 +1640,13 @@ export function measureB2RawSqlTrigger(root, face) {
         if (!binding) continue // 本地 helper:不属 B2 那一跳(N3 同口径)
         const r = resolveModuleSpec(binding.specifier, p, known)
         if (!r.path) {
-          undetermined.push({ caller: p, line, kind: r.kind, name: base, specifier: binding.specifier })
+          undetermined.push({
+            caller: p,
+            line,
+            kind: r.kind,
+            name: base,
+            specifier: binding.specifier,
+          })
           continue
         }
         hops.push({ caller: p, line, key: b.key, path: r.path, name: binding.exported })
@@ -1639,12 +1660,24 @@ export function measureB2RawSqlTrigger(root, face) {
   const hits = []
   for (const h of hops) {
     if (!calleeTexts.has(h.path)) {
-      undetermined.push({ caller: h.caller, line: h.line, kind: 'callee-face-missing', name: h.name, path: h.path })
+      undetermined.push({
+        caller: h.caller,
+        line: h.line,
+        kind: 'callee-face-missing',
+        name: h.name,
+        path: h.path,
+      })
       continue
     }
     const fn = idx.get(h.path).byName.get(h.name)
     if (!fn) {
-      undetermined.push({ caller: h.caller, line: h.line, kind: 'callee-not-indexed', name: h.name, path: h.path })
+      undetermined.push({
+        caller: h.caller,
+        line: h.line,
+        kind: 'callee-not-indexed',
+        name: h.name,
+        path: h.path,
+      })
       continue
     }
     const cw = findRawSqlWriteChains(fn.rawBodyText || '')
@@ -1849,7 +1882,11 @@ export function findOrderByTailKeySites(relPath, code) {
  * B6 的面 = SCAN_DIRS ∪ services ∪ plugins(维度专属枚举;理由见头注 B6 段"面"条)。
  * 其余判据的面一字不动 —— 扩面是它们的另一个决策。
  */
-export const JSONB_UPSERT_SCAN_DIRS = [...SCAN_DIRS, 'apps/api/src/services', 'apps/api/src/plugins']
+export const JSONB_UPSERT_SCAN_DIRS = [
+  ...SCAN_DIRS,
+  'apps/api/src/services',
+  'apps/api/src/plugins',
+]
 
 /**
  * jsonb 列键族(词法近似,判不了格见头注 B6 段①):票面点名的 metadata/messages + HEAD 面
@@ -2340,7 +2377,10 @@ export function listJsonbUpsertExtraPaths(root, face, basePathnames) {
   const base = new Set(basePathnames)
   const out =
     face === 'head'
-      ? gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...JSONB_UPSERT_SCAN_DIRS], root)
+      ? gitRaw(
+          ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...JSONB_UPSERT_SCAN_DIRS],
+          root,
+        )
       : gitRaw(['ls-files', '-z', '--', ...JSONB_UPSERT_SCAN_DIRS], root)
   return String(out)
     .split('\0')
@@ -2762,10 +2802,7 @@ export function decide({
     if (
       face === 'staged'
         ? ratcheted && ratcheted.length
-        : violations.length ||
-          b1Violations.length ||
-          b2Violations.length ||
-          b3Violations.length // B4/B5/B6/B7 刻意缺席(见上):棘轮专用维,head+strict 不判红
+        : violations.length || b1Violations.length || b2Violations.length || b3Violations.length // B4/B5/B6/B7 刻意缺席(见上):棘轮专用维,head+strict 不判红
     )
       return 1
     return 0
@@ -2860,9 +2897,7 @@ export function formatReport(out) {
       )
     }
     if (nB6) {
-      L.push(
-        '   B6 修法:改具名成员合并(sql`<列> || ${具名成员}::jsonb`)或 jsonb_set 指定路径;',
-      )
+      L.push('   B6 修法:改具名成员合并(sql`<列> || ${具名成员}::jsonb`)或 jsonb_set 指定路径;')
       L.push(
         '   确为全量真相(内存态即完整转写)的整列覆盖,在 set 键同行或上 3 行内写逐列声明注释 `// <列>:全量真相 —— <理由>`;这一维按票面拍板只拦新增。',
       )
@@ -2871,9 +2906,7 @@ export function formatReport(out) {
       L.push(
         '   B7 修法:投影里补时间列(returning({ id: t.id, updatedAt: t.updatedAt })),或改裸 .returning() 回全行 ——',
       )
-      L.push(
-        '   写入时刻必须原样回给调用方,时序/去重/审计不得靠猜;这一维按票面拍板只拦新增。',
-      )
+      L.push('   写入时刻必须原样回给调用方,时序/去重/审计不得靠猜;这一维按票面拍板只拦新增。')
     }
   } else if (out.face === 'staged')
     L.push(
@@ -2936,9 +2969,7 @@ export function formatReport(out) {
       `⚠️ 全量档现读 B5 排序无尾键 ${c.b5Violations} 处 / ${c.b5Files} 文件(单键 orderBy 落在 sortOrder/sortOrderInGroup/position/sequence 这类可空/非唯一排序列而无确定性尾键)—— **只报数不判红(--strict 也不判)**:票面拍板"现存违规报数不判红,只拦新增",提交链走差值棘轮,净新增即红;面内共 ${c.b5Candidates ?? 0} 处、其中已带尾键而放过 ${(c.b5Candidates ?? c.b5Violations) - c.b5Violations} 处`,
     )
     for (const v of b5v.slice(0, 40))
-      L.push(
-        `   ${v.file}:${v.line}  (orderBy→${v.orderByExcerpt} ⇒ ${v.orderByWhy})`,
-      )
+      L.push(`   ${v.file}:${v.line}  (orderBy→${v.orderByExcerpt} ⇒ ${v.orderByWhy})`)
     if (c.b5Violations > 40) L.push(`   …另 ${c.b5Violations - 40} 处(--explain 看全量)`)
   }
   // B6 是**棘轮专用维**(G-815954,与 B4/B5 同档):head 面含 --strict 一律 ⚠️ 只报数 —— 这一行永远
@@ -2972,14 +3003,17 @@ export function formatReport(out) {
       `⚠️ 全量档现读 B8 信封兜底假 ack ${c.b8Violations} 处 / ${c.b8Files} 文件(success( 信封顶层的 ?? / || 兜底对象里 updated|created 写死 true)—— **只报数不判红(--strict 也不判),不接提交链**:本票只让门看得见,改真属另一维;信封锚枚举 ${c.b8EnvelopeSites ?? 0} 处,兜底落点 ${c.b8Candidates ?? 0},放过 ${c.b8Exempt ?? 0} 处`,
     )
     for (const v of b8v.slice(0, 40))
-      L.push(`   ${v.file}:${v.line}  ${v.fn ? `${v.fn} ` : ''}〈${v.key}: ${v.expr}〉(请求侧兜底对象写死布尔 ACK)`)
+      L.push(
+        `   ${v.file}:${v.line}  ${v.fn ? `${v.fn} ` : ''}〈${v.key}: ${v.expr}〉(请求侧兜底对象写死布尔 ACK)`,
+      )
     if (c.b8Violations > 40) L.push(`   …另 ${c.b8Violations - 40} 处(--explain 看全量)`)
   }
   if (c.b8Undetermined) {
     L.push(
       `⚠️ B8 未判定 ${c.b8Undetermined} 处(信封顶层兜底右值不是对象字面量 / 括号配平不到)—— **未判定不是通过**,逐条点名如下:`,
     )
-    for (const u of (out.b8Undetermined || []).slice(0, 40)) L.push(`   ${u.file}:${u.line}  ${u.why}`)
+    for (const u of (out.b8Undetermined || []).slice(0, 40))
+      L.push(`   ${u.file}:${u.line}  ${u.why}`)
     if (c.b8Undetermined > 40) L.push(`   …另 ${c.b8Undetermined - 40} 处(--explain 看全量)`)
   }
   if (c.b8NoBody)
@@ -3152,11 +3186,7 @@ const USAGE = `用法: node scripts/${GATE}.mjs [--staged|--worktree] [--strict]
 function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return void console.log(USAGE)
   if (argv.includes('--self-test')) return selfTest(argv)
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`[${GATE}] ❌ 无法判定:${error}`)
     return 2
@@ -4918,11 +4948,20 @@ function selfTest(argv) {
   //      四元组 = [b3候选, b3违规, b4候选, b4违规]。判据/常量一律取模块导出(§22c)。----
   const b34 = (t) => {
     const r = v(t)
-    return [r.b3.candidates.length, r.b3.violations.length, r.b4.candidates.length, r.b4.violations.length]
+    return [
+      r.b3.candidates.length,
+      r.b3.violations.length,
+      r.b4.candidates.length,
+      r.b4.violations.length,
+    ]
   }
   eq('B3 无界回填(where isNull 划线)⇒ 违规 1(票面镜像形状)', b34(FIX.b3Unbounded), [1, 1, 0, 0])
   eq('B3b lte 时间上界 ⇒ 绿(候选 1 违规 0)', b34(FIX.b3BoundedLte), [1, 0, 0, 0])
-  eq('B3c backfillWhere 唯一出口 ⇒ 绿(出口产物自带 backfillWhere( 字样)', b34(FIX.b3BoundedOutlet), [1, 0, 0, 0])
+  eq(
+    'B3c backfillWhere 唯一出口 ⇒ 绿(出口产物自带 backfillWhere( 字样)',
+    b34(FIX.b3BoundedOutlet),
+    [1, 0, 0, 0],
+  )
   eq(
     'B3d 反假阳锁:软删形状(set({deletedAt}).where(isNull))与回填词法同形 ⇒ 不进 B3 的面(按迁移记账列收窄)',
     b34(FIX.b3SoftDelete),
@@ -4931,7 +4970,11 @@ function selfTest(argv) {
   eq('B3e 裸 SQL 维:UPDATE 迁移列无上界 ⇒ 违规 1', b34(FIX.b3RawUnbounded), [1, 1, 0, 0])
   eq('B3f 裸 SQL 维绿腿:SQL 串带 <= 上界 ⇒ 绿', b34(FIX.b3RawBounded), [1, 0, 0, 0])
   eq('B4 字面量 status 无同列前置 ⇒ 违规 1(票面镜像形状)', b34(FIX.b4LiteralNoPre), [0, 0, 1, 1])
-  eq('B4b 补 and(eq(t.status,…)) 同列前置 ⇒ 绿(候选 1 违规 0)', b34(FIX.b4LiteralWithPre), [0, 0, 1, 0])
+  eq(
+    'B4b 补 and(eq(t.status,…)) 同列前置 ⇒ 绿(候选 1 违规 0)',
+    b34(FIX.b4LiteralWithPre),
+    [0, 0, 1, 0],
+  )
   eq('B4c 无 where 全表改状态 ⇒ 违规 1', b34(FIX.b4NoWhere), [0, 0, 1, 1])
   eq(
     'B4d 判不了格钉子:变量值/简写/spread ⇒ 不进面(0 候选 —— 判不了就登记,绝不假装已解决)',
@@ -4941,8 +4984,22 @@ function selfTest(argv) {
   eq(
     'B3D decide:B3 进签名即进退出码 —— --strict 全量判红 / 默认档只报数(与 B1/B2 同档)',
     [
-      D({ face: 'head', violations: [], undetermined: [], ratcheted: null, strict: true, b3Violations: [{}] }),
-      D({ face: 'head', violations: [], undetermined: [], ratcheted: null, strict: false, b3Violations: [{}] }),
+      D({
+        face: 'head',
+        violations: [],
+        undetermined: [],
+        ratcheted: null,
+        strict: true,
+        b3Violations: [{}],
+      }),
+      D({
+        face: 'head',
+        violations: [],
+        undetermined: [],
+        ratcheted: null,
+        strict: false,
+        b3Violations: [{}],
+      }),
     ],
     [1, 0],
   )
@@ -5133,11 +5190,7 @@ function selfTest(argv) {
     b6v(FIX.b6JsOr),
     [1, 1],
   )
-  eq(
-    'B6s 字符串冒充声明:声明字样活在串值里 ⇒ 同位判档拒绝,照红',
-    b6v(FIX.b6StringDecl),
-    [1, 1],
-  )
+  eq('B6s 字符串冒充声明:声明字样活在串值里 ⇒ 同位判档拒绝,照红', b6v(FIX.b6StringDecl), [1, 1])
   eq(
     'B6i 红点形态:col/via/form/setExcerpt/setWhy 齐备(镜像测试按字段复核);excluded 与 bare 的 why 各说各话',
     (() => {
@@ -5237,11 +5290,7 @@ function selfTest(argv) {
     const r = v(t)
     return [r.b7.candidates.length, r.b7.violations.length]
   }
-  eq(
-    'B7 取了业务列(name)却无时间列 ⇒ 违规 1(写入时刻没回给调用方)',
-    b7v(FIX.b7ProjNoTime),
-    [1, 1],
-  )
+  eq('B7 取了业务列(name)却无时间列 ⇒ 违规 1(写入时刻没回给调用方)', b7v(FIX.b7ProjNoTime), [1, 1])
   eq(
     'B7b 纯 id 计数投影 ⇒ 放过(票面"写链 .returning({id}) 之外"的豁免半句,处置 id-count —— 门自己的修法指引推荐形状不得被棘轮判净新增)',
     [b7v(FIX.b7IdCountOnly), v(FIX.b7IdCountOnly).b7.candidates[0].disposition],
@@ -5249,10 +5298,7 @@ function selfTest(argv) {
   )
   eq(
     'B7c 同链投影带 updatedAt ⇒ 放过(票面正例:写时刻原样回给调用方,处置 time-col)',
-    [
-      b7v(FIX.b7ProjWithTime),
-      v(FIX.b7ProjWithTime).b7.candidates[0].disposition,
-    ],
+    [b7v(FIX.b7ProjWithTime), v(FIX.b7ProjWithTime).b7.candidates[0].disposition],
     [[1, 0], 'time-col'],
   )
   eq(
@@ -5260,11 +5306,7 @@ function selfTest(argv) {
     [b7v(FIX.b7BareFullRow), v(FIX.b7BareFullRow).b7.candidates[0].disposition],
     [[1, 0], 'bare-full-row'],
   )
-  eq(
-    'B7e 投影实参经变量 ⇒ 判不了格不进面(候选 0 违规 0,不假装已判)',
-    b7v(FIX.b7ProjVarArg),
-    [0, 0],
-  )
+  eq('B7e 投影实参经变量 ⇒ 判不了格不进面(候选 0 违规 0,不假装已判)', b7v(FIX.b7ProjVarArg), [0, 0])
   eq(
     'B7e2 投影对象带展开 ⇒ 判不了格不进面(...pick 是否含时间列词法不可知)',
     b7v(FIX.b7ProjSpread),
@@ -5279,7 +5321,12 @@ function selfTest(argv) {
     'B7g 红点形态:receiver/via/excerpt/why 齐备(镜像测试按字段复核);why 点名"业务列无时间列"',
     (() => {
       const r = v(FIX.b7ProjNoTime).b7.violations[0]
-      return [r.receiver, r.via, r.excerpt.includes('name: things.name'), /业务列.*无.*时间列|非计数投影/.test(r.why || '')]
+      return [
+        r.receiver,
+        r.via,
+        r.excerpt.includes('name: things.name'),
+        /业务列.*无.*时间列|非计数投影/.test(r.why || ''),
+      ]
     })(),
     ['db', 'drizzle', true, true],
   )
@@ -5307,9 +5354,16 @@ function selfTest(argv) {
   eq(
     'B8K 键族对账:兜底族(ENVELOPE_ANCHOR_KEYS.fallback)与自检侧独立写死的期望表逐字同集(削短=该族全盲)',
     [[...FALLBACK_ACK_KEYS].sort().join(','), [...ENVELOPE_ANCHOR_KEYS.fallback].sort().join(',')],
-    [FALLBACK_KEYS_EXPECTED.slice().sort().join(','), FALLBACK_KEYS_EXPECTED.slice().sort().join(',')],
+    [
+      FALLBACK_KEYS_EXPECTED.slice().sort().join(','),
+      FALLBACK_KEYS_EXPECTED.slice().sort().join(','),
+    ],
   )
-  eq('B8a 兜底对象写死 updated:true ⇒ 命中 1 处并点名(旧直挂锚看不见这一族)', b8Of(FIX.b8FallbackLiteral), [1, 1, 1])
+  eq(
+    'B8a 兜底对象写死 updated:true ⇒ 命中 1 处并点名(旧直挂锚看不见这一族)',
+    b8Of(FIX.b8FallbackLiteral),
+    [1, 1, 1],
+  )
   eq(
     'B8b 同体内有 .returning( 但兜底仍写死 true ⇒ 照红(库答复在手上却不用,不是放过通道)',
     b8Of(FIX.b8FallbackLiteralWithReturning),
@@ -5332,7 +5386,9 @@ function selfTest(argv) {
   )
   eq(
     'B8f 直挂 success({…}) 不重复计账(候选/违规 0;信封锚照数 1,但归 direct 族由 B1 判)',
-    b8Of('server.get(basePath, async (request, reply) => {\n  return reply.send(success({ deleted: true }))\n})\n'),
+    b8Of(
+      'server.get(basePath, async (request, reply) => {\n  return reply.send(success({ deleted: true }))\n})\n',
+    ),
     [0, 0, 1],
   )
   eq(

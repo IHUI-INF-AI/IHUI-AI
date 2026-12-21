@@ -5,9 +5,9 @@
 /**
  * 后端嵌套注册与矩阵展开(从 check-api-routes 抽出，守门 103 C1；行为与原文逐字同形)。
  */
-export const GATE_UNKNOWN = '<unresolved-gate>'
 
 /** 将路径归一化为可比较的形式：/api/admin/users/:param */
+import { GATE_UNKNOWN, resolveGateKeys } from './route-registration-extract.mjs'
 export function normalizePath(prefix, localPath) {
   if (!prefix) return localPath
   if (localPath === '/' || localPath === '') return prefix
@@ -148,45 +148,6 @@ function findMatrixLoops(text, matrices) {
     re.lastIndex = bodyEnd
   }
   return loops
-}
-
-/** 扫描 [from, at) 得到 at 处所有未闭合 `{` 的行首文本(外层 → 内层) */
-function openBracePrefixes(text, from, at) {
-  const stack = []
-  for (let i = from; i < at; i++) {
-    const ch = text[i]
-    if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
-      i = skipCommentLiteral(text, i)
-      continue
-    }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      i = skipQuotedLiteral(text, i)
-      continue
-    }
-    if (ch === '{') {
-      stack.push(text.slice(text.lastIndexOf('\n', i) + 1, i).trim())
-    } else if (ch === '}') {
-      stack.pop()
-    }
-  }
-  return stack
-}
-
-/**
- * 注册点的条件包裹判定(用于与能力矩阵求交)。
- * @returns {string[]|string} 门控列名数组(空 = 无 if 包裹,对所有行注册);GATE_UNKNOWN = 不可判定
- */
-function resolveGateKeys(text, loop, at) {
-  const gates = []
-  for (const prefix of openBracePrefixes(text, loop.bodyStart, at)) {
-    if (/\belse\b|\bswitch\b/.test(prefix)) return GATE_UNKNOWN
-    const m = prefix.match(/^if\s*\((.*)\)\s*$/)
-    if (!m) continue
-    const key = m[1].trim().match(new RegExp(`^${loop.itemVar}\\.([A-Za-z0-9_$]+)$`))
-    if (!key) return GATE_UNKNOWN
-    gates.push(key[1])
-  }
-  return gates
 }
 
 /**
@@ -350,3 +311,5 @@ export function expandTemplatedRoutes(src, rel) {
   return out
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export { GATE_UNKNOWN }

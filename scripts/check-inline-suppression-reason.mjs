@@ -44,6 +44,7 @@
  * 退出码:0 通过 / 1 判红 / 2 用法错或未判定
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
@@ -77,7 +78,8 @@ export function hasReason(lines, idx) {
   for (let k = idx - 1; k >= Math.max(0, idx - 2); k--) {
     const prev = (lines[k] ?? '').trim()
     if (!prev) continue
-    if (/^(\/\/|\/\*|\*)/.test(prev) && prev.replace(/^(\/\/|\/\*|\*)\s*/, '').length >= 8) return true
+    if (/^(\/\/|\/\*|\*)/.test(prev) && prev.replace(/^(\/\/|\/\*|\*)\s*/, '').length >= 8)
+      return true
     break
   }
   return false
@@ -123,14 +125,17 @@ function readFace(root, face, files) {
   // 三面各自走自己的入口:worktree 读磁盘(人工逃生舱),staged 读索引 blob,缺省读 HEAD blob。
   // 少一条分支就会让某一档"看着在跑、实际读的是另一个面"——那正是本仓记过的面纪律失效型。
   if (face === 'worktree') {
-
     return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel) }))
   }
   const pre = face === 'staged' ? ':' : 'HEAD:'
-  const got = catBatch(root, files.map((p) => `${pre}${p}`), {
-    timeout: GIT_TIMEOUT,
-    maxBuffer: 1 << 28,
-  })
+  const got = catBatch(
+    root,
+    files.map((p) => `${pre}${p}`),
+    {
+      timeout: GIT_TIMEOUT,
+      maxBuffer: 1 << 28,
+    },
+  )
   return files.map((rel) => ({ rel, src: got.get(`${pre}${rel}`) ?? null }))
 }
 
@@ -164,7 +169,8 @@ export function decide({ judged, anchor, strict = false }) {
     const base = anchor.get(j.rel) ?? 0
     const added = Math.max(0, j.hits.length - base)
     if (added > 0) red.push({ rel: j.rel, added, base, hits: j.hits })
-    else if (strict && j.hits.length > 0) red.push({ rel: j.rel, added: 0, base, hits: j.hits, strict: true })
+    else if (strict && j.hits.length > 0)
+      red.push({ rel: j.rel, added: 0, base, hits: j.hits, strict: true })
   }
   return { red, stock }
 }
@@ -196,25 +202,43 @@ export function selfTest() {
   // 值形态即算即得 —— 结构上封死"登记侧写 !!ok 而用例传箭头函数 ⇒ 恒真"的老洞(守门 41 同型)。
   const { t: ok, report } = makeRegistrar()
 
-  ok('裸 eslint-disable 必拦', scanSource(['// eslint-disable-next-line no-console', 'x()'].join('\n')).length === 1)
+  ok(
+    '裸 eslint-disable 必拦',
+    scanSource(['// eslint-disable-next-line no-console', 'x()'].join('\n')).length === 1,
+  )
   ok(
     '带 -- 原因放行',
-    scanSource(['// eslint-disable-next-line no-console -- 诊断输出,单文件工具面', 'x()'].join('\n')).length === 0,
+    scanSource(
+      ['// eslint-disable-next-line no-console -- 诊断输出,单文件工具面', 'x()'].join('\n'),
+    ).length === 0,
   )
-  ok('裸 @ts-expect-error 必拦', scanSource(['const a = 1', '// @ts-expect-error', 'f(a)'].join('\n')).length === 1)
+  ok(
+    '裸 @ts-expect-error 必拦',
+    scanSource(['const a = 1', '// @ts-expect-error', 'f(a)'].join('\n')).length === 1,
+  )
   ok(
     '@ts-expect-error 上一行有注释 ⇒ 放行',
-    scanSource(['// 支付宝全局 API,Taro 类型未含', '// @ts-expect-error', 'f(a)'].join('\n')).length === 0,
+    scanSource(['// 支付宝全局 API,Taro 类型未含', '// @ts-expect-error', 'f(a)'].join('\n'))
+      .length === 0,
   )
   ok(
     '文件级整块消音必拦(§0.7 要求逐行生效)',
-    scanSource(['/* eslint-disable @typescript-eslint/no-require-imports */'].join('\n')).length === 1,
+    scanSource(['/* eslint-disable @typescript-eslint/no-require-imports */'].join('\n')).length ===
+      1,
   )
-  ok('非注释位不算指令', scanSource(['const s = "eslint-disable no-console"'].join('\n')).length === 0)
+  ok(
+    '非注释位不算指令',
+    scanSource(['const s = "eslint-disable no-console"'].join('\n')).length === 0,
+  )
   ok('空文件不炸', scanSource('').length === 0 && scanSource(undefined).length === 0)
 
   // 判定面形状锁:锚点等于本面读数时,head 档按构造不得有"新增"
-  const judged = [{ rel: 'apps/miniapp-taro/src/a.tsx', hits: [{ line: 1, directive: 'bare', fileLevel: false }] }]
+  const judged = [
+    {
+      rel: 'apps/miniapp-taro/src/a.tsx',
+      hits: [{ line: 1, directive: 'bare', fileLevel: false }],
+    },
+  ]
   const anchor = new Map([['apps/miniapp-taro/src/a.tsx', 1]])
   ok('head 档存量不判红', decide({ judged, anchor }).red.length === 0)
   ok('head 档存量如实报数', decide({ judged, anchor }).stock === 1)
@@ -238,11 +262,17 @@ export function selfTest() {
   // 形状锁:三面必须各有入口。本尺子初版就死在这里——readFace 只写了 staged/head 两支,
   // `--worktree` 静默读 HEAD,于是"人工逃生舱"是一句跑不通的出路(§0.8 禁),
   // 而变异自证(往盘上加一条裸豁免)当场读不出红。这条锁让那个形态不能再回来。
-  const selfSrc = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'check-inline-suppression-reason.mjs'), 'utf8')
+  const selfSrc = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), 'check-inline-suppression-reason.mjs'),
+    'utf8',
+  )
   const body = /function readFace\([\s\S]*?\n}/.exec(selfSrc)?.[0] ?? ''
   ok('readFace 必须有 worktree 分支', /face === 'worktree'/.test(body))
   ok('worktree 分支必须走磁盘入口', /readWorktreeFile\(root, rel\)/.test(body))
-  ok('两面旗同给必须落 exit 2(不静默选一面)', /face.error/.test(selfSrc) && /return 2/.test(selfSrc))
+  ok(
+    '两面旗同给必须落 exit 2(不静默选一面)',
+    /face.error/.test(selfSrc) && /return 2/.test(selfSrc),
+  )
 
   const r = report()
   for (const c of r.cases) console.info(`${c.pass ? '✓' : '✗'} ${c.name}`)
@@ -257,13 +287,9 @@ function usage() {
 }
 
 export function run(argv = []) {
-  if (argv.includes('--help') || argv.includes('-h')) return usage(), 0
+  if (argv.includes('--help') || argv.includes('-h')) return (usage(), 0)
   if (argv.includes('--self-test')) return selfTest()
-  const face = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const face = faceFromArgvOf(argv, { def: 'head' })
   if (typeof face === 'object' && face.error) {
     console.error(`❌ 用法错:${face.error}`)
     return 2
@@ -283,7 +309,8 @@ export function run(argv = []) {
     throw e
   }
   const perEnd = {}
-  for (const j of analyzed.judged) for (let k = 0; k < j.hits.length; k++) perEnd[byEnd(j.rel)] = (perEnd[byEnd(j.rel)] ?? 0) + 1
+  for (const j of analyzed.judged)
+    for (let k = 0; k < j.hits.length; k++) perEnd[byEnd(j.rel)] = (perEnd[byEnd(j.rel)] ?? 0) + 1
   if (argv.includes('--json')) {
     console.info(
       JSON.stringify(
@@ -304,21 +331,36 @@ export function run(argv = []) {
     return red.length ? 1 : 0
   }
   console.info(
-    `[inline-suppression-reason] 面:${picked} · 扫 ${analyzed.judged.length} 个源文件 · 裸/整文件豁免 ${stock} 处(按端:${Object.entries(perEnd).map(([k, v]) => `${k}=${v}`).join(' ')})`,
+    `[inline-suppression-reason] 面:${picked} · 扫 ${analyzed.judged.length} 个源文件 · 裸/整文件豁免 ${stock} 处(按端:${Object.entries(
+      perEnd,
+    )
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' ')})`,
   )
   if (analyzed.missing.length)
-    console.info(`⚠️ 正文取不到 ${analyzed.missing.length} 个文件 ⇒ 这些格未判定(不记绿):${analyzed.missing.slice(0, 3).join(', ')}`)
+    console.info(
+      `⚠️ 正文取不到 ${analyzed.missing.length} 个文件 ⇒ 这些格未判定(不记绿):${analyzed.missing.slice(0, 3).join(', ')}`,
+    )
   if (red.length) {
-    console.info(`❌ 判红 ${red.length} 个文件(在自身锚点之上新增${strict ? ' 或存量(--strict)' : ''}):`)
+    console.info(
+      `❌ 判红 ${red.length} 个文件(在自身锚点之上新增${strict ? ' 或存量(--strict)' : ''}):`,
+    )
     for (const r of red.slice(0, 25))
       console.info(
-        `   ${r.rel}:${r.hits.map((h) => h.line).slice(0, 6).join(',')} (${r.hits.map((h) => h.directive).join(',')})`,
+        `   ${r.rel}:${r.hits
+          .map((h) => h.line)
+          .slice(0, 6)
+          .join(',')} (${r.hits.map((h) => h.directive).join(',')})`,
       )
     if (red.length > 25) console.info(`   …另 ${red.length - 25} 个文件见 --json`)
-    console.info('   出路:给豁免写原因(eslint 用 `-- 原因`;@ts-* 本行 `: 原因` 或紧邻上一行注释),或删掉已失效的豁免。')
+    console.info(
+      '   出路:给豁免写原因(eslint 用 `-- 原因`;@ts-* 本行 `: 原因` 或紧邻上一行注释),或删掉已失效的豁免。',
+    )
     return 1
   }
-  console.info(`✅ 无新增裸豁免。存量 ${stock} 处按"该文件 HEAD 自身"棘轮只报数 —— 归零前不得升提交链(§12e)。`)
+  console.info(
+    `✅ 无新增裸豁免。存量 ${stock} 处按"该文件 HEAD 自身"棘轮只报数 —— 归零前不得升提交链(§12e)。`,
+  )
   return 0
 }
 

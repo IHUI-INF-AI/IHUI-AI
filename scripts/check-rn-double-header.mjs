@@ -63,6 +63,7 @@
  * 手动问责:pnpm check:rn-double-header(带 --strict,存量也判红)
  * 紧急跳过:HUSKY_SKIP_RN_DOUBLE_HEADER=1
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -1078,11 +1079,7 @@ function main() {
     process.exitCode = runSelfTest() === 0 ? 0 : 1
     return
   }
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exit(2)

@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * emoji 图标守门 — 防止新增「UI 图标位置使用 emoji/字符图标」违规。
@@ -59,6 +58,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_NO_EMOJI=1 git commit ...
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -139,7 +139,8 @@ const EMOJI_RE =
   /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/u
 
 /** 违规 1:icon: 'emoji' / icon: "emoji" / icon: `emoji`(配置数组字段) */
-const ICON_FIELD_RE = /\bicon\s*:\s*['"`][\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/u
+const ICON_FIELD_RE =
+  /\bicon\s*:\s*['"`][\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/u
 
 /**
  * 违规 2:渲染级 emoji 图标(JSX 渲染位)。
@@ -175,7 +176,7 @@ const CHAR_CLASS_ERROR =
   '❌ 无法从 EMOJI_RE 提取字符类(该区段表达式被改写过?)⇒ 面板数据判据无从成立,拒绝出具结论'
 const EMOJI_CHAR_CLASS = /^\[(.*)\]$/u.exec(EMOJI_RE.source)?.[1] ?? ''
 const CHAR_CLASS_BROKEN = EMOJI_CHAR_CLASS === ''
-const QUOTE_CC = "['\"`]"
+const QUOTE_CC = '[\'"`]'
 /** 面板数组的一行一个元素:`'😀',` / `"😊",` / `` `👍` `` */
 const PANEL_ELEMENT_RE = new RegExp(`^${QUOTE_CC}[${EMOJI_CHAR_CLASS}]+${QUOTE_CC},?$`, 'u')
 /** 整行写成的数组字面量:`const EMOJI_LIST = ['😀','😁']` / `EMOJI_LIST: [...]`(声明关键字可有) */
@@ -218,7 +219,8 @@ const ASSET_COMMENT_RE = /^\s*(?:\/\/|\/\*|\*|<!--)/
  *   - 模板串(含插值)仍算"代码示例/导出文本"面,不在本支射程(如实登记为已知缺口)。
  */
 const CJK_RE = /[\u4E00-\u9FFF]/
-const NON_UI_STRING_FILE_RE = /(^|\/)(__tests__|__fixtures__|tests?|fixtures?|e2e|stories|mocks?)(\/|$)|\.(test|spec|stories?)\.(tsx?|jsx?)$|\.generated\.(tsx?|jsx?)$|\/\.tmp[-.]/
+const NON_UI_STRING_FILE_RE =
+  /(^|\/)(__tests__|__fixtures__|tests?|fixtures?|e2e|stories|mocks?)(\/|$)|\.(test|spec|stories?)\.(tsx?|jsx?)$|\.generated\.(tsx?|jsx?)$|\/\.tmp[-.]/
 
 /** 文本位存量台账(逐条带理由;格式与判据见 judgeStockLedger,数据在 data/emoji-text-stock.mjs)。 */
 
@@ -329,19 +331,34 @@ function judgeAssetLine(rel, line, lineNumber) {
   if (rel.endsWith('.json')) {
     const m = JSON_ICON_FIELD_RE.exec(line)
     if (m)
-      return { line: lineNumber, col: m.index + 1, label: 'json icon field emoji', snippet: trimmed.slice(0, 140) }
+      return {
+        line: lineNumber,
+        col: m.index + 1,
+        label: 'json icon field emoji',
+        snippet: trimmed.slice(0, 140),
+      }
     return null
   }
   if (rel.endsWith('.css')) {
     const m = CSS_CONTENT_EMOJI_RE.exec(line)
     if (m)
-      return { line: lineNumber, col: m.index + 1, label: 'css content emoji icon', snippet: trimmed.slice(0, 140) }
+      return {
+        line: lineNumber,
+        col: m.index + 1,
+        label: 'css content emoji icon',
+        snippet: trimmed.slice(0, 140),
+      }
     return null
   }
   if (rel.endsWith('.svg')) {
     const m = SVG_EMOJI_RE.exec(line)
     if (m)
-      return { line: lineNumber, col: m.index + 1, label: 'svg emoji glyph', snippet: trimmed.slice(0, 140) }
+      return {
+        line: lineNumber,
+        col: m.index + 1,
+        label: 'svg emoji glyph',
+        snippet: trimmed.slice(0, 140),
+      }
     return null
   }
   return null
@@ -367,24 +384,27 @@ function runSelfTest() {
   // 表达式行(`{…}` 起手)过去被"注释豁免"整族吃掉 —— 这两条就是那 26 处隐身的现场形态
   t(
     '{cond && <Text>✓</Text>} 必须判违规(旧豁免把它当注释)',
-    judgeLine('{selected && <Text className="text-xs text-primary">✓</Text>}', 353, OTHER)?.label ===
-      'render emoji icon',
+    judgeLine('{selected && <Text className="text-xs text-primary">✓</Text>}', 353, OTHER)
+      ?.label === 'render emoji icon',
   )
   t(
-    '{a ? \'✓\' : \'✗\'} 必须判违规',
+    "{a ? '✓' : '✗'} 必须判违规",
     judgeLine("{r.success ? '✓' : '✗'}", 1393, OTHER)?.label === 'render emoji icon',
   )
   t(
     '面板文件里的裸 emoji 行(真实现场形态)判违规',
     judgeLine('              😊', 861, PANEL)?.label === 'bare emoji JSX child',
   )
-  t('面板文件里的 icon: 字段仍判违规', judgeLine("  icon: '🦄',", 1, PANEL)?.label === 'icon field emoji')
+  t(
+    '面板文件里的 icon: 字段仍判违规',
+    judgeLine("  icon: '🦄',", 1, PANEL)?.label === 'icon field emoji',
+  )
   // ③ 数据形状豁免**不外溢**到非面板文件(否则"任何 emoji 数组都算数据"就是新盲区)
   t('非面板文件的数组元素行不豁免', !isExempt("      '😀',", OTHER))
   // ④ 既有豁免族逐一守住(证明本次改动没把它们一起削掉)
   t('注释行豁免', isExempt('// 这里曾有 😊', OTHER))
   t("评分星 '★'.repeat 豁免", isExempt("  return '★'.repeat(n)", OTHER))
-  t('表格布尔标记豁免', isExempt('<td>{c.nullable ? \'✓\' : \'—\'}</td>', OTHER))
+  t('表格布尔标记豁免', isExempt("<td>{c.nullable ? '✓' : '—'}</td>", OTHER))
   t('i18n 参数豁免', isExempt("tt('live.start', '📺 我要开播')", OTHER))
   t('键盘键帽(⌫)豁免', isExempt('⌫', OTHER))
   // ⑤ 派生字符类必须与 EMOJI_RE 同结论(单份实现的等价性证明,不是"看着像")
@@ -396,26 +416,60 @@ function runSelfTest() {
     probes.filter((c) => EMOJI_RE.test(c) !== derived.test(c)).join(' '),
   )
   // ⑥ 判据有牙的反向证明:把裸行判据喂给一个**不是**整行 emoji 的形态,不得命中
-  t('带引号的裸数据形态不被违规 3 命中', judgeLine("  '😊',", 1, OTHER)?.label !== 'bare emoji JSX child')
+  t(
+    '带引号的裸数据形态不被违规 3 命中',
+    judgeLine("  '😊',", 1, OTHER)?.label !== 'bare emoji JSX child',
+  )
   t('普通赋值行不被违规 3 命中', judgeLine('const x = a ? 1 : 2', 1, OTHER) === null)
   // ⑦ 加固维度(G-880 判据③,asset):每条正例配同位反向对照,且证明分流互不污染
-  t('css content 生成位 emoji 判违规', judgeAssetLine('a.css', '  content: "🦄";', 3)?.label === 'css content emoji icon')
-  t('css 块注释续行里的 emoji 豁免(实测 6 处存量全在这一族)', judgeAssetLine('a.css', ' * ⚠️ 说明 😊', 77) === null)
-  t('json icon 字段 emoji 判违规', judgeAssetLine('a.json', '  "icon": "🦄",', 12)?.label === 'json icon field emoji')
-  t('json 文案字段不判违规(非图标位)', judgeAssetLine('a.json', '  "label": "🎉 活动",', 13) === null)
-  t('svg emoji 字形判违规', judgeAssetLine('a.svg', '<text>😊</text>', 4)?.label === 'svg emoji glyph')
+  t(
+    'css content 生成位 emoji 判违规',
+    judgeAssetLine('a.css', '  content: "🦄";', 3)?.label === 'css content emoji icon',
+  )
+  t(
+    'css 块注释续行里的 emoji 豁免(实测 6 处存量全在这一族)',
+    judgeAssetLine('a.css', ' * ⚠️ 说明 😊', 77) === null,
+  )
+  t(
+    'json icon 字段 emoji 判违规',
+    judgeAssetLine('a.json', '  "icon": "🦄",', 12)?.label === 'json icon field emoji',
+  )
+  t(
+    'json 文案字段不判违规(非图标位)',
+    judgeAssetLine('a.json', '  "label": "🎉 活动",', 13) === null,
+  )
+  t(
+    'svg emoji 字形判违规',
+    judgeAssetLine('a.svg', '<text>😊</text>', 4)?.label === 'svg emoji glyph',
+  )
   t('svg 注释行豁免', judgeAssetLine('a.svg', '<!-- 😊 占位说明 -->', 2) === null)
-  t('asset 候选收 .css/.svg/.json', isScanCandidate('apps/web/src/a.css') && isScanCandidate('packages/ui-react/icon.svg') && isScanCandidate('apps/web/src/cfg.json'))
+  t(
+    'asset 候选收 .css/.svg/.json',
+    isScanCandidate('apps/web/src/a.css') &&
+      isScanCandidate('packages/ui-react/icon.svg') &&
+      isScanCandidate('apps/web/src/cfg.json'),
+  )
   t('后端 asset 仍不收(射程锁)', !isScanCandidate('apps/api/src/a.css'))
-  t('分流互不污染:css 文件不吃代码维 icon 判据', judgeText('apps/web/src/a.css', "icon: '🦄'").length === 0)
-  t('分流互不污染:ts 文件不吃 css 维 content 判据', judgeText(OTHER, '  content: "🦄";').length === 0)
-  t('asset 判据与 EMOJI_RE 同码位集(派生单源)', ['🦄', '😊', 'A', '©', '中'].every((c) => SVG_EMOJI_RE.test(c) === EMOJI_RE.test(c)))
+  t(
+    '分流互不污染:css 文件不吃代码维 icon 判据',
+    judgeText('apps/web/src/a.css', "icon: '🦄'").length === 0,
+  )
+  t(
+    '分流互不污染:ts 文件不吃 css 维 content 判据',
+    judgeText(OTHER, '  content: "🦄";').length === 0,
+  )
+  t(
+    'asset 判据与 EMOJI_RE 同码位集(派生单源)',
+    ['🦄', '😊', 'A', '©', '中'].every((c) => SVG_EMOJI_RE.test(c) === EMOJI_RE.test(c)),
+  )
 
   // ⑧ 射程扩到文本位(2026-11-05):docs 整文件豁免已删,可见文案位必须拦,代码示例仍豁免
   const DOCS = 'apps/web/app/(main)/docs/multilingual/page.tsx'
   t(
     'docs 标题位 emoji 判违规(整文件豁免已删)',
-    judgeText(DOCS, '<h1 className="text-2xl">🌍 多语言支持</h1>').some((f) => f.label === 'render emoji icon'),
+    judgeText(DOCS, '<h1 className="text-2xl">🌍 多语言支持</h1>').some(
+      (f) => f.label === 'render emoji icon',
+    ),
   )
   t(
     '段落中段 emoji 判违规(旧版行内判据的盲区)',
@@ -425,22 +479,29 @@ function runSelfTest() {
   )
   t(
     '徽章位 emoji 判违规',
-    judgeText(DOCS, '<span className="rounded bg-green-100">✅ 已支持</span>').some((f) => f.label === 'render emoji icon'),
+    judgeText(DOCS, '<span className="rounded bg-green-100">✅ 已支持</span>').some(
+      (f) => f.label === 'render emoji icon',
+    ),
   )
-  t(
-    '表格单元格 emoji 判违规',
-    judgeText(DOCS, '<td className="px-3">🟡 处理中</td>').length > 0,
-  )
+  t('表格单元格 emoji 判违规', judgeText(DOCS, '<td className="px-3">🟡 处理中</td>').length > 0)
   t(
     '拆行后的裸 emoji 判违规',
     judgeText(DOCS, '        ✓').some((f) => f.label === 'bare emoji JSX child'),
   )
   {
-    const tpl = ['const tpl = `', "  icon: '📄',", '  这里演示 📁', '`', 'const after = 1'].join('\n')
-    t('跨行模板串里的代码示例 emoji 豁免(旧版单行反引号奇偶会误报)', judgeText(DOCS, tpl).length === 0)
+    const tpl = ['const tpl = `', "  icon: '📄',", '  这里演示 📁', '`', 'const after = 1'].join(
+      '\n',
+    )
+    t(
+      '跨行模板串里的代码示例 emoji 豁免(旧版单行反引号奇偶会误报)',
+      judgeText(DOCS, tpl).length === 0,
+    )
   }
   t('注释里的 emoji 仍豁免', judgeText(DOCS, '// TODO 支持 🌍').length === 0)
-  t("i18n 参数字符串里的 emoji 仍豁免", judgeText(DOCS, "const s = t('docs.title', { icon: '📁' })").length === 0)
+  t(
+    'i18n 参数字符串里的 emoji 仍豁免',
+    judgeText(DOCS, "const s = t('docs.title', { icon: '📁' })").length === 0,
+  )
   t(
     '文本位维度不外溢到非文案行(数据数组仍豁免)',
     judgeText(OTHER, "const rows = ['✅ ok', '❌ fail']").length === 0,
@@ -448,7 +509,9 @@ function runSelfTest() {
   // ⑨ 字符串文案第二支 + 台账(2026-11-05):中文串里 emoji 必拦,测试/生成物不拦
   t(
     '中文字符串文案里的 emoji 判违规(旧版整族隐身)',
-    judgeText(OTHER, "return '✅ 会话执行完成'").some((f) => f.label === 'string emoji (user copy)'),
+    judgeText(OTHER, "return '✅ 会话执行完成'").some(
+      (f) => f.label === 'string emoji (user copy)',
+    ),
   )
   t(
     'JSX 表达式里的中文串 emoji 判违规',
@@ -467,7 +530,13 @@ function runSelfTest() {
     judgeStockLedger({
       ledger: [
         { file: 'a.ts', line: 1, label: 'text emoji (visible copy)', class: 'legit', reason: '短' },
-        { file: 'c.ts', line: 3, label: 'text emoji (visible copy)', class: 'violation', reason: '这一处已不存在但账还在' },
+        {
+          file: 'c.ts',
+          line: 3,
+          label: 'text emoji (visible copy)',
+          class: 'violation',
+          reason: '这一处已不存在但账还在',
+        },
       ],
       hits: [
         { file: 'a.ts', line: 1, label: 'text emoji (visible copy)' },
@@ -479,7 +548,13 @@ function runSelfTest() {
     '台账判据:逐条落账 + 理由 ≥10 字 ⇒ 零问题',
     judgeStockLedger({
       ledger: [
-        { file: 'a.ts', line: 1, label: 'text emoji (visible copy)', class: 'violation', reason: '真实文案位,待换图标' },
+        {
+          file: 'a.ts',
+          line: 1,
+          label: 'text emoji (visible copy)',
+          class: 'violation',
+          reason: '真实文案位,待换图标',
+        },
       ],
       hits: [{ file: 'a.ts', line: 1, label: 'text emoji (visible copy)' }],
     }).problems.length === 0,
@@ -487,7 +562,9 @@ function runSelfTest() {
 
   const r = report()
   for (const c of r.cases) {
-    console.log(`${c.pass ? '  ✅' : '  ❌'} ${c.name}${!c.pass && c.got && c.got !== 'false' ? ` — ${c.got}` : ''}`)
+    console.log(
+      `${c.pass ? '  ✅' : '  ❌'} ${c.name}${!c.pass && c.got && c.got !== 'false' ? ` — ${c.got}` : ''}`,
+    )
   }
   console.log(`自检 ${r.pass} 通过 / ${r.fail} 失败(共 ${r.cases.length} 条)`)
   return r.fail === 0 ? 0 : 1
@@ -505,9 +582,7 @@ function isScanCandidate(rel) {
   const parts = rel.split('/')
   if (parts.some((p) => isExcludedDirName(p) || p.startsWith('.next'))) return false
   const base = parts[parts.length - 1] ?? ''
-  return (
-    SCAN_EXTS.some((e) => base.endsWith(e)) || ASSET_SCAN_EXTS.some((e) => base.endsWith(e))
-  )
+  return SCAN_EXTS.some((e) => base.endsWith(e)) || ASSET_SCAN_EXTS.some((e) => base.endsWith(e))
 }
 
 /**
@@ -681,7 +756,8 @@ export function judgeStockLedger({ ledger, hits }) {
   }
   const hitKeys = new Set(hits.map(ledgerKey))
   for (const key of hitKeys) if (!rows.has(key)) problems.push(`存量未落账:${key}`)
-  for (const key of rows.keys()) if (!hitKeys.has(key)) problems.push(`台账残留(该位置已无命中):${key}`)
+  for (const key of rows.keys())
+    if (!hitKeys.has(key)) problems.push(`台账残留(该位置已无命中):${key}`)
   return { problems }
 }
 
@@ -762,7 +838,6 @@ function analyze({ root = ROOT, face = 'head' } = {}) {
   }
 }
 
-
 function printBanner(face) {
   const mode = face === 'staged' ? 'staged (新增违规阻塞 commit)' : '全量 (违规则 exit 1)'
   console.log(`${C.cyan}${C.bold}[emoji 图标守门] 扫描 UI 图标位 emoji 违规...${C.reset}`)
@@ -787,7 +862,9 @@ function printReport(a) {
     console.log(`  加固维度存量: ${a.assetStock} 处 (.svg/.css/.json — 棘轮档,全量面只报数不阻断)`)
   }
   if (a.textStock > 0) {
-    console.log(`  文本位存量:   ${a.textStock} 处 (标题/段落/表格/徽章的裸 emoji — 棘轮档,只拦新增)`)
+    console.log(
+      `  文本位存量:   ${a.textStock} 处 (标题/段落/表格/徽章的裸 emoji — 棘轮档,只拦新增)`,
+    )
   }
   console.log('')
 
@@ -838,9 +915,13 @@ function printReport(a) {
     console.log('')
   }
   console.log(`${C.dim}修复方法:${C.reset}`)
-  console.log(`  1. web 端:lucide-react 组件(import { X } from 'lucide-react' → <X className="h-4 w-4" />)`)
+  console.log(
+    `  1. web 端:lucide-react 组件(import { X } from 'lucide-react' → <X className="h-4 w-4" />)`,
+  )
   console.log(`  2. RN 端:lucide-react-native 组件(<X size={16} color={'#6b7280'} />)`)
-  console.log(`  3. Taro 端:static/images/icons/*.svg + <Image src="/static/images/icons/xxx.svg" />`)
+  console.log(
+    `  3. Taro 端:static/images/icons/*.svg + <Image src="/static/images/icons/xxx.svg" />`,
+  )
   console.log(`  4. 配置数组 icon: 'emoji' → icon: LucideIcon 组件引用`)
   console.log(`  5. 动态切换图标用三元组件: {playing ? <Pause /> : <Play />}`)
   console.log(`  6. 豁免范围:注释 / i18n 文案参数 / 评分星 / 表情面板 / 代码示例与注释跨度(模板串)`)
@@ -870,11 +951,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (argv.includes('--self-test')) return runSelfTest()
 
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2
@@ -914,7 +991,8 @@ export async function main(argv = process.argv.slice(2)) {
       findings.map((f) => ({ file, line: f.line, label: f.label })),
     )
     const { problems } = judgeStockLedger({ ledger, hits })
-    if (problems.length === 0) console.log(`${C.green}✅ 文本位存量台账:${hits.length} 处逐条对账通过${C.reset}`)
+    if (problems.length === 0)
+      console.log(`${C.green}✅ 文本位存量台账:${hits.length} 处逐条对账通过${C.reset}`)
     else {
       console.log(`${C.yellow}${C.bold}❌ 文本位存量台账不一致(${problems.length} 项):${C.reset}`)
       for (const p of problems) console.log(`  - ${p}`)

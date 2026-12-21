@@ -54,6 +54,7 @@
 // `FAMILY_LIFETIME_DAYS`**(30 天,与 `glyph-arrow-exempt` 同档:豁免不得只出生不死亡)——
 // 本文件不碰那张表,由主会话接线时补。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync, existsSync, writeFileSync } from 'node:fs'
@@ -503,7 +504,9 @@ function regexMayStart(emitted) {
 
 /** 名字归一化:小写 + 去掉 `_`/`-`,于是 FP_Hash / fpHash / fp-hash 同视。 */
 export function normName(name) {
-  return String(name).toLowerCase().replace(/[_\-\s]/g, '')
+  return String(name)
+    .toLowerCase()
+    .replace(/[_\-\s]/g, '')
 }
 
 /**
@@ -537,7 +540,19 @@ export function matchedKeys(name) {
  * "服务端信任自报身份"(守门 117 的地盘),不是"名字撒谎";判到本门头上就是定罪定错了。
  */
 const RETRIEVAL_PREFIXES = ['extract', 'get', 'read', 'parse', 'decode', 'load', 'unwrap', 'from']
-const PREDICATE_PREFIXES = ['is', 'has', 'have', 'had', 'can', 'should', 'was', 'were', 'are', 'needs', 'need']
+const PREDICATE_PREFIXES = [
+  'is',
+  'has',
+  'have',
+  'had',
+  'can',
+  'should',
+  'was',
+  'were',
+  'are',
+  'needs',
+  'need',
+]
 
 const INFLECTION = /^(?:e|es|ed|d|er|ers|s|ing|ion|ify|ied)$/
 function tokenHits(token, key) {
@@ -591,7 +606,8 @@ export function looksLikeDataStructKey(name, surface) {
   // 分支二:名字修饰的是**键/槽位**(Redis hash 键、Map slot)。
   // 把值序列化成人可读 blob(join/stringify/format)不是"拼键",而是"存原文" ⇒ 不吃豁免。
   if (!/(?:^|\w)(?:key|segment|slot)$/.test(nm) || nm.length <= 4) return false
-  if (/\b(?:join|stringify|format|dumps)\s*\(|JSON\.stringify/i.test(s) && !/path\.join/.test(s)) return false
+  if (/\b(?:join|stringify|format|dumps)\s*\(|JSON\.stringify/i.test(s) && !/path\.join/.test(s))
+    return false
   const hasSeparator = /['"`][^'"`\n]{0,60}(?::|__|\/)[^'"`\n]{0,60}['"`]/.test(s)
   const hasNamedConst = /(?:^|[^\w$])_?[A-Z][A-Z0-9_]{2,}(?:$|[^\w$])/.test(s)
   // 这里曾多留一行 `const hasInterp = ...`,它与下一行的 hasPathShape(s) 逐字同式,
@@ -607,10 +623,25 @@ function hasPathShape(s) {
 const CAST_OR_LOOKUP = new Set([
   // 全部按 normName 后的形态存(小写去下划线)—— 曾按原样存 'String' 而判据比的是 normName(c),
   // 于是 `prevHash: String(r['prev_hash'])` 这类纯转交没吃到豁免,门把读取者当了生产者。
-  'str', 'string', 'number', 'boolean', 'int', 'float', 'require',
-  'get', 'at', 'pop', 'set', 'frozenset', 'list', 'dict', 'tuple', 'map', 'array', 'object',
+  'str',
+  'string',
+  'number',
+  'boolean',
+  'int',
+  'float',
+  'require',
+  'get',
+  'at',
+  'pop',
+  'set',
+  'frozenset',
+  'list',
+  'dict',
+  'tuple',
+  'map',
+  'array',
+  'object',
 ])
-
 
 /** 插值之外还有字面文本(`f"seed:{x}"` 里的 `seed:`)同样是**组装**,只是形态短。 */
 const LITERAL_WRAPPED_INTERP = /["'][^"'{}\n]*\{[^{}]+\}[^"'{}\n]*["']/
@@ -659,11 +690,27 @@ export function isPureHandoff(rhs) {
  * 不得按"看起来像类型名"随手扩 —— 认错的代价是把真正的取值调用当声明放过。
  */
 export const COLUMN_TYPE_CALLEES = new Set([
-  'serial', 'bigserial', 'smallserial',
-  'integer', 'smallint', 'bigint', 'decimal', 'numeric', 'real', 'doubleprecision',
-  'char', 'varchar', 'text', 'uuid',
-  'date', 'time', 'timestamp', 'timestamptz',
-  'boolean', 'json', 'jsonb',
+  'serial',
+  'bigserial',
+  'smallserial',
+  'integer',
+  'smallint',
+  'bigint',
+  'decimal',
+  'numeric',
+  'real',
+  'doubleprecision',
+  'char',
+  'varchar',
+  'text',
+  'uuid',
+  'date',
+  'time',
+  'timestamp',
+  'timestamptz',
+  'boolean',
+  'json',
+  'jsonb',
 ])
 
 /**
@@ -709,7 +756,6 @@ export function promiseStrength(name) {
   return 'prose'
 }
 
-
 /**
  * 声明形态表。
  *
@@ -721,11 +767,23 @@ export function promiseStrength(name) {
 const NAME = '([A-Za-z_$][\\w$]*)'
 const BOUND = '(?:^|[^\\w$])'
 const JS_FN_RES = [
-  new RegExp(`${BOUND}(?:export\\s+default\\s+|export\\s+)?(?:async\\s+)?function\\s*\\*?\\s*${NAME}`, 'g'),
-  new RegExp(`${BOUND}(?:export\\s+)?(?:const|let|var)\\s+${NAME}\\s*=\\s*(?:async\\s*)?(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>`, 'g'),
-  new RegExp(`${BOUND}(?:export\\s+)?(?:const|let|var)\\s+${NAME}\\s*=\\s*(?:async\\s+)?function\\b`, 'g'),
+  new RegExp(
+    `${BOUND}(?:export\\s+default\\s+|export\\s+)?(?:async\\s+)?function\\s*\\*?\\s*${NAME}`,
+    'g',
+  ),
+  new RegExp(
+    `${BOUND}(?:export\\s+)?(?:const|let|var)\\s+${NAME}\\s*=\\s*(?:async\\s*)?(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>`,
+    'g',
+  ),
+  new RegExp(
+    `${BOUND}(?:export\\s+)?(?:const|let|var)\\s+${NAME}\\s*=\\s*(?:async\\s+)?function\\b`,
+    'g',
+  ),
   // 类方法 / 对象方法简写:行首缩进后 NAME(...) {
-  new RegExp(`^[ \\t]*(?:static\\s+|async\\s+|public\\s+|private\\s+|protected\\s+|readonly\\s+|\\*\\s*)*${NAME}\\s*\\([^)]*\\)\\s*\\{`, 'gm'),
+  new RegExp(
+    `^[ \\t]*(?:static\\s+|async\\s+|public\\s+|private\\s+|protected\\s+|readonly\\s+|\\*\\s*)*${NAME}\\s*\\([^)]*\\)\\s*\\{`,
+    'gm',
+  ),
   // 对象/类属性写成 NAME: (…) => …
   new RegExp(`^[ \\t]*${NAME}\\s*:\\s*(?:async\\s*)?(?:\\([^)]*\\)|[A-Za-z_$][\\w$]*)\\s*=>`, 'gm'),
 ]
@@ -795,7 +853,8 @@ export function findUnits(noString, noComment, raw, lang) {
       if (!nameMatches(name)) continue
       const cls = classifyName(name)
       if (!cls.irreversible) continue
-      if (/\bstring\b|\bnumber\b|\bboolean\b|\bunknown\b|\bany\b/.test(expr) && !/\(/.test(expr)) continue
+      if (/\bstring\b|\bnumber\b|\bboolean\b|\bunknown\b|\bany\b/.test(expr) && !/\(/.test(expr))
+        continue
       // m[0] 以表达式组收尾,所以同一段偏移在 noComment 面上就是"带字面量"的那一份
       const rhs = noComment.slice(m.index + m[0].length - expr.length, m.index + m[0].length)
       push({ kind: 'field', name, start: m.index, declEnd: m.index + m[0].length, body: rhs })
@@ -873,7 +932,8 @@ export function jsBody(text, sigEnd) {
     else if (ch === '\n' && depth === 0) {
       // 参数表多行时不折;真正的"无花括号体"在下一非空字符不是续行符时结束
       const peek = text.slice(i + 1, i + 40)
-      if (!/^\s*(?:\?\.|\.|=>|[+&|,)})\]])/.test(peek) && !/[=,]$/.test(text.slice(sigEnd, i))) break
+      if (!/^\s*(?:\?\.|\.|=>|[+&|,)})\]])/.test(peek) && !/[=,]$/.test(text.slice(sigEnd, i)))
+        break
     }
     if (i - sigEnd > 20000) break
   }
@@ -994,7 +1054,19 @@ export function importCandidates(fromPath, spec) {
   }
   const clean = segs.join('/')
   const stem = clean.replace(/\.(?:js|mjs|cjs|jsx)$/, '')
-  return [...new Set([clean, stem, `${stem}.ts`, `${stem}.tsx`, `${stem}.js`, `${stem}.mjs`, `${stem}/index.ts`, `${stem}/index.js`, `${stem}/index.mjs`])]
+  return [
+    ...new Set([
+      clean,
+      stem,
+      `${stem}.ts`,
+      `${stem}.tsx`,
+      `${stem}.js`,
+      `${stem}.mjs`,
+      `${stem}/index.ts`,
+      `${stem}/index.js`,
+      `${stem}/index.mjs`,
+    ]),
+  ]
 }
 
 const IMPORT_SPEC_RE = /(?:from\s*|import\s*\(\s*|require\s*\(\s*)['"]([^'"\n]{1,200})['"]/g
@@ -1052,7 +1124,8 @@ export function makeCrossFileResolver(texts) {
  * 刻意**不判 pass**:被调者在本文件外,那一环有没有真散列本门看不见 ⇒ 只能"未判定"
  * (§0.3 既不猜合规也不猜撒谎)。形状不认识的一律照旧走原路,一格判据未放宽。
  */
-const INPUT_SIDE_TOKEN_RE = /(?:^|[_$])(?:input|inputs|payload|preimage|canonical|fields|source|seed)(?:[_$]|$)/i
+const INPUT_SIDE_TOKEN_RE =
+  /(?:^|[_$])(?:input|inputs|payload|preimage|canonical|fields|source|seed)(?:[_$]|$)/i
 const HASH_NAMED_PRODUCER_RE = /(?:hash|digest|fingerprint|signature|checksum|mac|sha\d*)/i
 
 export function isInputSideProjection(name) {
@@ -1064,7 +1137,10 @@ export function isInputSideProjection(name) {
 /** 本名被当作**实参**喂进一个名字本身就是哈希形态的被调者 ⇒ 返回那个被调者名,否则 null */
 export function fedIntoHashNamedCall(name, text) {
   if (!text) return null
-  const callRe = new RegExp(String.raw`([A-Za-z_$][\w$]*)\s*\((?:[^()]|\([^()]*\))*?\b${escapeRe(name)}\s*\(`, 'g')
+  const callRe = new RegExp(
+    String.raw`([A-Za-z_$][\w$]*)\s*\((?:[^()]|\([^()]*\))*?\b${escapeRe(name)}\s*\(`,
+    'g',
+  )
   for (const m of iterMatches(callRe, text)) {
     const callee = m[1]
     if (callee !== name && HASH_NAMED_PRODUCER_RE.test(callee)) return callee
@@ -1089,7 +1165,10 @@ export function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, 
 
   const tokens = tokenize(unit.name)
   if (unit.kind === 'fn' && tokens.length > 1 && RETRIEVAL_PREFIXES.includes(tokens[0]))
-    return { state: 'undetermined', why: `取回动词开头(${tokens[0]}):值产自别处,本文件看不出是否兑现` }
+    return {
+      state: 'undetermined',
+      why: `取回动词开头(${tokens[0]}):值产自别处,本文件看不出是否兑现`,
+    }
 
   if (unit.kind === 'field' && isPureHandoff(whole)) {
     // 纯字面量右值(`DOOM_LOOP_HASH_ALGORITHM = 'sha256'`、`GENESIS_HASH = '0'.repeat(64)`)
@@ -1119,28 +1198,37 @@ export function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, 
   const callees = calleeNames(whole)
   // 委托可以写成 `list.map(maskEmail)`(裸引用,不带括号)—— 只按"名字后紧跟左括号"找
   // 被调者会让这一整个委托形态被读成"无本地实现",于是门把正当写法判成撒谎(真仓实测 1 处)。
-  const referenced = [
-    ...new Set([...iterMatches(/([A-Za-z_$][\w$]*)/g, whole)].map((m) => m[1])),
-  ]
+  const referenced = [...new Set([...iterMatches(/([A-Za-z_$][\w$]*)/g, whole)].map((m) => m[1]))]
   // 自名排除只为防递归。字段单元 `{ fingerprint: fingerprint(k) }` 里被调者与字段**同名是常态**,
   // 按名字排除会让这类正当委托整片看不见(真仓实测 2 处 key-rotation 因此被误判)。
-  const localPromise = referenced.filter(
-    (c) => allUnits.some((u) => u.name === c && !(c === unit.name && u.start === unit.start)),
+  const localPromise = referenced.filter((c) =>
+    allUnits.some((u) => u.name === c && !(c === unit.name && u.start === unit.start)),
   )
   const unknown = callees.filter(
-    (c) => !BENIGN_CALLEES.has(normName(c)) && !BUILTIN_CALLEES.has(c) && !allUnits.some((u) => u.name === c),
+    (c) =>
+      !BENIGN_CALLEES.has(normName(c)) &&
+      !BUILTIN_CALLEES.has(c) &&
+      !allUnits.some((u) => u.name === c),
   )
 
   // 一跳本地委托:`ownerDigest → hmacDigest → createHmac` 这类必须认,
   // 否则"把散列抽成同文件 helper"就等于绕过本门(而绕过本门的写法是最常见的正当写法)。
   if (localPromise.length > 0 && depth < 2) {
     const sub = localPromise.map((c) =>
-      judgeDelivery(allUnits.find((u) => u.name === c), lang, allUnits, depth + 1),
+      judgeDelivery(
+        allUnits.find((u) => u.name === c),
+        lang,
+        allUnits,
+        depth + 1,
+      ),
     )
     if (sub.some((s) => s.state === 'delivered'))
       return { state: 'delivered', why: `一跳内本地实现(${localPromise.join(',')})有真实散列` }
     if (sub.some((s) => s.state === 'undetermined'))
-      return { state: 'undetermined', why: `委托给本地助手 ${localPromise.join(',')} 而那一环判不出` }
+      return {
+        state: 'undetermined',
+        why: `委托给本地助手 ${localPromise.join(',')} 而那一环判不出`,
+      }
   }
 
   // 跨文件一跳:真散列常常住在**被 import 的那个文件**里(实测 `hashPassword` →
@@ -1170,7 +1258,10 @@ export function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, 
       return { state: 'delivered', why: '确有抹除/删除动作(显示与脱敏档不要求单向)' }
     }
     if (unknown.length > 0)
-      return { state: 'undetermined', why: `体内有无法定性的调用:${unknown.slice(0, 4).join(', ')}` }
+      return {
+        state: 'undetermined',
+        why: `体内有无法定性的调用:${unknown.slice(0, 4).join(', ')}`,
+      }
     if (!/\b(?:return|yield)\b/.test(whole) && unit.kind === 'fn')
       return { state: 'undetermined', why: '可达返回面取不到(体被截断或非函数)' }
     return { state: 'undelivered', why: '通篇无任何掩码/删除动作,却命名成"已脱敏"' }
@@ -1200,9 +1291,36 @@ export function judgeDelivery(unit, lang, allUnits, depth = 0, external = null, 
  * 于是本门真正的命中(明文原样返回)整片被洗成"未判定"。判据失效的表现永远是安静。
  */
 const CONTROL_KEYWORDS = new Set([
-  'if', 'for', 'while', 'switch', 'catch', 'return', 'typeof', 'new', 'do', 'else',
-  'await', 'yield', 'try', 'with', 'in', 'of', 'delete', 'void', 'instanceof', 'function',
-  'match', 'case', 'elif', 'def', 'class', 'lambda', 'not', 'and', 'or', 'is',
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'return',
+  'typeof',
+  'new',
+  'do',
+  'else',
+  'await',
+  'yield',
+  'try',
+  'with',
+  'in',
+  'of',
+  'delete',
+  'void',
+  'instanceof',
+  'function',
+  'match',
+  'case',
+  'elif',
+  'def',
+  'class',
+  'lambda',
+  'not',
+  'and',
+  'or',
+  'is',
 ])
 
 function calleeNames(body) {
@@ -1226,7 +1344,9 @@ const BLANK_MASK_RE = /[\w$]+\s*\[[^\]]{1,24}\]\s*=\s*(["'])\s*\1[\s\S]{0,160}?\
 
 function hasMaskEvidence(body) {
   return (
-    MASK_EVIDENCE_RE.test(body) || /\b(?:MASK|MASKED|REDACTED|REDACT|DUMMY)\b/.test(body) || BLANK_MASK_RE.test(body)
+    MASK_EVIDENCE_RE.test(body) ||
+    /\b(?:MASK|MASKED|REDACTED|REDACT|DUMMY)\b/.test(body) ||
+    BLANK_MASK_RE.test(body)
   )
 }
 
@@ -1242,38 +1362,52 @@ export function judgeOutlet(unit, fileText) {
     (m) => m.index >= (unit.declEnd ?? unit.start + unit.name.length),
   )
   if (refs.length === 0) {
-    const publicish = new RegExp(`export\\s+[^\\n]{0,80}\\b${escapeRe(unit.name)}\\b`).test(fileText)
+    const publicish = new RegExp(`export\\s+[^\\n]{0,80}\\b${escapeRe(unit.name)}\\b`).test(
+      fileText,
+    )
     return {
       state: publicish ? 'undetermined' : 'no-outlet',
-      why: publicish ? '无本文件使用点且是导出面,出口在别处' : '本文件内无使用点(死代码不构成活敞口)',
+      why: publicish
+        ? '无本文件使用点且是导出面,出口在别处'
+        : '本文件内无使用点(死代码不构成活敞口)',
     }
   }
   const carriers = new Set([unit.name])
   for (const cs of refs) {
     const lineStart = fileText.lastIndexOf('\n', cs.index) + 1
     const line = fileText.slice(lineStart, cs.index)
-    for (const mm of iterMatches(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g, line)) carriers.add(mm[1])
+    for (const mm of iterMatches(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g, line))
+      carriers.add(mm[1])
     for (const mm of iterMatches(/([A-Za-z_$][\w$]*)\s*=\s*$/g, line)) carriers.add(mm[1])
-    for (const mm of iterMatches(/(?:push|append|add|set|save)\s*\(\s*\{([^}]*)\}/g, fileText.slice(cs.index, cs.index + 220))) {
+    for (const mm of iterMatches(
+      /(?:push|append|add|set|save)\s*\(\s*\{([^}]*)\}/g,
+      fileText.slice(cs.index, cs.index + 220),
+    )) {
       for (const id of mm[1].split(',')) {
         const k = id.split(':').pop().trim()
         if (classifyName(k)) carriers.add(k)
       }
     }
   }
-  const win = refs.map((cs) => fileText.slice(Math.max(0, cs.index - 1500), cs.index + 1500)).join('\n')
+  const win = refs
+    .map((cs) => fileText.slice(Math.max(0, cs.index - 1500), cs.index + 1500))
+    .join('\n')
   if (OUTLET_RE.test(win)) {
     const tok = String(OUTLET_RE.exec(win)[0]).trim()
     return { state: 'outlet', why: `使用点邻域内流经落盘/出网出口 ${tok}` }
   }
   // 被存进另一个同样撒谎的名字底下:`fingerprint_hash = fp_hash` / `{ inputHash, … }`
   for (const c of carriers) {
-    const slot = new RegExp(`([A-Za-z_$][\\w$]*)\\s*(?:=|:)\\s*[^\\n]*\\b${escapeRe(c)}\\b|\\b${escapeRe(c)}\\b\\s*(?=,|\\))`, 'g')
+    const slot = new RegExp(
+      `([A-Za-z_$][\\w$]*)\\s*(?:=|:)\\s*[^\\n]*\\b${escapeRe(c)}\\b|\\b${escapeRe(c)}\\b\\s*(?=,|\\))`,
+      'g',
+    )
     for (const m of iterMatches(slot, win)) {
       const slotName = m[1] || c
       if (classifyName(slotName) && normName(slotName) !== normName(c))
         return { state: 'outlet', why: `被存进同样撒谎的名字 ${slotName} 底下` }
-      if (classifyName(slotName)) return { state: 'outlet', why: `赋值给同族承诺名槽位 ${slotName}` }
+      if (classifyName(slotName))
+        return { state: 'outlet', why: `赋值给同族承诺名槽位 ${slotName}` }
     }
     const shorthand = new RegExp(`[{,]\\s*${escapeRe(c)}\\s*[,}]`, 'g')
     if (shorthand.test(win) && classifyName(c))
@@ -1298,7 +1432,12 @@ export function scanFile(relPath, text, external = null) {
   for (const u of units) {
     const d = judgeDelivery(u, lang, units, 0, external, noComment)
     if (u.exempt) {
-      res.passes.push({ file: relPath, line: u.line, name: u.name, why: `行内 ${EXEMPT_MARK} 已带原因` })
+      res.passes.push({
+        file: relPath,
+        line: u.line,
+        name: u.name,
+        why: `行内 ${EXEMPT_MARK} 已带原因`,
+      })
       continue
     }
     if (d.state === 'pass' || d.state === 'delivered') {
@@ -1311,7 +1450,12 @@ export function scanFile(relPath, text, external = null) {
     }
     const c = judgeOutlet(u, noComment)
     if (c.state === 'no-outlet') {
-      res.passes.push({ file: relPath, line: u.line, name: u.name, why: `未兑现但${c.why}(内存内比较键不得判红)` })
+      res.passes.push({
+        file: relPath,
+        line: u.line,
+        name: u.name,
+        why: `未兑现但${c.why}(内存内比较键不得判红)`,
+      })
       continue
     }
     if (c.state === 'undetermined') {
@@ -1337,8 +1481,8 @@ export function scanFile(relPath, text, external = null) {
  * 预筛漏一个关键字 = 门对该形态全盲而账面照报绿(守门 102 预筛超集对账同型)。
  */
 export function prefilterPattern() {
-  const keys = [...new Set([...PROMISE_KEYWORDS, ...IRREVERSIBLE_KEYS, ...REDACTION_KEYS])].map((k) =>
-    k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  const keys = [...new Set([...PROMISE_KEYWORDS, ...IRREVERSIBLE_KEYS, ...REDACTION_KEYS])].map(
+    (k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
   )
   return keys.join('|')
 }
@@ -1466,7 +1610,13 @@ export function analyze(root, face, opts = {}) {
       anchors.set(file, anchor)
       const now = byFile.get(file)
       if (now > anchor)
-        ratcheted.push({ file, now, anchor, added: now - anchor, names: hits.filter((h) => h.file === file).map((h) => h.name) })
+        ratcheted.push({
+          file,
+          now,
+          anchor,
+          added: now - anchor,
+          names: hits.filter((h) => h.file === file).map((h) => h.name),
+        })
     }
   }
   const counts = {
@@ -1485,7 +1635,7 @@ export function analyze(root, face, opts = {}) {
 
 /** 退出码决策(纯函数,四档各有正反例)。 */
 export function decide({ face, hits, undetermined, ratcheted, strict }) {
-  const red = face === 'staged' ? (ratcheted || []) : strict ? hits : []
+  const red = face === 'staged' ? ratcheted || [] : strict ? hits : []
   if (red.length > 0) return { exit: 1, red, mode: face === 'staged' ? '棘轮新增' : 'strict 判红' }
   if (strict && undetermined.length > 0)
     return { exit: 2, red: [], mode: '拒绝出合格证:存在未判定', undetermined }
@@ -1537,11 +1687,7 @@ export async function main(argv) {
     return 2
   }
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定:${error}`)
     return 2
@@ -1593,9 +1739,13 @@ export async function main(argv) {
     console.log(`  ⚪ 未判定[${u.stage}] ${u.file}:${u.line} ${u.name} —— ${u.why}`)
   if (out.ratcheted)
     for (const r of out.ratcheted)
-      console.log(`  ⚠️ 棘轮:${r.file} HEAD 存量 ${r.anchor} → 索引 ${r.now}(+${r.added})· ${r.names.join(', ')}`)
+      console.log(
+        `  ⚠️ 棘轮:${r.file} HEAD 存量 ${r.anchor} → 索引 ${r.now}(+${r.added})· ${r.names.join(', ')}`,
+      )
   if (d.exit === 0 && !strict)
-    console.log('  结论:默认档只报数(存量未清时判红=恒红门,唯一结局是逼人 --no-verify);问责跑 --strict')
+    console.log(
+      '  结论:默认档只报数(存量未清时判红=恒红门,唯一结局是逼人 --no-verify);问责跑 --strict',
+    )
 
   if (d.exit === 2) {
     console.error(`❌ 无法判定:${d.undetermined.length} 处未判定 —— 本门拒绝在此出具"已核对"合格证`)
@@ -1605,11 +1755,17 @@ export async function main(argv) {
     console.error(`❌ 检出 ${d.red.length} 处${d.mode}:`)
     for (const h of d.red)
       console.error(
-        h.file && h.name ? `  ${h.file}:${h.line} ${h.name} —— ${h.why}` : `  ${h.file} —— HEAD ${h.anchor} → 现 ${h.now}`,
+        h.file && h.name
+          ? `  ${h.file}:${h.line} ${h.name} —— ${h.why}`
+          : `  ${h.file} —— HEAD ${h.anchor} → 现 ${h.now}`,
       )
-    console.error(`\n修法二选一:① 让实现真去散列(如 hashlib.sha256/createHash)再回传;② 改名字(去掉 hash/指纹/脱敏 这类承诺词),` +
-      `并说明它为何可以携带原文。`)
-    console.error(`行内出口:${EXEMPT_MARK}: <一句话原因>(必须带原因;该族须登记进守门 108 存活期表,30 天)。`)
+    console.error(
+      `\n修法二选一:① 让实现真去散列(如 hashlib.sha256/createHash)再回传;② 改名字(去掉 hash/指纹/脱敏 这类承诺词),` +
+        `并说明它为何可以携带原文。`,
+    )
+    console.error(
+      `行内出口:${EXEMPT_MARK}: <一句话原因>(必须带原因;该族须登记进守门 108 存活期表,30 天)。`,
+    )
     return 1
   }
   console.log(`结论:通过(判红 ${d.red.length} · 模式 ${d.mode})`)
@@ -1629,7 +1785,14 @@ function updateBaseline(root, out) {
   const next = {}
   for (const [f, c] of Object.entries(prev)) if ((now[f] || 0) < c && now[f]) next[f] = now[f]
   for (const [f, c] of Object.entries(now)) if (prev[f] === undefined) next[f] = c
-  writeFileSync(abs, JSON.stringify({ $comment: '缺文件=空表;锚点本为 HEAD 现读,此表只作人工兜底', perFile: next }, null, 2))
+  writeFileSync(
+    abs,
+    JSON.stringify(
+      { $comment: '缺文件=空表;锚点本为 HEAD 现读,此表只作人工兜底', perFile: next },
+      null,
+      2,
+    ),
+  )
   console.log(`✅ 基线已收紧:现存 ${Object.keys(next).length} 条(旧 ${Object.keys(prev).length})`)
   return 0
 }
@@ -1651,13 +1814,24 @@ async def record_async(fingerprint):
     fp_hash = _fingerprint_hash(fingerprint)
     await guard.record_binding(fingerprint_hash=fp_hash)
 `
-  const FP_SHA = FP_PLAIN.replace('return "|".join(parts)', 'return hashlib.sha256(str(parts)).hexdigest()')
+  const FP_SHA = FP_PLAIN.replace(
+    'return "|".join(parts)',
+    'return hashlib.sha256(str(parts)).hexdigest()',
+  )
 
   // 1/2 立项因由那一处:明文 ⇒ 命中;同一形状换成真散列 ⇒ 放过
   const a = scanFile('x/a.py', FP_PLAIN).hits.map((h) => h.name)
-  t('1 `_fingerprint_hash` 明文 join + 有持久化槽位 ⇒ 命中', a.includes('_fingerprint_hash'), a.join(','))
+  t(
+    '1 `_fingerprint_hash` 明文 join + 有持久化槽位 ⇒ 命中',
+    a.includes('_fingerprint_hash'),
+    a.join(','),
+  )
   const b = scanFile('x/a.py', FP_SHA).hits.map((h) => h.name)
-  t('2 同一形状换成 hashlib.sha256 ⇒ 必须放过(反向对照)', !b.includes('_fingerprint_hash'), b.join(','))
+  t(
+    '2 同一形状换成 hashlib.sha256 ⇒ 必须放过(反向对照)',
+    !b.includes('_fingerprint_hash'),
+    b.join(','),
+  )
 
   // 3/4 C 与门:同样的撒谎实现,只在内存里比 ⇒ 放过;落盘 ⇒ 命中
   const ONLY_MEM = `
@@ -1667,7 +1841,11 @@ function fpHash(v) {
 if (fpHash(x) !== last) { last = fpHash(x) }
 `
   const t3 = scanFile('x/b.ts', ONLY_MEM).hits.map((h) => h.name)
-  t('3 未兑现但只做内存内比较 ⇒ 放过(本票最大危害方向的反向锁)', !t3.includes('fpHash'), t3.join(','))
+  t(
+    '3 未兑现但只做内存内比较 ⇒ 放过(本票最大危害方向的反向锁)',
+    !t3.includes('fpHash'),
+    t3.join(','),
+  )
   const PERSIST = ONLY_MEM + '\nfs.writeFileSync(p, fpHash(x))\n'
   const t4 = scanFile('x/b.ts', PERSIST).hits.map((h) => h.name)
   t('4 同一形状加 writeFile 出口 ⇒ 命中(反向对照)', t4.includes('fpHash'), t4.join(','))
@@ -1685,10 +1863,21 @@ class S:
         await redis.setex(self._hash_key(cid), 604800, blob)
 `
   const t5 = scanFile('x/s.py', KEYFN).hits
-  t('5 `_hash_key`(Redis hash 数据结构键)⇒ 放过', t5.length === 0, JSON.stringify(t5.map((h) => h.name)))
-  const KEYFN_BAD = KEYFN.replace('return f"{_ARTIFACTS_KEY_PREFIX}{conversation_id}"', 'return "|".join([conversation_id, "x"])')
+  t(
+    '5 `_hash_key`(Redis hash 数据结构键)⇒ 放过',
+    t5.length === 0,
+    JSON.stringify(t5.map((h) => h.name)),
+  )
+  const KEYFN_BAD = KEYFN.replace(
+    'return f"{_ARTIFACTS_KEY_PREFIX}{conversation_id}"',
+    'return "|".join([conversation_id, "x"])',
+  )
   const t6 = scanFile('x/s.py', KEYFN_BAD).hits.map((h) => h.name)
-  t('6 名字以 key 收尾且**有 setex 出口**而拼的是原文 ⇒ 不得吃键名豁免(反向对照)', t6.includes('_hash_key'), t6.join(','))
+  t(
+    '6 名字以 key 收尾且**有 setex 出口**而拼的是原文 ⇒ 不得吃键名豁免(反向对照)',
+    t6.includes('_hash_key'),
+    t6.join(','),
+  )
 
   // 7/8 显示档 mask*
   const MASK = `
@@ -1703,7 +1892,9 @@ console.log(shown)
   const t7 = scanFile('x/c.ts', MASK).hits.map((h) => h.name)
   t('7 显示档 maskApiKey(首尾保留 + 星号)⇒ 放过', !t7.includes('maskApiKey'), t7.join(','))
   const MASK_BAD = MASK.replace("return '***'", "return 'ok'").replace(/'\*\*\*'/g, "'x'")
-  const t8 = scanFile('x/c.ts', MASK_BAD + '\nfs.writeFileSync(f, maskApiKey(k))\n').hits.map((h) => h.name)
+  const t8 = scanFile('x/c.ts', MASK_BAD + '\nfs.writeFileSync(f, maskApiKey(k))\n').hits.map(
+    (h) => h.name,
+  )
   t('8 同名而体内**无任何抹除证据** ⇒ 命中(反向对照)', t8.includes('maskApiKey'), t8.join(','))
 
   // 9 JWT 第三段段名:signature 根本不在关键字表里
@@ -1713,7 +1904,11 @@ const signature = rest.slice(dot + 1)
 if (!safeEqual(signatureOf(body, secret), signature)) return { ok: false }
 `
   const t9 = scanFile('x/d.ts', JWT).hits
-  t('9 JWT 段名 signature ⇒ 不是候选(它不在承诺关键字里)', t9.length === 0, JSON.stringify(t9.map((h) => h.name)))
+  t(
+    '9 JWT 段名 signature ⇒ 不是候选(它不在承诺关键字里)',
+    t9.length === 0,
+    JSON.stringify(t9.map((h) => h.name)),
+  )
 
   // 10/11 兜底 return 原值(log-sanitizer 三族的形态)
   const GUARD = `
@@ -1726,8 +1921,15 @@ const r = text.replace(RE, redactEmailMatch)
 fs.writeFileSync(p, r)
 `
   const t10 = scanFile('x/e.ts', GUARD).hits.map((h) => h.name)
-  t('10 兜底分支 return 原值而末路径有掩码 ⇒ 放过(死代码不得判成活敞口)', !t10.includes('redactEmailMatch'), t10.join(','))
-  const GUARD_BAD = GUARD.replace("return match.slice(0, 2) + '**' + match.slice(at)", 'return match')
+  t(
+    '10 兜底分支 return 原值而末路径有掩码 ⇒ 放过(死代码不得判成活敞口)',
+    !t10.includes('redactEmailMatch'),
+    t10.join(','),
+  )
+  const GUARD_BAD = GUARD.replace(
+    "return match.slice(0, 2) + '**' + match.slice(at)",
+    'return match',
+  )
   const t11 = scanFile('x/e.ts', GUARD_BAD).hits.map((h) => h.name)
   t('11 把末路径也改成原样返回 ⇒ 命中(反向对照)', t11.includes('redactEmailMatch'), t11.join(','))
 
@@ -1745,8 +1947,17 @@ const v = fnv1aHash(s)
 fetch(u, { body: v })
 `
   const t12 = scanFile('x/f.ts', WEAK)
-  t('12 手写散列 + 出网 ⇒ 未判定(既不说合规也不判红)', t12.undetermined.some((u) => u.name === 'fnv1aHash') && t12.hits.length === 0, JSON.stringify({ h: t12.hits.map((x) => x.name), u: t12.undetermined.map((x) => x.name) }))
-  const t13 = decide({ face: 'head', hits: [], undetermined: [{ name: 'fnv1aHash' }], strict: true })
+  t(
+    '12 手写散列 + 出网 ⇒ 未判定(既不说合规也不判红)',
+    t12.undetermined.some((u) => u.name === 'fnv1aHash') && t12.hits.length === 0,
+    JSON.stringify({ h: t12.hits.map((x) => x.name), u: t12.undetermined.map((x) => x.name) }),
+  )
+  const t13 = decide({
+    face: 'head',
+    hits: [],
+    undetermined: [{ name: 'fnv1aHash' }],
+    strict: true,
+  })
   t('13 --strict 下有未判定 ⇒ exit 2(拒绝出合格证)', t13.exit === 2, `实得 ${t13.exit}`)
   const t13b = decide({ face: 'head', hits: [], undetermined: [{ name: 'x' }], strict: false })
   t('13b 默认档有未判定 ⇒ exit 0 但必须逐条点名(不造恒红门)', t13b.exit === 0, `实得 ${t13b.exit}`)
@@ -1754,9 +1965,17 @@ fetch(u, { body: v })
   // 14 导出而本文件无使用点 ⇒ 未判定,不猜(名字用 crypto 档,避开 digest 的两义档)
   const EXPORTED = `export function hashOf(a) { return [a].join('') }\n`
   const t14 = scanFile('x/g.ts', EXPORTED)
-  t('14 导出面而本文件无使用点 ⇒ 未判定(C 判不出)', t14.undetermined.some((u) => u.stage === 'C') && t14.hits.length === 0, JSON.stringify({ h: t14.hits, u: t14.undetermined.map((x) => `${x.name}:${x.stage}`) }))
+  t(
+    '14 导出面而本文件无使用点 ⇒ 未判定(C 判不出)',
+    t14.undetermined.some((u) => u.stage === 'C') && t14.hits.length === 0,
+    JSON.stringify({ h: t14.hits, u: t14.undetermined.map((x) => `${x.name}:${x.stage}`) }),
+  )
   const t14b = scanFile('x/g2.ts', `export function digestOf(a) { return [a].join('') }\n`)
-  t('14b digest/摘要 两义同形 ⇒ 未判定(B 档),不判红也不放过', t14b.hits.length === 0 && t14b.undetermined.some((u) => u.stage === 'B'), JSON.stringify({ h: t14b.hits, u: t14b.undetermined.map((x) => `${x.name}:${x.stage}`) }))
+  t(
+    '14b digest/摘要 两义同形 ⇒ 未判定(B 档),不判红也不放过',
+    t14b.hits.length === 0 && t14b.undetermined.some((u) => u.stage === 'B'),
+    JSON.stringify({ h: t14b.hits, u: t14b.undetermined.map((x) => `${x.name}:${x.stage}`) }),
+  )
 
   // 15 注释/字符串里的形态不得判红(等长遮罩的反向锁)
   const DOC = `
@@ -1765,7 +1984,11 @@ const SAMPLE = "function digestOf(a) { return [a].join('') }"
 fs.writeFileSync(p, SAMPLE)
 `
   const t15 = scanFile('x/h.ts', DOC)
-  t('15 注释与字符串里的该形态不得计入', t15.hits.length === 0 && t15.units === 0, `units=${t15.units}`)
+  t(
+    '15 注释与字符串里的该形态不得计入',
+    t15.hits.length === 0 && t15.units === 0,
+    `units=${t15.units}`,
+  )
 
   // 16 豁免必须带原因
   const EX = `// ${EXEMPT_MARK}\nfunction maskedCopy(v) { return [v].join('') }\nfs.writeFileSync(p, maskedCopy(x))\n`
@@ -1779,7 +2002,11 @@ fs.writeFileSync(p, SAMPLE)
     const nm = `${k}Value`
     if (!classifyName(nm)) missing.push(k)
   }
-  t('17 PROMISE_KEYWORDS 逐字喂进 classifyName 必须全命中(名单正向证明)', missing.length === 0, missing.join(','))
+  t(
+    '17 PROMISE_KEYWORDS 逐字喂进 classifyName 必须全命中(名单正向证明)',
+    missing.length === 0,
+    missing.join(','),
+  )
   const posProof = scanFile(
     'x/j.ts',
     `function sha256HashOf(a) { return crypto.createHash('sha256').update(a).digest('hex') }\nconst h = sha256HashOf(z)\nfs.writeFileSync(p, h)\n`,
@@ -1788,8 +2015,14 @@ fs.writeFileSync(p, SAMPLE)
 
   // 18 预筛必须是判据关键字的超集
   const pat = prefilterPattern()
-  const notCovered = [...PROMISE_KEYWORDS, ...IRREVERSIBLE_KEYS, ...REDACTION_KEYS].filter((k) => !pat.includes(k))
-  t('18 预筛模式必须含每一个判据关键字(否则门对该形态全盲)', notCovered.length === 0, notCovered.join(','))
+  const notCovered = [...PROMISE_KEYWORDS, ...IRREVERSIBLE_KEYS, ...REDACTION_KEYS].filter(
+    (k) => !pat.includes(k),
+  )
+  t(
+    '18 预筛模式必须含每一个判据关键字(否则门对该形态全盲)',
+    notCovered.length === 0,
+    notCovered.join(','),
+  )
 
   // 19 名字归一:大小写/驼峰/下划线同视
   t(
@@ -1799,48 +2032,96 @@ fs.writeFileSync(p, SAMPLE)
   )
 
   // 20 decide 的 staged 档只拦新增
-  const t20a = decide({ face: 'staged', hits: [{ file: 'a' }], undetermined: [], ratcheted: [] , strict: false })
-  const t20b = decide({ face: 'staged', hits: [{ file: 'a' }], undetermined: [], ratcheted: [{ file: 'a' }], strict: false })
+  const t20a = decide({
+    face: 'staged',
+    hits: [{ file: 'a' }],
+    undetermined: [],
+    ratcheted: [],
+    strict: false,
+  })
+  const t20b = decide({
+    face: 'staged',
+    hits: [{ file: 'a' }],
+    undetermined: [],
+    ratcheted: [{ file: 'a' }],
+    strict: false,
+  })
   t('20 staged 档:存量(ratcheted 空)⇒ 绿;新增 ⇒ 红', t20a.exit === 0 && t20b.exit === 1)
 
   /* ---- 以下几条钉的是"跑真仓才暴露"的假阳性族:每一条都对应一次实测误判 ---- */
 
   // 21 `hashtags` 的字面里含 `hash`(has + tags),整名子串匹配会把它当摘要承诺
-  t('21 hashtags 不得被读成 hash 承诺(词元匹配,非子串)', !classifyName('hashtags') && matchedKeys('hashtags').length === 0)
-  t('21b 屈折与复合形态仍必须命中:hashed / tpmHashKey / maskComments',
-    !!classifyName('hashedApiKey') && !!classifyName('tpmHashKey') && !!classifyName('maskComments'))
+  t(
+    '21 hashtags 不得被读成 hash 承诺(词元匹配,非子串)',
+    !classifyName('hashtags') && matchedKeys('hashtags').length === 0,
+  )
+  t(
+    '21b 屈折与复合形态仍必须命中:hashed / tpmHashKey / maskComments',
+    !!classifyName('hashedApiKey') &&
+      !!classifyName('tpmHashKey') &&
+      !!classifyName('maskComments'),
+  )
 
   // 22 谓词:问"像不像摘要",并不承诺自己产出
-  t('22 isHashed / hasFingerprint 是谓词 ⇒ 不是候选', !classifyName('isHashed') && !classifyName('hasFingerprint'))
+  t(
+    '22 isHashed / hasFingerprint 是谓词 ⇒ 不是候选',
+    !classifyName('isHashed') && !classifyName('hasFingerprint'),
+  )
 
   // 23 digest/摘要 两义同形 ⇒ 未判定(既不判红也不冒充合规)
   const DIGEST_PROSE = `const digest = parts.join('\\n')\nfs.writeFileSync(p, digest)\n`
   const t23 = scanFile('x/k.ts', DIGEST_PROSE)
-  t('23 只含 digest 的名字 ⇒ 未判定,不判红', t23.hits.length === 0 && t23.undetermined.length > 0, JSON.stringify({ h: t23.hits.length, u: t23.undetermined.length }))
+  t(
+    '23 只含 digest 的名字 ⇒ 未判定,不判红',
+    t23.hits.length === 0 && t23.undetermined.length > 0,
+    JSON.stringify({ h: t23.hits.length, u: t23.undetermined.length }),
+  )
 
   // 24 取回动词开头:值产自别处,本文件看不出是否兑现
   const RETRIEVE = `function extractDeviceFingerprint(req) {\n  const h = req.headers['x-device-fingerprint']\n  return h.slice(0, 128)\n}\nconst fp = extractDeviceFingerprint(r)\nawait db.insert({ deviceFingerprint: fp })\n`
   const t24 = scanFile('x/l.ts', RETRIEVE)
-  t('24 extract*(读 header 截断)⇒ 未判定而非定罪', t24.hits.length === 0 && t24.undetermined.some((u) => /取回动词/.test(u.why)), JSON.stringify({ h: t24.hits.length, u: t24.undetermined.map((x) => x.why.slice(0, 12)) }))
+  t(
+    '24 extract*(读 header 截断)⇒ 未判定而非定罪',
+    t24.hits.length === 0 && t24.undetermined.some((u) => /取回动词/.test(u.why)),
+    JSON.stringify({ h: t24.hits.length, u: t24.undetermined.map((x) => x.why.slice(0, 12)) }),
+  )
 
   // 25 纯常量哨兵:没有"要被摘要的东西"
-  const t25 = scanFile('x/m.ts', `const GENESIS_HASH = '0'.repeat(64)\nawait db.insert({ prevHash: GENESIS_HASH })\n`)
-  t('25 GENESIS_HASH = 常量 ⇒ 放过(无输入可摘要)', t25.hits.length === 0 && isLiteralOnly("'0'.repeat(64)"))
+  const t25 = scanFile(
+    'x/m.ts',
+    `const GENESIS_HASH = '0'.repeat(64)\nawait db.insert({ prevHash: GENESIS_HASH })\n`,
+  )
+  t(
+    '25 GENESIS_HASH = 常量 ⇒ 放过(无输入可摘要)',
+    t25.hits.length === 0 && isLiteralOnly("'0'.repeat(64)"),
+  )
 
   // 26 回调位委托:`list.map(maskEmail)` 不带括号,也要能看见本地实现
-  const t26 = scanFile('x/n.ts', `function maskEmail(e) {\n  return e.slice(0, 2) + '***' + e.slice(3)\n}\nfunction maskEmails(list) {\n  return list.map(maskEmail)\n}\nconsole.log(maskEmails(x))\n`)
+  const t26 = scanFile(
+    'x/n.ts',
+    `function maskEmail(e) {\n  return e.slice(0, 2) + '***' + e.slice(3)\n}\nfunction maskEmails(list) {\n  return list.map(maskEmail)\n}\nconsole.log(maskEmails(x))\n`,
+  )
   t('26 掩码实现经裸引用委托 ⇒ 兑现(不判红)', t26.hits.length === 0)
 
   // 27 `continue` / `filter` 型的"删除即兑现"
-  const t27 = scanFile('x/o.ts', `function sanitizePatch(patch) {\n  const cleaned = {}\n  for (const key of Object.keys(patch)) {\n    if (BAD.has(key)) continue\n    cleaned[key] = patch[key]\n  }\n  return cleaned\n}\nawait db.update(set(sanitizePatch(p)))\n`)
+  const t27 = scanFile(
+    'x/o.ts',
+    `function sanitizePatch(patch) {\n  const cleaned = {}\n  for (const key of Object.keys(patch)) {\n    if (BAD.has(key)) continue\n    cleaned[key] = patch[key]\n  }\n  return cleaned\n}\nawait db.update(set(sanitizePatch(p)))\n`,
+  )
   t('27 sanitizePatch 用 continue 跳键 ⇒ 放过(确有删除动作)', t27.hits.length === 0)
 
   // 28 同词不同义第二族:名字修饰的是文件名/路径
-  const t28 = scanFile('x/p.py', `HASH_FILE = os.path.join(_CACHE_DIR, 'koubo_display_hash')\nopen(HASH_FILE, 'w').write(x)\n`)
+  const t28 = scanFile(
+    'x/p.py',
+    `HASH_FILE = os.path.join(_CACHE_DIR, 'koubo_display_hash')\nopen(HASH_FILE, 'w').write(x)\n`,
+  )
   t('28 HASH_FILE = os.path.join(...) ⇒ 放过(修饰文件名而非值)', t28.hits.length === 0)
 
   // 29 读取已存值不得替生产者背锅
-  const t29 = scanFile('x/q.ts', `const rows = await db.select()\nfor (const r of rows) {\n  const c_hash = r.get('content_hash')\n  index[c_hash] = r\n}\nawait db.insert({ c_hash })\n`)
+  const t29 = scanFile(
+    'x/q.ts',
+    `const rows = await db.select()\nfor (const r of rows) {\n  const c_hash = r.get('content_hash')\n  index[c_hash] = r\n}\nawait db.insert({ c_hash })\n`,
+  )
   t('29 c_hash = r.get(...) 是读取面 ⇒ 未判定(生产者在本文件外)', t29.hits.length === 0)
 
   // 29b 输入侧投影名 + 值被当实参喂进**具名哈希生产者**(真仓 hashInputOf 的逐字形状):
@@ -1897,11 +2178,18 @@ function plan(rows, prev) {
     JSON.stringify({ h: t29d.hits.map((x) => x.name), u: t29d.undetermined.map((x) => x.name) }),
   )
 
-
   // 30 兜底 return 原值 + 主路径掩码 = 正当(log-sanitizer 三族),而死代码不得判活敞口
-  t('30 反向锁:同一形状把主路径也改成原样返回 ⇒ 必须命中',
-    scanFile('x/r.ts', `function maskTail(v) {\n  if (!v) return v\n  return v.slice(0, 2) + '**'\n}\nfs.writeFileSync(p, maskTail(x))\n`).hits.length === 0 &&
-      scanFile('x/r.ts', `function maskTail(v) {\n  if (!v) return v\n  return v\n}\nfs.writeFileSync(p, maskTail(x))\n`).hits.length === 1)
+  t(
+    '30 反向锁:同一形状把主路径也改成原样返回 ⇒ 必须命中',
+    scanFile(
+      'x/r.ts',
+      `function maskTail(v) {\n  if (!v) return v\n  return v.slice(0, 2) + '**'\n}\nfs.writeFileSync(p, maskTail(x))\n`,
+    ).hits.length === 0 &&
+      scanFile(
+        'x/r.ts',
+        `function maskTail(v) {\n  if (!v) return v\n  return v\n}\nfs.writeFileSync(p, maskTail(x))\n`,
+      ).hits.length === 1,
+  )
 
   // 31 等长空格遮罩是本仓判据层的正当形态(code-mask.mjs 同套):逐位赋空白 + 把同一数组 join 回去。
   //    反向对照刻意用**同一形状**只把 join 换成原样返回 —— 证明放行的是"遮罩真落进返回值",
@@ -1931,11 +2219,21 @@ function plan(rows, prev) {
     )
     t(
       '32 报告行=声明行(顶格 fn);把标记写在被点名的那一行必须生效',
-      !!hit32 && hit32.line === 1 && withMark.hits.length === 0 && withMark.passes.some((x) => x.line === 1),
+      !!hit32 &&
+        hit32.line === 1 &&
+        withMark.hits.length === 0 &&
+        withMark.passes.some((x) => x.line === 1),
       hit32 ? `line=${hit32.line}` : '无命中',
     )
-    const py = scanFile('x/line.py', `def fp_hash(v):\n    return v\nwith open(p, "w") as f:\n    f.write(fp_hash(x))\n`)
-    t('32b Python def 的报告行也必须等于 def 那一行', py.hits.length === 0 || py.hits[0].line === 1, py.hits.map((h) => h.line).join(','))
+    const py = scanFile(
+      'x/line.py',
+      `def fp_hash(v):\n    return v\nwith open(p, "w") as f:\n    f.write(fp_hash(x))\n`,
+    )
+    t(
+      '32b Python def 的报告行也必须等于 def 那一行',
+      py.hits.length === 0 || py.hits[0].line === 1,
+      py.hits.map((h) => h.line).join(','),
+    )
   }
 
   // 33 prose("digest 两义")早退不得排在真散列判据之前:体内已 sha256 ⇒ 兑现;
@@ -1951,7 +2249,10 @@ function plan(rows, prev) {
     )
     t(
       '33 prose+真散列 ⇒ 兑现;prose+拼接 ⇒ 未判定且绝不判红',
-      real.undetermined.length === 0 && real.passes.length === 1 && prose.hits.length === 0 && prose.undetermined.length === 1,
+      real.undetermined.length === 0 &&
+        real.passes.length === 1 &&
+        prose.hits.length === 0 &&
+        prose.undetermined.length === 1,
       `real=${real.passes.length}/${real.undetermined.length} prose=${prose.hits.length}/${prose.undetermined.length}`,
     )
   }
@@ -1977,7 +2278,10 @@ function plan(rows, prev) {
     const XFILE = `import { hashPassword } from './y.js'\nexport function store(pw) {\n  const passwordHash = hashPassword(pw)\n  fs.writeFileSync(p, passwordHash)\n  return passwordHash\n}\n`
     const good = new Map([
       ['a/x.ts', XFILE],
-      ['a/y.ts', `import { createHash } from 'node:crypto'\nexport function hashPassword(v) { return createHash('sha256').update(v).digest('hex') }\n`],
+      [
+        'a/y.ts',
+        `import { createHash } from 'node:crypto'\nexport function hashPassword(v) { return createHash('sha256').update(v).digest('hex') }\n`,
+      ],
     ])
     const bad = new Map([
       ['a/x.ts', XFILE],
@@ -1988,10 +2292,18 @@ function plan(rows, prev) {
     const rn = scanFile('a/x.ts', XFILE, null)
     t(
       '35 一跳跨文件有真散列 ⇒ 兑现;被调只是 String() ⇒ 未判定不判红;没有解析器时也不得判红',
-      rg.hits.length === 0 && rg.passes.some((x) => x.name === 'passwordHash') && rb.hits.length === 0 && rb.undetermined.some((x) => x.name === 'passwordHash') && rn.hits.length === 0,
+      rg.hits.length === 0 &&
+        rg.passes.some((x) => x.name === 'passwordHash') &&
+        rb.hits.length === 0 &&
+        rb.undetermined.some((x) => x.name === 'passwordHash') &&
+        rn.hits.length === 0,
       `good=${rg.passes.length} bad=${rb.undetermined.length} none=${rn.undetermined.length}`,
     )
-    t('35b 裸包名说明符不自行解析(交 node 解析器会与本门漂移)', importCandidates('a/x.ts', '@ihui/shared').length === 0 && importCandidates('a/x.ts', './y.js').includes('a/y.ts'))
+    t(
+      '35b 裸包名说明符不自行解析(交 node 解析器会与本门漂移)',
+      importCandidates('a/x.ts', '@ihui/shared').length === 0 &&
+        importCandidates('a/x.ts', './y.js').includes('a/y.ts'),
+    )
   }
 
   // 36 ORM 列声明(真仓 14 处的三种真实书写形态)⇒ 归 pass 且 why 点名,不判红、
@@ -2011,7 +2323,11 @@ function plan(rows, prev) {
         s36.passes.length === 3 &&
         s36.passes.every((p) => /ORM 列声明/.test(p.why)) &&
         s36.passes.some((p) => /旁证/.test(p.why)),
-      JSON.stringify({ h: s36.hits.length, u: s36.undetermined.length, p: s36.passes.map((x) => `${x.name}:${x.why.slice(0, 10)}`) }),
+      JSON.stringify({
+        h: s36.hits.length,
+        u: s36.undetermined.length,
+        p: s36.passes.map((x) => `${x.name}:${x.why.slice(0, 10)}`),
+      }),
     )
     const LYING = `export const users = pgTable('users', {\n  passwordHash: text('password_hash'),\n})\nconst passwordHash = [a, b].join('|')\nfs.writeFileSync(p, passwordHash)\n`
     const s36b = scanFile('x/lying.ts', LYING)
@@ -2021,22 +2337,40 @@ function plan(rows, prev) {
         s36b.hits[0].name === 'passwordHash' &&
         s36b.passes.length === 1 &&
         /ORM 列声明/.test(s36b.passes[0].why),
-      JSON.stringify({ h: s36b.hits.map((x) => `${x.name}@${x.line}`), p: s36b.passes.map((x) => `${x.name}@${x.line}`) }),
+      JSON.stringify({
+        h: s36b.hits.map((x) => `${x.name}@${x.line}`),
+        p: s36b.passes.map((x) => `${x.name}@${x.line}`),
+      }),
     )
     // 36c 判不出的一律保持未判定:参与拼值的 `+` 形态、Python 面的同名调用都不得吃这条豁免。
-    const s36c1 = scanFile('x/wide.ts', `const contentHash = text('content_hash') + salt\nfetch(u, { body: contentHash })\n`)
-    const s36c2 = scanFile('x/wide.py', `password_hash = text('password_hash')\nwith open(p, "w") as f:\n    f.write(password_hash)\n`)
+    const s36c1 = scanFile(
+      'x/wide.ts',
+      `const contentHash = text('content_hash') + salt\nfetch(u, { body: contentHash })\n`,
+    )
+    const s36c2 = scanFile(
+      'x/wide.py',
+      `password_hash = text('password_hash')\nwith open(p, "w") as f:\n    f.write(password_hash)\n`,
+    )
     t(
       '36c 拼值形态与 Python 面不得被列声明放过(仍落未判定,绝不冒判红也不记 pass)',
-      s36c1.hits.length === 0 && s36c1.undetermined.some((x) => x.name === 'contentHash') && s36c1.passes.length === 0 &&
-        s36c2.hits.length === 0 && s36c2.undetermined.some((x) => x.name === 'password_hash'),
-      JSON.stringify({ js: { h: s36c1.hits.length, u: s36c1.undetermined.length, p: s36c1.passes.length }, py: { h: s36c2.hits.length, u: s36c2.undetermined.length } }),
+      s36c1.hits.length === 0 &&
+        s36c1.undetermined.some((x) => x.name === 'contentHash') &&
+        s36c1.passes.length === 0 &&
+        s36c2.hits.length === 0 &&
+        s36c2.undetermined.some((x) => x.name === 'password_hash'),
+      JSON.stringify({
+        js: { h: s36c1.hits.length, u: s36c1.undetermined.length, p: s36c1.passes.length },
+        py: { h: s36c2.hits.length, u: s36c2.undetermined.length },
+      }),
     )
   }
 
   // 消费点:求值只发生在这里(共用出口的报告函数)。
   const { fail, cases: R } = report()
-  for (const r of R) console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? ` — ${r.got}` : ''}`)
+  for (const r of R)
+    console.log(
+      `${r.pass ? '✅' : '❌'} ${r.name}${r.got !== 'true' && r.got !== 'false' ? ` — ${r.got}` : ''}`,
+    )
   console.log(`\n--self-test:${R.length} 条断言,失败 ${fail} 条`)
   return fail === 0 ? 0 : 1
 }
