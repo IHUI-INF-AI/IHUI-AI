@@ -140,12 +140,11 @@ export function createStyles(tk: AppThemeTokens) {
     },
     reportMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     reportMetricCard: {
+      ...cardSurface(tk),
       flexBasis: '47%',
       flexGrow: 1,
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
     spacer: { flex: 1 },
   })

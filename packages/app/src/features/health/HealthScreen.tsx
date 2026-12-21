@@ -186,6 +186,7 @@ export function HealthScreen({
                 t={t}
                 styles={styles}
                 locale={locale}
+                colorScheme={colorScheme}
                 reports={overview.reports ?? []}
               />
               <HealthTrackPanel

@@ -12,12 +12,15 @@ import {
   type HealthReport,
 } from '@ihui/shared/health'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
+import { Section } from '../../components/Section'
+import type { AppThemeMode } from '../../theme/tokens'
 import type { HealthStyles } from './health-styles'
 
 interface HealthReportCardProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   locale: string
+  colorScheme?: AppThemeMode
   reports: HealthReport[]
 }
 
@@ -34,7 +37,13 @@ function statusVariant(status: HealthMetricStatus): 'destructive' | 'secondary' 
   return 'outline'
 }
 
-export function HealthReportCard({ t, styles, locale, reports }: HealthReportCardProps) {
+export function HealthReportCard({
+  t,
+  styles,
+  locale,
+  colorScheme = 'light',
+  reports,
+}: HealthReportCardProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const latestId = reports[0]?.id ?? null
 
@@ -70,17 +79,17 @@ export function HealthReportCard({ t, styles, locale, reports }: HealthReportCar
             ) : null}
           </View>
 
-          <View style={styles.reportSection}>
+          <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportQuestion')}</Text>
             <Text style={styles.bodyText}>{active.question}</Text>
-          </View>
+          </Section>
 
-          <View style={styles.reportSection}>
+          <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportAssessment')}</Text>
             <Text style={styles.bodyText}>{active.answer}</Text>
-          </View>
+          </Section>
 
-          <View style={styles.reportSection}>
+          <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportFocus')}</Text>
             {active.alerts.length ? (
               active.alerts.map((alert, index) => (
@@ -91,9 +100,9 @@ export function HealthReportCard({ t, styles, locale, reports }: HealthReportCar
             ) : (
               <Text style={styles.muted}>{t('health.reportNoFocus')}</Text>
             )}
-          </View>
+          </Section>
 
-          <View style={styles.reportSection}>
+          <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportSymptoms')}</Text>
             {active.symptoms.length ? (
               active.symptoms.map((item, index) => (
@@ -105,10 +114,10 @@ export function HealthReportCard({ t, styles, locale, reports }: HealthReportCar
             ) : (
               <Text style={styles.muted}>{t('health.reportNoSymptoms')}</Text>
             )}
-          </View>
+          </Section>
 
           {active.metrics.length ? (
-            <View style={styles.reportSection}>
+            <Section colorScheme={colorScheme} surface="muted" style={styles.reportSection}>
               <Text style={styles.reportHeading}>{t('health.reportMetrics')}</Text>
               <View style={styles.reportMetricGrid}>
                 {active.metrics.map((metric) => {
@@ -130,33 +139,33 @@ export function HealthReportCard({ t, styles, locale, reports }: HealthReportCar
                   )
                 })}
               </View>
-            </View>
+            </Section>
           ) : null}
 
           {active.profileNotes.length ? (
-            <View style={styles.reportSection}>
+            <Section colorScheme={colorScheme} style={styles.reportSection}>
               <Text style={styles.reportHeading}>{t('health.reportProfile')}</Text>
               {active.profileNotes.map((note, index) => (
                 <Text key={`${index}-${note}`} style={styles.muted}>
                   {note}
                 </Text>
               ))}
-            </View>
+            </Section>
           ) : null}
 
-          <View style={styles.reportSection}>
+          <Section colorScheme={colorScheme} style={styles.reportSection}>
             <Text style={styles.reportHeading}>{t('health.reportAdvice')}</Text>
             {active.advice.map((tip, index) => (
               <Text key={`${index}-${tip}`} style={styles.bodyText}>
                 · {tip}
               </Text>
             ))}
-          </View>
+          </Section>
 
           <Text style={styles.reportDisclaimer}>{t('health.reportDisclaimer')}</Text>
 
           {reports.length > 1 ? (
-            <View style={styles.reportHistory}>
+            <Section colorScheme={colorScheme} style={styles.reportHistory}>
               <Text style={styles.reportHeading}>{t('health.reportHistory')}</Text>
               <View style={styles.wrap}>
                 {reports.slice(0, 8).map((report) => (
@@ -170,7 +179,7 @@ export function HealthReportCard({ t, styles, locale, reports }: HealthReportCar
                   />
                 ))}
               </View>
-            </View>
+            </Section>
           ) : null}
         </>
       )}
