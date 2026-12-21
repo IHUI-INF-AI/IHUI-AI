@@ -35,8 +35,6 @@ function rec(
 ): HealthRecord {
   return {
     id: 'r1',
-    metric: partial.metric,
-    value: partial.value,
     valueText: null,
     unit: '',
     measuredAt: NOW.toISOString(),
@@ -325,7 +323,7 @@ describe('health structure brief', () => {
     const liver = resolveStructureBrief({ kind: 'anatomy', id: 'liver' })
     expect(liver?.zhName).toBeTruthy()
     expect(liver?.summary.length).toBeGreaterThan(10)
-    const meridian = resolveStructureBrief({ kind: 'meridian', id: MERIDIANS[0].id })
+    const meridian = resolveStructureBrief({ kind: 'meridian', id: MERIDIANS[0]!.id })
     expect(meridian?.kind).toBe('meridian')
     expect(meridian?.acupoints?.length).toBeGreaterThan(0)
     const fascia = resolveStructureBrief({ kind: 'fascia', id: FASCIA_LINES[0]!.id })
