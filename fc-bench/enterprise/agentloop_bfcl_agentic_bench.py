@@ -106,7 +106,10 @@ MEMORY_PREREQ_SYSTEM_PROMPT = (
     "is the only write tool available). Use clear descriptive keys and preserve every "
     "fact the user gave, including names, days, times, numbers, and deadlines. Do not "
     "just say 'noted' without calling a memory write tool. After successful writes, "
-    "reply briefly that it is saved. Do not remove or overwrite unrelated memories."
+    "reply briefly that it is saved. Do not remove or overwrite unrelated memories. "
+    "If a write tool returns an error, read the message and fix the call (for example, "
+    "use the replace/update tool when a key already exists) instead of repeating the "
+    "identical failing call. Group related facts into clear, descriptive entries."
 )
 MEMORY_QUERY_SYSTEM_PROMPT = (
     AGENTIC_SYSTEM_PROMPT
@@ -1666,8 +1669,14 @@ class _PrereqAckSuppressingLLM:
 
     @staticmethod
     def _tool_result_has_error(messages: list[dict[str, Any]]) -> bool:
+        # 只看「最近一轮」工具回执：往前扫到上一条 assistant 消息就停。
+        # 2026-12-21：原实现扫描整段对话历史，只要历史里某次写入报过错，
+        # 后续所有成功写入都不再跳过确认轮，白白多打模型调用并拖慢 prereq。
         for message in reversed(messages):
-            if str(message.get("role") or "") != "tool":
+            role = str(message.get("role") or "")
+            if role == "assistant":
+                break
+            if role != "tool":
                 continue
             text = str(message.get("content") or "")
             low = text.lower()
