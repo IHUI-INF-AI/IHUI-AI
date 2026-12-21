@@ -16,7 +16,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface DocSummary {
   id: number

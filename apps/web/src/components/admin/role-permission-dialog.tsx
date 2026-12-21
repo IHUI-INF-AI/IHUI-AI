@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { apiOrThrow as api } from '@/lib/api'
 
 const PERMISSIONS_RESOURCE = '/api/admin/permissions'

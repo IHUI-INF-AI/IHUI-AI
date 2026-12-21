@@ -27,7 +27,7 @@ import { ChapterList } from './ChapterList'
 import { ChapterDialog } from './ChapterDialog'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export default function EduCourseChaptersPage() {
   const t = useTranslations('admin.edu.course.chapters')

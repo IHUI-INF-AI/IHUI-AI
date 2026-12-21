@@ -30,7 +30,7 @@ import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { useCheckinResultLabel } from './use-checkin-result-label'
 import { Tooltip } from '@/components/feedback'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 const DAY_MS = 86_400_000
 

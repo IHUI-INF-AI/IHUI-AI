@@ -34,7 +34,7 @@ import type { UnifiedStatusFilter } from './created-agents-unified-label'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import { DEGRADED_LABEL_KEYS, UNIFIED_SOURCE_ORDER } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsAll')

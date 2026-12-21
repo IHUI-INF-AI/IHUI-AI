@@ -15,7 +15,7 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 // 删除保护链的目录回收腿(goal-b49 W1-①):判据在 @ihui/shared/delete-guard,IO adapter 在工具层
 // 跨盘(EXDEV)镜像腿(Z7/B1 未竟 5)复用同两件既有出口:清单形态尺 + 删除通道,不另造第二把尺(§0.6)
-import { getDeleteTrashDir } from './file-batch-edit.js';
+import { getDeleteTrashDir, trashDirLabel } from './file-batch-edit.js';
 import { deleteTrashEntry } from './trash-prune-io.js';
 import { isTrashManifestShape, TRASH_MANIFEST_KIND, type TrashManifest, type TrashManifestEntry } from '@ihui/shared/delete-guard';
 
@@ -87,8 +87,8 @@ export function mirrorDirIntoTrash(
   seams: { writeIndex?: (file: string, text: string) => void } = {},
 ): WorktreeMirrorOutcome {
   const trashId = randomUUID();
-  // 与 stashDirToTrash 同形的目录名清洗(交主席:该 sanitize 应导出成唯一出口,别让搬运两腿各抄一份)
-  const safeLabel = (label.replace(/[^A-Za-z0-9._-]/g, '_') || 'dir').slice(0, 60);
+  // 与 stashDirToTrash 同形:目录名清洗走唯一出口 trashDirLabel
+  const safeLabel = trashDirLabel(label);
   const dir = path.join(getDeleteTrashDir(workspacePath), trashId);
   const dest = path.join(dir, safeLabel);
   const bail = (reason: string): WorktreeMirrorOutcome => {

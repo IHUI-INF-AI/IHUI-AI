@@ -74,7 +74,7 @@ import {
   buildOptionsFromApi,
   isConfiguredVendor,
 } from './model-selector-options'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export { lookupKnownMeta, resolvePoolPointsMeta, ModelCapsBadges } from './model-selector-parts'
 export { buildOptionsFromApi } from './model-selector-options'

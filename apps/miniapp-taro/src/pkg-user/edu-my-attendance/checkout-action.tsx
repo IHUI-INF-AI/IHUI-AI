@@ -11,7 +11,7 @@ import Taro from '@tarojs/taro'
 import { useI18n } from '@/i18n'
 import { Button } from '@/components/Button'
 import { post } from '@/api'
-import { buildSelfCheckOutPayload } from '../edu-mgmt-attendance/contract'
+import { buildSelfCheckOutPayload, statusLabelOf } from '../edu-mgmt-attendance/contract'
 
 export const SELF_CHECK_OUT_URL = '/edu-ai-management/attendance/self-check-out'
 
@@ -37,13 +37,6 @@ export async function submitSelfCheckOut(
   }
 }
 
-/** 状态码取词:词表未命中(后端新增协议码)原样回显,不吞数据 */
-const statusText = (t: (k: string) => string, s: string): string => {
-  const k = `eduAttendance.status.${s}`
-  const v = t(k)
-  return v === k ? s : v
-}
-
 export function SelfCheckOutAction({
   date,
   canCheckOut,
@@ -64,7 +57,7 @@ export function SelfCheckOutAction({
     try {
       const r = await submitSelfCheckOut(date)
       if (r.ok) {
-        const echoed = r.status ? ` (${statusText(t, r.status)})` : ''
+        const echoed = r.status ? ` (${statusLabelOf(r.status, t)})` : ''
         Taro.showToast({ title: `${t('eduAttendance.checkedOutToast')}${echoed}`, icon: 'success' })
         await onDone()
       } else {

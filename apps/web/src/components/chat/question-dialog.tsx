@@ -19,7 +19,7 @@ import {
 } from '@ihui/ui-react'
 import type { PendingQuestion } from '@/stores/chat'
 import { cn } from '@/lib/utils'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface QuestionDialogProps {
   /** 当前挂起的提问;为 null 时弹窗关闭 */

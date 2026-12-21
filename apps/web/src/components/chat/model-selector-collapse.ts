@@ -16,7 +16,7 @@
  */
 
 import { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY } from '@ihui/shared'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export { MODEL_SELECTOR_COLLAPSED_VENDORS_STORAGE_KEY }
 

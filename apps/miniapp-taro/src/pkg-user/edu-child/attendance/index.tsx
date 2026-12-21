@@ -6,6 +6,7 @@
 import { useI18n } from '@/i18n'
 import ThemeRoot from '@/components/ThemeRoot'
 import { get } from '@/api'
+import { statusLabelOf } from '../../edu-mgmt-attendance/contract'
 import { ChildRecordsView, childIdOf, type ChildRecordRow } from '../records-page'
 
 interface Row {
@@ -17,11 +18,6 @@ interface Row {
 }
 export default function Page() {
   const { t } = useI18n()
-  const st = (s: string) => {
-    const k = `eduAttendance.status.${s}`
-    const v = t(k)
-    return v === k ? s : v
-  }
   return (
     <ThemeRoot>
       <ChildRecordsView
@@ -40,7 +36,7 @@ export default function Page() {
             id: r.id,
             cells: {
               date: (r.date ?? '').slice(0, 10),
-              status: st(r.status),
+              status: statusLabelOf(r.status, t),
               checkIn: r.checkInTime?.slice(11, 16) ?? '—',
               checkOut: r.checkOutTime?.slice(11, 16) ?? '—',
             },

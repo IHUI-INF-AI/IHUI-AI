@@ -10,6 +10,11 @@ import { ArrowLeft, Upload, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
+import {
+  PROGRESS_TICKER_CEILING,
+  PROGRESS_TICKER_STEP,
+  startProgressTicker,
+} from '@ihui/shared/utils/progress-ticker'
 
 export function ToolHeader({ title, description }: { title: string; description: string }) {
   return (
@@ -127,13 +132,11 @@ export function useProcessApi(endpoint: string) {
   const [progress, setProgress] = React.useState(0)
   const [result, setResult] = React.useState<ProcessResult | null>(null)
   const [error, setError] = React.useState(false)
-  const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null)
+  const stopTimerRef = React.useRef<(() => void) | null>(null)
 
   const clearTimer = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current)
-      timerRef.current = null
-    }
+    stopTimerRef.current?.()
+    stopTimerRef.current = null
   }
 
   React.useEffect(() => clearTimer, [])
@@ -145,9 +148,9 @@ export function useProcessApi(endpoint: string) {
       setResult(null)
       setProgress(5)
       clearTimer()
-      timerRef.current = setInterval(() => {
-        setProgress((p) => (p < 90 ? p + 5 : p))
-      }, 150)
+      stopTimerRef.current = startProgressTicker(() => {
+        setProgress((p) => (p < PROGRESS_TICKER_CEILING ? p + PROGRESS_TICKER_STEP : p))
+      })
       try {
         const r = await fetchApi<ProcessResult>(endpoint, { method: 'POST', body })
         clearTimer()

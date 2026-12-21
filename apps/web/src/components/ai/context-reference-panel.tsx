@@ -28,7 +28,7 @@ import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
 import type { ReferenceType, ReferenceItem } from '@/hooks/use-message-references'
 import { canReviseDocumentName } from '@/lib/file-preview-kind'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface ContextReferencePanelProps {

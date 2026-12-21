@@ -29,7 +29,7 @@ import {
   FINANCE_AUTOMATION_TARGETS,
   type FinanceAutomationTargetId,
 } from '@ihui/types'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
 

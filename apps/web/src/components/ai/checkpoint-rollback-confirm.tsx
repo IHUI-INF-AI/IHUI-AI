@@ -27,7 +27,7 @@ import {
 } from '@/api/checkpoint-api'
 import { prepareImpactFiles } from '@/components/ai/checkpoint-impact'
 import { DiffPreview } from '@/components/ai/diff-preview'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface CheckpointRollbackConfirmProps {
   open: boolean

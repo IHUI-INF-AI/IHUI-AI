@@ -13,7 +13,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import type { EditorTab } from '@ihui/types'
 import { TapTarget } from '@ihui/ui-react'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /** 层栈 id(见 @/lib/overlay-stack):编辑器 tab 右键菜单的 Esc 只在栈顶时被消费 */
 const EDITOR_TAB_MENU_OVERLAY_ID = 'editor-tab-context-menu'

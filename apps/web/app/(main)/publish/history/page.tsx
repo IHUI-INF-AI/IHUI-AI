@@ -20,7 +20,7 @@ import { FilterBar } from './FilterBar'
 import { TaskCard } from './TaskCard'
 import { normalizeHistoryStatusFilter, normalizeHistoryTaskFocus } from './history-helpers'
 import { PageShell } from '@/components/common'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface Target {
   platform: string

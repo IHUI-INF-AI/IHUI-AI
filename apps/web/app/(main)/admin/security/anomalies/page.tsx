@@ -23,7 +23,7 @@ import type { AnomalyEvent } from './types'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export default function AnomaliesPage() {
   const t = useTranslations('admin.anomalies')

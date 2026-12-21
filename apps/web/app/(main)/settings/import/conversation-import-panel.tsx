@@ -71,7 +71,7 @@ import {
 import { formatSize } from './helpers'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { toggleAllIndices, toggleSetValue } from '@/lib/toggle-set'
+import { toggleAllIndices, toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /**
  * 「用场景分析」弹窗按需加载(D28 补齐层)。

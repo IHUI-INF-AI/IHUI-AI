@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /**
  * 日志类列表页的公共壳(2026-12-07 P2 首批)。

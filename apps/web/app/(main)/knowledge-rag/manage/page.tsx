@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface DocSummary {

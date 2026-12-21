@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 import type { CheckpointScope } from '@/api/checkpoint-api'
 import { CheckpointRollbackConfirm } from '@/components/ai/checkpoint-rollback-confirm'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface Checkpoint {
   id: string

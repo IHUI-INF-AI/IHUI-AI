@@ -10,7 +10,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface ProgressStep {
   id: string

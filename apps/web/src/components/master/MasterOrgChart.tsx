@@ -28,7 +28,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import { masterLastRunLabelKey } from './master-run-label-keys'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import { unifiedRowLabel, unifiedStatusText, isMasterAgent } from './created-agents-unified-label'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /** 每个角色组先露 12 个；126 条工作台全铺开会把组织视图也拉成两万像素。 */
 const ORG_PAGE_SIZE = 12

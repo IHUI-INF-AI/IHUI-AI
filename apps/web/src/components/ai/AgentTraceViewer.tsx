@@ -11,7 +11,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, Clock, XCircle } from 'lucide-r
 import { toolDisplayKey } from '@ihui/shared/chat'
 import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface TraceToolCall {
   id: string

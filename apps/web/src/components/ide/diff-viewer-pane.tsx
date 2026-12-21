@@ -49,7 +49,7 @@ import {
 } from 'lucide-react'
 import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { toggleSetValue } from '@/lib/toggle-set'
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 缓存的 diff 内容条目。G-814423:除了内容本身,必须带上**每侧是否真的读到**的标志 ——
  * 上游判据(gitCliRepo.ts:88-99)是"任一侧补成空字符串,UI 就把'不可读'读成'文件为空',
