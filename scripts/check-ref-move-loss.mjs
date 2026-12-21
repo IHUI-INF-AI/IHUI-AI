@@ -41,6 +41,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { pad2 } from './lib/pad.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { alignSharedIndex } from './lib/bypass-git.mjs'
@@ -263,8 +264,7 @@ export function tryRestore({ curHead, droppedShas, root = ROOT, attest = true })
 }
 
 function stamp(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`
 }
 
 function main(argv) {

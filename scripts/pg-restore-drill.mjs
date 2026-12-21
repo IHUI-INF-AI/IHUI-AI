@@ -40,6 +40,7 @@
  *        2=无法判定(缺 dump/缺二进制/缺凭据/开关错);3=凭据不足以在线演练(文件层证据已给)。
  */
 import { existsSync, readFileSync, readdirSync, openSync, readSync, closeSync, statSync } from 'node:fs'
+import { pad2 } from './lib/pad.mjs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -69,8 +70,7 @@ export const MAIN_DUMP_NAME_RE = /^ihui_(\d{8})_(\d{6})\.dump$/
 
 /** Date → YYYYMMDD(本地时区,与备份文件名同源) */
 export function todayYmd(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`
 }
 
 /** 由日期生成演练库名;日期形状不符即抛(禁止拼接出别的形状) */

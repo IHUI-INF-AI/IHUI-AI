@@ -9,10 +9,11 @@
  * plan-row-conservation 三份 todayStr 逐字同体;同日又收口了按时间戳/日期对象取本地日的
  * localDay/todayLocal 复制。用本地时区而不是 toISOString(UTC),否则东八区凌晨会落到前一天。
  */
+import { pad2 } from './pad.mjs'
+
 export function localDayKey(value = new Date()) {
   const d = value instanceof Date ? value : new Date(value)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
 /**

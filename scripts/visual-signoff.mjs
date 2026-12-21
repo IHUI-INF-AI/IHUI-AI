@@ -22,6 +22,7 @@
  *   - 台账里已有 signed 的端不被自动降级(降级必须人改,禁止脚本悄悄抹掉已签收)
  */
 import { spawnSync } from 'node:child_process'
+import { pad2 } from './lib/pad.mjs'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -57,8 +58,7 @@ export function chromePath(env = process.env) {
 }
 
 export function todayStamp(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`
 }
 
 export function readLedger(path = LEDGER) {

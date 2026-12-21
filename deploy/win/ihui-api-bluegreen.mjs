@@ -64,6 +64,7 @@
  *   不能靠换解释器绕过。
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { pad2 } from '../../scripts/lib/pad.mjs'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -147,8 +148,7 @@ const EXIT_GATE_TIMEOUT = 10
 
 function stamp() {
   const d = new Date()
-  const p = (n) => String(n).padStart(2, '0')
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
 }
 
 /** 日志双投:stdout(部署环会收集成 [bg] 行) + 追加同名日志文件(与 .ps1 同格式,便于对照历史)。 */

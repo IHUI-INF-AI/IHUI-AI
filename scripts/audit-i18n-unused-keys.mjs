@@ -24,6 +24,7 @@
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 import { escapeRegExp as escapeRegex } from './lib/escape-regex.mjs'
+import { pad2 } from './lib/pad.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -793,8 +794,7 @@ function escapeMd(str) {
 
 function generateReport(results) {
   const now = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+  const ts = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`
 
   const lines = []
   lines.push(`# i18n 无引用 key 审计报告(${ts})`)

@@ -20,6 +20,7 @@
  *   · 重启后必须复验,复验不过就 exit 1 并直说"服务起来了但内容仍不对"。
  */
 import { legacyPath } from '../lib/legacy-paths.mjs'
+import { pad2 } from '../lib/pad.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -47,8 +48,7 @@ function headContent(rel) {
 
 function stamp() {
   const d = new Date()
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`
 }
 
 function restartServices() {

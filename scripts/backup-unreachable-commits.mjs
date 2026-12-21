@@ -11,6 +11,7 @@
 //       守门 30a 只把 `<prefix>lost-commit/*` + `backup/*` 认作"已备份",存量债清偿时
 //       传 `IHUI_UNREACHABLE_BACKUP_PREFIX=lost-commit/auto-` 才能被门直接读成 backed。
 import { execSync, spawnSync } from 'node:child_process'
+import { pad2 } from './lib/pad.mjs'
 import { pathToFileURL } from 'node:url'
 
 import { gitBinary } from './lib/face-reader.mjs'
@@ -205,8 +206,7 @@ async function main() {
     ),
   )
   const ts = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  const stamp = `${ts.getFullYear()}${pad(ts.getMonth() + 1)}${pad(ts.getDate())}-${pad(ts.getHours())}${pad(ts.getMinutes())}${pad(ts.getSeconds())}`
+  const stamp = `${ts.getFullYear()}${pad2(ts.getMonth() + 1)}${pad2(ts.getDate())}-${pad2(ts.getHours())}${pad2(ts.getMinutes())}${pad2(ts.getSeconds())}`
   let created = 0
   for (const h of unreach) {
     const name = `${PREFIX.prefix}${stamp}-${h.slice(0, 12)}`
