@@ -26,8 +26,7 @@ import {
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useStreamingThrottledStoreMessages } from '@/hooks/use-streaming-throttled-messages'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
-// D52(2026-09-24 立):任务监控分区面板——在既有 tab 体系之上做分组层,不新建第二套 Tab
-import { TaskMonitorZonesView } from '@/components/ai/task-monitor-sections'
+// 2026-12-21:对话侧只保留「任务中心」聚焦视图；其余工具面板各归独立页面或无限画布组件节点。
 // 2026-11-28:智能体面板入口——在面板内直接选择智能体、流式对话并展示上游公开能力
 import { AgentPanel } from '@/components/ai/agent-panel'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
@@ -263,15 +262,9 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
   const toolsPanelStore = usePaneAiToolsPanelStore()
   const open = toolsPanelStore((s) => s.open)
   const activeTab = toolsPanelStore((s) => s.activeTab) as ToolTabKey
-  const setStoreActiveTab = toolsPanelStore((s) => s.setActiveTab)
-  const setActiveTab = React.useCallback(
-    (tab: ToolTabKey) => setStoreActiveTab(tab),
-    [setStoreActiveTab],
-  )
   const rootRef = React.useRef<HTMLDivElement>(null)
-  const drawerCloseRef = React.useRef<HTMLButtonElement>(null)
   const [overlayHost, setOverlayHost] = React.useState<HTMLElement | null>(null)
-  // 工具面板是右侧抽屉浮层,宿主 = 当前 AI 面板 aside;没有宿主(单测/非面板场景)时就地渲染。
+  // 任务中心浮层宿主 = 当前 AI 面板 aside;没有宿主(单测/非面板场景)时就地渲染。
   // 内嵌到无限画布节点时不接管 aside,只在节点内部渲染。
   React.useLayoutEffect(() => {
     if (embeddedTab || !open) {
@@ -283,19 +276,6 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
     ) as HTMLElement | null
     setOverlayHost(host)
   }, [open, embeddedTab])
-
-  // 抽屉打开后把焦点交给关闭按钮,键盘可直接操作关闭;
-  // 若通过「+」菜单进入,顺手让仍开着的菜单收起,避免菜单与抽屉叠在一起。
-  React.useEffect(() => {
-    if (!open || embeddedTab || activeTab === 'unified') return
-    if (typeof document === 'undefined') return
-    drawerCloseRef.current?.focus()
-    if (document.querySelector('[data-testid="menu-tools-panel"]')) {
-      document.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-      )
-    }
-  }, [open, embeddedTab, activeTab, overlayHost])
 
   // chat store 数据源(本窗格实例;Provider 外 = 根单例本尊,行为与今天同形)
   const chatStore = usePaneChatStore()
@@ -768,15 +748,8 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
       data-testid="task-center-overlay"
       className="absolute inset-0 z-30 flex min-h-0 flex-col bg-shell-panel"
     >
-      <div className="flex shrink-0 items-center justify-between px-3 py-2">
-        <TapTarget
-          type="button"
-          data-testid="task-center-back-to-tools"
-          onClick={() => setActiveTab('plan')}
-          className="rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:text-foreground"
-        >
-          ← {tCenter('backToTools')}
-        </TapTarget>
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
+        <span className="section-title-sm">{tCenter('panelTitle')}</span>
         <TapTarget
           type="button"
           data-testid="task-center-close"
@@ -791,47 +764,6 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
         <TaskCenterPanel />
       </div>
     </div>
-  )
-
-  // 右侧抽屉:工具面板不再平铺占在对话框输入区上方,静默浮在 AI 面板右侧,
-  // 默认收起、点「+ → 工具面板」或任务中心入口才展开,关闭即回到原对话画布。
-  const toolDrawer = (
-    <>
-      <div
-        aria-hidden="true"
-        data-testid="ai-tools-drawer-backdrop"
-        onClick={() => toolsPanelStore.getState().closePanel()}
-        className="absolute inset-0 z-20"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('title')}
-        data-testid="ai-tools-drawer"
-        className="absolute inset-y-0 right-0 z-30 flex w-[min(440px,100%)] flex-col border-l border-line-divider bg-shell-panel shadow-elevation-lg"
-      >
-        <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
-          <span className="section-title-sm">{t('title')}</span>
-          <TapTarget
-            ref={drawerCloseRef}
-            type="button"
-            data-testid="ai-tools-drawer-close"
-            aria-label={tCenter('close')}
-            onClick={() => toolsPanelStore.getState().closePanel()}
-            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </TapTarget>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TaskMonitorZonesView
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            renderTab={renderTab}
-          />
-        </div>
-      </div>
-    </>
   )
 
   // 内嵌到无限画布节点:只渲染当前组件内容,自带滚动容器,不渲染工具托盘外壳
@@ -854,18 +786,19 @@ function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
     )
   }
 
+  // 对话侧不再承载 26 个内部监控页签的抽屉：其余能力各有独立页面与无限画布组件节点，
+  // 这里只保留「任务中心」这一个聚焦视图；旧状态若停在别的页签，直接视为收起。
+  if (activeTab !== 'unified') {
+    return <div data-testid="ai-side-panel-tools" className="hidden" />
+  }
+
   return (
     <div ref={rootRef} data-testid="ai-side-panel-tools" className="hidden">
       {/* 派发子代理对话框(agents tab 触发) */}
       <DispatchSubagentDialog open={dispatchOpen} onOpenChange={setDispatchOpen} />
 
-      {/* 任务中心全屏覆盖整个 AI 面板；其余工具走右侧抽屉,两者都不占对话布局。 */}
-      {open &&
-        (overlayHost
-          ? createPortal(activeTab === 'unified' ? taskCenterOverlay : toolDrawer, overlayHost)
-          : activeTab === 'unified'
-            ? taskCenterOverlay
-            : toolDrawer)}
+      {/* 任务中心全屏覆盖整个 AI 面板，不占对话布局。 */}
+      {open && (overlayHost ? createPortal(taskCenterOverlay, overlayHost) : taskCenterOverlay)}
     </div>
   )
 }

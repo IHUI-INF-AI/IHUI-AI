@@ -23,6 +23,7 @@ import { pino } from 'pino'
 import { mkdirSync } from 'node:fs'
 
 import { registerRoutes } from './routes/index.js'
+import { startRelayLibraryAutoUpdate } from './jobs/relay-library-skill-autoupdate.js'
 import { agentRegistryRoutes } from './routes/agent-registry.js'
 import { agentRegistryInternalRoutes } from './routes/agent-registry-internal.js'
 import { workspaceAgentsInternalRoutes } from './routes/workspace-agents-internal.js'
@@ -337,6 +338,22 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   server.setErrorHandler(errorHandler)
 
+  // Library 专用 API Key（ihui_lib_…）守卫（2026-12-21）：只放行 /v1/magpie/admin/library/*，
+  // 其他任何路由（含 /v1 模型转发、MCP、管理接口）一律 403，避免它被当通用网关 Key 使用。
+  server.addHook('onRequest', async (request, reply) => {
+    const path = (request.url || '').split('?')[0] ?? ''
+    if (path.startsWith('/v1/magpie/admin/library/')) return
+    const auth = request.headers.authorization
+    const bearer = auth && auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+    const xKey = request.headers['x-api-key']
+    const cred = bearer || (typeof xKey === 'string' ? xKey.trim() : '')
+    if (cred.startsWith('ihui_lib_')) {
+      return reply.status(403).send({
+        error: 'Library 专用 API Key 只能访问 /v1/magpie/admin/library/*',
+      })
+    }
+  })
+
   // 2026-10-28 安全加固:slowloris / 慢速 HTTP 拒绝服务防护。
   // headersTimeout:客户端必须在 20s 内发完请求头,否则断开(防慢头攻击);
   // keepAliveTimeout:空闲 keep-alive 连接 15s 后回收(防连接池耗尽)。
@@ -506,6 +523,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   })
 
   registerRoutes(server)
+  startRelayLibraryAutoUpdate()
 
   // 总管智能体统一注册表（R1）。独立插件注册，避免把新端点塞进 routes/index.ts
   // 那个巨型清单；前缀与 01 §4.1 固定契约一致。

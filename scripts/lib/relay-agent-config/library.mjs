@@ -1,6 +1,11 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // Relay Agent Library：对标 Magpie Library（instructions / MCP servers / skills 一次维护，写入各 Agent 原生格式）。
 // 所有改动手术式写盘：写前备份、原子替换；撤销只删除本模块受管块/登记过的条目，不动用户原有配置。
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   cpSync,
   existsSync,
@@ -36,6 +41,18 @@ const SENSITIVE_KEY_RE = /(token|key|secret|password|authorization|cookie)/i
 const SKILL_MAX_FILES = 300
 const SKILL_MAX_BYTES = 5 * 1024 * 1024
 const CODE_KEYS = ['command', 'args', 'env', 'url', 'http_headers', 'bearer_token_env_var']
+export const SUBAGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
+const SUBAGENT_NAME_RE = /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/
+const RESERVED_SUBAGENT_NAMES = new Set([
+  'self',
+  'system',
+  'user',
+  'model',
+  'tool',
+  'config',
+  'default',
+  'main',
+])
 
 function isRecord(v) {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -97,6 +114,8 @@ export function listLibraryTargets(opts = {}) {
         : path.join(home, '.claude.json'),
       mcpFormat: 'claude-json',
       skillDir: path.join(claudeDir, 'skills'),
+      subagentDir: path.join(claudeDir, 'agents'),
+      subagentExt: '.md',
     },
     {
       id: 'codex',
@@ -105,6 +124,8 @@ export function listLibraryTargets(opts = {}) {
       mcpFile: path.join(codexDir, 'config.toml'),
       mcpFormat: 'codex-toml',
       skillDir: path.join(codexDir, 'skills'),
+      subagentDir: path.join(codexDir, 'agents'),
+      subagentExt: '.toml',
     },
     {
       id: 'gemini-cli',
@@ -113,6 +134,8 @@ export function listLibraryTargets(opts = {}) {
       mcpFile: path.join(geminiDir, 'settings.json'),
       mcpFormat: 'gemini-json',
       skillDir: path.join(geminiDir, 'skills'),
+      subagentDir: path.join(geminiDir, 'agents'),
+      subagentExt: '.md',
     },
     {
       id: 'opencode',
@@ -121,6 +144,8 @@ export function listLibraryTargets(opts = {}) {
       mcpFile: path.join(opencodeDir, 'opencode.json'),
       mcpFormat: 'opencode-json',
       skillDir: path.join(opencodeDir, 'skills'),
+      subagentDir: path.join(opencodeDir, 'agents'),
+      subagentExt: '.md',
     },
     {
       id: 'qwen-code',
@@ -129,6 +154,8 @@ export function listLibraryTargets(opts = {}) {
       mcpFile: path.join(qwenDir, 'settings.json'),
       mcpFormat: 'gemini-json',
       skillDir: path.join(qwenDir, 'skills'),
+      subagentDir: path.join(qwenDir, 'agents'),
+      subagentExt: '.md',
     },
   ]
 }
@@ -139,6 +166,9 @@ export function defaultLibraryDocument() {
     instructions: { shared: '', sets: [] },
     mcpServers: [],
     skills: [],
+    subagents: [],
+    autoUpdateSkills: false,
+    mcpHub: false,
   }
 }
 
@@ -251,8 +281,61 @@ function normalizeSkillMeta(raw, index = 0) {
       .slice(0, 1000),
     installedAt:
       typeof raw.installedAt === 'string' && raw.installedAt ? raw.installedAt : isoNow(),
+    ...(typeof raw.updatedAt === 'string' && raw.updatedAt ? { updatedAt: raw.updatedAt } : {}),
+    ...(typeof raw.commit === 'string' && raw.commit ? { commit: raw.commit.slice(0, 80) } : {}),
+    ...(typeof raw.hash === 'string' && raw.hash ? { hash: raw.hash.slice(0, 80) } : {}),
     enabled: raw.enabled !== false,
     agents: normalizeAgents(raw.agents, `技能 ${name}`),
+  }
+}
+
+function normalizeSubagent(raw, index = 0) {
+  if (!isRecord(raw)) throw new Error(`子代理 #${index + 1} 必须是对象`)
+  const name = String(raw.name ?? '').trim()
+  if (!SUBAGENT_NAME_RE.test(name)) {
+    throw new Error(
+      `子代理名称不合法：${name || '(空)'}（2–50 位小写字母、数字和连字符，首尾不能是连字符）`,
+    )
+  }
+  if (RESERVED_SUBAGENT_NAMES.has(name)) {
+    throw new Error(`子代理名称 ${name} 是 Agent 保留名，请更换`)
+  }
+  const description = stringField(raw.description, `子代理 ${name} 描述`, 1000)
+    .replace(/\r?\n/g, ' ')
+    .trim()
+  if (!description) throw new Error(`子代理 ${name} 缺少描述`)
+  const prompt = stringField(raw.prompt, `子代理 ${name} 提示词`, 100_000)
+  if (!prompt.trim()) throw new Error(`子代理 ${name} 缺少提示词`)
+  const model = String(raw.model ?? '').trim()
+  if (model.length > 200 || /\s/.test(model)) {
+    throw new Error(`子代理 ${name} 的 model 不能包含空白且不超过 200 字符`)
+  }
+  const effort = String(raw.effort ?? '').trim()
+  if (effort && !SUBAGENT_EFFORTS.includes(effort)) {
+    throw new Error(`子代理 ${name} 的 effort 只能是：${SUBAGENT_EFFORTS.join(' / ')}`)
+  }
+  const listNames = (value, label) => {
+    if (value === undefined || value === null) return []
+    if (!Array.isArray(value)) throw new Error(`${label} 必须是字符串数组`)
+    const out = []
+    for (const item of value) {
+      const text = String(item ?? '').trim()
+      if (!text) continue
+      if (!NAME_RE.test(text)) throw new Error(`${label} 名称不合法：${text}`)
+      if (!out.includes(text)) out.push(text)
+    }
+    return out
+  }
+  return {
+    name,
+    description,
+    prompt: prompt.trim(),
+    ...(model ? { model } : {}),
+    ...(effort ? { effort } : {}),
+    skills: listNames(raw.skills, `子代理 ${name} 的 skills`),
+    mcp: listNames(raw.mcp, `子代理 ${name} 的 mcp`),
+    enabled: raw.enabled !== false,
+    agents: normalizeAgents(raw.agents, `子代理 ${name}`),
   }
 }
 
@@ -291,6 +374,24 @@ export function normalizeLibraryDocument(raw) {
       seen.add(item.name)
       return item
     })
+  }
+  if (raw.subagents !== undefined) {
+    if (!Array.isArray(raw.subagents)) throw new Error('subagents 必须是数组')
+    const seen = new Set()
+    base.subagents = raw.subagents.map((s, i) => {
+      const item = normalizeSubagent(s, i)
+      if (seen.has(item.name)) throw new Error(`子代理名称重复：${item.name}`)
+      seen.add(item.name)
+      return item
+    })
+  }
+  if (raw.autoUpdateSkills !== undefined) {
+    if (typeof raw.autoUpdateSkills !== 'boolean') throw new Error('autoUpdateSkills 必须是布尔值')
+    base.autoUpdateSkills = raw.autoUpdateSkills
+  }
+  if (raw.mcpHub !== undefined) {
+    if (typeof raw.mcpHub !== 'boolean') throw new Error('mcpHub 必须是布尔值')
+    base.mcpHub = raw.mcpHub
   }
   return base
 }
@@ -437,6 +538,35 @@ function ensureSkillMarkdown(name, description, content) {
   return `---\nname: ${name}\ndescription: ${desc}\n---\n\n${body}\n`
 }
 
+/** 技能目录的内容哈希（按相对路径排序、跳过 .git），用来识别本机手改与自动更新。 */
+export function skillDirHash(dir) {
+  const hash = createHash('sha256')
+  const walk = (cur) => {
+    let entries
+    try {
+      entries = readdirSync(cur, { withFileTypes: true })
+    } catch {
+      return
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name))
+    for (const e of entries) {
+      if (e.name === '.git') continue
+      const p = path.join(cur, e.name)
+      const rel = path.relative(dir, p).split(path.sep).join('/')
+      if (e.isDirectory()) {
+        hash.update(`d:${rel}\n`)
+        walk(p)
+      } else if (e.isFile()) {
+        hash.update(`f:${rel}\n`)
+        hash.update(readFileSync(p))
+        hash.update('\n')
+      }
+    }
+  }
+  walk(dir)
+  return hash.digest('hex')
+}
+
 function assertSafeSkillName(name) {
   if (!NAME_RE.test(name)) throw new Error(`技能名称不合法：${name || '(空)'}`)
 }
@@ -456,6 +586,8 @@ export function createLibrarySkill({ name, description, content }, opts = {}) {
     description: description || parseFrontmatter(markdown).attrs.description || '',
     source: prev?.source || 'manual',
     installedAt: prev?.installedAt || isoNow(),
+    updatedAt: isoNow(),
+    hash: skillDirHash(dir),
     enabled: prev?.enabled ?? true,
     agents: prev?.agents ?? [],
   })
@@ -573,6 +705,18 @@ export function installLibrarySkill(source, input = {}, opts = {}) {
     }
     const markdown = readFileSync(skillFile, 'utf8')
     const fm = parseFrontmatter(markdown).attrs
+    let commit = ''
+    try {
+      commit = execFileSync('git', ['-C', tmpDir, 'rev-parse', 'HEAD'], {
+        timeout: 10_000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      })
+        .toString('utf8')
+        .trim()
+    } catch {
+      commit = ''
+    }
     const fromInput = typeof input.name === 'string' ? input.name.trim() : ''
     const rawName = fromInput || fm.name || path.basename(srcDir)
     const cleanName = String(rawName).trim().replace(/\s+/g, '-').slice(0, 64)
@@ -599,6 +743,9 @@ export function installLibrarySkill(source, input = {}, opts = {}) {
       description: fm.description || '',
       source: original,
       installedAt: prev?.installedAt || isoNow(),
+      updatedAt: isoNow(),
+      ...(commit ? { commit } : {}),
+      hash: skillDirHash(dest),
       enabled: prev?.enabled ?? true,
       agents: prev?.agents ?? [],
     })
@@ -639,6 +786,140 @@ export function removeLibrarySkill(name, opts = {}) {
   return { removed: true, library }
 }
 
+export function upsertLibrarySubagent(input, opts = {}) {
+  if (!isRecord(input)) throw new Error('子代理必须是 JSON 对象')
+  const item = normalizeSubagent(input)
+  const doc = loadLibrary(opts)
+  const next = doc.subagents.filter((s) => s.name !== item.name)
+  next.push(item)
+  next.sort((a, b) => a.name.localeCompare(b.name))
+  return { subagent: item, library: saveLibrary({ ...doc, subagents: next }, opts) }
+}
+
+export function removeLibrarySubagent(name, opts = {}) {
+  const target = String(name ?? '').trim()
+  if (!SUBAGENT_NAME_RE.test(target)) throw new Error(`子代理名称不合法：${target || '(空)'}`)
+  const doc = loadLibrary(opts)
+  if (!doc.subagents.some((s) => s.name === target)) return { removed: false, library: doc }
+  return {
+    removed: true,
+    library: saveLibrary(
+      { ...doc, subagents: doc.subagents.filter((s) => s.name !== target) },
+      opts,
+    ),
+  }
+}
+
+export function setLibraryAutoUpdateSkills(on, opts = {}) {
+  if (typeof on !== 'boolean') throw new Error('autoUpdateSkills 必须是布尔值')
+  const doc = loadLibrary(opts)
+  return saveLibrary({ ...doc, autoUpdateSkills: on }, opts)
+}
+
+export function setLibraryMcpHub(on, opts = {}) {
+  if (typeof on !== 'boolean') throw new Error('mcpHub 必须是布尔值')
+  const doc = loadLibrary(opts)
+  return saveLibrary({ ...doc, mcpHub: on }, opts)
+}
+
+export function updateLibrarySkillFromRemote(name, opts = {}) {
+  const target = String(name ?? '').trim()
+  assertSafeSkillName(target)
+  const doc = loadLibrary(opts)
+  const meta = doc.skills.find((s) => s.name === target)
+  if (!meta) throw new Error(`技能不存在：${target}`)
+  if (!meta.source || meta.source === 'manual')
+    throw new Error(`技能 ${target} 是手工创建的，没有可更新的来源`)
+  const { skillsRoot } = resolveLibraryPaths(opts)
+  const dir = path.join(skillsRoot, target)
+  if (meta.hash && existsSync(dir) && skillDirHash(dir) !== meta.hash) {
+    throw new Error(`技能 ${target} 在当前电脑已被修改，未覆盖`)
+  }
+  parseSkillSource(meta.source)
+  return { ...installLibrarySkill(meta.source, { name: target }, opts), updated: true }
+}
+
+export function checkLibrarySkills(opts = {}) {
+  const doc = loadLibrary(opts)
+  const { skillsRoot } = resolveLibraryPaths(opts)
+  const results = []
+  for (const skill of doc.skills) {
+    if (!skill.source || skill.source === 'manual') continue
+    let source
+    try {
+      source = parseSkillSource(skill.source)
+    } catch (e) {
+      results.push({
+        name: skill.name,
+        source: skill.source,
+        status: 'error',
+        error: e instanceof Error ? e.message : String(e),
+      })
+      continue
+    }
+    const dir = path.join(skillsRoot, skill.name)
+    const editedLocally = Boolean(skill.hash && existsSync(dir) && skillDirHash(dir) !== skill.hash)
+    try {
+      const out = execFileSync('git', ['ls-remote', '--exit-code', source.url, 'HEAD'], {
+        timeout: 20_000,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      })
+        .toString('utf8')
+        .trim()
+      const remoteCommit = out.split(/\s+/)[0] || ''
+      if (!remoteCommit) throw new Error('远端没有返回提交号')
+      const status = editedLocally
+        ? 'edited-locally'
+        : !skill.commit || remoteCommit !== skill.commit
+          ? 'update'
+          : 'current'
+      results.push({
+        name: skill.name,
+        source: skill.source,
+        status,
+        commit: skill.commit || '',
+        remoteCommit,
+      })
+    } catch (e) {
+      results.push({
+        name: skill.name,
+        source: skill.source,
+        status: 'error',
+        commit: skill.commit || '',
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  }
+  return results
+}
+
+export function updateAllLibrarySkills(opts = {}) {
+  const checked = checkLibrarySkills(opts)
+  const updated = []
+  const skipped = []
+  const errors = []
+  for (const item of checked) {
+    if (item.status === 'current') continue
+    if (item.status === 'edited-locally') {
+      skipped.push({ name: item.name, reason: '本地已修改，未覆盖' })
+      continue
+    }
+    if (item.status === 'error') {
+      errors.push({ name: item.name, error: item.error || '检查失败' })
+      continue
+    }
+    try {
+      updateLibrarySkillFromRemote(item.name, opts)
+      updated.push(item.name)
+    } catch (e) {
+      errors.push({ name: item.name, error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+  return { updated, skipped, errors }
+}
+
 function loadManifest(opts) {
   const { manifestPath } = resolveLibraryPaths(opts)
   if (!existsSync(manifestPath)) return { version: 1, agents: {} }
@@ -648,11 +929,20 @@ function loadManifest(opts) {
     const agents = {}
     for (const [id, raw] of Object.entries(parsed.agents)) {
       if (!LIBRARY_AGENT_IDS.includes(id) || !isRecord(raw)) continue
+      const subagents = {}
+      if (isRecord(raw.subagents)) {
+        for (const [name, info] of Object.entries(raw.subagents)) {
+          if (!SUBAGENT_NAME_RE.test(name) || !isRecord(info)) continue
+          if (typeof info.hash !== 'string' || !info.hash) continue
+          subagents[name] = { hash: info.hash }
+        }
+      }
       agents[id] = {
         mcpServers: Array.isArray(raw.mcpServers)
           ? raw.mcpServers.filter((x) => typeof x === 'string')
           : [],
         skills: Array.isArray(raw.skills) ? raw.skills.filter((x) => typeof x === 'string') : [],
+        subagents,
         instructionFileCreated: raw.instructionFileCreated === true,
         mcpFileCreated: raw.mcpFileCreated === true,
       }
@@ -766,6 +1056,108 @@ function mcpEntryForFormat(format, server) {
         args: server.args,
         ...(Object.keys(server.env).length > 0 ? { env: server.env } : {}),
       }
+}
+
+function subagentModelFor(agentId, model) {
+  const value = String(model ?? '').trim()
+  if (!value) return ''
+  if (agentId === 'claude-code') {
+    return /^(opus|sonnet|haiku|inherit)$/i.test(value) || /^claude-/i.test(value) ? value : ''
+  }
+  if (agentId === 'codex') return /^(claude-|anthropic\/)/i.test(value) ? '' : value
+  if (agentId === 'opencode') return value.includes('/') ? value : ''
+  return ''
+}
+
+function renderSubagentMarkdown(kv, prompt) {
+  return `---\n${kv.map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\n${String(prompt).trimEnd()}\n`
+}
+
+/** 按目标 Agent 的原生格式渲染子代理文本；不存在/已停用的技能与 MCP 引用会被过滤掉。 */
+export function renderLibrarySubagent(agentId, subagent, doc) {
+  if (!LIBRARY_AGENT_IDS.includes(agentId)) throw new Error(`不支持的 Agent：${agentId}`)
+  const skills = (subagent.skills ?? []).filter((name) =>
+    doc.skills.some((s) => s.name === name && s.enabled !== false),
+  )
+  const mcpNames = new Set(doc.mcpServers.filter((s) => s.enabled !== false).map((s) => s.name))
+  if (doc.mcpHub) mcpNames.add('magpie')
+  const mcp = (subagent.mcp ?? []).filter((name) => mcpNames.has(name))
+  const model = subagentModelFor(agentId, subagent.model)
+  const prompt = String(subagent.prompt ?? '')
+  if (agentId === 'claude-code') {
+    const kv = [
+      ['name', JSON.stringify(subagent.name)],
+      ['description', JSON.stringify(subagent.description)],
+    ]
+    if (model) kv.push(['model', JSON.stringify(model)])
+    if (skills.length > 0)
+      kv.push(['skills', `[${skills.map((s) => JSON.stringify(s)).join(', ')}]`])
+    if (mcp.length > 0) kv.push(['mcpServers', `[${mcp.map((s) => JSON.stringify(s)).join(', ')}]`])
+    if (subagent.effort) kv.push(['effort', String(subagent.effort)])
+    return renderSubagentMarkdown(kv, prompt)
+  }
+  if (agentId === 'codex') {
+    const lines = [
+      `name = ${JSON.stringify(subagent.name)}`,
+      `description = ${JSON.stringify(subagent.description)}`,
+    ]
+    if (model) lines.push(`model = ${JSON.stringify(model)}`)
+    if (subagent.effort) lines.push(`model_reasoning_effort = ${JSON.stringify(subagent.effort)}`)
+    lines.push(`developer_instructions = ${JSON.stringify(`${prompt.trimEnd()}\n`)}`)
+    return `${lines.join('\n')}\n`
+  }
+  if (agentId === 'opencode') {
+    const kv = [
+      ['description', JSON.stringify(subagent.description)],
+      ['mode', 'subagent'],
+    ]
+    if (model) kv.push(['model', JSON.stringify(model)])
+    return renderSubagentMarkdown(kv, prompt)
+  }
+  return renderSubagentMarkdown(
+    [
+      ['name', JSON.stringify(subagent.name)],
+      ['description', JSON.stringify(subagent.description)],
+    ],
+    prompt,
+  )
+}
+
+function subagentFileHash(text) {
+  return createHash('sha256').update(text).digest('hex')
+}
+
+function mcpEntryExistsAt(target, name) {
+  if (!existsSync(target.mcpFile)) return false
+  if (target.mcpFormat === 'codex-toml') {
+    const raw = readFileSync(target.mcpFile, 'utf8')
+    const section = tomlSectionOf(name)
+    return (
+      hasTomlSection(raw, section) ||
+      getTomlRaw(raw, section, 'command') !== null ||
+      getTomlRaw(raw, section, 'url') !== null
+    )
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(target.mcpFile, 'utf8'))
+    const spec = jsonMcpConfig(target.mcpFormat)
+    return (
+      isRecord(parsed) &&
+      isRecord(parsed[spec.root]) &&
+      Object.prototype.hasOwnProperty.call(parsed[spec.root], name)
+    )
+  } catch {
+    return false
+  }
+}
+
+function libraryHubBaseUrl(opts = {}) {
+  const env = envOf(opts)
+  const raw =
+    (typeof opts.hubBaseUrl === 'string' && opts.hubBaseUrl) ||
+    env.RELAY_LIBRARY_HUB_URL ||
+    `http://127.0.0.1:${env.PORT || 8802}`
+  return String(raw).replace(/\/+$/, '')
 }
 
 function jsonMcpConfig(format) {
@@ -1025,7 +1417,11 @@ export function applyLibrary(options = {}, opts = {}) {
   let changedCount = 0
 
   for (const target of targets) {
-    const prevRecord = manifest.agents[target.id] ?? { mcpServers: [], skills: [] }
+    const prevRecord = manifest.agents[target.id] ?? {
+      mcpServers: [],
+      skills: [],
+      subagents: {},
+    }
     const notes = []
 
     // 1) instructions：受管块替换，只动自己的块
@@ -1048,9 +1444,32 @@ export function applyLibrary(options = {}, opts = {}) {
 
     // 2) MCP servers：只覆盖自己登记过的名字，冲突跳过
     const mcpExisted = existsSync(target.mcpFile)
-    const desiredServers = doc.mcpServers.filter(
+    let desiredServers = doc.mcpServers.filter(
       (s) => s.enabled !== false && serverTargets(s, target.id),
     )
+    if (doc.mcpHub) {
+      const userOwnsMagpie =
+        mcpEntryExistsAt(target, 'magpie') && !prevRecord.mcpServers.includes('magpie')
+      if (userOwnsMagpie) {
+        notes.push('检测到用户自建 magpie MCP 配置，MCP hub 未接管该 Agent，继续写入单独服务器')
+      } else {
+        const hubUrl = `${libraryHubBaseUrl(opts)}/mcp/magpie/hub/${target.id}`
+        desiredServers = [
+          {
+            name: 'magpie',
+            transport: 'http',
+            command: '',
+            args: [],
+            env: {},
+            url: hubUrl,
+            headers: {},
+            enabled: true,
+            agents: [],
+          },
+        ]
+        notes.push(`MCP hub 已开启：写入单个 magpie 条目 ${hubUrl}`)
+      }
+    }
     const mcpResult =
       target.mcpFormat === 'codex-toml'
         ? applyMcpToml(target.mcpFile, desiredServers, prevRecord.mcpServers, dryRun, opts)
@@ -1126,10 +1545,76 @@ export function applyLibrary(options = {}, opts = {}) {
       }
     }
 
+    // 4) subagents：按目标 Agent 原生格式写盘，记录内容哈希，用户改过的文件不覆盖也不删除
+    const desiredSubagents = doc.subagents.filter(
+      (s) => s.enabled !== false && serverTargets(s, target.id),
+    )
+    const subagentEntries = []
+    const nextSubagents = {}
+    const prevSubagents = prevRecord.subagents || {}
+    for (const sub of desiredSubagents) {
+      const file = path.join(target.subagentDir, `${sub.name}${target.subagentExt}`)
+      const content = renderLibrarySubagent(target.id, sub, doc)
+      const hash = subagentFileHash(content)
+      const owned = prevSubagents[sub.name]
+      if (existsSync(file)) {
+        const current = readFileSync(file, 'utf8')
+        if (!owned) {
+          notes.push(`子代理 ${sub.name} 在 ${target.label} 已存在，未覆盖`)
+          subagentEntries.push({ name: sub.name, action: 'skipped-conflict' })
+          continue
+        }
+        if (subagentFileHash(current) !== owned.hash) {
+          notes.push(`子代理 ${sub.name} 已被本地修改，保留用户文件`)
+          subagentEntries.push({ name: sub.name, action: 'skipped-modified' })
+          continue
+        }
+        if (current === content) {
+          nextSubagents[sub.name] = { hash }
+          subagentEntries.push({ name: sub.name, action: 'unchanged' })
+          continue
+        }
+        if (!dryRun) {
+          mkdirSync(target.subagentDir, { recursive: true })
+          backupExisting(file, opts)
+          atomicWrite(file, content, 0o644)
+        }
+        nextSubagents[sub.name] = { hash }
+        subagentEntries.push({ name: sub.name, action: 'updated' })
+        changedCount += 1
+      } else {
+        if (!dryRun) {
+          mkdirSync(target.subagentDir, { recursive: true })
+          atomicWrite(file, content, 0o644)
+        }
+        nextSubagents[sub.name] = { hash }
+        subagentEntries.push({ name: sub.name, action: 'written' })
+        changedCount += 1
+      }
+    }
+    for (const [oldName, info] of Object.entries(prevSubagents)) {
+      if (desiredSubagents.some((s) => s.name === oldName)) continue
+      const file = path.join(target.subagentDir, `${oldName}${target.subagentExt}`)
+      if (!existsSync(file)) continue
+      const current = readFileSync(file, 'utf8')
+      if (subagentFileHash(current) !== info.hash) {
+        notes.push(`子代理 ${oldName} 已被本地修改，未删除`)
+        subagentEntries.push({ name: oldName, action: 'skipped-modified' })
+        continue
+      }
+      if (!dryRun) {
+        backupExisting(file, opts)
+        rmSync(file, { force: true })
+      }
+      subagentEntries.push({ name: oldName, action: 'removed' })
+      changedCount += 1
+    }
+
     if (!dryRun) {
       manifest.agents[target.id] = {
         mcpServers: mcpResult.owned,
         skills: nextSkills,
+        subagents: nextSubagents,
         instructionFileCreated,
         mcpFileCreated,
       }
@@ -1144,6 +1629,7 @@ export function applyLibrary(options = {}, opts = {}) {
       },
       mcp: { file: target.mcpFile, entries: mcpResult.entries },
       skills: { dir: target.skillDir, entries: skillEntries },
+      subagents: { dir: target.subagentDir, entries: subagentEntries },
       notes,
     })
   }
@@ -1165,7 +1651,11 @@ export function unapplyLibrary(options = {}, opts = {}) {
   const results = []
   let changedCount = 0
   for (const target of targets) {
-    const prevRecord = manifest.agents[target.id] ?? { mcpServers: [], skills: [] }
+    const prevRecord = manifest.agents[target.id] ?? {
+      mcpServers: [],
+      skills: [],
+      subagents: {},
+    }
     const notes = []
     const instrBefore = readOptionalText(target.instructionFile)
     const instrAfter = replaceManagedInstruction(instrBefore, '')
@@ -1207,6 +1697,23 @@ export function unapplyLibrary(options = {}, opts = {}) {
         changedCount += 1
       }
     }
+    const subagentEntries = []
+    for (const [name, info] of Object.entries(prevRecord.subagents || {})) {
+      const file = path.join(target.subagentDir, `${name}${target.subagentExt}`)
+      if (!existsSync(file)) continue
+      const current = readFileSync(file, 'utf8')
+      if (subagentFileHash(current) !== info.hash) {
+        notes.push(`子代理 ${name} 已被本地修改，保留用户文件`)
+        subagentEntries.push({ name, action: 'skipped-modified' })
+        continue
+      }
+      if (!dryRun) {
+        backupExisting(file, opts)
+        rmSync(file, { force: true })
+      }
+      subagentEntries.push({ name, action: 'removed' })
+      changedCount += 1
+    }
     if (!dryRun) delete manifest.agents[target.id]
     results.push({
       agent: target.id,
@@ -1220,6 +1727,7 @@ export function unapplyLibrary(options = {}, opts = {}) {
         entries: mcpResult.removed.map((name) => ({ name, action: 'removed' })),
       },
       skills: { dir: target.skillDir, entries: skillEntries },
+      subagents: { dir: target.subagentDir, entries: subagentEntries },
       notes,
     })
   }
@@ -1236,14 +1744,15 @@ export function libraryStatus(opts = {}) {
     return {
       id: t.id,
       label: t.label,
-      supports: ['instructions', 'mcp', 'skills'],
+      supports: ['instructions', 'mcp', 'skills', 'subagents'],
       instructionFile: t.instructionFile,
       mcpFile: t.mcpFile,
       skillDir: t.skillDir,
+      subagentDir: t.subagentDir,
       instructionFileExists: existsSync(t.instructionFile),
       hasManagedInstructions: instructionText.includes(INSTR_START),
       mcpFileExists: existsSync(t.mcpFile),
-      applied: manifest.agents[t.id] ?? { mcpServers: [], skills: [] },
+      applied: manifest.agents[t.id] ?? { mcpServers: [], skills: [], subagents: {} },
     }
   })
   return {
@@ -1251,6 +1760,9 @@ export function libraryStatus(opts = {}) {
     libraryDir: paths.libraryDir,
     configPath: paths.configPath,
     instructions: doc.instructions,
+    autoUpdateSkills: doc.autoUpdateSkills === true,
+    mcpHub: doc.mcpHub === true,
+    hubBaseUrl: libraryHubBaseUrl(opts),
     mcpServers: doc.mcpServers.map((s) => ({
       ...s,
       env: redactMap(s.env),
@@ -1260,6 +1772,8 @@ export function libraryStatus(opts = {}) {
       ...s,
       hasSource: existsSync(path.join(paths.skillsRoot, s.name, 'SKILL.md')),
     })),
+    subagents: doc.subagents,
     targets,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
