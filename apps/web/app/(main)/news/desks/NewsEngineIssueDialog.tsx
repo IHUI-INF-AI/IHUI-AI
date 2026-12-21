@@ -53,7 +53,7 @@ export function NewsEngineIssueDialog({
   const loadList = React.useCallback(async (prefer?: NewsEngineIssue) => {
     setLoading(true)
     try {
-      const res = await fetchApi<{ issues: NewsEngineIssue[] }>('/api/admin/news/issues?limit=16')
+      const res = await fetchApi<{ issues: NewsEngineIssue[] }>('/api/news/engine/issues?limit=16')
       if (!res.success) throw new Error(res.error || t('errLoad'))
       setIssues(res.data.issues)
       const next = prefer ?? res.data.issues[0] ?? null

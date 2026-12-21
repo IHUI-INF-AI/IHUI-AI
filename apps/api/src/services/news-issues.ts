@@ -316,52 +316,28 @@ export async function generateNewsIssue(input: GenerateNewsIssueInput): Promise<
   return issue
 }
 
-export interface NewsIssueRowView {
-  kind: NewsIssueKind
-  period: string
-  title: string
-  overview: string
-  itemCount: number
-  sourceCount: number
-  model: string
-  generatedAt: string
-  triggeredBy: string
-  payload: NewsEngineIssue
-}
-
-function rowToIssueView(row: typeof newsEngineIssues.$inferSelect): NewsIssueRowView {
+function rowToIssue(row: typeof newsEngineIssues.$inferSelect): NewsEngineIssue {
   const issue = normalizeNewsEngineIssue(row.payload)
+  if (issue) return issue
   return {
     kind: row.kind as NewsIssueKind,
     period: row.period,
     title: row.title,
     overview: row.overview ?? '',
+    highlights: [],
+    sections: [],
+    flashes: [],
     itemCount: row.itemCount,
     sourceCount: row.sourceCount,
     model: row.model ?? 'rule',
     generatedAt: row.generatedAt.toISOString(),
-    triggeredBy: row.triggeredBy ?? '',
-    payload:
-      issue ?? {
-        kind: row.kind as NewsIssueKind,
-        period: row.period,
-        title: row.title,
-        overview: row.overview ?? '',
-        highlights: [],
-        sections: [],
-        flashes: [],
-        itemCount: row.itemCount,
-        sourceCount: row.sourceCount,
-        model: row.model ?? 'rule',
-        generatedAt: row.generatedAt.toISOString(),
-      },
   }
 }
 
 export async function listNewsEngineIssues(
   kind?: NewsIssueKind,
   limit = 20,
-): Promise<NewsIssueRowView[]> {
+): Promise<NewsEngineIssue[]> {
   const safeLimit = Math.max(1, Math.min(60, limit))
   const rows = kind
     ? await db
@@ -375,19 +351,19 @@ export async function listNewsEngineIssues(
         .from(newsEngineIssues)
         .orderBy(desc(newsEngineIssues.generatedAt))
         .limit(safeLimit)
-  return rows.map(rowToIssueView)
+  return rows.map(rowToIssue)
 }
 
 export async function getNewsEngineIssue(
   kind: NewsIssueKind,
   period: string,
-): Promise<NewsIssueRowView | null> {
+): Promise<NewsEngineIssue | null> {
   const rows = await db
     .select()
     .from(newsEngineIssues)
     .where(and(eq(newsEngineIssues.kind, kind), eq(newsEngineIssues.period, period)))
     .limit(1)
-  return rows[0] ? rowToIssueView(rows[0]) : null
+  return rows[0] ? rowToIssue(rows[0]) : null
 }
 
 export interface ScheduledIssueResult {

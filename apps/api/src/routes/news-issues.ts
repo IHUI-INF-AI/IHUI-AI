@@ -7,7 +7,7 @@
  * 自动刊物公开读取与 Token 保护生成入口。
  *
  * GET  /api/news/engine/issues                        最近刊物列表
- * GET  /api/news/engine/issues/:kind/:period          单期完整刊物
+ * GET  /api/news/engine/issues/:kind/:period          单期完整刊物（format=markdown 返回 Markdown）
  * POST /api/news/engine/issues/generate               Bearer Token 生成/更新一期
  */
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
@@ -17,6 +17,7 @@ import {
   getNewsEngineIssue,
   listNewsEngineIssues,
 } from '../services/news-issues.js'
+import { newsIssueToMarkdown } from '@ihui/shared/news'
 import { error, success } from '../utils/response.js'
 
 const kindSchema = z.enum(['daily', 'weekly', 'monthly'])
@@ -59,11 +60,18 @@ export const newsIssuesRoutes: FastifyPluginAsync = async (server) => {
       reply.code(400)
       return error(400, '刊物类型或期号无效')
     }
+    const query = z.object({ format: z.enum(['json', 'markdown']).optional() }).safeParse(request.query ?? {})
     try {
       const issue = await getNewsEngineIssue(parsed.data.kind, parsed.data.period)
       if (!issue) {
         reply.code(404)
         return error(404, '该期尚未出刊')
+      }
+      if (query.success && query.data.format === 'markdown') {
+        return reply
+          .header('Content-Type', 'text/markdown; charset=utf-8')
+          .header('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+          .send(newsIssueToMarkdown(issue))
       }
       return success({ issue })
     } catch (err) {
