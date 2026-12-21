@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   RemoteMagpieError,
   discoverRemoteMagpieModels,
+  discoverRemoteMagpieRoutingGroups,
   fetchRemoteMagpieQuotas,
   namespacedRemoteModelId,
   normalizeRemoteMagpieRoot,
@@ -38,6 +39,57 @@ describe('Remote magpie 地址规范化与模型探测', () => {
     )
     expect(namespacedRemoteModelId('office', 'gpt-5.5')).toBe('office/gpt-5.5')
     expect(namespacedRemoteModelId('', 'gpt-5.5')).toBe('gpt-5.5')
+  })
+
+  it('探测 /v1/magpie/routing-groups：解析并去重非法 slug，不支持或失败时回落空列表', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            groups: [
+              {
+                slug: 'daily',
+                displayName: '日常',
+                strategy: 'order',
+                enabled: true,
+                members: [{ model: 'relay-a/claude-sonnet-5', priority: 1 }],
+              },
+              { slug: 'daily' },
+              { slug: 'Bad_Slug!' },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const ensureSafe = vi.fn(async () => undefined)
+    const result = await discoverRemoteMagpieRoutingGroups(
+      { rootUrl: 'http://192.168.1.20:3425', apiKey: 'sk-magpie-secret' },
+      {
+        fetcher: fetcher as unknown as typeof safeFetch,
+        ensureSafe: ensureSafe as unknown as typeof ensureSafeFetchUrl,
+      },
+    )
+    expect(result).toEqual([
+      {
+        slug: 'daily',
+        displayName: '日常',
+        strategy: 'order',
+        enabled: true,
+        members: [{ model: 'relay-a/claude-sonnet-5', priority: 1 }],
+      },
+    ])
+    expect(fetcher.mock.calls[0]?.[0]).toBe('http://192.168.1.20:3425/v1/magpie/routing-groups')
+
+    const notFound = vi.fn(async () => new Response('nope', { status: 404 }))
+    await expect(
+      discoverRemoteMagpieRoutingGroups(
+        { rootUrl: 'http://192.168.1.20:3425', apiKey: 'sk-magpie-secret' },
+        {
+          fetcher: notFound as unknown as typeof safeFetch,
+          ensureSafe: ensureSafe as unknown as typeof ensureSafeFetchUrl,
+        },
+      ),
+    ).resolves.toEqual([])
   })
 
   it('探测 /v1/models：携带 Bearer、走允许局域网的安全校验并解析模型', async () => {

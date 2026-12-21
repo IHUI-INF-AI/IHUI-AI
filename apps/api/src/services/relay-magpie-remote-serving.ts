@@ -16,6 +16,7 @@ import { developerApiKeys } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
 import { permissionsOf } from './relay-magpie-admin-auth.js'
+import { listRoutingGroups } from './relay-routing-group.js'
 
 export class MagpieGatewayApiError extends Error {
   statusCode: number
@@ -415,5 +416,46 @@ export async function listMagpieQuotasForCaller(
   assertQuotaVisible(row)
   const providers = await listMagpieProviders()
   return shape === 'cards' ? buildQuotaCards(providers) : buildQuotaEntries(providers)
+}
+
+/**
+ * 远端可共享的路由组（2026-12-22 第 179 批）：
+ * 只输出公开标识、策略与成员模型名，不含提示词/内部配置；受限 Key 只看到至少有一个
+ * 允许成员的组，且成员按允许模型裁剪。
+ */
+export async function listMagpieRoutingGroupsForCaller(
+  caller: MagpieGatewayCaller,
+): Promise<JsonRecord[]> {
+  const row = await getGatewayKeyRow(caller.id)
+  const { allowedModels } = policyOf(row)
+  const allowed =
+    Array.isArray(allowedModels) && allowedModels.length > 0
+      ? new Set(allowedModels.map((m) => String(m).trim()))
+      : null
+  const groups = await listRoutingGroups()
+  const out: JsonRecord[] = []
+  for (const g of groups) {
+    const members = (g.members ?? [])
+      .filter((m) => m.enabled !== false)
+      .map((m) => {
+        const model = String(m.model ?? '').trim()
+        return {
+          model,
+          priority: Number.isFinite(m.priority) ? Math.trunc(m.priority) : 0,
+          weight: Number.isFinite(m.weight) ? Math.trunc(m.weight) : 1,
+        }
+      })
+      .filter((m) => m.model && (!allowed || allowed.has('*') || allowed.has(m.model)))
+    if (allowed && !allowed.has('*') && members.length === 0) continue
+    out.push({
+      id: g.slug,
+      slug: g.slug,
+      displayName: g.displayName ?? null,
+      strategy: g.strategy ?? 'order',
+      enabled: g.enabled !== false,
+      members,
+    })
+  }
+  return out
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

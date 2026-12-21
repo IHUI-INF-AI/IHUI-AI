@@ -16,6 +16,7 @@ import {
   getMagpieLimitStatus,
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
+  listMagpieRoutingGroupsForCaller,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 
@@ -126,6 +127,20 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       try {
         const cards = await listMagpieQuotasForCaller(caller, 'cards')
         return reply.send({ refreshed: true, cards })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  server.get(
+    '/v1/magpie/routing-groups',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        return reply.send(await listMagpieRoutingGroupsForCaller(caller))
       } catch (err) {
         return sendError(reply, err)
       }

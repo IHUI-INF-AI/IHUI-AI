@@ -17,7 +17,9 @@ import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
 import {
   RemoteMagpieError,
   discoverRemoteMagpieModels,
+  discoverRemoteMagpieRoutingGroups,
   namespacedRemoteModelId,
+  type RemoteMagpieRoutingGroup,
 } from './relay-magpie-remote.js'
 import { readModelWireConfig, setProviderWire } from './relay-model-wire.js'
 
@@ -997,6 +999,7 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
   provider: MagpieProviderView
   state: MagpieProvidersState
   discovered: number
+  routingGroups: number
 }> {
   const url = body.url ?? body.remoteUrl ?? body.baseUrl ?? body.chat
   const apiKey = String(body.key ?? body.apiKey ?? '').trim()
@@ -1009,6 +1012,10 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
     }
     throw err
   }
+  const remoteGroups = await discoverRemoteMagpieRoutingGroups({
+    rootUrl: discovery.rootUrl,
+    apiKey,
+  })
   const host = hostOf(discovery.rootUrl)
   const rawId = body.id ?? body.providerId ?? body.name ?? `remote-${host || 'magpie'}`
   const code = slugifyProviderId(rawId)
@@ -1023,12 +1030,15 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
     baseUrl: discovery.baseUrl,
     apiFormat: 'openai_chat',
     key: apiKey,
-    models: discovery.models.map((m) => ({
-      id: namespacedRemoteModelId(code, m.id),
-      ...(m.name ? { name: m.name } : {}),
-      enabled: true,
-      isRelayPublic: true,
-    })),
+    models: [
+      ...discovery.models.map((m) => ({
+        id: namespacedRemoteModelId(code, m.id),
+        ...(m.name ? { name: m.name } : {}),
+        enabled: true,
+        isRelayPublic: true,
+      })),
+      ...remoteGroupModelEntries(code, remoteGroups),
+    ],
     remoteMagpieRoot: discovery.rootUrl,
   })
   const provider =
@@ -1042,7 +1052,32 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
     )
   }
   ensureRemoteProviderWire(code)
-  return { provider, state, discovered: discovery.models.length }
+  return {
+    provider,
+    state,
+    discovered: discovery.models.length,
+    routingGroups: remoteGroups.length,
+  }
+}
+
+/** 把远端路由组登记成本机模型 `office/group/<slug>`，经 Provider 级 * wire 还原为远端 `group/<slug>`。 */
+function remoteGroupModelEntries(
+  code: string,
+  groups: RemoteMagpieRoutingGroup[],
+  prevById?: Map<string, Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  return groups
+    .filter((g) => g.enabled !== false)
+    .map((g) => {
+      const id = namespacedRemoteModelId(code, `group/${g.slug}`)
+      const prev = prevById?.get(id)
+      return {
+        id,
+        name: `group/${g.slug}${g.displayName ? ` · ${g.displayName}` : ''}`,
+        enabled: typeof prev?.enabled === 'boolean' ? prev.enabled : true,
+        isRelayPublic: typeof prev?.isRelayPublic === 'boolean' ? prev.isRelayPublic : true,
+      }
+    })
 }
 
 /** 远端 Provider 的模型在本机带 `<provider>/` 命名空间；没自定义 wire 时自动配 `*` 还原远端原名。 */
@@ -1060,6 +1095,7 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
   provider: MagpieProviderView
   state: MagpieProvidersState
   discovered: number
+  routingGroups: number
 }> {
   const conn = await getRemoteMagpieConnection(idRaw)
   const current = await getMagpieProvider(conn.providerId)
@@ -1072,6 +1108,10 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
     }
     throw err
   }
+  const remoteGroups = await discoverRemoteMagpieRoutingGroups({
+    rootUrl: conn.rootUrl,
+    apiKey: conn.apiKey,
+  })
   const code = slugifyProviderId(conn.providerId)
   const prevById = new Map<string, Record<string, unknown>>()
   for (const row of current.models) {
@@ -1084,16 +1124,19 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
     apiFormat: 'openai_chat',
     exactModels: false,
     remoteMagpieRoot: discovery.rootUrl,
-    models: discovery.models.map((m) => {
-      const id = namespacedRemoteModelId(code, m.id)
-      const prev = prevById.get(id)
-      return {
-        id,
-        ...(m.name ? { name: m.name } : {}),
-        enabled: typeof prev?.enabled === 'boolean' ? prev.enabled : true,
-        isRelayPublic: typeof prev?.isRelayPublic === 'boolean' ? prev.isRelayPublic : true,
-      }
-    }),
+    models: [
+      ...discovery.models.map((m) => {
+        const id = namespacedRemoteModelId(code, m.id)
+        const prev = prevById.get(id)
+        return {
+          id,
+          ...(m.name ? { name: m.name } : {}),
+          enabled: typeof prev?.enabled === 'boolean' ? prev.enabled : true,
+          isRelayPublic: typeof prev?.isRelayPublic === 'boolean' ? prev.isRelayPublic : true,
+        }
+      }),
+      ...remoteGroupModelEntries(code, remoteGroups, prevById),
+    ],
   })
   const provider = state.providers.find((p) => p.id === code)
   if (!provider) {
@@ -1104,7 +1147,12 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
     )
   }
   ensureRemoteProviderWire(code)
-  return { provider, state, discovered: discovery.models.length }
+  return {
+    provider,
+    state,
+    discovered: discovery.models.length,
+    routingGroups: remoteGroups.length,
+  }
 }
 
 function mergeAdminPatch(raw: string | null, patch: Partial<MagpieAdminSettings>): string {

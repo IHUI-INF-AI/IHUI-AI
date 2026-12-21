@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getLimit: vi.fn(),
   listAccounts: vi.fn(),
   listQuotas: vi.fn(),
+  listGroups: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -39,6 +40,7 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     getMagpieLimitStatus: mocks.getLimit,
     listMagpieAccountsForCaller: mocks.listAccounts,
     listMagpieQuotasForCaller: mocks.listQuotas,
+    listMagpieRoutingGroupsForCaller: mocks.listGroups,
   }
 })
 
@@ -60,6 +62,7 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.getLimit.mockReset()
     mocks.listAccounts.mockReset()
     mocks.listQuotas.mockReset()
+    mocks.listGroups.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -131,6 +134,39 @@ describe('Magpie 远端只读接口 HTTP', () => {
       refreshed: true,
       cards: [{ id: 'acme/k1', kind: 'key' }],
     })
+  })
+
+  it('GET routing-groups 返回调用者可见路由组且 no-store，未带 Key 401', async () => {
+    mocks.listGroups.mockResolvedValue([
+      {
+        id: 'daily',
+        slug: 'daily',
+        displayName: '日常',
+        strategy: 'order',
+        enabled: true,
+        members: [],
+      },
+    ])
+    const res = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/routing-groups',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json()).toEqual([
+      {
+        id: 'daily',
+        slug: 'daily',
+        displayName: '日常',
+        strategy: 'order',
+        enabled: true,
+        members: [],
+      },
+    ])
+    expect(mocks.listGroups).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }))
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/routing-groups' })
+    expect(anon.statusCode).toBe(401)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

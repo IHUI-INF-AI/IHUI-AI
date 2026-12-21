@@ -117,7 +117,13 @@ const adminRelayMagpieRemoteRoutes: FastifyPluginAsync = async (server) => {
     try {
       const result = await refreshRemoteMagpieModels(id)
       return reply.send(
-        success({ provider: remoteView(result.provider), discovered: result.discovered }),
+        success({
+          provider: remoteView(result.provider),
+          discovered: result.discovered,
+          ...(typeof result.routingGroups === 'number'
+            ? { routingGroups: result.routingGroups }
+            : {}),
+        }),
       )
     } catch (e) {
       if (e instanceof MagpieAdminError) {
@@ -142,6 +148,9 @@ const adminRelayMagpieRemoteRoutes: FastifyPluginAsync = async (server) => {
         success({
           provider: remoteView(result.provider),
           discovered: result.discovered,
+          ...(typeof result.routingGroups === 'number'
+            ? { routingGroups: result.routingGroups }
+            : {}),
         }),
       )
     } catch (e) {

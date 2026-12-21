@@ -362,6 +362,80 @@ export async function fetchRemoteMagpieQuotas(
   return { rootUrl, cards: parseQuotaCards(payload) }
 }
 
+export interface RemoteMagpieRoutingGroup {
+  slug: string
+  displayName?: string
+  strategy?: string
+  enabled?: boolean
+  members: Array<{ model: string; priority?: number; weight?: number }>
+}
+
+/**
+ * 拉取远端 Magpie 的路由组（2026-12-22 第 179 批，对标 Remote magpie 共享路由组）。
+ * 老版本远端没有该接口或返回错误时按空列表处理，不影响连接与模型发现。
+ */
+export async function discoverRemoteMagpieRoutingGroups(
+  input: { rootUrl: string; apiKey: string },
+  deps: RemoteMagpieDiscoveryDeps = {},
+): Promise<RemoteMagpieRoutingGroup[]> {
+  const rootUrl = normalizeRemoteMagpieRoot(input.rootUrl)
+  const apiKey = requireRemoteApiKey(input.apiKey)
+  let payload: unknown
+  try {
+    payload = await remoteJsonRequest(
+      `${rootUrl}/v1/magpie/routing-groups`,
+      apiKey,
+      { method: 'GET' },
+      deps,
+    )
+  } catch {
+    return []
+  }
+  const rawList = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object'
+      ? ((payload as Record<string, unknown>).groups ??
+        (payload as Record<string, unknown>).data ??
+        (payload as Record<string, unknown>).list)
+      : null
+  if (!Array.isArray(rawList)) return []
+  const seen = new Set<string>()
+  const out: RemoteMagpieRoutingGroup[] = []
+  for (const item of rawList.slice(0, 200)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const obj = item as Record<string, unknown>
+    const slug = typeof obj.slug === 'string' ? obj.slug.trim() : ''
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(slug) || seen.has(slug)) continue
+    seen.add(slug)
+    const members: Array<{ model: string; priority?: number; weight?: number }> = []
+    if (Array.isArray(obj.members)) {
+      for (const m of obj.members) {
+        if (!m || typeof m !== 'object') continue
+        const row = m as Record<string, unknown>
+        const model = typeof row.model === 'string' ? row.model.trim() : ''
+        if (!model) continue
+        members.push({
+          model,
+          ...(typeof row.priority === 'number' ? { priority: Math.trunc(row.priority) } : {}),
+          ...(typeof row.weight === 'number' ? { weight: Math.trunc(row.weight) } : {}),
+        })
+      }
+    }
+    out.push({
+      slug,
+      ...(typeof obj.displayName === 'string' && obj.displayName.trim()
+        ? { displayName: obj.displayName.trim() }
+        : {}),
+      ...(typeof obj.strategy === 'string' && obj.strategy.trim()
+        ? { strategy: obj.strategy.trim() }
+        : {}),
+      ...(typeof obj.enabled === 'boolean' ? { enabled: obj.enabled } : {}),
+      members,
+    })
+  }
+  return out
+}
+
 /** 让远端刷新某张卡片（或全部），随后回读最新配额卡片。 */
 export async function refreshRemoteMagpieQuotas(
   input: { rootUrl: string; apiKey: string; cardId?: string },
