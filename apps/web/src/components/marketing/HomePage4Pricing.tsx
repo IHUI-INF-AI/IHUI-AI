@@ -95,7 +95,9 @@ export function HomePage4Pricing() {
                 </ul>
 
                 <Button asChild className="w-full rounded-md" size="sm">
-                  <Link href="/pricing">{t('cta')}</Link>
+                  <Link href="/pricing" prefetch={false}>
+                    {t('cta')}
+                  </Link>
                 </Button>
               </Card>
             </RevealOnView>
@@ -105,11 +107,15 @@ export function HomePage4Pricing() {
       {locale.startsWith('zh') && (
         <p className="mt-3 text-center text-label text-muted-foreground">
           价格与权益以{' '}
-          <Link href="/pricing" className="underline underline-offset-2">
+          <Link href="/pricing" prefetch={false} className="underline underline-offset-2">
             定价页
           </Link>{' '}
           为准；要结果可直接看{' '}
-          <Link href="/vip/enterprise?intent=content" className="underline underline-offset-2">
+          <Link
+            href="/vip/enterprise?intent=content"
+            prefetch={false}
+            className="underline underline-offset-2"
+          >
             内容代做包
           </Link>
           （先看结果，再付款，每月限 5 席）。

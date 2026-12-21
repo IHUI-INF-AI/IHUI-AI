@@ -332,6 +332,13 @@ function clipAutoTooltipText(value: string): string {
 /** 元素自身可见文本(跳过 sr-only / aria-hidden / display:none / visibility:hidden) */
 function visibleTextOf(element: Element): string {
   if (typeof window === 'undefined') return ''
+  const raw = element.textContent
+  if (!raw || !raw.trim()) return ''
+  // 性能(2026-12-21 R63): 绝大多数控件没有隐藏文本节点,直接取 textContent,
+  // 不再对每个文字节点做 TreeWalker + getComputedStyle(悬停时会反复强制样式计算)。
+  if (!element.querySelector('.sr-only, [aria-hidden="true"], [hidden], script, style, noscript')) {
+    return collapseAutoTooltipText(raw)
+  }
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
   let text = ''
   let current = walker.nextNode()
@@ -496,16 +503,24 @@ function isIconGlyphOnlyText(text: string): boolean {
 /** 只有浏览器真的把文本省略号/多行截断画出来时才算截断(避免普通 overflow:hidden 误报) */
 function isTruncatedTextElement(element: HTMLElement): boolean {
   if (typeof window === 'undefined') return false
-  const text = collapseAutoTooltipText(element.innerText || element.textContent || '')
-  if (!text) return false
+  // 性能(2026-12-21 R63): 指针每进入一个元素,resolveAutoTooltip 会向上检查 8 层祖先。
+  // 原实现每层都先读 innerText + getComputedStyle(强制布局/样式计算),悬停整页都卡。
+  // 改为先看滚动尺寸是否真的超出盒子(绝大多数元素直接排除),再做计算样式判定;
+  // 文本取出改用 textContent,避免 innerText 引起的二次布局。
+  if (element.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false
+  if (element.clientWidth === 0 && element.clientHeight === 0) return false
+  if (
+    element.scrollWidth <= element.clientWidth + 1 &&
+    element.scrollHeight <= element.clientHeight + 1
+  ) {
+    return false
+  }
   const style = window.getComputedStyle(element)
   const lineClamp = style.getPropertyValue('-webkit-line-clamp')
   const hasEllipsis =
     style.textOverflow === 'ellipsis' || (lineClamp !== '' && lineClamp !== 'none')
   if (!hasEllipsis) return false
-  return (
-    element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1
-  )
+  return Boolean(collapseAutoTooltipText(element.textContent ?? ''))
 }
 
 function resolveAutoTooltip(target: EventTarget | null): AutoTooltipCandidate | null {

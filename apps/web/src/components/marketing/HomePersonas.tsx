@@ -53,6 +53,7 @@ export function HomePersonas() {
                   <Link
                     key={link.href}
                     href={link.href}
+                    prefetch={false}
                     className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-2 py-1 text-size-caption text-foreground transition-colors hover:border-line-container-strong hover:bg-primary/5"
                   >
                     {link.label}
