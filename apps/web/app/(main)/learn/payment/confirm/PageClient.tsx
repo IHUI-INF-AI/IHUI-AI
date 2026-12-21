@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -116,9 +116,7 @@ function PaymentConfirmContent() {
   })
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
-  const fmt = (v?: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmt = makeDateFormatter(dateFmt)
 
   if (!orderNo)
     return (

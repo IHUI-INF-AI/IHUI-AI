@@ -26,7 +26,7 @@ import {
 
 import { BILLING_CYCLES } from '../constants'
 import type { TuitionFormData } from '../types'
-import { runDialogDelete } from '@/lib/form-dialog'
+import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface TuitionDialogInitial {
@@ -110,7 +110,7 @@ export function TuitionDialog({
     }
   }
 
-  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

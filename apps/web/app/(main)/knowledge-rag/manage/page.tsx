@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -49,9 +49,7 @@ export default function KnowledgeRagManagePage() {
   const locale = useLocale()
   const qc = useQueryClient()
   const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthShortDay'), [locale])
-  const fmtDate = (v?: string | null) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmtDate = makeDateFormatter(dateFmt)
   const labels: Record<string, string> = {
     text: tSource('text'),
     file: tSource('file'),

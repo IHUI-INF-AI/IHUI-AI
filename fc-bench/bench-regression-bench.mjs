@@ -5,6 +5,7 @@
 // 第五十三轮基准：基准读数的回归闸
 // 跑法：pnpm -C apps/cli exec tsx '<绝对路径>\fc-bench\bench-regression-bench.mjs'
 import fs from 'node:fs';
+import { makeCheckPusher } from './lib/check-log.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -17,7 +18,7 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const checks = [];
-const push = (name, ok, detail) => checks.push({ name, ok: ok === true, detail: String(detail) });
+const push = makeCheckPusher(checks);
 const t0 = Date.now();
 
 // ── 真实读数：把 fc-bench 里的历史快照全部读进来 ──────────

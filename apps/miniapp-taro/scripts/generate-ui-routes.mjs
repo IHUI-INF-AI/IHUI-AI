@@ -9,7 +9,7 @@
 // 消费方:src/lib/ui-action-registry.ts —— AI 的 navigate 目标必须命中本清单,否则 ROUTE_NOT_ALLOWED。
 
 import { execFileSync } from 'node:child_process'
-import { stripTsComments as stripComments } from '../../../scripts/lib/scan-utils.mjs'
+import { stripTsComments as stripComments, jsStringLiteral as literal } from '../../../scripts/lib/scan-utils.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -70,10 +70,6 @@ function columnWidth(text) {
 }
 
 /** 字符串字面量:默认单引号(prettier singleQuote),含单引号/反斜杠时改用 JSON 双引号形式 */
-function literal(value) {
-  if (/['\\]/.test(value)) return JSON.stringify(value)
-  return `'${value}'`
-}
 
 /** 递归收集待扫描源码文件(跳过生成产物/声明文件/测试 —— 测试里的 url 不是真实导航) */
 function collectSourceFiles(dir, acc) {

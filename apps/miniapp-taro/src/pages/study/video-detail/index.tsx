@@ -25,7 +25,7 @@ import {
   type PayInfo,
   type VideoTabKey,
 } from '@/components'
-import { onToast } from '@/host/on-toast'
+import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 import { VideoPlayerScreen } from '@ihui/rn-app/features/video-player/VideoPlayerScreen'
 
 /** 详情回包只列本页用到的列;付费四列(支付方式/人群/价格/VIP)就是 PayPopup 的 PayInfo */
@@ -48,9 +48,7 @@ type StudyRow = { lessonId?: string; progress?: number; status?: string }
 
 /** 共享屏本轮只 assert onNavigate、尚未调用它;但**不能给空实现** —— host/ports 的空实现黑名单
  *  会让 dev 直接 throw,所以照 teacher/detail 的形制挂一个"被调用就报未接入"的真实现。 */
-const onNavigate: OnNavigate = (target) => {
-  onToast(`导航未接入: ${target}`, { kind: 'error' })
-}
+const onNavigate: OnNavigate = makeUnwiredOnNavigate()
 
 export default function VideoDetailPage() {
   const { t } = useI18n()

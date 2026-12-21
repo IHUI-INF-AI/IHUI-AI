@@ -18,7 +18,7 @@ import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { getExamResult, get } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
-import { onToast } from '@/host/on-toast'
+import { makeUnwiredOnNavigate } from '@/host/on-toast'
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
 import { ExamResultScreen as SharedExamResultScreen } from '@ihui/rn-app/features/exam-result/ExamResultScreen'
@@ -26,9 +26,7 @@ import type { ExamResultItem, OnNavigate } from '@ihui/types'
 import './result.css'
 
 /** 共享屏宿主导航端口:本屏无受控跳转点,按契约注入并在误用时可见地报错 */
-const onNavigate: OnNavigate = (target) => {
-  onToast(`导航未接入: ${target}`, { kind: 'error' })
-}
+const onNavigate: OnNavigate = makeUnwiredOnNavigate()
 
 interface ExamResultSummary {
   score: number

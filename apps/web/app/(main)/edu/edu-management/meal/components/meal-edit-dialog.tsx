@@ -27,7 +27,7 @@ import {
 
 /* ─── Types ─── */
 import { type MealRecipe, MEAL_TYPES, type MealFormData, emptyMealForm } from '../meal-shared'
-import { runDialogDelete } from '@/lib/form-dialog'
+import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function MealEditDialog({
@@ -87,7 +87,7 @@ export function MealEditDialog({
     }
   }
 
-  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

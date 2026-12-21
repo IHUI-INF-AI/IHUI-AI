@@ -91,6 +91,11 @@ export interface DialogDeleteOptions {
   setDeleting: (deleting: boolean) => void
 }
 
+/** 构造弹层删除处理器(保留原 runDialogDelete 语义)。 */
+export function makeDialogDeleteHandler(options: DialogDeleteOptions): () => Promise<void> {
+  return () => runDialogDelete(options)
+}
+
 /** 弹层内删除：有删除能力时进入忙碌态，执行后关闭弹层，结束恢复空闲。 */
 export async function runDialogDelete(options: DialogDeleteOptions): Promise<void> {
   if (!options.onDelete) return
@@ -100,5 +105,20 @@ export async function runDialogDelete(options: DialogDeleteOptions): Promise<voi
     options.onOpenChange(false)
   } finally {
     options.setDeleting(false)
+  }
+}
+
+export interface PendingCloseDialogOptions {
+  pending?: boolean
+  onClose: () => void
+  setErr?: (value: null) => void
+}
+
+/** 构造关闭弹层处理器：保存中不关闭，否则收起并清空错误。 */
+export function makeCloseDialogHandler(options: PendingCloseDialogOptions): () => void {
+  return () => {
+    if (options.pending) return
+    options.onClose()
+    options.setErr?.(null)
   }
 }

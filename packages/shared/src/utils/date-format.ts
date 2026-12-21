@@ -204,3 +204,8 @@ export function formatWithDateFormatterOrRaw(
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : formatter.format(date)
 }
+
+/** 绑定给定 Intl.DateTimeFormat,生成页面常用的日期格式化函数。 */
+export function makeDateFormatter(formatter: Intl.DateTimeFormat) {
+  return (value: unknown) => formatWithDateFormatter(value, formatter)
+}

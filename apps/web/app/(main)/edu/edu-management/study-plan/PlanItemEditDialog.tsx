@@ -20,7 +20,7 @@ import {
   Checkbox,
 } from '@ihui/ui-react'
 import { type PlanItem, type PlanItemFormData, emptyItemForm } from './types'
-import { runDialogDelete } from '@/lib/form-dialog'
+import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function PlanItemEditDialog({
@@ -72,7 +72,7 @@ export function PlanItemEditDialog({
     }
   }
 
-  const handleDelete = () => runDialogDelete({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

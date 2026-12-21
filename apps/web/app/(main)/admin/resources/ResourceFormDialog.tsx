@@ -33,7 +33,7 @@ import {
   selectClass,
   api,
 } from './types'
-import { createRequiredFormSubmit } from '@/lib/form-dialog'
+import { createRequiredFormSubmit, makeCloseDialogHandler } from '@/lib/form-dialog'
 
 export function ResourceFormDialog({
   open,
@@ -105,11 +105,7 @@ export function ResourceFormDialog({
     onError: (e: Error) => setErr(e.message),
   })
 
-  function closeDialog() {
-    if (saveMut.isPending) return
-    onClose()
-    setErr(null)
-  }
+  const closeDialog = makeCloseDialogHandler({ pending: saveMut.isPending, onClose, setErr })
 
   const submit = createRequiredFormSubmit({
     setErr,

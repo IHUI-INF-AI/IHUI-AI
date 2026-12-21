@@ -5,6 +5,7 @@
 // 第五十四轮基准：引用的可取回性闸
 // 跑法：pnpm -C apps/cli exec tsx '<绝对路径>\fc-bench\artifact-recoverability-bench.mjs'
 import fs from 'node:fs';
+import { makeCheckPusher } from './lib/check-log.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ import { ReadResultDedup, formatDedupStats } from '../apps/cli/src/tools/result-
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const checks = [];
-const push = (name, ok, detail) => checks.push({ name, ok: ok === true, detail: String(detail) });
+const push = makeCheckPusher(checks);
 const t0 = Date.now();
 
 const WS = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-bench-recov-'));

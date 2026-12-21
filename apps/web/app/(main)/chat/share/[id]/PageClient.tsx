@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
+import { formatWithDateFormatter, createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -72,9 +72,7 @@ export default function ChatSharePage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
-  const fmt = (v: string) => {
-    return formatWithDateFormatter(v, dateFmt)
-  }
+  const fmt = makeDateFormatter(dateFmt)
 
   const shareUrl = `${SITE_ORIGIN}/chat/share/${params.id}`
 
