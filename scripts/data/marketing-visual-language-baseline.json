@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-21",
+  "note": "官网营销页历史彩色装饰存量基线(只减不增);新增/改动行由 check-marketing-visual-language.mjs --staged 直接拦,基线只服务 HEAD 全量扫描。",
+  "files": {
+    "apps/web/src/components/marketing/GithubStarBanner.tsx": 1,
+    "apps/web/src/components/marketing/HeroCarousel.tsx": 5,
+    "apps/web/src/components/marketing/HomeFeatureGrid.tsx": 1,
+    "apps/web/src/components/marketing/HomePage3Magazine.tsx": 1,
+    "apps/web/src/components/marketing/HomePage4Pricing.tsx": 2,
+    "apps/web/src/components/marketing/HomeRoi.tsx": 1,
+    "apps/web/src/components/marketing/PreviewBanner.tsx": 1
+  }
+}
