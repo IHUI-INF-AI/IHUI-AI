@@ -1,0 +1,653 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * Magpie 用量账本接口服务（2026-12-22 第 191 批，对标 `GET /v1/magpie/usage` 与
+ * `GET /v1/magpie/usage/requests`）。
+ *
+ * 数据源为平台既有的 `llm_call_logs` 请求流水（只读，脱敏输出，不含 prompt/response）。
+ * - 完整权限 Key：看到调用者名下全部调用；
+ * - 受限 Key：`/v1/magpie/usage` 返回 403 `gateway_key_held`，`/usage/requests` 只看自己的行；
+ * - 支持 period/day/agent/provider/model/account/callerKey/purpose/failed/retried/q/via/computer 筛选；
+ * - 支持 offset/limit 分页（limit 上限 500），以及 cursor=start|now|next_cursor 增量账本；
+ * - cursor 绑定过滤条件与 Key，损坏/变更/过期分别返回 400/400/410 的稳定错误码。
+ */
+import { and, asc, eq, gte, type SQL } from 'drizzle-orm'
+import { llmCallLogs } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+import {
+  MagpieGatewayApiError,
+  buildLimitPayload,
+  getGatewayKeyRow,
+  type MagpieGatewayCaller,
+} from './relay-magpie-remote-serving.js'
+
+type JsonRecord = Record<string, unknown>
+
+export const USAGE_PERIODS = ['today', '7d', '30d', 'all'] as const
+export type UsagePeriod = (typeof USAGE_PERIODS)[number]
+
+export const USAGE_CURSOR_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+export const USAGE_PAGE_MAX_LIMIT = 500
+const USAGE_FETCH_HARD_CAP = 20_000
+const CURSOR_VERSION = 1
+
+export interface UsageLogLike {
+  id: string
+  userId?: string | null
+  model: string
+  providerCode?: string | null
+  apiKeyId?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  totalTokens?: number | null
+  cacheReadTokens?: number | null
+  cacheCreationTokens?: number | null
+  latencyMs?: number | null
+  ttftMs?: number | null
+  status?: string | null
+  httpStatus?: number | null
+  costCents?: number | string | null
+  callType?: string | null
+  conversationId?: string | null
+  clientIp?: string | null
+  metadata?: unknown
+  createdAt: Date | string
+}
+
+export interface UsageRow {
+  id: string
+  time: string
+  agent: string
+  provider: string
+  model: string
+  account: string
+  callerKey: string
+  purpose: string
+  failed: boolean
+  retried: boolean
+  via: string
+  computer: string
+  in: number
+  out: number
+  tokens: number
+  cache_read: number
+  cache_write: number
+  cost: number
+  ms: number
+  ttft_ms: number | null
+  status: number | string | null
+  origin: 'gateway'
+  seq: number
+  conversationId: string
+  original_ids: Record<string, string>
+}
+
+export interface UsageFilters {
+  agent?: string
+  provider?: string
+  model?: string
+  account?: string
+  callerKey?: string
+  purpose?: string
+  failed?: string
+  retried?: string
+  q?: string
+  via?: string
+  computer?: string
+  day?: string
+}
+
+export interface UsageCursorPayload {
+  v: number
+  f: string
+  t: string
+  i: string
+  at: number
+  snap: string
+}
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as JsonRecord) : {}
+}
+
+function num(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+function metaText(meta: JsonRecord, keys: string[]): string {
+  for (const key of keys) {
+    const v = meta[key]
+    if (typeof v === 'string' && v.trim()) return v.trim()
+  }
+  return ''
+}
+
+export function parseUsagePeriod(raw: unknown): UsagePeriod {
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+  return (USAGE_PERIODS as readonly string[]).includes(value) ? (value as UsagePeriod) : 'today'
+}
+
+export function usagePeriodSince(period: UsagePeriod, now = Date.now()): Date | null {
+  if (period === 'all') return null
+  if (period === '7d') return new Date(now - 7 * 24 * 60 * 60 * 1000)
+  if (period === '30d') return new Date(now - 30 * 24 * 60 * 60 * 1000)
+  const d = new Date(now)
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+}
+
+export function usageRowId(logId: string): string {
+  return `u_${logId.replace(/[^a-zA-Z0-9]/g, '')}`
+}
+
+export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
+  const meta = asRecord(log.metadata)
+  const time = log.createdAt instanceof Date ? log.createdAt.toISOString() : String(log.createdAt)
+  const statusText = String(log.status ?? 'success').toLowerCase()
+  const httpStatus = typeof log.httpStatus === 'number' ? log.httpStatus : null
+  const failed =
+    statusText !== 'success' && statusText !== 'ok'
+      ? true
+      : httpStatus !== null && httpStatus >= 400
+  const inTokens = num(log.promptTokens)
+  const outTokens = num(log.completionTokens)
+  const conversationId = (log.conversationId ?? metaText(meta, ['session_id', 'sessionId'])).trim()
+  const originalIds: Record<string, string> = { request_id: log.id }
+  if (conversationId) originalIds.session_id = conversationId
+  return {
+    id: usageRowId(log.id),
+    time,
+    agent: metaText(meta, ['agent', 'agentId', 'callerAgent']) || 'unknown',
+    provider: (log.providerCode ?? '').trim(),
+    model: (log.model ?? '').trim(),
+    account: metaText(meta, ['account', 'accountId', 'keyPoolId']) || (log.apiKeyId ?? ''),
+    callerKey: log.apiKeyId ?? 'none',
+    purpose: metaText(meta, ['purpose']) || (log.callType ?? 'chat'),
+    failed,
+    retried: meta.retried === true || meta.retry === true,
+    via: metaText(meta, ['via']),
+    computer: metaText(meta, ['computer', 'machine', 'host']),
+    in: inTokens,
+    out: outTokens,
+    tokens: num(log.totalTokens) || inTokens + outTokens,
+    cache_read: num(log.cacheReadTokens),
+    cache_write: num(log.cacheCreationTokens),
+    cost: num(log.costCents),
+    ms: num(log.latencyMs),
+    ttft_ms: typeof log.ttftMs === 'number' ? log.ttftMs : null,
+    status: httpStatus ?? log.status ?? null,
+    origin: 'gateway',
+    seq: 1,
+    conversationId,
+    original_ids: originalIds,
+  }
+}
+
+function truthyFlag(raw: string | undefined): boolean | null {
+  if (raw === undefined || raw === '') return null
+  const v = raw.trim().toLowerCase()
+  if (['1', 'true', 'yes', 'on'].includes(v)) return true
+  if (['0', 'false', 'no', 'off'].includes(v)) return false
+  return null
+}
+
+export function filterUsageRows(rows: UsageRow[], filters: UsageFilters): UsageRow[] {
+  const failed = truthyFlag(filters.failed)
+  const retried = truthyFlag(filters.retried)
+  const q = (filters.q ?? '').trim().toLowerCase()
+  const via = (filters.via ?? '').trim().toLowerCase()
+  const day = (filters.day ?? '').trim()
+  return rows.filter((row) => {
+    if (filters.agent && row.agent.toLowerCase() !== filters.agent.toLowerCase()) return false
+    if (filters.provider && row.provider.toLowerCase() !== filters.provider.toLowerCase())
+      return false
+    if (filters.model && row.model.toLowerCase() !== filters.model.toLowerCase()) return false
+    if (filters.account && row.account.toLowerCase() !== filters.account.toLowerCase()) return false
+    if (filters.callerKey) {
+      const want = filters.callerKey.toLowerCase()
+      if (want === 'none') {
+        if (row.callerKey !== 'none') return false
+      } else if (row.callerKey.toLowerCase() !== want) return false
+    }
+    if (filters.purpose && row.purpose.toLowerCase() !== filters.purpose.toLowerCase()) return false
+    if (filters.computer && row.computer.toLowerCase() !== filters.computer.toLowerCase())
+      return false
+    if (failed !== null && row.failed !== failed) return false
+    if (retried !== null && row.retried !== retried) return false
+    if (
+      via &&
+      !row.via
+        .toLowerCase()
+        .split(',')
+        .map((s) => s.trim())
+        .includes(via)
+    )
+      return false
+    if (day && !row.time.startsWith(day)) return false
+    if (q) {
+      const haystack =
+        `${row.model} ${row.provider} ${row.agent} ${row.account} ${row.purpose}`.toLowerCase()
+      if (!haystack.includes(q)) return false
+    }
+    return true
+  })
+}
+
+function bucketAdd(
+  bucket: Record<string, { requests: number; tokens: number }>,
+  key: string,
+  tokens: number,
+): void {
+  const k = key || 'unknown'
+  const cur = bucket[k] ?? { requests: 0, tokens: 0 }
+  cur.requests += 1
+  cur.tokens += tokens
+  bucket[k] = cur
+}
+
+export function summarizeUsageRows(rows: UsageRow[]): {
+  total: JsonRecord
+  by: {
+    agent: Record<string, { requests: number; tokens: number }>
+    model: Record<string, { requests: number; tokens: number }>
+    provider: Record<string, { requests: number; tokens: number }>
+    callerKey: Record<string, { requests: number; tokens: number }>
+  }
+  sessions: JsonRecord[]
+  sessionCount: number
+} {
+  const by = {
+    agent: {} as Record<string, { requests: number; tokens: number }>,
+    model: {} as Record<string, { requests: number; tokens: number }>,
+    provider: {} as Record<string, { requests: number; tokens: number }>,
+    callerKey: {} as Record<string, { requests: number; tokens: number }>,
+  }
+  let inTokens = 0
+  let outTokens = 0
+  let tokens = 0
+  let cacheRead = 0
+  let cacheWrite = 0
+  let cost = 0
+  let failed = 0
+  const sessionMap = new Map<
+    string,
+    {
+      id: string
+      agent: string
+      tokens: number
+      requests: number
+      models: Set<string>
+      started: string
+      last: string
+    }
+  >()
+  for (const row of rows) {
+    inTokens += row.in
+    outTokens += row.out
+    tokens += row.tokens
+    cacheRead += row.cache_read
+    cacheWrite += row.cache_write
+    cost += row.cost
+    if (row.failed) failed += 1
+    bucketAdd(by.agent, row.agent, row.tokens)
+    bucketAdd(by.model, row.model, row.tokens)
+    bucketAdd(by.provider, row.provider, row.tokens)
+    bucketAdd(by.callerKey, row.callerKey, row.tokens)
+    const sessionId = row.conversationId || row.id
+    const existing = sessionMap.get(sessionId)
+    if (existing) {
+      existing.tokens += row.tokens
+      existing.requests += 1
+      existing.models.add(row.model)
+      if (row.time < existing.started) existing.started = row.time
+      if (row.time > existing.last) existing.last = row.time
+    } else {
+      sessionMap.set(sessionId, {
+        id: sessionId,
+        agent: row.agent,
+        tokens: row.tokens,
+        requests: 1,
+        models: new Set([row.model]),
+        started: row.time,
+        last: row.time,
+      })
+    }
+  }
+  const allSessions = [...sessionMap.values()].sort((a, b) => b.tokens - a.tokens)
+  return {
+    total: {
+      requests: rows.length,
+      failed,
+      tokens,
+      in: inTokens,
+      out: outTokens,
+      cacheRead,
+      cacheWrite,
+      cost: Math.round(cost * 1e6) / 1e6,
+    },
+    by,
+    sessions: allSessions.slice(0, 100).map((s) => ({
+      id: s.id,
+      agent: s.agent,
+      tokens: s.tokens,
+      requests: s.requests,
+      models: [...s.models],
+      started: s.started,
+      last: s.last,
+    })),
+    sessionCount: allSessions.length,
+  }
+}
+
+export function buildUsageSummary(rows: UsageRow[], period: UsagePeriod): JsonRecord {
+  const summary = summarizeUsageRows(rows)
+  const tokens = Number(summary.total.tokens) || 0
+  return {
+    period,
+    total: summary.total,
+    by: summary.by,
+    sessions: summary.sessions,
+    sessionCount: summary.sessionCount,
+    through: { requests: rows.length, tokens },
+    direct: { requests: 0, tokens: 0 },
+  }
+}
+
+export function usageFilterFingerprint(filters: UsageFilters): string {
+  const keys: (keyof UsageFilters)[] = [
+    'agent',
+    'provider',
+    'model',
+    'account',
+    'callerKey',
+    'purpose',
+    'failed',
+    'retried',
+    'q',
+    'via',
+    'computer',
+  ]
+  return keys
+    .map((k) => `${k}=${(filters[k] ?? '').trim().toLowerCase()}`)
+    .filter((s) => !s.endsWith('='))
+    .join('&')
+}
+
+export function encodeUsageCursor(payload: UsageCursorPayload): string {
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+}
+
+export function decodeUsageCursor(raw: string): UsageCursorPayload {
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('not object')
+    }
+    const p = parsed as JsonRecord
+    if (
+      p.v !== CURSOR_VERSION ||
+      typeof p.f !== 'string' ||
+      typeof p.t !== 'string' ||
+      typeof p.i !== 'string' ||
+      typeof p.at !== 'number' ||
+      typeof p.snap !== 'string' ||
+      !Number.isFinite(p.at)
+    ) {
+      if (p.v !== CURSOR_VERSION) {
+        throw new MagpieGatewayApiError('账本游标已重置', 410, 'cursor_reset')
+      }
+      throw new Error('bad shape')
+    }
+    return { v: p.v, f: p.f, t: p.t, i: p.i, at: p.at, snap: p.snap }
+  } catch (err) {
+    if (err instanceof MagpieGatewayApiError) throw err
+    throw new MagpieGatewayApiError('账本游标无效', 400, 'cursor_invalid')
+  }
+}
+
+export interface ResolvedCursor {
+  mode: 'start' | 'now' | 'after'
+  afterTime?: string
+  afterId?: string
+  snap: string
+  fingerprint: string
+  at: number
+}
+
+export function resolveUsageCursor(
+  rawCursor: string,
+  filters: UsageFilters,
+  now = Date.now(),
+): ResolvedCursor {
+  const fingerprint = usageFilterFingerprint(filters)
+  const cursor = rawCursor.trim()
+  if (cursor === 'start') {
+    return { mode: 'start', snap: new Date(now).toISOString(), fingerprint, at: now }
+  }
+  if (cursor === 'now') {
+    return { mode: 'now', snap: new Date(now).toISOString(), fingerprint, at: now }
+  }
+  const payload = decodeUsageCursor(cursor)
+  if (payload.f !== fingerprint) {
+    throw new MagpieGatewayApiError(
+      '游标过滤条件已变化，请用 cursor=start 重新读取',
+      400,
+      'cursor_filter_changed',
+    )
+  }
+  if (now - payload.at > USAGE_CURSOR_MAX_AGE_MS) {
+    throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
+  }
+  return {
+    mode: 'after',
+    afterTime: payload.t,
+    afterId: payload.i,
+    snap: payload.snap,
+    fingerprint,
+    at: payload.at,
+  }
+}
+
+export function compareUsageKey(
+  a: { time: string; id: string },
+  b: { time: string; id: string },
+): number {
+  return a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
+}
+
+export interface UsageRequestQuery extends UsageFilters {
+  period?: string
+  limit?: string
+  offset?: string
+  cursor?: string
+}
+
+export interface UsageRequestsPage {
+  rows: UsageRow[]
+  deleted: { id: string; seq: number }[]
+  next_cursor?: string
+  has_more?: boolean
+  total: number
+  by: ReturnType<typeof summarizeUsageRows>['by']
+  through: JsonRecord
+  direct: JsonRecord
+  limit: number
+  offset: number
+}
+
+async function callerHeld(caller: MagpieGatewayCaller): Promise<boolean> {
+  const row = await getGatewayKeyRow(caller.id)
+  if (!row) return true
+  const payload = buildLimitPayload(row, [])
+  return payload.full !== true
+}
+
+async function loadCallerLogs(
+  caller: MagpieGatewayCaller,
+  held: boolean,
+  since: Date | null,
+  maxRows = USAGE_FETCH_HARD_CAP,
+): Promise<UsageRow[]> {
+  const conds: SQL[] = [eq(llmCallLogs.userId, caller.userId)]
+  if (held) conds.push(eq(llmCallLogs.apiKeyId, caller.id))
+  if (since) conds.push(gte(llmCallLogs.createdAt, since))
+  const rows = await dbRead
+    .select({
+      id: llmCallLogs.id,
+      model: llmCallLogs.model,
+      providerCode: llmCallLogs.providerCode,
+      apiKeyId: llmCallLogs.apiKeyId,
+      promptTokens: llmCallLogs.promptTokens,
+      completionTokens: llmCallLogs.completionTokens,
+      totalTokens: llmCallLogs.totalTokens,
+      cacheReadTokens: llmCallLogs.cacheReadTokens,
+      cacheCreationTokens: llmCallLogs.cacheCreationTokens,
+      latencyMs: llmCallLogs.latencyMs,
+      ttftMs: llmCallLogs.ttftMs,
+      status: llmCallLogs.status,
+      httpStatus: llmCallLogs.httpStatus,
+      costCents: llmCallLogs.costCents,
+      callType: llmCallLogs.callType,
+      conversationId: llmCallLogs.conversationId,
+      metadata: llmCallLogs.metadata,
+      createdAt: llmCallLogs.createdAt,
+    })
+    .from(llmCallLogs)
+    .where(and(...conds))
+    .orderBy(asc(llmCallLogs.createdAt), asc(llmCallLogs.id))
+    .limit(maxRows)
+  return rows.map((r) => mapCallLogToUsageRow(r as UsageLogLike))
+}
+
+export async function getMagpieUsageSummaryForCaller(
+  caller: MagpieGatewayCaller,
+  opts: { period?: unknown; now?: number } = {},
+): Promise<JsonRecord> {
+  const held = await callerHeld(caller)
+  if (held) {
+    throw new MagpieGatewayApiError(
+      '该网关 Key 受限，无法读取网关整体用量',
+      403,
+      'gateway_key_held',
+    )
+  }
+  const now = opts.now ?? Date.now()
+  const period = parseUsagePeriod(opts.period)
+  const since = usagePeriodSince(period, now)
+  const rows = await loadCallerLogs(caller, false, since)
+  return buildUsageSummary(rows, period)
+}
+
+function toFilters(q: UsageRequestQuery): UsageFilters {
+  const pick = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+  return {
+    agent: pick(q.agent),
+    provider: pick(q.provider),
+    model: pick(q.model),
+    account: pick(q.account),
+    callerKey: pick(q.callerKey),
+    purpose: pick(q.purpose),
+    failed: pick(q.failed),
+    retried: pick(q.retried),
+    q: pick(q.q),
+    via: pick(q.via),
+    computer: pick(q.computer),
+    day: pick(q.day),
+  }
+}
+
+function clampLimit(raw: unknown): number {
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n <= 0) return 100
+  return Math.min(USAGE_PAGE_MAX_LIMIT, Math.floor(n))
+}
+
+function clampOffset(raw: unknown): number {
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 0) return 0
+  return Math.floor(n)
+}
+
+export async function getMagpieUsageRequestsForCaller(
+  caller: MagpieGatewayCaller,
+  query: UsageRequestQuery = {},
+  now = Date.now(),
+): Promise<UsageRequestsPage> {
+  const held = await callerHeld(caller)
+  const filters = toFilters(query)
+  const rawCursor = typeof query.cursor === 'string' ? query.cursor.trim() : ''
+  const cursor = rawCursor ? resolveUsageCursor(rawCursor, filters, now) : null
+  // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
+  const period = parseUsagePeriod(query.period)
+  const since = cursor ? null : usagePeriodSince(period, now)
+  const allRows = await loadCallerLogs(caller, held, since)
+  const scoped = cursor
+    ? filterUsageRows(allRows, { ...filters, day: undefined })
+    : filterUsageRows(allRows, filters)
+  const limit = clampLimit(query.limit)
+  const offset = clampOffset(query.offset)
+
+  if (cursor) {
+    let after: UsageRow[]
+    if (cursor.mode === 'now') {
+      after = []
+    } else if (cursor.mode === 'start') {
+      after = scoped.filter((r) => r.time <= cursor.snap)
+    } else {
+      const key = { time: cursor.afterTime ?? '', id: cursor.afterId ?? '' }
+      after = scoped.filter((r) => compareUsageKey(r, key) > 0 && r.time <= cursor.snap)
+    }
+    const pageRows = after.slice(0, limit)
+    const hasMore = after.length > pageRows.length
+    const last = pageRows[pageRows.length - 1]
+    const nextPayload: UsageCursorPayload = {
+      v: CURSOR_VERSION,
+      f: cursor.fingerprint,
+      t: last ? last.time : (cursor.afterTime ?? ''),
+      i: last ? last.id : (cursor.afterId ?? ''),
+      at: cursor.at,
+      snap: cursor.snap,
+    }
+    const summary = summarizeUsageRows(pageRows)
+    return {
+      rows: pageRows,
+      deleted: [],
+      next_cursor: encodeUsageCursor(nextPayload),
+      has_more: hasMore,
+      total: scoped.length,
+      by: summary.by,
+      through: { requests: scoped.length, tokens: scoped.reduce((s, r) => s + r.tokens, 0) },
+      direct: { requests: 0, tokens: 0 },
+      limit,
+      offset: 0,
+    }
+  }
+
+  const summaryAll = summarizeUsageRows(scoped)
+  const pageRows = scoped.slice(offset, offset + limit)
+  const pageSummary = summarizeUsageRows(pageRows)
+  return {
+    rows: pageRows,
+    deleted: [],
+    total: scoped.length,
+    by: pageSummary.by,
+    through: { requests: scoped.length, tokens: Number(summaryAll.total.tokens) || 0 },
+    direct: { requests: 0, tokens: 0 },
+    limit,
+    offset,
+  }
+}
+
+export function usageSseFrame(
+  event: 'rows' | 'heartbeat' | 'reset',
+  data: unknown,
+  id?: string,
+): string {
+  const lines: string[] = [`event: ${event}`]
+  if (id) lines.push(`id: ${id}`)
+  lines.push(`data: ${JSON.stringify(data)}`)
+  return `${lines.join('\n')}\n\n`
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

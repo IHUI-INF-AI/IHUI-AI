@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   fullAccess: vi.fn(),
   resetCodex: vi.fn(),
   statusline: vi.fn(),
+  usageSummary: vi.fn(),
+  usageRequests: vi.fn(),
+  concurrency: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -54,6 +57,17 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
 
 import v1MagpieRemoteRoutes from '../src/routes/v1-magpie-remote.js'
 
+vi.mock('../src/services/relay-magpie-usage.js', () => ({
+  getMagpieUsageSummaryForCaller: mocks.usageSummary,
+  getMagpieUsageRequestsForCaller: mocks.usageRequests,
+  usageSseFrame: (event: string, data: unknown, id?: string) =>
+    `event: ${event}${id ? `\nid: ${id}` : ''}\ndata: ${JSON.stringify(data)}\n\n`,
+}))
+
+vi.mock('../src/services/relay-magpie-concurrency.js', () => ({
+  snapshotMagpieConcurrency: mocks.concurrency,
+}))
+
 describe('Magpie 远端只读接口 HTTP', () => {
   const api = Fastify({ logger: false })
 
@@ -74,6 +88,9 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.fullAccess.mockReset()
     mocks.resetCodex.mockReset()
     mocks.statusline.mockReset()
+    mocks.usageSummary.mockReset()
+    mocks.usageRequests.mockReset()
+    mocks.concurrency.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -315,6 +332,139 @@ describe('Magpie 远端只读接口 HTTP', () => {
     })
 
     const anon = await api.inject({ method: 'GET', url: '/v1/magpie/statusline' })
+    expect(anon.statusCode).toBe(401)
+  })
+
+  it('usage 汇总透传 period，受限 Key 403 映射，requests 支持分页游标', async () => {
+    mocks.usageSummary.mockResolvedValue({
+      period: '7d',
+      total: { requests: 2, tokens: 30 },
+      sessions: [],
+      sessionCount: 0,
+      through: { requests: 2, tokens: 30 },
+      direct: { requests: 0, tokens: 0 },
+    })
+    const summary = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage?period=7d',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(summary.statusCode).toBe(200)
+    expect(summary.headers['cache-control']).toBe('no-store')
+    expect(summary.json()).toMatchObject({ period: '7d', total: { requests: 2 } })
+    expect(mocks.usageSummary).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }), {
+      period: '7d',
+    })
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.usageSummary.mockRejectedValueOnce(
+      new MagpieGatewayApiError('受限 Key', 403, 'gateway_key_held'),
+    )
+    const held = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(held.statusCode).toBe(403)
+    expect(held.json()).toMatchObject({ error: 'gateway_key_held' })
+
+    mocks.usageRequests.mockResolvedValue({
+      rows: [{ id: 'u_1', model: 'm' }],
+      deleted: [],
+      next_cursor: 'next-1',
+      has_more: false,
+      total: 1,
+    })
+    const list = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage/requests?cursor=start&limit=1&agent=claude-code',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(list.statusCode).toBe(200)
+    expect(list.json()).toMatchObject({ total: 1, next_cursor: 'next-1', has_more: false })
+    expect(mocks.usageRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      expect.objectContaining({ cursor: 'start', limit: '1', agent: 'claude-code' }),
+    )
+
+    mocks.usageRequests.mockRejectedValueOnce(
+      new MagpieGatewayApiError('游标过期', 410, 'cursor_expired'),
+    )
+    const expired = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage/requests?cursor=old',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(expired.statusCode).toBe(410)
+    expect(expired.json()).toMatchObject({ error: 'cursor_expired' })
+  })
+
+  it('usage/requests SSE 以 text/event-stream 返回 rows 事件与 id，无 Key 401', async () => {
+    mocks.usageRequests.mockResolvedValue({
+      rows: [{ id: 'u_1' }],
+      deleted: [],
+      next_cursor: 'cursor-1',
+      has_more: true,
+      total: 1,
+    })
+    const res = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage/requests?stream=1&cursor=start&once=1',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain('text/event-stream')
+    expect(res.body).toContain('event: rows')
+    expect(res.body).toContain('id: cursor-1')
+    expect(res.body).toContain('"next_cursor":"cursor-1"')
+
+    const acceptStream = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/usage/requests?once=1',
+      headers: { authorization: 'Bearer test', accept: 'text/event-stream' },
+    })
+    expect(acceptStream.statusCode).toBe(200)
+    expect(mocks.usageRequests).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      expect.objectContaining({ cursor: 'now' }),
+    )
+
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/usage/requests' })
+    expect(anon.statusCode).toBe(401)
+  })
+
+  it('concurrency 仅完整权限 Key 可读，受限 Key 返回对应错误码', async () => {
+    const snapshot = {
+      requests: 1,
+      waiting: 0,
+      tools: 0,
+      data: {},
+      active: [{ id: 'req_1', agent: 'claude-code', model: 'm', started: 't', ms: 5 }],
+    }
+    mocks.fullAccess.mockResolvedValue(undefined)
+    mocks.concurrency.mockReturnValue(snapshot)
+    const ok = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/concurrency',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json()).toEqual(snapshot)
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.fullAccess.mockRejectedValueOnce(
+      new MagpieGatewayApiError('只读 Key', 403, 'gateway_key_read_only'),
+    )
+    const denied = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/concurrency',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(denied.statusCode).toBe(403)
+    expect(denied.json()).toMatchObject({ error: 'gateway_key_read_only' })
+
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/concurrency' })
     expect(anon.statusCode).toBe(401)
   })
 })

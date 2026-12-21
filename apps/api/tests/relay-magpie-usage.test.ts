@@ -1,0 +1,222 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import {
+  USAGE_CURSOR_MAX_AGE_MS,
+  buildUsageSummary,
+  decodeUsageCursor,
+  encodeUsageCursor,
+  filterUsageRows,
+  mapCallLogToUsageRow,
+  parseUsagePeriod,
+  resolveUsageCursor,
+  summarizeUsageRows,
+  usagePeriodSince,
+  usageRowId,
+  usageSseFrame,
+} from '../src/services/relay-magpie-usage.js'
+import {
+  beginGatewayRequest,
+  buildMagpieConcurrencySnapshot,
+  endGatewayRequest,
+  resetGatewayConcurrencyForTest,
+  snapshotMagpieConcurrency,
+  updateGatewayRequest,
+} from '../src/services/relay-magpie-concurrency.js'
+
+function log(id: string, time: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    model: 'claude-sonnet',
+    providerCode: 'anthropic',
+    apiKeyId: 'key-a',
+    promptTokens: 10,
+    completionTokens: 5,
+    totalTokens: 15,
+    cacheReadTokens: 2,
+    cacheCreationTokens: 1,
+    latencyMs: 120,
+    ttftMs: 40,
+    status: 'success',
+    httpStatus: 200,
+    costCents: 1.5,
+    callType: 'chat',
+    conversationId: 'conv-1',
+    metadata: { agent: 'claude-code', purpose: 'chat', via: 'magpie', computer: 'pc-1' },
+    createdAt: time,
+    ...extra,
+  }
+}
+
+describe('Magpie 用量账本纯函数', () => {
+  it('period 解析、窗口起点与稳定行 id', () => {
+    expect(parseUsagePeriod('7D')).toBe('7d')
+    expect(parseUsagePeriod('bogus')).toBe('today')
+    const now = Date.UTC(2026, 11, 22, 10, 30, 0)
+    expect(usagePeriodSince('today', now)?.toISOString()).toBe('2026-12-22T00:00:00.000Z')
+    expect(usagePeriodSince('all', now)).toBeNull()
+    expect(usagePeriodSince('7d', now)?.toISOString()).toBe('2026-12-15T10:30:00.000Z')
+    expect(usageRowId('550e8400-e29b-41d4-a716-446655440000')).toBe(
+      'u_550e8400e29b41d4a716446655440000',
+    )
+  })
+
+  it('调用日志映射为脱敏行，支持筛选、汇总与按会话归并', () => {
+    const rows = [
+      mapCallLogToUsageRow(log('a', '2026-12-22T01:00:00.000Z')),
+      mapCallLogToUsageRow(
+        log('b', '2026-12-22T02:00:00.000Z', {
+          promptTokens: 20,
+          completionTokens: 10,
+          totalTokens: 30,
+          status: 'error',
+          httpStatus: 500,
+          apiKeyId: null,
+          metadata: { agent: 'codex', retried: true, via: 'team' },
+        }),
+      ),
+      mapCallLogToUsageRow(
+        log('c', '2026-12-22T03:00:00.000Z', {
+          conversationId: 'conv-2',
+          metadata: { agent: 'codex' },
+        }),
+      ),
+    ]
+    expect(rows[0]).toMatchObject({
+      id: 'u_a',
+      agent: 'claude-code',
+      failed: false,
+      retried: false,
+      via: 'magpie',
+      in: 10,
+      out: 5,
+      tokens: 15,
+      cache_read: 2,
+      cache_write: 1,
+      origin: 'gateway',
+      callerKey: 'key-a',
+      original_ids: { request_id: 'a', session_id: 'conv-1' },
+    })
+    expect(rows[1]).toMatchObject({ failed: true, retried: true, callerKey: 'none' })
+    expect(rows[2].callerKey).toBe('key-a')
+
+    expect(filterUsageRows(rows, { agent: 'codex' }).map((r) => r.id)).toEqual(['u_b', 'u_c'])
+    expect(filterUsageRows(rows, { failed: '1' }).map((r) => r.id)).toEqual(['u_b'])
+    expect(filterUsageRows(rows, { retried: 'true' }).map((r) => r.id)).toEqual(['u_b'])
+    expect(filterUsageRows(rows, { callerKey: 'none' }).map((r) => r.id)).toEqual(['u_b'])
+    expect(filterUsageRows(rows, { via: 'team' }).map((r) => r.id)).toEqual(['u_b'])
+    expect(filterUsageRows(rows, { computer: 'pc-1' }).map((r) => r.id)).toEqual(['u_a'])
+    expect(filterUsageRows(rows, { q: 'codex' }).map((r) => r.id)).toEqual(['u_b', 'u_c'])
+    expect(filterUsageRows(rows, { day: '2026-12-22' })).toHaveLength(3)
+
+    const summary = summarizeUsageRows(rows)
+    expect(summary.total).toMatchObject({ requests: 3, failed: 1, tokens: 60, in: 40, out: 20 })
+    expect(summary.by.agent['claude-code']).toEqual({ requests: 1, tokens: 15 })
+    expect(summary.by.agent.codex).toEqual({ requests: 2, tokens: 45 })
+    expect(summary.by.callerKey['key-a'].requests).toBe(2)
+    expect(summary.by.callerKey.none.requests).toBe(1)
+    expect(summary.sessions.map((s) => s.id)).toEqual(['conv-1', 'conv-2'])
+    expect(summary.sessionCount).toBe(2)
+
+    const built = buildUsageSummary(rows, 'today')
+    expect(built).toMatchObject({
+      period: 'today',
+      sessionCount: 2,
+      through: { requests: 3, tokens: 60 },
+      direct: { requests: 0, tokens: 0 },
+    })
+    expect(usageSseFrame('heartbeat', { at: 't' })).toBe('event: heartbeat\ndata: {"at":"t"}\n\n')
+    expect(usageSseFrame('rows', { rows: [] }, 'c1')).toContain('id: c1')
+  })
+
+  it('游标编码解码与四类稳定错误码', () => {
+    const now = Date.UTC(2026, 11, 22, 12, 0, 0)
+    const start = resolveUsageCursor('start', { agent: 'claude-code' }, now)
+    expect(start).toMatchObject({ mode: 'start', fingerprint: 'agent=claude-code' })
+    expect(resolveUsageCursor('now', {}, now).mode).toBe('now')
+
+    const payload = {
+      v: 1,
+      f: 'agent=claude-code',
+      t: '2026-12-22T01:00:00.000Z',
+      i: 'u_a',
+      at: now,
+      snap: new Date(now).toISOString(),
+    }
+    const encoded = encodeUsageCursor(payload)
+    expect(decodeUsageCursor(encoded)).toEqual(payload)
+    const after = resolveUsageCursor(encoded, { agent: 'claude-code' }, now + 1000)
+    expect(after).toMatchObject({ mode: 'after', afterTime: payload.t, afterId: payload.i })
+
+    const codeOf = (fn: () => unknown) => {
+      try {
+        fn()
+        return ''
+      } catch (e) {
+        return (e as { code?: string; statusCode?: number }).code ?? ''
+      }
+    }
+    expect(codeOf(() => decodeUsageCursor('not-a-cursor'))).toBe('cursor_invalid')
+    expect(codeOf(() => resolveUsageCursor(encoded, { agent: 'codex' }, now))).toBe(
+      'cursor_filter_changed',
+    )
+    expect(
+      codeOf(() =>
+        resolveUsageCursor(encoded, { agent: 'claude-code' }, now + USAGE_CURSOR_MAX_AGE_MS + 1),
+      ),
+    ).toBe('cursor_expired')
+    const v2 = encodeUsageCursor({ ...payload, v: 2 })
+    expect(codeOf(() => decodeUsageCursor(v2))).toBe('cursor_reset')
+  })
+})
+
+describe('Magpie 在途并发快照', () => {
+  it('登记、更新、移除并输出脱敏快照', () => {
+    resetGatewayConcurrencyForTest()
+    const a = beginGatewayRequest({
+      id: 'req_a',
+      agent: 'claude-code',
+      model: 'm1',
+      provider: 'anthropic',
+      session: 's1',
+      phase: 'upstream',
+    })
+    const b = beginGatewayRequest({ agent: 'codex', model: 'm2' })
+    updateGatewayRequest(b, { provider: 'openai', phase: 'slot' })
+    const snap = snapshotMagpieConcurrency(Date.now() + 50)
+    expect(snap.requests).toBe(2)
+    expect(snap.waiting).toBe(0)
+    expect(snap.tools).toBe(0)
+    expect(snap.active.map((r) => r.id)).toEqual([a, b])
+    expect(snap.active[0]).toMatchObject({
+      phase: 'upstream',
+      provider: 'anthropic',
+      session: 's1',
+    })
+    expect(snap.active[1]).toMatchObject({ agent: 'codex', provider: 'openai', phase: 'slot' })
+    expect(JSON.stringify(snap)).not.toContain('Key')
+    endGatewayRequest(a)
+    expect(snapshotMagpieConcurrency().requests).toBe(1)
+    endGatewayRequest(b)
+    expect(snapshotMagpieConcurrency().requests).toBe(0)
+  })
+
+  it('纯构造按开始时间排序且 ms 不为负', () => {
+    const snap = buildMagpieConcurrencySnapshot(
+      [
+        { id: 'b', agent: 'x', model: 'm', provider: '', session: '', started: 2000 },
+        { id: 'a', agent: 'x', model: 'm', provider: 'p', session: 's', started: 1000 },
+      ],
+      3000,
+      2,
+      1,
+      { key: 2 },
+    )
+    expect(snap.active.map((r) => r.id)).toEqual(['a', 'b'])
+    expect(snap.active[0].ms).toBe(2000)
+    expect(snap).toMatchObject({ requests: 2, waiting: 2, tools: 1, data: { key: 2 } })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

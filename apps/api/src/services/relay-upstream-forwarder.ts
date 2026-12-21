@@ -40,6 +40,7 @@ import { forwardToAccountPool, planRateBackoff } from './relay-account-forwarder
 import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-egress-guard.js'
 import { isRelayOutboundProxyInstalled } from './relay-outbound-proxy.js'
 import { detectEnvelopeError, type EnvelopeError } from './upstream-envelope-error.js'
+import { beginGatewayRequest, endGatewayRequest } from './relay-magpie-concurrency.js'
 // 连接期守卫(守卫②)必须走包 undici 的 fetch:内置 globalThis.fetch 用自己那份 undici 实例,
 // npm undici 的 Agent 递进 dispatcher 会被拒(见 relay-account-forwarder.ts 同款注释)。
 import { fetch as undiciFetch } from 'undici'
@@ -629,7 +630,28 @@ async function callRoutingClassifierModel(args: {
   }
 }
 
+// 在途请求登记包装（第 191 批，对标 Magpie `/v1/magpie/concurrency`）：只有最外层请求登记，
+// 路由组嵌套成员不重复计数；结束（含异常）即在快照中移除。
 export async function forwardToChannel(
+  req: UpstreamForwardRequest,
+  routingGroupDepth = 0,
+): Promise<ForwardResult> {
+  if (routingGroupDepth > 0) return forwardToChannelInner(req, routingGroupDepth)
+  const trackingId = beginGatewayRequest({
+    agent: req.caller?.agent || req.caller?.name || '',
+    model: req.model,
+    provider: req.providerCodeHint ?? '',
+    session: req.affinityKey ?? '',
+    phase: 'upstream',
+  })
+  try {
+    return await forwardToChannelInner(req, routingGroupDepth)
+  } finally {
+    endGatewayRequest(trackingId)
+  }
+}
+
+async function forwardToChannelInner(
   req: UpstreamForwardRequest,
   routingGroupDepth = 0,
 ): Promise<ForwardResult> {

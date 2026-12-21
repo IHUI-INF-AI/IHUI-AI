@@ -24,6 +24,13 @@ import {
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 import { hasBrowserHeaders } from '../services/relay-magpie-admin-auth.js'
+import {
+  getMagpieUsageRequestsForCaller,
+  getMagpieUsageSummaryForCaller,
+  usageSseFrame,
+  type UsageRequestQuery,
+} from '../services/relay-magpie-usage.js'
+import { snapshotMagpieConcurrency } from '../services/relay-magpie-concurrency.js'
 
 interface ApiKeyLike {
   id: string
@@ -277,6 +284,132 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
   }
   server.post('/v1/magpie/update', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
   server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
+
+  // 网关用量汇总（对标 Magpie GET /v1/magpie/usage）：只读、脱敏、不含对话原文。
+  server.get('/v1/magpie/usage', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    try {
+      const q = (request.query ?? {}) as Record<string, unknown>
+      return reply.send(await getMagpieUsageSummaryForCaller(caller, { period: q.period }))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  // 完整请求账本（对标 Magpie GET /v1/magpie/usage/requests）：
+  // offset/limit 分页、cursor=start|now|next_cursor 增量、Accept: text/event-stream 或 stream=1 实时推送。
+  server.get(
+    '/v1/magpie/usage/requests',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      const q = (request.query ?? {}) as Record<string, unknown>
+      const headers = (request.headers ?? {}) as Record<string, unknown>
+      const headerText = (name: string) => {
+        const v = headers[name]
+        return Array.isArray(v) ? String(v[0] ?? '') : typeof v === 'string' ? v : ''
+      }
+      const wantsStream =
+        String(q.stream ?? '').trim() === '1' ||
+        String(q.stream ?? '')
+          .trim()
+          .toLowerCase() === 'true' ||
+        headerText('accept').toLowerCase().includes('text/event-stream')
+      const cursorParam =
+        queryText(q.cursor, 4000) || queryText(headerText('last-event-id'), 4000) || 'now'
+
+      if (!wantsStream) {
+        try {
+          return reply.send(await getMagpieUsageRequestsForCaller(caller, q as UsageRequestQuery))
+        } catch (err) {
+          return sendError(reply, err)
+        }
+      }
+
+      let page: Awaited<ReturnType<typeof getMagpieUsageRequestsForCaller>>
+      try {
+        page = await getMagpieUsageRequestsForCaller(caller, {
+          ...(q as UsageRequestQuery),
+          cursor: cursorParam,
+        })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+      const once = String(q.once ?? '').trim() === '1'
+      reply.hijack()
+      reply.raw.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-store',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      })
+      reply.raw.write(usageSseFrame('rows', page, page.next_cursor))
+      if (once) {
+        reply.raw.end()
+        return reply
+      }
+
+      let active = true
+      let heartbeat: ReturnType<typeof setInterval> | null = null
+      let poller: ReturnType<typeof setInterval> | null = null
+      let cursor = page.next_cursor ?? ''
+      let polling = false
+      const cleanup = () => {
+        if (!active) return
+        active = false
+        if (heartbeat) clearInterval(heartbeat)
+        if (poller) clearInterval(poller)
+      }
+      request.raw.on('close', cleanup)
+      heartbeat = setInterval(() => {
+        if (active) reply.raw.write(usageSseFrame('heartbeat', { at: new Date().toISOString() }))
+      }, 15_000)
+      poller = setInterval(async () => {
+        if (!active || polling || !cursor) return
+        polling = true
+        try {
+          const next = await getMagpieUsageRequestsForCaller(caller, {
+            ...(q as UsageRequestQuery),
+            cursor,
+          })
+          if (!active) return
+          if (next.rows.length > 0) {
+            reply.raw.write(usageSseFrame('rows', next, next.next_cursor))
+            if (next.next_cursor) cursor = next.next_cursor
+          } else if (next.next_cursor) {
+            cursor = next.next_cursor
+          }
+        } catch (err) {
+          if (!active) return
+          const code = err instanceof MagpieGatewayApiError ? err.code : 'cursor_invalid'
+          reply.raw.write(usageSseFrame('reset', { error: code }))
+          cleanup()
+          reply.raw.end()
+        } finally {
+          polling = false
+        }
+      }, 2_000)
+      return reply
+    },
+  )
+
+  // 在途并发快照（对标 Magpie GET /v1/magpie/concurrency）：只读、不打上游、受限 Key 一律拒绝。
+  server.get(
+    '/v1/magpie/concurrency',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        await assertMagpieFullAccess(caller)
+        return reply.send(snapshotMagpieConcurrency())
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
 }
 
 export default v1MagpieRemoteRoutes
