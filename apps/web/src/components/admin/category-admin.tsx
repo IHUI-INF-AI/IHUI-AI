@@ -383,7 +383,7 @@ export function AdminCategoryPage({
     onSuccess: () => {
       toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       qc.invalidateQueries({ queryKey: [namespace, 'categories'] })
-      closeDialog()
+      closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
     },
     onError: (e: Error) => setErr(e.message),
   })
@@ -417,10 +417,6 @@ export function AdminCategoryPage({
     })
     setErr(null)
     setOpen(true)
-  }
-
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   }
 
   const submit = createRequiredFormSubmit({

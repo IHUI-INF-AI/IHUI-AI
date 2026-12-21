@@ -14,6 +14,7 @@ import {
   CyberSparkIcon,
   CyberTrendIcon,
 } from './cyber-icons'
+import { createChartYScale } from '@ihui/shared/utils/chart-scale'
 import { fetchApi } from '@/lib/api'
 import { createDateFormatter } from '@/lib/date-format'
 import {
@@ -138,7 +139,7 @@ function LiveCandleChart({
   const yMin = rawMin - span * 0.08
   const yMax = rawMax + span * 0.08
   const x = (i: number) => left + ((i + 0.5) / visible.length) * innerW
-  const y = (value: number) => top + ((yMax - value) / (yMax - yMin)) * innerH
+  const y = createChartYScale({ top, innerHeight: innerH, min: yMin, max: yMax })
   const bodyWidth = Math.max(2, (innerW / visible.length) * 0.62)
   const gridTicks = [0, 1, 2, 3].map((i) => yMax - ((yMax - yMin) * i) / 3)
   const last = visible[visible.length - 1]!
