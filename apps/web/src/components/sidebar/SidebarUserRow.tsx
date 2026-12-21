@@ -486,6 +486,9 @@ export function SidebarUserRow({
     CONTENT_WIDTH_OPTIONS.find((o) => o.value === appearance.contentWidth)?.labelKey ??
     'widthStandard'
 
+  // 未读数字角标文案单源(2026-12-22 李总定档:头像右上角显示真实未读数,最多 99+ 封顶):
+  // 头像角标与站内消息菜单项 trailing 共用,避免两处封顶口径漂移。
+  const unreadBadgeText = unreadCount > 99 ? '99+' : unreadCount
   // 工具项(2026-09-21 迁入):站内消息(未读徽标 + 二级菜单预览)/ 显示货币 / 下载客户端。
   // 2026-11-27 用户要求按分组式头像菜单整理:语言/明暗不再单列,统一收进「外观」子菜单。
   const messagesItem: DropdownItem = {
@@ -495,7 +498,7 @@ export function SidebarUserRow({
     trailing:
       unreadCount > 0 ? (
         <span className="flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-badge font-medium text-white">
-          {unreadCount > 99 ? '99+' : unreadCount}
+          {unreadBadgeText}
         </span>
       ) : null,
     contentClassName: 'w-80 p-2',
@@ -526,6 +529,19 @@ export function SidebarUserRow({
         onSelect: () => {
           setMenuOpen(false)
           setMsgOpen(true)
+        },
+      },
+      {
+        key: 'messages-notification-center',
+        // 2026-12-22 李总要求「别丢功能」:顶部标签栏原铃铛直达的是 /notifications 完整通知中心
+        // (分类/归档/列表时间线),铃铛去掉后在这里补回直达入口,弹窗入口(查看全部通知)保持不变。
+        itemClassName:
+          'justify-center rounded-none px-2.5 pb-2 text-label font-medium text-muted-foreground',
+        label: t('notificationCenter'),
+        onSelect: () => {
+          setMenuOpen(false)
+          onCloseMobile()
+          navigate('/notifications')
         },
       },
     ],
@@ -929,9 +945,16 @@ export function SidebarUserRow({
           fallback={collapsed ? user?.nickname?.trim().slice(0, 1) || 'U' : undefined}
           size="xs"
         />
-        {/* 未读红点:菜单收起时唯一可见的"有新消息"信号(承继原铃铛徽标职责) */}
+        {/* 未读数字角标(2026-12-22 李总定档):把原来的无数字红点换成真实未读消息数,
+            最多 99+ 封顶;通知入口统一收口头像菜单后,这里是全局唯一常驻未读提示 */}
         {unreadCount > 0 && (
-          <span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background" />
+          <span
+            aria-hidden="true"
+            data-testid="sidebar-avatar-unread-badge"
+            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-size-badge font-semibold leading-none tabular-nums text-white ring-2 ring-background"
+          >
+            {unreadBadgeText}
+          </span>
         )}
       </span>
       {!collapsed && (

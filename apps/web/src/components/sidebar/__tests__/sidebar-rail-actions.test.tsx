@@ -95,7 +95,7 @@ describe('SidebarRailActions', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('const messagesItem: DropdownItem = {')
     expect(src).toContain("key: 'messages'")
-    expect(src).toContain("unreadCount > 99 ? '99+' : unreadCount")
+    expect(src).toContain("const unreadBadgeText = unreadCount > 99 ? '99+' : unreadCount")
     expect(src).toContain('messagesViewAll')
     expect(src).not.toContain('h-1.5 w-1.5 rounded-full bg-red-500')
   })
@@ -104,6 +104,23 @@ describe('SidebarRailActions', () => {
     const topbar = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalTopBar.tsx'), 'utf8')
     expect(topbar).not.toContain('TopBarNotificationBell')
     expect(topbar).not.toContain('topbar-notification-bell')
+  })
+
+  it('⑧ 头像右上角显示真实未读消息数,最多 99+ 封顶(不再是无数字红点)', () => {
+    const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+    expect(src).toContain('data-testid="sidebar-avatar-unread-badge"')
+    expect(src).toContain('{unreadBadgeText}')
+    expect(src).not.toContain('h-2 w-2 rounded-full bg-red-500')
+    expect(src).not.toMatch(/unreadCount\s*>\s*0\s*&&\s*\(\s*<span[^>]*rounded-full/)
+  })
+
+  it('⑨ 去掉冗余按钮不丢功能:头像菜单站内消息二级菜单保留弹窗入口与 /notifications 通知中心页直达', () => {
+    const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+    expect(src).toContain("key: 'messages-view-all'")
+    expect(src).toContain('setMsgOpen(true)')
+    expect(src).toContain("key: 'messages-notification-center'")
+    expect(src).toContain("t('notificationCenter')")
+    expect(src).toContain("navigate('/notifications')")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
