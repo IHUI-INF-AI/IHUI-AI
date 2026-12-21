@@ -155,7 +155,10 @@ export function ReasoningEffortAxis({
     >
       {/* 头行(用户附图样式):模型名 · 当前档位(品牌紫胶囊) · 折叠 · 刷新模型列表 */}
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-subtitle font-semibold">
+        <span
+          className="min-w-0 flex-1 truncate text-subtitle font-semibold"
+          title={modelName ?? t('reasoningEffortLabel')}
+        >
           {modelName ?? t('reasoningEffortLabel')}
         </span>
         <span
