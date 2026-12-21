@@ -13,12 +13,14 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
+  assertMagpieFullAccess,
   getMagpieLimitStatus,
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
+import { hasBrowserHeaders } from '../services/relay-magpie-admin-auth.js'
 
 interface ApiKeyLike {
   id: string
@@ -176,6 +178,28 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       }
     },
   )
+
+  // 自动更新接口（对标 Magpie `/v1/magpie/update` 与 `/v1/magpie/update-push`）：
+  // 本服务从源码仓库运行，不提供原地自更新，如实回答 unsupported/source；
+  // 仍按 Magpie 规则要求完整权限的网关 Key，且永不回答浏览器页面。
+  const handleUpdateAsk = async (request: FastifyRequest, reply: FastifyReply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    if (hasBrowserHeaders((request.headers ?? {}) as Record<string, unknown>)) {
+      return sendError(
+        reply,
+        new MagpieGatewayApiError('更新接口不接受浏览器请求', 403, 'browser_forbidden'),
+      )
+    }
+    try {
+      await assertMagpieFullAccess(caller)
+      return reply.send({ code: 'unsupported', why: 'source' })
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  }
+  server.post('/v1/magpie/update', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
+  server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
 }
 
 export default v1MagpieRemoteRoutes

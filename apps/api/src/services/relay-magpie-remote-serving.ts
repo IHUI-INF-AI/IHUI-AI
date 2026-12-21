@@ -393,6 +393,26 @@ export async function getMagpieLimitStatus(caller: MagpieGatewayCaller): Promise
   return buildLimitPayload(row, state)
 }
 
+/**
+ * 需要完整权限的网关 Key（对应 Magpie 的自动更新/Codex reset 权限闸）：
+ * 受限 Key（预算、模型、账号或 `magpie:models:none`）返回 403 `gateway_key_held`；
+ * `magpie:read` / `read` 只读 Key 返回 403 `gateway_key_read_only`。
+ */
+export async function assertMagpieFullAccess(caller: MagpieGatewayCaller): Promise<void> {
+  const row = await getGatewayKeyRow(caller.id)
+  const payload = buildLimitPayload(row, [])
+  if (payload.full === true) return
+  const permissions = permissionsOf(row.permissions)
+  if (permissions.includes('magpie:read') || permissions.includes('read')) {
+    throw new MagpieGatewayApiError(
+      '该操作需要完整权限，只读 Key 不可用',
+      403,
+      'gateway_key_read_only',
+    )
+  }
+  throw new MagpieGatewayApiError('该操作需要完整权限的网关 Key', 403, 'gateway_key_held')
+}
+
 export async function listMagpieAccountsForCaller(
   caller: MagpieGatewayCaller,
   opts: { provider?: string; includeModels?: boolean; requireQuota?: boolean } = {},

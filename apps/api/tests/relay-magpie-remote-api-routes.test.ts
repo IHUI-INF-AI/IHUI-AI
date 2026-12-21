@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   listAccounts: vi.fn(),
   listQuotas: vi.fn(),
   listGroups: vi.fn(),
+  fullAccess: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -41,6 +42,7 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     listMagpieAccountsForCaller: mocks.listAccounts,
     listMagpieQuotasForCaller: mocks.listQuotas,
     listMagpieRoutingGroupsForCaller: mocks.listGroups,
+    assertMagpieFullAccess: mocks.fullAccess,
   }
 })
 
@@ -63,6 +65,7 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.listAccounts.mockReset()
     mocks.listQuotas.mockReset()
     mocks.listGroups.mockReset()
+    mocks.fullAccess.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -176,6 +179,40 @@ describe('Magpie 远端只读接口 HTTP', () => {
     expect(mocks.listGroups).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }))
     const anon = await api.inject({ method: 'GET', url: '/v1/magpie/routing-groups' })
     expect(anon.statusCode).toBe(401)
+  })
+
+  it('update 与 update-push 要求完整权限、拒绝浏览器并如实回答 unsupported/source', async () => {
+    mocks.fullAccess.mockResolvedValueOnce(undefined)
+    const ok = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/update?version=2.0.0',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json()).toEqual({ code: 'unsupported', why: 'source' })
+    expect(mocks.fullAccess).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }))
+
+    const browser = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/update',
+      headers: { authorization: 'Bearer test', origin: 'https://evil.example' },
+    })
+    expect(browser.statusCode).toBe(403)
+    expect(browser.json()).toMatchObject({ error: 'browser_forbidden' })
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.fullAccess.mockRejectedValueOnce(
+      new MagpieGatewayApiError('只读 Key', 403, 'gateway_key_read_only'),
+    )
+    const readOnly = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/update-push',
+      headers: { authorization: 'Bearer test' },
+      payload: { version: '2.0.0' },
+    })
+    expect(readOnly.statusCode).toBe(403)
+    expect(readOnly.json()).toMatchObject({ error: 'gateway_key_read_only' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
