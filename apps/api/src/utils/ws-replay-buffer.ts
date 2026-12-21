@@ -24,6 +24,7 @@
  *   const missed = await replayMessages('room_xxx', lastTs, lastSeq)
  */
 
+import { registerRedisShutdown } from './redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 import { config } from '../config/index.js'
 import { logger } from './logger.js'
@@ -76,13 +77,7 @@ function getRedis(): Redis {
     redisClient.on('error', (err) => {
       logger.error('[ws-replay-buffer] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   }
   return redisClient
 }

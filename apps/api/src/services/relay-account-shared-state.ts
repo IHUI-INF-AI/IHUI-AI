@@ -26,6 +26,7 @@
  * 行为与改造前(纯进程内)一致。降级必须喊出来(logger.error),不得静默;
  * 任何 Redis 故障都不得让转发链路抛错——所有对外函数内部全量 try/catch。
  */
+import { registerRedisShutdown } from '../utils/redis-shutdown.js'
 import { randomBytes } from 'node:crypto'
 import IORedis, { type Redis } from 'ioredis'
 import { config } from '../config/index.js'
@@ -62,13 +63,7 @@ function getRedis(): Redis | null {
     redisClient.on('ready', () => {
       logger.info('[relay-shared-state] redis 已连接,账号池状态走共享存储')
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (e) {
     redisInitFailed = true
     redisClient = null

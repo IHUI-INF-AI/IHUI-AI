@@ -339,10 +339,10 @@ function servePublicFont(req, res, started) {
   }
 }
 
-function loadJsBundleManifest() {
+function loadJsBundleManifest(manifestName = 'manifest.json') {
   if (process.env.IHUI_LOCAL_EDGE_JS_BUNDLES === '0') return null
   try {
-    const manifest = JSON.parse(readFileSync(join(JS_BUNDLE_DIR, 'manifest.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(JS_BUNDLE_DIR, manifestName), 'utf8'))
     if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
     const names = new Set([manifest.core, manifest.idle, ...Object.values(manifest.routes).flatMap((r) => (r ? [r.head, r.tail, r.extra, r.app] : []))].filter(Boolean))
     for (const name of names) {
@@ -1320,10 +1320,10 @@ function applyAltSvc(headers) {
   return headers
 }
 
-function loadCssBundleManifest() {
+function loadCssBundleManifest(manifestName = 'manifest.json') {
   if (process.env.IHUI_LOCAL_EDGE_CSS_BUNDLES === '0') return null
   try {
-    const manifest = JSON.parse(readFileSync(join(CSS_BUNDLE_DIR, 'manifest.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(CSS_BUNDLE_DIR, manifestName), 'utf8'))
     if (!manifest || manifest.version !== 1 || !manifest.routes) return null
     const names = new Set(Object.values(manifest.routes).map((r) => r && r.bundle).filter(Boolean))
     for (const name of names) {
@@ -1850,24 +1850,63 @@ function reloadEdgeManifestsForBuild() {
   try {
     jsBundleCache.clear()
     jsBundleCoreChunks = null
-    jsBundleManifest = loadJsBundleManifest()
-    if (jsBundleManifest && !edgeManifestIsFresh(jsBundleManifest, 'builtAt')) {
-      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-        console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${jsBundleManifest.builtAt}) -> raw chunks until watcher rebuilds`)
+    const stale = loadJsBundleManifest()
+    let next = stale
+    if (next && !edgeManifestIsFresh(next, 'builtAt')) {
+      let prebuilt = null
+      if (activeWebColor === 'blue' || activeWebColor === 'green') {
+        try {
+          jsBundleCache.clear()
+          jsBundleCoreChunks = null
+          prebuilt = loadJsBundleManifest(`manifest.prebuild-${activeWebColor}.json`)
+          if (prebuilt && !edgeManifestIsFresh(prebuilt, 'builtAt')) prebuilt = null
+        } catch {
+          prebuilt = null
+        }
       }
-      captureStaleBundleRouteIndex(jsBundleManifest)
-      jsBundleCache.clear()
-      jsBundleCoreChunks = null
-      jsBundleManifest = null
+      if (prebuilt) {
+        next = prebuilt
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} js bundle prebuild manifest adopted for ${activeWebBuildSignature} (no rebuild wait)`)
+        }
+      } else {
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${stale.builtAt}) -> raw chunks until watcher rebuilds`)
+        }
+        captureStaleBundleRouteIndex(stale)
+        jsBundleCache.clear()
+        jsBundleCoreChunks = null
+        next = null
+      }
     }
+    jsBundleManifest = next
   } catch {}
   try {
     cssBundleCache.clear()
-    cssBundleManifest = loadCssBundleManifest()
-    if (cssBundleManifest && !edgeManifestIsFresh(cssBundleManifest, 'builtAt')) {
-      cssBundleCache.clear()
-      cssBundleManifest = null
+    const stale = loadCssBundleManifest()
+    let next = stale
+    if (next && !edgeManifestIsFresh(next, 'builtAt')) {
+      let prebuilt = null
+      if (activeWebColor === 'blue' || activeWebColor === 'green') {
+        try {
+          cssBundleCache.clear()
+          prebuilt = loadCssBundleManifest(`manifest.prebuild-${activeWebColor}.json`)
+          if (prebuilt && !edgeManifestIsFresh(prebuilt, 'builtAt')) prebuilt = null
+        } catch {
+          prebuilt = null
+        }
+      }
+      if (prebuilt) {
+        next = prebuilt
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} css bundle prebuild manifest adopted for ${activeWebBuildSignature} (no rebuild wait)`)
+        }
+      } else {
+        cssBundleCache.clear()
+        next = null
+      }
     }
+    cssBundleManifest = next
   } catch {}
   try {
     publicFontCache.clear()

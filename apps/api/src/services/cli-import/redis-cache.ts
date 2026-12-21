@@ -16,6 +16,7 @@
  * - value 为 { ownerUuid, preview } 信封,读回时双重核对 owner;历史裸 value 一律 fail-closed
  * - Redis 不可用时降级为进程内 Map(单实例部署兜底)
  */
+import { registerRedisShutdown } from '../../utils/redis-shutdown.js'
 import IORedis, { type Redis } from 'ioredis'
 
 import { config } from '../../config/index.js'
@@ -77,13 +78,7 @@ function getRedis(): Redis | null {
           error: err.message,
         })
       })
-      const quit = (): void => {
-        redisClient?.quit().catch(() => {
-          /* ignore */
-        })
-      }
-      process.once('SIGTERM', quit)
-      process.once('SIGINT', quit)
+      registerRedisShutdown(() => redisClient)
     }
     return redisClient
   } catch (err) {

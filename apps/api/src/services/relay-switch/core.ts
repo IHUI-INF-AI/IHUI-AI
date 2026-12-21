@@ -23,8 +23,8 @@
  * 本文件只管**引擎**:不认识任何具体客户端(内置目标表在 ./profiles.ts,
  * 用户自定义目标从 ~/.wb-switch/switch-profiles/*.json 读)。
  */
+import { sha256FileHex as sha256 } from '../../utils/sha256.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
@@ -93,7 +93,6 @@ export interface SwitchPaths {
   snapDir: string
 }
 
-const sha256 = (p: string): string => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 /** 双候选环境根:APPDATA 在沙盒可能被重定向;目录级候选交给 baseDirCandidates 按主文件存在性挑 */
 export function firstExistingPath(candidates: string[]): string {

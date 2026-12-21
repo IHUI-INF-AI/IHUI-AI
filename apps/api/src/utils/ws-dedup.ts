@@ -20,6 +20,7 @@
  *   // 处理消息...
  */
 
+import { registerRedisShutdown } from './redis-shutdown.js'
 import { createHash } from 'node:crypto'
 import IORedis, { type Redis } from 'ioredis'
 import { config } from '../config/index.js'
@@ -54,13 +55,7 @@ function getRedis(): Redis {
     redisClient.on('error', (err) => {
       logger.error('[ws-dedup] redis error', { error: err })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   }
   return redisClient
 }

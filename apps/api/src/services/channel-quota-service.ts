@@ -28,6 +28,7 @@
  * 当月定义:UTC+8 当月 1 日 00:00 至当前(与 tiered-pricing-service.ts 一致)。
  * 当日定义:UTC+8 当日 00:00 至当前(usage_date 列存 UTC+8 date,由应用层计算写入)。
  */
+import { registerRedisShutdown } from '../utils/redis-shutdown.js'
 import { eq, and, gte, inArray, sql } from 'drizzle-orm'
 import {
   pgTable,
@@ -175,13 +176,7 @@ function getRedis(): Redis | null {
     redisClient.on('error', (err: Error) => {
       logger.warn('[channel-quota] redis error', { error: err.message })
     })
-    const quit = (): void => {
-      redisClient?.quit().catch(() => {
-        /* ignore */
-      })
-    }
-    process.once('SIGTERM', quit)
-    process.once('SIGINT', quit)
+    registerRedisShutdown(() => redisClient)
   } catch (err) {
     logger.warn('[channel-quota] init redis failed', { error: (err as Error).message })
     redisClient = null

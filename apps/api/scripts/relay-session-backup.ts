@@ -65,7 +65,7 @@ export interface BackupPlan {
 }
 
 /** 收集一个目录树下的全部文件(相对路径,POSIX 斜杠);目录不存在返回空 */
-function collectFilesUnder(root: string): string[] {
+export function collectFilesUnder(root: string): string[] {
   if (!existsSync(root)) return []
   const out: string[] = []
   const walk = (dir: string): void => {

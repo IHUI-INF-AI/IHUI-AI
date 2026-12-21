@@ -394,7 +394,8 @@ function entryJsFilesOf(file) {
 
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
-  const manifestPath = join(OUT_DIR, 'manifest.json')
+  const manifestName = process.env.IHUI_EDGE_MANIFEST_NAME || 'manifest.json'
+  const manifestPath = join(OUT_DIR, manifestName)
   // 2026-12-21：记录本轮扫描开始时的活跃构建（配色+构建 SHA）。收尾时直接比对它变化，拒绝写出给旧构建的清单。
   const startBuild = readActiveBuildInfo(REPO_ROOT)
   const startBuildSnapshot = startBuild.snapshot
@@ -827,7 +828,22 @@ async function main() {
   mark(`manifest written builtAt=${manifest.builtAt}`)
 
   const keep = new Set(outputs.keys())
+  // 预构建清单（切流前为目标色准备的合并包）引用的产物同样保留，标准重建不得误删。
   for (const file of readdirSync(OUT_DIR)) {
+    if (!/^manifest\.prebuild-(?:blue|green)\.json$/.test(file)) continue
+    try {
+      const pre = JSON.parse(readFileSync(join(OUT_DIR, file), 'utf8'))
+      if (pre.core) keep.add(pre.core)
+      if (pre.idle) keep.add(pre.idle)
+      for (const r of Object.values(pre.routes || {})) {
+        if (!r) continue
+        for (const k of ['head', 'tail', 'extra', 'app']) if (r[k]) keep.add(r[k])
+      }
+    } catch {}
+  }
+  // 预构建写的是非标准清单名，不能动当前活跃色仍在使用的旧产物。
+  const cleanupOld = manifestName === 'manifest.json'
+  if (cleanupOld) for (const file of readdirSync(OUT_DIR)) {
     if (!/^(?:app|core|route|idle|head|tail)-[0-9a-f]{12}\.js(?:\.br|\.gz)?$/.test(file)) continue
     const base = file.replace(/\.(?:br|gz)$/, '')
     if (!keep.has(base)) {

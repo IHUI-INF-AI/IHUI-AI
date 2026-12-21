@@ -32,6 +32,7 @@ import { pino, type Logger } from 'pino'
 import { config } from '../config/index.js'
 import { flattenUntrustedText, sanitizeAlertMessage } from '../utils/alert-text.js'
 import { finalizeEmailHtml } from './email-assets.js'
+import { sendEmail } from './email-service.js'
 import {
   groupRecipientsByLocale,
   renderSystemAlertEmail,
@@ -452,24 +453,19 @@ async function pushEmail(
   severity: string,
   source: string,
 ): Promise<boolean> {
-  if (!cfg.host || !cfg.user || cfg.to.length === 0) {
+  if (cfg.to.length === 0) {
     return false
   }
 
   /**
    * From 必须是品牌身份,不能是登录账号 —— 2026-11-10 定案。
    *
-   * 此前这里是 `from: cfg.user`,于是收件箱里显示的就是账号本地部分(如 `502319984`)。
-   * 这正是机主反馈的三种显示名之一,而且它出现在**触达频率最高**的运维告警链路上
-   * (ops-watch、relay 告警规则、威胁告警、调度器全部经 pushAlert 走这里)。
-   * 地址段与显示名的分离口径与派发器共用 `resolveBrandSmtpFrom`:QQ 中继要求
-   * From 地址等于登录账号,配置里的地址不一致就回落登录账号。
+   * SMTP 可用时仍按品牌规则解析发件人；SMTP 未配置或投递失败时，
+   * 回落到统一发信服务 sendEmail（生产走 Resend），避免 SMTP_ENABLED=false
+   * 时告警邮件整条链路静默失败。
    */
-  const from = resolveBrandSmtpFrom(cfg.from, cfg.user)
-  if (from === '') {
-    logger.warn('[alert-email] 无法解析发件人地址,跳过邮件渠道')
-    return false
-  }
+  const from = cfg.host && cfg.user ? resolveBrandSmtpFrom(cfg.from, cfg.user) : ''
+  const smtpReady = Boolean(cfg.host && cfg.user && from)
 
   // severity 白名单外按 warning 处理
   const known = severity === 'info' || severity === 'critical' ? severity : 'warning'
@@ -499,19 +495,21 @@ async function pushEmail(
   // 而不是把整包选项 as any —— 后者会让真正的字段拼写错误也一起失去检查。
   const runtimeOnly: { family: 4 } = { family: 4 }
 
-  const transporter = nodemailer.createTransport({
-    host: cfg.host,
-    port: cfg.port,
-    secure: cfg.port === 465,
-    auth: cfg.password ? { user: cfg.user, pass: cfg.password } : undefined,
-    // IPv4 强制:2026-10-01 实测本机解析到 AAAA 记录而 IPv6 出网不通,
-    // nodemailer 会以 ENETUNREACH 静默失败(重试也只重踩同一个地址)。
-    // 派发器的 makeSmtpTransport 早已钉住这一条,本文件与中继通知器此前都没有。
-    ...runtimeOnly,
-    connectionTimeout: SMTP_TIMEOUT_MS,
-    greetingTimeout: SMTP_TIMEOUT_MS,
-    socketTimeout: SMTP_TIMEOUT_MS,
-  })
+  const transporter = smtpReady
+    ? nodemailer.createTransport({
+        host: cfg.host,
+        port: cfg.port,
+        secure: cfg.port === 465,
+        auth: cfg.password ? { user: cfg.user, pass: cfg.password } : undefined,
+        // IPv4 强制:2026-10-01 实测本机解析到 AAAA 记录而 IPv6 出网不通,
+        // nodemailer 会以 ENETUNREACH 静默失败(重试也只重踩同一个地址)。
+        // 派发器的 makeSmtpTransport 早已钉住这一条,本文件与中继通知器此前都没有。
+        ...runtimeOnly,
+        connectionTimeout: SMTP_TIMEOUT_MS,
+        greetingTimeout: SMTP_TIMEOUT_MS,
+        socketTimeout: SMTP_TIMEOUT_MS,
+      })
+    : null
 
   let anyOk = false
   const failures: string[] = []
@@ -538,37 +536,53 @@ async function pushEmail(
         )
       }
 
-      let lastErr = ''
       let ok = false
-      for (let attempt = 0; attempt <= PUSH_RETRY; attempt++) {
-        try {
-          await transporter.sendMail({
-            from,
-            to: group.to.join(','),
+      if (transporter) {
+        let lastErr = ''
+        for (let attempt = 0; attempt <= PUSH_RETRY; attempt++) {
+          try {
+            await transporter.sendMail({
+              from,
+              to: group.to.join(','),
+              subject: rendered.subject,
+              html: prepared.html,
+              text: rendered.text,
+              attachments: prepared.attachments.map((a) => ({
+                cid: a.cid,
+                filename: a.filename,
+                contentType: a.contentType,
+                content: a.content,
+              })),
+            })
+            ok = true
+            break
+          } catch (e) {
+            lastErr = errorMessage(e)
+          }
+          if (attempt < PUSH_RETRY) {
+            await sleep(300 * (attempt + 1))
+          }
+        }
+        if (!ok) failures.push(`[${group.locale}] SMTP ${lastErr}`)
+      }
+
+      if (!ok) {
+        for (const recipient of group.to) {
+          const result = await sendEmail({
+            to: recipient,
             subject: rendered.subject,
             html: prepared.html,
             text: rendered.text,
-            attachments: prepared.attachments.map((a) => ({
-              cid: a.cid,
-              filename: a.filename,
-              contentType: a.contentType,
-              content: a.content,
-            })),
+            scene: 'alert',
           })
-          ok = true
-          break
-        } catch (e) {
-          lastErr = errorMessage(e)
-        }
-        if (attempt < PUSH_RETRY) {
-          await sleep(300 * (attempt + 1))
+          if (result.sent) ok = true
+          else failures.push(`[${group.locale}] ${result.provider} ${result.error ?? 'not sent'}`)
         }
       }
       if (ok) anyOk = true
-      else failures.push(`[${group.locale}] ${lastErr}`)
     }
   } finally {
-    transporter.close()
+    transporter?.close()
   }
 
   // 任一组送达即视为「告警已到人」;失败组逐条留痕,便于定位是哪个语言面没出去。
@@ -640,7 +654,7 @@ export async function pushAlertWithResult(
   if (cfg.feishu.webhook) {
     tasks.push(['feishu', pushFeishu(cfg.feishu.webhook, title, message)])
   }
-  if (cfg.email.host && cfg.email.user && cfg.email.to.length > 0) {
+  if (cfg.email.to.length > 0) {
     tasks.push(['email', pushEmail(cfg.email, title, message, severity, source)])
   }
   if (cfg.pagerduty.routingKey) {
