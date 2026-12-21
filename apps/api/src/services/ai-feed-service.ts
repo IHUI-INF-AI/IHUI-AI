@@ -21,6 +21,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { sleep } from '@ihui/shared/utils/async'
 import { env } from 'node:process'
 import { eq, and, desc, asc, ilike, sql, isNull, gte } from 'drizzle-orm'
@@ -508,12 +509,7 @@ async function fetchModelScopeCommunity(
   const items: FetchedFeedItem[] = []
   let match: RegExpExecArray | null
   while ((match = itemRe.exec(html)) !== null) {
-    const title = match[2]!
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .trim()
+    const title = decodeHtmlEntities(match[2]!).trim()
     const fullUrl = new URL(match[1]!.trim(), url).toString()
     if (!title || !fullUrl.includes('.html') || seen.has(fullUrl)) continue
     seen.add(fullUrl)
@@ -2138,16 +2134,16 @@ export async function generateSnapshot(): Promise<{ insertedRows: number }> {
       ORDER BY d ASC
       LIMIT 400
     `)
-    const dateRows = (Array.isArray(staleDates)
-      ? staleDates
-      : ((staleDates as { rows?: unknown[] }).rows ?? [])) as Array<{ d: string }>
+    const dateRows = (
+      Array.isArray(staleDates) ? staleDates : ((staleDates as { rows?: unknown[] }).rows ?? [])
+    ) as Array<{ d: string }>
     for (const row of dateRows) {
       const cntRes = await db.execute(sql`
         SELECT COUNT(*)::int AS cnt FROM ai_feed_snapshot WHERE snapshot_date = ${row.d}::date
       `)
-      const cntRows = (Array.isArray(cntRes)
-        ? cntRes
-        : ((cntRes as { rows?: unknown[] }).rows ?? [])) as Array<{ cnt?: number }>
+      const cntRows = (
+        Array.isArray(cntRes) ? cntRes : ((cntRes as { rows?: unknown[] }).rows ?? [])
+      ) as Array<{ cnt?: number }>
       const dayRows = cntRows[0]?.cnt ?? 0
       if (dayRows > 0) {
         await db.execute(sql`DELETE FROM ai_feed_snapshot WHERE snapshot_date = ${row.d}::date`)
@@ -2216,9 +2212,9 @@ export async function computeTrendSignals(): Promise<{ processedItems: number }>
       GROUP BY item_id
       HAVING count(*) >= 2
     `)
-    const aggRows = (Array.isArray(aggRes)
-      ? aggRes
-      : ((aggRes as { rows?: unknown[] }).rows ?? [])) as Array<{
+    const aggRows = (
+      Array.isArray(aggRes) ? aggRes : ((aggRes as { rows?: unknown[] }).rows ?? [])
+    ) as Array<{
       item_id: string
       snapshot_count: number
       first_hot: string | number | null
