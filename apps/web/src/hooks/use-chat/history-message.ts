@@ -132,7 +132,7 @@ function readCompactionFromMetadata(raw: unknown): ChatMessage['compaction'] {
   return {
     originalTokens,
     compressedTokens,
-    ...(num(rec.removedCount) !== undefined ? { removedCount: num(rec.removedCount) } : {}),
+    ...(finiteNumberOrUndefined(rec.removedCount) !== undefined ? { removedCount: finiteNumberOrUndefined(rec.removedCount) } : {}),
     ...(typeof rec.trigger === 'string' ? { trigger: rec.trigger } : {}),
   }
 }
