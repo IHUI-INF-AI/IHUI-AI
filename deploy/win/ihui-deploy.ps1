@@ -4912,7 +4912,8 @@ function Invoke-DbMigrate {
 Update-DeployLockHeartbeat   # 心跳(阶段边界):锁的 writtenAt 之后到第一次构建之间还可能
 # 走过 迁移/seed/fetch/merge 这一段,每段都是网络或数据库等待;逐阶段续心跳,
 # 才不会出现"合法持有者静默 45 分钟 ⇒ 被判陈旧 ⇒ 手工部署抢锁并发构建"。
-if (-not $dryrun) { Invoke-DbMigrate }
+# 2026-12-21 提速:DB 迁移/seed 调用移到取源与 behind 判定之后(仅在确实要部署/重建时执行);
+# 原来每 60 秒一次的空轮询也会跑迁移检查+seed(实测每轮白耗约 3 秒并重复打库)。
 
 # ── DB seed(2026-09-13 加):跑 13 号网关定价 + 14 号历史存档课程视频草稿(G-921),幂等可重复 ──
 # 14 号只建 lessons/chapters/sections 草稿行(isPublished=false,公开列表按 isPublished 过滤,
@@ -4947,7 +4948,7 @@ function Invoke-DbSeedSteps {
         }
     } finally { Pop-Location }
 }
-if (-not $dryrun) { Invoke-DbSeedSteps }
+# (2026-12-21:调用点后移到 behind 判定之后)
 
 # ── 代理解析(2026-09-13 修复,实测):GitHub 直连在本机被墙,系统/SYSTEM 上下文
 #    没有 http_proxy 环境变量 → `git fetch` 报 "Failed to connect to github.com:443"
@@ -5276,6 +5277,10 @@ if ($behind -eq 0 -and -not $deployLatest) {
     Log ("WARN  触发原因={0}:源码未落后但 web 构建不可直接复用 → 强制重建(重建会完整重跑健康门禁)" -f $(if ($script:BuildStaleReason) { $script:BuildStaleReason } else { '构建新鲜度' }))
 }
 if ($dryrun) { Ok "dryrun 模式: behind=$behind,即将部署到本轮远端 tip=$($remoteTip.Substring(0,10))"; Release-DeployLock; exit 0 }
+if (-not $dryrun) {
+    Invoke-DbMigrate
+    Invoke-DbSeedSteps
+}
 
 # ── 部署窗口开始(2026-10-26 立)──────────────────────────────────────────────
 # 位置刻意在 dryrun / behind=0 / 冷却 / 分叉跳过之后:只有走到这里才真的可能停服务、换构建。
