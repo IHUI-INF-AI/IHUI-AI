@@ -71,7 +71,6 @@ import {
   getAiToolsPanelStoreForPane,
   resetAiToolsPanelPaneStores,
 } from '@/stores/ai-tools-panel'
-import { useTaskMonitorStore } from '@/stores/task-monitor'
 import { useChatStore } from '@/stores/chat'
 import type { ChatMessage } from '@/stores/chat'
 
@@ -89,8 +88,6 @@ beforeEach(() => {
   window.localStorage.clear()
   resetChatPaneStores()
   resetAiToolsPanelPaneStores()
-  // 平铺档:内容区直接是 ai-panel-content-<tab>,不经分区折叠
-  useTaskMonitorStore.setState({ displayMode: 'tabs' })
   useAiToolsPanelStore.setState({ open: true, activeTab: 'plan' })
   useChatStore.setState({ messages: [], conversationId: null, subAgentActivities: [] })
 })

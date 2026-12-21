@@ -59,7 +59,12 @@ function buildAiToolsPanelStore(persistName: string) {
         storage: createJSONStorage(() =>
           typeof window !== 'undefined' ? window.localStorage : noopStorage,
         ),
-        partialize: (s) => ({ open: s.open }),
+        // 2026-12-21:工具面板改为右侧抽屉浮层,不再把展开态写进持久化 —— 旧版常驻
+        // open=true 会让用户每次进对话都看到一大片工具条;升级后刷新一律默认收起,
+        // 只在用户点「+ → 工具面板」/任务中心时按需滑出。
+        version: 2,
+        migrate: () => ({}),
+        partialize: () => ({}),
       },
     ),
   )
