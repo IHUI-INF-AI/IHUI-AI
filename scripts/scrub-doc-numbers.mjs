@@ -77,6 +77,7 @@ import {
 } from './check-doc-numbers.mjs'
 import { collectNumbers } from './gen-doc-numbers.mjs'
 import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15/守门 70,禁 process.cwd) */
@@ -368,15 +369,7 @@ function selfTest() {
   }
   let pass = 0
   let fail = 0
-  const ok = (name, cond) => {
-    if (cond) {
-      pass += 1
-      console.log(`  ✅ ${name}`)
-    } else {
-      fail += 1
-      console.log(`  ❌ ${name}`)
-    }
-  }
+  const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ' })
   // A1/A2 成对:回顾词行落 exempt;同形无词行落 replace(摘掉叙述判据 ⇒ A1 变 replace = 翻红)
   const a1 = planDoc('README.md', '当年约 110 道守门对全队同时失效\n', numbers)
   ok('A1 叙述句(当年)⇒ exempt 且标记带原因', a1.buckets.exempt.length === 1 && a1.buckets.replace.length === 0 && a1.edits[0].newLine.includes('doc-num-exempt: 自动判定为历史叙述'))

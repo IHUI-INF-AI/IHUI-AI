@@ -127,6 +127,7 @@ import { maskFaces } from './lib/radius-roles.mjs'
 // 属性区 → 键/类名的取用一律走 jsx-scope 那一份(证据窗的语义只许有一把尺子,§0.6)
 import { attrNames, hasJsxShape, scanJsx, tagBase } from './lib/jsx-scope.mjs'
 import { objectScope } from './lib/box-geometry.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
@@ -1298,13 +1299,7 @@ let argvStrict = false
 
 function runSelfTest() {
   let fail = 0
-  const ok = (name, cond) => {
-    if (cond) console.log(`✅ ${name}`)
-    else {
-      fail++
-      console.log(`❌ ${name}`)
-    }
-  }
+  const ok = makeCondRecorder({ onFail: () => fail++ })
   const J = (rel, src) => judgeText(rel, src)
   const RN = 'packages/app/src/features/probe/Probe.tsx'
   const MP = 'apps/miniapp-taro/src/components/Probe.tsx'

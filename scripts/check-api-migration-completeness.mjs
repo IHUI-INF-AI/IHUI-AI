@@ -31,13 +31,14 @@
  * 的真实覆盖率 (96% 代码层 + 0% 运行时, 因环境未启动)。
  */
 
-import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import https from 'node:https';
 import { isRootLinkedWorktree } from './lib/worktree.mjs';
 import { gitRaw } from './lib/face-reader.mjs';
+import { makeResultTee } from './lib/selftest-registrant.mjs'
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,9 +51,7 @@ const RETIRE_BACKUP_TAG = 'backup/archive-removal-2026-10-16'
 // R74 v3 tee: 同时把守门结果写到磁盘(sandbox 不返回 stdout 时也能 Read)
 const RESULT_FILE = path.join(ROOT, '__gate_result.txt');
 try { writeFileSync(RESULT_FILE, ''); } catch {} // 清空
-function tee(line) {
-  try { appendFileSync(RESULT_FILE, line.replace(/\x1b\[[0-9;]*m/g, '') + '\n'); } catch {}
-}
+const tee = makeResultTee(RESULT_FILE)
 // monkey-patch console.log / warn / error
 const _origLog = console.log.bind(console);
 const _origErr = console.error.bind(console);

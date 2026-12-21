@@ -50,6 +50,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 import { localDayKey as localDay } from './lib/today.mjs'
 import { readLedgerRecords } from './lib/commit-attestation.mjs'
 import { listHookLogFamily } from './lib/hook-log-read.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 import {
   classifyAll,
   indexLedger,
@@ -773,10 +774,7 @@ function selfTest() {
     ...over,
   })
   const fails = []
-  const ok = (name, cond, extra = '') => {
-    if (!cond) fails.push(`${name} ${extra}`)
-    console.log(`${cond ? '✅' : '❌'} ${name}${cond ? '' : ` —— ${extra}`}`)
-  }
+  const ok = makeCondRecorder({ onFail: (name, extra) => fails.push(`${name} ${extra}`) })
 
   let r = triageUnknown(base({ windowRounds: [round({ failed: 0, set: new Set(['x.ts', 'y.ts', 'z.ts']) })] }))
   ok('①超集绿轮 ⇒ A/echo-green(等值不是必要条件)', r.cell === 'A' && r.sub === 'echo-green', JSON.stringify(r))

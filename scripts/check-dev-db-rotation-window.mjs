@@ -44,6 +44,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const SERVICE_PORTS = [8801, 8802, 8803]
@@ -235,15 +236,7 @@ export async function runWindowCheck({
 function selfTest() {
   let pass = 0
   let fail = 0
-  const ok = (n, c) => {
-    if (c) {
-      pass += 1
-      console.log(`  ✅ ${n}`)
-    } else {
-      fail += 1
-      console.error(`  ❌ ${n}`)
-    }
-  }
+  const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ', failAsError: true })
   const now = Date.parse('2026-11-01T00:00:00.000Z')
   const day = 86400000
   const L = (days) => ({ state: 'ok', ts: now - days * day, ageDays: days })

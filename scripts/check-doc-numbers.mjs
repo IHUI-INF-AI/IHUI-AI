@@ -85,6 +85,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { BLOCK_BEGIN, BLOCK_END, ORDER, collectNumbers, headRef, parseFaceArg, specOf } from './gen-doc-numbers.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -820,15 +821,7 @@ export function selfTest() {
   const numbers = { dbTables: 583, apiRoutes: 4363, llmModels: 118, testFiles: 2103, i18nLanguages: 5, guardianGates: 187, appPackages: 9, aiServiceRoutes: 548, wsEndpoints: 25, publishPlatforms: 38, ciWorkflows: 46 }
   let pass = 0
   let fail = 0
-  const ok = (name, cond) => {
-    if (cond) {
-      pass += 1
-      console.log(`  ✅ ${name}`)
-    } else {
-      fail += 1
-      console.log(`  ❌ ${name}`)
-    }
-  }
+  const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ' })
   // S1 一致 ⇒ 不判红(阳性对照的前提)
   const good = `正文 ${numbers.dbTables} 张表\n${BLOCK_BEGIN}\n| 数据库表 | ${numbers.dbTables} | \`dbTables\` |\n${BLOCK_END}\n`
   ok('S1 现算值原样写进文档 ⇒ 0 违规', findStaleClaims(good, numbers).violations.length === 0)

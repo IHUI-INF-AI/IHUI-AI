@@ -25,7 +25,7 @@
 //   ③ §22d 的 isDirectRun:CLI 入口与模块导出分离,测试 import 本文件不得触发 main()。
 // 刻意不接提交链:它判的是竞品清单文档与"我方侧是否已交付",与本次提交内容无关 ⇒ 接进链就是恒红门
 // (AGENTS §12e)。文件名不以 check|scan|guard 开头 ⇒ 守门 89 结构上看不见它,不变量只由上面两把尺子钉。
-import { makeTryCaseRunner } from './lib/selftest-registrant.mjs'
+import { makeTryCaseRunner, makeThrowingEq } from './lib/selftest-registrant.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -539,10 +539,7 @@ function runSelfTest() {
     onPass: () => pass++,
     onFail: (name) => failures.push(name),
   })
-  const eq = (name, actual, expected) => {
-    if (actual !== expected)
-      throw new Error(`${name}: 期望 ${JSON.stringify(expected)},实得 ${JSON.stringify(actual)}`)
-  }
+  const eq = makeThrowingEq()
   const has = (name, arr, needle) => {
     if (!arr.includes(needle)) throw new Error(`${name}: ${JSON.stringify(arr)} 里找不到 ${needle}`)
   }

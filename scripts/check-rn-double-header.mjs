@@ -78,6 +78,7 @@ import {
   listFacePathsFor,
 } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
@@ -782,13 +783,7 @@ function readBaseline() {
 
 function runSelfTest() {
   let fail = 0
-  const ok = (name, cond) => {
-    if (cond) console.log(`✅ ${name}`)
-    else {
-      fail++
-      console.log(`❌ ${name}`)
-    }
-  }
+  const ok = makeCondRecorder({ onFail: () => fail++ })
   const idxOf = (sharedRel, sharedText) => buildSymbolIndex(new Map([[sharedRel, sharedText]]))
   const SHARED = `export function SquareScreen({ t, hideHeader, renderHeader, nestedInScrollView }: P) {
   return (

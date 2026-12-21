@@ -40,6 +40,7 @@ import {
   selectFace, readFaceMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/outbound-route-facts.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -661,15 +662,7 @@ function fixtureContents(overrides = {}) {
 export function selfTest() {
   let pass = 0
   let fail = 0
-  const ok = (name, cond) => {
-    if (cond) {
-      pass += 1
-      console.log(`  ✅ ${name}`)
-    } else {
-      fail += 1
-      console.log(`  ❌ ${name}`)
-    }
-  }
+  const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ' })
   // 1 基线夹具 ⇒ 零问题(阳性:判据对成套夹具不闪红)
   let r = decide(fixtureContents())
   ok('01 成套夹具 ⇒ problems=0(实测:' + r.problems[0] + ')', r.problems.length === 0)
