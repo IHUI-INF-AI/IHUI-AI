@@ -192,7 +192,7 @@ export default function NewsPageClient() {
       padded={false}
       className="mx-auto w-full max-w-[1240px] space-y-3 px-4 py-4 sm:px-6"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-title font-semibold tracking-tight text-foreground">{td('home.pageTitle')}</h1>
           <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">{td('home.pageSubtitle')}</p>
@@ -204,8 +204,8 @@ export default function NewsPageClient() {
       </div>
       <NewsDeskNav />
       <div className="@container news-desk space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-[150px] flex-1">
             <NewsChannelBar active={channel} onChange={selectChannel} />
           </div>
           <div className="w-36 shrink-0">
