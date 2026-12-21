@@ -6011,7 +6011,21 @@ if ($webBg) {
         }
     }
     try {
-        [IO.Directory]::Move("$WebDir\.next-staging", $swapTargetDir)
+        # Windows 上目录改名偶发被 Defender/索引器/并发读句柄短暂占用 ⇒ Access denied(实测 08:54 一次);
+        # 退避重试,不因瞬时占用直接判整轮发布失败。
+        $swapMoved = $false
+        $swapLastErr = $null
+        for ($swapTry = 1; $swapTry -le 8; $swapTry++) {
+            try {
+                [IO.Directory]::Move("$WebDir\.next-staging", $swapTargetDir)
+                $swapMoved = $true
+                break
+            } catch {
+                $swapLastErr = $_
+                Start-Sleep -Milliseconds (300 * $swapTry)
+            }
+        }
+        if (-not $swapMoved) { throw $swapLastErr }
         Log "  [SWAP-RENAME] 新构建整份换位 .next-staging → $webTargetDist"
     } catch {
         Fail "新构建无法换位到 ${webTargetDist}:$($_.Exception.Message) ⇒ 不交换,保持当前在线版本" -Reason 'swap-move-failed'
@@ -6866,8 +6880,16 @@ if (-not (Test-HealthGate)) {
                     try {
                         $taxKaHb = Get-Content -LiteralPath $taxKaHeartbeat -Raw -ErrorAction Stop |
                             ConvertFrom-Json -ErrorAction Stop
+                        # PS7 的 ConvertFrom-Json 会把 ISO 时间自动转成 Kind=Utc 的 DateTime;
+                        # 强转 [string] 会丢掉 Z 后缀,再 Parse 就被当作本地 +08 ⇒ 时间整体偏 8 小时
+                        # (实测导致每轮部署误判心跳过期>240s 而重启保活服务)。这里按类型直接取 UTC。
                         if ($taxKaHb.startedAt) {
-                            $taxKaStartedAt = ([DateTimeOffset]::Parse([string]$taxKaHb.startedAt)).UtcDateTime
+                            $taxKaRawStarted = $taxKaHb.startedAt
+                            if ($taxKaRawStarted -is [datetime]) {
+                                $taxKaStartedAt = ([DateTimeOffset]$taxKaRawStarted).UtcDateTime
+                            } else {
+                                $taxKaStartedAt = ([DateTimeOffset]::Parse([string]$taxKaRawStarted)).UtcDateTime
+                            }
                         }
                     } catch {
                         $taxKaHb = $null
@@ -6900,7 +6922,13 @@ if (-not (Test-HealthGate)) {
                     }
                     if (-not $taxKaNeedRestart) {
                         try {
-                            $taxKaHeartbeatAge = [DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse([string]$taxKaHb.at)
+                            $taxKaRawAt = $taxKaHb.at
+                            $taxKaHbAt = if ($taxKaRawAt -is [datetime]) {
+                                [DateTimeOffset]$taxKaRawAt
+                            } else {
+                                [DateTimeOffset]::Parse([string]$taxKaRawAt)
+                            }
+                            $taxKaHeartbeatAge = [DateTimeOffset]::UtcNow - $taxKaHbAt
                             if ($taxKaHeartbeatAge.TotalSeconds -gt 240) { $taxKaNeedRestart = $true }
                         } catch {
                             $taxKaNeedRestart = $true
@@ -6910,11 +6938,18 @@ if (-not (Test-HealthGate)) {
             }
             if ($taxKaNeedRestart) {
                 $null = Restart-IhuiService -Name 'TaxSessionKeepalive'
-                $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+                # Restart-IhuiService 返回后 NSSM 拉起进程需要几百毫秒~数秒,立即 Get-Service
+                # 常读到 StartPending 而误报「状态未确认」;轮询等 Running(最多 15s)。
+                $taxKaAfter = $null
+                for ($taxKaWait = 0; $taxKaWait -lt 30; $taxKaWait++) {
+                    $taxKaAfter = Get-Service -Name 'TaxSessionKeepalive' -ErrorAction SilentlyContinue
+                    if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') { break }
+                    Start-Sleep -Milliseconds 500
+                }
                 if ($taxKaAfter -and $taxKaAfter.Status -eq 'Running') {
                     Ok '税局独立保活服务检测到代码/启动器变化或异常，已重启并运行中'
                 } else {
-                    Log 'WARN  税局独立保活服务重启后状态未确认(不影响本轮发布)'
+                    Log "WARN  税局独立保活服务重启后状态未确认(不影响本轮发布;当前状态=$($taxKaAfter.Status))"
                 }
             } else {
                 Ok '税局独立保活服务运行正常且保活代码未变化，本次发布不重启（不打断会话续期）'

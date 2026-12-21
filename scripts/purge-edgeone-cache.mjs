@@ -17,21 +17,22 @@
  * - **失败不阻塞部署**:取不到密钥/SDK/接口异常一律 exit 0 并打印 SKIP/WARN,
  *   部署本身已经成功,刷新缓存是尽力而为的收尾。
  * - 凭据只从密钥库读(`scripts/lib/key-dir.mjs` 单一出口),不入仓、不落日志明文。
- * - SDK 装在仓库外工具目录(默认 D:/DevEnv/tools/tc-sdk),不污染生产依赖;
- *   换机后需在该目录 `npm i tencentcloud-sdk-nodejs-teo` 一次。
+ * - SDK 装在仓库外同级工具目录(随仓库根动态定位 `<仓库父目录>/tools/tc-sdk`,不再写死 D 盘),
+ *   不污染生产依赖;换机后需在该目录 `npm i tencentcloud-sdk-nodejs-teo` 一次。
+ *   亦可用环境变量 IHUI_TEO_SDK_ROOT 显式覆盖。
  *
  * 用法: node scripts/purge-edgeone-cache.mjs [--host aizhs.top] [--dry-run]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const { resolveSecretsRoot } = await import('./lib/key-dir.mjs')
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
-const SDK_ROOT = process.env.IHUI_TEO_SDK_ROOT || 'D:/DevEnv/tools/tc-sdk'
+const SDK_ROOT = process.env.IHUI_TEO_SDK_ROOT || resolve(REPO, '..', 'tools', 'tc-sdk')
 const CRED_NAME = '腾讯云SecretKey.csv'
 const ZONE_CACHE = join(REPO, 'deploy', 'run', 'edgeone-zone.json')
 
@@ -118,12 +119,17 @@ for (const c of creds) {
         // HOST 可以是 zone 本身,也可以是 zone 的子域:按最长后缀匹配,避免 www.aizhs.top
         // 被当成"账号下没有域名"。zone 归属仍由腾讯云返回的 ZoneId 决定。
         const host = HOST.toLowerCase()
-        const hit = (zones.Zones || [])
+        const zoneList = Array.isArray(zones.Zones) ? zones.Zones : []
+        if (zoneList.length === 0) {
+          out('SKIP 账号下未接入 EdgeOne 域名(无需刷新)')
+          continue
+        }
+        const hit = zoneList
           .map((z) => ({ ...z, name: (z.ZoneName || '').toLowerCase() }))
           .filter((z) => z.name && (host === z.name || host.endsWith('.' + z.name)))
           .sort((a, b) => b.name.length - a.name.length)[0]
         if (!hit) {
-          out('WARN 账号下没有域名 ' + HOST + '(已有:' + JSON.stringify((zones.Zones || []).map((z) => z.ZoneName)) + ')')
+          out('WARN 账号下没有域名 ' + HOST + '(已有:' + JSON.stringify(zoneList.map((z) => z.ZoneName)) + ')')
           continue
         }
         zoneId = hit.ZoneId
