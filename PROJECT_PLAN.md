@@ -14,3 +14,4 @@
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕〔同题原号 G-80〕〔同题原号 G-66〕〔同题原号 G-86〕
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 
+- [ ] O51 [deploy-feedback] [deploy_outcome/alert_firing] rollback /deploy/rollback 部署异常 ⇒ 排查链路并修复（登记@2026-12-21/deploy-feedback;来源:deploy_outcome;证据:dims=api action=rollback 窗口=1440min count=1 first=2026-12-21T04:18:28.170Z last=2026-12-21T04:18:28.170Z route=/deploy/rollback cause="健康门禁未过,新构建整份退回上一可用包"）
