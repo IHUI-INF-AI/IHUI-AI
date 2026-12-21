@@ -2685,7 +2685,12 @@
     "title": "Model evaluation"
   },
   "tenantApps": {
-    "title": "Enterprise app credentials"
+    "title": "Enterprise app credentials",
+    "subtitle": "Each enterprise enters its own Feishu / DingTalk / WeCom / WeChat app; secrets are stored encrypted and the list only returns masked values.",
+    "currentTenant": "Current tenant",
+    "refresh": "Refresh",
+    "delete": "Delete",
+    "tenantPlaceholder": "Tenant UUID or slug, e.g. acme"
   },
   "apiKeys": {
     "copied": "Copied",
@@ -7791,7 +7796,12 @@
     "title": "Canteen Procurement"
   },
   "eduHistory": {
-    "title": "Feishu History"
+    "title": "Feishu History",
+    "noIssues": "No items to review",
+    "sourceCatTitle": "Source category",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "ignore": "Ignore"
   },
   "eduTeacherStudyPlan": {
     "title": "Study Plans",
@@ -9270,5 +9280,8 @@
     "captionTutorial": "Hands-on tutorials, open-source projects and tool usage.",
     "labelOpinion": "Opinion",
     "captionOpinion": "Industry observations, interviews and debate."
+  },
+  "aiDraft": {
+    "toneLabel": "Tone"
   }
 }

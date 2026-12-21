@@ -49,16 +49,16 @@ import { TapTarget } from '@ihui/ui-react'
 // R64:侧栏会话历史按需分包。折叠态(窄屏/用户折叠)完全不加载;展开态先展示与原加载态同形的骨架卡,
 // 分包到位后原地替换,不产生布局跳动。会话导出/分享卡片/分组弹窗等只在历史组件内部用到的重依赖随之移出核心包。
 function SidebarChatHistoryFallback() {
-  const t = useTranslations('chatHistory')
-  const tc = useTranslations('aiChat')
+  const tChatHistory = useTranslations('chatHistory')
+  const tAiChat = useTranslations('aiChat')
   return (
-    <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+    <div role="region" aria-label={tChatHistory('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
       <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
-        <span>{tc('history')}</span>
+        <span>{tAiChat('history')}</span>
       </div>
       <div className="flex items-center gap-1.5 px-2 py-3 font-[weight:inherit] text-label text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-        <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
+        <span className="min-w-0 flex-1 truncate">{tChatHistory('loading')}</span>
       </div>
     </div>
   )

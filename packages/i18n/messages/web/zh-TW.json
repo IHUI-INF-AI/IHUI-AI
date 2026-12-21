@@ -10682,6 +10682,7 @@
           "billing": "按 token 計費,支援充值餘額,部分模型有免費額度"
         },
         "r02": {
+          "name": "矽基流動",
           "features": "國內主流開源模型聚合,OpenAI 格式相容,國內直連速度快",
           "billing": "按 token 計費,部分開源模型免費,送新使用者額度"
         },
@@ -10698,6 +10699,7 @@
           "billing": "按 token 計費,送新使用者免費額度"
         },
         "r06": {
+          "name": "火山方舟",
           "features": "字節跳動旗下,聚合豆包 / DeepSeek / Kimi / Qwen 多家模型,國內直連速度快",
           "billing": "按 token 計費,送新使用者試用額度,支援包年包月"
         },
@@ -10718,6 +10720,7 @@
           "billing": "按 token 計費,提供免費試用額度,有 Pay-as-you-go 套餐"
         },
         "r11": {
+          "name": "魔搭社群",
           "features": "阿里達摩院 + 中國信通院聯合打造,國內最大開源模型社群,DashScope 相容",
           "billing": "免費額度充足,部分模型完全免費,Pro 賬戶更高配額"
         },
@@ -10770,10 +10773,12 @@
           "billing": "按 GPU 時長計費(元/小時),送新使用者代金券,支援包日 / 包周 / 包月"
         },
         "r24": {
+          "name": "矩池雲",
           "features": "國內 GPU 算力租用平臺,主打學生 / 學術優惠,支援模型訓練 + 推理",
           "billing": "按 GPU 時長計費(元/小時),學生認證更優惠,送新使用者額度"
         },
         "r25": {
+          "name": "GeekCloud",
           "features": "國內 GPU 算力租用平臺,支援主流 GPU 型號,按需租用 + 長期租賃",
           "billing": "按 GPU 時長計費(元/小時),送新使用者代金券,支援包日 / 包月套餐"
         },
@@ -22231,7 +22236,9 @@
     "userSubscription": "會員訂閱",
     "capabilityNavAria": "能力導航",
     "appsNavAria": "應用程式導航",
-    "skillsNavAria": "技能導航"
+    "skillsNavAria": "技能導航",
+    "asksNav": "問答",
+    "circlesNav": "圈子"
   },
   "news": {
     "allCategories": "全部分類",
@@ -22804,7 +22811,10 @@
     "addedToChatModel": "已將 {name} 加入對話（模型能力）",
     "addedToChatPrompt": "已將 {name} 加入對話（提示詞能力）",
     "resultCount": "共 {count} 個插件",
-    "official": "官方"
+    "official": "官方",
+    "marketMcpStore": "MCP 商店",
+    "marketSkillsMarket": "技能市場",
+    "marketConnectors": "連接器"
   },
   "points": {
     "rulesText": "智匯值規則：完成任務、每日簽到可獲得智匯值；智匯值可在智匯值商城兌換權益，兌換後不可退回。",
@@ -24788,7 +24798,9 @@
       "chime": "和絃鈴",
       "knock": "輕敲"
     },
-    "allSettings": "全部設定"
+    "allSettings": "全部設定",
+    "icpRecordPublicSecurity": "公網安備號",
+    "icpRecordEntityTypeValue": "企業"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -38128,5 +38140,26 @@
     "sourceLabel": "來源：{name}",
     "viewOriginal": "查看原文",
     "dayCount": "{count} 則"
+  },
+  "newsTrend": {
+    "title": "近 {days} 日資訊趨勢",
+    "compareNone": "前 {days} 日暫無對比資料",
+    "compareFlat": "較前 {days} 日持平",
+    "compareDelta": "較前 {days} 日 {delta}%",
+    "rangeAria": "時間範圍",
+    "rangeDays": "{days} 天",
+    "summaryWithScore": "近 {days} 日入庫 {total} 條 · {sources} 個信源 · 均分 {score}",
+    "summary": "近 {days} 日入庫 {total} 條 · {sources} 個信源",
+    "tooltipSelected": "{date}：入庫 {total} 條，精選 {selected} 條",
+    "tooltip": "{date}：入庫 {total} 條",
+    "footer": "近 {days} 日入庫趨勢",
+    "peakSuffix": "，峰值 {date}（{total} 條）",
+    "risingTopics": "升溫主題",
+    "hotTopics": "熱門主題",
+    "noTopics": "近 {days} 日暫無主題資料",
+    "activeSources": "活躍信源",
+    "selectedCount": "精選 {count} 條",
+    "sourceCount": "{count} 條",
+    "noSources": "暫無活躍信源"
   }
 }

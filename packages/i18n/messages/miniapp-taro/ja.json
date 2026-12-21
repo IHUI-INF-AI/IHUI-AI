@@ -6387,6 +6387,23 @@
     "updatedAt": "更新 {time}",
     "reportPeriod": "最新号 {period}",
     "sourceHint": "ローカルスナップショット優先 · 上流障害でも空白になりません",
-    "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり"
+    "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり",
+    "archive": "バックナンバー",
+    "copiedReport": "コピーしました",
+    "copyReport": "全文をコピー",
+    "dayBefore": "前日",
+    "latestReport": "最新号",
+    "noTitle": "無題",
+    "overview": "概要",
+    "participantsCount": "{n} 人が参加",
+    "readMoreDaily": "AI レポートを見る",
+    "reportKinds": {
+      "daily": "日次",
+      "monthly": "月次",
+      "weekly": "週次"
+    },
+    "scoreLabel": "AI {score}",
+    "selected": "厳選",
+    "sourceUnavailable": "ソースなし"
   }
 }

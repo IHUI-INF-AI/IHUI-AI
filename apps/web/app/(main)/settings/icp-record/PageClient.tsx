@@ -19,10 +19,10 @@ const ICP_ROWS = [
     href: WEBSITE_FILING.publicSecurityVerifyUrl,
   },
   { labelKey: 'icpRecordEntity', value: WEBSITE_FILING.entity },
-  { labelKey: 'icpRecordEntityType', value: '企业' },
+  { labelKey: 'icpRecordEntityType', valueKey: 'icpRecordEntityTypeValue' },
   { labelKey: 'icpRecordTime', value: WEBSITE_FILING.icpApprovedAt },
   { labelKey: 'icpRecordUrl', value: WEBSITE_FILING.domain, href: WEBSITE_FILING.icpVerifyUrl },
-  { labelKey: 'icpRecordScope', value: '互联网信息服务' },
+  { labelKey: 'icpRecordScope', valueKey: 'icpRecordScopeValue' },
 ] as const
 
 /** ICP 备案页（Web 原生版，2026-12-20 收口）。 */
@@ -40,31 +40,32 @@ export default function IcpRecordPageClient() {
 
       <Card>
         <CardContent className="divide-y divide-line-divider p-4 min-[640px]:p-4">
-          {ICP_ROWS.map((row) => (
-            <div
-              key={row.labelKey}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-            >
-              <span className="text-body text-muted-foreground">
-                {row.labelKey === 'icpRecordPublicSecurity'
-                  ? '公网安备号'
-                  : t(row.labelKey as never)}
-              </span>
-              {'href' in row && row.href ? (
-                <a
-                  href={row.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-body font-medium text-primary hover:underline"
-                >
-                  {row.value}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              ) : (
-                <span className="text-body font-medium">{row.value}</span>
-              )}
-            </div>
-          ))}
+          {ICP_ROWS.map((row) => {
+            const value = 'valueKey' in row ? t(row.valueKey as never) : row.value
+            return (
+              <div
+                key={row.labelKey}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+              >
+                <span className="text-body text-muted-foreground">
+                  {t(row.labelKey as never)}
+                </span>
+                {'href' in row && row.href ? (
+                  <a
+                    href={row.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-body font-medium text-primary hover:underline"
+                  >
+                    {value}
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="text-body font-medium">{value}</span>
+                )}
+              </div>
+            )
+          })}
         </CardContent>
       </Card>
 

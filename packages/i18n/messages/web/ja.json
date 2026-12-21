@@ -22060,7 +22060,9 @@
       "failedDesc": "ネットワークを確認して再試行してください"
     },
     "healthGroup": "AI ヘルス",
-    "marketNavAria": "マーケットナビゲーション"
+    "marketNavAria": "マーケットナビゲーション",
+    "asksNav": "Q&A",
+    "circlesNav": "サークル"
   },
   "news": {
     "allCategories": "All categories",
@@ -22633,7 +22635,10 @@
     "addedToChatModel": "{name} を会話に追加しました (モデル機能)",
     "addedToChatPrompt": "{name} を会話に追加しました (プロンプトワード機能)",
     "resultCount": "合計 {count} 個のプラグイン",
-    "official": "正式"
+    "official": "正式",
+    "marketMcpStore": "MCP ストア",
+    "marketSkillsMarket": "スキルマーケット",
+    "marketConnectors": "コネクタ"
   },
   "points": {
     "rulesText": "ポイントルール：タスク完了や毎日のサインインでポイントを獲得できます。ポイントはストアで特典と交換でき、交換後の返却はできません。",
@@ -24617,7 +24622,9 @@
       "chime": "チャイム",
       "knock": "ノック"
     },
-    "allSettings": "すべての設定"
+    "allSettings": "すべての設定",
+    "icpRecordPublicSecurity": "公安備案番号",
+    "icpRecordEntityTypeValue": "企業"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -38122,5 +38129,26 @@
     "sourceLabel": "出典：{name}",
     "viewOriginal": "原文を見る",
     "dayCount": "{count} 件"
+  },
+  "newsTrend": {
+    "title": "直近 {days} 日間のニュース推移",
+    "compareNone": "過去 {days} 日間の比較データはありません",
+    "compareFlat": "過去 {days} 日間と横ばい",
+    "compareDelta": "過去 {days} 日間比 {delta}%",
+    "rangeAria": "期間",
+    "rangeDays": "{days} 日",
+    "summaryWithScore": "直近 {days} 日間 {total} 件 · {sources} ソース · 平均 {score}",
+    "summary": "直近 {days} 日間 {total} 件 · {sources} ソース",
+    "tooltipSelected": "{date}：追加 {total} 件、厳選 {selected} 件",
+    "tooltip": "{date}：追加 {total} 件",
+    "footer": "直近 {days} 日間の追加推移",
+    "peakSuffix": "、ピーク {date}（{total} 件）",
+    "risingTopics": "上昇中のトピック",
+    "hotTopics": "人気トピック",
+    "noTopics": "直近 {days} 日間のトピックデータはありません",
+    "activeSources": "アクティブソース",
+    "selectedCount": "厳選 {count} 件",
+    "sourceCount": "{count} 件",
+    "noSources": "アクティブソースはありません"
   }
 }

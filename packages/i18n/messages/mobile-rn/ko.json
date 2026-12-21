@@ -2685,7 +2685,12 @@
     "title": "모델 평가"
   },
   "tenantApps": {
-    "title": "기업 앱 자격 증명"
+    "title": "기업 앱 자격 증명",
+    "subtitle": "각 기업 고객이 자체 구축한 Feishu/딩톡/위챗워크/위챗 앱을 입력합니다. 비밀 키는 암호문으로만 저장되며 목록에는 마스킹된 값만 반환됩니다.",
+    "currentTenant": "현재 테넌트",
+    "refresh": "새로고침",
+    "delete": "삭제",
+    "tenantPlaceholder": "테넌트 UUID 또는 slug, 예: acme"
   },
   "apiKeys": {
     "copied": "복사됨",
@@ -7791,7 +7796,12 @@
     "title": "급식 구매"
   },
   "eduHistory": {
-    "title": "Feishu 기록"
+    "title": "Feishu 기록",
+    "noIssues": "검토할 항목이 없습니다",
+    "sourceCatTitle": "출처 분류",
+    "prevPage": "이전",
+    "nextPage": "다음",
+    "ignore": "무시"
   },
   "eduTeacherStudyPlan": {
     "title": "학습 계획",
@@ -9216,5 +9226,62 @@
     "captionTutorial": "실전 튜토리얼, 오픈소스 프로젝트, 도구 사용법을 다룹니다.",
     "labelOpinion": "오피니언",
     "captionOpinion": "업계 관찰, 인터뷰, 논쟁을 다룹니다."
+  },
+  "aiDraft": {
+    "toneLabel": "어조"
+  },
+  "newsDesk": {
+    "selected": "선별",
+    "aiScore": "AI 평점",
+    "recommendReason": "추천 이유",
+    "heading": "AI 인텔리전스 데스크",
+    "viewFeed": "피드",
+    "viewHot": "핫 이벤트",
+    "viewDaily": "AI 브리핑",
+    "viewFavorites": "내 즐겨찾기",
+    "favoriteAdd": "저장",
+    "favoriteSaved": "저장됨",
+    "favoriteCancel": "저장 취소",
+    "favoritesEmpty": "저장한 기사가 없습니다",
+    "favoritesEmptyHint": "뉴스 카드나 기사 페이지에서 \"저장\"을 누르면 여기에 표시됩니다.",
+    "favoritesLoadFailed": "저장한 기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "onlySelected": "선별만",
+    "sortLatest": "최신",
+    "sortScore": "평점순",
+    "statsArticles": "수집 기사",
+    "statsSources": "매체",
+    "statsSelected": "선별",
+    "statsHot": "핫 이벤트",
+    "statsMaxScore": "최고 AI 평점",
+    "hotBoard": "멀티소스 핫 이벤트",
+    "sources": "{n}개 매체",
+    "participants": "{n}명 참여",
+    "participantsCount": "{n}명 참여",
+    "signals": "{n}개 신호",
+    "readDetail": "해설 보기",
+    "readOriginal": "원문 보기",
+    "hotEmpty": "핫 이벤트가 없습니다",
+    "reportEmpty": "아직 브리핑이 없습니다. 자동으로 업데이트됩니다.",
+    "loadingReport": "브리핑 불러오는 중",
+    "highlights": "핵심 포인트",
+    "flashes": "속보",
+    "topics": "토픽",
+    "allTopics": "전체 토픽",
+    "readMoreDaily": "AI 브리핑 보기",
+    "latestReport": "최신호",
+    "archive": "지난호",
+    "copyReport": "전체 복사",
+    "copiedReport": "복사됨",
+    "overview": "개요",
+    "sourceUnavailable": "소스 없음",
+    "noTitle": "제목 없음",
+    "updatedAt": "업데이트 {time}",
+    "scoreLabel": "AI {score}",
+    "dayBefore": "전날",
+    "reportKinds": {
+      "daily": "일간",
+      "weekly": "주간",
+      "monthly": "월간"
+    }
   }
 }
