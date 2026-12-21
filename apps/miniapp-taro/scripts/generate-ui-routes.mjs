@@ -256,14 +256,13 @@ function emitFile({ routes, windowTitle, pinLines }) {
 
 /** FIG_VERSION 同型断言(G-816040):消费方契约必须在位,否则产物是孤儿 */
 // 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
-const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
 
 function main() {
   const { routes, mainCount, subRootCount, tabCount, windowTitle, inputs, scannedCount } = buildRoutes()
   const withTitle = routes.filter((r) => r.hasOwnConfig).length
   const paramRoutes = routes.filter((r) => r.requiresParams).length
 
-  assertConsumerContract()
+  assertConsumerContractOf(consumerFile)
 
   const pinLines = renderStablePin({
     generator: 'apps/miniapp-taro/scripts/generate-ui-routes.mjs',

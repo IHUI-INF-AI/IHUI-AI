@@ -13,6 +13,7 @@ import EmptyState from '@/components/EmptyState'
 import LineIcon from '@/components/LineIcon'
 import './calendar.css'
 import { onToast } from '@/host/on-toast'
+import { pad2 } from '@ihui/shared/utils/pad'
 
 type LiveStatus = Live['status']
 
@@ -52,9 +53,8 @@ const STATUS_CFG = (tt: TtFn): Record<LiveStatus, StatusCfg> => ({
   },
 })
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const fmtMonth = (y: number, m: number) => `${y}-${pad(m + 1)}`
-const fmtDate = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
+const fmtMonth = (y: number, m: number) => `${y}-${pad2(m + 1)}`
+const fmtDate = (y: number, m: number, d: number) => `${y}-${pad2(m + 1)}-${pad2(d)}`
 
 const WEEK_FALLBACK = ['日', '一', '二', '三', '四', '五', '六']
 

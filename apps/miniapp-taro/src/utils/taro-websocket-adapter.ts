@@ -109,10 +109,6 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
   let fellBack = false
   let timer: ReturnType<typeof setTimeout> | null = null
 
-  const clearTimer = (): void => {
-    timer = cancelTimer(timer)
-  }
-
   const adapter: WebSocketLike = {
     readyState: 0,
     onopen: null,
@@ -127,7 +123,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
       current.send(data)
     },
     close() {
-      clearTimer()
+      timer = cancelTimer(timer)
       try {
         current?.close()
       } catch {
@@ -142,7 +138,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
       if (current !== inner) return
       opened = true
       if (isDirect) {
-        clearTimer()
+        timer = cancelTimer(timer)
         markDirectAvailable()
       }
       Object.assign(adapter, { readyState: 1 })
@@ -174,7 +170,7 @@ export function taroWebSocketFactory(url: string): WebSocketLike {
   const tryFallback = (): void => {
     if (fellBack) return
     fellBack = true
-    clearTimer()
+    timer = cancelTimer(timer)
     try {
       current?.close()
     } catch {

@@ -4,6 +4,7 @@
 
 import Taro from '@tarojs/taro'
 import { getToken } from '@/utils/auth'
+import { pad2 } from '@ihui/shared/utils/pad'
 
 export const PAGE_SIZE = 20
 
@@ -26,8 +27,7 @@ export function fmtDate(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`
 }
 
 export function goDetail(id: string) {

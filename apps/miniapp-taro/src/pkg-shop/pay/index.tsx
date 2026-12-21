@@ -16,6 +16,7 @@ import { requestWxPayment, requestAliPayment, type AnyPayParams } from '@/utils/
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
+import { pad2 } from '@ihui/shared/utils/pad'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -66,8 +67,7 @@ function fmtDateTime(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
 /**

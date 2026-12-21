@@ -80,10 +80,6 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
     let userClosed = false
     let timer: ReturnType<typeof setTimeout> | null = null
 
-    const clearTimer = (): void => {
-      timer = cancelTimer(timer)
-    }
-
     const release = (socket: WebSocketLike | null): void => {
       if (!socket) return
       socket.onopen = null
@@ -112,7 +108,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
       close() {
         userClosed = true
         phase = 'closed'
-        clearTimer()
+        timer = cancelTimer(timer)
         const socket = current
         current = null
         release(socket)
@@ -123,7 +119,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
       socket.onopen = () => {
         if (socket !== current || phase !== boundPhase) return
         opened = true
-        clearTimer()
+        timer = cancelTimer(timer)
         // 只有直连真正建立才清冷却；切到隧道后的 onopen 不得把失败冷却清掉。
         if (boundPhase === 'direct') cooldownUntil = 0
         wrapper.onopen?.()
@@ -149,7 +145,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
           return
         }
         phase = 'closed'
-        clearTimer()
+        timer = cancelTimer(timer)
         wrapper.onclose?.()
       }
     }
@@ -157,7 +153,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
     const fallbackToPrimary = (): void => {
       if (phase !== 'direct' || userClosed) return
       cooldownUntil = now() + cooldownMs
-      clearTimer()
+      timer = cancelTimer(timer)
       const old = current
       current = null
       release(old)

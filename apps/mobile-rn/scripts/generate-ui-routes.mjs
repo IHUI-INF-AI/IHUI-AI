@@ -223,7 +223,6 @@ function buildRoutes() {
 
 /** FIG_VERSION 同型断言(G-816040):消费方契约必须在位,否则产物是孤儿 */
 // 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
-const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
 
 function emitFile({ entries, stackCount, tabCount, pinLines }) {
   const lines = [
@@ -261,7 +260,7 @@ function main() {
   const { entries, stackCount, tabCount, unauthedCount } = buildRoutes()
   const paramRoutes = entries.filter((r) => r.requiresParams).length
 
-  assertConsumerContract()
+  assertConsumerContractOf(consumerFile)
 
   // 钉输入清单 = 生成器实际读的两份,逐字同集;门侧从同一面重算同集输入判陈旧(G-680 同款口径)
   const inputs = [

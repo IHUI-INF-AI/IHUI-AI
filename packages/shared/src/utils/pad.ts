@@ -6,3 +6,8 @@
 export function padNumber(value: number, width = 2): string {
   return String(value).padStart(width, '0')
 }
+
+/** 两位补零:日期/时间/倒计时显示统一走这里。 */
+export function pad2(n: number): string {
+  return padNumber(n)
+}

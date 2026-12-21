@@ -3428,7 +3428,6 @@ export function ChatScreen() {
   }, [currentModelType, handleModelTypeClick, t])
 
   // ── 二维码弹窗(对齐 Uniapp showQrCode / hideQrCode) ──
-  const showQrCode = (): void => setQrCodeVisible(true)
   const hideQrCode = (): void => setQrCodeVisible(false)
   const handleLongPressQrCode = async (): Promise<void> => {
     try {
@@ -3531,7 +3530,6 @@ export function ChatScreen() {
   }, [])
 
   // ── Drawer 回调 ──
-  const closeDrawer = (): void => setDrawerVisible(false)
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(非 Main),直接 navigate 到根路由
     if (tab === 'square') {
@@ -4063,7 +4061,7 @@ export function ChatScreen() {
                   (与其余主 Tab 一致),右槽只留 3 枚 = 116dp,不再压住绝对居中的「智汇AI」标题。 */}
               <HeaderIconButton
                 icon={QrCode}
-                onPress={showQrCode}
+                onPress={() => setQrCodeVisible(true)}
                 accessibilityLabel={t('chat.topBarCommunity')}
               />
             </View>
@@ -4765,7 +4763,7 @@ export function ChatScreen() {
       {/* Drawer(H3 重建版,管理 visible 状态) */}
       <Drawer
         visible={drawerVisible}
-        onClose={closeDrawer}
+        onClose={() => setDrawerVisible(false)}
         user={drawerUser}
         conversations={drawerConversationsForRender}
         onNavigate={handleDrawerNavigate}

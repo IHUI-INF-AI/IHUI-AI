@@ -75,18 +75,16 @@ export default function RankingDetailScreenWrapper() {
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
   useRefreshOnFocus(loadHistory)
 
-  const openDrawer = () => setDrawerVisible(true)
-  const closeDrawer = () => setDrawerVisible(false)
 
   const onNavigate = (tab: DrawerTab) => {
     navigateDrawerTab(rootNav, tab)
   }
   const onNavigateCompany = () => {
-    closeDrawer()
+    setDrawerVisible(false)
     navigation.navigate('Settings')
   }
   const onClaimFree = () => {
-    closeDrawer()
+    setDrawerVisible(false)
     try {
       copyText(FREE_RESOURCE_URL)
       appAlert(t('drawer.claimFree'), t('studyIndex.receiveFreeBody'))
@@ -95,12 +93,12 @@ export default function RankingDetailScreenWrapper() {
     }
   }
   const onCreateNewChat = () => {
-    closeDrawer()
+    setDrawerVisible(false)
     rootNav?.navigate('Main', { screen: 'AiMain' })
   }
   // 历史榜单会话 → MessageChat(对齐 ChatScreen 会话跳转)
   const onSelectConversation = (convId: string) => {
-    closeDrawer()
+    setDrawerVisible(false)
     const conv = history.find((c) => c.id === convId)
     navigation.navigate('MessageChat', {
       peerId: convId,
@@ -178,7 +176,7 @@ export default function RankingDetailScreenWrapper() {
           title={detail.title}
           onBack={() => navigation.goBack()}
           rightActions={[
-            { icon: PanelLeftRounded, a11yLabel: t('ranking.historyBoard'), onPress: openDrawer },
+            { icon: PanelLeftRounded, a11yLabel: t('ranking.historyBoard'), onPress: () => setDrawerVisible(true) },
           ]}
         />
       </NavChrome>
@@ -202,7 +200,7 @@ export default function RankingDetailScreenWrapper() {
       />
       <Drawer
         visible={drawerVisible}
-        onClose={closeDrawer}
+        onClose={() => setDrawerVisible(false)}
         user={{ nickname: t('ranking.visitorName') }}
         conversations={history}
         onNavigate={onNavigate}

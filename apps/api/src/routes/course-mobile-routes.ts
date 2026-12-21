@@ -20,9 +20,6 @@ import { findRateList } from '../db/learn-extended-queries.js'
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的 ID' }) })
 
-/** 小节时长在库内是秒,移动端三个屏的契约都是分钟。 */
-const toMinutes = (seconds: number) => Math.round(seconds / 60)
-
 async function loadPublishedLesson(rawId: string) {
   const parsed = idParamSchema.safeParse({ id: rawId })
   if (!parsed.success) return { invalid: true as const }
@@ -63,12 +60,12 @@ export const courseMobileRoutes: FastifyPluginAsync = async (server) => {
           id: chapter.id,
           title: chapter.title,
           type: 'chapter',
-          duration: toMinutes(sections.reduce((sum, s) => sum + s.duration, 0)),
+          duration: Math.round(sections.reduce((sum, s) => sum + s.duration, 0) / 60),
           children: sections.map((section) => ({
             id: section.id,
             title: section.title,
             type: 'section',
-            duration: toMinutes(section.duration),
+            duration: Math.round(section.duration / 60),
             ...(section.videoUrl && (lessonFree || section.isFree)
               ? { videoUrl: section.videoUrl }
               : {}),
@@ -90,7 +87,7 @@ export const courseMobileRoutes: FastifyPluginAsync = async (server) => {
         rows.map(({ chapter, sections }) => ({
           id: chapter.id,
           title: chapter.title,
-          duration: toMinutes(sections.reduce((sum, s) => sum + s.duration, 0)),
+          duration: Math.round(sections.reduce((sum, s) => sum + s.duration, 0) / 60),
           lessonCount: sections.length,
         })),
       ),

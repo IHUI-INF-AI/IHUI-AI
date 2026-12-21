@@ -27,7 +27,6 @@ import { createServer } from 'node:http'
 import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep, runStepWithRecovery } from './free-token-claim-page.mjs'
 import { resolvePlaywrightPath, resolveEdgePath } from './free-token-browser.mjs'
 const resolveEdge = resolveEdgePath
-const resolvePlaywright = () => resolvePlaywrightPath(ROOT)
 
 // 从 apps/api/src/jobs/ 上溯四级到仓库根（node_modules 在根上）。
 const ROOT = new URL('../../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
@@ -140,7 +139,7 @@ function check(name, pass, detail) {
 }
 
 async function main() {
-  const pwPath = resolvePlaywright()
+  const pwPath = resolvePlaywrightPath(ROOT)
   const edge = resolveEdge()
   if (!pwPath) throw new Error('找不到 playwright')
   if (!edge) throw new Error('找不到 Edge')

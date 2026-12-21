@@ -27,7 +27,6 @@ import { pathToFileURL } from 'node:url'
 import { urlProbeHit, waitForPageSettled } from './free-token-claim-page.mjs'
 import { resolvePlaywrightPath, resolveEdgePath } from './free-token-browser.mjs'
 const resolveEdge = resolveEdgePath
-const resolvePlaywright = () => resolvePlaywrightPath(ROOT)
 
 const ROOT = new URL('../../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 
@@ -126,7 +125,7 @@ async function main() {
   }
   const recipes = JSON.parse(readFileSync(recipesPath, 'utf8'))
 
-  const pwPath = resolvePlaywright()
+  const pwPath = resolvePlaywrightPath(ROOT)
   const edge = resolveEdge()
   if (!pwPath) throw new Error('找不到 playwright')
   if (!edge) throw new Error('找不到 Edge')

@@ -292,19 +292,18 @@ export async function getCourseById(id: string): Promise<ApiResult<CourseDetail>
 export async function getCourseCatalog(id: string): Promise<ApiResult<CourseCatalogItem[]>> {
   const res = await getCourseById(id)
   if (!res.success) return res
-  const toMinutes = (seconds: number) => Math.round(seconds / 60)
   const data: CourseCatalogItem[] = res.data.chapters.map((chapter) => ({
     id: chapter.id,
     title: chapter.title,
     type: 'chapter',
-    duration: toMinutes(
-      chapter.sections.reduce((sum, section) => sum + section.durationSeconds, 0),
+    duration: Math.round(
+      chapter.sections.reduce((sum, section) => sum + section.durationSeconds, 0) / 60,
     ),
     children: chapter.sections.map((section) => ({
       id: section.id,
       title: section.title,
       type: 'section',
-      duration: toMinutes(section.durationSeconds),
+      duration: Math.round(section.durationSeconds / 60),
       ...(section.videoUrl ? { videoUrl: section.videoUrl } : {}),
     })),
   }))

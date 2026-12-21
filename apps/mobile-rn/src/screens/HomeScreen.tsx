@@ -820,7 +820,6 @@ export function HomeScreen() {
   const [dockHeight, setDockHeight] = useState(104 + tabBarDockSpacer(insets.bottom))
 
   // ── Drawer 回调(对齐 Uniapp gopage / gotocompany / lingqu / addNewChat) ──
-  const closeDrawer = (): void => setDrawerVisible(false)
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(Uniapp: 广场/动态)
     if (tab === 'square') {
@@ -868,10 +867,8 @@ export function HomeScreen() {
 
   // ── NavBar 按钮回调(对齐 Uniapp navigation-bars 事件) ──
   /** 菜单按钮:打开 Drawer(对齐 Uniapp handleNavClick → tagWrapShow = true) */
-  const handleMenuPress = (): void => setDrawerVisible(true)
   /** 加入社区群:显示二维码弹窗(对齐 Uniapp join-click → showQrCodeModal = true;
    *  图片资源 assets/images/common/qewm.png,长按保存到相册) */
-  const handleJoinPress = (): void => setQrCodeVisible(true)
   /** 长按二维码:保存到相册(对齐 Uniapp handleLongPressQrCode → saveQrCodeToAlbum) */
   const handleLongPressQrCode = async (): Promise<void> => {
     try {
@@ -898,13 +895,13 @@ export function HomeScreen() {
    *  挂在最右(与小程序 share-image 同位),点击弹微信分享面板 ShareSheet(微信好友/
    *  朋友圈原生分享 + 复制链接兜底,2026-10-15 产品定) */
   const navLeftActions: ReadonlyArray<NavBarAction> = [
-    { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: handleMenuPress },
+    { icon: PanelLeftRounded, a11yLabel: t('home.navMenu'), onPress: () => setDrawerVisible(true) },
   ]
   const navRightActions: ReadonlyArray<NavBarAction> = [
     { icon: Search, a11yLabel: t('common.search'), onPress: () => setSearchOverlayVisible(true) },
     // 2026-11-06 用户定:加入群只留图标。Handshake(握手/合作)语义不对,换 UserPlus(加入);
     // 文字移除后语义落 accessibilityLabel,不依赖可见文案
-    { icon: UserPlus, a11yLabel: t('home.navJoinGroup'), onPress: handleJoinPress },
+    { icon: UserPlus, a11yLabel: t('home.navJoinGroup'), onPress: () => setQrCodeVisible(true) },
   ]
 
   // ── InputArea 提交(对齐 Uniapp handleSendMessageabc → 跳 ai_index2) ──
@@ -1852,7 +1849,7 @@ export function HomeScreen() {
       {/* Drawer 侧滑抽屉(对齐 Uniapp DrawerComponent,由 NavBar 菜单按钮触发) */}
       <Drawer
         visible={drawerVisible}
-        onClose={closeDrawer}
+        onClose={() => setDrawerVisible(false)}
         user={drawerUser}
         conversations={[]}
         onNavigate={handleDrawerNavigate}

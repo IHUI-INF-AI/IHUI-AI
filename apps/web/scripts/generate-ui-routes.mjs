@@ -85,9 +85,8 @@ if (!existsSync(appDir)) {
  * 上游参照(zcode-cli generate-bash-command-registry.mjs:50-58)在依赖版本不符时 throw,同型。
  */
 // 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
-const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
 
-assertConsumerContract()
+assertConsumerContractOf(consumerFile)
 
 /**
  * 判定面:`--face=head` 时按 **HEAD blob** 生成 —— 脏工作树下(并发会话改了页面还没提交)
