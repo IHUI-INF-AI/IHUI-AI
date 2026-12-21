@@ -20,6 +20,7 @@ import { CircleAlert, Wifi, WifiOff } from 'lucide-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { useConnectivity } from '@/hooks/use-connectivity'
+import { FloatingBanner } from './FloatingBanner'
 
 /** 三档语义前景(只作用于图标):玻璃底是统一一档,差异不靠换底色。 */
 const KIND_TONE = {
@@ -55,27 +56,24 @@ export function ConnectivityBanner() {
       : KIND_KEY[banner]
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-20 z-[9999] flex justify-center px-4">
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="connectivity-banner"
-        data-kind={banner}
-        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl px-4 py-2.5 text-body text-foreground shadow-elevation-lg bg-card"
-      >
-        <Icon
-          className="h-[18px] w-[18px] shrink-0"
-          style={{ color: KIND_TONE[banner] }}
-          aria-hidden
-        />
-        <span className="flex-1">
-          {t(messageKey)}
-          {banner === 'offline' && isTauri() && (
-            <span className="ml-1 opacity-80">{t('hostLocalAvailable')}</span>
-          )}
-        </span>
-      </div>
-    </div>
+    <FloatingBanner
+      role="status"
+      aria-live="polite"
+      data-testid="connectivity-banner"
+      data-kind={banner}
+    >
+      <Icon
+        className="h-[18px] w-[18px] shrink-0"
+        style={{ color: KIND_TONE[banner] }}
+        aria-hidden
+      />
+      <span className="flex-1">
+        {t(messageKey)}
+        {banner === 'offline' && isTauri() && (
+          <span className="ml-1 opacity-80">{t('hostLocalAvailable')}</span>
+        )}
+      </span>
+    </FloatingBanner>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
