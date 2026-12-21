@@ -161,7 +161,7 @@ export function HealthTrackPanel({
                 <Text style={styles.bodyText}>{mdef?.zhName ?? m.metric}</Text>
                 <Text style={styles.muted}>{formatLocalDateTime(latest.measuredAt, locale)}</Text>
               </View>
-              <Text style={styles.metricValue}>
+              <Text style={mdef?.text || latest.value === null ? styles.metricTextValue : styles.metricValue}>
                 {recordText(m.metric, latest.value, latest.valueText, latest.unit)}
               </Text>
             </View>

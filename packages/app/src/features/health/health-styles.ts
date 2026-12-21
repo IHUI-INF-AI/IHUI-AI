@@ -89,6 +89,16 @@ export function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
+      flexShrink: 0,
+    },
+    // 文本型指标（如症状记录）可能很长：不能沿用大号数值样式，也不能把左侧标题挤出屏幕。
+    metricTextValue: {
+      flexShrink: 1,
+      maxWidth: '58%',
+      textAlign: 'right',
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
     },
     bubble: {
       padding: rnSpacing.sm,
