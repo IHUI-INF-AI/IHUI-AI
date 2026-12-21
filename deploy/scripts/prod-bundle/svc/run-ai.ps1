@@ -57,6 +57,9 @@ $env:WHISPER_MODEL_DIR = "D:\DevEnv\models\faster-whisper-small"
 # tiktoken 每次找不到缓存都会同步走网络下载 cl100k_base;下载无超时会在事件循环线程里
 # 卡死整个 ai-service(实测全部 HTTP 挂起、/health 无响应)。预置到机器级缓存目录后离线加载。
 $env:TIKTOKEN_CACHE_DIR = Join-Path (Split-Path $Root -Parent) 'runtimes\tiktoken'
+# LiteLLM 启动默认联网拉远端模型计费表(3 次重试,代理不在时白白拖慢启动 ~10s);
+# 置本地 cost map 开关走包内备份,启动不再依赖外网。
+$env:LITELLM_LOCAL_MODEL_COST_MAP = 'True'
 # 2026-10-28 DDoS 加固:--limit-concurrency 给单实例挂一个总量上界。
 # 按 IP 的闸(apps/ai-service/app/core/conn_guard.py)管不住「上万个 IP 各开几条」这一型,
 # 这一档管的是进程级 FD/内存耗尽。3000 是**上界保护值**、不是从流量分位数量出来的
