@@ -8,6 +8,8 @@ const spies = vi.hoisted(() => ({
   preview: vi.fn(),
   commit: vi.fn(),
   build: vi.fn(),
+  listProviders: vi.fn(),
+  balance: vi.fn(),
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -22,6 +24,8 @@ vi.mock('../src/services/relay-import-service.js', async (importOriginal) => {
     previewImportLinkRequest: spies.preview,
     commitImportLinkRequest: spies.commit,
     buildImportLinkRequest: spies.build,
+    listImportedProviders: spies.listProviders,
+    queryImportBalanceRequest: spies.balance,
   }
 })
 
@@ -42,6 +46,8 @@ describe('Magpie 导入链接管理接口（真实 Fastify 注入）', () => {
     spies.preview.mockReset()
     spies.commit.mockReset()
     spies.build.mockReset()
+    spies.listProviders.mockReset()
+    spies.balance.mockReset()
   })
 
   it('presets 返回预设列表并带 no-store', async () => {
@@ -182,5 +188,70 @@ describe('Magpie 导入链接管理接口（真实 Fastify 注入）', () => {
     })
     expect(boom.statusCode).toBe(500)
     expect(boom.body).not.toContain('sk-secret-123456')
+  })
+
+  it('providers：返回已导入列表（含图标 data URL）且 no-store，异常 500', async () => {
+    spies.listProviders.mockResolvedValueOnce([
+      {
+        configId: 7,
+        code: 'acme',
+        name: 'Acme',
+        baseUrl: 'https://api.acme.example/v1',
+        apiFormat: 'openai_chat',
+        website: 'https://acme.example',
+        keysUrl: null,
+        iconDataUrl: 'data:image/png;base64,AAAA',
+        balanceConfigured: true,
+      },
+    ])
+    const res = await server.inject({ method: 'GET', url: '/api/admin/relay/import/providers' })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.json().data.providers[0]).toMatchObject({
+      code: 'acme',
+      iconDataUrl: 'data:image/png;base64,AAAA',
+      balanceConfigured: true,
+    })
+
+    spies.listProviders.mockRejectedValueOnce(new Error('db down'))
+    const fail = await server.inject({ method: 'GET', url: '/api/admin/relay/import/providers' })
+    expect(fail.statusCode).toBe(500)
+  })
+
+  it('balance：空 code 400，未配置 404，成功返回查询结果且不回显密钥', async () => {
+    const missing = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/balance',
+      body: { code: '   ' },
+    })
+    expect(missing.statusCode).toBe(400)
+
+    const { RelayImportError } = await import('../src/services/relay-import-service.js')
+    spies.balance.mockRejectedValueOnce(
+      new RelayImportError('provider「acme」没有配置余额查询地址', 404, 'BALANCE_NOT_CONFIGURED'),
+    )
+    const notConfigured = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/balance',
+      body: { code: 'acme' },
+    })
+    expect(notConfigured.statusCode).toBe(404)
+
+    spies.balance.mockResolvedValueOnce({
+      code: 'acme',
+      ok: true,
+      status: 200,
+      value: 12.5,
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/balance',
+      body: { code: 'acme' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(spies.balance).toHaveBeenCalledWith({ code: 'acme' })
+    expect(ok.json().data).toEqual({ code: 'acme', ok: true, status: 200, value: 12.5 })
+    expect(ok.body).not.toContain('Bearer')
   })
 })

@@ -31,6 +31,9 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
           <h3 className="flex items-center gap-1.5 text-body font-medium">
             <Puzzle className="h-4 w-4" aria-hidden />
             插件目录检查 Plugins
+            <span className="text-label font-normal text-muted-foreground">
+              平台独占：Web 管理端
+            </span>
           </h3>
           <p className="text-label text-muted-foreground">
             扫描 Library 的 plugins 目录下的插件包（.claude-plugin/plugin.json、SKILL.md、hooks

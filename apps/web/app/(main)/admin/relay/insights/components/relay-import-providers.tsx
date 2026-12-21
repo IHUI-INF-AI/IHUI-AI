@@ -68,7 +68,12 @@ export function RelayImportProviders() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-body font-medium">已导入的 Provider</h3>
+          <h3 className="text-body font-medium">
+            已导入的 Provider
+            <span className="ml-2 text-label font-normal text-muted-foreground">
+              平台独占：Web 管理端
+            </span>
+          </h3>
           <p className="text-label text-muted-foreground">
             展示导入链接带来的图标与官网；余额按链接登记的同主机地址，用 Key 池里的有效 Key
             实时查询一次。
