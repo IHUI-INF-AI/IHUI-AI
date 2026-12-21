@@ -22,13 +22,14 @@
 - **PITR（精确到某一刻）** = 基础备份打底 + WAL 段回放：每日全量只能回到每天 ~03:00；有了基础备份和 WAL 归档，就能恢复到任意时刻（例如误删数据前 1 分钟）。普通恢复仍优先用 3.1 的每日全量（最简单）；需要精确时点才用 3.3。
 - WAL 归档不依赖修改 `archive_mode`（改它要重启 PG）：守护进程用 `pg_receivewal` 走复制协议、复制槽 `ihui_wal_slot` 持续接收 WAL，由计划任务 `\IHUI-PG-BACKUP` 在开机/每轮备份时拉起；`max_slot_wal_keep_size=64GB` 是防磁盘被撑满的上限。守护每 20 秒巡检一次，把结果写入 `C:\DevEnv\logs\pg-wal-guard.state.json`（最近成功时间、复制槽是否活跃）；备份脚本每轮调 `--once` 检查，**如果守护进程在跑但状态超过 15 分钟没成功、带错误、或复制槽不活跃，同样算失败**（告警 + 退出码 1），不会因为进程活着就假装正常。
 - 本机已实跑 PITR 恢复演练（2026-12-21）：网盘 `prod-base` 的 `base.tar.gz.enc` 解密后与本地 sha256 一致，解出后 `pg_verifybackup` 判定 `backup successfully verified`；分别验证了「回放到 WAL 最新」和「按 `recovery_target_time='2026-12-21 20:12:00+08'` 停下并提升」两条路径，临时实例在 8819 端口可写、`ihui` 库 967 张 public 表可查；演练实例已停库清理。
+- 网盘密文复验（2026-12-21）：最新 `prod-daily\ihui_20261221_201209.dump.enc` 解密后与本地 dump 的 SHA-256 一致，`pg_restore --list` 退出 0（7417 条 TOC、969 个 TABLE DATA）；最新 `prod-config\ihui_config_20261221_201354.zip.enc` 解密解压成功（73 个文件，含 `.env`、`pg_password.txt`、cloudflared、PG/Redis 配置，且按设计不含加密钥匙）。
 - 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`、审计签名密钥 `apps\api\.audit-keys`、平台证书 `apps\api\cert`、`apps\ai-service\data` 运行密钥、Let's Encrypt 证书 `deploy\win\public-edge\lego`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置与凭据、git 推送凭据 `.git-credentials/.gitconfig`、PG 集群配置 `postgres\*`、监控配置 `monitor\*`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径；`apps\web\updates` 等构建产物可重建，不在包内。
 - 本机保留：每日全量 7 天、配置小包 7 天、WAL 归档 7 天（只在本轮备份成功后清理）、基础备份 14 天；网盘**只增不删**（2026-12-21 机主定规，网盘 10T）。
 - 每天大约新增：数据库 ≈ 650 MB、配置小包 ≈ 0.6 MB、WAL 按写入量增长（每段 16 MB，写完切段后 20 秒内加密同步到网盘）、基础备份 ≈ 1.5 GB / 6 天。
 - 每日全量 / 配置小包 / PITR 基础备份 / WAL 归档都走同一把钥匙、同一种 `IHUIBAK1` 密文格式；
   `prod-wal`、`prod-base` 同样只增不删（网盘 10T）。查当前 WAL 守护状态看 `C:\DevEnv\logs\pg-wal-guard.state.json`
   与 `C:\DevEnv\logs\pg-wal-guard.log`、`C:\DevEnv\logs\pg-wal-receiver.log`；看调度日志看 `C:\DevEnv\logs\pg-backup-scheduler.log`。
-- 任何一步失败（库导出、本地清理、云同步、配置小包、WAL 同步、基础备份）都会发告警邮件并让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次）。
+- 任何一步失败（库导出、本地清理、云同步、配置小包、WAL 同步、基础备份）都会让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次），并尝试发告警邮件；若当前机器邮件通道未配置好，会留下 `pg-backup-alert-UNDELIVERED.json` 未送达标记（巡检 P8 能看到）。
 
 ## 2. 加密与钥匙（最重要）
 
@@ -163,6 +164,20 @@ for ($i = 0; $i -lt 60; $i++) {
 - 日志里出现 `last completed transaction was at log time ...` / `archive recovery complete` / `database system is ready to accept connections` 即回放成功；`in_recovery=false` 后可查数据（若一直 `true`，看 `pg.log` 是不是缺某个 WAL 段）。
 - 两个常见报错：① 目标时间早于这份基础备份完成时刻 → `requested recovery stop point is before consistent recovery point`，把目标时间改到基础备份完成之后（例如 `ihui_base_20261221_200838` 这份要 ≥ 20:10:45）；② 目标时间晚于最后一段可用 WAL → 恢复日志会一直等缺失的 WAL 段（或报 `recovery ended before configured recovery target was reached`），把目标时间改到已归档段范围内，或等最新 WAL 段切出并同步后再试。
 - WAL 只把**写完切出的整段**（24 位十六进制）加密同步；正在写的活动段是 `.partial`，要等约 5 分钟/写满 16MB 切段后才可回放（这是 PostgreSQL 整段归档的固有粒度）。目标时间请避开最近这几分钟内还在 `.partial` 里的时刻。
+
+### 3.4 整机/硬盘坏了：换机恢复总顺序
+
+> 遇到整台电脑坏了/系统盘损坏，不要按日子一份份翻，按下面顺序做；每一步的详细命令都在 3.0–3.3。
+
+1. **先保住网盘里的两样东西**：从百度网盘下载整个 `IHUI-PG-BACKUP` 文件夹（数据库/配置/PITR 密文）和 `密钥` 文件夹（`backup_encryption_key.txt` 加密钥匙，以及 `db-backup\ihui-backup.txt` 备份专用角色口令）。这两个都在同一个百度网盘里，换电脑前先确认能下载。
+2. **准备新机器**：安装同版本数据库 **PostgreSQL 18.1** 和 **Node 22**，从 Git 远端把代码仓库拉回 `C:\DevEnv\ihui-prod`。把网盘 `密钥` 文件夹放回 `C:\Users\admin\Documents\BaiduSyncdisk\密钥`，并确认加密钥匙放到 `C:\DevEnv\secrets\backup_encryption_key.txt`（或按 3.0 说明改函数里的路径）。
+3. **先恢复配置小包**（3.2）：里面有各模块 `.env`、`secrets`、上传文件、cloudflared 公网隧道配置与凭据、git 凭据、数据库/监控配置、Redis 快照；按包内 `MANIFEST.txt` 的原路径拷回。注意 `machine\postgres\*` 是原库配置，**不要直接覆盖 3.3 的临时恢复实例**（3.3 会追加 8819 端口配置）。
+4. **恢复数据库**（二选一）：
+   - 只要回到最近一次日常备份：按 3.1 解密最新 `prod-daily\ihui_*.dump.enc`，还原到空库（最快，推荐先这样把业务跑起来）。
+   - 要回到误删前的某一刻：按 3.3 用最新 `prod-base` 基础备份 + `prod-wal` 日志回放到指定时间。
+   - 新集群先建回登录角色 `ihui`（超级用户，口令见 `C:\DevEnv\secrets\pg_password.txt`）和备份角色 `beifen`（`BYPASSRLS`，口令见网盘 `密钥\db-backup\ihui-backup.txt`）；`pg_dump` 只包含库内对象，不含这两个登录角色，不建的话应用或定时备份会连不上。
+5. **起服务并核对**：按实际部署方式启动 API/Web 等，核对主库表数量（`ihui` 约 967 张 public 表）和核心页面；然后手动跑一次备份脚本（`pwsh -NoProfile -ExecutionPolicy Bypass -File deploy\win\ihui-pg-backup.ps1`）确认新机器的自动备份、云同步与 WAL 守护都恢复。
+6. 不想自己动手：直接跟 AI 说「用某天那份恢复」或「回到几点几分」，由 AI 按本指南解密、还原、回放并核对。
 
 ## 4. 健康检查（巡检 P7 自动看）
 
