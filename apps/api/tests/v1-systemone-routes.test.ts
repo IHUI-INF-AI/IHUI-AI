@@ -116,7 +116,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
         apiKey: 'sk-b',
         baseUrl: 'https://b.example/v1',
         providerCode: 'provider-b',
-        upstreamModel: 'provider-b/decision-model',
+        upstreamModel: 'provider-b/decision-model-preview',
       },
     ])
     spies.systemOneUrl

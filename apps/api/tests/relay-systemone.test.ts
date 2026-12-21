@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   SystemOneError,
+  adaptSystemOneBodyForUrl,
   buildDecisionsPayload,
   buildSystemOnePayload,
   callOpenAIDecisions,
@@ -251,6 +252,23 @@ describe('System One 服务', () => {
         fetcher: badJson as never,
       }),
     ).rejects.toMatchObject({ code: 'decisions_invalid_response' })
+  })
+
+  it('Provider 适配：NVIDIA NIM 的对象 state 转 JSON 文本，其余地址原样透传', () => {
+    const body = { model: 'perplexity-ai/pplx-decider-v1.3', state: { q: 'x' } }
+    expect(adaptSystemOneBodyForUrl('https://integrate.api.nvidia.com/v1/decisions', body)).toEqual(
+      {
+        model: 'perplexity-ai/pplx-decider-v1.3',
+        state: '{"q":"x"}',
+      },
+    )
+    expect(
+      adaptSystemOneBodyForUrl('https://integrate.api.nvidia.com/v1/decisions', {
+        model: 'm',
+        state: 'text',
+      }).state,
+    ).toBe('text')
+    expect(adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', body)).toBe(body)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

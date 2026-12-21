@@ -454,9 +454,31 @@ export async function callOpenAIDecisions(options: SystemOneCallOptions): Promis
   }
 }
 
+/** Provider 专属 System One 请求体适配：NVIDIA NIM 的决策模型只收文本，对象 state 转 JSON 字符串。 */
+export function adaptSystemOneBodyForUrl(
+  url: string,
+  body: Record<string, unknown>,
+): Record<string, unknown> {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    if (
+      host === 'integrate.api.nvidia.com' &&
+      body.state !== undefined &&
+      body.state !== null &&
+      typeof body.state === 'object'
+    ) {
+      return { ...body, state: JSON.stringify(body.state) }
+    }
+  } catch {
+    // URL 合法性由上游安全校验负责；这里只做可选适配。
+  }
+  return body
+}
+
 /** 调用上游 System One / Decisions 接口，返回解析后的 JSON（响应上限 4MB）。 */
 export async function callSystemOne(options: SystemOneCallOptions): Promise<unknown> {
-  const { url, apiKey, body } = options
+  const { url, apiKey } = options
+  const body = adaptSystemOneBodyForUrl(url, options.body)
   if (!apiKey.trim())
     throw new SystemOneError('Provider 缺少可用 Key', 503, 'systemone_key_missing')
   const fetcher = options.fetcher ?? safeFetch

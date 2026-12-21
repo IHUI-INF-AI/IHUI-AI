@@ -16,7 +16,10 @@ import {
   getProviderFirstDecisionModel,
   getProviderSystemOneUrl,
 } from '../services/relay-magpie-admin-providers.js'
-import { detectDecisionModel } from '../services/relay-decision-models.js'
+import {
+  detectDecisionModel,
+  normalizeDecisionModelAlias,
+} from '../services/relay-decision-models.js'
 import {
   SystemOneError,
   buildDecisionsPayload,
@@ -80,7 +83,7 @@ async function handleDecisions(
   let lastError: unknown = null
   for (const candidate of candidates) {
     try {
-      const upstreamModel = candidate.upstreamModel || resolvedModel
+      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel)
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       if (detectDecisionModel(upstreamModel)) {
         const conversion = buildDecisionsPayload(raw, upstreamModel)
@@ -148,7 +151,10 @@ async function handleSystemOne(
     try {
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
-      const payload = buildSystemOnePayload(raw, candidate.upstreamModel || resolvedModel)
+      const payload = buildSystemOnePayload(
+        raw,
+        normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel),
+      )
       const result = await callSystemOne({ url, apiKey: candidate.apiKey, body: payload })
       return reply.send(result)
     } catch (err) {

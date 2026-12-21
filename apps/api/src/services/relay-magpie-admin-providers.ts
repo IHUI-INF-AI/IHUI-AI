@@ -26,6 +26,7 @@ import {
 import { readModelWireConfig, setProviderWire } from './relay-model-wire.js'
 import {
   detectDecisionModel,
+  normalizeDecisionModelAlias,
   normalizeStoredModelKind,
   type StoredModelKind,
 } from './relay-decision-models.js'
@@ -1178,7 +1179,7 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
       ...discovery.models.map((m) => {
         const remoteKind = normalizeStoredModelKind(m.kind)
         return {
-          id: namespacedRemoteModelId(code, m.id),
+          id: namespacedRemoteModelId(code, normalizeDecisionModelAlias(m.id)),
           ...(m.name ? { name: m.name } : {}),
           ...(remoteKind ? { kind: remoteKind } : {}),
           enabled: true,
@@ -1274,7 +1275,7 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
     remoteMagpieRoot: discovery.rootUrl,
     models: [
       ...discovery.models.map((m) => {
-        const id = namespacedRemoteModelId(code, m.id)
+        const id = namespacedRemoteModelId(code, normalizeDecisionModelAlias(m.id))
         const prev = prevById.get(id)
         const remoteKind = normalizeStoredModelKind(m.kind)
         return {
