@@ -19858,6 +19858,14 @@
       "switchTo": "{index}페이지로 전환"
     },
     "magazine": {
+      "platformCount": "공식 공지 및 기능 업데이트 · 총 {count}건",
+      "platformAuthor": "IHUI AI 공식",
+      "platformTagFeature": "신규 기능",
+      "platformTagVersion": "버전 업데이트",
+      "platformTagWarning": "보안 안내",
+      "platformTagMaintenance": "점검 안내",
+      "platformTagNotice": "플랫폼 공지",
+      "platformTagUpdate": "기능 업데이트",
       "empty": "콘텐츠 없음",
       "subtitle": "플랫폼 동향과 AI 최전선 파악",
       "tabExternal": "외부 소식",

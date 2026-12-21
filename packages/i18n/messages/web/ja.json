@@ -19858,6 +19858,14 @@
       "switchTo": "第 {index} ページへ"
     },
     "magazine": {
+      "platformCount": "公式のお知らせと機能更新 · 全 {count} 件",
+      "platformAuthor": "IHUI AI 公式",
+      "platformTagFeature": "新機能",
+      "platformTagVersion": "バージョン更新",
+      "platformTagWarning": "セキュリティ注意",
+      "platformTagMaintenance": "メンテナンス",
+      "platformTagNotice": "お知らせ",
+      "platformTagUpdate": "機能更新",
       "empty": "コンテンツがありません",
       "subtitle": "プラットフォームの動向とAI最前線を把握",
       "tabExternal": "外部ニュース",

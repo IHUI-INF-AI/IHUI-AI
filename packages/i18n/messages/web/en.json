@@ -19824,6 +19824,14 @@
       "switchTo": "Switch to page {index}"
     },
     "magazine": {
+      "platformCount": "Official updates · {count} items",
+      "platformAuthor": "IHUI AI Official",
+      "platformTagFeature": "New feature",
+      "platformTagVersion": "App update",
+      "platformTagWarning": "Security notice",
+      "platformTagMaintenance": "Maintenance",
+      "platformTagNotice": "Announcement",
+      "platformTagUpdate": "Feature update",
       "empty": "No content",
       "subtitle": "Platform updates and AI frontiers",
       "tabExternal": "External",

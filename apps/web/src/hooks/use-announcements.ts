@@ -129,3 +129,70 @@ export function useLatestAnnouncement(): { id: string; title: string } | null {
 export function useLatestAnnouncementTitle(): string | null {
   return useLatestAnnouncement()?.title ?? null
 }
+
+export type PlatformUpdateKind =
+  'update' | 'feature' | 'app-update' | 'warning' | 'maintenance' | 'notice'
+
+export interface PlatformUpdateItem {
+  id: string
+  kind: PlatformUpdateKind
+  title: string
+  publishedAt?: string
+  href?: string
+}
+
+const PLATFORM_ANNOUNCEMENT_KIND: Record<string, PlatformUpdateKind> = {
+  update: 'update',
+  warning: 'warning',
+  maintenance: 'maintenance',
+  info: 'notice',
+}
+
+/**
+ * 官网「平台动态」Tab 数据:不再混用外部新闻,只聚合智汇AI自己的
+ * 正式公告(/api/announcements)+ 版本更新/功能上新(/api/home/highlights)。
+ */
+export function usePlatformUpdates() {
+  const announcements = useWebAnnouncements()
+  const highlights = useWebHighlights()
+
+  const items = React.useMemo<PlatformUpdateItem[]>(() => {
+    const highlightItems: PlatformUpdateItem[] = (highlights.data ?? [])
+      .filter((h) => Boolean(h?.id && h?.text))
+      .map((h) => ({
+        id: `highlight-${h.id}`,
+        kind: h.kind === 'app-update' ? 'app-update' : 'feature',
+        title: h.text,
+        publishedAt: h.publishedAt,
+        href: h.href,
+      }))
+
+    const announcementItems: PlatformUpdateItem[] = (announcements.data ?? [])
+      .filter(isPublicAnnouncement)
+      .slice()
+      .sort((a, b) => {
+        if (!!a.isPinned !== !!b.isPinned) return a.isPinned ? -1 : 1
+        return Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+      })
+      .map((a) => ({
+        id: `announcement-${a.id}`,
+        kind: PLATFORM_ANNOUNCEMENT_KIND[a.type] ?? 'notice',
+        title: a.title,
+        publishedAt: a.publishedAt,
+        href: `/news/announcements/${a.id}`,
+      }))
+
+    return [...highlightItems, ...announcementItems]
+  }, [announcements.data, highlights.data])
+
+  return {
+    items,
+    isLoading: items.length === 0 && (announcements.isLoading || highlights.isLoading),
+    isError: items.length === 0 && (announcements.isError || highlights.isError),
+    isRefetching: announcements.isRefetching || highlights.isRefetching,
+    refetch: () => {
+      void announcements.refetch()
+      void highlights.refetch()
+    },
+  }
+}

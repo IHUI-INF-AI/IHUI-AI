@@ -19819,6 +19819,14 @@
       "switchTo": "切換到第 {index} 頁"
     },
     "magazine": {
+      "platformCount": "官方公告與功能上新 · 共 {count} 條",
+      "platformAuthor": "智匯AI 官方",
+      "platformTagFeature": "功能上新",
+      "platformTagVersion": "版本更新",
+      "platformTagWarning": "安全提醒",
+      "platformTagMaintenance": "維護通知",
+      "platformTagNotice": "平台公告",
+      "platformTagUpdate": "功能更新",
       "empty": "暫無內容",
       "subtitle": "瞭解平臺動態,掌握AI前沿",
       "tabExternal": "外部資訊",
