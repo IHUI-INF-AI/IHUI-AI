@@ -12,6 +12,11 @@ export function isPolicySourcePath(p, ext, exclude, dirs) {
   )
 }
 
+/** 构造绑定扩展名/排除规则/扫描根的同源路径谓词。 */
+export function makePolicySourcePredicate(ext, exclude, dirs) {
+  return (p) => isPolicySourcePath(p, ext, exclude, dirs)
+}
+
 /** 统一门禁退出码：strict 下未判定优先 exit 2；判定面有红 exit 1；其余 0。 */
 export function decideGateExit({ reds = [], undetermined = [], strict = false, mode } = {}) {
   if (strict && undetermined.length > 0) return 2

@@ -36,7 +36,7 @@
  * **不写文件、不改 git 状态、不在提交链上,故没有应急跳过变量。**
  */
 
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, makePairFaceReader } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -54,10 +54,10 @@ import { extractSqlLiterals } from './check-authorization-column-isolation.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { readFacePairs } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
-export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120_000 // 守门 80:热路径 git 只读调用不得无界
+export const readFace = makePairFaceReader(GIT_TIMEOUT)
 const MAX_FILE_CHARS = 900 * 1024
 const LIST_CAP = 60
 const NOTE_O2 = '候选≠结论:被筛掉的是不是"用户可见的失败"要读消费面'

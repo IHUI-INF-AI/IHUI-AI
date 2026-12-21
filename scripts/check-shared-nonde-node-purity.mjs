@@ -104,6 +104,7 @@ const RESOLVE_CANDIDATES = (base) => [
 /** 预筛:宿主侧至少要提到这两个前缀之一才可能构成 R2(全量 git grep,再逐文件精判) */
 export const HOST_PREFILTER_PATTERNS = ['@ihui/shared', 'packages/shared/']
 const GIT_TIMEOUT = 180000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 const GIT_MAX_BUFFER = 1 << 29
 
 // ---------------------------------------------------------------- 文本遮噪
@@ -572,9 +573,6 @@ function listHostPaths(root, face) {
   return { paths: kept, tests: hits.length - kept.length }
 }
 
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(root, face) {
   const { paths: sharedPaths, tests: sharedTests } = listSharedPaths(root, face)

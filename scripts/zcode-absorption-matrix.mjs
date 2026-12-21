@@ -34,6 +34,7 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitBinary, gitRaw, assertRepoRoot } from './lib/face-reader.mjs'
+import { getFlagValue } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|rs|swift|java|kt|go)$/i
@@ -529,15 +530,10 @@ function runSelfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) process.exit(runSelfTest())
-
-  const getVal = (flag) => {
-    const i = argv.indexOf(flag)
-    return i >= 0 ? argv[i + 1] : undefined
-  }
   const asJson = argv.includes('--json')
   const strict = argv.includes('--strict')
-  const cloneRel = getVal('--root') || DEFAULT_CLONE
-  const registryRel = getVal('--registry') || DEFAULT_REGISTRY
+  const cloneRel = getFlagValue(argv, '--root') || DEFAULT_CLONE
+  const registryRel = getFlagValue(argv, '--registry') || DEFAULT_REGISTRY
   const cloneRoot = resolve(ROOT, cloneRel)
   const registryPath = resolve(ROOT, registryRel)
 

@@ -52,6 +52,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 /** 结论行点名的判定面标注(与门 113/77 同形态:口径必须在输出里如实报出) */
 const FACE_TAG = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
@@ -321,9 +322,6 @@ export function listPresent(root, face) {
 }
 
 /** 一次 `cat-file --batch` 预取整面;`read()` 对未预取路径不给内容(不偷偷补一次派生)。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * @param texts 预取好的「rel → 正文」映射;不传即按**工作树面**取(自检夹具就是这一档 ——

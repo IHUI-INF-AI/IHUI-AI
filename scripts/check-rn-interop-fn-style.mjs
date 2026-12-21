@@ -74,6 +74,7 @@ import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SKIP_ENV = 'HUSKY_SKIP_RN_INTEROP_FN_STYLE'
 /** 豁免必须**带原因**:裸标记(冒号后什么都没有)不算豁免 —— 与守门 102 对 `glyph-arrow-exempt`
  *  的同一条收紧(裸标记 + 注释闭合符曾被读成"带了原因",于是一行免检)。 */
@@ -304,9 +305,6 @@ export function findNamedFnStyleHits(text, registry) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(face) {
   const interopSrc = readInteropSource(ROOT)

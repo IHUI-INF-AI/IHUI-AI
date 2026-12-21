@@ -82,6 +82,7 @@ import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SKIP_ENV = 'HUSKY_SKIP_RN_DOUBLE_HEADER'
 const BASELINE_REL = 'scripts/rn-double-header-baseline.json'
 const EXEMPT = /double-header-exempt:\s*(.*)$/
@@ -600,9 +601,6 @@ function stagedRnChanged(prefix) {
   return changed
 }
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 现读共享包所在的目录(包名 → 仓内路径),不把 `packages/app` 写死成第二份真相 */
 function sharedPackageRoot(face) {

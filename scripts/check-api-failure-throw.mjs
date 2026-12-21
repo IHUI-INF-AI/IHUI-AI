@@ -50,6 +50,7 @@ import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 /** 唯一出口所在文件 —— 出口被摘线时本门必须喊"判据没有出路",而不是继续报数 */
 const HELPER_FILE = 'packages/shared/src/utils/error-messages.ts'
@@ -198,9 +199,6 @@ function inScope(p) {
   return true
 }
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 纯函数:给定出口文件正文,判它是否真的导出了那个出口。拆出来是为了让镜像测试能拿构造面证明
  *  —— 用正则去比"本门源码里有没有某个字符串"是形状锁,证明不了判定行为(本仓记过:形状锁

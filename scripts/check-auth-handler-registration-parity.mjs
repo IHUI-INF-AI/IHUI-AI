@@ -58,6 +58,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 /** 豁免台账(唯一豁免通道;刻意不用行内标记族,故守门 108 的存活期表与本门无关)。 */
 export const LEDGER_FILE = 'scripts/auth-handler-registration-exemptions.json'
@@ -302,9 +303,6 @@ function grepCandidates(face, pattern, subdir) {
   }
 }
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 function inScopeAppFile(p) {
   return p.startsWith('apps/') && SRC_EXT.test(p) && !TEST_NOISE.test(p)

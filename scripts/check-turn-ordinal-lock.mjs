@@ -72,6 +72,7 @@ const ROOT = resolve(HERE, '..')
 export const SELF_SKIP = 'HUSKY_SKIP_TURN_ORDINAL_LOCK'
 export const SCAN_ROOT = 'apps/api/src/'
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /**
  * max 聚合的识别形态(本仓三处实测完全同形,宁窄不放宽):
@@ -240,9 +241,6 @@ export function inScanRoot(p) {
 /** 各面的文件清单与 blob 预取(head=ls-tree / staged=ls-files;取材一律 catBatch)。 */
 export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 汇总判定:--staged 红 ⇒ 1;取不到 ⇒ 2;全量/工作树红只报数 ⇒ 0。 */
 export function decide({ perFile, undetermined, mode }) {

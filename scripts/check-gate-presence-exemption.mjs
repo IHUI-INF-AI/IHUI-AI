@@ -110,6 +110,7 @@ import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 /* ----------------------------- 判据常量(判据的字面量;预筛必须覆盖以下全部形态) ----------------------------- */
 
@@ -474,9 +475,6 @@ export function inScope(p) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /** 与守门 135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退全量,不判"无法判定"(否则恒挡)。 */
 export { shouldRetreatToHead }

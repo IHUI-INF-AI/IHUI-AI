@@ -94,6 +94,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 // §15:ROOT 由脚本自身位置推导。`process.cwd()` 定根会让"扫哪棵树"随调用者站哪而变,
 // 守门 70 的镜像测试 13/14 恒红就是这一型,由镜像测试反向锁住。
 const ROOT = resolve(HERE, '..')
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 // 射程 = scripts/ 顶层 .mjs + scripts/tests/ 一层 .mjs(2026-09-28 扩面:此前只扫 tests,
 // 而 --self-test 走 os.tmpdir() 的重灾区恰恰在 scripts/ 顶层的守门脚本里)。
@@ -432,9 +433,6 @@ function todayIso(now = new Date()) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * 纯函数:退出码聚合。次序刻意 ——

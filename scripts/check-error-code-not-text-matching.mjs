@@ -23,6 +23,7 @@ import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const SELF = 'scripts/check-error-code-not-text-matching.mjs'
 
 /**
@@ -322,9 +323,6 @@ function detectOutletsOnFace(face) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * 全量档的预筛:在**被审面**上用 git grep 取候选(不是工作树!),再逐 blob 复核。

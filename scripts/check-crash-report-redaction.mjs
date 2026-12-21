@@ -73,6 +73,7 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
  */
 let ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
+const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 const GATE_LABEL = 'check-crash-report-redaction'
 
 /** 共享层唯一出口:名字 + 所在文件(出口被摘线时本门必须喊"没有出路",而不是继续报数) */
@@ -244,9 +245,6 @@ function inScope(p) {
   return true
 }
 
-function readFace(paths, face) {
-  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function analyze(face, onlyFiles = null) {
   // 三档同一份判据(classifySite/detectExit/countExitDecls 都只吃正文),只有取材面不同:

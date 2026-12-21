@@ -36,6 +36,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { failWithCross } from './lib/script-utils.mjs'
 
 const ROOT = resolve(process.cwd())
 const LOCK = join(ROOT, 'pnpm-lock.yaml')
@@ -43,12 +44,8 @@ const outIdx = process.argv.indexOf('--out')
 const OUT = resolve(ROOT, outIdx > 0 ? process.argv[outIdx + 1] : 'outputs/sbom/sbom.cdx.json')
 const QUIET = process.argv.includes('--quiet')
 
-function die(code, msg) {
-  console.error(`❌ ${msg}`)
-  process.exit(code)
-}
 
-if (!existsSync(LOCK)) die(1, `找不到 ${LOCK}（在仓库根执行本脚本）`)
+if (!existsSync(LOCK)) failWithCross(`找不到 ${LOCK}（在仓库根执行本脚本）`, 1)
 const text = readFileSync(LOCK, 'utf8')
 
 // ── 1. 切出 packages: 段（到下一个顶格键为止）───────────────────────────
@@ -60,7 +57,7 @@ for (let i = 0; i < lines.length; i++) {
     break
   }
 }
-if (start < 0) die(1, 'lockfile 里没有 packages: 段（空扫不记绿）')
+if (start < 0) failWithCross('lockfile 里没有 packages: 段（空扫不记绿）', 1)
 
 /** `  'name@version':` / `  name@version:` / `  name@version(peer@1.0.0):` */
 const ENTRY_RE = /^ {2}(?! )(.+):$/
@@ -129,7 +126,7 @@ for (let i = start; i < lines.length; i++) {
   }
 }
 
-if (entryCount === 0) die(1, 'packages: 段解析出 0 条 —— 格式变了或切段失败，空扫不记绿')
+if (entryCount === 0) failWithCross('packages: 段解析出 0 条 —— 格式变了或切段失败，空扫不记绿', 1)
 
 // ── 2. workspace 自身包（八端 + packages/*）也进清单 ────────────────────
 const workspaceComponents = []
@@ -164,14 +161,11 @@ for (const pj of wsDirs) {
 // 这里用 purl 集合与 entryCount 的差来兜：若 |components| 明显小于 entryCount 的唯一键数，
 // 说明解析漏了（例如某个版本号里带 ':' 导致 ENTRY_RE 不匹配）。
 const uniquePurls = components.size
-if (uniquePurls === 0) die(1, '解析出 0 个依赖组件 —— 空扫不记绿')
+if (uniquePurls === 0) failWithCross('解析出 0 个依赖组件 —— 空扫不记绿', 1)
 // 允许 peer 变体造成的合理合并（实测 lockfile 里同名同版本最多几种 peer 组合），
 // 但不允许"合并掉一半"这种量级的漏算。
 if (uniquePurls < entryCount * 0.5) {
-  die(
-    2,
-    `覆盖率断言失败：packages 段 ${entryCount} 条，去重后仅 ${uniquePurls} 个组件（<50%）—— 解析漏条，拒绝生成`,
-  )
+  failWithCross(`覆盖率断言失败：packages 段 ${entryCount} 条，去重后仅 ${uniquePurls} 个组件（<50%）—— 解析漏条，拒绝生成`, 2)
 }
 
 // ── 4. 组装 CycloneDX 1.5 ───────────────────────────────────────────────

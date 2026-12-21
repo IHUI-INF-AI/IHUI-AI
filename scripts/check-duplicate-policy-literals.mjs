@@ -34,7 +34,7 @@
  * 手动: `node scripts/check-duplicate-policy-literals.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * **尚未接线**(不在 `scripts/guardian-runner.mjs`,也不在 pre-commit 链)—— 接线与定级由主会话单写者裁。
  */
-import { decideGateExit, isPolicySourcePath } from './lib/policy-literal-gate.mjs'
+import { decideGateExit, isPolicySourcePath, makePolicySourcePredicate } from './lib/policy-literal-gate.mjs'
 import { makeStrictCondRecorder } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -56,6 +56,7 @@ const ROOT = resolve(HERE, '..')
 
 export const SELF_SKIP = 'HUSKY_SKIP_DUPLICATE_POLICY_LITERALS'
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 const SCAN_DIRS = ['apps', 'packages', 'sdks']
 const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts)$/
 /** 叙述面与生成物不计:测试 / 夹具 / E2E / 声明文件 / 生成产物 / 构建产物 */
@@ -360,7 +361,7 @@ export function isNewerThanAnchor({ stagedFileCount, anchorFileCount }) {
 
 /* ------------------------------------------------------------------ 取材 */
 
-export const isSourcePath = (p) => isPolicySourcePath(p, SRC_EXT, EXCLUDE, SCAN_DIRS)
+export const isSourcePath = makePolicySourcePredicate(SRC_EXT, EXCLUDE, SCAN_DIRS)
 
 /** 各面的路径清单(head=ls-tree / staged=diff --cached / worktree=ls-files)。清单与内容**同面同轮**。 */
 export function listFace(root, face) {
@@ -384,9 +385,6 @@ export function listFace(root, face) {
 }
 
 /** 按面取正文:head=`HEAD:<p>` / staged=索引 blob / worktree=磁盘(仅人工)。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 const EMPTY_NOTE =
   '枚举到 0 个候选源文件 —— 空扫不记绿:要么是判据的清单/扩展名漂了,要么这一面真的没有受审面'

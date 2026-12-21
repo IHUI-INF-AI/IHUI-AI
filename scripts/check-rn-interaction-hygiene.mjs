@@ -75,7 +75,7 @@
  * 紧急跳过:HUSKY_SKIP_RN_INTERACTION_HYGIENE=1 git commit ...(须留痕,§0.10)
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { listScopedSourceFiles } from './lib/scan-utils.mjs'
+import { listScopedSourceFiles, makeRootScopedLister } from './lib/scan-utils.mjs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -887,9 +887,7 @@ function tierFromSource(src, key = TIER_KEY) {
   return m ? Number(m[1]) : null
 }
 
-function listFiles(f) {
-  return listScopedSourceFiles(ROOT, SRC_RELS, f)
-}
+const listFiles = makeRootScopedLister(ROOT, SRC_RELS)
 
 /**
  * 取一个 JSX 元素的范围:{props, end}(end = 闭标签之后;自闭合则为开标签末)。

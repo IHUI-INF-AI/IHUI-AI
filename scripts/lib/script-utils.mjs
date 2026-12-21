@@ -449,3 +449,9 @@ export function failWithCross(msg, code = 1) {
 export function makeSectionHeader(C) {
   return (label) => `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
 }
+
+/** 从参数数组里取 `--flag` 的下一个值(无该旗标返回 undefined)。 */
+export function getFlagValue(argv, flag) {
+  const i = argv.indexOf(flag)
+  return i >= 0 ? argv[i + 1] : undefined
+}

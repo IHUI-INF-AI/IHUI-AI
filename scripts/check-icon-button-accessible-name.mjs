@@ -46,6 +46,7 @@ import {
   readFaceMap,
   listFacePathsFor,
 } from './lib/face-reader.mjs'
+import { makeFacePathListerWithOpts } from './lib/scan-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const REPO = path.resolve(HERE, '..')
@@ -116,7 +117,7 @@ function walkTsx(dir, out) {
   }
 }
 
-const listFaceFiles = (root, face) => listFacePathsFor(root, face, { paths: ROOTS })
+const listFaceFiles = makeFacePathListerWithOpts({ paths: ROOTS })
 
 const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 

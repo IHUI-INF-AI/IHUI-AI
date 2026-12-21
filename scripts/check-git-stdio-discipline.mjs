@@ -134,6 +134,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 const FACE_TAG = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /**
@@ -1054,9 +1055,6 @@ export function listScoped(root, face) {
  * 一次 `cat-file --batch` 预取整面正文。`read()` 对未预取路径**不给内容**(不偷偷补一次派生)。
  * worktree 面按盘面逐个读。
  */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 /**
  * 一次判定:枚举与内容**同面同轮**(先按面枚举,再一次 batch 预取该面正文)。

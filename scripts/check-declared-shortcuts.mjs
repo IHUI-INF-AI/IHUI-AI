@@ -547,6 +547,7 @@ function* walk(dir) {
 }
 
 const GIT_TIMEOUT = 120000
+export const readFace = makeFaceReader(GIT_TIMEOUT)
 /** 结论行点名的判定面标注(口径必须在输出里如实报出,同门 113) */
 const FACE_TAG = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 /** 与 `walk()` 的收文件条件**同一个谓词**(两面必须同形,否则"清单"本身就掺了别的口径) */
@@ -601,9 +602,6 @@ export function listSources(root = ROOT, face = 'worktree') {
 }
 
 /** 一次 `cat-file --batch` 预取整面;未预取的路径一律判"取不到",不在这里偷偷补一次派生。 */
-export function readFace(root, face, paths) {
-  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
-}
 
 export function scanSources(opts = {}) {
   const root = opts.root ?? ROOT
