@@ -15,6 +15,7 @@ import {
   MagpieGatewayApiError,
   assertMagpieFullAccess,
   getMagpieLimitStatus,
+  getMagpieStatuslineForCaller,
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
@@ -207,6 +208,34 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       }
     },
   )
+
+  // 状态栏接口（对标 Magpie GET/POST /v1/magpie/statusline）：默认返回纯文本，?format=json 返回结构化结果。
+  const handleStatusline = async (request: FastifyRequest, reply: FastifyReply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    try {
+      const q = (request.query ?? {}) as Record<string, unknown>
+      const body =
+        request.body && typeof request.body === 'object' && !Array.isArray(request.body)
+          ? (request.body as Record<string, unknown>)
+          : {}
+      const rawOnly = [q.only, body.only].flatMap((v) =>
+        Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [],
+      )
+      const only = rawOnly
+        .filter((v): v is string => typeof v === 'string')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const payload = await getMagpieStatuslineForCaller(caller, { only })
+      const format = queryText(q.format ?? body.format, 20).toLowerCase()
+      if (format === 'json') return reply.send(payload)
+      return reply.type('text/plain; charset=utf-8').send(`${payload.text}\n`)
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  }
+  server.get('/v1/magpie/statusline', { preHandler: [requireApiKeyAuth] }, handleStatusline)
+  server.post('/v1/magpie/statusline', { preHandler: [requireApiKeyAuth] }, handleStatusline)
 
   server.get(
     '/v1/magpie/routing-groups',

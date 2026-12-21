@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   listGroups: vi.fn(),
   fullAccess: vi.fn(),
   resetCodex: vi.fn(),
+  statusline: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -45,6 +46,7 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     listMagpieRoutingGroupsForCaller: mocks.listGroups,
     assertMagpieFullAccess: mocks.fullAccess,
     resetCodexQuotaForCaller: mocks.resetCodex,
+    getMagpieStatuslineForCaller: mocks.statusline,
     quotaRefreshDecision: (prev: number | undefined, now: number) =>
       typeof prev !== 'number' || now - prev >= 30_000 ? 'refresh' : 'throttled',
   }
@@ -71,6 +73,7 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.listGroups.mockReset()
     mocks.fullAccess.mockReset()
     mocks.resetCodex.mockReset()
+    mocks.statusline.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -278,6 +281,41 @@ describe('Magpie 远端只读接口 HTTP', () => {
     })
     expect(conflict.statusCode).toBe(409)
     expect(conflict.json()).toMatchObject({ error: 'codex_reset_in_progress' })
+  })
+
+  it('statusline GET/POST 返回纯文本，format=json 返回结构化并透传 only', async () => {
+    const payload = {
+      text: 'claude acct 5h 12% 7d 33%',
+      model: null,
+      accounts: [{ id: 'claude/a1', provider: 'claude' }],
+    }
+    mocks.statusline.mockResolvedValue(payload)
+    const plain = await api.inject({
+      method: 'GET',
+      url: '/v1/magpie/statusline?only=claude',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(plain.statusCode).toBe(200)
+    expect(plain.headers['content-type']).toContain('text/plain')
+    expect(plain.body).toBe('claude acct 5h 12% 7d 33%\n')
+    expect(mocks.statusline).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }), {
+      only: ['claude'],
+    })
+
+    const structured = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/statusline?format=json',
+      headers: { authorization: 'Bearer test' },
+      payload: { only: 'claude,codex' },
+    })
+    expect(structured.statusCode).toBe(200)
+    expect(structured.json()).toEqual(payload)
+    expect(mocks.statusline).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'key-1' }), {
+      only: ['claude', 'codex'],
+    })
+
+    const anon = await api.inject({ method: 'GET', url: '/v1/magpie/statusline' })
+    expect(anon.statusCode).toBe(401)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

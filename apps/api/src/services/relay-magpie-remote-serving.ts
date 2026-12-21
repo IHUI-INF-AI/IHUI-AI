@@ -416,6 +416,76 @@ export async function assertMagpieFullAccess(caller: MagpieGatewayCaller): Promi
 /** 配额卡片刷新冷却判据（对齐 Magpie：同一张卡 30 秒内最多重读一次）。 */
 export const QUOTA_REFRESH_COOLDOWN_MS = 30_000
 
+/** 窗口名缩写（对齐 Magpie 状态栏：`5 hours` → `5h`、`Weekly` → `7d`）。 */
+export function shortQuotaWindowName(name: unknown): string {
+  const raw = String(name ?? '').trim()
+  const lower = raw.toLowerCase()
+  if (/^5(\s*-?\s*(hour|hours|h))?$/.test(lower)) return '5h'
+  if (/^(week|weekly|7(\s*-?\s*(day|days|d))?)$/.test(lower)) return '7d'
+  if (/^(day|daily|24(\s*-?\s*(hour|hours|h))?)$/.test(lower)) return '1d'
+  if (/^(month|monthly|30(\s*-?\s*(day|days|d))?)$/.test(lower)) return '30d'
+  return raw.replace(/\s+/g, '_')
+}
+
+function cardAccountLabel(card: JsonRecord): string {
+  const provider = String(card.provider ?? '')
+  const name = String(card.name ?? '')
+  if (provider && name.endsWith(` · ${provider}`)) {
+    return name.slice(0, -` · ${provider}`.length)
+  }
+  return name || String(card.id ?? '')
+}
+
+/** 纯构造：`/v1/magpie/statusline` 的文本与结构化结果。 */
+export function buildMagpieStatusline(cards: JsonRecord[]): {
+  text: string
+  model: null
+  accounts: JsonRecord[]
+} {
+  const parts: string[] = []
+  for (const card of cards) {
+    const provider = String(card.provider ?? '').trim()
+    const account = cardAccountLabel(card).trim()
+    const windows = Array.isArray(card.windows) ? (card.windows as JsonRecord[]) : []
+    if (provider && windows.length > 0) {
+      const winText = windows
+        .map((w) => {
+          const used = finiteNumber(w.used)
+          return `${shortQuotaWindowName(w.name)} ${used === null ? '?' : Math.round(used)}%`
+        })
+        .join(' ')
+      parts.push(`${provider} ${account} ${winText}`)
+      continue
+    }
+    const note = card.note
+    if (provider && typeof note === 'string' && note.trim()) {
+      parts.push(`${provider} ${account} ${note.trim()}`)
+    }
+  }
+  return { text: parts.join(' | '), model: null, accounts: cards }
+}
+
+export async function getMagpieStatuslineForCaller(
+  caller: MagpieGatewayCaller,
+  opts: { only?: string[] } = {},
+): Promise<{ text: string; model: null; accounts: JsonRecord[] }> {
+  const cards = await listMagpieQuotasForCaller(caller, 'cards')
+  const only = new Set(
+    (opts.only ?? []).map((s) => s.trim().toLowerCase()).filter((s) => s.length > 0),
+  )
+  const filtered =
+    only.size > 0
+      ? cards.filter((c) =>
+          only.has(
+            String(c.provider ?? '')
+              .trim()
+              .toLowerCase(),
+          ),
+        )
+      : cards
+  return buildMagpieStatusline(filtered)
+}
+
 export function quotaRefreshDecision(
   previousAt: number | undefined,
   now: number,

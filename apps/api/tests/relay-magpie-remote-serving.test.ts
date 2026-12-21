@@ -9,6 +9,7 @@ import {
   assertQuotaVisible,
   buildAccountRows,
   buildLimitPayload,
+  buildMagpieStatusline,
   buildQuotaCards,
   buildQuotaEntries,
   filterProvidersForQuotaScope,
@@ -16,6 +17,7 @@ import {
   normalizeQuotaWindows,
   QUOTA_REFRESH_COOLDOWN_MS,
   quotaRefreshDecision,
+  shortQuotaWindowName,
   type GatewayKeyPolicyRow,
 } from '../src/services/relay-magpie-remote-serving.js'
 
@@ -223,6 +225,25 @@ describe('Magpie 远端只读服务纯构造', () => {
     expect(quotaRefreshDecision(undefined, 1000)).toBe('refresh')
     expect(quotaRefreshDecision(1000, 30_999)).toBe('throttled')
     expect(quotaRefreshDecision(1000, 31_000)).toBe('refresh')
+
+    const cards = [
+      {
+        id: 'claude/a1',
+        provider: 'claude',
+        name: 'acct · claude',
+        windows: [
+          { name: '5 hours', used: 12 },
+          { name: 'Weekly', used: 33 },
+        ],
+      },
+      { id: 'relay/k1', provider: 'relay', name: 'k1 · relay', note: '余额 4.2' },
+    ]
+    expect(shortQuotaWindowName('5 hours')).toBe('5h')
+    expect(shortQuotaWindowName('Weekly')).toBe('7d')
+    const line = buildMagpieStatusline(cards)
+    expect(line.model).toBeNull()
+    expect(line.accounts).toEqual(cards)
+    expect(line.text).toBe('claude acct 5h 12% 7d 33% | relay k1 余额 4.2')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
