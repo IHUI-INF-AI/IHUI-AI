@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { createChartYScale } from '@ihui/shared/utils/chart-scale'
 import { fmtPrice, fmtTime, type PaperEquityPoint, type PaperOrder } from './types'
 
 function EmptyChart({ text }: { text: string }) {
@@ -53,10 +54,13 @@ export function PerformanceChart({ points }: { points: PaperEquityPoint[] }) {
   const yMin = rawMin - span * 0.08
   const yMax = rawMax + span * 0.08
   const x = (i: number) => left + (i / (points.length - 1)) * innerW
-  const y = (value: number) => top + ((yMax - value) / (yMax - yMin)) * innerH
+  const y = createChartYScale({ top, innerHeight: innerH, min: yMin, max: yMax })
   const linePath = (getter: (p: PaperEquityPoint) => number) =>
     points
-      .map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)},${y(getter(point)).toFixed(1)}`)
+      .map(
+        (point, index) =>
+          `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)},${y(getter(point)).toFixed(1)}`,
+      )
       .join(' ')
   const strategyLine = linePath((p) => p.returnPct)
   const benchmarkLine = linePath((p) => p.benchmarkReturnPct)
@@ -123,7 +127,14 @@ export function PerformanceChart({ points }: { points: PaperEquityPoint[] }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={x(points.length - 1)} cy={y(last.returnPct)} r="4" fill="#34d399" stroke="#07111f" strokeWidth="2" />
+      <circle
+        cx={x(points.length - 1)}
+        cy={y(last.returnPct)}
+        r="4"
+        fill="#34d399"
+        stroke="#07111f"
+        strokeWidth="2"
+      />
       <circle
         cx={x(points.length - 1)}
         cy={y(last.benchmarkReturnPct)}
@@ -174,7 +185,7 @@ export function PriceTradeChart({
   const yMin = rawMin - span * 0.07
   const yMax = rawMax + span * 0.07
   const x = (i: number) => left + (i / (points.length - 1)) * innerW
-  const y = (value: number) => top + ((yMax - value) / (yMax - yMin)) * innerH
+  const y = createChartYScale({ top, innerHeight: innerH, min: yMin, max: yMax })
   const priceLine = points
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.priceCents).toFixed(1)}`)
     .join(' ')
@@ -242,7 +253,14 @@ export function PriceTradeChart({
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={x(points.length - 1)} cy={y(last.priceCents)} r="3.8" fill="#38bdf8" stroke="#07111f" strokeWidth="2" />
+      <circle
+        cx={x(points.length - 1)}
+        cy={y(last.priceCents)}
+        r="3.8"
+        fill="#38bdf8"
+        stroke="#07111f"
+        strokeWidth="2"
+      />
       {markers.map(({ order, cx, cy }) => (
         <g key={order.id}>
           <circle
@@ -288,7 +306,7 @@ export function DrawdownChart({ points }: { points: PaperEquityPoint[] }) {
   const values = points.map((p) => -p.drawdownPct)
   const minValue = Math.min(...values, -0.1)
   const x = (i: number) => left + (i / (points.length - 1)) * innerW
-  const y = (value: number) => top + ((0 - value) / (0 - minValue)) * innerH
+  const y = createChartYScale({ top, innerHeight: innerH, min: minValue, max: 0 })
   const line = points
     .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(-p.drawdownPct).toFixed(1)}`)
     .join(' ')
