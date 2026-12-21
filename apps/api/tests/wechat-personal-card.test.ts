@@ -76,5 +76,37 @@ describe('personal wechat summary card', () => {
     expect(svg).toContain('¥0.00')
     expect(svg).toContain('今日没有待确认收款')
   })
+
+  it('supports light theme cards while defaulting to dark', () => {
+    const dark = personalCardQuerySchema.parse({ kind: 'transfer', date: '2026-12-21' })
+    const light = personalCardQuerySchema.parse({
+      kind: 'transfer',
+      date: '2026-12-21',
+      theme: 'light',
+    })
+    expect(dark.theme).toBe('dark')
+    expect(light.theme).toBe('light')
+    const darkSvg = renderTransferCardSvg(dark as Extract<typeof dark, { kind: 'transfer' }>)
+    const lightSvg = renderTransferCardSvg(light as Extract<typeof light, { kind: 'transfer' }>)
+    expect(darkSvg).toContain('#07111f')
+    expect(lightSvg).toContain('#f7fbff')
+    expect(lightSvg).toContain('#0f2740')
+    expect(lightSvg).not.toContain('#07111f')
+
+    const lightGroup = personalCardQuerySchema.parse({
+      kind: 'group',
+      date: '2026-12-21',
+      theme: 'light',
+    })
+    const groupSvg = renderGroupCardSvg(lightGroup as Extract<typeof lightGroup, { kind: 'group' }>)
+    expect(groupSvg).toContain('个人微信群聊精选')
+    expect(groupSvg).toContain('#f7fbff')
+    const invalidTheme = personalCardQuerySchema.parse({
+      kind: 'group',
+      date: '2026-12-21',
+      theme: 'neon',
+    })
+    expect(invalidTheme.theme).toBe('dark')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
