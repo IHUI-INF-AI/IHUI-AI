@@ -23,7 +23,7 @@ const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }))
 
 vi.mock('../src/utils/ai-service-fetch.js', () => ({ aiServiceFetch: mockFetch }))
 
-import { fetchNewsStatus } from '../src/services/news-status-proxy.js'
+import { fetchNewsStatus, resetNewsStatusCacheForTest } from '../src/services/news-status-proxy.js'
 
 function fakeUpstream(status: number, body: string, contentType = 'application/json') {
   return {
@@ -38,6 +38,7 @@ const _req = {} as Parameters<typeof fetchNewsStatus>[0]
 
 beforeEach(() => {
   vi.clearAllMocks()
+  resetNewsStatusCacheForTest()
 })
 
 describe('fetchNewsStatus', () => {
@@ -50,7 +51,19 @@ describe('fetchNewsStatus', () => {
     mockFetch.mockResolvedValue(fakeUpstream(200, JSON.stringify(payload)))
     const r = await fetchNewsStatus(_req)
     expect(r).toEqual({ ok: true, status: 200, payload })
-    expect(mockFetch).toHaveBeenCalledWith(_req, '/api/admin/news/status', { method: 'GET' })
+    expect(mockFetch).toHaveBeenCalledWith(_req, '/api/admin/news/status', {
+      method: 'GET',
+      timeoutMs: 5_000,
+    })
+  })
+
+  it('E: 成功结果 30s 内命中进程快照,不重复打上游', async () => {
+    mockFetch.mockResolvedValue(fakeUpstream(200, JSON.stringify({ draftLast24h: 2 })))
+    const first = await fetchNewsStatus(_req)
+    const second = await fetchNewsStatus(_req)
+    expect(first).toEqual({ ok: true, status: 200, payload: { draftLast24h: 2 } })
+    expect(second).toEqual(first)
+    expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 
   it('B1: 非 JSON 正文原样进 payload', async () => {

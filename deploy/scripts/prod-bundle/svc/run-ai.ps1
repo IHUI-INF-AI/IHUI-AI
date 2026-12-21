@@ -53,6 +53,10 @@ $env:no_proxy = $env:NO_PROXY
 # (表现:能录音、能返回,但内容永远是错的)。改成指向机器级共享的预置模型目录,离线加载。
 # 目录缺失时 app/routers/voice_stt.py 会**显式报错**而不是静默回退假文本 —— 配了就必须生效。
 $env:WHISPER_MODEL_DIR = "D:\DevEnv\models\faster-whisper-small"
+# tiktoken 分词表本地缓存(2026-12-21 R62):服务以 SYSTEM 运行且出站代理 7897 时常不在,
+# tiktoken 每次找不到缓存都会同步走网络下载 cl100k_base;下载无超时会在事件循环线程里
+# 卡死整个 ai-service(实测全部 HTTP 挂起、/health 无响应)。预置到机器级缓存目录后离线加载。
+$env:TIKTOKEN_CACHE_DIR = Join-Path (Split-Path $Root -Parent) 'runtimes\tiktoken'
 # 2026-10-28 DDoS 加固:--limit-concurrency 给单实例挂一个总量上界。
 # 按 IP 的闸(apps/ai-service/app/core/conn_guard.py)管不住「上万个 IP 各开几条」这一型,
 # 这一档管的是进程级 FD/内存耗尽。3000 是**上界保护值**、不是从流量分位数量出来的
@@ -98,31 +102,86 @@ $uvicornArgs = @(
     '--limit-concurrency', '3000'
 )
 # 进程优先级持久化：NSSM 的 AppPriority 只作用到本 PowerShell 包装器，子进程 Python
-# 启动后会回到 Normal。这里显式拉起并设置 AboveNormal，再等它退出（包装器保持前台，
-# NSSM 才能正确判定服务状态与退出码）。
-$proc = Start-Process -FilePath $python -ArgumentList $uvicornArgs -NoNewWindow -PassThru
-try {
-    $proc.PriorityClass = 'AboveNormal'
-} catch {
-    Write-Warning "设置 AI 进程优先级失败(继续启动): $($_.Exception.Message)"
-}
-# venv 的 python.exe 是转发壳，真正跑 uvicorn 的是它拉起的 base python 子进程；
-# 只设壳的优先级等于没设(实测子进程仍是 Normal)。等子进程出现后再设一次。
-$child = $null
-for ($i = 0; $i -lt 20; $i++) {
-    Start-Sleep -Milliseconds 500
-    $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" |
-        Where-Object { $_.Name -eq 'python.exe' } |
-        Select-Object -First 1
-    if ($child) { break }
-}
-if ($child) {
+# 启动后会回到 Normal。这里显式拉起并设置 AboveNormal；包装器保持前台，NSSM 才能正确
+# 判定服务状态与退出码。
+# 2026-12-21(R62):包装器兼做 HTTP 自愈看门狗。此前只等进程退出，ai-service 事件循环
+# 被同步网络调用卡死时端口仍在监听、NSSM 看不出异常，整站 API 挂起数小时；现在每 10s
+# 请求一次 127.0.0.1:8803/health(3s 超时)，启动宽限 25s，连续 3 次失败即拉起新的 Python
+# 子进程；若子进程自行退出则按原语义把退出码交还 NSSM。
+$watchdogIntervalSec = 10
+$watchdogStartupGraceSec = 25
+$watchdogFailureLimit = 3
+
+function Test-IhuiAiHealth {
     try {
-        (Get-Process -Id $child.ProcessId).PriorityClass = 'AboveNormal'
+        $req = [System.Net.HttpWebRequest]::Create('http://127.0.0.1:8803/health')
+        $req.Method = 'GET'
+        $req.Timeout = 3000
+        $req.ReadWriteTimeout = 3000
+        $req.Proxy = $null
+        $req.KeepAlive = $false
+        $resp = $req.GetResponse()
+        try { $code = [int]$resp.StatusCode } finally { $resp.Close() }
+        return ($code -ge 200 -and $code -lt 400)
     } catch {
-        Write-Warning "设置 AI 子进程优先级失败(继续启动): $($_.Exception.Message)"
+        return $false
     }
 }
-$proc.WaitForExit()
-exit $proc.ExitCode
+
+while ($true) {
+    $proc = Start-Process -FilePath $python -ArgumentList $uvicornArgs -NoNewWindow -PassThru
+    try {
+        $proc.PriorityClass = 'AboveNormal'
+    } catch {
+        Write-Warning "设置 AI 进程优先级失败(继续启动): $($_.Exception.Message)"
+    }
+    # venv 的 python.exe 是转发壳，真正跑 uvicorn 的是它拉起的 base python 子进程；
+    # 只设壳的优先级等于没设(实测子进程仍是 Normal)。等子进程出现后再设一次。
+    $child = $null
+    $childPid = $null
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 500
+        $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" |
+            Where-Object { $_.Name -eq 'python.exe' } |
+            Select-Object -First 1
+        if ($child) { break }
+    }
+    if ($child) {
+        $childPid = [int]$child.ProcessId
+        try {
+            (Get-Process -Id $childPid).PriorityClass = 'AboveNormal'
+        } catch {
+            Write-Warning "设置 AI 子进程优先级失败(继续启动): $($_.Exception.Message)"
+        }
+    }
+    $startedAt = Get-Date
+    $failCount = 0
+    $restartByWatchdog = $false
+    while (-not $proc.HasExited) {
+        Start-Sleep -Seconds $watchdogIntervalSec
+        if ($proc.HasExited) { break }
+        if (((Get-Date) - $startedAt).TotalSeconds -lt $watchdogStartupGraceSec) { continue }
+        if (Test-IhuiAiHealth) {
+            $failCount = 0
+            continue
+        }
+        $failCount++
+        if ($failCount -ge $watchdogFailureLimit) {
+            $restartByWatchdog = $true
+            Write-Output "[watchdog] $(Get-Date -Format o) ai-service /health 连续 $failCount 次无响应,重启子进程"
+            if ($childPid) {
+                try { Stop-Process -Id $childPid -Force -ErrorAction Stop } catch {}
+            }
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop } catch {}
+            break
+        }
+    }
+    if ($restartByWatchdog) {
+        try { $proc.WaitForExit(5000) | Out-Null } catch {}
+        Start-Sleep -Seconds 2
+        continue
+    }
+    $proc.WaitForExit()
+    exit $proc.ExitCode
+}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

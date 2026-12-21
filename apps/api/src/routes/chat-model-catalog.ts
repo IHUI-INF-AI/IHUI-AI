@@ -327,14 +327,21 @@ let chatCatalogPoolCooldownUntil = 0
 // 选择器会突然丢掉 caps_verified/capabilities,同一模型的能力徽章时有时无。
 // 保留最近一次成功目录 10 分钟,平台腿失败时用它兜底,宁可短暂显示上次实测结果,
 // 也不让用户看到"能力凭空消失"。
+// 2026-12-21(R62):升级为 stale-while-revalidate —— 快照 15s 内直接命中,
+// 过期后立刻回旧快照并后台单飞刷新,不再让每个打开选择器的用户都同步等
+// ai-service 平台腿(冷/抖动时实测 4~5s)。这样热态 `/api/chat/models` 恒定毫秒级,
+// 平台腿异常也不会再拖慢整个目录。
 const CHAT_CATALOG_PLATFORM_CACHE_MS = 10 * 60_000
-let chatCatalogPlatformCache: unknown[] = []
+const CHAT_CATALOG_PLATFORM_FRESH_MS = 15_000
+let chatCatalogPlatformPayloadCache: Record<string, unknown> | null = null
 let chatCatalogPlatformCacheAt = 0
+let chatCatalogPlatformRefreshPromise: Promise<void> | null = null
 
 /** 测试隔离用:清掉进程级平台目录快照,避免上一个用例的成功结果被下一个失败用例复用。 */
 export function resetChatModelCatalogPlatformCacheForTest(): void {
-  chatCatalogPlatformCache = []
+  chatCatalogPlatformPayloadCache = null
   chatCatalogPlatformCacheAt = 0
+  chatCatalogPlatformRefreshPromise = null
 }
 
 async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string): Promise<T> {
@@ -352,6 +359,42 @@ async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string
   }
 }
 
+interface PlatformCatalogResult {
+  ok: boolean
+  status: number
+  payload: Record<string, unknown>
+}
+
+function rememberPlatformCatalog(payload: Record<string, unknown>): void {
+  const models = Array.isArray(payload.models) ? payload.models : []
+  if (models.length > 0) {
+    chatCatalogPlatformPayloadCache = payload
+    chatCatalogPlatformCacheAt = Date.now()
+  }
+}
+
+async function fetchPlatformCatalogPayload(authHeader?: string): Promise<PlatformCatalogResult> {
+  const upstream = await aiServiceFetch(null, '/api/llm/models', {
+    method: 'GET',
+    headers: authHeader ? { Authorization: authHeader } : {},
+    timeoutMs: CHAT_CATALOG_PLATFORM_BUDGET_MS,
+  })
+  if (!upstream.ok) return { ok: false, status: upstream.status, payload: {} }
+  const payload = (await upstream.json()) as Record<string, unknown>
+  rememberPlatformCatalog(payload)
+  return { ok: true, status: upstream.status, payload }
+}
+
+function triggerPlatformCatalogRefresh(authHeader?: string): void {
+  if (chatCatalogPlatformRefreshPromise) return
+  chatCatalogPlatformRefreshPromise = fetchPlatformCatalogPayload(authHeader)
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      chatCatalogPlatformRefreshPromise = null
+    })
+}
+
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', checkAuth)
 
@@ -364,22 +407,26 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     let payload: Record<string, unknown> = {}
     let platformOk = true
 
-    // 三腿并行启动:平台目录、管理员判定、号池目录互不等待。
-    // 平台腿的 fetch 自身也设 4s deadline,这里再套同一预算,连读 body 一起封顶。
-    const platformTask = (async () => {
-      const upstream = await aiServiceFetch(request, '/api/llm/models', {
-        method: 'GET',
-        headers: auth ? { Authorization: auth } : {},
-        timeoutMs: CHAT_CATALOG_PLATFORM_BUDGET_MS,
-      })
-      if (!upstream.ok) return { ok: false, status: upstream.status, payload: {} }
-      return {
-        ok: true,
-        status: upstream.status,
-        payload: (await upstream.json()) as Record<string, unknown>,
-      }
-    })()
-    // 管理员判定失败按非管理员处理(fail-closed),且最多等 2s,不能拖住目录。
+    // R62:平台目录缓存优先(stale-while-revalidate)。
+    // 冷启动/无快照时才同步等平台腿;命中快照直接毫秒返回,过期只在后台单飞刷新,
+    // 用户请求不再被 ai-service 的 4s 预算拖住。
+    const cacheAgeMs = Date.now() - chatCatalogPlatformCacheAt
+    const platformSnapshot = chatCatalogPlatformPayloadCache
+    const snapshotFresh =
+      platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_FRESH_MS
+    const snapshotUsable =
+      platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_CACHE_MS
+    let platformTask: Promise<PlatformCatalogResult> | null = null
+    if (snapshotFresh) {
+      payload = platformSnapshot!
+    } else if (snapshotUsable) {
+      payload = platformSnapshot!
+      triggerPlatformCatalogRefresh(auth)
+    } else {
+      platformTask = fetchPlatformCatalogPayload(auth)
+    }
+
+    // 管理员判定与号池目录并行启动,不和平台腿串行。
     const adminTask = isSystemAdminUser(userId).catch(() => false)
     const poolTask =
       Date.now() >= chatCatalogPoolCooldownUntil
@@ -392,29 +439,26 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
           })
         : null
 
-    try {
-      const platform = await withDeadline(
-        platformTask,
-        CHAT_CATALOG_PLATFORM_BUDGET_MS,
-        '平台模型目录',
-      )
-      if (!platform.ok) {
-        platformOk = false
-        request.log.warn(
-          { status: platform.status },
-          '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
+    if (platformTask) {
+      try {
+        const platform = await withDeadline(
+          platformTask,
+          CHAT_CATALOG_PLATFORM_BUDGET_MS,
+          '平台模型目录',
         )
-      } else {
-        payload = platform.payload
-        const models = Array.isArray(payload.models) ? payload.models : []
-        if (models.length > 0) {
-          chatCatalogPlatformCache = models
-          chatCatalogPlatformCacheAt = Date.now()
+        if (!platform.ok) {
+          platformOk = false
+          request.log.warn(
+            { status: platform.status },
+            '[chat-model-catalog] 平台模型目录返回非 2xx,本次只返回号池行',
+          )
+        } else {
+          payload = platform.payload
         }
+      } catch (e) {
+        platformOk = false
+        request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
       }
-    } catch (e) {
-      platformOk = false
-      request.log.warn(e, '[chat-model-catalog] 拉取平台模型目录失败,本次只返回号池行')
     }
 
     let admin = false
@@ -424,16 +468,17 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       admin = false
     }
     const cachedPlatformFresh =
-      chatCatalogPlatformCache.length > 0 &&
+      chatCatalogPlatformPayloadCache !== null &&
       Date.now() - chatCatalogPlatformCacheAt < CHAT_CATALOG_PLATFORM_CACHE_MS
     const platformModels =
       platformOk && Array.isArray(payload.models) && payload.models.length > 0
         ? (payload.models as unknown[])
         : cachedPlatformFresh
-          ? chatCatalogPlatformCache
+          ? ((chatCatalogPlatformPayloadCache!.models as unknown[]) ?? [])
           : []
     if (!platformOk && cachedPlatformFresh) {
       platformOk = true
+      payload = chatCatalogPlatformPayloadCache!
       request.log.warn(
         '[chat-model-catalog] 平台模型目录不可用,回退最近一次成功快照(仍带实测能力字段)',
       )
