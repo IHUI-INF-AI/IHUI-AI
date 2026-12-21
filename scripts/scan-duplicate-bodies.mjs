@@ -45,6 +45,8 @@ function skipDir(name) {
   if (name === 'dist' || name.startsWith('dist-') || name.startsWith('dist.')) return true
   if (
     name === 'node_modules' ||
+    name === 'logs' ||
+    name === 'fixtures' ||
     name === 'rescue' ||
     name === 'tmp' ||
     name === 'coverage' ||

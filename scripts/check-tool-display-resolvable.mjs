@@ -49,6 +49,7 @@
  * 紧急跳过:HUSKY_SKIP_TOOL_DISPLAY_RESOLVABLE=1 git commit ...
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { extractToolDisplayKeys } from './lib/tool-display-keys.mjs'
 import { gunzipSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -150,15 +151,7 @@ export function parsePack(text) {
 }
 
 /** 从词表源码里取 工具名 → display key(只认对象字面量内的 `name: 'key'` 行) */
-export function extractDisplayKeys(tsText) {
-  const start = tsText.indexOf('const TOOL_DISPLAY_KEYS')
-  if (start === -1) throw new Error('找不到 TOOL_DISPLAY_KEYS')
-  const end = tsText.indexOf('\n}', start)
-  const block = tsText.slice(start, end === -1 ? tsText.length : end)
-  return [
-    ...new Set([...block.matchAll(/^\s*[a-z0-9_]+:\s*'([A-Za-z0-9_]+)'/gm)].map((m) => m[1])),
-  ].sort()
-}
+export const extractDisplayKeys = extractToolDisplayKeys
 
 /**
  * D83:从 MCP 三层措辞表源码里取已登记的 i18n 键(一律 `toolMcp` 前缀)。

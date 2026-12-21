@@ -42,7 +42,7 @@
  */
 import { stripLineAndBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { collectLeafValues } from './lib/i18n-tree.mjs'
+import { collectLeafValues, getNestedValue as getNested } from './lib/i18n-tree.mjs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -741,12 +741,6 @@ function isGenuineUntranslated(value) {
   return passesGate1(value) && passesGate2(value) && passesGate3(value) && passesGate4(value)
 }
 
-function getNested(obj, dotPath) {
-  return dotPath.split('.').reduce((acc, k) => {
-    if (acc && typeof acc === 'object' && k in acc) return acc[k]
-    return undefined
-  }, obj)
-}
 
 function collectLeafKeys(obj, prefix = '') {
   const keys = []

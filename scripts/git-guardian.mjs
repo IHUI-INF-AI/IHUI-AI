@@ -6,6 +6,8 @@
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
 import { sleepSync } from './lib/script-utils.mjs'
+import { LOG, log as guardianLog, makeTickStamper } from './lib/git-guardian-log.mjs'
+export const log = guardianLog
 export { sleepSync }
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
@@ -335,7 +337,6 @@ const GITHUB_SSH_URL = 'ssh://git@ssh.github.com:443/IHUI-INF-AI/IHUI-AI.git'
 const SSH_COMMAND =
   'ssh -i C:/Users/Administrator/.ssh/id_ed25519_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20'
 const TASK_NAME = 'IHUI-AI git-guardian'
-const LOG = join(WORKTREE, '.ihui-agent', 'state', 'git-guardian.log')
 /**
  * 轮次游标(2026-11-07 立,RP-75 ①):本机唯一执行体是计划任务单轮,而一轮实测跨 1 小时以上
  * (> 2 分钟调度周期,故调度器每趟都被"多实例"拒掉)。轮次一旦静默死,A8 只能看见「腿黑了」,
@@ -522,16 +523,6 @@ const STATUS_ONLY = process.argv.includes('--status')
 const INSTALL = process.argv.includes('--install')
 const DAEMON = process.argv.includes('--daemon')
 
-export function log(msg) {
-  const line = `[${new Date().toISOString()}] ${msg}`
-  console.log(line)
-  try {
-    mkdirSync(dirname(LOG), { recursive: true })
-    appendFileSync(LOG, line + '\n')
-  } catch {
-    /* 日志失败不影响守护 */
-  }
-}
 
 // —— RP-75 ② 单轮分片 + 断点续跑(2026-11-11 立) ——
 // 现场:单轮实测跨 1h+(2026-11-07 手动轮 18min 零日志、锁 mtime 冻死),调度器每趟被
@@ -17138,14 +17129,7 @@ export async function scrubTempFixtures(opts = {}) {
   if (!tempScrubDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
   // 戳只在**有结论**之后写(见下)。旧实现"先写戳再执行"⇒ 一次失败/超时把 24h 冷却窗白占掉,
   // 而失败本身又是常态(冷缓存 + 300s 上限)⇒ 这一格事实上永不推进。
-  const stamp = (ms) => {
-    try {
-      mkdirSync(dirname(tickFile), { recursive: true })
-      writeFileSync(tickFile, new Date(ms).toISOString(), 'utf8')
-    } catch {
-      /* 戳写失败只意味着下轮多跑一遍清扫,不影响判定 */
-    }
-  }
+  const stamp = makeTickStamper(tickFile)
   // 失败档:把戳写成"看起来已过去 interval - retry" ⇒ 距下次到期只剩 retry(默认 1h)。
   // retry 不小于 interval(参数配坏)时退化成正常节流,不得把冷却窗写成负数。
   const stampRetry = () => stamp(now - intervalMs + Math.min(TEMP_SCRUB_RETRY_MS, intervalMs))

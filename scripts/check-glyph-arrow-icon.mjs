@@ -119,6 +119,7 @@
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { objectBody } from './lib/object-body.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -460,14 +461,6 @@ function collectExemptLines(raw, re = EXEMPT_LINE_RE) {
 }
 
 /** 从 openIdx(指向 '{')起花括号配平取对象体;不配对返回 null */
-function objectBody(src, openIdx) {
-  let depth = 0
-  for (let i = openIdx; i < src.length; i++) {
-    if (src[i] === '{') depth++
-    else if (src[i] === '}' && --depth === 0) return src.slice(openIdx + 1, i)
-  }
-  return null
-}
 
 /** 只保留**本层**声明:嵌套对象体整段抹平,避免把孙对象的 fontSize 记到父键上 */
 function shallowBody(body) {

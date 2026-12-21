@@ -53,6 +53,7 @@
  * 退出码: 0=通过; 1=有违规; 2=脚本自身异常(git 不可用 / 机制文件读不到)
  */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { objectBody } from './lib/object-body.mjs'
 import { execFileSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -266,14 +267,6 @@ function collectExemptLines(raw) {
 }
 
 /** 从 openIdx(指向 '{')起花括号配平,返回对象体文本;不配对返回 null */
-function objectBody(src, openIdx) {
-  let depth = 0
-  for (let i = openIdx; i < src.length; i++) {
-    if (src[i] === '{') depth++
-    else if (src[i] === '}' && --depth === 0) return src.slice(openIdx + 1, i)
-  }
-  return null
-}
 
 /** 找页面根/页头样式对象里的魔法顶距，返回命中数组(带行号，供逐行豁免与准确报告) */
 function findMagicPads(code) {

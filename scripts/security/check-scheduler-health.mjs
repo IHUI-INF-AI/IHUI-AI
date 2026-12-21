@@ -27,6 +27,7 @@
  *   node scripts/security/check-scheduler-health.mjs --paths    # 列受管任务
  */
 import { sleepSync } from '../lib/script-utils.mjs'
+import { runCapturedCommand } from '../lib/exec-utils.mjs'
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -51,15 +52,7 @@ const TASK_PREFIX = 'IHUI'
 
 /** 显式 stdio:门 193 要求派生进程写清三根管道,不靠继承。 */
 function run(file, args, timeoutMs) {
-  const r = execFileSync(file, args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    timeout: timeoutMs,
-    windowsHide: true,
-    maxBuffer: 64 << 20,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  return String(r || '')
+  return runCapturedCommand(file, args, { cwd: ROOT, timeoutMs })
 }
 
 /** 取本机上次开机时刻。取不到返回 null,由判据落 undetermined 而不是瞎猜。 */
