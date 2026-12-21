@@ -4831,6 +4831,9 @@ pub struct DockExtensionInfo {
     /// manifest 声明的选项页相对路径（options_ui.page / options_page）。
     #[serde(default)]
     pub options_path: Option<String>,
+    /// manifest 声明扩展图标的 data URL（仅限安装目录内的图片，体积上限 128KB）。
+    #[serde(default)]
+    pub icon_data_url: Option<String>,
 }
 
 /// 扩展安装来源记录：WebView2 只返回扩展 id/名称/启用态，不提供 manifest，
@@ -4922,15 +4925,76 @@ fn extension_manifest_pages(manifest: &Value) -> (Option<String>, Option<String>
     (popup, options)
 }
 
-fn extension_pages_for_source(folder: &str) -> (Option<String>, Option<String>) {
+fn extension_manifest_icon_path(manifest: &Value) -> Option<String> {
+    fn pick_icon(value: &Value) -> Option<String> {
+        if let Some(raw) = value.as_str() {
+            return safe_extension_page_path(raw);
+        }
+        let obj = value.as_object()?;
+        for key in ["32", "48", "16", "128", "24", "64"] {
+            if let Some(raw) = obj.get(key).and_then(Value::as_str) {
+                if let Some(path) = safe_extension_page_path(raw) {
+                    return Some(path);
+                }
+            }
+        }
+        obj.values()
+            .filter_map(Value::as_str)
+            .find_map(safe_extension_page_path)
+    }
+    let action_icon = manifest
+        .get("action")
+        .or_else(|| manifest.get("browser_action"))
+        .or_else(|| manifest.get("page_action"))
+        .and_then(|action| action.get("default_icon"))
+        .and_then(pick_icon);
+    action_icon.or_else(|| manifest.get("icons").and_then(pick_icon))
+}
+
+fn extension_icon_data_url(folder: &str, manifest: &Value) -> Option<String> {
+    let rel = extension_manifest_icon_path(manifest)?;
+    let path = PathBuf::from(folder).join(rel);
+    let meta = std::fs::metadata(&path).ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > 128 * 1024 {
+        return None;
+    }
+    let bytes = std::fs::read(&path).ok()?;
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        _ => return None,
+    };
+    use base64::Engine;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Some(format!("data:{mime};base64,{encoded}"))
+}
+
+fn extension_source_details(folder: &str) -> (Option<String>, Option<String>, Option<String>) {
     let manifest_path = PathBuf::from(folder).join("manifest.json");
     let manifest = std::fs::read_to_string(&manifest_path)
         .ok()
         .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
     match manifest {
-        Some(value) => extension_manifest_pages(&value),
-        None => (None, None),
+        Some(value) => {
+            let (popup, options) = extension_manifest_pages(&value);
+            (popup, options, extension_icon_data_url(folder, &value))
+        }
+        None => (None, None, None),
     }
+}
+
+fn extension_pages_for_source(folder: &str) -> (Option<String>, Option<String>) {
+    let (popup, options, _) = extension_source_details(folder);
+    (popup, options)
 }
 
 /// 校验用户挑选的扩展文件夹：必须是目录，且包含合法的 manifest.json（含 manifest_version）。
@@ -4980,6 +5044,7 @@ unsafe fn dock_extension_info(ext: &webview2_com::Microsoft::Web::WebView2::Win3
         enabled,
         popup_path: None,
         options_path: None,
+        icon_data_url: None,
     }
 }
 
@@ -5074,9 +5139,10 @@ async fn list_dock_extensions(app: &AppHandle) -> Result<Vec<DockExtensionInfo>,
         .clone();
     for item in &mut items {
         if let Some(folder) = sources.get(&item.id) {
-            let (popup, options) = extension_pages_for_source(folder);
+            let (popup, options, icon) = extension_source_details(folder);
             item.popup_path = popup;
             item.options_path = options;
+            item.icon_data_url = icon;
         }
     }
     Ok(items)
@@ -5110,9 +5176,10 @@ async fn add_dock_extension(app: &AppHandle, folder_path: String) -> Result<Dock
     })
     .await?;
     remember_extension_source(app, &info.id, &path_owned);
-    let (popup, options) = extension_pages_for_source(&path_owned);
+    let (popup, options, icon) = extension_source_details(&path_owned);
     info.popup_path = popup;
     info.options_path = options;
+    info.icon_data_url = icon;
     Ok(info)
 }
 
@@ -8529,6 +8596,57 @@ mod tests {
         let (popup2, options2) = extension_manifest_pages(&legacy);
         assert_eq!(popup2.as_deref(), Some("pop.html"));
         assert_eq!(options2.as_deref(), Some("opt.html"));
+    }
+
+    #[test]
+    fn extension_manifest_icon_paths_are_sanitized_and_encoded() {
+        let manifest: Value = serde_json::from_str(
+            r#"{"manifest_version":3,"action":{"default_icon":{"16":"icons/16.png","32":"icons/32.png"}},"icons":{"48":"icons/48.png"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            extension_manifest_icon_path(&manifest).as_deref(),
+            Some("icons/32.png")
+        );
+        let single: Value = serde_json::from_str(
+            r#"{"manifest_version":3,"icons":{"16":"../../secret.png"}}"#,
+        )
+        .unwrap();
+        assert_eq!(extension_manifest_icon_path(&single), None);
+        let fallback: Value = serde_json::from_str(
+            r#"{"manifest_version":2,"browser_action":{"default_icon":"icon.svg"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            extension_manifest_icon_path(&fallback).as_deref(),
+            Some("icon.svg")
+        );
+
+        let base = std::env::temp_dir().join(format!(
+            "ihui-dock-icon-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let icons = base.join("icons");
+        std::fs::create_dir_all(&icons).unwrap();
+        std::fs::write(base.join("manifest.json"), serde_json::to_string(&manifest).unwrap()).unwrap();
+        std::fs::write(icons.join("32.png"), [137u8, 80, 78, 71]).unwrap();
+        let data = extension_icon_data_url(&base.to_string_lossy(), &manifest).unwrap();
+        assert!(data.starts_with("data:image/png;base64,"), "图标应编码为 PNG data URL");
+        assert_eq!(
+            extension_source_details(&base.to_string_lossy()),
+            (
+                None,
+                None,
+                Some(data.clone())
+            )
+        );
+        std::fs::write(icons.join("32.png"), vec![0u8; 128 * 1024 + 1]).unwrap();
+        assert!(extension_icon_data_url(&base.to_string_lossy(), &manifest).is_none());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

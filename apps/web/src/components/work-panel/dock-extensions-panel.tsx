@@ -18,6 +18,7 @@ import {
   setDockedBrowserExtensionEnabled,
   type DockExtensionInfo,
 } from '@/lib/tauri-bridge'
+import { notifyDockExtensionsChanged } from './dock-extension-events'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -67,6 +68,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
     }
     const name = res.info?.name || folder
     toast.success(t('extensionsAdded', { name }))
+    notifyDockExtensionsChanged()
     await refresh()
   }
 
@@ -80,6 +82,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
       return
     }
     setItems((prev) => prev.map((item) => (item.id === ext.id ? { ...item, enabled } : item)))
+    notifyDockExtensionsChanged()
     toast.success(
       t(enabled ? 'extensionsEnabledToast' : 'extensionsDisabledToast', { name: ext.name }),
     )
@@ -95,6 +98,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
       return
     }
     toast.success(t('extensionsRemovedToast', { name: ext.name }))
+    notifyDockExtensionsChanged()
     await refresh()
   }
 
@@ -162,7 +166,18 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                   aria-hidden="true"
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
                 >
-                  <Puzzle className="h-4 w-4" />
+                  {ext.iconDataUrl ? (
+                    <img
+                      src={ext.iconDataUrl}
+                      alt=""
+                      className="h-4 w-4 rounded-xs object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <Puzzle className="h-4 w-4" />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-label font-medium text-foreground">{ext.name}</div>

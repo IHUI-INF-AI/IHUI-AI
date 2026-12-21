@@ -53,6 +53,7 @@ import {
   TextSelect,
   Layers,
   History,
+  Puzzle,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -122,6 +123,8 @@ import {
   clearDockedBrowserPermissions,
   clearDockedBrowserSiteData,
   clearDockedBrowserAutofill,
+  getDockedBrowserExtensions,
+  openDockedBrowserExtensionPage,
   dockedBrowserReorderTabs,
   setDockedBrowserPageVisible,
   getBrowserSettings,
@@ -149,6 +152,7 @@ import type {
   DockedBrowserContainer,
   DockedBrowserContainersState,
   DockDownload,
+  DockExtensionInfo,
   DockContextMenuRequest,
   DockedBrowserPermissions,
   DockPermissionRequest,
@@ -157,6 +161,7 @@ import type {
 } from '@/lib/tauri-bridge'
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockContainersMenu, DockTabSearchMenu } from './dock-browser-menus'
+import { DOCK_EXTENSIONS_CHANGED_EVENT } from './dock-extension-events'
 import { DockSettingsModal } from './dock-settings-modal'
 import { DockAiTimelineModal } from './dock-ai-timeline-modal'
 import { DockQrDialog } from './dock-qr-dialog'
@@ -618,6 +623,8 @@ export function WebWorkPanel() {
   const [dockTabs, setDockTabs] = React.useState<DockedBrowserTab[]>([])
   const [dockContainers, setDockContainers] = React.useState<DockedBrowserContainer[]>([])
   const [dockActiveContainer, setDockActiveContainer] = React.useState('default')
+  const [dockExtensions, setDockExtensions] = React.useState<DockExtensionInfo[]>([])
+  const [dockExtensionBusy, setDockExtensionBusy] = React.useState<string | null>(null)
   const [containerMenu, setContainerMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [tabSearchMenu, setTabSearchMenu] = React.useState<{ x: number; y: number } | null>(null)
   const [dragTabId, setDragTabId] = React.useState<number | null>(null)
@@ -708,6 +715,37 @@ export function WebWorkPanel() {
     setDockActiveContainer(state.active || 'default')
     void getDockedBrowserTabs().then((next) => setDockTabs(next))
   }, [])
+
+  // 已启用且声明了弹窗页的扩展直接出现在工具栏，点击即可打开扩展弹窗页。
+  React.useEffect(() => {
+    if (!desktop || !isDockedMode) return
+    let alive = true
+    const loadExtensions = () => {
+      void getDockedBrowserExtensions().then((res) => {
+        if (!alive) return
+        setDockExtensions(
+          res.items.filter((item) => item.enabled && Boolean(item.popupPath)),
+        )
+      })
+    }
+    loadExtensions()
+    window.addEventListener(DOCK_EXTENSIONS_CHANGED_EVENT, loadExtensions)
+    return () => {
+      alive = false
+      window.removeEventListener(DOCK_EXTENSIONS_CHANGED_EVENT, loadExtensions)
+    }
+  }, [desktop, isDockedMode])
+
+  const handleOpenExtensionPopup = React.useCallback(
+    async (ext: DockExtensionInfo) => {
+      if (dockExtensionBusy) return
+      setDockExtensionBusy(ext.id)
+      const err = await openDockedBrowserExtensionPage(ext.id, 'popup')
+      setDockExtensionBusy(null)
+      if (err) toast.error(tr('extensionsOpenPageFailed', { error: err }))
+    },
+    [dockExtensionBusy, tr],
+  )
   const handleOpenTabInContainer = React.useCallback(
     (containerId: string) => {
       void (async () => {
@@ -2885,6 +2923,32 @@ export function WebWorkPanel() {
             <Search />
           </Button>
         </Tooltip>
+        {dockExtensions.map((ext) => (
+          <Tooltip key={ext.id} content={`${ext.name} · ${tr('extensionsOpenPopup')}`}>
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
+              data-testid={`dock-extension-action-${ext.id}`}
+              disabled={dockExtensionBusy === ext.id}
+              onClick={() => void handleOpenExtensionPopup(ext)}
+            >
+              {ext.iconDataUrl ? (
+                <img
+                  src={ext.iconDataUrl}
+                  alt=""
+                  className="h-3.5 w-3.5 rounded-xs object-contain"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              ) : (
+                <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+            </Button>
+          </Tooltip>
+        ))}
         <Tooltip content={tw('sitePermissions')}>
           <Button
             type="button"

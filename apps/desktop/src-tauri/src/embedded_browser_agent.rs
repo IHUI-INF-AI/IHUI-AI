@@ -1688,6 +1688,107 @@ async fn do_type(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
     let loc = require_locator(params, "type")?;
     let text = params.get("text").and_then(Value::as_str).unwrap_or("").to_string();
     let clear = p_bool(params, "clear", true);
+    let use_cdp = !p_bool(params, "synthetic", false)
+        && params.get("useCdp").and_then(Value::as_bool).unwrap_or(true);
+
+    // 优先走 CDP 真实点击 + 真实键盘事件：能触发 keydown/keypress/keyup、IME 输入与
+    // React/受控组件状态更新；复选框/单选框/文件框或 CDP 失败时回落到页内脚本。
+    if use_cdp {
+        match agent_tools::call_tool_for(
+            app,
+            dock_tabs,
+            params,
+            "readInput",
+            vec![loc.clone()],
+            Duration::from_millis(8000),
+        )
+        .await
+        {
+            Ok((probe, _, _))
+                if probe.get("ok").and_then(Value::as_bool) == Some(true)
+                    && probe.get("editable").and_then(Value::as_bool) == Some(true)
+                    && probe.get("checkable").and_then(Value::as_bool) != Some(true)
+                    && probe.get("fileInput").and_then(Value::as_bool) != Some(true) =>
+            {
+                let prepared = agent_tools::call_tool_for(
+                    app,
+                    dock_tabs,
+                    params,
+                    "prepare",
+                    vec![
+                        loc.clone(),
+                        json!({ "force": p_bool(params, "force", false) }),
+                    ],
+                    Duration::from_millis(8000),
+                )
+                .await;
+                match prepared {
+                    Ok((prep, target, wv))
+                        if prep.get("ok").and_then(Value::as_bool) == Some(true) =>
+                    {
+                        let local_x = prep.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+                        let local_y = prep.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+                        let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+                        let x = local_x + ox;
+                        let y = local_y + oy;
+                        match agent_tools::cdp_type_text(&wv, x, y, &text, clear).await {
+                            Ok(()) => {
+                                if let Ok((mut out, target2, _)) = agent_tools::call_tool_for(
+                                    app,
+                                    dock_tabs,
+                                    params,
+                                    "readInput",
+                                    vec![loc.clone()],
+                                    Duration::from_millis(8000),
+                                )
+                                .await
+                                {
+                                    if out.get("ok").and_then(Value::as_bool) == Some(true) {
+                                        out["action"] = json!("type");
+                                        out["method"] = json!("cdp");
+                                        out["clear"] = json!(clear);
+                                        out["typedLength"] = json!(text.chars().count());
+                                        if let Some(t) = target2.as_ref().or(target.as_ref()) {
+                                            out["frameId"] = json!(t.frame_id);
+                                            out["frameUrl"] =
+                                                json!(agent_tools::sanitize_frame_url(&t.url));
+                                        }
+                                        return Ok(out);
+                                    }
+                                }
+                                log::warn!(
+                                    "[embedded-browser-agent] CDP 键入后回读失败，回落 JS 合成输入"
+                                );
+                            }
+                            Err(e) => {
+                                log::warn!(
+                                    "[embedded-browser-agent] CDP 键入失败，回落 JS 合成输入: {e}"
+                                );
+                            }
+                        }
+                    }
+                    Ok((prep, _, _)) => {
+                        log::warn!(
+                            "[embedded-browser-agent] 键入前定位未就绪，回落 JS 合成输入: {}",
+                            prep.get("code").and_then(Value::as_str).unwrap_or("unknown")
+                        );
+                    }
+                    Err(e) => {
+                        log::warn!("[embedded-browser-agent] 键入前定位失败，回落 JS 合成输入: {e}");
+                    }
+                }
+            }
+            Ok((probe, _, _)) if probe.get("ok").and_then(Value::as_bool) == Some(false) => {
+                // 找不到元素/句柄过期等错误直接返回，不用再跑一遍 JS 兜底。
+                return Ok(probe);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                log::warn!("[embedded-browser-agent] 读取输入框信息失败，回落 JS 合成输入: {e}");
+            }
+        }
+    }
+
     let (mut out, target, _) = agent_tools::call_tool_for(
         app,
         dock_tabs,
@@ -1698,6 +1799,7 @@ async fn do_type(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
     )
     .await?;
     out["action"] = json!("type");
+    out["method"] = json!("js");
     if let Some(t) = &target {
         out["frameId"] = json!(t.frame_id);
         out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));

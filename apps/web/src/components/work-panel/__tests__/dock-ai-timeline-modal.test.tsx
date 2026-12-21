@@ -36,6 +36,14 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     aiTimelineRetry: '重试',
     aiTimelineEmpty: '暂无 AI 操作记录',
     aiTimelineNoFailed: '没有失败的操作',
+    aiTimelineNoMatch: '没有符合条件的操作记录',
+    aiTimelineSearchPlaceholder: '搜索动作、目标或错误…',
+    aiTimelineSearchAria: '搜索 AI 操作记录',
+    aiTimelineTimeRange: '时间范围',
+    aiTimelineRangeAll: '全部时间',
+    aiTimelineRange1h: '近 1 小时',
+    aiTimelineRange24h: '近 24 小时',
+    aiTimelineRange7d: '近 7 天',
     aiTimelineOk: '成功',
     aiTimelineFailed: '失败',
     aiTimelineMs: '{ms} 毫秒',
@@ -155,6 +163,78 @@ describe('DockAiTimelineModal', () => {
       <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
     )
     expect(await screen.findByText('暂无 AI 操作记录')).toBeTruthy()
+  })
+
+  it('支持关键词搜索与时间范围筛选，并可组合失败筛选', async () => {
+    const now = Date.now()
+    const loadHistory = vi.fn(async () => ({
+      control: { owner: 'agent', phase: 'idle' },
+      actions: [
+        {
+          seq: 1,
+          ts: now - 10 * 60 * 1000,
+          action: 'click',
+          ok: true,
+          durationMs: 20,
+          target: 'selector=#submit',
+        },
+        {
+          seq: 2,
+          ts: now - 2 * 60 * 60 * 1000,
+          action: 'wait_for',
+          ok: false,
+          durationMs: 30,
+          target: 'selector=#done',
+          error: '等待超时',
+        },
+        {
+          seq: 3,
+          ts: now - 3 * 24 * 60 * 60 * 1000,
+          action: 'type',
+          ok: true,
+          durationMs: 40,
+          target: 'selector=#search',
+        },
+      ],
+    }))
+    render(
+      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
+    )
+    await screen.findByText('点击元素')
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+
+    const search = screen.getByTestId('dock-ai-timeline-search') as HTMLInputElement
+    fireEvent.change(search, { target: { value: '#submit' } })
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('点击元素')).toBeTruthy()
+    fireEvent.change(search, { target: { value: '等待超时' } })
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('等待条件满足')).toBeTruthy()
+    fireEvent.change(search, { target: { value: '' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '近 1 小时' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('点击元素')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '近 24 小时' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('点击元素')).toBeTruthy()
+    expect(screen.getByText('等待条件满足')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '失败 1' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('等待条件满足')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '全部 2' }))
+    fireEvent.click(screen.getByRole('button', { name: '近 7 天' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+
+    fireEvent.change(search, { target: { value: '没有这个动作' } })
+    expect(await screen.findByText('没有符合条件的操作记录')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '全部时间' }))
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('导出按钮输出最新在前的 JSON 文件', async () => {

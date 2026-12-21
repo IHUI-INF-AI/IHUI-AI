@@ -2058,6 +2058,177 @@ pub(crate) async fn cdp_press_key(wv: &tauri::webview::Webview, parsed: &ParsedK
     result
 }
 
+/// 真实键盘输入步骤：ASCII 字母/数字/空格走逐键事件；其余字符（含中文与标点）
+/// 通过 Input.insertText 成批提交，避免逐字符模拟输入法带来的兼容性问题。
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum TypeStep {
+    Key {
+        key: String,
+        code: String,
+        vk: u32,
+        modifiers: u64,
+        text: Option<String>,
+    },
+    Insert(String),
+}
+
+fn flush_insert_pending(pending: &mut String, out: &mut Vec<TypeStep>) {
+    if !pending.is_empty() {
+        out.push(TypeStep::Insert(std::mem::take(pending)));
+    }
+}
+
+pub(crate) fn plan_type_steps(text: &str) -> Vec<TypeStep> {
+    let mut out: Vec<TypeStep> = Vec::new();
+    let mut pending = String::new();
+    for ch in text.chars() {
+        if ch == '\n' {
+            flush_insert_pending(&mut pending, &mut out);
+            out.push(TypeStep::Key {
+                key: "Enter".to_string(),
+                code: "Enter".to_string(),
+                vk: 13,
+                modifiers: 0,
+                text: Some("\r".to_string()),
+            });
+            continue;
+        }
+        if ch == ' ' {
+            flush_insert_pending(&mut pending, &mut out);
+            out.push(TypeStep::Key {
+                key: " ".to_string(),
+                code: "Space".to_string(),
+                vk: 32,
+                modifiers: 0,
+                text: Some(" ".to_string()),
+            });
+            continue;
+        }
+        if ch.is_ascii_alphanumeric() {
+            flush_insert_pending(&mut pending, &mut out);
+            let (code, vk) = if ch.is_ascii_digit() {
+                (format!("Digit{ch}"), ch as u32)
+            } else {
+                let upper = ch.to_ascii_uppercase();
+                (format!("Key{upper}"), upper as u32)
+            };
+            let modifiers = if ch.is_ascii_uppercase() { 8 } else { 0 };
+            out.push(TypeStep::Key {
+                key: ch.to_string(),
+                code,
+                vk,
+                modifiers,
+                text: Some(ch.to_string()),
+            });
+            continue;
+        }
+        pending.push(ch);
+    }
+    flush_insert_pending(&mut pending, &mut out);
+    out
+}
+
+async fn cdp_type_key(
+    wv: &tauri::webview::Webview,
+    key: &str,
+    code: &str,
+    vk: u32,
+    modifiers: u64,
+    text: Option<&str>,
+) -> Result<(), String> {
+    let down_type = if text.is_some() { "keyDown" } else { "rawKeyDown" };
+    let mut down = json!({
+        "type": down_type,
+        "key": key,
+        "code": code,
+        "windowsVirtualKeyCode": vk,
+        "nativeVirtualKeyCode": vk,
+        "modifiers": modifiers,
+    });
+    if let Some(t) = text {
+        down["text"] = json!(t);
+        down["unmodifiedText"] = json!(t);
+    }
+    call_cdp_on(wv, "Input.dispatchKeyEvent", down, Duration::from_millis(5000)).await?;
+    call_cdp_on(
+        wv,
+        "Input.dispatchKeyEvent",
+        json!({
+            "type": "keyUp",
+            "key": key,
+            "code": code,
+            "windowsVirtualKeyCode": vk,
+            "nativeVirtualKeyCode": vk,
+            "modifiers": modifiers,
+        }),
+        Duration::from_millis(5000),
+    )
+    .await?;
+    Ok(())
+}
+
+/// 用 CDP 真实鼠标点击聚焦后，发真实键盘事件（或 IME 提交）输入文本。
+/// clear=true 先 Ctrl+A 全选再 Backspace 清空；clear=false 先 Ctrl+End 把光标移到末尾再追加。
+pub(crate) async fn cdp_type_text(
+    wv: &tauri::webview::Webview,
+    x: f64,
+    y: f64,
+    text: &str,
+    clear: bool,
+) -> Result<(), String> {
+    set_busy(wv, true).await;
+    let steps = plan_type_steps(text);
+    let result = async {
+        cdp_mouse_move(wv, x, y).await?;
+        call_cdp_on(
+            wv,
+            "Input.dispatchMouseEvent",
+            json!({"type":"mousePressed","x":x,"y":y,"button":"left","buttons":1,"clickCount":1}),
+            Duration::from_millis(5000),
+        )
+        .await?;
+        call_cdp_on(
+            wv,
+            "Input.dispatchMouseEvent",
+            json!({"type":"mouseReleased","x":x,"y":y,"button":"left","buttons":0,"clickCount":1}),
+            Duration::from_millis(5000),
+        )
+        .await?;
+        if clear {
+            cdp_type_key(wv, "a", "KeyA", 65, 2, None).await?;
+            cdp_type_key(wv, "Backspace", "Backspace", 8, 0, None).await?;
+        } else {
+            cdp_type_key(wv, "End", "End", 35, 2, None).await?;
+        }
+        for step in steps {
+            match step {
+                TypeStep::Key {
+                    key,
+                    code,
+                    vk,
+                    modifiers,
+                    text,
+                } => {
+                    cdp_type_key(wv, &key, &code, vk, modifiers, text.as_deref()).await?;
+                }
+                TypeStep::Insert(chunk) => {
+                    call_cdp_on(
+                        wv,
+                        "Input.insertText",
+                        json!({"text": chunk}),
+                        Duration::from_millis(5000),
+                    )
+                    .await?;
+                }
+            }
+        }
+        Ok::<(), String>(())
+    }
+    .await;
+    set_busy(wv, false).await;
+    result
+}
+
 /// 校验并规范化上传文件：必须绝对路径、确实存在的普通文件、体积不超 100MB。
 pub(crate) fn validate_upload_files(params: &Value) -> Result<Vec<String>, (String, String)> {
     let mut raw: Vec<String> = Vec::new();
@@ -2427,6 +2598,58 @@ mod tests {
         assert_eq!(extra.modifiers & 2, 2);
         assert!(parse_key_combo("Ctrl+NoSuchKey", 0).is_err());
         assert!(parse_key_combo("", 0).is_err());
+    }
+
+    #[test]
+    fn plan_type_steps_splits_key_events_and_ime_chunks() {
+        let steps = plan_type_steps("aZ1 中\n好!");
+        assert_eq!(
+            steps,
+            vec![
+                TypeStep::Key {
+                    key: "a".to_string(),
+                    code: "KeyA".to_string(),
+                    vk: 65,
+                    modifiers: 0,
+                    text: Some("a".to_string()),
+                },
+                TypeStep::Key {
+                    key: "Z".to_string(),
+                    code: "KeyZ".to_string(),
+                    vk: 90,
+                    modifiers: 8,
+                    text: Some("Z".to_string()),
+                },
+                TypeStep::Key {
+                    key: "1".to_string(),
+                    code: "Digit1".to_string(),
+                    vk: 49,
+                    modifiers: 0,
+                    text: Some("1".to_string()),
+                },
+                TypeStep::Key {
+                    key: " ".to_string(),
+                    code: "Space".to_string(),
+                    vk: 32,
+                    modifiers: 0,
+                    text: Some(" ".to_string()),
+                },
+                TypeStep::Insert("中".to_string()),
+                TypeStep::Key {
+                    key: "Enter".to_string(),
+                    code: "Enter".to_string(),
+                    vk: 13,
+                    modifiers: 0,
+                    text: Some("\r".to_string()),
+                },
+                TypeStep::Insert("好!".to_string()),
+            ]
+        );
+        assert!(plan_type_steps("").is_empty());
+        assert_eq!(
+            plan_type_steps("你好，世界"),
+            vec![TypeStep::Insert("你好，世界".to_string())]
+        );
     }
 
     #[test]

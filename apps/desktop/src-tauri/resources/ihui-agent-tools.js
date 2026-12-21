@@ -613,6 +613,30 @@
       return { ok: true, selector: spec && spec.selector, ref: spec && spec.ref, value: clip(redactValue(el, raw), 300), sensitive: sensitiveOf(el), meta: metaOf(el) };
     }
 
+    function readInput(spec) {
+      var found = resolve(spec);
+      if (!found.ok) return found;
+      var el = found.el;
+      var tag = String(el.tagName || '').toUpperCase();
+      var ty = tag === 'INPUT' ? String(el.getAttribute('type') || 'text').toLowerCase() : '';
+      var editable = tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable === true;
+      var raw = String(el.value != null ? el.value : textOf(el)).slice(0, 500);
+      return {
+        ok: true,
+        editable: editable,
+        inputType: tag === 'INPUT' ? ty : tag === 'TEXTAREA' ? 'textarea' : el.isContentEditable ? 'contenteditable' : tag.toLowerCase(),
+        checkable: tag === 'INPUT' && (ty === 'checkbox' || ty === 'radio'),
+        fileInput: tag === 'INPUT' && ty === 'file',
+        checked: el.checked === true,
+        disabled: el.disabled === true || !!(el.getAttribute && el.getAttribute('aria-disabled') === 'true'),
+        selector: spec && spec.selector,
+        ref: spec && spec.ref,
+        value: clip(redactValue(el, raw), 300),
+        sensitive: sensitiveOf(el),
+        meta: metaOf(el),
+      };
+    }
+
     function selectOption(spec, opts) {
       opts = opts || {};
       var found = resolve(spec);
@@ -1015,6 +1039,7 @@
       prepare: prepare,
       click: clickSynthetic,
       type: typeInto,
+      readInput: readInput,
       selectOption: selectOption,
       hover: hoverSynthetic,
       focus: focusLocator,

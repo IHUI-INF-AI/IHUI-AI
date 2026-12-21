@@ -4,9 +4,19 @@
 'use client'
 
 import * as React from 'react'
-import { Activity, CheckCircle2, Clock3, Download, History, RefreshCw, X, XCircle } from 'lucide-react'
+import {
+  Activity,
+  CheckCircle2,
+  Clock3,
+  Download,
+  History,
+  RefreshCw,
+  Search,
+  X,
+  XCircle,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@ihui/ui-react'
+import { Button, Input, InputShell } from '@ihui/ui-react'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
 import {
@@ -159,6 +169,39 @@ function phaseLabel(phase: string | undefined, t: Translate): string {
   return phase
 }
 
+export type TimelineRange = 'all' | '1h' | '24h' | '7d'
+
+const RANGE_MS: Record<Exclude<TimelineRange, 'all'>, number> = {
+  '1h': 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+}
+
+function matchesTimelineQuery(
+  item: DockAiTimelineEntry,
+  query: string,
+  t: Translate,
+): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  const haystack = [
+    item.action ?? '',
+    item.action ? actionLabel(item.action, t) : '',
+    item.target ?? '',
+    item.code ?? '',
+    item.error ?? '',
+  ]
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(q)
+}
+
+function withinTimelineRange(item: DockAiTimelineEntry, range: TimelineRange, now: number): boolean {
+  if (range === 'all') return true
+  if (typeof item.ts !== 'number' || !Number.isFinite(item.ts)) return false
+  return item.ts >= now - RANGE_MS[range]
+}
+
 /** 停靠浏览器 AI 操作记录：控制态 + 最近动作时间线 + 失败筛选 + 自动刷新。 */
 export function DockAiTimelineModal({
   t,
@@ -181,6 +224,8 @@ export function DockAiTimelineModal({
   const [refreshing, setRefreshing] = React.useState(false)
   const [loadError, setLoadError] = React.useState<string | null>(null)
   const [onlyFailed, setOnlyFailed] = React.useState(false)
+  const [query, setQuery] = React.useState('')
+  const [range, setRange] = React.useState<TimelineRange>('all')
   const [exporting, setExporting] = React.useState(false)
 
   useDockDialogFocus(panelRef)
@@ -229,8 +274,21 @@ export function DockAiTimelineModal({
 
   // 新到最新动作且用户没有翻看历史时，无需额外处理；列表按最新在前展示。
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries])
-  const failedCount = newestFirst.filter((item) => item.ok === false).length
-  const visible = onlyFailed ? newestFirst.filter((item) => item.ok === false) : newestFirst
+  const baseVisible = React.useMemo(() => {
+    const now = Date.now()
+    return newestFirst.filter(
+      (item) => withinTimelineRange(item, range, now) && matchesTimelineQuery(item, query, t),
+    )
+  }, [newestFirst, query, range, t])
+  const failedCount = baseVisible.filter((item) => item.ok === false).length
+  const visible = onlyFailed ? baseVisible.filter((item) => item.ok === false) : baseVisible
+  const hasActiveFilter = onlyFailed || query.trim() !== '' || range !== 'all'
+  const emptyTitle =
+    onlyFailed && query.trim() === '' && range === 'all'
+      ? t('aiTimelineNoFailed')
+      : hasActiveFilter
+        ? t('aiTimelineNoMatch')
+        : t('aiTimelineEmpty')
   const phase = control?.phase ?? 'idle'
 
   const handleExport = async () => {
@@ -347,31 +405,75 @@ export function DockAiTimelineModal({
               <span className="truncate text-[10px] text-foreground">{control.message}</span>
             ) : null}
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1" role="group" aria-label={t('aiTimelineFilter')}>
-              <Button
-                type="button"
-                size="2xs"
-                variant={onlyFailed ? 'ghost' : 'secondary'}
-                aria-pressed={!onlyFailed}
-                onClick={() => setOnlyFailed(false)}
-              >
-                {t('aiTimelineFilterAll', { count: newestFirst.length })}
-              </Button>
-              <Button
-                type="button"
-                size="2xs"
-                variant={onlyFailed ? 'secondary' : 'ghost'}
-                aria-pressed={onlyFailed}
-                onClick={() => setOnlyFailed(true)}
-              >
-                {t('aiTimelineFilterFailed', { count: failedCount })}
-              </Button>
+          <div className="mt-2 flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <InputShell className="h-8 min-w-0 flex-1 rounded-md bg-background px-0">
+                <Search
+                  aria-hidden="true"
+                  className="ml-2.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('aiTimelineSearchPlaceholder')}
+                  aria-label={t('aiTimelineSearchAria')}
+                  data-testid="dock-ai-timeline-search"
+                  className="h-full min-w-0 flex-1 px-0 text-label"
+                />
+              </InputShell>
+              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
+                <Clock3 aria-hidden="true" className="h-3 w-3" />
+                {t('aiTimelineNewestFirst')}
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-              <Clock3 aria-hidden="true" className="h-3 w-3" />
-              {t('aiTimelineNewestFirst')}
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1" role="group" aria-label={t('aiTimelineFilter')}>
+                <Button
+                  type="button"
+                  size="2xs"
+                  variant={onlyFailed ? 'ghost' : 'secondary'}
+                  aria-pressed={!onlyFailed}
+                  onClick={() => setOnlyFailed(false)}
+                >
+                  {t('aiTimelineFilterAll', { count: baseVisible.length })}
+                </Button>
+                <Button
+                  type="button"
+                  size="2xs"
+                  variant={onlyFailed ? 'secondary' : 'ghost'}
+                  aria-pressed={onlyFailed}
+                  onClick={() => setOnlyFailed(true)}
+                >
+                  {t('aiTimelineFilterFailed', { count: failedCount })}
+                </Button>
+              </div>
+              <div
+                className="flex items-center gap-1"
+                role="group"
+                aria-label={t('aiTimelineTimeRange')}
+              >
+                {(
+                  [
+                    ['all', 'aiTimelineRangeAll'],
+                    ['1h', 'aiTimelineRange1h'],
+                    ['24h', 'aiTimelineRange24h'],
+                    ['7d', 'aiTimelineRange7d'],
+                  ] as const
+                ).map(([value, labelKey]) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="2xs"
+                    variant={range === value ? 'secondary' : 'ghost'}
+                    aria-pressed={range === value}
+                    onClick={() => setRange(value)}
+                  >
+                    {t(labelKey)}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -395,8 +497,8 @@ export function DockAiTimelineModal({
           ) : visible.length === 0 ? (
             <Empty
               variant="dense"
-              icon={History}
-              title={onlyFailed ? t('aiTimelineNoFailed') : t('aiTimelineEmpty')}
+              icon={hasActiveFilter ? Search : History}
+              title={emptyTitle}
             />
           ) : (
             <ol className="space-y-1.5" data-testid="dock-ai-timeline-list">

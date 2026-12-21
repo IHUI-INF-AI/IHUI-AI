@@ -1753,6 +1753,8 @@ export interface DockExtensionInfo {
   popupPath: string | null
   /** manifest 声明的选项页相对路径；未声明时为 null。 */
   optionsPath: string | null
+  /** manifest 声明图标的 data URL；未声明或读取失败时为 null。 */
+  iconDataUrl: string | null
 }
 
 function normalizeDockExtensionInfo(raw: unknown): DockExtensionInfo {
@@ -1761,12 +1763,14 @@ function normalizeDockExtensionInfo(raw: unknown): DockExtensionInfo {
     const text = typeof value === 'string' ? value.trim() : ''
     return text.length > 0 ? text : null
   }
+  const iconRaw = typeof item.iconDataUrl === 'string' ? item.iconDataUrl.trim() : ''
   return {
     id: String(item.id ?? ''),
     name: String(item.name ?? ''),
     enabled: Boolean(item.enabled),
     popupPath: pathOf(item.popupPath),
     optionsPath: pathOf(item.optionsPath),
+    iconDataUrl: iconRaw.startsWith('data:image/') ? iconRaw : null,
   }
 }
 
