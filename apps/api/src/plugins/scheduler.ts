@@ -52,6 +52,7 @@ export type ScheduledJobName =
   | 'aihot-news-sync'
   | 'aihot-resets-sync'
   | 'news-engine-ingest'
+  | 'news-engine-pipeline'
   | 'news-engine-issues'
   | 'budget-alert-check'
   | 'edu-arrear-remind-daily'
@@ -213,6 +214,11 @@ export const SCHEDULED_JOBS: ScheduledJobDef[] = [
     name: 'news-engine-ingest',
     pattern: '15,45 * * * *',
     description: '自有信源雷达采集、清洗去重与事件聚簇（每30分钟，错峰15/45分）',
+  },
+  {
+    name: 'news-engine-pipeline',
+    pattern: '5,25,45 * * * *',
+    description: '自有信源引擎预筛、独立双评、中文改写与事实核验（每20分钟，错峰5/25/45分）',
   },
   {
     name: 'news-engine-issues',

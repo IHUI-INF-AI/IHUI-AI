@@ -59,6 +59,7 @@ import { checkBudgetAlerts } from '../services/budget-alert-service.js'
 import { syncAihotNews } from '../jobs/aihot-news.js'
 import { syncAihotResets } from '../jobs/aihot-resets-sync.js'
 import { runNewsEngineIngest } from '../services/news-engine.js'
+import { runNewsPipeline } from '../services/news-pipeline.js'
 import { runScheduledNewsIssues } from '../services/news-issues.js'
 import {
   externalDeliveryMissed,
@@ -1042,6 +1043,54 @@ export function startSchedulerWorker(server: FastifyInstance): Worker {
               return result
             } finally {
               await locker.release(engineLock.name, engineLock.token).catch(() => false)
+            }
+          }
+          case 'news-engine-pipeline': {
+            // 自有信源引擎：把新入库文章按批送进预筛、独立双评、中文改写与事实核验。
+            // 默认规则模式（useModel=false）零模型消耗；开启模型时只走本机账号池通道并受预算限制。
+            const locker = new DistributedLock(server.redis)
+            const pipelineLock = await locker.tryLock(
+              'news-engine-pipeline:mutex',
+              'scheduler-worker',
+              { ttlMs: 15 * 60 * 1000 },
+            )
+            if (!pipelineLock) {
+              server.log.info(
+                { jobId: job.id, jobName: name },
+                'news-engine-pipeline skipped: another pipeline running',
+              )
+              return { skipped: true, reason: 'another-pipeline-running' }
+            }
+            try {
+              const result = await runNewsPipeline({ triggeredBy: 'scheduler' })
+              if (result.status === 'completed') {
+                await server.redis
+                  .set('news-engine-pipeline:last-success', String(Date.now()), 'PX', 7 * 24 * 3600 * 1000)
+                  .catch(() => undefined)
+              }
+              server.log.info(
+                {
+                  status: result.status,
+                  candidates: result.candidates,
+                  processed: result.processedCount,
+                  selected: result.selectedCount,
+                  errors: result.errors.length,
+                },
+                'news engine pipeline scheduled',
+              )
+              try {
+                server.recordJobExecution(
+                  name,
+                  result.status === 'failed' || (result.status === 'completed' && result.errors.length > 0)
+                    ? 'failed'
+                    : 'success',
+                )
+              } catch {
+                /* 指标采集失败不影响业务 */
+              }
+              return result
+            } finally {
+              await locker.release(pipelineLock.name, pipelineLock.token).catch(() => false)
             }
           }
           case 'news-engine-issues': {

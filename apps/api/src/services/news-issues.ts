@@ -6,7 +6,7 @@
 /**
  * 自有引擎自动成刊服务：日报规则编排、周报/月报从日报汇编、模型总述与栏目导读、定时出刊。
  */
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm'
 import {
   newsCrawlerArticles,
   newsCrawlerSources,
@@ -16,6 +16,7 @@ import {
 } from '@ihui/database'
 import {
   NEWS_ENGINE_SOURCE_TYPES,
+  NEWS_ISSUE_REPEAT_LOOKBACK_DAYS,
   applyNewsIssueNarrative,
   buildDailyNewsIssue,
   buildNewsEngineClusters,
@@ -147,9 +148,9 @@ async function loadIssueCandidates(kind: NewsIssueKind, period: string): Promise
     overrides,
     pairDecisions,
   })
-  const clusterByItem = new Map<string, string>()
+  const clusterByItem = new Map<string, (typeof clusters)[number]>()
   for (const cluster of clusters) {
-    for (const item of cluster.items) clusterByItem.set(item.id, cluster.id)
+    for (const item of cluster.items) clusterByItem.set(item.id, cluster)
   }
   const categoryById = new Map<string, string>()
   for (const row of editorialRows) {
@@ -164,20 +165,28 @@ async function loadIssueCandidates(kind: NewsIssueKind, period: string): Promise
     if (a) progressIds.add(a)
     if (b) progressIds.add(b)
   }
-  return items.map((item) => ({
-    id: item.id,
-    title: item.title,
-    summary: item.summary,
-    url: item.url,
-    sourceName: item.sourceName,
-    sourceTier: item.sourceTier,
-    score: item.score,
-    selected: item.selected,
-    publishedAt: item.publishedAt,
-    clusterId: clusterByItem.get(item.id) ?? item.clusterId,
-    category: categoryById.get(item.id) ?? '',
-    isProgress: progressIds.has(item.id),
-  }))
+  return items.map((item) => {
+    const cluster = clusterByItem.get(item.id)
+    const clusterSourceCount = cluster
+      ? new Set(cluster.items.map((entry) => entry.sourceId)).size
+      : 1
+    return {
+      id: item.id,
+      title: item.title,
+      summary: item.summary,
+      url: item.url,
+      sourceName: item.sourceName,
+      sourceTier: item.sourceTier,
+      score: item.score,
+      selected: item.selected,
+      publishedAt: item.publishedAt,
+      clusterId: cluster?.id ?? item.clusterId,
+      clusterSize: cluster?.items.length ?? 1,
+      clusterSourceCount,
+      category: categoryById.get(item.id) ?? '',
+      isProgress: progressIds.has(item.id),
+    }
+  })
 }
 
 async function loadDailyIssuesForRange(
@@ -220,6 +229,31 @@ async function loadDailyIssuesForRange(
   return [...byPeriod.values()].sort((a, b) => a.period.localeCompare(b.period))
 }
 
+async function loadPreviousDailyIssues(period: string): Promise<NewsEngineIssue[]> {
+  const range = newsIssueRangeMs('daily', period)
+  if (!range) return []
+  const sincePeriod = formatNewsIssueDate(
+    new Date(range.start - NEWS_ISSUE_REPEAT_LOOKBACK_DAYS * 86_400_000),
+  )
+  const rows = await db
+    .select({ payload: newsEngineIssues.payload })
+    .from(newsEngineIssues)
+    .where(
+      and(
+        eq(newsEngineIssues.kind, 'daily'),
+        gte(newsEngineIssues.period, sincePeriod),
+        lt(newsEngineIssues.period, period),
+      ),
+    )
+    .orderBy(desc(newsEngineIssues.period))
+  const issues: NewsEngineIssue[] = []
+  for (const row of rows) {
+    const issue = normalizeNewsEngineIssue(row.payload)
+    if (issue && issue.kind === 'daily') issues.push(issue)
+  }
+  return issues
+}
+
 export interface GenerateNewsIssueInput {
   kind: NewsIssueKind
   period?: string
@@ -235,7 +269,8 @@ export async function generateNewsIssue(input: GenerateNewsIssueInput): Promise<
   const candidates = await loadIssueCandidates(kind, period)
   let issue: NewsEngineIssue
   if (kind === 'daily') {
-    issue = buildDailyNewsIssue(candidates, { period })
+    const previousIssues = await loadPreviousDailyIssues(period)
+    issue = buildDailyNewsIssue(candidates, { period, previousIssues })
   } else {
     const dailies = await loadDailyIssuesForRange(kind, period, candidates)
     issue = buildPeriodNewsIssue(kind, period, dailies)
@@ -314,6 +349,7 @@ function rowToIssueView(row: typeof newsEngineIssues.$inferSelect): NewsIssueRow
         overview: row.overview ?? '',
         highlights: [],
         sections: [],
+        flashes: [],
         itemCount: row.itemCount,
         sourceCount: row.sourceCount,
         model: row.model ?? 'rule',

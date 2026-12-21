@@ -351,7 +351,7 @@ export async function runNewsPipeline(
 
   const articleLimit = options.articleIds?.length
     ? options.articleIds.length
-    : Math.max(config.batchSize, 1)
+    : Math.max(options.limit ?? config.batchSize, 1)
   let articleRows: NewsCrawlerArticle[]
   if (options.articleIds?.length) {
     articleRows = await db
@@ -359,18 +359,25 @@ export async function runNewsPipeline(
       .from(newsCrawlerArticles)
       .where(inArray(newsCrawlerArticles.id, options.articleIds))
   } else {
-    const recent = await db
-      .select()
-      .from(newsCrawlerArticles)
-      .orderBy(desc(sql`coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt})`))
-      .limit(300)
-    const pending = recent.filter((article) => {
-      if (options.force) return true
-      const payload = asRecord(article.rawPayload)
-      const pipeline = asRecord(payload.pipeline)
-      return pipeline.version !== NEWS_PIPELINE_VERSION
-    })
-    articleRows = pending.slice(0, articleLimit)
+    // 未处理集合必须在数据库侧过滤后再截取：先取最近 300 条再筛会把积压较早的文章永久饿死。
+    const recentOrder = desc(
+      sql`coalesce(${newsCrawlerArticles.publishedAt}, ${newsCrawlerArticles.fetchedAt})`,
+    )
+    if (options.force) {
+      articleRows = await db
+        .select()
+        .from(newsCrawlerArticles)
+        .orderBy(recentOrder)
+        .limit(articleLimit)
+    } else {
+      const pendingCondition = sql`coalesce(${newsCrawlerArticles.rawPayload}->'pipeline'->>'version', '') <> ${String(NEWS_PIPELINE_VERSION)}`
+      articleRows = await db
+        .select()
+        .from(newsCrawlerArticles)
+        .where(pendingCondition)
+        .orderBy(recentOrder)
+        .limit(articleLimit)
+    }
   }
 
   const budget: RunBudget = { used: 0, limit: config.budgetLimit, exceeded: false }
