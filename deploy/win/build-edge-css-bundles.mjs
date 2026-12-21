@@ -9,7 +9,7 @@
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
-import { brotliQ11, mapLimit, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
+import { brotliQ11, mapLimit, readActiveBuildInfo, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -27,20 +27,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
-function readActiveBuildInfo() {
-  try {
-    const state = JSON.parse(readFileSync(join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
-    const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
-    if (!color) return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
-    const dir = join(REPO_ROOT, 'apps', 'web', `.next-${color}`)
-    const sha = readFileSync(join(dir, 'IHUI_BUILD_SHA'), 'utf8').trim()
-    const port = Number(state[color]) > 0 ? Number(state[color]) : 0
-    return { color, sha, snapshot: `${color}:${sha}`, dir, port }
-  } catch {
-    return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
-  }
-}
-const startBuild = readActiveBuildInfo()
+const startBuild = readActiveBuildInfo(REPO_ROOT)
 const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', 'css-bundles')
 const BASE =
   process.env.IHUI_EDGE_BUILD_BASE ||
@@ -414,7 +401,7 @@ async function main() {
     writeFileSync(join(OUT_DIR, name + '.gz'), data.gz)
   }
   // 构建期间若生产 Next 被并发重建/切蓝绿，拒绝把旧构建的 CSS 清单写出去。
-  const endBuild = readActiveBuildInfo()
+  const endBuild = readActiveBuildInfo(REPO_ROOT)
   if (!startBuild.snapshot || !endBuild.snapshot || endBuild.snapshot !== startBuild.snapshot) {
     throw new Error(
       `active web build changed during css bundle build (${startBuild.snapshot || 'unknown'} -> ${endBuild.snapshot || 'unknown'}), refusing stale manifest`,

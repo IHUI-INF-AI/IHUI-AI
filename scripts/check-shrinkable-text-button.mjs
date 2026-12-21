@@ -52,6 +52,7 @@ import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSy
 import { join, relative, dirname } from 'node:path'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { pathToFileURL } from 'node:url'
+import { makeColorizer } from './lib/script-utils.mjs'
 
 // ─── CLI 参数解析 ────────────────────────────────────────────────
 const args = process.argv.slice(2)
@@ -116,7 +117,7 @@ const C = {
   reset: '\x1b[0m',
 }
 const isTTY = process.stdout.isTTY
-const c = (color, s) => (isTTY ? `${C[color]}${s}${C.reset}` : String(s))
+const c = makeColorizer(C, isTTY)
 
 // ─── 配置 ───────────────────────────────────────────────────
 const REPO_ROOT = process.cwd()

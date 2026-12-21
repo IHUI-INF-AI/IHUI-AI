@@ -14,7 +14,7 @@
  * 真正的硬闸是：没有 COS/CVM/CBS 权限的子账号 + 主账号密钥禁用。
  */
 import crypto from 'node:crypto'
-import { sha256Hex as sha256, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
+import { sha256Hex as sha256, hmacSha256Digest as hmac, readJsonFileOrNull } from '../../scripts/lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -70,14 +70,6 @@ async function call(host, service, action, version, payload = {}, region = '') {
   return json.Response
 }
 
-function readState() {
-  try {
-    return JSON.parse(readFileSync(STATE_FILE, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
 function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n', 'utf8')
@@ -91,7 +83,7 @@ async function main() {
   const owe = Number(balance.OweAmount || 0)
   const bal = Number(balance.Balance || 0)
 
-  const prev = readState()
+  const prev = readJsonFileOrNull(STATE_FILE)
   // 2026-12-13：EO 已按零成本铁律永久退役，欠费 17 元是"已接受"的长期状态。
   // 口径：欠费但余额未继续下降 ⇒ debt-accepted（不发信、不判红）；
   //       余额比基线下降 ⇒ charged（真事件，照发）。

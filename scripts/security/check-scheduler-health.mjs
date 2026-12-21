@@ -27,7 +27,7 @@
  *   node scripts/security/check-scheduler-health.mjs --paths    # 列受管任务
  */
 import { sleepSync, makeLedgerAppender } from '../lib/script-utils.mjs'
-import { runCapturedCommand } from '../lib/exec-utils.mjs'
+import { makeRootCapturedRunner } from '../lib/exec-utils.mjs'
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -51,9 +51,7 @@ const CONFIRM = join(STATE_DIR, 'scheduler-health-confirm.json')
 const TASK_PREFIX = 'IHUI'
 
 /** 显式 stdio:门 193 要求派生进程写清三根管道,不靠继承。 */
-function run(file, args, timeoutMs) {
-  return runCapturedCommand(file, args, { cwd: ROOT, timeoutMs })
-}
+const run = makeRootCapturedRunner(ROOT)
 
 /** 取本机上次开机时刻。取不到返回 null,由判据落 undetermined 而不是瞎猜。 */
 function readBootAt() {

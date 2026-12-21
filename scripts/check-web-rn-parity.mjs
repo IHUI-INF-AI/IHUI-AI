@@ -39,6 +39,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
+import { makeQuietLogger } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -55,9 +56,7 @@ if (process.env.HUSKY_SKIP_WEB_RN_PARITY) {
   process.exit(0)
 }
 
-const log = (...a) => {
-  if (!jsonMode && !quietMode) console.log(...a)
-}
+const log = makeQuietLogger({ jsonMode, quietMode })
 const err = (...a) => console.error(...a)
 
 /* ---------- 功能维:复用 check-web-rn-screen-parity 的同一把尺子 ---------- */

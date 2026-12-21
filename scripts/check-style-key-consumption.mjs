@@ -81,6 +81,7 @@ import {
   selectFace,
   readContentsOf,
 } from './lib/face-reader.mjs'
+import { tsNodeLine } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NAME = 'style-key-consumption'
@@ -390,12 +391,11 @@ export function resolveIdentifier(scopes, scopeNode, id) {
  */
 export function collectUses(sf, scopes, factoriesInText) {
   const uses = []
-  const line = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
   // 与 collectScopes 同一形态:沿链传的是作用域**节点**(resolveIdentifier 只认节点)。
   const walk = (n, parentScope) => {
     const cur = SCOPE_KINDS.has(n.kind) && scopes.has(n) ? n : parentScope
     const emit = (id, key, node, factories, label) =>
-      uses.push({ id, key, factories, label, line: line(node) })
+      uses.push({ id, key, factories, label, line: tsNodeLine(sf, node) })
     if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression)) {
       const id = n.expression.getText(sf)
       const facs = resolveIdentifier(scopes, cur, id)

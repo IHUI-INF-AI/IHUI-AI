@@ -53,6 +53,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { makeCheckRowPusher } from './lib/script-utils.mjs'
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..')
 const GATE = 'check-mobile-api-base-bake.mjs'
@@ -261,7 +262,7 @@ export function readFaceInputs(root, face, files) {
 
 export function selfTest() {
   const rows = []
-  const t = (name, cond, got) => rows.push({ name, ok: cond === true, got: String(got) })
+  const t = makeCheckRowPusher(rows)
   const EXP = 'https://api.aizhs.top'
   const wrap = (body) => `name: w\n${body}`
 

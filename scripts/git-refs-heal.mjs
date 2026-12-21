@@ -44,6 +44,7 @@ import {
   refExpectationSatisfied,
 } from './lib/gitdir.mjs'
 import { fetchHeadMain } from './lib/fetch-head.mjs'
+import { packAllRefs } from './lib/script-utils.mjs'
 
 // 工作树 / 真实 gitdir 动态解析(不再硬编码 D: 盘;见 scripts/lib/gitdir.mjs 2026-09-15)
 const WORKTREE = resolveWorktree()
@@ -363,9 +364,6 @@ function writeLooseRef(ref, sha) {
 }
 
 /** 把松散 ref 固化进 packed-refs(顶层单文件,宿主清理不到) */
-function packRefs() {
-  git(['pack-refs', '--all', '--prune'], true)
-}
 
 /**
  * 从 FETCH_HEAD(gitdir 顶层文件 → 宿主清理不到)取 `origin/main` 的权威值。
@@ -977,7 +975,7 @@ function main() {
   // 否则时序是:manifest 更新到新 tip → fetch 写的松散 ref 在 1 秒内被宿主清理 →
   // for-each-ref / rev-parse 回落到 packed 的旧值 → status 永远判"缺失",守护每 2 分钟
   // 喊「自愈失败,需人工介入」(2026-09-23 实测,--refresh-remote 后立刻复现)。
-  packRefs()
+  packAllRefs(git)
 
   // 2) 清单里与当前解析值不符的(缺失 or 旧值残留)→ 按清单重建
   //    移动型 refs/remotes/<remote>/HEAD 不比 sha(见 lib/gitdir.mjs refExpectationSatisfied),
@@ -1028,7 +1026,7 @@ function main() {
     writeLooseRef(ref, sha)
     console.log(`  - ${ref} = ${sha.slice(0, 12)}`)
   }
-  packRefs()
+  packAllRefs(git)
 
   // 3) 回读校验(不信任写入动作): 既要可解析,也要与清单值一致。
   //    未判定项不在本轮重建范围内,不得把它算成重建失败,也不得因此删期望。

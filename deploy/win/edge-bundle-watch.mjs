@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mk
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
+import { stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
@@ -98,17 +99,6 @@ function chunkScripts(html) {
     if (/^\/_next\/static\/chunks\/.+\.js$/.test(src)) out.push(src)
   }
   return [...new Set(out)].sort()
-}
-
-function stylesheetLinks(html) {
-  const out = []
-  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
-    const tag = m[0]
-    if (!/\brel=["']?stylesheet/i.test(tag)) continue
-    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
-    if (href && /^\/_next\/static\/(?:css|chunks)\/[^"']+\.css$/.test(href) && !out.includes(href)) out.push(href)
-  }
-  return out
 }
 
 function readActiveWebBuild() {

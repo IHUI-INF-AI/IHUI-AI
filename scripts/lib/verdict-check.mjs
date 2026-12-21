@@ -21,6 +21,11 @@ export function makeErrorCheck(errors, log = console) {
   }
 }
 
+/** 构造绑定 results 的结论记录器(id, verdict, detail) => void。 */
+export function makeVerdictChecker(results) {
+  return (id, verdict, detail) => recordVerdict(results, id, verdict, detail)
+}
+
 /** 构造按结论档位计数的查询函数。 */
 export function countByVerdict(results) {
   return (v) => results.filter((r) => r.verdict === v).length

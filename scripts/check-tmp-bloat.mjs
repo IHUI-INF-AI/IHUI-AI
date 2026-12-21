@@ -224,14 +224,6 @@ function fmtMb(bytes) {
   return (Number(bytes || 0) / MB).toFixed(2)
 }
 
-function readState() {
-  try {
-    return JSON.parse(readFileSync(STATE_FILE, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
 function writeState(snap) {
   try {
     mkdirSync(STATE_DIR, { recursive: true })

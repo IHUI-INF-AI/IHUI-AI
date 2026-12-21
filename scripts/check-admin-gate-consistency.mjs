@@ -47,7 +47,7 @@
  */
 import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
 import { makeSilentErrorFlagAssert } from './lib/selftest-registrant.mjs'
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, makeFaceMapReader, makeFacePathListerWithOpts } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、数字 timeout、maxBuffer、
@@ -349,17 +349,14 @@ export function faceFromArgv(argv) {
  * 暂存档带 `--diff-filter=ACMR` ⇒ 索引里的删除不在清单上,因此"清单有而正文取不到"只可能是
  * 取材失败或冲突态未合并,而不是"这文件本次被删了" —— 那一格交调用方判"无法判定",不静默跳过。
  */
-export function listFacePaths(root, face) {
-  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
-}
+export const listFacePaths = makeFacePathListerWithOpts({ timeout: GIT_TIMEOUT })
 
 /**
  * 清单与内容**同面同轮**:一次 `cat-file --batch` 把整批正文读满(把"glob 读盘 + 内容读 git"
  * 那种自洽却错位的尺子结构上排除掉)。取不到的路径返回 null,由调用方折成"无法判定",
  * **不回落**到另一个面 —— 回落就是把"没判"写成"判过了"。
  */
-export const readFaceContents = (root, paths, face) =>
-  readFaceMap(root, face, paths, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
+export const readFaceContents = makeFaceMapReader({ maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
 
 // ─── main ───
 

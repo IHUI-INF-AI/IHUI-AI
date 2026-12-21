@@ -56,7 +56,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { countByVerdict, recordVerdict } from './lib/verdict-check.mjs'
+import { countByVerdict, recordVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -195,7 +195,7 @@ export function armsDistinguishable(positive, negative) {
 
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
-const check = (id, verdict, detail) => recordVerdict(results, id, verdict, detail)
+const check = makeVerdictChecker(results)
 const note = (line) => console.log(`   ${line}`)
 
 async function req(method, url, opts = {}) {

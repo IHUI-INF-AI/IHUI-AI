@@ -135,14 +135,13 @@ export async function runSync(
     list.push(r)
     rowsByUid.set(r.uid, list)
   }
-  const targetOf = (uid: string) => chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
 
   // 心跳先落,再判票:same-token 是常态,那一支本来一行凭证都不写 —— 心跳若挂在票写分支上
   // 就永远不达标,池会把「客户端正在续期」误读成「客户端已静默」⇒ 永久保活号被池接管续期
   // ⇒ 当场把正在用的客户端顶下线(与 Trae/Qoder 腿同一型事故)。
   summary.heartbeat = await touchClientHeartbeat(
     candidateUids.flatMap((uid) => {
-      const t = targetOf(uid)
+      const t = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
       return t.kind === 'row' ? [t.row.id] : []
     }),
     payload.clientActiveAt ?? null,
@@ -180,7 +179,7 @@ export async function runSync(
       const expiresAt = parseIso(
         typeof account.expiresAt === 'string' ? account.expiresAt : undefined,
       )
-      const target = targetOf(uid)
+      const target = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
       if (target.kind === 'ambiguous') {
         // 同 uid 多行且无运营池行:挑一行写就是写穿他人副本,拒写并点名(不猜)
         summary.failed++

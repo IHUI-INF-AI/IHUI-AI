@@ -53,6 +53,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { makeContentsReader } from './lib/scan-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -575,8 +576,7 @@ export function decide(contents) {
 }
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源);本门只声明路径清单与缓冲上限
-const readContents = (root, face) =>
-  readContentsOf(root, face, Object.values(FILES), { maxBuffer: 1 << 28 })
+const readContents = makeContentsReader(FILES, { maxBuffer: 1 << 28 })
 
 export function runAudit({ root = ROOT, face } = {}) {
   const usedFace = face || selectFace({ staged: false, worktree: false, def: 'head' })

@@ -77,7 +77,7 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // §22c 第①步:注册表解析**只认一份**实现。这里 import 落地通道那份,不抄第二份解析器 ——
 // 抄一份就是第二条真相:本门判的条目集与落地通道选门用的条目集必须逐条同一个口径,
 // 否则"本门说某人写了射程、落地通道却看不见"这类漂移永远抓不到。
-import { parseGateRegistry } from './lib/land-gate-rerun.mjs'
+import { omittedReasonOf, parseGateRegistry } from './lib/land-gate-rerun.mjs'
 
 const REGISTRY_REL = 'scripts/guardian-runner.mjs'
 const ROOT = resolve(import.meta.dirname, '..')
@@ -141,8 +141,7 @@ const hasTriggers = (e) => Array.isArray(e.stagedTriggers) && e.stagedTriggers.l
  * 留空在两通道上语义相反,本门只看得见"空清单"⇒ 每次落地都被读成"漏声明"。
  * 锚点里原本有射程、现在只剩理由 ⇒ 仍按 **regressed** 判红(那是真的把射程摘了)。
  */
-const omittedReason = (e) => String(e.stagedTriggersOmitted ?? '').trim()
-const hasOmittedReason = (e) => omittedReason(e).length >= 10
+const hasOmittedReason = (e) => omittedReasonOf(e).length >= 10
 
 /**
  * 纯判据:给两面条目,返回逐条结论。抽成纯函数是为了 `--self-test` 直接喂用例,

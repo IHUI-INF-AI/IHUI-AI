@@ -46,6 +46,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
+import { isSharedAppSpec } from './lib/scan-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -124,13 +125,11 @@ function importedNames(clause) {
   return [...new Set(out)]
 }
 
-const isSharedSpec = (spec) => spec.startsWith('@ihui/rn-app') || spec.startsWith('packages/app/src')
-
 /** 页面族正文里是否有共享屏 import;返回 {screen, partial, symbols}。 */
 function sharedImportsOf(text) {
   const symbols = []
   for (const m of String(text).matchAll(IMPORT_RE)) {
-    if (!isSharedSpec(m[2])) continue
+    if (!isSharedAppSpec(m[2])) continue
     for (const name of importedNames(m[1])) symbols.push({ name, spec: m[2] })
   }
   const rendered = (name) => new RegExp(`<\\s*${name.replace(/[$]/g, '\\$')}[\\s/>]`).test(text)

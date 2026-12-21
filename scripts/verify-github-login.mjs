@@ -34,7 +34,7 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import { envValueOf, maskId } from './verify-oidc-self-idp.mjs'
-import { countByVerdict, recordVerdict } from './lib/verdict-check.mjs'
+import { countByVerdict, recordVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -48,7 +48,7 @@ const DEVICE_FLOW_KEYS = ['GITHUB_OAUTH_CLIENT_ID', 'GITHUB_OAUTH_CLIENT_SECRET'
 
 const results = []
 /** @param {'PASS'|'FAIL'|'SKIP'|'UNJUDGED'} verdict */
-const check = (id, verdict, detail) => recordVerdict(results, id, verdict, detail)
+const check = makeVerdictChecker(results)
 const note = (line) => console.log(`   ${line}`)
 
 /** secret 脱敏:有/无 + 前4***后2 + 长度(任务口径,禁止整值)。 */

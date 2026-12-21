@@ -37,6 +37,7 @@ import { CLIENT_IMAGES } from './local-login.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeOptionErrorSetter } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -47,9 +48,7 @@ const EXTRACTOR = path.join(ROOT, 'scripts', 'lib', 'minimax-auth-extract.mjs')
 export function parseArgs(argv) {
   const options = { dryRun: false, json: false, help: false, uid: '', error: null }
   // 第一个错就停(报最后一个会把「--uid 没支持」念成「auto:aaaa 没支持」,把人引偏)
-  const bad = (msg) => {
-    if (!options.error) options.error = msg
-  }
+  const bad = makeOptionErrorSetter(options)
   for (const a of argv) {
     if (a === '--dry-run') options.dryRun = true
     else if (a === '--json') options.json = true

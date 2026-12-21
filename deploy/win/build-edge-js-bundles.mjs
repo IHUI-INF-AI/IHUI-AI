@@ -8,7 +8,7 @@
 // 同时把每页约 90 个脚本请求压到 2 个，且 core 包跨页共享浏览器缓存。
 // 产物写到 deploy/win/public-edge/js-bundles/，由 ihui-local-edge.mjs 的 /__edge/js/* 路由下发。
 
-import { brotliQ11 } from './lib/edge-bundle-shared.mjs'
+import { brotliQ11, mapLimit, readActiveBuildInfo } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import vm from 'node:vm'
@@ -150,19 +150,6 @@ const WEBPACK_RUNTIME_RE = /\/webpack-[0-9a-f]+\.js$/
 
 const httpKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 32, keepAliveMsecs: 10000 })
 const ROUTE_FETCH_CONCURRENCY = Math.max(1, Number(process.env.IHUI_EDGE_BUNDLE_FETCH_CONCURRENCY || 8) || 8)
-
-async function mapConcurrent(items, limit, fn) {
-  const results = new Array(items.length)
-  let cursor = 0
-  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
-    while (cursor < items.length) {
-      const index = cursor++
-      results[index] = await fn(items[index], index)
-    }
-  })
-  await Promise.all(workers)
-  return results
-}
 
 // 默认走上游路由 8801；离线路径已识别活跃配色后改为直连该色端口（8851/8852），
 // 避开蓝绿切流瞬间 8801 路由连接挂起造成的 45s×N 超时。
@@ -409,18 +396,7 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const manifestPath = join(OUT_DIR, 'manifest.json')
   // 2026-12-21：记录本轮扫描开始时的活跃构建（配色+构建 SHA）。收尾时直接比对它变化，拒绝写出给旧构建的清单。
-  const readActiveBuildInfo = () => {
-    try {
-      const state = JSON.parse(readFileSync(join(REPO_ROOT, 'deploy', 'run', 'web-bluegreen.json'), 'utf8'))
-      const color = state && (state.active === 'green' || state.active === 'blue') ? state.active : ''
-      if (!color) return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
-      const dir = join(REPO_ROOT, 'apps', 'web', `.next-${color}`)
-      const sha = readFileSync(join(dir, 'IHUI_BUILD_SHA'), 'utf8').trim()
-      const port = Number(state[color]) > 0 ? Number(state[color]) : 0
-      return { color, sha, snapshot: `${color}:${sha}`, dir, port }
-    } catch { return { color: '', sha: '', snapshot: '', dir: '', port: 0 } }
-  }
-  const startBuild = readActiveBuildInfo()
+  const startBuild = readActiveBuildInfo(REPO_ROOT)
   const startBuildSnapshot = startBuild.snapshot
   if (startBuild.port) buildBase = `http://127.0.0.1:${startBuild.port}`
   mark(`start build snapshot=${startBuildSnapshot || 'unknown'} base=${buildBase}`)
@@ -726,7 +702,7 @@ async function main() {
   }
 
   const chunkUrls = [...new Set([...core, ...builtRoutes.flatMap((r) => scriptsByRoute.get(r))])]
-  await mapConcurrent(chunkUrls, ROUTE_FETCH_CONCURRENCY, async (url) => {
+  await mapLimit(chunkUrls, ROUTE_FETCH_CONCURRENCY, async (url) => {
     if (!chunkCache.has(url)) await rawChunk(url)
   })
   mark(`chunks fetched count=${chunkUrls.length}`)
@@ -816,7 +792,7 @@ async function main() {
   // 写 manifest 前核对活跃构建快照 + 首页脚本清单（不再全量复扫 370 条路由，那一步占了重建总时长大半，
   // 切版后首页在这段时间只能退回原始 56 分片）。构建切换时全部 chunk URL 整体换新，快照+首页复核已足够拦住旧清单。
   mark(`compress done bundles=${outputs.size}`)
-  const endBuildSnapshot = readActiveBuildInfo().snapshot
+  const endBuildSnapshot = readActiveBuildInfo(REPO_ROOT).snapshot
   if (!startBuildSnapshot || !endBuildSnapshot || endBuildSnapshot !== startBuildSnapshot) {
     throw new Error(`upstream build changed during bundle build (${startBuildSnapshot || 'unknown'} -> ${endBuildSnapshot || 'unknown'}), refusing stale manifest`)
   }

@@ -30,4 +30,23 @@ export function nearestRankPercentile(values, percent, options = {}) {
 export function nearestRankQuantile(values, quantile, options = {}) {
   return nearestRankPercentile(values, Number(quantile) * 100, options)
 }
+
+/** 空样本按 0 处理的最近秩百分位(手动压测工具共用的展示口径)。 */
+export function nearestRankPercentileOrZero(values, percent, options = {}) {
+  return nearestRankPercentile(values, percent, options) ?? 0
+}
+
+/** 固定并发池:共享游标领取任务,直到 total 个任务派发完。 */
+export async function runWorkerPool(total, concurrency, one) {
+  let started = 0
+  const worker = async () => {
+    while (true) {
+      const index = started
+      if (index >= total) return
+      started += 1
+      await one()
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()))
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

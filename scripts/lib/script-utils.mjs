@@ -455,3 +455,51 @@ export function getFlagValue(argv, flag) {
   const i = argv.indexOf(flag)
   return i >= 0 ? argv[i + 1] : undefined
 }
+
+/** 读取 JSON 文件;读不到或解析失败返回 null。 */
+export function readJsonFileOrNull(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** 构造非静默模式才打印的 log 函数。 */
+export function makeQuietLogger({ jsonMode = false, quietMode = false } = {}) {
+  return (...a) => {
+    if (!jsonMode && !quietMode) console.log(...a)
+  }
+}
+
+/** 构造终端着色函数(非 TTY 时退化为纯字符串)。 */
+export function makeColorizer(C, isTTY) {
+  return (color, s) => (isTTY ? `${C[color]}${s}${C.reset}` : String(s))
+}
+
+/** 构造选项错误记录器(只记第一条错误)。 */
+export function makeOptionErrorSetter(options) {
+  return (msg) => {
+    if (!options.error) options.error = msg
+  }
+}
+
+/** dry-run 派发器自报至少一条告警通道可用。 */
+export function isDryRunChannelReady(stdout) {
+  return /通道判定 (?:SMTP|Resend): 可用/.test(String(stdout ?? ''))
+}
+
+/** TypeScript AST 节点所在行号(1 基)。 */
+export function tsNodeLine(sf, node) {
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+}
+
+/** 统一执行 git pack-refs(忽略失败)。 */
+export function packAllRefs(gitFn) {
+  gitFn(['pack-refs', '--all', '--prune'], true)
+}
+
+/** 构造自检行收集器:逐条把 {name, ok, got} 推入 rows。 */
+export function makeCheckRowPusher(rows) {
+  return (name, cond, got) => rows.push({ name, ok: cond === true, got: String(got) })
+}

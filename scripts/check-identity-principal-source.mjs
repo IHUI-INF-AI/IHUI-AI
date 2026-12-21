@@ -55,7 +55,7 @@
  *       node scripts/check-identity-principal-source.mjs --self-test
  * 退出码:0 = 无判红 / 1 = 判红 / 2 = 未判定(面旗矛盾、取材失败、候选为 0)
  */
-import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { lineNumberAt as lineOf, makeRootTextReader } from './lib/script-utils.mjs'
 import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import {  readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -180,10 +180,7 @@ function faceSpecs(face) {
 }
 
 /** 工作树面取正文(人工逃生舱);git 面一律走 `revTexts` 整面批取。取不到返回 null。 */
-function readWorktree(file) {
-  const p = path.join(ROOT, file)
-  return existsSync(p) ? readFileSync(p, 'utf8') : null
-}
+const readWorktree = makeRootTextReader(ROOT)
 
 // 整面批取(2026-11-04):此前对每枚候选各派生一次 `git show <rev>:<path>`(全量面 1,397 枚
 // = 1,397 次派生)。改为层内一次枚举 + 折叠 oid + `cat-file --batch` 分块读取。块上限沿用

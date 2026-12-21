@@ -197,11 +197,10 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
     list.push(r)
     rowsByUid.set(r.uid, list)
   }
-  const targetOf = (uid: string) => chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
 
   summary.heartbeat = await touchClientHeartbeat(
     candidateUids.flatMap((uid) => {
-      const t = targetOf(uid)
+      const t = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
       return t.kind === 'row' ? [t.row.id] : []
     }),
     payload.clientActiveAt ?? null,
@@ -238,7 +237,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Dou
         })
         continue
       }
-      const target = targetOf(uid)
+      const target = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
       if (target.kind === 'ambiguous') {
         summary.failed++
         summary.rows.push({

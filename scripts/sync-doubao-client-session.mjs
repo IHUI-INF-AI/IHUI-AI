@@ -29,6 +29,7 @@ import { CLIENT_IMAGES } from './local-login.mjs'
 import { __test__ as traeSyncTest } from './sync-trae-client-session.mjs'
 import { extractDoubaoAccounts, candidateUserDataDirs } from './lib/doubao-auth-extract.mjs'
 import { verifyDoubaoSession } from './lib/doubao-account-info.mjs'
+import { makeOptionErrorSetter } from './lib/script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -46,9 +47,7 @@ export function parseArgs(argv) {
     uid: '',
     error: null,
   }
-  const bad = (msg) => {
-    if (!options.error) options.error = msg
-  }
+  const bad = makeOptionErrorSetter(options)
   for (const a of argv) {
     if (a === '--dry-run') options.dryRun = true
     else if (a === '--json') options.json = true

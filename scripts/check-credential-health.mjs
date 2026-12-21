@@ -71,6 +71,7 @@ import {
   credentialAlertFamily,
   decideAlertFamilyWindow,
 } from './lib/alert-family-gate.mjs'
+import { isDryRunChannelReady } from './lib/script-utils.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TASK_NAME = 'IHUI credential-health'
@@ -1638,9 +1639,7 @@ export function buildBrandMailArgv({ to, title, severity, messageFile, plain = f
 
 
 /** dry-run 的通道判定:派发器自报"至少一条通道齐备"才算可用(齐备与否由它读 apps/api/.env 决定) */
-export function judgeDryRunChannel(stdout) {
-  return /通道判定 (?:SMTP|Resend): 可用/.test(String(stdout ?? ''))
-}
+export const judgeDryRunChannel = isDryRunChannelReady
 
 /** 品牌派发器的一次调用:异常/超时一律归为失败,绝不抛出(告警通道自身不能让巡检崩掉) */
 function dispatchBrandMail({ title, desp, severity, plain, dryRun, alertId }) {
