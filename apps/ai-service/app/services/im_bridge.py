@@ -619,6 +619,7 @@ class ImBridgeService:
         from ..agents.master_profile import MASTER_TOOL_NAMES, build_master_system_prompt
         from .conversation import conversation_service
         from .master_model_tier import (
+            deployment_master_model,
             mark_master_model_healthy,
             mark_master_model_unhealthy,
             resolve_master_model,
@@ -626,7 +627,7 @@ class ImBridgeService:
 
         # 固定总管工具集，直接跳过意图分类；并显式使用总管模型，
         # 不能落到默认 "auto"（自动路由会优先尝试慢/不可达的免费端点，微信里等半天还超时）。
-        master_model = resolve_master_model(None, env_model=os.getenv("MASTER_CHAT_MODEL"))
+        master_model = resolve_master_model(None, env_model=deployment_master_model())
         candidates = self._master_model_candidates(master_model)
         last_error = ""
         for model in candidates:

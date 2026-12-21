@@ -187,3 +187,187 @@ export async function discoverRemoteMagpieModels(
     )
   }
 }
+
+export interface RemoteMagpieQuotaCard {
+  id: string
+  name: string
+  provider: string
+  kind: string
+  plan: string
+  status: string
+  remainingPercent: number | null
+  usedPercent: number | null
+  resetsAt: string | null
+  window: string | null
+  note: string | null
+}
+
+export interface RemoteMagpieQuotas {
+  rootUrl: string
+  cards: RemoteMagpieQuotaCard[]
+}
+
+function asScalarString(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 200)
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return null
+}
+
+function asPercent(value: unknown): number | null {
+  const num = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(num)) return null
+  if (num < 0) return 0
+  if (num > 100) return 100
+  return Math.round(num * 10) / 10
+}
+
+function parseQuotaCards(payload: unknown): RemoteMagpieQuotaCard[] {
+  const rawList = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === 'object'
+      ? ((payload as Record<string, unknown>).cards ??
+        (payload as Record<string, unknown>).data ??
+        [])
+      : []
+  if (!Array.isArray(rawList)) return []
+  const out: RemoteMagpieQuotaCard[] = []
+  const seen = new Set<string>()
+  for (const item of rawList) {
+    if (out.length >= 200) break
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const id = asScalarString(row.id) ?? asScalarString(row.key) ?? asScalarString(row.name) ?? ''
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    const windows = Array.isArray(row.windows) ? row.windows : []
+    const firstWindow =
+      windows[0] && typeof windows[0] === 'object'
+        ? (windows[0] as Record<string, unknown>)
+        : undefined
+    out.push({
+      id,
+      name: asScalarString(row.name) ?? id,
+      provider: asScalarString(row.provider) ?? asScalarString(row.vendor) ?? '',
+      kind: asScalarString(row.kind) ?? asScalarString(row.type) ?? '',
+      plan: asScalarString(row.plan) ?? '',
+      status: asScalarString(row.status) ?? asScalarString(row.state) ?? '',
+      remainingPercent:
+        asPercent(row.remainingPercent ?? row.remaining_percent ?? row.leftPercent) ?? null,
+      usedPercent:
+        asPercent(
+          row.usedPercent ??
+            row.used_percent ??
+            (firstWindow ? (firstWindow.usedPercent ?? firstWindow.used_percent) : null),
+        ) ?? null,
+      resetsAt:
+        asScalarString(row.resetsAt ?? row.resets_at ?? row.resetAt ?? row.reset_at) ??
+        asScalarString(firstWindow ? (firstWindow.resetsAt ?? firstWindow.resets_at) : null) ??
+        null,
+      window:
+        asScalarString(row.window ?? row.windowLabel ?? row.period) ??
+        asScalarString(firstWindow ? (firstWindow.window ?? firstWindow.label) : null) ??
+        null,
+      note: asScalarString(row.note ?? row.message ?? row.detail) ?? null,
+    })
+  }
+  return out
+}
+
+async function remoteJsonRequest(
+  url: string,
+  apiKey: string,
+  init: { method: 'GET' | 'POST'; body?: unknown },
+  deps: RemoteMagpieDiscoveryDeps,
+): Promise<unknown> {
+  const ensureSafe = deps.ensureSafe ?? ensureSafeFetchUrl
+  const fetcher = deps.fetcher ?? safeFetch
+  try {
+    await ensureSafe(url, { allowPrivate: true, allowCustomPort: true })
+    const response = await fetcher(
+      url,
+      {
+        method: init.method,
+        headers: {
+          accept: 'application/json',
+          authorization: `Bearer ${apiKey}`,
+          ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        signal: AbortSignal.timeout(10000),
+      },
+      { allowPrivate: true, allowCustomPort: true },
+    )
+    if (!response.ok) {
+      throw new RemoteMagpieError(
+        `远程 Magpie 返回 HTTP ${response.status}`,
+        502,
+        'remote_magpie_unreachable',
+      )
+    }
+    const text = (await response.text()).slice(0, 2 * 1024 * 1024)
+    try {
+      return JSON.parse(text)
+    } catch {
+      throw new RemoteMagpieError(
+        '远程 Magpie 的响应不是合法 JSON',
+        502,
+        'remote_magpie_invalid_response',
+      )
+    }
+  } catch (err) {
+    if (err instanceof RemoteMagpieError) throw err
+    throw new RemoteMagpieError(
+      `连接远程 Magpie 失败：${err instanceof Error ? err.message : String(err)}`,
+      502,
+      'remote_magpie_unreachable',
+    )
+  }
+}
+
+function requireRemoteApiKey(apiKey: string): string {
+  const trimmed = String(apiKey ?? '').trim()
+  if (!trimmed)
+    throw new RemoteMagpieError('缺少远程 Magpie 的网关 Key', 400, 'remote_magpie_key_required')
+  return trimmed
+}
+
+/** 读取远端保留的配额卡片（`GET /v1/magpie/quotas/cards`），只保留白名单字段。 */
+export async function fetchRemoteMagpieQuotas(
+  input: { rootUrl: string; apiKey: string },
+  deps: RemoteMagpieDiscoveryDeps = {},
+): Promise<RemoteMagpieQuotas> {
+  const rootUrl = normalizeRemoteMagpieRoot(input.rootUrl)
+  const apiKey = requireRemoteApiKey(input.apiKey)
+  const payload = await remoteJsonRequest(
+    `${rootUrl}/v1/magpie/quotas/cards`,
+    apiKey,
+    { method: 'GET' },
+    deps,
+  )
+  return { rootUrl, cards: parseQuotaCards(payload) }
+}
+
+/** 让远端刷新某张卡片（或全部），随后回读最新配额卡片。 */
+export async function refreshRemoteMagpieQuotas(
+  input: { rootUrl: string; apiKey: string; cardId?: string },
+  deps: RemoteMagpieDiscoveryDeps = {},
+): Promise<RemoteMagpieQuotas> {
+  const rootUrl = normalizeRemoteMagpieRoot(input.rootUrl)
+  const apiKey = requireRemoteApiKey(input.apiKey)
+  const cardId = typeof input.cardId === 'string' ? input.cardId.trim() : ''
+  if (cardId.length > 200)
+    throw new RemoteMagpieError('配额卡片 id 过长', 400, 'remote_magpie_card_id_invalid')
+  await remoteJsonRequest(
+    `${rootUrl}/v1/magpie/quotas/refresh`,
+    apiKey,
+    { method: 'POST', body: cardId ? { id: cardId } : {} },
+    deps,
+  )
+  const payload = await remoteJsonRequest(
+    `${rootUrl}/v1/magpie/quotas/cards`,
+    apiKey,
+    { method: 'GET' },
+    deps,
+  )
+  return { rootUrl, cards: parseQuotaCards(payload) }
+}

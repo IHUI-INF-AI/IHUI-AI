@@ -15,6 +15,7 @@ import {
   acceptAccountPoolServiceTicket,
   ACCOUNT_POOL_SERVICE_SUBJECT,
   isAccountPoolOnly,
+  isNoAiFallback,
 } from '../account-pool-gateway.js'
 
 describe('admin 账号池只走反代', () => {
@@ -26,6 +27,12 @@ describe('admin 账号池只走反代', () => {
     expect(isAccountPoolOnly({})).toBe(false)
     expect(isAccountPoolOnly(undefined)).toBe(false)
     expect(isAccountPoolOnly({ 'x-ihui-account-pool-only': '0' })).toBe(false)
+  })
+
+  it('relay 专用禁回落头独立识别且不触发票闸', () => {
+    expect(isNoAiFallback({ 'x-ihui-no-ai-fallback': '1' })).toBe(true)
+    expect(isNoAiFallback({ 'x-ihui-account-pool-only': '1' })).toBe(false)
+    expect(isNoAiFallback(undefined)).toBe(false)
   })
 })
 

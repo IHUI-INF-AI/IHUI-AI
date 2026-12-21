@@ -51,6 +51,7 @@ from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.master_model_tier import (
     _fast_model,
     _strong_model,
+    deployment_master_model,
     master_model_plan,
     normalize_tier,
     reset_current_tier,
@@ -638,7 +639,7 @@ async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
     model = resolve_master_model(
         persona.model_tier,
         explicit=explicit,
-        env_model=os.getenv("MASTER_CHAT_MODEL"),
+        env_model=deployment_master_model(),
     )
     # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
     logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
@@ -1095,23 +1096,35 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             master_model, master_fallbacks = await _master_model_plan_for(
                 user_id, req.model
             )
-            result = await conversation_service.chat(
-                user_input=user_input,
-                session_id=session_id,
-                model=master_model,
-                fallback_models=master_fallbacks,
-                allowed_tools=list(MASTER_TOOL_NAMES),
-                max_iterations=req.max_iterations,
-                user_id=user_id,
-                user_role=resolve_request_role_id(request),
-                system_prompt=await _master_system_prompt(
-                    display_name, user_id, memory_query
-                ),
-                # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
-                # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
-                skip_intent=True,
-                strict_tool_use=True,
-            )
+            # 外层硬超时(2026-12-21 立):总管完整提示词+工具面在免费池偶发单次上百秒,
+            # 若客户端先超时断开而服务端任务继续跑,会与下一轮抢上游导致连环超时。
+            # 240 秒内必定收口(取消挂起任务并明确报错),始终早于评测/前端 300 秒上限。
+            try:
+                result = await asyncio.wait_for(
+                    conversation_service.chat(
+                    user_input=user_input,
+                    session_id=session_id,
+                    model=master_model,
+                    fallback_models=master_fallbacks,
+                    allowed_tools=list(MASTER_TOOL_NAMES),
+                    max_iterations=req.max_iterations,
+                    user_id=user_id,
+                    user_role=resolve_request_role_id(request),
+                    system_prompt=await _master_system_prompt(
+                        display_name, user_id, memory_query
+                    ),
+                    # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+                    # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
+                    skip_intent=True,
+                    strict_tool_use=True,
+                    ),
+                    timeout=240.0,
+                )
+            except asyncio.TimeoutError as exc:
+                raise HTTPException(
+                    status_code=504,
+                    detail="总管本轮处理超过 240 秒，已自动中止，请稍后重试",
+                ) from exc
         finally:
             reset_current_tier(tier_token)
         data = _finalize_master_data(
@@ -2191,7 +2204,7 @@ async def master_model_route(request: Request) -> dict[str, Any]:
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     persona = await get_master_persona(user_id)
     tier = normalize_tier(persona.model_tier)
-    env_model = os.getenv("MASTER_CHAT_MODEL")
+    env_model = deployment_master_model()
     return {
         "code": 0,
         "message": "ok",

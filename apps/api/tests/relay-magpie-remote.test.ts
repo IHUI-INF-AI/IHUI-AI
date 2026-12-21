@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   RemoteMagpieError,
   discoverRemoteMagpieModels,
+  fetchRemoteMagpieQuotas,
   normalizeRemoteMagpieRoot,
+  refreshRemoteMagpieQuotas,
 } from '../src/services/relay-magpie-remote.js'
 import type { ensureSafeFetchUrl, safeFetch } from '../src/utils/ssrf-guard.js'
 
@@ -120,5 +122,113 @@ describe('Remote magpie 地址规范化与模型探测', () => {
         },
       ),
     ).rejects.toMatchObject({ statusCode: 502, code: 'remote_magpie_unreachable' })
+  })
+
+  it('配额卡片：白名单字段归一、clamp 百分比、忽略未知字段与重复 id', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    const deps = {
+      ensureSafe: vi.fn(async () => undefined) as unknown as typeof ensureSafeFetchUrl,
+      fetcher: (async (url: string, init?: RequestInit) => {
+        calls.push({ url, init })
+        return new Response(
+          JSON.stringify({
+            cards: [
+              {
+                id: 'codex',
+                name: 'Codex',
+                provider: 'openai',
+                plan: 'plus',
+                status: 'ok',
+                remainingPercent: 72.35,
+                resetsAt: 1766300000,
+                secretToken: 'should-be-dropped',
+                windows: [{ usedPercent: 27.6, window: '5h' }],
+              },
+              { key: 'claude', vendor: 'anthropic', usedPercent: 140, nested: { a: 1 } },
+              { id: 'codex', name: '重复的' },
+              'invalid-row',
+            ],
+          }),
+          { status: 200 },
+        )
+      }) as unknown as typeof safeFetch,
+    }
+    const result = await fetchRemoteMagpieQuotas(
+      { rootUrl: 'http://192.168.1.20:3425/v1', apiKey: 'sk-magpie-q' },
+      deps,
+    )
+    expect(result.rootUrl).toBe('http://192.168.1.20:3425')
+    expect(result.cards).toEqual([
+      {
+        id: 'codex',
+        name: 'Codex',
+        provider: 'openai',
+        kind: '',
+        plan: 'plus',
+        status: 'ok',
+        remainingPercent: 72.4,
+        usedPercent: 27.6,
+        resetsAt: '1766300000',
+        window: '5h',
+        note: null,
+      },
+      {
+        id: 'claude',
+        name: 'claude',
+        provider: 'anthropic',
+        kind: '',
+        plan: '',
+        status: '',
+        remainingPercent: null,
+        usedPercent: 100,
+        resetsAt: null,
+        window: null,
+        note: null,
+      },
+    ])
+    expect(calls[0]?.url).toBe('http://192.168.1.20:3425/v1/magpie/quotas/cards')
+    expect(calls[0]?.init?.method).toBe('GET')
+    expect(JSON.stringify(result)).not.toContain('should-be-dropped')
+  })
+
+  it('刷新配额：POST refresh（可带 cardId）后回读 cards，超长 cardId 拒绝', async () => {
+    const calls: Array<{ url: string; method?: string; body?: string }> = []
+    const deps = {
+      ensureSafe: vi.fn(async () => undefined) as unknown as typeof ensureSafeFetchUrl,
+      fetcher: (async (url: string, init?: RequestInit) => {
+        calls.push({ url, method: init?.method, body: String(init?.body ?? '') })
+        if (url.endsWith('/quotas/refresh')) return new Response('{}', { status: 200 })
+        return new Response(JSON.stringify([{ id: 'codex', remainingPercent: 80 }]), {
+          status: 200,
+        })
+      }) as unknown as typeof safeFetch,
+    }
+    const result = await refreshRemoteMagpieQuotas(
+      { rootUrl: 'https://magpie.example.com', apiKey: 'sk-magpie-q', cardId: 'codex' },
+      deps,
+    )
+    expect(result.cards).toHaveLength(1)
+    expect(result.cards[0]?.remainingPercent).toBe(80)
+    expect(calls).toEqual([
+      {
+        url: 'https://magpie.example.com/v1/magpie/quotas/refresh',
+        method: 'POST',
+        body: JSON.stringify({ id: 'codex' }),
+      },
+      {
+        url: 'https://magpie.example.com/v1/magpie/quotas/cards',
+        method: 'GET',
+        body: '',
+      },
+    ])
+    await expect(
+      refreshRemoteMagpieQuotas(
+        { rootUrl: 'https://magpie.example.com', apiKey: 'k', cardId: 'x'.repeat(201) },
+        deps,
+      ),
+    ).rejects.toMatchObject({ statusCode: 400, code: 'remote_magpie_card_id_invalid' })
+    await expect(
+      fetchRemoteMagpieQuotas({ rootUrl: 'https://magpie.example.com', apiKey: ' ' }, deps),
+    ).rejects.toMatchObject({ statusCode: 400, code: 'remote_magpie_key_required' })
   })
 })

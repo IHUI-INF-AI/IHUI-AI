@@ -39,6 +39,7 @@ from ...core.jwt_auth import (
 )
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
 from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_model_tier import deployment_master_model
 from ...services.memory import memory_store
 from .master_chat import _history_timestamp, _humanize_llm_failure
 
@@ -200,7 +201,7 @@ async def agent_chat(definition_id: str, req: AgentChatRequest, request: Request
             session_id=agent_session_id(definition_id, req.session_id),
             model=str(definition.get("model") or "").strip()
             or req.model
-            or os.getenv("MASTER_CHAT_MODEL")
+            or deployment_master_model()
             or default_chat_model(),
             allowed_tools=list(SUBAGENT_TOOL_NAMES),
             max_iterations=req.max_iterations,
@@ -246,7 +247,7 @@ async def agent_chat_stream(
                     session_id=agent_session_id(definition_id, req.session_id),
                     model=str(definition.get("model") or "").strip()
                     or req.model
-                    or os.getenv("MASTER_CHAT_MODEL")
+                    or deployment_master_model()
                     or default_chat_model(),
                     allowed_tools=list(SUBAGENT_TOOL_NAMES),
                     max_iterations=req.max_iterations,

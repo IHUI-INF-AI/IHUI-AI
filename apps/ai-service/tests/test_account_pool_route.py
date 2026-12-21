@@ -213,8 +213,13 @@ def test_relay_transport_uses_server_key_and_skips_pool_only(monkeypatch):
         "num_retries": 2,
     }
     route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1/")
+    # relay 必须保留真实 key 鉴权（网关靠用户身份把本人账号纳入选号），不能打
+    # 只走运营池的票闸；改用独立头禁止失败后回打 ai-service（2026-12-21 回环修复）。
     assert route.ACCOUNT_POOL_ONLY_HEADER not in kwargs["extra_headers"]
-    assert kwargs["extra_headers"] == {"X-Trace": "1"}
+    assert kwargs["extra_headers"] == {
+        "X-Trace": "1",
+        route.NO_AI_FALLBACK_HEADER: "1",
+    }
     # 超时照样要抬起来:少了这一步 relay 等于没通(2026-12-16 实测每条都超时)
     assert kwargs["timeout"] == route.ACCOUNT_POOL_RELAY_TIMEOUT_S
     # 重试必须关掉:litellm 盲试会把 120s×3 叠成 362s,慢请求重试三次还是慢请求

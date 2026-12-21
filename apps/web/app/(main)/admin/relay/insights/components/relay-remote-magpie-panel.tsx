@@ -9,16 +9,7 @@ import { Loader2, PlugZap, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
-
-export interface RemoteMagpieView {
-  id: string
-  name: string
-  baseUrl: string
-  rootUrl: string
-  enabled: boolean
-  exposed: number
-  models: string[]
-}
+import { RelayRemoteMagpieCard, type RemoteMagpieView } from './relay-remote-magpie-card'
 
 /** Remote magpie：把另一台 Magpie 网关接成本机 Provider（2026-12-21，第 170 批）。 */
 export function RelayRemoteMagpiePanel() {
@@ -160,21 +151,7 @@ export function RelayRemoteMagpiePanel() {
       ) : (
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           {items.map((p) => (
-            <div key={p.id} className="space-y-1 rounded-lg bg-muted/40 p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-body font-medium">{p.name}</span>
-                <span className="text-label text-muted-foreground">{p.id}</span>
-                <span className="text-label text-muted-foreground">
-                  {p.enabled ? '启用中' : '已关闭'}
-                </span>
-              </div>
-              <p className="truncate text-label text-muted-foreground">{p.rootUrl || p.baseUrl}</p>
-              <p className="text-label text-muted-foreground">
-                已发现 {p.exposed} 个暴露模型
-                {p.models.length > 0 ? `：${p.models.slice(0, 4).join('、')}` : ''}
-                {p.models.length > 4 ? ` 等 ${p.models.length} 个` : ''}
-              </p>
-            </div>
+            <RelayRemoteMagpieCard key={p.id} p={p} />
           ))}
         </div>
       )}
