@@ -253,10 +253,12 @@ function main() {
     return
   }
   if (!req || typeof req.id !== 'string' || !req.id) return
-  // 已执行过的 request 不重放
-  const stateText = safeRead(STATE_FILE, 200_000)
-  if (stateText.includes(`"id":"${req.id}"`)) return
   if (req.action !== 'diag' && req.action !== 'sync-api') return
+  // diag 只读：允许幂等重跑，刷新回执时间与进程状态；修复动作仍按 request id 防重放
+  if (req.action !== 'diag') {
+    const stateText = safeRead(STATE_FILE, 200_000)
+    if (stateText.includes(`"id":"${req.id}"`)) return
+  }
   process.stdout.write(`[prod-ops] handling ${req.id} ${req.action}\n`)
   try {
     if (req.action === 'diag') {
