@@ -14,3 +14,18 @@ export function slugify(text: string): string {
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
 }
+
+/**
+ * ASCII 版 slug（用于生成应用路由标识等只接受英文数字的场合）：
+ * 先做 NFKD 归一化再保留 a-z0-9，连字符折叠，超长截断，空结果回退到 fallback。
+ * 与 Unicode 版 slugify 故意分开：中文名在应用路由里必须有稳定的 ASCII 兜底。
+ */
+export function slugifyAscii(input: string, maxLength = 80, fallback = 'app'): string {
+  const ascii = input
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, maxLength)
+  return ascii || fallback
+}

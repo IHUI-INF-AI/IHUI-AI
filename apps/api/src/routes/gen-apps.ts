@@ -29,6 +29,7 @@ import {
   type GenAppListQuery,
   type GenAppSpec,
 } from '@ihui/shared/gen-app'
+import { slugifyAscii } from '@ihui/shared/utils/slugify'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, success, parseOrThrow } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -190,16 +191,6 @@ const permissionPatchSchema = z.object({
 
 function requireTenant(request: FastifyRequest): string | null {
   return request.tenantId ?? null
-}
-
-function slugify(input: string): string {
-  const ascii = input
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
-  return ascii || 'app'
 }
 
 function randomShortCode(length = 6): string {
@@ -388,7 +379,7 @@ export async function genAppRoutes(server: FastifyInstance) {
             )
         }
 
-        let slug = body.slug ?? slugify(body.name)
+        let slug = body.slug ?? slugifyAscii(body.name)
         const baseSlug = slug
         for (let i = 0; i < 50; i++) {
           const [existing] = await tx

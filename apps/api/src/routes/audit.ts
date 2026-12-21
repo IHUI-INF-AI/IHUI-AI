@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { authenticate } from '../plugins/auth.js'
 import { findAuditLogs, getDetailedStats, exportAuditLogs } from '../db/search-queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
-import { sanitizeCsvCell } from '../utils/csv-utils.js'
+import { escapeCsvCell } from '../utils/csv-utils.js'
 
 const ADMIN_ROLE_ID = 1
 
@@ -175,15 +175,7 @@ export const auditRoutes: FastifyPluginAsync = async (server) => {
         'createdAt',
         'details',
       ]
-      // P2 修复(2026-08-06):escapeCsv 先经 sanitizeCsvCell 做公式注入防护,
-      // 防止 details/userAgent 等用户可控字段以 `=`/`+`/`-`/`@` 开头被 Excel 当公式执行。
-      const escapeCsv = (v: unknown): string => {
-        if (v === null || v === undefined) return ''
-        const s = typeof v === 'string' ? v : JSON.stringify(v)
-        const safe = sanitizeCsvCell(s)
-        if (/[",\n\r]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`
-        return safe
-      }
+      // 单元格统一走共享 escapeCsvCell（内置公式注入中和后再做引号转义）。
       const rows = list.map((row) =>
         [
           row.id,
@@ -196,7 +188,7 @@ export const auditRoutes: FastifyPluginAsync = async (server) => {
           row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt ?? ''),
           row.details ? JSON.stringify(row.details) : '',
         ]
-          .map(escapeCsv)
+          .map(escapeCsvCell)
           .join(','),
       )
       const csv = [headers.join(','), ...rows].join('\r\n')

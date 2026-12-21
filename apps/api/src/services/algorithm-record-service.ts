@@ -19,6 +19,7 @@ import { load as loadDom } from 'cheerio'
 import { algorithmRecord } from '@ihui/database'
 import { desc, or, and, ilike, eq, isNotNull, sql } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
+import { decodeHtmlAmpersand } from '@ihui/shared/utils/html-entities'
 import { asContainsTerm } from '../utils/like-escape.js'
 import {
   DEEP_SYNTHESIS_BATCH_SEEDS,
@@ -70,7 +71,7 @@ export function extractDownloadLinks(html: string): string[] {
   const re = /(?:href|src)=["']([^"']*downloadfile\.jsp\?filepath=[^"']+)["']/g
   let m: RegExpExecArray | null
   while ((m = re.exec(html)) !== null) {
-    let url = (m[1] ?? '').replace(/&amp;/g, '&')
+    let url = decodeHtmlAmpersand(m[1] ?? '')
     if (url.startsWith('//')) url = 'https:' + url
     else if (url.startsWith('/')) url = 'https://www.cac.gov.cn' + url
     else if (!/^https?:/.test(url)) url = 'https://www.cac.gov.cn/' + url

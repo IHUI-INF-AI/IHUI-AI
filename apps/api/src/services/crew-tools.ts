@@ -17,7 +17,7 @@
  * 6. knowledge_search  — RAG 知识库检索
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
+import { decodeHtmlAmpersand, stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import { execFile } from 'node:child_process'
 import { mkdirSync, realpathSync } from 'node:fs'
 import * as os from 'node:os'
@@ -231,7 +231,7 @@ export const CREW_TOOLS: CrewTool[] = [
       let match: RegExpExecArray | null
       let count = 0
       while ((match = itemRegex.exec(html)) !== null && count < 8) {
-        const linkUrl = (match[1] || '').replace(/&amp;/g, '&')
+        const linkUrl = decodeHtmlAmpersand(match[1] || '')
         const uddg = linkUrl.match(/uddg=([^&]+)/)
         const realUrl = uddg && uddg[1] ? decodeURIComponent(uddg[1]) : linkUrl
         const title = (match[2] || '').replace(/<[^>]+>/g, '').trim()

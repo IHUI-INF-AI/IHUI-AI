@@ -42,6 +42,11 @@ export function decodeHtmlEntities(text: string): string {
   })
 }
 
+/** 只解码 URL/属性片段里的 &amp;（保留其余实体原样，不扩大解码面）。 */
+export function decodeHtmlAmpersand(text: string): string {
+  return text.replace(/&amp;/g, '&')
+}
+
 /** 把 HTML 片段压成单行纯文本：去脚本/样式与全部标签、解码实体、折叠空白。 */
 export function stripHtmlToSingleLine(value: string): string {
   return decodeHtmlEntities(

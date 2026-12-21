@@ -43,7 +43,7 @@ import {
 } from '@ihui/database'
 import { requirePermission, requireAnyPermission } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
-import { sanitizeCsvCell } from '../utils/csv-utils.js'
+import { escapeCsvCell } from '../utils/csv-utils.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { exportToExcel } from '../services/excel-export-service.js'
 
@@ -1080,11 +1080,6 @@ const eduCanteenRoutes: FastifyPluginAsync = async (server) => {
       }
 
       // ---- CSV(UTF-8 BOM,Excel 友好) ----
-      const csvEscape = (v: unknown): string => {
-        // G-815997:先过公式注入中和出口,再做 CSV 引号转义(顺序不得反)
-        const s = sanitizeCsvCell(v === null || v === undefined ? '' : String(v))
-        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-      }
       const header = [
         '日期',
         '供应商',
@@ -1115,9 +1110,9 @@ const eduCanteenRoutes: FastifyPluginAsync = async (server) => {
         'aiConfidence',
         'notes',
       ]
-      const lines = [header.map(csvEscape).join(',')]
+      const lines = [header.map(escapeCsvCell).join(',')]
       for (const row of rows) {
-        lines.push(fields.map((f) => csvEscape(row[f])).join(','))
+        lines.push(fields.map((f) => escapeCsvCell(row[f])).join(','))
       }
       const csv = '\ufeff' + lines.join('\r\n')
       reply.header('Content-Type', 'text/csv; charset=utf-8')

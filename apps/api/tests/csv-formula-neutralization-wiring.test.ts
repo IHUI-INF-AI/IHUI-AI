@@ -14,12 +14,17 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { sanitizeCsvCell } from '../src/utils/csv-utils.js'
+import { escapeCsvCell, sanitizeCsvCell } from '../src/utils/csv-utils.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SRC = join(HERE, '..', 'src')
 
 describe('sanitizeCsvCell(api 面唯一出口)', () => {
+  it('escapeCsvCell 先中和公式再按需加引号', () => {
+    expect(escapeCsvCell('=1+1')).toBe("'=1+1")
+    expect(escapeCsvCell('a,b')).toBe('"a,b"')
+    expect(escapeCsvCell(null)).toBe('')
+  })
   it("以 = 开头的单元格导出后带前缀(票面点名)'=SUM(A1)", () => {
     expect(sanitizeCsvCell('=SUM(A1)')).toBe("'=SUM(A1)")
   })
@@ -42,21 +47,18 @@ describe('sanitizeCsvCell(api 面唯一出口)', () => {
 })
 
 describe('装车证明:两处独立 csvEscape/esc 必须经出口(G-815997)', () => {
-  it('developer-relay-usage-analytics.ts 的 esc 先过 sanitizeCsvCell 再引号转义', () => {
+  it('developer-relay-usage-analytics.ts 导出单元格直接走共享 escapeCsvCell', () => {
     const src = readFileSync(join(SRC, 'routes', 'developer-relay-usage-analytics.ts'), 'utf8')
-    expect(src).toMatch(/from '\.\.\/utils\/csv-utils\.js'/)
-    expect(src).toMatch(/const s = sanitizeCsvCell\(/)
-    // 空值归一发生在调用方,出口只收 string —— 逐字核对那一条三元式在位
-    expect(src).toContain("sanitizeCsvCell(v === null || v === undefined ? '' : String(v))")
-    // 引号转义仍在其后(顺序不得反:先中和后转义)
-    expect(src.indexOf('sanitizeCsvCell(')).toBeLessThan(src.indexOf('replace(/"/g'))
+    expect(src).toMatch(/import \{ escapeCsvCell \} from '\.\.\/utils\/csv-utils\.js'/)
+    expect(src).toContain('.map(escapeCsvCell)')
+    expect(src).not.toContain('const esc =')
   })
 
-  it('edu-canteen.ts 的 csvEscape 先过 sanitizeCsvCell 再引号转义', () => {
+  it('edu-canteen.ts 导出单元格直接走共享 escapeCsvCell', () => {
     const src = readFileSync(join(SRC, 'routes', 'edu-canteen.ts'), 'utf8')
-    expect(src).toMatch(/from '\.\.\/utils\/csv-utils\.js'/)
-    expect(src).toMatch(/const s = sanitizeCsvCell\(/)
-    expect(src).toContain("sanitizeCsvCell(v === null || v === undefined ? '' : String(v))")
-    expect(src.indexOf('sanitizeCsvCell(')).toBeLessThan(src.indexOf('replace(/"/g'))
+    expect(src).toMatch(/import \{ escapeCsvCell \} from '\.\.\/utils\/csv-utils\.js'/)
+    expect(src).toContain('header.map(escapeCsvCell)')
+    expect(src).toContain('fields.map((f) => escapeCsvCell(row[f]))')
+    expect(src).not.toContain('const csvEscape =')
   })
 })

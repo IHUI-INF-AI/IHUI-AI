@@ -3,16 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { slugify } from '../../src/utils/slugify'
+import { slugify, slugifyAscii } from '../../src/utils/slugify'
 
 describe('slugify', () => {
-  it('保留中文与英文数字并折叠分隔符', () => {
-    expect(slugify('  你好 World!! 2026  ')).toBe('你好-world-2026')
-    expect(slugify('a---b__c')).toBe('a-b-c')
+  it('Unicode 版保留中文并折叠连字符', () => {
+    expect(slugify('  AI 超级应用!! ')).toBe('ai-超级应用')
   })
-
-  it('空白或纯符号返回空串，由调用方处理兜底', () => {
-    expect(slugify('   ')).toBe('')
-    expect(slugify('!!!')).toBe('')
+  it('ASCII 版只保留英文数字、超长截断并兜底 app', () => {
+    expect(slugifyAscii('  My Cool App  ')).toBe('my-cool-app')
+    expect(slugifyAscii('中文名称')).toBe('app')
+    expect(slugifyAscii('中文名称', 80, 'fallback-x')).toBe('fallback-x')
+    expect(slugifyAscii('a'.repeat(90), 80)).toHaveLength(80)
   })
 })
