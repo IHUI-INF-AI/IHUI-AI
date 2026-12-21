@@ -99,20 +99,42 @@ function Read-AiLogFacts {
                 $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8, $true)
                 try {
                     $facts.Readable = $true
-                    while ($null -ne ($ln = $sr.ReadLine())) {
-                        if ($ln.Contains('checkin_daily_midnight=5 0 * * *')) {
-                            $ts = Parse-LogTime -Line $ln
-                            if ($ts) { $facts.SawTimestamp = $true }
-                            $facts.Checkin += @{ Ts = $ts; Line = $ln }
-                            continue
-                        }
-                        # 「凭证回写失败」的典型行:[checkin_pool_writeback] 凭证回写失败,留待重试: ... err=...403...
-                        # 中文在 LocalSystem 管道里可能烂成 U+FFFD,故同时认 ASCII 签名(pool_writeback + 403)。
-                        $is403 = ($ln.Contains('凭证回写失败') -or ($ln.Contains('checkin_pool_writeback') -and $ln -match '(?<!\d)403(?!\d)'))
-                        if ($is403) {
-                            $ts = Parse-LogTime -Line $ln
-                            if ($ts) { $facts.SawTimestamp = $true }
-                            $facts.Writeback403 += @{ Ts = $ts; Line = $ln }
+                    # 2026-12-21 提速:原实现用 PowerShell while+ReadLine 逐行扫两份日志(约 59MB)
+                    # 固定耗时 ~10s;改由 .NET 一次性读入 + Ordinal IndexOf 定位命中行(只对命中行
+                    # 做时间解析),语义不变(仍覆盖整个文件,不会因只读尾部漏掉较早的签到记录)。
+                    $text = $sr.ReadToEnd()
+                    $scanNeedle = 'checkin_daily_midnight=5 0 * * *'
+                    $pos = 0
+                    while (($pos = $text.IndexOf($scanNeedle, $pos, [System.StringComparison]::Ordinal)) -ge 0) {
+                        $ls = $text.LastIndexOf("`n", $pos)
+                        $le = $text.IndexOf("`n", $pos)
+                        if ($le -lt 0) { $le = $text.Length }
+                        $ln = $text.Substring($ls + 1, $le - $ls - 1).TrimEnd("`r")
+                        $ts = Parse-LogTime -Line $ln
+                        if ($ts) { $facts.SawTimestamp = $true }
+                        $facts.Checkin += @{ Ts = $ts; Line = $ln }
+                        $pos = $le
+                    }
+                    $seenLineStart = @{}
+                    foreach ($wbNeedle in @('凭证回写失败', 'checkin_pool_writeback')) {
+                        $pos = 0
+                        while (($pos = $text.IndexOf($wbNeedle, $pos, [System.StringComparison]::Ordinal)) -ge 0) {
+                            $ls = $text.LastIndexOf("`n", $pos)
+                            $le = $text.IndexOf("`n", $pos)
+                            if ($le -lt 0) { $le = $text.Length }
+                            if (-not $seenLineStart.ContainsKey($ls)) {
+                                $seenLineStart[$ls] = $true
+                                $ln = $text.Substring($ls + 1, $le - $ls - 1).TrimEnd("`r")
+                                # 「凭证回写失败」的典型行:[checkin_pool_writeback] 凭证回写失败,留待重试: ... err=...403...
+                                # 中文在 LocalSystem 管道里可能烂成 U+FFFD,故同时认 ASCII 签名(pool_writeback + 403)。
+                                $is403 = ($ln.Contains('凭证回写失败') -or ($ln.Contains('checkin_pool_writeback') -and $ln -match '(?<!\d)403(?!\d)'))
+                                if ($is403) {
+                                    $ts = Parse-LogTime -Line $ln
+                                    if ($ts) { $facts.SawTimestamp = $true }
+                                    $facts.Writeback403 += @{ Ts = $ts; Line = $ln }
+                                }
+                            }
+                            $pos = $le
                         }
                     }
                 } finally { $sr.Dispose() }
