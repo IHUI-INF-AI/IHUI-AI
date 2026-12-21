@@ -86,7 +86,7 @@ export function LivePreviewScreen({
           </Text>
           <Text style={styles.intro}>{item.intro}</Text>
           <Button
-            style={[styles.btn, btnDisabled && styles.btnDisabled]}
+            style={styles.btn}
             onPress={onSubscribe}
             disabled={btnDisabled}
           >
@@ -129,8 +129,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
     },
     btn: { marginTop: rnSpacing.xl },
-    btnDisabled: { opacity: 0.6 },
-    btnText: {
+        btnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

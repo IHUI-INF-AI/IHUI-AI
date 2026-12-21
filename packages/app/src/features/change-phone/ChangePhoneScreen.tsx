@@ -202,7 +202,7 @@ export function ChangePhoneScreen({
 
       <Button
         variant="default"
-        style={[styles.submitBtn, (submitting || oldCodeMissing) && styles.submitBtnDisabled]}
+        style={styles.submitBtn}
         onPress={onSubmit}
         disabled={submitting || oldCodeMissing}
         accessibilityLabel={t('user.profile.confirmChange')}
@@ -327,8 +327,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.sm,
     },
-    submitBtnDisabled: { opacity: 0.6 },
-    submitText: {
+        submitText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,

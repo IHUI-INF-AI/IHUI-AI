@@ -146,7 +146,7 @@ export function AiCareerScreen({
         <View style={styles.submitContainer}>
           <Button
             variant="default"
-            style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
+            style={styles.submitBtn}
             onPress={onSubmit}
             disabled={submitting || submitDisabled}
           >
@@ -305,8 +305,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       width: '100%',
     },
-    submitBtnDisabled: { opacity: 0.45 },
-    submitBtnText: {
+        submitBtnText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
