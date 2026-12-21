@@ -819,6 +819,12 @@ async function relaxLoopbackTls(endpoints) {
         addrs.length > 0 &&
         addrs.every((a) => a.address === '127.0.0.1' || a.address === '::1' || a.address === '::ffff:127.0.0.1')
       ) {
+        // 过滤 Node 对 NODE_TLS_REJECT_UNAUTHORIZED 的固定警告,避免部署日志多出两行噪音。
+        const origEmitWarning = process.emitWarning
+        process.emitWarning = function (warning, ...rest) {
+          if (String(warning || '').includes('NODE_TLS_REJECT_UNAUTHORIZED')) return
+          return origEmitWarning.call(this, warning, ...rest)
+        }
         process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
         return
       }

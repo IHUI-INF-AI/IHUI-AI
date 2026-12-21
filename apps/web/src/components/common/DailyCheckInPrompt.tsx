@@ -225,7 +225,7 @@ export function DailyCheckInPrompt() {
                 data-testid="daily-checkin-expiry"
               >
                 <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span className="break-keep">
+                <span className="whitespace-nowrap">
                   {tPoints('dailyCreditHint', {
                     granted: formatZhihui(dailyCredit.granted),
                     remaining: formatZhihui(dailyCredit.remaining),
