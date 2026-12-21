@@ -51,6 +51,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript'
 
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { makeBlobOidOf } from './lib/blob-oid.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { __test__ as tok93 } from './check-cross-end-tokens.mjs'
 import { __test__ as syncTok } from './sync-rn-tokens.mjs'
@@ -63,6 +64,7 @@ import { ownershipGate } from './lib/git-paths.mjs'
 import { applyVerdicts, loadVerdicts } from './lib/rn-color-verdicts.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const blobOidOf = makeBlobOidOf(ROOT)
 const SCAN_FACES = ['apps/mobile-rn/src', 'packages/app/src']
 const PKG_IMPORT = '@ihui/design-tokens'
 
@@ -85,9 +87,6 @@ export const LEG_NAME = 'fix-rn-color-literals'
 export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
-export function blobOidOf(rel, { root = ROOT } = {}) {
-  return String(gitRaw(['hash-object', '--', rel], root)).trim().toLowerCase()
-}
 
 /**
  * 本 leg 已登记 ∧ 工作树 blob 仍相符的路径集合(⇒ 本轮跳过,即幂等续跑)。

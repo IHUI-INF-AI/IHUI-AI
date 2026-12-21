@@ -7,6 +7,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fileToSlug } from './lib/blog-file-match.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const blogDir = path.join(root, 'docs', 'blog')
@@ -33,10 +34,6 @@ function parseFrontmatter(raw) {
     }
   }
   return { data, content: match[2] }
-}
-
-function fileToSlug(filename) {
-  return filename.replace(/^\d+-/, '').replace(/\.md$/, '')
 }
 
 function estimateReadMinutes(content) {

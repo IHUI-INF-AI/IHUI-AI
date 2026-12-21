@@ -59,9 +59,11 @@ import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from '.
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const R = (...p) => join(ROOT, ...p)
+const safeRead = makeRootTextReader(ROOT)
 const MAP_PATH = 'scripts/data/web-rn-screen-map.jsonl'
 const REGISTRY_PATH = 'scripts/data/cross-end-screen-registry.json'
 const INDEX_PATH = 'packages/app/src/index.ts'
@@ -514,13 +516,6 @@ if (!only || only === 'miniapp') {
   }
 }
 
-function safeRead(rel) {
-  try {
-    return readFileSync(R(rel), 'utf8')
-  } catch {
-    return null
-  }
-}
 
 // ---------- ③ 子代理提案通道(判定权在证据,校验与写盘在中心) ----------
 // `--proposals=<文件或目录>`:读子代理产出的判定 JSON,逐条过结构校验闸,合格才落地。
