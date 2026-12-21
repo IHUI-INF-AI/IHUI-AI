@@ -2105,19 +2105,20 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     q.put_nowait(packet)
                 except Exception:  # noqa: BLE001
                     pass
+            # 无论有没有控制端在观看都必须每 15 秒发一条文本心跳：实测反代/边缘节点按
+            # 「客户端→服务端」方向判空闲，推流时被控端只收帧和回协议 pong，约 80–100 秒必断。
+            # 空闲与推流共用同一节拍，保证文字帧在两个方向都不间断。
+            if time.monotonic() - last_idle_ping >= 15.0:
+                try:
+                    await main_ws.send(
+                        json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)})
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+                last_idle_ping = time.monotonic()
             # 队列空（编码慢或静态无新帧）才短睡让出事件循环；有积压帧时连续发出，
             # 不再被固定 4ms 睡眠压低推流上限（2026-12-10 帧率漂移排查）。
             if not frames:
-                # 没有控制端在看不推视频帧，但 Cloudflare/反代对空闲 WSS 有约 100 秒
-                # 无数据断开；每 20 秒发一条文本心跳保活，手机随时打开总览预览都能直接连上。
-                if pipe is None and time.monotonic() - last_idle_ping >= 20.0:
-                    try:
-                        await main_ws.send(
-                            json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)})
-                        )
-                    except Exception:  # noqa: BLE001
-                        pass
-                    last_idle_ping = time.monotonic()
                 await asyncio.sleep(0.02)
 
     pump = asyncio.create_task(pump_frames())

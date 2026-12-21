@@ -18,7 +18,15 @@ import type { VendorPlatform } from '../ai-news/components/vendor-platforms'
 import { NewsModelCopyButton } from './NewsModelCopyButton'
 import { cn } from '@/lib/utils'
 
-function PanelHeading({ icon, title, desc }: { icon: ReactNode; title: string; desc?: string }) {
+export function PanelHeading({
+  icon,
+  title,
+  desc,
+}: {
+  icon: ReactNode
+  title: string
+  desc?: string
+}) {
   return (
     <div className="flex items-start gap-3">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/12 to-indigo-500/12 text-cyan-700 dark:text-cyan-300">

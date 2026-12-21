@@ -1049,7 +1049,7 @@ export type RootStackParamList = {
   MemoryDetail: { id: string }
   AiWorld:
     | {
-        tab?: 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
+        tab?: 'tools' | 'apps' | 'news' | 'papers' | 'projects'
       }
     | undefined
   Publish: undefined

@@ -105,43 +105,9 @@ export interface TrendChartData {
   }>
 }
 
-export type LeaderboardCategory =
-  'overall' | 'llm' | 'image' | 'video' | 'multimodal' | 'audio' | 'embedding' | 'agent'
-
-/** 能力雷达图 5 维评分(0-100) */
-export interface ModelCapabilities {
-  coding: number
-  math: number
-  reasoning: number
-  creative: number
-  chinese: number
-}
-
-/** 排行榜条目(对应后端 model_leaderboard 表) */
-export interface LeaderboardEntry {
-  id: string
-  modelId: string
-  modelName: string
-  vendor: string
-  category: LeaderboardCategory
-  subcategory: string | null
-  arenaScore: number | null
-  arenaRank: number | null
-  rankDelta: number | null
-  rankSpreadLow: number | null
-  rankSpreadHigh: number | null
-  scoreCi: number | null
-  winRate: number | null
-  voteCount: number | null
-  contextWindow: string | null
-  maxOutput: string | null
-  inputPrice: string | null
-  outputPrice: string | null
-  releaseDate: string | null
-  highlight: string | null
-  capabilities: ModelCapabilities | null
-  license: string
-  isOverall: boolean
-  sortOrder: number
-}
+export type {
+  LeaderboardCategory,
+  ModelCapabilities,
+  LeaderboardEntry,
+} from '@ihui/shared/news'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

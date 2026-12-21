@@ -7,7 +7,11 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Bot, Braces, Rss, Server, ShieldCheck } from 'lucide-react'
 import { useNewsFeeds } from '@ihui/shared/hooks/use-news-feeds'
-import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN } from '@ihui/shared/news'
+import {
+  NEWS_AGENT_API_VERSION,
+  NEWS_AGENT_MCP_TOOL_COUNT,
+  NEWS_AGENT_SKILL_DEFAULT_ORIGIN,
+} from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { NewsDeskNav } from '../NewsDeskNav'
@@ -21,8 +25,6 @@ import { NewsAgentSkillPanel } from './NewsAgentSkillPanel'
 
 type AgentTab = 'skill' | 'mcp' | 'rss' | 'api'
 
-const API_VERSION = '3.5.0'
-const MCP_TOOL_COUNT = 18
 
 const TABS: Array<{ id: AgentTab; icon: React.ReactNode; descKey: string }> = [
   { id: 'skill', icon: <Bot className="h-4 w-4" aria-hidden />, descKey: 'cardSkill' },
@@ -92,10 +94,10 @@ export function NewsAgentDesk() {
         </p>
         <div className="mt-4 flex flex-wrap gap-1.5 text-badge text-muted-foreground">
           <span className="rounded-md bg-muted/55 px-2 py-1">
-            {t('badgeVersion', { version: API_VERSION })}
+            {t('badgeVersion', { version: NEWS_AGENT_API_VERSION })}
           </span>
           <span className="rounded-md bg-muted/55 px-2 py-1">
-            {t('badgeMcp', { count: MCP_TOOL_COUNT })}
+            {t('badgeMcp', { count: NEWS_AGENT_MCP_TOOL_COUNT })}
           </span>
           <span className="rounded-md bg-muted/55 px-2 py-1">
             {t('badgeFeeds', { streams: streamCount, topics: topicCount })}
@@ -143,7 +145,7 @@ export function NewsAgentDesk() {
                 )}
               >
                 {item.id === 'mcp'
-                  ? t(item.descKey, { count: MCP_TOOL_COUNT })
+                  ? t(item.descKey, { count: NEWS_AGENT_MCP_TOOL_COUNT })
                   : t(item.descKey)}
               </span>
             </button>

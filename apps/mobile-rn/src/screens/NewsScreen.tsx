@@ -61,10 +61,12 @@ import {
   ArticleListScreen as SharedArticleListScreen,
   BarHaloBlurTarget,
   CategoryMenu,
+  NewsAgentBoard,
   NewsDailyBoard,
   NewsDeskHeader,
   NewsEngineBoard,
   NewsHotBoard,
+  NewsLeaderboardBoard,
   NewsResetsBoard,
   NewsStoriesBoard,
   NewsSubscriptionsBoard,
@@ -99,12 +101,14 @@ const NEWS_DESK_VIEWS: readonly NewsDeskView[] = [
   'topics',
   'sources',
   'resets',
+  'agent',
+  'leaderboard',
   'daily',
   'favorites',
   'subscriptions',
 ]
 
-/** 深链/通知可带 `?desk=daily|hot|stories|topics|sources|resets|feed|favorites|subscriptions` 直达情报台视图，非法值回落默认资讯流。 */
+/** 深链/通知可带 `?desk=agent|leaderboard|sources|resets|stories|topics|daily|hot|feed|favorites|subscriptions` 直达情报台视图，非法值回落默认资讯流。 */
 function normalizeDeskView(value: unknown): NewsDeskView {
   return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
     ? (value as NewsDeskView)
@@ -628,6 +632,34 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsResetsBoard colorScheme={resolvedTheme} header={deskHeader} />
+          </View>
+        ) : deskView === 'agent' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsAgentBoard
+              colorScheme={resolvedTheme}
+              header={deskHeader}
+              onCopy={(text) => copyText(text)}
+            />
+          </View>
+        ) : deskView === 'leaderboard' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsLeaderboardBoard colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'subscriptions' ? (
           <View

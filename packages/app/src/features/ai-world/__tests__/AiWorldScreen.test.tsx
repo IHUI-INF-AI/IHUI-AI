@@ -77,17 +77,7 @@ const baseProps: AiWorldScreenProps = {
   hasMore: false,
   loadingMore: false,
   onEndReached: vi.fn(),
-  onPressBenchmark: vi.fn(),
-  leaderboards: [],
-  activeLeaderboard: 'overall',
-  onSelectLeaderboard: vi.fn(),
-  rankCategories: [],
-  activeRankCategory: 'overall',
-  onSelectRankCategory: vi.fn(),
-  rankings: [],
-  rankLoading: false,
-  rankError: '',
-  onRetryRankings: vi.fn(),
+  onPressModelCenter: vi.fn(),
   onRetry: vi.fn(),
 }
 
@@ -97,12 +87,18 @@ afterEach(() => {
 })
 
 describe('AiWorldScreen 多端对齐行为', () => {
-  it('七个页签全部渲染,切换页签交给宿主', () => {
+  it('五个页签全部渲染,切换页签交给宿主', () => {
     render(<AiWorldScreen {...baseProps} />)
 
-    for (const key of ['tools', 'apps', 'news', 'papers', 'projects', 'rankings', 'benchmark']) {
-      expect(screen.getByText(`aiWorld.${key}`)).toBeTruthy()
-    }
+    const tabs = screen.getAllByRole('tab').map((node) => node.textContent)
+    expect(tabs).toEqual([
+      'aiWorld.tools',
+      'aiWorld.apps',
+      'aiWorld.news',
+      'aiWorld.papers',
+      'aiWorld.projects',
+    ])
+    expect(screen.queryByText('aiWorld.rankings')).toBeNull()
 
     fireEvent.click(screen.getByText('aiWorld.news'))
     expect(baseProps.onSwitchTab).toHaveBeenCalledWith('news')
@@ -133,12 +129,12 @@ describe('AiWorldScreen 多端对齐行为', () => {
     expect(baseProps.onPressItem).toHaveBeenCalledWith(toolItem)
   })
 
-  it('全球模型榜页只给入口,点击打开 Web 完整榜', () => {
-    render(<AiWorldScreen {...baseProps} tab="benchmark" />)
+  it('统一模型榜入口卡常驻显示,点击打开 Web 模型中心', () => {
+    render(<AiWorldScreen {...baseProps} />)
 
     expect(screen.getByText('aiWorld.benchmarkHint')).toBeTruthy()
     fireEvent.click(screen.getByText('aiWorld.openBenchmark'))
-    expect(baseProps.onPressBenchmark).toHaveBeenCalledTimes(1)
+    expect(baseProps.onPressModelCenter).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

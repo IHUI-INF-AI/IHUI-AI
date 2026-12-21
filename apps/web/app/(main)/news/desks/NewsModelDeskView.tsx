@@ -6,9 +6,11 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { PageShell } from '@/components/common'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
+import type { ModelAuthorityProfile } from '@/lib/ai-news-api/model-authority'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { encodePrefill, getVendorPlatform } from '../ai-news/components/vendor-platforms'
+import { NewsModelAuthority } from './NewsModelAuthority'
 import { NewsModelHero } from './NewsModelHero'
 import { ModelOfficialSection, ModelParamsSection, ModelPeersSection } from './NewsModelSections'
 
@@ -33,9 +35,13 @@ const SUBCATEGORY_LABEL_KEYS: Record<string, string> = {
 export function NewsModelDeskView({
   entry,
   peers,
+  authorityProfile,
+  authorityGeneratedAt,
 }: {
   entry: LeaderboardEntry | null
   peers: LeaderboardEntry[]
+  authorityProfile: ModelAuthorityProfile | null
+  authorityGeneratedAt: string | null
 }) {
   const t = useTranslations('aiNews.modelPage')
   const td = useTranslations('aiNews.detailDialog')
@@ -183,8 +189,16 @@ export function NewsModelDeskView({
 
       <div className="grid gap-4 tablet-lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
         <ModelParamsSection rows={paramRows} />
-        <ModelOfficialSection platform={platform ?? undefined} prefillHref={prefillHref} />
+        <ModelOfficialSection platform={platform} prefillHref={prefillHref} />
       </div>
+
+      {authorityProfile ? (
+        <NewsModelAuthority
+          modelName={entry.modelName}
+          profile={authorityProfile}
+          generatedAt={authorityGeneratedAt}
+        />
+      ) : null}
 
       <ModelPeersSection peers={peers} />
     </>,
