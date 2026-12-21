@@ -7,8 +7,10 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
+import { NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
-export const NEWS_FALLBACK_COVER = '/uploads/news-covers/default-ai.jpg'
+/** 兼容既有导出名:默认封面路径唯一源 = `@ihui/shared/news` 的 `NEWS_DEFAULT_COVER_PATH` */
+export const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
 
 interface Props {
   src: string
@@ -35,11 +37,12 @@ export function NewsCoverImage({
   width,
   height,
 }: Props) {
+  const normalizedSrc = src.trim() || NEWS_FALLBACK_COVER
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const failed = failedSrc === src
-  const broken = failedSrc === `broken:${src}`
+  const failed = failedSrc === normalizedSrc
+  const broken = failedSrc === `broken:${normalizedSrc}`
   if (broken) return null
-  const finalSrc = failed ? NEWS_FALLBACK_COVER : src
+  const finalSrc = failed ? NEWS_FALLBACK_COVER : normalizedSrc
   const classes = [fill ? 'absolute inset-0 h-full w-full object-cover' : '', className ?? '']
     .filter(Boolean)
     .join(' ')
@@ -61,7 +64,7 @@ export function NewsCoverImage({
       style={style}
       onError={() => {
         // 外链失败先回落默认封面；默认封面本身缺失时直接移除图片，避免浏览器露出裂图图标
-        setFailedSrc(failed ? `broken:${src}` : src)
+        setFailedSrc(failed ? `broken:${normalizedSrc}` : normalizedSrc)
       }}
     />
   )

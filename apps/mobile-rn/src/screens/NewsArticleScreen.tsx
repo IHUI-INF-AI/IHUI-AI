@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
+import { resolveApiAssetUrl } from '../lib/api-asset-url'
 
 type Route = RouteProp<RootStackParamList, 'NewsArticle'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -56,7 +57,9 @@ export function NewsArticleScreen() {
         setError(apiFailureToText(res, t('news.loadFailed')))
         return
       }
-      setArticle(normalizeNewsArticleDetail(res.data?.article))
+      setArticle(
+        normalizeNewsArticleDetail(res.data?.article, { resolveCoverUrl: resolveApiAssetUrl }),
+      )
       setStory(normalizeNewsStoryContext(res.data?.story))
     } catch {
       setArticle(null)

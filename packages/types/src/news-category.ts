@@ -34,8 +34,10 @@ export interface NewsCategoryArticle {
   title: string
   /** 摘要,web 在标题下渲染(`PageClient.tsx:175-177`) */
   summary?: string | null
-  /** 封面图 URL;缺省时屏上渲染 Newspaper 占位图标 */
+  /** 封面图 URL;归一后必有值(缺省回落站内默认封面) */
   coverImage?: string | null
+  /** 封面加载失败时的默认封面 URL */
+  coverFallback?: string | null
   /** 作者名(表列 authorName,可为 null) */
   authorName?: string | null
   /** 浏览量(缺失按 0 处理) */

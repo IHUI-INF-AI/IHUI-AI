@@ -10,7 +10,7 @@ import { ArrowUpRight, Bookmark, Eye, FileText, Flame, Pin, Sparkles } from 'luc
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { NewsListArticle } from '@ihui/shared/news'
-import { NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
+import { NEWS_DEFAULT_COVER_PATH, NEWS_PAGE_SIZE, newsTopicLabel } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { ListPager, Empty } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
@@ -230,7 +230,10 @@ export function NewsList({
                             )}
                             <span aria-hidden>·</span>
                             <span suppressHydrationWarning>
-                              {formatTimeOfDay(item.originalPublishedAt ?? item.publishedAt, locale)}
+                              {formatTimeOfDay(
+                                item.originalPublishedAt ?? item.publishedAt,
+                                locale,
+                              )}
                             </span>
                           </div>
                           <h3 className="mt-2 text-title font-semibold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
@@ -245,7 +248,9 @@ export function NewsList({
                             <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/50 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
                               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                               <span className="line-clamp-2">
-                                <span className="font-medium text-foreground">{ui('recommendReason')}</span>
+                                <span className="font-medium text-foreground">
+                                  {ui('recommendReason')}
+                                </span>
                                 {item.recommendReason}
                               </span>
                             </div>
@@ -269,19 +274,18 @@ export function NewsList({
                             </span>
                           </div>
                         </div>
-                        {item.coverImage && (
-                          <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/10] sm:w-[188px] lg:w-[208px]">
-                            <NewsCoverImage
-                              fill
-                              src={item.coverImage}
-                              alt={item.title}
-                              sizes="(max-width: 640px) 100vw, 208px"
-                              priority={isLead}
-                              loading={isLead ? 'eager' : 'lazy'}
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                            />
-                          </div>
-                        )}
+                        {/* 资讯一定要有配图:空封面/外链失效都回落站内默认封面,封面位恒定渲染 */}
+                        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/10] sm:w-[188px] lg:w-[208px]">
+                          <NewsCoverImage
+                            fill
+                            src={item.coverImage || NEWS_DEFAULT_COVER_PATH}
+                            alt={item.title}
+                            sizes="(max-width: 640px) 100vw, 208px"
+                            priority={isLead}
+                            loading={isLead ? 'eager' : 'lazy'}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        </div>
                       </Link>
                       {(item.authorName || item.sourceUrl || item.storyPublicId) && (
                         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 pb-3 text-caption text-muted-foreground lg:px-5">

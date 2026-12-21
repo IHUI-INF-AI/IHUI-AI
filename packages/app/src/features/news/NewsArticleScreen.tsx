@@ -20,8 +20,9 @@ import { htmlToParagraphs } from '../agreement/agreement-type'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { NewsArticleInsightPanel, NewsStoryTracePanel } from './NewsIntelPanels'
+import { NewsCover } from './NewsCover'
 
-import { Button, cardSurface, AppImage } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 export type { NewsArticleItem, NewsArticleScreenProps }
 
@@ -253,9 +254,13 @@ export function NewsArticleScreen({
           </View>
         ) : null}
 
-        {article.coverImage ? (
-          <AppImage source={{ uri: article.coverImage }} style={styles.cover} resizeMode="cover" />
-        ) : null}
+        <NewsCover
+          uri={article.coverImage}
+          fallbackUri={article.coverFallback}
+          style={styles.cover}
+          accessibilityLabel={article.title}
+          testID="news-article-cover"
+        />
 
         <View style={styles.contentCard}>
           {paragraphs.length > 0 ? (

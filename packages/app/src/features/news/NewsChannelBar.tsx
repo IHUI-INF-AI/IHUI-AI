@@ -2,8 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { OptionChip, type OptionChipPalette } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
@@ -44,29 +52,58 @@ export function NewsChannelBar({
   const activeSpec = NEWS_CHANNELS.find((item) => item.id === active) ?? NEWS_CHANNELS[0]!
   const activeKeys = NEWS_CHANNEL_I18N_KEYS[activeSpec.id]
 
+  // 选中频道自动滚入可视区(真机深链 channel=paper 时曾半截裁在右缘):居中露出完整选中块
+  const scrollRef = useRef<ScrollView>(null)
+  const chipLayouts = useRef<Record<string, { x: number; width: number }>>({})
+  const viewportRef = useRef(0)
+  const scrollChannelIntoView = (id: string, animated: boolean) => {
+    const layout = chipLayouts.current[id]
+    const viewport = viewportRef.current
+    if (!layout || viewport <= 0) return
+    const x = Math.max(0, layout.x + layout.width / 2 - viewport / 2)
+    scrollRef.current?.scrollTo?.({ x, y: 0, animated })
+  }
+  useEffect(() => {
+    scrollChannelIntoView(activeSpec.id, false)
+  }, [activeSpec.id])
+
   return (
     <View style={styles.wrap} testID="news-channel-bar">
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
+        onLayout={(e: LayoutChangeEvent) => {
+          viewportRef.current = e.nativeEvent.layout.width
+          scrollChannelIntoView(activeSpec.id, false)
+        }}
+        onContentSizeChange={() => scrollChannelIntoView(activeSpec.id, false)}
       >
         {NEWS_CHANNELS.map((channel) => {
           const keys = NEWS_CHANNEL_I18N_KEYS[channel.id]
           return (
-            <OptionChip
+            <View
               key={channel.id}
-              selected={channel.id === activeSpec.id}
-              role="tab"
-              variant="soft"
-              bordered={false}
-              onPress={() => onChange(channel.id)}
-              label={t(`newsChannels.${keys.label}`)}
-              accessibilityLabel={t(`newsChannels.${keys.label}`)}
-              palette={palette}
-              style={styles.chip}
-              testID={`news-channel-${channel.id}`}
-            />
+              onLayout={(e: LayoutChangeEvent) => {
+                const { x, width } = e.nativeEvent.layout
+                chipLayouts.current[channel.id] = { x, width }
+                if (channel.id === activeSpec.id) scrollChannelIntoView(channel.id, false)
+              }}
+            >
+              <OptionChip
+                selected={channel.id === activeSpec.id}
+                role="tab"
+                variant="soft"
+                bordered={false}
+                onPress={() => onChange(channel.id)}
+                label={t(`newsChannels.${keys.label}`)}
+                accessibilityLabel={t(`newsChannels.${keys.label}`)}
+                palette={palette}
+                style={styles.chip}
+                testID={`news-channel-${channel.id}`}
+              />
+            </View>
           )
         })}
       </ScrollView>

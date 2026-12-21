@@ -37,6 +37,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
+import { NewsCover } from '../news/NewsCover'
 
 import {
   badgeTextStyle,
@@ -295,17 +296,30 @@ export function ArticleListScreen({
                       onPress={() => onPressItem(pinned)}
                       colorScheme={colorScheme}
                     >
-                      <View style={styles.pinnedBadge}>
-                        <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
+                      <View style={styles.cardTop}>
+                        <View style={styles.cardTopBody}>
+                          <View style={styles.pinnedBadge}>
+                            <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
+                          </View>
+                          <Text style={styles.pinnedTitle} numberOfLines={2}>
+                            {pinned.title}
+                          </Text>
+                          {pinned.summary ? (
+                            <Text style={styles.summary} numberOfLines={2}>
+                              {pinned.summary}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {pinned.cover ? (
+                          <NewsCover
+                            uri={pinned.cover}
+                            fallbackUri={pinned.coverFallback}
+                            style={styles.cardCover}
+                            accessibilityLabel={pinned.title}
+                            testID={`article-cover-${pinned.id}`}
+                          />
+                        ) : null}
                       </View>
-                      <Text style={styles.pinnedTitle} numberOfLines={2}>
-                        {pinned.title}
-                      </Text>
-                      {pinned.summary ? (
-                        <Text style={styles.summary} numberOfLines={2}>
-                          {pinned.summary}
-                        </Text>
-                      ) : null}
                       <View style={styles.metaRow}>
                         <Text style={styles.author}>{pinned.author}</Text>
                         <View style={styles.metaTrailing}>
@@ -352,35 +366,48 @@ export function ArticleListScreen({
                   onPress={() => onPressItem(item)}
                   colorScheme={colorScheme}
                 >
-                  {item.isSelected || typeof item.aiScore === 'number' ? (
-                    <View style={styles.intelRow}>
-                      {item.isSelected ? (
-                        <View style={styles.selectedBadge}>
-                          <Text style={styles.selectedBadgeText}>{t('newsDesk.selected')}</Text>
+                  <View style={styles.cardTop}>
+                    <View style={styles.cardTopBody}>
+                      {item.isSelected || typeof item.aiScore === 'number' ? (
+                        <View style={styles.intelRow}>
+                          {item.isSelected ? (
+                            <View style={styles.selectedBadge}>
+                              <Text style={styles.selectedBadgeText}>{t('newsDesk.selected')}</Text>
+                            </View>
+                          ) : null}
+                          {typeof item.aiScore === 'number' ? (
+                            <View style={styles.scoreBadge}>
+                              <Text style={styles.scoreBadgeText}>
+                                {t('newsDesk.aiScore')} {item.aiScore}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
                       ) : null}
-                      {typeof item.aiScore === 'number' ? (
-                        <View style={styles.scoreBadge}>
-                          <Text style={styles.scoreBadgeText}>
-                            {t('newsDesk.aiScore')} {item.aiScore}
-                          </Text>
-                        </View>
+                      <View style={styles.titleRow}>
+                        <Text
+                          style={[styles.cardTitle, isRead ? styles.cardTitleRead : null]}
+                          numberOfLines={2}
+                        >
+                          {item.title}
+                        </Text>
+                      </View>
+                      {item.summary ? (
+                        <Text style={styles.summary} numberOfLines={2}>
+                          {item.summary}
+                        </Text>
                       ) : null}
                     </View>
-                  ) : null}
-                  <View style={styles.titleRow}>
-                    <Text
-                      style={[styles.cardTitle, isRead ? styles.cardTitleRead : null]}
-                      numberOfLines={2}
-                    >
-                      {item.title}
-                    </Text>
+                    {item.cover ? (
+                      <NewsCover
+                        uri={item.cover}
+                        fallbackUri={item.coverFallback}
+                        style={styles.cardCover}
+                        accessibilityLabel={item.title}
+                        testID={`article-cover-${item.id}`}
+                      />
+                    ) : null}
                   </View>
-                  {item.summary ? (
-                    <Text style={styles.summary} numberOfLines={2}>
-                      {item.summary}
-                    </Text>
-                  ) : null}
                   {item.recommendReason ? (
                     <View style={styles.reasonRow}>
                       <Text style={styles.reasonLabel}>{t('newsDesk.recommendReason')}</Text>
@@ -471,6 +498,19 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    cardTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
+    },
+    cardTopBody: { flex: 1, minWidth: 0 },
+    /* 与 NewsCategoryScreen 的封面位同尺寸(96×68),资讯卡片在各列表屏观感一致 */
+    cardCover: {
+      width: 96,
+      height: 68,
+      borderRadius: rnRadiusFor.popover,
+      backgroundColor: tk.surface.muted,
+    },
     intelRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

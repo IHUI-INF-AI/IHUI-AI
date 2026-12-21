@@ -2,10 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Button, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
+import { Button, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Eye, Newspaper, Pin } from 'lucide-react-native'
+import { Eye, Pin } from 'lucide-react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -25,6 +25,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
+import { NewsCover } from './NewsCover'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -239,13 +240,13 @@ export function NewsCategoryScreen({
             colorScheme={colorScheme}
           >
             <View style={styles.cardRow}>
-              {item.coverImage ? (
-                <AppImage source={{ uri: item.coverImage }} style={styles.cover} />
-              ) : (
-                <View style={[styles.cover, styles.coverFallback]}>
-                  <Newspaper size={ICON_SIZES['2xl']} color={tk.text.secondary} strokeWidth={2} />
-                </View>
-              )}
+              <NewsCover
+                uri={item.coverImage}
+                fallbackUri={item.coverFallback}
+                style={styles.cover}
+                accessibilityLabel={item.title}
+                testID={`news-category-cover-${item.id}`}
+              />
               <View style={styles.cardBody}>
                 <View style={styles.titleRow}>
                   {item.isPinned ? (
@@ -325,10 +326,6 @@ function createStyles(tk: AppThemeTokens) {
       height: 68,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
-    },
-    coverFallback: {
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     cardBody: {
       flex: 1,

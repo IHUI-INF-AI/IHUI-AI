@@ -29,6 +29,8 @@ export interface NewsArticleItem {
   content: string
   /** 封面图 URL */
   coverImage?: string | null
+  /** 封面加载失败时的默认封面 URL */
+  coverFallback?: string | null
   /** 作者署名(后端是自由文本列,不是 user 关联读法) */
   authorName?: string | null
   /** 分类名(后端 left join `news_categories.name` 得来,未命中为 null) */

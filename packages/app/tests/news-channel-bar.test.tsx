@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createElement, type ReactNode } from 'react'
+import { createElement, forwardRef, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { NewsChannelBar } from '../src/features/news/NewsChannelBar'
@@ -16,7 +16,9 @@ vi.mock('react-native', () => ({
   View: (p: { children?: ReactNode; testID?: string }) =>
     createElement('div', { 'data-testid': p.testID }, p.children),
   Text: (p: { children?: ReactNode }) => createElement('span', null, p.children),
-  ScrollView: (p: { children?: ReactNode }) => createElement('div', null, p.children),
+  ScrollView: forwardRef<{ scrollTo?: () => void }, { children?: ReactNode }>((p, _ref) =>
+    createElement('div', null, p.children),
+  ),
   StyleSheet: { create: (styles: unknown) => styles },
 }))
 

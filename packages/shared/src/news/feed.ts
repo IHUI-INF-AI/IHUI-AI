@@ -18,6 +18,7 @@
  */
 import type { ArticleListItem, NewsCategoryArticle } from '@ihui/types'
 import { asTrimmedString } from '../utils/trim-string'
+import { resolveNewsCoverUrl, resolveNewsDefaultCoverUrl } from './cover'
 
 /** 资讯列表分页大小(Web / RN / 扩展同源唯一值) */
 export const NEWS_PAGE_SIZE = 20
@@ -270,7 +271,7 @@ export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle
     id: row.id === undefined || row.id === null ? '' : String(row.id),
     title: typeof row.title === 'string' ? row.title : '',
     summary: typeof row.summary === 'string' ? row.summary : null,
-    coverImage: typeof row.coverImage === 'string' && row.coverImage ? row.coverImage : null,
+    coverImage: resolveNewsCoverUrl(row.coverImage),
     authorName: typeof row.authorName === 'string' && row.authorName ? row.authorName : null,
     categoryId: typeof row.categoryId === 'string' && row.categoryId ? row.categoryId : null,
     categoryName:
@@ -318,10 +319,10 @@ export function normalizeNewsArticleList(
   return out
 }
 
-/** 归一资讯行 → RN 共享文章列表项(ArticleListScreen 消费面) */
+/** 归一资讯行 → RN 共享文章列表项(ArticleListScreen 消费面);封面必有,缺省回落默认封面 */
 export function toArticleListItem(
   article: NewsListArticle,
-  opts: { anonymousAuthor: string },
+  opts: { anonymousAuthor: string; resolveCoverUrl?: (url: string) => string },
 ): ArticleListItem {
   const item: ArticleListItem = {
     id: article.id,
@@ -332,8 +333,9 @@ export function toArticleListItem(
     summary: article.summary ?? undefined,
     category: article.categoryName ?? undefined,
     pinned: article.isPinned,
+    cover: resolveNewsCoverUrl(article.coverImage, opts.resolveCoverUrl),
+    coverFallback: resolveNewsDefaultCoverUrl(opts.resolveCoverUrl),
   }
-  if (article.coverImage) item.cover = article.coverImage
   if (article.aiScore !== null) item.aiScore = article.aiScore
   if (article.recommendReason) item.recommendReason = article.recommendReason
   if (article.isSelected) item.isSelected = true
@@ -343,21 +345,17 @@ export function toArticleListItem(
   return item
 }
 
-/** 归一资讯行 → RN 资讯分类屏条目(共享 NewsCategoryScreen 消费面) */
+/** 归一资讯行 → RN 资讯分类屏条目(共享 NewsCategoryScreen 消费面);封面必有,缺省回落默认封面 */
 export function toNewsCategoryArticle(
   article: NewsListArticle,
   opts: { resolveCoverUrl?: (url: string) => string } = {},
 ): NewsCategoryArticle {
-  const coverImage = article.coverImage
-    ? opts.resolveCoverUrl
-      ? opts.resolveCoverUrl(article.coverImage)
-      : article.coverImage
-    : null
   return {
     id: article.id,
     title: article.title,
     summary: article.summary,
-    coverImage,
+    coverImage: resolveNewsCoverUrl(article.coverImage, opts.resolveCoverUrl),
+    coverFallback: resolveNewsDefaultCoverUrl(opts.resolveCoverUrl),
     authorName: article.authorName,
     viewCount: article.viewCount,
     publishedAt: article.publishedAt,

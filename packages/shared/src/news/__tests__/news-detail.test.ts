@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { describe, expect, it } from 'vitest'
+import { NEWS_DEFAULT_COVER_PATH } from '../cover'
 import { normalizeNewsArticleDetail, normalizeNewsTags } from '../detail'
 
 describe('资讯详情共享模型', () => {
@@ -36,6 +37,7 @@ describe('资讯详情共享模型', () => {
       summary: '摘要',
       content: '<p>正文</p>',
       coverImage: '/cover.png',
+      coverFallback: NEWS_DEFAULT_COVER_PATH,
       authorName: '作者',
       categoryId: 'cat-1',
       categoryName: 'AI 产业',
@@ -93,7 +95,8 @@ describe('资讯详情共享模型', () => {
       title: 'T',
       summary: null,
       content: 'C',
-      coverImage: null,
+      coverImage: NEWS_DEFAULT_COVER_PATH,
+      coverFallback: NEWS_DEFAULT_COVER_PATH,
       authorName: null,
       categoryId: null,
       categoryName: null,
@@ -117,5 +120,29 @@ describe('资讯详情共享模型', () => {
     expect(normalizeNewsArticleDetail(undefined)).toBeNull()
     expect(normalizeNewsArticleDetail({ title: '无 id' })).toBeNull()
     expect(normalizeNewsArticleDetail({ id: '   ' })).toBeNull()
+  })
+
+  it('封面必有:空封面回落默认封面,端上底座解析器同时作用于封面与兜底封面', () => {
+    const empty = normalizeNewsArticleDetail({
+      id: 'n-6',
+      title: 'T',
+      content: 'C',
+      coverImage: '  ',
+    })
+    expect(empty?.coverImage).toBe(NEWS_DEFAULT_COVER_PATH)
+
+    const toApi = (url: string) => `https://api.example.com${url}`
+    const resolved = normalizeNewsArticleDetail(
+      { id: 'n-7', title: 'T', content: 'C', coverImage: '/uploads/c.png' },
+      { resolveCoverUrl: toApi },
+    )
+    expect(resolved?.coverImage).toBe('https://api.example.com/uploads/c.png')
+    expect(resolved?.coverFallback).toBe(`https://api.example.com${NEWS_DEFAULT_COVER_PATH}`)
+
+    const noCover = normalizeNewsArticleDetail(
+      { id: 'n-8', title: 'T', content: 'C' },
+      { resolveCoverUrl: toApi },
+    )
+    expect(noCover?.coverImage).toBe(`https://api.example.com${NEWS_DEFAULT_COVER_PATH}`)
   })
 })

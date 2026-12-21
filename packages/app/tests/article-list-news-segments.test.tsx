@@ -128,10 +128,16 @@ vi.mock('react-native', async (importOriginal) => {
     return createElement(tag, dom, children as never)
   }
   return {
-
-    ...actual,    useColorScheme: () => 'light',
+    ...actual,
+    useColorScheme: () => 'light',
     View: rnEl('div'),
     Text: rnEl('span'),
+    Image: (p: Record<string, unknown>) => {
+      const { source, ...rest } = p
+      const uri =
+        source && typeof source === 'object' ? (source as { uri?: string }).uri : undefined
+      return rnEl('img')({ ...rest, src: uri })
+    },
     Pressable: rnEl('button'),
     ActivityIndicator: () => createElement('div', { 'data-spinner': '' }),
     RefreshControl: () => null,
@@ -172,6 +178,8 @@ type Item = {
   category?: string
   source?: string
   pinned?: boolean
+  cover?: string
+  coverFallback?: string
 }
 
 const t = (key: string, params?: { count?: number }) =>
@@ -388,5 +396,41 @@ describe('资讯语义复用锁', () => {
       el = el.parentElement
     }
     expect(padded).toBe(true)
+  })
+
+  // 2026-12-21 李总:资讯一定要有配图 —— 普通卡/置顶卡都必须渲染封面位,
+  // 主封面失效时回落 coverFallback;未带封面的通用文章卡保持原形态不硬塞默认图。
+  it('⑧ 带封面条目在普通卡与置顶卡各自渲染封面并带失败兜底地址;通用文章无封面不渲染', () => {
+    const covered: Item = {
+      ...ITEMS[0],
+      id: 'c1',
+      title: '有图资讯',
+      cover: 'https://api.example.com/uploads/a.png',
+      coverFallback: 'https://api.example.com/uploads/news-covers/default-ai.jpg',
+    }
+    const coveredPinned: Item = {
+      ...PINNED,
+      id: 'c2',
+      title: '有图置顶',
+      cover: 'https://api.example.com/uploads/b.png',
+      coverFallback: 'https://api.example.com/uploads/news-covers/default-ai.jpg',
+    }
+    const { container } = render(
+      createElement(ArticleListScreen, {
+        ...base,
+        items: [covered, ITEMS[1]],
+        pinnedItem: coveredPinned,
+      } as never),
+    )
+    const cover = container.querySelector('[data-testid="article-cover-c1"]') as HTMLImageElement
+    expect(cover).not.toBeNull()
+    expect(cover.getAttribute('src')).toBe('https://api.example.com/uploads/a.png')
+    const pinnedCover = container.querySelector(
+      '[data-testid="article-cover-c2"]',
+    ) as HTMLImageElement
+    expect(pinnedCover).not.toBeNull()
+    expect(pinnedCover.getAttribute('src')).toBe('https://api.example.com/uploads/b.png')
+    expect(container.querySelector('[data-testid="article-cover-n2"]')).toBeNull()
+    expect(container.querySelectorAll('[data-testid^="article-cover-"]')).toHaveLength(2)
   })
 })

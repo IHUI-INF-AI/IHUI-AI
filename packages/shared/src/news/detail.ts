@@ -9,6 +9,8 @@
  * 本模块收口详情裸行归一:两端共用同一份字段裁剪/空值兜底/标签拆分/计数保留规则,
  * 宿主只负责取数(api-client getNewsById)与视图编排。
  */
+import { resolveNewsCoverUrl, resolveNewsDefaultCoverUrl } from './cover'
+
 export interface NewsArticleDetailSource {
   id?: string | number | null
   title?: string | null
@@ -49,6 +51,8 @@ export interface NewsArticleDetail {
   summary: string | null
   content: string
   coverImage: string | null
+  /** 默认封面地址(封面加载失败时二次回落,跨端解析器统一填充) */
+  coverFallback?: string
   authorName: string | null
   categoryId: string | null
   categoryName: string | null
@@ -101,9 +105,11 @@ export function normalizeNewsTags(raw: NewsArticleDetailSource['tags']): string[
 /**
  * 把 `GET /api/news/articles/:id` 的 `{ article }` 裸行归一为跨端详情模型。
  * 缺文章或 id 为空返回 null(宿主据此落「资讯不存在」);其余可选字段按统一缺省值补齐。
+ * 封面缺省回落站内默认封面(资讯一定要有配图),底座解析由宿主经 `resolveCoverUrl` 注入。
  */
 export function normalizeNewsArticleDetail(
   raw: NewsArticleDetailSource | null | undefined,
+  opts: { resolveCoverUrl?: (url: string) => string } = {},
 ): NewsArticleDetail | null {
   if (!raw || typeof raw !== 'object') return null
   const id = raw.id == null ? '' : String(raw.id).trim()
@@ -129,7 +135,8 @@ export function normalizeNewsArticleDetail(
     title: typeof raw.title === 'string' ? raw.title : '',
     summary: normalizeNullableText(raw.summary),
     content: typeof raw.content === 'string' ? raw.content : '',
-    coverImage: normalizeNullableText(raw.coverImage),
+    coverImage: resolveNewsCoverUrl(raw.coverImage, opts.resolveCoverUrl),
+    coverFallback: resolveNewsDefaultCoverUrl(opts.resolveCoverUrl),
     authorName: normalizeNullableText(raw.authorName),
     categoryId: normalizeNullableText(raw.categoryId),
     categoryName: normalizeNullableText(raw.categoryName),

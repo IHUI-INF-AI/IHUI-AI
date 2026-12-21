@@ -124,7 +124,7 @@ describe('文章行归一', () => {
       id: '9',
       title: '标题',
       summary: null,
-      coverImage: null,
+      coverImage: '/uploads/news-covers/default-ai.jpg',
       authorName: null,
       categoryId: null,
       categoryName: null,
@@ -189,7 +189,7 @@ describe('归一 → 端内消费面投影', () => {
     isPinned: true,
   })
 
-  it('RN 共享文章列表项:匿名作者兜底 + 置顶透传', () => {
+  it('RN 共享文章列表项:匿名作者兜底 + 置顶透传 + 封面必有(含失败兜底地址)', () => {
     expect(toArticleListItem(article, { anonymousAuthor: '匿名' })).toEqual({
       id: 'n1',
       title: '资讯一',
@@ -200,16 +200,43 @@ describe('归一 → 端内消费面投影', () => {
       category: 'AI',
       pinned: true,
       cover: '/uploads/a.png',
+      coverFallback: '/uploads/news-covers/default-ai.jpg',
     })
   })
 
-  it('RN 分类屏条目:封面走可注入解析器', () => {
+  it('RN 共享文章列表项:无封面回落默认封面,底座解析器同时作用于主封面与兜底封面', () => {
+    const noCover = normalizeNewsArticle({ id: 'n3', title: '无封面' })
+    const toApi = (url: string) => `https://api.example.com${url}`
+    const row = toArticleListItem(noCover, {
+      anonymousAuthor: '匿名',
+      resolveCoverUrl: toApi,
+    })
+    expect(row.cover).toBe('https://api.example.com/uploads/news-covers/default-ai.jpg')
+    expect(row.coverFallback).toBe('https://api.example.com/uploads/news-covers/default-ai.jpg')
+
+    const withCover = toArticleListItem(article, {
+      anonymousAuthor: '匿名',
+      resolveCoverUrl: toApi,
+    })
+    expect(withCover.cover).toBe('https://api.example.com/uploads/a.png')
+    expect(withCover.coverFallback).toBe(
+      'https://api.example.com/uploads/news-covers/default-ai.jpg',
+    )
+  })
+
+  it('RN 分类屏条目:封面走可注入解析器,缺封面回落默认封面而非 null', () => {
     const row = toNewsCategoryArticle(article, {
       resolveCoverUrl: (url) => `https://cdn.example.com${url}`,
     })
     expect(row.coverImage).toBe('https://cdn.example.com/uploads/a.png')
+    expect(row.coverFallback).toBe('https://cdn.example.com/uploads/news-covers/default-ai.jpg')
     expect(row.isPinned).toBe(true)
-    expect(toNewsCategoryArticle(normalizeNewsArticle({ id: 'n2' })).coverImage).toBeNull()
+    const fallbackRow = toNewsCategoryArticle(normalizeNewsArticle({ id: 'n2' }), {
+      resolveCoverUrl: (url) => `https://cdn.example.com${url}`,
+    })
+    expect(fallbackRow.coverImage).toBe(
+      'https://cdn.example.com/uploads/news-covers/default-ai.jpg',
+    )
   })
 })
 

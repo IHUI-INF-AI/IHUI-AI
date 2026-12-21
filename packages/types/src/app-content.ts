@@ -53,6 +53,8 @@ export interface ArticleListItem {
   publishedAt: string
   /** 封面图 URL(可空) */
   cover?: string
+  /** 封面加载失败时的默认封面 URL(资讯列表必有配图,toArticleListItem 统一填充) */
+  coverFallback?: string
   /** 摘要(资讯域;为空不渲染) */
   summary?: string
   /** 分类名(资讯域;为空不渲染) */

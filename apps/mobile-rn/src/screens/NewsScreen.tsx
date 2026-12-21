@@ -80,6 +80,7 @@ import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { useShare } from '../share/share-service'
 import { NEWS_LOCAL_STORAGE } from '../lib/news-storage'
+import { resolveApiAssetUrl } from '../lib/api-asset-url'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -367,7 +368,10 @@ export default function NewsScreenWrapper() {
           }
         }
         const rows: ArticleListItem[] = normalizeNewsArticleList(res.data.list).map((article) =>
-          toArticleListItem(article, { anonymousAuthor: t('news.anonAuthor') }),
+          toArticleListItem(article, {
+            anonymousAuthor: t('news.anonAuthor'),
+            resolveCoverUrl: resolveApiAssetUrl,
+          }),
         )
         return { success: true as const, data: rows }
       } catch (e: unknown) {
@@ -441,14 +445,22 @@ export default function NewsScreenWrapper() {
   /** 置顶条目:只认置顶接口实回的 isPinned 行,取第一条;没有就为空(与 Web 同口径) */
   const pinnedItem = useMemo<ArticleListItem | null>(() => {
     const hit = pickPinnedNewsArticle(pinnedArticles)
-    return hit ? toArticleListItem(hit, { anonymousAuthor: t('news.anonAuthor') }) : null
+    return hit
+      ? toArticleListItem(hit, {
+          anonymousAuthor: t('news.anonAuthor'),
+          resolveCoverUrl: resolveApiAssetUrl,
+        })
+      : null
   }, [pinnedArticles, t])
 
   /** 收藏条目:共享 hook 回传的已发布文章 → 共享文章列表项(与资讯流同一转换函数) */
   const favoriteItems = useMemo<ArticleListItem[]>(
     () =>
       favoritesFeed.items.map((article) =>
-        toArticleListItem(article, { anonymousAuthor: t('news.anonAuthor') }),
+        toArticleListItem(article, {
+          anonymousAuthor: t('news.anonAuthor'),
+          resolveCoverUrl: resolveApiAssetUrl,
+        }),
       ),
     [favoritesFeed.items, t],
   )
