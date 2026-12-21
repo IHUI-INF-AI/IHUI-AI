@@ -74,6 +74,10 @@ export interface NewsListArticle {
   isSelected: boolean
   /** 同一事件聚合 ID（事件脉络） */
   storyPublicId: string | null
+  /** 同一事件站内已收录报道数（列表接口按事件批量补齐；旧接口缺省为 0） */
+  storyArticleCount: number
+  /** 同一事件站内独立信源数（不含重复来源；缺省为 0） */
+  storySourceCount: number
   /** 主题标签 slug 列表（来自共享主题目录） */
   topicTags: string[]
 }
@@ -100,6 +104,9 @@ export interface NewsArticleSourceRow {
   originalPublishedAt?: string | null
   isSelected?: boolean | null
   storyPublicId?: string | null
+  /** 同一事件站内已收录报道数 / 独立信源数（列表接口聚合补充） */
+  storyArticleCount?: number | null
+  storySourceCount?: number | null
   topicTags?: readonly unknown[] | null
 }
 
@@ -280,8 +287,15 @@ export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle
     isSelected: row.isSelected === true,
     storyPublicId:
       typeof row.storyPublicId === 'string' && row.storyPublicId ? row.storyPublicId : null,
+    storyArticleCount: nonNegativeCount(row.storyArticleCount),
+    storySourceCount: nonNegativeCount(row.storySourceCount),
     topicTags,
   }
+}
+
+function nonNegativeCount(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
 /** 归一资讯列表:丢弃无 id 的脏行 */

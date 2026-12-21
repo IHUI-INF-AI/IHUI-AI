@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Bookmark, Eye, FileText, Pin, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Eye, FileText, Flame, Pin, Sparkles } from 'lucide-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { NewsListArticle } from '@ihui/shared/news'
@@ -66,6 +66,13 @@ function scoreTone(score: number): string {
   if (score >= 80) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
   if (score >= 70) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
   return 'bg-muted text-muted-foreground'
+}
+
+/** 同一事件除本文外的其他报道家数（优先独立信源数，其次报道数；无聚合数据返回 0）。 */
+function otherCoverageCount(item: NewsListArticle): number {
+  if (item.storySourceCount > 1) return item.storySourceCount - 1
+  if (item.storyArticleCount > 1) return item.storyArticleCount - 1
+  return 0
 }
 
 export function NewsList({
@@ -227,11 +234,6 @@ export function NewsList({
                                 #{newsTopicLabel(slug)}
                               </span>
                             ))}
-                            {item.storyPublicId && (
-                              <span className="rounded-md bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-700 dark:text-orange-300">
-                                事件聚合
-                              </span>
-                            )}
                             <span className="ml-auto inline-flex items-center gap-1 font-medium text-foreground/60 transition-colors group-hover:text-primary">
                               {t('detail')}
                               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -252,8 +254,20 @@ export function NewsList({
                           </div>
                         )}
                       </Link>
-                      {(item.authorName || item.sourceUrl) && (
+                      {(item.authorName || item.sourceUrl || item.storyPublicId) && (
                         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 pb-3 text-caption text-muted-foreground lg:px-5">
+                          {item.storyPublicId && (
+                            <Link
+                              href={`/news/story/${item.storyPublicId}`}
+                              className="mr-auto inline-flex items-center gap-1 rounded-md bg-orange-500/10 px-2 py-0.5 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
+                            >
+                              <Flame className="h-3 w-3" />
+                              {otherCoverageCount(item) > 0
+                                ? `另外 ${otherCoverageCount(item)} 家也报道了 · 事件脉络`
+                                : '查看事件脉络'}
+                              <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                          )}
                           {item.authorName && (
                             <span className="truncate text-foreground/60">
                               来源：{item.authorName}
