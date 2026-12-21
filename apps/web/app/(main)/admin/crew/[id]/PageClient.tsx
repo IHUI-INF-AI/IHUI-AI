@@ -133,7 +133,7 @@ export default function CrewSessionDetailPage() {
   }
   if (sessionQ.error) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-sm">
         <Button variant="ghost" size="sm" onClick={() => router.push('/admin/agents')}>
           返回智能体管理
         </Button>
@@ -149,7 +149,7 @@ export default function CrewSessionDetailPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>

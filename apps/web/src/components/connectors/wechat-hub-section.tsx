@@ -19,12 +19,12 @@ import { PlatformIcon } from './platform-icon'
 
 type AccountStatus = WechatAccountView['status']
 
-const STATUS_VARIANT: Record<AccountStatus, 'success' | 'warning' | 'default'> = {
+const STATUS_VARIANT: Record<AccountStatus, 'success' | 'warning' | 'default' | 'danger'> = {
   online: 'success',
   connecting: 'warning',
   awaiting_scan: 'warning',
-  expired: 'warning',
-  error: 'warning',
+  expired: 'danger',
+  error: 'danger',
   disconnected: 'default',
 }
 

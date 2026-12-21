@@ -37,7 +37,7 @@ export default function I18nDashboardPage() {
   const avgCompletionText = avgCompletion === null ? '—' : `${avgCompletion}%`
 
   return (
-    <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       {error && (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
           i18n 数据加载失败:{(error as Error).message}

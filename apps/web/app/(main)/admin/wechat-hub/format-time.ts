@@ -5,7 +5,10 @@
 import { formatDateTimeFields } from '@/lib/format'
 
 /** 微信助手面板统一时间展示：月-日 时:分，空值按调用方占位文案展示。 */
-export function formatWechatMonthDayTime(value: string | null, empty = ''): string {
+export function formatWechatMonthDayTime(
+  value: string | number | null | undefined,
+  empty = '',
+): string {
   return formatDateTimeFields(
     value,
     { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },

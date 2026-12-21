@@ -17,7 +17,7 @@ import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-rea
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -80,7 +80,7 @@ export default function ModelPricingPage() {
 
   return (
     <AdminPageContainer>
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="w-full space-y-sm">
         <div className="flex items-center gap-2">
           <Link
             href="/admin/ai-cost"

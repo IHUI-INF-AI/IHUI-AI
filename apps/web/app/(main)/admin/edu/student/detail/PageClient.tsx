@@ -103,7 +103,7 @@ export default function EduStudentDetailPage() {
 
   if (!id) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/student">
             <ChevronLeft className="h-4 w-4" />
@@ -124,7 +124,7 @@ export default function EduStudentDetailPage() {
     )
   if (error || !data)
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/student">
             <ChevronLeft className="h-4 w-4" />
@@ -177,7 +177,7 @@ export default function EduStudentDetailPage() {
   ]
 
   return (
-    <PageShell adminSurface className="space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       <div className="flex items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/student">

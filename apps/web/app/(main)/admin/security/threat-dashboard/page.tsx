@@ -205,7 +205,7 @@ export default function ThreatDashboardPage() {
           <p className="text-body">{t('empty')}</p>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-sm">
           {d.watchedIps.length > 0 && (
             <Card>
               <CardHeader className="p-3 pb-2">

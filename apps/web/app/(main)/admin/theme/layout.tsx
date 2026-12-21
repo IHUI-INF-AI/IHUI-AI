@@ -18,7 +18,7 @@ export default function ThemeLayout({ children }: { children: React.ReactNode })
   }, [])
 
   return (
-    <div className="admin-theme-layout mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
+    <div className="admin-theme-layout min-w-0 space-y-sm p-sm">
       <header className="flex items-center gap-3 rounded-lg bg-card p-3">
         <Palette className="h-5 w-5 text-primary" />
         <div className="min-w-0 flex-1">

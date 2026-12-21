@@ -77,7 +77,7 @@ export default function PageClient() {
   }
 
   return (
-    <PageShell adminSurface className="space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       <AdminPageHeading
         icon={MessageSquare}
         titleClassName="flex items-center gap-2"

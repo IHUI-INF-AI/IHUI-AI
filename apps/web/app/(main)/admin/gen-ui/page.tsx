@@ -389,12 +389,7 @@ export default function GenUiConsolePage() {
   const busy = saveDraft.isPending || publish.isPending || discard.isPending || rollback.isPending
 
   return (
-    <PageShell
-      adminSurface
-      padded={false}
-      back={false}
-      className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6"
-    >
+    <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

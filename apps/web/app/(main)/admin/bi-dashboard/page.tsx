@@ -280,7 +280,7 @@ export default function BiDashboardPage() {
   }
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell className="space-y-sm">
       <AdminPageHeading title="BI 仪表板" subtitle="业务核心指标与趋势可视化" />
 
       {error && (

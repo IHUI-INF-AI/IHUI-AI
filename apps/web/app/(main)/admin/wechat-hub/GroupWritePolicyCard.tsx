@@ -78,9 +78,7 @@ export default function GroupWritePolicyCard({
     )
   }
   if (!policy) {
-    return (
-      <ErrorState message="群写策略加载失败" hint="请刷新页面后重试。" dense />
-    )
+    return <ErrorState message="群写策略加载失败" hint="请刷新页面后重试。" dense />
   }
 
   const targetsLimit = parseLimit(targetsDraft)
@@ -168,12 +166,12 @@ export default function GroupWritePolicyCard({
               <span>保存上限</span>
             </Button>
             {targetsDraft && targetsLimit === null ? (
-              <span className="font-[weight:inherit] text-label text-red-500">
+              <span className="font-[weight:inherit] text-label text-red-500 dark:text-red-400">
                 单次人数需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
               </span>
             ) : null}
             {actionsDraft && actionsLimit === null ? (
-              <span className="font-[weight:inherit] text-label text-red-500">
+              <span className="font-[weight:inherit] text-label text-red-500 dark:text-red-400">
                 每小时次数需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
               </span>
             ) : null}

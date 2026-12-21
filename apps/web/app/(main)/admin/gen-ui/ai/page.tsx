@@ -505,12 +505,7 @@ export default function GenUiAiPage() {
   }
 
   return (
-    <PageShell
-      adminSurface
-      padded={false}
-      back={false}
-      className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6"
-    >
+    <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <header className="space-y-1">
         <AdminPageTitle>AI 生成页面（spec 合同）</AdminPageTitle>
         <p className="font-[weight:inherit] text-label text-muted-foreground">

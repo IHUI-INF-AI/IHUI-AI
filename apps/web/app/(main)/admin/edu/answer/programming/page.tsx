@@ -104,7 +104,7 @@ function ProgrammingContent() {
   })
 
   return (
-    <PageShell className="space-y-4 py-6">
+    <PageShell className="space-y-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
         <Button asChild variant="ghost" size="sm">

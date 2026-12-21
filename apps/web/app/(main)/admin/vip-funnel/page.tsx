@@ -64,7 +64,7 @@ export default function AdminVipFunnelPage() {
   const maxEvents = Math.max(1, ...(data?.stages.map((s) => s.events) ?? [1]))
 
   return (
-    <PageShell className="mx-auto w-full max-w-3xl space-y-4">
+    <PageShell className="space-y-sm">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>会员转化漏斗</CardTitle>

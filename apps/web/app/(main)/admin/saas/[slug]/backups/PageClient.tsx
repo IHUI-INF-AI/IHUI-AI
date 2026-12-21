@@ -186,7 +186,7 @@ export default function TenantBackupsPage() {
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <SaasBackBar href={`/admin/saas/${encodeURIComponent(slug)}`} label={t('detail.back')} />
 
         {/* 顶部标题 + 创建按钮 */}

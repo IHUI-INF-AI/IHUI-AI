@@ -8,7 +8,6 @@
 
 'use client'
 
-import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -26,6 +25,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatActionResult, WechatMomentFetchResult } from '@ihui/types'
+import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 import {
   describeMomentFetchStatus,
@@ -41,8 +41,7 @@ import { AiAlert } from '@/components/ai/ai-assist'
 function momentTime(value: number | null): string {
   if (!value) return '时间未识别'
   const ms = value < 1_000_000_000_000 ? value * 1000 : value
-  const date = new Date(ms)
-  return Number.isNaN(date.getTime()) ? '时间未识别' : formatDate(date)
+  return formatWechatMonthDayTime(ms, '时间未识别')
 }
 
 export default function MomentCard({

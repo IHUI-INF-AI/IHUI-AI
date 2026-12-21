@@ -193,7 +193,7 @@ export default function RelayTasksPage() {
   ]
 
   return (
-    <PageShell adminSurface className="space-y-4 p-6">
+    <PageShell adminSurface className="space-y-sm">
       <div className="flex items-center justify-between">
         <AdminPageHeading
           title={<>号池任务中心</>}

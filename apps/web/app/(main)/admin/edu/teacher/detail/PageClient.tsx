@@ -46,7 +46,7 @@ export default function EduTeacherDetailPage() {
 
   if (!id)
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/teacher">
             <ChevronLeft className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function EduTeacherDetailPage() {
     )
   if (error || !data)
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/teacher">
             <ChevronLeft className="h-4 w-4" />
@@ -107,7 +107,7 @@ export default function EduTeacherDetailPage() {
   ]
 
   return (
-    <PageShell adminSurface className="space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       <Button asChild variant="ghost" size="sm">
         <Link href="/admin/edu/teacher">
           <ChevronLeft className="h-4 w-4" />

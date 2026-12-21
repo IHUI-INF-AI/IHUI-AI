@@ -10,15 +10,12 @@ import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { WechatActionLogView } from '@ihui/types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Badge } from '@/components/data'
 
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
+import { formatWechatMonthDayTime } from './format-time'
 import { ErrorState } from '@/components/common/ErrorState'
-import { createDateFormatter } from '@/lib/date-format'
-
-function formatTime(value: string): string {
-  return createDateFormatter('zh-CN', 'monthDayTimeSeconds').format(new Date(value))
-}
 
 export default function AuditPanel({ accountId }: { accountId: string }) {
   const actionsQuery = useQuery({
@@ -31,7 +28,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
     {
       key: 'c1',
       title: '时间',
-      render: (item) => <>{formatTime(item.createdAt)}</>,
+      render: (item) => <>{formatWechatMonthDayTime(item.createdAt)}</>,
     },
     {
       key: 'c2',
@@ -47,18 +44,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
       key: 'c4',
       title: '状态',
       render: (item) => (
-        <>
-          <span
-            className={cn(
-              'ui-chip rounded-md px-1.5 py-0.5',
-              item.status === 'success'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'bg-red-500/10 text-red-700 dark:text-red-300',
-            )}
-          >
-            {item.status}
-          </span>
-        </>
+        <Badge variant={item.status === 'success' ? 'success' : 'danger'}>{item.status}</Badge>
       ),
     },
     {

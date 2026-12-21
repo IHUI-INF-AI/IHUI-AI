@@ -75,7 +75,7 @@ export default function I18nMissingPage() {
 
   return (
     <AdminPageContainer>
-      <div className="mx-auto w-full max-w-5xl space-y-4">
+      <div className="w-full space-y-sm">
         <Link
           href="/admin/i18n-dashboard"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"

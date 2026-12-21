@@ -34,12 +34,7 @@ export default function GenUiPreviewPage() {
   const state = usePageSpec(specId, null)
 
   return (
-    <PageShell
-      adminSurface
-      padded={false}
-      back={false}
-      className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6"
-    >
+    <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
         <a className="underline" href="/admin/gen-ui">
           <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />

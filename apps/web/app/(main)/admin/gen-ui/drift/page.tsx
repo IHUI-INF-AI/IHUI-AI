@@ -194,12 +194,7 @@ export default function GenUiDriftPage() {
   ]
 
   return (
-    <PageShell
-      adminSurface
-      padded={false}
-      back={false}
-      className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6"
-    >
+    <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <a

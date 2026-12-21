@@ -95,7 +95,7 @@ export default function EditThemePage() {
   if (loading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
 
   return (
-    <PageShell adminSurface className="space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       <AdminPageTitle>编辑主题</AdminPageTitle>
       <ThemeEditorForm
         form={form}

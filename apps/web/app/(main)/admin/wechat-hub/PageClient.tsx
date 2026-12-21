@@ -129,7 +129,7 @@ export default function PageClient() {
   }
 
   return (
-    <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell adminSurface className="space-y-sm">
       <AdminPageHeader
         icon={MessagesSquare}
         title="微信智联"
@@ -237,10 +237,10 @@ export default function PageClient() {
               <span>动作审计</span>
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="conversations" className="mt-3">
+          <TabsContent value="conversations" className="mt-sm">
             <ConversationsPanel accountId={selected.id} readOnly={readOnlyOcr} />
           </TabsContent>
-          <TabsContent value="contacts" className="mt-3">
+          <TabsContent value="contacts" className="mt-sm">
             <ContactsPanel
               accountId={selected.id}
               backend={selected.backend}
@@ -250,7 +250,7 @@ export default function PageClient() {
               <FriendsAutomationCard accountId={selected.id} />
             ) : null}
           </TabsContent>
-          <TabsContent value="groupOps" className="mt-3">
+          <TabsContent value="groupOps" className="mt-sm">
             <GroupOpsPanel
               accountId={selected.id}
               backend={selected.backend}
@@ -259,33 +259,33 @@ export default function PageClient() {
           </TabsContent>
           {readOnlyOcr ? null : (
             <>
-              <TabsContent value="send" className="mt-3">
+              <TabsContent value="send" className="mt-sm">
                 <SendPanel accountId={selected.id} />
               </TabsContent>
-              <TabsContent value="knowledge" className="mt-3">
+              <TabsContent value="knowledge" className="mt-sm">
                 <KnowledgePanel accountId={selected.id} />
               </TabsContent>
-              <TabsContent value="autoReply" className="mt-3">
+              <TabsContent value="autoReply" className="mt-sm">
                 <AutoReplyPanel accountId={selected.id} />
               </TabsContent>
-              <TabsContent value="digest" className="mt-3">
+              <TabsContent value="digest" className="mt-sm">
                 <DigestPanel accountId={selected.id} />
               </TabsContent>
-              <TabsContent value="jobs" className="mt-3">
+              <TabsContent value="jobs" className="mt-sm">
                 <JobsPanel accountId={selected.id} />
               </TabsContent>
             </>
           )}
-          <TabsContent value="analysis" className="mt-3">
+          <TabsContent value="analysis" className="mt-sm">
             <AnalysisPanel accountId={selected.id} />
           </TabsContent>
-          <TabsContent value="insights" className="mt-3">
-            <div className="space-y-3">
+          <TabsContent value="insights" className="mt-sm">
+            <div className="space-y-sm">
               <AskPanel accountId={selected.id} />
               <ReportPanel accountId={selected.id} />
             </div>
           </TabsContent>
-          <TabsContent value="audit" className="mt-3">
+          <TabsContent value="audit" className="mt-sm">
             <AuditPanel accountId={selected.id} />
           </TabsContent>
         </Tabs>

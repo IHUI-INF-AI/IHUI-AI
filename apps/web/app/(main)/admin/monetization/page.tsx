@@ -75,7 +75,7 @@ export default function AdminMonetizationMarginPage() {
   ]
 
   return (
-    <AdminPageContainer className="mx-auto w-full max-w-6xl">
+    <AdminPageContainer>
       <header className="space-y-1">
         <AdminPageTitle>盈利模式毛利看板</AdminPageTitle>
         <p className="text-label text-muted-foreground">

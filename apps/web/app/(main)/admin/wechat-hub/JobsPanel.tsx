@@ -4,7 +4,6 @@
 
 'use client'
 
-import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -29,6 +28,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatJobView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 const WEEKDAYS = ['每天', '周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -353,7 +353,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                     </span>
                   </div>
                   <div className="font-[weight:inherit] text-label text-muted-foreground">
-                    最近执行 {job.lastRunAt ? formatDate(new Date(job.lastRunAt)) : '尚未执行'}
+                    最近执行 {formatWechatMonthDayTime(job.lastRunAt, '尚未执行')}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

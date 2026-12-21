@@ -158,7 +158,7 @@ function QuestionsContent() {
   const saving = createMut.isPending || updateMut.isPending
 
   return (
-    <PageShell adminSurface className="space-y-4 py-6">
+    <PageShell adminSurface className="space-y-sm">
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <QuestionsFilter

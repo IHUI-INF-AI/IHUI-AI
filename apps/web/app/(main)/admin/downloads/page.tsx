@@ -246,7 +246,7 @@ export default function DownloadsPage() {
   ]
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell className="space-y-sm">
       <AdminPageTitle>{t('title')}</AdminPageTitle>
 
       <Card>

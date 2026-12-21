@@ -86,7 +86,7 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
           </div>
         ) : null}
         {query.isError ? (
-          <p className="font-[weight:inherit] text-label text-red-600">
+          <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
             {errorMessageOr(query.error, '探测失败')}
           </p>
         ) : null}

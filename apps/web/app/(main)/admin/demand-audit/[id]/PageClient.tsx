@@ -121,7 +121,7 @@ export default function DemandAuditDetailPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-sm">
       <Link
         href="/admin/demand-audit"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"

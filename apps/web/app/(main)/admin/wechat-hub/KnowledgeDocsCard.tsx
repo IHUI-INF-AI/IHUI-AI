@@ -26,6 +26,7 @@ import {
 
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
+import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -44,7 +45,7 @@ function DocRow({
         <p className="truncate text-body font-medium">{doc.title}</p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
           {doc.chunkCount} 个切片
-          {doc.createdAt ? ` · ${new Date(doc.createdAt).toLocaleString()}` : ''}
+          {doc.createdAt ? ` · ${formatWechatMonthDayTime(doc.createdAt)}` : ''}
         </p>
       </div>
       <RowDeleteButton

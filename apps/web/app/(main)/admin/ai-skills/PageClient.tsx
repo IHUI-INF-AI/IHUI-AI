@@ -105,7 +105,7 @@ export default function AdminAiSkillStatsPage() {
 
   if (error) {
     return (
-      <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
+      <PageShell adminSurface className="space-y-sm">
         <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
@@ -114,7 +114,7 @@ export default function AdminAiSkillStatsPage() {
   }
 
   return (
-    <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-5">
+    <PageShell adminSurface className="space-y-sm">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-6 w-6 text-primary" />

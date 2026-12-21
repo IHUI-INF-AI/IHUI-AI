@@ -14,7 +14,7 @@ import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 import { SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
@@ -87,124 +87,122 @@ export default function AdminSiteMapPage() {
 
   return (
     <AdminPageContainer padded={false}>
-      <div className="mx-auto w-full max-w-6xl px-4 py-8">
-        <Link
-          href="/admin"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-label transition-colors"
-        >
-          <span>返回管理后台</span>
-        </Link>
+      <Link
+        href="/admin"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-label transition-colors"
+      >
+        <span>返回管理后台</span>
+      </Link>
 
-        <header className="mt-4">
-          <AdminPageTitle>全站页面索引</AdminPageTitle>
-          <p className="text-muted-foreground mt-1 max-w-3xl text-body">
-            只登记已有页面，不复制、不移动、不改
-            URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面； 动态页需要实际业务
-            ID，所以只展示、不挂链接。
-          </p>
-        </header>
+      <header>
+        <AdminPageTitle>全站页面索引</AdminPageTitle>
+        <p className="text-muted-foreground mt-1 max-w-3xl text-body">
+          只登记已有页面，不复制、不移动、不改
+          URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面； 动态页需要实际业务
+          ID，所以只展示、不挂链接。
+        </p>
+      </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: '全部页面', value: UI_ROUTES.length },
-            { label: '管理后台', value: counts.admin },
-            { label: '我的公司', value: counts.company },
-            { label: '动态页面', value: dynamicCount },
-          ].map((item) => (
-            <div key={item.label} className="bg-card rounded-xl p-4">
-              <p className="text-muted-foreground text-label">{item.label}</p>
-              <p className="mt-1 text-display font-semibold tabular-nums">{item.value}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="w-full sm:max-w-md">
-            <SearchInput
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜页面名或路径，例如 人事、/admin/edu"
-              aria-label="搜索页面名称或路径"
-              wrapperClassName="w-full"
-            />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: '全部页面', value: UI_ROUTES.length },
+          { label: '管理后台', value: counts.admin },
+          { label: '我的公司', value: counts.company },
+          { label: '动态页面', value: dynamicCount },
+        ].map((item) => (
+          <div key={item.label} className="bg-card rounded-xl p-4">
+            <p className="text-muted-foreground text-label">{item.label}</p>
+            <p className="mt-1 text-display font-semibold tabular-nums">{item.value}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {BUCKETS.map((item) => {
-              const active = bucket === item.id
-              const count = item.id === 'all' ? UI_ROUTES.length : counts[item.id]
-              return (
-                <SelectableChip
-                  key={item.id}
-                  variant="cta"
-                  selected={active}
-                  onClick={() => setBucket(item.id)}
-                  className="rounded-md text-label"
-                >
-                  {item.label}
-                  <span className="ml-1 tabular-nums opacity-80">{count}</span>
-                </SelectableChip>
-              )
-            })}
-          </div>
-        </div>
-
-        {filtered.length > 0 ? (
-          <div className="mt-6 space-y-7">
-            {depthGroups
-              .filter((group) => group.items.length > 0)
-              .map((group) => (
-                <section key={group.depth}>
-                  <h2 className="text-muted-foreground mb-2 text-label font-medium tracking-wide">
-                    {group.label}
-                    <span className="ml-1 tabular-nums opacity-70">{group.items.length}</span>
-                  </h2>
-                  <div className="border-line-container divide-line-divider overflow-hidden rounded-xl border">
-                    {group.items.map((route) => (
-                      <div
-                        key={`${route.path}-${route.group}`}
-                        className="border-line-container flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
-                      >
-                        <div className="min-w-0">
-                          {siteMapPageName(route.path) ? (
-                            <p className="truncate text-body font-medium">
-                              {siteMapPageName(route.path)}
-                            </p>
-                          ) : null}
-                          <p className="truncate font-mono text-label">{route.path}</p>
-                          {route.param ? (
-                            <p className="text-muted-foreground mt-0.5 text-[11px]">
-                              动态页，需要实际业务 ID
-                            </p>
-                          ) : null}
-                        </div>
-                        {route.param ? (
-                          <span className="text-muted-foreground shrink-0 rounded bg-muted px-2 py-0.5 text-[11px]">
-                            动态
-                          </span>
-                        ) : (
-                          <Link
-                            href={route.path}
-                            className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-label transition-colors"
-                          >
-                            <span>打开</span>
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                          </Link>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))}
-          </div>
-        ) : (
-          <div className="bg-card mt-6 rounded-xl p-8 text-center">
-            <p className="text-body font-medium">没有匹配的页面</p>
-            <p className="text-muted-foreground mt-1 text-label">
-              换个中文页名或路径关键词，或切回「全部页面」。
-            </p>
-          </div>
-        )}
+        ))}
       </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="w-full sm:max-w-md">
+          <SearchInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜页面名或路径，例如 人事、/admin/edu"
+            aria-label="搜索页面名称或路径"
+            wrapperClassName="w-full"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {BUCKETS.map((item) => {
+            const active = bucket === item.id
+            const count = item.id === 'all' ? UI_ROUTES.length : counts[item.id]
+            return (
+              <SelectableChip
+                key={item.id}
+                variant="cta"
+                selected={active}
+                onClick={() => setBucket(item.id)}
+                className="rounded-md text-label"
+              >
+                {item.label}
+                <span className="ml-1 tabular-nums opacity-80">{count}</span>
+              </SelectableChip>
+            )
+          })}
+        </div>
+      </div>
+
+      {filtered.length > 0 ? (
+        <div className="space-y-sm">
+          {depthGroups
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <section key={group.depth}>
+                <h2 className="text-muted-foreground mb-2 text-label font-medium tracking-wide">
+                  {group.label}
+                  <span className="ml-1 tabular-nums opacity-70">{group.items.length}</span>
+                </h2>
+                <div className="border-line-container divide-line-divider overflow-hidden rounded-xl border">
+                  {group.items.map((route) => (
+                    <div
+                      key={`${route.path}-${route.group}`}
+                      className="border-line-container flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        {siteMapPageName(route.path) ? (
+                          <p className="truncate text-body font-medium">
+                            {siteMapPageName(route.path)}
+                          </p>
+                        ) : null}
+                        <p className="truncate font-mono text-label">{route.path}</p>
+                        {route.param ? (
+                          <p className="text-muted-foreground mt-0.5 text-[11px]">
+                            动态页，需要实际业务 ID
+                          </p>
+                        ) : null}
+                      </div>
+                      {route.param ? (
+                        <span className="text-muted-foreground shrink-0 rounded bg-muted px-2 py-0.5 text-[11px]">
+                          动态
+                        </span>
+                      ) : (
+                        <Link
+                          href={route.path}
+                          className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-label transition-colors"
+                        >
+                          <span>打开</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                        </Link>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+        </div>
+      ) : (
+        <div className="bg-card rounded-xl p-8 text-center">
+          <p className="text-body font-medium">没有匹配的页面</p>
+          <p className="text-muted-foreground mt-1 text-label">
+            换个中文页名或路径关键词，或切回「全部页面」。
+          </p>
+        </div>
+      )}
     </AdminPageContainer>
   )
 }

@@ -13,7 +13,7 @@ import { Loader2, GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -83,7 +83,7 @@ export default function I18nComparePage() {
 
   return (
     <AdminPageContainer>
-      <div className="mx-auto w-full max-w-5xl space-y-4">
+      <div className="w-full space-y-sm">
         <Link
           href="/admin/i18n-dashboard"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"

@@ -9,13 +9,13 @@
 
 'use client'
 
-import { formatDate } from '@/lib/date-utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatMomentArchiveView } from '@ihui/types'
+import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 import { formatMomentComments, dedupeMomentLikeUsers } from './moment-comment-format'
 import MomentLocalMedia from './MomentLocalMedia'
@@ -27,12 +27,6 @@ const STORAGE_LABELS: Record<WechatMomentArchiveView['storage'], string> = {
   database: '数据库',
   bridge: '桥本地 JSONL',
   none: '不可用',
-}
-
-function formatArchiveTime(value: string | null): string {
-  if (!value) return '时间未识别'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '时间未识别' : formatDate(date)
 }
 
 export default function MomentArchivePanel({ accountId }: { accountId: string }) {
@@ -121,7 +115,10 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
                     )}
                   </span>
                   <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
-                    {formatArchiveTime(moment.lastSeenAt || moment.firstSeenAt)}
+                    {formatWechatMonthDayTime(
+                      moment.lastSeenAt || moment.firstSeenAt,
+                      '时间未识别',
+                    )}
                   </span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words">

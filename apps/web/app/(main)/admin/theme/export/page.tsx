@@ -116,9 +116,9 @@ export default function ExportPage() {
 
   if (loading)
     return (
-      <div className="px-4 py-4">
+      <AdminPageContainer back={false}>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
+      </AdminPageContainer>
     )
 
   return (

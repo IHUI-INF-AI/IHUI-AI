@@ -4,22 +4,20 @@
 
 'use client'
 
+import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { WechatAccountStatus } from '@ihui/types'
 
-const STATUS_META: Record<WechatAccountStatus, { label: string; className: string }> = {
-  disconnected: { label: '未连接', className: 'bg-muted text-muted-foreground' },
-  connecting: { label: '连接中', className: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
-  awaiting_scan: {
-    label: '等待扫码',
-    className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  },
-  online: {
-    label: '在线',
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  },
-  expired: { label: '已过期', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
-  error: { label: '异常', className: 'bg-red-500/10 text-red-700 dark:text-red-300' },
+const STATUS_META: Record<
+  WechatAccountStatus,
+  { label: string; variant: 'default' | 'success' | 'warning' | 'danger' }
+> = {
+  disconnected: { label: '未连接', variant: 'default' },
+  connecting: { label: '连接中', variant: 'warning' },
+  awaiting_scan: { label: '等待扫码', variant: 'warning' },
+  online: { label: '在线', variant: 'success' },
+  expired: { label: '已过期', variant: 'danger' },
+  error: { label: '异常', variant: 'danger' },
 }
 
 /** 账号行状态点颜色（与状态徽章同一套语义）。 */
@@ -41,16 +39,10 @@ export function WechatStatusBadge({
 }) {
   const meta = STATUS_META[status]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-label font-medium',
-        meta.className,
-        className,
-      )}
-    >
+    <Badge variant={meta.variant} className={className}>
       <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80')} aria-hidden />
       {meta.label}
-    </span>
+    </Badge>
   )
 }
 
@@ -86,14 +78,9 @@ export function WechatPushHealthBadge({
   const health = readWechatPushHealth(metadata)
   if (!health || health.ready) return null
   return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-700 dark:text-amber-300',
-        className,
-      )}
-    >
+    <Badge variant="warning" className={className}>
       主动推送待续期
-    </span>
+    </Badge>
   )
 }
 

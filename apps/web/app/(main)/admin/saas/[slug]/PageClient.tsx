@@ -107,7 +107,7 @@ export default function TenantDetailPage() {
 
   if (error) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <SaasBackBar href="/admin/saas" label={t('detail.back')} />
         <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {error.message}
@@ -118,7 +118,7 @@ export default function TenantDetailPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <SaasBackBar href="/admin/saas" label={t('detail.back')} />
         <Skeleton variant="card" count={3} />
       </div>
@@ -131,7 +131,7 @@ export default function TenantDetailPage() {
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-sm">
         <SaasBackBar href="/admin/saas" label={t('detail.back')} />
 
         {/* 顶部标题区 */}

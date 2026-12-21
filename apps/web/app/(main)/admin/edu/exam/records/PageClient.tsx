@@ -145,7 +145,7 @@ function RecordsContent() {
   ]
 
   return (
-    <PageShell adminSurface className="space-y-4 py-6">
+    <PageShell adminSurface className="space-y-sm">
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">

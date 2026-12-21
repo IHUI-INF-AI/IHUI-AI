@@ -11,7 +11,7 @@ import { Loader2, LogIn, LogOut, MessageSquare, QrCode, Settings } from 'lucide-
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import type { WechatAccountView } from '@ihui/types'
-import { createDateFormatter } from '@/lib/date-format'
+import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import CreateAccountDialog from './CreateAccountDialog'
@@ -25,6 +25,7 @@ import {
   WechatStatusBadge,
 } from './status-badge'
 import { wechatHubApi } from './wechat-hub-api'
+import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { Tooltip } from '@/components/feedback'
 
@@ -45,11 +46,6 @@ function hasMasterNotifyChat(metadata: Record<string, unknown>): boolean {
   if (typeof master !== 'object' || master === null || Array.isArray(master)) return false
   const chatId = (master as Record<string, unknown>).notifyChatId
   return typeof chatId === 'string' && chatId.length > 0
-}
-
-function formatTime(value: string | null): string {
-  if (!value) return '从未'
-  return createDateFormatter('zh-CN', 'monthDayTime').format(new Date(value))
 }
 
 export default function AccountsPanel({
@@ -99,9 +95,9 @@ export default function AccountsPanel({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="section-title-sm">微信账号</h2>
-              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-label tabular-nums text-muted-foreground">
+              <Badge variant="default" className="shrink-0 tabular-nums">
                 在线 {onlineCount}/{accounts.length}
-              </span>
+              </Badge>
             </div>
             <p className="mt-1 text-label text-muted-foreground">
               选中后在下方管理会话、群与自动化，凭据加密存储。
@@ -162,22 +158,22 @@ export default function AccountsPanel({
                         <span className="truncate text-body font-medium">{account.label}</span>
                         <WechatStatusBadge status={account.status} />
                         {masterEnabled ? (
-                          <Tooltip
-                            content={
+                          <Badge
+                            variant="success"
+                            className="shrink-0"
+                            title={
                               masterBound ? 'AI 总管已绑定收件会话' : 'AI 总管待发 /master 绑定'
                             }
                           >
-                            <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
-                              AI 总管
-                            </span>
-                          </Tooltip>
+                            AI 总管
+                          </Badge>
                         ) : null}
                       </span>
                       <span className="mt-0.5 block truncate text-label text-muted-foreground">
                         {BACKEND_LABELS[account.backend] ?? account.backend}
                         {account.allowlistEnabled ? ' · 白名单' : ''}
                         {account.externalId ? ` · ${account.externalId}` : ''} · 最近轮询{' '}
-                        {formatTime(account.lastPollAt)}
+                        {formatWechatMonthDayTime(account.lastPollAt, '从未')}
                       </span>
                       {account.lastError ? (
                         <span className="mt-0.5 block line-clamp-2 break-words text-label text-destructive">
@@ -241,9 +237,8 @@ export default function AccountsPanel({
                     ) : null}
                     <Tooltip content="策略">
                       <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 w-8 px-0"
+                        size="icon-sm"
+                        variant="icon-muted"
                         aria-label={`${account.label} 策略`}
                         onClick={() => setSettingsTarget(account)}
                       >
@@ -253,10 +248,10 @@ export default function AccountsPanel({
                     <Tooltip content="删除">
                       <span className="inline-flex">
                         <RowDeleteButton
-                          size="sm"
+                          size="icon-sm"
                           variant="ghost"
                           tone="default"
-                          className="h-8 w-8 px-0 text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive"
                           aria-label={`${account.label} 删除`}
                           iconProps={{ 'aria-hidden': true }}
                           onClick={() => setDeleteTarget(account)}

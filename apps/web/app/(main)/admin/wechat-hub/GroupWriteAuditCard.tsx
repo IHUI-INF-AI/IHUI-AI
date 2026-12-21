@@ -11,10 +11,10 @@
  * 点了也会被 429 挡回来。列表只取最近 5 条，够看趋势又不占版面。
  */
 
-import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
+import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 
 const ACTION_LABELS: Record<string, string> = {
@@ -27,12 +27,6 @@ const ACTION_LABELS: Record<string, string> = {
 
 function actionLabel(action: string): string {
   return ACTION_LABELS[action] ?? action
-}
-
-function formatAt(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 export default function GroupWriteAuditCard({ accountId }: { accountId: string }) {
@@ -62,23 +56,25 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
           <ul className="font-[weight:inherit] space-y-0.5 text-label">
             {entries.map((entry, index) => (
               <li key={`${entry.at}-${index}`} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-muted-foreground">{formatAt(entry.at)}</span>
+                <span className="text-muted-foreground">
+                  {formatWechatMonthDayTime(entry.at, entry.at)}
+                </span>
                 <span>{actionLabel(entry.action)}</span>
                 <span className="truncate">{entry.chatTitle || '（未命名群）'}</span>
                 {entry.memberIds.length > 0 ? (
                   <span className="text-muted-foreground">{entry.memberIds.length} 人</span>
                 ) : null}
                 {entry.ok ? (
-                  <span className="text-emerald-600">成功</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">成功</span>
                 ) : (
-                  <span className="text-red-600">{entry.status ?? '失败'}</span>
+                  <span className="text-red-600 dark:text-red-400">{entry.status ?? '失败'}</span>
                 )}
               </li>
             ))}
           </ul>
         )}
         {query.isError ? (
-          <p className="font-[weight:inherit] text-label text-red-600">
+          <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
             {errorMessageOr(query.error, '读取审计失败')}
           </p>
         ) : null}

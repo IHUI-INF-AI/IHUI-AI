@@ -26,6 +26,7 @@ import {
 import { Alert } from '@/components/feedback'
 import type { WechatAskResult, WechatAskSqlResult } from '@ihui/types'
 import { buildResultCsv } from './copy-result-csv'
+import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -332,7 +333,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                       >
                         <span className="text-foreground">{citation.senderName ?? '对方'}</span>
                         {' · '}
-                        {new Date(citation.sentAt).toLocaleString()}
+                        {formatWechatMonthDayTime(citation.sentAt)}
                         {'：'}
                         {citation.snippet}
                       </li>

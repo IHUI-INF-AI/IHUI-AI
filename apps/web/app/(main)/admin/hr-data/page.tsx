@@ -208,7 +208,7 @@ function ImportTab({
   ]
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-sm">
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-body">
           {t('importKind')}

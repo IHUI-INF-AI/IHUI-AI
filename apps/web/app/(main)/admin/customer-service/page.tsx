@@ -107,14 +107,16 @@ export default function AdminCustomerServicePage() {
 
   if (loading) {
     return (
-      <div className="px-4 empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中...
-      </div>
+      <AdminPageContainer>
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> 加载中...
+        </div>
+      </AdminPageContainer>
     )
   }
   if (error) {
     return (
-      <div className="p-3">
+      <AdminPageContainer>
         <ErrorState
           message="客服会话加载失败"
           hint={error}
@@ -126,7 +128,7 @@ export default function AdminCustomerServicePage() {
           }}
           retryLabel="重试"
         />
-      </div>
+      </AdminPageContainer>
     )
   }
 

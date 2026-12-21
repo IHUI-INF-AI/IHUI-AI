@@ -69,7 +69,7 @@ export default function AdminVipEnterpriseLeadsPage() {
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / 20))
 
   return (
-    <PageShell className="mx-auto w-full max-w-3xl space-y-4">
+    <PageShell className="space-y-sm">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>企业版询价线索</CardTitle>

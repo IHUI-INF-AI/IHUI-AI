@@ -167,7 +167,7 @@ export default function AgentRulesPage() {
   const paramsTotalPages = Math.max(1, Math.ceil(paramsTotal / PAGE_SIZE))
 
   return (
-    <PageShell className="max-w-6xl mx-auto space-y-4">
+    <PageShell className="space-y-sm">
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <Tabs value={currentTab} onValueChange={handleTabChange}>

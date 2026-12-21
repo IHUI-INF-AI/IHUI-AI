@@ -20,7 +20,7 @@ import type { CrudSpec } from '@/gen-ui/spec/schema'
 import { specPagePath } from '@/gen-ui/spec/links'
 import { GenericCrudPage } from '@/gen-ui/renderer/GenericCrudPage'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 
 // output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
 // 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
@@ -46,7 +46,7 @@ export default function GeneratedSpecPage() {
 
   return (
     <AdminPageContainer padded={false}>
-      <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
+      <div className="w-full space-y-sm">
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
           <a className="underline" href="/admin/gen-ui">
             生成式 UI 管理台

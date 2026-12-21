@@ -136,7 +136,7 @@ export default function StatisticsPage() {
   }
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell className="space-y-sm">
       <StatisticsFilter />
 
       <section className="space-y-3">

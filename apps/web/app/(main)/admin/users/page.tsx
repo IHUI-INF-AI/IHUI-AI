@@ -266,7 +266,7 @@ export default function AdminUsersPage() {
             }}
           />
         </aside>
-        <PageShell className="min-w-0 space-y-4">
+        <PageShell className="min-w-0 space-y-sm">
           <div className="flex items-start justify-between">
             <AdminPageHeading
               icon={Users}

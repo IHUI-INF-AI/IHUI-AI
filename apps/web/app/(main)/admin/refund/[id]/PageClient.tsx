@@ -81,7 +81,7 @@ export default function RefundDetailPage() {
   const canAct = refund && ['pending'].includes(refund.status)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-sm">
       <Link
         href="/admin/refund"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"

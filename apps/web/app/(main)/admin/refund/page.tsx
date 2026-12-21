@@ -125,7 +125,7 @@ function RefundList({
   const refunds = data?.list ?? []
 
   return (
-    <PageShell className="space-y-4 py-6">
+    <PageShell className="space-y-sm">
       <RefundFilter
         status={status}
         searchInput={searchInput}

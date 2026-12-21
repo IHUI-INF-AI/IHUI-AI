@@ -30,7 +30,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 import { DataTable } from '@/components/data/DataTable'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {

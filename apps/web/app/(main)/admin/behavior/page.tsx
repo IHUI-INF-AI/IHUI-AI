@@ -106,7 +106,7 @@ export default function BehaviorPage() {
   ]
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+    <PageShell className="space-y-sm">
       <header className="space-y-1">
         <AdminPageTitle className="flex items-center gap-2">
           <Eye className="h-7 w-7 text-primary" />

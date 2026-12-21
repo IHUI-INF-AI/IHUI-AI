@@ -16,17 +16,8 @@ import HistoryImportButton from './HistoryImportButton'
 import HistorySyncButton from './HistorySyncButton'
 import VoiceTranscribeButton from './VoiceTranscribeButton'
 import { wechatHubApi } from './wechat-hub-api'
+import { formatWechatMonthDayTime } from './format-time'
 import { ErrorState } from '@/components/common/ErrorState'
-
-function formatTime(value: string | null): string {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
-}
 
 const MESSAGE_KIND_LABELS: Record<string, string> = {
   text: '文本',
@@ -95,7 +86,7 @@ function MessageBubble({
             {outbound ? '我' : (message.senderName ?? message.senderId ?? '未知')}
           </span>
           <span aria-hidden>·</span>
-          <span>{formatTime(message.sentAt)}</span>
+          <span>{formatWechatMonthDayTime(message.sentAt)}</span>
           {message.kind !== 'text' ? (
             <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
               {kindLabel}
@@ -287,7 +278,7 @@ export default function ConversationsPanel({
                         </span>
                         <span className="mt-0.5 block truncate text-label text-muted-foreground">
                           {item.kind === 'group' ? '群聊' : '私聊'} ·{' '}
-                          {formatTime(item.lastMessageAt)}
+                          {formatWechatMonthDayTime(item.lastMessageAt)}
                         </span>
                       </span>
                       {item.unreadCount > 0 ? (

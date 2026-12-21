@@ -11,7 +11,6 @@
  * 扫描是只读路径；通过是写动作，会点微信客户端，策略关闭时前端先拦一道，后端再拦一道。
  */
 
-import { padNumber } from '@ihui/shared/utils/pad'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -22,6 +21,7 @@ import { ApiError } from '@ihui/api-client'
 // AGENTS §4:原生 confirm() 禁用，二次确认走项目自有 useConfirm 弹窗出口
 import { useConfirm } from '@/hooks/use-confirm'
 import type { WechatFriendRequestKind } from '@ihui/types'
+import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 import { downloadBlob } from '@/lib/download'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -58,13 +58,6 @@ function describeFriendError(e: unknown): FriendErrorView {
     }
   }
   return { title: rawMessage || '操作失败', detail: '' }
-}
-
-function formatAt(ts: number): string {
-  if (!Number.isFinite(ts)) return '—'
-  const date = new Date(ts)
-  if (Number.isNaN(date.getTime())) return '—'
-  return `${padNumber(date.getMonth() + 1)}-${padNumber(date.getDate())} ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
 }
 
 export default function FriendsAutomationCard({ accountId }: { accountId: string }) {
@@ -287,7 +280,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                 </Button>
               </div>
               {limitDraft && !limitValid ? (
-                <span className="font-[weight:inherit] text-label text-red-500">
+                <span className="font-[weight:inherit] text-label text-red-500 dark:text-red-400">
                   每小时上限需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
                 </span>
               ) : null}
@@ -326,7 +319,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
         ) : scan ? (
           <div className="space-y-2">
             {scan.stale ? (
-              <p className="font-[weight:inherit] text-label text-amber-600">
+              <p className="font-[weight:inherit] text-label text-amber-600 dark:text-amber-400">
                 微信窗口已收起，界面读不到实时数据；下面是{' '}
                 {Math.round((scan.cacheAgeMs ?? 0) / 1000)} 秒前采集的快照，打开微信后会自动更新。
               </p>
@@ -358,7 +351,10 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                             {KIND_LABELS[request.kind]}
                           </span>
                           <span className="font-[weight:inherit] text-label text-muted-foreground">
-                            {formatAt(request.seenAt)}
+                            {formatWechatMonthDayTime(
+                              Number.isFinite(request.seenAt) ? request.seenAt : null,
+                              '—',
+                            )}
                           </span>
                         </div>
                         {request.source ? (
@@ -367,7 +363,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                           </p>
                         ) : null}
                         {cannotClick ? (
-                          <p className="font-[weight:inherit] text-label text-amber-600">
+                          <p className="font-[weight:inherit] text-label text-amber-600 dark:text-amber-400">
                             控件不可点，请人工处理
                           </p>
                         ) : null}
@@ -434,12 +430,14 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                   key={`${entry.at}-${entry.requestId}-${index}`}
                   className="flex flex-wrap items-baseline gap-x-2"
                 >
-                  <span className="text-muted-foreground">{formatAt(entry.at)}</span>
+                  <span className="text-muted-foreground">
+                    {formatWechatMonthDayTime(Number.isFinite(entry.at) ? entry.at : null, '—')}
+                  </span>
                   <span className="truncate">{entry.nickname || '（未命名）'}</span>
                   {entry.ok ? (
-                    <span className="text-emerald-600">成功</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">成功</span>
                   ) : (
-                    <span className="text-red-600">失败</span>
+                    <span className="text-red-600 dark:text-red-400">失败</span>
                   )}
                   {entry.errorCode ? (
                     <span className="text-muted-foreground">{entry.errorCode}</span>

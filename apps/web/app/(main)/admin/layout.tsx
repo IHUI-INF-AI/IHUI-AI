@@ -186,7 +186,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!checked) {
     return (
-      <div className="mx-auto w-full max-w-7xl px-4 py-4">
+      <div className="mx-auto w-full max-w-7xl p-sm">
         <div className="flex h-64 items-center justify-center text-body text-muted-foreground">
           正在校验管理员权限…
         </div>
@@ -195,15 +195,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div
-      className={
-        fullBleed
-          ? 'flex min-h-0 flex-1 flex-col'
-          : 'mx-auto w-full max-w-7xl px-4 py-4 has-[[data-page-shell]]:px-0 has-[[data-page-shell]]:py-0 [&:has([data-page-shell])>.admin-workspace-nav]:px-4'
-      }
-    >
+    <div className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl'}>
       <AdminWorkspaceTabs />
-      {children}
+      {fullBleed ? (
+        children
+      ) : (
+        <div className="p-sm has-[[data-page-shell]]:p-0 [&_[data-page-shell]]:mx-0 [&_[data-page-shell]]:max-w-full [&_[data-page-shell]]:gap-0 [&_[data-page-shell]]:p-sm [&_[data-page-shell]]:space-y-sm">
+          {children}
+        </div>
+      )}
     </div>
   )
 }

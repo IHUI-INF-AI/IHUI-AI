@@ -5,7 +5,7 @@
 'use client'
 
 import type { WechatBackendCapability } from '@ihui/types'
-import { cn } from '@/lib/utils'
+import { Badge } from '@/components/data'
 
 const SUPPORT_LABELS: Array<[keyof WechatBackendCapability['supports'], string]> = [
   ['qrcodeLogin', '扫码登录'],
@@ -45,16 +45,12 @@ export default function CapabilitiesStrip({
           <div key={item.backend} className="space-y-1.5 rounded-lg bg-muted/40 p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-body font-medium">{item.label}</p>
-              <span
-                className={cn(
-                  'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
-                  item.compliance === 'official'
-                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-background text-muted-foreground',
-                )}
+              <Badge
+                variant={item.compliance === 'official' ? 'success' : 'default'}
+                className="shrink-0"
               >
                 {COMPLIANCE_LABELS[item.compliance]}
-              </span>
+              </Badge>
             </div>
             <p className="text-label leading-relaxed text-muted-foreground">{item.notes}</p>
             <p className="text-label leading-relaxed">

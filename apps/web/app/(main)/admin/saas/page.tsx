@@ -158,7 +158,7 @@ export default function AdminSaasPage() {
 
   return (
     <>
-      <PageShell className="space-y-4">
+      <PageShell className="space-y-sm">
         <div className="flex items-start justify-between">
           <AdminPageHeading
             icon={Server}
