@@ -15,6 +15,8 @@ import {
   WsUserConnectionLimiter,
   WsRateLimiter,
   isSocketClosedOrClosing as isSocketUnusable,
+  sendWsJson,
+  touchActivity,
 } from './ws-helpers.js'
 import { success, error } from '../utils/response.js'
 import { config } from '../config/index.js'
@@ -69,22 +71,7 @@ const wsChatMessageSchema = z
   })
   .refine((v) => Object.keys(v).length <= 20, { message: '字段过多' })
 
-/**
- * F-461:消息收发时刷新 ws-auto-recovery 的活动时间(内存时间戳,轻量、不落库)。
- * `?.()` 兼容既有测试里只 mock 了 setFastify/registerPlugin 的 manager。
- */
-const touchActivity = (): void => {
-  getWsAutoRecoveryManager().recordActivity?.()
-}
-
-const send = (socket: WebSocket, obj: unknown): void => {
-  touchActivity()
-  try {
-    socket.send(JSON.stringify(obj))
-  } catch {
-    /* 连接已关闭 */
-  }
-}
+const send = (socket: WebSocket, obj: unknown): void => /* touchActivity() 在 sendWsJson 内统一记录 */ sendWsJson(socket, obj)
 
 /**
  * WebSocket 聊天室插件:房间维度实时消息广播.

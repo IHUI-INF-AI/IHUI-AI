@@ -14,6 +14,8 @@
  */
 
 /** 距顶/距底超过该阈值才显示对应按钮(任务 D3 定档 800px;三端同值)。 */
+import { finiteNumberOrNull, isFiniteNumber } from '../utils/number-guard'
+
 export const JUMP_FAR_THRESHOLD = 800
 
 /** 滚动几何(与 web 侧 `ScrollMetrics` 同形:内容高 / 视口高 / 当前位)。 */
@@ -47,7 +49,7 @@ export function computeJumpVisibility(
   geometry: ScrollJumpGeometry,
   threshold: number = JUMP_FAR_THRESHOLD,
 ): JumpVisibility {
-  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+  const num = (v: unknown): number => (isFiniteNumber(v) ? v : 0)
   const scrollTop = Math.max(0, num(geometry.scrollTop))
   const contentHeight = Math.max(0, num(geometry.contentHeight))
   const viewportHeight = Math.max(0, num(geometry.viewportHeight))
@@ -103,16 +105,14 @@ export function readScrollJumpGeometry(event: unknown): ScrollJumpReading | null
     scrollTop?: unknown
     scrollHeight?: unknown
   }
-  const num = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-  const scrollTop =
-    num(e.nativeEvent?.contentOffset?.y) ?? num(e.detail?.scrollTop) ?? num(e.scrollTop)
+    const scrollTop =
+    finiteNumberOrNull(e.nativeEvent?.contentOffset?.y) ?? finiteNumberOrNull(e.detail?.scrollTop) ?? finiteNumberOrNull(e.scrollTop)
   if (scrollTop === null) return null
   return {
     scrollTop,
     contentHeight:
-      num(e.nativeEvent?.contentSize?.height) ?? num(e.detail?.scrollHeight) ?? num(e.scrollHeight),
-    viewportHeight: num(e.nativeEvent?.layoutMeasurement?.height),
+      finiteNumberOrNull(e.nativeEvent?.contentSize?.height) ?? finiteNumberOrNull(e.detail?.scrollHeight) ?? finiteNumberOrNull(e.scrollHeight),
+    viewportHeight: finiteNumberOrNull(e.nativeEvent?.layoutMeasurement?.height),
   }
 }
 

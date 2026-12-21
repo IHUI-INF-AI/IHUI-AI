@@ -24,14 +24,7 @@ import { resolveDefaultChatModel } from '../utils/retired-providers.js'
 import { findAgentByAgentId } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
 import { agentChatHistory } from '@ihui/database'
-
-/**
- * F-461:消息收发时刷新 ws-auto-recovery 的活动时间(内存时间戳,轻量、不落库)。
- * `?.()` 兼容既有测试里只 mock 了 setFastify/registerPlugin 的 manager。
- */
-const touchActivity = (): void => {
-  getWsAutoRecoveryManager().recordActivity?.()
-}
+import { sendWsJson, touchActivity } from './ws-helpers.js'
 
 /**
  * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
@@ -69,14 +62,7 @@ const localChatHistories = new Map<
   Array<{ role: 'user' | 'assistant'; content: string }>
 >()
 
-const send = (socket: WebSocket, obj: unknown): void => {
-  touchActivity()
-  try {
-    socket.send(JSON.stringify(obj))
-  } catch {
-    /* 连接已关闭 */
-  }
-}
+const send = (socket: WebSocket, obj: unknown): void => /* touchActivity() 在 sendWsJson 内统一记录 */ sendWsJson(socket, obj)
 
 const DASHSCOPE_TTS =
   'https://dashscope.aliyuncs.com/api/v1/services/aigc/text2audio/audio-synthesis'

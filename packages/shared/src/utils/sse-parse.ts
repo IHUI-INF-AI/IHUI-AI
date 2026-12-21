@@ -27,6 +27,7 @@ import type {
 } from '@ihui/api-client'
 import type { PlanUpdateEvent, TerminalStartEvent, TerminalEndEvent } from '@ihui/types'
 import { normalizeToolCallArgs } from './tool-call-args'
+import { finiteNumberOrNull as toNumber, finiteNumberOrUndefined as optNum, isFiniteNumber } from './number-guard'
 // 预算档位合法值的唯一判据(单源 = @ihui/types/orchestration.ts 的 BUDGET_LEVELS):
 // 本解析器不再自持一份 `=== 'warning' || === 'critical' || === 'stopped'` 字面量副本
 // (§0.6 第二份必然漂移;漂开的表现是终态帧被静默丢弃)。表外档位整帧不产出,不猜档。
@@ -1057,7 +1058,7 @@ function parseLineEvent(line: string): SSEEvent | null {
     }
     // 工具调用汇总事件(兼容后端 snake_case 字段)
     if (json?.type === 'tool-summary') {
-      const numOr = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+      const numOr = (v: unknown): number => (isFiniteNumber(v) ? v : 0)
       /**
        * 可缺档:缺失 ⇒ **undefined**,绝不用 0 兜底。
        *
@@ -1067,9 +1068,7 @@ function parseLineEvent(line: string): SSEEvent | null {
        * 若这里照 numOr 折成 0,界面会把"后端没发"显示成"没碰目录/没编辑"——那正是
        * AGENTS §0.3 禁止的「没判写成判过」。
        */
-      const optNum = (v: unknown): number | undefined =>
-        typeof v === 'number' && Number.isFinite(v) ? v : undefined
-      const toolsByCategory = json.toolsByCategory ?? json.tools_by_category
+            const toolsByCategory = json.toolsByCategory ?? json.tools_by_category
       const totalDurationMs = json.totalDurationMs ?? json.total_duration_ms
       return {
         type: 'tool-summary',
@@ -1217,9 +1216,7 @@ function parseCacheTokensShared(usage: Record<string, unknown>): {
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
 } {
-  const toNumber = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-  const details = usage['prompt_tokens_details']
+    const details = usage['prompt_tokens_details']
   const nested = details && typeof details === 'object' ? (details as Record<string, unknown>) : {}
   const firstReported = (candidates: unknown[]): number | null => {
     for (const c of candidates) {

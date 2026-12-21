@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
+import { extractUrlsFromResult as extractUrls } from '@ihui/shared/utils/extract-urls'
 import { useMemo } from 'react'
 import {
   ChevronDown,
@@ -131,9 +132,6 @@ const STATUS_ICON: Record<EduAiVideoStepStatus, typeof Clock> = {
 
 type Styles = ReturnType<typeof createEduAiStyles>
 
-function isUrl(value: string): boolean {
-  return /^https?:\/\/\S+$/.test(value)
-}
 
 /** web video-compose/page.tsx:95 extractText 逐函数移植(脚本/字幕 chat 补全结果取文本)。 */
 function extractText(result: unknown): string | null {
@@ -150,38 +148,6 @@ function extractText(result: unknown): string | null {
   return null
 }
 
-/** web video-compose/page.tsx:110 extractUrls 逐函数移植(深度遍历 result 收集 URL,媒体字段优先)。 */
-function extractUrls(result: unknown): string[] {
-  const urls: string[] = []
-  const seen = new Set<string>()
-  const push = (value: unknown): void => {
-    if (typeof value === 'string' && isUrl(value) && !seen.has(value)) {
-      seen.add(value)
-      urls.push(value)
-    }
-  }
-  const walk = (node: unknown, depth: number): void => {
-    if (depth > 8 || node === null || node === undefined) return
-    if (typeof node === 'string') {
-      push(node)
-      return
-    }
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1)
-      return
-    }
-    if (typeof node !== 'object') return
-    const record = node as Record<string, unknown>
-    for (const key of ['video_url', 'url', 'cover_url', 'thumbnail_url']) {
-      push(record[key])
-    }
-    for (const value of Object.values(record)) {
-      if (value && typeof value === 'object') walk(value, depth + 1)
-    }
-  }
-  walk(result, 0)
-  return urls
-}
 
 /** 步骤耗时(秒);startedAt/finishedAt 齐全时才返回(web page.tsx:143 同口径)。 */
 function stepElapsedSeconds(step: EduAiVideoStepRow): number | null {

@@ -7,6 +7,7 @@
 import type { PlanStep } from '@ihui/types'
 // 权限档读侧归一(G-161/G-165):历史行拼写可能是 kebab/camel/别名
 import { permissionModeWire } from '@ihui/types/permission-mode'
+import { finiteNumberOrUndefined } from '@ihui/shared/utils/number-guard'
 // D64⑤ 元素包历史回放(2026-10-14):metadata.elementPack.frames → SubAgentActivity[]
 import { readSubagentActivitiesFromMetadata } from '@/lib/element-pack-history'
 // D33 过程性信息读回(2026-09-23):fallback 交代与 SSE 帧同一类型;memory/usage seed 走真 store
@@ -125,10 +126,8 @@ function readCompactionFromMetadata(raw: unknown): ChatMessage['compaction'] {
   if (!raw || typeof raw !== 'object') return undefined
   const rec = raw as Record<string, unknown>
   if (rec.triggered !== true) return undefined
-  const num = (v: unknown): number | undefined =>
-    typeof v === 'number' && Number.isFinite(v) ? v : undefined
-  const originalTokens = num(rec.tokensBefore)
-  const compressedTokens = num(rec.tokensAfter)
+    const originalTokens = finiteNumberOrUndefined(rec.tokensBefore)
+  const compressedTokens = finiteNumberOrUndefined(rec.tokensAfter)
   if (originalTokens === undefined || compressedTokens === undefined) return undefined
   return {
     originalTokens,

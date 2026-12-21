@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import { Calendar, Eye, ExternalLink, Loader2, Sparkles, Star, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { finiteNumberOrNull as asNum } from '@ihui/shared/utils/number-guard'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -52,8 +53,6 @@ interface CategoryRow {
 }
 
 const asText = (v: unknown): string => (typeof v === 'string' ? v : '')
-const asNum = (v: unknown): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? v : null
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
