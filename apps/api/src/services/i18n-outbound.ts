@@ -17,15 +17,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_LOCALE, UI_LOCALES } from '@ihui/types'
 
 type MessagesTree = Record<string, unknown>
 
 export type OutboundI18nParams = Record<string, string | number>
 
-const DEFAULT_LOCALE = 'zh-CN'
-
 /** 出站文案实际有词包的语言面(= packages/i18n/messages/api/ 下存在的 locale,与测试 LOCALES 同源)。 */
-const SUPPORTED_OUTBOUND_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+const SUPPORTED_OUTBOUND_LOCALES = UI_LOCALES
 
 /**
  * 把存储值(用户偏好 language 等)归一到支持的 locale。
@@ -40,7 +39,9 @@ export function normalizeOutboundLocale(raw: string | null | undefined): string 
   const exact = SUPPORTED_OUTBOUND_LOCALES.find((l) => l.toLowerCase() === canonical)
   if (exact) return exact
   const primary = canonical.split('-')[0] ?? ''
-  const byPrimary = SUPPORTED_OUTBOUND_LOCALES.find((l) => l.toLowerCase().split('-')[0] === primary)
+  const byPrimary = SUPPORTED_OUTBOUND_LOCALES.find(
+    (l) => l.toLowerCase().split('-')[0] === primary,
+  )
   return byPrimary ?? DEFAULT_LOCALE
 }
 
@@ -85,8 +86,7 @@ export function t(
   const local = lookup(loadLocaleMessages(locale), key)
   const fallback =
     locale === DEFAULT_LOCALE ? local : lookup(loadLocaleMessages(DEFAULT_LOCALE), key)
-  const template =
-    typeof local === 'string' ? local : typeof fallback === 'string' ? fallback : key
+  const template = typeof local === 'string' ? local : typeof fallback === 'string' ? fallback : key
   if (params === undefined) return template
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : placeholder,

@@ -3,6 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n, type TtFn, type Locale } from '@/i18n'
+import { LOCALE_ENGLISH_NAMES, LOCALE_NATIVE_NAMES } from '@ihui/types'
+import { SETTINGS_LOCALE_ORDER } from '@/lib/settings-options'
 import { logger } from '@/utils/logger'
 import { View, Text } from '@tarojs/components'
 import { useDidShow } from '@tarojs/taro'
@@ -23,23 +25,28 @@ type LangItem = {
   english: string
 }
 
-const LANGS = (tt: TtFn): LangItem[] => [
-  {
-    value: 'zh-CN',
-    key: 'zhCN',
-    native: tt('legal.supportedRegions.languageZhCN', '简体中文'),
-    english: 'Simplified Chinese',
-  },
-  {
-    value: 'zh-TW',
-    key: 'zhTW',
-    native: tt('settingLanguage.d1', '繁體中文'),
-    english: 'Traditional Chinese',
-  },
-  { value: 'en', key: 'en', native: 'English', english: 'English' },
-  { value: 'ko', key: 'ko', native: '한국어', english: 'Korean' },
-  { value: 'ja', key: 'ja', native: tt('settingLanguage.d2', '日本語'), english: 'Japanese' },
-]
+const LANG_KEYS: Record<Locale, LangItem['key']> = {
+  'zh-CN': 'zhCN',
+  'zh-TW': 'zhTW',
+  en: 'en',
+  ko: 'ko',
+  ja: 'ja',
+}
+
+const LANG_NATIVE_KEYS: Partial<Record<Locale, string>> = {
+  'zh-TW': 'settingLanguage.d1',
+  ja: 'settingLanguage.d2',
+}
+
+const LANGS = (tt: TtFn): LangItem[] =>
+  SETTINGS_LOCALE_ORDER.map((value) => ({
+    value,
+    key: LANG_KEYS[value],
+    native: LANG_NATIVE_KEYS[value]
+      ? tt(LANG_NATIVE_KEYS[value], LOCALE_NATIVE_NAMES[value])
+      : LOCALE_NATIVE_NAMES[value],
+    english: LOCALE_ENGLISH_NAMES[value],
+  }))
 
 const LANG_KEY: Record<string, string> = {
   zhCN: 'legal.supportedRegions.languageZhCN',

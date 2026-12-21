@@ -9,8 +9,10 @@
  * 语言枚举与长度上限是前后端共用判据,必须留在 @ihui/types,禁止端内各写一份。
  */
 
+import { UI_LOCALES } from './locale.js'
+
 /** 支持的目标语言(顺序即 UI 展示顺序) */
-export const REASONING_TRANSLATION_LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+export const REASONING_TRANSLATION_LANGS = UI_LOCALES
 
 export type ReasoningTranslationLang = (typeof REASONING_TRANSLATION_LANGS)[number]
 

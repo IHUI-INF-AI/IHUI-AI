@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url'
 import { isSea, getAsset } from 'node:sea'
 
 import { formatIcu, hasIcuSyntax } from '@ihui/i18n'
+import type { Locale } from '@ihui/types'
 
 import { readIntlLocale, readSystemLocaleEnv } from '../utils/system-locale.js'
 
-export type Locale = 'zh-CN' | 'en' | 'ja' | 'ko' | 'zh-TW'
+export type { Locale }
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 // 语言包目录探测:从本模块起逐级向上找 packages/i18n/messages。

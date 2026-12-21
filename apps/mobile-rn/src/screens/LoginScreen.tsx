@@ -44,7 +44,12 @@ import {
   getTokens,
   type NationOption,
 } from '@ihui/rn-app'
-import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/types'
+import {
+  PHONE_AREA_CODES,
+  type LoginTab,
+  type ThirdPartyLoginOption,
+  type ThirdPartyPlatform,
+} from '@ihui/types'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -300,15 +305,11 @@ const CODE_COUNTDOWN_SECONDS = 60
 
 // 区号选择列表(对齐原 uniapp login.vue nationData:中国 +86/美国 +1/中国台湾 +886/中国香港 +852/韩国 +82/日本 +81,
 // 另加中国澳门 +853;默认中国 +86 由 phoneHead state 持有,列表同样含中国供再次选择)
-const NATIONS: NationOption[] = [
-  { title: 'loginCountry.cn', content: '+86', id: 1 },
-  { title: 'loginCountry.us', content: '+1', id: 2 },
-  { title: 'loginCountry.tw', content: '+886', id: 3 },
-  { title: 'loginCountry.hk', content: '+852', id: 4 },
-  { title: 'loginCountry.mo', content: '+853', id: 5 },
-  { title: 'loginCountry.kr', content: '+82', id: 6 },
-  { title: 'loginCountry.jp', content: '+81', id: 7 },
-]
+const NATIONS: NationOption[] = PHONE_AREA_CODES.map((item) => ({
+  title: `loginCountry.${item.key}`,
+  content: item.dialCode,
+  id: item.id,
+}))
 
 // 登录成功后回跳 returnUrl:token 写入后 RootNavigator 条件渲染切到已登录分支
 // 使用 requestAnimationFrame 确保目标路由已挂载后再导航

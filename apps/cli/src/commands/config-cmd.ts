@@ -21,6 +21,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import chalk from 'chalk';
+import { SUPPORTED_LOCALES } from '@ihui/types';
 import { PERMISSION_MODES } from '@ihui/types/permission-mode';
 import {
   getSettingsPath,
@@ -79,7 +80,7 @@ const CONFIG_FIELDS: readonly ConfigFieldMeta[] = [
     key: 'locale',
     label: '界面语言',
     type: 'enum',
-    enumValues: ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'],
+    enumValues: [...SUPPORTED_LOCALES],
     get: (s) => s.locale ?? 'zh-CN',
     description: '界面语言',
   },

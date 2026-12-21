@@ -50,6 +50,9 @@ export * from './permission-axis.js'
 export * from './approval-decision.js'
 // 推理强度档位封闭集合(D130,2026-09-30 立):跨端 wire 值域第四落点,由守门 C5/C6 与既有三处对账。
 export * from './reasoning-effort.js'
+// 全站语言/地区基础清单单一真相源(2026-12-21 第242批)
+export * from './locale.js'
+export * from './phone-area-codes.js'
 // L14:ACP 方法表与错误码单一真相源(agent-sdk / api-client / 三端共用,2026-11-26)
 export * from './agent-protocol.js'
 
