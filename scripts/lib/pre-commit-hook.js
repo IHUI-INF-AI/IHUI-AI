@@ -2363,6 +2363,30 @@ if (process.env.HUSKY_SKIP_WEB_RN_SYNC_CONTRACT === '1') {
   process.exit(1)
 }
 
+// 🛡️ 跨端同批交付守门(2026-12-21 立,blocking)
+// 背景: 2026-12-21 资讯订阅中心「频道流」只做了 Web, RN 移动端事后才补, 被李总当场纠正。
+//   旧 check-web-rn-sync-contract 只判新增/删除 Web 页面, 对已有页面内新增功能块/订阅流失明;
+//   旧 check-multi-end-sync 只是 warn-only 拦不住提交。本守门补洞: 暂存包含面向用户 Web 功能代码时,
+//   同一提交必须带对应业务域的 RN 非测试原生实现(packages/app/** 或 apps/mobile-rn/**), 否则拒提交。
+//   纯桌面运维后台 apps/web/app/(main)/admin/** 豁免; 纯 Web 兼容修复走应急跳过(须提交信息写定向说明)。
+// 判定面: --staged 判索引面(红点只可能来自本次提交); 取不到索引面由脚本 exit 2 显式未判定。
+// 跳过方法(紧急): HUSKY_SKIP_CROSS_END_SAME_BATCH=1 git commit ...(须在提交信息写「跨端:仅Web(原因)」)
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_CROSS_END_SAME_BATCH !== '1') {
+  if (
+    !run(
+      '🛡️ 跨端同批交付守门(Web 用户面改动必须同批 RN 原生实现,2026-12-21 立,判定面=索引面)...',
+      'node scripts/check-cross-end-same-batch.mjs --staged',
+    )
+  ) {
+    console.error('❌ 跨端同批交付守门失败,提交已阻止')
+    console.error('   修复方法: 同批补齐 RN 原生实现(packages/app/src/features/** 或 apps/mobile-rn/**), 共享逻辑/Hook 落 @ihui/shared')
+    console.error('   紧急跳过: HUSKY_SKIP_CROSS_END_SAME_BATCH=1 git commit ...(提交信息写「跨端:仅Web(原因)」)')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  跨端同批交付守门(${skipCause('HUSKY_SKIP_CROSS_END_SAME_BATCH')}, 跳过)`)
+}
+
 // 🛡️ button 文字换行守门(2026-07-28 立,warn-only 起步,1 周后评估升级 strict)
 // 背景:小高度 button(h-4~h-8)+ 极小字号(text-xs / text-[10px])+ 中文 label 时,
 //      若缺 shrink-0 / whitespace-nowrap,在 flex 父容器窄空间下会被压缩/换行,
