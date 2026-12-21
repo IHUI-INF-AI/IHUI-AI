@@ -21,11 +21,14 @@ interface Props {
   events: NewsResetEvent[]
   selectedDay: string | null
   onSelectDay: (day: string | null) => void
+  /** 服务端传入 cookie 语言，避免 SSR 固定 zh-CN 导致英文页首帧日历文案串语言 */
+  locale?: string
 }
 
-export function NewsResetCalendar({ events, selectedDay, onSelectDay }: Props) {
+export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: localeProp }: Props) {
   const t = useTranslations('aiNews')
-  const locale = useLocale()
+  const detectedLocale = useLocale()
+  const locale = localeProp ?? detectedLocale
   const weekdays = useMemo(
     () =>
       WEEKDAY_DATES.map((ts) =>

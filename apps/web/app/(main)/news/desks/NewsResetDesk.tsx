@@ -27,7 +27,7 @@ export const PROVIDER_DESC_KEYS: Record<NewsResetProviderId, string> = {
   minimax: 'providerDescMinimax',
 }
 
-export function NewsResetDesk() {
+export function NewsResetDesk({ locale }: { locale?: string }) {
   const t = useTranslations('aiNews')
   const [provider, setProvider] = useState<NewsResetProviderId>('codex')
   const { overview, detail, isLoading, error, refresh } = useNewsResets(provider)
@@ -104,7 +104,7 @@ export function NewsResetDesk() {
 
       <div className="grid gap-3 @4xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="space-y-3">
-          <NewsResetCalendar events={events} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
+          <NewsResetCalendar locale={locale} events={events} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
           <NewsResetActivityList activities={detail.snapshot.activities} />
         </div>
 

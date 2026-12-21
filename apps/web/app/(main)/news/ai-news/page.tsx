@@ -93,7 +93,7 @@ export default async function AiNewsPage({
   if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
   if (desk === 'stories') return <NewsStoriesDesk />
   if (desk === 'sources') return <NewsEngineDesk />
-  if (desk === 'reset') return <NewsResetDesk />
+  if (desk === 'reset') return <NewsResetDesk locale={await readPreferredLocale()} />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
   const t = await getTranslations('aiNews')
   const pageLocale = await readPreferredLocale()
