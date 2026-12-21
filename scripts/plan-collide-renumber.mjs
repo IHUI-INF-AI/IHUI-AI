@@ -55,6 +55,7 @@
  *        2 = 无法判定(面取不到 / 依赖给不出结论 / 参数不合法)——"没判"绝不写成"判过了"。
  * ⚠️ 本头注刻意不写"已接 pre-commit/CI"字样(守门 89 的 R1/R2 判"声称已接线而零命中")。
  */
+import { makeErrorFirstLine } from './lib/script-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -100,10 +101,7 @@ export const JUMP_ENV = 'IHUI_RENUMBER_JUMP'
 const BLOB_OUT = '.ihui-agent/tmp/o81-resume/agentB'
 
 const eolOf = (s) => (String(s ?? '').includes('\r\n') ? '\r\n' : '\n')
-const firstLine = (e) =>
-  String(e?.message ?? e ?? '')
-    .split(/\r?\n/)[0]
-    .slice(0, 180)
+const firstLine = makeErrorFirstLine(180)
 
 /** ── 一、面取材(唯一的 I/O 层;判据一律住在纯函数里)──────────────── */
 

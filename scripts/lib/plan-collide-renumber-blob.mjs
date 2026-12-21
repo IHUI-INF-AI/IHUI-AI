@@ -13,6 +13,7 @@
  * 理由写错的下场是下一个人会为了"过门"去拆不该拆的东西。
  * 这一层只有一个动作:文本 → blob,并且**从不写工作树、从不 commit**。
  */
+import { makeErrorFirstLine } from './script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, resolve } from 'node:path'
@@ -38,10 +39,7 @@ const GIT = gitBinary()
  */
 const GIT_STDIO = /** @type {const} */ (['ignore', 'pipe', 'pipe'])
 
-const firstLine = (e) =>
-  String(e?.message ?? e ?? '')
-    .split(/\r?\n/)[0]
-    .slice(0, 180)
+const firstLine = makeErrorFirstLine(180)
 
 /** 水印器取哪一份:`--root` 指向**另一份检出**时,必须用那一份自己的 watermark.mjs ——
  *  它按脚本自身位置推导仓库根(§15),拿别处的副本去判被审仓的第三方排除面就是错基准(守门 118 那一型)。

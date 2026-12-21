@@ -46,6 +46,7 @@
  *   node scripts/check-cross-end-screen-coverage.mjs --self-test
  */
 
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -190,9 +191,7 @@ function prefetchFace(face, rels) {
   keys.forEach((k, i) => faceCache.set(faceCacheKey(face, k), map.get(specs[i]) ?? null))
 }
 
-const log = (...a) => {
-  if (!jsonMode) console.log(...a)
-}
+const log = makeQuietLogger({ jsonMode })
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out

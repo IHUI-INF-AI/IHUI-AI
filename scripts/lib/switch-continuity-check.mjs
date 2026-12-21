@@ -99,7 +99,7 @@ import { fileURLToPath } from 'node:url'
 // 同一份读取实现避免第二把解析尺(§0.6);本器不 import 它的写回端任何东西。
 // parseLogRecords/parseBatch 只用于 Loomy 的"日志历史 id"补扫(见 listKeyCountHistoryIds)。
 import { readLevelDbEntries, decodeVarint, parseLogRecords, parseBatch } from './leveldb-log.mjs'
-import { sha1Hex } from './script-utils.mjs'
+import { sha1Hex, sha1Prefix as fp } from './script-utils.mjs'
 
 const require = createRequire(import.meta.url)
 const { DatabaseSync } = require('node:sqlite')
@@ -623,7 +623,6 @@ function removeCopyDir(dir) {
   }
 }
 
-const fp = (s) => sha1Hex(String(s)).slice(0, 12)
 
 /** 采一枚会话清单:ids 排序后哈希 + 条数(不含正文) */
 export function digestSet(db, sql, params = []) {

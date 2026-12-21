@@ -48,6 +48,7 @@
  *
  * 退出码:0 = ok / 1 = drift(优先)/ 2 = unjudged(取不到输入,不出合格证)。
  */
+import { readUtf8File as readFileSyncThunk } from './lib/script-utils.mjs'
 import { legacyPath } from './lib/legacy-paths.mjs'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -63,7 +64,6 @@ export const EDGE_STATE_REL = join('.ihui-agent', 'state', 'edge-switch-state.js
 // 都会在这里落一条 ErrZoneIsAlreadyPaused —— 这就是"源站可写性已不存在"的机器证据,
 // 比依赖某个手工状态文件更可靠(生产侧并没有 edge-switch-state.json)。
 export const EO_HEAL_LOG_REL = join('.ihui-agent', 'state', 'eo-origin-heal.log')
-const readFileSyncThunk = (p) => readFileSync(p, 'utf8')
 
 // 至少两个独立厂商(ipify / Fastly-icanhazip / AWS),单家抽风不顶死整格(实测 2026-10-21:
 // api.ipify.org 对本机 ECONNRESET,另两路 311~751ms 一致 ⇒ P2 的"≥2 致"正是为这一型留的)

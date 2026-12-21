@@ -9,6 +9,7 @@
  * 镜像测试的 import 路径与导出名逐名等值(§22c:判据不得有第二份实现)。
  */
 
+import { round2 } from './script-utils.mjs'
 import { facePx, lengthToPx } from './length-units.mjs'
 import { collectVars } from './design-token-blocks.mjs'
 
@@ -188,7 +189,7 @@ export function stripComments(src, pad = false) {
   return out
 }
 
-export const round = (n) => Math.round(n * 100) / 100
+export const round = round2
 
 /**
  * 原始数字 + 书写单位 → 逻辑 px。折算与单位归属都在 `lib/length-units.mjs` 的 `facePx` 里,只此一份。

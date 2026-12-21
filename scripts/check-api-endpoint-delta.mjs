@@ -32,6 +32,7 @@
  *   node scripts/check-api-endpoint-delta.mjs --emit-baseline
  */
 
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -64,9 +65,7 @@ const emitBaseline = argv.includes('--emit-baseline')
 const depthArg = argv.includes('--depth') ? Number(argv[argv.indexOf('--depth') + 1]) : PREFIX_DEPTH
 const DEPTH = Number.isInteger(depthArg) && depthArg >= 1 && depthArg <= 4 ? depthArg : PREFIX_DEPTH
 
-const log = (...a) => {
-  if (!jsonMode) console.log(...a)
-}
+const log = makeQuietLogger({ jsonMode })
 
 function makeFaceReader(root, face) {
   return (dir) => {

@@ -42,6 +42,7 @@
  *   SCRATCH-PRUNE state=<clean|planned|pruned|undetermined> ageDays=<n> familyDays=<n>
  *   candidates=<n> moved=<n> mb=<x> failed=<n> archive=<path>
  */
+import { writeStdoutLine as log } from './lib/script-utils.mjs'
 import { existsSync, mkdirSync, readdirSync, renameSync, statSync, writeFileSync, copyFileSync, unlinkSync, rmdirSync, readFileSync } from 'node:fs'
 import { join, resolve, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -136,10 +137,6 @@ export function planScratch(entries, { now = Date.now(), ageDays = 14, familyDay
     tooYoung.push(e)
   }
   return { toMove, held, tooYoung }
-}
-
-function log(line) {
-  process.stdout.write(`${line}\n`)
 }
 
 function readKeep() {

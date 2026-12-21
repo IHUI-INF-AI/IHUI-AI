@@ -25,6 +25,7 @@
 //   本门**只读不写**基线 —— 覆盖率涨了不拦(收口),跌了才拦(退化)。
 //   修改基线须显式编辑该 JSON(附 note 与 setAt),不允许门自改,杜绝假绿。
 //   判据零复算:守门与棘轮共用 computeCoverage()(§0.6 单一真相源)。
+import { readUtf8File as read } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -117,7 +118,6 @@ function hasSpecFile(atom) {
 }
 
 const has = (p) => existsSync(p)
-const read = (p) => readFileSync(p, 'utf8')
 
 function consumes(atom, dir) {
   const file = resolve(dir, `${atom}.tsx`)

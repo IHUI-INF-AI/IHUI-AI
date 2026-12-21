@@ -165,6 +165,31 @@ export function sha1Hex(data) {
   return createHash('sha1').update(data).digest('hex')
 }
 
+/** 字符串 SHA-1 前缀(默认 12 位;指纹/短标识共用)。 */
+export function sha1Prefix(value, length = 12) {
+  return sha1Hex(String(value)).slice(0, length)
+}
+
+/** 向标准输出写一行并自动换行。 */
+export function writeStdoutLine(line) {
+  process.stdout.write(`${line}\n`)
+}
+
+/** 构造异常首行提取器:取 message 首行并截断到指定长度。 */
+export function makeErrorFirstLine(max = 200) {
+  return (e) => String(e?.message ?? e ?? '').split(/\r?\n/)[0].slice(0, max)
+}
+
+/** 四舍五入到两位小数。 */
+export function round2(n) {
+  return Math.round(n * 100) / 100
+}
+
+/** 包裹单引号字面量(SQL/PowerShell 单引号双写口径)。 */
+export function quoteSingleLiteral(value) {
+  return `'${String(value).replace(/'/g, "''")}'`
+}
+
 /** 读取文件并计算 sha256 十六进制摘要。 */
 export function sha256FileHex(filePath) {
   return sha256Hex(readFileSync(filePath))

@@ -32,6 +32,7 @@
  *   node scripts/autonomy-candidates.mjs --json      # 机器可读(含模型裁决摘要)
  *   node scripts/autonomy-candidates.mjs --self-test # 内置断言
  */
+import { round2 as r2 } from './lib/script-utils.mjs'
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { makeCountingThrowAssert } from './lib/selftest-registrant.mjs'
 import { dirname, join } from 'node:path'
@@ -170,7 +171,6 @@ const TEST_FILE_RE = /scripts\/tests\/[A-Za-z0-9\-_.]+\.mjs/g
 const VERIFY_TERMS = ['--self-test', '自检', '测试', '回归', '验收', '复量']
 
 const clamp = (n, max) => Math.max(0, Math.min(max, n))
-const r2 = (n) => Math.round(n * 100) / 100
 
 /** 正则按次新建:带 g 的 RegExp 有 lastIndex 状态,复用会让第二次调用读到空结果 */
 const eachMatch = (text, re) => [...String(text).matchAll(new RegExp(re.source, 'g'))]

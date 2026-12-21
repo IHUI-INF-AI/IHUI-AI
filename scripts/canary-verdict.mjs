@@ -38,7 +38,7 @@
  *   node scripts/canary-verdict.mjs --self-test
  */
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
-import { asTrimmedText as asText } from './lib/script-utils.mjs'
+import { asTrimmedText as asText, isPositiveInteger as isPosInt } from './lib/script-utils.mjs'
 import { makeThrowingCaseCollector } from './lib/selftest-registrant.mjs'
 import { parseDashArgsPositional as parseArgs } from './lib/dash-args.mjs'
 import { nearestRankPercentile } from './lib/percentile.mjs'
@@ -62,7 +62,6 @@ const MAX_TEXT = 400
 
 export class CanaryShapeError extends Error {}
 
-const isPosInt = (v) => Number.isInteger(v) && v > 0
 const pct = (n) => `${(n * 100).toFixed(1)}%`
 
 /**

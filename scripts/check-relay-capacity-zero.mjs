@@ -60,6 +60,7 @@
  *   node scripts/check-relay-capacity-zero.mjs --write-baseline   # 人看读数后显式认账存量
  * 退出码:全量档 0=ok / 1=breach / 2=未判定;差值档 0=known|clean / 1=new / 2=未判定。
  */
+import { quoteSingleLiteral as sqlLit } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -273,7 +274,6 @@ export async function loadStoreProviderCodes({ repo = REPO } = {}) {
 export function buildSql(excludeAccountProviders = []) {
   const ex = [...new Set((excludeAccountProviders ?? []).filter((c) => typeof c === 'string' && c.trim()))]
   // provider code 来自常量源(受控),仍做一次单引号转义兜底,绝不把外部串直接拼进 SQL。
-  const sqlLit = (s) => `'${String(s).replace(/'/g, "''")}'`
   const accountWhere = ex.length > 0 ? ` where provider_code not in (${ex.map(sqlLit).join(',')})` : ''
   const cols = (table, where = '') =>
     `select '${table === 'ai_relay_account_pool' ? 'account' : 'key'}'::text as pool, ` +

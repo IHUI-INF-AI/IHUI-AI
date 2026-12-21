@@ -33,6 +33,7 @@
  *        [--max-per-run 3] [--json] | --status | --self-test
  * 退出码:0 已判定 / 2 未判定 / 3 写盘失败。
  */
+import { readUtf8File as readFileDefault } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -75,7 +76,6 @@ export class DeployFeedbackShapeError extends Error {}
 /** 写盘失败(临时块/台账)单独成类 —— 调用方据此 exit 3,不与「未判定」混成一档。 */
 export class DeployFeedbackWriteError extends Error {}
 
-const readFileDefault = (p) => readFileSync(p, 'utf8')
 const defaultSpawn = (...args) => spawnSync(...args)
 
 /** CLI 解析:未知旗标 / 吞值 / 非正整数一律记 usage 错(调用方 exit 2)。 */

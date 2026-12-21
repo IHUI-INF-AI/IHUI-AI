@@ -33,6 +33,7 @@
  *   node scripts/check-miniapp-shell-form.mjs --emit-baseline # 生成存量台账(jsonl)
  */
 
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -59,9 +60,7 @@ const selfTest = argv.includes('--self-test')
 const explainMode = argv.includes('--explain')
 const emitBaseline = argv.includes('--emit-baseline')
 
-const log = (...a) => {
-  if (!jsonMode) console.log(...a)
-}
+const log = makeQuietLogger({ jsonMode })
 
 function validateLedger(ledger) {
   const bad = []

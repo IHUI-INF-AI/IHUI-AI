@@ -64,6 +64,7 @@
  * 所以出口只能是并集,不是放宽判据。根一律经 `devEnvRoot()` 推导盘符,不得写死(§15b/§26);
  * 推导失败**不静默少扫**,落「未判定」并让退出码为 2。
  */
+import { hasFlag as has } from './lib/cli-args.mjs'
 import { existsSync, lstatSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, parse, resolve } from 'node:path'
@@ -185,7 +186,6 @@ const arg = (name) => {
   const i = process.argv.indexOf(name)
   return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : null
 }
-const has = (name) => process.argv.includes(name)
 
 const isOurs = (name) => OUR_PREFIXES.some((p) => name.startsWith(p))
 const isProtected = (name) => PROTECTED_NAMES.includes(name.toLowerCase())

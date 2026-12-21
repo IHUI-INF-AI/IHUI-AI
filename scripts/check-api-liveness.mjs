@@ -29,6 +29,7 @@
  *   node scripts/check-api-liveness.mjs --self-test # 判据自检(不碰网络与进程)
  */
 
+import { writeStdoutLine as log } from './lib/script-utils.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { nowIso } from './lib/iso-now.mjs'
 import {
@@ -65,10 +66,6 @@ const APPLY = process.argv.includes('--apply')
 const SELF_TEST = process.argv.includes('--self-test')
 /** 只抓一次现场快照(不判活、不重启):用于人工核对取证逻辑与平时基线 */
 const DIAG_ONLY = process.argv.includes('--diag-only')
-
-function log(line) {
-  process.stdout.write(`${line}\n`)
-}
 
 function readState() {
   try {

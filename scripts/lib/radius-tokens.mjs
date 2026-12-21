@@ -17,6 +17,7 @@
  */
 
 /** 剥掉块注释与行注释后的等行文本(行号不变 —— 判红要指得回原文行,删字符会错位)。 */
+import { round2 as cssVarPxRound } from './script-utils.mjs'
 import {
   RPX_PER_PX,
   PX_WRAPPERS,
@@ -276,7 +277,6 @@ export function radiusLookup(radiusSrc) {
  */
 const CSS_VAR_RE = /\bvar\(\s*(--[\w-]+)\s*(?:,((?:[^()]|\([^()]*\))*))?\)/g
 
-const cssVarPxRound = (n) => Math.round(n * 100) / 100
 
 /**
  * 一段源文本里的 **CSS 变量取用** → `[{ raw, at, text, px, why?, notLength?, via? }]`。

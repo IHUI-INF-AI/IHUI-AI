@@ -51,6 +51,7 @@
  *
  * 退出码:0 = 已判定且未越阈 / 1 = 已判定且越阈(watch 或 alarm)/ 2 = 未判定或用法错。
  */
+import { writeStdoutLine as log } from './lib/script-utils.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -79,10 +80,6 @@ const AS_JSON = process.argv.includes('--json')
 const KEEP_LEDGER = process.env.IHUI_TMP_BLOAT_KEEP_JSON
   ? path.resolve(process.env.IHUI_TMP_BLOAT_KEEP_JSON)
   : path.join(WORKTREE, 'scripts', 'data', 'tmp-bloat-keep.json')
-
-function log(line) {
-  process.stdout.write(`${line}\n`)
-}
 
 /** 纯判据:单枚两档 + 总量两档取最严。零 IO,classify 与 applyKeep 共用(§22c 单实现)。 */
 export function stateOf(over50, over20, totalBytes) {

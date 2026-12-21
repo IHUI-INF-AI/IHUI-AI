@@ -50,7 +50,7 @@
  *   node scripts/web-adopt-shared-screen.mjs --self-test
  */
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
-import { lineNumberAt } from './lib/script-utils.mjs'
+import { lineNumberAt, posixDirname as posixDir } from './lib/script-utils.mjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,7 +167,6 @@ function endpointsOf(files, read = readBatch) {
   return out
 }
 
-const posixDir = (p) => p.slice(0, p.lastIndexOf('/')) || ''
 const normSegs = (p) => p.split('/').filter((s) => s && s !== '.')
 
 /** `apps/web/app/(main)/settings/import/page.tsx` → `settings/import` */

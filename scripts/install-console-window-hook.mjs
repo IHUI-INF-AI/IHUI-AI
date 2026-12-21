@@ -13,6 +13,7 @@
 //
 // 为什么放仓库外:NODE_OPTIONS 指向的文件若不存在,本机 **所有** node 进程会直接启动失败。
 // 因此钩子不进仓库(仓库被移动/删除/重装不影响),且落盘前必须试跑通过。
+import { quoteSingleLiteral as psQuote } from './lib/script-utils.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -65,7 +66,6 @@ function readUserEnv() {
 }
 
 // PowerShell 单引号字面量(不插值),内部单引号翻倍转义 —— 规避路径空格/特殊字符
-const psQuote = (s) => `'${String(s).replace(/'/g, "''")}'`
 
 // -EncodedCommand 要求 **UTF-16LE** base64;按 UTF-8 编会得到乱码命令(PowerShell 报"无法识别")
 function runPwsh(script) {

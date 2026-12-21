@@ -70,7 +70,7 @@
  * 这道门会以"脚本找不到"失败并挡住整批门。这是 README 表格门立项当夜撞到的事故,照它的前车办。
  */
 import { dirname, resolve } from 'node:path'
-import { trimmedString as trim } from './lib/script-utils.mjs'
+import { makeErrorFirstLine, trimmedString as trim } from './lib/script-utils.mjs'
 import { makeSimpleTester } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -197,10 +197,7 @@ function lazyArchive({ root, face }) {
   }
 }
 
-const oneLine = (e) =>
-  String(e?.message ?? e ?? '')
-    .split(/\r?\n/)[0]
-    .slice(0, 160)
+const oneLine = makeErrorFirstLine(160)
 
 /**
  * 单份文档的判定。返回三态计数 + 逐条站点 + 未判定原因;`参与判定=false` 表示这一档根本不该

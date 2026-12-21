@@ -38,6 +38,7 @@
  *   node scripts/cross-end-pipeline-inventory.mjs --self-test     # 判据自检(零 IO)
  */
 
+import { posixDirname as posixDir } from './lib/script-utils.mjs'
 import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
@@ -83,7 +84,6 @@ const OTHER_LINE_ROUTES = new Set([
   'groups',
 ])
 
-const posixDir = (p) => p.slice(0, p.lastIndexOf('/')) || ''
 const normalize = (p) => {
   const out = []
   for (const seg of p.split('/')) {

@@ -34,6 +34,7 @@
  *   last-green.sha 或蓝绿 updatedAt 至少一个发生变化；都不变且日志无「无需部署」
  *   ⇒ 判未判定(2)，绝不把空转报成成功。
  */
+import { writeStdoutLine as say } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import http from 'node:http'
@@ -56,7 +57,6 @@ const LASTGREEN = path.join(ROOT, '.ihui-agent', 'state', 'last-green.json')
 // 旧默认 9 分钟恰好卡在终点前 1 分钟退出 ⇒ 明明成功却报"未判定"。
 const WAIT_MIN = Number(argv.get('wait') ?? 20)
 
-const say = (m) => process.stdout.write(`${m}\n`)
 // 按 \r?\n 切并丢弃空行(2026-10-28 根治):
 // 旧写法 split('\n') 对以换行结尾的文件会在尾部多出一个空串 ⇒ before.length 比真实
 // 行数多 1 ⇒ 后续 slice(seen) 恰好吞掉"检测到立即部署请求"那一行。表现极隐蔽:

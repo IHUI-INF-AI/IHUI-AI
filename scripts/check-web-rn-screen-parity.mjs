@@ -68,6 +68,7 @@
 // ⇒ 报告照常产出(JSON 仍解析得到,供 check-cross-end-parity-drift 的 status 档读),但进程按未判定
 // 退 2 并点名是哪一维缺哪一枚输入 —— 此前这两枚输入取不到时只打一行「未判定」就退 0,
 // 于是"整尺瞎了"在编排器账面上与"跑完且无冲突"同形(§0.3 判据失效的表现永远是安静)。
+import { makeQuietLogger } from './lib/script-utils.mjs'
 import { pathToFileURL } from 'node:url'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 // 承载体判据单源:与造页器同一条(§0.6)。aligned 指向共享屏时,必须真有 RN 屏渲染它 ——
@@ -113,9 +114,7 @@ if (stagedMode && worktreeMode) {
   process.exit(2)
 }
 const FACE = stagedMode ? 'staged' : worktreeMode ? 'worktree' : 'head'
-const log = (...a) => {
-  if (!jsonMode) console.log(...a)
-}
+const log = makeQuietLogger({ jsonMode })
 
 /** web 语言镜像段:同一路由的五语复制品,不是独立功能页,逐条排除 */
 const LANG_SEGS = new Set(['en', 'zh-TW', 'ko', 'ja', 'zh-CN'])

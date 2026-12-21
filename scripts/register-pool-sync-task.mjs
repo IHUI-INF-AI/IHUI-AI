@@ -36,6 +36,7 @@
  *   node scripts/register-pool-sync-task.mjs --unregister
  *   node scripts/register-pool-sync-task.mjs --run-now
  */
+import { quoteSingleLiteral } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -118,7 +119,7 @@ export function ps(script) {
   }
 }
 
-export const psQuote = (s) => `'${String(s).replace(/'/g, "''")}'`
+export const psQuote = quoteSingleLiteral
 
 /** engines 下限(与 package.json 的 `>=22.13.0` 同源判据:只看主版本,不复制具体补丁号)。 */
 const MIN_NODE_MAJOR = 22
