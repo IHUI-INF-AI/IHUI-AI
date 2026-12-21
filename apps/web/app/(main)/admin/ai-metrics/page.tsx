@@ -15,6 +15,7 @@ import { getFimMetricsSummary } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
+import { formatHitRate as hitRate } from '@/lib/format'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
@@ -55,11 +56,6 @@ interface FimModelMetrics {
   p95LatencyMs: number | null
   alert: boolean
   alertReason: string | null
-}
-
-const hitRate = (h: number, m: number): string => {
-  const total = h + m
-  return total === 0 ? '—' : `${((h / total) * 100).toFixed(1)}%`
 }
 
 interface MetricItem {

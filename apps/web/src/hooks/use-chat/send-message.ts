@@ -216,6 +216,7 @@ import {
 } from '@ihui/shared/chat'
 import type { ChatActionContext } from './types'
 import { createClientId } from '@/lib/client-id'
+import { writeAdmissionMeta } from './admission-meta'
 
 // =============================================================================
 // CustomEvent 触发面的注册(票60 步序三,2026-10-18 实例化)
@@ -1032,11 +1033,7 @@ export function createSendMessage(
       inputId: createInputId(),
       messageId: assistantId,
     })
-    /** 把准入态落到消息 meta(唯一写点;值等价时 store 侧等价即不写,与 send-answer 同一姿势)。 */
-    const flushAdmission = (): void => {
-      chatStore.getState().updateMessageMeta(assistantId, admission.metaPatch())
-    }
-    flushAdmission()
+    writeAdmissionMeta(chatStore, assistantId, admission)
     /**
      * 主发送链与续答链共用 `presentStreamError`(lib/stream-error-view)。
      * 命名码走目录标题;未收录码只用 formatSSEError 的兜底句。不再另写一套中文。
@@ -1159,7 +1156,7 @@ export function createSendMessage(
           turnHadReceipt = true
           // 流尾才证明服务端把这一轮跑完了。错误帧之后的 done 不得把失败洗成已收下。
           if (!serverClosedWithError && admission.noteEvidence('done').changed) {
-            flushAdmission()
+            writeAdmissionMeta(chatStore, assistantId, admission)
             // 空正文也照样落用户消息:助手回调随后落库,用户消息必须已经在它前面。
             void persistUserOnce()
           }
@@ -1207,7 +1204,7 @@ export function createSendMessage(
         // Qoder 第 9 项:准入回执回调(api-client 分派后喂入;两格为并行会话固定接口,见桥类型注)。
         onSendAdmissionReceipt: (receipt) => {
           if (admission.accept(receipt).changed) {
-            flushAdmission()
+            writeAdmissionMeta(chatStore, assistantId, admission)
             // 服务端明确 accepted/queued ⇒ 本轮已被收下,用户消息先落库再等助手回调。
             if (admissionCountsAsAccepted(admission.phase)) void persistUserOnce()
           }
@@ -1466,7 +1463,7 @@ export function createSendMessage(
             void persistUserOnce()
           }
           // Qoder 第 9 项:任意正文增量 = 上游已在产出(隐式证据,与 send-answer 同谱)。
-          if (admission.noteEvidence('delta').changed) flushAdmission()
+          if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
           contentBatcher.batch(delta)
         },
         onAgentDelta: (_agentId, delta) => {
@@ -1485,7 +1482,7 @@ export function createSendMessage(
             // 保留 timeout60s(防止 reasoning 模型长时间只产 reasoning 不产 content)。
             clearTimeout(timeout15sId)
             // 推理增量 = 上游已在执行这一轮(与正文增量同一档证据)。
-            if (admission.noteEvidence('delta').changed) flushAdmission()
+            if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
             // 推理先到、正文还没到:用户消息同样要抢在助手回调之前落库。
             void persistUserOnce()
           }
@@ -1501,7 +1498,7 @@ export function createSendMessage(
             firstContentTokenReceived = true
             clearTimeout(timeout15sId)
             clearTimeout(timeout60sId)
-            if (admission.noteEvidence('delta').changed) flushAdmission()
+            if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
             // 工具先于正文到达:同样先把用户消息落库。
             void persistUserOnce()
           }
@@ -2097,7 +2094,7 @@ export function createSendMessage(
             ? 'aborted'
             : 'failed',
       )
-      if (settled.changed) flushAdmission()
+      if (settled.changed) writeAdmissionMeta(chatStore, assistantId, admission)
       // 错误帧不算「收下」。只有 admitted/queued 才落库、才允许调用方清空输入框。
       const turnAccepted = admissionCountsAsAccepted(settled.phase) && !serverClosedWithError
       if (turnAccepted && !isRegenerate) {

@@ -114,6 +114,12 @@ export const LEAVE_TYPE_KEY_MAP: Map<string, string> = new Map(
   LEAVE_TYPES.map((item) => [item.value, item.labelKey]),
 )
 
+/** 请假类型码取词:未知码(后端新增值)原样回显,不吞数据。 */
+export function formatLeaveTypeLabel(leaveType: string, translate: (key: string) => string): string {
+  const key = LEAVE_TYPE_KEY_MAP.get(leaveType)
+  return key ? translate(key) : leaveType
+}
+
 export const LEAVE_STATUS = [
   { value: 'pending', labelKey: 'leaveStatusPending', color: 'bg-yellow-500' },
   { value: 'approved', labelKey: 'leaveStatusApproved', color: 'bg-green-500' },
@@ -489,12 +495,6 @@ export function ApproveDialog({
     }
   }
 
-  /** 请假类型码取词:未知码(后端新增值)原样回显,不吞数据 */
-  const leaveTypeLabel = (leaveType: string): string => {
-    const key = LEAVE_TYPE_KEY_MAP.get(leaveType)
-    return key ? t(key) : leaveType
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -506,7 +506,7 @@ export function ApproveDialog({
             <div className="rounded-md p-3 text-body space-y-1">
               <p>
                 <span className="text-muted-foreground">{t('typeLabel')}</span>
-                {leaveTypeLabel(leave.leaveType)}
+                {formatLeaveTypeLabel(leave.leaveType, t)}
               </p>
               <p>
                 <span className="text-muted-foreground">{t('dateLabel')}</span>
