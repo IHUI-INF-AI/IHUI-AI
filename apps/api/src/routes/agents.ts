@@ -1555,7 +1555,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         item.detail ?? '',
         item.createdAt.toISOString(),
       ]
-        .map(escapeCsvCell)
+        .map((cell) => escapeCsvCell(cell))
         .join(','),
     )
     const csv = [headers.join(','), ...rows].join('\n')
