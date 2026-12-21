@@ -232,6 +232,7 @@ export default function UserLlmConfigsPage() {
   function refreshAll() {
     qc.invalidateQueries({ queryKey: ['v2-providers'] })
     qc.invalidateQueries({ queryKey: ['v2-models'] })
+    qc.invalidateQueries({ queryKey: ['v2-provider-balance'] })
   }
 
   return (

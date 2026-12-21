@@ -43,17 +43,15 @@ import {
 import { PasswordInput } from '@/components/ui/password-input'
 
 import {
-  createModelV2,
+  autoConfigureProviderV2,
   createProviderV2,
   updateProviderV2,
-  fetchUpstreamModelsV2,
-  testModelV2,
   providerToForm,
-  EMPTY_MODEL_FORM,
   EMPTY_PROVIDER_FORM,
   sortTemplatesForNovice,
+  formatProviderBalance,
 } from './helpers-v2'
-import type { ProviderFormState, UserLlmProvider } from './types-v2'
+import type { ProviderBalanceInfo, ProviderFormState, UserLlmProvider } from './types-v2'
 import type { PlatformTemplate } from './types'
 import { Tooltip } from '@/components/feedback'
 
@@ -121,10 +119,13 @@ export function ProviderFormDialog({
     | {
         kind: 'created'
         name: string
-        modelId: string | null
-        testOk: boolean
-        testError?: string | null
-        modelError?: string | null
+        modelsTotal: number
+        modelsAdded: number
+        testedModelId: string | null
+        testOk: boolean | null
+        testError: string | null
+        modelError: string | null
+        balance: ProviderBalanceInfo | null
       }
 
   const saveMut = useMutation({
@@ -137,77 +138,30 @@ export function ProviderFormDialog({
       const created = await createProviderV2(f)
       const providerId = created.id
       const name = created.name || f.name.trim()
-      const tplNow = templates.find((tt) => tt.code === f.providerCode)
-      let modelId = tplNow?.defaultModelId?.trim() || ''
-      let contextLength = tplNow?.defaultContextLength || 32000
-
-      // 自定义平台/模板没带默认模型时，自动拉上游模型并挑第一个可用项
-      if (!modelId) {
-        try {
-          const upstream = await fetchUpstreamModelsV2(providerId)
-          const first = upstream.models.find((m) => !!m.id)
-          if (first) {
-            modelId = first.id
-            contextLength = first.context_length || contextLength
-          }
-        } catch (e) {
-          return {
-            kind: 'created',
-            name,
-            modelId: null,
-            testOk: false,
-            modelError: (e as Error).message,
-          }
-        }
-      }
-      if (!modelId) {
+      try {
+        const auto = await autoConfigureProviderV2(providerId)
         return {
           kind: 'created',
           name,
-          modelId: null,
-          testOk: false,
-          modelError: t('noUpstreamModel'),
+          modelsTotal: auto.modelsTotal,
+          modelsAdded: auto.modelsAdded,
+          testedModelId: auto.testedModelId,
+          testOk: auto.testOk,
+          testError: auto.testError,
+          modelError: auto.modelError,
+          balance: auto.balance ?? null,
         }
-      }
-
-      let createdModelDbId: number
-      try {
-        const createdModel = await createModelV2(providerId, {
-          ...EMPTY_MODEL_FORM,
-          modelId,
-          displayName: modelId,
-          contextLength,
-          enabled: true,
-          isDefault: true,
-        })
-        createdModelDbId = createdModel.id
       } catch (e) {
         return {
           kind: 'created',
           name,
-          modelId: null,
+          modelsTotal: 0,
+          modelsAdded: 0,
+          testedModelId: null,
           testOk: false,
+          testError: null,
           modelError: (e as Error).message,
-        }
-      }
-
-      try {
-        const testRes = await testModelV2(providerId, createdModelDbId)
-        const ok = testRes.status === 'success'
-        return {
-          kind: 'created',
-          name,
-          modelId,
-          testOk: ok,
-          testError: ok ? null : (testRes.message ?? null),
-        }
-      } catch (e) {
-        return {
-          kind: 'created',
-          name,
-          modelId,
-          testOk: false,
-          testError: (e as Error).message,
+          balance: null,
         }
       }
     },
@@ -217,21 +171,26 @@ export function ProviderFormDialog({
         toast.success(t('saved'), { description: displayName ?? undefined })
       } else {
         const name = res.name || form.name.trim() || 'API'
-        if (!res.modelId) {
+        if (res.modelsTotal <= 0) {
           toast.warning(t('autoSavedNoModel', { name }), {
-            description: res.modelError
-              ? `${t('autoModelFailed')}：${res.modelError}`
-              : t('autoModelFailed'),
+            description: res.modelError ? `${t('autoModelFailed')}：${res.modelError}` : t('autoModelFailed'),
           })
         } else if (res.testOk) {
+          const balanceText = res.balance ? formatProviderBalance(res.balance) : ''
+          const baseDesc = t('autoConfiguredDesc', {
+            count: res.modelsTotal,
+            model: res.testedModelId ?? '',
+          })
           toast.success(t('autoConfigured', { name }), {
-            description: t('autoConfiguredDesc', { model: res.modelId }),
+            description: balanceText ? `${baseDesc} · ${t('balanceInline')} ${balanceText}` : baseDesc,
           })
         } else {
+          const countText = t('autoModelsAdded', { count: res.modelsTotal })
+          const failedText = res.testError
+            ? t('autoTestFailedDesc', { error: res.testError })
+            : t('autoTestFailedNoDetail')
           toast.warning(t('autoSavedTestFailed', { name }), {
-            description: res.testError
-              ? t('autoTestFailedDesc', { error: res.testError })
-              : t('autoTestFailedNoDetail'),
+            description: `${countText} · ${failedText}`,
           })
         }
       }

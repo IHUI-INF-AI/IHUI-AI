@@ -66,6 +66,8 @@ import {
   getDecryptedApiKey,
   type LlmConnectivityResult,
 } from '../services/llm-connectivity-test.js'
+import { pickChatModelCandidates } from '../services/provider-model-discovery.js'
+import { fetchProviderBalance } from '../services/provider-balance.js'
 
 // =============================================================================
 // 常量
@@ -242,6 +244,7 @@ async function fetchUpstreamModels(row: {
     const resp = await safeFetch(url, {
       method: 'GET',
       headers: { Authorization: `Bearer ${apiKey}`, 'x-api-key': apiKey },
+      signal: AbortSignal.timeout(10_000),
     })
     if (!resp.ok) {
       const t = await resp.text()
@@ -256,6 +259,18 @@ async function fetchUpstreamModels(row: {
   } catch (e) {
     return { ok: false, models: [], error: (e as Error).message }
   }
+}
+
+function resultRows<T>(res: unknown): T[] {
+  return Array.isArray(res) ? (res as unknown as T[]) : ((res as { rows?: T[] }).rows ?? [])
+}
+
+/** 密钥无效/鉴权失败/额度耗尽这类错误，换模型重试没有意义，直接停止回退。 */
+function isFatalConnectivityError(message: string | undefined | null): boolean {
+  if (!message) return false
+  return /(401|403|unauthorized|forbidden|invalid\s*api\s*key|incorrect\s*api\s*key|authentication|api key|密钥|鉴权|认证|quota|insufficient|余额不足|欠费)/i.test(
+    message,
+  )
 }
 
 // =============================================================================
@@ -666,6 +681,232 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
           total: result.models.length,
           models: result.models,
           message: `已拉取 ${result.models.length} 个模型`,
+        }),
+      )
+    },
+  )
+
+  // ---------------------------------------------------------------------------
+  // A. 查询上游剩余额度（只读、不计费；平台不支持时返回 supported:false）
+  // ---------------------------------------------------------------------------
+  server.get<{ Params: { id: number } }>('/llm-providers/:id/balance', async (request, reply) => {
+    const p = idParamSchema.safeParse(request.params)
+    if (!p.success) return reply.status(400).send(error(400, '无效的 ID'))
+    const userId = request.userId!
+    const [row] = await db
+      .select()
+      .from(aiModelConfig)
+      .where(and(eq(aiModelConfig.id, p.data.id), eq(aiModelConfig.ownerUuid, userId)))
+      .limit(1)
+    if (!row) return reply.status(404).send(error(404, 'provider 不存在或无权限'))
+    const balance = await fetchProviderBalance(row)
+    return reply.send(success({ providerId: p.data.id, balance }))
+  })
+
+  // ---------------------------------------------------------------------------
+  // A. 一键自动配置：并行拉取上游全部可对话模型 + 查询余额，补齐模型后只测代表模型
+  //    （不对全部模型逐个发起真实对话测试，避免产生额外 token 费用）
+  // ---------------------------------------------------------------------------
+  server.post<{ Params: { id: number } }>(
+    '/llm-providers/:id/auto-configure',
+    async (request, reply) => {
+      const p = idParamSchema.safeParse(request.params)
+      if (!p.success) return reply.status(400).send(error(400, '无效的 ID'))
+      const userId = request.userId!
+      const [row] = await db
+        .select()
+        .from(aiModelConfig)
+        .where(and(eq(aiModelConfig.id, p.data.id), eq(aiModelConfig.ownerUuid, userId)))
+        .limit(1)
+      if (!row) return reply.status(404).send(error(404, 'provider 不存在或无权限'))
+
+      const template = TEMPLATE_MAP[row.providerCode] ?? null
+      const [upstream, balance] = await Promise.all([
+        fetchUpstreamModels(row),
+        fetchProviderBalance(row),
+      ])
+      const upstreamModels = upstream.ok ? upstream.models : []
+      const upstreamTotal = upstreamModels.length
+      let candidates = pickChatModelCandidates(upstreamModels, {
+        templateDefaultModelId: template?.defaultModelId ?? null,
+        defaultContextLength: template?.defaultContextLength ?? 128000,
+        max: 150,
+      })
+      let upstreamError: string | null = upstream.ok ? null : (upstream.error ?? '拉取上游模型失败')
+      if (candidates.length === 0) {
+        const fallbackId = template?.defaultModelId?.trim()
+        if (fallbackId) {
+          candidates = [
+            {
+              modelId: normalizeModelId(fallbackId),
+              contextLength: template?.defaultContextLength ?? 128000,
+            },
+          ]
+          if (!upstreamError) {
+            upstreamError =
+              upstreamModels.length > 0 ? '上游未返回可对话模型，已使用平台默认模型' : '上游模型列表为空，已使用平台默认模型'
+          }
+        } else if (!upstreamError) {
+          upstreamError = upstreamModels.length > 0 ? '上游未返回可对话模型' : '上游模型列表为空'
+        }
+      }
+
+      let modelsAdded = 0
+      let testedModelId: string | null = null
+      let testOk: boolean | null = null
+      let testError: string | null = null
+      let testMessage: string | null = null
+      let testResponseMs: number | null = null
+      const modelError: string | null =
+        candidates.length === 0 ? (upstreamError ?? '上游未返回可用模型') : null
+
+      let finalRows: ModelRow[] = []
+      if (candidates.length > 0) {
+        try {
+          const beforeRows = resultRows<ModelRow>(
+            await db.execute(sql`
+              SELECT * FROM ai_model_config_models
+              WHERE config_id = ${p.data.id}
+            `),
+          )
+          const existingLower = new Set(beforeRows.map((r) => r.model_id.toLowerCase()))
+          const existingDefault = beforeRows.find((r) => r.is_default)?.model_id ?? null
+          const templateDefaultLower = template?.defaultModelId
+            ? normalizeModelId(template.defaultModelId).toLowerCase()
+            : ''
+          const preferred = templateDefaultLower
+            ? candidates.find((c) => c.modelId.toLowerCase() === templateDefaultLower)
+            : undefined
+          const defaultCandidateId =
+            existingDefault ?? preferred?.modelId ?? candidates[0]?.modelId ?? null
+          const newRows = candidates.filter((c) => !existingLower.has(c.modelId.toLowerCase()))
+          const insertRows = newRows.map((c, idx) => ({
+            ...c,
+            isDefault: existingDefault === null && c.modelId === defaultCandidateId,
+            sortOrder: idx,
+          }))
+          if (insertRows.length > 0) {
+            const values = sql.join(
+              insertRows.map(
+                (r) => sql`(${r.modelId}, ${r.contextLength}, ${r.isDefault}, ${r.sortOrder})`,
+              ),
+              sql`, `,
+            )
+            const res = await db.execute(sql`
+              INSERT INTO ai_model_config_models (
+                config_id, model_id, display_name, context_length,
+                input_price_per_1k, output_price_per_1k,
+                default_params, enabled, is_default, sort_order,
+                created_at, updated_at
+              )
+              SELECT ${p.data.id}, v.model_id, v.model_id, v.context_length,
+                '0', '0', '{}'::jsonb, TRUE, v.is_default, v.sort_order,
+                NOW(), NOW()
+              FROM (VALUES ${values}) AS v(model_id, context_length, is_default, sort_order)
+              ON CONFLICT DO NOTHING
+              RETURNING id
+            `)
+            modelsAdded = resultRows<{ id: number }>(res).length
+          }
+          if (
+            existingDefault === null &&
+            defaultCandidateId &&
+            !insertRows.some((r) => r.modelId === defaultCandidateId)
+          ) {
+            await db.execute(sql`
+              UPDATE ai_model_config_models
+              SET is_default = TRUE, updated_at = NOW()
+              WHERE config_id = ${p.data.id} AND LOWER(model_id) = LOWER(${defaultCandidateId})
+            `)
+          }
+          const afterInsertRows = resultRows<ModelRow>(
+            await db.execute(sql`
+              SELECT * FROM ai_model_config_models
+              WHERE config_id = ${p.data.id}
+              ORDER BY is_default DESC, sort_order ASC, id ASC
+            `),
+          )
+          const currentDefault = afterInsertRows.find((r) => r.is_default)?.model_id ?? null
+          const tryList: string[] = []
+          const pushTry = (id: string | null | undefined) => {
+            if (!id) return
+            if (!tryList.some((x) => x.toLowerCase() === id.toLowerCase())) tryList.push(id)
+          }
+          pushTry(currentDefault)
+          for (const c of candidates) pushTry(c.modelId)
+          for (const r of afterInsertRows) pushTry(r.model_id)
+          for (let i = 0; i < Math.min(2, tryList.length); i++) {
+            const mid = tryList[i]!
+            const r = await testConnectivity({ ...row, modelIdForTest: mid })
+            testedModelId = mid
+            if (r.ok) {
+              testOk = true
+              testResponseMs = r.responseMs ?? null
+              testMessage = `连通成功 (${r.responseMs ?? 0}ms)${r.modelEcho ? ` · ${r.modelEcho}` : ''}`
+              if (currentDefault !== mid) {
+                await db.execute(sql`
+                  UPDATE ai_model_config_models
+                  SET is_default = (LOWER(model_id) = LOWER(${mid})), updated_at = NOW()
+                  WHERE config_id = ${p.data.id}
+                `)
+              }
+              break
+            }
+            testOk = false
+            testError = r.error ?? '未知错误'
+            testResponseMs = r.responseMs ?? null
+            testMessage = null
+            if (r.code || isFatalConnectivityError(r.error)) break
+          }
+          finalRows = resultRows<ModelRow>(
+            await db.execute(sql`
+              SELECT * FROM ai_model_config_models
+              WHERE config_id = ${p.data.id}
+              ORDER BY is_default DESC, sort_order ASC, id ASC
+            `),
+          )
+        } catch (e) {
+          if (isSchemaMissingError(e)) {
+            return reply.status(503).send(error(503, SCHEMA_NOT_READY_MSG))
+          }
+          throw e
+        }
+      }
+
+      const finalDefaultModelId = finalRows.find((r) => r.is_default)?.model_id ?? finalRows[0]?.model_id ?? null
+      if (finalDefaultModelId || testOk !== null) {
+        const providerUpdate: Record<string, unknown> = { updatedAt: new Date() }
+        if (finalDefaultModelId) {
+          providerUpdate.modelIdForTest = finalDefaultModelId
+          providerUpdate.defaultModelId = finalDefaultModelId
+        }
+        if (testOk !== null) {
+          providerUpdate.lastTestStatus = testOk ? 'success' : 'failed'
+          providerUpdate.lastTestResponseMs = testResponseMs
+          providerUpdate.lastTestedAt = new Date().toISOString()
+          providerUpdate.lastTestError = testOk ? null : testError
+        }
+        await db
+          .update(aiModelConfig)
+          .set(providerUpdate as never)
+          .where(eq(aiModelConfig.id, p.data.id))
+      }
+
+      return reply.send(
+        success({
+          providerId: p.data.id,
+          upstreamTotal,
+          modelsAdded,
+          modelsTotal: finalRows.length,
+          models: finalRows.map(parseModelRow),
+          testedModelId,
+          testOk,
+          testError,
+          testMessage,
+          testResponseMs,
+          balance,
+          upstreamError,
+          modelError,
         }),
       )
     },

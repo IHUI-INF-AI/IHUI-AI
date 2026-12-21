@@ -383,6 +383,7 @@ export * from './endpoints/ai-pricing.js'
 // v2 用户 LLM 设置(1:N provider-model + group 模型)。逐名再导出而非 export * ——
 // llm-settings 与 llm 都声明了 UserLlmProvider / UserLlmModel,星号会撞名。
 export {
+  autoConfigureProviderV2,
   createGroupV2,
   createModelV2,
   createProviderV2,
@@ -393,6 +394,7 @@ export {
   EMPTY_PROVIDER_FORM,
   fetchGroupsV2,
   fetchModelsV2,
+  fetchProviderBalanceV2,
   fetchProviderV2,
   fetchProvidersV2,
   fetchTemplatesV2,

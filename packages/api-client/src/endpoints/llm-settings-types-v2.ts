@@ -251,4 +251,33 @@ export const DEFAULT_MODEL_PARAMS: Required<
   frequencyPenalty: 0,
   presencePenalty: 0,
 }
+
+/** 上游剩余额度（只读查询；平台不支持或查询失败时 supported:false / ok:false） */
+export interface ProviderBalanceInfo {
+  supported: boolean
+  ok: boolean
+  currency: string | null
+  total: number | null
+  granted?: number | null
+  toppedUp?: number | null
+  error?: string
+  fetchedAt: string
+}
+
+/** 一键自动配置结果：自动补齐上游可用模型 + 测试代表模型 + 查询余额 */
+export interface AutoConfigureProviderResult {
+  providerId: number
+  upstreamTotal: number
+  modelsAdded: number
+  modelsTotal: number
+  models: UserLlmModel[]
+  testedModelId: string | null
+  testOk: boolean | null
+  testError: string | null
+  testMessage: string | null
+  testResponseMs: number | null
+  balance: ProviderBalanceInfo
+  upstreamError: string | null
+  modelError: string | null
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
