@@ -46,6 +46,7 @@ import {
 } from './lib/feedback-loop.mjs'
 import { readRegistry } from './gate-grow.mjs'
 import { readJsonOrNull as readJson } from './lib/json-file.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TMP_REL = join('.ihui-agent', 'tmp', 'feedback-loop')
@@ -304,7 +305,7 @@ export function run({
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const srcJson = {
     id: 's1',
     kind: 'json',

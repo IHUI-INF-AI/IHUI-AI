@@ -35,6 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 壳导出形态判据单源(门 251 C5 / 还原度尺 / 造页器共用这一份,§0.6)
 import { shellExportShapeOf } from './lib/rn-shell-refs.mjs'
+import { makeGitRunner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const R = (...p) => join(ROOT, ...p)
@@ -68,7 +69,7 @@ const WECHAT_ONLY = [
   'chooseMessageFile',
 ]
 
-const git = (args) => gitRaw(args, ROOT, { maxBuffer: 1 << 28 })
+const git = makeGitRunner(gitRaw, ROOT, { maxBuffer: 1 << 28 })
 
 /** 端点字面量集合:去掉模板插值段,只比静态前缀(否则 `/a/${id}` 与 `/a/${b}` 会被当成两条) */
 function endpointSet(text) {

@@ -8,10 +8,11 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detectSource, mergeNormalized, normalizeHooksConfig } from '../apps/cli/src/hooks/interop.ts';
+import { makeThunkCasePusher } from '../scripts/lib/selftest-registrant.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const cases = [];
-function check(name, fn) { cases.push({ name, fn }); }
+const check = makeThunkCasePusher(cases)
 
 // Cursor 官方样例：.cursor/hooks.json
 const CURSOR_SAMPLE = {

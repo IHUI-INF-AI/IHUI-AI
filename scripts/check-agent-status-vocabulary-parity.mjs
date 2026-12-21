@@ -84,6 +84,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments, maskCommentsAndStrings, maskPythonComments } from './lib/code-mask.mjs'
 import { Undetermined, gitRaw, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -1397,7 +1398,7 @@ export const PERSONAS_CONTRACTS = Object.freeze({
 
 function selfTest() {
   const cases = []
-  const t = (name, ok) => cases.push({ name, ok })
+  const t = makeRawOkCasePusher(cases)
   const D = (o = {}) =>
     decide({
       [FILES.tsTypes]: FIXTURE_TS,

@@ -10,10 +10,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePermissionAnswer } from '../apps/cli/src/hooks/index.ts';
 import { normalizeHooksConfig } from '../apps/cli/src/hooks/interop.ts';
+import { makeThunkCasePusher } from '../scripts/lib/selftest-registrant.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const cases = [];
-function check(name, fn) { cases.push({ name, fn }); }
+const check = makeThunkCasePusher(cases)
 
 const J = (o) => JSON.stringify(o);
 

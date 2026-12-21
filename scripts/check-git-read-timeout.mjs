@@ -50,6 +50,7 @@ import {
   selectFace,
   readFace as readFaceShared,
 } from './lib/face-reader.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -339,7 +340,7 @@ export function auditHot(root, texts = null) {
 function selfTest() {
   const root = mkScratch('ihui-git-timeout-')
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   // 夹具里的函数名一律经 SF 插值:守门 52 扫的是**本文件源码**,把这些写到临时文件的
   // 样例字面量当成真派生点(52 的豁免哨兵只覆盖它自己那道门,这是有意的 ⇒ 改夹具而非改判据)。
   // 写出去的文本与原来逐字节相同 ⇒ 本门自检语义零变化。

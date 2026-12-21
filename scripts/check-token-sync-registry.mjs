@@ -58,6 +58,7 @@ import {
 } from './lib/face-reader.mjs'
 import { mkScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const SELF_PATH = fileURLToPath(import.meta.url)
 const DEFAULT_ROOT = path.resolve(path.dirname(SELF_PATH), '..')
@@ -740,7 +741,7 @@ function cliGate(repoArgs) {
 
 function runSelfTest() {
   const cases = []
-  const step = (name, fn) => cases.push({ name, fn })
+  const step = makeThunkCasePusher(cases)
 
   const rowFiles = {
     'trig1.css': 'x',

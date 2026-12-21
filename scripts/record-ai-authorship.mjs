@@ -23,6 +23,7 @@ import {
   verifyIntegrity,
   dedupeKeyOf,
 } from './lib/ai-authorship-notes.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const EXIT = { ok: 0, failed: 1, undetermined: 2 }
 
@@ -85,7 +86,7 @@ function parseArgs(argv) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   t('namespace 默认与派生', () => {
     if (notesRefForNamespace('default') !== NOTES_REF_DEFAULT) throw new Error('默认 ref 不对')
     if (notesRefForNamespace('wip') !== 'refs/notes/ihui-ai-wip') throw new Error('命名空间 ref 不对')

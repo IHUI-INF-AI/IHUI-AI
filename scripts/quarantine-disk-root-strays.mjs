@@ -103,6 +103,7 @@ import { resolveGitdir } from './lib/gitdir.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { isBannerLine } from './lib/watermark-lines.mjs'
 import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -646,7 +647,7 @@ export function quarantineScan(opts = {}) {
 
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const eq = (a, b, msg) => {
     if (a !== b) throw new Error(`${msg}:期望 ${JSON.stringify(b)},实得 ${JSON.stringify(a)}`)
   }

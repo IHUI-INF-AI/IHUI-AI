@@ -88,6 +88,7 @@ import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { addedLineNumbers, headAnchors, readSources, sourceCandidates } from './lib/face-scan.mjs'
 import { maskBlockComments } from './lib/scan-utils.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -1943,7 +1944,7 @@ export async function run({ staged, worktree, ci = false }) {
  */
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const hit = (line) => classifyDividerLine(line)
 
   t('S01 不透明单边描边 ⇒ blocking', () => {

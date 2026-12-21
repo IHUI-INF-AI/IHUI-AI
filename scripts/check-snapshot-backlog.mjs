@@ -39,6 +39,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 
 export const UNDETERMINED_REASONS = [
   'manifest-missing',
@@ -294,7 +295,7 @@ function runSelfTest() {
   const nowMs = Date.UTC(2026, 10, 5)
   const DAY = 86_400_000
   const cases = []
-  const push = (name, ok) => cases.push({ name, ok })
+  const push = makeRawOkCasePusher(cases)
   const fakeScan = (dirs) => ({
     status: 'ok',
     root: '/fake',

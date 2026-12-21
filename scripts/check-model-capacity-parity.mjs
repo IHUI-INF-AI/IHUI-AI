@@ -59,6 +59,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeContentsReader } from './lib/scan-utils.mjs'
+import { makeRawOkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -487,7 +488,7 @@ function mutate(src, from, to) {
 
 function selfTest() {
   const cases = []
-  const t = (name, ok) => cases.push({ name, ok })
+  const t = makeRawOkCasePusher(cases)
   const base = readContents(ROOT, 'worktree')
   const withFile = (rel, src) => ({ ...base, [rel]: src })
   const D = decide

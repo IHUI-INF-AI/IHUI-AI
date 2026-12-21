@@ -10,10 +10,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clampLine, createLineStream } from '../apps/cli/src/tools/stream-monitor.ts';
 import { readTaskDelta, zeroCursor } from '../apps/cli/src/tools/task-delta.ts';
+import { makeThunkCasePusher } from '../scripts/lib/selftest-registrant.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const cases = [];
-function check(name, fn) { cases.push({ name, fn }); }
+const check = makeThunkCasePusher(cases)
 
 // 1. 5000 行按批切完，总行数不丢
 check('5000 行批切完整', () => {

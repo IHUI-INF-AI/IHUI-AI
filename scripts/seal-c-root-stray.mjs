@@ -44,6 +44,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 // 此前本工具自己只比"路径清单在不在",配上 cpSync 的 force:false,目标已有同名文件时
 // 保留的是目标侧旧字节,而源紧接着就被 rmSync 删掉了。
 import { fingerprintTree, diffFingerprint, firstContentMismatch } from './lib/mirror-verify.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 /**
  * pwsh 的唯一取径。§27/§5b 实测:本机 `pwsh` 常只在绝对路径(C:/Program Files/PowerShell/7),
  * 不在会话 PATH —— 裸 `pwsh.exe` 会 ENOENT,而 setLinkHidden 的 catch 把它与"PowerShell 报错"
@@ -722,7 +723,7 @@ function selfTest() {
     else process.env.IHUI_C_ROOT_SEAL_LEDGER = prevLedgerEnv
   }
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const eq = (a, b, msg) => {
     if (a !== b) throw new Error(`${msg}: 期望 ${b},实际 ${a}`)
   }

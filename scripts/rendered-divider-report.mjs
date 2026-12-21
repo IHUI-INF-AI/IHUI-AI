@@ -39,6 +39,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { loadPageList } from './warm-prod-cache.mjs'
 import { flagLookup } from './lib/flag-value.mjs'
+import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const DEFAULT_BASE = process.env.IHUI_RENDER_CHECK_BASE || 'http://127.0.0.1:8801'
@@ -135,7 +136,7 @@ export function judgeRenderedBox(box) {
 
 export function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push({ name, fn })
+  const t = makeThunkCasePusher(cases)
   const ok = (c, m) => {
     if (!c) throw new Error(m || '断言不成立')
   }

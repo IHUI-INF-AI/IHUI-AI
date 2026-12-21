@@ -31,6 +31,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { makeTupleCasePusher } from '../../scripts/lib/selftest-registrant.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const DEPLOY_PS1 = join(ROOT, 'deploy', 'win', 'ihui-deploy.ps1')
@@ -339,7 +340,7 @@ function sectionOf(text, openerRe) {
 
 function selfTest() {
   const cases = []
-  const t = (name, fn) => cases.push([name, fn])
+  const t = makeTupleCasePusher(cases)
   const realDeploy = () => readFileSync(DEPLOY_PS1, 'utf8')
   const realGray = () => readFileSync(GRAY_PS1, 'utf8')
   const realLoop = () => readFileSync(LOOP_PS1, 'utf8')
