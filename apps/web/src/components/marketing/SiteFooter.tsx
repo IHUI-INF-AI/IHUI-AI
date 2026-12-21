@@ -118,19 +118,26 @@ function PlatformIcon({
     />
   )
   const className = ICON_BOX
+  // 性能(2026-12-21 R63): 页脚 85+ 个平台图标原先逐个套 Radix Tooltip Root(每个都带
+  // useId/useState/useEffect/Trigger 克隆),首屏水合与悬停开销都很重。改走根布局已挂载的
+  // 全局 AutoTooltipLayer(data-tooltip 事件委托),提示样式/延迟/位置完全同源,气泡文案不变。
   if (href) {
     return (
-      <Tooltip content={name}>
-        <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-          {img}
-        </a>
-      </Tooltip>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        data-tooltip={name}
+      >
+        {img}
+      </a>
     )
   }
   return (
-    <Tooltip content={name}>
-      <div className={className}>{img}</div>
-    </Tooltip>
+    <div className={className} data-tooltip={name}>
+      {img}
+    </div>
   )
 }
 

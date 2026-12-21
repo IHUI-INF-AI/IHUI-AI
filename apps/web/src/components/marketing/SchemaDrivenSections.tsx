@@ -56,9 +56,10 @@ function HomeSectionFrame({
       className={`relative flex snap-start flex-col overflow-hidden${className ? ` ${className}` : ''}`}
       style={{
         minHeight: height,
-        // 性能：首屏只渲染 Hero，其余 6 屏等接近视口再展开，避免打开首页即挂载全部图表/图片/动画。
-        contentVisibility: 'auto',
-        containIntrinsicSize: 'auto calc(100vh - 58px)',
+        // 性能(2026-12-21 R63): 不再用 content-visibility:auto。
+        // 实测跳屏首次揭示时,整段被跳过的子树会在滚动帧内一次性做样式/布局/绘制,
+        // 产生秒级长任务,而且未展开时按伪高度占位会让滚动条与内容高度突然跳变。
+        // 保持常规布局:首屏加载时一次把几何算稳,滚动全程无需再展开整屏。
       }}
       aria-label={ariaLabel}
     >
@@ -258,8 +259,15 @@ interface SchemaDrivenSectionsProps {
   showFooter?: boolean
 }
 
-/** Schema 驱动的 section 渲染器:遍历 schema.sections,跳过 disabled,按顺序渲染 */
-export function SchemaDrivenSections({ schema, showFooter = true }: SchemaDrivenSectionsProps) {
+/**
+ * Schema 驱动的 section 渲染器:遍历 schema.sections,跳过 disabled,按顺序渲染。
+ * 性能(2026-12-21): React.memo 隔离父级分页指示器状态变化 —— 切屏只更新指示器,
+ * 不再让 7 屏 / 96 项能力 / 整页页脚跟着重渲染。
+ */
+export const SchemaDrivenSections = React.memo(function SchemaDrivenSections({
+  schema,
+  showFooter = true,
+}: SchemaDrivenSectionsProps) {
   let pageIndex = 0
   return (
     <>
@@ -272,5 +280,5 @@ export function SchemaDrivenSections({ schema, showFooter = true }: SchemaDriven
       })}
     </>
   )
-}
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

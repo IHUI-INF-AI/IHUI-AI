@@ -210,6 +210,7 @@ export function HomeCapabilityAtlas() {
                     <li key={item.id}>
                       <Link
                         href={item.href}
+                        prefetch={false}
                         title={`${item.name}：${item.desc}`}
                         className="group -mx-1 flex items-start gap-1 rounded-md px-1 py-1 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-line-focus"
                       >
@@ -253,6 +254,7 @@ export function HomeCapabilityAtlas() {
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pb-1 text-label">
         <Link
           href="/all"
+          prefetch={false}
           className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
         >
           {t('browseAll')}

@@ -45,6 +45,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
+      prefetch={false}
       className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="absolute inset-0">
@@ -91,6 +92,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
+      prefetch={false}
       className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative h-24 w-full overflow-hidden bg-muted">
@@ -133,6 +135,7 @@ function MiniCard({ item }: { item: NewsItem }) {
   return (
     <Link
       href={`/news/${item.id}`}
+      prefetch={false}
       className="group flex flex-col overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">

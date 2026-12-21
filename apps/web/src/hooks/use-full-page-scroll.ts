@@ -140,14 +140,18 @@ export function useFullPageScroll(
     const container = document.getElementById('home-scroll-container')
     if (!container) return
     let raf = 0
+    // 缓存各屏元素引用:滚动时每帧不再反复 document.getElementById
+    const pages = Array.from({ length: total }, (_, i) =>
+      document.getElementById(`home-page-${i + 1}`),
+    )
     const compute = () => {
       raf = 0
       const containerTop = container.getBoundingClientRect().top
       // 该屏顶端越过容器顶部 35% 才算「进入该屏」,避免轻微滚动就跳指示器
       const threshold = containerTop + container.clientHeight * 0.35
       let current = 0
-      for (let i = 0; i < total; i += 1) {
-        const el = document.getElementById(`home-page-${i + 1}`)
+      for (let i = 0; i < pages.length; i += 1) {
+        const el = pages[i]
         if (el && el.getBoundingClientRect().top <= threshold) current = i
       }
       // 滚到底:末屏可能比视口矮,顶端永远过不了阈值,到底即视为最后一屏
