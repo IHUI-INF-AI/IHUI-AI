@@ -67,6 +67,7 @@
  * 测试通道:--root <dir>(替身盘根)、--wt-file <file>(替身 porcelain 输出)、--config <file>。
  */
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { makeCaseFnRunner } from './lib/selftest-registrant.mjs'
 import { dirname, join, parse, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -397,9 +398,6 @@ function currentWorktreePorcelain() {
 export function selfTest() {
   const cases = []
   const t = makeCaseFnRunner(cases)
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
-  }
 
   t('H1 白名单内条目不点名', () => {
     const r = auditDiskRoot('/probe-root-fake', ['a', 'b'])

@@ -136,6 +136,8 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
+import { normalized as norm } from './lib/path-containment.mjs'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -176,7 +178,6 @@ const REPO_ROOT = resolve(HERE, '..')
 const LOG_REL = '.ihui-agent/state/git-archive-retire.log'
 const MB = 1048576
 
-const norm = (p) => String(p).split(sep).join('/')
 const fmtMB = (b) => (typeof b === 'number' ? `${(b / MB).toFixed(b >= MB ? 2 : 4)}MB` : '未量到')
 const fmtAge = (ms) =>
   typeof ms !== 'number'
@@ -1478,9 +1479,6 @@ function selfTest() {
     } catch (e) {
       results.push({ name, ok: false, detail: String(e?.message ?? e) })
     }
-  }
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
   }
   const mkArch = (box) => {
     const arch = join(box, 'git-archive')

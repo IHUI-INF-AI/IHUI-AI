@@ -531,7 +531,7 @@ export function decide(contents) {
  * @param {string} root
  * @param {'head'|'staged'|'worktree'} face
  */
-export const readFace = (root, face, files) => readFaceMap(root, face, files)
+export const readFace = readFaceMap
 
 /**
  * @param {string} root

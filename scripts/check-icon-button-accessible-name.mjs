@@ -119,7 +119,7 @@ function walkTsx(dir, out) {
 
 const listFaceFiles = makeFacePathListerWithOpts({ paths: ROOTS })
 
-const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
+const readFaceFiles = readFaceMap
 
 /** 按面收集:文件 → 违规条数(导出供对拍:归属错位是 2026-12-13 实测过的坑) */
 export function collect(root, face) {

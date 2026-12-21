@@ -4,7 +4,7 @@
 
 import { resolve, sep } from 'node:path'
 
-const normalized = (p) => String(p).split(sep).join('/')
+export const normalized = (p) => String(p).split(sep).join('/')
 
 function canonicalPath(p, caseInsensitive) {
   let s = normalized(resolve(p)).replace(/\/+$/, '')

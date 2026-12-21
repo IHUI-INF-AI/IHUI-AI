@@ -172,6 +172,11 @@ export function readJsxTag(src, start) {
  * 立因(2026-12-15,§0.6):check-git-read-timeout 与 check-git-stdio-discipline 各写一份,
  * 两份唯一差别是这行注释(实测函数体除注释外逐字相同)。
  */
+/** 读取 JSX 开标签原文；找不到返回 null。 */
+export function readJsxTagText(src, start) {
+  return readJsxTag(src, start)?.tag ?? null
+}
+
 export function readCallSpan(src, openIdx) {
   let depth = 0
   let str = null

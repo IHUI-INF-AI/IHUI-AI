@@ -323,7 +323,7 @@ function listCandidates(root, face) {
     .filter(inScanScope)
 }
 
-const readFace = (root, face, files) => readFaceMap(root, face, files)
+const readFace = readFaceMap
 
 export function loadBaseline(root) {
   const p = path.join(root, BASELINE_FILE)

@@ -10,6 +10,7 @@
  * 兜底的样式, 把 height 改为 minHeight。默认 dry-run;`--write` 落盘。
  */
 import { readJsxTag, listTsxFiles as listFiles } from './lib/scan-utils.mjs'
+import { readJsxTagText as readTag } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,7 +21,6 @@ const TARGET = resolve(ROOT, 'packages/app/src/features')
 
 // JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零);
 // 本门沿用「只要标签原文」的旧契约,故取 .tag。
-const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null
 function collectInputStyles(src) {
   const used = new Set()
   const re = /<(TextInput|TextField)\b/g

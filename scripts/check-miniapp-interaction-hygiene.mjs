@@ -67,6 +67,7 @@
  * 退出码:0 全绿(advisory 不折;--strict 时折) · 1 blocking 违规/账本到期 · 2 取不到输入(未判定)
  */
 import { execFileSync } from 'node:child_process'
+import { assertCli as expect } from './lib/assert-cli.mjs'
 import { lineNumberAt as lineAt } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -641,9 +642,6 @@ export function readLedger(path = join(REPO, LEDGER_REL)) {
 /** 自检:每条判据至少一正一反,外加干净样本与台账到期。 */
 export function runSelfTest() {
   const cases = []
-  const expect = (cond, msg) => {
-    if (!cond) throw new Error(msg)
-  }
   const ok = makeCaseCollector(cases)
   const scanOne = (src, opts) => scanSource(src, opts)
 

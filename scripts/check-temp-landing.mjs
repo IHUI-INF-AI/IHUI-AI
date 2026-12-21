@@ -40,6 +40,7 @@
  * 测试通道:--config <file>(替身声明表)。
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { makeCaseFnRunner } from './lib/selftest-registrant.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -409,9 +410,6 @@ function printHuman(r) {
 export function selfTest() {
   const cases = []
   const t = makeCaseFnRunner(cases)
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
-  }
   const tier = { name: 'interactive-account', label: 'x', registryKey: 'HKCU\\Environment', values: ['TEMP'], approved: ['D:\\DevEnv\\Temp'], judged: true }
 
   t('三态:等 ⇒ match', () => assert(judgeTier(tier, { values: { TEMP: 'D:\\DevEnv\\Temp' }, error: null }).state === 'match', '应 match'))

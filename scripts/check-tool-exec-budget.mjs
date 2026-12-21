@@ -96,7 +96,7 @@ function listFiles(root, face) {
   return [...set].sort()
 }
 
-const readFace = (root, face, files) => readFaceMap(root, face, files)
+const readFace = readFaceMap
 
 /**
  * 反假绿护栏:枚举到 0 个文件 = 判据没跑起来,**不是**"仓库干净"。

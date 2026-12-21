@@ -36,6 +36,7 @@
  * 退出码:0 正常;2 脚本自身异常(扫描根不可读等)。判据"扫到 0 项"必须自证为未判定而非通过。
  */
 import { lstatSync, readdirSync, statfsSync } from 'node:fs'
+import { toPosixPath as norm } from './lib/script-utils.mjs'
 import { join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -74,7 +75,6 @@ const FOLDED_PREVIEW = Number(flag('folded-preview', 5))
 const LIST_FOLDED = process.argv.includes('--list-folded')
 const AS_JSON = argv.includes('--json')
 
-const norm = (p) => p.split(sep).join('/')
 /** 根键必须去掉尾斜杠:`C:/` 与逐层 dirname 得出的 `C:` 不是同一个字符串,
  *  留着尾斜杠会让根条目永远查不到 ⇒ 对账行输出"遍历到 0 GB / 未解释 82 GB"的假结论。 */
 const ROOTKEY = norm(ROOT).replace(/\/+$/, '')

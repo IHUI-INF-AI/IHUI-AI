@@ -252,7 +252,7 @@ function listFaceFiles(root, face) {
 }
 
 /** 按面批量取正文:HEAD 用 HEAD:<rel>,索引用 :<rel>(索引 blob 与工作区磁盘无关)。 */
-const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
+const readFaceFiles = readFaceMap
 
 function walkWorktree(dir, acc) {
   let entries

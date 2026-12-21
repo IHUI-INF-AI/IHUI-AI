@@ -63,6 +63,7 @@
  * 退出码:0 全绿(advisory 不折) · 1 B1 未挂账/账本到期 · 2 取不到输入(未判定)
  */
 import { execFileSync } from 'node:child_process'
+import { assertCli as expect } from './lib/assert-cli.mjs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1046,9 +1047,6 @@ export function runSelfTest() {
     ['wallet.rechargeMethod', '充值方式'],
   ])
   const cases = []
-  const expect = (cond, msg) => {
-    if (!cond) throw new Error(msg)
-  }
   const ok = makeCaseCollector(cases)
 
   ok('① 同屏同文案:web 有 wallet.balance、RN 硬编码「余额」⇒ 红', () => {

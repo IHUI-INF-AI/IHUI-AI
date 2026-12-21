@@ -32,6 +32,7 @@
  * 跳过:`HUSKY_SKIP_API_ROUTE_UNIQUENESS=1`(应急,须带 `HUSKY_SKIP_REASON`)
  */
 import { dirname, resolve } from 'node:path'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
@@ -209,9 +210,6 @@ function runSelfTest() {
     } catch (e) {
       cases.push({ name, pass: false, error: String(e?.message ?? e) })
     }
-  }
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
   }
 
   const plugin = (name) => `

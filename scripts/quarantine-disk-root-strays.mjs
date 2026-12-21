@@ -86,6 +86,7 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { basename, dirname, join, parse, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 判据只此一份(§22c):盘根枚举/白名单/派生豁免/键形归一全部来自那把"盘根卫生"尺子,
@@ -646,9 +647,6 @@ export function quarantineScan(opts = {}) {
 export function selfTest() {
   const cases = []
   const t = (name, fn) => cases.push({ name, fn })
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
-  }
   const eq = (a, b, msg) => {
     if (a !== b) throw new Error(`${msg}:期望 ${JSON.stringify(b)},实得 ${JSON.stringify(a)}`)
   }

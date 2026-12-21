@@ -64,6 +64,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { toPosixPath as toPosix } from './lib/script-utils.mjs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -78,7 +79,6 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 
-const toPosix = (p) => p.split(sep).join('/')
 
 /** 解析 pnpm-workspace.yaml 的 packages: 列表(支持 * 与 **,忽略 ! 取反项) */
 export function parseWorkspacePatterns(yamlText) {

@@ -25,6 +25,7 @@
  * 退出码:0 = 产出至少一条候选 / 2 = 未判定(取不到 git、未取到提交、区间为空、一条都抽不出)
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { assertCli as assert } from './lib/assert-cli.mjs'
 import { makeOptionValueTaker } from './lib/script-utils.mjs'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -387,9 +388,6 @@ function runSelfTest() {
     } catch (e) {
       cases.push({ name, ok: false, err: e?.message ?? String(e) })
     }
-  }
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg)
   }
 
   const SHA = 'a'.repeat(40)
