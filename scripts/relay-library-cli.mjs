@@ -1,10 +1,15 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // Relay Agent Library CLI：对标 Magpie `magpie library`（指令 / MCP / 技能 / 应用 / 撤销）。
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import {
   applyLibrary,
+  checkLibrarySkills,
   createLibrarySkill,
   installLibrarySkill,
   libraryStatus,
@@ -12,12 +17,32 @@ import {
   redactLibraryDocument,
   removeLibraryMcpServer,
   removeLibrarySkill,
+  removeLibrarySubagent,
   replaceLibraryMcpServers,
+  setLibraryAutoUpdateSkills,
+  setLibraryMcpHub,
   setLibrarySkillEnabled,
   unapplyLibrary,
+  updateAllLibrarySkills,
   updateLibraryInstructions,
+  updateLibrarySkillFromRemote,
   upsertLibraryMcpServer,
+  upsertLibrarySubagent,
 } from './lib/relay-agent-config/library.mjs'
+import {
+  authenticateLibraryKey,
+  createLibraryKey,
+  deleteLibraryKey,
+  listLibraryKeys,
+} from './lib/relay-agent-config/library-keys.mjs'
+import {
+  addSharedItem,
+  deleteSharedItem,
+  installMarketItem,
+  likeSharedItem,
+  listMarketItems,
+  listSharedItems,
+} from './lib/relay-agent-config/library-market.mjs'
 
 const USAGE = `用法:
   relay-library-cli status [--json]
@@ -27,7 +52,25 @@ const USAGE = `用法:
   relay-library-cli skill create --name <n> [--description <d>] [--content <text> | --content-file <f>] [--json]
   relay-library-cli skill install <owner/repo | https://...> [--name <n>] [--json]
   relay-library-cli skill update <name> --input <json文件|-> [--json]
+  relay-library-cli skill check [--json]
+  relay-library-cli skill refresh <name> [--json]
+  relay-library-cli skill update-all [--json]
+  relay-library-cli skill auto-update --on <true|false> [--json]
   relay-library-cli skill remove <name> [--json]
+  relay-library-cli subagent set --input <json文件|-> [--json]
+  relay-library-cli subagent remove <name> [--json]
+  relay-library-cli setting mcp-hub --on <true|false> [--json]
+  relay-library-cli library-key list [--json]
+  relay-library-cli library-key create [--label <文字>] [--scope local|any] [--json]
+  relay-library-cli library-key delete <id> [--json]
+  relay-library-cli library-key verify --input <json文件|-> [--json]
+  relay-library-cli market list [--kind <k>] [--sort <popular|most-used|liked|newest>] [--q <词>] [--json]
+  relay-library-cli market install <id> [--json]
+  relay-library-cli share list [--kind <k>] [--sort <...>] [--json]
+  relay-library-cli share add --input <json文件|-> [--json]
+  relay-library-cli share import <id> [--json]
+  relay-library-cli share like <id> [--json]
+  relay-library-cli share delete <id> [--json]
   relay-library-cli apply [agent...] [--dry-run] [--json]
   relay-library-cli unapply [agent...] [--dry-run] [--json]
 
@@ -60,6 +103,9 @@ function printApply(result) {
     if (a.skills.entries.length > 0) {
       parts.push(`技能:${a.skills.entries.map((e) => `${e.name}(${e.action})`).join('、')}`)
     }
+    if (a.subagents?.entries?.length > 0) {
+      parts.push(`子代理:${a.subagents.entries.map((e) => `${e.name}(${e.action})`).join('、')}`)
+    }
     lines.push(`- ${a.label}[${a.agent}] ${parts.join('；')}`)
     for (const n of a.notes) lines.push(`  注: ${n}`)
   }
@@ -76,6 +122,8 @@ function printUnapply(result) {
       parts.push(`MCP 移除:${a.mcp.entries.map((e) => e.name).join('、')}`)
     if (a.skills.entries.length > 0)
       parts.push(`技能移除:${a.skills.entries.map((e) => e.name).join('、')}`)
+    if (a.subagents?.entries?.length > 0)
+      parts.push(`子代理移除:${a.subagents.entries.map((e) => e.name).join('、')}`)
     lines.push(`- ${a.label}[${a.agent}] ${parts.join('；')}`)
   }
   process.stdout.write(`${lines.join('\n')}\n`)
@@ -94,6 +142,12 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
         name: { type: 'string' },
         description: { type: 'string' },
         content: { type: 'string' },
+        on: { type: 'string' },
+        label: { type: 'string' },
+        scope: { type: 'string' },
+        kind: { type: 'string' },
+        sort: { type: 'string' },
+        q: { type: 'string' },
         'content-file': { type: 'string' },
         'dry-run': { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
@@ -125,13 +179,16 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
         `共享指令: ${status.instructions.shared.trim() ? `${status.instructions.shared.length} 字符` : '未设置'}`,
         `指令集: ${status.instructions.sets.length} 个`,
         `MCP 服务器: ${status.mcpServers.length} 个`,
-        `技能: ${status.skills.length} 个`,
+        `技能: ${status.skills.length} 个（自动更新：${status.autoUpdateSkills ? '开' : '关'}）`,
+        `子代理: ${status.subagents.length} 个`,
+        `MCP router: ${status.mcpHub ? `开（${status.hubBaseUrl}/mcp/magpie/hub/<agent>）` : '关'}`,
       ]
       for (const t of status.targets) {
         const appliedMcp = t.applied.mcpServers.length
         const appliedSkills = t.applied.skills.length
+        const appliedSubagents = Object.keys(t.applied.subagents || {}).length
         lines.push(
-          `- ${t.label}[${t.id}] 指令${t.hasManagedInstructions ? '已写入' : '未写入'}，受管 MCP ${appliedMcp} 个，受管技能 ${appliedSkills} 个`,
+          `- ${t.label}[${t.id}] 指令${t.hasManagedInstructions ? '已写入' : '未写入'}，受管 MCP ${appliedMcp} 个，受管技能 ${appliedSkills} 个，受管子代理 ${appliedSubagents} 个`,
         )
       }
       process.stdout.write(`${lines.join('\n')}\n`)
@@ -226,6 +283,57 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       return
     }
 
+    if (cmd === 'skill' && sub === 'check') {
+      const results = checkLibrarySkills(opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ skills: results }, null, 2)}\n`)
+      else {
+        const lines = results.map((r) => {
+          if (r.status === 'update') return `- ${r.name}: 有新版本 ${r.remoteCommit.slice(0, 12)}`
+          if (r.status === 'edited-locally') return `- ${r.name}: 本地已修改（跳过自动覆盖）`
+          if (r.status === 'current') return `- ${r.name}: 已是最新`
+          return `- ${r.name}: 检查失败 ${r.error || ''}`
+        })
+        process.stdout.write(`${lines.join('\n') || '没有可检查来源的技能'}\n`)
+      }
+      return
+    }
+
+    if (cmd === 'skill' && sub === 'refresh') {
+      const name = positionals[2]
+      if (!name) throw new Error('缺少技能名称')
+      const res = updateLibrarySkillFromRemote(name, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ skill: res.skill }, null, 2)}\n`)
+      else process.stdout.write(`技能已从来源刷新：${res.skill.name}\n`)
+      return
+    }
+
+    if (cmd === 'skill' && sub === 'update-all') {
+      const res = updateAllLibrarySkills(opts)
+      if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      else {
+        const lines = [
+          `已更新 ${res.updated.length} 个${res.updated.length ? `：${res.updated.join('、')}` : ''}`,
+          `跳过 ${res.skipped.length} 个${res.skipped.length ? `：${res.skipped.map((s) => s.name).join('、')}` : ''}`,
+          `失败 ${res.errors.length} 个${res.errors.length ? `：${res.errors.map((s) => s.name).join('、')}` : ''}`,
+        ]
+        process.stdout.write(`${lines.join('\n')}\n`)
+      }
+      return
+    }
+
+    if (cmd === 'skill' && sub === 'auto-update') {
+      if (values.on !== 'true' && values.on !== 'false') {
+        throw new Error('--on 只接受 true 或 false')
+      }
+      const doc = setLibraryAutoUpdateSkills(values.on === 'true', opts)
+      if (values.json)
+        process.stdout.write(
+          `${JSON.stringify({ autoUpdateSkills: doc.autoUpdateSkills }, null, 2)}\n`,
+        )
+      else process.stdout.write(`技能自动更新已${doc.autoUpdateSkills ? '开启' : '关闭'}\n`)
+      return
+    }
+
     if (cmd === 'skill' && sub === 'remove') {
       const name = positionals[2]
       if (!name) throw new Error('缺少技能名称')
@@ -233,6 +341,152 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
       if (values.json)
         process.stdout.write(`${JSON.stringify({ removed: res.removed }, null, 2)}\n`)
       else process.stdout.write(res.removed ? `已移除技能：${name}\n` : `技能不存在：${name}\n`)
+      return
+    }
+
+    if (cmd === 'subagent' && sub === 'set') {
+      const input = readInput(values.input)
+      const res = upsertLibrarySubagent(input, opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ subagent: res.subagent }, null, 2)}\n`)
+      else process.stdout.write(`子代理已保存：${res.subagent.name}\n`)
+      return
+    }
+
+    if (cmd === 'subagent' && sub === 'remove') {
+      const name = positionals[2]
+      if (!name) throw new Error('缺少子代理名称')
+      const res = removeLibrarySubagent(name, opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ removed: res.removed }, null, 2)}\n`)
+      else process.stdout.write(res.removed ? `已移除子代理：${name}\n` : `子代理不存在：${name}\n`)
+      return
+    }
+
+    if (cmd === 'setting' && sub === 'mcp-hub') {
+      if (values.on !== 'true' && values.on !== 'false') {
+        throw new Error('--on 只接受 true 或 false')
+      }
+      const doc = setLibraryMcpHub(values.on === 'true', opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ mcpHub: doc.mcpHub }, null, 2)}\n`)
+      else process.stdout.write(`MCP router 已${doc.mcpHub ? '开启' : '关闭'}\n`)
+      return
+    }
+
+    if (cmd === 'library-key' && sub === 'list') {
+      const keys = listLibraryKeys(opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ keys }, null, 2)}\n`)
+      else {
+        const lines = keys.map(
+          (k) =>
+            `- ${k.id} ${k.label || '(无标签)'} scope=${k.scope} 创建于 ${k.createdAt}${k.lastUsedAt ? ` 最近使用 ${k.lastUsedAt}` : ''}`,
+        )
+        process.stdout.write(`${lines.join('\n') || '暂无 Library 专用 API Key'}\n`)
+      }
+      return
+    }
+
+    if (cmd === 'library-key' && sub === 'create') {
+      const res = createLibraryKey(
+        { label: values.label ?? '', scope: values.scope ?? 'local' },
+        opts,
+      )
+      if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      else
+        process.stdout.write(
+          `已创建 Library 专用 API Key（仅展示一次）：\n${res.key}\n仅可用于 /v1/magpie/admin/library/*，其他路由一律 403。\n`,
+        )
+      return
+    }
+
+    if (cmd === 'library-key' && sub === 'delete') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少 Key id')
+      const res = deleteLibraryKey(id, opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ removed: res.removed }, null, 2)}\n`)
+      else process.stdout.write(res.removed ? `已删除 Library Key：${id}\n` : `Key 不存在：${id}\n`)
+      return
+    }
+
+    if (cmd === 'library-key' && sub === 'verify') {
+      const input = readInput(values.input)
+      const credential =
+        input && typeof input === 'object' ? String(input.credential ?? '') : String(input ?? '')
+      const res = authenticateLibraryKey(credential, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      else process.stdout.write(res.valid ? `有效：${res.id} (${res.scope})\n` : '无效\n')
+      return
+    }
+
+    if (cmd === 'market' && sub === 'list') {
+      const items = listMarketItems({
+        kind: values.kind,
+        sort: values.sort,
+        q: values.q,
+      })
+      if (values.json) process.stdout.write(`${JSON.stringify({ items }, null, 2)}\n`)
+      else
+        process.stdout.write(
+          `${items
+            .map((x) => `- ${x.id} [${x.kind}] ${x.name}（用 ${x.uses} / 赞 ${x.likes}）`)
+            .join('\n')}\n`,
+        )
+      return
+    }
+
+    if (cmd === 'market' && sub === 'install') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少市场条目 id')
+      const res = installMarketItem(id, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      else process.stdout.write(`已从市场安装：${res.item.name}（${res.item.kind}）\n`)
+      return
+    }
+
+    if (cmd === 'share' && sub === 'list') {
+      const items = listSharedItems({ kind: values.kind, sort: values.sort, q: values.q }, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ items }, null, 2)}\n`)
+      else
+        process.stdout.write(
+          `${items.map((x) => `- ${x.id} [${x.kind}] ${x.name}（用 ${x.uses} / 赞 ${x.likes}）`).join('\n') || '暂无本地分享'}\n`,
+        )
+      return
+    }
+
+    if (cmd === 'share' && sub === 'add') {
+      const input = readInput(values.input)
+      const item = addSharedItem(input, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ item }, null, 2)}\n`)
+      else process.stdout.write(`已登记本地分享：${item.id} ${item.name}\n`)
+      return
+    }
+
+    if (cmd === 'share' && sub === 'import') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少分享条目 id')
+      const res = installMarketItem(id, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify(res, null, 2)}\n`)
+      else process.stdout.write(`已导入分享：${res.item.name}（${res.item.kind}）\n`)
+      return
+    }
+
+    if (cmd === 'share' && sub === 'like') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少分享条目 id')
+      const item = likeSharedItem(id, opts)
+      if (values.json) process.stdout.write(`${JSON.stringify({ item }, null, 2)}\n`)
+      else process.stdout.write(`已点赞：${item.name}（${item.likes}）\n`)
+      return
+    }
+
+    if (cmd === 'share' && sub === 'delete') {
+      const id = positionals[2]
+      if (!id) throw new Error('缺少分享条目 id')
+      const res = deleteSharedItem(id, opts)
+      if (values.json)
+        process.stdout.write(`${JSON.stringify({ removed: res.removed }, null, 2)}\n`)
+      else process.stdout.write(res.removed ? `已删除分享：${id}\n` : `分享不存在：${id}\n`)
       return
     }
 
@@ -269,3 +523,4 @@ export async function runLibraryCli(argv = process.argv.slice(2)) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   await runLibraryCli()
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

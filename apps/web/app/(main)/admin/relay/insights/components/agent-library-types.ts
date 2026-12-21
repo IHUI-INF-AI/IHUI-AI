@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { apiFailureToError } from '@ihui/shared/utils'
 import { fetchApi } from '@/lib/api'
 
@@ -28,9 +32,24 @@ export interface LibrarySkill {
   description: string
   source: string
   installedAt: string
+  updatedAt?: string
+  commit?: string
+  hash?: string
   enabled?: boolean
   agents?: string[]
   hasSource?: boolean
+}
+
+export interface LibrarySubagent {
+  name: string
+  description: string
+  prompt: string
+  model?: string
+  effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+  skills?: string[]
+  mcp?: string[]
+  enabled?: boolean
+  agents?: string[]
 }
 
 export interface LibraryAgentTarget {
@@ -40,10 +59,11 @@ export interface LibraryAgentTarget {
   instructionFile: string
   mcpFile: string
   skillDir: string
+  subagentDir?: string
   instructionFileExists: boolean
   hasManagedInstructions: boolean
   mcpFileExists: boolean
-  applied: { mcpServers: string[]; skills: string[] }
+  applied: { mcpServers: string[]; skills: string[]; subagents?: Record<string, unknown> }
 }
 
 export interface LibraryStatus {
@@ -51,8 +71,12 @@ export interface LibraryStatus {
   libraryDir: string
   configPath: string
   instructions: { shared: string; sets: LibraryInstructionSet[] }
+  autoUpdateSkills?: boolean
+  mcpHub?: boolean
+  hubBaseUrl?: string
   mcpServers: LibraryMcpServer[]
   skills: LibrarySkill[]
+  subagents?: LibrarySubagent[]
   targets: LibraryAgentTarget[]
 }
 
@@ -62,7 +86,40 @@ export interface LibraryApplyAgentResult {
   instructions: { file: string; action: string; managed?: boolean }
   mcp: { file: string; entries: { name: string; action: string }[] }
   skills: { dir: string; entries: { name: string; action: string }[] }
+  subagents?: { dir: string; entries: { name: string; action: string }[] }
   notes: string[]
+}
+
+export interface LibraryApiKey {
+  id: string
+  label: string
+  scope: 'local' | 'any'
+  keyPrefix: string
+  createdAt: string
+  lastUsedAt: string | null
+}
+
+export interface LibraryMarketItem {
+  id: string
+  kind: 'instructions' | 'mcp' | 'skills' | 'subagents'
+  name: string
+  description: string
+  tags?: string[]
+  author?: string
+  uses?: number
+  likes?: number
+  updatedAt?: string
+  source?: 'market' | 'shared'
+  payload?: Record<string, unknown>
+}
+
+export interface LibrarySkillCheckItem {
+  name: string
+  source: string
+  status: 'update' | 'current' | 'edited-locally' | 'error'
+  commit?: string
+  remoteCommit?: string
+  error?: string
 }
 
 export interface LibraryApplyResult {
@@ -113,3 +170,4 @@ export function parseArgsLines(text: string): string[] {
     .map((line) => line.trim())
     .filter(Boolean)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

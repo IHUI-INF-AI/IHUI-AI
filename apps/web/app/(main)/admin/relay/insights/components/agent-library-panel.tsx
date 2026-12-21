@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 /**
@@ -12,8 +16,12 @@ import { toast } from 'sonner'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AgentLibraryInstructions } from './agent-library-instructions'
+import { AgentLibraryKeys } from './agent-library-keys'
+import { AgentLibraryMarket } from './agent-library-market'
 import { AgentLibraryMcp } from './agent-library-mcp'
+import { AgentLibrarySkillSync } from './agent-library-skill-sync'
 import { AgentLibrarySkills } from './agent-library-skills'
+import { AgentLibrarySubagents } from './agent-library-subagents'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -85,11 +93,11 @@ export function AgentLibraryPanel() {
           <div>
             <h2 className="flex items-center gap-2 text-title font-medium">
               <Library className="h-5 w-5" aria-hidden />
-              Agent Library（指令 / MCP / 技能）
+              Agent Library（指令 / MCP / 技能 / 子代理）
             </h2>
             <p className="page-subtitle">
-              一次维护指令、MCP 服务器与技能，按各 Agent 原生格式写入；撤销只删除 Library
-              自己写入的内容。
+              一次维护指令、MCP 服务器、技能与子代理，按各 Agent 原生格式写入；撤销只删除 Library
+              自己写入的内容。下方还提供技能自动更新、MCP router、Library 专用 Key 与本地市场。
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
@@ -115,6 +123,10 @@ export function AgentLibraryPanel() {
             <AgentLibraryInstructions status={status} onSaved={() => undefined} />
             <AgentLibraryMcp status={status} onSaved={() => undefined} />
             <AgentLibrarySkills status={status} onSaved={() => undefined} />
+            <AgentLibrarySkillSync status={status} />
+            <AgentLibrarySubagents status={status} onSaved={() => undefined} />
+            <AgentLibraryKeys status={status} />
+            <AgentLibraryMarket />
 
             <section className="space-y-3" data-testid="agent-library-apply">
               <div>
@@ -134,7 +146,8 @@ export function AgentLibraryPanel() {
                     />
                     <span>{t.label}</span>
                     <span className="text-muted-foreground">
-                      （受管 MCP {t.applied.mcpServers.length} / 技能 {t.applied.skills.length}）
+                      （受管 MCP {t.applied.mcpServers.length} / 技能 {t.applied.skills.length} /
+                      子代理 {Object.keys(t.applied.subagents ?? {}).length}）
                     </span>
                   </label>
                 ))}
@@ -186,6 +199,9 @@ export function AgentLibraryPanel() {
                           `；MCP ${a.mcp.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
                         {a.skills.entries.length > 0 &&
                           `；技能 ${a.skills.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
+                        {a.subagents?.entries &&
+                          a.subagents.entries.length > 0 &&
+                          `；子代理 ${a.subagents.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
                       </span>
                       {a.notes.map((n) => (
                         <p key={n} className="text-muted-foreground">
@@ -204,3 +220,4 @@ export function AgentLibraryPanel() {
     </Card>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * /api/admin/relay/library Agent Library 管理（2026-12-21，对标 Magpie Library）。
  *
@@ -14,6 +18,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
+import { runLibrarySkillAutoUpdate } from '../../jobs/relay-library-skill-autoupdate.js'
 
 const execFileAsync = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -132,6 +137,35 @@ const skillUpdateBodySchema = z
     (v) => v.enabled !== undefined || v.agents !== undefined || v.description !== undefined,
     '没有要更新的字段',
   )
+const subagentSchema = z
+  .object({
+    name: z.string().trim().min(2).max(50),
+    description: z.string().max(1000),
+    prompt: z.string().max(100_000),
+    model: z.string().max(200).optional(),
+    effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(),
+    skills: z.array(z.string().trim().min(1).max(64)).max(100).optional(),
+    mcp: z.array(z.string().trim().min(1).max(64)).max(100).optional(),
+    enabled: z.boolean().optional(),
+    agents: agentListSchema.optional(),
+  })
+  .strict()
+const boolOnBodySchema = z.object({ on: z.boolean() }).strict()
+const libraryKeyCreateSchema = z
+  .object({
+    label: z.string().trim().max(80).optional(),
+    scope: z.enum(['local', 'any']).optional(),
+  })
+  .strict()
+const shareAddSchema = z
+  .object({
+    kind: z.enum(['instructions', 'mcp', 'skills', 'subagents']),
+    name: z.string().trim().min(1).max(80),
+    description: z.string().max(300).optional(),
+    payload: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict()
+const SHARE_ID_RE = /^[A-Za-z0-9._-]{1,80}$/
 const applyBodySchema = z
   .object({
     agents: agentListSchema.optional(),
@@ -217,6 +251,51 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  server.post('/relay/library/skills/check', async (_request, reply) => {
+    try {
+      const out = await runCli(['skill', 'check', '--json'], 120_000)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post('/relay/library/skills/update-all', async (_request, reply) => {
+    try {
+      const out = await runCli(['skill', 'update-all', '--json'], 180_000)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post('/relay/library/skills/auto-update', async (request, reply) => {
+    const b = boolOnBodySchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runCli(['skill', 'auto-update', '--on', String(b.data.on), '--json'])
+      if (b.data.on) void runLibrarySkillAutoUpdate(true).catch(() => {})
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post<{ Params: { name: string } }>(
+    '/relay/library/skills/:name/refresh',
+    async (request, reply) => {
+      const name = String(request.params.name ?? '').trim()
+      if (!NAME_RE.test(name)) return reply.status(400).send(error(400, '技能名称不合法'))
+      try {
+        const out = await runCli(['skill', 'refresh', name, '--json'], 120_000)
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
   server.post('/relay/library/skills', async (request, reply) => {
     const b = skillCreateBodySchema.safeParse(request.body ?? {})
     if (!b.success)
@@ -290,6 +369,200 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  server.post('/relay/library/subagents', async (request, reply) => {
+    const b = subagentSchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runWithJsonInput<{ subagent: unknown }>(['subagent', 'set'], b.data)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.delete<{ Params: { name: string } }>(
+    '/relay/library/subagents/:name',
+    async (request, reply) => {
+      const name = String(request.params.name ?? '').trim()
+      if (!/^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/.test(name)) {
+        return reply.status(400).send(error(400, '子代理名称不合法'))
+      }
+      try {
+        const out = await runCli(['subagent', 'remove', name, '--json'])
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post('/relay/library/settings/auto-update-skills', async (request, reply) => {
+    const b = boolOnBodySchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runCli(['skill', 'auto-update', '--on', String(b.data.on), '--json'])
+      if (b.data.on) void runLibrarySkillAutoUpdate(true).catch(() => {})
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post('/relay/library/settings/mcp-hub', async (request, reply) => {
+    const b = boolOnBodySchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runCli(['setting', 'mcp-hub', '--on', String(b.data.on), '--json'])
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.get('/relay/library/api-keys', async (_request, reply) => {
+    try {
+      const out = await runCli(['library-key', 'list', '--json'])
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post('/relay/library/api-keys', async (request, reply) => {
+    const b = libraryKeyCreateSchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const args = [
+        'library-key',
+        'create',
+        '--label',
+        b.data.label ?? '',
+        '--scope',
+        b.data.scope ?? 'local',
+        '--json',
+      ]
+      const out = await runCli(args)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.delete<{ Params: { id: string } }>(
+    '/relay/library/api-keys/:id',
+    async (request, reply) => {
+      const id = String(request.params.id ?? '').trim()
+      if (!/^[a-f0-9]{8}$/.test(id)) return reply.status(400).send(error(400, 'Key id 不合法'))
+      try {
+        const out = await runCli(['library-key', 'delete', id, '--json'])
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.get<{ Querystring: { kind?: string; sort?: string; q?: string } }>(
+    '/relay/library/market',
+    async (request, reply) => {
+      const args = ['market', 'list', '--json']
+      if (request.query.kind) args.push('--kind', String(request.query.kind).slice(0, 30))
+      if (request.query.sort) args.push('--sort', String(request.query.sort).slice(0, 30))
+      if (request.query.q) args.push('--q', String(request.query.q).slice(0, 80))
+      try {
+        const out = await runCli(args)
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post<{ Params: { id: string } }>(
+    '/relay/library/market/:id/install',
+    async (request, reply) => {
+      const id = String(request.params.id ?? '').trim()
+      if (!SHARE_ID_RE.test(id)) return reply.status(400).send(error(400, '市场条目 id 不合法'))
+      try {
+        const out = await runCli(['market', 'install', id, '--json'])
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.get<{ Querystring: { kind?: string; sort?: string; q?: string } }>(
+    '/relay/library/shares',
+    async (request, reply) => {
+      const args = ['share', 'list', '--json']
+      if (request.query.kind) args.push('--kind', String(request.query.kind).slice(0, 30))
+      if (request.query.sort) args.push('--sort', String(request.query.sort).slice(0, 30))
+      if (request.query.q) args.push('--q', String(request.query.q).slice(0, 80))
+      try {
+        const out = await runCli(args)
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post('/relay/library/shares', async (request, reply) => {
+    const b = shareAddSchema.safeParse(request.body ?? {})
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    try {
+      const out = await runWithJsonInput<{ item: unknown }>(['share', 'add'], b.data)
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  server.post<{ Params: { id: string } }>(
+    '/relay/library/shares/:id/import',
+    async (request, reply) => {
+      const id = String(request.params.id ?? '').trim()
+      if (!SHARE_ID_RE.test(id)) return reply.status(400).send(error(400, '分享条目 id 不合法'))
+      try {
+        const out = await runCli(['share', 'import', id, '--json'])
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.post<{ Params: { id: string } }>(
+    '/relay/library/shares/:id/like',
+    async (request, reply) => {
+      const id = String(request.params.id ?? '').trim()
+      if (!SHARE_ID_RE.test(id)) return reply.status(400).send(error(400, '分享条目 id 不合法'))
+      try {
+        const out = await runCli(['share', 'like', id, '--json'])
+        return reply.send(success(out))
+      } catch (e) {
+        return cliError(reply, e)
+      }
+    },
+  )
+
+  server.delete<{ Params: { id: string } }>('/relay/library/shares/:id', async (request, reply) => {
+    const id = String(request.params.id ?? '').trim()
+    if (!SHARE_ID_RE.test(id)) return reply.status(400).send(error(400, '分享条目 id 不合法'))
+    try {
+      const out = await runCli(['share', 'delete', id, '--json'])
+      return reply.send(success(out))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
   server.post('/relay/library/apply', async (request, reply) => {
     const b = applyBodySchema.safeParse(request.body ?? {})
     if (!b.success)
@@ -322,3 +595,4 @@ const relayLibraryRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export default relayLibraryRoutes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
