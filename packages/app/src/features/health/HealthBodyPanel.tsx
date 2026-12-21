@@ -7,7 +7,7 @@
 
 import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
-import { Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ANATOMY_STRUCTURES,
   FASCIA_CATEGORY_ZH,
@@ -21,12 +21,14 @@ import {
   type FasciaCategory,
   type StructureBrief,
 } from '@ihui/shared/health'
+import { SearchInput } from '../../components/SearchInput'
 import { HealthBody3D } from './HealthBody3D'
 import type { HealthStyles } from './health-styles'
 
 export interface HealthBodyPanelProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
+  colorScheme?: 'light' | 'dark'
   selection: AnatomySelection | null
   brief: StructureBrief | null
   onSelect: (selection: AnatomySelection) => void
@@ -47,6 +49,7 @@ function structureLabel(s: AnatomyStructure): string {
 export function HealthBodyPanel({
   t,
   styles,
+  colorScheme = 'light',
   selection,
   brief,
   onSelect,
@@ -57,6 +60,7 @@ export function HealthBodyPanel({
   const [viewMode, setViewMode] = useState<'3d' | 'list'>('3d')
   const [fasciaCat, setFasciaCat] = useState<'chain' | Exclude<FasciaCategory, 'chain'>>('chain')
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const organItems = useMemo(
     () =>
@@ -148,36 +152,41 @@ export function HealthBodyPanel({
     <View style={styles.card}>
       <Text style={styles.subtitle}>{t('health.bodyTitle')}</Text>
       <Text style={styles.muted}>{t('health.bodyHint')}</Text>
-      <Input
-        style={styles.input}
+      <SearchInput
+        colorScheme={colorScheme}
         value={query}
         onChangeText={setQuery}
         placeholder={t('health.searchPlaceholder')}
-        autoCapitalize="none"
-        autoCorrect={false}
+        voiceEnabled={false}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        panelExtra={
+          keywords ? (
+            <View>
+              {searchResults.length === 0 ? (
+                <Text style={styles.muted}>{t('health.noSearchResult')}</Text>
+              ) : (
+                searchResults.map((hit) => (
+                  <Tappable
+                    key={hit.key}
+                    style={styles.listItem}
+                    onPress={() => {
+                      onSelect(hit.selection)
+                      setQuery('')
+                      setSearchOpen(false)
+                    }}
+                  >
+                    <Text style={styles.bodyText}>{hit.title}</Text>
+                    <Text style={styles.muted}>{hit.sub}</Text>
+                  </Tappable>
+                ))
+              )}
+            </View>
+          ) : null
+        }
       />
 
-      {keywords ? (
-        <View>
-          {searchResults.length === 0 ? (
-            <Text style={styles.muted}>{t('health.noSearchResult')}</Text>
-          ) : (
-            searchResults.map((hit) => (
-              <Tappable
-                key={hit.key}
-                style={styles.listItem}
-                onPress={() => {
-                  onSelect(hit.selection)
-                  setQuery('')
-                }}
-              >
-                <Text style={styles.bodyText}>{hit.title}</Text>
-                <Text style={styles.muted}>{hit.sub}</Text>
-              </Tappable>
-            ))
-          )}
-        </View>
-      ) : (
+      {!keywords ? (
         <>
           <View style={styles.wrap}>
             <OptionChip
@@ -288,7 +297,7 @@ export function HealthBodyPanel({
             </>
           )}
         </>
-      )}
+      ) : null}
 
       {brief ? (
         <View style={styles.card}>

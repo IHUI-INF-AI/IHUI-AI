@@ -17,6 +17,7 @@ import {
   ANATOMY_MERIDIAN_COLOR,
   ANATOMY_ORGAN_COLOR,
   ANATOMY_SCHEMATIC_COLOR,
+  ANATOMY_STROKE_COLOR,
   ANATOMY_WIRE_COLOR,
   FASCIA_CATEGORY_COLOR,
   FASCIA_LINES,
@@ -884,7 +885,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                       ry={ry}
                       fill={o.color}
                       fillOpacity={p.z > -0.02 ? 0.62 : 0.3}
-                      stroke={active ? ANATOMY_ACTIVE_COLOR : '#ffffff'}
+                      stroke={active ? ANATOMY_ACTIVE_COLOR : ANATOMY_STROKE_COLOR}
                       strokeWidth={active ? 2.4 : 0.8}
                       strokeOpacity={0.92}
                       onPress={() => onSelect({ kind: 'anatomy', id: o.id })}
@@ -902,7 +903,7 @@ export function HealthBody3D({ styles, selection, briefName, onSelect }: HealthB
                     cy={p.y}
                     r={5}
                     fill={ANATOMY_ACTIVE_COLOR}
-                    stroke="#ffffff"
+                    stroke={ANATOMY_STROKE_COLOR}
                     strokeWidth={1.5}
                   />
                 )

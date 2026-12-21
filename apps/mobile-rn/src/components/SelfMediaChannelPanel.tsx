@@ -24,8 +24,9 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Input } from '@ihui/ui-native'
+import { cardSurface, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { ActionButton } from './ActionButton'
 
 interface RunResult {
   ok: boolean
@@ -214,28 +215,6 @@ export function SelfMediaChannelPanel({
     }
   }
 
-  const ActionButton = ({
-    label,
-    busy,
-    primary,
-    onPress,
-  }: {
-    label: string
-    busy: boolean
-    primary?: boolean
-    onPress: () => void
-  }) => (
-    <Button
-      variant={primary ? 'default' : 'secondary'}
-      size="mini"
-      disabled={busy}
-      onPress={onPress}
-      accessibilityLabel={label}
-    >
-      {label}
-    </Button>
-  )
-
   return (
     <View style={styles.stack}>
       {toastError ? <ErrorToast message={toastError} /> : null}
@@ -293,22 +272,36 @@ export function SelfMediaChannelPanel({
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成校验发布'}
                 busy={running !== null}
-                primary
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'all' ? '执行中…' : '一键生成校验发布'}
                 onPress={() => void runWechat('all')}
               />
               <ActionButton
                 label={running === 'generate' ? '生成中…' : '生成'}
                 busy={running !== null}
+                variant="secondary"
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'generate' ? '生成中…' : '生成'}
                 onPress={() => void runWechat('generate')}
               />
               <ActionButton
                 label={running === 'validate' ? '校验中…' : '校验'}
                 busy={running !== null}
+                variant="secondary"
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'validate' ? '校验中…' : '校验'}
                 onPress={() => void runWechat('validate')}
               />
               <ActionButton
                 label={running === 'publish' ? '发布中…' : '发布'}
                 busy={running !== null}
+                variant="secondary"
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'publish' ? '发布中…' : '发布'}
                 onPress={() => void runWechat('publish')}
               />
             </View>
@@ -345,17 +338,27 @@ export function SelfMediaChannelPanel({
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成并校验'}
                 busy={running !== null}
-                primary
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'all' ? '执行中…' : '一键生成并校验'}
                 onPress={() => void runKoubo('all')}
               />
               <ActionButton
                 label={running === 'generate' ? '生成中…' : '生成'}
                 busy={running !== null}
+                variant="secondary"
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'generate' ? '生成中…' : '生成'}
                 onPress={() => void runKoubo('generate')}
               />
               <ActionButton
                 label={running === 'validate' ? '校验中…' : '校验'}
                 busy={running !== null}
+                variant="secondary"
+                size="mini"
+                style={styles.actionBtn}
+                accessibilityLabel={running === 'validate' ? '校验中…' : '校验'}
                 onPress={() => void runKoubo('validate')}
               />
             </View>
@@ -412,5 +415,6 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
+  actionBtn: { minWidth: 0 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
