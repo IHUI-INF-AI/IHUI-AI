@@ -21,6 +21,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Globe, Loader2, ShieldQuestion, X } from 'lucide-react'
 
+import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
 import { cn } from '@/lib/utils'
 import type { LinkPreviewState } from '@/hooks/use-link-preview'
 import { TapTarget } from '@ihui/ui-react'
@@ -32,14 +33,6 @@ export interface LinkPreviewCardProps {
   onDismiss: () => void
   className?: string
   'data-testid'?: string
-}
-
-function hostnameOf(url: string): string {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return url
-  }
 }
 
 export function LinkPreviewCard({
@@ -96,7 +89,7 @@ export function LinkPreviewCard({
     }
   }
 
-  const host = preview.status === 'ok' ? hostnameOf(preview.url) : ''
+  const host = preview.status === 'ok' ? hostnameOfUrl(preview.url, { fallback: preview.url }) : ''
   // 站点字母块:不请求 favicon(既有 SSRF 面不动),用主机首字母做轻量站点标识。
   const monogramHost = host.replace(/^www\./i, '')
   const monogram = /^[a-z0-9]/i.test(monogramHost) ? monogramHost.charAt(0).toUpperCase() : null

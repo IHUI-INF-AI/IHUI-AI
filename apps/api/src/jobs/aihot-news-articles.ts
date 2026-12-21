@@ -7,6 +7,7 @@
 // 2) 封面图只存远程 og:image 直链(不落本地盘), 抓不到时退回分类默认封面;
 // 3) 按标题去重, 多次同步幂等。
 
+import { normalizeSingleLineText } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
 import { Agent, fetch as undiciFetch } from 'undici'
 import { eq } from 'drizzle-orm'
@@ -75,9 +76,7 @@ const RAW_CATEGORY_MAP: Record<string, string> = {
 
 export const AIHOT_MARKER = '<!-- data-ihui-news-source="aihot" -->'
 
-function cleanText(value: string | null | undefined, max: number): string {
-  return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
-}
+const cleanText = normalizeSingleLineText
 
 function titleKey(value: string): string {
   return value

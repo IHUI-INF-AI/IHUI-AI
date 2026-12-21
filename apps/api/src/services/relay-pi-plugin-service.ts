@@ -17,6 +17,7 @@
  * 插件里的命令、工具、渲染器回调只接收不执行（与 Magpie 一样留空）。
  */
 import { exec } from 'node:child_process'
+import { toStringArray } from '@ihui/shared/utils/trim-string'
 import { existsSync, statSync, type Dirent } from 'node:fs'
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -170,9 +171,7 @@ function stringValue(v: unknown): string {
   return typeof v === 'string' ? v.trim() : ''
 }
 
-function stringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-}
+const stringArray = (v: unknown) => toStringArray(v, { trim: false, skipBlank: false })
 
 function pluginConfigDir(): string {
   return path.dirname(resolvePluginDir())
@@ -224,7 +223,11 @@ async function resolveApiKeyLiteral(raw: string): Promise<string> {
     const command = trimmed.slice(1).trim()
     if (!command) return ''
     try {
-      const res = await execAsync(command, { timeout: 15_000, windowsHide: true, maxBuffer: 1024 * 1024 })
+      const res = await execAsync(command, {
+        timeout: 15_000,
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      })
       return String(res.stdout ?? '').trim()
     } catch {
       return ''
@@ -238,7 +241,12 @@ function isPiPackage(pkg: AnyRecord): boolean {
   if (isRecord(pkg['pi']) || typeof pkg['pi'] === 'string' || Array.isArray(pkg['pi'])) return true
   const keywords = stringArray(pkg['keywords']).map((k) => k.toLowerCase())
   if (keywords.includes(PI_KEYWORD)) return true
-  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+  for (const field of [
+    'dependencies',
+    'devDependencies',
+    'peerDependencies',
+    'optionalDependencies',
+  ]) {
     const deps = pkg[field]
     if (isRecord(deps) && PI_HOST_DEPS.some((name) => typeof deps[name] === 'string')) return true
   }
@@ -295,7 +303,8 @@ async function scanPiPackages(dir: string): Promise<PiPackage[]> {
             continue
           }
           for (const scoped of scopeEntries) {
-            if (scoped.isDirectory()) await consider(path.join(full, nm.name, scoped.name), `${nm.name}/${scoped.name}`)
+            if (scoped.isDirectory())
+              await consider(path.join(full, nm.name, scoped.name), `${nm.name}/${scoped.name}`)
           }
         } else if (nm.isDirectory()) {
           await consider(path.join(full, nm.name), nm.name)
@@ -353,7 +362,8 @@ async function extensionEntriesOf(pkg: PiPackage): Promise<string[]> {
         if (entry.name.startsWith('.') || entry.name.startsWith('_')) continue
         const full = path.join(dir, entry.name)
         if (entry.isDirectory()) await walk(full)
-        else if (/\.(ts|mjs|js|cjs)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) out.push(full)
+        else if (/\.(ts|mjs|js|cjs)$/.test(entry.name) && !entry.name.endsWith('.d.ts'))
+          out.push(full)
       }
     }
     await walk(conventionalDir)
@@ -422,11 +432,16 @@ function parseHeaders(raw: unknown): Record<string, string> {
 
 function parseOAuth(raw: unknown): OAuthHooks | undefined {
   if (!isRecord(raw)) return undefined
-  const login = typeof raw['login'] === 'function' ? (raw['login'] as OAuthHooks['login']) : undefined
+  const login =
+    typeof raw['login'] === 'function' ? (raw['login'] as OAuthHooks['login']) : undefined
   const refreshToken =
-    typeof raw['refreshToken'] === 'function' ? (raw['refreshToken'] as OAuthHooks['refreshToken']) : undefined
+    typeof raw['refreshToken'] === 'function'
+      ? (raw['refreshToken'] as OAuthHooks['refreshToken'])
+      : undefined
   const getApiKey =
-    typeof raw['getApiKey'] === 'function' ? (raw['getApiKey'] as OAuthHooks['getApiKey']) : undefined
+    typeof raw['getApiKey'] === 'function'
+      ? (raw['getApiKey'] as OAuthHooks['getApiKey'])
+      : undefined
   if (!login && !refreshToken && !getApiKey) return undefined
   return {
     ...(stringValue(raw['name']) ? { name: stringValue(raw['name']) } : {}),
@@ -441,7 +456,8 @@ function parseNativeAuth(raw: unknown): NativeAuthHooks | undefined {
   const out: NativeAuthHooks = {}
   if (isRecord(raw['apiKey'])) out.apiKey = parseOAuth(raw['apiKey'])
   if (isRecord(raw['oauth'])) out.oauth = parseOAuth(raw['oauth'])
-  if (typeof raw['resolve'] === 'function') out.resolve = raw['resolve'] as NativeAuthHooks['resolve']
+  if (typeof raw['resolve'] === 'function')
+    out.resolve = raw['resolve'] as NativeAuthHooks['resolve']
   if (!out.apiKey && !out.oauth && !out.resolve) return undefined
   return out
 }
@@ -471,19 +487,24 @@ function buildRuntime(
       ? (config['refreshModels'] as ProviderRuntime['refreshModels'])
       : undefined
   const getModels =
-    typeof config['getModels'] === 'function' ? (config['getModels'] as ProviderRuntime['getModels']) : undefined
+    typeof config['getModels'] === 'function'
+      ? (config['getModels'] as ProviderRuntime['getModels'])
+      : undefined
   const streamSimple =
     typeof config['streamSimple'] === 'function'
       ? (config['streamSimple'] as ProviderRuntime['streamSimple'])
       : undefined
-  const stream = typeof config['stream'] === 'function' ? (config['stream'] as ProviderRuntime['stream']) : undefined
+  const stream =
+    typeof config['stream'] === 'function'
+      ? (config['stream'] as ProviderRuntime['stream'])
+      : undefined
   return {
     id: normalizedId,
     name: stringValue(config['name']) || normalizedId,
     plugin: fallbackPluginName ?? plugin.name,
     pluginDir: plugin.dir,
     baseUrl: stringValue(config['baseUrl']),
-    api: apiLabelOf(config['api'] ?? (models[0]?.['api'] ?? undefined)),
+    api: apiLabelOf(config['api'] ?? models[0]?.['api'] ?? undefined),
     ...(typeof config['apiKey'] === 'string' ? { apiKey: config['apiKey'] } : {}),
     headers: parseHeaders(config['headers']),
     models,
@@ -558,7 +579,10 @@ async function loadRegistry(): Promise<void> {
   for (const pkg of packages) {
     const entries = await extensionEntriesOf(pkg)
     if (entries.length === 0) {
-      errors.push({ plugin: pkg.name, error: '没有找到扩展入口（pi.extensions / extensions/ / main）' })
+      errors.push({
+        plugin: pkg.name,
+        error: '没有找到扩展入口（pi.extensions / extensions/ / main）',
+      })
       continue
     }
     for (const entry of entries) {
@@ -580,7 +604,10 @@ async function loadRegistry(): Promise<void> {
           errors.push({ plugin: pkg.name, error: '扩展模块没有默认导出函数' })
         }
       } catch (e) {
-        errors.push({ plugin: pkg.name, error: `加载 ${path.relative(dir, entry)} 失败：${errorText(e)}` })
+        errors.push({
+          plugin: pkg.name,
+          error: `加载 ${path.relative(dir, entry)} 失败：${errorText(e)}`,
+        })
       }
     }
   }
@@ -596,12 +623,17 @@ async function ensureRegistry(): Promise<Map<string, ProviderRuntime>> {
 function normalizeStoredCredentials(raw: unknown): AnyRecord | null {
   if (typeof raw === 'string' && raw.trim()) return { type: 'api_key', key: raw.trim() }
   if (!isRecord(raw)) return null
-  if (stringValue(raw['type']) === 'api_key' || typeof raw['key'] === 'string' || typeof raw['apiKey'] === 'string') {
+  if (
+    stringValue(raw['type']) === 'api_key' ||
+    typeof raw['key'] === 'string' ||
+    typeof raw['apiKey'] === 'string'
+  ) {
     const key = stringValue(raw['key']) || stringValue(raw['apiKey'])
     if (!key) return null
     return { ...raw, type: 'api_key', key }
   }
-  const access = stringValue(raw['access']) || stringValue(raw['token']) || stringValue(raw['apiKey'])
+  const access =
+    stringValue(raw['access']) || stringValue(raw['token']) || stringValue(raw['apiKey'])
   if (access) {
     return {
       ...raw,
@@ -619,7 +651,11 @@ function credentialKeyFrom(raw: unknown): string {
   const direct = stringValue(raw['key']) || stringValue(raw['apiKey']) || stringValue(raw['access'])
   if (direct) return direct
   if (isRecord(raw['auth'])) {
-    return stringValue(raw['auth']['apiKey']) || stringValue(raw['auth']['key']) || stringValue(raw['auth']['access'])
+    return (
+      stringValue(raw['auth']['apiKey']) ||
+      stringValue(raw['auth']['key']) ||
+      stringValue(raw['auth']['access'])
+    )
   }
   return ''
 }
@@ -639,7 +675,12 @@ async function resolveRuntimeApiKey(
     if (cred['type'] === 'oauth' && options.allowRefresh !== false) {
       const expires = typeof cred['expires'] === 'number' ? cred['expires'] : 0
       const refresh = runtime.auth?.oauth?.refreshToken ?? runtime.oauth?.refreshToken
-      if (expires > 0 && expires <= Date.now() + 60_000 && typeof cred['refresh'] === 'string' && refresh) {
+      if (
+        expires > 0 &&
+        expires <= Date.now() + 60_000 &&
+        typeof cred['refresh'] === 'string' &&
+        refresh
+      ) {
         try {
           const refreshed = normalizeStoredCredentials(await refresh(cred, options.signal))
           if (refreshed) {
@@ -655,10 +696,16 @@ async function resolveRuntimeApiKey(
     if (runtime.auth?.oauth?.getApiKey) key = runtime.auth.oauth.getApiKey(cred) ?? ''
     else if (runtime.oauth?.getApiKey) key = runtime.oauth.getApiKey(cred) ?? ''
     else if (runtime.auth?.apiKey?.resolve) {
-      const resolved = await runtime.auth.apiKey.resolve({ credential: cred, ...(options.signal ? { signal: options.signal } : {}) })
+      const resolved = await runtime.auth.apiKey.resolve({
+        credential: cred,
+        ...(options.signal ? { signal: options.signal } : {}),
+      })
       key = credentialKeyFrom(resolved)
     } else if (runtime.auth?.resolve) {
-      const resolved = await runtime.auth.resolve({ credential: cred, ...(options.signal ? { signal: options.signal } : {}) })
+      const resolved = await runtime.auth.resolve({
+        credential: cred,
+        ...(options.signal ? { signal: options.signal } : {}),
+      })
       key = credentialKeyFrom(resolved)
     }
     if (!key) key = credentialKeyFrom(cred)
@@ -669,7 +716,10 @@ async function resolveRuntimeApiKey(
     if (key) return { key, source: 'config' }
   }
   if (process.env[`${runtime.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`]) {
-    return { key: process.env[`${runtime.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`], source: 'env' }
+    return {
+      key: process.env[`${runtime.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`],
+      source: 'env',
+    }
   }
   return { source: 'none' }
 }
@@ -693,7 +743,9 @@ function toProviderView(runtime: ProviderRuntime, resolved: ResolvedKey): PiProv
 }
 
 /** 重新扫描插件目录并加载 pi 包，返回 Provider 视图列表与加载错误（不包含任何 Key/Token）。 */
-export async function listPiProviders(options: { reload?: boolean } = {}): Promise<PiProviderListResult> {
+export async function listPiProviders(
+  options: { reload?: boolean } = {},
+): Promise<PiProviderListResult> {
   if (options.reload) await loadRegistry()
   const map = await ensureRegistry()
   const providers: PiProviderView[] = []
@@ -710,7 +762,9 @@ export function piGatewayModelId(providerId: string, modelId: string): string {
 }
 
 /** 列出 pi 插件 Provider 的网关目录条目（/v1/models 用；读取失败不抛错）。 */
-export async function listPiGatewayModels(now = Date.now()): Promise<Array<Record<string, unknown>>> {
+export async function listPiGatewayModels(
+  now = Date.now(),
+): Promise<Array<Record<string, unknown>>> {
   try {
     const { providers } = await listPiProviders()
     const created = Math.floor(now / 1000)
@@ -802,7 +856,11 @@ function normalizePrompt(raw: unknown): PiLoginPrompt {
   const placeholder = stringValue(rec['placeholder'])
   const typeRaw = stringValue(rec['type'])
   const type: PiLoginPrompt['type'] =
-    typeRaw === 'password' || typeRaw === 'secret' ? 'password' : typeRaw === 'select' ? 'select' : 'text'
+    typeRaw === 'password' || typeRaw === 'secret'
+      ? 'password'
+      : typeRaw === 'select'
+        ? 'select'
+        : 'text'
   const options = Array.isArray(rec['options'])
     ? rec['options']
         .map((opt) => {
@@ -841,7 +899,9 @@ function loginCallbacksOf(pending: PendingLogin): AnyRecord {
       if (isRecord(info)) {
         pending.auth = {
           ...(stringValue(info['url']) ? { url: stringValue(info['url']) } : {}),
-          ...(stringValue(info['instructions']) ? { instructions: stringValue(info['instructions']) } : {}),
+          ...(stringValue(info['instructions'])
+            ? { instructions: stringValue(info['instructions']) }
+            : {}),
           ...(stringValue(info['method']) ? { method: stringValue(info['method']) } : {}),
         }
       }
@@ -861,7 +921,9 @@ async function saveLoginCredential(providerId: string, raw: unknown): Promise<vo
   await writeStoredAuth(map)
 }
 
-function loginRunnerOf(runtime: ProviderRuntime): ((callbacks: AnyRecord) => Promise<unknown>) | null {
+function loginRunnerOf(
+  runtime: ProviderRuntime,
+): ((callbacks: AnyRecord) => Promise<unknown>) | null {
   if (runtime.oauth?.login) return (cb) => runtime.oauth!.login!(cb)
   if (runtime.auth?.oauth?.login) return (cb) => runtime.auth!.oauth!.login!(cb)
   if (runtime.auth?.apiKey?.login) return (cb) => runtime.auth!.apiKey!.login!(cb)
@@ -908,7 +970,10 @@ export async function startPiLogin(providerId: string): Promise<PiLoginSnapshot>
 }
 
 /** 提交登录问题的答案，继续流程直到完成、出错或出现下一个问题。 */
-export async function completePiLogin(providerId: string, answer: string): Promise<PiLoginSnapshot> {
+export async function completePiLogin(
+  providerId: string,
+  answer: string,
+): Promise<PiLoginSnapshot> {
   const pending = pendingLogins.get(providerId)
   if (!pending) throw new Error('没有进行中的登录流程')
   if (pending.state === 'done') return snapshotOf(pending)

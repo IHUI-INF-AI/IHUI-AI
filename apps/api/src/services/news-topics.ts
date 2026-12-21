@@ -16,6 +16,7 @@ import {
   type NewsTopicChronicleDays,
   type NewsTopicChroniclePayload,
 } from '@ihui/shared/news'
+import { toStringArray } from '@ihui/shared/utils/trim-string'
 import { db } from '../db/index.js'
 
 const CHRONICLE_QUERY_LIMIT = 800
@@ -40,11 +41,6 @@ interface ChronicleRow {
   sourceUrl: string | null
   topicTags: unknown
   categoryName: string | null
-}
-
-function toStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0)
 }
 
 function toIso(value: Date | null): string | null {
@@ -98,7 +94,7 @@ export async function getNewsTopicChronicle(
     sourceName: row.authorName,
     sourceUrl: row.sourceUrl,
     categoryName: row.categoryName,
-    topicTags: toStringArray(row.topicTags),
+    topicTags: toStringArray(row.topicTags, { trim: false }),
   }))
 
   return buildNewsTopicChronicle({

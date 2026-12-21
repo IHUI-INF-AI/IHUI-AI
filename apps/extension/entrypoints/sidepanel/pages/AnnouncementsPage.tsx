@@ -10,18 +10,11 @@
  */
 import { useEffect, useState } from 'react'
 import { getAnnouncements, type Announcement } from '@ihui/api-client'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
-
-function stripHtml(s: string | undefined | null): string {
-  if (!s) return ''
-  return s
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
 
 export default function AnnouncementsPage() {
   const { t } = useI18n()
@@ -88,7 +81,7 @@ export default function AnnouncementsPage() {
         <div className="flex flex-col gap-2">
           {items.map((a) => {
             const isOpen = !!expanded[a.id]
-            const preview = stripHtml(a.content).slice(0, 80)
+            const preview = stripHtmlToSingleLine(a.content ?? '').slice(0, 80)
             return (
               <Card key={a.id} className="rounded-lg border-line-container shadow-none">
                 <CardHeader
@@ -115,7 +108,7 @@ export default function AnnouncementsPage() {
                 <CardContent className="px-3 pb-2 -mt-1">
                   {isOpen ? (
                     <div className="text-xs text-foreground whitespace-pre-wrap break-words">
-                      {stripHtml(a.content) || t('common.empty')}
+                      {stripHtmlToSingleLine(a.content ?? '') || t('common.empty')}
                     </div>
                   ) : (
                     <p className="m-0 text-xs text-muted-foreground line-clamp-2">
