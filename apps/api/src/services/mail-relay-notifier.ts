@@ -26,6 +26,7 @@ import { dbRead } from '../db/index.js'
 import { users, userEmails } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 import { renderLowBalanceEmail, resolveBrandSmtpFrom } from './email-templates.js'
+import { sendEmail } from './email-service.js'
 
 // =============================================================================
 // 常量与配置
@@ -103,76 +104,96 @@ export async function sendLowBalanceMail(params: SendLowBalanceMailParams): Prom
   const pass = process.env.SMTP_PASS
   const fromConfig = process.env.SMTP_FROM
 
-  // 任一 SMTP 配置缺失 → 不发送(静默降级,不影响主链路)
-  if (!host || !port || !user || !pass) {
-    logger.warn('[mail-notify] SMTP 未配置,跳过余额不足邮件', { to: params.to })
-    return false
-  }
-
-  /**
-   * From 走品牌身份 —— 2026-11-10 定案。此前是 `const from = process.env.SMTP_FROM` 整串直传:
-   * 配置里写什么显示名就寄什么(裸地址时收件箱显示 `noreply`),与告警派发器的口径完全脱节。
-   * 地址段与显示名分离、以及 QQ 中继「地址必须等于登录账号」的回落,都与派发器共用同一判据。
-   */
-  const from = resolveBrandSmtpFrom(fromConfig, user)
-  if (from === '') {
-    logger.warn('[mail-notify] SMTP_FROM/SMTP_USER 均取不到地址,跳过余额不足邮件', {
-      to: params.to,
-    })
-    return false
-  }
-
   const recipients = (params.to ?? []).filter((e) => typeof e === 'string' && e.length > 0)
   if (recipients.length === 0) {
     logger.warn('[mail-notify] 收件人为空,跳过余额不足邮件')
     return false
   }
 
-  try {
-    // `family` 是 nodemailer 透给 net.connect 的运行时旋钮,@types/nodemailer 未登记它 ⇒
-    // 具名变量 spread(口径同 notify-deploy-failure 的 makeSmtpTransport),不整包 as any。
-    const runtimeOnly: { family: 4 } = { family: 4 }
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number.parseInt(port, 10) || 465,
-      secure: Number.parseInt(port, 10) === 465,
-      auth: { user, pass },
-      // IPv4 强制 + 三段超时:2026-10-01 记录在案的 IPv6 ENETUNREACH 静默失败,
-      // 以及 fire-and-forget 调用方不能被默认超时攒住 socket。口径同派发器 makeSmtpTransport。
-      ...runtimeOnly,
-      connectionTimeout: SMTP_TIMEOUT_MS,
-      greetingTimeout: SMTP_TIMEOUT_MS,
-      socketTimeout: SMTP_TIMEOUT_MS,
-    })
+  const purchaseUrl = `${PURCHASE_BASE_URL}/purchase`
 
-    const purchaseUrl = `${PURCHASE_BASE_URL}/purchase`
+  // 「智汇通报」品牌模板(与事务邮件同一设计语言)
+  const rendered = renderLowBalanceEmail({
+    userName: params.userName,
+    keyName: params.keyName,
+    tokenBalance: params.tokenBalance,
+    costBalanceCents: params.costBalanceCents,
+    thresholdCents: params.thresholdCents,
+    purchaseUrl,
+  })
 
-    // 「智汇通报」品牌模板(与事务邮件同一设计语言)
-    const rendered = renderLowBalanceEmail({
-      userName: params.userName,
-      keyName: params.keyName,
-      tokenBalance: params.tokenBalance,
-      costBalanceCents: params.costBalanceCents,
-      thresholdCents: params.thresholdCents,
-      purchaseUrl,
-    })
+  // SMTP 可用时优先走原有 SMTP（保留既有品牌身份与 IPv4 约束）。
+  if (host && port && user && pass) {
+    /**
+     * From 走品牌身份 —— 2026-11-10 定案。此前是 `const from = process.env.SMTP_FROM` 整串直传:
+     * 配置里写什么显示名就寄什么(裸地址时收件箱显示 `noreply`),与告警派发器的口径完全脱节。
+     * 地址段与显示名分离、以及 QQ 中继「地址必须等于登录账号」的回落,都与派发器共用同一判据。
+     */
+    const from = resolveBrandSmtpFrom(fromConfig, user)
+    if (from === '') {
+      logger.warn('[mail-notify] SMTP_FROM/SMTP_USER 均取不到地址,改用统一发信服务', {
+        to: params.to,
+      })
+    } else {
+      try {
+        // `family` 是 nodemailer 透给 net.connect 的运行时旋钮,@types/nodemailer 未登记它 ⇒
+        // 具名变量 spread(口径同 notify-deploy-failure 的 makeSmtpTransport),不整包 as any。
+        const runtimeOnly: { family: 4 } = { family: 4 }
+        const transporter = nodemailer.createTransport({
+          host,
+          port: Number.parseInt(port, 10) || 465,
+          secure: Number.parseInt(port, 10) === 465,
+          auth: { user, pass },
+          // IPv4 强制 + 三段超时:2026-10-01 记录在案的 IPv6 ENETUNREACH 静默失败,
+          // 以及 fire-and-forget 调用方不能被默认超时攒住 socket。口径同派发器 makeSmtpTransport。
+          ...runtimeOnly,
+          connectionTimeout: SMTP_TIMEOUT_MS,
+          greetingTimeout: SMTP_TIMEOUT_MS,
+          socketTimeout: SMTP_TIMEOUT_MS,
+        })
 
-    await transporter.sendMail({
-      from,
-      to: recipients.join(','),
+        await transporter.sendMail({
+          from,
+          to: recipients.join(','),
+          subject: rendered.subject,
+          text: rendered.text,
+          html: rendered.html,
+        })
+        return true
+      } catch (err) {
+        logger.warn('[mail-notify] SMTP 发送余额不足邮件失败,尝试统一发信服务', {
+          to: params.to,
+          keyName: params.keyName,
+          error: errorMessage(err),
+        })
+      }
+    }
+  } else {
+    logger.warn('[mail-notify] SMTP 未配置,改用统一发信服务', { to: params.to })
+  }
+
+  // SMTP 未配置或失败 → 回落统一发信服务 sendEmail（生产走 Resend）。
+  let anyOk = false
+  for (const to of recipients) {
+    const result = await sendEmail({
+      to,
       subject: rendered.subject,
       text: rendered.text,
       html: rendered.html,
+      scene: 'notification',
+      templateSlug: 'low-balance',
     })
-    return true
-  } catch (err) {
-    logger.warn('[mail-notify] 发送余额不足邮件失败', {
-      to: params.to,
-      keyName: params.keyName,
-      error: errorMessage(err),
-    })
-    return false
+    if (result.sent) anyOk = true
+    else {
+      logger.warn('[mail-notify] 发送余额不足邮件失败', {
+        to: params.to,
+        keyName: params.keyName,
+        provider: result.provider,
+        error: result.error,
+      })
+    }
   }
+  return anyOk
 }
 
 // =============================================================================
