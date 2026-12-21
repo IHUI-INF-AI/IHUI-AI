@@ -11,6 +11,8 @@ import type { FasciaCategory } from './fascia'
  * 统一收在共享层，避免 RN 组件内散落颜色字面量成为第二条色源。
  */
 export const ANATOMY_ACTIVE_COLOR = '#f59e0b'
+/** 节点/器官轮廓线的高对比描边色（不随明暗主题切换）。 */
+export const ANATOMY_STROKE_COLOR = '#ffffff'
 export const ANATOMY_BOARD_BG = 'rgba(148,163,184,0.09)'
 export const ANATOMY_BODY_COLOR = '#94a3b8'
 export const ANATOMY_WIRE_COLOR = '#64748b'

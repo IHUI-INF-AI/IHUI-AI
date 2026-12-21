@@ -221,6 +221,7 @@ export function HealthScreen({
           <HealthBodyPanel
             t={t}
             styles={styles}
+            colorScheme={colorScheme}
             selection={selection}
             brief={brief}
             onSelect={(next) => setSelection(next)}
