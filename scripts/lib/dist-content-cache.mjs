@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EXCLUDE_DIRS, expectedArtifactRels, listFilesRecursive } from './stale-dist.mjs'
+import { sha256FileOrNull as sha256File } from './script-utils.mjs'
 import {
   normalizePath,
   readPackageBuildConfig,
@@ -63,14 +64,6 @@ export function identityHash(identity) {
     .update(JSON.stringify([identity.root, identity.outDir, identity.tsBuildInfoFile]))
     .digest('hex')
     .slice(0, 12)
-}
-
-function sha256File(abs) {
-  try {
-    return createHash('sha256').update(readFileSync(abs)).digest('hex')
-  } catch {
-    return null
-  }
 }
 
 function safeKey(name, identity) {

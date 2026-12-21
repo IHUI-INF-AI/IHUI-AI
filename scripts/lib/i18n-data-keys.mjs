@@ -38,8 +38,11 @@ export const KEY_FIELD_RE = /([A-Za-z_$][A-Za-z0-9_$]*Key)\s*:\s*(?:'([^']*)'|"(
 const HUMAN_TEXT_KEY_PREFIX =
   /^(label|title|desc|description|name|message|msg|text|hint|placeholder|tooltip|aria|badge|empty|error|success|help|subtitle|caption|tip|note|unit|option|action|reason|status|tab|section|menu|heading|header|footer|cta|alt|summary|detail|toast|dialog|modal|i18n)$/i
 
-function isHumanTextKeyField(field) {
-  return HUMAN_TEXT_KEY_PREFIX.test(field.slice(0, -3)) // 去掉结尾的 "Key"
+function isHumanTextKeyField(field, value = '') {
+  const prefix = field.slice(0, -3) // 去掉结尾的 "Key"
+  if (HUMAN_TEXT_KEY_PREFIX.test(prefix)) return true
+  // valueKey 默认可能是图表字段名(如 'items')，只有值自带命名空间路径(如 'about.statUsers')时才当文案键。
+  return /^value$/i.test(prefix) && /^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/.test(value)
 }
 
 /**
@@ -114,7 +117,7 @@ export function extractKeyRefs(src, opts = {}) {
     const field = m[1]
     const value = m[2] ?? m[3] ?? m[4]
     if (!value || value.includes('${')) continue
-    if (!isHumanTextKeyField(field)) continue // groupKey / rowKey 这类技术键不是文案
+    if (!isHumanTextKeyField(field, value)) continue // groupKey / rowKey / 图表 valueKey 这类技术键不是文案
     if (!fieldValues.has(field)) fieldValues.set(field, new Set())
     fieldValues.get(field).add(value)
   }

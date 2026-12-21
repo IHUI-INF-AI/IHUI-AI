@@ -189,10 +189,10 @@ export function formatNewsEngineEventSpan(durationMs: number | null): string {
   return remainingHours > 0 ? `${days} 天 ${remainingHours} 小时` : `${days} 天`
 }
 
-export function formatNewsEngineEventClock(value: string | number | null | undefined): string {
-  if (value === null || value === undefined || value === '') return '时间未知'
+/** 格式化事件时钟值；无法解析时返回 null（由各端按自己的本地化文案兜底）。 */
+export function formatNewsEngineEventClockValue(value: string | number): string | null {
   const ms = typeof value === 'number' ? value : Date.parse(value)
-  if (!Number.isFinite(ms)) return '时间未知'
+  if (!Number.isFinite(ms)) return null
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
@@ -202,9 +202,14 @@ export function formatNewsEngineEventClock(value: string | number | null | undef
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(new Date(ms))
-  const pick = (type: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((part) => part.type === type)?.value ?? ''
-  return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}`
+}
+
+export function formatNewsEngineEventClock(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '时间未知'
+  return formatNewsEngineEventClockValue(value) ?? '时间未知'
 }
 
 function buildDigest(

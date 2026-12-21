@@ -16,6 +16,8 @@
     "apps/web/src/hooks/use-third-party-config.tsx": ["auth"],
     "apps/web/app/(main)/admin/orders/InvoicesTab.tsx": ["admin.orders"],
     "apps/web/app/(main)/settings/icp-record/PageClient.tsx": ["settings"],
-    "apps/web/app/(main)/community/CommunityChannelTabs.tsx": ["nav"]
+    "apps/web/app/(main)/community/CommunityChannelTabs.tsx": ["nav"],
+    "apps/web/app/(main)/news/NewsDeskNav.tsx": ["aiNews.newsDeskNav"],
+    "packages/shared/src/constants/about-sections.ts": ["about"]
   }
 }

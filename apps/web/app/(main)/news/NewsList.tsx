@@ -154,8 +154,8 @@ export function NewsList({
   const ui = useTranslations('newsFeedUi')
   const locale = useLocale()
   const [openStoryId, setOpenStoryId] = useState<string | null>(null)
-  const expandLabel = ui.has('expandCoverage') ? ui('expandCoverage') : '展开多源报道'
-  const collapseLabel = ui.has('collapseCoverage') ? ui('collapseCoverage') : '收起多源报道'
+  const expandLabel = tf('expandCoverage')
+  const collapseLabel = tf('collapseCoverage')
   const storyLabels: StoryLinkLabels = {
     development: (count) => ui('storyDevelopment', { count }),
     other: (count) => ui('storyOtherCoverage', { count }),

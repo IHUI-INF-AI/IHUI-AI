@@ -27,7 +27,7 @@
  *
  *   --staged  仅检查 staged 的 .tsx 文件(pre-commit 模式)
  *   --help    打印帮助
- *   path      可选,指定文件或目录扫描(默认 apps/web/src/;用于测试临时样本)
+ *   path      可选,指定文件或目录扫描(默认 apps/web/src/ 与 apps/web/app/;用于测试临时样本)
  *
  * 退出码:
  *   0  无 bug
@@ -51,7 +51,8 @@ import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const WEB_SRC = path.join(ROOT, 'apps/web/src')
+// 2026-12-22 补:页面路由在 apps/web/app/ 下，只扫 apps/web/src 会漏掉 /sso/auth 这类 PageClient。
+const WEB_ROOTS = [path.join(ROOT, 'apps/web/src'), path.join(ROOT, 'apps/web/app')]
 
 // 共享登录组件清单(packages/ui-react/src/components/login-form/index.ts)
 const SHARED_LOGIN_COMPONENTS = new Set([
@@ -183,7 +184,10 @@ function main() {
   if (isStaged) {
     const staged = getStagedFiles()
     files = staged
-      .filter((f) => f.startsWith('apps/web/src/') && f.endsWith('.tsx'))
+      .filter(
+        (f) =>
+          (f.startsWith('apps/web/src/') || f.startsWith('apps/web/app/')) && f.endsWith('.tsx'),
+      )
       .map((f) => path.join(ROOT, f))
     // 不按工作树存在性过滤:staged 档的真相在索引 blob
   } else if (positional) {
@@ -200,7 +204,7 @@ function main() {
       files = []
     }
   } else {
-    files = collectTsxFiles(WEB_SRC)
+    files = WEB_ROOTS.flatMap((root) => collectTsxFiles(root))
   }
 
   if (files.length === 0) {
@@ -294,6 +298,7 @@ export const __test__ = {
   NS_HOOK_RE,
   UI_REACT_IMPORT_RE,
   SHARED_LOGIN_COMPONENTS,
+  WEB_ROOTS,
   parseUiReactImports,
   findTPropUsage,
 }

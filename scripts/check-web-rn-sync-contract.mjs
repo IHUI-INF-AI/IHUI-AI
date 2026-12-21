@@ -33,26 +33,16 @@
  * 应急: HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1(须在提交信息写定向说明)
  */
 import { makePassWhyCasePusher } from './lib/selftest-registrant.mjs'
-import { makeQuietLogger } from './lib/script-utils.mjs'
-import { execFileSync } from 'node:child_process'
+import { makeGitSyncRunner, makeQuietLogger } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
+const git = makeGitSyncRunner(ROOT)
 const BASELINE_REL = 'scripts/data/web-rn-sync-contract-baseline.json'
 const WEB_PREFIX = 'apps/web/app/(main)/'
-
-function git(args) {
-  return execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-}
 
 /** 按被审面读文件:head/staged 走 git blob(不读工作树),worktree 才读盘 */
 function readFaceFile(face, rel) {

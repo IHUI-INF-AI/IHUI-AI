@@ -13,7 +13,7 @@ import {
   type NewsStoryStatus,
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
-import { formatNewsCompactDateTime as formatTime } from './helpers'
+import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from './helpers'
 
 const STATUS_TONE: Record<NewsStoryStatus, string> = {
   active: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
@@ -41,10 +41,6 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
   const t = useTranslations('aiNews')
   const locale = useLocale()
   const storyHref = `/news/story/${encodeURIComponent(entry.publicId)}`
-  const topicLabel = (slug: string, fallback: string) => {
-    const key = `newsTopics.topicLabels.${slug}`
-    return t.has(key) ? t(key) : fallback
-  }
   return (
     <li className="rounded-lg bg-card p-4 shadow-elevation-sm transition-colors hover:bg-muted/40">
       <div className="flex items-start gap-3">
@@ -82,7 +78,7 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
                   key={topic.slug}
                   className="rounded-md bg-muted px-1.5 py-0.5 text-caption text-muted-foreground"
                 >
-                  {topicLabel(topic.slug, topic.name)}
+                  {resolveNewsTopicLabel(t, topic.slug, topic.name)}
                 </span>
               ))}
               {entry.topics.length > 4 && (

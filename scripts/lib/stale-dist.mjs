@@ -23,7 +23,7 @@
 
 import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { createHash } from 'node:crypto'
+import { sha256FileOrNull as sha256 } from './script-utils.mjs'
 
 /** 与 typecheck-full 同口径:依赖/缓存目录不参与 mtime 与产物枚举。 */
 export const EXCLUDE_DIRS = new Set([
@@ -198,14 +198,6 @@ export function legacyPickStalePackages(entries) {
     .filter((e) => e.hasBuildScript && (e.distMissing || e.srcNewestMtimeMs > e.distNewestMtimeMs))
     .map((e) => e.name)
     .sort()
-}
-
-function sha256(abs) {
-  try {
-    return createHash('sha256').update(readFileSync(abs)).digest('hex')
-  } catch {
-    return null
-  }
 }
 
 /** 重建前快照:每个目标产物的 mtime/size/内容 hash(只对判陈旧的那些产物,数量有界)。 */

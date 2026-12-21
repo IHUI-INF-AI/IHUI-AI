@@ -27,11 +27,12 @@
  * 应急: HUSKY_SKIP_CROSS_END_SAME_BATCH=1 git commit ...(纯 Web 运维/兼容修复,
  *       须在提交信息写「跨端:仅Web(原因)」)
  */
-import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { makeGitSyncRunner } from './lib/script-utils.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
+const git = makeGitSyncRunner(ROOT)
 
 /** 严格业务域: RN 改动路径必须命中同名域标识, 防止用无关 RN 文件敷衍 */
 const STRICT_DOMAINS = new Set(['news', 'ai-news'])
@@ -135,16 +136,6 @@ export function evaluate(files) {
     webFiles: [...webByDomain.values()].flat(),
     rnFiles,
   }
-}
-
-function git(args) {
-  return execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
 }
 
 function readChangedFiles(face) {

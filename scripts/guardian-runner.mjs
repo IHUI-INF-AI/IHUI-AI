@@ -147,6 +147,7 @@ const checks = [
     mode: 'blocking',
     stagedTriggers: [
       'apps/web/',
+      'packages/shared/',
       'packages/i18n/messages/',
       'scripts/data/i18n-data-key-namespaces.json',
     ],
@@ -240,7 +241,7 @@ const checks = [
     script: 'check-i18n-namespace-passing.mjs',
     args: [],
     mode: 'blocking',
-    stagedTriggers: ['apps/web/src/'],
+    stagedTriggers: ['apps/web/src/', 'apps/web/app/'],
   },
   {
     id: '3',
@@ -1094,6 +1095,28 @@ const checks = [
     // --- 即使本次提交完全不含 packages/i18n/** --- 全仓 commit 一律被阻塞(实测 2026-09-21)。
     // 应急放行:HUSKY_SKIP_I18N_PARITY=1 git commit ...(commit message 写明责任归属)
     skipEnv: 'HUSKY_SKIP_I18N_PARITY',
+  },
+  // --- 2p-parity (2026-12-22 新增,全 7 端 i18n parity 强制门,blocking) ---
+  // 此前只有 web / mobile-rn 在 guardian 里挂 parity;Miniapp-Taro 仅靠 i18n-diff 流水线,
+  // API / extension / shared / cli 分散在不同脚本或仅 CI。check-i18n-parity.mjs 默认全量枚举
+  // packages/i18n/messages/ 下全部端实测比对,任一端任一种语言缺键/多键即 exit 1。
+  {
+    id: '2p-parity',
+    label: '🌐 全端 i18n parity 强制校验(blocking,覆盖 miniapp-taro/extension/api 等 7 端)',
+    script: 'check-i18n-parity.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['**/*'],
+    skipEnv: 'HUSKY_SKIP_I18N_PARITY',
+    onFailHint: [
+      '',
+      '  💡 至少一个端的 5 语言 key 集合不一致(会导致缺词语言回退成「文案暂不可用」):',
+      '     1. node scripts/check-i18n-parity.mjs            (全量 7 端一次定位)',
+      '     2. 补齐缺失 key / 删除多余 key,五语言必须同批一致',
+      '     3. 重跑 node scripts/check-i18n-parity.mjs 确认 7 端全 0',
+      '     应急放行:HUSKY_SKIP_I18N_PARITY=1 git commit ...(不推荐;跳过会留痕)',
+      '',
+    ].join('\n'),
   },
   // 〈原 8 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l903(门 103 C1 收口)〉首意: --- 2f-mobile-rn (2026-07-28 新增,mobile-rn 端 5 语言 i18n parity 守门) ---
   {

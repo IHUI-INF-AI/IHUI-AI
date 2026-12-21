@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-21T12:04:41.600Z",
+  "sealedAt": "2026-12-21T18:02:36.717Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核第284批对 git-guardian.mjs 与 land-gate-rerun.mjs 仅抽取共享工具函数、无逻辑变化，按 HEAD 面重封清单以解除部署阻断",
+  "reason": "复核新增 2p-parity 全端 i18n parity 强制门并扩展 2g-web/2h-datakeys 触发面，无既有判据放宽；按规则同批重封清单以解除部署阻断",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "4a48d28ec2678e36fc72836b36f49e6dc757556b6df064fee5c2e463b125c2e9"
+      "sha256": "d905a80f2e9edad4dbed1c4b897195b609aacf5fb7f101d8479e5afa1f1b5576"
     },
     {
       "id": "judgement-libs",

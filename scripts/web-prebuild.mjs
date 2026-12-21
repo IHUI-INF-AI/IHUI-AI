@@ -83,6 +83,9 @@ const degraded = [];
 const extFilter = process.env.IHUI_PREBUILD_EXT_ONLY === '1' ? '@ihui/extension' : '@ihui/extension...';
 const extStampFile = process.env.IHUI_EXT_BUILD_STAMP || '';
 run('ensure-lobehub-lucide', process.execPath, [resolve(webDir, 'scripts/ensure-lobehub-lucide.mjs')], { cwd: webDir });
+// 2026-12-22 上线前强预检:缺键/五语缺词/命名空间切片/动态键/占位符任一不绿即中止构建,
+// 杜绝带着「文案暂不可用」的构建上线(对象空间提交绕过 git hooks 时这一关仍会拦住)。
+run('i18n-preflight', process.execPath, [resolve(root, 'scripts/check-i18n-production-preflight.mjs')], { cwd: root });
 let extSkip = false;
 let extFp = '';
 if (extFilter === '@ihui/extension' && extStampFile) {

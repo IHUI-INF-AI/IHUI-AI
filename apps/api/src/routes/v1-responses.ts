@@ -508,7 +508,6 @@ async function streamResponses(
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   })
-  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
 
   const responseId = `resp-${randomUUID()}`
   /** 累计响应文本用于估算 token(流式无准确 usage) */
@@ -1128,7 +1127,7 @@ async function streamResponses(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
-          ...privacyMeta(),
+          ...privacyMaskMeta(opts.privacySession),
         },
         providerCode: opts.providerCode,
         clientIp: opts.clientIp,
