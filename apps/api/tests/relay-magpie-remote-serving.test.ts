@@ -14,6 +14,8 @@ import {
   filterProvidersForQuotaScope,
   modelAllowed,
   normalizeQuotaWindows,
+  QUOTA_REFRESH_COOLDOWN_MS,
+  quotaRefreshDecision,
   type GatewayKeyPolicyRow,
 } from '../src/services/relay-magpie-remote-serving.js'
 
@@ -214,6 +216,13 @@ describe('Magpie 远端只读服务纯构造', () => {
       'beta',
     ])
     expect(filterProvidersForQuotaScope(providers, null).map((p) => p.id)).toEqual(['acme', 'beta'])
+  })
+
+  it('quotaRefreshDecision 同一张卡片 30 秒内节流、超时或首次放行', () => {
+    expect(QUOTA_REFRESH_COOLDOWN_MS).toBe(30_000)
+    expect(quotaRefreshDecision(undefined, 1000)).toBe('refresh')
+    expect(quotaRefreshDecision(1000, 30_999)).toBe('throttled')
+    expect(quotaRefreshDecision(1000, 31_000)).toBe('refresh')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

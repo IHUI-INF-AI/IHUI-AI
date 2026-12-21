@@ -413,6 +413,69 @@ export async function assertMagpieFullAccess(caller: MagpieGatewayCaller): Promi
   throw new MagpieGatewayApiError('该操作需要完整权限的网关 Key', 403, 'gateway_key_held')
 }
 
+/** 配额卡片刷新冷却判据（对齐 Magpie：同一张卡 30 秒内最多重读一次）。 */
+export const QUOTA_REFRESH_COOLDOWN_MS = 30_000
+
+export function quotaRefreshDecision(
+  previousAt: number | undefined,
+  now: number,
+  cooldownMs: number = QUOTA_REFRESH_COOLDOWN_MS,
+): 'refresh' | 'throttled' {
+  if (typeof previousAt !== 'number' || !Number.isFinite(previousAt)) return 'refresh'
+  if (now - previousAt >= cooldownMs) return 'refresh'
+  return 'throttled'
+}
+
+const codexResetInFlight = new Set<string>()
+
+/**
+ * Codex 账号限流重置（对标 `POST /v1/magpie/quotas/codex-reset?user=<email>`）。
+ * 完整权限闸与缺失账号参数先判；同一账号并发的第二次请求返回 409。
+ * 当前平台尚未接入 Codex 厂商重置额度接口，因此绝不虚报成功：
+ * 找不到匹配的 Codex 账号回答 `nothing_to_reset`，找到但不掌握可消费的重置额度回答 `no_credit`。
+ */
+export async function resetCodexQuotaForCaller(
+  caller: MagpieGatewayCaller,
+  userEmail: string,
+  creditId?: string,
+): Promise<JsonRecord> {
+  const email = String(userEmail ?? '').trim()
+  if (!email) {
+    throw new MagpieGatewayApiError(
+      '必须指定 Codex 账号邮箱 user',
+      400,
+      'codex_reset_user_required',
+    )
+  }
+  await assertMagpieFullAccess(caller)
+  const flightKey = `${caller.id}:${email.toLowerCase()}`
+  if (codexResetInFlight.has(flightKey)) {
+    throw new MagpieGatewayApiError('该账号已有重置请求正在处理', 409, 'codex_reset_in_progress')
+  }
+  codexResetInFlight.add(flightKey)
+  try {
+    const providers = await listMagpieProviders()
+    const lowered = email.toLowerCase()
+    const matched = providers.some(
+      (p) =>
+        p.id.toLowerCase().includes('codex') &&
+        (p.accounts ?? []).some((a) =>
+          [a.user, a.name, a.alias].some(
+            (v) =>
+              String(v ?? '')
+                .trim()
+                .toLowerCase() === lowered,
+          ),
+        ),
+    )
+    if (!matched) return { code: 'nothing_to_reset' }
+    void creditId
+    return { code: 'no_credit' }
+  } finally {
+    codexResetInFlight.delete(flightKey)
+  }
+}
+
 export async function listMagpieAccountsForCaller(
   caller: MagpieGatewayCaller,
   opts: { provider?: string; includeModels?: boolean; requireQuota?: boolean } = {},

@@ -18,6 +18,8 @@ import {
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
+  quotaRefreshDecision,
+  resetCodexQuotaForCaller,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 import { hasBrowserHeaders } from '../services/relay-magpie-admin-auth.js'
@@ -64,6 +66,8 @@ function sendError(reply: FastifyReply, err: unknown) {
 function queryText(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
+
+const quotaRefreshedAt = new Map<string, number>()
 
 export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<void> {
   server.addHook('onRequest', async (_request, reply) => {
@@ -144,21 +148,60 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
           .filter(Boolean)
         const wanted = new Set(names)
         const cards = await listMagpieQuotasForCaller(caller, 'cards')
-        if (wanted.size > 0) {
-          const ids = new Set(cards.map((card) => String(card.id ?? '')))
-          if (Array.from(wanted).some((name) => !ids.has(name))) {
-            throw new MagpieGatewayApiError(
-              '该网关 Key 无权刷新未被告知的配额卡片',
-              403,
-              'gateway_key_held',
-            )
+        const chosen =
+          wanted.size > 0
+            ? (() => {
+                const ids = new Set(cards.map((card) => String(card.id ?? '')))
+                if (Array.from(wanted).some((name) => !ids.has(name))) {
+                  throw new MagpieGatewayApiError(
+                    '该网关 Key 无权刷新未被告知的配额卡片',
+                    403,
+                    'gateway_key_held',
+                  )
+                }
+                return cards.filter((card) => wanted.has(String(card.id ?? '')))
+              })()
+            : cards
+        const now = Date.now()
+        let refreshedAny = false
+        let throttledAny = false
+        for (const card of chosen) {
+          const cardKey = `${caller.id}:${String(card.id ?? '')}`
+          const decision = quotaRefreshDecision(quotaRefreshedAt.get(cardKey), now)
+          if (decision === 'throttled') {
+            throttledAny = true
+            continue
           }
-          return reply.send({
-            refreshed: true,
-            cards: cards.filter((card) => wanted.has(String(card.id ?? ''))),
-          })
+          quotaRefreshedAt.set(cardKey, now)
+          refreshedAny = true
         }
-        return reply.send({ refreshed: true, cards })
+        return reply.send({
+          refreshed: refreshedAny,
+          ...(throttledAny ? { throttled: true } : {}),
+          cards: chosen,
+        })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  // Codex 账号限流重置（不可撤销，只接受完整权限网关 Key；无名账号 400，并发 409）。
+  server.post(
+    '/v1/magpie/quotas/codex-reset',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const q = (request.query ?? {}) as Record<string, unknown>
+        const body =
+          request.body && typeof request.body === 'object' && !Array.isArray(request.body)
+            ? (request.body as Record<string, unknown>)
+            : {}
+        const user = queryText(q.user ?? body.user, 200)
+        const credit = queryText(q.credit ?? body.credit, 200)
+        return reply.send(await resetCodexQuotaForCaller(caller, user, credit || undefined))
       } catch (err) {
         return sendError(reply, err)
       }

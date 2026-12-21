@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listQuotas: vi.fn(),
   listGroups: vi.fn(),
   fullAccess: vi.fn(),
+  resetCodex: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -43,6 +44,9 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     listMagpieQuotasForCaller: mocks.listQuotas,
     listMagpieRoutingGroupsForCaller: mocks.listGroups,
     assertMagpieFullAccess: mocks.fullAccess,
+    resetCodexQuotaForCaller: mocks.resetCodex,
+    quotaRefreshDecision: (prev: number | undefined, now: number) =>
+      typeof prev !== 'number' || now - prev >= 30_000 ? 'refresh' : 'throttled',
   }
 })
 
@@ -66,6 +70,7 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.listQuotas.mockReset()
     mocks.listGroups.mockReset()
     mocks.fullAccess.mockReset()
+    mocks.resetCodex.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -135,6 +140,18 @@ describe('Magpie 远端只读接口 HTTP', () => {
     expect(refresh.statusCode).toBe(200)
     expect(refresh.json()).toEqual({
       refreshed: true,
+      cards: [{ id: 'acme/k1', kind: 'key' }],
+    })
+    const throttled = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/refresh',
+      headers: { authorization: 'Bearer test' },
+      payload: { id: 'acme/k1' },
+    })
+    expect(throttled.statusCode).toBe(200)
+    expect(throttled.json()).toEqual({
+      refreshed: false,
+      throttled: true,
       cards: [{ id: 'acme/k1', kind: 'key' }],
     })
     mocks.listQuotas.mockResolvedValue([{ id: 'acme/k1', kind: 'key' }])
@@ -213,6 +230,54 @@ describe('Magpie 远端只读接口 HTTP', () => {
     })
     expect(readOnly.statusCode).toBe(403)
     expect(readOnly.json()).toMatchObject({ error: 'gateway_key_read_only' })
+  })
+
+  it('codex-reset 传递账号与 credit、未带 Key 401、服务错误码原样返回', async () => {
+    mocks.resetCodex.mockResolvedValueOnce({ code: 'no_credit' })
+    const ok = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/codex-reset?user=u%40example.com&credit=c1',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(ok.json()).toEqual({ code: 'no_credit' })
+    expect(mocks.resetCodex).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'key-1' }),
+      'u@example.com',
+      'c1',
+    )
+
+    const anon = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/codex-reset?user=u%40example.com',
+    })
+    expect(anon.statusCode).toBe(401)
+    expect(anon.json()).toMatchObject({ error: 'gateway_key_required' })
+
+    const { MagpieGatewayApiError } = await import('../src/services/relay-magpie-remote-serving.js')
+    mocks.resetCodex.mockRejectedValueOnce(
+      new MagpieGatewayApiError('缺少账号', 400, 'codex_reset_user_required'),
+    )
+    const missing = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/codex-reset',
+      headers: { authorization: 'Bearer test' },
+    })
+    expect(missing.statusCode).toBe(400)
+    expect(missing.json()).toMatchObject({ error: 'codex_reset_user_required' })
+
+    mocks.resetCodex.mockRejectedValueOnce(
+      new MagpieGatewayApiError('正在处理', 409, 'codex_reset_in_progress'),
+    )
+    const conflict = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/codex-reset',
+      headers: { authorization: 'Bearer test' },
+      payload: { user: 'u@example.com' },
+    })
+    expect(conflict.statusCode).toBe(409)
+    expect(conflict.json()).toMatchObject({ error: 'codex_reset_in_progress' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
