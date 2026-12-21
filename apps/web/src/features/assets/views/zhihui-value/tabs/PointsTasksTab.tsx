@@ -9,12 +9,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Check, Gift, Loader2, RotateCw } from 'lucide-react'
 
+import { POINTS_TASK_TYPES } from '@ihui/types'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatZhihuiSigned } from '../format'
 
-type TaskType = 'daily' | 'weekly' | 'newbie'
+type TaskType = (typeof POINTS_TASK_TYPES)[number]
 
 interface TaskItem {
   id: string
@@ -29,7 +30,7 @@ interface TaskItem {
   actionUrl: string | null
 }
 
-const TABS: TaskType[] = ['daily', 'weekly', 'newbie']
+const TABS: TaskType[] = [...POINTS_TASK_TYPES]
 
 /** 标签文案键按字面量登记:模板拼接键(t(`tab.${key}`))过不了门 2i,且拼错时界面会直接回显键名。 */
 const TAB_LABEL_KEY: Record<TaskType, 'tab.daily' | 'tab.weekly' | 'tab.newbie'> = {
@@ -47,7 +48,9 @@ export function PointsTasksTab({ active }: { active: boolean }) {
   const tasksQ = useQuery({
     queryKey: ['points', 'tasks', tab],
     queryFn: () =>
-      apiOrThrow<{ list: TaskItem[] }>(`/api/zhihui-value/tasks?type=${tab}`).then((d) => d.list ?? []),
+      apiOrThrow<{ list: TaskItem[] }>(`/api/zhihui-value/tasks?type=${tab}`).then(
+        (d) => d.list ?? [],
+      ),
     enabled: active,
   })
 

@@ -12,10 +12,11 @@ import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
+import { INQUIRY_BUDGET_RANGES, INQUIRY_SERVICE_TYPES, INQUIRY_TIMELINES } from '@ihui/types'
 
-const SERVICE_KEYS = ['deployment', 'training', 'custom', 'consulting', 'other'] as const
-const BUDGET_KEYS = ['under5k', '5kTo20k', '20kTo50k', 'over50k'] as const
-const TIMELINE_KEYS = ['urgent', 'month', 'flexible'] as const
+const SERVICE_KEYS = INQUIRY_SERVICE_TYPES
+const BUDGET_KEYS = INQUIRY_BUDGET_RANGES
+const TIMELINE_KEYS = INQUIRY_TIMELINES
 
 interface FormState {
   name: string

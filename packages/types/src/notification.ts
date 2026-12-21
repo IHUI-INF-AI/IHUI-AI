@@ -203,6 +203,12 @@ export const CUSTOMER_SERVICE_STATUSES = [
 
 export type CustomerServiceStatus = (typeof CUSTOMER_SERVICE_STATUSES)[number]
 
+/**
+ * 客服工单优先级(唯一真相源):与工单创建/更新 z.enum、Web 支持页与 App 共享屏一致。
+ */
+export const CUSTOMER_SERVICE_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const
+export type CustomerServicePriority = (typeof CUSTOMER_SERVICE_PRIORITIES)[number]
+
 /** 客服会话 */
 export interface CustomerServiceSession {
   id: string

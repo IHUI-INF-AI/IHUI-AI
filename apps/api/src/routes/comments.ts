@@ -24,13 +24,18 @@ import {
 } from '../db/comment-queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { sanitizeUgcInput } from '../db/sensitive-words-queries.js'
+import {
+  FEEDBACK_TICKET_PRIORITIES,
+  FEEDBACK_TICKET_STATUSES,
+  FEEDBACK_TICKET_TYPES,
+} from '@ihui/types'
 
 const ADMIN_ROLE_ID = 1
 
 const RESOURCE_TYPES = ['project', 'file', 'doc', 'post'] as const
-const FEEDBACK_TYPES = ['bug', 'feature', 'improvement', 'other'] as const
-const FEEDBACK_STATUSES = ['pending', 'reviewing', 'resolved', 'closed'] as const
-const FEEDBACK_PRIORITIES = ['low', 'medium', 'high'] as const
+const FEEDBACK_TYPES = FEEDBACK_TICKET_TYPES
+const FEEDBACK_STATUSES = FEEDBACK_TICKET_STATUSES
+const FEEDBACK_PRIORITIES = FEEDBACK_TICKET_PRIORITIES
 
 // =============================================================================
 // Zod schemas

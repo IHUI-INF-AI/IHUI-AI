@@ -48,6 +48,8 @@ export * from '../../../../packages/types/src/user-broadcast.js'
 // 同条纪律转传真源;漏转发会让消费测试在模块求值期拿到 undefined。
 export * from '../../../../packages/types/src/edu-team-live.js'
 export * from '../../../../packages/types/src/relay-providers.js'
+export * from '../../../../packages/types/src/form-vocabularies.js'
+export * from '../../../../packages/types/src/notification.js'
 export const API_KEY_PERMISSIONS = {} as const
 export const PILLARS = [] as const
 export const PILLAR_EVENT_TYPES = [] as const

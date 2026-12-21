@@ -21,22 +21,22 @@ import {
 import { cn } from '@/lib/utils'
 import { api, STATUS_BADGE, textareaClass } from './helpers'
 
-const TICKET_STATUS_KEYS: Record<'pending' | 'open' | 'resolved' | 'closed' | 'rejected', string> =
-  {
-    pending: 'status.pending',
-    open: 'status.open',
-    resolved: 'status.resolved',
-    closed: 'status.closed',
-    rejected: 'status.rejected',
-  }
+import type { Ticket, TicketPriority, TicketStatus, Comment, Rating } from './types'
 
-const TICKET_PRIORITY_KEYS: Record<'low' | 'medium' | 'high' | 'urgent', string> = {
+const TICKET_STATUS_KEYS: Record<TicketStatus, string> = {
+  pending: 'status.pending',
+  open: 'status.open',
+  resolved: 'status.resolved',
+  closed: 'status.closed',
+  rejected: 'status.rejected',
+}
+
+const TICKET_PRIORITY_KEYS: Record<TicketPriority, string> = {
   low: 'priority.low',
   medium: 'priority.medium',
   high: 'priority.high',
   urgent: 'priority.urgent',
 }
-import type { Ticket, Comment, Rating } from './types'
 import { formatDate } from '@/lib/date-utils'
 
 export function TicketDetailDialog({

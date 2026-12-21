@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Coins, ListTodo } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { POINTS_TASK_TYPES } from '@ihui/types'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
 import {
@@ -33,7 +34,7 @@ import {
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
-const TABS: TaskCenterTab[] = ['daily', 'weekly', 'newbie']
+const TABS: TaskCenterTab[] = [...POINTS_TASK_TYPES]
 
 const TAB_KEYS: Record<TaskCenterTab, string> = {
   daily: 'taskCenter.tab_daily',

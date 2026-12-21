@@ -8,7 +8,9 @@ export interface Category {
   pid?: string | null
 }
 
-export type ResourceType = 'other' | 'word' | 'excel' | 'ppt' | 'pdf' | 'image' | 'txt' | 'file'
+import type { ResourceType } from '@ihui/types'
+
+export type { ResourceType }
 
 export interface ResourceDetail {
   id?: string

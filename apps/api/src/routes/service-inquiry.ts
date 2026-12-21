@@ -22,6 +22,13 @@ import type { FastifyPluginAsync } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { serviceInquiries } from '@ihui/database'
+import {
+  INQUIRY_BUDGET_RANGES,
+  INQUIRY_SERVICE_TYPES,
+  INQUIRY_STATUSES,
+  INQUIRY_TIMELINES,
+  type InquiryStatus,
+} from '@ihui/types'
 import { db } from '../db/index.js'
 import { sendEmail } from '../services/email-service.js'
 import { renderNoticeEmail } from '../services/email-templates.js'
@@ -33,7 +40,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 // 类型定义
 // =============================================================================
 
-export type InquiryStatus = 'pending' | 'contacted' | 'quoted' | 'won' | 'lost'
+export type { InquiryStatus }
 
 export interface ServiceInquiry {
   id: string
@@ -54,10 +61,10 @@ export interface ServiceInquiry {
 // Zod schemas
 // =============================================================================
 
-const SERVICE_TYPES = ['deployment', 'training', 'custom', 'consulting', 'other'] as const
-const BUDGETS = ['under5k', '5kTo20k', '20kTo50k', 'over50k'] as const
-const TIMELINES = ['urgent', 'month', 'flexible'] as const
-const STATUSES = ['pending', 'contacted', 'quoted', 'won', 'lost'] as const
+const SERVICE_TYPES = INQUIRY_SERVICE_TYPES
+const BUDGETS = INQUIRY_BUDGET_RANGES
+const TIMELINES = INQUIRY_TIMELINES
+const STATUSES = INQUIRY_STATUSES
 
 const createInquirySchema = z.object({
   name: z.string().min(1, '请输入姓名').max(50),

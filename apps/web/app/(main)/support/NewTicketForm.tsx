@@ -24,13 +24,14 @@ import {
 import { api, PRIORITIES, textareaClass } from './helpers'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-const TICKET_PRIORITY_KEYS: Record<'low' | 'medium' | 'high' | 'urgent', string> = {
+import type { Ticket, TicketPriority, Category } from './types'
+
+const TICKET_PRIORITY_KEYS: Record<TicketPriority, string> = {
   low: 'priority.low',
   medium: 'priority.medium',
   high: 'priority.high',
   urgent: 'priority.urgent',
 }
-import type { Ticket, TicketPriority, Category } from './types'
 
 export function NewTicketForm({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient()
@@ -158,7 +159,12 @@ export function NewTicketForm({ onDone }: { onDone: () => void }) {
           )}
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="tertiary" onClick={onDone} disabled={createMut.isPending}>
+            <Button
+              type="button"
+              variant="tertiary"
+              onClick={onDone}
+              disabled={createMut.isPending}
+            >
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createMut.isPending}>
