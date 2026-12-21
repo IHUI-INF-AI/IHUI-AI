@@ -222,7 +222,19 @@ export async function syncStoryToDb(story: AihotStoryPayload): Promise<void> {
   // 事件完整报道时间线存入 news_reports(kind='story')，供独立事件详情页离线渲染；
   // 沿用现有表结构，避免新增数据库列与迁移成本。
   const reportKey = `story:${storyId}`.slice(0, 64)
+  // 合并写：上游 v1 接口不带 site 富数据（developments/timeline/officialReports 等），
+  // 若整包覆盖会把上一轮已存下的核心进展洗掉，导致事件页与资讯卡片「N 条进展」归零。
+  const existingRows = await db
+    .select({ payload: newsReports.payload })
+    .from(newsReports)
+    .where(eq(newsReports.reportKey, reportKey))
+    .limit(1)
+  const existingPayload =
+    existingRows[0]?.payload && typeof existingRows[0].payload === 'object'
+      ? (existingRows[0].payload as Record<string, unknown>)
+      : {}
   const payload: Record<string, unknown> = {
+    ...existingPayload,
     ...(story as unknown as Record<string, unknown>),
     publicId: storyId,
     reportCount: Math.max(0, Number(story.reportCount ?? 0) || 0, reportIds.length),

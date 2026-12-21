@@ -75,6 +75,17 @@ function otherCoverageCount(item: NewsListArticle): number {
   return 0
 }
 
+/** 事件脉络入口文案：按已有数据拼「N 条进展 · 另外 N 家也报道了 · 事件脉络」，全无时给通用入口。 */
+function storyLinkLabel(item: NewsListArticle): string {
+  const parts: string[] = []
+  if (item.storyDevelopmentCount > 0) parts.push(`${item.storyDevelopmentCount} 条进展`)
+  const others = otherCoverageCount(item)
+  if (others > 0) parts.push(`另外 ${others} 家也报道了`)
+  if (parts.length === 0) return '查看事件脉络'
+  parts.push('事件脉络')
+  return parts.join(' · ')
+}
+
 export function NewsList({
   items,
   isLoading,
@@ -262,9 +273,7 @@ export function NewsList({
                               className="mr-auto inline-flex items-center gap-1 rounded-md bg-orange-500/10 px-2 py-0.5 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
                             >
                               <Flame className="h-3 w-3" />
-                              {otherCoverageCount(item) > 0
-                                ? `另外 ${otherCoverageCount(item)} 家也报道了 · 事件脉络`
-                                : '查看事件脉络'}
+                              {storyLinkLabel(item)}
                               <ArrowUpRight className="h-3 w-3" />
                             </Link>
                           )}

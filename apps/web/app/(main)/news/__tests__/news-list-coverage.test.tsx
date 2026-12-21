@@ -58,5 +58,27 @@ describe('资讯列表多源报道联动', () => {
     renderList({ title: '独立报道' })
     expect(screen.queryByRole('link', { name: /事件脉络/ })).toBeNull()
   })
+
+  it('同事件有进展时展示「N 条进展」并与多源报道合并成一条事件脉络入口', () => {
+    renderList({
+      storyPublicId: 'story-dev',
+      storyArticleCount: 8,
+      storySourceCount: 5,
+      storyDevelopmentCount: 2,
+    })
+    const link = screen.getByRole('link', { name: /2 条进展 · 另外 4 家也报道了 · 事件脉络/ })
+    expect(link.getAttribute('href')).toBe('/news/story/story-dev')
+  })
+
+  it('只有事件进展但无其他报道时仍展示「N 条进展 · 事件脉络」', () => {
+    renderList({
+      storyPublicId: 'story-solo-dev',
+      storyArticleCount: 1,
+      storySourceCount: 1,
+      storyDevelopmentCount: 1,
+    })
+    const link = screen.getByRole('link', { name: /1 条进展 · 事件脉络/ })
+    expect(link.getAttribute('href')).toBe('/news/story/story-solo-dev')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

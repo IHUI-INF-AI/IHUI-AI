@@ -78,6 +78,8 @@ export interface NewsListArticle {
   storyArticleCount: number
   /** 同一事件站内独立信源数（不含重复来源；缺省为 0） */
   storySourceCount: number
+  /** 同一事件已有进展条数（来自事件快照 developments；缺省为 0） */
+  storyDevelopmentCount: number
   /** 主题标签 slug 列表（来自共享主题目录） */
   topicTags: string[]
 }
@@ -107,6 +109,8 @@ export interface NewsArticleSourceRow {
   /** 同一事件站内已收录报道数 / 独立信源数（列表接口聚合补充） */
   storyArticleCount?: number | null
   storySourceCount?: number | null
+  /** 同一事件已有进展条数（事件快照 payload.developments 长度） */
+  storyDevelopmentCount?: number | null
   topicTags?: readonly unknown[] | null
 }
 
@@ -289,6 +293,7 @@ export function normalizeNewsArticle(row: NewsArticleSourceRow): NewsListArticle
       typeof row.storyPublicId === 'string' && row.storyPublicId ? row.storyPublicId : null,
     storyArticleCount: nonNegativeCount(row.storyArticleCount),
     storySourceCount: nonNegativeCount(row.storySourceCount),
+    storyDevelopmentCount: nonNegativeCount(row.storyDevelopmentCount),
     topicTags,
   }
 }
