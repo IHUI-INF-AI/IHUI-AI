@@ -3,6 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import {
   buildDirectRouteBootScript,
@@ -126,5 +129,28 @@ describe('direct-route — 直连页面的 WS / REST 同源收口', () => {
     })
     expect(detectWsOrigin()).toBe('wss://api.aizhs.top')
     expect(resolveWsApiBaseUrl()).toBe('https://api.aizhs.top')
+  })
+})
+
+describe('direct-route — 单一真相源守卫(2026-12-21)', () => {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
+  const norm = (s: string) => s.split('\n').map((l) => l.trim()).join('\n')
+
+  it('边缘注入副本与 buildDirectRouteBootScript() 逐字等价(仅忽略缩进)', () => {
+    const edge = readFileSync(resolve(repoRoot, 'deploy/win/ihui-local-edge.mjs'), 'utf8')
+    const m = /const DIRECT_ROUTE_BOOT_SCRIPT = `<script \$\{DIRECT_ROUTE_MARK\}>([\s\S]*?)<\/script>`/.exec(edge)
+    expect(m).not.toBeNull()
+    expect(norm(m![1])).toBe(norm(buildDirectRouteBootScript()))
+    // 两处 HTML 管线(公开/登录缓存页 + 动态应用页)都必须接线,缺一即漏页。
+    expect(edge).toContain('raw = injectDirectRouteBootHtml(raw)')
+    expect(edge).toContain('body = injectDirectRouteBootHtml(body)')
+    expect(edge).toContain("data-ihui-direct-route=\"1\"")
+  })
+
+  it('根布局 layout.tsx 已内联同一份启动脚本并带幂等标记(边缘见到标记不再重复注入)', () => {
+    const layout = readFileSync(resolve(repoRoot, 'apps/web/app/layout.tsx'), 'utf8')
+    expect(layout).toContain("import { DIRECT_ROUTE_BOOT_SCRIPT } from '@/lib/direct-route'")
+    expect(layout).toContain('data-ihui-direct-route="1"')
+    expect(layout).toContain('__html: DIRECT_ROUTE_BOOT_SCRIPT')
   })
 })

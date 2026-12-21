@@ -14,6 +14,8 @@ import {
 } from '@/lib/locale-cookie'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
+// 全端直连/代理自动决策启动脚本(单一真相源 = @/lib/direct-route；边缘注入副本须与它逐字等价，守卫见 direct-route.test.ts)。
+import { DIRECT_ROUTE_BOOT_SCRIPT } from '@/lib/direct-route'
 import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
@@ -340,6 +342,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             这里提前建连,省掉 DNS+TLS 的 100~300ms;静态站同源不重复预连。 */}
         <link rel="preconnect" href="https://api.aizhs.top" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.aizhs.top" />
+        {/* 2026-12-21(李总定规:新联通网络经 Cloudflare 跨境持续丢包,生产入口必须稳定):
+            全端直连/代理自动决策启动脚本 —— www 页面异步探测 IPv6 直连入口 fast.aizhs.top:8443 的 /api/health,
+            可达即整页 replace 到直连同路径;fast 页面每 30s 探活、连续 2 次失败写冷却 Cookie 回退 www。
+            data-ihui-direct-route 标记同时给边缘注入(deploy/win/ihui-local-edge.mjs 的 injectDirectRouteBootHtml)
+            做幂等判据:HTML 已带这份脚本时边缘不再重复注入。生产 CSP script-src 含 'unsafe-inline',
+            connect-src 已放行 https://fast.aizhs.top:8443(见 config/csp.ts)。 */}
+        <script
+          data-ihui-direct-route="1"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: DIRECT_ROUTE_BOOT_SCRIPT }}
+        />
       </head>
       <body className="font-sans antialiased">
         <NativeBridgeBanner />
